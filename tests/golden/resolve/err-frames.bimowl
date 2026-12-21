@@ -1,0 +1,12 @@
+building "Frames"
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use floor
+type wall W thickness 200 material concrete
+type window F1 size 1500x1500 frame 400 panes 3x1
+type window F4 size 2400x1500 frame 70 panes 3x2 material wood
+type door D2 size 1800x2200 infill glass frame 80
+template floor
+  wall W along 1
+  window F4 on 1 between A and B at 500
+  door D2 on 1 between A and B at 3500

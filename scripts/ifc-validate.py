@@ -6,6 +6,7 @@
   ifc-validate.py <example dir>...        build each with bimowl, validate, compare counts,
                                           the stored base quantities with `bimowl qto`, and
                                           (small models) kernel volumes and slab areas
+  ifc-validate.py --detail high <example dir>...   the same with window and door frames
   ifc-validate.py --expect-invalid <ifc>  pass only if the file is NOT valid (fixture test)
 
 One line per file; exit 1 on any failure. Needs `ifcopenshell` (pinned in CI).
@@ -108,10 +109,13 @@ def stored_quantities(f, rows):
     return errs[:5], n
 
 
+DETAIL = []
+
+
 def check_example(d, tmp):
     name = os.path.basename(os.path.normpath(d))
     ifc = os.path.join(tmp, name + ".ifc")
-    subprocess.run([BIMOWL, "build", d, "-o", ifc], check=True, capture_output=True)
+    subprocess.run([BIMOWL, "build", d, "-o", ifc, *DETAIL], check=True, capture_output=True)
     stats = json.loads(subprocess.run([BIMOWL, "stats", d, "--json"], check=True,
                                       capture_output=True, text=True).stdout)
     errs = issues(ifc)[:5]
@@ -160,6 +164,9 @@ def main(args):
         for p in set(args[1:]) - set(bad):
             print(f"{p}: ok (invalid as expected)")
         return 1 if bad or not args[1:] else 0
+    if args[:1] == ["--detail"]:
+        DETAIL[:] = args[:2]
+        args = args[2:]
     ok = True
     with tempfile.TemporaryDirectory() as tmp:
         for d in args:

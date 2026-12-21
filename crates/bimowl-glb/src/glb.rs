@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! glTF 2.0 binary (`.glb`) writer: one node and mesh per element (node name = element ID),
-//! one material per material word, metres, Y up. Normals are left out, so viewers use flat
+//! glTF 2.0 binary (`.glb`) writer: one node per element (node name = element ID), one
+//! mesh per different shape (equal elements share it), one material per material word, metres, Y up. Normals are left out, so viewers use flat
 //! shading (glTF 2.0 §3.7.2.1).
 
 use super::{Shape, colour};
 use bimowl_core::model::{Point2, Project};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 
 /// Ear-clipping triangulation of a counter-clockwise polygon with counter-clockwise holes.
@@ -121,9 +121,10 @@ fn gl(p: Point2, z: f64) -> [f32; 3] {
     [r(p.x), r(z), r(-p.y)]
 }
 
-/// One mesh: positions and triangle indices.
+/// Positions from `origin` and triangle indices of one material.
 #[derive(Default)]
 struct Mesh {
+    origin: (Point2, f64),
     pos: Vec<[f32; 3]>,
     idx: Vec<u32>,
 }
@@ -131,6 +132,8 @@ struct Mesh {
 impl Mesh {
     fn add_solid(&mut self, s: &super::Solid) {
         let base = |m: &Mesh| m.pos.len() as u32;
+        let (o, z0) = self.origin;
+        let at = |p: Point2, z: f64| gl(Point2::new(p.x - o.x, p.y - o.y), z - z0);
         // caps
         for (z, up) in [(s.z1, true), (s.z0, false)] {
             for t in triangulate(&s.outer, &s.holes) {
@@ -141,7 +144,7 @@ impl Mesh {
                     [t[0], t[2], t[1]]
                 };
                 for p in tri {
-                    self.pos.push(gl(p, z));
+                    self.pos.push(at(p, z));
                 }
                 self.idx.extend([b, b + 1, b + 2]);
             }
@@ -156,7 +159,7 @@ impl Mesh {
                 let (a, c) = if outward { (a, c) } else { (c, a) };
                 let b = base(self);
                 self.pos
-                    .extend([gl(a, s.z0), gl(c, s.z0), gl(c, s.z1), gl(a, s.z1)]);
+                    .extend([at(a, s.z0), at(c, s.z0), at(c, s.z1), at(a, s.z1)]);
                 self.idx.extend([b, b + 1, b + 2, b, b + 2, b + 3]);
             }
         }
@@ -170,11 +173,11 @@ fn num(v: f32) -> String {
 
 /// GLB bytes of `p` (or one level of it).
 pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
-    let shapes: Vec<Shape> = super::shapes(&bimowl_geom::build(p), level);
+    let shapes: Vec<Shape> = super::shapes(&bimowl_geom::build(p), level, true);
     let mut materials: BTreeMap<String, usize> = BTreeMap::new();
-    for s in &shapes {
+    for (material, _) in shapes.iter().flat_map(|s| &s.parts) {
         let n = materials.len();
-        materials.entry(s.material.clone()).or_insert(n);
+        materials.entry(material.clone()).or_insert(n);
     }
     // material index by first appearance, names sorted for the JSON
     let mut order: Vec<(&String, &usize)> = materials.iter().collect();
@@ -182,60 +185,103 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
     let mut bin: Vec<u8> = Vec::new();
     let mut idx_bin: Vec<u8> = Vec::new();
     let (mut nodes, mut meshes, mut accessors) = (String::new(), String::new(), String::new());
-    let mut n_acc = 0;
-    for (i, s) in shapes.iter().enumerate() {
-        let mut m = Mesh::default();
-        for so in &s.solids {
-            m.add_solid(so);
+    let (mut n_acc, mut n_nodes) = (0, 0);
+    // (material, positions, indices) of every part → mesh number
+    let mut known: HashMap<Vec<u8>, usize> = HashMap::new();
+    let sep = |s: &String| if s.is_empty() { "" } else { "," };
+    for s in &shapes {
+        // equal elements have equal meshes when each is measured from its own corner
+        let corner = s.parts.iter().flat_map(|p| &p.1).fold(
+            (Point2::new(f64::MAX, f64::MAX), f64::MAX),
+            |(c, z), so| {
+                let c = so
+                    .outer
+                    .iter()
+                    .fold(c, |c, q| Point2::new(c.x.min(q.x), c.y.min(q.y)));
+                (c, z.min(so.z0))
+            },
+        );
+        let mut parts: Vec<(usize, Mesh)> = Vec::new();
+        let mut key: Vec<u8> = Vec::new();
+        for (material, solids) in &s.parts {
+            let mut m = Mesh {
+                origin: corner,
+                ..Mesh::default()
+            };
+            for so in solids {
+                m.add_solid(so);
+            }
+            if m.idx.is_empty() {
+                continue;
+            }
+            let mi = materials[material];
+            for v in [mi as u32, m.pos.len() as u32, m.idx.len() as u32] {
+                key.extend_from_slice(&v.to_le_bytes());
+            }
+            for v in m.pos.iter().flatten() {
+                key.extend_from_slice(&v.to_le_bytes());
+            }
+            for v in &m.idx {
+                key.extend_from_slice(&v.to_le_bytes());
+            }
+            parts.push((mi, m));
         }
-        if m.idx.is_empty() {
+        if parts.is_empty() {
             continue;
         }
-        let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-        let voff = bin.len();
-        for p in &m.pos {
-            for k in 0..3 {
-                lo[k] = lo[k].min(p[k]);
-                hi[k] = hi[k].max(p[k]);
-                bin.extend_from_slice(&p[k].to_le_bytes());
+        let next = known.len();
+        let mesh_no = *known.entry(key).or_insert(next);
+        if mesh_no == next {
+            let mut primitives = String::new();
+            for (mi, m) in &parts {
+                let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+                let voff = bin.len();
+                for p in &m.pos {
+                    for k in 0..3 {
+                        lo[k] = lo[k].min(p[k]);
+                        hi[k] = hi[k].max(p[k]);
+                        bin.extend_from_slice(&p[k].to_le_bytes());
+                    }
+                }
+                let ioff = idx_bin.len();
+                for v in &m.idx {
+                    idx_bin.extend_from_slice(&v.to_le_bytes());
+                }
+                let _ = write!(
+                    accessors,
+                    "{}{{\"bufferView\":0,\"byteOffset\":{voff},\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"byteOffset\":{ioff},\"componentType\":5125,\"count\":{},\"type\":\"SCALAR\"}}",
+                    sep(&accessors),
+                    m.pos.len(),
+                    num(lo[0]),
+                    num(lo[1]),
+                    num(lo[2]),
+                    num(hi[0]),
+                    num(hi[1]),
+                    num(hi[2]),
+                    m.idx.len()
+                );
+                let _ = write!(
+                    primitives,
+                    "{}{{\"attributes\":{{\"POSITION\":{n_acc}}},\"indices\":{},\"material\":{mi}}}",
+                    sep(&primitives),
+                    n_acc + 1
+                );
+                n_acc += 2;
             }
+            let _ = write!(meshes, "{}{{\"primitives\":[{primitives}]}}", sep(&meshes));
         }
-        let ioff = idx_bin.len();
-        for v in &m.idx {
-            idx_bin.extend_from_slice(&v.to_le_bytes());
-        }
-        let sep = |s: &String| if s.is_empty() { "" } else { "," };
-        let _ = write!(
-            accessors,
-            "{}{{\"bufferView\":0,\"byteOffset\":{voff},\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"byteOffset\":{ioff},\"componentType\":5125,\"count\":{},\"type\":\"SCALAR\"}}",
-            sep(&accessors),
-            m.pos.len(),
-            num(lo[0]),
-            num(lo[1]),
-            num(lo[2]),
-            num(hi[0]),
-            num(hi[1]),
-            num(hi[2]),
-            m.idx.len()
-        );
-        let mi = materials[&s.material];
-        let mesh_no = meshes.matches("\"primitives\"").count();
-        let _ = write!(
-            meshes,
-            "{}{{\"primitives\":[{{\"attributes\":{{\"POSITION\":{n_acc}}},\"indices\":{},\"material\":{mi}}}]}}",
-            sep(&meshes),
-            n_acc + 1
-        );
-        n_acc += 2;
+        let [x, y, z] = gl(corner.0, corner.1);
         let _ = write!(
             nodes,
-            "{}{{\"name\":\"{}\",\"mesh\":{mesh_no}}}",
+            "{}{{\"name\":\"{}\",\"mesh\":{mesh_no},\"translation\":[{},{},{}]}}",
             sep(&nodes),
-            s.id.as_str().replace('"', "'")
+            s.id.as_str().replace('"', "'"),
+            num(x),
+            num(y),
+            num(z)
         );
-        let _ = i;
+        n_nodes += 1;
     }
-    let n_nodes = nodes.matches("\"mesh\"").count();
     let scene_nodes: Vec<String> = (0..n_nodes).map(|i| i.to_string()).collect();
     let mats: Vec<String> = order
         .iter()
@@ -285,6 +331,7 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bimowl_core::resolve::{MemLoader, load};
 
     fn area(t: &[[Point2; 3]]) -> f64 {
         t.iter().map(|t| cross(t[0], t[1], t[2]) / 2.0).sum()
@@ -319,5 +366,24 @@ mod tests {
         };
         let t = triangulate(&sq(0.0, 0.0, 10.0), &[sq(2.0, 2.0, 2.0), sq(6.0, 6.0, 2.0)]);
         assert!((area(&t) - (100.0 - 8.0)).abs() < 1e-9, "area {}", area(&t));
+    }
+
+    #[test]
+    fn equal_elements_share_a_mesh() {
+        let src = "grid x A..C every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+                   type column S section 400x400 material concrete\n\
+                   type column R section 300x500 material concrete\n\
+                   template t\n  column S at A/1, B/1\n  column R at C/1\n";
+        let l = MemLoader([("t.bimowl".to_string(), src.to_string())].into());
+        let p = load("t.bimowl", &l).0.unwrap();
+        let b = write(&p, None);
+        let json = String::from_utf8_lossy(&b).into_owned();
+        assert_eq!(json.matches("\"primitives\"").count(), 2);
+        assert_eq!(json.matches("\"translation\"").count(), 3);
+        // the second column stands 6 m further: its corner is at 6 - 0.2
+        assert!(
+            json.contains("\"mesh\":0,\"translation\":[5.8,0,0.2]"),
+            "{json}"
+        );
     }
 }

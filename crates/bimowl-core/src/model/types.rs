@@ -42,10 +42,82 @@ pub struct BeamType {
     pub material: String,
 }
 
+/// Frame of a window or door and the panes (or leaves) in it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Frame {
+    /// Width of the frame members as seen from the front.
+    pub width: Mm,
+    /// Panes across and up; leaves of a door across.
+    pub panes: (u32, u32),
+    pub material: String,
+    /// Panes are glass; otherwise they are of the frame's material.
+    pub glass: bool,
+}
+
+impl Frame {
+    /// What a window gets when its type does not say: a sash per 1200 mm.
+    pub fn window(width: Mm, height: Mm) -> Self {
+        Frame {
+            width: 60f64.min(width / 10.0).min(height / 10.0),
+            panes: ((width / 1200.0).ceil().max(1.0) as u32, 1),
+            material: "aluminium".into(),
+            glass: true,
+        }
+    }
+
+    /// What a door gets when its type does not say: two leaves from 1400 mm on.
+    pub fn door(width: Mm, height: Mm) -> Self {
+        Frame {
+            width: 50f64.min(width / 10.0).min(height / 10.0),
+            panes: (if width >= 1400.0 { 2 } else { 1 }, 1),
+            material: "wood".into(),
+            glass: false,
+        }
+    }
+
+    /// The frame, equally wide all around one pane, that leaves `share` of the hole to glass:
+    /// all that an imported window or door tells. No glass if the share is not known.
+    pub fn glazed(width: Mm, height: Mm, share: Option<f64>, sill: bool) -> Self {
+        let g = share.filter(|g| *g > 0.0 && *g <= 1.0);
+        let k = if sill { 2.0 } else { 1.0 };
+        // (width - 2f)(height - kf) = g · width · height
+        let b = k * width + 2.0 * height;
+        let rest = width * height * (1.0 - g.unwrap_or(1.0));
+        Frame {
+            width: (b - (b * b - 8.0 * k * rest).max(0.0).sqrt()) / (4.0 * k),
+            panes: (1, 1),
+            material: String::new(),
+            glass: g.is_some(),
+        }
+    }
+
+    /// Clear size of one pane in a hole of the given size; not positive if the frame leaves no
+    /// room. `sill`: the frame also runs along the bottom.
+    pub fn pane(&self, width: Mm, height: Mm, sill: bool) -> (Mm, Mm) {
+        let (c, r) = (f64::from(self.panes.0), f64::from(self.panes.1));
+        let bars = if sill { r + 1.0 } else { r };
+        (
+            (width - (c + 1.0) * self.width) / c,
+            (height - bars * self.width) / r,
+        )
+    }
+
+    /// Glass in one window or door of the given size, in mm².
+    pub fn glass_area(&self, width: Mm, height: Mm, sill: bool) -> Mm {
+        let (w, h) = self.pane(width, height, sill);
+        if self.glass {
+            w * h * f64::from(self.panes.0 * self.panes.1)
+        } else {
+            0.0
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct DoorType {
     pub width: Mm,
     pub height: Mm,
+    pub frame: Frame,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -54,6 +126,7 @@ pub struct WindowType {
     pub height: Mm,
     /// Default sill height above the level; a window may override it.
     pub sill: Mm,
+    pub frame: Frame,
 }
 
 /// What fills a railing between its posts.

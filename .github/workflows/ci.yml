@@ -32,6 +32,8 @@ jobs:
       - run: cargo build -q --release -p bimowl-cli
       - name: validate every example (IfcOpenShell, counts, volumes)
         run: python3 scripts/ifc-validate.py examples/*/
+      - name: the same with window and door frames
+        run: python3 scripts/ifc-validate.py --detail high examples/house examples/residential-6
       - name: a broken IFC must fail
         run: python3 scripts/ifc-validate.py --expect-invalid tests/fixtures/ifc/broken.ifc
       - name: budget XLSX reads back in openpyxl with the same totals

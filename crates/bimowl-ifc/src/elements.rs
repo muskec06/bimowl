@@ -209,7 +209,12 @@ impl Ifc<'_> {
                 continue;
             }
             let pl = self.placement(Some(pl_storey), 0.0);
-            let shape = self.shape(&it.solids, base);
+            let shape = if self.detail && !it.parts.is_empty() {
+                let parts = it.parts.iter().flat_map(|p| &p.solids);
+                self.shape(&parts.cloned().collect::<Vec<_>>(), base)
+            } else {
+                self.shape(&it.solids, base)
+            };
             let gid = s(&ifc_global_id(&ns, &id));
             let t = &p.types;
             let tn = e.type_name().unwrap_or_default().to_string();
@@ -346,13 +351,49 @@ impl Ifc<'_> {
         }
     }
 
+    /// Property set list of a window or door type: the share of glass in it; `$` if none.
+    fn glazing(&mut self, kind: Kind, name: &str) -> String {
+        let t = &self.p.types;
+        let (set, w, h, glass) = match kind {
+            Kind::Door => match t.door.get(name) {
+                Some(d) => {
+                    let glass = d.frame.glass_area(d.width, d.height, false);
+                    ("Pset_DoorCommon", d.width, d.height, glass)
+                }
+                None => return "$".into(),
+            },
+            Kind::Window => match t.window.get(name) {
+                Some(d) => {
+                    let glass = d.frame.glass_area(d.width, d.height, true);
+                    ("Pset_WindowCommon", d.width, d.height, glass)
+                }
+                None => return "$".into(),
+            },
+            _ => return "$".into(),
+        };
+        if glass <= 0.0 {
+            return "$".into();
+        }
+        let share = glass / (w * h);
+        let v = self.st.add(
+            "IFCPROPERTYSINGLEVALUE",
+            &format!("'GlazingAreaFraction',$,IFCPOSITIVERATIOMEASURE({share:.9}),$"),
+        );
+        let g = self.gid(&format!("type/{kind}/{name}/pset"));
+        let set = self
+            .st
+            .add("IFCPROPERTYSET", &format!("{g},$,'{set}',$,({v})"));
+        format!("({set})")
+    }
+
     fn types(&mut self, typed: BTreeMap<(Kind, String), Vec<Ref>>) {
         let t = &self.p.types;
         let mut materials: BTreeMap<String, Ref> = BTreeMap::new();
         for ((kind, name), occ) in typed {
             let path = format!("type/{kind}/{name}");
             let g = self.gid(&path);
-            let head = format!("{g},$,{},$,$,$,$,$,$", s(&name));
+            let sets = self.glazing(kind, &name);
+            let head = format!("{g},$,{},$,$,{sets},$,$,$", s(&name));
             let (ent, rest, mat, layer): (&str, &str, String, Option<f64>) = match kind {
                 Kind::Wall => (
                     "IFCWALLTYPE",

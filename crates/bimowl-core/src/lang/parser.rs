@@ -889,8 +889,20 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
         Kind::Wall | Kind::Slab => &[("thickness", false), ("material", false)],
         Kind::Column => &[("section", true), ("diameter", false), ("material", false)],
         Kind::Beam => &[("section", true), ("material", false)],
-        Kind::Door => &[("size", true)],
-        Kind::Window => &[("size", true), ("sill", false)],
+        Kind::Door => &[
+            ("size", true),
+            ("frame", false),
+            ("panes", true),
+            ("infill", false),
+            ("material", false),
+        ],
+        Kind::Window => &[
+            ("size", true),
+            ("sill", false),
+            ("frame", false),
+            ("panes", true),
+            ("material", false),
+        ],
         Kind::Railing => &[
             ("height", false),
             ("post", false),
@@ -930,7 +942,19 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         }
         let value = if is_size {
             let (w, h) = c.size()?;
+            let whole = |v: f64| v.fract() == 0.0 && (1.0..=50.0).contains(&v);
+            if key == "panes" && !(whole(w) && whole(h)) {
+                return Err(err(kspan, "E0016", format!("panes {w}x{h}: count them"))
+                    .hint("across x up, e.g. panes 2x1"));
+            }
             PropValue::Size(w, h)
+        } else if key == "infill" && kind == Kind::Door {
+            let (w, wspan) = c.ident("glass or solid")?;
+            if !["glass", "solid"].contains(&w.as_str()) {
+                return Err(err(wspan, "E0016", format!("unknown infill \"{w}\""))
+                    .hint("infill: glass, solid"));
+            }
+            PropValue::Word(w)
         } else if key == "infill" {
             let (w, wspan) = c.ident("bars, glass or open")?;
             if !Infill::ALL.iter().any(|i| i.1 == w) {

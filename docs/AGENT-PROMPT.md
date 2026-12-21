@@ -53,7 +53,7 @@ type slab   S20 thickness 200 material concrete
 type column C40 section 400x400 material concrete    # or: diameter 400
 type column C50 section 500x500 material concrete
 type beam   B30 section 300x500 material concrete    # width x depth
-type door   D90 size 900x2100
+type door   D90 size 900x2100                  # glass door: infill glass
 type window F15 size 1500x1500 sill 900
 type railing R11 height 1100 infill bars material steel    # or: infill glass, infill open
 region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of core [without b]

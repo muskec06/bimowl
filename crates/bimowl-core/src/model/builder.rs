@@ -4,7 +4,7 @@
 //! references are checked by the resolver (phase-0/03).
 
 use super::{
-    Anchor, Axis, Beam, BeamType, Column, ColumnType, Door, DoorType, Element, ElementData,
+    Anchor, Axis, Beam, BeamType, Column, ColumnType, Door, DoorType, Element, ElementData, Frame,
     GridRef, Level, Mm, Opening, OpeningHost, Project, Section, Slab, SlabType, Space, Stair, Wall,
     WallPath, WallType, Window, WindowType,
 };
@@ -112,10 +112,14 @@ impl ProjectBuilder {
     }
 
     pub fn door_type(mut self, name: &str, width: Mm, height: Mm) -> Self {
-        self.p
-            .types
-            .door
-            .insert(name.into(), DoorType { width, height });
+        self.p.types.door.insert(
+            name.into(),
+            DoorType {
+                width,
+                height,
+                frame: Frame::door(width, height),
+            },
+        );
         self
     }
 
@@ -124,6 +128,7 @@ impl ProjectBuilder {
             width,
             height,
             sill,
+            frame: Frame::window(width, height),
         };
         self.p.types.window.insert(name.into(), t);
         self

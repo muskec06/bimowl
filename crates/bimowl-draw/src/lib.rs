@@ -591,25 +591,25 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
             continue;
         };
         match &p.elements[*i].data {
-            ElementData::Door(_) => {
-                let w = f.u.1 - f.u.0;
-                let hinge = f.at(f.u.0, f.v.1);
-                let leaf = f.at(f.u.0, f.v.1 + w);
-                d.push("A-DOOR", Some(&id), Shape::Line(hinge, leaf));
-                let (a0, a1) = (deg(f.d), deg(f.n));
-                d.push(
-                    "A-DOOR",
-                    Some(&id),
-                    Shape::Arc(hinge, w, a0.min(a1), a0.max(a1)),
-                );
-                if (a0 - a1).abs() > 180.0 {
-                    // the swing crosses 0 degrees: keep it the short way round
-                    d.prims.pop();
-                    d.push(
-                        "A-DOOR",
-                        Some(&id),
-                        Shape::Arc(hinge, w, a0.max(a1), a0.min(a1) + 360.0),
-                    );
+            ElementData::Door(door) => {
+                // one leaf, or two that meet in the middle
+                let across = p.types.door.get(&door.door_type);
+                let two = across.is_some_and(|t| t.frame.panes.0 > 1);
+                let w = (f.u.1 - f.u.0) / if two { 2.0 } else { 1.0 };
+                let back = Point2::new(-f.d.x, -f.d.y);
+                let leaves = [(f.u.0, f.d), (f.u.1, back)];
+                for (u, along) in leaves.into_iter().take(if two { 2 } else { 1 }) {
+                    let hinge = f.at(u, f.v.1);
+                    d.push("A-DOOR", Some(&id), Shape::Line(hinge, f.at(u, f.v.1 + w)));
+                    let (a0, a1) = (deg(along), deg(f.n));
+                    let (lo, hi) = (a0.min(a1), a0.max(a1));
+                    // the short way round, also across 0 degrees
+                    let (from, to) = if hi - lo > 180.0 {
+                        (hi, lo + 360.0)
+                    } else {
+                        (lo, hi)
+                    };
+                    d.push("A-DOOR", Some(&id), Shape::Arc(hinge, w, from, to));
                 }
             }
             ElementData::Window(_) if s.z0 <= z && s.z1 > z => {

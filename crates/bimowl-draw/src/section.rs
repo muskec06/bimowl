@@ -399,6 +399,23 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
                 opaque,
             });
         }
+        // panes, as far as the hole they stand in is seen
+        let Some(near) = seen.last().map(|v| v.near).filter(|_| !it.parts.is_empty()) else {
+            continue;
+        };
+        for Prism { profile, z0, z1 } in it.parts.iter().filter(|q| q.pane).flat_map(|q| &q.solids)
+        {
+            let (_, (s0, s1)) = pl.extent(profile);
+            // not edge-on
+            if s1 - s0 > 50.0 {
+                seen.push(Seen {
+                    it,
+                    rect: (s0, *z0, s1, *z1),
+                    near,
+                    opaque,
+                });
+            }
+        }
     }
     let (mut lo, mut hi) = (f64::MAX, f64::MIN);
     let (mut zmin, mut zmax) = (f64::MAX, f64::MIN);

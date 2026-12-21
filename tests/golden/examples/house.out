@@ -21,8 +21,8 @@ slab S20 x3: area 212.260 m2, perimeter 102.000 m, volume 42.452 m3
 opening - x1: count 1, area 3.740 m2
 door D100 x1: count 1, area 2.200 m2
 door D80 x5: count 5, area 8.400 m2
-window F06 x2: count 2, area 0.720 m2
-window F12 x9: count 9, area 15.120 m2
+window F06 x2: count 2, area 0.720 m2, glass_area 0.461 m2
+window F12 x9: count 9, area 15.120 m2, glass_area 12.442 m2
 space bath x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space bedroom x3: area 54.000 m2, perimeter 51.000 m, volume 156.600 m3
 space hall x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3

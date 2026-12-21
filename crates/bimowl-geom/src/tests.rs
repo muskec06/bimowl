@@ -173,3 +173,37 @@ fn railing_bars_are_close_enough() {
     at.sort_by(|a, b| a.0.total_cmp(&b.0));
     assert!(at.windows(2).all(|w| w[1].0 - w[0].1 <= 100.0), "{at:?}");
 }
+
+#[test]
+fn frame_and_panes_fill_the_hole_of_a_window() {
+    let p = example("house");
+    let g = build(&p);
+    let i = g.items.iter().position(|i| i.kind == Kind::Window).unwrap();
+    let ElementData::Window(w) = &p.elements[i].data else {
+        panic!("not a window");
+    };
+    let t = &p.types.window[&w.window_type];
+    // seen from the front, frame and glass tile the hole
+    let front = |s: &Prism| {
+        let Profile::Polygon { outer, .. } = &s.profile else {
+            panic!("not a polygon");
+        };
+        let long = |k: usize| {
+            let (a, b) = (outer[k], outer[(k + 1) % 4]);
+            (b.x - a.x).hypot(b.y - a.y)
+        };
+        long(0).max(long(1)) * (s.z1 - s.z0)
+    };
+    let glass = g.items[i].parts.iter().find(|q| q.pane).unwrap();
+    close(
+        glass.solids.iter().map(front).sum(),
+        t.frame.glass_area(t.width, t.height, true),
+    );
+    // one sash, 60 mm of frame on every side
+    close(
+        t.frame.glass_area(1200.0, 1400.0, true),
+        (1200.0 - 120.0) * (1400.0 - 120.0),
+    );
+    let doors = g.items.iter().filter(|i| i.kind == Kind::Door);
+    assert!(doors.clone().count() > 0 && doors.clone().all(|d| d.parts.len() == 2));
+}

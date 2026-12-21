@@ -16,8 +16,8 @@ use crate::diag::{Diagnostic, Severity};
 use crate::lang::ast::{BodyStmt, Name, NameItem, Spacing, Span, StmtKind};
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, ColumnType, DoorType, Grid, Infill, Kind, Level, Look, Mm, Point2,
-    Project, RailingType, Section, SectionCut, SlabType, Types, WallType, WindowType,
+    Axis, AxisDir, BeamType, ColumnType, DoorType, Frame, Grid, Infill, Kind, Level, Look, Mm,
+    Point2, Project, RailingType, Section, SectionCut, SlabType, Types, WallType, WindowType,
 };
 use std::collections::HashMap;
 
@@ -488,6 +488,35 @@ impl<'a> Ctx<'a> {
             },
         };
         let n = name.text.clone();
+        let infill = props.iter().find_map(|p| match (&p.key, &p.value) {
+            (&"infill", PropValue::Word(w)) => Some(w.as_str()),
+            _ => None,
+        });
+        // the frame of a window or door: what the type says over the defaults
+        let mut tight = None;
+        let mut framed = |mut f: Frame, sill: bool| {
+            if infill == Some("glass") {
+                (f.glass, f.width) = (true, 90.0);
+                f.material = "aluminium".into();
+            }
+            if !material.is_empty() {
+                f.material = material.clone();
+            }
+            f.width = num("frame").unwrap_or(f.width);
+            if let Some((a, b)) = size("panes") {
+                f.panes = (a as u32, b as u32);
+            }
+            let (w, h) = size("size").unwrap_or_default();
+            let (pw, ph) = f.pane(w, h, sill);
+            if w > 0.0 && h > 0.0 && (pw <= 0.0 || ph <= 0.0) {
+                let (a, b) = f.panes;
+                tight = Some(format!(
+                    "a frame of {} leaves no room for {a}x{b} panes in {w}x{h}",
+                    f.width
+                ));
+            }
+            f
+        };
         let t = &mut self.types;
         let dup = match kind {
             Kind::Wall => t
@@ -532,11 +561,22 @@ impl<'a> Ctx<'a> {
                 .is_some(),
             Kind::Door => {
                 let (width, height) = size("size").unwrap_or_default();
-                t.door.insert(n, DoorType { width, height }).is_some()
+                let frame = framed(Frame::door(width, height), false);
+                t.door
+                    .insert(
+                        n,
+                        DoorType {
+                            width,
+                            height,
+                            frame,
+                        },
+                    )
+                    .is_some()
             }
             Kind::Window => {
                 let (width, height) = size("size").unwrap_or_default();
                 let sill = num("sill").unwrap_or_default();
+                let frame = framed(Frame::window(width, height), true);
                 t.window
                     .insert(
                         n,
@@ -544,17 +584,14 @@ impl<'a> Ctx<'a> {
                             width,
                             height,
                             sill,
+                            frame,
                         },
                     )
                     .is_some()
             }
             Kind::Railing => {
-                let infill = props.iter().find_map(|p| match (&p.key, &p.value) {
-                    (&"infill", PropValue::Word(w)) => {
-                        Infill::ALL.iter().find(|i| i.1 == w).map(|i| i.0)
-                    }
-                    _ => None,
-                });
+                let infill =
+                    infill.and_then(|w| Infill::ALL.iter().find(|i| i.1 == w).map(|i| i.0));
                 t.railing
                     .insert(
                         n,
@@ -570,6 +607,17 @@ impl<'a> Ctx<'a> {
             }
             _ => false,
         };
+        if let Some(msg) = tight {
+            self.error(
+                Loc {
+                    file,
+                    span: name.span,
+                },
+                "E0128",
+                msg,
+                Some("use a smaller `frame` or fewer `panes`".into()),
+            );
+        }
         if dup {
             let l = Loc {
                 file,

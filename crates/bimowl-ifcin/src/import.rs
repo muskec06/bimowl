@@ -213,6 +213,22 @@ fn layer_total(f: &StepFile, id: u64) -> Option<f64> {
     }
 }
 
+/// `GlazingAreaFraction` among the property sets of a type.
+fn glazing(f: &StepFile, ty: u64) -> Option<f64> {
+    let e = f.get(ty)?;
+    if !["IFCWINDOWTYPE", "IFCDOORTYPE"].contains(&e.name.as_str()) {
+        return None;
+    }
+    let sets = e.arg(5).as_list()?.iter().filter_map(|s| f.follow(s));
+    let props = sets
+        .filter(|s| s.name == "IFCPROPERTYSET")
+        .filter_map(|s| s.arg(4).as_list())
+        .flatten()
+        .filter_map(|v| f.follow(v));
+    let mut named = props.filter(|v| v.arg(0).as_str() == Some("GlazingAreaFraction"));
+    named.next()?.arg(2).as_f64()
+}
+
 /// `base`, or `base.2`, `base.3`, … if it is taken.
 fn unique<K: std::hash::Hash + Eq>(
     used: &mut HashSet<K>,
@@ -448,6 +464,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                 && e.arg(4)
                     .as_str()
                     .is_some_and(|t| t.eq_ignore_ascii_case("balcony")),
+            glazing: ty.and_then(|t| glazing(&f, t)),
         });
         let base = e
             .arg(2)
@@ -466,6 +483,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         };
         index.insert(e.id, geometry.items.len());
         geometry.items.push(Item {
+            parts: Vec::new(),
             id: ElementId::new(&element.level, kind, &element.name),
             kind,
             material,

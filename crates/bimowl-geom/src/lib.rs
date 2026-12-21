@@ -10,11 +10,12 @@
 //! crossings ([`joins`]).
 
 use bimowl_core::model::{
-    Anchor, ElementData, ElementId, Infill, Kind, Mm, OpeningHost, Point2, Project, RailingType,
-    Section,
+    Anchor, ElementData, ElementId, Frame, Infill, Kind, Mm, OpeningHost, Point2, Project,
+    RailingType, Section,
 };
 use std::collections::{BTreeMap, HashMap};
 
+mod frames;
 pub mod joins;
 pub mod poly;
 
@@ -90,6 +91,17 @@ pub struct Item {
     pub solids: Vec<Prism>,
     /// Prisms cut out of the solids (openings, doors and windows hosted by a wall).
     pub voids: Vec<Prism>,
+    /// A window or door in detail (`solids` is the whole hole); empty for the rest.
+    pub parts: Vec<Part>,
+}
+
+/// Prisms of one material inside an element.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Part {
+    /// A pane or leaf, not the frame.
+    pub pane: bool,
+    pub material: String,
+    pub solids: Vec<Prism>,
 }
 
 impl Item {
@@ -211,6 +223,29 @@ impl Ctx<'_> {
         ))
     }
 
+    /// Frame and panes of a door or window in such a hole.
+    fn in_hole(
+        &self,
+        (level, wall, at): (&str, &str, Mm),
+        (width, height, z): (Mm, Mm, Mm),
+        frame: Option<&Frame>,
+        sill: bool,
+    ) -> Vec<Part> {
+        let (Some((a, b, thickness, _)), Some(f)) = (self.wall(level, wall), frame) else {
+            return Vec::new();
+        };
+        let h = frames::Hole {
+            a,
+            b,
+            at,
+            width,
+            height,
+            thickness,
+            z,
+        };
+        frames::parts(&h, f, sill)
+    }
+
     fn polygon(&self, b: &[Anchor]) -> Vec<Point2> {
         b.iter().map(|a| self.pt(a)).collect()
     }
@@ -292,6 +327,7 @@ pub fn build(p: &Project) -> Geometry {
         let z = cx.elevation(&e.level);
         let storey = cx.storey(&e.level);
         let (mut material, mut solids) = (String::new(), Vec::new());
+        let mut parts = Vec::new();
         match &e.data {
             ElementData::Wall(w) => {
                 let wt = t.wall.get(&w.wall_type);
@@ -379,6 +415,8 @@ pub fn build(p: &Project) -> Geometry {
                 let dt = t.door.get(&d.door_type);
                 let (w, h) = dt.map_or((0.0, 0.0), |x| (x.width, x.height));
                 if let Some((wall, v)) = cx.wall_hole(&e.level, &d.wall, d.at, w, 0.0, h) {
+                    let place = (&*e.level, &*d.wall, d.at);
+                    parts = cx.in_hole(place, (w, h, v.z0), dt.map(|x| &x.frame), false);
                     solids.push(v.clone());
                     wall_voids
                         .entry((e.level.clone(), wall))
@@ -392,6 +430,8 @@ pub fn build(p: &Project) -> Geometry {
                 if let Some((wall, v)) =
                     cx.wall_hole(&e.level, &win.wall, win.at, w, win.sill.unwrap_or(s), h)
                 {
+                    let place = (&*e.level, &*win.wall, win.at);
+                    parts = cx.in_hole(place, (w, h, v.z0), wt.map(|x| &x.frame), true);
                     solids.push(v.clone());
                     wall_voids
                         .entry((e.level.clone(), wall))
@@ -469,6 +509,7 @@ pub fn build(p: &Project) -> Geometry {
             material,
             solids,
             voids: Vec::new(),
+            parts,
         });
     }
     for (it, e) in items.iter_mut().zip(&p.elements) {

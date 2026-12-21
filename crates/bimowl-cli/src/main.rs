@@ -20,9 +20,10 @@ Commands:
                      Parse and resolve a model, then lint its geometry (W05xx);
                      print diagnostics and a summary. A directory means
                      <dir>/main.bimowl. Exit code 1 on errors.
-  build <file|dir> [-o out.ifc] [--glb out.glb]
+  build <file|dir> [-o out.ifc] [--glb out.glb] [--detail low|high]
                      Write IFC4 (default: <name>.ifc in the current directory),
-                     and glTF binary with --glb.
+                     and glTF binary with --glb. Windows and doors are one block
+                     each in the IFC; --detail high gives them frames and panes.
   preview <file|dir> [-o out.svg] [--level L03]
                      Axonometric SVG picture of the model or one level.
   import <file.ifc> [--stats]
@@ -110,7 +111,12 @@ fn main() -> ExitCode {
             }
         },
         Some("build") => match positional(&args) {
-            Some(path) => build(path, flag(&args, "-o"), flag(&args, "--glb")),
+            Some(path) => build(
+                path,
+                flag(&args, "-o"),
+                flag(&args, "--glb"),
+                flag(&args, "--detail").unwrap_or("low"),
+            ),
             None => {
                 eprintln!(
                     "bimowl build: missing <file|dir>\n  hint: bimowl build tower.bimowl -o tower.ifc"
@@ -517,8 +523,12 @@ fn preview(path: &str, out: Option<&str>, level: Option<&str>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn build(path: &str, out: Option<&str>, glb: Option<&str>) -> ExitCode {
+fn build(path: &str, out: Option<&str>, glb: Option<&str>, detail: &str) -> ExitCode {
     use bimowl_core::resolve;
+    if !["low", "high"].contains(&detail) {
+        println!("bimowl build: unknown --detail \"{detail}\"\n  hint: --detail low or high");
+        return ExitCode::from(2);
+    }
     if load::refuse_ifc("build", path) {
         return ExitCode::from(1);
     }
@@ -529,7 +539,7 @@ fn build(path: &str, out: Option<&str>, glb: Option<&str>) -> ExitCode {
     let file_name = std::path::Path::new(&out)
         .file_name()
         .map_or(out.clone(), |f| f.to_string_lossy().into_owned());
-    let (text, entities) = bimowl_ifc::write_counted(&p, &file_name);
+    let (text, entities) = bimowl_ifc::write_detailed(&p, &file_name, detail == "high");
     if !write_out(&out, text.as_bytes()) {
         return ExitCode::from(1);
     }

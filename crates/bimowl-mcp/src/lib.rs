@@ -320,6 +320,12 @@ const TOOLS: &[Tool] = &[
                 true,
             ),
             opt("glb", "--glb", "Also write a GLB to this path", true),
+            opt(
+                "detail",
+                "--detail",
+                "low (default) or high: window and door frames in the IFC",
+                false,
+            ),
         ],
     },
     Tool {

@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/02-frames-and-curtain-walls
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-7-phase-end.md
+**Next step:** phase-8/02b-curtain-walls
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
 ## Phases
@@ -32,7 +32,8 @@ Rules: CLAUDE.md → "Session routine".
 | [01a-railings](steps/phase-8/01a-railings.md) | done | 65b34ad |
 | [01b-balconies](steps/phase-8/01b-balconies.md) | done | 225edcc |
 | [01c-preview-order](steps/phase-8/01c-preview-order.md) | done | 5a06611 |
-| [02-frames-and-curtain-walls](steps/phase-8/02-frames-and-curtain-walls.md) | pending | |
+| [02a-frames](steps/phase-8/02a-frames.md) | done | HASHD |
+| [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | pending | |
 | [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
@@ -42,7 +43,16 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-7/01c-preview-order — done (5a06611)
+### phase-8/02a-frames — done (HASHD)
+- What exists: model `Frame{width, panes, material, glass}` (`window`, `door`, `glazed`,
+  `glass_area`) on both types; geom frames.rs → `Item.parts: Vec<Part{pane, material, solids}>`;
+  glb `Shape.parts`, shared meshes; `write_detailed`, `--detail`; qto `GlassArea`; E0128.
+- Next step will use: `Item.parts`, `Part`, `WallType`, glb `shape(item, detail)`, `glazing`.
+- Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --elevation south -o /tmp/e.svg`
+- Decision: D-060.
+- Open: IFC detail carries one body without a material per part; doors swing always to one side.
+
+### phase-8/01c-preview-order — done (5a06611)
 - What exists: bimowl-glb/src/svg.rs `scene(&[Shape]) -> Scene{all, order, size}`, `front` (depth
   buffer), `paint_order` (cheapest face first when solids run into each other).
 - Next step will use: geom `openings`/window solids, `WindowType`, ifc window and door writers.
@@ -51,7 +61,7 @@ Rules: CLAUDE.md → "Session routine".
 - Open: thin strips of columns are lost where a wall runs through them (under 2 % of pixels);
   wide doors are drawn as one leaf.
 
-### phase-7/01b-balconies — done (225edcc)
+### phase-8/01b-balconies — done (225edcc)
 - What exists: resolve/balconies.rs (`B::balcony`, E0127), rooms.rs `half_on`, `Slab.balcony`,
   `Draft.balcony` (`remove/replace balcony`), `at` with `each bay`, doors `each bay`; qto
   `Summary.balcony`; lint W0509; IFC ObjectType BALCONY out and in; draw `balcony_points`;
@@ -61,16 +71,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-058.
 - Open: preview paints some hidden walls over roofs (older than this step) → 01c; wide doors are
   drawn as one leaf; balconies only on the outermost axes.
-
-### phase-7/01a-railings — done (65b34ad)
-- What exists: `Kind::Railing` (last kind), model `Railing{railing_type, path}`, `RailingType`,
-  `Infill`; geom `railing(t, a, b, z)`; IFC `IfcRailing` out and in; layer A-HRAL; lint W0508;
-  sample price item RAILING; goldens lang/err-railings, resolve/railings. Step 01 split in 01a/01b.
-- Next step will use: elements.rs `ElementData::Railing` and `B::hosted` (each bay), qto summary.rs
-  `summary`, lint W0507 `GRID_MARGIN`.
-- Run: `cargo run -q -p bimowl-cli -- preview tests/golden/resolve/railings.bimowl -o /tmp/r.svg`
-- Decision: D-057.
-- Open: no example uses a railing yet; no curved or sloping (stair) rails; clash ignores railings.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

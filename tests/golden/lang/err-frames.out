@@ -1,0 +1,19 @@
+1:1 building "Frames"
+2:1 grid x A..B every 6000
+3:1 grid y 1..2 every 5000
+4:1 level L00 at 0 use floor
+5:1 type wall W thickness 200 material concrete
+6:1 type window F1 size 1500x1500 frame 400 panes 3x1
+10:1 type window F4 size 2400x1500 frame 70 panes 3x2 material wood
+11:1 type door D2 size 1800x2200 infill glass frame 80
+12:1 template floor
+  13:3 wall W along 1
+  14:3 window F4 on 1 between A and B at 500
+  15:3 door D2 on 1 between A and B at 3500
+--- diagnostics
+err-frames.bimowl:7:31 error E0016 panes 2.5x1: count them
+  hint: across x up, e.g. panes 2x1
+err-frames.bimowl:8:31 error E0016 unknown property "infill" for type window
+  hint: window properties: size, sill, frame, panes, material
+err-frames.bimowl:9:36 error E0016 unknown infill "bars"
+  hint: infill: glass, solid

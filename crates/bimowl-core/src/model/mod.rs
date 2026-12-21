@@ -21,7 +21,7 @@ pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef};
 pub use id::{ElementId, ifc_global_id, ifc_global_id_path};
 pub use project::{Level, Look, Project, SectionCut, Stage};
 pub use types::{
-    BeamType, ColumnType, DoorType, Infill, RailingType, Section, SlabType, Types, WallType,
+    BeamType, ColumnType, DoorType, Frame, Infill, RailingType, Section, SlabType, Types, WallType,
     WindowType,
 };
 

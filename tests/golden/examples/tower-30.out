@@ -33,7 +33,7 @@ beam B50 x2460: count 2460, length 18846.000 m, volume 6596.100 m3
 opening - x141: count 141, area 1853.400 m2
 door D120 x1: count 1, area 2.520 m2
 door D90 x144: count 144, area 272.160 m2
-window F15 x2744: count 2744, area 11854.080 m2
+window F15 x2744: count 2744, area 11854.080 m2, glass_area 10052.918 m2
 space lobby x1: area 2041.200 m2, perimeter 185.400 m, volume 11022.480 m3
 space meeting x28: area 1632.960 m2, perimeter 1495.200 m, volume 5552.064 m3
 space office x140: area 44089.920 m2, perimeter 11810.400 m, volume 149905.728 m3

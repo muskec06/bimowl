@@ -28,12 +28,12 @@ column C50 x15: count 15, length 60.000 m, volume 15.000 m3
 beam B30 x127: count 127, length 762.000 m, volume 137.160 m3
 opening - x7: count 7, area 89.040 m2
 door D100 x1: count 1, area 2.200 m2
-door D180 x25: count 25, area 99.000 m2
+door D180 x25: count 25, area 99.000 m2, glass_area 80.707 m2
 door D200 x2: count 2, area 9.600 m2
 door D80 x30: count 30, area 50.400 m2
 door D90 x20: count 20, area 37.800 m2
-window F15 x75: count 75, area 168.750 m2
-window SF x4: count 4, area 41.600 m2
+window F15 x75: count 75, area 168.750 m2, glass_area 136.620 m2
+window SF x4: count 4, area 41.600 m2, glass_area 36.704 m2
 space bath x10: area 37.655 m2, perimeter 78.300 m, volume 112.965 m3
 space bedroom x10: area 77.875 m2, perimeter 112.300 m, volume 233.625 m3
 space corridor x5: area 111.150 m2, perimeter 141.500 m, volume 333.450 m3

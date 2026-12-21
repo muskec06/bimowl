@@ -31,9 +31,9 @@ pub struct Solid {
 pub struct Shape {
     pub id: ElementId,
     pub kind: Kind,
-    /// Material word used for colour: the type's, or `wood`/`glass` for doors/windows.
-    pub material: String,
-    pub solids: Vec<Solid>,
+    /// Solids by material word (used for colour): the type's; for windows and doors those of
+    /// the frame and the panes, or `glass`/`wood` for the whole.
+    pub parts: Vec<(String, Vec<Solid>)>,
 }
 
 fn solid(p: &Prism) -> Solid {
@@ -143,7 +143,17 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
     out
 }
 
-fn shape(item: &Item) -> Option<Shape> {
+fn shape(item: &Item, detail: bool) -> Option<Shape> {
+    if detail && !item.parts.is_empty() {
+        let parts = item.parts.iter();
+        return Some(Shape {
+            id: item.id.clone(),
+            kind: item.kind,
+            parts: parts
+                .map(|p| (p.material.clone(), p.solids.iter().map(solid).collect()))
+                .collect(),
+        });
+    }
     let material = match item.kind {
         Kind::Space if item.material == "massing" => item.material.clone(),
         Kind::Opening | Kind::Space => return None,
@@ -160,13 +170,13 @@ fn shape(item: &Item) -> Option<Shape> {
     Some(Shape {
         id: item.id.clone(),
         kind: item.kind,
-        material,
-        solids,
+        parts: vec![(material, solids)],
     })
 }
 
-/// Render shapes of every visible element, in model order; `level` keeps one level only.
-pub fn shapes(g: &Geometry, level: Option<&str>) -> Vec<Shape> {
+/// Render shapes of every visible element, in model order; `level` keeps one level only,
+/// `detail` gives windows and doors their frames.
+pub fn shapes(g: &Geometry, level: Option<&str>, detail: bool) -> Vec<Shape> {
     let built: HashSet<&str> = g
         .items
         .iter()
@@ -177,7 +187,7 @@ pub fn shapes(g: &Geometry, level: Option<&str>) -> Vec<Shape> {
         .iter()
         .filter(|i| level.is_none_or(|l| i.id.level() == l))
         .filter(|i| i.kind != Kind::Space || !built.contains(i.id.level()))
-        .filter_map(shape)
+        .filter_map(|i| shape(i, detail))
         .collect()
 }
 

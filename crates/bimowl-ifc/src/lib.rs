@@ -27,6 +27,8 @@ pub struct Ifc<'a> {
     /// Per level (model order): storey entity and its placement.
     pub storeys: Vec<(Ref, Ref)>,
     up_dir: Option<Ref>,
+    /// Windows and doors get frames and panes.
+    pub detail: bool,
 }
 
 impl<'a> Ifc<'a> {
@@ -99,6 +101,7 @@ impl<'a> Ifc<'a> {
             building_placement: Ref(0),
             storeys: Vec::new(),
             up_dir: None,
+            detail: false,
         };
         let g = w.gid("project");
         let project = w.st.add(
@@ -224,9 +227,15 @@ pub fn write(p: &Project, file_name: &str) -> String {
 
 /// Like [`write`], also returning the number of entities written.
 pub fn write_counted(p: &Project, file_name: &str) -> (String, usize) {
+    write_detailed(p, file_name, false)
+}
+
+/// Like [`write_counted`]; `detail` gives windows and doors frames and panes, not one block.
+pub fn write_detailed(p: &Project, file_name: &str, detail: bool) -> (String, usize) {
     let g = bimowl_geom::build(p);
     let t = bimowl_qto::takeoff(p, &g);
     let mut w = Ifc::new(p);
+    w.detail = detail;
     let products = w.elements(&g);
     w.quantities(&t, &products);
     let n = w.st.len();

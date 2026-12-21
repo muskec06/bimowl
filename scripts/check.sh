@@ -29,6 +29,8 @@ evals() {
 ifc() {
   python3 scripts/ifc-validate.py examples/house examples/residential-6 >/tmp/bimowl-ifc.log 2>&1 \
     || { grep error /tmp/bimowl-ifc.log | head -10; return 1; }
+  python3 scripts/ifc-validate.py --detail high examples/house >>/tmp/bimowl-ifc.log 2>&1 \
+    || { grep error /tmp/bimowl-ifc.log | head -10; return 1; }
   python3 scripts/ifc-validate.py --expect-invalid tests/fixtures/ifc/broken.ifc >>/tmp/bimowl-ifc.log 2>&1 \
     || { tail -3 /tmp/bimowl-ifc.log; echo "ifc: broken fixture validated"; return 1; }
 }

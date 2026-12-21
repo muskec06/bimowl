@@ -18,8 +18,9 @@ type wall   W30 thickness 300 material concrete
 type slab   S25 thickness 250 material concrete
 type column C60 section 600x600 material concrete # or: diameter 500
 type beam   B50 section 500x700 material concrete # width x depth
-type door   D90 size 900x2100
+type door   D90 size 900x2100                     # [infill glass] [frame 50] [panes 2x1] [material wood]
 type window F15 size 1500x1800 sill 900           # sill: default height above the level
+type window F24 size 2400x1500 sill 900 frame 70 panes 3x2 material wood   # panes across x up
 type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
 section S1 along B from 1 to 6                    # vertical cut for drawings, seen towards east
 section S2 along 3 offset 600 from A to H look south   # moved 600 mm towards +y
@@ -174,6 +175,10 @@ Meaning of the clauses:
 - Walls and columns run from their level up to the next level unless `height` is given.
 - A railing stands on the floor of its level, centred on its line; its height, posts and infill
   (bars at most 110 mm apart, glass, or open) come from the type. It is measured in metres.
+- Windows and doors have a frame and panes without being told: 60 mm aluminium and a sash per
+  1200 mm for windows, 50 mm wood and two leaves from 1400 mm on for doors. They show in GLB,
+  preview, plans and elevations, and in the IFC with `build --detail high`; `glass_area` in the
+  takeoff is the glass without the frames. E0128: the frame leaves no room for the panes.
 - A balcony hangs on an outer axis: a slab `slab/balcony.1.A-B` reaching `depth` beyond the outer
   face of the wall there, and with `railing` three railings `.1` to `.3` on its free sides. `at` and
   `width` place it in the span; `as <name>` replaces the word `balcony`. It is no floor area:

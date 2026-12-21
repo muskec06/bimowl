@@ -30,6 +30,8 @@ pub enum Measure {
     GrossSideArea,
     NetSideArea,
     Area,
+    /// Glass of windows and glass doors, without the frames.
+    GlassArea,
     Perimeter,
     Volume,
     Risers,
@@ -44,6 +46,7 @@ impl Measure {
             Measure::GrossSideArea => "gross_side_area",
             Measure::NetSideArea => "net_side_area",
             Measure::Area => "area",
+            Measure::GlassArea => "glass_area",
             Measure::Perimeter => "perimeter",
             Measure::Volume => "volume",
             Measure::Risers => "risers",
@@ -54,7 +57,9 @@ impl Measure {
         match self {
             Measure::Count | Measure::Risers => "pcs",
             Measure::Length | Measure::Height | Measure::Perimeter => "m",
-            Measure::GrossSideArea | Measure::NetSideArea | Measure::Area => "m2",
+            Measure::GrossSideArea | Measure::NetSideArea | Measure::Area | Measure::GlassArea => {
+                "m2"
+            }
             Measure::Volume => "m3",
         }
     }
@@ -75,20 +80,22 @@ impl Measure {
             Kind::Wall => &[Length, Height, GrossSideArea, NetSideArea, Volume],
             Kind::Slab | Kind::Space => &[Area, Perimeter, Volume],
             Kind::Column | Kind::Beam => &[Count, Length, Volume],
-            Kind::Door | Kind::Window | Kind::Opening => &[Count, Area],
+            Kind::Door | Kind::Window => &[Count, Area, GlassArea],
+            Kind::Opening => &[Count, Area],
             Kind::Stair => &[Count, Risers, Length],
             Kind::Railing => &[Length, Height],
         }
     }
 }
 
-pub const ALL: [Measure; 9] = [
+pub const ALL: [Measure; 10] = [
     Measure::Count,
     Measure::Length,
     Measure::Height,
     Measure::GrossSideArea,
     Measure::NetSideArea,
     Measure::Area,
+    Measure::GlassArea,
     Measure::Perimeter,
     Measure::Volume,
     Measure::Risers,
@@ -248,15 +255,24 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 (Volume, it.net_volume() * M3),
             ],
             ElementData::Door(d) => {
-                let a = t.door.get(&d.door_type).map_or(0.0, |x| x.width * x.height);
-                vec![(Count, 1.0), (Area, a * M2)]
+                let dt = t.door.get(&d.door_type);
+                let a = dt.map_or(0.0, |x| x.width * x.height);
+                let glass = dt.map_or(0.0, |x| x.frame.glass_area(x.width, x.height, false));
+                let mut q = vec![(Count, 1.0), (Area, a * M2)];
+                if glass > 0.0 {
+                    q.push((GlassArea, glass * M2));
+                }
+                q
             }
             ElementData::Window(w) => {
-                let a = t
-                    .window
-                    .get(&w.window_type)
-                    .map_or(0.0, |x| x.width * x.height);
-                vec![(Count, 1.0), (Area, a * M2)]
+                let wt = t.window.get(&w.window_type);
+                let a = wt.map_or(0.0, |x| x.width * x.height);
+                let glass = wt.map_or(0.0, |x| x.frame.glass_area(x.width, x.height, true));
+                let mut q = vec![(Count, 1.0), (Area, a * M2)];
+                if glass > 0.0 {
+                    q.push((GlassArea, glass * M2));
+                }
+                q
             }
             ElementData::Opening(o) => {
                 let a = match &o.host {

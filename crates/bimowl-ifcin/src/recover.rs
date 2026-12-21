@@ -5,9 +5,9 @@
 //! are anchors without a grid axis: plain offsets from the world origin.
 
 use bimowl_core::model::{
-    Anchor, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, GridRef, Infill, Kind,
-    Mm, Opening, OpeningHost, Point2, Project, Railing, RailingType, Section, Slab, SlabType,
-    Space, Stair, Wall, WallPath, WallType, Window, WindowType,
+    Anchor, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame, GridRef,
+    Infill, Kind, Mm, Opening, OpeningHost, Point2, Project, Railing, RailingType, Section, Slab,
+    SlabType, Space, Stair, Wall, WallPath, WallType, Window, WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -27,6 +27,8 @@ pub(crate) struct Said {
     pub host: Option<usize>,
     /// A slab whose object type is `BALCONY`.
     pub balcony: bool,
+    /// Share of glass in a window or door, if its type tells.
+    pub glazing: Option<f64>,
 }
 
 fn anchor(p: Point2) -> Anchor {
@@ -325,6 +327,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     DoorType {
                         width: size.0,
                         height: size.1,
+                        frame: Frame::glazed(size.0, size.1, s.glazing, false),
                     },
                     |a, b| close(a.width, b.width) && close(a.height, b.height),
                 ),
@@ -339,6 +342,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         width: size.0,
                         height: size.1,
                         sill: z0 - elevation,
+                        frame: Frame::glazed(size.0, size.1, s.glazing, true),
                     },
                     |a, b| close(a.width, b.width) && close(a.height, b.height),
                 ),

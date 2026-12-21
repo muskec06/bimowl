@@ -15,6 +15,8 @@ pub const WIDTH: f64 = 1200.0;
 const MARGIN: f64 = 20.0;
 /// Fewest pixels a face must show to be drawn.
 const MIN_PIXELS: usize = 10;
+/// Frames of windows and doors are drawn when this many millimetres make two pixels.
+const FRAME: f64 = 60.0;
 /// Faces closer than this in depth (mm) lie in one plane.
 const SAME: f64 = 1.0;
 
@@ -33,6 +35,8 @@ struct Face {
     /// Depth over the screen: `a·x + b·y + c`.
     plane: (f64, f64, f64),
     shade: f64,
+    /// Index of its material among the parts of the shape.
+    part: usize,
 }
 
 impl Face {
@@ -54,7 +58,8 @@ fn depth(p: Point2, z: f64) -> f64 {
 
 fn faces(s: &Shape) -> Vec<Face> {
     let mut out = Vec::new();
-    for so in &s.solids {
+    let parts = s.parts.iter().enumerate();
+    for (part, so) in parts.flat_map(|(i, p)| p.1.iter().map(move |so| (i, so))) {
         let cap: Vec<Vec<(f64, f64)>> = std::iter::once(&so.outer)
             .chain(&so.holes)
             .map(|r| r.iter().map(|&p| screen(p, so.z1)).collect())
@@ -68,6 +73,7 @@ fn faces(s: &Shape) -> Vec<Face> {
             depth: depth(c, so.z1),
             plane: (0.0, -S6, -3.0 * so.z1),
             shade: 1.0,
+            part,
         });
         for (ring, outward) in
             std::iter::once((&so.outer, true)).chain(so.holes.iter().map(|h| (h, false)))
@@ -104,6 +110,7 @@ fn faces(s: &Shape) -> Vec<Face> {
                         3.0 * (nx * a.x + ny * a.y) / (nx + ny),
                     ),
                     shade: 0.72 * nx * nx + 0.86 * ny * ny,
+                    part,
                 });
             }
         }
@@ -253,6 +260,22 @@ struct Scene {
     size: (usize, usize),
 }
 
+/// Left, top, right and bottom of the faces in screen units.
+fn bounds<'a>(faces: impl Iterator<Item = &'a Face>) -> [f64; 4] {
+    let none = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+    let b = faces
+        .flat_map(|f| f.rings.iter().flatten())
+        .fold(none, |b, q| {
+            [b[0].min(q.0), b[1].min(q.1), b[2].max(q.0), b[3].max(q.1)]
+        });
+    if b[0] > b[2] { [0.0, 0.0, 1.0, 1.0] } else { b }
+}
+
+/// Pixels per millimetre.
+fn scale(b: &[f64; 4]) -> f64 {
+    (WIDTH - 2.0 * MARGIN) / (b[2] - b[0]).max(1e-9)
+}
+
 fn scene(shapes: &[Shape]) -> Scene {
     // (shape index, face)
     let mut all: Vec<(usize, Face)> = shapes
@@ -260,18 +283,8 @@ fn scene(shapes: &[Shape]) -> Scene {
         .enumerate()
         .flat_map(|(i, s)| faces(s).into_iter().map(move |f| (i, f)))
         .collect();
-    // bounds in screen units
-    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
-    for pt in all.iter().flat_map(|(_, f)| f.rings.iter().flatten()) {
-        x0 = x0.min(pt.0);
-        x1 = x1.max(pt.0);
-        y0 = y0.min(pt.1);
-        y1 = y1.max(pt.1);
-    }
-    if x0 > x1 {
-        (x0, y0, x1, y1) = (0.0, 0.0, 1.0, 1.0);
-    }
-    let scale = (WIDTH - 2.0 * MARGIN) / (x1 - x0).max(1e-9);
+    let [x0, y0, x1, y1] = bounds(all.iter().map(|a| &a.1));
+    let scale = scale(&[x0, y0, x1, y1]);
     let height = ((y1 - y0) * scale + 2.0 * MARGIN).ceil();
     let to_px = |q: (f64, f64)| ((q.0 - x0) * scale + MARGIN, (q.1 - y0) * scale + MARGIN);
     for (_, f) in &mut all {
@@ -312,7 +325,15 @@ pub fn write(p: &Project, level: Option<&str>) -> Preview {
 
 /// Like [`write`], with the geometry given (an imported file brings its own).
 pub fn write_geometry(p: &Project, g: &bimowl_geom::Geometry, level: Option<&str>) -> Preview {
-    let shapes = super::shapes(g, level);
+    let mut shapes = super::shapes(g, level, false);
+    if FRAME
+        * scale(&bounds(
+            shapes.iter().flat_map(faces).collect::<Vec<_>>().iter(),
+        ))
+        >= 2.0
+    {
+        shapes = super::shapes(g, level, true);
+    }
     let Scene { all, order, size } = scene(&shapes);
     let height = size.1;
     let mut fills: Vec<String> = Vec::new();
@@ -329,7 +350,7 @@ pub fn write_geometry(p: &Project, g: &bimowl_geom::Geometry, level: Option<&str
             open = Some(*i);
             drawn.insert(*i);
         }
-        let fill = hex(colour(&s.material), f.shade);
+        let fill = hex(colour(&s.parts[f.part].0), f.shade);
         let c = fills.iter().position(|x| *x == fill).unwrap_or_else(|| {
             fills.push(fill);
             fills.len() - 1
@@ -392,7 +413,7 @@ mod tests {
             env!("CARGO_MANIFEST_DIR")
         );
         let p = load(&path, &FsLoader).0.unwrap();
-        let Scene { all, order, size } = scene(&crate::shapes(&bimowl_geom::build(&p), None));
+        let Scene { all, order, size } = scene(&crate::shapes(&bimowl_geom::build(&p), None, true));
         let mut painted = vec![NONE; size.0 * size.1];
         for i in order {
             cover(&all[i].1.rings, size, &mut |px, _, _| {
