@@ -13,7 +13,7 @@ Rules: CLAUDE.md → "Session routine".
 | Phase | Name | Status |
 | --- | --- | --- |
 | 0 | Foundation (model core, language v0, resolver, examples) | in progress |
-| 1 | IFC and 3D (own IFC4 writer, GLB, CI validation) | planned |
+| 1 | IFC and 3D (own IFC4 writer, GLB, SVG preview, CI validation) | planned |
 | 2 | Quantities and cost | planned |
 | 3 | Checks (brief-as-tests, lint, clash, IDS) | planned |
 | 4 | Agent tooling (MCP, prompt, evals) | planned |

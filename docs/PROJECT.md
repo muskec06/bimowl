@@ -71,7 +71,7 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | Phase | Name | Outcome |
 | --- | --- | --- |
 | 0 | Foundation | Model core, language v0, resolver, `bimowl check`, three example buildings |
-| 1 | IFC and 3D | Own IFC4 STEP writer, GLB export, IfcOpenShell validation in CI |
+| 1 | IFC and 3D | Own IFC4 STEP writer, GLB export with per-type materials, axonometric SVG preview the agent can look at, IfcOpenShell validation in CI |
 | 2 | Quantities and cost | Takeoff from the model; cost from a user-supplied price book; budget export (CSV/XLSX) |
 | 3 | Checks | Brief-as-tests, geometric lint, clash, IDS |
 | 4 | Agent tooling | MCP server, AGENTS.md, system prompt, evals (tokens, success rate) |
@@ -79,8 +79,8 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 6 | IFC in | Reader adapter (IFClite), takeoff and checks on models from other tools |
 | 7 | Constraints and options | Constraint placement, progressive design workflow, option comparison |
 | 8 | Structure | Column/beam continuity, pre-sizing warnings, analytical model export |
-| 9 | Bridges | Revit MCP bridge, AutoLISP target, DWG via converter |
-| 10 | Productization | WASM playground, docs site, release, regional rule and cost packs |
+| 9 | Bridges | Revit MCP bridge, AutoLISP target, DWG via converter, render bridge (headless Blender script: stills and turntable from the GLB) |
+| 10 | Productization | WASM playground with a clean 3D viewer, showcase gallery, docs site, release, regional rule and cost packs |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to
@@ -114,6 +114,8 @@ outputs compared on every upgrade; no GPL code in-process (Bonsai, Sculta: separ
 - Construction-document quality sheet sets (target is concept and preliminary design).
 - Native DWG or RVT writing (DXF, IFC and bridges instead).
 - Free-form geometry in the core (later, as an optional geometry adapter).
+- A photorealistic renderer of our own (D-016): GLB goes to existing renderers; promotion
+  videos are made with the owner's tinythree/tinyreel from the same GLB, not in this repo.
 
 ## 9. Open questions
 - Regional cost packs (Turkey first): source and licence of official cost items; needed for
