@@ -10,7 +10,7 @@ the cost but push beams into partitions (54 clashes) and miss a facade requireme
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | phase-7/05-options | 4c3cabd | `option` blocks, `--option`, `bimowl compare` (CLI and MCP). |
-| phase-7/06-phase-8-plan | HASH6 | Phase 8 in eight steps, facade parts first, Blender from step 05. |
+| phase-7/06-phase-8-plan | 591d80f | Phase 8 in eight steps, facade parts first, Blender from step 05. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

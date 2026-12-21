@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-7/06-phase-8-plan — done (HASH6)
+### phase-7/06-phase-8-plan — done (591d80f)
 - What exists: docs/steps/phase-8/01–08 (railings and balconies, frames and curtain walls, looks
   and site, shots, Blender bridge, material library, video, phase-9 plan); phase 7 report.
 - Next step will use: resolve/elements.rs `B` (wall and slab placement), model/element.rs `Kind`,

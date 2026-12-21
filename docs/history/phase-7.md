@@ -36,4 +36,4 @@
 | [03-rooms-by-relation](../steps/phase-7/03-rooms-by-relation.md) | done | 9763233 |
 | [04-progressive-design](../steps/phase-7/04-progressive-design.md) | done | 48edbca |
 | [05-options](../steps/phase-7/05-options.md) | done | 4c3cabd |
-| [06-phase-8-plan](../steps/phase-7/06-phase-8-plan.md) | done | HASH6 |
+| [06-phase-8-plan](../steps/phase-7/06-phase-8-plan.md) | done | 591d80f |
