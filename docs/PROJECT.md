@@ -72,15 +72,20 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | --- | --- | --- |
 | 0 | Foundation | Model core, language v0, resolver, `bimowl check`, three example buildings |
 | 1 | IFC and 3D | Own IFC4 STEP writer, GLB export, IfcOpenShell validation in CI |
-| 2 | Quantities and cost | Takeoff from the model, cost-item mapping, budget export (CSV/XLSX) |
-| 3 | IFC in | Reader adapter (IFClite), takeoff and checks on models from other tools |
-| 4 | Drawings | Plan, section, elevation → SVG and layered, dimensioned DXF |
-| 5 | Checks | Brief-as-tests, geometric lint, clash, IDS |
-| 6 | Agent tooling | MCP server, AGENTS.md, system prompt, evals (tokens, success rate) |
+| 2 | Quantities and cost | Takeoff from the model; cost from a user-supplied price book; budget export (CSV/XLSX) |
+| 3 | Checks | Brief-as-tests, geometric lint, clash, IDS |
+| 4 | Agent tooling | MCP server, AGENTS.md, system prompt, evals (tokens, success rate) |
+| 5 | Drawings | Plan, section, elevation → SVG and layered, dimensioned DXF |
+| 6 | IFC in | Reader adapter (IFClite), takeoff and checks on models from other tools |
 | 7 | Constraints and options | Constraint placement, progressive design workflow, option comparison |
 | 8 | Structure | Column/beam continuity, pre-sizing warnings, analytical model export |
 | 9 | Bridges | Revit MCP bridge, AutoLISP target, DWG via converter |
 | 10 | Productization | WASM playground, docs site, release, regional rule and cost packs |
+Order (D-014): quantities come right after geometry because they are cheap, dependency-free
+and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
+the long-tail phases so the language is measured with real agents while it is still cheap to
+change. Drawings follow on a stable language; foreign IFC is the first phase with an
+external dependency.
 After phase 10 (not scheduled): MEP discipline, foundations and roofs in depth, free-form
 geometry adapter, schedule (4D).
 Each phase must be useful on its own. The last step of a phase writes the next phase's steps.
@@ -111,7 +116,8 @@ outputs compared on every upgrade; no GPL code in-process (Bonsai, Sculta: separ
 - Free-form geometry in the core (later, as an optional geometry adapter).
 
 ## 9. Open questions
-- Cost database: source and licence for regional cost items (Turkey first).
-- Check of Turkish quantity/cost software for AI and IFC support before phase 2.
+- Regional cost packs (Turkey first): source and licence of official cost items; needed for
+  phase 10, not for phase 2 (D-015).
+- Check of Turkish quantity/cost software for AI and IFC support before phase 10 packs.
 - Name availability on crates.io, npm and as a domain before any publish.
 - Income model: hosted version, regional packs, support, link to buildowl.

@@ -18,3 +18,5 @@ A changed decision is not deleted; "→ changed by D-MMM" is appended.
 | D-011 | 2026-12-21 | planning | Deterministic output; element IDs are derived from the element's path in the model, not from generation order | Diffs, reviews, stable references from comments and re-imports |
 | D-012 | 2026-12-21 | planning | Source file extension `.bimowl` | `.bim` is taken by the dotbim format; `.owl` by ontologies |
 | D-013 | 2026-12-21 | planning | Phase order: own model and IFC out before reading foreign IFC | Keeps the first phases free of external dependencies (D-003) |
+| D-014 | 2026-12-21 | planning | Phase order after IFC: quantities and cost (2), checks (3), agent tooling (4), drawings (5), IFC in (6) | Quantities are cheap and verify geometry; the agent loop is measured before the long-tail phases while the language is cheap to change; drawings need a stable language |
+| D-015 | 2026-12-21 | planning | Cost in phase 2 uses a user-supplied price book (cost item, unit, unit price, mapping rule); regional official cost packs are phase 10 | No external data or licence decision blocks phase 2; contractors already keep their own prices |
