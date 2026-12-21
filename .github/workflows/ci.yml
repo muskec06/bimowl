@@ -36,6 +36,10 @@ jobs:
         run: python3 scripts/ifc-validate.py --expect-invalid tests/fixtures/ifc/broken.ifc
       - name: budget XLSX reads back in openpyxl with the same totals
         run: python3 scripts/xlsx-check.py examples/sample.prices examples/*/
+      - name: IDS requirements (IfcTester) pass on every example
+        run: python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/*/
+      - name: IDS requirements the examples do not meet must fail
+        run: python3 scripts/ids-check.py --expect-fail tests/fixtures/ids/fails.ids examples/*/
       - name: keep the IFC files as artifacts
         run: mkdir -p out && for d in examples/*/; do target/release/bimowl build "$d" -o "out/$(basename "$d").ifc" --glb "out/$(basename "$d").glb"; done
       - uses: actions/upload-artifact@v4

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-3/05-ids
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-3/06-phase-4-plan
+**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-3-interim.md
 **Completed phases:** 0, 1, 2
 
@@ -33,10 +33,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02-brief-checks](steps/phase-3/02-brief-checks.md) | done | 694a1d9 |
 | [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | done | c7f38fa |
 | [04-clash](steps/phase-3/04-clash.md) | done | 87d18be |
-| [05-ids](steps/phase-3/05-ids.md) | pending | |
+| [05-ids](steps/phase-3/05-ids.md) | done | HASH |
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-3/05-ids — done (HASH)
+- What exists: scripts/ids-check.py (builds each example, IfcTester validates, one line per
+  spec; `--expect-fail`); tests/fixtures/ids/meets.ids (storeys named, walls typed via
+  IfcWallType STANDARD, Qto Length/NetVolume, slab NetArea) and fails.ids (FireRating, names);
+  CI job ifc-validate and check.sh run both.
+- Native `bimowl ids` would need: own XML tokenizer (no deps), facets entity/attribute/
+  property(+Qto)/classification with simpleValue and xs:pattern, type inheritance of
+  PredefinedType, the same applicability/requirement result per spec.
+- Run: `python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/*/` · Decision: D-034.
 
 ### phase-3/04-clash — done (87d18be)
 - What exists: bimowl-lint/src/clash.rs (`clashes(&Project, &Geometry) -> Vec<Clash{a, b,
@@ -55,15 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- check examples/tower-30`
 - Decision: D-032. Examples fixed to lint clean: residential corridor walls end on the core,
   no corridor on L00, roof stair void; tower meeting rooms closed, office split, stair voids.
-
-### phase-3/02-brief-checks — done (694a1d9)
-- What exists: bimowl-brief/src/eval.rs (`evaluate(&Brief, &Project, &Takeoff, cost_total) ->
-  Vec<Outcome{line, pass, got}>`, `diagnostics` → T0001, `select_levels` globs/ranges,
-  `grouped`); CLI `bimowl test <model> [--brief f] [--json]`; CI runs it on every example;
-  failing golden tests/golden/test/tower-fail.{req,out}.
-- Next step will use: diagnostics format and `(×N)` merging from bimowl-core resolve.
-- Run: `cargo run -q -p bimowl-cli -- test examples/tower-30`
-- Decision: price book in a brief is relative to the brief; E0309 when it has errors.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

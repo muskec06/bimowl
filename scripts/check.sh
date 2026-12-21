@@ -39,6 +39,16 @@ else
   echo "xlsx: skipped (openpyxl not installed; CI job ifc-validate checks it)"
 fi
 
+# IDS requirements with IfcTester when it is installed (D-034)
+if python3 -c "import ifctester" 2>/dev/null; then
+  { BIMOWL=target/debug/bimowl python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/house examples/residential-6 \
+    && BIMOWL=target/debug/bimowl python3 scripts/ids-check.py --expect-fail tests/fixtures/ids/fails.ids examples/house; } \
+    >/tmp/bimowl-ids.log 2>&1 || { grep -E "FAIL|ids:|Error" /tmp/bimowl-ids.log | head -8; echo "ids: failed"; exit 1; }
+  echo "ids: ok"
+else
+  echo "ids: skipped (ifctester not installed; CI job ifc-validate checks it)"
+fi
+
 # every Rust source starts with the licence header (CLAUDE.md "Licence header")
 missing=$(find crates -name '*.rs' -not -path '*/target/*' -print0 \
   | xargs -0 -r awk 'FNR==1 && $0 != "// SPDX-License-Identifier: AGPL-3.0-or-later" {print FILENAME}')

@@ -6,3 +6,7 @@ ifcopenshell==0.9.0.post1
 pytest==9.1.1
 # XLSX reader for the budget check (MIT)
 openpyxl==3.1.5
+# IDS checker (LGPL-3.0-or-later, out of process, D-034) and the libraries it validates with
+ifctester==0.9.0
+xmlschema==4.3.2
+elementpath==5.1.4
