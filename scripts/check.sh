@@ -17,51 +17,64 @@ grep -E "^test result" /tmp/bimowl-test.log \
 [ $t -ne 0 ] && { grep -B2 -A12 -E "FAILED|panicked|^error" /tmp/bimowl-test.log | head -40; exit 1; }
 
 # README numbers come from bimowl stats (CLAUDE.md "Honest claims only")
-python3 scripts/readme-numbers.py --check || exit 1
+readme() { python3 scripts/readme-numbers.py --check || return 1; }
 
-# IFC validation with IfcOpenShell when it is installed (CI job ifc-validate is the oracle, D-007)
-if python3 -c "import ifcopenshell" 2>/dev/null; then
-  BIMOWL=target/debug/bimowl python3 scripts/ifc-validate.py examples/house examples/residential-6 \
-    >/tmp/bimowl-ifc.log 2>&1 || { grep error /tmp/bimowl-ifc.log | head -10; echo "ifc: failed"; exit 1; }
+# IFC validation with IfcOpenShell (CI job ifc-validate is the oracle, D-007)
+ifc() {
+  python3 scripts/ifc-validate.py examples/house examples/residential-6 >/tmp/bimowl-ifc.log 2>&1 \
+    || { grep error /tmp/bimowl-ifc.log | head -10; return 1; }
   python3 scripts/ifc-validate.py --expect-invalid tests/fixtures/ifc/broken.ifc >>/tmp/bimowl-ifc.log 2>&1 \
-    || { tail -3 /tmp/bimowl-ifc.log; echo "ifc: broken fixture validated"; exit 1; }
-  echo "ifc: ok ($(grep -c ': ok' /tmp/bimowl-ifc.log) files)"
-else
-  echo "ifc: skipped (ifcopenshell not installed; CI job ifc-validate checks it)"
-fi
+    || { tail -3 /tmp/bimowl-ifc.log; echo "ifc: broken fixture validated"; return 1; }
+}
 
-# XLSX budget read back by openpyxl when it is installed (CI runs it on every example)
-if python3 -c "import openpyxl" 2>/dev/null; then
-  BIMOWL=target/debug/bimowl python3 scripts/xlsx-check.py examples/sample.prices examples/house \
-    >/tmp/bimowl-xlsx.log 2>&1 || { grep error /tmp/bimowl-xlsx.log | head -5; tail -3 /tmp/bimowl-xlsx.log; echo "xlsx: failed"; exit 1; }
-  echo "xlsx: ok"
-else
-  echo "xlsx: skipped (openpyxl not installed; CI job ifc-validate checks it)"
-fi
+# import of IFC files written by IfcOpenShell, volumes against its kernel (D-050)
+foreign() {
+  python3 scripts/foreign-ifc.py >/tmp/bimowl-foreign.log 2>&1 \
+    || { grep -i error /tmp/bimowl-foreign.log | head -8; return 1; }
+}
 
-# IDS requirements with IfcTester when it is installed (D-034)
-if python3 -c "import ifctester" 2>/dev/null; then
-  { BIMOWL=target/debug/bimowl python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/house examples/residential-6 \
-    && BIMOWL=target/debug/bimowl python3 scripts/ids-check.py --expect-fail tests/fixtures/ids/fails.ids examples/house; } \
-    >/tmp/bimowl-ids.log 2>&1 || { grep -E "FAIL|ids:|Error" /tmp/bimowl-ids.log | head -8; echo "ids: failed"; exit 1; }
-  echo "ids: ok"
-else
-  echo "ids: skipped (ifctester not installed; CI job ifc-validate checks it)"
-fi
+# XLSX budget read back by openpyxl
+xlsx() {
+  python3 scripts/xlsx-check.py examples/sample.prices examples/house >/tmp/bimowl-xlsx.log 2>&1 \
+    || { grep error /tmp/bimowl-xlsx.log | head -5; tail -3 /tmp/bimowl-xlsx.log; return 1; }
+}
+
+# IDS requirements with IfcTester (D-034)
+ids() {
+  { python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/house examples/residential-6 \
+    && python3 scripts/ids-check.py --expect-fail tests/fixtures/ids/fails.ids examples/house; } \
+    >/tmp/bimowl-ids.log 2>&1 || { grep -E "FAIL|ids:|Error" /tmp/bimowl-ids.log | head -8; return 1; }
+}
 
 # quantities from a model against those from its re-imported IFC (D-049; CI runs every example)
-BIMOWL=target/debug/bimowl python3 scripts/ifc-roundtrip.py examples/house examples/residential-6 \
-  >/tmp/bimowl-roundtrip.log 2>&1 || { grep error /tmp/bimowl-roundtrip.log | head -8; echo "roundtrip: failed"; exit 1; }
-echo "roundtrip: ok"
+roundtrip() {
+  python3 scripts/ifc-roundtrip.py examples/house examples/residential-6 >/tmp/bimowl-roundtrip.log 2>&1 \
+    || { grep error /tmp/bimowl-roundtrip.log | head -8; return 1; }
+}
 
-# DXF plans audited by ezdxf when it is installed (D-043)
-if python3 -c "import ezdxf" 2>/dev/null; then
-  BIMOWL=target/debug/bimowl python3 scripts/dxf-check.py examples/house examples/residential-6 \
-    >/tmp/bimowl-dxf.log 2>&1 || { grep -v ": ok$" /tmp/bimowl-dxf.log | head -8; echo "dxf: failed"; exit 1; }
-  echo "dxf: ok"
-else
-  echo "dxf: skipped (ezdxf not installed; CI job ifc-validate checks it)"
-fi
+# DXF plans audited by ezdxf (D-043)
+dxf() {
+  python3 scripts/dxf-check.py examples/house examples/residential-6 >/tmp/bimowl-dxf.log 2>&1 \
+    || { grep -v ": ok$" /tmp/bimowl-dxf.log | head -8; return 1; }
+}
+
+# The oracles do not depend on each other: they run side by side. `<check>:<python module>`;
+# one whose module is not installed is skipped here and runs in the CI job ifc-validate.
+export BIMOWL=target/debug/bimowl
+out=$(mktemp -d); names=""
+for c in readme: roundtrip: ifc:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester dxf:ezdxf; do
+  n=${c%%:*}; m=${c#*:}; names="$names $n"
+  if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
+    echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"
+    continue
+  fi
+  { if "$n" >"$out/$n" 2>&1; then grep -q . "$out/$n" || echo "$n: ok" >"$out/$n"; echo 0; else echo "$n: failed" >>"$out/$n"; echo 1; fi >"$out/$n.code"; } &
+done
+wait
+bad=0
+for n in $names; do cat "$out/$n"; [ "$(cat "$out/$n.code")" = 0 ] || bad=1; done
+rm -rf "$out"
+[ $bad -ne 0 ] && exit 1
 
 # every Rust source starts with the licence header (CLAUDE.md "Licence header")
 missing=$(find crates -name '*.rs' -not -path '*/target/*' -print0 \

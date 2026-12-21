@@ -11,10 +11,11 @@
 //! - W0601 elements skipped because of their geometry
 //! - W0602 products of a class bimowl has no element for
 //! - W0603 openings that could not be cut from their host
-//! - W0604 doors and windows that got the shape of the opening they fill
+//!
+//! A door or window has the shape of the opening it fills, as in our own models.
 
 use crate::recover::{Said, recover};
-use crate::solid::{Solids, inside};
+use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Element, ElementData, ElementId, Kind, Level, Project, Slab};
@@ -334,7 +335,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     let mut openings: HashMap<u64, Result<Vec<Prism>, String>> = HashMap::new();
     for e in &f.entities {
         if kind_of(&e.name) == Some(Kind::Opening) {
-            openings.insert(e.id, geo.body(e));
+            openings.insert(e.id, geo.body(e).map(|b| b.solids));
         }
     }
     let mut geometry = Geometry::default();
@@ -363,49 +364,37 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         if kind == Kind::Opening && rels.filled.contains(&e.id) {
             continue; // the door or window stands for it
         }
-        let mut solids = match openings.get(&e.id) {
-            Some(b) => b.clone(),
-            None => geo.body(e),
-        };
-        if solids.as_ref().is_ok_and(Vec::is_empty) {
-            // no body of its own: the bodies of its parts (stair flights, wall panels)
-            let parts = rels.parts.get(&e.id).cloned().unwrap_or_default();
-            solids = parts
+        // the opening a door or window fills, cut back to its host: that is its shape here
+        // too, as in our own models
+        let hole = rels.fills.get(&e.id).and_then(|o| {
+            let v = openings.get(o)?.as_ref().ok()?;
+            let host = rels.voids.get(o).and_then(|h| f.get(*h));
+            let host = host.and_then(|h| geo.body(h).ok()).unwrap_or_default();
+            let part = |o| host.solids.iter().map(move |h| inside(o, h));
+            let cut: Vec<Prism> = v
                 .iter()
-                .filter_map(|p| f.get(*p))
-                .map(|p| geo.body(p))
-                .collect::<Result<Vec<_>, _>>()
-                .map(|v| v.concat());
-        }
-        let solids = match solids {
-            Ok(v) if !v.is_empty() => v,
+                .flat_map(part)
+                .filter_map(|r| r.ok().flatten())
+                .collect();
+            Some(if cut.is_empty() { v.clone() } else { cut })
+        });
+        let body = match (hole, openings.get(&e.id)) {
+            (Some(v), _) if !v.is_empty() => Ok(Body {
+                solids: v,
+                ..Body::default()
+            }),
+            (_, Some(o)) => o.clone().map(|solids| Body {
+                solids,
+                ..Body::default()
+            }),
+            _ => whole(&f, &mut geo, &rels, e),
+        };
+        let Body { solids, cuts } = match body {
+            Ok(b) if !b.solids.is_empty() => b,
             other => {
                 let why = other.err().unwrap_or_else(|| "no body geometry".into());
-                let hole = rels.fills.get(&e.id).and_then(|o| openings.get(o));
-                match hole {
-                    Some(Ok(v)) if !v.is_empty() => {
-                        let host = rels.fills.get(&e.id).and_then(|o| rels.voids.get(o));
-                        let host = host.and_then(|h| f.get(*h)).map(|h| geo.body(h));
-                        let host = host.and_then(Result::ok).unwrap_or_default();
-                        // the opening may stick out of the wall: keep what is inside
-                        let cut: Vec<Prism> = v
-                            .iter()
-                            .flat_map(|o| host.iter().map(move |h| inside(o, h)))
-                            .filter_map(|r| r.ok().flatten())
-                            .collect();
-                        notes.add(
-                            "W0604",
-                            &e.name,
-                            format!("given the shape of the opening: {why}"),
-                            e,
-                        );
-                        if cut.is_empty() { v.clone() } else { cut }
-                    }
-                    _ => {
-                        notes.add("W0601", &e.name, format!("skipped: {why}"), e);
-                        continue;
-                    }
-                }
+                notes.add("W0601", &e.name, format!("skipped: {why}"), e);
+                continue;
             }
         };
         let z0 = solids.iter().map(|s| s.z0).fold(f64::MAX, f64::min);
@@ -474,7 +463,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             kind,
             material,
             solids,
-            voids: Vec::new(),
+            voids: cuts,
         });
         project.elements.push(element);
         source.push(Source {
@@ -527,6 +516,22 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         entities: f.entities.len(),
         diags: notes.finish(file),
     })
+}
+
+/// Body of an element; without one of its own, the bodies of its parts (stair flights, wall
+/// panels).
+fn whole(f: &StepFile, geo: &mut Solids, rels: &Rels, e: &Entity) -> Result<Body, String> {
+    let mut b = geo.body(e)?;
+    if b.solids.is_empty() {
+        for p in rels.parts.get(&e.id).into_iter().flatten() {
+            if let Some(p) = f.get(*p) {
+                let mut part = geo.body(p)?;
+                b.solids.append(&mut part.solids);
+                b.cuts.append(&mut part.cuts);
+            }
+        }
+    }
+    Ok(b)
 }
 
 /// Cuts `void` from an item: through a slab as a hole of its profile, else as a void prism.

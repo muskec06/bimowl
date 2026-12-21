@@ -100,7 +100,7 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
             z1,
         }
     };
-    let mut spans: Vec<(f64, f64, f64, f64)> = voids
+    let spans: Vec<(f64, f64, f64, f64)> = voids
         .iter()
         .filter_map(|v| {
             let Profile::Polygon { outer: q, .. } = &v.profile else {
@@ -112,30 +112,31 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
                 .collect();
             let lo = us.iter().cloned().fold(f64::MAX, f64::min).max(0.0);
             let hi = us.iter().cloned().fold(f64::MIN, f64::max).min(len);
-            (hi > lo).then_some((lo, hi, v.z0.max(w.z0), v.z1.min(w.z1)))
+            let (z0, z1) = (v.z0.max(w.z0), v.z1.min(w.z1));
+            (hi > lo && z1 > z0).then_some((lo, hi, z0, z1))
         })
         .collect();
-    spans.sort_by(|x, y| x.0.total_cmp(&y.0));
+    // strips between the void edges; in each, what the voids over it leave standing
+    let mut stops: Vec<f64> = spans.iter().flat_map(|s| [s.0, s.1]).collect();
+    stops.extend([0.0, len]);
+    stops.sort_by(f64::total_cmp);
+    stops.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
     let mut out = Vec::new();
-    let mut cursor = 0.0;
-    for (lo, hi, vz0, vz1) in spans {
-        let lo = lo.max(cursor);
-        if lo >= hi {
-            continue;
+    for s in stops.windows(2) {
+        let m = (s[0] + s[1]) / 2.0;
+        let over = spans.iter().filter(|v| v.0 < m && v.1 > m);
+        let mut gaps: Vec<(f64, f64)> = over.map(|v| (v.2, v.3)).collect();
+        gaps.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut z = w.z0;
+        for (z0, z1) in gaps {
+            if z0 > z {
+                out.push(band(s[0], s[1], z, z0));
+            }
+            z = z.max(z1);
         }
-        if lo > cursor {
-            out.push(band(cursor, lo, w.z0, w.z1));
+        if z < w.z1 {
+            out.push(band(s[0], s[1], z, w.z1));
         }
-        if vz0 > w.z0 {
-            out.push(band(lo, hi, w.z0, vz0));
-        }
-        if vz1 < w.z1 {
-            out.push(band(lo, hi, vz1, w.z1));
-        }
-        cursor = hi;
-    }
-    if cursor < len {
-        out.push(band(cursor, len, w.z0, w.z1));
     }
     out
 }

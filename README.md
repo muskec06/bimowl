@@ -7,7 +7,7 @@ compiles it into IFC, drawings, quantities and a cost estimate.
 > lint) / `bimowl stats`, IFC4 export with base quantities (validated by IfcOpenShell and IDS
 > checks in CI), GLB, an SVG preview, quantity takeoff, a price-book budget (CSV/XLSX), brief
 > tests (`bimowl test`), clash detection, agent tooling (MCP, evals) and drawings (dimensioned plans,
-> sections, elevations as SVG and DXF) work; reading IFC4 back works on our own files, files of other tools are next (see [docs/STATUS.md](docs/STATUS.md)).
+> sections, elevations as SVG and DXF) work; reading IFC4 works on our own files and on a test building written by IfcOpenShell, no file from a commercial tool was tried yet (see [docs/STATUS.md](docs/STATUS.md)).
 
 ## Examples
 

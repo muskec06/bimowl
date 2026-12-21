@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! Placements and swept solids of an IFC file, turned into vertical prisms in world
-//! millimetres (D-048). A solid that is not a vertical prism, nor a box with one vertical
-//! edge, is refused with a short reason.
+//! millimetres (D-048, D-050). What is not made of vertical prisms is cut into them:
+//! an extrusion pushed sideways becomes a stack of boxes, a part taken off by a sloped plane
+//! a stack of voids. Layers are sampled at half height, which keeps the volume exact as long
+//! as outlines change linearly. The rest is refused with a short reason.
 
 use crate::step::{Entity, StepFile, Value};
 use bimowl_core::model::Point2;
@@ -16,6 +18,20 @@ const TOL: f64 = 0.01;
 const DIR_TOL: f64 = 1e-6;
 /// Placement chains longer than this are taken for a cycle.
 const MAX_CHAIN: usize = 64;
+/// Layers standing for a sloped edge are at most this high (mm).
+const LAYER: f64 = 100.0;
+const MAX_LAYERS: f64 = 100.0;
+/// Corners of the polygon standing for a full circle.
+const ROUND: usize = 48;
+/// Boolean results and mapped items nested deeper than this are refused.
+const MAX_DEPTH: usize = 16;
+
+/// Solids of a product, and what is taken off them.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Body {
+    pub solids: Vec<Prism>,
+    pub cuts: Vec<Prism>,
+}
 
 fn dot(a: V3, b: V3) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -57,6 +73,20 @@ impl Frame {
     fn point(&self, p: V3) -> V3 {
         let d = self.dir(p);
         [0, 1, 2].map(|i| self.o[i] + d[i])
+    }
+    /// The frame that undoes this one.
+    fn inverse(&self) -> Frame {
+        let row = |i: usize| [self.x[i], self.y[i], self.z[i]];
+        let turn = Frame {
+            o: [0.0; 3],
+            x: row(0),
+            y: row(1),
+            z: row(2),
+        };
+        Frame {
+            o: turn.dir(self.o).map(|c| -c),
+            ..turn
+        }
     }
     /// `inner`, given in this frame, in the frame this one is given in.
     fn then(&self, inner: &Frame) -> Frame {
@@ -173,9 +203,7 @@ impl Solids<'_> {
                             let Value::Typed(kind, ix) = s else {
                                 return Err(UNREADABLE.into());
                             };
-                            if kind != "IFCLINEINDEX" {
-                                return Err("curved profile".into());
-                            }
+                            let mut run = Vec::new();
                             // `IFCLINEINDEX((1,2,3))`: 1-based point numbers
                             for i in ix.as_list().ok_or(UNREADABLE)? {
                                 let p = match i {
@@ -184,7 +212,12 @@ impl Solids<'_> {
                                         .and_then(|n| pt(list.get(n)?.as_list()?)),
                                     _ => None,
                                 };
-                                out.push(p.ok_or(UNREADABLE)?);
+                                run.push(p.ok_or(UNREADABLE)?);
+                            }
+                            match (kind.as_str(), run.as_slice()) {
+                                ("IFCLINEINDEX", _) => out.extend(run),
+                                ("IFCARCINDEX", &[a, b, c]) => out.extend(arc(a, b, c)),
+                                _ => return Err("curved profile".into()),
                             }
                         }
                         Some(out)
@@ -223,21 +256,114 @@ impl Solids<'_> {
     fn profile(&self, v: &Value) -> Result<Profile, String> {
         let e = self.f.follow(v).ok_or(UNREADABLE)?;
         let len = |i: usize| e.arg(i).as_f64().map(|x| x * self.scale).ok_or(UNREADABLE);
+        let radius = |i: usize| e.arg(i).as_f64().map_or(0.0, |x| x * self.scale);
+        // corners (x, y, fillet radius) around the profile's own centre
+        let placed = |outer: &[(f64, f64, f64)], holes: &[Vec<(f64, f64, f64)>]| {
+            let (o, x) = self.axis2(e.arg(2)).ok_or(UNREADABLE)?;
+            let ring = |r: &[(f64, f64, f64)]| -> Vec<Point2> {
+                rounded(r)
+                    .iter()
+                    .map(|p| Point2::new(o.x + p.x * x.x - p.y * x.y, o.y + p.x * x.y + p.y * x.x))
+                    .collect()
+            };
+            Ok(Profile::Polygon {
+                outer: ring(outer),
+                holes: holes.iter().map(|h| ring(h)).collect(),
+            })
+        };
+        let rect = |a: f64, b: f64, r: f64| vec![(-a, -b, r), (a, -b, r), (a, b, r), (-a, b, r)];
         match e.name.as_str() {
-            "IFCRECTANGLEPROFILEDEF" => {
-                let (o, x) = self.axis2(e.arg(2)).ok_or(UNREADABLE)?;
+            "IFCRECTANGLEPROFILEDEF" => placed(&rect(len(3)? / 2.0, len(4)? / 2.0, 0.0), &[]),
+            "IFCROUNDEDRECTANGLEPROFILEDEF" => {
+                placed(&rect(len(3)? / 2.0, len(4)? / 2.0, len(5)?), &[])
+            }
+            "IFCRECTANGLEHOLLOWPROFILEDEF" => {
+                let (a, b, t) = (len(3)? / 2.0, len(4)? / 2.0, len(5)?);
+                placed(&rect(a, b, radius(7)), &[rect(a - t, b - t, radius(6))])
+            }
+            "IFCISHAPEPROFILEDEF" => {
                 let (a, b) = (len(3)? / 2.0, len(4)? / 2.0);
-                let outer = [(-a, -b), (a, -b), (a, b), (-a, b)]
-                    .map(|(u, w)| Point2::new(o.x + u * x.x - w * x.y, o.y + u * x.y + w * x.x));
-                Ok(Profile::Polygon {
-                    outer: outer.to_vec(),
-                    holes: Vec::new(),
-                })
+                let (w, h, r) = (len(5)? / 2.0, b - len(6)?, radius(7));
+                placed(
+                    &[
+                        (-a, -b, 0.0),
+                        (a, -b, 0.0),
+                        (a, -h, 0.0),
+                        (w, -h, r),
+                        (w, h, r),
+                        (a, h, 0.0),
+                        (a, b, 0.0),
+                        (-a, b, 0.0),
+                        (-a, h, 0.0),
+                        (-w, h, r),
+                        (-w, -h, r),
+                        (-a, -h, 0.0),
+                    ],
+                    &[],
+                )
+            }
+            "IFCTSHAPEPROFILEDEF" => {
+                let (b, a) = (len(3)? / 2.0, len(4)? / 2.0);
+                let (w, h, r) = (len(5)? / 2.0, b - len(6)?, radius(7));
+                placed(
+                    &[
+                        (-w, -b, 0.0),
+                        (w, -b, 0.0),
+                        (w, h, r),
+                        (a, h, 0.0),
+                        (a, b, 0.0),
+                        (-a, b, 0.0),
+                        (-a, h, 0.0),
+                        (-w, h, r),
+                    ],
+                    &[],
+                )
+            }
+            "IFCUSHAPEPROFILEDEF" => {
+                let (b, a) = (len(3)? / 2.0, len(4)? / 2.0);
+                let (w, h, r) = (len(5)? - a, b - len(6)?, radius(7));
+                placed(
+                    &[
+                        (-a, -b, 0.0),
+                        (a, -b, 0.0),
+                        (a, -h, 0.0),
+                        (w, -h, r),
+                        (w, h, r),
+                        (a, h, 0.0),
+                        (a, b, 0.0),
+                        (-a, b, 0.0),
+                    ],
+                    &[],
+                )
+            }
+            "IFCLSHAPEPROFILEDEF" => {
+                let b = len(3)? / 2.0;
+                let a = e.arg(4).as_f64().map_or(b, |w| w * self.scale / 2.0);
+                let (t, r) = (len(5)?, radius(6));
+                placed(
+                    &[
+                        (-a, -b, 0.0),
+                        (a, -b, 0.0),
+                        (a, t - b, 0.0),
+                        (t - a, t - b, r),
+                        (t - a, b, 0.0),
+                        (-a, b, 0.0),
+                    ],
+                    &[],
+                )
             }
             "IFCCIRCLEPROFILEDEF" => Ok(Profile::Circle {
                 center: self.axis2(e.arg(2)).ok_or(UNREADABLE)?.0,
                 radius: len(3)?,
             }),
+            "IFCCIRCLEHOLLOWPROFILEDEF" => {
+                let c = self.axis2(e.arg(2)).ok_or(UNREADABLE)?.0;
+                let r = len(3)?;
+                Ok(Profile::Polygon {
+                    outer: circle(c, r),
+                    holes: vec![circle(c, r - len(4)?)],
+                })
+            }
             "IFCARBITRARYCLOSEDPROFILEDEF" => Ok(Profile::Polygon {
                 outer: self.curve(e.arg(2))?,
                 holes: Vec::new(),
@@ -256,11 +382,8 @@ impl Solids<'_> {
         }
     }
 
-    /// One `IfcExtrudedAreaSolid` placed by `at` as a vertical prism, or why it is not one.
-    fn extrusion(&self, e: &Entity, at: &Frame) -> Result<Prism, String> {
-        if e.name != "IFCEXTRUDEDAREASOLID" {
-            return Err(e.name.clone());
-        }
+    /// One `IfcExtrudedAreaSolid` placed by `at` as vertical prisms, or why it is not.
+    fn extrusion(&self, e: &Entity, at: &Frame) -> Result<Vec<Prism>, String> {
         let profile = self.profile(e.arg(0))?;
         let frame = at.then(&self.axis3(e.arg(1)).ok_or(UNREADABLE)?);
         let dir = self
@@ -291,54 +414,224 @@ impl Solids<'_> {
                     holes: holes.iter().map(|h| flat(h)).collect(),
                 },
             };
-            return Ok(Prism {
+            return Ok(vec![Prism {
                 profile,
                 z0: z.min(z + d[2]),
                 z1: z.max(z + d[2]),
-            });
+            }]);
         }
-        // a box lying on its side (beams, wall openings): one of its edges is vertical
-        let side = || "extrusion that is neither vertical nor an upright box".to_string();
-        let Profile::Polygon { outer, holes } = &profile else {
-            return Err(side());
-        };
-        if outer.len() != 4 || !holes.is_empty() {
-            return Err(side());
+        if d[2].abs() > eps || frame.z[2].abs() > 1.0 - DIR_TOL {
+            return Err("extrusion that is neither vertical nor horizontal".into());
         }
-        let q: Vec<V3> = outer.iter().map(world).collect();
-        let (a, b) = (minus(q[1], q[0]), minus(q[3], q[0]));
-        let gap = minus(minus(q[2], q[1]), b);
-        let square = |u: V3, v: V3| dot(u, v).abs() <= 1e-6 * (dot(u, u) * dot(v, v)).sqrt();
-        let vertical = |v: V3| v[0].abs() < TOL && v[1].abs() < TOL;
-        if dot(gap, gap).sqrt() > TOL || !square(a, b) || !square(a, d) || !square(b, d) {
-            return Err(side());
-        }
-        let (h, w) = if vertical(a) {
-            (a, b)
-        } else if vertical(b) {
-            (b, a)
-        } else {
-            return Err(side());
+        let rings: Vec<Vec<V3>> = match &profile {
+            Profile::Circle { center, radius } => {
+                vec![circle(*center, *radius).iter().map(world).collect()]
+            }
+            Profile::Polygon { outer, holes } => std::iter::once(outer)
+                .chain(holes)
+                .map(|r| r.iter().map(world).collect())
+                .collect(),
         };
-        let p = |s: f64, t: f64| {
-            Point2::new(q[0][0] + w[0] * s + d[0] * t, q[0][1] + w[1] * s + d[1] * t)
-        };
-        let z = q[0][2];
-        Ok(Prism {
-            profile: Profile::Polygon {
-                outer: ccw(vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0), p(0.0, 1.0)]),
-                holes: Vec::new(),
-            },
-            z0: z.min(z + h[2]),
-            z1: z.max(z + h[2]),
-        })
+        Ok(pushed(&rings, d))
     }
 
-    /// The `Body` solids of a product. `Ok(empty)`: it has no body representation.
-    pub fn body(&mut self, product: &Entity) -> Result<Vec<Prism>, String> {
+    /// One representation item, placed by `at`, added to `out`.
+    fn item(&self, e: &Entity, at: &Frame, out: &mut Body, depth: usize) -> Result<(), String> {
+        if depth > MAX_DEPTH {
+            return Err("geometry nested too deep".into());
+        }
         let f = self.f;
+        match e.name.as_str() {
+            "IFCEXTRUDEDAREASOLID" => out.solids.extend(self.extrusion(e, at)?),
+            "IFCMAPPEDITEM" => {
+                let map = f.follow(e.arg(0)).ok_or(UNREADABLE)?;
+                let origin = self.axis3(map.arg(0)).ok_or(UNREADABLE)?;
+                let target = self.operator(e.arg(1))?;
+                let at = at.then(&target).then(&origin.inverse());
+                let items = f.follow(map.arg(1)).and_then(|r| r.arg(3).as_list());
+                for i in items.ok_or(UNREADABLE)? {
+                    self.item(f.follow(i).ok_or(UNREADABLE)?, &at, out, depth + 1)?;
+                }
+            }
+            "IFCBOOLEANCLIPPINGRESULT" | "IFCBOOLEANRESULT" => {
+                if e.arg(0).as_enum() != Some("DIFFERENCE") {
+                    return Err(e.name.clone());
+                }
+                let mut b = Body::default();
+                let first = f.follow(e.arg(1)).ok_or(UNREADABLE)?;
+                self.item(first, at, &mut b, depth + 1)?;
+                let second = f.follow(e.arg(2)).ok_or(UNREADABLE)?;
+                if second.name.contains("HALFSPACE") {
+                    self.half_space(second, at, &mut b)?;
+                } else {
+                    let mut off = Body::default();
+                    self.item(second, at, &mut off, depth + 1)?;
+                    if !off.cuts.is_empty() {
+                        return Err("boolean of booleans".into());
+                    }
+                    for (o, s) in off
+                        .solids
+                        .iter()
+                        .flat_map(|o| b.solids.iter().map(move |s| (o, s)))
+                    {
+                        let c = inside(o, s).map_err(|()| "boolean too complex")?;
+                        b.cuts.extend(c);
+                    }
+                }
+                out.solids.append(&mut b.solids);
+                out.cuts.append(&mut b.cuts);
+            }
+            n => return Err(n.to_string()),
+        }
+        Ok(())
+    }
+
+    /// `IfcCartesianTransformationOperator3D` without scaling or mirroring.
+    fn operator(&self, v: &Value) -> Result<Frame, String> {
+        let e = self.f.follow(v).ok_or(UNREADABLE)?;
+        let scaled = |i: usize| e.arg(i).as_f64().is_some_and(|s| (s - 1.0).abs() > 1e-6);
+        // Scale; Scale2 and Scale3 of the non-uniform one
+        if scaled(3) || scaled(5) || scaled(6) {
+            return Err("scaled mapped item".into());
+        }
+        let dir = |i: usize| match e.arg(i) {
+            Value::Null => Ok(None),
+            v => self
+                .coords(v, 1.0)
+                .and_then(unit)
+                .map(Some)
+                .ok_or(UNREADABLE),
+        };
+        let o = self.coords(e.arg(2), self.scale).ok_or(UNREADABLE)?;
+        let (x, y, z) = (dir(0)?, dir(1)?, dir(4)?);
+        let z = z.unwrap_or_else(|| match (x, y) {
+            (Some(x), Some(y)) => cross(x, y),
+            _ => Frame::WORLD.z,
+        });
+        let x = x.unwrap_or(match y {
+            Some(y) => cross(y, z),
+            None => Frame::WORLD.x,
+        });
+        let own = cross(z, x);
+        if dot(x, z).abs() > 1e-6 || y.is_some_and(|y| dot(y, own) < 1.0 - 1e-6) {
+            return Err("mirrored mapped item".into());
+        }
+        Ok(Frame { o, x, y: own, z })
+    }
+
+    /// Takes a half space off the solids of `b`.
+    fn half_space(&self, e: &Entity, at: &Frame, b: &mut Body) -> Result<(), String> {
+        let plane = self.f.follow(e.arg(0)).ok_or(UNREADABLE)?;
+        if plane.name != "IFCPLANE" {
+            return Err(format!("cut by {}", plane.name));
+        }
+        let p = at.then(&self.axis3(plane.arg(0)).ok_or(UNREADABLE)?);
+        // the removed side: against the normal when the agreement flag is true
+        let n = if e.arg(1).as_enum() == Some("T") {
+            p.z.map(|c| -c)
+        } else {
+            p.z
+        };
+        let bound = if e.name == "IFCPOLYGONALBOUNDEDHALFSPACE" {
+            let to = at.then(&self.axis3(e.arg(2)).ok_or(UNREADABLE)?);
+            if to.z[2].abs() < 1.0 - DIR_TOL {
+                return Err("cut bounded sideways".into());
+            }
+            let ring = self.curve(e.arg(3))?;
+            let q = ring.iter().map(|c| to.point([c.x, c.y, 0.0]));
+            Some(ccw(q.map(|q| Point2::new(q[0], q[1])).collect()))
+        } else {
+            None
+        };
+        // signed distance beyond the plane, at height z
+        let beyond = |q: Point2, z: f64| dot(minus([q.x, q.y, z], p.o), n);
+        let (up, side) = (n[2].abs() > 1.0 - DIR_TOL, n[2].abs() < DIR_TOL);
+        let mut kept = Vec::new();
+        for mut s in std::mem::take(&mut b.solids) {
+            if up && bound.is_none() {
+                if n[2] > 0.0 {
+                    s.z1 = s.z1.min(p.o[2]);
+                } else {
+                    s.z0 = s.z0.max(p.o[2]);
+                }
+                if s.z1 - s.z0 > TOL {
+                    kept.push(s);
+                }
+                continue;
+            }
+            let ring = match &s.profile {
+                Profile::Polygon { outer, .. } => outer.clone(),
+                Profile::Circle { center, radius } => circle(*center, *radius),
+            };
+            let far = ring
+                .iter()
+                .flat_map(|q| [beyond(*q, s.z0), beyond(*q, s.z1)])
+                .fold(f64::MIN, f64::max);
+            if far <= TOL {
+                kept.push(s); // the plane misses it
+                continue;
+            }
+            let holes = match &s.profile {
+                Profile::Polygon { holes, .. } => holes.clone(),
+                Profile::Circle { .. } => Vec::new(),
+            };
+            let part = |sign: f64, z: f64| -> Option<Profile> {
+                let outer = half_plane(&ring, |q| beyond(q, z) * sign);
+                let hole = |h: &Vec<Point2>| half_plane(h, |q| beyond(q, z) * sign);
+                (outer.len() > 2 && signed_area(&outer).abs() > 1.0).then(|| Profile::Polygon {
+                    outer,
+                    holes: holes.iter().map(hole).filter(|h| h.len() > 2).collect(),
+                })
+            };
+            if side && bound.is_none() {
+                if let Some(profile) = part(-1.0, s.z0) {
+                    kept.push(Prism { profile, ..s });
+                }
+                continue;
+            }
+            // heights where the plane passes a corner of the outline
+            let mut stops = Vec::new();
+            if !side {
+                stops.extend(ring.iter().map(|q| p.o[2] - beyond(*q, p.o[2]) / n[2]));
+            }
+            let lowest = stops.iter().copied().fold(f64::MAX, f64::min);
+            let highest = stops.iter().copied().fold(f64::MIN, f64::max);
+            stops.retain(|z| *z > s.z0 && *z < s.z1);
+            stops.extend([s.z0, s.z1]);
+            let passing = |a: f64, b: f64| a < highest - TOL && b > lowest + TOL;
+            for (z0, z1) in layers(stops, passing) {
+                let Some(mut profile) = part(1.0, (z0 + z1) / 2.0) else {
+                    continue;
+                };
+                if let (Some(c), Profile::Polygon { outer, holes }) = (&bound, &mut profile) {
+                    if !holes.is_empty() {
+                        return Err("boolean too complex".into());
+                    }
+                    *outer = if convex(c) {
+                        clip_convex(outer, c)
+                    } else if convex(outer) {
+                        clip_convex(c, outer)
+                    } else {
+                        return Err("boolean too complex".into());
+                    };
+                    if outer.len() < 3 || signed_area(outer).abs() < 1.0 {
+                        continue;
+                    }
+                }
+                b.cuts.push(Prism { profile, z0, z1 });
+            }
+            kept.push(s);
+        }
+        b.solids = kept;
+        Ok(())
+    }
+
+    /// The `Body` solids of a product. Empty: it has no body representation.
+    pub fn body(&mut self, product: &Entity) -> Result<Body, String> {
+        let f = self.f;
+        let mut out = Body::default();
         let Some(shape) = f.follow(product.arg(6)) else {
-            return Ok(Vec::new());
+            return Ok(out);
         };
         let reps = shape.arg(2).as_list().unwrap_or_default();
         let Some(body) = reps
@@ -346,18 +639,172 @@ impl Solids<'_> {
             .filter_map(|r| f.follow(r))
             .find(|r| r.arg(1).as_str() == Some("Body"))
         else {
-            return Ok(Vec::new());
+            return Ok(out);
         };
         let at = self
             .placement(product.arg(5))
             .ok_or("unsupported placement")?;
-        body.arg(3)
-            .as_list()
-            .unwrap_or_default()
-            .iter()
-            .map(|i| self.extrusion(f.follow(i).ok_or(UNREADABLE)?, &at))
-            .collect()
+        for i in body.arg(3).as_list().unwrap_or_default() {
+            self.item(f.follow(i).ok_or(UNREADABLE)?, &at, &mut out, 0)?;
+        }
+        Ok(out)
     }
+}
+
+/// A full circle as a polygon of the same area.
+fn circle(c: Point2, r: f64) -> Vec<Point2> {
+    let step = std::f64::consts::TAU / ROUND as f64;
+    let r = r * (step / step.sin()).sqrt();
+    (0..ROUND)
+        .map(|i| (i as f64 * step).sin_cos())
+        .map(|(s, k)| Point2::new(c.x + r * k, c.y + r * s))
+        .collect()
+}
+
+/// Points on the arc from `a` through `b` to `c`, ends included, at most 5° apart.
+fn arc(a: Point2, b: Point2, c: Point2) -> Vec<Point2> {
+    let d = 2.0 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
+    if d.abs() < 1e-9 {
+        return vec![a, b, c]; // on one line
+    }
+    let q = |p: Point2| p.x * p.x + p.y * p.y;
+    let o = Point2::new(
+        (q(a) * (b.y - c.y) + q(b) * (c.y - a.y) + q(c) * (a.y - b.y)) / d,
+        (q(a) * (c.x - b.x) + q(b) * (a.x - c.x) + q(c) * (b.x - a.x)) / d,
+    );
+    let tau = std::f64::consts::TAU;
+    let angle = |p: Point2| (p.y - o.y).atan2(p.x - o.x);
+    let r = (a.x - o.x).hypot(a.y - o.y);
+    // `d` is positive when a, b, c turn left
+    let mut turn = (angle(c) - angle(a)).rem_euclid(tau);
+    if d < 0.0 {
+        turn -= tau;
+    }
+    let n = (turn.abs().to_degrees() / 5.0).ceil().max(1.0);
+    let mut out: Vec<Point2> = (0..n as usize)
+        .map(|i| (angle(a) + turn * i as f64 / n).sin_cos())
+        .map(|(s, k)| Point2::new(o.x + r * k, o.y + r * s))
+        .collect();
+    out.push(c);
+    out
+}
+
+/// Polygon with right-angled corners `(x, y, r)`, each rounded by its radius.
+fn rounded(corners: &[(f64, f64, f64)]) -> Vec<Point2> {
+    let n = corners.len();
+    let mut out = Vec::new();
+    for (i, &(x, y, r)) in corners.iter().enumerate() {
+        if r <= 0.0 {
+            out.push(Point2::new(x, y));
+            continue;
+        }
+        let to = |j: usize| {
+            let (dx, dy) = (corners[j].0 - x, corners[j].1 - y);
+            let l = dx.hypot(dy).max(1e-12);
+            (dx / l * r, dy / l * r)
+        };
+        let (p, q) = (to((i + n - 1) % n), to((i + 1) % n));
+        // point of the arc nearest to the corner
+        let k = 1.0 - std::f64::consts::FRAC_1_SQRT_2;
+        out.extend(arc(
+            Point2::new(x + p.0, y + p.1),
+            Point2::new(x + (p.0 + q.0) * k, y + (p.1 + q.1) * k),
+            Point2::new(x + q.0, y + q.1),
+        ));
+    }
+    out
+}
+
+/// Height ranges between `stops`; those that are `sloped` are split into thin layers.
+fn layers(mut stops: Vec<f64>, sloped: impl Fn(f64, f64) -> bool) -> Vec<(f64, f64)> {
+    stops.sort_by(f64::total_cmp);
+    stops.dedup_by(|a, b| (*a - *b).abs() < TOL);
+    let mut out = Vec::new();
+    for w in stops.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        let n = if sloped(a, b) {
+            ((b - a) / LAYER).ceil().clamp(1.0, MAX_LAYERS)
+        } else {
+            1.0
+        };
+        let at = |i: f64| a + (b - a) * i / n;
+        out.extend((0..n as usize).map(|i| (at(i as f64), at(i as f64 + 1.0))));
+    }
+    out
+}
+
+/// A profile (outline and holes, in any plane that is not horizontal) pushed along the
+/// horizontal vector `d`, as boxes on top of each other.
+fn pushed(rings: &[Vec<V3>], d: V3) -> Vec<Prism> {
+    let edges: Vec<(V3, V3)> = rings
+        .iter()
+        .flat_map(|r| (0..r.len()).map(|i| (r[i], r[(i + 1) % r.len()])))
+        .collect();
+    let crossing = |a: f64, b: f64| {
+        let m = (a + b) / 2.0;
+        edges
+            .iter()
+            .filter(move |(p, q)| (p[2] > m) != (q[2] > m))
+            .copied()
+    };
+    let slanted = |a: f64, b: f64| {
+        crossing(a, b).any(|(p, q)| {
+            let run = (q[0] - p[0]).hypot(q[1] - p[1]);
+            run * (b - a) > TOL * (q[2] - p[2]).abs()
+        })
+    };
+    let stops = edges.iter().map(|(p, _)| p[2]).collect();
+    let mut out = Vec::new();
+    for (z0, z1) in layers(stops, slanted) {
+        let m = (z0 + z1) / 2.0;
+        let mut at: Vec<Point2> = crossing(z0, z1)
+            .map(|(p, q)| {
+                let t = (m - p[2]) / (q[2] - p[2]);
+                Point2::new(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+            })
+            .collect();
+        // all lie on one line: order them along it, then solid is between 1–2, 3–4, …
+        at.sort_by(|a, b| {
+            if (a.x - b.x).abs() > 1e-6 {
+                a.x.total_cmp(&b.x)
+            } else {
+                a.y.total_cmp(&b.y)
+            }
+        });
+        for w in at.chunks_exact(2) {
+            let (a, b) = (w[0], w[1]);
+            if (a.x - b.x).hypot(a.y - b.y) < TOL {
+                continue;
+            }
+            let far = |p: Point2| Point2::new(p.x + d[0], p.y + d[1]);
+            out.push(Prism {
+                profile: Profile::Polygon {
+                    outer: ccw(vec![a, b, far(b), far(a)]),
+                    holes: Vec::new(),
+                },
+                z0,
+                z1,
+            });
+        }
+    }
+    out
+}
+
+/// The part of a polygon where `side` is positive.
+fn half_plane(poly: &[Point2], side: impl Fn(Point2) -> f64) -> Vec<Point2> {
+    let mut out = Vec::new();
+    for i in 0..poly.len() {
+        let (p, q) = (poly[i], poly[(i + 1) % poly.len()]);
+        let (sp, sq) = (side(p), side(q));
+        if sp >= 0.0 {
+            out.push(p);
+        }
+        if (sp > 0.0 && sq < 0.0) || (sp < 0.0 && sq > 0.0) {
+            let t = sp / (sp - sq);
+            out.push(Point2::new(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t));
+        }
+    }
+    out
 }
 
 fn signed_area(p: &[Point2]) -> f64 {

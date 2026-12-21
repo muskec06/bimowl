@@ -7,3 +7,10 @@
 - Next step will use: `StepFile` as the reference the IFClite adapter must match.
 - Run: `STEP_TIMES=1 cargo test -q --release -p bimowl-ifcin -- --nocapture` (tower 0.19 s)
 - Decision: D-046. Complex instances `#1=(A()B())` give E0601 (none in IFC4 from common tools).
+
+### phase-6/02-ifclite-adapter — done, not adopted (9292f08)
+- What exists: decision D-047 only (no code): IFClite v35, MPL-2.0, but very fast major
+  churn and a transitive Unicode-3.0 crate (not on the allowed list → owner decision).
+- Next step will use: `bimowl_ifcin::step` as the only reader.
+- Run: `grep D-047 docs/DECISIONS.md`
+- Open: revisit for geometry if 05 shows many skipped non-extruded solids.

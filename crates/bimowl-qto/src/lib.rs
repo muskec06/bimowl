@@ -154,6 +154,16 @@ fn plan(it: &Item) -> (Mm, Mm) {
     )
 }
 
+/// Largest plan area of the solids standing at one height: all pieces of our own walls; an
+/// imported gable is a stack of layers.
+fn foot_area(it: &Item) -> Mm {
+    let at = |z: Mm| {
+        let side = it.solids.iter().filter(move |s| s.z0 <= z && s.z1 > z);
+        side.map(|s| s.profile.area()).sum::<Mm>()
+    };
+    it.solids.iter().map(|s| at(s.z0)).fold(0.0, Mm::max)
+}
+
 /// Area of a wall's voids seen from the side: void volume over the wall thickness.
 fn void_side_area(it: &Item, thickness: Mm) -> Mm {
     if thickness <= 0.0 {
@@ -177,12 +187,11 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             ElementData::Wall(w) => {
                 let th = t.wall.get(&w.wall_type).map_or(0.0, |x| x.thickness);
                 let h = height(it);
-                let length = if th > 0.0 {
-                    it.solids.iter().map(|s| s.profile.area()).sum::<Mm>() / th
+                let (length, gross) = if th > 0.0 {
+                    (foot_area(it) / th, vol(&it.solids) / th)
                 } else {
-                    0.0
+                    (0.0, 0.0)
                 };
-                let gross = length * h;
                 vec![
                     (Length, length * M),
                     (Height, h * M),

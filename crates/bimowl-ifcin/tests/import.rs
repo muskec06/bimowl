@@ -94,7 +94,7 @@ fn foreign_file_has_the_hand_computed_volumes() {
     let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-6, "{a} is not {b}");
     // wall 5 × 0.2 × 3 less the opening, cut back to the wall thickness: 1 × 0.2 × 2.1
     near(m3(0), 3.0 - 0.42);
-    // the brep door takes the opening's shape inside the wall
+    // the door has the shape of its opening inside the wall
     near(m3(1), 0.42);
     near(m3(2), 0.3 * 0.5 * 4.0);
     near(m3(3), std::f64::consts::PI * 0.25 * 0.25 * 3.0);
@@ -126,9 +126,8 @@ fn foreign_file_reports_what_it_leaves_out() {
     assert_eq!(
         got,
         [
-            "W0601 1 IFCCOLUMN skipped: extrusion that is neither vertical nor an upright box (#90)",
+            "W0601 1 IFCCOLUMN skipped: extrusion that is neither vertical nor horizontal (#90)",
             "W0602 1 IFCFURNITURE ignored: no such element in bimowl (#116)",
-            "W0604 1 IFCDOOR given the shape of the opening: IFCFACETEDBREP (#56)",
         ]
     );
 }
