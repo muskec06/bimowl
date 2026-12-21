@@ -13,7 +13,7 @@ chain against the qto wall length and the grid chain against the axis spacing.
 | phase-5/01-plan-cut | 3adc0fb | bimowl-draw: plan cut 1.2 m up as typed primitives on 11 layers. |
 | phase-5/02-plan-svg | 8fdcaf1 | A3 SVG sheets at the smallest fitting scale; CLI and MCP `draw`. |
 | phase-5/03-dimensions | 5a6560f | Facade, grid and overall chains, level mark, room labels, opening tags. |
-| phase-5/04-dxf | see STATUS | Own R2000 DXF writer with DIMENSION entities; ezdxf audit in CI. |
+| phase-5/04-dxf | f3b2dc0 | Own R2000 DXF writer with DIMENSION entities; ezdxf audit in CI. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

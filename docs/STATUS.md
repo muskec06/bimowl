@@ -32,13 +32,13 @@ Rules: CLAUDE.md → "Session routine".
 | [01-plan-cut](steps/phase-5/01-plan-cut.md) | done | 3adc0fb |
 | [02-plan-svg](steps/phase-5/02-plan-svg.md) | done | 8fdcaf1 |
 | [03-dimensions](steps/phase-5/03-dimensions.md) | done | 5a6560f |
-| [04-dxf](steps/phase-5/04-dxf.md) | done | COMMIT |
+| [04-dxf](steps/phase-5/04-dxf.md) | done | f3b2dc0 |
 | [05-sections-elevations](steps/phase-5/05-sections-elevations.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-5/04-dxf — done (COMMIT)
+### phase-5/04-dxf — done (f3b2dc0)
 - What exists: crate bimowl-dxf (`dxf(&Drawing, subtitle) -> String`: R2000 tables, LTYPE
   CENTER/DASHED, layers with colour/weight, HATCH SOLID/ANSI31, DIMENSION + *Dn blocks, XDATA
   ids, LAYOUT objects); CLI/MCP `draw --dxf`; scripts/dxf-check.py (ezdxf audit) in check.sh + CI.
