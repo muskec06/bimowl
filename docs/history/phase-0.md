@@ -41,3 +41,13 @@ Older handoff notes, moved from STATUS.md.
 | [04-example-buildings](../steps/phase-0/04-example-buildings.md) | done | 9d2040c |
 | [05-phase-1-plan](../steps/phase-0/05-phase-1-plan.md) | done | e0a4a04 |
 
+
+### 03-resolve-and-check — done (f1249db)
+- What exists: `bimowl_core::resolve` — `load(entry, &dyn Loader) -> (Option<Project>, Vec<Diagnostic>)`,
+  `FsLoader`/`MemLoader`, `summary(project, diags)`, `count`, `dump(&Project)`, `expand_range`;
+  resolve/elements.rs (templates, overrides, hosts, type checks). CLI `bimowl check <file|dir>`.
+- Next step will use: `resolve::load` + `Project::count_by_kind` for `bimowl stats`.
+- Run: `cargo run -q -p bimowl-cli -- check tests/golden/lang/tower-30.bimowl`
+- Decision: D-022. Codes E0101–E0116, W0101–W0104 each covered in tests/golden/resolve/.
+- Open: tower-30 design file gives 4,842 elements; the §7 target (~20,000) needs facade detail.
+
