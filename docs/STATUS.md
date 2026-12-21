@@ -33,12 +33,12 @@ Rules: CLAUDE.md → "Session routine".
 | [02-regions](steps/phase-7/02-regions.md) | done | 79ab695 |
 | [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | done | 9763233 |
 | [04-progressive-design](steps/phase-7/04-progressive-design.md) | done | 48edbca |
-| [05-options](steps/phase-7/05-options.md) | done | HASH5 |
+| [05-options](steps/phase-7/05-options.md) | done | 4c3cabd |
 | [06-phase-8-plan](steps/phase-7/06-phase-8-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-7/05-options — done (HASH5)
+### phase-7/05-options — done (4c3cabd)
 - What exists: `option` blocks (ast `StmtKind::Option`, params.rs `Params::read(.., option, ..)`,
   resolve/files.rs `State::apply`, `Variant`, `Loaded.options`), `--option`; bimowl-qto/src/summary.rs
   `summary`; bimowl-cli/src/compare.rs `run`; MCP `compare` and `option`; tower-30 has three options.
