@@ -103,3 +103,23 @@ fn preview_writes_svg_for_one_level() {
     assert!(svg.contains("data-id=\"L00/") && !svg.contains("data-id=\"L01/"));
     let _ = std::fs::remove_file(&out_path);
 }
+
+#[test]
+fn test_reports_failures_on_the_brief() {
+    let brief = golden("test/tower-fail.req");
+    let out = bimowl(&[
+        "test",
+        &golden("../../examples/tower-30"),
+        "--brief",
+        &brief,
+    ]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let got = String::from_utf8_lossy(&out.stdout).replace(&brief, "tower-fail.req");
+    let path = std::path::Path::new(&golden("test/tower-fail.out")).to_path_buf();
+    if std::env::var_os("BLESS").is_some() {
+        std::fs::write(&path, &got).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), got);
+    let ok = bimowl(&["test", &golden("../../examples/house")]);
+    assert!(ok.status.success(), "{ok:?}");
+}

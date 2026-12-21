@@ -20,6 +20,7 @@ bimowl-glb = { path = "../bimowl-glb" }
 bimowl-geom = { path = "../bimowl-geom" }
 bimowl-qto = { path = "../bimowl-qto" }
 bimowl-cost = { path = "../bimowl-cost" }
+bimowl-brief = { path = "../bimowl-brief" }
 
 [lints]
 workspace = true

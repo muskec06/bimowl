@@ -24,6 +24,10 @@ Commands:
                      Budget from a price book (docs/PRICEBOOK.md): quantity,
                      unit price and amount per item, total, unpriced elements;
                      also as CSV and as XLSX (Budget and Takeoff sheets).
+  test <file|dir> [--brief brief.req] [--json]
+                     Check the model against its brief (docs/BRIEF.md; default
+                     <dir>/brief.req): failures located on the brief, a pass/fail
+                     summary. Exit code 1 on any failure.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -92,6 +96,17 @@ fn main() -> ExitCode {
                 eprintln!(
                     "bimowl cost: needs <file|dir> and --prices <book>\n  hint: bimowl cost tower.bimowl --prices sample.prices"
                 );
+                ExitCode::from(2)
+            }
+        },
+        Some("test") => match positional(&args) {
+            Some(path) => test(
+                path,
+                flag(&args, "--brief"),
+                args.iter().any(|a| a == "--json"),
+            ),
+            None => {
+                eprintln!("bimowl test: missing <file|dir>\n  hint: bimowl test examples/tower-30");
                 ExitCode::from(2)
             }
         },
@@ -525,4 +540,89 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
     }
     println!("{}", summary(&diags));
     ExitCode::SUCCESS
+}
+
+fn test(path: &str, brief: Option<&str>, json: bool) -> ExitCode {
+    use bimowl_core::diag::{Severity, summary};
+    use bimowl_core::resolve::{FsLoader, join};
+    let brief_path = brief.map_or_else(|| join(&entry(path), "brief.req"), str::to_string);
+    let src = match std::fs::read_to_string(&brief_path) {
+        Ok(s) => s,
+        Err(e) => {
+            println!(
+                "bimowl test: cannot read {brief_path}: {e}\n  hint: write a brief (docs/BRIEF.md) or pass --brief <file>"
+            );
+            return ExitCode::from(1);
+        }
+    };
+    let (b, mut diags) = bimowl_brief::parse(&brief_path, &src);
+    let Some(p) = load_ok(path) else {
+        return ExitCode::from(1);
+    };
+    let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
+    let mut total = None;
+    if let Some((rel, line)) = &b.prices {
+        let book_path = join(&brief_path, rel);
+        let (book, d) = bimowl_cost::parse(&book_path, &FsLoader);
+        if d.iter().any(|x| x.severity == Severity::Error) {
+            diags.extend(d);
+            diags.push(bimowl_core::diag::Diagnostic::error(
+                &brief_path,
+                *line,
+                1,
+                "E0309",
+                format!("price book {rel} has errors"),
+            ));
+        } else {
+            total = Some(bimowl_cost::cost(&book, &t).0.total as f64 / 100.0);
+        }
+    }
+    if diags.iter().any(|d| d.severity == Severity::Error) {
+        for d in &diags {
+            println!("{d}");
+        }
+        println!("{}", summary(&diags));
+        return ExitCode::from(1);
+    }
+    let out = bimowl_brief::eval::evaluate(&b, &p, &t, total);
+    let failed = out.iter().filter(|o| !o.pass).count();
+    if json {
+        let items: Vec<String> = b
+            .reqs
+            .iter()
+            .zip(&out)
+            .map(|(r, o)| {
+                format!(
+                    "{{\"line\":{},\"requirement\":\"{}\",\"pass\":{},\"got\":\"{}\"}}",
+                    r.line,
+                    r.to_string().replace('"', "'"),
+                    o.pass,
+                    o.got.replace('"', "'")
+                )
+            })
+            .collect();
+        println!(
+            "{{\"brief\":\"{}\",\"passed\":{},\"failed\":{failed},\"results\":[\n{}\n]}}",
+            b.name.replace('"', "'"),
+            out.len() - failed,
+            items.join(",\n")
+        );
+    } else {
+        for d in diags
+            .iter()
+            .chain(&bimowl_brief::eval::diagnostics(&brief_path, &b, &out))
+        {
+            println!("{d}");
+        }
+        println!(
+            "{}: {} passed, {failed} failed",
+            if b.name.is_empty() { &p.name } else { &b.name },
+            out.len() - failed
+        );
+    }
+    if failed > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
 }

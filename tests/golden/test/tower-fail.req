@@ -1,0 +1,13 @@
+# Deliberately failing brief for the tower: every subject, some passing, some failing.
+brief "Tower 30, stricter"
+prices "../../../examples/sample.prices"
+require levels >= 40
+require height <= 100 m
+require elements column >= 1000
+require space type office area >= 50000 m2
+require level L00..L29 count door >= 5
+require level B* count stair >= 1
+require grid x spacing <= 8 m
+require grid y spacing = 7.2 m
+require wall material concrete volume < 2000 m3
+require cost <= 300000000

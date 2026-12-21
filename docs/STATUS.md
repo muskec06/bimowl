@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-3/02-brief-checks
-**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
+**Next step:** phase-3/03-geometric-lint
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-2-phase-end.md
 **Completed phases:** 0, 1, 2
 
@@ -30,13 +30,22 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-brief-format](steps/phase-3/01-brief-format.md) | done | de73820 |
-| [02-brief-checks](steps/phase-3/02-brief-checks.md) | pending | |
+| [02-brief-checks](steps/phase-3/02-brief-checks.md) | done | HASH |
 | [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | pending | |
 | [04-clash](steps/phase-3/04-clash.md) | pending | |
 | [05-ids](steps/phase-3/05-ids.md) | pending | |
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-3/02-brief-checks — done (HASH)
+- What exists: bimowl-brief/src/eval.rs (`evaluate(&Brief, &Project, &Takeoff, cost_total) ->
+  Vec<Outcome{line, pass, got}>`, `diagnostics` → T0001, `select_levels` globs/ranges,
+  `grouped`); CLI `bimowl test <model> [--brief f] [--json]`; CI runs it on every example;
+  failing golden tests/golden/test/tower-fail.{req,out}.
+- Next step will use: diagnostics format and `(×N)` merging from bimowl-core resolve.
+- Run: `cargo run -q -p bimowl-cli -- test examples/tower-30`
+- Decision: price book in a brief is relative to the brief; E0309 when it has errors.
 
 ### phase-3/01-brief-format — done (de73820)
 - What exists: crate `bimowl-brief` — `parse(file, src) -> (Brief{name, prices, reqs}, diags)`,
@@ -56,15 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: the brief is its own file (`<dir>/brief.req`), not part of the model (D-002 keeps
   the model the single source of truth for the building; the brief is the client's).
 - Open: IfcTester licence/offline check is part of phase-3/05.
-
-### phase-2/05-ifc-quantities — done (b2aa03a)
-- What exists: bimowl-ifc `Ifc::elements` returns id → product; `Ifc::quantities(&Takeoff,
-  &products)` writes IfcElementQuantity + IfcRelDefinesByProperties; ifc-validate.py compares
-  every stored quantity with `qto --by element --json` and kernel volumes/slab areas (≤ 1,000
-  elements) within 0.5 %.
-- Next step will use: nothing new; phase 3 plans checks on top of qto/geom.
-- Run: `python3 scripts/ifc-validate.py examples/*/` (house 129, residential 1,066 quantities)
-- Decision: D-030. Open: tower IFC 10.2 MB, 0.30 s.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

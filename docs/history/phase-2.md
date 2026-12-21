@@ -2,6 +2,15 @@
 
 Older handoff notes, newest first.
 
+### phase-2/05-ifc-quantities — done (b2aa03a)
+- What exists: bimowl-ifc `Ifc::elements` returns id → product; `Ifc::quantities(&Takeoff,
+  &products)` writes IfcElementQuantity + IfcRelDefinesByProperties; ifc-validate.py compares
+  every stored quantity with `qto --by element --json` and kernel volumes/slab areas (≤ 1,000
+  elements) within 0.5 %.
+- Next step will use: nothing new; phase 3 plans checks on top of qto/geom.
+- Run: `python3 scripts/ifc-validate.py examples/*/` (house 129, residential 1,066 quantities)
+- Decision: D-030. Open: tower IFC 10.2 MB, 0.30 s.
+
 ### phase-2/04-budget-export — done (30493e2)
 - What exists: bimowl-cost/src/export.rs (`csv(&Cost) -> String`, `xlsx(&Cost, &Takeoff) ->
   Vec<u8>`, `zip(&[(name, bytes)])` stored ZIP); CLI `bimowl cost … --csv f --xlsx f`;

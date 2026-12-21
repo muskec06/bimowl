@@ -15,6 +15,8 @@
 //! require cost <= 320000000
 //! ```
 
+pub mod eval;
+
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::Kind;
 use bimowl_qto::Measure;

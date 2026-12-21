@@ -16,6 +16,7 @@ dependencies = [
 name = "bimowl-cli"
 version = "0.0.1"
 dependencies = [
+ "bimowl-brief",
  "bimowl-core",
  "bimowl-cost",
  "bimowl-geom",
