@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | 6cac0a5 |
-| [02-agents-md](steps/phase-4/02-agents-md.md) | done | HASH |
+| [02-agents-md](steps/phase-4/02-agents-md.md) | done | b54acd2 |
 | [03-agent-edits](steps/phase-4/03-agent-edits.md) | pending | |
 | [04-eval-harness](steps/phase-4/04-eval-harness.md) | pending | |
 | [05-live-eval](steps/phase-4/05-live-eval.md) | pending (asks the user first) | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-4/02-agents-md — done (HASH)
+### phase-4/02-agents-md — done (b54acd2)
 - What exists: AGENTS.md (layout, loop table tool↔command, output codes, rules of thumb);
   docs/AGENT-PROMPT.md (prompt + language card = one model + brief/price-book lines);
   scripts/prompt-size.py; crates/bimowl-cli/tests/agent_card.rs (card check/clash clean, budget).
