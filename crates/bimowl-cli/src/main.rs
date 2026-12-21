@@ -12,8 +12,11 @@ Usage: bimowl <command> [options]
 Commands:
   check <file|dir>   Parse and resolve a model; print diagnostics and a summary.
                      A directory means <dir>/main.bimowl. Exit code 1 on errors.
-  build <file|dir> [-o out.ifc]
-                     Write IFC4 (default: <name>.ifc in the current directory).
+  build <file|dir> [-o out.ifc] [--glb out.glb]
+                     Write IFC4 (default: <name>.ifc in the current directory),
+                     and glTF binary with --glb.
+  preview <file|dir> [-o out.svg] [--level L03]
+                     Axonometric SVG picture of the model or one level.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -40,25 +43,24 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("build") => {
-            let out = args
-                .iter()
-                .position(|a| a == "-o")
-                .and_then(|i| args.get(i + 1));
-            let path =
-                args.iter().skip(1).enumerate().find(|(i, a)| {
-                    !a.starts_with('-') && args.get(*i).is_none_or(|prev| prev != "-o")
-                });
-            match path {
-                Some((_, path)) => build(path, out.map(String::as_str)),
-                None => {
-                    eprintln!(
-                        "bimowl build: missing <file|dir>\n  hint: bimowl build tower.bimowl -o tower.ifc"
-                    );
-                    ExitCode::from(2)
-                }
+        Some("build") => match positional(&args) {
+            Some(path) => build(path, flag(&args, "-o"), flag(&args, "--glb")),
+            None => {
+                eprintln!(
+                    "bimowl build: missing <file|dir>\n  hint: bimowl build tower.bimowl -o tower.ifc"
+                );
+                ExitCode::from(2)
             }
-        }
+        },
+        Some("preview") => match positional(&args) {
+            Some(path) => preview(path, flag(&args, "-o"), flag(&args, "--level")),
+            None => {
+                eprintln!(
+                    "bimowl preview: missing <file|dir>\n  hint: bimowl preview tower.bimowl --level L03"
+                );
+                ExitCode::from(2)
+            }
+        },
         Some("stats") => {
             let json = args.iter().any(|a| a == "--json");
             match args.iter().skip(1).find(|a| !a.starts_with("--")) {
@@ -182,37 +184,98 @@ fn stats(path: &str, json: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn build(path: &str, out: Option<&str>) -> ExitCode {
+/// Value after `name` (`-o out.ifc`).
+fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
+    let i = args.iter().position(|a| a == name)?;
+    args.get(i + 1).map(String::as_str)
+}
+
+/// First argument after the command that is neither a flag nor a flag's value.
+fn positional(args: &[String]) -> Option<&str> {
+    let mut i = 1;
+    while i < args.len() {
+        if args[i].starts_with('-') {
+            i += if args[i] == "--json" { 1 } else { 2 };
+            continue;
+        }
+        return Some(&args[i]);
+    }
+    None
+}
+
+/// Default output name: `<dir name or file stem>.<ext>` in the current directory.
+fn default_out(path: &str, ext: &str) -> String {
+    let pth = std::path::Path::new(path.trim_end_matches('/'));
+    let stem = if pth.is_dir() {
+        pth.file_name()
+    } else {
+        pth.file_stem()
+    };
+    format!(
+        "{}.{ext}",
+        stem.map_or("model".into(), |s| s.to_string_lossy())
+    )
+}
+
+/// Loads a model for an output command; prints diagnostics; `None` on errors.
+fn load_ok(path: &str) -> Option<bimowl_core::model::Project> {
     use bimowl_core::resolve;
     let (project, diags) = resolve::load(&entry(path), &resolve::FsLoader);
-    let Some(p) = project else {
-        for d in &diags {
-            println!("{d}");
-        }
-        println!("{}", resolve::summary(None, &diags));
-        return ExitCode::from(1);
-    };
     for d in &diags {
         println!("{d}");
     }
-    let out = out.map(str::to_string).unwrap_or_else(|| {
-        let pth = std::path::Path::new(path.trim_end_matches('/'));
-        let stem = if pth.is_dir() {
-            pth.file_name()
-        } else {
-            pth.file_stem()
-        };
-        format!(
-            "{}.ifc",
-            stem.map_or("model".into(), |s| s.to_string_lossy())
-        )
-    });
+    if project.is_none() {
+        println!("{}", resolve::summary(None, &diags));
+    }
+    project
+}
+
+fn write_out(out: &str, bytes: &[u8]) -> bool {
+    match std::fs::write(out, bytes) {
+        Ok(()) => true,
+        Err(e) => {
+            eprintln!("bimowl: cannot write {out}: {e}");
+            false
+        }
+    }
+}
+
+fn preview(path: &str, out: Option<&str>, level: Option<&str>) -> ExitCode {
+    use bimowl_core::resolve::thousands;
+    let Some(p) = load_ok(path) else {
+        return ExitCode::from(1);
+    };
+    if let Some(l) = level
+        && p.level(l).is_none()
+    {
+        println!("bimowl preview: unknown level \"{l}\"");
+        return ExitCode::from(1);
+    }
+    let out = out.map_or_else(|| default_out(path, "svg"), str::to_string);
+    let pv = bimowl_glb::svg::write(&p, level);
+    if !write_out(&out, pv.svg.as_bytes()) {
+        return ExitCode::from(1);
+    }
+    println!(
+        "wrote {out}: {} elements drawn, {} faces, {} bytes",
+        thousands(pv.elements),
+        thousands(pv.faces),
+        thousands(pv.svg.len())
+    );
+    ExitCode::SUCCESS
+}
+
+fn build(path: &str, out: Option<&str>, glb: Option<&str>) -> ExitCode {
+    use bimowl_core::resolve;
+    let Some(p) = load_ok(path) else {
+        return ExitCode::from(1);
+    };
+    let out = out.map_or_else(|| default_out(path, "ifc"), str::to_string);
     let file_name = std::path::Path::new(&out)
         .file_name()
         .map_or(out.clone(), |f| f.to_string_lossy().into_owned());
     let (text, entities) = bimowl_ifc::write_counted(&p, &file_name);
-    if let Err(e) = std::fs::write(&out, &text) {
-        eprintln!("bimowl build: cannot write {out}: {e}");
+    if !write_out(&out, text.as_bytes()) {
         return ExitCode::from(1);
     }
     println!(
@@ -221,5 +284,12 @@ fn build(path: &str, out: Option<&str>) -> ExitCode {
         resolve::thousands(p.elements.len()),
         resolve::thousands(text.len())
     );
+    if let Some(g) = glb {
+        let bytes = bimowl_glb::glb::write(&p, None);
+        if !write_out(g, &bytes) {
+            return ExitCode::from(1);
+        }
+        println!("wrote {g}: {} bytes", resolve::thousands(bytes.len()));
+    }
     ExitCode::SUCCESS
 }

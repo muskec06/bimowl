@@ -16,6 +16,7 @@ path = "src/main.rs"
 [dependencies]
 bimowl-core = { path = "../bimowl-core" }
 bimowl-ifc = { path = "../bimowl-ifc" }
+bimowl-glb = { path = "../bimowl-glb" }
 
 [lints]
 workspace = true

@@ -83,3 +83,23 @@ fn build_writes_ifc_and_reports_counts() {
     assert!(ifc.starts_with("ISO-10303-21;") && ifc.contains("IFCWALL("));
     let _ = std::fs::remove_file(&out_path);
 }
+
+#[test]
+fn preview_writes_svg_for_one_level() {
+    let out_path = std::env::temp_dir().join("bimowl-cli-test-house-l00.svg");
+    let out_s = out_path.to_str().unwrap();
+    let out = bimowl(&[
+        "preview",
+        &golden("../../examples/house"),
+        "--level",
+        "L00",
+        "-o",
+        out_s,
+    ]);
+    assert!(out.status.success(), "{out:?}");
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.starts_with(&format!("wrote {out_s}: ")), "{s}");
+    let svg = std::fs::read_to_string(&out_path).unwrap();
+    assert!(svg.contains("data-id=\"L00/") && !svg.contains("data-id=\"L01/"));
+    let _ = std::fs::remove_file(&out_path);
+}

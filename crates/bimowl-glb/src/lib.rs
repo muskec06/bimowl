@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! bimowl-glb: glTF 2.0 binary export and an axonometric SVG preview (D-016, D-024).
+//! No external dependencies; output is byte-identical for the same model.
+//!
+//! Both start from [`shapes`]: render prisms per element, with walls split around their
+//! openings (so windows and doors show) and openings and spaces left out.
+
+pub mod glb;
+pub mod svg;
+
+use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
+use bimowl_geom::{Item, Prism, Profile};
+
+/// Segments used for round columns.
+pub const CIRCLE_SEGMENTS: usize = 24;
+
+/// A drawable prism: outer ring and holes (both counter-clockwise in plan), heights.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Solid {
+    pub outer: Vec<Point2>,
+    pub holes: Vec<Vec<Point2>>,
+    pub z0: Mm,
+    pub z1: Mm,
+}
+
+/// Render geometry of one element.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shape {
+    pub id: ElementId,
+    pub kind: Kind,
+    /// Material word used for colour: the type's, or `wood`/`glass` for doors/windows.
+    pub material: String,
+    pub solids: Vec<Solid>,
+}
+
+fn solid(p: &Prism) -> Solid {
+    let (outer, holes) = match &p.profile {
+        Profile::Polygon { outer, holes } => (outer.clone(), holes.clone()),
+        Profile::Circle { center, radius } => {
+            let ring = (0..CIRCLE_SEGMENTS)
+                .map(|i| {
+                    let a = std::f64::consts::TAU * i as f64 / CIRCLE_SEGMENTS as f64;
+                    Point2::new(center.x + radius * a.cos(), center.y + radius * a.sin())
+                })
+                .collect();
+            (ring, Vec::new())
+        }
+    };
+    Solid {
+        outer,
+        holes,
+        z0: p.z0,
+        z1: p.z1,
+    }
+}
+
+fn mid(a: Point2, b: Point2) -> Point2 {
+    Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0)
+}
+
+fn dot(a: Point2, b: Point2) -> f64 {
+    a.x * b.x + a.y * b.y
+}
+
+/// Splits a wall (a 4-corner band prism) around its voids into band pieces.
+fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
+    let Profile::Polygon { outer: p, .. } = &w.profile else {
+        return vec![solid(w)];
+    };
+    if p.len() != 4 || voids.is_empty() {
+        return vec![solid(w)];
+    }
+    // corners from bimowl-geom's band (made counter-clockwise): find the axis from the two
+    // short edges, whichever order the corners are in
+    let e01 = ((p[1].x - p[0].x).powi(2) + (p[1].y - p[0].y).powi(2)).sqrt();
+    let e12 = ((p[2].x - p[1].x).powi(2) + (p[2].y - p[1].y).powi(2)).sqrt();
+    let (a, b, t) = if e01 >= e12 {
+        (mid(p[0], p[3]), mid(p[1], p[2]), e12)
+    } else {
+        (mid(p[0], p[1]), mid(p[3], p[2]), e01)
+    };
+    let len = ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
+    if len < 1e-9 {
+        return vec![solid(w)];
+    }
+    let u = Point2::new((b.x - a.x) / len, (b.y - a.y) / len);
+    let n = Point2::new(-u.y, u.x);
+    let band = |u0: f64, u1: f64, z0: f64, z1: f64| {
+        let at = |s: f64, k: f64| Point2::new(a.x + u.x * s + n.x * k, a.y + u.y * s + n.y * k);
+        Solid {
+            outer: vec![
+                at(u0, -t / 2.0),
+                at(u1, -t / 2.0),
+                at(u1, t / 2.0),
+                at(u0, t / 2.0),
+            ],
+            holes: Vec::new(),
+            z0,
+            z1,
+        }
+    };
+    let mut spans: Vec<(f64, f64, f64, f64)> = voids
+        .iter()
+        .filter_map(|v| {
+            let Profile::Polygon { outer: q, .. } = &v.profile else {
+                return None;
+            };
+            let us: Vec<f64> = q
+                .iter()
+                .map(|c| dot(Point2::new(c.x - a.x, c.y - a.y), u))
+                .collect();
+            let lo = us.iter().cloned().fold(f64::MAX, f64::min).max(0.0);
+            let hi = us.iter().cloned().fold(f64::MIN, f64::max).min(len);
+            (hi > lo).then_some((lo, hi, v.z0.max(w.z0), v.z1.min(w.z1)))
+        })
+        .collect();
+    spans.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let mut out = Vec::new();
+    let mut cursor = 0.0;
+    for (lo, hi, vz0, vz1) in spans {
+        let lo = lo.max(cursor);
+        if lo >= hi {
+            continue;
+        }
+        if lo > cursor {
+            out.push(band(cursor, lo, w.z0, w.z1));
+        }
+        if vz0 > w.z0 {
+            out.push(band(lo, hi, w.z0, vz0));
+        }
+        if vz1 < w.z1 {
+            out.push(band(lo, hi, vz1, w.z1));
+        }
+        cursor = hi;
+    }
+    if cursor < len {
+        out.push(band(cursor, len, w.z0, w.z1));
+    }
+    out
+}
+
+fn shape(item: &Item) -> Option<Shape> {
+    let material = match item.kind {
+        Kind::Opening | Kind::Space => return None,
+        Kind::Door => "wood".to_string(),
+        Kind::Window => "glass".to_string(),
+        _ => item.material.clone(),
+    };
+    let solids = if item.kind == Kind::Wall && item.solids.len() == 1 {
+        wall_pieces(&item.solids[0], &item.voids)
+    } else {
+        item.solids.iter().map(solid).collect()
+    };
+    Some(Shape {
+        id: item.id.clone(),
+        kind: item.kind,
+        material,
+        solids,
+    })
+}
+
+/// Render shapes of every visible element, in model order; `level` keeps one level only.
+pub fn shapes(p: &Project, level: Option<&str>) -> Vec<Shape> {
+    let g = bimowl_geom::build(p);
+    g.items
+        .iter()
+        .filter(|i| level.is_none_or(|l| i.id.level() == l))
+        .filter_map(shape)
+        .collect()
+}
+
+/// sRGB colour (0–255) for a material word; unknown words are light grey.
+pub fn colour(material: &str) -> [u8; 3] {
+    match material {
+        "concrete" => [184, 184, 176],
+        "masonry" | "brick" => [201, 127, 93],
+        "glass" => [158, 201, 226],
+        "gypsum" | "plaster" => [238, 238, 234],
+        "wood" | "timber" => [139, 90, 43],
+        "steel" => [120, 130, 140],
+        _ => [200, 200, 200],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wall_is_split_around_a_window() {
+        let band = |x0: f64, x1: f64, t: f64| Profile::Polygon {
+            outer: vec![
+                Point2::new(x0, -t),
+                Point2::new(x1, -t),
+                Point2::new(x1, t),
+                Point2::new(x0, t),
+            ],
+            holes: Vec::new(),
+        };
+        let w = Prism {
+            profile: band(0.0, 5000.0, 150.0),
+            z0: 0.0,
+            z1: 3000.0,
+        };
+        let v = Prism {
+            profile: band(1000.0, 2000.0, 150.0),
+            z0: 900.0,
+            z1: 2100.0,
+        };
+        let pieces = wall_pieces(&w, &[v]);
+        // left, below, above, right
+        assert_eq!(pieces.len(), 4);
+        let vol: f64 = pieces
+            .iter()
+            .map(|s| (s.outer[1].x - s.outer[0].x).abs() * 300.0 * (s.z1 - s.z0))
+            .sum();
+        assert!((vol - (5000.0 * 3000.0 - 1000.0 * 1200.0) * 300.0).abs() < 1.0);
+    }
+}

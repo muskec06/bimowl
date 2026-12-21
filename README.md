@@ -3,8 +3,9 @@
 **BIM as code, built for AI agents.** Describe a building in a short text model; bimowl
 compiles it into IFC, drawings, quantities and a cost estimate.
 
-> Status: phase 0 (foundation). The language, the resolver and `bimowl check` / `bimowl stats`
-> work; IFC, 3D and drawings come next (see [docs/STATUS.md](docs/STATUS.md)).
+> Status: phase 1 (IFC and 3D). The language, the resolver, `bimowl check` / `bimowl stats`,
+> IFC4 and GLB export and an SVG preview work; quantities, checks and drawings come next
+> (see [docs/STATUS.md](docs/STATUS.md)).
 
 ## Examples
 
@@ -58,6 +59,8 @@ override L01..L10
 ```
 bimowl check examples/tower-30    # diagnostics + one summary line
 bimowl stats examples/tower-30    # counts per kind and level, resolve time
+bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
+bimowl preview examples/tower-30 -o tower.svg [--level L05]
 ```
 
 ## Principles

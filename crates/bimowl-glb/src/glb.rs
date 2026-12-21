@@ -1,0 +1,323 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! glTF 2.0 binary (`.glb`) writer: one node and mesh per element (node name = element ID),
+//! one material per material word, metres, Y up. Normals are left out, so viewers use flat
+//! shading (glTF 2.0 §3.7.2.1).
+
+use super::{Shape, colour};
+use bimowl_core::model::{Point2, Project};
+use std::collections::BTreeMap;
+use std::fmt::Write;
+
+/// Ear-clipping triangulation of a counter-clockwise polygon with counter-clockwise holes.
+/// Returns triangles as point triples (counter-clockwise).
+pub fn triangulate(outer: &[Point2], holes: &[Vec<Point2>]) -> Vec<[Point2; 3]> {
+    let mut poly: Vec<Point2> = outer.to_vec();
+    let mut hs: Vec<Vec<Point2>> = holes.iter().filter(|h| h.len() >= 3).cloned().collect();
+    let maxx = |h: &Vec<Point2>| h.iter().map(|p| p.x).fold(f64::MIN, f64::max);
+    hs.sort_by(|a, b| maxx(b).total_cmp(&maxx(a)));
+    for (k, h) in hs.iter().enumerate() {
+        let mut h = h.clone();
+        h.reverse(); // holes run clockwise inside the outer ring
+        let mi = (0..h.len())
+            .max_by(|&i, &j| h[i].x.total_cmp(&h[j].x))
+            .unwrap_or(0);
+        let m = h[mi];
+        let blocked = |a: Point2, b: Point2, poly: &[Point2]| {
+            let edges = |ring: &[Point2]| {
+                (0..ring.len())
+                    .map(move |i| (ring[i], ring[(i + 1) % ring.len()]))
+                    .collect::<Vec<_>>()
+            };
+            let mut all = edges(poly);
+            for other in &hs[k + 1..] {
+                all.extend(edges(other));
+            }
+            all.extend(edges(&h));
+            all.iter().any(|&(c, d)| crosses(a, b, c, d))
+        };
+        let vi = (0..poly.len())
+            .filter(|&i| !blocked(m, poly[i], &poly))
+            .min_by(|&i, &j| dist2(m, poly[i]).total_cmp(&dist2(m, poly[j])))
+            .unwrap_or(0);
+        let mut next = poly[..=vi].to_vec();
+        next.extend((0..=h.len()).map(|s| h[(mi + s) % h.len()]));
+        next.push(poly[vi]);
+        next.extend_from_slice(&poly[vi + 1..]);
+        poly = next;
+    }
+    ear_clip(poly)
+}
+
+fn dist2(a: Point2, b: Point2) -> f64 {
+    (a.x - b.x).powi(2) + (a.y - b.y).powi(2)
+}
+
+fn cross(o: Point2, a: Point2, b: Point2) -> f64 {
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+}
+
+/// Proper intersection of segments ab and cd (shared end points do not count).
+fn crosses(a: Point2, b: Point2, c: Point2, d: Point2) -> bool {
+    let same = |p: Point2, q: Point2| dist2(p, q) < 1e-12;
+    if same(a, c) || same(a, d) || same(b, c) || same(b, d) {
+        return false;
+    }
+    let (d1, d2) = (cross(c, d, a), cross(c, d, b));
+    let (d3, d4) = (cross(a, b, c), cross(a, b, d));
+    (d1 > 0.0) != (d2 > 0.0)
+        && (d3 > 0.0) != (d4 > 0.0)
+        && d1 != 0.0
+        && d2 != 0.0
+        && d3 != 0.0
+        && d4 != 0.0
+}
+
+fn ear_clip(mut v: Vec<Point2>) -> Vec<[Point2; 3]> {
+    let mut out = Vec::new();
+    let mut guard = 0;
+    while v.len() > 3 && guard < 100_000 {
+        guard += 1;
+        let n = v.len();
+        let mut clipped = false;
+        for i in 0..n {
+            let (a, b, c) = (v[(i + n - 1) % n], v[i], v[(i + 1) % n]);
+            if cross(a, b, c) <= 1e-9 {
+                continue;
+            }
+            let inside = v.iter().any(|&p| {
+                let same = |q: Point2| dist2(p, q) < 1e-12;
+                !same(a)
+                    && !same(b)
+                    && !same(c)
+                    && cross(a, b, p) >= 0.0
+                    && cross(b, c, p) >= 0.0
+                    && cross(c, a, p) >= 0.0
+            });
+            if !inside {
+                out.push([a, b, c]);
+                v.remove(i);
+                clipped = true;
+                break;
+            }
+        }
+        if !clipped {
+            // degenerate input: fan the rest rather than loop forever
+            for i in 1..v.len() - 1 {
+                out.push([v[0], v[i], v[i + 1]]);
+            }
+            return out;
+        }
+    }
+    if v.len() == 3 {
+        out.push([v[0], v[1], v[2]]);
+    }
+    out
+}
+
+/// glTF position of a model point: millimetres → metres, z up → y up.
+fn gl(p: Point2, z: f64) -> [f32; 3] {
+    let r = |v: f64| ((v * 1e3).round() / 1e6) as f32;
+    [r(p.x), r(z), r(-p.y)]
+}
+
+/// One mesh: positions and triangle indices.
+#[derive(Default)]
+struct Mesh {
+    pos: Vec<[f32; 3]>,
+    idx: Vec<u32>,
+}
+
+impl Mesh {
+    fn add_solid(&mut self, s: &super::Solid) {
+        let base = |m: &Mesh| m.pos.len() as u32;
+        // caps
+        for (z, up) in [(s.z1, true), (s.z0, false)] {
+            for t in triangulate(&s.outer, &s.holes) {
+                let b = base(self);
+                let tri = if up {
+                    [t[0], t[1], t[2]]
+                } else {
+                    [t[0], t[2], t[1]]
+                };
+                for p in tri {
+                    self.pos.push(gl(p, z));
+                }
+                self.idx.extend([b, b + 1, b + 2]);
+            }
+        }
+        // sides of every ring
+        for (ring, outward) in
+            std::iter::once((&s.outer, true)).chain(s.holes.iter().map(|h| (h, false)))
+        {
+            let n = ring.len();
+            for i in 0..n {
+                let (a, c) = (ring[i], ring[(i + 1) % n]);
+                let (a, c) = if outward { (a, c) } else { (c, a) };
+                let b = base(self);
+                self.pos
+                    .extend([gl(a, s.z0), gl(c, s.z0), gl(c, s.z1), gl(a, s.z1)]);
+                self.idx.extend([b, b + 1, b + 2, b, b + 2, b + 3]);
+            }
+        }
+    }
+}
+
+fn num(v: f32) -> String {
+    let v = if v == 0.0 { 0.0 } else { v };
+    format!("{v}")
+}
+
+/// GLB bytes of `p` (or one level of it).
+pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
+    let shapes: Vec<Shape> = super::shapes(p, level);
+    let mut materials: BTreeMap<String, usize> = BTreeMap::new();
+    for s in &shapes {
+        let n = materials.len();
+        materials.entry(s.material.clone()).or_insert(n);
+    }
+    // material index by first appearance, names sorted for the JSON
+    let mut order: Vec<(&String, &usize)> = materials.iter().collect();
+    order.sort_by_key(|x| *x.1);
+    let mut bin: Vec<u8> = Vec::new();
+    let mut idx_bin: Vec<u8> = Vec::new();
+    let (mut nodes, mut meshes, mut accessors) = (String::new(), String::new(), String::new());
+    let mut n_acc = 0;
+    for (i, s) in shapes.iter().enumerate() {
+        let mut m = Mesh::default();
+        for so in &s.solids {
+            m.add_solid(so);
+        }
+        if m.idx.is_empty() {
+            continue;
+        }
+        let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+        let voff = bin.len();
+        for p in &m.pos {
+            for k in 0..3 {
+                lo[k] = lo[k].min(p[k]);
+                hi[k] = hi[k].max(p[k]);
+                bin.extend_from_slice(&p[k].to_le_bytes());
+            }
+        }
+        let ioff = idx_bin.len();
+        for v in &m.idx {
+            idx_bin.extend_from_slice(&v.to_le_bytes());
+        }
+        let sep = |s: &String| if s.is_empty() { "" } else { "," };
+        let _ = write!(
+            accessors,
+            "{}{{\"bufferView\":0,\"byteOffset\":{voff},\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"byteOffset\":{ioff},\"componentType\":5125,\"count\":{},\"type\":\"SCALAR\"}}",
+            sep(&accessors),
+            m.pos.len(),
+            num(lo[0]),
+            num(lo[1]),
+            num(lo[2]),
+            num(hi[0]),
+            num(hi[1]),
+            num(hi[2]),
+            m.idx.len()
+        );
+        let mi = materials[&s.material];
+        let mesh_no = meshes.matches("\"primitives\"").count();
+        let _ = write!(
+            meshes,
+            "{}{{\"primitives\":[{{\"attributes\":{{\"POSITION\":{n_acc}}},\"indices\":{},\"material\":{mi}}}]}}",
+            sep(&meshes),
+            n_acc + 1
+        );
+        n_acc += 2;
+        let _ = write!(
+            nodes,
+            "{}{{\"name\":\"{}\",\"mesh\":{mesh_no}}}",
+            sep(&nodes),
+            s.id.as_str().replace('"', "'")
+        );
+        let _ = i;
+    }
+    let n_nodes = nodes.matches("\"mesh\"").count();
+    let scene_nodes: Vec<String> = (0..n_nodes).map(|i| i.to_string()).collect();
+    let mats: Vec<String> = order
+        .iter()
+        .map(|(name, _)| {
+            let c = colour(name);
+            let f = |v: u8| num((f32::from(v) / 255.0 * 1000.0).round() / 1000.0);
+            let alpha = if name.as_str() == "glass" { ",\"alphaMode\":\"BLEND\"" } else { "" };
+            let a = if name.as_str() == "glass" { "0.45" } else { "1" };
+            format!(
+                "{{\"name\":\"{name}\",\"doubleSided\":true,\"pbrMetallicRoughness\":{{\"baseColorFactor\":[{},{},{},{a}],\"metallicFactor\":0,\"roughnessFactor\":0.9}}{alpha}}}",
+                f(c[0]), f(c[1]), f(c[2])
+            )
+        })
+        .collect();
+    let vlen = bin.len();
+    bin.extend_from_slice(&idx_bin);
+    let json = format!(
+        "{{\"asset\":{{\"version\":\"2.0\",\"generator\":\"bimowl {}\"}},\"scene\":0,\"scenes\":[{{\"name\":\"{}\",\"nodes\":[{}]}}],\"nodes\":[{nodes}],\"meshes\":[{meshes}],\"materials\":[{}],\"accessors\":[{accessors}],\"bufferViews\":[{{\"buffer\":0,\"byteOffset\":0,\"byteLength\":{vlen},\"target\":34962}},{{\"buffer\":0,\"byteOffset\":{vlen},\"byteLength\":{},\"target\":34963}}],\"buffers\":[{{\"byteLength\":{}}}]}}",
+        bimowl_core::VERSION,
+        p.name.replace('"', "'"),
+        scene_nodes.join(","),
+        mats.join(","),
+        idx_bin.len(),
+        bin.len()
+    );
+    let mut j = json.into_bytes();
+    while j.len() % 4 != 0 {
+        j.push(b' ');
+    }
+    while bin.len() % 4 != 0 {
+        bin.push(0);
+    }
+    let total = 12 + 8 + j.len() + 8 + bin.len();
+    let mut out = Vec::with_capacity(total);
+    out.extend_from_slice(b"glTF");
+    out.extend_from_slice(&2u32.to_le_bytes());
+    out.extend_from_slice(&(total as u32).to_le_bytes());
+    out.extend_from_slice(&(j.len() as u32).to_le_bytes());
+    out.extend_from_slice(b"JSON");
+    out.extend_from_slice(&j);
+    out.extend_from_slice(&(bin.len() as u32).to_le_bytes());
+    out.extend_from_slice(b"BIN\0");
+    out.extend_from_slice(&bin);
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn area(t: &[[Point2; 3]]) -> f64 {
+        t.iter().map(|t| cross(t[0], t[1], t[2]) / 2.0).sum()
+    }
+
+    #[test]
+    fn triangulates_concave_polygon() {
+        let l = [
+            (0.0, 0.0),
+            (4.0, 0.0),
+            (4.0, 1.0),
+            (1.0, 1.0),
+            (1.0, 3.0),
+            (0.0, 3.0),
+        ]
+        .map(|(x, y)| Point2::new(x, y));
+        let t = triangulate(&l, &[]);
+        assert_eq!(t.len(), 4);
+        assert!((area(&t) - 6.0).abs() < 1e-9);
+        assert!(t.iter().all(|t| cross(t[0], t[1], t[2]) > 0.0));
+    }
+
+    #[test]
+    fn triangulates_square_with_two_holes() {
+        let sq = |x: f64, y: f64, s: f64| {
+            vec![
+                Point2::new(x, y),
+                Point2::new(x + s, y),
+                Point2::new(x + s, y + s),
+                Point2::new(x, y + s),
+            ]
+        };
+        let t = triangulate(&sq(0.0, 0.0, 10.0), &[sq(2.0, 2.0, 2.0), sq(6.0, 6.0, 2.0)]);
+        assert!((area(&t) - (100.0 - 8.0)).abs() < 1e-9, "area {}", area(&t));
+    }
+}
