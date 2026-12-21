@@ -2,3 +2,5 @@
 # Copyright (C) 2026 Mustafa Keceli
 # IFC validation oracle (LGPL-3.0, out of process, D-026)
 ifcopenshell==0.9.0.post1
+# EXPRESS rule runner of ifcopenshell.validate imports pytest (MIT)
+pytest==9.1.1
