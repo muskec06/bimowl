@@ -18,7 +18,7 @@ pub use element::{
     WallPath, Window,
 };
 pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef};
-pub use id::{ElementId, ifc_global_id};
+pub use id::{ElementId, ifc_global_id, ifc_global_id_path};
 pub use project::{Level, Project};
 pub use types::{BeamType, ColumnType, DoorType, Section, SlabType, Types, WallType, WindowType};
 

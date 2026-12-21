@@ -70,7 +70,13 @@ fn fnv1a_128(parts: &[&[u8]]) -> u128 {
 /// Deterministic 22-character IFC GlobalId for an element ID within a project namespace
 /// (normally the project name, so two buildings with the same paths do not collide).
 pub fn ifc_global_id(namespace: &str, id: &ElementId) -> String {
-    let mut v = fnv1a_128(&[b"bimowl", namespace.as_bytes(), id.as_str().as_bytes()]);
+    ifc_global_id_path(namespace, id.as_str())
+}
+
+/// GlobalId for any path in the project namespace: element IDs, and container paths such as
+/// `site`, `building`, `grid` or a level name, which never contain a `/` like element IDs do.
+pub fn ifc_global_id_path(namespace: &str, path: &str) -> String {
+    let mut v = fnv1a_128(&[b"bimowl", namespace.as_bytes(), path.as_bytes()]);
     // IFC layout: first char holds the top 2 bits, then 21 chars of 6 bits each.
     let mut out = [0u8; 22];
     for slot in out.iter_mut().skip(1).rev() {

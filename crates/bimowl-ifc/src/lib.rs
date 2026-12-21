@@ -1,0 +1,215 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! bimowl-ifc: an own IFC4 writer (D-010, D-024). No external dependencies; the output is
+//! byte-identical for the same model (D-011, D-023).
+//!
+//! Spatial structure: IfcProject → IfcSite → IfcBuilding → one IfcBuildingStorey per level,
+//! and an IfcGrid with one IfcGridAxis per axis, contained in the building. Lengths are
+//! millimetres (IfcSIUnit MILLI METRE).
+
+pub mod step;
+
+use bimowl_core::model::{Project, ifc_global_id_path};
+use step::{Ref, Step, list, opt, real, s};
+
+/// Extra length of drawn grid axes beyond the outermost axes, mm.
+const GRID_OVERHANG: f64 = 2000.0;
+
+/// Writer state shared by the spatial structure and (from phase-1/03) the elements.
+pub struct Ifc<'a> {
+    pub p: &'a Project,
+    pub st: Step,
+    pub origin: Ref,
+    pub body: Ref,
+    pub footprint: Ref,
+    pub building_placement: Ref,
+    /// Per level (model order): storey entity and its placement.
+    pub storeys: Vec<(Ref, Ref)>,
+}
+
+impl<'a> Ifc<'a> {
+    /// GlobalId for a path in the project namespace.
+    pub fn gid(&self, path: &str) -> String {
+        s(&ifc_global_id_path(&self.p.name, path))
+    }
+
+    fn point3(&mut self, x: f64, y: f64, z: f64) -> Ref {
+        self.st
+            .add("IFCCARTESIANPOINT", &list([real(x), real(y), real(z)]))
+    }
+
+    fn point2(&mut self, x: f64, y: f64) -> Ref {
+        self.st.add("IFCCARTESIANPOINT", &list([real(x), real(y)]))
+    }
+
+    /// Local placement at height `z`, relative to `rel` (or absolute).
+    pub fn placement(&mut self, rel: Option<Ref>, z: f64) -> Ref {
+        let at = if z == 0.0 {
+            self.origin
+        } else {
+            let pt = self.point3(0.0, 0.0, z);
+            self.st.add("IFCAXIS2PLACEMENT3D", &format!("{pt},$,$"))
+        };
+        let rel = rel.map_or("$".to_string(), |r| r.to_string());
+        self.st.add("IFCLOCALPLACEMENT", &format!("{rel},{at}"))
+    }
+
+    fn aggregate(&mut self, path: &str, parent: Ref, children: &[Ref]) {
+        let g = self.gid(&format!("rel/aggregates/{path}"));
+        self.st.add(
+            "IFCRELAGGREGATES",
+            &format!("{g},$,$,$,{parent},{}", list(children)),
+        );
+    }
+
+    /// Writes the header entities and the spatial structure.
+    pub fn new(p: &'a Project) -> Self {
+        let mut st = Step::default();
+        let o = st.add("IFCCARTESIANPOINT", "(0.,0.,0.)");
+        let z = st.add("IFCDIRECTION", "(0.,0.,1.)");
+        let x = st.add("IFCDIRECTION", "(1.,0.,0.)");
+        let origin = st.add("IFCAXIS2PLACEMENT3D", &format!("{o},{z},{x}"));
+        let ctx = st.add(
+            "IFCGEOMETRICREPRESENTATIONCONTEXT",
+            &format!("$,'Model',3,{},{origin},$", real(1e-5)),
+        );
+        let body = st.add(
+            "IFCGEOMETRICREPRESENTATIONSUBCONTEXT",
+            &format!("'Body','Model',*,*,*,*,{ctx},$,.MODEL_VIEW.,$"),
+        );
+        let footprint = st.add(
+            "IFCGEOMETRICREPRESENTATIONSUBCONTEXT",
+            &format!("'FootPrint','Model',*,*,*,*,{ctx},$,.PLAN_VIEW.,$"),
+        );
+        let units = [
+            st.add("IFCSIUNIT", "*,.LENGTHUNIT.,.MILLI.,.METRE."),
+            st.add("IFCSIUNIT", "*,.AREAUNIT.,$,.SQUARE_METRE."),
+            st.add("IFCSIUNIT", "*,.VOLUMEUNIT.,$,.CUBIC_METRE."),
+            st.add("IFCSIUNIT", "*,.PLANEANGLEUNIT.,$,.RADIAN."),
+        ];
+        let ua = st.add("IFCUNITASSIGNMENT", &list(units));
+        let mut w = Ifc {
+            p,
+            st,
+            origin,
+            body,
+            footprint,
+            building_placement: Ref(0),
+            storeys: Vec::new(),
+        };
+        let g = w.gid("project");
+        let project = w.st.add(
+            "IFCPROJECT",
+            &format!("{g},$,{},$,$,$,$,({ctx}),{ua}", opt(&p.name)),
+        );
+        let site_pl = w.placement(None, 0.0);
+        let g = w.gid("site");
+        let site = w.st.add(
+            "IFCSITE",
+            &format!("{g},$,'Site',$,$,{site_pl},$,$,.ELEMENT.,$,$,$,$,$"),
+        );
+        let bpl = w.placement(Some(site_pl), 0.0);
+        w.building_placement = bpl;
+        let g = w.gid("building");
+        let building = w.st.add(
+            "IFCBUILDING",
+            &format!("{g},$,{},$,$,{bpl},$,$,.ELEMENT.,$,$,$", opt(&p.name)),
+        );
+        w.aggregate("project", project, &[site]);
+        w.aggregate("site", site, &[building]);
+        let mut storeys = Vec::new();
+        for l in &p.levels {
+            let pl = w.placement(Some(bpl), l.elevation);
+            let g = w.gid(&l.name);
+            let r = w.st.add(
+                "IFCBUILDINGSTOREY",
+                &format!(
+                    "{g},$,{},$,$,{pl},$,$,.ELEMENT.,{}",
+                    s(&l.name),
+                    real(l.elevation)
+                ),
+            );
+            storeys.push((r, pl));
+        }
+        let refs: Vec<Ref> = storeys.iter().map(|s| s.0).collect();
+        w.aggregate("building", building, &refs);
+        w.storeys = storeys;
+        let grid = w.grid();
+        let g = w.gid("rel/contains/building");
+        w.st.add(
+            "IFCRELCONTAINEDINSPATIALSTRUCTURE",
+            &format!("{g},$,$,$,({grid}),{building}"),
+        );
+        w
+    }
+
+    /// IfcGrid with U axes = x axes (lines x = const) and V axes = y axes.
+    fn grid(&mut self) -> Ref {
+        let gx: Vec<(String, f64)> = self
+            .p
+            .grid
+            .x
+            .iter()
+            .map(|a| (a.name.clone(), a.position))
+            .collect();
+        let gy: Vec<(String, f64)> = self
+            .p
+            .grid
+            .y
+            .iter()
+            .map(|a| (a.name.clone(), a.position))
+            .collect();
+        let span = |v: &[(String, f64)]| {
+            let lo = v.first().map_or(0.0, |a| a.1) - GRID_OVERHANG;
+            let hi = v.last().map_or(0.0, |a| a.1) + GRID_OVERHANG;
+            (lo, hi)
+        };
+        let ((x0, x1), (y0, y1)) = (span(&gx), span(&gy));
+        let mut curves = Vec::new();
+        let mut axes = |w: &mut Self, v: &[(String, f64)], vertical: bool| -> Vec<Ref> {
+            v.iter()
+                .map(|(name, pos)| {
+                    let (a, b) = if vertical {
+                        (w.point2(*pos, y0), w.point2(*pos, y1))
+                    } else {
+                        (w.point2(x0, *pos), w.point2(x1, *pos))
+                    };
+                    let line = w.st.add("IFCPOLYLINE", &list([a, b]));
+                    curves.push(line);
+                    w.st.add("IFCGRIDAXIS", &format!("{},{line},.T.", s(name)))
+                })
+                .collect()
+        };
+        let u = axes(self, &gx, true);
+        let v = axes(self, &gy, false);
+        let set = self.st.add("IFCGEOMETRICCURVESET", &list(&curves));
+        let rep = self.st.add(
+            "IFCSHAPEREPRESENTATION",
+            &format!("{},'FootPrint','GeometricCurveSet',({set})", self.footprint),
+        );
+        let shape = self
+            .st
+            .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"));
+        let pl = self.placement(Some(self.building_placement), 0.0);
+        let g = self.gid("grid");
+        self.st.add(
+            "IFCGRID",
+            &format!(
+                "{g},$,'Grid',$,$,{pl},{shape},{},{},$,.RECTANGULAR.",
+                list(&u),
+                list(&v)
+            ),
+        )
+    }
+
+    /// The finished file text.
+    pub fn finish(self, file_name: &str) -> String {
+        self.st
+            .finish(file_name, &format!("bimowl {}", bimowl_core::VERSION))
+    }
+}
+
+/// IFC4 text of the spatial structure of `p` (elements arrive in phase-1/03).
+pub fn write(p: &Project, file_name: &str) -> String {
+    Ifc::new(p).finish(file_name)
+}

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/02-step-writer
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-1/03-ifc-elements
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-0-phase-end.md
 **Completed phases:** 0
 
@@ -30,13 +30,23 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-geometry](steps/phase-1/01-geometry.md) | done | f4846a0 |
-| [02-step-writer](steps/phase-1/02-step-writer.md) | pending | |
+| [02-step-writer](steps/phase-1/02-step-writer.md) | done | HASH07 |
 | [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | pending | |
 | [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | pending | |
 | [05-ifc-validation](steps/phase-1/05-ifc-validation.md) | pending | |
 | [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-1/02-step-writer — done (HASH07)
+- What exists: crate `bimowl-ifc` — `step::{Step, Ref, s, opt, real, list}`, `Ifc::new(&Project)`
+  (header entities, units mm, project/site/building/storeys, IfcGrid), `Ifc::{gid, placement,
+  finish}`, `write(p, file_name)`; core `ifc_global_id_path`; tests/golden/ifc/house.ifc.
+- Next step will use: `Ifc.storeys[i] = (storey, placement)`, `Ifc.body` context, `Ifc::gid(path)`.
+- Run: `BLESS=1 cargo test -q -p bimowl-ifc` (regenerate golden)
+- Decision: no OwnerHistory (optional in IFC4); fixed header time stamp; grid in the building.
+- Open: BuildingML source not found in one search, nothing borrowed (no NOTICE entry).
+  `pip install ifcopenshell` (0.9.0.post1) works in the container: house.ifc validates clean.
 
 ### phase-1/01-geometry — done (f4846a0)
 - What exists: crate `bimowl-geom` — `build(&Project) -> Geometry{items: Vec<Item>}`,
@@ -56,15 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- stats examples/tower-30`
 - Decision: D-023 (number format), D-024 (phase 1 crates).
 - Open: BuildingML not read yet; phase-1/02 reads it before writing the STEP writer.
-
-### 04-example-buildings — done (9d2040c)
-- What exists: examples/{house,residential-6,tower-30}/main.bimowl; `bimowl stats [--json]`;
-  `resolve::load_sources` (files + line counts), `resolve::thousands`; tests/golden/examples/;
-  scripts/readme-numbers.py (`--check` in check.sh); CI checks every example.
-- Next step will use: `resolve::load` → `Project` as the input of the phase-1 IFC writer.
-- Run: `cargo run -q -p bimowl-cli -- stats examples/tower-30`
-- Decision: `as` on a multi-element statement names them `name.1`, `name.2` (was E0107).
-- Open: one template per level; tower-30 at 7,617 elements (target ~20,000) — see report.
 
 ## Tried and rejected
 - (none yet)

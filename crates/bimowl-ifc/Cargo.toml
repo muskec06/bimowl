@@ -1,0 +1,17 @@
+[package]
+name = "bimowl-ifc"
+description = "Own IFC4 STEP writer for bimowl models. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true

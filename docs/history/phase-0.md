@@ -51,3 +51,13 @@ Older handoff notes, moved from STATUS.md.
 - Decision: D-022. Codes E0101–E0116, W0101–W0104 each covered in tests/golden/resolve/.
 - Open: tower-30 design file gives 4,842 elements; the §7 target (~20,000) needs facade detail.
 
+
+### 04-example-buildings — done (9d2040c)
+- What exists: examples/{house,residential-6,tower-30}/main.bimowl; `bimowl stats [--json]`;
+  `resolve::load_sources` (files + line counts), `resolve::thousands`; tests/golden/examples/;
+  scripts/readme-numbers.py (`--check` in check.sh); CI checks every example.
+- Next step will use: `resolve::load` → `Project` as the input of the phase-1 IFC writer.
+- Run: `cargo run -q -p bimowl-cli -- stats examples/tower-30`
+- Decision: `as` on a multi-element statement names them `name.1`, `name.2` (was E0107).
+- Open: one template per level; tower-30 at 7,617 elements (target ~20,000) — see report.
+

@@ -19,3 +19,11 @@ version = "0.0.1"
 dependencies = [
  "bimowl-core",
 ]
+
+[[package]]
+name = "bimowl-ifc"
+version = "0.0.1"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+]
