@@ -9,6 +9,7 @@ use super::Ifc;
 use super::step::{Ref, list, opt, real, s};
 use bimowl_core::model::{ElementData, Kind, OpeningHost, ifc_global_id};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
+use bimowl_qto::{Measure, Takeoff};
 use std::collections::BTreeMap;
 
 impl Ifc<'_> {
@@ -90,8 +91,10 @@ impl Ifc<'_> {
         self.st.add(entity, &format!("{g},$,$,$,{a},{b}"));
     }
 
-    /// Writes every element of the model and the relations around it.
-    pub fn elements(&mut self, g: &Geometry) {
+    /// Writes every element of the model and the relations around it; returns the product
+    /// entity of each element ID (openings excluded).
+    pub fn elements(&mut self, g: &Geometry) -> BTreeMap<String, Ref> {
+        let mut products = BTreeMap::new();
         let p = self.p;
         let ns = p.name.clone();
         let top = p.levels.last().map(|l| l.name.clone());
@@ -128,6 +131,7 @@ impl Ifc<'_> {
                         _ => ("IFCSTAIR", ".STRAIGHT_RUN_STAIR."),
                     };
                     let r = self.st.add(ent, &format!("{},{pt}", head(pl, shape)));
+                    products.insert(id.to_string(), r);
                     contained[li].push(r);
                     if matches!(e.kind(), Kind::Wall | Kind::Slab) {
                         hosts.insert((e.level.clone(), e.name.clone()), r);
@@ -146,6 +150,7 @@ impl Ifc<'_> {
                             opt(&sp.usage)
                         ),
                     );
+                    products.insert(id.to_string(), r);
                     spaces[li].push(r);
                 }
                 _ => pending.push((li, e, it)),
@@ -229,6 +234,7 @@ impl Ifc<'_> {
                 )
             };
             self.rel("IFCRELFILLSELEMENT", &format!("rel/fills/{id}"), opening, r);
+            products.insert(id.to_string(), r);
             contained[li].push(r);
             typed.entry((e.kind(), tn)).or_default().push(r);
         }
@@ -251,6 +257,84 @@ impl Ifc<'_> {
             }
         }
         self.types(typed);
+        products
+    }
+
+    /// Base quantities (`Qto_*BaseQuantities`) of every product, from the takeoff: lengths
+    /// in mm (project unit), areas in m2, volumes in m3.
+    pub fn quantities(&mut self, t: &Takeoff, products: &BTreeMap<String, Ref>) {
+        use Measure::*;
+        for r in &t.rows {
+            let Some(&product) = products.get(r.id.as_str()) else {
+                continue;
+            };
+            let (set, names): (&str, &[(Measure, &str)]) = match r.kind {
+                Kind::Wall => (
+                    "Qto_WallBaseQuantities",
+                    &[
+                        (Length, "Length"),
+                        (Height, "Height"),
+                        (GrossSideArea, "GrossSideArea"),
+                        (NetSideArea, "NetSideArea"),
+                        (Volume, "NetVolume"),
+                    ],
+                ),
+                Kind::Slab => (
+                    "Qto_SlabBaseQuantities",
+                    &[
+                        (Area, "NetArea"),
+                        (Perimeter, "Perimeter"),
+                        (Volume, "NetVolume"),
+                    ],
+                ),
+                Kind::Column => (
+                    "Qto_ColumnBaseQuantities",
+                    &[(Length, "Length"), (Volume, "NetVolume")],
+                ),
+                Kind::Beam => (
+                    "Qto_BeamBaseQuantities",
+                    &[(Length, "Length"), (Volume, "NetVolume")],
+                ),
+                Kind::Door => ("Qto_DoorBaseQuantities", &[(Area, "Area")]),
+                Kind::Window => ("Qto_WindowBaseQuantities", &[(Area, "Area")]),
+                Kind::Space => (
+                    "Qto_SpaceBaseQuantities",
+                    &[
+                        (Area, "GrossFloorArea"),
+                        (Perimeter, "GrossPerimeter"),
+                        (Volume, "GrossVolume"),
+                    ],
+                ),
+                Kind::Stair => (
+                    "Qto_StairBaseQuantities",
+                    &[(Length, "Length"), (Risers, "NumberOfRiser")],
+                ),
+                Kind::Opening => continue,
+            };
+            let mut qs = Vec::new();
+            for &(m, name) in names {
+                let Some(v) = r.get(m) else { continue };
+                let (ent, v) = match m.unit() {
+                    "m" => ("IFCQUANTITYLENGTH", v * 1000.0),
+                    "m2" => ("IFCQUANTITYAREA", v),
+                    "m3" => ("IFCQUANTITYVOLUME", v),
+                    _ => ("IFCQUANTITYCOUNT", v),
+                };
+                qs.push(self.st.add(ent, &format!("{},$,$,{},$", s(name), real(v))));
+            }
+            let id = r.id.as_str();
+            let g = self.gid(&format!("{id}/qto"));
+            let q = self.st.add(
+                "IFCELEMENTQUANTITY",
+                &format!("{g},$,{},$,'BaseQuantities',{}", s(set), list(&qs)),
+            );
+            self.rel_many(
+                "IFCRELDEFINESBYPROPERTIES",
+                &format!("rel/qto/{id}"),
+                &[product],
+                q,
+            );
+        }
     }
 
     fn types(&mut self, typed: BTreeMap<(Kind, String), Vec<Ref>>) {

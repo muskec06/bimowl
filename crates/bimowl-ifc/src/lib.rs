@@ -215,16 +215,20 @@ impl<'a> Ifc<'a> {
 /// IFC4 text of `p`: spatial structure, grid, elements, openings, types and materials.
 pub fn write(p: &Project, file_name: &str) -> String {
     let g = bimowl_geom::build(p);
+    let t = bimowl_qto::takeoff(p, &g);
     let mut w = Ifc::new(p);
-    w.elements(&g);
+    let products = w.elements(&g);
+    w.quantities(&t, &products);
     w.finish(file_name)
 }
 
 /// Like [`write`], also returning the number of entities written.
 pub fn write_counted(p: &Project, file_name: &str) -> (String, usize) {
     let g = bimowl_geom::build(p);
+    let t = bimowl_qto::takeoff(p, &g);
     let mut w = Ifc::new(p);
-    w.elements(&g);
+    let products = w.elements(&g);
+    w.quantities(&t, &products);
     let n = w.st.len();
     (w.finish(file_name), n)
 }

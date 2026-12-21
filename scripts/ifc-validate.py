@@ -3,8 +3,9 @@
 # Copyright (C) 2026 Mustafa Keceli
 """Validate bimowl IFC output with IfcOpenShell (an independent oracle, D-010).
 
-  ifc-validate.py <example dir>...        build each with bimowl, validate, compare counts
-                                          and (small models) wall/slab volumes
+  ifc-validate.py <example dir>...        build each with bimowl, validate, compare counts,
+                                          the stored base quantities with `bimowl qto`, and
+                                          (small models) kernel volumes and slab areas
   ifc-validate.py --expect-invalid <ifc>  pass only if the file is NOT valid (fixture test)
 
 One line per file; exit 1 on any failure. Needs `ifcopenshell` (pinned in CI).
@@ -26,6 +27,19 @@ CLASSES = {
 }
 VOLUME_MAX_ELEMENTS = 1000  # geometry kernel volumes only on small models (time)
 VOLUME_TOLERANCE = 0.005  # 0.5 %, PROJECT.md §7
+QTO_TOLERANCE = 0.0006  # qto JSON is rounded to 0.001
+# bimowl measure -> base quantity name per kind (lengths are stored in mm)
+QTO_NAMES = {
+    "wall": {"length": "Length", "height": "Height", "gross_side_area": "GrossSideArea",
+             "net_side_area": "NetSideArea", "volume": "NetVolume"},
+    "slab": {"area": "NetArea", "perimeter": "Perimeter", "volume": "NetVolume"},
+    "column": {"length": "Length", "volume": "NetVolume"},
+    "beam": {"length": "Length", "volume": "NetVolume"},
+    "door": {"area": "Area"}, "window": {"area": "Area"},
+    "space": {"area": "GrossFloorArea", "perimeter": "GrossPerimeter", "volume": "GrossVolume"},
+    "stair": {"length": "Length", "risers": "NumberOfRiser"},
+}
+LENGTHS = {"length", "height", "perimeter"}
 
 
 def issues(path):
@@ -34,19 +48,63 @@ def issues(path):
     return [s.get("message", str(s)) for s in log.statements]
 
 
-def volumes(f, kinds):
+def kernel(f, kinds):
+    """Volume per kind, and slab footprint area, from IfcOpenShell's geometry kernel (m)."""
     import ifcopenshell.geom
     import ifcopenshell.util.shape
     settings = ifcopenshell.geom.settings()
     settings.set("use-world-coords", True)
     out = {}
     for kind in kinds:
-        total = 0.0
+        total, area = 0.0, 0.0
         for e in f.by_type(CLASSES[kind], include_subtypes=False):
-            shape = ifcopenshell.geom.create_shape(settings, e)
-            total += ifcopenshell.util.shape.get_volume(shape.geometry)
-        out[kind] = total  # model units are mm, the kernel works in metres
+            g = ifcopenshell.geom.create_shape(settings, e).geometry
+            total += ifcopenshell.util.shape.get_volume(g)
+            if kind == "slab":
+                area += ifcopenshell.util.shape.get_footprint_area(g)
+        out[(kind, "volume")] = total
+        if kind == "slab":
+            out[(kind, "area")] = area
     return out
+
+
+def products(f):
+    """Element ID -> product: elements by Tag, spaces by storey and name."""
+    out = {e.Tag: e for e in f.by_type("IfcElement") if getattr(e, "Tag", None)}
+    for sp in f.by_type("IfcSpace"):
+        storey = sp.Decomposes[0].RelatingObject.Name if sp.Decomposes else ""
+        out[f"{storey}/space/{sp.Name}"] = sp
+    return out
+
+
+def stored_quantities(f, rows):
+    """Differences between the Qto sets in the file and `bimowl qto --by element`."""
+    import ifcopenshell.util.element
+    errs, n = [], 0
+    by_id = products(f)
+    for r in rows:
+        kind = r["id"].split("/")[1]
+        names = QTO_NAMES.get(kind)
+        if not names:
+            continue
+        e = by_id.get(r["id"])
+        if e is None:
+            errs.append(f"{r['id']}: not in IFC")
+            continue
+        sets = ifcopenshell.util.element.get_psets(e, qtos_only=True)
+        q = next(iter(sets.values()), {})
+        for m, v in r["q"].items():
+            if m not in names:
+                continue
+            got = q.get(names[m])
+            if got is None:
+                errs.append(f"{r['id']}: no {names[m]}")
+                continue
+            got = got / 1000.0 if m in LENGTHS else got
+            n += 1
+            if abs(got - v) > QTO_TOLERANCE:
+                errs.append(f"{r['id']}: {names[m]} {got} in IFC, {v} in qto")
+    return errs[:5], n
 
 
 def check_example(d, tmp):
@@ -66,14 +124,25 @@ def check_example(d, tmp):
         got = len(f.by_type(cls, include_subtypes=False))
         if got != n:
             errs.append(f"{cls}: {got} in IFC, {n} in model")
-    note = ""
+    rows = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "element", "--json"],
+                                     check=True, capture_output=True, text=True).stdout)["rows"]
+    qerrs, nq = stored_quantities(f, rows)
+    errs += qerrs
+    note = f", {nq} quantities"
     if stats["elements"] <= VOLUME_MAX_ELEMENTS:
-        kernel = volumes(f, ["wall", "slab"])
-        for k, v in kernel.items():
-            ref = stats["volume_m3"].get(k, 0.0)
+        totals = {}
+        for r in rows:
+            kind = r["id"].split("/")[1]
+            for m in ("volume", "area"):
+                if m in r["q"]:
+                    totals[(kind, m)] = totals.get((kind, m), 0.0) + r["q"][m]
+        kinds_here = [k for k in ("wall", "slab", "column", "beam", "space") if kinds.get(k)]
+        got = kernel(f, kinds_here)
+        for key, v in sorted(got.items()):
+            ref = totals.get(key, 0.0)
             if abs(v - ref) > VOLUME_TOLERANCE * max(ref, 1e-9):
-                errs.append(f"{k} volume: {v:.3f} m3 in IFC, {ref:.3f} m3 in model")
-        note = ", volumes " + " ".join(f"{k} {v:.3f}" for k, v in kernel.items())
+                errs.append(f"{key[0]} {key[1]}: {v:.3f} in IFC kernel, {ref:.3f} in qto")
+        note += ", kernel " + " ".join(f"{k}.{m} {v:.3f}" for (k, m), v in sorted(got.items()))
     if errs:
         for e in errs:
             print(f"{name}: error {e}")
