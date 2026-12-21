@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-plan-cut](steps/phase-5/01-plan-cut.md) | done | 3adc0fb |
-| [02-plan-svg](steps/phase-5/02-plan-svg.md) | done | HASH |
+| [02-plan-svg](steps/phase-5/02-plan-svg.md) | done | 8fdcaf1 |
 | [03-dimensions](steps/phase-5/03-dimensions.md) | pending | |
 | [04-dxf](steps/phase-5/04-dxf.md) | pending | |
 | [05-sections-elevations](steps/phase-5/05-sections-elevations.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-5/02-plan-svg — done (HASH)
+### phase-5/02-plan-svg — done (8fdcaf1)
 - What exists: bimowl-draw/src/svg.rs (`svg(&Drawing, subtitle) -> String`, `scale`,
   `SCALES`, A3 sheet, title block); CLI `bimowl draw <model> --level L [-o f] | --all [-o dir]`;
   MCP `draw`; goldens tests/golden/draw/house-L00.svg; CI artifact out/plans/.
