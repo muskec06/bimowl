@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297">
+<title>House plan L00 (cut +1200 mm)</title>
+<style>
+line,polyline,polygon,circle,path{fill:none;stroke:#000;stroke-linecap:round;stroke-linejoin:round}
+text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#000}
+.S-GRID *{stroke:#b03030;stroke-width:.13;stroke-dasharray:6 1.5 1 1.5}
+.S-GRID circle{stroke-dasharray:none}.S-GRID text{fill:#b03030;stroke:none}
+.S-SLAB-EDGE *{stroke:#777;stroke-width:.18;stroke-dasharray:2 1}
+.A-WALL *{stroke-width:.5}.S-COLS *{stroke-width:.5}
+.A-WALL-PRJ *{stroke:#555;stroke-width:.18}
+.A-DOOR *{stroke-width:.18}.A-GLAZ *{stroke-width:.13}.A-STAIR *{stroke-width:.18}
+.A-STAIR text,.A-AREA text{stroke:none}
+.A-WALL-HATCH *,.S-COLS-HATCH *{stroke:none}
+.f-concrete{fill:#bdbdbd}.f-masonry{fill:url(#masonry)}.f-other{fill:#d8d8d8}
+.frame{stroke-width:.5}.tb text{text-anchor:start}
+</style>
+<defs><pattern id="masonry" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.2" height="1.2" fill="#efe3d8"/><line x1="0" y1="0" x2="0" y2="1.2" stroke="#8a5a3c" stroke-width=".15"/></pattern></defs>
+<rect width="420" height="297" fill="#fff"/>
+<g class="S-GRID">
+<line x1="169" y1="200.5" x2="169" y2="80.5"/>
+<circle cx="169" cy="76.5" r="4"/>
+<text x="169" y="76.5" font-size="3.5">A</text>
+<line x1="214" y1="200.5" x2="214" y2="80.5"/>
+<circle cx="214" cy="76.5" r="4"/>
+<text x="214" y="76.5" font-size="3.5">B</text>
+<line x1="259" y1="200.5" x2="259" y2="80.5"/>
+<circle cx="259" cy="76.5" r="4"/>
+<text x="259" y="76.5" font-size="3.5">C</text>
+<line x1="149" y1="180.5" x2="279" y2="180.5"/>
+<circle cx="145" cy="180.5" r="4"/>
+<text x="145" y="180.5" font-size="3.5">1</text>
+<line x1="149" y1="140.5" x2="279" y2="140.5"/>
+<circle cx="145" cy="140.5" r="4"/>
+<text x="145" y="140.5" font-size="3.5">2</text>
+<line x1="149" y1="100.5" x2="279" y2="100.5"/>
+<circle cx="145" cy="100.5" r="4"/>
+<text x="145" y="100.5" font-size="3.5">3</text>
+</g>
+<g class="S-SLAB-EDGE">
+<polygon points="169,180.5 259,180.5 259,100.5 169,100.5" data-id="L00/slab/A-1.C-3"/>
+</g>
+<g class="A-WALL">
+<line x1="167.5" y1="179" x2="167.5" y2="182"/>
+<line x1="167.5" y1="182" x2="186.5" y2="182"/>
+<line x1="167.5" y1="166.5" x2="167.5" y2="179"/>
+<line x1="170.5" y1="166.5" x2="167.5" y2="166.5"/>
+<line x1="167.5" y1="126.5" x2="167.5" y2="154.5"/>
+<line x1="167.5" y1="154.5" x2="170.5" y2="154.5"/>
+<line x1="170.5" y1="126.5" x2="167.5" y2="126.5"/>
+<line x1="167.5" y1="102" x2="167.5" y2="114.5"/>
+<line x1="167.5" y1="114.5" x2="170.5" y2="114.5"/>
+<line x1="167.5" y1="99" x2="167.5" y2="102"/>
+<line x1="185.5" y1="99" x2="167.5" y2="99"/>
+<line x1="170.5" y1="179" x2="170.5" y2="166.5"/>
+<line x1="186.5" y1="179" x2="170.5" y2="179"/>
+<line x1="170.5" y1="154.5" x2="170.5" y2="126.5"/>
+<line x1="170.5" y1="114.5" x2="170.5" y2="102"/>
+<line x1="170.5" y1="102" x2="185.5" y2="102"/>
+<line x1="185.5" y1="102" x2="185.5" y2="99"/>
+<line x1="186.5" y1="182" x2="186.5" y2="179"/>
+<line x1="196.5" y1="179" x2="196.5" y2="182"/>
+<line x1="196.5" y1="182" x2="230.5" y2="182"/>
+<line x1="213" y1="179" x2="196.5" y2="179"/>
+<line x1="197.5" y1="99" x2="197.5" y2="102"/>
+<line x1="197.5" y1="102" x2="213" y2="102"/>
+<line x1="230.5" y1="99" x2="197.5" y2="99"/>
+<line x1="213" y1="164.5" x2="213" y2="179"/>
+<line x1="215" y1="164.5" x2="213" y2="164.5"/>
+<line x1="213" y1="124.5" x2="213" y2="156.5"/>
+<line x1="213" y1="156.5" x2="215" y2="156.5"/>
+<line x1="215" y1="124.5" x2="213" y2="124.5"/>
+<line x1="213" y1="102" x2="213" y2="116.5"/>
+<line x1="213" y1="116.5" x2="215" y2="116.5"/>
+<line x1="215" y1="179" x2="215" y2="164.5"/>
+<line x1="230.5" y1="179" x2="215" y2="179"/>
+<line x1="215" y1="156.5" x2="215" y2="141"/>
+<line x1="215" y1="141" x2="257.5" y2="141"/>
+<line x1="215" y1="140" x2="215" y2="124.5"/>
+<line x1="257.5" y1="140" x2="215" y2="140"/>
+<line x1="215" y1="116.5" x2="215" y2="102"/>
+<line x1="215" y1="102" x2="230.5" y2="102"/>
+<line x1="230.5" y1="182" x2="230.5" y2="179"/>
+<line x1="230.5" y1="102" x2="230.5" y2="99"/>
+<line x1="242.5" y1="179" x2="242.5" y2="182"/>
+<line x1="242.5" y1="182" x2="260.5" y2="182"/>
+<line x1="257.5" y1="179" x2="242.5" y2="179"/>
+<line x1="242.5" y1="99" x2="242.5" y2="102"/>
+<line x1="242.5" y1="102" x2="257.5" y2="102"/>
+<line x1="260.5" y1="99" x2="242.5" y2="99"/>
+<line x1="257.5" y1="141" x2="257.5" y2="179"/>
+<line x1="257.5" y1="102" x2="257.5" y2="140"/>
+<line x1="260.5" y1="182" x2="260.5" y2="179"/>
+<line x1="260.5" y1="179" x2="260.5" y2="102"/>
+<line x1="260.5" y1="102" x2="260.5" y2="99"/>
+</g>
+<g class="A-WALL-HATCH">
+<polygon class="f-masonry" points="167.5,182 186.5,182 186.5,179 167.5,179" data-id="L00/wall/1.A-C"/>
+<polygon class="f-masonry" points="196.5,182 230.5,182 230.5,179 196.5,179" data-id="L00/wall/1.A-C"/>
+<polygon class="f-masonry" points="242.5,182 260.5,182 260.5,179 242.5,179" data-id="L00/wall/1.A-C"/>
+<polygon class="f-masonry" points="167.5,102 185.5,102 185.5,99 167.5,99" data-id="L00/wall/3.A-C"/>
+<polygon class="f-masonry" points="197.5,102 230.5,102 230.5,99 197.5,99" data-id="L00/wall/3.A-C"/>
+<polygon class="f-masonry" points="242.5,102 260.5,102 260.5,99 242.5,99" data-id="L00/wall/3.A-C"/>
+<polygon class="f-masonry" points="170.5,179 170.5,166.5 167.5,166.5 167.5,179" data-id="L00/wall/A.1-3"/>
+<polygon class="f-masonry" points="170.5,154.5 170.5,126.5 167.5,126.5 167.5,154.5" data-id="L00/wall/A.1-3"/>
+<polygon class="f-masonry" points="170.5,114.5 170.5,102 167.5,102 167.5,114.5" data-id="L00/wall/A.1-3"/>
+<polygon class="f-masonry" points="260.5,179 260.5,102 257.5,102 257.5,179" data-id="L00/wall/C.1-3"/>
+<polygon class="f-masonry" points="215,179 215,164.5 213,164.5 213,179" data-id="L00/wall/B.1-3"/>
+<polygon class="f-masonry" points="215,156.5 215,124.5 213,124.5 213,156.5" data-id="L00/wall/B.1-3"/>
+<polygon class="f-masonry" points="215,116.5 215,102 213,102 213,116.5" data-id="L00/wall/B.1-3"/>
+<polygon class="f-other" points="215,141 257.5,141 257.5,140 215,140" data-id="L00/wall/2.B-C"/>
+</g>
+<g class="A-DOOR">
+<line x1="186.5" y1="179" x2="186.5" y2="169" data-id="L00/door/entrance"/>
+<path d="M196.5,179 A10,10 0 0 0 186.5,169" data-id="L00/door/entrance"/>
+<line x1="213" y1="164.5" x2="205" y2="164.5" data-id="L00/door/to-kitchen"/>
+<path d="M213,156.5 A8,8 0 0 0 205,164.5" data-id="L00/door/to-kitchen"/>
+<line x1="213" y1="124.5" x2="205" y2="124.5" data-id="L00/door/to-bath"/>
+<path d="M213,116.5 A8,8 0 0 0 205,124.5" data-id="L00/door/to-bath"/>
+</g>
+<g class="A-GLAZ">
+<line x1="230.5" y1="182" x2="242.5" y2="182" data-id="L00/window/1.B-C"/>
+<line x1="230.5" y1="180.5" x2="242.5" y2="180.5" data-id="L00/window/1.B-C"/>
+<line x1="230.5" y1="179" x2="242.5" y2="179" data-id="L00/window/1.B-C"/>
+<line x1="185.5" y1="102" x2="197.5" y2="102" data-id="L00/window/3.A-B"/>
+<line x1="185.5" y1="100.5" x2="197.5" y2="100.5" data-id="L00/window/3.A-B"/>
+<line x1="185.5" y1="99" x2="197.5" y2="99" data-id="L00/window/3.A-B"/>
+<line x1="230.5" y1="102" x2="242.5" y2="102" data-id="L00/window/3.B-C"/>
+<line x1="230.5" y1="100.5" x2="242.5" y2="100.5" data-id="L00/window/3.B-C"/>
+<line x1="230.5" y1="99" x2="242.5" y2="99" data-id="L00/window/3.B-C"/>
+<line x1="170.5" y1="166.5" x2="170.5" y2="154.5" data-id="L00/window/A.1-2"/>
+<line x1="169" y1="166.5" x2="169" y2="154.5" data-id="L00/window/A.1-2"/>
+<line x1="167.5" y1="166.5" x2="167.5" y2="154.5" data-id="L00/window/A.1-2"/>
+<line x1="170.5" y1="126.5" x2="170.5" y2="114.5" data-id="L00/window/A.2-3"/>
+<line x1="169" y1="126.5" x2="169" y2="114.5" data-id="L00/window/A.2-3"/>
+<line x1="167.5" y1="126.5" x2="167.5" y2="114.5" data-id="L00/window/A.2-3"/>
+</g>
+<g class="A-STAIR">
+<polygon points="180.5,137.5 180.5,135.74 170.5,135.74 170.5,137.5" data-id="L00/stair/stair"/>
+<polygon points="180.5,135.74 180.5,133.97 170.5,133.97 170.5,135.74" data-id="L00/stair/stair"/>
+<polygon points="180.5,133.97 180.5,132.21 170.5,132.21 170.5,133.97" data-id="L00/stair/stair"/>
+<polygon points="180.5,132.21 180.5,130.44 170.5,130.44 170.5,132.21" data-id="L00/stair/stair"/>
+<polygon points="180.5,130.44 180.5,128.68 170.5,128.68 170.5,130.44" data-id="L00/stair/stair"/>
+<polygon points="180.5,128.68 180.5,126.91 170.5,126.91 170.5,128.68" data-id="L00/stair/stair"/>
+<polygon points="180.5,126.91 180.5,125.15 170.5,125.15 170.5,126.91" data-id="L00/stair/stair"/>
+<polygon points="180.5,125.15 180.5,123.38 170.5,123.38 170.5,125.15" data-id="L00/stair/stair"/>
+<line x1="175.5" y1="137.5" x2="175.5" y2="107.5" data-id="L00/stair/stair"/>
+<text x="175.5" y="137.5" font-size="2.5" data-id="L00/stair/stair">UP</text>
+</g>
+<g class="A-AREA">
+<text x="191.5" y="140.5" font-size="2.5" data-id="L00/space/A-1.B-3">living</text>
+<text x="191.5" y="144.5" font-size="2" data-id="L00/space/A-1.B-3">36 m2</text>
+<text x="236.5" y="160.5" font-size="2.5" data-id="L00/space/B-1.C-2">kitchen</text>
+<text x="236.5" y="164.5" font-size="2" data-id="L00/space/B-1.C-2">18 m2</text>
+<text x="236.5" y="120.5" font-size="2.5" data-id="L00/space/B-2.C-3">bath</text>
+<text x="236.5" y="124.5" font-size="2" data-id="L00/space/B-2.C-3">18 m2</text>
+</g>
+<g class="tb">
+<rect class="frame" x="10" y="10" width="400" height="277" fill="none" stroke="#000"/>
+<rect class="frame" x="260" y="263" width="150" height="24" fill="none" stroke="#000"/>
+<text x="264" y="270" font-size="4">House plan L00 (cut +1200 mm)</text>
+<text x="264" y="277" font-size="2.5">Scale 1:100 (A3) · examples/house/main.bimowl</text>
+<text x="264" y="283" font-size="2">bimowl · generated from the model, do not edit</text>
+</g>
+</svg>

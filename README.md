@@ -62,6 +62,7 @@ bimowl check examples/tower-30    # diagnostics + one summary line
 bimowl stats examples/tower-30    # counts per kind and level, resolve time
 bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
 bimowl preview examples/tower-30 -o tower.svg [--level L05]
+bimowl draw examples/tower-30 --all -o plans   # floor plans as SVG on A3 sheets
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities
@@ -71,7 +72,7 @@ bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx
 ```
 
 Agents can drive the same commands through MCP (stdio): `bimowl mcp --root <project dir>`
-serves `check`, `test`, `clash`, `qto`, `cost`, `stats`, `show`, `where`, `edit`, `build`
+serves `check`, `test`, `clash`, `qto`, `cost`, `stats`, `show`, `where`, `edit`, `draw`, `build`
 and `preview` as tools with
 the same short output; paths must stay inside the root. Client config:
 `{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.

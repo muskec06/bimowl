@@ -36,6 +36,15 @@ Older handoff notes of phase 4, moved here from docs/STATUS.md.
 - Run: `python3 scripts/eval.py --verbose tower-columns` (needs a release build)
 - Decision: D-038. Interim report written. Open: 4/05 needs the owner's API/budget decision.
 
+### phase-4/05-live-eval — done (0e716eb)
+- What exists: scripts/eval-live.py (`prepare`, `shim` = `./bw`, `finish`); eval.py replays
+  `argv` calls and `read_file`, sums `total_tokens`; evals/runs/*/{haiku-1,sonnet-1}.jsonl;
+  README table per task and agent. Haiku 5/5, Sonnet 5/5, median 7–8 `./bw` calls.
+- Next step will use: README eval numbers and D-039 for the phase-4 report.
+- Run: `python3 scripts/eval.py --readme-check`
+- Decision: D-039 (owner: subagents, no paid API now; API later if needed). max_calls 15.
+- Open: one run per task/agent; subagent token totals are mostly fixed overhead (~64k).
+
 ## Phase 4 steps
 
 | Step | Status | Commit |

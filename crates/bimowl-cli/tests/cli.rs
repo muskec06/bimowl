@@ -196,3 +196,43 @@ fn edit_replaces_one_line_and_checks() {
     assert_eq!(std::fs::read_to_string(&file).unwrap(), after);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn draw_plans_as_svg() {
+    let dir = std::env::temp_dir().join(format!("bimowl-draw-{}", std::process::id()));
+    let house = dir.join("house.svg");
+    let out = bimowl(&[
+        "draw",
+        &golden("../../examples/house"),
+        "--level",
+        "L00",
+        "-o",
+        house.to_str().unwrap(),
+    ]);
+    assert!(out.status.success(), "{out:?}");
+    let svg = std::fs::read_to_string(&house).unwrap().replace(
+        &golden("../../examples/house/main.bimowl"),
+        "examples/house/main.bimowl",
+    );
+    let path = std::path::Path::new(&golden("draw/house-L00.svg")).to_path_buf();
+    if std::env::var_os("BLESS").is_some() {
+        std::fs::write(&path, &svg).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), svg);
+    let all = bimowl(&[
+        "draw",
+        &golden("../../examples/tower-30"),
+        "--all",
+        "-o",
+        dir.to_str().unwrap(),
+    ]);
+    let text = String::from_utf8_lossy(&all.stdout);
+    assert!(all.status.success() && text.lines().count() == 32, "{text}");
+    let l05 = std::fs::metadata(dir.join("tower-30-L05.svg"))
+        .unwrap()
+        .len();
+    assert!(l05 < 300_000, "tower plan {l05} bytes");
+    let bad = bimowl(&["draw", &golden("../../examples/house"), "--level", "L9"]);
+    assert_eq!(bad.status.code(), Some(1));
+    std::fs::remove_dir_all(&dir).unwrap();
+}

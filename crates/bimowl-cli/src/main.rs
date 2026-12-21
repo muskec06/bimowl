@@ -19,6 +19,9 @@ Commands:
                      and glTF binary with --glb.
   preview <file|dir> [-o out.svg] [--level L03]
                      Axonometric SVG picture of the model or one level.
+  draw <file|dir> (--level L01 [-o plan.svg] | --all [-o dir])
+                     Floor plans cut 1.2 m above the level, on an A3 sheet at
+                     the smallest standard scale that fits, as SVG.
   qto <file|dir> [--by type|level|element] [--json]
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
@@ -86,6 +89,22 @@ fn main() -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl preview: missing <file|dir>\n  hint: bimowl preview tower.bimowl --level L03"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("draw") => match (
+            positional(&args),
+            flag(&args, "--level"),
+            args.iter().any(|a| a == "--all"),
+        ) {
+            (Some(path), Some(level), false) => {
+                draw(path, &[level.to_string()], flag(&args, "-o"), false)
+            }
+            (Some(path), None, true) => draw(path, &[], flag(&args, "-o"), true),
+            _ => {
+                eprintln!(
+                    "bimowl draw: needs <file|dir> and --level <L> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                 );
                 ExitCode::from(2)
             }
@@ -327,7 +346,7 @@ fn positional(args: &[String]) -> Option<&str> {
     let mut i = 1;
     while i < args.len() {
         if args[i].starts_with('-') {
-            i += if args[i] == "--json" || args[i] == "--no-lint" {
+            i += if args[i] == "--json" || args[i] == "--no-lint" || args[i] == "--all" {
                 1
             } else {
                 2
@@ -1049,4 +1068,50 @@ fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>)
         Some(m) => check(m, true),
         None => ExitCode::SUCCESS,
     }
+}
+
+fn draw(path: &str, levels: &[String], out: Option<&str>, all: bool) -> ExitCode {
+    let Some(p) = load_ok(path) else {
+        return ExitCode::from(1);
+    };
+    let g = bimowl_geom::build(&p);
+    let names: Vec<String> = if all {
+        p.levels.iter().map(|l| l.name.clone()).collect()
+    } else {
+        levels.to_vec()
+    };
+    let stem = default_out(path, "svg");
+    let stem = stem.trim_end_matches(".svg");
+    for level in &names {
+        let Some(d) = bimowl_draw::plan(&p, &g, level, bimowl_draw::CUT) else {
+            let known: Vec<&str> = p.levels.iter().map(|l| l.name.as_str()).collect();
+            println!(
+                "bimowl draw: no level \"{level}\"\n  hint: levels: {}",
+                known.join(", ")
+            );
+            return ExitCode::from(1);
+        };
+        let file = match (out, all) {
+            (Some(o), false) => o.to_string(),
+            (Some(dir), true) => format!(
+                "{}/{}-{level}.svg",
+                dir.trim_end_matches('/'),
+                std::path::Path::new(stem)
+                    .file_name()
+                    .map_or("plan".into(), |s| s.to_string_lossy())
+            ),
+            (None, _) => format!("{stem}-{level}.svg"),
+        };
+        let text = bimowl_draw::svg::svg(&d, &entry(path));
+        if !write_out(&file, text.as_bytes()) {
+            return ExitCode::from(1);
+        }
+        println!(
+            "wrote {file}: {} primitives, 1:{}, {} bytes",
+            bimowl_core::resolve::thousands(d.prims.len()),
+            bimowl_draw::svg::scale(&d),
+            bimowl_core::resolve::thousands(text.len())
+        );
+    }
+    ExitCode::SUCCESS
 }

@@ -23,6 +23,7 @@ bimowl-cost = { path = "../bimowl-cost" }
 bimowl-brief = { path = "../bimowl-brief" }
 bimowl-lint = { path = "../bimowl-lint" }
 bimowl-mcp = { path = "../bimowl-mcp" }
+bimowl-draw = { path = "../bimowl-draw" }
 
 [lints]
 workspace = true

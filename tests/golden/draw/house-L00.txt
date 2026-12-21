@@ -1,4 +1,4 @@
-drawing House plan L00 (cut +1200.0)
+drawing House plan L00 (cut +1200 mm)
 S-GRID line 0.0,-2000.0 0.0,10000.0
 S-GRID circle 0.0,10400.0 r400.0
 S-GRID text 0.0,10400.0 h350.0 A

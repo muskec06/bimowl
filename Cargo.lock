@@ -19,6 +19,7 @@ dependencies = [
  "bimowl-brief",
  "bimowl-core",
  "bimowl-cost",
+ "bimowl-draw",
  "bimowl-geom",
  "bimowl-glb",
  "bimowl-ifc",

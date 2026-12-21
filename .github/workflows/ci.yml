@@ -43,7 +43,7 @@ jobs:
       - name: eval runs replay and pass; README eval table is current
         run: python3 scripts/eval.py --readme-check
       - name: keep the IFC files as artifacts
-        run: mkdir -p out && for d in examples/*/; do target/release/bimowl build "$d" -o "out/$(basename "$d").ifc" --glb "out/$(basename "$d").glb"; done
+        run: mkdir -p out && for d in examples/*/; do target/release/bimowl build "$d" -o "out/$(basename "$d").ifc" --glb "out/$(basename "$d").glb"; target/release/bimowl draw "$d" --all -o out/plans; done
       - uses: actions/upload-artifact@v4
         with:
           name: ifc-${{ github.sha }}

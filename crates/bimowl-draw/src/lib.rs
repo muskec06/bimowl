@@ -14,6 +14,8 @@ use bimowl_geom::{Geometry, Item, Profile};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+pub mod svg;
+
 /// Default cut height above the level elevation (mm).
 pub const CUT: Mm = 1200.0;
 /// How far grid lines run past the outer axes, and the bubble radius (mm).
@@ -328,7 +330,11 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
     let lv = p.levels.iter().find(|l| l.name == level)?;
     let z = lv.elevation + cut;
     let mut d = Drawing {
-        title: format!("{} plan {level} (cut +{})", p.name, r1(cut)),
+        title: format!(
+            "{} plan {level} (cut +{} mm)",
+            p.name,
+            r1(cut).trim_end_matches(".0")
+        ),
         prims: Vec::new(),
     };
     let on: Vec<(usize, &Item)> = g

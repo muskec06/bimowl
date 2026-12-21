@@ -218,6 +218,22 @@ const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        name: "draw",
+        about: "Write floor plans as SVG on an A3 sheet (cut 1.2 m above the level); \
+                returns paths, scale and sizes.",
+        args: &[
+            model(),
+            opt(
+                "level",
+                "--level",
+                "Level to draw, e.g. L01 (or all: true)",
+                false,
+            ),
+            switch("all", "--all", "Every level, one file each"),
+            opt("out", "-o", "SVG file (or directory with all)", true),
+        ],
+    },
+    Tool {
         name: "build",
         about: "Write IFC4 (and glTF binary with glb); returns the paths and counts.",
         args: &[

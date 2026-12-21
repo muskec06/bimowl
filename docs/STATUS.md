@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-5/02-plan-svg
-**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
+**Next step:** phase-5/03-dimensions
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-4-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4
 
@@ -30,13 +30,22 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-plan-cut](steps/phase-5/01-plan-cut.md) | done | 3adc0fb |
-| [02-plan-svg](steps/phase-5/02-plan-svg.md) | pending | |
+| [02-plan-svg](steps/phase-5/02-plan-svg.md) | done | HASH |
 | [03-dimensions](steps/phase-5/03-dimensions.md) | pending | |
 | [04-dxf](steps/phase-5/04-dxf.md) | pending | |
 | [05-sections-elevations](steps/phase-5/05-sections-elevations.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-5/02-plan-svg — done (HASH)
+- What exists: bimowl-draw/src/svg.rs (`svg(&Drawing, subtitle) -> String`, `scale`,
+  `SCALES`, A3 sheet, title block); CLI `bimowl draw <model> --level L [-o f] | --all [-o dir]`;
+  MCP `draw`; goldens tests/golden/draw/house-L00.svg; CI artifact out/plans/.
+- Next step will use: `Shape` enum (add a dimension shape), `Place` paper transform in svg.rs,
+  qto rows for room labels.
+- Run: `cargo run -q -p bimowl-cli -- draw examples/tower-30 --level L05 -o /tmp/p.svg`
+- Decision: D-041. Tower plans 1:200, ~80 KB each.
 
 ### phase-5/01-plan-cut — done (3adc0fb)
 - What exists: crate `bimowl-draw` (`plan(&Project, &Geometry, level, cut) -> Option<Drawing>`,
@@ -53,15 +62,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `bimowl_geom::Geometry` prisms and `joins::spans`, qto rows for labels,
   the SVG style of bimowl-glb/src/svg.rs.
 - Run: `cat docs/steps/phase-5/01-plan-cut.md`
-
-### phase-4/05-live-eval — done (0e716eb)
-- What exists: scripts/eval-live.py (`prepare`, `shim` = `./bw`, `finish`); eval.py replays
-  `argv` calls and `read_file`, sums `total_tokens`; evals/runs/*/{haiku-1,sonnet-1}.jsonl;
-  README table per task and agent. Haiku 5/5, Sonnet 5/5, median 7–8 `./bw` calls.
-- Next step will use: README eval numbers and D-039 for the phase-4 report.
-- Run: `python3 scripts/eval.py --readme-check`
-- Decision: D-039 (owner: subagents, no paid API now; API later if needed). max_calls 15.
-- Open: one run per task/agent; subagent token totals are mostly fixed overhead (~64k).
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face
