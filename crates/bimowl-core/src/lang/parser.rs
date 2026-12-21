@@ -35,8 +35,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str =
-    "building, import, let, grid, level, levels, type, template, override, section, region";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, template, override, section, region, massing";
 const BODY: &str =
     "column, wall, slab, beam, door, window, opening, void, space, stair, rooms, remove, replace";
 
@@ -671,6 +670,24 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
             body: Vec::new(),
         },
         "region" => region(c)?,
+        "massing" => {
+            let form = "massing office within A/1 .. D/3 levels L00..L05";
+            let usage = c.name("a use such as office")?;
+            c.word("within").map_err(|e| e.hint(form))?;
+            let within = Box::new(c.rectangle()?);
+            if !c.eat_word("levels") && !c.eat_word("level") {
+                return Err(c.expected("`levels`").hint(form));
+            }
+            StmtKind::Massing {
+                usage,
+                within,
+                levels: c.name_items("a level, level range or `*`")?,
+                name: match c.eat_word("as") {
+                    true => Some(c.name("a name")?),
+                    false => None,
+                },
+            }
+        }
         "section" => {
             let name = c.name("a section name")?;
             c.word("along")
@@ -1007,7 +1024,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             BodyKind::Element(elem_stmt(c)?)
         }
         "building" | "import" | "let" | "grid" | "level" | "levels" | "type" | "template"
-        | "override" | "section" | "region" => {
+        | "override" | "section" | "region" | "massing" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

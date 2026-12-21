@@ -93,23 +93,26 @@ only call `./bw` (bimowl commands plus read/write). Table written by `python3 sc
 | --- | --- | ---: | ---: | ---: | ---: |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 65,771 |
-| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 1,746 (est.) |
+| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 1,854 (est.) |
 | house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 68,084 |
 | house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 64,581 |
-| house-new | reference (hand-written) | 1 | 1/1 | 4 | 1,786 (est.) |
+| house-new | reference (hand-written) | 1 | 1/1 | 4 | 1,894 (est.) |
+| office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
+| office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,146 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,081 (est.) |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,190 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
-| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 1,668 (est.) |
+| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 1,776 (est.) |
 | tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | 69,116 |
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
-| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 1,697 (est.) |
+| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 1,805 (est.) |
 
-- claude haiku (subagent): 5/5 runs pass, median 7 tool calls, median 68,084 tokens per task.
-- claude sonnet (subagent): 5/5 runs pass, median 8 tool calls, median 65,771 tokens per task.
-- reference (hand-written): 5/5 runs pass, median 4 tool calls, median 1,746 tokens per task.
+- claude haiku (subagent): 6/6 runs pass, median 7 tool calls, median 68,600 tokens per task.
+- claude sonnet (subagent): 6/6 runs pass, median 6.5 tool calls, median 66,548 tokens per task.
+- reference (hand-written): 6/6 runs pass, median 4.5 tool calls, median 1,874 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->

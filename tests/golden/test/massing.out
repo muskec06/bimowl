@@ -1,0 +1,19 @@
+ok: 9 levels, 8 spaces
+stage: massing, open: L00..RF; next: columns, slabs, cores and stairs in templates
+later: massing.req:5 require space type meeting area >= 200 m2 (now 0 m2)
+later: massing.req:6 require elements column >= 100 (now 0)
+later: massing.req:7 require elements stair < 20 (now 0)
+later: massing.req:8 require level L01..L07 count door >= 2 (now L01..L07 open)
+Mass: 3 passed, 0 failed, 4 not judged yet (stage: massing)
+{"brief":"Mass","passed":3,"failed":0,"later":4,"results":[
+{"line":2,"requirement":"require levels = 9","pass":true,"got":"9"},
+{"line":3,"requirement":"require height <= 31 m","pass":true,"got":"29.7 m"},
+{"line":4,"requirement":"require space type office area >= 3500 m2","pass":true,"got":"3,628.8 m2"},
+{"line":5,"requirement":"require space type meeting area >= 200 m2","pass":null,"got":"0 m2"},
+{"line":6,"requirement":"require elements column >= 100","pass":null,"got":"0"},
+{"line":7,"requirement":"require elements stair < 20","pass":null,"got":"0"},
+{"line":8,"requirement":"require level L01..L07 count door >= 2","pass":null,"got":"L01..L07 open"}
+]}
+Mass: quantities by use, 8 elements (2 lines)
+office: area 3628.800 m2 (L01..L07 518.400)
+retail: area 648.000 m2 (L00 648.000)

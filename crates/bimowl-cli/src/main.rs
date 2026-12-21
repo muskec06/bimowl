@@ -4,7 +4,7 @@
 
 mod load;
 
-use bimowl_core::model::Look;
+use bimowl_core::model::{Look, Stage};
 use load::{entry, load_ok};
 use std::process::ExitCode;
 
@@ -36,17 +36,20 @@ Commands:
                      dimensioned, on an A3 sheet at the smallest standard scale
                      that fits, as SVG (or layered DXF R2000 with --dxf). --all:
                      every plan, section and elevation.
-  qto <file|dir> [--by type|level|element] [--json]
+  qto <file|dir> [--by type|level|element|use] [--json]
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
+                     --by use: area of every space usage, level by level.
   cost <file|dir> --prices <book> [--json] [--csv out.csv] [--xlsx out.xlsx]
                      Budget from a price book (docs/PRICEBOOK.md): quantity,
                      unit price and amount per item, total, unpriced elements;
                      also as CSV and as XLSX (Budget and Takeoff sheets).
-  test <file|dir> [--brief brief.req] [--json]
+  test <file|dir> [--brief brief.req] [--final] [--json]
                      Check the model against its brief (docs/BRIEF.md; default
                      <dir>/brief.req): failures located on the brief, a pass/fail
-                     summary. Exit code 1 on any failure.
+                     summary. While levels are still massing, requirements that
+                     depend on them are listed as `later`. Exit code 1 on any
+                     failure; with --final also on `later`.
   clash <file|dir> [--json]
                      Structural elements whose solids overlap (more than 1 mm),
                      beyond wall joins and normal bearing; a count per kind pair,
@@ -184,6 +187,7 @@ fn main() -> ExitCode {
                 path,
                 flag(&args, "--brief"),
                 args.iter().any(|a| a == "--json"),
+                args.iter().any(|a| a == "--final"),
             ),
             None => {
                 eprintln!("bimowl test: missing <file|dir>\n  hint: bimowl test examples/tower-30");
@@ -272,6 +276,16 @@ fn check(path: &str, lint: bool) -> ExitCode {
         println!("{d}");
     }
     println!("{}", resolve::summary(project.as_ref(), &diags));
+    if let Some(p) = &project
+        && p.stage() != Stage::Detail
+    {
+        println!(
+            "stage: {}, open: {}; next: {}",
+            p.stage().name(),
+            p.level_ranges(&p.open_levels()),
+            p.stage().next()
+        );
+    }
     if project.is_some() {
         ExitCode::SUCCESS
     } else {
@@ -382,6 +396,7 @@ fn positional(args: &[String]) -> Option<&str> {
                 || args[i] == "--all"
                 || args[i] == "--dxf"
                 || args[i] == "--stats"
+                || args[i] == "--final"
             {
                 1
             } else {
@@ -483,8 +498,8 @@ fn build(path: &str, out: Option<&str>, glb: Option<&str>) -> ExitCode {
 fn qto(path: &str, by: &str, json: bool) -> ExitCode {
     use bimowl_core::resolve::count;
     use bimowl_qto::{describe, fmt3};
-    if !["type", "level", "element"].contains(&by) {
-        println!("bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level or element");
+    if !["type", "level", "element", "use"].contains(&by) {
+        println!("bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level, element or use");
         return ExitCode::from(2);
     }
     let Some((p, g)) = load_ok(path, json) else {
@@ -505,6 +520,36 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
     };
     let mut lines: Vec<String> = Vec::new();
     match by {
+        "use" => {
+            for (usage, levels) in t.by_use(&p) {
+                let sum: f64 = levels.iter().map(|l| l.1).sum();
+                lines.push(if json {
+                    let l: Vec<String> = levels
+                        .iter()
+                        .map(|(l, a)| format!("\"{l}\":{}", fmt3(*a)))
+                        .collect();
+                    let a = fmt3(sum);
+                    format!(
+                        "{{\"use\":\"{usage}\",\"area\":{a},\"levels\":{{{}}}}}",
+                        l.join(",")
+                    )
+                } else {
+                    // levels of one size in one group
+                    let mut groups: Vec<(String, Vec<&str>)> = Vec::new();
+                    for (l, a) in &levels {
+                        match groups.iter_mut().find(|g| g.0 == fmt3(*a)) {
+                            Some(g) => g.1.push(l),
+                            None => groups.push((fmt3(*a), vec![l])),
+                        }
+                    }
+                    let each: Vec<String> = groups
+                        .iter()
+                        .map(|(a, l)| format!("{} {a}", p.level_ranges(l)))
+                        .collect();
+                    format!("{usage}: area {} m2 ({})", fmt3(sum), each.join("; "))
+                });
+            }
+        }
         "type" => {
             for ((k, ty), tot) in t.by_type() {
                 lines.push(if json {
@@ -669,7 +714,7 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
     ExitCode::SUCCESS
 }
 
-fn test(path: &str, brief: Option<&str>, json: bool) -> ExitCode {
+fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
     use bimowl_core::diag::{Severity, summary};
     use bimowl_core::resolve::{FsLoader, join};
     let brief_path = brief.map_or_else(|| join(&entry(path), "brief.req"), str::to_string);
@@ -712,7 +757,8 @@ fn test(path: &str, brief: Option<&str>, json: bool) -> ExitCode {
         return ExitCode::from(1);
     }
     let out = bimowl_brief::eval::evaluate(&b, &p, &t, total);
-    let failed = out.iter().filter(|o| !o.pass).count();
+    let later = out.iter().filter(|o| o.later).count();
+    let failed = out.iter().filter(|o| !o.pass).count() - later;
     if json {
         let items: Vec<String> = b
             .reqs
@@ -723,15 +769,24 @@ fn test(path: &str, brief: Option<&str>, json: bool) -> ExitCode {
                     "{{\"line\":{},\"requirement\":\"{}\",\"pass\":{},\"got\":\"{}\"}}",
                     r.line,
                     r.to_string().replace('"', "'"),
-                    o.pass,
+                    if o.later {
+                        "null".to_string()
+                    } else {
+                        o.pass.to_string()
+                    },
                     o.got.replace('"', "'")
                 )
             })
             .collect();
         println!(
-            "{{\"brief\":\"{}\",\"passed\":{},\"failed\":{failed},\"results\":[\n{}\n]}}",
+            "{{\"brief\":\"{}\",\"passed\":{},\"failed\":{failed},{}\"results\":[\n{}\n]}}",
             b.name.replace('"', "'"),
-            out.len() - failed,
+            out.len() - failed - later,
+            if later > 0 {
+                format!("\"later\":{later},")
+            } else {
+                String::new()
+            },
             items.join(",\n")
         );
     } else {
@@ -741,13 +796,20 @@ fn test(path: &str, brief: Option<&str>, json: bool) -> ExitCode {
         {
             println!("{d}");
         }
+        for (r, o) in b.reqs.iter().zip(&out).filter(|(_, o)| o.later) {
+            println!("later: {brief_path}:{} {r} (now {})", r.line, o.got);
+        }
+        let rest = match later {
+            0 => String::new(),
+            n => format!(", {n} not judged yet (stage: {})", p.stage().name()),
+        };
         println!(
-            "{}: {} passed, {failed} failed",
+            "{}: {} passed, {failed} failed{rest}",
             if b.name.is_empty() { &p.name } else { &b.name },
-            out.len() - failed
+            out.len() - failed - later
         );
     }
-    if failed > 0 {
+    if failed > 0 || (last && later > 0) {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS

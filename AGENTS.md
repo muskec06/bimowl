@@ -18,6 +18,16 @@ my-building/
 prices/local.prices  # a price book (docs/PRICEBOOK.md); prices are the user's own
 ```
 
+## Stages of a new building
+| Stage | Write | Check with |
+| --- | --- | --- |
+| Brief | `brief.req` (docs/BRIEF.md) | — |
+| Massing | grid, levels, `massing <use> within … levels …` | `bimowl test .` (areas, height; the rest is `later`), `bimowl qto . --by use` |
+| Frame | templates with columns, slabs, cores, stairs | `bimowl clash .` |
+| Typical floor | `rooms in …`, walls, doors on one template | `bimowl check .` |
+| Detail | the other levels, roof, overrides | `bimowl test . --final` |
+`check` prints the stage and the levels still open until every level is laid out.
+
 ## The loop
 | Step | MCP tool | Command | Clean when |
 | --- | --- | --- | --- |

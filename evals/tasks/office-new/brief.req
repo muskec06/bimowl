@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Corner office"
+prices "sample.prices"
+require levels = 7
+require height <= 24 m
+require grid x spacing <= 8 m
+require grid y spacing <= 8 m
+require space type office area >= 1500 m2
+require space type retail area >= 300 m2
+require level L01..L05 count space type meeting >= 1
+require elements stair >= 6
+require elements column >= 60
+require level L00..L05 count door >= 3
+require level L01..L05 count window >= 12
+require wall material concrete volume >= 50 m3
+require cost <= 16000000

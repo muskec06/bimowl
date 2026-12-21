@@ -233,8 +233,14 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
             }
         }
     }
+    b.massing(stmts, &mut touched);
+    // while others are massing, an empty level is an open one, not a mistake
+    let early = b
+        .drafts
+        .iter()
+        .any(|d| matches!(&d.body, Body::Ready(ElementData::Space(s)) if s.massing));
     for (li, t) in touched.iter().enumerate() {
-        if !t {
+        if !t && !early {
             let (l, _, loc) = &b.cx.levels[li];
             let msg = format!("level {} has no template and no override", l.name);
             let loc = *loc;
@@ -250,6 +256,57 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
 }
 
 impl B<'_, '_> {
+    /// `massing` lines: one space per level, on levels that have no spaces of their own yet.
+    fn massing(&mut self, stmts: &[FileStmt], touched: &mut [bool]) {
+        let laid_out: HashSet<usize> = self
+            .drafts
+            .iter()
+            .filter(|d| !d.removed && d.ek == ElemKind::Space)
+            .map(|d| d.level)
+            .collect();
+        for s in stmts {
+            let StmtKind::Massing {
+                usage,
+                within,
+                levels,
+                name,
+            } = &s.kind
+            else {
+                continue;
+            };
+            let loc = Loc {
+                file: s.file,
+                span: s.span,
+            };
+            let outline = self.rectangle(s.file, loc, &within.0, &within.1);
+            for li in self.level_items(s.file, levels) {
+                touched[li] = true;
+                if laid_out.contains(&li) {
+                    continue;
+                }
+                let Some((boundary, _)) = outline.clone() else {
+                    break;
+                };
+                let refs = boundary.iter().map(|a| a.grid.clone()).collect();
+                let space = ElementData::Space(Space {
+                    usage: usage.text.clone(),
+                    boundary,
+                    massing: true,
+                });
+                let name = name.as_ref().unwrap_or(usage).text.clone();
+                self.push(
+                    li,
+                    ElemKind::Space,
+                    name,
+                    loc,
+                    None,
+                    refs,
+                    Body::Ready(space),
+                );
+            }
+        }
+    }
+
     fn no_match(&mut self, loc: Loc, none: bool, lis: &[usize]) {
         if none && !lis.is_empty() {
             self.cx.warning(
@@ -858,6 +915,7 @@ impl B<'_, '_> {
                     ElemKind::Space => Body::Ready(ElementData::Space(Space {
                         usage: head.clone().unwrap_or_default(),
                         boundary,
+                        massing: false,
                     })),
                     _ => Body::Void {
                         boundary,
@@ -946,6 +1004,42 @@ impl B<'_, '_> {
     }
 
     /// Boundary of a slab, space or void, and its derived name for `within`.
+    /// Corners of `a .. b`, and the name an element there gets.
+    fn rectangle(
+        &mut self,
+        file: usize,
+        loc: Loc,
+        a: &AnchorPat,
+        b: &AnchorPat,
+    ) -> Option<(Vec<Anchor>, Option<String>)> {
+        let region = whole_region(&[a, b]);
+        let (a, b) = (self.anchor(file, a)?, self.anchor(file, b)?);
+        let g = &self.cx.grid;
+        let (pa, pb) = (g.resolve(&a)?, g.resolve(&b)?);
+        if (pa.x - pb.x).abs() < EPS || (pa.y - pb.y).abs() < EPS {
+            self.cx.error(
+                loc,
+                "E0110",
+                "`within` corners must differ in x and in y",
+                Some("give opposite corners, e.g. A/1 .. C/3".into()),
+            );
+            return None;
+        }
+        let corner = |x: &Anchor, y: &Anchor| {
+            Anchor::at(GridRef::new(&x.grid.x, &y.grid.y)).offset(x.dx, y.dy)
+        };
+        let name = region.unwrap_or_else(|| format!("{}.{}", a.grid.id_name(), b.grid.id_name()));
+        Some((
+            vec![
+                corner(&a, &a),
+                corner(&b, &a),
+                corner(&b, &b),
+                corner(&a, &b),
+            ],
+            Some(name),
+        ))
+    }
+
     fn boundary(
         &mut self,
         file: usize,
@@ -954,35 +1048,7 @@ impl B<'_, '_> {
     ) -> Option<(Vec<Anchor>, Option<String>)> {
         for c in &e.clauses {
             match c {
-                Clause::Within(a, b) => {
-                    let region = whole_region(&[a, b]);
-                    let (a, b) = (self.anchor(file, a)?, self.anchor(file, b)?);
-                    let g = &self.cx.grid;
-                    let (pa, pb) = (g.resolve(&a)?, g.resolve(&b)?);
-                    if (pa.x - pb.x).abs() < EPS || (pa.y - pb.y).abs() < EPS {
-                        self.cx.error(
-                            loc,
-                            "E0110",
-                            "`within` corners must differ in x and in y",
-                            Some("give opposite corners, e.g. A/1 .. C/3".into()),
-                        );
-                        return None;
-                    }
-                    let corner = |x: &Anchor, y: &Anchor| {
-                        Anchor::at(GridRef::new(&x.grid.x, &y.grid.y)).offset(x.dx, y.dy)
-                    };
-                    let name = region
-                        .unwrap_or_else(|| format!("{}.{}", a.grid.id_name(), b.grid.id_name()));
-                    return Some((
-                        vec![
-                            corner(&a, &a),
-                            corner(&b, &a),
-                            corner(&b, &b),
-                            corner(&a, &b),
-                        ],
-                        Some(name),
-                    ));
-                }
+                Clause::Within(a, b) => return self.rectangle(file, loc, a, b),
                 Clause::Outline(pats) => {
                     if pats.len() < 3 {
                         self.cx.error(

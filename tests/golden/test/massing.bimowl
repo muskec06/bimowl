@@ -1,0 +1,10 @@
+building "Mass"
+let floor = 3600
+grid x A..F every 7200
+grid y 1..4 every 6000
+level L00 at 0
+levels L01..L07 from 4500 step floor
+level RF at (4500 + 7*floor)
+region tower within B/1 .. F/4
+massing retail within A/1 .. F/4 level L00
+massing office within tower levels L01..L07

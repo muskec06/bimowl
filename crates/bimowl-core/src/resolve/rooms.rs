@@ -192,6 +192,7 @@ impl B<'_, '_> {
             let space = ElementData::Space(Space {
                 usage: x.usage.text.clone(),
                 boundary: corners.iter().map(|c| inner.point(*c)).collect(),
+                massing: false,
             });
             self.push(
                 li,

@@ -1,0 +1,8 @@
+brief "Mass"
+require levels = 9
+require height <= 31 m
+require space type office area >= 3500 m2
+require space type meeting area >= 200 m2
+require elements column >= 100
+require elements stair < 20
+require level L01..L07 count door >= 2

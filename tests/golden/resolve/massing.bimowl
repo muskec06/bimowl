@@ -1,0 +1,15 @@
+# massing holds on a level until it has spaces of its own
+building "Massing"
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use low
+levels L01..L02 from 4000 step 3000 use frame
+level RF at 10000
+region tower within B/1 .. C/2
+type column C section 300x300
+massing retail within A/1 .. C/2 levels L00..L01
+massing office within tower levels L02, L01 as tower
+template low
+  space shop within A/1 .. B/2
+template frame
+  column C at */*

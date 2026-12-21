@@ -166,6 +166,13 @@ pub enum StmtKind {
         to: Name,
         look: Option<Name>,
     },
+    /// `massing office within A/1 .. D/3 levels L00..L05 [as tower]`
+    Massing {
+        usage: Name,
+        within: Box<(AnchorPat, AnchorPat)>,
+        levels: Vec<NameItem>,
+        name: Option<Name>,
+    },
     /// `region lift of core [without hall, ...] [west 3400] [inset 200 | 200x0]`
     Region {
         name: Name,
@@ -610,6 +617,19 @@ impl Display for StmtKind {
             StmtKind::Override { levels, .. } => {
                 f.write_str("override ")?;
                 list(f, levels, ", ")
+            }
+            StmtKind::Massing {
+                usage,
+                within: r,
+                levels,
+                name,
+            } => {
+                write!(f, "massing {usage} within {} .. {} levels ", r.0, r.1)?;
+                list(f, levels, ", ")?;
+                match name {
+                    Some(n) => write!(f, " as {n}"),
+                    None => Ok(()),
+                }
             }
             StmtKind::Region {
                 name,

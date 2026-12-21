@@ -73,6 +73,17 @@ corners `core.sw .se .ne .nw`, side middles `core.s .e .n .w`, centre `core.c`, 
 offset. Errors: E0121 unknown region or point, E0122 empty region, E0123 a strip wider than its
 region or a `without` that leaves no rectangle, E0124 depends on itself.
 
+## Massing and stages
+```
+massing retail within A/1 .. F/4 level L00       # start of line; or a region name
+massing office within tower levels L01..L07      # one space per level: L01/space/office
+```
+Massing gives gross areas per use before anything is drawn (`bimowl qto --by use`), shows as
+boxes in `preview`, and counts in the brief. It holds on a level until that level has spaces of
+its own (`space` or `rooms`), so the lines can stay in the model as the first intent. `as <name>`
+tells two of one use apart. While massing holds anywhere, `check` prints the stage and the open
+levels (empty, massing, frame, typical floor) and what comes next.
+
 ## Rooms
 ```
 region flat within A/1 .. B/2 south 5100

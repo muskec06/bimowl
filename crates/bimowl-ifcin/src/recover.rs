@@ -365,6 +365,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             Kind::Space => ElementData::Space(Space {
                 usage: s.ty.clone(),
                 boundary: outline(&it.solids),
+                massing: false,
             }),
             Kind::Stair => {
                 // it climbs from its lowest step to its highest

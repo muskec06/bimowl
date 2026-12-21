@@ -249,6 +249,7 @@ impl ProjectBuilder {
         let s = Space {
             usage: usage.into(),
             boundary: anchors(corners),
+            massing: false,
         };
         self.element(level, name, ElementData::Space(s))
     }

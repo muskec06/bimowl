@@ -53,7 +53,7 @@ def clean(ws, model):
     m = str(ws / model)
     if not (Path(m) / "main.bimowl").exists() and not Path(m).is_file():
         return False
-    for cmd in (["check", m], ["test", m, "--brief", str(ws / "brief.req")], ["clash", m]):
+    for cmd in (["check", m], ["test", m, "--brief", str(ws / "brief.req"), "--final"], ["clash", m]):
         if subprocess.run([BIMOWL, *cmd], capture_output=True).returncode != 0:
             return False
     return True

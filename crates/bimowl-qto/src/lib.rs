@@ -329,6 +329,27 @@ fn nest(g: &Geometry, rows: &mut [Row]) {
 }
 
 impl Takeoff {
+    /// Area (m2) per space usage and level, levels in model order; a usage inside another
+    /// (rooms of a flat) has its own entry, so the sum over all usages can count twice.
+    pub fn by_use(&self, p: &Project) -> Vec<(String, Vec<(String, f64)>)> {
+        let mut out: BTreeMap<&str, Vec<(String, f64)>> = BTreeMap::new();
+        for l in &p.levels {
+            for r in self
+                .rows
+                .iter()
+                .filter(|r| r.kind == Kind::Space && r.level == l.name)
+            {
+                let a = r.get(Measure::Area).unwrap_or(0.0);
+                let levels = out.entry(&r.type_name).or_default();
+                match levels.last_mut() {
+                    Some(x) if x.0 == l.name => x.1 += a,
+                    _ => levels.push((l.name.clone(), a)),
+                }
+            }
+        }
+        out.into_iter().map(|(u, l)| (u.to_string(), l)).collect()
+    }
+
     /// Whether `r` is a part of a space that `hit` accepts.
     pub fn part_of(&self, r: &Row, hit: impl Fn(&Row) -> bool) -> bool {
         let mut up = r.within;

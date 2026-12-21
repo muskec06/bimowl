@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/04-progressive-design
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-6-phase-end.md
+**Next step:** phase-7/05-options
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-7-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
 ## Phases
@@ -32,11 +32,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-parameters](steps/phase-7/01-parameters.md) | done | 3316cf4 |
 | [02-regions](steps/phase-7/02-regions.md) | done | 79ab695 |
 | [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | done | 9763233 |
-| [04-progressive-design](steps/phase-7/04-progressive-design.md) | pending | |
+| [04-progressive-design](steps/phase-7/04-progressive-design.md) | done | HASH4 |
 | [05-options](steps/phase-7/05-options.md) | pending | |
 | [06-phase-8-plan](steps/phase-7/06-phase-8-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-7/04-progressive-design — done (HASH4)
+- What exists: `massing` statement (elements.rs `B::massing`, `Space.massing`), model/project.rs
+  `Stage`, `Project::{stage, open_levels}`; brief eval.rs `Outcome.later`; `test --final`,
+  `qto --by use`, MCP `final`; eval task office-new (empty start; Sonnet 5 calls, Haiku 22).
+- Next step will use: resolve `load_with`, `Params::read`, `Takeoff::{outer, by_use}`, brief `evaluate`.
+- Run: `cargo run -q -p bimowl-cli -- test tests/golden/test/massing.bimowl --brief tests/golden/test/massing.req`
+- Decision: D-055. Interim report: docs/reports/2026-12-21-phase-7-interim.md.
+- Open: massing is a rectangle per line; the stage is advice, agents may skip it.
 
 ### phase-7/03-rooms-by-relation — done (9763233)
 - What exists: resolve/rooms.rs (`B::{rooms, wall_between}`, `Room`), ast `RoomsStmt`,
@@ -55,15 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -q -p bimowl-core --test resolve_golden` (tests/golden/resolve/regions.bimowl)
 - Decision: D-053. tower-30 model text 5,005 → 4,636 bytes (−7 %), IFC byte-identical.
 - Open: regions belong to the project, not to one template; rectangles only.
-
-### phase-7/01-parameters — done (3316cf4)
-- What exists: crates/bimowl-core/src/lang/params.rs (`Params::{read, unused}`), parser.rs
-  `parse_with`, `Cursor::{number, expr}`, resolve `load_with(entry, loader, sets)`, CLI `--set`
-  (load.rs `read_sets`), MCP `set`; goldens lang/params, lang/err-params, resolve/params.
-- Next step will use: parser.rs `Cursor::{anchor, number, expr}`; tower-30 now has `let bay`.
-- Run: `cargo run -q -p bimowl-cli -- check examples/tower-30 --set bay=8700`
-- Decision: D-052. Evals rerun: 15/15.
-- Open: `--set` takes numbers only, not expressions.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

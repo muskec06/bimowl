@@ -1,0 +1,24 @@
+building "Massing"
+grid x A=0 B=6000 C=12000
+grid y 1=0 2=6000
+level L00 0
+level L01 4000
+level L02 7000
+level RF 10000
+L00/space/A-1.B-2 shop [(0,0) (6000,0) (6000,6000) (0,6000)]
+L01/column/A-1 C at (0,0)
+L01/column/A-2 C at (0,6000)
+L01/column/B-1 C at (6000,0)
+L01/column/B-2 C at (6000,6000)
+L01/column/C-1 C at (12000,0)
+L01/column/C-2 C at (12000,6000)
+L01/space/retail retail [(0,0) (12000,0) (12000,6000) (0,6000)]
+L01/space/tower office [(6000,0) (12000,0) (12000,6000) (6000,6000)]
+L02/column/A-1 C at (0,0)
+L02/column/A-2 C at (0,6000)
+L02/column/B-1 C at (6000,0)
+L02/column/B-2 C at (6000,6000)
+L02/column/C-1 C at (12000,0)
+L02/column/C-2 C at (12000,6000)
+L02/space/tower office [(6000,0) (12000,0) (12000,6000) (6000,6000)]
+ok: 4 levels, 12 columns, 4 spaces

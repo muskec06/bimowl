@@ -154,6 +154,8 @@ pub struct Window {
 pub struct Space {
     pub usage: String,
     pub boundary: Vec<Anchor>,
+    /// From a `massing` line: a whole use on a level nobody has laid out yet.
+    pub massing: bool,
 }
 
 /// One straight flight from this level up to `to_level`; `start`→`end` is its walking line.

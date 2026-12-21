@@ -124,6 +124,34 @@ fn test_reports_failures_on_the_brief() {
     assert!(ok.status.success(), "{ok:?}");
 }
 
+#[test]
+fn massing_is_judged_before_there_are_walls() {
+    let (model, brief) = (golden("test/massing.bimowl"), golden("test/massing.req"));
+    let run = |args: &[&str]| {
+        let out = bimowl(args);
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        (out.status.code(), text)
+    };
+    let mut got = String::new();
+    for args in [
+        &["check", &model][..],
+        &["test", &model, "--brief", &brief],
+        &["test", &model, "--brief", &brief, "--json"],
+        &["qto", &model, "--by", "use"],
+    ] {
+        let (code, text) = run(args);
+        assert_eq!(code, Some(0), "{args:?}: {text}");
+        got += &text.replace(&brief, "massing.req");
+    }
+    let (code, _) = run(&["test", &model, "--brief", &brief, "--final"]);
+    assert_eq!(code, Some(1), "open requirements fail a finished design");
+    let path = golden("test/massing.out");
+    if std::env::var_os("BLESS").is_some() {
+        std::fs::write(&path, &got).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), got);
+}
+
 /// `show` and `where` on the tower, as a golden (paths made relative to the repo).
 #[test]
 fn show_and_where_on_the_tower() {

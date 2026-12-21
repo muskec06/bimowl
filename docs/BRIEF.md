@@ -26,12 +26,18 @@ require cost <= 320000000                 # budget total in the book's currency
   unit: lengths `mm`, `cm` or `m` (stored in m), areas `m2`, volumes `m3`; counts and cost
   have none. The unit may be attached (`110m`) or a separate word.
 
+Early in a design (docs/LANGUAGE.md "Massing and stages") a requirement that more elements could
+still meet, or still break, is not failed but listed as `later: brief.req:8 … (now 0)`: at least
+100 columns with none yet, a cost limit not reached yet. Space areas of a use that has massing
+are judged at once, on gross areas. `--final` makes every `later` a failure: use it for the
+finished design. In `--json` such a result has `"pass": null`.
+
 Diagnostics: E0301 syntax or unknown subject/statement, E0302 bad comparison, E0303 bad
 number or unknown unit, E0304 wrong unit for the subject, E0305 unknown kind, E0306 measure
 not available for the kind, E0307 `cost` without `prices`, E0308 `brief`/`prices` given
 twice; W0301 no name.
 
-Running: `bimowl test <file|dir> [--brief <file>] [--json]` prints one located error per
+Running: `bimowl test <file|dir> [--brief <file>] [--final] [--json]` prints one located error per
 failed requirement (`brief.req:7:1 error T0001 space type office area is 45,722.88 m2,
 required >= 50,000 m2`; per-level failures list the levels: `1 on L00; 4 on L15`) and one
 summary line `12 passed, 1 failed`; exit code 1 on any failure. The price book path is

@@ -302,6 +302,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Let { .. }
                 | StmtKind::Override { .. }
                 | StmtKind::Region { .. }
+                | StmtKind::Massing { .. }
                 | StmtKind::Section { .. } => {}
             }
         }

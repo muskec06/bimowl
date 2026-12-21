@@ -4,13 +4,15 @@
 //! No external dependencies; output is byte-identical for the same model.
 //!
 //! Both start from [`shapes`]: render prisms per element, with walls split around their
-//! openings (so windows and doors show) and openings and spaces left out.
+//! openings (so windows and doors show) and openings and spaces left out. Massing shows as
+//! boxes on levels that have nothing else.
 
 pub mod glb;
 pub mod svg;
 
 use bimowl_core::model::{ElementId, Kind, Mm, Point2};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
+use std::collections::HashSet;
 
 /// Segments used for round columns.
 pub const CIRCLE_SEGMENTS: usize = 24;
@@ -143,6 +145,7 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
 
 fn shape(item: &Item) -> Option<Shape> {
     let material = match item.kind {
+        Kind::Space if item.material == "massing" => item.material.clone(),
         Kind::Opening | Kind::Space => return None,
         Kind::Door => "wood".to_string(),
         Kind::Window => "glass".to_string(),
@@ -164,9 +167,16 @@ fn shape(item: &Item) -> Option<Shape> {
 
 /// Render shapes of every visible element, in model order; `level` keeps one level only.
 pub fn shapes(g: &Geometry, level: Option<&str>) -> Vec<Shape> {
+    let built: HashSet<&str> = g
+        .items
+        .iter()
+        .filter(|i| i.kind != Kind::Space)
+        .map(|i| i.id.level())
+        .collect();
     g.items
         .iter()
         .filter(|i| level.is_none_or(|l| i.id.level() == l))
+        .filter(|i| i.kind != Kind::Space || !built.contains(i.id.level()))
         .filter_map(shape)
         .collect()
 }
@@ -180,6 +190,7 @@ pub fn colour(material: &str) -> [u8; 3] {
         "gypsum" | "plaster" => [238, 238, 234],
         "wood" | "timber" => [139, 90, 43],
         "steel" => [120, 130, 140],
+        "massing" => [214, 222, 232],
         _ => [200, 200, 200],
     }
 }

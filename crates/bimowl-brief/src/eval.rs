@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Evaluates a brief against a model, its takeoff and (for `cost`) its budget.
 
-use crate::{Brief, Filter, Req, Subject, Unit, num};
+use crate::{Brief, Filter, Op, Req, Subject, Unit, num};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Project};
 use bimowl_cost::book::glob;
@@ -13,6 +13,8 @@ use bimowl_qto::{Row, Takeoff};
 pub struct Outcome {
     pub line: u32,
     pub pass: bool,
+    /// Neither met nor missed: it depends on levels that are not laid out yet. `pass` is false.
+    pub later: bool,
     /// The measured value as text with its unit (`41,230 m2`, `2 on L03, L05..L07`).
     pub got: String,
 }
@@ -36,30 +38,6 @@ pub fn select_levels<'a>(p: &'a Project, pat: &str) -> Vec<&'a str> {
         return names[i..=j].to_vec();
     }
     names.into_iter().filter(|n| glob(pat, n)).collect()
-}
-
-/// `L01, L03..L05` from level names in model order (runs of neighbours are merged).
-fn ranges(p: &Project, levels: &[&str]) -> String {
-    let idx: Vec<usize> = levels
-        .iter()
-        .filter_map(|l| p.levels.iter().position(|x| x.name == *l))
-        .collect();
-    let mut out: Vec<String> = Vec::new();
-    let mut i = 0;
-    while i < idx.len() {
-        let mut j = i;
-        while j + 1 < idx.len() && idx[j + 1] == idx[j] + 1 {
-            j += 1;
-        }
-        let (a, b) = (&p.levels[idx[i]].name, &p.levels[idx[j]].name);
-        out.push(if i == j {
-            a.clone()
-        } else {
-            format!("{a}..{b}")
-        });
-        i = j + 1;
-    }
-    out.join(", ")
 }
 
 /// `45000` → `45,000`, keeping decimals: `1234.5` → `1,234.5`.
@@ -94,49 +72,83 @@ fn with_unit(v: f64, u: Unit) -> String {
 /// Evaluates every requirement. `cost_total` is the budget total in currency units, when
 /// the brief names a price book that loaded.
 pub fn evaluate(b: &Brief, p: &Project, t: &Takeoff, cost_total: Option<f64>) -> Vec<Outcome> {
+    let open = p.open_levels();
     b.reqs
         .iter()
         .map(|r| {
+            // the value so far, on a model that will still grow
+            let growing = |v: f64| {
+                let holds = r.op.holds(v, r.value);
+                let sure = match r.op {
+                    Op::Ge | Op::Gt => holds,
+                    Op::Le | Op::Lt => !holds,
+                    Op::Eq => v > r.value,
+                    Op::Ne => false,
+                };
+                let later = !open.is_empty() && !sure;
+                Outcome {
+                    line: r.line,
+                    pass: holds && !later,
+                    later,
+                    got: with_unit(v, r.subject.unit()),
+                }
+            };
             let single = |v: f64| Outcome {
                 line: r.line,
                 pass: r.op.holds(v, r.value),
+                later: false,
                 got: with_unit(v, r.subject.unit()),
             };
             match &r.subject {
                 Subject::Levels => single(p.levels.len() as f64),
                 Subject::Height => single(p.levels.last().map_or(0.0, |l| l.elevation) / 1000.0),
-                Subject::Elements(k, f) => single(
+                Subject::Elements(k, f) => growing(
                     t.rows
                         .iter()
                         .filter(|x| x.kind == *k && row_matches(f, x))
                         .count() as f64,
                 ),
-                Subject::Sum(k, f, m) => single(
-                    t.outer(|x| x.kind == *k && row_matches(f, x))
-                        .filter_map(|x| x.get(*m))
-                        .sum(),
-                ),
+                Subject::Sum(k, f, m) => {
+                    let rows: Vec<&Row> = t.outer(|x| x.kind == *k && row_matches(f, x)).collect();
+                    let v = rows.iter().filter_map(|x| x.get(*m)).sum();
+                    // massing says how large a use is
+                    if *k == Kind::Space && !rows.is_empty() {
+                        single(v)
+                    } else {
+                        growing(v)
+                    }
+                }
                 Subject::Cost => match cost_total {
-                    Some(v) => single(v),
+                    Some(v) => growing(v),
                     None => Outcome {
                         line: r.line,
                         pass: false,
+                        later: false,
                         got: "unknown (no price book)".into(),
                     },
                 },
-                Subject::PerLevel(pat, k, f) => per_level(p, t, r, pat, *k, f),
+                Subject::PerLevel(pat, k, f) => per_level(p, t, r, pat, *k, f, &open),
                 Subject::GridSpacing(a) => spacing(p, r, *a),
             }
         })
         .collect()
 }
 
-fn per_level(p: &Project, t: &Takeoff, r: &Req, pat: &str, k: Kind, f: &Filter) -> Outcome {
+fn per_level(
+    p: &Project,
+    t: &Takeoff,
+    r: &Req,
+    pat: &str,
+    k: Kind,
+    f: &Filter,
+    open: &[&str],
+) -> Outcome {
     let levels = select_levels(p, pat);
     if levels.is_empty() {
         return Outcome {
             line: r.line,
             pass: false,
+            later: false,
             got: format!("no level matches {pat}"),
         };
     }
@@ -153,8 +165,21 @@ fn per_level(p: &Project, t: &Takeoff, r: &Req, pat: &str, k: Kind, f: &Filter) 
         .collect();
     let failing: Vec<&(&str, usize)> = counts
         .iter()
-        .filter(|(_, n)| !r.op.holds(*n as f64, r.value))
+        .filter(|(l, n)| !r.op.holds(*n as f64, r.value) && !open.contains(l))
         .collect();
+    let waiting: Vec<&str> = levels
+        .iter()
+        .filter(|l| open.contains(l))
+        .copied()
+        .collect();
+    if failing.is_empty() && !waiting.is_empty() {
+        return Outcome {
+            line: r.line,
+            pass: false,
+            later: true,
+            got: format!("{} open", p.level_ranges(&waiting)),
+        };
+    }
     if failing.is_empty() {
         let (lo, hi) = counts
             .iter()
@@ -167,6 +192,7 @@ fn per_level(p: &Project, t: &Takeoff, r: &Req, pat: &str, k: Kind, f: &Filter) 
         return Outcome {
             line: r.line,
             pass: true,
+            later: false,
             got,
         };
     }
@@ -181,12 +207,13 @@ fn per_level(p: &Project, t: &Takeoff, r: &Req, pat: &str, k: Kind, f: &Filter) 
     by_n.sort_by_key(|(n, _)| *n);
     let got = by_n
         .iter()
-        .map(|(n, ls)| format!("{n} on {}", ranges(p, ls)))
+        .map(|(n, ls)| format!("{n} on {}", p.level_ranges(ls)))
         .collect::<Vec<_>>()
         .join("; ");
     Outcome {
         line: r.line,
         pass: false,
+        later: false,
         got,
     }
 }
@@ -200,6 +227,7 @@ fn spacing(p: &Project, r: &Req, a: char) -> Outcome {
         return Outcome {
             line: r.line,
             pass: false,
+            later: false,
             got: format!("fewer than two {a} axes"),
         };
     }
@@ -225,6 +253,7 @@ fn spacing(p: &Project, r: &Req, a: char) -> Outcome {
     Outcome {
         line: r.line,
         pass: bad.is_empty(),
+        later: false,
         got,
     }
 }
@@ -234,7 +263,7 @@ pub fn diagnostics(file: &str, b: &Brief, out: &[Outcome]) -> Vec<Diagnostic> {
     b.reqs
         .iter()
         .zip(out)
-        .filter(|(_, o)| !o.pass)
+        .filter(|(_, o)| !o.pass && !o.later)
         .map(|(r, o)| {
             let want = with_unit(r.value, r.subject.unit());
             Diagnostic::error(

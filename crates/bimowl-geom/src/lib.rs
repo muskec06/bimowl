@@ -381,6 +381,9 @@ pub fn build(p: &Project) -> Geometry {
                 }
             },
             ElementData::Space(s) => {
+                if s.massing {
+                    material = "massing".into();
+                }
                 solids.push(Prism {
                     profile: Profile::poly(cx.polygon(&s.boundary)),
                     z0: z,

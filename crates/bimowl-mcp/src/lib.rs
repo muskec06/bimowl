@@ -102,6 +102,11 @@ const TOOLS: &[Tool] = &[
             model(),
             SET,
             opt("brief", "--brief", "Brief file, relative to the root", true),
+            switch(
+                "final",
+                "--final",
+                "Fail on requirements not judged yet (open levels)",
+            ),
             JSON,
         ],
     },
@@ -120,7 +125,7 @@ const TOOLS: &[Tool] = &[
             opt(
                 "by",
                 "--by",
-                "Grouping: type (default), level or element",
+                "Grouping: type (default), level, element, or use (space areas)",
                 false,
             ),
             JSON,

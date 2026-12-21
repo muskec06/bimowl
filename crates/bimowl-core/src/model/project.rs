@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The project: levels, grid, types and elements, plus the queries later steps need.
 
-use super::{AxisDir, Element, ElementId, Grid, Kind, Mm, Point2, Types, WallPath};
+use super::{AxisDir, Element, ElementData, ElementId, Grid, Kind, Mm, Point2, Types, WallPath};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Level {
@@ -74,7 +74,100 @@ pub struct Project {
     pub sections: Vec<SectionCut>,
 }
 
+/// How far a design has come. Only a model with `massing` lines is ever short of `Detail`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    /// No elements yet.
+    Empty,
+    /// Uses stacked on levels, nothing else.
+    Massing,
+    /// Structure or cores stand in the massing.
+    Frame,
+    /// Some levels are laid out, others are still massing.
+    Floors,
+    /// Every level is laid out.
+    Detail,
+}
+
+impl Stage {
+    pub fn name(self) -> &'static str {
+        match self {
+            Stage::Empty => "empty",
+            Stage::Massing => "massing",
+            Stage::Frame => "frame",
+            Stage::Floors => "typical floor",
+            Stage::Detail => "detail",
+        }
+    }
+
+    /// What to do next, for the line `check` prints.
+    pub fn next(self) -> &'static str {
+        match self {
+            Stage::Empty => "`massing <use> within <region> levels L00..L05`, or templates",
+            Stage::Massing => "columns, slabs, cores and stairs in templates",
+            Stage::Frame => "lay out one typical floor: spaces or `rooms in`, walls, doors",
+            Stage::Floors => "lay out the open levels",
+            Stage::Detail => "",
+        }
+    }
+}
+
 impl Project {
+    pub fn stage(&self) -> Stage {
+        let (mut mass, mut spaces, mut other) = (false, false, false);
+        for e in &self.elements {
+            match &e.data {
+                ElementData::Space(s) if s.massing => mass = true,
+                ElementData::Space(_) => spaces = true,
+                _ => other = true,
+            }
+        }
+        match (mass, spaces, other) {
+            (false, false, false) => Stage::Empty,
+            (false, ..) => Stage::Detail,
+            (true, true, _) => Stage::Floors,
+            (true, false, true) => Stage::Frame,
+            (true, false, false) => Stage::Massing,
+        }
+    }
+
+    /// Levels that are not laid out yet: still massing, or empty while others are massing.
+    pub fn open_levels(&self) -> Vec<&str> {
+        if self.stage() == Stage::Detail {
+            return Vec::new();
+        }
+        let open = |l: &&Level| {
+            let mut on = self.elements_on(&l.name).peekable();
+            on.peek().is_none() || on.any(|e| matches!(&e.data, ElementData::Space(s) if s.massing))
+        };
+        let names = self.levels.iter().filter(open);
+        names.map(|l| l.name.as_str()).collect()
+    }
+
+    /// `L01, L03..L05` from level names in model order (runs of neighbours are merged).
+    pub fn level_ranges(&self, levels: &[&str]) -> String {
+        let idx: Vec<usize> = levels
+            .iter()
+            .filter_map(|l| self.levels.iter().position(|x| x.name == *l))
+            .collect();
+        let mut out: Vec<String> = Vec::new();
+        let mut i = 0;
+        while i < idx.len() {
+            let mut j = i;
+            while j + 1 < idx.len() && idx[j + 1] == idx[j] + 1 {
+                j += 1;
+            }
+            let (a, b) = (&self.levels[idx[i]].name, &self.levels[idx[j]].name);
+            out.push(if i == j {
+                a.clone()
+            } else {
+                format!("{a}..{b}")
+            });
+            i = j + 1;
+        }
+        out.join(", ")
+    }
+
     pub fn level(&self, name: &str) -> Option<&Level> {
         self.levels.iter().find(|l| l.name == name)
     }

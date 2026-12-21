@@ -1,0 +1,11 @@
+1:1 massing office within A/1 .. B/2 levels L00..L03, L05 as block
+2:1 massing office within core.sw .. core.ne levels L00
+6:1 template t
+--- diagnostics
+massing.bimowl:3:16 error E0011 expected `within`, found "at"
+  hint: massing office within A/1 .. D/3 levels L00..L05
+massing.bimowl:4:28 error E0011 expected `levels`, found "L00"
+  hint: massing office within A/1 .. D/3 levels L00..L05
+massing.bimowl:5:34 error E0011 expected a level, level range or `*`, found end of line
+massing.bimowl:7:3 error E0022 `massing` inside a block
+  hint: write it at the start of the line, not indented

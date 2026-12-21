@@ -24,7 +24,11 @@ Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 5. `clash` — overlapping solids; `cost --prices <book>` and `qto` when the brief limits them.
 Write a number that drives the design once, as `let`; `check --set bay=7000` tries another value
 without an edit.
-Stop when check, test and clash are clean. Report what you changed in a few lines.
+A new building goes in stages, each checked before the next (`check` names the stage; `test`
+lists what it cannot judge yet as `later`): (a) `massing` lines until areas, height and levels
+pass; (b) templates with columns, slabs, core, stairs; (c) one typical floor with spaces, walls,
+doors; (d) the other floors and the roof.
+Stop when check, `test --final` and clash are clean. Report what you changed in a few lines.
 
 Every message is `file:line:col severity CODE message`, sometimes with a `hint:` line; `(×N)`
 means a template line fails on N levels, so fix it once. Fix the first error of a line first.
@@ -53,6 +57,7 @@ type door   D90 size 900x2100
 type window F15 size 1500x1500 sill 900
 region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of core [without b]
 region flight of core west 2400 inset 0x700 #   [west|east|south|north mm] [inset mm]
+massing office within A/1 .. D/3 levels L00..L02   # early areas; gone where a level has spaces
 region west within A/2 .. B/3
 template typ
   slab S20 within A/1 .. D/3                # id L00/slab/A-1.D-3
