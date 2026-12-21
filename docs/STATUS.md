@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-wall-joins](steps/phase-2/01-wall-joins.md) | done | HASH |
+| [01-wall-joins](steps/phase-2/01-wall-joins.md) | done | b8b6648 |
 | [02-takeoff](steps/phase-2/02-takeoff.md) | pending | |
 | [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | pending | |
 | [04-budget-export](steps/phase-2/04-budget-export.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-2/01-wall-joins — done (HASH)
+### phase-2/01-wall-joins — done (b8b6648)
 - What exists: bimowl-geom/src/joins.rs (`spans(p, walls) -> BTreeMap<usize, Span>`,
   `Span{u0, u1, gaps}.pieces()`); a wall item may now have several solids (crossings);
   GLB splits each solid around voids.
