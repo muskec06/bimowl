@@ -89,7 +89,7 @@ Meaning of the clauses:
   is centred. `each bay` repeats per bay, `count n` puts n evenly spaced per bay (or span).
 - `void` cuts the slab that contains it, or the slab named with `in`. Voids and wall
   openings are both counted as `openings` in the summary.
-- Overlaps (a door over a window, a column inside a wall) are not checked yet.
+- Overlapping solids are reported by `bimowl clash`; a door over a window is not checked yet.
 - A stair climbs from its level to the next one unless `up to <level>`; `from`→`to` is its
   walking line; its width defaults to 1200. A stair on the top level is an error, so a roof
   level usually has only a slab and parapet walls (`height 1100`).

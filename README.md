@@ -72,6 +72,8 @@ Agents can drive the same commands through MCP (stdio): `bimowl mcp --root <proj
 serves `check`, `test`, `clash`, `qto`, `cost`, `stats`, `build` and `preview` as tools with
 the same short output; paths must stay inside the root. Client config:
 `{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.
+Agents start from [AGENTS.md](AGENTS.md); the system prompt with a tested language card is
+[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,240 estimated tokens, `python3 scripts/prompt-size.py`).
 
 ## Principles
 

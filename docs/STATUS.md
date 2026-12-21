@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/02-agents-md
-**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
+**Next step:** phase-4/03-agent-edits
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-3-phase-end.md
 **Completed phases:** 0, 1, 2, 3
 
@@ -30,13 +30,21 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | 6cac0a5 |
-| [02-agents-md](steps/phase-4/02-agents-md.md) | pending | |
+| [02-agents-md](steps/phase-4/02-agents-md.md) | done | HASH |
 | [03-agent-edits](steps/phase-4/03-agent-edits.md) | pending | |
 | [04-eval-harness](steps/phase-4/04-eval-harness.md) | pending | |
 | [05-live-eval](steps/phase-4/05-live-eval.md) | pending (asks the user first) | |
 | [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-4/02-agents-md — done (HASH)
+- What exists: AGENTS.md (layout, loop table tool↔command, output codes, rules of thumb);
+  docs/AGENT-PROMPT.md (prompt + language card = one model + brief/price-book lines);
+  scripts/prompt-size.py; crates/bimowl-cli/tests/agent_card.rs (card check/clash clean, budget).
+- Sizes: AGENT-PROMPT.md 4,949 bytes ~1,237 tokens; AGENTS.md 2,365 bytes ~591 (bytes/4 est.).
+- Next step will use: add `show`/`where`/`edit` to the AGENTS.md loop table and the prompt.
+- Run: `python3 scripts/prompt-size.py` · Decision: D-036.
 
 ### phase-4/01-mcp-server — done (6cac0a5)
 - What exists: crate `bimowl-mcp` (`handle(line, &Runner) -> Option<String>`, `serve`,
@@ -54,16 +62,6 @@ Rules: CLAUDE.md → "Session routine".
   MCP crate needs it), `Loaded.origins`, golden-test style of tests/golden/.
 - Run: `cat docs/steps/phase-4/01-mcp-server.md`
 - Open: phase-4/05 needs the user's API/budget decision before it starts.
-
-### phase-3/05-ids — done (2d26c8c)
-- What exists: scripts/ids-check.py (builds each example, IfcTester validates, one line per
-  spec; `--expect-fail`); tests/fixtures/ids/meets.ids (storeys named, walls typed via
-  IfcWallType STANDARD, Qto Length/NetVolume, slab NetArea) and fails.ids (FireRating, names);
-  CI job ifc-validate and check.sh run both.
-- Native `bimowl ids` would need: own XML tokenizer (no deps), facets entity/attribute/
-  property(+Qto)/classification with simpleValue and xs:pattern, type inheritance of
-  PredefinedType, the same applicability/requirement result per spec.
-- Run: `python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/*/` · Decision: D-034.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

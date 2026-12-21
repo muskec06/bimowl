@@ -38,6 +38,16 @@ Older handoff notes of phase 3, moved here from docs/STATUS.md.
 - Decision: D-033. Examples fixed: house stair off wall, residential core moved in 50 mm, no
   beam 2.C-D over the core, partitions height 2400/2700 under beams. Interim report written.
 
+### phase-3/05-ids — done (2d26c8c)
+- What exists: scripts/ids-check.py (builds each example, IfcTester validates, one line per
+  spec; `--expect-fail`); tests/fixtures/ids/meets.ids (storeys named, walls typed via
+  IfcWallType STANDARD, Qto Length/NetVolume, slab NetArea) and fails.ids (FireRating, names);
+  CI job ifc-validate and check.sh run both.
+- Native `bimowl ids` would need: own XML tokenizer (no deps), facets entity/attribute/
+  property(+Qto)/classification with simpleValue and xs:pattern, type inheritance of
+  PredefinedType, the same applicability/requirement result per spec.
+- Run: `python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/*/` · Decision: D-034.
+
 ## Phase 3 steps
 
 | Step | Status | Commit |
