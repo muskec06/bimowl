@@ -31,14 +31,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-brief-format](steps/phase-3/01-brief-format.md) | done | de73820 |
 | [02-brief-checks](steps/phase-3/02-brief-checks.md) | done | 694a1d9 |
-| [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | done | HASH |
+| [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | done | c7f38fa |
 | [04-clash](steps/phase-3/04-clash.md) | pending | |
 | [05-ids](steps/phase-3/05-ids.md) | pending | |
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-3/03-geometric-lint — done (HASH)
+### phase-3/03-geometric-lint — done (c7f38fa)
 - What exists: crate `bimowl-lint` (`lint(&Project, &Geometry, origins) -> Vec<Diagnostic>`,
   W0501–W0507, polygon `overlap`/`inside` helpers); core `Loaded.origins` (file, line, col per
   element) and public `resolve::finish_diags`; `bimowl check [--no-lint]`.
