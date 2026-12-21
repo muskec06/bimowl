@@ -1,0 +1,115 @@
+# bimowl — project definition
+
+Do not read end to end in a working session; grep the section you need.
+
+## 1. Goal
+An AI agent turns a brief ("30 storeys, two cores, 7.5 m grid, 4 flats per floor") into a
+verifiable building model and its deliverables: IFC for Revit/ArchiCAD, DXF plans and
+sections, a 3D preview, quantities and a cost estimate. The building is a short text model;
+everything else is compiled from it. The user drives it with the agent they already have
+(Claude, another model, a local model): no per-seat licence, works offline, data stays local.
+
+First user: a contractor-side budget engineer. The path model → quantities → cost → progress
+payments is the part no competitor serves, so it gets depth first; design breadth follows.
+
+## 2. Positioning (scan of 2026-12)
+| Group | Examples | Gap we use |
+| --- | --- | --- |
+| Commercial agent BIM | Snaptrude Agent, Motif Design, Autodesk Forma + Revit MCP | Closed, cloud, architect-focused, paid per seat |
+| Incumbent BIM | Revit (~$3,000/yr), Archicad, Vectorworks | Price; not built for agents |
+| Open text/agent BIM | BuildingML (text → IFC4, Rust), HarnessBIM (agents + IfcOpenShell), MCP4IFC, Text2BIM, text2IFC | Early, no traction, no drawings/DXF, no cost chain |
+| Free GUI BIM | Bonsai (Blender), FreeCAD BIM | Not agent-native |
+| Building blocks | IFClite (Rust/WASM IFC toolkit, MPL-2.0), IfcOpenShell (LGPL) | We reuse them (§6) |
+
+Not seen anywhere in the scan: constraint/grid-based placement instead of coordinates,
+dimensioned DXF sheets, a quantities → cost items → budget chain, a contractor focus.
+We do not try to out-build Snaptrude or Motif as a general design platform.
+
+## 3. Architecture
+```
+brief ──agent──▶ .bimowl text model ──parse──▶ AST ──resolve──▶ semantic model (bimowl-core)
+                                                                  │
+          ┌────────────────┬───────────────┬───────────────┬──────┴────────┐
+          ▼                ▼               ▼               ▼               ▼
+      IFC4 / GLB       views → DXF     quantities      checks          bridges
+      (own writer)     SVG, PDF        → cost          (lint, brief    (Revit MCP,
+                                                        tests, clash)   AutoLISP)
+```
+- Semantic model: project, site, levels, grids, types, elements (wall, slab, column, beam,
+  opening, door, window, stair, space), relations, stable IDs. Most elements are prisms, so no
+  heavy solid kernel is needed; openings are 2D polygon operations on the host profile.
+- Progressive design: brief → massing → cores and grid → typical floor → detail. Each level is
+  a small file; lower levels are produced by rules. Storeys are "template + overrides".
+- Brief as tests: the brief becomes a machine-checkable requirements file; the agent edits the
+  model until the checks pass.
+- Checks feed back to the agent as short located diagnostics.
+
+## 4. Language (draft; fixed in phase-0/02)
+```
+building "Sample Tower"
+grid x A..F every 7500
+grid y 1..4 every 6000
+level L00 at 0
+levels L01..L28 from 3200 step 3000 use typical
+
+type wall   W20 thickness 200 material concrete
+type column C60 section 600x600 material concrete
+type slab   S25 thickness 250
+
+template typical
+  column C60 at grid *,*
+  slab S25 within A/1 .. F/4
+  wall W20 along 1 from A to F
+  door D90 in wall 1 between A and B offset 1200
+
+override L10
+  remove column at C/2
+```
+File extension `.bimowl` (D-012). Multi-file projects import storey, type and check files.
+
+## 5. Phases
+| Phase | Name | Outcome |
+| --- | --- | --- |
+| 0 | Foundation | Model core, language v0, resolver, `bimowl check`, three example buildings |
+| 1 | IFC and 3D | Own IFC4 STEP writer, GLB export, IfcOpenShell validation in CI |
+| 2 | Quantities and cost | Takeoff from the model, cost-item mapping, budget export (CSV/XLSX) |
+| 3 | IFC in | Reader adapter (IFClite), takeoff and checks on models from other tools |
+| 4 | Drawings | Plan, section, elevation → SVG and layered, dimensioned DXF |
+| 5 | Checks | Brief-as-tests, geometric lint, clash, IDS |
+| 6 | Agent tooling | MCP server, AGENTS.md, system prompt, evals (tokens, success rate) |
+| 7 | Constraints and options | Constraint placement, progressive design workflow, option comparison |
+| 8 | Structure | Column/beam continuity, pre-sizing warnings, analytical model export |
+| 9 | Bridges | Revit MCP bridge, AutoLISP target, DWG via converter |
+| 10 | Productization | WASM playground, docs site, release, regional rule and cost packs |
+Each phase must be useful on its own. The last step of a phase writes the next phase's steps.
+
+## 6. Dependency policy (D-003, D-010)
+| Tool | Use | Risk | Fallback |
+| --- | --- | --- | --- |
+| IFClite | IFC reading, viewer | Medium: moves fast | Adapter crate; pin; own minimal reader for the subset we need |
+| IfcOpenShell | CI oracle only | Low | Skip the oracle job, keep golden tests |
+| BuildingML | Ideas and MIT code for the language/STEP writer | High as a dependency | Not a dependency; borrow with attribution |
+| Revit MCP server | Optional bridge | Medium: tech preview | Feature is optional |
+| PyNite or similar | Optional structure checks | Low | Feature is optional |
+Rules: core has no external dependencies; one adapter crate per tool; pinned versions; golden
+outputs compared on every upgrade; no GPL code in-process (Bonsai, Sculta: separate process at most).
+
+## 7. Acceptance criteria (product level)
+- A 30-storey frame-and-core tower (about 20,000 elements) compiles to IFC in under 2 s.
+- Its source is under 150 lines and an agent can change the typical floor in one edit.
+- The exported IFC opens in Revit and in one open viewer with correct storeys and element classes.
+- Quantities from our model and from the re-imported IFC agree within 0.5 %.
+- Agent eval: a reference brief reaches passing checks in a bounded number of tool calls;
+  tokens per task are reported in README from a script.
+
+## 8. Out of scope
+- Structural analysis and any engineering sign-off; licensed-engineer responsibility stays with people.
+- Construction-document quality sheet sets (target is concept and preliminary design).
+- Native DWG or RVT writing (DXF, IFC and bridges instead).
+- Free-form geometry in the core (later, as an optional geometry adapter).
+
+## 9. Open questions
+- Cost database: source and licence for regional cost items (Turkey first).
+- Check of Turkish quantity/cost software for AI and IFC support before phase 2.
+- Name availability on crates.io, npm and as a domain before any publish.
+- Income model: hosted version, regional packs, support, link to buildowl.

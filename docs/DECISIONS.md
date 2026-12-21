@@ -1,0 +1,20 @@
+# Lasting decisions
+
+Every session reads this. One line each: `D-NNN | date | step | decision | reason`.
+A changed decision is not deleted; "→ changed by D-MMM" is appended.
+
+| No | Date | Step | Decision | Reason |
+| --- | --- | --- | --- | --- |
+| D-001 | 2026-12-21 | planning | Rust stable, edition 2024, cargo workspace; one crate per area (`bimowl-core`, `bimowl-cli`, later `bimowl-ifc`, `bimowl-dxf`, …) | Fast, single static binary, WASM later for a playground; compiler errors give the agent quick feedback |
+| D-002 | 2026-12-21 | planning | The `.bimowl` text model is the single source of truth; IFC, DXF, GLB, quantities are outputs | One model, no drift between drawings and quantities; outputs can be regenerated |
+| D-003 | 2026-12-21 | planning | `bimowl-core` has zero external dependencies; every external tool sits behind its own adapter crate; the critical path (model → IFC → DXF → quantities) uses only code we own or can fork | A broken or abandoned tool must never block the product |
+| D-004 | 2026-12-21 | planning | Licence AGPL-3.0-or-later, copyright Mustafa Keceli; commercial licensing and the name reserved (NOTICE.md); outside contributions only with a relicensing agreement | Public repo for GitHub Actions while protecting the owner's rights and a later commercial product |
+| D-005 | 2026-12-21 | planning | Lengths are millimetres (f64) inside the model, angles degrees; the language may accept unit suffixes | Building practice is metric and millimetre-based; avoids unit bugs |
+| D-006 | 2026-12-21 | planning | Diagnostics: `file:line:col severity CODE message` + optional one-line `hint:`; agent-facing output is summary-first | Few tokens, the agent can jump to the location and fix it |
+| D-007 | 2026-12-21 | planning | Tests run only in the session container or GitHub Actions | The user does not run tests locally |
+| D-008 | 2026-12-21 | planning | Everything in the repo is English; chat with the user is Turkish | Worldwide audience; user preference |
+| D-009 | 2026-12-21 | planning | No structural analysis or engineering sign-off; only geometric checks, pre-sizing warnings and analytical-model export | Liability and scope; dedicated software exists |
+| D-010 | 2026-12-21 | planning | Reuse: IFClite for IFC reading/viewing (adapter), IfcOpenShell as CI oracle only, BuildingML as a source of ideas (MIT), Revit MCP and structure tools optional; own IFC4 STEP writer | Do not reinvent the wheel, but keep the most important output off other projects' release schedules |
+| D-011 | 2026-12-21 | planning | Deterministic output; element IDs are derived from the element's path in the model, not from generation order | Diffs, reviews, stable references from comments and re-imports |
+| D-012 | 2026-12-21 | planning | Source file extension `.bimowl` | `.bim` is taken by the dotbim format; `.owl` by ontologies |
+| D-013 | 2026-12-21 | planning | Phase order: own model and IFC out before reading foreign IFC | Keeps the first phases free of external dependencies (D-003) |

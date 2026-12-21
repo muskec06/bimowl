@@ -1,0 +1,11 @@
+/target/
+/out/
+*.log
+.env
+.env.*
+.DS_Store
+# generated models and renders are CI artifacts, not sources
+*.ifc
+*.glb
+*.dxf
+!tests/golden/**

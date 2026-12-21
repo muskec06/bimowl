@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = ["crates/bimowl-core", "crates/bimowl-cli"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.85"
+license = "AGPL-3.0-or-later"
+authors = ["Mustafa Keceli"]
+repository = "https://github.com/muskec06/bimowl"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

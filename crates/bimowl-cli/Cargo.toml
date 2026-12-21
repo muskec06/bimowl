@@ -1,0 +1,20 @@
+[package]
+name = "bimowl-cli"
+description = "Command-line interface for bimowl."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "bimowl"
+path = "src/main.rs"
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+
+[lints]
+workspace = true
