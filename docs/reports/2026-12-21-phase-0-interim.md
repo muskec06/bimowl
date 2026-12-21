@@ -13,7 +13,7 @@ office in 4 runs, using only docs/LANGUAGE.md; its two blocking problems are fix
 | 01-model-core | 5b8bb3a | Semantic model, stable path IDs, IFC GlobalIds, builder and queries. |
 | 02-language-v0 | db97882 | Grammar doc, hand-written lexer/parser, 6 golden files, ~35 error cases. |
 | 03-resolve-and-check | f1249db | Imports, ranges, templates, overrides, hosts; E0101–E0116, W0101–W0104. |
-| 04-example-buildings | see STATUS | house, residential-6, tower-30; stats; README numbers by script. |
+| 04-example-buildings | 9d2040c | house, residential-6, tower-30; stats; README numbers by script. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

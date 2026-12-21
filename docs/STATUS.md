@@ -32,12 +32,12 @@ Rules: CLAUDE.md → "Session routine".
 | [01-model-core](steps/phase-0/01-model-core.md) | done | 5b8bb3a |
 | [02-language-v0](steps/phase-0/02-language-v0.md) | done | db97882 |
 | [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | done | f1249db |
-| [04-example-buildings](steps/phase-0/04-example-buildings.md) | done | HASH04 |
+| [04-example-buildings](steps/phase-0/04-example-buildings.md) | done | 9d2040c |
 | [05-phase-1-plan](steps/phase-0/05-phase-1-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### 04-example-buildings — done (HASH04)
+### 04-example-buildings — done (9d2040c)
 - What exists: examples/{house,residential-6,tower-30}/main.bimowl; `bimowl stats [--json]`;
   `resolve::load_sources` (files + line counts), `resolve::thousands`; tests/golden/examples/;
   scripts/readme-numbers.py (`--check` in check.sh); CI checks every example.
