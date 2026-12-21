@@ -39,5 +39,5 @@ Older handoff notes, moved from STATUS.md.
 | [02-language-v0](../steps/phase-0/02-language-v0.md) | done | db97882 |
 | [03-resolve-and-check](../steps/phase-0/03-resolve-and-check.md) | done | f1249db |
 | [04-example-buildings](../steps/phase-0/04-example-buildings.md) | done | 9d2040c |
-| [05-phase-1-plan](../steps/phase-0/05-phase-1-plan.md) | done | HASH05 |
+| [05-phase-1-plan](../steps/phase-0/05-phase-1-plan.md) | done | e0a4a04 |
 

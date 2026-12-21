@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### 05-phase-1-plan — done (HASH05)
+### 05-phase-1-plan — done (e0a4a04)
 - What exists: docs/steps/phase-1/01…06; phase 0 table and notes in docs/history/phase-0.md.
 - Phase 0 vs PROJECT.md §5: all listed outcomes exist. Missing vs §7: tower-30 has 7,617
   elements (target ~20,000, needs facade detail); a level cannot `use` two templates.

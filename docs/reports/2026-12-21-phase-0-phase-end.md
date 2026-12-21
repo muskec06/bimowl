@@ -10,7 +10,7 @@ Phase 1 (IFC and 3D) is planned in six steps; no external dependency is needed u
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 05-phase-1-plan | see STATUS | Phase 1 steps 01–06, number-format and crate decisions. |
+| 05-phase-1-plan | e0a4a04 | Phase 1 steps 01–06, number-format and crate decisions. |
 (01–04: see docs/reports/2026-12-21-phase-0-interim.md.)
 
 ## Metrics
