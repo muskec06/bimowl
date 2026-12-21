@@ -31,14 +31,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-geometry](steps/phase-1/01-geometry.md) | done | f4846a0 |
 | [02-step-writer](steps/phase-1/02-step-writer.md) | done | 6ab75be |
-| [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | done | HASH08 |
+| [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | done | 8024d65 |
 | [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | pending | |
 | [05-ifc-validation](steps/phase-1/05-ifc-validation.md) | pending | |
 | [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-1/03-ifc-elements — done (HASH08)
+### phase-1/03-ifc-elements — done (8024d65)
 - What exists: bimowl-ifc/src/elements.rs (`Ifc::elements(&Geometry)`: IfcWall/Slab/Column/
   Beam/Stair/Space/Door/Window, IfcOpeningElement + voids/fills, types, materials, layer sets),
   `write`, `write_counted`; CLI `bimowl build <file|dir> [-o out.ifc]`; golden house.ifc (50 KB).
