@@ -17,6 +17,8 @@ jobs:
         run: for d in examples/*/; do cargo run -q -p bimowl-cli -- check "$d" || exit 1; done
       - name: every example meets its brief
         run: for d in examples/*/; do cargo run -q -p bimowl-cli -- test "$d" || exit 1; done
+      - name: every example is clash-free
+        run: for d in examples/*/; do cargo run -q --release -p bimowl-cli -- clash "$d" || exit 1; done
   ifc-validate:
     runs-on: ubuntu-latest
     steps:

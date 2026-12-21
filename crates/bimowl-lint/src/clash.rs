@@ -1,0 +1,328 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Clash detection: structural elements (walls, slabs, columns, beams, stairs) whose prisms
+//! overlap by more than 1 mm in every direction, after removing the contacts a building is
+//! made of: wall joins (D-027) and wall overlaps (lint W0501), slabs bearing on walls and
+//! columns and resting on beams, columns built into the wall on their line, beams framing
+//! into columns, walls and other beams at their ends or bearing on a wall along their line.
+//! Doors, windows, openings and spaces are never clashes (they live in voids or are air).
+
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_geom::{Geometry, Item, Prism, Profile};
+use std::collections::{BTreeSet, HashMap};
+
+const TOL: Mm = 1.0;
+const CELL: Mm = 4000.0;
+const CIRCLE: usize = 24;
+
+/// One clash: two element indices (`a` before `b` in model order) and the overlap volume.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Clash {
+    pub a: usize,
+    pub b: usize,
+    /// m3
+    pub volume: f64,
+}
+
+fn outline(p: &Profile) -> Vec<Point2> {
+    match p {
+        Profile::Polygon { outer, .. } => outer.clone(),
+        Profile::Circle { center, radius } => (0..CIRCLE)
+            .map(|i| {
+                let t = i as f64 / CIRCLE as f64 * std::f64::consts::TAU;
+                Point2::new(center.x + radius * t.cos(), center.y + radius * t.sin())
+            })
+            .collect(),
+    }
+}
+
+fn area(p: &[Point2]) -> f64 {
+    let n = p.len();
+    (0..n)
+        .map(|i| p[i].x * p[(i + 1) % n].y - p[(i + 1) % n].x * p[i].y)
+        .sum::<f64>()
+        / 2.0
+}
+
+fn ccw(mut p: Vec<Point2>) -> Vec<Point2> {
+    if area(&p) < 0.0 {
+        p.reverse();
+    }
+    p
+}
+
+fn convex(p: &[Point2]) -> bool {
+    let n = p.len();
+    (0..n).all(|i| {
+        let (a, b, c) = (p[i], p[(i + 1) % n], p[(i + 2) % n]);
+        (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) >= -1e-6
+    })
+}
+
+/// Sutherland–Hodgman: `subject` clipped by the convex counter-clockwise `clip`.
+fn clip(subject: &[Point2], clip: &[Point2]) -> Vec<Point2> {
+    let mut out = subject.to_vec();
+    for i in 0..clip.len() {
+        let (a, b) = (clip[i], clip[(i + 1) % clip.len()]);
+        let side = |p: Point2| (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+        let input = std::mem::take(&mut out);
+        for j in 0..input.len() {
+            let (p, q) = (input[j], input[(j + 1) % input.len()]);
+            let (sp, sq) = (side(p), side(q));
+            if sp >= 0.0 {
+                out.push(p);
+            }
+            if (sp >= 0.0) != (sq >= 0.0) {
+                let t = sp / (sp - sq);
+                out.push(Point2::new(p.x + (q.x - p.x) * t, p.y + (q.y - p.y) * t));
+            }
+        }
+        if out.is_empty() {
+            break;
+        }
+    }
+    out
+}
+
+fn holes(p: &Profile) -> &[Vec<Point2>] {
+    match p {
+        Profile::Polygon { holes, .. } => holes,
+        Profile::Circle { .. } => &[],
+    }
+}
+
+fn clipped_area(subject: &[Point2], by: &[Point2]) -> f64 {
+    let c = clip(&ccw(subject.to_vec()), by);
+    if c.len() < 3 { 0.0 } else { area(&c).abs() }
+}
+
+/// Plan overlap area of two prisms: the convex one clips the other's outline, minus its
+/// holes (a slab's openings). `None` when neither outline is convex.
+fn plan_overlap(a: &Prism, b: &Prism) -> Option<f64> {
+    let (pa, pb) = (ccw(outline(&a.profile)), ccw(outline(&b.profile)));
+    let (subj, sp, by) = if convex(&pb) {
+        (pa, &a.profile, pb)
+    } else if convex(&pa) {
+        (pb, &b.profile, pa)
+    } else {
+        return None;
+    };
+    let whole = clipped_area(&subj, &by);
+    let cut: f64 = holes(sp).iter().map(|h| clipped_area(h, &by)).sum();
+    Some((whole - cut).max(0.0))
+}
+
+fn bbox(it: &Item) -> Option<(f64, f64, f64, f64)> {
+    let pts: Vec<Point2> = it.solids.iter().flat_map(|s| outline(&s.profile)).collect();
+    if pts.is_empty() {
+        return None;
+    }
+    Some(pts.iter().fold(
+        (f64::MAX, f64::MAX, f64::MIN, f64::MIN),
+        |(a, b, c, d), p| (a.min(p.x), b.min(p.y), c.max(p.x), d.max(p.y)),
+    ))
+}
+
+fn near(a: Point2, b: Point2) -> bool {
+    (a.x - b.x).hypot(a.y - b.y) < TOL
+}
+
+/// Distance of `p` from the line through `a`–`b`, and its parameter along it (mm).
+fn on_line(p: Point2, a: Point2, b: Point2) -> (f64, f64) {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let l = dx.hypot(dy).max(1e-9);
+    let s = ((p.x - a.x) * dx + (p.y - a.y) * dy) / l;
+    let d = ((p.x - a.x) * dy - (p.y - a.y) * dx).abs() / l;
+    (d, s)
+}
+
+/// Centre line of a wall or beam, or the point of a column.
+enum Shape {
+    Line(Point2, Point2),
+    Point(Point2),
+    Other,
+}
+
+fn shape(p: &Project, i: usize) -> Shape {
+    let e = &p.elements[i];
+    let r = |a| p.grid.resolve(a);
+    match &e.data {
+        ElementData::Wall(w) => p
+            .wall_endpoints(&w.path)
+            .map_or(Shape::Other, |(a, b)| Shape::Line(a, b)),
+        ElementData::Beam(b) => match (r(&b.start), r(&b.end)) {
+            (Some(a), Some(c)) => Shape::Line(a, c),
+            _ => Shape::Other,
+        },
+        ElementData::Column(c) => r(&c.at).map_or(Shape::Other, Shape::Point),
+        _ => Shape::Other,
+    }
+}
+
+fn wall_thickness(p: &Project, i: usize) -> Mm {
+    match &p.elements[i].data {
+        ElementData::Wall(w) => p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness),
+        _ => 0.0,
+    }
+}
+
+/// Whether the contact of elements `i` and `j` is part of how the building is made.
+fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
+    use Kind::*;
+    let (ki, kj) = (p.elements[i].kind(), p.elements[j].kind());
+    let (i, j, ki, kj) = if (ki as usize) <= (kj as usize) {
+        (i, j, ki, kj)
+    } else {
+        (j, i, kj, ki)
+    };
+    let (si, sj) = (shape(p, i), shape(p, j));
+    match (ki, kj) {
+        (Wall, Wall) | (Wall, Slab) | (Slab, Column) | (Slab, Beam) | (Slab, Stair) => true,
+        (Wall, Column) => match (si, sj) {
+            // a column on the wall's line is built into it
+            // or a wall ending in (or at the corner of) the column
+            (Shape::Line(a, b), Shape::Point(c)) => {
+                let (d, s) = on_line(c, a, b);
+                let reach = wall_thickness(p, i) / 2.0 + TOL;
+                let ends_in = |q: Point2| {
+                    bbox(&g.items[j]).is_some_and(|(x0, y0, x1, y1)| {
+                        q.x > x0 - reach && q.x < x1 + reach && q.y > y0 - reach && q.y < y1 + reach
+                    })
+                };
+                (d < TOL && s > -TOL && s < (b.x - a.x).hypot(b.y - a.y) + TOL)
+                    || ends_in(a)
+                    || ends_in(b)
+            }
+            _ => false,
+        },
+        (Wall, Beam) => match (si, sj) {
+            // bearing along the wall, or framing into it at an end
+            (Shape::Line(a, b), Shape::Line(c, d)) => {
+                let (d1, _) = on_line(c, a, b);
+                let (d2, _) = on_line(d, a, b);
+                let along = d1 < TOL && d2 < TOL;
+                // a wall that ends under the beam
+                let bl = (d.x - c.x).hypot(d.y - c.y);
+                let under = |q: Point2| {
+                    let (dq, s) = on_line(q, c, d);
+                    dq < TOL && s > -TOL && s < bl + TOL
+                };
+                let wl = (b.x - a.x).hypot(b.y - a.y);
+                let end_on = |q: Point2| {
+                    let (dq, s) = on_line(q, a, b);
+                    dq < TOL && s > -TOL && s < wl + TOL
+                };
+                along || end_on(c) || end_on(d) || under(a) || under(b)
+            }
+            _ => false,
+        },
+        (Column, Beam) => match (si, sj) {
+            (Shape::Point(c), Shape::Line(a, b)) => near(c, a) || near(c, b),
+            _ => false,
+        },
+        (Beam, Beam) => match (si, sj) {
+            (Shape::Line(a, b), Shape::Line(c, d)) => {
+                let wl = (b.x - a.x).hypot(b.y - a.y);
+                let ol = (d.x - c.x).hypot(d.y - c.y);
+                let on = |q: Point2, a: Point2, b: Point2, l: f64| {
+                    let (dq, s) = on_line(q, a, b);
+                    dq < TOL && s > -TOL && s < l + TOL
+                };
+                on(c, a, b, wl) || on(d, a, b, wl) || on(a, c, d, ol) || on(b, c, d, ol)
+            }
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+/// All clashes of `p` (with `g = bimowl_geom::build(p)`), in model order.
+pub fn clashes(p: &Project, g: &Geometry) -> Vec<Clash> {
+    let solid = |k: Kind| {
+        matches!(
+            k,
+            Kind::Wall | Kind::Slab | Kind::Column | Kind::Beam | Kind::Stair
+        )
+    };
+    let mut cells: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+    let mut boxes: Vec<Option<(f64, f64, f64, f64)>> = vec![None; g.items.len()];
+    for (i, it) in g.items.iter().enumerate() {
+        if !solid(it.kind) {
+            continue;
+        }
+        let Some(b) = bbox(it) else { continue };
+        boxes[i] = Some(b);
+        let c = |v: f64| (v / CELL).floor() as i64;
+        for x in c(b.0)..=c(b.2) {
+            for y in c(b.1)..=c(b.3) {
+                cells.entry((x, y)).or_default().push(i);
+            }
+        }
+    }
+    let mut pairs = BTreeSet::new();
+    for v in cells.values() {
+        for (k, &i) in v.iter().enumerate() {
+            for &j in &v[k + 1..] {
+                let (a, b) = (boxes[i].unwrap_or_default(), boxes[j].unwrap_or_default());
+                if a.0 < b.2 - TOL && b.0 < a.2 - TOL && a.1 < b.3 - TOL && b.1 < a.3 - TOL {
+                    pairs.insert((i.min(j), i.max(j)));
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (i, j) in pairs {
+        if expected(p, g, i, j) {
+            continue;
+        }
+        let mut vol = 0.0;
+        for a in &g.items[i].solids {
+            for b in &g.items[j].solids {
+                let dz = a.z1.min(b.z1) - a.z0.max(b.z0);
+                if dz <= TOL {
+                    continue;
+                }
+                let ar = plan_overlap(a, b).unwrap_or(0.0);
+                if ar > TOL * TOL * 100.0 {
+                    vol += ar * dz;
+                }
+            }
+        }
+        if vol > 0.0 {
+            out.push(Clash {
+                a: i,
+                b: j,
+                volume: vol / 1e9,
+            });
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clipping_two_squares() {
+        let sq = |x: f64, y: f64, s: f64| Prism {
+            profile: Profile::Polygon {
+                outer: vec![
+                    Point2::new(x, y),
+                    Point2::new(x + s, y),
+                    Point2::new(x + s, y + s),
+                    Point2::new(x, y + s),
+                ],
+                holes: vec![],
+            },
+            z0: 0.0,
+            z1: 1.0,
+        };
+        let a = plan_overlap(&sq(0.0, 0.0, 10.0), &sq(5.0, 5.0, 10.0)).unwrap();
+        assert!((a - 25.0).abs() < 1e-9);
+        assert_eq!(
+            plan_overlap(&sq(0.0, 0.0, 10.0), &sq(10.0, 0.0, 10.0)),
+            Some(0.0)
+        );
+    }
+}

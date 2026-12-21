@@ -67,3 +67,90 @@ fn examples_lint_clean() {
         assert!(d.is_empty(), "{ex}: {d:?}");
     }
 }
+
+const CLASH: &str = r#"building "Clash"
+grid x A B C at 0 5000 10000
+grid y 1 2 3 at 0 5000 10000
+level L00 at 0 use g
+level L01 at 3000 use g
+type wall W20 thickness 200 material masonry
+type column C40 section 400x400 material concrete
+type beam B30 section 300x500 material concrete
+type slab S20 thickness 200 material concrete
+template g
+  slab S20 within A/1 .. C/3
+  column C40 at */*
+  column C40 at B/2 as twin
+  wall W20 along 1, 3
+  wall W20 along A, C
+  wall W20 from A/2+(0,2500) to C/2+(0,2500) as part
+  beam B30 along A, B, C
+"#;
+
+fn clash_ids(src: &str) -> Vec<(String, String)> {
+    let l = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let p = load_sources("m.bimowl", &l)
+        .project
+        .expect("clash model resolves");
+    let g = bimowl_geom::build(&p);
+    clashes(&p, &g)
+        .iter()
+        .map(|c| {
+            (
+                p.elements[c.a].id().to_string(),
+                p.elements[c.b].id().to_string(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn clashes_found_and_contacts_skipped() {
+    let got = clash_ids(CLASH);
+    for (a, b) in [
+        ("L00/column/B-2", "L00/column/twin"),
+        ("L01/column/B-2", "L01/column/twin"),
+        ("L00/wall/part", "L01/beam/B.2-3"),
+    ] {
+        assert!(
+            got.iter().any(|g| g.0 == a && g.1 == b),
+            "{a} x {b} missing in {got:?}"
+        );
+    }
+    // wall joins, slabs on walls and columns, beams framing into columns and
+    // bearing on walls are not clashes
+    assert!(
+        got.iter()
+            .all(|g| !g.0.contains("/slab/") && !g.1.contains("/slab/"))
+    );
+    assert!(
+        !got.iter()
+            .any(|g| g.1.contains("beam/A.") || g.1.contains("beam/C."))
+    );
+    assert_eq!(got.len(), 3, "{got:?}");
+    assert!(
+        !got.iter()
+            .any(|g| g.0.contains("wall/1.") || g.0.contains("wall/A."))
+    );
+}
+
+#[test]
+fn examples_are_clash_free() {
+    for ex in ["house", "residential-6", "tower-30"] {
+        let path = format!(
+            "{}/../../examples/{ex}/main.bimowl",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let p = load_sources(&path, &FsLoader)
+            .project
+            .expect("example resolves");
+        let g = bimowl_geom::build(&p);
+        let c = clashes(&p, &g);
+        assert!(
+            c.is_empty(),
+            "{ex}: {} clashes, first {:?}",
+            c.len(),
+            c.first()
+        );
+    }
+}

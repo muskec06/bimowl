@@ -30,7 +30,7 @@ template ground
   window F12 on 3 between A and C each bay
   window F12 on A between 1 and 3 each bay
   window F06 on C between 2 and 3 as bath-window
-  stair width 1000 from A/2+(600,300) to A/2+(600,3300) as stair
+  stair width 1000 from A/2+(650,300) to A/2+(650,3300) as stair
   space living within A/1 .. B/3
   space kitchen within B/1 .. C/2
   space bath within B/2 .. C/3

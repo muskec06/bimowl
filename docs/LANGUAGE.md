@@ -107,3 +107,10 @@ that made the element: W0501 collinear walls overlap, W0502 wall end on nothing 
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column without a
 column below, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid.
+
+`bimowl clash` finds walls, slabs, columns, beams and stairs whose solids overlap by more than
+1 mm (C0001, located on the first element). These contacts are how a building is made and are
+not clashes: wall joins and wall overlaps (W0501), slabs on walls, columns, beams and stairs,
+a column on a wall's line or holding a wall's end, a beam along a wall or with an end on it,
+a wall ending under a beam, beams meeting at an end. A partition crossing a beam mid-span is
+a clash: give it `height` up to the beam's underside, or remove the beam.

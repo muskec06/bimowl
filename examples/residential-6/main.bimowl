@@ -27,3 +27,7 @@ override L00
   space shop within A/1 .. B/3 as shop-1
   space shop within D/1 .. E/3 as shop-2
   space lobby within B/1 .. D/3 as lobby
+
+# No beam across the stair and lift core: the core walls carry the slab there.
+override L01..RF
+  remove beam 2.C-D

@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-3/04-clash
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-2-phase-end.md
+**Next step:** phase-3/05-ids
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-3-interim.md
 **Completed phases:** 0, 1, 2
 
 ## Phases
@@ -32,11 +32,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-brief-format](steps/phase-3/01-brief-format.md) | done | de73820 |
 | [02-brief-checks](steps/phase-3/02-brief-checks.md) | done | 694a1d9 |
 | [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | done | c7f38fa |
-| [04-clash](steps/phase-3/04-clash.md) | pending | |
+| [04-clash](steps/phase-3/04-clash.md) | done | HASH |
 | [05-ids](steps/phase-3/05-ids.md) | pending | |
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-3/04-clash — done (HASH)
+- What exists: bimowl-lint/src/clash.rs (`clashes(&Project, &Geometry) -> Vec<Clash{a, b,
+  volume}>`, grid buckets, convex clipping minus holes, `expected` contact rules); CLI
+  `bimowl clash <model> [--json]` (C0001, summary per kind pair, first 20); CI runs it on examples.
+- Next step will use: `bimowl build` IFC output; scripts/requirements-ci.txt for the oracle.
+- Run: `cargo run -q --release -p bimowl-cli -- clash examples/tower-30`
+- Decision: D-033. Examples fixed: house stair off wall, residential core moved in 50 mm, no
+  beam 2.C-D over the core, partitions height 2400/2700 under beams. Interim report written.
 
 ### phase-3/03-geometric-lint — done (c7f38fa)
 - What exists: crate `bimowl-lint` (`lint(&Project, &Geometry, origins) -> Vec<Diagnostic>`,
@@ -55,15 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: diagnostics format and `(×N)` merging from bimowl-core resolve.
 - Run: `cargo run -q -p bimowl-cli -- test examples/tower-30`
 - Decision: price book in a brief is relative to the brief; E0309 when it has errors.
-
-### phase-3/01-brief-format — done (de73820)
-- What exists: crate `bimowl-brief` — `parse(file, src) -> (Brief{name, prices, reqs}, diags)`,
-  `Req{line, subject, op, value}`, `Subject::{Levels, Height, Elements, Sum, PerLevel,
-  GridSpacing, Cost}`, `Filter`, `Op::holds`, `num`; docs/BRIEF.md; examples/*/brief.req;
-  goldens tests/golden/brief/; cost `book::words` now public.
-- Next step will use: `Op::holds(got, want)`, `Subject::unit()`, `Brief.prices` (relative path).
-- Run: `cargo test -q -p bimowl-brief`
-- Decision: D-031. Open: example brief values are not evaluated yet (02 may adjust them).
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

@@ -403,5 +403,8 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     bimowl_core::resolve::finish_diags(out)
 }
 
+pub mod clash;
+pub use clash::{Clash, clashes};
+
 #[cfg(test)]
 mod tests;

@@ -30,6 +30,11 @@ Commands:
                      Check the model against its brief (docs/BRIEF.md; default
                      <dir>/brief.req): failures located on the brief, a pass/fail
                      summary. Exit code 1 on any failure.
+  clash <file|dir> [--json]
+                     Structural elements whose solids overlap (more than 1 mm),
+                     beyond wall joins and normal bearing; a count per kind pair,
+                     then the first 20 clashes located on the model. Exit code 1
+                     on any clash.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -109,6 +114,15 @@ fn main() -> ExitCode {
             ),
             None => {
                 eprintln!("bimowl test: missing <file|dir>\n  hint: bimowl test examples/tower-30");
+                ExitCode::from(2)
+            }
+        },
+        Some("clash") => match positional(&args) {
+            Some(path) => clash(path, args.iter().any(|a| a == "--json")),
+            None => {
+                eprintln!(
+                    "bimowl clash: missing <file|dir>\n  hint: bimowl clash examples/tower-30"
+                );
                 ExitCode::from(2)
             }
         },
@@ -636,5 +650,88 @@ fn test(path: &str, brief: Option<&str>, json: bool) -> ExitCode {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS
+    }
+}
+
+/// How many clashes `bimowl clash` lists after the summary.
+const CLASH_LIST: usize = 20;
+
+fn clash(path: &str, json: bool) -> ExitCode {
+    use bimowl_core::resolve;
+    let start = std::time::Instant::now();
+    let loaded = resolve::load_sources(&entry(path), &resolve::FsLoader);
+    let Some(p) = &loaded.project else {
+        for d in &loaded.diags {
+            println!("{d}");
+        }
+        println!("{}", resolve::summary(None, &loaded.diags));
+        return ExitCode::from(1);
+    };
+    let g = bimowl_geom::build(p);
+    let found = bimowl_lint::clashes(p, &g);
+    let ms = start.elapsed().as_secs_f64() * 1000.0;
+    let id = |i: usize| p.elements[i].id().to_string();
+    let mut pairs: std::collections::BTreeMap<(String, String), (usize, f64)> =
+        std::collections::BTreeMap::new();
+    for c in &found {
+        let mut k = [
+            p.elements[c.a].kind().as_str(),
+            p.elements[c.b].kind().as_str(),
+        ];
+        k.sort();
+        let e = pairs
+            .entry((k[0].to_string(), k[1].to_string()))
+            .or_default();
+        e.0 += 1;
+        e.1 += c.volume;
+    }
+    let total: f64 = found.iter().map(|c| c.volume).sum();
+    if json {
+        let list: Vec<String> = found
+            .iter()
+            .map(|c| {
+                let (f, l, col) = &loaded.origins[c.a];
+                format!(
+                    "{{\"a\":\"{}\",\"b\":\"{}\",\"volume_m3\":{},\"at\":\"{f}:{l}:{col}\"}}",
+                    id(c.a),
+                    id(c.b),
+                    bimowl_qto::fmt3(c.volume)
+                )
+            })
+            .collect();
+        println!(
+            "{{\"elements\":{},\"clashes\":{},\"volume_m3\":{},\"list\":[{}]}}",
+            p.elements.len(),
+            found.len(),
+            bimowl_qto::fmt3(total),
+            list.join(",")
+        );
+    } else {
+        for ((a, b), (n, v)) in &pairs {
+            println!("{a}-{b}: {n} clashes, {} m3", bimowl_qto::fmt3(*v));
+        }
+        for c in found.iter().take(CLASH_LIST) {
+            let (f, l, col) = &loaded.origins[c.a];
+            println!(
+                "{f}:{l}:{col} warning C0001 {} clashes with {} ({} m3)",
+                id(c.a),
+                id(c.b),
+                bimowl_qto::fmt3(c.volume)
+            );
+        }
+        if found.len() > CLASH_LIST {
+            println!("... {} more (--json lists all)", found.len() - CLASH_LIST);
+        }
+        println!(
+            "clash: {} elements, {} clashes, {} m3 overlap ({ms:.0} ms)",
+            p.elements.len(),
+            found.len(),
+            bimowl_qto::fmt3(total)
+        );
+    }
+    if found.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
     }
 }

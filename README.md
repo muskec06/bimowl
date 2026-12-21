@@ -17,7 +17,7 @@ every build.
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 59 (1) | 16 walls, 11 windows, 7 spaces |
-| [residential-6](examples/residential-6) | 7 | 474 | 73 (4) | 132 beams, 104 windows, 90 columns |
+| [residential-6](examples/residential-6) | 7 | 469 | 77 (4) | 127 beams, 104 windows, 90 columns |
 | [tower-30](examples/tower-30) | 32 | 7,760 | 113 (1) | 2,744 windows, 2,460 beams, 1,488 columns |
 <!-- numbers:end -->
 
@@ -63,6 +63,7 @@ bimowl stats examples/tower-30    # counts per kind and level, resolve time
 bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
 bimowl preview examples/tower-30 -o tower.svg [--level L05]
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
+bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
 ```

@@ -52,9 +52,9 @@ template typical
   door D90 in core-e.1 at 2000 as de1
   door D90 in core-e-mid at 1500 as de2
   # meeting rooms along axis 2 next to the cores
-  wall W10 along 2 from C to F offset 2400 as meet
-  wall W10 from C/2 to C/2+(0,2400) as meet.w
-  wall W10 from F/2 to F/2+(0,2400) as meet.e
+  wall W10 along 2 from C to F offset 2400 height 2700 as meet
+  wall W10 from C/2 to C/2+(0,2400) height 2700 as meet.w
+  wall W10 from F/2 to F/2+(0,2400) height 2700 as meet.e
   door D90 on 2 between C and D at 1000
   space office within A/1 .. H/2 as open-s
   space office within A/2 .. C/3 as open-sw
