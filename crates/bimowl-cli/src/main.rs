@@ -12,6 +12,8 @@ Usage: bimowl <command> [options]
 Commands:
   check <file|dir>   Parse and resolve a model; print diagnostics and a summary.
                      A directory means <dir>/main.bimowl. Exit code 1 on errors.
+  build <file|dir> [-o out.ifc]
+                     Write IFC4 (default: <name>.ifc in the current directory).
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -38,6 +40,25 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("build") => {
+            let out = args
+                .iter()
+                .position(|a| a == "-o")
+                .and_then(|i| args.get(i + 1));
+            let path =
+                args.iter().skip(1).enumerate().find(|(i, a)| {
+                    !a.starts_with('-') && args.get(*i).is_none_or(|prev| prev != "-o")
+                });
+            match path {
+                Some((_, path)) => build(path, out.map(String::as_str)),
+                None => {
+                    eprintln!(
+                        "bimowl build: missing <file|dir>\n  hint: bimowl build tower.bimowl -o tower.ifc"
+                    );
+                    ExitCode::from(2)
+                }
+            }
+        }
         Some("stats") => {
             let json = args.iter().any(|a| a == "--json");
             match args.iter().skip(1).find(|a| !a.starts_with("--")) {
@@ -158,5 +179,47 @@ fn stats(path: &str, json: bool) -> ExitCode {
         println!("  {name:<12} {:>7}{each}", thousands(total));
         i = j + 1;
     }
+    ExitCode::SUCCESS
+}
+
+fn build(path: &str, out: Option<&str>) -> ExitCode {
+    use bimowl_core::resolve;
+    let (project, diags) = resolve::load(&entry(path), &resolve::FsLoader);
+    let Some(p) = project else {
+        for d in &diags {
+            println!("{d}");
+        }
+        println!("{}", resolve::summary(None, &diags));
+        return ExitCode::from(1);
+    };
+    for d in &diags {
+        println!("{d}");
+    }
+    let out = out.map(str::to_string).unwrap_or_else(|| {
+        let pth = std::path::Path::new(path.trim_end_matches('/'));
+        let stem = if pth.is_dir() {
+            pth.file_name()
+        } else {
+            pth.file_stem()
+        };
+        format!(
+            "{}.ifc",
+            stem.map_or("model".into(), |s| s.to_string_lossy())
+        )
+    });
+    let file_name = std::path::Path::new(&out)
+        .file_name()
+        .map_or(out.clone(), |f| f.to_string_lossy().into_owned());
+    let (text, entities) = bimowl_ifc::write_counted(&p, &file_name);
+    if let Err(e) = std::fs::write(&out, &text) {
+        eprintln!("bimowl build: cannot write {out}: {e}");
+        return ExitCode::from(1);
+    }
+    println!(
+        "wrote {out}: {} entities, {} elements, {} bytes",
+        resolve::thousands(entities),
+        resolve::thousands(p.elements.len()),
+        resolve::thousands(text.len())
+    );
     ExitCode::SUCCESS
 }

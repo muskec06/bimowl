@@ -69,3 +69,17 @@ fn check_without_path_exits_2() {
     assert_eq!(out.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&out.stderr).contains("hint:"));
 }
+
+#[test]
+fn build_writes_ifc_and_reports_counts() {
+    let out_path = std::env::temp_dir().join("bimowl-cli-test-house.ifc");
+    let out_s = out_path.to_str().unwrap();
+    let out = bimowl(&["build", &golden("../../examples/house"), "-o", out_s]);
+    assert!(out.status.success(), "{out:?}");
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(s.starts_with(&format!("wrote {out_s}: ")), "{s}");
+    assert!(s.contains(" 45 elements, "), "{s}");
+    let ifc = std::fs::read_to_string(&out_path).unwrap();
+    assert!(ifc.starts_with("ISO-10303-21;") && ifc.contains("IFCWALL("));
+    let _ = std::fs::remove_file(&out_path);
+}

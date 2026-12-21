@@ -7,6 +7,7 @@
 //! and an IfcGrid with one IfcGridAxis per axis, contained in the building. Lengths are
 //! millimetres (IfcSIUnit MILLI METRE).
 
+mod elements;
 pub mod step;
 
 use bimowl_core::model::{Project, ifc_global_id_path};
@@ -25,6 +26,7 @@ pub struct Ifc<'a> {
     pub building_placement: Ref,
     /// Per level (model order): storey entity and its placement.
     pub storeys: Vec<(Ref, Ref)>,
+    up_dir: Option<Ref>,
 }
 
 impl<'a> Ifc<'a> {
@@ -96,6 +98,7 @@ impl<'a> Ifc<'a> {
             footprint,
             building_placement: Ref(0),
             storeys: Vec::new(),
+            up_dir: None,
         };
         let g = w.gid("project");
         let project = w.st.add(
@@ -209,7 +212,19 @@ impl<'a> Ifc<'a> {
     }
 }
 
-/// IFC4 text of the spatial structure of `p` (elements arrive in phase-1/03).
+/// IFC4 text of `p`: spatial structure, grid, elements, openings, types and materials.
 pub fn write(p: &Project, file_name: &str) -> String {
-    Ifc::new(p).finish(file_name)
+    let g = bimowl_geom::build(p);
+    let mut w = Ifc::new(p);
+    w.elements(&g);
+    w.finish(file_name)
+}
+
+/// Like [`write`], also returning the number of entities written.
+pub fn write_counted(p: &Project, file_name: &str) -> (String, usize) {
+    let g = bimowl_geom::build(p);
+    let mut w = Ifc::new(p);
+    w.elements(&g);
+    let n = w.st.len();
+    (w.finish(file_name), n)
 }

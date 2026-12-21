@@ -1,0 +1,356 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Elements, openings, types and materials (phase-1/03).
+//!
+//! Walls and slabs keep their full profile; openings cut them through IfcOpeningElement and
+//! IfcRelVoidsElement, and doors/windows fill an opening of their own (IfcRelFillsElement).
+
+use super::Ifc;
+use super::step::{Ref, list, opt, real, s};
+use bimowl_core::model::{ElementData, Kind, OpeningHost, ifc_global_id};
+use bimowl_geom::{Geometry, Item, Prism, Profile};
+use std::collections::BTreeMap;
+
+impl Ifc<'_> {
+    fn curve(&mut self, pts: &[bimowl_core::model::Point2]) -> Ref {
+        let mut refs: Vec<Ref> = pts
+            .iter()
+            .map(|p| {
+                self.st
+                    .add("IFCCARTESIANPOINT", &list([real(p.x), real(p.y)]))
+            })
+            .collect();
+        if let Some(&first) = refs.first() {
+            refs.push(first);
+        }
+        self.st.add("IFCPOLYLINE", &list(&refs))
+    }
+
+    /// Profile definition; slab holes are left to openings (`holes` are not written).
+    fn profile(&mut self, p: &Profile) -> Ref {
+        match p {
+            Profile::Polygon { outer, .. } => {
+                let c = self.curve(outer);
+                self.st
+                    .add("IFCARBITRARYCLOSEDPROFILEDEF", &format!(".AREA.,$,{c}"))
+            }
+            Profile::Circle { center, radius } => {
+                let pt = self
+                    .st
+                    .add("IFCCARTESIANPOINT", &list([real(center.x), real(center.y)]));
+                let pl = self.st.add("IFCAXIS2PLACEMENT2D", &format!("{pt},$"));
+                self.st.add(
+                    "IFCCIRCLEPROFILEDEF",
+                    &format!(".AREA.,$,{pl},{}", real(*radius)),
+                )
+            }
+        }
+    }
+
+    /// Extrusion of a prism, z relative to the storey elevation `base`.
+    fn solid(&mut self, pr: &Prism, base: f64) -> Ref {
+        let prof = self.profile(&pr.profile);
+        let pos = if pr.z0 - base == 0.0 {
+            self.origin
+        } else {
+            let pt = self.st.add(
+                "IFCCARTESIANPOINT",
+                &list([real(0.0), real(0.0), real(pr.z0 - base)]),
+            );
+            self.st.add("IFCAXIS2PLACEMENT3D", &format!("{pt},$,$"))
+        };
+        let up = self.up();
+        self.st.add(
+            "IFCEXTRUDEDAREASOLID",
+            &format!("{prof},{pos},{up},{}", real(pr.z1 - pr.z0)),
+        )
+    }
+
+    fn up(&mut self) -> Ref {
+        if let Some(r) = self.up_dir {
+            return r;
+        }
+        let r = self.st.add("IFCDIRECTION", "(0.,0.,1.)");
+        self.up_dir = Some(r);
+        r
+    }
+
+    fn shape(&mut self, prisms: &[Prism], base: f64) -> Ref {
+        let solids: Vec<Ref> = prisms.iter().map(|p| self.solid(p, base)).collect();
+        let rep = self.st.add(
+            "IFCSHAPEREPRESENTATION",
+            &format!("{},'Body','SweptSolid',{}", self.body, list(&solids)),
+        );
+        self.st
+            .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"))
+    }
+
+    fn rel(&mut self, entity: &str, path: &str, a: Ref, b: Ref) {
+        let g = self.gid(path);
+        self.st.add(entity, &format!("{g},$,$,$,{a},{b}"));
+    }
+
+    /// Writes every element of the model and the relations around it.
+    pub fn elements(&mut self, g: &Geometry) {
+        let p = self.p;
+        let ns = p.name.clone();
+        let top = p.levels.last().map(|l| l.name.clone());
+        // per level: contained elements and spaces
+        let mut contained: Vec<Vec<Ref>> = vec![Vec::new(); p.levels.len()];
+        let mut spaces: Vec<Vec<Ref>> = vec![Vec::new(); p.levels.len()];
+        // (kind, type name) → occurrences
+        let mut typed: BTreeMap<(Kind, String), Vec<Ref>> = BTreeMap::new();
+        // (level, wall/slab name) → entity, for voids
+        let mut hosts: BTreeMap<(String, String), Ref> = BTreeMap::new();
+        let mut pending: Vec<(usize, &bimowl_core::model::Element, &Item)> = Vec::new();
+        for (e, it) in p.elements.iter().zip(&g.items) {
+            let li = p.levels.iter().position(|l| l.name == e.level).unwrap_or(0);
+            let (_, pl_storey) = self.storeys[li];
+            let base = p.levels[li].elevation;
+            let id = e.id();
+            let gid = s(&ifc_global_id(&ns, &id));
+            let (name, tag) = (s(&e.name), s(id.as_str()));
+            let head = |pl: Ref, shape: Ref| format!("{gid},$,{name},$,$,{pl},{shape},{tag}");
+            match &e.data {
+                ElementData::Wall(_)
+                | ElementData::Slab(_)
+                | ElementData::Column(_)
+                | ElementData::Beam(_)
+                | ElementData::Stair(_) => {
+                    let pl = self.placement(Some(pl_storey), 0.0);
+                    let shape = self.shape(&it.solids, base);
+                    let (ent, pt) = match e.kind() {
+                        Kind::Wall => ("IFCWALL", ".NOTDEFINED."),
+                        Kind::Slab if Some(&e.level) == top.as_ref() => ("IFCSLAB", ".ROOF."),
+                        Kind::Slab => ("IFCSLAB", ".FLOOR."),
+                        Kind::Column => ("IFCCOLUMN", ".COLUMN."),
+                        Kind::Beam => ("IFCBEAM", ".BEAM."),
+                        _ => ("IFCSTAIR", ".STRAIGHT_RUN_STAIR."),
+                    };
+                    let r = self.st.add(ent, &format!("{},{pt}", head(pl, shape)));
+                    contained[li].push(r);
+                    if matches!(e.kind(), Kind::Wall | Kind::Slab) {
+                        hosts.insert((e.level.clone(), e.name.clone()), r);
+                    }
+                    if let Some(t) = e.type_name() {
+                        typed.entry((e.kind(), t.to_string())).or_default().push(r);
+                    }
+                }
+                ElementData::Space(sp) => {
+                    let pl = self.placement(Some(pl_storey), 0.0);
+                    let shape = self.shape(&it.solids, base);
+                    let r = self.st.add(
+                        "IFCSPACE",
+                        &format!(
+                            "{gid},$,{name},$,$,{pl},{shape},{},.ELEMENT.,.SPACE.,$",
+                            opt(&sp.usage)
+                        ),
+                    );
+                    spaces[li].push(r);
+                }
+                _ => pending.push((li, e, it)),
+            }
+        }
+        // openings, doors and windows, after their hosts exist
+        for (li, e, it) in pending {
+            let (_, pl_storey) = self.storeys[li];
+            let base = p.levels[li].elevation;
+            let id = e.id();
+            let host_name = match &e.data {
+                ElementData::Door(d) => d.wall.clone(),
+                ElementData::Window(w) => w.wall.clone(),
+                ElementData::Opening(o) => match &o.host {
+                    OpeningHost::Wall { wall, .. } => wall.clone(),
+                    OpeningHost::Slab { slab, .. } => slab.clone(),
+                },
+                _ => continue,
+            };
+            let Some(&host) = hosts.get(&(e.level.clone(), host_name)) else {
+                continue;
+            };
+            let is_fill = matches!(e.kind(), Kind::Door | Kind::Window);
+            let opath = if is_fill {
+                format!("{id}/opening")
+            } else {
+                id.to_string()
+            };
+            let pl = self.placement(Some(pl_storey), 0.0);
+            let shape = self.shape(&it.solids, base);
+            let og = self.gid(&opath);
+            let oname = if is_fill {
+                s(&format!("{} opening", e.name))
+            } else {
+                s(&e.name)
+            };
+            let opening = self.st.add(
+                "IFCOPENINGELEMENT",
+                &format!("{og},$,{oname},$,$,{pl},{shape},{},.OPENING.", s(&opath)),
+            );
+            self.rel(
+                "IFCRELVOIDSELEMENT",
+                &format!("rel/voids/{opath}"),
+                host,
+                opening,
+            );
+            if !is_fill {
+                continue;
+            }
+            let pl = self.placement(Some(pl_storey), 0.0);
+            let shape = self.shape(&it.solids, base);
+            let gid = s(&ifc_global_id(&ns, &id));
+            let t = &p.types;
+            let tn = e.type_name().unwrap_or_default().to_string();
+            let r = if e.kind() == Kind::Door {
+                let (w, h) = t.door.get(&tn).map_or((0.0, 0.0), |d| (d.width, d.height));
+                self.st.add(
+                    "IFCDOOR",
+                    &format!(
+                        "{gid},$,{},$,$,{pl},{shape},{},{},{},.DOOR.,.NOTDEFINED.,$",
+                        s(&e.name),
+                        s(id.as_str()),
+                        real(h),
+                        real(w)
+                    ),
+                )
+            } else {
+                let (w, h) = t
+                    .window
+                    .get(&tn)
+                    .map_or((0.0, 0.0), |d| (d.width, d.height));
+                self.st.add(
+                    "IFCWINDOW",
+                    &format!(
+                        "{gid},$,{},$,$,{pl},{shape},{},{},{},.WINDOW.,.NOTDEFINED.,$",
+                        s(&e.name),
+                        s(id.as_str()),
+                        real(h),
+                        real(w)
+                    ),
+                )
+            };
+            self.rel("IFCRELFILLSELEMENT", &format!("rel/fills/{id}"), opening, r);
+            contained[li].push(r);
+            typed.entry((e.kind(), tn)).or_default().push(r);
+        }
+        for li in 0..p.levels.len() {
+            let (storey, _) = self.storeys[li];
+            let lname = p.levels[li].name.clone();
+            if !contained[li].is_empty() {
+                let g = self.gid(&format!("rel/contains/{lname}"));
+                self.st.add(
+                    "IFCRELCONTAINEDINSPATIALSTRUCTURE",
+                    &format!("{g},$,$,$,{},{storey}", list(&contained[li])),
+                );
+            }
+            if !spaces[li].is_empty() {
+                let g = self.gid(&format!("rel/spaces/{lname}"));
+                self.st.add(
+                    "IFCRELAGGREGATES",
+                    &format!("{g},$,$,$,{storey},{}", list(&spaces[li])),
+                );
+            }
+        }
+        self.types(typed);
+    }
+
+    fn types(&mut self, typed: BTreeMap<(Kind, String), Vec<Ref>>) {
+        let t = &self.p.types;
+        let mut materials: BTreeMap<String, Ref> = BTreeMap::new();
+        for ((kind, name), occ) in typed {
+            let path = format!("type/{kind}/{name}");
+            let g = self.gid(&path);
+            let head = format!("{g},$,{},$,$,$,$,$,$", s(&name));
+            let (ent, rest, mat, layer): (&str, &str, String, Option<f64>) = match kind {
+                Kind::Wall => (
+                    "IFCWALLTYPE",
+                    ".STANDARD.",
+                    t.wall
+                        .get(&name)
+                        .map(|x| x.material.clone())
+                        .unwrap_or_default(),
+                    t.wall.get(&name).map(|x| x.thickness),
+                ),
+                Kind::Slab => (
+                    "IFCSLABTYPE",
+                    ".FLOOR.",
+                    t.slab
+                        .get(&name)
+                        .map(|x| x.material.clone())
+                        .unwrap_or_default(),
+                    t.slab.get(&name).map(|x| x.thickness),
+                ),
+                Kind::Column => (
+                    "IFCCOLUMNTYPE",
+                    ".COLUMN.",
+                    t.column
+                        .get(&name)
+                        .map(|x| x.material.clone())
+                        .unwrap_or_default(),
+                    None,
+                ),
+                Kind::Beam => (
+                    "IFCBEAMTYPE",
+                    ".BEAM.",
+                    t.beam
+                        .get(&name)
+                        .map(|x| x.material.clone())
+                        .unwrap_or_default(),
+                    None,
+                ),
+                Kind::Door => (
+                    "IFCDOORTYPE",
+                    ".DOOR.,.NOTDEFINED.,$,$",
+                    String::new(),
+                    None,
+                ),
+                Kind::Window => (
+                    "IFCWINDOWTYPE",
+                    ".WINDOW.,.NOTDEFINED.,$,$",
+                    String::new(),
+                    None,
+                ),
+                _ => continue,
+            };
+            let ty = self.st.add(ent, &format!("{head},{rest}"));
+            self.rel_many(
+                "IFCRELDEFINESBYTYPE",
+                &format!("rel/type/{kind}/{name}"),
+                &occ,
+                ty,
+            );
+            if mat.is_empty() {
+                continue;
+            }
+            let m = match materials.get(&mat) {
+                Some(&m) => m,
+                None => {
+                    let m = self.st.add("IFCMATERIAL", &format!("{},$,$", s(&mat)));
+                    materials.insert(mat.clone(), m);
+                    m
+                }
+            };
+            let assoc = match layer {
+                Some(th) => {
+                    let l = self
+                        .st
+                        .add("IFCMATERIALLAYER", &format!("{m},{},$,$,$,$,$", real(th)));
+                    self.st
+                        .add("IFCMATERIALLAYERSET", &format!("({l}),{},$", s(&name)))
+                }
+                None => m,
+            };
+            let g = self.gid(&format!("rel/material/{kind}/{name}"));
+            self.st.add(
+                "IFCRELASSOCIATESMATERIAL",
+                &format!("{g},$,$,$,({ty}),{assoc}"),
+            );
+        }
+    }
+
+    /// `IfcRelDefinesByType(…, (objects), type)`: the related objects come first.
+    fn rel_many(&mut self, entity: &str, path: &str, objects: &[Ref], target: Ref) {
+        let g = self.gid(path);
+        self.st
+            .add(entity, &format!("{g},$,$,$,{},{target}", list(objects)));
+    }
+}

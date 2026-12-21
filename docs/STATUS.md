@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/03-ifc-elements
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-1/04-glb-and-preview
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-0-phase-end.md
 **Completed phases:** 0
 
@@ -31,12 +31,22 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-geometry](steps/phase-1/01-geometry.md) | done | f4846a0 |
 | [02-step-writer](steps/phase-1/02-step-writer.md) | done | 6ab75be |
-| [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | pending | |
+| [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | done | HASH08 |
 | [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | pending | |
 | [05-ifc-validation](steps/phase-1/05-ifc-validation.md) | pending | |
 | [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-1/03-ifc-elements — done (HASH08)
+- What exists: bimowl-ifc/src/elements.rs (`Ifc::elements(&Geometry)`: IfcWall/Slab/Column/
+  Beam/Stair/Space/Door/Window, IfcOpeningElement + voids/fills, types, materials, layer sets),
+  `write`, `write_counted`; CLI `bimowl build <file|dir> [-o out.ifc]`; golden house.ifc (50 KB).
+- Next step will use: `bimowl_geom::build` + `Item.material` for GLB/SVG.
+- Run: `cargo run -q --release -p bimowl-cli -- build examples/tower-30 -o /tmp/t.ifc`
+- Decision: walls/slabs keep full profiles, openings cut them; Psets skipped for now.
+- Open: tower IFC 0.34 s, 8 MB; IfcOpenShell 0.9.0 validate (incl. EXPRESS rules): 0 issues
+  on all examples; wall/slab volumes match bimowl-geom exactly.
 
 ### phase-1/02-step-writer — done (6ab75be)
 - What exists: crate `bimowl-ifc` — `step::{Step, Ref, s, opt, real, list}`, `Ifc::new(&Project)`
@@ -57,15 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: all elements are vertical prisms in world coordinates (beams too); stairs are
   stacked step blocks; doors/windows carry the same box as their void.
 - Open: no wall joins (corners overlap); tower geometry 0.07 s in a release test.
-
-### 05-phase-1-plan — done (e0a4a04)
-- What exists: docs/steps/phase-1/01…06; phase 0 table and notes in docs/history/phase-0.md.
-- Phase 0 vs PROJECT.md §5: all listed outcomes exist. Missing vs §7: tower-30 has 7,617
-  elements (target ~20,000, needs facade detail); a level cannot `use` two templates.
-- Next step will use: `resolve::load` → `Project`; `Project::wall_endpoints`, `storey_height`.
-- Run: `cargo run -q -p bimowl-cli -- stats examples/tower-30`
-- Decision: D-023 (number format), D-024 (phase 1 crates).
-- Open: BuildingML not read yet; phase-1/02 reads it before writing the STEP writer.
 
 ## Tried and rejected
 - (none yet)

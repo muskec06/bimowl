@@ -61,3 +61,13 @@ Older handoff notes, moved from STATUS.md.
 - Decision: `as` on a multi-element statement names them `name.1`, `name.2` (was E0107).
 - Open: one template per level; tower-30 at 7,617 elements (target ~20,000) — see report.
 
+
+### 05-phase-1-plan — done (e0a4a04)
+- What exists: docs/steps/phase-1/01…06; phase 0 table and notes in docs/history/phase-0.md.
+- Phase 0 vs PROJECT.md §5: all listed outcomes exist. Missing vs §7: tower-30 has 7,617
+  elements (target ~20,000, needs facade detail); a level cannot `use` two templates.
+- Next step will use: `resolve::load` → `Project`; `Project::wall_endpoints`, `storey_height`.
+- Run: `cargo run -q -p bimowl-cli -- stats examples/tower-30`
+- Decision: D-023 (number format), D-024 (phase 1 crates).
+- Open: BuildingML not read yet; phase-1/02 reads it before writing the STEP writer.
+
