@@ -113,7 +113,7 @@ impl Ifc<'_> {
             let id = e.id();
             let gid = s(&ifc_global_id(&ns, &id));
             let (name, tag) = (s(&e.name), s(id.as_str()));
-            let head = |pl: Ref, shape: Ref| format!("{gid},$,{name},$,$,{pl},{shape},{tag}");
+            let balcony = matches!(&e.data, ElementData::Slab(x) if x.balcony);
             match &e.data {
                 ElementData::Wall(_)
                 | ElementData::Slab(_)
@@ -125,6 +125,7 @@ impl Ifc<'_> {
                     let shape = self.shape(&it.solids, base);
                     let (ent, pt) = match e.kind() {
                         Kind::Wall => ("IFCWALL", ".NOTDEFINED."),
+                        Kind::Slab if balcony => ("IFCSLAB", ".USERDEFINED."),
                         Kind::Slab if Some(&e.level) == top.as_ref() => ("IFCSLAB", ".ROOF."),
                         Kind::Slab => ("IFCSLAB", ".FLOOR."),
                         Kind::Column => ("IFCCOLUMN", ".COLUMN."),
@@ -132,7 +133,12 @@ impl Ifc<'_> {
                         Kind::Railing => ("IFCRAILING", ".GUARDRAIL."),
                         _ => ("IFCSTAIR", ".STRAIGHT_RUN_STAIR."),
                     };
-                    let r = self.st.add(ent, &format!("{},{pt}", head(pl, shape)));
+                    // ObjectType says what a USERDEFINED slab is
+                    let sort = if balcony { "'BALCONY'" } else { "$" };
+                    let r = self.st.add(
+                        ent,
+                        &format!("{gid},$,{name},$,{sort},{pl},{shape},{tag},{pt}"),
+                    );
                     products.insert(id.to_string(), r);
                     contained[li].push(r);
                     if matches!(e.kind(), Kind::Wall | Kind::Slab) {

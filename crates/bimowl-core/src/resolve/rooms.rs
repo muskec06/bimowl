@@ -265,6 +265,29 @@ impl B<'_, '_> {
         out
     }
 
+    /// Half the thickness of the wall that stands on the axis at `pos` over a part of `lo..hi`.
+    pub(super) fn half_on(&self, li: usize, d: AxisDir, pos: Mm, (lo, hi): (Mm, Mm)) -> Mm {
+        let p = Project {
+            grid: self.cx.grid.clone(),
+            ..Project::default()
+        };
+        // (along the axis, across it)
+        let uv = |q: Point2| match d {
+            AxisDir::X => (q.y, q.x),
+            AxisDir::Y => (q.x, q.y),
+        };
+        let walls = self.drafts.iter().filter(|w| w.level == li && !w.removed);
+        walls
+            .filter_map(|w| {
+                let (a, b) = wall_line(&p, w)?;
+                let ((ua, va), (ub, vb)) = (uv(a), uv(b));
+                let here = (va - pos).abs() < ON_EDGE && (vb - pos).abs() < ON_EDGE;
+                let shared = ua.max(ub).min(hi) - ua.min(ub).max(lo);
+                (here && shared > ON_EDGE).then(|| self.half(w))
+            })
+            .fold(0.0, Mm::max)
+    }
+
     fn half(&self, wall: &Draft) -> Mm {
         let t = wall.type_name.as_ref();
         t.and_then(|t| self.cx.types.wall.get(t))

@@ -90,6 +90,8 @@ pub struct Slab {
     pub slab_type: String,
     /// Closed polygon, at least three anchors, in order.
     pub boundary: Vec<Anchor>,
+    /// Outside the facade: not a floor of the building.
+    pub balcony: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]

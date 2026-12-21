@@ -24,8 +24,18 @@ template typical
   door D90 in corr-s at 8500 as flat.2
   door D90 in corr-n at 2500 as flat.3
   door D90 in corr-n at 8500 as flat.4
-  window F15 on 1 between A and E each bay count 2
-  window F15 on 3 between A and E each bay count 2
+  # one window and one balcony door per flat bay, plain windows elsewhere
+  window F15 on 1 between A and C each bay at 750
+  window F15 on 1 between C and D each bay count 2
+  window F15 on 1 between D and E at 750
+  window F15 on 3 between A and C each bay at 750
+  window F15 on 3 between C and E each bay count 2
+  door D180 on 1 between A and C each bay at 3400
+  door D180 on 1 between D and E at 3400
+  door D180 on 3 between A and C each bay at 3400
+  balcony S15 on 1 between A and C each bay at 2900 width 2700 depth 1400 railing R11
+  balcony S15 on 1 between D and E at 2900 width 2700 depth 1400 railing R11
+  balcony S15 on 3 between A and C each bay at 2900 width 2700 depth 1400 railing R11
   window F15 on A between 1 and 2 at 1000
   window F15 on A between 2 and 3 at 3500
   window F15 on E between 1 and 3 each bay

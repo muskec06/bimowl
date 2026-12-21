@@ -28,7 +28,7 @@ err-placement.bimowl:24:3 error E0107 this void needs a name (×2)
   hint: add `as <name>`
 err-placement.bimowl:26:3 warning W0104 window 1.A-B.1 (2000 wide) does not fit in 5000 of wall 1.A-B (×4)
   hint: use a smaller type, fewer per bay or another `at`
-err-placement.bimowl:27:3 error E0110 `at` cannot be combined with `count` or `each bay` (×2)
+err-placement.bimowl:27:3 error E0110 `at` cannot be combined with `count` (×2)
   hint: without `at` the elements are spaced evenly
 err-placement.bimowl:28:27 error E0108 "1" is a y axis, expected an x axis (×2)
   hint: `between` names x axes that cross 1

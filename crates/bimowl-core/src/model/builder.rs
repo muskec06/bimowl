@@ -170,6 +170,7 @@ impl ProjectBuilder {
         let s = Slab {
             slab_type: slab_type.into(),
             boundary,
+            balcony: false,
         };
         self.element(level, name, ElementData::Slab(s))
     }

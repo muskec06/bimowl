@@ -76,6 +76,7 @@ template typ
   door D90 on 1 between A and B at (bay / 5)     # expressions in ( ), spaces around -
   door D90 in hall at 500 as hd
   window F15 on 3 between A and C each bay count 2
+  balcony S20 on 1 between A and B depth 1500 railing R11   # [at 500 width 3000] [each bay]; needs a door
   opening on 1 between C and D size 1200x600 sill 900
   space office within A/1 .. B/2 as off
   wall W10 along B from 2 to 3

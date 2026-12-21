@@ -184,3 +184,24 @@ fn a_railing_needs_floor_beside_it() {
         .collect();
     assert_eq!(got, ["13 W0508"]);
 }
+
+#[test]
+fn a_balcony_needs_a_door() {
+    let model = |door: &str| {
+        format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+             type slab S thickness 200 material concrete\ntype wall W thickness 200 material concrete\n\
+             type door D size 900x2100\ntemplate t\n  slab S within A/1 .. B/2\n  \
+             wall W along 1, 2\n  wall W along A, B\n{door}  \
+             balcony S on 1 between A and B at 500 width 3000 depth 1500\n"
+        )
+    };
+    let codes =
+        |src: &str| -> Vec<String> { run(src).into_iter().map(|d| d.code.to_string()).collect() };
+    assert_eq!(codes(&model("")), ["W0509"]);
+    assert_eq!(
+        codes(&model("  door D on 1 between A and B at 4500\n")),
+        ["W0509"]
+    );
+    assert!(codes(&model("  door D on 1 between A and B at 1500\n")).is_empty());
+}

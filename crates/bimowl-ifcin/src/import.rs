@@ -444,6 +444,10 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             layers: made_of.and_then(|m| layer_total(&f, m)).map(|t| t * scale),
             side,
             host: None,
+            balcony: kind == Kind::Slab
+                && e.arg(4)
+                    .as_str()
+                    .is_some_and(|t| t.eq_ignore_ascii_case("balcony")),
         });
         let base = e
             .arg(2)
@@ -457,6 +461,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             data: ElementData::Slab(Slab {
                 slab_type: String::new(),
                 boundary: Vec::new(),
+                balcony: false,
             }), // until `recover`
         };
         index.insert(e.id, geometry.items.len());

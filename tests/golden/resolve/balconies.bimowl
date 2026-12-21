@@ -1,0 +1,28 @@
+building "Balconies"
+grid x A..D every 6000
+grid y 1..2 every 8000
+level L00 at 0 use floor
+level L01 at 3000 use floor
+level L02 at 6000 use floor
+type wall W30 thickness 300 material masonry
+type slab S20 thickness 200 material concrete
+type slab S12 thickness 120 material concrete
+type door D90 size 900x2100
+type railing R11 height 1100 infill glass
+type railing R10 height 1000 infill open
+template floor
+  slab S20 within A/1 .. D/2
+  wall W30 along 1, 2
+  wall W30 along A, D
+  balcony S12 on 1 between A and D each bay at 1000 width 3000 depth 1500 railing R11
+  balcony S12 on D between 1 and 2 depth 1200 as east
+  door D90 on 1 between A and D each bay at 1500
+  door D90 on D between 1 and 2 at 3000
+override L00
+  remove balcony *
+  remove door *
+override L01
+  remove balcony 1.B-C
+  remove door 1.B-C
+  replace balcony 1 with S20
+  replace railing balcony with R10

@@ -1,0 +1,15 @@
+err-balconies.bimowl:8:3 error E0127 axis 2 is not an outer axis: which side is outside?
+  hint: draw it with `slab … within` and `railing … from … to`
+err-balconies.bimowl:9:3 error E0127 a balcony from 4000 to 7000 does not fit between A and B (6000)
+  hint: check `at` and `width`
+err-balconies.bimowl:10:28 error E0108 "1" is a y axis, expected an x axis
+  hint: `between` names axes that cross 1
+err-balconies.bimowl:10:34 error E0108 "2" is a y axis, expected an x axis
+  hint: `between` names axes that cross 1
+err-balconies.bimowl:11:3 error E0127 a balcony 50 deep
+  hint: e.g. depth 1500
+err-balconies.bimowl:12:3 error E0104 unknown railing type "R9" (×3)
+  hint: declare one: type railing <name> height 1100
+err-balconies.bimowl:13:3 error E0104 unknown slab type "S9"
+  hint: slab types: S20
+7 errors

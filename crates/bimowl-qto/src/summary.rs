@@ -21,6 +21,8 @@ pub struct Summary {
     /// included, and of the massing.
     pub facade: f64,
     pub concrete: f64,
+    /// Balcony slabs; not part of `gross`.
+    pub balcony: f64,
 }
 
 /// Points looked at along a wall or an edge.
@@ -49,6 +51,7 @@ fn exposed(a: Point2, b: Point2, off: Mm, floor: &Polygons) -> f64 {
 
 /// The numbers of one model. `g` is the geometry `t` was taken from.
 pub fn summary(p: &Project, g: &Geometry, t: &Takeoff) -> Summary {
+    let balcony = |i: usize| matches!(&p.elements[i].data, ElementData::Slab(s) if s.balcony);
     let massing = |i: usize| matches!(&p.elements[i].data, ElementData::Space(s) if s.massing);
     // floor outlines per level: slabs and massing
     let mut slabs: BTreeMap<&str, Polygons> = BTreeMap::new();
@@ -56,7 +59,7 @@ pub fn summary(p: &Project, g: &Geometry, t: &Takeoff) -> Summary {
     for (i, it) in g.items.iter().enumerate() {
         let level = p.elements[i].level.as_str();
         let to = match it.kind {
-            Kind::Slab => slabs.entry(level).or_default(),
+            Kind::Slab if !balcony(i) => slabs.entry(level).or_default(),
             Kind::Space if massing(i) => masses.entry(level).or_default(),
             _ => continue,
         };
@@ -65,14 +68,21 @@ pub fn summary(p: &Project, g: &Geometry, t: &Takeoff) -> Summary {
             Profile::Circle { .. } => None,
         }));
     }
-    let area = |kind: Kind, level: &str| -> f64 {
-        let rows = t.outer(move |r| r.kind == kind);
-        rows.filter(|r| r.level == level)
-            .filter_map(|r| r.get(Measure::Area))
+    let area = |r: &crate::Row| r.get(Measure::Area).unwrap_or(0.0);
+    let slab_area = |outside: bool, level: Option<&str>| -> f64 {
+        let rows = t.rows.iter().enumerate();
+        rows.filter(|(i, r)| r.kind == Kind::Slab && balcony(*i) == outside)
+            .filter(|(_, r)| level.is_none_or(|l| r.level == l))
+            .map(|(_, r)| area(r))
             .sum()
+    };
+    let mass_area = |level: &str| -> f64 {
+        let rows = t.outer(|r| r.kind == Kind::Space);
+        rows.filter(|r| r.level == level).map(area).sum()
     };
     let mut s = Summary {
         levels: p.levels.len(),
+        balcony: slab_area(true, None),
         ..Summary::default()
     };
     for (i, l) in p.levels.iter().enumerate() {
@@ -81,8 +91,8 @@ pub fn summary(p: &Project, g: &Geometry, t: &Takeoff) -> Summary {
             continue;
         }
         s.gross += match slabs.contains_key(l.name.as_str()) {
-            true => area(Kind::Slab, &l.name),
-            false if masses.contains_key(l.name.as_str()) => area(Kind::Space, &l.name),
+            true => slab_area(false, Some(&l.name)),
+            false if masses.contains_key(l.name.as_str()) => mass_area(&l.name),
             false => 0.0,
         };
     }

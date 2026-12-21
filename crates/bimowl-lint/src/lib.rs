@@ -12,11 +12,12 @@
 //! - W0506 stair has no slab opening on the level it climbs to
 //! - W0507 element lies outside the grid (more than 1 m beyond its outer axes)
 //! - W0508 railing has no floor under it
+//! - W0509 balcony has no door to it
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
 use bimowl_geom::poly::{covers, inside};
-use bimowl_geom::{Geometry, Profile};
+use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::HashMap;
 
 /// How far beside a railing its floor may end (mm).
@@ -423,6 +424,35 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             );
         }
     }
+    // W0509: balconies nobody can step onto
+    for (i, e) in p.elements.iter().enumerate() {
+        if !matches!(&e.data, ElementData::Slab(s) if s.balcony) {
+            continue;
+        }
+        let on = p.elements.iter().zip(&g.items);
+        let mut doors = on
+            .filter(|(x, _)| x.level == e.level && x.kind() == Kind::Door)
+            .filter_map(|(_, it)| middle(it.solids.first()?));
+        // the slab starts on the axis of the wall the door is in
+        let near = |q: Point2| {
+            let d = BESIDE;
+            let around = [(d, 0.0), (-d, 0.0), (0.0, d), (0.0, -d)];
+            match g.items[i].solids.first().map(|s| &s.profile) {
+                Some(Profile::Polygon { outer, .. }) => around
+                    .iter()
+                    .any(|(x, y)| inside(Point2::new(q.x + x, q.y + y), outer)),
+                _ => false,
+            }
+        };
+        if !doors.any(near) {
+            warn(
+                i,
+                "W0509",
+                format!("balcony {} has no door to it", e.id()),
+                "add a door on the same axis, e.g. door D90 on 1 between A and B at 2000",
+            );
+        }
+    }
     // W0507: outside the grid
     let ext = |v: &[bimowl_core::model::Axis]| {
         v.iter().fold((f64::MAX, f64::MIN), |(a, b), x| {
@@ -432,6 +462,15 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     let ((x0, x1), (y0, y1)) = (ext(&p.grid.x), ext(&p.grid.y));
     if x0 <= x1 && y0 <= y1 {
         for (i, it) in g.items.iter().enumerate() {
+            // these belong outside
+            let outside = match &p.elements[i].data {
+                ElementData::Slab(s) => s.balcony,
+                ElementData::Railing(_) => true,
+                _ => false,
+            };
+            if outside {
+                continue;
+            }
             let pts: Vec<Point2> = it
                 .solids
                 .iter()
@@ -459,6 +498,16 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     bimowl_core::resolve::finish_diags(out)
+}
+
+/// Middle of a prism in plan.
+fn middle(s: &Prism) -> Option<Point2> {
+    let Profile::Polygon { outer, .. } = &s.profile else {
+        return None;
+    };
+    let n = outer.len() as f64;
+    let sum = |f: fn(&Point2) -> f64| outer.iter().map(f).sum::<f64>() / n;
+    Some(Point2::new(sum(|q| q.x), sum(|q| q.y)))
 }
 
 pub mod clash;

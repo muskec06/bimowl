@@ -4,6 +4,7 @@
 //! (codes E01xx, W01xx). Imports, level ranges, grid references, types, template expansion
 //! and overrides are handled here; docs/LANGUAGE.md is the contract.
 
+mod balconies;
 mod elements;
 mod files;
 mod regions;

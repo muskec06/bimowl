@@ -25,6 +25,8 @@ pub(crate) struct Said {
     pub side: Option<f64>,
     /// Index of the element this one is cut into.
     pub host: Option<usize>,
+    /// A slab whose object type is `BALCONY`.
+    pub balcony: bool,
 }
 
 fn anchor(p: Point2) -> Anchor {
@@ -262,6 +264,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     |a, b| close(a.thickness, b.thickness),
                 ),
                 boundary: outline(&it.solids),
+                balcony: s.balcony,
             }),
             Kind::Column => {
                 // its foot: a raking column is a stack of layers

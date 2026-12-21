@@ -1,0 +1,13 @@
+building "Balconies"
+grid x A..C every 6000
+grid y 1..3 every 5000
+level L00 at 0 use floor
+type slab S20 thickness 200 material concrete
+template floor
+  slab S20 within A/1 .. C/3
+  balcony S20 on 2 between A and B depth 1500
+  balcony S20 on 1 between A and B depth 1500 at 4000 width 3000
+  balcony S20 on 1 between 1 and 2 depth 1500
+  balcony S20 on 1 between A and B depth 50
+  balcony S20 on 3 between A and B depth 1500 railing R9
+  balcony S9 on 3 between B and C depth 1500

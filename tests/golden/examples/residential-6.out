@@ -1,35 +1,38 @@
 $ bimowl check
-ok: 7 levels, 102 walls, 7 slabs, 90 columns, 127 beams, 7 openings, 53 doors, 104 windows, 73 spaces, 6 stairs
+ok: 7 levels, 102 walls, 32 slabs, 90 columns, 127 beams, 7 openings, 78 doors, 79 windows, 73 spaces, 6 stairs, 75 railings
 $ bimowl stats
-Residential 6: 7 levels, 569 elements, 102 source lines in 4 files, resolved in <t> ms
+Residential 6: 7 levels, 669 elements, 116 source lines in 4 files, resolved in <t> ms
   wall             102
-  slab               7
+  slab              32
   column            90
   beam             127
   opening            7
-  door              53
-  window           104
+  door              78
+  window            79
   space             73
   stair              6
+  railing           75
   L00               58
-  L01..L05         101 each
+  L01..L05         121 each
   RF                 6
 $ bimowl qto
-Residential 6: quantities by type, 569 elements (24 lines)
+Residential 6: quantities by type, 669 elements (27 lines)
 wall W10 x30: length 110.000 m, gross_side_area 286.000 m2, net_side_area 235.600 m2, volume 23.560 m3
 wall W12 x20: length 241.000 m, gross_side_area 648.900 m2, net_side_area 611.100 m2, volume 73.332 m3
 wall W20 x28: length 164.400 m, gross_side_area 371.800 m2, net_side_area 371.800 m2, volume 74.360 m3
-wall W25 x24: length 432.000 m, gross_side_area 1368.000 m2, net_side_area 1089.600 m2, volume 272.400 m3
+wall W25 x24: length 432.000 m, gross_side_area 1368.000 m2, net_side_area 1046.850 m2, volume 261.713 m3
+slab S15 x25: area 102.938 m2, perimeter 211.250 m, volume 15.441 m3
 slab S22 x7: area 1926.960 m2, perimeter 504.000 m, volume 423.931 m3
 column C40 x75: count 75, length 225.000 m, volume 36.000 m3
 column C50 x15: count 15, length 60.000 m, volume 15.000 m3
 beam B30 x127: count 127, length 762.000 m, volume 137.160 m3
 opening - x7: count 7, area 89.040 m2
 door D100 x1: count 1, area 2.200 m2
+door D180 x25: count 25, area 99.000 m2
 door D200 x2: count 2, area 9.600 m2
 door D80 x30: count 30, area 50.400 m2
 door D90 x20: count 20, area 37.800 m2
-window F15 x100: count 100, area 225.000 m2
+window F15 x75: count 75, area 168.750 m2
 window SF x4: count 4, area 41.600 m2
 space bath x10: area 37.655 m2, perimeter 78.300 m, volume 112.965 m3
 space bedroom x10: area 77.875 m2, perimeter 112.300 m, volume 233.625 m3
@@ -40,18 +43,19 @@ space living x10: area 100.147 m2, perimeter 126.600 m, volume 300.442 m3
 space lobby x1: area 144.000 m2, perimeter 48.000 m, volume 576.000 m3
 space shop x2: area 144.000 m2, perimeter 72.000 m, volume 576.000 m3
 stair - x6: count 6, length 20.400 m, risers 113
+railing R11 x75: length 132.500 m
 $ bimowl cost --prices examples/sample.prices
-Residential 6: cost from sample.prices, 10 items, total TRY 6,691,510.20
+Residential 6: cost from sample.prices, 11 items, total TRY 6,971,120.20
 CONC-WALL          74.360 m3  x     4,000.00 =       297,440.00  Reinforced concrete walls
-MAS-WALL         1089.600 m2  x       900.00 =       980,640.00  Masonry walls (one face area)
+MAS-WALL         1046.850 m2  x       900.00 =       942,165.00  Masonry walls (one face area)
 GYP-WALL          846.700 m2  x       600.00 =       508,020.00  Gypsum board partitions
-CONC-SLAB         423.934 m3  x     3,800.00 =     1,610,949.20  Reinforced concrete slabs
+CONC-SLAB         439.384 m3  x     3,800.00 =     1,669,659.20  Reinforced concrete slabs
 CONC-COL           51.000 m3  x     4,200.00 =       214,200.00  Reinforced concrete columns
 CONC-BEAM         137.160 m3  x     4,100.00 =       562,356.00  Reinforced concrete beams
-DOOR               53.000 pcs x     5,000.00 =       265,000.00  Doors, supply and fit
-WINDOW            266.600 m2  x     3,500.00 =       933,100.00  Windows, supply and fit
+DOOR               78.000 pcs x     5,000.00 =       390,000.00  Doors, supply and fit
+WINDOW            210.350 m2  x     3,500.00 =       736,225.00  Windows, supply and fit
 STAIR               6.000 pcs x    60,000.00 =       360,000.00  Stair flight, concrete
 SCREED           1371.150 m2  x       700.00 =       959,805.00  Floor screed and finish
+RAILING           132.500 m   x     2,500.00 =       331,250.00  Steel railings
 examples/sample.prices:21:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:28:1 warning W0202 map RAILING railing matches no element
-2 warnings
+1 warning

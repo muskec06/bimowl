@@ -36,6 +36,16 @@
 - Decision: D-055. Interim report: docs/reports/2026-12-21-phase-7-interim.md.
 - Open: massing is a rectangle per line; the stage is advice, agents may skip it.
 
+### phase-7/05-options — done (4c3cabd)
+- What exists: `option` blocks (ast `StmtKind::Option`, params.rs `Params::read(.., option, ..)`,
+  resolve/files.rs `State::apply`, `Variant`, `Loaded.options`), `--option`; bimowl-qto/src/summary.rs
+  `summary`; bimowl-cli/src/compare.rs `run`; MCP `compare` and `option`; tower-30 has three options.
+- Next step will use: docs/PROJECT.md §5 and §7, D-016, D-017 (phase 8 plan).
+- Run: `cargo run -q -p bimowl-cli -- compare examples/tower-30`
+- Decision: D-056. DECISIONS.md is over 60 lines, but no changed decision is left to archive.
+- Open: options do not combine; facade area counts parapets; tower-30 `low-floors` has 54 real
+  beam-partition clashes on purpose: the table shows them.
+
 ## Phase 7 steps
 
 | Step | Status | Commit |

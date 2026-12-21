@@ -227,13 +227,17 @@ fn to_text(building: &str, currency: &str, columns: &[Column]) -> String {
     row("", &|c| c.name.clone());
     row("levels", &|c| step(c.s.levels, base.s.levels));
     type Of = fn(&Summary) -> f64;
-    let measures: [(&str, Of); 4] = [
+    let measures: [(&str, Of); 5] = [
         ("gross m2", |s| s.gross),
         ("net m2", |s| s.net),
+        ("balcony m2", |s| s.balcony),
         ("facade m2", |s| s.facade),
         ("concrete m3", |s| s.concrete),
     ];
     for (title, of) in measures {
+        if title == "balcony m2" && columns.iter().all(|c| c.s.balcony == 0.0) {
+            continue;
+        }
         row(title, &|c| match of(&c.s) {
             0.0 => "-".into(),
             v => whole(v) + &percent(v, of(&base.s)),
@@ -318,11 +322,12 @@ fn to_json(building: &str, currency: &str, columns: &[Column]) -> String {
                 )
             });
             format!(
-                "{{\"name\":\"{}\",\"levels\":{},\"gross_m2\":{},\"net_m2\":{},\"facade_m2\":{},\"concrete_m3\":{},\"cost\":{},\"brief\":{brief},\"clashes\":{},\"open\":\"{}\"}}",
+                "{{\"name\":\"{}\",\"levels\":{},\"gross_m2\":{},\"net_m2\":{},\"balcony_m2\":{},\"facade_m2\":{},\"concrete_m3\":{},\"cost\":{},\"brief\":{brief},\"clashes\":{},\"open\":\"{}\"}}",
                 text(&c.name),
                 c.s.levels,
                 bimowl_qto::fmt3(c.s.gross),
                 bimowl_qto::fmt3(c.s.net),
+                bimowl_qto::fmt3(c.s.balcony),
                 bimowl_qto::fmt3(c.s.facade),
                 bimowl_qto::fmt3(c.s.concrete),
                 c.cost.map_or_else(null, bimowl_cost::decimal),

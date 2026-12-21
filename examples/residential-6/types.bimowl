@@ -2,11 +2,14 @@ type column C40 section 400x400 material concrete
 type column C50 section 500x500 material concrete
 type beam   B30 section 300x600 material concrete
 type slab   S22 thickness 220 material concrete
+type slab   S15 thickness 150 material concrete        # balconies
+type railing R11 height 1100 infill bars material steel
 type wall   W25 thickness 250 material masonry
 type wall   W20 thickness 200 material concrete
 type wall   W12 thickness 120 material gypsum
 type door   D100 size 1000x2200
 type door   D90 size 900x2100
+type door   D180 size 1800x2200                       # balcony doors
 type door   D200 size 2000x2400
 type window F15 size 1500x1500 sill 900
 type window SF size 4000x2600 sill 200

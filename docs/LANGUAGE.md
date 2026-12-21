@@ -157,7 +157,8 @@ and kind and must not contain `/`.
 | `beam B50 along * [drop 100]` | one per bay: `1.A-B` |
 | `beam B50 from A/1 to C/3 as diag` | needs `as` |
 | `railing R11 along 1 from A to B [offset -1500]`, `from … to …`, `loop …` | as for walls |
-| `door D90 on 1 between A and B [at 1200]` | `1.A-B` |
+| `balcony S15 on 1 between A and B depth 1500 [railing R11] [at 2800 width 3000] [each bay]` | `balcony.1.A-B` |
+| `door D90 on 1 between A and B [at 1200] [each bay]` | `1.A-B` |
 | `door D90 in hall at 500` | needs `as` |
 | `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-H`; `each bay`: `1.A-B`, …; `count`: `.1`, `.2` |
 | `opening on 1 between B and C size 1200x600 sill 900` | `1.B-C` |
@@ -173,13 +174,18 @@ Meaning of the clauses:
 - Walls and columns run from their level up to the next level unless `height` is given.
 - A railing stands on the floor of its level, centred on its line; its height, posts and infill
   (bars at most 110 mm apart, glass, or open) come from the type. It is measured in metres.
+- A balcony hangs on an outer axis: a slab `slab/balcony.1.A-B` reaching `depth` beyond the outer
+  face of the wall there, and with `railing` three railings `.1` to `.3` on its free sides. `at` and
+  `width` place it in the span; `as <name>` replaces the word `balcony`. It is no floor area:
+  `compare` lists it apart. `remove balcony 1.A-B` (or `*`) removes slab and railings together.
+  Errors: E0127 an inner axis, or a balcony that does not fit.
 - Slab tops are at the level elevation. A beam belongs to the level it carries; its top is
   at the level elevation minus `drop`.
 - `on` takes exactly one axis (write one line per facade).
 - Doors, windows and openings sit in a wall: `on 1 between A and B` finds the wall along axis 1
   covering that span; `in <wall>` names it. `at` is the distance from the end of the span
   nearer the wall's start (or from the wall's start) to the near jamb; without `at` the element
-  is centred. `each bay` repeats per bay, `count n` puts n evenly spaced per bay (or span).
+  is centred. `each bay` repeats per bay (`at` then counts in every bay), `count n` puts n evenly spaced per bay (or span).
 - `void` cuts the slab that contains it, or the slab named with `in`. Voids and wall
   openings are both counted as `openings` in the summary.
 - Overlapping solids are reported by `bimowl clash`; a door over a window is not checked yet.
@@ -199,7 +205,8 @@ After resolving, `check` lints the geometry (skip with `--no-lint`); warnings si
 that made the element: W0501 collinear walls overlap, W0502 wall end on nothing (end walls on
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column without a
 column below, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
-than 1 m outside the grid, W0508 railing without a floor beside it.
+than 1 m outside the grid, W0508 railing without a floor beside it,
+W0509 balcony without a door to it.
 
 `bimowl clash` finds walls, slabs, columns, beams and stairs whose solids overlap by more than
 1 mm (C0001, located on the first element). These contacts are how a building is made and are

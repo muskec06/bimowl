@@ -241,6 +241,11 @@ fn dimensions(p: &Project, level: &str, elev: Mm, walls: &[Vec<Point2>], d: &mut
     if x0 > x1 || y0 > y1 {
         return;
     }
+    // the rows start outside the balconies
+    let out = balcony_points(p, level);
+    let (bx0, bx1) = ext(&mut out.iter().map(|q| q.x));
+    let (by0, by1) = ext(&mut out.iter().map(|q| q.y));
+    let (x0, x1, y0, y1) = (x0.min(bx0), x1.max(bx1), y0.min(by0), y1.max(by1));
     // rows are 700/1300/1900 mm at 1:100 and grow with the sheet scale, so they keep
     // their paper distance (the estimate uses the extent the grid bubbles give)
     let pad = 2.0 * (2000.0 + 2.0 * BUBBLE + DIM_ROWS[2]);
@@ -491,7 +496,7 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         .enumerate()
         .filter(|(i, _)| p.elements[*i].level == level)
         .collect();
-    grid(p, &mut d);
+    grid(p, level, &mut d);
 
     // slab edges and slab voids, in projection
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Slab) {
@@ -746,7 +751,19 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
 }
 
 /// Grid lines past the outer axes with a named bubble at the top / left end.
-fn grid(p: &Project, d: &mut Drawing) {
+/// Corners of the balconies on `level`.
+fn balcony_points(p: &Project, level: &str) -> Vec<Point2> {
+    p.elements_on(level)
+        .filter_map(|e| match &e.data {
+            ElementData::Slab(s) if s.balcony => Some(&s.boundary),
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|a| p.grid.resolve(a))
+        .collect()
+}
+
+fn grid(p: &Project, level: &str, d: &mut Drawing) {
     let ext = |v: &[bimowl_core::model::Axis]| {
         v.iter().fold((f64::MAX, f64::MIN), |(a, b), x| {
             (a.min(x.position), b.max(x.position))
@@ -756,6 +773,10 @@ fn grid(p: &Project, d: &mut Drawing) {
     if p.grid.x.is_empty() || p.grid.y.is_empty() {
         return;
     }
+    // the bubbles keep clear of the balconies
+    let out = balcony_points(p, level);
+    let x0 = out.iter().fold(x0, |v, q| v.min(q.x));
+    let y1 = out.iter().fold(y1, |v, q| v.max(q.y));
     for a in &p.grid.x {
         let (lo, hi) = (y0 - GRID_EXT, y1 + GRID_EXT);
         d.push(

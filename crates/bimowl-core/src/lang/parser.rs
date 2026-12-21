@@ -36,7 +36,7 @@ impl Err {
 }
 
 const STATEMENTS: &str = "building, import, let, grid, level, levels, type, template, override, section, region, massing, option";
-const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, railing, rooms, remove, replace";
+const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
 pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
@@ -1008,7 +1008,7 @@ fn elem_rules(
         ),
         Door => (
             true,
-            &["on", "between", "in", "at", "as"],
+            &["on", "between", "in", "at", "each", "as"],
             &[&["on", "in", "between"]],
         ),
         Window => (
@@ -1032,6 +1032,13 @@ fn elem_rules(
             true,
             &["within", "outline", "as"],
             &[&["within", "outline"]],
+        ),
+        Balcony => (
+            true,
+            &[
+                "on", "between", "at", "width", "depth", "railing", "each", "as",
+            ],
+            &[&["on"], &["between"], &["depth"]],
         ),
         Railing => (
             true,
@@ -1248,6 +1255,7 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Opening => "e.g. opening on 1 between A and B size 1200x600 sill 900",
         ElemKind::Void => "e.g. void within C/3 .. D/4",
         ElemKind::Space => "e.g. space office within A/1 .. C/2",
+        ElemKind::Balcony => "e.g. balcony S15 on 1 between A and B depth 1500 railing R11",
         ElemKind::Railing => "e.g. railing R11 along 1 from A to B offset -1500",
         ElemKind::Stair => "e.g. stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000)",
     }
@@ -1278,6 +1286,8 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "rotate" => Clause::Rotate(c.number("an angle in degrees")?),
         "sill" => Clause::Sill(c.number("a sill height")?),
         "drop" => Clause::Drop(c.number("a drop below the level")?),
+        "depth" => Clause::Depth(c.number("a depth")?),
+        "railing" => Clause::Railing(c.name("a railing type")?),
         "width" => Clause::Width(c.number("a width")?),
         "size" => {
             let (a, b) = c.size()?;

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/01b-balconies
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/01c-preview-order
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-7-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -30,7 +30,8 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01a-railings](steps/phase-8/01a-railings.md) | done | 65b34ad |
-| [01b-balconies](steps/phase-8/01b-balconies.md) | pending | |
+| [01b-balconies](steps/phase-8/01b-balconies.md) | done | HASHB |
+| [01c-preview-order](steps/phase-8/01c-preview-order.md) | pending | |
 | [02-frames-and-curtain-walls](steps/phase-8/02-frames-and-curtain-walls.md) | pending | |
 | [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
@@ -40,6 +41,17 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-7/01b-balconies — done (HASHB)
+- What exists: resolve/balconies.rs (`B::balcony`, E0127), rooms.rs `half_on`, `Slab.balcony`,
+  `Draft.balcony` (`remove/replace balcony`), `at` with `each bay`, doors `each bay`; qto
+  `Summary.balcony`; lint W0509; IFC ObjectType BALCONY out and in; draw `balcony_points`;
+  residential-6: 25 balconies, 145 → 132 m of railing to stay inside its budget.
+- Next step will use: bimowl-glb/src/svg.rs (`faces`, coverage raster, `write_geometry`).
+- Run: `cargo run -q -p bimowl-cli -- check examples/residential-6`
+- Decision: D-058.
+- Open: preview paints some hidden walls over roofs (older than this step) → 01c; wide doors are
+  drawn as one leaf; balconies only on the outermost axes.
 
 ### phase-7/01a-railings — done (65b34ad)
 - What exists: `Kind::Railing` (last kind), model `Railing{railing_type, path}`, `RailingType`,
@@ -59,16 +71,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cat docs/steps/phase-8/01a-railings.md`
 - Decision: none. download.blender.org, Poly Haven and ambientCG answer from the container (HTTP 200).
 - Open: no live eval run used `option` or `compare` yet.
-
-### phase-7/05-options — done (4c3cabd)
-- What exists: `option` blocks (ast `StmtKind::Option`, params.rs `Params::read(.., option, ..)`,
-  resolve/files.rs `State::apply`, `Variant`, `Loaded.options`), `--option`; bimowl-qto/src/summary.rs
-  `summary`; bimowl-cli/src/compare.rs `run`; MCP `compare` and `option`; tower-30 has three options.
-- Next step will use: docs/PROJECT.md §5 and §7, D-016, D-017 (phase 8 plan).
-- Run: `cargo run -q -p bimowl-cli -- compare examples/tower-30`
-- Decision: D-056. DECISIONS.md is over 60 lines, but no changed decision is left to archive.
-- Open: options do not combine; facade area counts parapets; tower-30 `low-floors` has 54 real
-  beam-partition clashes on purpose: the table shows them.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

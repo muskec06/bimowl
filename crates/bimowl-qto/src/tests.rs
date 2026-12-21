@@ -131,3 +131,22 @@ fn massing_side_by_side_has_no_facade_between() {
     close(Some(s.gross), 60.0);
     close(Some(s.net), 0.0);
 }
+
+#[test]
+fn a_balcony_is_not_floor_and_hides_no_facade() {
+    let src = |balcony: &str| {
+        format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\ntype wall W thickness 200 material concrete\n\
+             type slab S thickness 200 material concrete\ntype slab P thickness 150 material concrete\n\
+             level L at 0 use t\nlevel R at 3000 use r\nregion all within A/1 .. B/2\n\
+             template r\n  slab S within all\ntemplate t\n  slab S within all\n  wall W loop all\n{balcony}"
+        )
+    };
+    let (plain, with) = (
+        summed(&src("")),
+        summed(&src("  balcony P on 1 between A and B depth 1500\n")),
+    );
+    assert_eq!((plain.gross, plain.facade), (with.gross, with.facade));
+    // 1500 from the outer face of the wall, which is 100 beyond the axis
+    close(Some(with.balcony), 6.0 * 1.6);
+}

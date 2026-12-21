@@ -28,6 +28,8 @@ pub(super) struct Draft {
     refs: Vec<GridRef>,
     pub(super) body: Body,
     pub(super) removed: bool,
+    /// Name of the balcony this slab or railing is a part of.
+    pub(super) balcony: Option<String>,
 }
 
 pub(super) enum Body {
@@ -62,7 +64,8 @@ fn kind_of(ek: ElemKind) -> Kind {
     match ek {
         ElemKind::Column => Kind::Column,
         ElemKind::Wall => Kind::Wall,
-        ElemKind::Slab => Kind::Slab,
+        // its slab carries the type
+        ElemKind::Slab | ElemKind::Balcony => Kind::Slab,
         ElemKind::Beam => Kind::Beam,
         ElemKind::Door => Kind::Door,
         ElemKind::Window => Kind::Window,
@@ -80,7 +83,7 @@ fn dir_name(d: AxisDir) -> &'static str {
     }
 }
 
-fn other(d: AxisDir) -> AxisDir {
+pub(super) fn other(d: AxisDir) -> AxisDir {
     match d {
         AxisDir::X => AxisDir::Y,
         AxisDir::Y => AxisDir::X,
@@ -88,7 +91,7 @@ fn other(d: AxisDir) -> AxisDir {
 }
 
 /// Grid reference of the intersection of `axis` (direction `d`) with crossing axis `cross`.
-fn gref(d: AxisDir, axis: &str, cross: &str) -> GridRef {
+pub(super) fn gref(d: AxisDir, axis: &str, cross: &str) -> GridRef {
     match d {
         AxisDir::X => GridRef::new(axis, cross),
         AxisDir::Y => GridRef::new(cross, axis),
@@ -136,12 +139,19 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
         match found {
             Some((file, body)) => {
                 for bs in body {
-                    if let BodyKind::Element(e) = &bs.kind {
+                    if let BodyKind::Element(e) = &bs.kind
+                        && e.kind != ElemKind::Balcony
+                    {
                         b.element(li, file, bs, e);
                     }
                 }
-                // rooms measure from the walls around them, so those come first
+                // balconies and rooms measure from the walls, so those come first
                 for bs in body {
+                    if let BodyKind::Element(e) = &bs.kind
+                        && e.kind == ElemKind::Balcony
+                    {
+                        b.element(li, file, bs, e);
+                    }
                     if let BodyKind::Rooms(r) = &bs.kind {
                         b.rooms(li, file, bs.span, r);
                     }
@@ -226,8 +236,11 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
                         continue;
                     }
                     let hits = b.select(s.file, &lis, *kind, sel);
+                    // a balcony has the type of its slab
                     for &i in &hits {
-                        b.drafts[i].type_name = Some(with.text.clone());
+                        if kind_of(b.drafts[i].ek) == k {
+                            b.drafts[i].type_name = Some(with.text.clone());
+                        }
                     }
                     b.no_match(loc, hits.is_empty(), &lis);
                 }
@@ -382,7 +395,7 @@ impl B<'_, '_> {
     }
 
     /// Looks up an axis; `want` restricts the direction. Reports E0101/E0108.
-    fn axis(
+    pub(super) fn axis(
         &mut self,
         file: usize,
         n: &Name,
@@ -573,6 +586,7 @@ impl B<'_, '_> {
             refs,
             body,
             removed: false,
+            balcony: None,
         });
     }
 
@@ -920,6 +934,7 @@ impl B<'_, '_> {
                     ElemKind::Slab => Body::Ready(ElementData::Slab(Slab {
                         slab_type: String::new(),
                         boundary,
+                        balcony: false,
                     })),
                     ElemKind::Space => Body::Ready(ElementData::Space(Space {
                         usage: head.clone().unwrap_or_default(),
@@ -937,6 +952,7 @@ impl B<'_, '_> {
                 let tn = if e.kind == ElemKind::Slab { head } else { None };
                 self.push(li, e.kind, name, loc, tn, refs, body);
             }
+            ElemKind::Balcony => self.balcony(li, file, loc, e),
             ElemKind::Door | ElemKind::Window | ElemKind::Opening => {
                 self.hosted(li, file, loc, e, as_name)
             }
@@ -1103,10 +1119,10 @@ impl B<'_, '_> {
         let err = |b: &mut Self, msg: &str, hint: &str| {
             b.cx.error(loc, "E0110", msg.to_string(), Some(hint.to_string()))
         };
-        if at.is_some() && (count.is_some_and(|n| n > 1) || each) {
+        if at.is_some() && count.is_some_and(|n| n > 1) {
             return err(
                 self,
-                "`at` cannot be combined with `count` or `each bay`",
+                "`at` cannot be combined with `count`",
                 "without `at` the elements are spaced evenly",
             );
         }
@@ -1286,14 +1302,21 @@ impl B<'_, '_> {
         }
         let mut out = Vec::new();
         for (i, d) in self.drafts.iter().enumerate() {
-            if d.removed || d.ek != ek || !lis.contains(&d.level) {
+            let own = match ek {
+                ElemKind::Balcony => d.balcony.as_ref(),
+                _ => (d.ek == ek).then_some(&d.name),
+            };
+            let Some(name) = own.filter(|_| !d.removed && lis.contains(&d.level)) else {
                 continue;
-            }
+            };
             let hit = match sel {
                 Selector::All(_) => true,
-                Selector::Names(names) => names
-                    .iter()
-                    .any(|n| d.name == n.text || d.name.starts_with(&format!("{}.", n.text))),
+                Selector::Names(names) => names.iter().any(|n| {
+                    // `balcony.1.A-B` also answers to `1.A-B`
+                    let short = name.strip_prefix("balcony.").unwrap_or(name);
+                    let is = |x: &str| x == n.text || x.starts_with(&format!("{}.", n.text));
+                    is(name) || (ek == ElemKind::Balcony && is(short))
+                }),
                 Selector::At(_) => {
                     let s = set.as_ref().expect("set built above");
                     !d.refs.is_empty() && d.refs.iter().all(|r| s.contains(r))

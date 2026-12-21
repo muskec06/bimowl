@@ -14,7 +14,8 @@ level RF at 19000 use roof
 # Ground floor: shops instead of flats, a taller storey, glass shopfronts.
 override L00
   remove wall party, corr-s, corr-n, flat-1, flat-3
-  remove door flat, flat-1, flat-3
+  remove door *
+  remove balcony *
   remove space flat, flat-1, flat-3
   remove space corridor
   remove window *
