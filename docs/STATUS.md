@@ -34,12 +34,12 @@ Rules: CLAUDE.md → "Session routine".
 | [03-dimensions](steps/phase-5/03-dimensions.md) | done | 5a6560f |
 | [04-dxf](steps/phase-5/04-dxf.md) | done | f3b2dc0 |
 | [05a-sections](steps/phase-5/05a-sections.md) | done | 0615716 |
-| [05b-elevations](steps/phase-5/05b-elevations.md) | done | COMMIT |
+| [05b-elevations](steps/phase-5/05b-elevations.md) | done | 5dd5594 |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-5/05b-elevations — done (COMMIT)
+### phase-5/05b-elevations — done (5dd5594)
 - What exists: section.rs `elevation(p, g, Look)` (every element projected, outline unless a
   strictly nearer wall/column/slab covers it; ground line, levels, axes); `axes(p, family, …)`;
   CLI/MCP `draw --elevation north|south|east|west`; `--all` = plans + sections + 4 elevations.
