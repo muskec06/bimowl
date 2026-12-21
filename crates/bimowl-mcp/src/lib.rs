@@ -77,6 +77,13 @@ const SET: Arg = opt(
     false,
 );
 
+const OPTION: Arg = opt(
+    "option",
+    "--option",
+    "Apply an `option` block of the model",
+    false,
+);
+
 struct Tool {
     name: &'static str,
     about: &'static str,
@@ -91,6 +98,7 @@ const TOOLS: &[Tool] = &[
         args: &[
             model(),
             SET,
+            OPTION,
             switch("no_lint", "--no-lint", "Skip the geometric lint (W05xx)"),
         ],
     },
@@ -101,6 +109,7 @@ const TOOLS: &[Tool] = &[
         args: &[
             model(),
             SET,
+            OPTION,
             opt("brief", "--brief", "Brief file, relative to the root", true),
             switch(
                 "final",
@@ -114,7 +123,7 @@ const TOOLS: &[Tool] = &[
         name: "clash",
         about: "Structural elements whose solids overlap beyond wall joins and bearing: count \
                 per kind pair, then the first 20 clashes located on the model.",
-        args: &[model(), SET, JSON],
+        args: &[model(), SET, OPTION, JSON],
     },
     Tool {
         name: "qto",
@@ -122,6 +131,7 @@ const TOOLS: &[Tool] = &[
         args: &[
             model(),
             SET,
+            OPTION,
             opt(
                 "by",
                 "--by",
@@ -138,6 +148,7 @@ const TOOLS: &[Tool] = &[
         args: &[
             model(),
             SET,
+            OPTION,
             Arg {
                 name: "prices",
                 kind: "string",
@@ -157,9 +168,34 @@ const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        name: "compare",
+        about: "Variants of a model side by side (its `option` blocks, or another model or .ifc): \
+                levels, gross/net/facade area, concrete, cost, brief, clashes, differences.",
+        args: &[
+            model(),
+            Arg {
+                name: "other",
+                kind: "string",
+                about: "Another model or .ifc to compare with instead of the options",
+                required: false,
+                flag: None,
+                path: true,
+            },
+            opt("options", "--options", "Only these options: a,b", false),
+            SET,
+            opt(
+                "prices",
+                "--prices",
+                "Price book (default: the one the brief names)",
+                true,
+            ),
+            JSON,
+        ],
+    },
+    Tool {
         name: "stats",
         about: "Element counts per kind and level, source lines and resolve time.",
-        args: &[model(), SET, JSON],
+        args: &[model(), SET, OPTION, JSON],
     },
     Tool {
         name: "show",
@@ -168,6 +204,7 @@ const TOOLS: &[Tool] = &[
         args: &[
             model(),
             SET,
+            OPTION,
             Arg {
                 name: "pattern",
                 kind: "string",
@@ -241,6 +278,7 @@ const TOOLS: &[Tool] = &[
         args: &[
             model(),
             SET,
+            OPTION,
             opt(
                 "level",
                 "--level",
@@ -274,6 +312,7 @@ const TOOLS: &[Tool] = &[
         args: &[
             model(),
             SET,
+            OPTION,
             opt(
                 "out",
                 "-o",
@@ -290,6 +329,7 @@ const TOOLS: &[Tool] = &[
         args: &[
             model(),
             SET,
+            OPTION,
             opt(
                 "out",
                 "-o",

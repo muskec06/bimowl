@@ -5,7 +5,7 @@
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::lang::number;
 use bimowl_core::model::Project;
-use bimowl_core::resolve;
+use bimowl_core::resolve::{self, Variant};
 use bimowl_geom::Geometry;
 use std::process::ExitCode;
 use std::sync::OnceLock;
@@ -19,13 +19,15 @@ pub struct Model {
     pub origins: Vec<(String, u32, u32)>,
     /// `#id GlobalId` of each element of an IFC file; empty for our own models.
     pub labels: Vec<String>,
+    /// Names of the model's `option` blocks.
+    pub options: Vec<String>,
     /// Schema and entity count of an IFC file.
     pub ifc: Option<(String, usize)>,
     geometry: Option<Geometry>,
 }
 
-/// Values given with `--set`, for every model this process loads.
-static SETS: OnceLock<Vec<(String, f64)>> = OnceLock::new();
+/// Values given with `--set` and `--option`, for every model this process loads.
+static VARIANT: OnceLock<Variant> = OnceLock::new();
 
 /// Reads `--set bay=8100[,core=9m]` (repeatable; the last value of a name counts). `Err`: what
 /// is wrong with it.
@@ -41,14 +43,23 @@ pub fn read_sets(args: &[String]) -> Result<(), String> {
             sets.push((name.to_string(), value));
         }
     }
-    if let Some(path) = args.iter().find(|a| !sets.is_empty() && is_ifc(a))
-        && args.first().is_some_and(|c| c != "build")
+    let option = match args.iter().position(|a| a == "--option") {
+        Some(i) => match args.get(i + 1) {
+            Some(o) if !o.starts_with('-') => Some(o.clone()),
+            _ => return Err("--option needs the name of an `option` block".into()),
+        },
+        None => None,
+    };
+    let v = Variant { sets, option };
+    if v != Variant::default()
+        && args.first().is_some_and(|c| c != "build" && c != "compare")
+        && let Some(path) = args.iter().find(|a| is_ifc(a))
     {
         return Err(format!(
-            "--set changes a model's `let` lines; {path} is an IFC file"
+            "--set and --option change a model's own lines; {path} is an IFC file"
         ));
     }
-    let _ = SETS.set(sets);
+    let _ = VARIANT.set(v);
     Ok(())
 }
 
@@ -85,6 +96,7 @@ fn failed(diags: Vec<Diagnostic>) -> Model {
         files: Vec::new(),
         origins: Vec::new(),
         labels: Vec::new(),
+        options: Vec::new(),
         ifc: None,
         geometry: None,
     }
@@ -114,6 +126,7 @@ pub fn ifc(path: &str) -> Model {
                 .iter()
                 .map(|s| format!("#{} {}", s.id, s.guid))
                 .collect(),
+            options: Vec::new(),
             ifc: Some((m.schema, m.entities)),
             geometry: Some(m.geometry),
             project: Some(m.project),
@@ -126,14 +139,24 @@ pub fn model(path: &str) -> Model {
     if is_ifc(path) {
         return ifc(path);
     }
-    let sets = SETS.get().map_or(&[][..], Vec::as_slice);
-    let l = resolve::load_with(&entry(path), &resolve::FsLoader, sets);
+    variant(path, &given())
+}
+
+/// What `--set` and `--option` ask for.
+pub fn given() -> Variant {
+    VARIANT.get().cloned().unwrap_or_default()
+}
+
+/// Loads a model file or directory with an option and parameter values.
+pub fn variant(path: &str, v: &Variant) -> Model {
+    let l = resolve::load_with(&entry(path), &resolve::FsLoader, v);
     Model {
         project: l.project,
         diags: l.diags,
         files: l.files,
         origins: l.origins,
         labels: Vec::new(),
+        options: l.options,
         ifc: None,
         geometry: None,
     }

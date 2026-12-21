@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/05-options
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-7/06-phase-8-plan
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-7-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -33,10 +33,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02-regions](steps/phase-7/02-regions.md) | done | 79ab695 |
 | [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | done | 9763233 |
 | [04-progressive-design](steps/phase-7/04-progressive-design.md) | done | 48edbca |
-| [05-options](steps/phase-7/05-options.md) | pending | |
+| [05-options](steps/phase-7/05-options.md) | done | HASH5 |
 | [06-phase-8-plan](steps/phase-7/06-phase-8-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-7/05-options — done (HASH5)
+- What exists: `option` blocks (ast `StmtKind::Option`, params.rs `Params::read(.., option, ..)`,
+  resolve/files.rs `State::apply`, `Variant`, `Loaded.options`), `--option`; bimowl-qto/src/summary.rs
+  `summary`; bimowl-cli/src/compare.rs `run`; MCP `compare` and `option`; tower-30 has three options.
+- Next step will use: docs/PROJECT.md §5 and §7, D-016, D-017 (phase 8 plan).
+- Run: `cargo run -q -p bimowl-cli -- compare examples/tower-30`
+- Decision: D-056. DECISIONS.md is over 60 lines, but no changed decision is left to archive.
+- Open: options do not combine; facade area counts parapets; tower-30 `low-floors` has 54 real
+  beam-partition clashes on purpose: the table shows them.
 
 ### phase-7/04-progressive-design — done (48edbca)
 - What exists: `massing` statement (elements.rs `B::massing`, `Space.massing`), model/project.rs
@@ -55,15 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- show examples/residential-6 'L01/*/flat-1*'`
 - Decision: D-054. Evals 15/15 on frozen starts (evals/start/).
 - Open: rooms split in one direction at a time; overrides that change a wall's type do not move rooms.
-
-### phase-7/02-regions — done (79ab695)
-- What exists: crates/bimowl-core/src/resolve/regions.rs (`Region{w,e,s,n}` of `Edge{axis, off,
-  at}`, `B::{read_regions, find_region, points}`, `Region::{point, minus}`), ast `PointPat`,
-  `Corner`, `Side`, `RegionBase`; parser `region`, `rectangle`, `corners`; tower-30 has 0 offsets.
-- Next step will use: `Region` and `find_region` as the area rooms are cut from.
-- Run: `cargo test -q -p bimowl-core --test resolve_golden` (tests/golden/resolve/regions.bimowl)
-- Decision: D-053. tower-30 model text 5,005 → 4,636 bytes (−7 %), IFC byte-identical.
-- Open: regions belong to the project, not to one template; rectangles only.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

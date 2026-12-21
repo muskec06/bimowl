@@ -1,0 +1,102 @@
+$ compare examples/tower-30
+Tower 30: 4 variants
+                    base              wide-bay            low-floors                  slim
+levels                32                    32                    32                    32
+gross m2          61,511      68,436 (+11.3 %)                61,511       56,895 (-7.5 %)
+net m2            51,846      57,607 (+11.1 %)                51,846       48,006 (-7.4 %)
+facade m2         19,486       20,810 (+6.8 %)       18,410 (-5.5 %)       18,603 (-4.5 %)
+concrete m3       27,289       29,641 (+8.6 %)       27,067 (-0.8 %)       25,721 (-5.7 %)
+cost TRY     306,179,865  327,281,319 (+6.9 %)  298,816,572 (-2.4 %)  292,112,229 (-4.6 %)
+brief              10/10                  8/10                  9/10                  7/10
+clashes                0                     0                    54                     0
+wide-bay fails: require grid x spacing <= 8.1 m (now 9 m)
+wide-bay fails: require cost <= 320000000 (now 327,281,319.2)
+low-floors fails: require wall type CW gross_side_area >= 19000 m2 (now 18,206.28 m2)
+slim fails: require space type office area >= 44000 m2 (now 40,824 m2)
+slim fails: require slab material concrete volume >= 15000 m3 (now 14,973.284 m3)
+slim fails: require wall type CW gross_side_area >= 19000 m2 (now 18,408 m2)
+exit 0
+
+$ check examples/tower-30
+ok: 32 levels, 518 walls, 32 slabs, 1,488 columns, 2,460 beams, 141 openings, 145 doors, 2,744 windows, 171 spaces, 61 stairs
+options: wide-bay, low-floors, slim
+exit 0
+
+$ check compare/options.bimowl
+ok: 2 levels, 5 walls, 2 slabs, 2 spaces
+compare/options.bimowl:15:8 warning W0003 option "same" changes nothing
+  hint: give a parameter or a level another value
+compare/options.bimowl:18:7 error E0027 the option sets `bya`, but the model has no `let bya`
+  hint: did you mean bay?
+compare/options.bimowl:20:25 error E0106 unknown template "rof"
+  hint: templates: roof, typical
+options: wide, taller, same, typo (errors), broken (errors)
+exit 1
+
+$ check compare/options.bimowl --option same
+compare/options.bimowl:15:8 warning W0003 option "same" changes nothing
+  hint: give a parameter or a level another value
+ok with 1 warning: 2 levels, 5 walls, 2 slabs, 2 spaces
+exit 0
+
+$ check compare/options.bimowl --option slim
+compare/options.bimowl:1:1 error E0029 unknown option "slim"
+  hint: options: wide, taller, same, typo, broken
+1 error
+exit 1
+
+$ compare compare/options.bimowl
+compare/options.bimowl:15:8 warning W0003 option "same" changes nothing
+  hint: give a parameter or a level another value
+compare/options.bimowl:18:7 error E0027 the option sets `bya`, but the model has no `let bya`
+  hint: did you mean bay?
+bimowl compare: typo does not resolve
+exit 1
+
+$ compare compare/options.bimowl --options wide,taller --brief compare/ok.req
+Options: 3 variants
+             base           wide          taller
+levels          2              2          3 (+1)
+gross m2       60   75 (+25.0 %)  120 (+100.0 %)
+net m2         60   75 (+25.0 %)  120 (+100.0 %)
+facade m2     102  120 (+17.6 %)  204 (+100.0 %)
+concrete m3    47   57 (+20.3 %)    83 (+74.6 %)
+brief         2/2            2/2             1/2
+clashes         0              0               0
+taller fails: require levels <= 2 (now 3)
+exit 0
+
+$ compare compare/options.bimowl --options taller --option wide --json
+{"building":"Options","currency":"","variants":[
+{"name":"wide","levels":2,"gross_m2":75.000,"net_m2":75.000,"facade_m2":120.000,"concrete_m3":56.880,"cost":null,"brief":null,"clashes":0,"open":""},
+{"name":"taller","levels":3,"gross_m2":120.000,"net_m2":120.000,"facade_m2":204.000,"concrete_m3":82.560,"cost":null,"brief":null,"clashes":0,"open":""}
+]}
+exit 0
+
+$ compare compare/options.bimowl --options wide --set deep=6000
+Options: 2 variants
+             base           wide
+levels          2              2
+gross m2       72   90 (+25.0 %)
+net m2         72   90 (+25.0 %)
+facade m2     108  126 (+16.7 %)
+concrete m3    54   65 (+20.0 %)
+clashes         0              0
+exit 0
+
+$ compare compare/options.bimowl wide.ifc
+Options: 2 variants
+             options.bimowl       wide.ifc
+levels                    2              2
+gross m2                 60   75 (+25.0 %)
+net m2                   60   75 (+25.0 %)
+facade m2               102  120 (+17.6 %)
+concrete m3              47   57 (+20.3 %)
+clashes                   0              -
+exit 0
+
+$ compare examples/house
+bimowl compare: examples/house has no options
+  hint: add `option <name>` with indented let and level lines, or name a second model
+exit 1
+

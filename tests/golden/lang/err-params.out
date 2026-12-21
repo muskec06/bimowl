@@ -36,4 +36,4 @@ err-params.bimowl:18:14 error E0024 unknown parameter "bay-200"
 err-params.bimowl:19:13 error E0011 expected an elevation, found "bay-200"
   hint: put spaces around `-`, and the sum in parentheses: (bay - 200)
 err-params.bimowl:22:3 error E0013 indented line outside a block
-  hint: only lines under `template` or `override` are indented
+  hint: only lines under `template`, `override` or `option` are indented

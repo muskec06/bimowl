@@ -166,6 +166,11 @@ pub enum StmtKind {
         to: Name,
         look: Option<Name>,
     },
+    /// `option tall`: `let`, `level` and `levels` lines that replace the model's own.
+    Option {
+        name: Name,
+        body: Vec<Stmt>,
+    },
     /// `massing office within A/1 .. D/3 levels L00..L05 [as tower]`
     Massing {
         usage: Name,
@@ -618,6 +623,7 @@ impl Display for StmtKind {
                 f.write_str("override ")?;
                 list(f, levels, ", ")
             }
+            StmtKind::Option { name, .. } => write!(f, "option {name}"),
             StmtKind::Massing {
                 usage,
                 within: r,

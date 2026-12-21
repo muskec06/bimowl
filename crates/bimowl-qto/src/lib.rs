@@ -13,6 +13,8 @@
 //! - space: area, perimeter, volume
 //! - stair: count, risers, length (plan length of the flight)
 
+pub mod summary;
+
 use bimowl_core::model::{ElementData, ElementId, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::covers;
 use bimowl_geom::{Geometry, Item, Prism, Profile};

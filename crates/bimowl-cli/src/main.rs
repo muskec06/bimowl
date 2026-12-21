@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The `bimowl` command. Commands are added phase by phase (docs/PROJECT.md §5).
 
+mod compare;
 mod load;
 
+use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Look, Stage};
 use load::{entry, load_ok};
 use std::process::ExitCode;
@@ -55,6 +57,12 @@ Commands:
                      beyond wall joins and normal bearing; a count per kind pair,
                      then the first 20 clashes located on the model. Exit code 1
                      on any clash.
+  compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
+          [--brief brief.req] [--json]
+                     One column per variant: the model as it is, then its `option`
+                     blocks (all, or those named), or the other models given.
+                     Levels, gross, net and facade area, concrete, cost, brief and
+                     clashes, with the difference from the first column.
   show <file|dir> <id|glob> [--json]
                      Elements matching an id (`*` wildcards, e.g. L05/column/*):
                      kind, type, source file:line:col, its block, quantities.
@@ -73,6 +81,7 @@ Commands:
 Every command that loads a model also takes
   --set <name>=<number>[,...]
                      Replace the value of a `let` parameter for this run.
+  --option <name>    Apply an `option` block of the model for this run.
 
 Options:
   -h, --help       Print this help
@@ -81,7 +90,7 @@ Options:
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Err(why) = load::read_sets(&args) {
-        eprintln!("bimowl: {why}\n  hint: bimowl check tower.bimowl --set bay=8100");
+        eprintln!("bimowl: {why}\n  hint: bimowl check tower.bimowl --set bay=8100 --option slim");
         return ExitCode::from(2);
     }
     match args.first().map(String::as_str) {
@@ -203,10 +212,23 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("show") => match (
-            positional(&args),
-            args.iter().skip(2).find(|a| !a.starts_with('-')),
-        ) {
+        Some("compare") => {
+            let models = positionals(&args);
+            if models.is_empty() {
+                eprintln!(
+                    "bimowl compare: missing <file|dir>\n  hint: bimowl compare examples/tower-30 --options wide-bay,short"
+                );
+                return ExitCode::from(2);
+            }
+            compare::run(
+                &models,
+                flag(&args, "--options"),
+                flag(&args, "--prices"),
+                flag(&args, "--brief"),
+                args.iter().any(|a| a == "--json"),
+            )
+        }
+        Some("show") => match (positional(&args), positionals(&args).get(1).copied()) {
             (Some(path), Some(pat)) if pat != path => {
                 show(path, pat, args.iter().any(|a| a == "--json"))
             }
@@ -245,7 +267,7 @@ fn main() -> ExitCode {
         Some("mcp") => mcp(flag(&args, "--root").unwrap_or(".")),
         Some("stats") => {
             let json = args.iter().any(|a| a == "--json");
-            match args.iter().skip(1).find(|a| !a.starts_with("--")) {
+            match positional(&args) {
                 Some(path) => stats(path, json),
                 None => {
                     eprintln!(
@@ -276,6 +298,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
         println!("{d}");
     }
     println!("{}", resolve::summary(project.as_ref(), &diags));
+    let broken = project.is_some() && !options_ok(path, &loaded.options, &diags);
     if let Some(p) = &project
         && p.stage() != Stage::Detail
     {
@@ -286,11 +309,36 @@ fn check(path: &str, lint: bool) -> ExitCode {
             p.stage().next()
         );
     }
-    if project.is_some() {
+    if project.is_some() && !broken {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
     }
+}
+
+/// Resolves the model with each of its options and prints what is wrong only there.
+fn options_ok(path: &str, options: &[String], known: &[Diagnostic]) -> bool {
+    let given = load::given();
+    if options.is_empty() || given.option.is_some() {
+        return true;
+    }
+    let mut state = Vec::new();
+    let mut ok = true;
+    for o in options {
+        let mut v = given.clone();
+        v.option = Some(o.clone());
+        let m = load::variant(path, &v);
+        for d in m.diags.iter().filter(|d| !known.contains(d)) {
+            println!("{d}");
+        }
+        ok &= m.project.is_some();
+        state.push(match m.project {
+            Some(_) => o.clone(),
+            None => format!("{o} (errors)"),
+        });
+    }
+    println!("options: {}", state.join(", "));
+    ok
 }
 
 fn stats(path: &str, json: bool) -> ExitCode {
@@ -386,27 +434,33 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
     args.get(i + 1).map(String::as_str)
 }
 
-/// First argument after the command that is neither a flag nor a flag's value.
-fn positional(args: &[String]) -> Option<&str> {
+/// Flags that stand alone; every other one is followed by its value.
+const SWITCHES: [&str; 6] = [
+    "--json",
+    "--no-lint",
+    "--all",
+    "--dxf",
+    "--stats",
+    "--final",
+];
+
+/// Arguments after the command that are neither a flag nor a flag's value.
+fn positionals(args: &[String]) -> Vec<&str> {
+    let mut out = Vec::new();
     let mut i = 1;
     while i < args.len() {
-        if args[i].starts_with('-') {
-            i += if args[i] == "--json"
-                || args[i] == "--no-lint"
-                || args[i] == "--all"
-                || args[i] == "--dxf"
-                || args[i] == "--stats"
-                || args[i] == "--final"
-            {
-                1
-            } else {
-                2
-            };
-            continue;
+        if !args[i].starts_with('-') {
+            out.push(args[i].as_str());
+        } else if !SWITCHES.contains(&args[i].as_str()) {
+            i += 1;
         }
-        return Some(&args[i]);
+        i += 1;
     }
-    None
+    out
+}
+
+fn positional(args: &[String]) -> Option<&str> {
+    positionals(args).first().copied()
 }
 
 /// Default output name: `<dir name or file stem>.<ext>` in the current directory.
@@ -714,9 +768,30 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
     ExitCode::SUCCESS
 }
 
+/// The cost a brief is judged by: the total from the price book it names.
+fn brief_total(
+    b: &bimowl_brief::Brief,
+    brief_path: &str,
+    t: &bimowl_qto::Takeoff,
+) -> (Option<f64>, Vec<Diagnostic>) {
+    use bimowl_core::diag::Severity;
+    use bimowl_core::resolve::{FsLoader, join};
+    let Some((rel, line)) = &b.prices else {
+        return (None, Vec::new());
+    };
+    let (book, mut d) = bimowl_cost::parse(&join(brief_path, rel), &FsLoader);
+    if d.iter().any(|x| x.severity == Severity::Error) {
+        let why = format!("price book {rel} has errors");
+        d.push(Diagnostic::error(brief_path, *line, 1, "E0309", why));
+        return (None, d);
+    }
+    let total = bimowl_cost::cost(&book, t).0.total as f64 / 100.0;
+    (Some(total), Vec::new())
+}
+
 fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
     use bimowl_core::diag::{Severity, summary};
-    use bimowl_core::resolve::{FsLoader, join};
+    use bimowl_core::resolve::join;
     let brief_path = brief.map_or_else(|| join(&entry(path), "brief.req"), str::to_string);
     let src = match std::fs::read_to_string(&brief_path) {
         Ok(s) => s,
@@ -732,23 +807,8 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
         return ExitCode::from(1);
     };
     let t = bimowl_qto::takeoff(&p, &g);
-    let mut total = None;
-    if let Some((rel, line)) = &b.prices {
-        let book_path = join(&brief_path, rel);
-        let (book, d) = bimowl_cost::parse(&book_path, &FsLoader);
-        if d.iter().any(|x| x.severity == Severity::Error) {
-            diags.extend(d);
-            diags.push(bimowl_core::diag::Diagnostic::error(
-                &brief_path,
-                *line,
-                1,
-                "E0309",
-                format!("price book {rel} has errors"),
-            ));
-        } else {
-            total = Some(bimowl_cost::cost(&book, &t).0.total as f64 / 100.0);
-        }
-    }
+    let (total, d) = brief_total(&b, &brief_path, &t);
+    diags.extend(d);
     if diags.iter().any(|d| d.severity == Severity::Error) {
         for d in &diags {
             println!("{d}");

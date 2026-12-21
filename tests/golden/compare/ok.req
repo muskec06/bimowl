@@ -1,0 +1,3 @@
+brief "Options"
+require levels <= 2
+require space type office area >= 60 m2

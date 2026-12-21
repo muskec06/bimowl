@@ -23,7 +23,7 @@ Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 4. `test` — the brief; each failure names the requirement line and the value found.
 5. `clash` — overlapping solids; `cost --prices <book>` and `qto` when the brief limits them.
 Write a number that drives the design once, as `let`; `check --set bay=7000` tries another value
-without an edit.
+without an edit. Several variants: `option <name>` blocks, then `compare` for one table.
 A new building goes in stages, each checked before the next (`check` names the stage; `test`
 lists what it cannot judge yet as `later`): (a) `massing` lines until areas, height and levels
 pass; (b) templates with columns, slabs, core, stairs; (c) one typical floor with spaces, walls,
@@ -59,6 +59,8 @@ region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of
 region flight of core west 2400 inset 0x700 #   [west|east|south|north mm] [inset mm]
 massing office within A/1 .. D/3 levels L00..L02   # early areas; gone where a level has spaces
 region west within A/2 .. B/3
+option wide                                 # a variant: only let, level, levels; --option wide, compare
+  let bay = 6600
 template typ
   slab S20 within A/1 .. D/3                # id L00/slab/A-1.D-3
   column C40 at */*                         # one per crossing: A-1, A-2, ...

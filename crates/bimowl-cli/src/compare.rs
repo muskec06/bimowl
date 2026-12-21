@@ -1,0 +1,339 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! `bimowl compare`: variants of a building side by side.
+
+use crate::load::{self, entry};
+use bimowl_brief::Brief;
+use bimowl_brief::eval::{evaluate, grouped};
+use bimowl_core::diag::{Diagnostic, Severity};
+use bimowl_core::resolve::{FsLoader, join};
+use bimowl_cost::Book;
+use bimowl_qto::summary::{Summary, summary};
+use std::process::ExitCode;
+
+/// One variant. `None`: not known for it.
+struct Column {
+    name: String,
+    s: Summary,
+    /// Levels that are still massing or empty.
+    open: String,
+    /// Total in minor units.
+    cost: Option<i64>,
+    brief: Option<Judged>,
+    clashes: Option<usize>,
+}
+
+struct Judged {
+    passed: usize,
+    later: usize,
+    /// Requirement and what the model has instead.
+    failed: Vec<(String, String)>,
+}
+
+/// What every column is measured with.
+struct Rules {
+    book: Option<Book>,
+    brief: Option<(String, Brief)>,
+}
+
+/// Failed requirements listed per variant.
+const FAILED: usize = 5;
+
+fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Column> {
+    let mut m = m;
+    let p = m.project.take()?;
+    let g = m.geometry(&p);
+    let t = bimowl_qto::takeoff(&p, &g);
+    let foreign = load::is_ifc(path);
+    let brief = rules.brief.as_ref().filter(|_| !foreign).map(|(file, b)| {
+        let out = evaluate(b, &p, &t, crate::brief_total(b, file, &t).0);
+        let bad = |o: &&bimowl_brief::eval::Outcome| !o.pass && !o.later;
+        let all = b.reqs.iter().zip(&out);
+        Judged {
+            passed: out.iter().filter(|o| o.pass).count(),
+            later: out.iter().filter(|o| o.later).count(),
+            failed: all
+                .filter(|(_, o)| bad(o))
+                .map(|(r, o)| (r.to_string(), o.got.clone()))
+                .collect(),
+        }
+    });
+    let book = rules.book.as_ref().filter(|_| !foreign);
+    Some(Column {
+        name: name.to_string(),
+        s: summary(&p, &g, &t),
+        open: p.level_ranges(&p.open_levels()),
+        cost: book.map(|b| bimowl_cost::cost(b, &t).0.total),
+        brief,
+        clashes: (!foreign).then(|| bimowl_lint::clashes(&p, &g).len()),
+    })
+}
+
+/// Reads the brief and the price book. `Err`: what is wrong with them.
+fn rules(path: &str, prices: Option<&str>, brief: Option<&str>) -> Result<Rules, Vec<Diagnostic>> {
+    let bad = |d: &[Diagnostic]| d.iter().any(|d| d.severity == Severity::Error);
+    let file = brief.map_or_else(|| join(&entry(path), "brief.req"), str::to_string);
+    let brief = match std::fs::read_to_string(&file) {
+        Ok(src) => {
+            let (b, d) = bimowl_brief::parse(&file, &src);
+            if bad(&d) {
+                return Err(d);
+            }
+            Some((file, b))
+        }
+        Err(e) if brief.is_some() => {
+            let why = format!("cannot read file: {e}");
+            return Err(vec![Diagnostic::error(&file, 1, 1, "E0115", why)]);
+        }
+        Err(_) => None,
+    };
+    let named = brief
+        .as_ref()
+        .and_then(|(f, b)| b.prices.as_ref().map(|(rel, _)| join(f, rel)));
+    let book = match prices.map(str::to_string).or(named) {
+        Some(file) => {
+            let (book, d) = bimowl_cost::parse(&file, &FsLoader);
+            if bad(&d) {
+                return Err(d);
+            }
+            Some(book)
+        }
+        None => None,
+    };
+    Ok(Rules { book, brief })
+}
+
+/// Short names for the files of a comparison: the directory or file name.
+fn short(path: &str) -> String {
+    let p = std::path::Path::new(path);
+    let name = match p.file_name().and_then(|f| f.to_str()) {
+        Some("main.bimowl") => p.parent().and_then(|d| d.file_name()?.to_str()),
+        other => other,
+    };
+    name.unwrap_or(path).to_string()
+}
+
+/// `models[0]` against its options, or against the other models.
+pub fn run(
+    models: &[&str],
+    options: Option<&str>,
+    prices: Option<&str>,
+    brief: Option<&str>,
+    json: bool,
+) -> ExitCode {
+    let path = models[0];
+    let given = load::given();
+    let base = match load::is_ifc(path) {
+        true => load::ifc(path),
+        false => load::variant(path, &given),
+    };
+    let names: Vec<String> = match options {
+        Some(list) => list.split(',').map(|o| o.trim().to_string()).collect(),
+        None if models.len() > 1 => Vec::new(),
+        None => base.options.clone(),
+    };
+    if base.project.is_none() {
+        return base.fail();
+    }
+    if names.is_empty() && models.len() == 1 {
+        println!(
+            "bimowl compare: {path} has no options\n  hint: add `option <name>` with indented let and level lines, or name a second model"
+        );
+        return ExitCode::from(1);
+    }
+    let rules = match rules(path, prices, brief) {
+        Ok(r) => r,
+        Err(d) => {
+            d.iter().for_each(|d| println!("{d}"));
+            return ExitCode::from(1);
+        }
+    };
+    let building = base.project.as_ref().map_or("", |p| &p.name).to_string();
+    let first = match (&given.option, models.len()) {
+        (Some(o), _) => o.clone(),
+        (None, 1) => "base".to_string(),
+        _ => short(path),
+    };
+    let known = base.diags.clone();
+    let mut todo = vec![(first, path, base)];
+    for o in &names {
+        let mut v = given.clone();
+        v.option = Some(o.clone());
+        todo.push((o.clone(), path, load::variant(path, &v)));
+    }
+    for other in &models[1..] {
+        let m = match load::is_ifc(other) {
+            true => load::ifc(other),
+            // parameter values and options belong to the first model
+            false => load::variant(other, &Default::default()),
+        };
+        todo.push((short(other), other, m));
+    }
+    for (name, _, m) in &todo[1..] {
+        let new: Vec<&Diagnostic> = m.diags.iter().filter(|d| !known.contains(d)).collect();
+        for d in &new {
+            if json && m.project.is_some() {
+                eprintln!("{d}");
+            } else {
+                println!("{d}");
+            }
+        }
+        if m.project.is_none() {
+            println!("bimowl compare: {name} does not resolve");
+            return ExitCode::from(1);
+        }
+    }
+    let columns: Vec<Column> = std::thread::scope(|s| {
+        let rules = &rules;
+        let work: Vec<_> = todo
+            .into_iter()
+            .map(|(name, path, m)| s.spawn(move || column(&name, path, m, rules)))
+            .collect();
+        work.into_iter()
+            .filter_map(|w| w.join().ok().flatten())
+            .collect()
+    });
+    let currency = rules.book.as_ref().map_or("", |b| &b.currency);
+    if json {
+        println!("{}", to_json(&building, currency, &columns));
+    } else {
+        print!("{}", to_text(&building, currency, &columns));
+    }
+    ExitCode::SUCCESS
+}
+
+/// `(+11.1 %)` after a value that differs from the first column.
+fn percent(v: f64, base: f64) -> String {
+    let d = (v / base - 1.0) * 100.0;
+    match base > 0.0 && d.abs() >= 0.05 {
+        true => format!(" ({d:+.1} %)"),
+        false => String::new(),
+    }
+}
+
+fn to_text(building: &str, currency: &str, columns: &[Column]) -> String {
+    let base = &columns[0];
+    let whole = |v: f64| grouped(v.round());
+    let mut rows: Vec<Vec<String>> = Vec::new();
+    let mut row = |title: &str, cell: &dyn Fn(&Column) -> String| {
+        let mut r = vec![title.to_string()];
+        r.extend(columns.iter().map(cell));
+        rows.push(r);
+    };
+    let step = |v: usize, b: usize| match v as i64 - b as i64 {
+        0 => v.to_string(),
+        d => format!("{v} ({d:+})"),
+    };
+    row("", &|c| c.name.clone());
+    row("levels", &|c| step(c.s.levels, base.s.levels));
+    type Of = fn(&Summary) -> f64;
+    let measures: [(&str, Of); 4] = [
+        ("gross m2", |s| s.gross),
+        ("net m2", |s| s.net),
+        ("facade m2", |s| s.facade),
+        ("concrete m3", |s| s.concrete),
+    ];
+    for (title, of) in measures {
+        row(title, &|c| match of(&c.s) {
+            0.0 => "-".into(),
+            v => whole(v) + &percent(v, of(&base.s)),
+        });
+    }
+    if columns.iter().any(|c| c.cost.is_some()) {
+        row(
+            &format!("cost {currency}"),
+            &|c| match (c.cost, base.cost) {
+                (Some(v), b) => {
+                    let v = v as f64;
+                    whole(v / 100.0) + &b.map_or(String::new(), |b| percent(v, b as f64))
+                }
+                _ => "-".into(),
+            },
+        );
+    }
+    if columns.iter().any(|c| c.brief.is_some()) {
+        row("brief", &|c| match &c.brief {
+            Some(j) => {
+                let all = j.passed + j.failed.len() + j.later;
+                let later = match j.later {
+                    0 => String::new(),
+                    n => format!(" ({n} later)"),
+                };
+                format!("{}/{all}{later}", j.passed)
+            }
+            None => "-".into(),
+        });
+    }
+    row("clashes", &|c| {
+        c.clashes.map_or("-".into(), |n| n.to_string())
+    });
+    let width = |i: usize| rows.iter().map(|r| r[i].len()).max().unwrap_or(0);
+    let widths: Vec<usize> = (0..=columns.len()).map(width).collect();
+    let mut out = format!("{building}: {} variants\n", columns.len());
+    for r in &rows {
+        let mut line = format!("{:w$}", r[0], w = widths[0]);
+        for (c, w) in r.iter().zip(&widths).skip(1) {
+            line += &format!("  {c:>w$}");
+        }
+        out += line.trim_end();
+        out.push('\n');
+    }
+    for c in columns {
+        if !c.open.is_empty() {
+            out += &format!(
+                "{}: {} not laid out yet, so areas are massing and cost is partial\n",
+                c.name, c.open
+            );
+        }
+        let failed = c.brief.as_ref().map_or(&[][..], |j| &j.failed);
+        for (r, got) in failed.iter().take(FAILED) {
+            out += &format!("{} fails: {r} (now {got})\n", c.name);
+        }
+        if failed.len() > FAILED {
+            out += &format!("{}: {} more fail\n", c.name, failed.len() - FAILED);
+        }
+    }
+    out
+}
+
+fn to_json(building: &str, currency: &str, columns: &[Column]) -> String {
+    let text = |s: &str| s.replace('\\', "/").replace('"', "'");
+    let null = || "null".to_string();
+    let items: Vec<String> = columns
+        .iter()
+        .map(|c| {
+            let brief = c.brief.as_ref().map_or_else(null, |j| {
+                let failed = j.failed.iter();
+                let failed: Vec<String> = failed
+                    .map(|(r, got)| {
+                        let (r, got) = (text(r), text(got));
+                        format!("{{\"requirement\":\"{r}\",\"got\":\"{got}\"}}")
+                    })
+                    .collect();
+                format!(
+                    "{{\"passed\":{},\"later\":{},\"failed\":[{}]}}",
+                    j.passed,
+                    j.later,
+                    failed.join(",")
+                )
+            });
+            format!(
+                "{{\"name\":\"{}\",\"levels\":{},\"gross_m2\":{},\"net_m2\":{},\"facade_m2\":{},\"concrete_m3\":{},\"cost\":{},\"brief\":{brief},\"clashes\":{},\"open\":\"{}\"}}",
+                text(&c.name),
+                c.s.levels,
+                bimowl_qto::fmt3(c.s.gross),
+                bimowl_qto::fmt3(c.s.net),
+                bimowl_qto::fmt3(c.s.facade),
+                bimowl_qto::fmt3(c.s.concrete),
+                c.cost.map_or_else(null, bimowl_cost::decimal),
+                c.clashes.map_or_else(null, |n| n.to_string()),
+                c.open
+            )
+        })
+        .collect();
+    format!(
+        "{{\"building\":\"{}\",\"currency\":\"{currency}\",\"variants\":[\n{}\n]}}",
+        text(building),
+        items.join(",\n")
+    )
+}

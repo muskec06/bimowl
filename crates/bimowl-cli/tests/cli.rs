@@ -372,3 +372,62 @@ fn set_changes_a_parameter_for_one_run() {
         assert_eq!(bimowl(bad).status.code(), Some(2));
     }
 }
+
+#[test]
+fn compare_puts_options_side_by_side() {
+    let (model, brief) = (golden("compare/options.bimowl"), golden("compare/ok.req"));
+    let tower = golden("../../examples/tower-30");
+    let dir = std::env::temp_dir().join(format!("bimowl-compare-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let ifc = dir.join("wide.ifc");
+    let ifc = ifc.to_str().unwrap();
+    assert!(
+        bimowl(&["build", &model, "--option", "wide", "-o", ifc])
+            .status
+            .success()
+    );
+    let mut got = String::new();
+    for args in [
+        &["compare", &tower][..],
+        &["check", &tower],
+        &["check", &model],
+        &["check", &model, "--option", "same"],
+        &["check", &model, "--option", "slim"],
+        &["compare", &model],
+        &[
+            "compare",
+            &model,
+            "--options",
+            "wide,taller",
+            "--brief",
+            &brief,
+        ],
+        &[
+            "compare",
+            &model,
+            "--options",
+            "taller",
+            "--option",
+            "wide",
+            "--json",
+        ],
+        &["compare", &model, "--options", "wide", "--set", "deep=6000"],
+        &["compare", &model, ifc],
+        &["compare", &golden("../../examples/house")],
+    ] {
+        let out = bimowl(args);
+        got += &format!("$ {}\n", args.join(" "));
+        got += &String::from_utf8_lossy(&out.stdout);
+        got += &format!("exit {}\n\n", out.status.code().unwrap_or(-1));
+    }
+    let got = got
+        .replace(ifc, "wide.ifc")
+        .replace(&golden("../../"), "")
+        .replace(&golden(""), "");
+    let path = golden("compare/session.out");
+    if std::env::var_os("BLESS").is_some() {
+        std::fs::write(&path, &got).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), got);
+    let _ = std::fs::remove_dir_all(&dir);
+}

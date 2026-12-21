@@ -1,0 +1,29 @@
+building "Options"
+let bay = 6000
+let deep = 5000
+grid x A..C every bay
+grid y 1..2 every deep
+level L00 at 0 use typical
+level L01 at 3000 use roof
+type wall W20 thickness 200 material concrete
+type slab S20 thickness 200 material concrete
+option wide
+  let bay = 7500
+option taller
+  level L01 at 3000 use typical
+  level L02 at 6000 use roof
+option same
+  let bay = 6000
+option typo
+  let bya = 7000
+option broken
+  level L01 at 3000 use rof
+region floor within A/1 .. C/2
+template typical
+  slab S20 within A/1 .. C/2
+  wall W20 loop floor
+  wall W20 along B from 1 to 2
+  space office within A/1 .. B/2 as west
+  space office within B/1 .. C/2 as east
+template roof
+  slab S20 within A/1 .. C/2

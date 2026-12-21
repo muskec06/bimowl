@@ -1,0 +1,14 @@
+1:1 building "Options"
+2:1 let bay = 6000
+3:1 option wide
+7:1 option tall
+11:1 template t
+--- diagnostics
+err-options.bimowl:2:5 warning W0002 `bay` is not used
+  hint: use it where a number goes, or remove the line
+err-options.bimowl:6:7 error E0011 expected an option name, found end of line
+err-options.bimowl:8:3 error E0022 an option holds only parameters and levels
+  hint: let bay = 9000 / levels L01..L12 from 4000 step 3200 use typical
+err-options.bimowl:9:12 error E0011 expected a number or a parameter, found `=`
+err-options.bimowl:12:3 error E0022 `option` inside a block
+  hint: write it at the start of the line, not indented

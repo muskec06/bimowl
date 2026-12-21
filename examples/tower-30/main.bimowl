@@ -125,3 +125,12 @@ override L15
 
 # drawings: a cut through the west core, seen towards east
 section S1 along C offset 5000 from 1 to 6
+
+# Variants: bimowl compare examples/tower-30
+option wide-bay                     # fewer columns, longer beams
+  let bay = 9000
+option low-floors                   # 200 mm less per storey, same areas
+  levels L01..L29 from 5400 step 3200 use typical
+  level RF at 98200 use roof
+option slim                         # shorter in plan
+  let bay = 7500

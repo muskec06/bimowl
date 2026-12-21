@@ -95,3 +95,39 @@ fn totals_are_sums_of_rows() {
     let per = d100.1.q[&Measure::Area] / d100.1.q[&Measure::Count];
     assert!((per - 2.2).abs() < 1e-9);
 }
+
+/// Summary of a model given as text.
+fn summed(src: &str) -> crate::summary::Summary {
+    let l = bimowl_core::resolve::MemLoader([("m".to_string(), src.to_string())].into());
+    let (p, d) = bimowl_core::resolve::load("m", &l);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let g = bimowl_geom::build(&p);
+    crate::summary::summary(&p, &g, &takeoff(&p, &g))
+}
+
+#[test]
+fn facade_is_the_outside_above_ground() {
+    let s = summed(
+        "grid x A..C every 6000\ngrid y 1..2 every 5000\ntype wall W thickness 200 material concrete\n\
+         type slab S thickness 200 material concrete\nlevel B at -3000 use t\nlevel L at 0 use t\n\
+         level R at 3000 use r\nregion all within A/1 .. C/2\ntemplate r\n  slab S within all\n\
+         template t\n  slab S within all\n  wall W loop all\n  wall W along B from 1 to 2\n  \
+         space office within A/1 .. B/2\n",
+    );
+    // the basement and the wall between two rooms are not facade; the roof is not a floor
+    close(Some(s.facade), 2.0 * (12.0 + 5.0) * 3.0);
+    close(Some(s.gross), 2.0 * 60.0);
+    close(Some(s.net), 2.0 * 30.0);
+    assert_eq!(s.levels, 3);
+}
+
+#[test]
+fn massing_side_by_side_has_no_facade_between() {
+    let s = summed(
+        "grid x A..C every 6000\ngrid y 1..2 every 5000\nlevel L at 0\nlevel R at 4000\n\
+         massing shop within A/1 .. B/2 level L\nmassing office within B/1 .. C/2 level L\n",
+    );
+    close(Some(s.facade), 2.0 * (12.0 + 5.0) * 4.0);
+    close(Some(s.gross), 60.0);
+    close(Some(s.net), 0.0);
+}

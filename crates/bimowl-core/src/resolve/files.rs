@@ -2,9 +2,13 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Reading a project's files: the entry file and its imports, depth first, each file once.
 
-use super::FileStmt;
-use crate::diag::Diagnostic;
-use crate::lang::{Params, ast::StmtKind, imports, parse_with};
+use super::{FileStmt, Variant};
+use crate::diag::{Diagnostic, Severity};
+use crate::lang::{
+    Params,
+    ast::{Span, Stmt, StmtKind},
+    imports, parse_with,
+};
 use std::collections::BTreeMap;
 
 /// Source of file contents, so tests can resolve projects without touching the disk.
@@ -55,11 +59,12 @@ pub fn join(from: &str, rel: &str) -> String {
 }
 
 /// Returns file names with their line counts (index = `FileStmt::file`), statements in
-/// include order, diagnostics. `sets` replace the values of `let` lines.
+/// include order, diagnostics. `v` changes the values of
+/// `let` lines and the levels.
 pub fn collect(
     entry: &str,
     loader: &dyn Loader,
-    sets: &[(String, f64)],
+    v: &Variant,
 ) -> (Vec<(String, usize)>, Vec<FileStmt>, Vec<Diagnostic>) {
     // parameters first: they may be defined in any file and used in every other
     let mut sources = Vec::new();
@@ -67,7 +72,7 @@ pub fn collect(
     let (params, diags) = if sources.is_empty() {
         Default::default() // the entry cannot be read: that is the only error
     } else {
-        Params::read(&sources, sets, entry)
+        Params::read(&sources, &v.sets, v.option.as_deref(), entry)
     };
     let mut st = State {
         params,
@@ -80,6 +85,13 @@ pub fn collect(
             Diagnostic::error(entry, 1, 1, "E0115", format!("cannot read file: {e}"))
                 .with_hint("give a .bimowl file, or a directory with main.bimowl"),
         ),
+    }
+    if let Some(o) = &v.option
+        && !st.files.is_empty()
+    {
+        let plain = Params::read(&sources, &v.sets, None, entry).0;
+        let same = st.params.same(&plain);
+        st.apply(o, entry, same);
     }
     st.diags.append(&mut st.params.unused());
     if st.files.is_empty() {
@@ -115,6 +127,68 @@ struct State {
 }
 
 impl State {
+    /// Puts the levels of option `name` in place of the model's: a line replaces the one that
+    /// starts with the same level. `same`: its parameters change no value.
+    fn apply(&mut self, name: &str, entry: &str, same: bool) {
+        let mut found: Vec<(usize, Span, Vec<Stmt>)> = Vec::new();
+        let mut names: Vec<&str> = Vec::new();
+        for s in &self.stmts {
+            if let StmtKind::Option { name: n, body } = &s.kind {
+                names.push(&n.text);
+                if n.text == name {
+                    found.push((s.file, n.span, body.clone()));
+                }
+            }
+        }
+        if found.is_empty() {
+            let d = Diagnostic::error(entry, 1, 1, "E0029", format!("unknown option \"{name}\""));
+            let hint = if names.is_empty() {
+                format!("declare it: option {name}, with indented let and level lines")
+            } else {
+                format!("options: {}", names.join(", "))
+            };
+            self.diags.push(d.with_hint(hint));
+            return;
+        }
+        let first = |k: &StmtKind| match k {
+            StmtKind::Level { name, .. } => Some(name.text.clone()),
+            StmtKind::Levels { first, .. } => Some(first.text.clone()),
+            _ => None,
+        };
+        for (file, span, body) in found {
+            let mut same = same;
+            for s in body {
+                let Some(l) = first(&s.kind) else { continue };
+                let new = FileStmt {
+                    file,
+                    span: s.span,
+                    kind: s.kind,
+                };
+                match self
+                    .stmts
+                    .iter_mut()
+                    .find(|x| first(&x.kind).as_ref() == Some(&l))
+                {
+                    Some(old) => {
+                        same &= old.kind.to_string() == new.kind.to_string();
+                        *old = new;
+                    }
+                    None => {
+                        same = false;
+                        self.stmts.push(new);
+                    }
+                }
+            }
+            // an error in the option says more
+            if same && !self.diags.iter().any(|d| d.severity == Severity::Error) {
+                let msg = format!("option \"{name}\" changes nothing");
+                let d = Diagnostic::warning(&self.files[file], span.line, span.col, "W0003", msg);
+                self.diags
+                    .push(d.with_hint("give a parameter or a level another value"));
+            }
+        }
+    }
+
     fn file(&mut self, path: &str, src: &str, loader: &dyn Loader) {
         let idx = self.files.len();
         self.files.push(path.to_string());

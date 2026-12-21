@@ -32,16 +32,35 @@ struct Raw {
 }
 
 impl Params {
-    /// Reads the `let` lines of all files `(name, source)`; `sets` replace their values.
+    /// Reads the `let` lines of all files `(name, source)`; those of the chosen `option`
+    /// replace them, and `sets` replace both.
     pub fn read(
         files: &[(String, String)],
         sets: &[(String, f64)],
+        option: Option<&str>,
         entry: &str,
     ) -> (Params, Vec<Diagnostic>) {
         let mut diags = Vec::new();
         let mut raw: BTreeMap<String, Raw> = BTreeMap::new();
+        // `let` lines of the chosen option
+        let mut chosen: Vec<(String, Raw)> = Vec::new();
         for (file, src) in files {
+            let mut inside: Option<String> = None;
             for line in lex(src).into_iter().flatten() {
+                if line.indent == 0 {
+                    inside = match line.tokens.as_slice() {
+                        [
+                            Token {
+                                tok: Tok::Ident(o), ..
+                            },
+                            Token {
+                                tok: Tok::Ident(n), ..
+                            },
+                            ..,
+                        ] if o == "option" => Some(n.clone()),
+                        _ => None,
+                    };
+                }
                 let [
                     Token {
                         tok: Tok::Ident(kw),
@@ -57,7 +76,18 @@ impl Params {
                 else {
                     continue;
                 };
-                if kw != "let" || line.indent > 0 {
+                if kw != "let" {
+                    continue;
+                }
+                if line.indent > 0 {
+                    if inside.is_some() && inside.as_deref() == option {
+                        let r = Raw {
+                            file: file.clone(),
+                            span: *span,
+                            tokens: line.tokens.get(3..).unwrap_or_default().to_vec(),
+                        };
+                        chosen.push((name.clone(), r));
+                    }
                     continue;
                 }
                 if let Some(first) = raw.get(name) {
@@ -82,6 +112,18 @@ impl Params {
             }
         }
         let mut p = Params::default();
+        for (name, r) in chosen {
+            if let Some(own) = raw.get_mut(&name) {
+                *own = r;
+                continue;
+            }
+            let msg = format!("the option sets `{name}`, but the model has no `let {name}`");
+            let d = Diagnostic::error(&r.file, r.span.line, r.span.col, "E0027", msg);
+            diags.push(match near(&name, raw.keys().map(String::as_str)) {
+                Some(n) => d.with_hint(format!("did you mean {n}?")),
+                None => d.with_hint("define it at the start of a line, outside the option"),
+            });
+        }
         for (name, value) in sets {
             let Some(r) = raw.remove(name) else {
                 let known: Vec<&str> = raw.keys().map(String::as_str).collect();
@@ -162,6 +204,14 @@ impl Params {
 
     pub(super) fn names(&self) -> impl Iterator<Item = &str> {
         self.defs.keys().map(String::as_str)
+    }
+
+    /// Whether every parameter has the same value in both.
+    pub(crate) fn same(&self, other: &Params) -> bool {
+        let of = |p: &Params| -> Vec<(String, Option<f64>)> {
+            p.defs.iter().map(|(n, d)| (n.clone(), d.value)).collect()
+        };
+        of(self) == of(other)
     }
 
     /// Warnings for `let` lines nothing uses; call it when every file is parsed.

@@ -38,16 +38,40 @@ pub struct Loaded {
     /// `project.elements`: the statement that made it, or the template line for template
     /// elements. Empty when there is no project.
     pub origins: Vec<(String, u32, u32)>,
+    /// Names of the model's `option` blocks, in source order.
+    pub options: Vec<String>,
 }
 
 /// Like [`load`], and also reports the files read.
 pub fn load_sources(entry: &str, loader: &dyn Loader) -> Loaded {
-    load_with(entry, loader, &[])
+    load_with(entry, loader, &Variant::default())
 }
 
-/// Like [`load_sources`], with the values of some `let` parameters replaced.
-pub fn load_with(entry: &str, loader: &dyn Loader, sets: &[(String, f64)]) -> Loaded {
-    let (files, stmts, mut diags) = files::collect(entry, loader, sets);
+/// What to change in a model for one run.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Variant {
+    /// Values of `let` parameters; they win over the option's.
+    pub sets: Vec<(String, f64)>,
+    /// The `option` block to apply.
+    pub option: Option<String>,
+}
+
+/// Like [`load_sources`], with an option and other parameter values.
+pub fn load_with(entry: &str, loader: &dyn Loader, v: &Variant) -> Loaded {
+    let (files, stmts, mut diags) = files::collect(entry, loader, v);
+    let mut options: Vec<String> = Vec::new();
+    for s in &stmts {
+        let StmtKind::Option { name, .. } = &s.kind else {
+            continue;
+        };
+        if options.contains(&name.text) {
+            let msg = format!("duplicate option \"{}\"", name.text);
+            let (l, c) = (name.span.line, name.span.col);
+            diags.push(Diagnostic::error(&files[s.file].0, l, c, "E0102", msg));
+        } else {
+            options.push(name.text.clone());
+        }
+    }
     if diags.iter().any(|d| d.severity == Severity::Error) {
         let diags = finish_diags(diags);
         return Loaded {
@@ -55,6 +79,7 @@ pub fn load_with(entry: &str, loader: &dyn Loader, sets: &[(String, f64)]) -> Lo
             diags,
             files,
             origins: Vec::new(),
+            options,
         };
     }
     let names: Vec<String> = files.iter().map(|f| f.0.clone()).collect();
@@ -77,6 +102,7 @@ pub fn load_with(entry: &str, loader: &dyn Loader, sets: &[(String, f64)]) -> Lo
         diags,
         files,
         origins,
+        options,
     }
 }
 
@@ -303,6 +329,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Override { .. }
                 | StmtKind::Region { .. }
                 | StmtKind::Massing { .. }
+                | StmtKind::Option { .. }
                 | StmtKind::Section { .. } => {}
             }
         }

@@ -1,0 +1,12 @@
+building "Options"
+let bay = 6000
+option wide
+  let bay = 7000
+  level L01 at 3000 use typical
+option
+option tall
+  column C30 at */*
+  let bay == 3
+  levels L01..L04 from 3000 step 3500 use typical
+template t
+  option deep

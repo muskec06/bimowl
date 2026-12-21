@@ -39,6 +39,7 @@ prices/local.prices  # a price book (docs/PRICEBOOK.md); prices are the user's o
 | Plans, sections | `draw` | `bimowl draw my-building --all -o plans` (`--section S1`, `--elevation north`; `--dxf` for CAD) | — |
 | Read a foreign IFC4 | — | `bimowl import other.ifc --stats` | what was skipped and why (W06xx); every reading command takes the `.ifc` as its model |
 | Deliver | `build` | `bimowl build my-building -o out.ifc --glb out.glb` | — |
+To weigh variants, write `option` blocks and run `compare` instead of editing back and forth.
 Also: `qto` (quantities, `by` type/level/element), `stats` (counts, resolve time).
 
 Find and change things without reading whole files:

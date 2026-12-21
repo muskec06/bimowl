@@ -35,13 +35,13 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, template, override, section, region, massing";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, template, override, section, region, massing, option";
 const BODY: &str =
     "column, wall, slab, beam, door, window, opening, void, space, stair, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
 pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
-    let (params, mut diags) = Params::read(&[(file.to_string(), src.to_string())], &[], file);
+    let (params, mut diags) = Params::read(&[(file.to_string(), src.to_string())], &[], None, file);
     let (out, mut more) = parse_with(file, src, &params);
     diags.append(&mut more);
     diags.append(&mut params.unused());
@@ -59,6 +59,8 @@ pub fn parse_with(file: &str, src: &str, params: &Params) -> (File, Vec<Diagnost
     let mut block: Option<Option<usize>> = None;
     // the open block has at least one indented line, even one with an error
     let mut has_body = false;
+    // the open block is an `option`
+    let mut in_option = false;
     for line in lex(src) {
         let line = match line {
             Ok(l) => l,
@@ -84,10 +86,32 @@ pub fn parse_with(file: &str, src: &str, params: &Params) -> (File, Vec<Diagnost
             match block {
                 None => errors.push(
                     err(line.span, "E0013", "indented line outside a block")
-                        .hint("only lines under `template` or `override` are indented"),
+                        .hint("only lines under `template`, `override` or `option` are indented"),
                 ),
                 Some(target) => {
                     let mut c = Cursor::new(line, params);
+                    let word = |w: &str| line.tokens[0].tok == Tok::Ident(w.into());
+                    if in_option {
+                        if !["let", "level", "levels"].iter().any(|w| word(w)) {
+                            errors.push(
+                                err(line.span, "E0022", "an option holds only parameters and levels")
+                                    .hint("let bay = 9000 / levels L01..L12 from 4000 step 3200 use typical"),
+                            );
+                            continue;
+                        }
+                        match stmt(&mut c) {
+                            Ok(kind) => {
+                                if let Some(i) = target
+                                    && let StmtKind::Option { body, .. } = &mut out.stmts[i].kind
+                                {
+                                    let span = line.span;
+                                    body.push(Stmt { span, kind });
+                                }
+                            }
+                            Err(e) => errors.push(e),
+                        }
+                        continue;
+                    }
                     match body_stmt(&mut c, target.map(|i| &out.stmts[i].kind)) {
                         Ok(b) => {
                             if let Some(i) = target
@@ -106,10 +130,13 @@ pub fn parse_with(file: &str, src: &str, params: &Params) -> (File, Vec<Diagnost
         close_block(&out, block, has_body, &mut warnings);
         has_body = false;
         let mut c = Cursor::new(line, params);
+        in_option = line.tokens[0].tok == Tok::Ident("option".into());
         match stmt(&mut c) {
             Ok(kind) => {
-                let is_block =
-                    matches!(kind, StmtKind::Template { .. } | StmtKind::Override { .. });
+                let is_block = matches!(
+                    kind,
+                    StmtKind::Template { .. } | StmtKind::Override { .. } | StmtKind::Option { .. }
+                );
                 out.stmts.push(Stmt {
                     span: line.span,
                     kind,
@@ -117,7 +144,7 @@ pub fn parse_with(file: &str, src: &str, params: &Params) -> (File, Vec<Diagnost
                 block = is_block.then_some(Some(out.stmts.len() - 1));
             }
             Err(e) => {
-                let header = matches!(&line.tokens[0].tok, Tok::Ident(w) if w == "template" || w == "override");
+                let header = matches!(&line.tokens[0].tok, Tok::Ident(w) if ["template", "override", "option"].contains(&w.as_str()));
                 block = header.then_some(None);
                 errors.push(e);
             }
@@ -670,6 +697,10 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
             body: Vec::new(),
         },
         "region" => region(c)?,
+        "option" => StmtKind::Option {
+            name: c.name("an option name")?,
+            body: Vec::new(),
+        },
         "massing" => {
             let form = "massing office within A/1 .. D/3 levels L00..L05";
             let usage = c.name("a use such as office")?;
@@ -1024,7 +1055,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             BodyKind::Element(elem_stmt(c)?)
         }
         "building" | "import" | "let" | "grid" | "level" | "levels" | "type" | "template"
-        | "override" | "section" | "region" | "massing" => {
+        | "override" | "section" | "region" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

@@ -4,7 +4,7 @@
 9:1 override L01
 --- diagnostics
 err-blocks.bimowl:2:3 error E0013 indented line outside a block
-  hint: only lines under `template` or `override` are indented
+  hint: only lines under `template`, `override` or `option` are indented
 err-blocks.bimowl:3:1 error E0014 `column` outside a block
   hint: put elements under `template <name>` or `override <levels>`, indented
 err-blocks.bimowl:5:3 error E0021 `remove` inside a template

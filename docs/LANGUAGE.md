@@ -84,6 +84,21 @@ its own (`space` or `rooms`), so the lines can stay in the model as the first in
 tells two of one use apart. While massing holds anywhere, `check` prints the stage and the open
 levels (empty, massing, frame, typical floor) and what comes next.
 
+## Options
+```
+option wide-bay                                 # start of line; the lines below are indented
+  let bay = 9000                                # another value for a `let` of the model
+option low-floors
+  levels L01..L29 from 5400 step 3200 use typical   # replaces the line that starts with L01
+  level RF at 98200 use roof
+```
+An option changes nothing until it is asked for: `--option wide-bay` applies it for one run on
+every command that loads a model, and `bimowl compare` puts the model and its options side by
+side (areas, facade, concrete, cost, brief, clashes). It holds only `let`, `level` and `levels`;
+a level the model does not have is added; `--set` wins over an option. `check` resolves every
+option and reports what is wrong in it. Errors: E0029 no such option, E0102 defined twice,
+E0027 a `let` the model lacks; W0003 an option that changes nothing.
+
 ## Rooms
 ```
 region flat within A/1 .. B/2 south 5100
