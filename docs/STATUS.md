@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-model-core](steps/phase-0/01-model-core.md) | done | HASH01 |
+| [01-model-core](steps/phase-0/01-model-core.md) | done | 5b8bb3a |
 | [02-language-v0](steps/phase-0/02-language-v0.md) | pending | |
 | [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | pending | |
 | [04-example-buildings](steps/phase-0/04-example-buildings.md) | pending | |
@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### 01-model-core — done (HASH01)
+### 01-model-core — done (5b8bb3a)
 - What exists: `bimowl_core::model` — `Project` (`level`, `level_above`, `storey_height`, `element`,
   `elements_on`, `elements_of`, `count_by_kind`, `wall_endpoints`), `Grid` (`axis`, `point`, `resolve`,
   `intersections`), `GridRef::parse("A/1")`, `Anchor{grid,dx,dy}`, `Element{level,name,data}`, `Kind`,
