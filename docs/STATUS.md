@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-6/02-ifclite-adapter
-**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
+**Next step:** phase-6/03-ifc-to-model
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-5-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5
 
@@ -30,13 +30,20 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-step-reader](steps/phase-6/01-step-reader.md) | done | a3dbe7f |
-| [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | pending | |
+| [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | done (not adopted) | COMMIT |
 | [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | pending | |
 | [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | pending | |
 | [05-foreign-fixtures](steps/phase-6/05-foreign-fixtures.md) | pending | |
 | [06-phase-7-plan](steps/phase-6/06-phase-7-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-6/02-ifclite-adapter — done, not adopted (COMMIT)
+- What exists: decision D-047 only (no code): IFClite v35, MPL-2.0, but very fast major
+  churn and a transitive Unicode-3.0 crate (not on the allowed list → owner decision).
+- Next step will use: `bimowl_ifcin::step` as the only reader.
+- Run: `grep D-047 docs/DECISIONS.md`
+- Open: revisit for geometry if 05 shows many skipped non-extruded solids.
 
 ### phase-6/01-step-reader — done (a3dbe7f)
 - What exists: crate bimowl-ifcin, src/step.rs (`parse(file, text) -> Result<StepFile,
@@ -53,14 +60,7 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: our IFC writer output (crates/bimowl-ifc) as the first parser input.
 - Run: `cat docs/steps/phase-6/01-step-reader.md`
 
-### phase-5/05b-elevations — done (5dd5594)
-- What exists: section.rs `elevation(p, g, Look)` (every element projected, outline unless a
-  strictly nearer wall/column/slab covers it; ground line, levels, axes); `axes(p, family, …)`;
-  CLI/MCP `draw --elevation north|south|east|west`; `--all` = plans + sections + 4 elevations.
-- Next step will use: phase 5 is complete: docs/PROJECT.md §5 phase 6 for the step files.
-- Run: `cargo run -q -p bimowl-cli -- draw examples/tower-30 --elevation south -o /tmp/e.svg`
-- Decision: D-045. Open: interior seen through glazing is not drawn (cover ignores openings).
-
 ## Tried and rejected
+- IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face
   culling with a 10-pixel threshold and relative paths gives 449 KB (D-025).

@@ -58,3 +58,11 @@ Handoff notes moved out of STATUS.md.
 - Run: `cargo run -q -p bimowl-cli -- draw examples/house --section S1 -o /tmp/s.svg`
 - Decision: D-044. Step 05 split into 05a/05b (elevations). Examples declare S1 at file end
   (eval runs edit by line number). Open: cut stair shows one step only.
+
+### phase-5/05b-elevations — done (5dd5594)
+- What exists: section.rs `elevation(p, g, Look)` (every element projected, outline unless a
+  strictly nearer wall/column/slab covers it; ground line, levels, axes); `axes(p, family, …)`;
+  CLI/MCP `draw --elevation north|south|east|west`; `--all` = plans + sections + 4 elevations.
+- Next step will use: phase 5 is complete: docs/PROJECT.md §5 phase 6 for the step files.
+- Run: `cargo run -q -p bimowl-cli -- draw examples/tower-30 --elevation south -o /tmp/e.svg`
+- Decision: D-045. Open: interior seen through glazing is not drawn (cover ignores openings).
