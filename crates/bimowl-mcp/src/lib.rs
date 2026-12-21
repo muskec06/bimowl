@@ -70,6 +70,13 @@ const JSON: Arg = switch(
     "Machine-readable JSON instead of the text summary",
 );
 
+const SET: Arg = opt(
+    "set",
+    "--set",
+    "Try other values of `let` parameters: name=number[,name=number]",
+    false,
+);
+
 struct Tool {
     name: &'static str,
     about: &'static str,
@@ -83,6 +90,7 @@ const TOOLS: &[Tool] = &[
                 (file:line:col severity CODE message) and one summary line.",
         args: &[
             model(),
+            SET,
             switch("no_lint", "--no-lint", "Skip the geometric lint (W05xx)"),
         ],
     },
@@ -92,6 +100,7 @@ const TOOLS: &[Tool] = &[
                 on the brief, a pass/fail summary.",
         args: &[
             model(),
+            SET,
             opt("brief", "--brief", "Brief file, relative to the root", true),
             JSON,
         ],
@@ -100,13 +109,14 @@ const TOOLS: &[Tool] = &[
         name: "clash",
         about: "Structural elements whose solids overlap beyond wall joins and bearing: count \
                 per kind pair, then the first 20 clashes located on the model.",
-        args: &[model(), JSON],
+        args: &[model(), SET, JSON],
     },
     Tool {
         name: "qto",
         about: "Quantity takeoff (m, m2, m3, pcs), net of openings, after wall joins.",
         args: &[
             model(),
+            SET,
             opt(
                 "by",
                 "--by",
@@ -122,6 +132,7 @@ const TOOLS: &[Tool] = &[
                 unpriced elements; optional CSV/XLSX files.",
         args: &[
             model(),
+            SET,
             Arg {
                 name: "prices",
                 kind: "string",
@@ -143,7 +154,7 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "stats",
         about: "Element counts per kind and level, source lines and resolve time.",
-        args: &[model(), JSON],
+        args: &[model(), SET, JSON],
     },
     Tool {
         name: "show",
@@ -151,6 +162,7 @@ const TOOLS: &[Tool] = &[
                 file:line:col and block, quantities; at most 20 plus a count.",
         args: &[
             model(),
+            SET,
             Arg {
                 name: "pattern",
                 kind: "string",
@@ -223,6 +235,7 @@ const TOOLS: &[Tool] = &[
                 returns paths, scale and sizes.",
         args: &[
             model(),
+            SET,
             opt(
                 "level",
                 "--level",
@@ -255,6 +268,7 @@ const TOOLS: &[Tool] = &[
         about: "Write IFC4 (and glTF binary with glb); returns the paths and counts.",
         args: &[
             model(),
+            SET,
             opt(
                 "out",
                 "-o",
@@ -270,6 +284,7 @@ const TOOLS: &[Tool] = &[
                 and size.",
         args: &[
             model(),
+            SET,
             opt(
                 "out",
                 "-o",

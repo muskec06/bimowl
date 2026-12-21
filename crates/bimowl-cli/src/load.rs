@@ -3,10 +3,12 @@
 //! One way in for every command: a `.bimowl` model, or an IFC4 file of another tool.
 
 use bimowl_core::diag::Diagnostic;
+use bimowl_core::lang::number;
 use bimowl_core::model::Project;
 use bimowl_core::resolve;
 use bimowl_geom::Geometry;
 use std::process::ExitCode;
+use std::sync::OnceLock;
 
 /// What a command works on. `origins` and `labels` are parallel to the elements.
 pub struct Model {
@@ -20,6 +22,34 @@ pub struct Model {
     /// Schema and entity count of an IFC file.
     pub ifc: Option<(String, usize)>,
     geometry: Option<Geometry>,
+}
+
+/// Values given with `--set`, for every model this process loads.
+static SETS: OnceLock<Vec<(String, f64)>> = OnceLock::new();
+
+/// Reads `--set bay=8100[,core=9m]` (repeatable; the last value of a name counts). `Err`: what
+/// is wrong with it.
+pub fn read_sets(args: &[String]) -> Result<(), String> {
+    let mut sets: Vec<(String, f64)> = Vec::new();
+    for (i, _) in args.iter().enumerate().filter(|(_, a)| *a == "--set") {
+        for one in args.get(i + 1).map_or("", String::as_str).split(',') {
+            let pair = one.split_once('=');
+            let Some((name, value)) = pair.and_then(|(n, v)| Some((n.trim(), number(v)?))) else {
+                return Err(format!("--set needs <name>=<number>, found \"{one}\""));
+            };
+            sets.retain(|(n, _)| n != name);
+            sets.push((name.to_string(), value));
+        }
+    }
+    if let Some(path) = args.iter().find(|a| !sets.is_empty() && is_ifc(a))
+        && args.first().is_some_and(|c| c != "build")
+    {
+        return Err(format!(
+            "--set changes a model's `let` lines; {path} is an IFC file"
+        ));
+    }
+    let _ = SETS.set(sets);
+    Ok(())
 }
 
 /// The file to load for `path`: the path itself, or `<dir>/main.bimowl` for a directory.
@@ -96,7 +126,8 @@ pub fn model(path: &str) -> Model {
     if is_ifc(path) {
         return ifc(path);
     }
-    let l = resolve::load_sources(&entry(path), &resolve::FsLoader);
+    let sets = SETS.get().map_or(&[][..], Vec::as_slice);
+    let l = resolve::load_with(&entry(path), &resolve::FsLoader, sets);
     Model {
         project: l.project,
         diags: l.diags,

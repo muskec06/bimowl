@@ -1,0 +1,10 @@
+# parameters across files: `floor` comes from the import, which uses `bay` from here
+building "Params"
+import "params/types.bimowl"
+let bay = 6000
+let rise = floor * 2
+grid x A..B every bay
+grid y 1..2 every (bay * 0.75)
+level L00 at 0 use typ
+level L01 at floor use typ
+level L02 at rise

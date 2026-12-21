@@ -5,18 +5,19 @@
 
 use super::ast::*;
 use super::lexer::{Line, Tok, Token, lex};
+use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{AxisDir, Kind};
 
 /// A parse error before the file name is attached.
-struct Err {
+pub(super) struct Err {
     span: Span,
     code: &'static str,
     msg: String,
     hint: Option<String>,
 }
 
-type R<T> = Result<T, Err>;
+pub(super) type R<T> = Result<T, Err>;
 
 fn err(span: Span, code: &'static str, msg: impl Into<String>) -> Err {
     Err {
@@ -34,12 +35,24 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, grid, level, levels, type, template, override, section";
+const STATEMENTS: &str =
+    "building, import, let, grid, level, levels, type, template, override, section";
 const BODY: &str =
     "column, wall, slab, beam, door, window, opening, void, space, stair, remove, replace";
 
-/// Parses one file. Returns the syntax tree of every line that parsed and the diagnostics.
+/// Parses one file that stands alone: its names are its own `let` lines.
 pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
+    let (params, mut diags) = Params::read(&[(file.to_string(), src.to_string())], &[], file);
+    let (out, mut more) = parse_with(file, src, &params);
+    diags.append(&mut more);
+    diags.append(&mut params.unused());
+    diags.sort_by_key(|d| (d.line, d.col));
+    (out, diags)
+}
+
+/// Parses one file of a project whose parameters are known. Returns the syntax tree of every
+/// line that parsed and the diagnostics.
+pub fn parse_with(file: &str, src: &str, params: &Params) -> (File, Vec<Diagnostic>) {
     let mut errors: Vec<Err> = Vec::new();
     let mut warnings: Vec<Err> = Vec::new();
     let mut out = File::default();
@@ -75,7 +88,7 @@ pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
                         .hint("only lines under `template` or `override` are indented"),
                 ),
                 Some(target) => {
-                    let mut c = Cursor::new(line);
+                    let mut c = Cursor::new(line, params);
                     match body_stmt(&mut c, target.map(|i| &out.stmts[i].kind)) {
                         Ok(b) => {
                             if let Some(i) = target
@@ -93,7 +106,7 @@ pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
         }
         close_block(&out, block, has_body, &mut warnings);
         has_body = false;
-        let mut c = Cursor::new(line);
+        let mut c = Cursor::new(line, params);
         match stmt(&mut c) {
             Ok(kind) => {
                 let is_block =
@@ -119,6 +132,28 @@ pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
         .collect();
     diags.sort_by_key(|d| (d.line, d.col));
     (out, diags)
+}
+
+/// The name closest to `name`, if it is close enough to be a typing mistake.
+pub(super) fn near<'a>(name: &str, all: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let distance = |a: &str, b: &str| {
+        let b: Vec<char> = b.chars().collect();
+        let mut row: Vec<usize> = (0..=b.len()).collect();
+        for (i, c) in a.chars().enumerate() {
+            let mut diagonal = row[0];
+            row[0] = i + 1;
+            for (j, d) in b.iter().enumerate() {
+                let change = diagonal + usize::from(c != *d);
+                diagonal = row[j + 1];
+                row[j + 1] = change.min(diagonal + 1).min(row[j] + 1);
+            }
+        }
+        row[b.len()]
+    };
+    all.map(|n| (distance(name, n), n))
+        .filter(|(d, n)| *d <= 2 && *d < n.len())
+        .min()
+        .map(|(_, n)| n)
 }
 
 fn to_diag(file: &str, e: Err, error: bool) -> Diagnostic {
@@ -147,22 +182,28 @@ fn close_block(out: &File, block: Option<Option<usize>>, has_body: bool, warning
     }
 }
 
-struct Cursor<'a> {
+pub(super) struct Cursor<'a> {
     toks: &'a [Token],
     pos: usize,
     eol: Span,
+    params: &'a Params,
 }
 
 impl<'a> Cursor<'a> {
-    fn new(line: &'a Line) -> Self {
-        let last = line.tokens.last().map_or(line.span, |t| Span {
+    fn new(line: &'a Line, params: &'a Params) -> Self {
+        Self::on(&line.tokens, line.span, params)
+    }
+
+    pub(super) fn on(toks: &'a [Token], start: Span, params: &'a Params) -> Self {
+        let last = toks.last().map_or(start, |t| Span {
             line: t.span.line,
             col: t.end,
         });
         Self {
-            toks: &line.tokens,
+            toks,
             pos: 0,
             eol: last,
+            params,
         }
     }
 
@@ -259,31 +300,144 @@ impl<'a> Cursor<'a> {
         }
     }
 
+    /// A number, a parameter, or an expression in parentheses.
     fn number(&mut self, what: &str) -> R<f64> {
         match self.peek_at(0) {
             Some(Tok::Num(v, _)) => {
                 self.pos += 1;
                 Ok(*v)
             }
+            Some(Tok::LParen) => {
+                self.pos += 1;
+                let v = self.expr()?;
+                self.tok(&Tok::RParen)?;
+                Ok(v)
+            }
+            Some(Tok::Ident(n)) => match self.params.get(n) {
+                Some(v) => {
+                    self.pos += 1;
+                    Ok(v)
+                }
+                None => {
+                    let e = self.expected(what);
+                    Err(match self.unknown(n) {
+                        Some(h) => e.hint(h),
+                        None => e,
+                    })
+                }
+            },
             _ => Err(self.expected(what)),
         }
     }
 
+    /// Help for a name that is no parameter; `None` if the model has none at all.
+    fn unknown(&self, name: &str) -> Option<String> {
+        let first = name.split('-').next().unwrap_or_default();
+        if first != name && self.params.names().any(|n| n == first) {
+            let rest = &name[first.len() + 1..];
+            return Some(format!(
+                "put spaces around `-`, and the sum in parentheses: ({first} - {rest})"
+            ));
+        }
+        self.params.names().next()?;
+        Some(match near(name, self.params.names()) {
+            Some(n) => format!("did you mean {n}?"),
+            None => {
+                let all: Vec<&str> = self.params.names().take(8).collect();
+                format!("parameters include: {}", all.join(", "))
+            }
+        })
+    }
+
+    /// The rest of the line as one expression.
+    pub(super) fn whole_expr(&mut self) -> R<f64> {
+        let v = self.expr()?;
+        self.end()?;
+        Ok(v)
+    }
+
+    /// `term (+ term | - term)*`, rounded like a number in the source.
+    fn expr(&mut self) -> R<f64> {
+        let mut v = self.term()?;
+        loop {
+            if self.eat(&Tok::Plus) {
+                v += self.term()?;
+            } else if self.eat(&Tok::Minus) {
+                v -= self.term()?;
+            } else if matches!(self.peek_at(0), Some(Tok::Num(_, raw)) if raw.starts_with('-')) {
+                v += self.term()?; // `a -200`
+            } else {
+                return Ok((v * 1e6).round() / 1e6);
+            }
+        }
+    }
+
+    fn term(&mut self) -> R<f64> {
+        let mut v = self.factor()?;
+        loop {
+            if self.eat(&Tok::Star) {
+                v *= self.factor()?;
+            } else if self.peek_at(0) == Some(&Tok::Slash) {
+                let span = self.span();
+                self.pos += 1;
+                let d = self.factor()?;
+                if d == 0.0 {
+                    return Err(err(span, "E0026", "division by zero"));
+                }
+                v /= d;
+            } else {
+                return Ok(v);
+            }
+        }
+    }
+
+    fn factor(&mut self) -> R<f64> {
+        if self.eat(&Tok::Minus) {
+            return Ok(-self.factor()?);
+        }
+        if let Some(Tok::Ident(n)) = self.peek_at(0)
+            && self.params.get(n).is_none()
+        {
+            let e = err(self.span(), "E0024", format!("unknown parameter \"{n}\""));
+            return Err(e.hint(
+                self.unknown(n)
+                    .unwrap_or_else(|| format!("define it: let {n} = 1000")),
+            ));
+        }
+        self.number("a number or a parameter")
+    }
+
     fn size(&mut self) -> R<(f64, f64)> {
         let w = self.number("a size such as 600x600")?;
-        self.tok(&Tok::Times)
-            .map_err(|e| e.hint("write sizes as <width>x<height>, e.g. 900x2100"))?;
+        // `(bay / 20)x500`: the lexer reads `x500` as a word
+        if let Some(Tok::Ident(t)) = self.peek_at(0)
+            && let Some(Ok(h)) = t.strip_prefix('x').map(str::parse::<f64>)
+        {
+            self.pos += 1;
+            return Ok((w, h));
+        }
+        // `600x600`, or `w x h` with parameters
+        if !self.eat(&Tok::Times) && !self.eat_word("x") {
+            return Err(self
+                .expected(&Tok::Times.to_string())
+                .hint("write sizes as <width>x<height>, e.g. 900x2100"));
+        }
         Ok((w, self.number("the second number of the size")?))
     }
 
     fn end(&self) -> R<()> {
         match self.peek() {
             None => Ok(()),
-            Some(t) => Err(err(
-                t.span,
-                "E0012",
-                format!("unexpected {} after the statement", t.tok),
-            )),
+            Some(t) => {
+                let msg = format!("unexpected {} after the statement", t.tok);
+                let e = err(t.span, "E0012", msg);
+                Err(match t.tok {
+                    Tok::Plus | Tok::Minus | Tok::Star | Tok::Slash => {
+                        e.hint("an expression goes in parentheses: (bay + 100)")
+                    }
+                    _ => e,
+                })
+            }
         }
     }
 
@@ -324,9 +478,9 @@ impl<'a> Cursor<'a> {
         }
         let hint = "offsets are written +(dx,dy) in millimetres";
         self.tok(&Tok::LParen).map_err(|e| e.hint(hint))?;
-        let dx = self.number("dx").map_err(|e| e.hint(hint))?;
+        let dx = self.expr().map_err(|e| e.hint(hint))?;
         self.tok(&Tok::Comma).map_err(|e| e.hint(hint))?;
-        let dy = self.number("dy").map_err(|e| e.hint(hint))?;
+        let dy = self.expr().map_err(|e| e.hint(hint))?;
         self.tok(&Tok::RParen).map_err(|e| e.hint(hint))?;
         Ok(Some((dx, dy)))
     }
@@ -380,6 +534,20 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
     let kind = match kw.as_str() {
         "building" => StmtKind::Building(string(c, "the building name")?),
         "import" => StmtKind::Import(string(c, "a file path")?),
+        "let" => {
+            let name = c.name("a parameter name")?;
+            if !allowed(&name.text) {
+                let msg = format!("\"{}\" cannot be a parameter name", name.text);
+                return Err(err(name.span, "E0028", msg)
+                    .hint("start with a letter; letters, digits and `_`; not `x`"));
+            }
+            c.tok(&Tok::Equals)
+                .map_err(|e| e.hint("write a parameter as: let bay = 7500"))?;
+            StmtKind::Let {
+                name,
+                value: c.whole_expr()?,
+            }
+        }
         "grid" => grid(c)?,
         "level" => {
             let name = c.name("a level name")?;
@@ -684,8 +852,8 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             c.pos -= 1;
             BodyKind::Element(elem_stmt(c)?)
         }
-        "building" | "import" | "grid" | "level" | "levels" | "type" | "template" | "override"
-        | "section" => {
+        "building" | "import" | "let" | "grid" | "level" | "levels" | "type" | "template"
+        | "override" | "section" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

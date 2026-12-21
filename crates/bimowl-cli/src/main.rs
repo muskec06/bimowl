@@ -67,12 +67,20 @@ Commands:
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
 
+Every command that loads a model also takes
+  --set <name>=<number>[,...]
+                     Replace the value of a `let` parameter for this run.
+
 Options:
   -h, --help       Print this help
   -V, --version    Print the version";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Err(why) = load::read_sets(&args) {
+        eprintln!("bimowl: {why}\n  hint: bimowl check tower.bimowl --set bay=8100");
+        return ExitCode::from(2);
+    }
     match args.first().map(String::as_str) {
         None | Some("-h" | "--help" | "help") => {
             println!("{USAGE}");

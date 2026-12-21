@@ -312,3 +312,35 @@ fn reading_commands_accept_ifc() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn set_changes_a_parameter_for_one_run() {
+    let tower = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/tower-30");
+    for bay in ["7500", "8.7m"] {
+        let o = bimowl(&["check", tower, "--set", &format!("bay={bay}")]);
+        let text = String::from_utf8_lossy(&o.stdout).into_owned();
+        assert!(o.status.success(), "{bay}: {text}");
+        assert!(text.contains("ok: 32 levels"), "{text}");
+    }
+    let area = |args: &[&str]| {
+        let o = bimowl(args);
+        String::from_utf8_lossy(&o.stdout).into_owned()
+    };
+    let base = area(&["qto", tower]);
+    assert_eq!(base, area(&["qto", tower, "--set", "bay=1,bay=8100"]));
+    assert_ne!(base, area(&["qto", tower, "--set", "bay=9000"]));
+
+    let o = bimowl(&["check", tower, "--set", "bax=9000"]);
+    let text = String::from_utf8_lossy(&o.stdout).into_owned();
+    assert_eq!(o.status.code(), Some(1));
+    assert!(
+        text.contains("E0027 --set bax: the model has no `let bax`\n  hint: did you mean bay?"),
+        "{text}"
+    );
+    for bad in [
+        &["check", tower, "--set"][..],
+        &["check", tower, "--set", "bay"],
+    ] {
+        assert_eq!(bimowl(bad).status.code(), Some(2));
+    }
+}

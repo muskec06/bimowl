@@ -1,8 +1,8 @@
 # 30-storey office tower with a concrete frame and two cores (docs/PROJECT.md §7).
 # No raw coordinates: everything hangs off the grid.
 building "Tower 30"
-
-grid x A..H every 8100
+let bay = 8100                      # column spacing along x; try: --set bay=8700
+grid x A..H every bay
 grid y 1..6 every 7200
 
 level B01 at -4000 use basement

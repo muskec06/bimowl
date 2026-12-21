@@ -60,6 +60,11 @@ pub struct Stmt {
 pub enum StmtKind {
     Building(String),
     Import(String),
+    /// `let bay = 7500`: the value it had when the file was parsed.
+    Let {
+        name: Name,
+        value: f64,
+    },
     Grid {
         dir: AxisDir,
         axes: Vec<NameItem>,
@@ -418,6 +423,7 @@ impl Display for StmtKind {
         match self {
             StmtKind::Building(n) => write!(f, "building \"{n}\""),
             StmtKind::Import(p) => write!(f, "import \"{p}\""),
+            StmtKind::Let { name, value } => write!(f, "let {name} = {value}"),
             StmtKind::Grid { dir, axes, spacing } => {
                 let d = match dir {
                     AxisDir::X => "x",

@@ -31,6 +31,15 @@
 - Run: `python3 scripts/ifc-roundtrip.py examples/*/` (needs a release build)
 - Decision: D-049. Open: sections of an .ifc (no grid is read); preview yes, GLB of an .ifc no.
 
+### phase-6/05a-foreign-fixtures — done (fd66f05)
+- What exists: scripts/foreign-ifc.py (building by IfcOpenShell in m and mm, volumes against
+  its kernel; in check.sh and CI), solid.rs `Solids::item(e, at, &mut Body, depth)`,
+  `Body{solids, cuts}`, `half_space`, `pushed`, `layers`; check.sh runs the oracles in parallel.
+- Next step will use: `Solids::item` (new branches for breps), `layers`.
+- Run: `python3 scripts/foreign-ifc.py --keep /tmp/f` (needs a release build)
+- Decision: D-050. Open: preview ignores voids of non-wall items; public sample files were not
+  fetched (no licence-checked source chosen).
+
 ## Phase 6 steps
 
 | Step | Status | Commit |

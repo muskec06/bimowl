@@ -21,6 +21,8 @@ Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 3. `check` — fix every error, then warnings (W05xx are geometry mistakes).
 4. `test` — the brief; each failure names the requirement line and the value found.
 5. `clash` — overlapping solids; `cost --prices <book>` and `qto` when the brief limits them.
+Write a number that drives the design once, as `let`; `check --set bay=7000` tries another value
+without an edit.
 Stop when check, test and clash are clean. Report what you changed in a few lines.
 
 Every message is `file:line:col severity CODE message`, sometimes with a `hint:` line; `(×N)`
@@ -34,8 +36,9 @@ Every statement form, as one valid model (a test resolves it, so it cannot go st
 
 ```bimowl
 building "Card"                             # project name; seeds the stable IFC ids
-grid x A..D every 6000                      # x axes are lines x = const; or: grid x A B at 0 7500
-grid y 1..3 every 6000                      # y axes are lines y = const
+let bay = 6000                              # a parameter; try others with --set bay=7000
+grid x A..D every bay                       # x axes are lines x = const; or: grid x A B at 0 7500
+grid y 1..3 every bay                       # y axes are lines y = const
 level L00 at 0 use typ                      # elevation (mm) = top of the floor; elements from typ
 levels L01..L02 from 4000 step 3000 use typ
 level RF at 10000 use roof
@@ -58,7 +61,7 @@ template typ
   wall W25 loop C/2+(300,300) D/2+(-300,300) D/3+(-300,-300) C/3+(300,-300) as core
   void within C/2+(300,300) .. D/3+(-300,-300) as shaft
   stair width 1100 from C/2+(1500,1000) to C/2+(1500,4500) as st
-  door D90 on 1 between A and B at 1200
+  door D90 on 1 between A and B at (bay / 5)     # expressions in ( ), spaces around -
   door D90 in hall at 500 as hd
   window F15 on 3 between A and C each bay count 2
   opening on 1 between C and D size 1200x600 sill 900

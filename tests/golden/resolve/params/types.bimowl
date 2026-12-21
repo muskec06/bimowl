@@ -1,0 +1,4 @@
+let floor = 3200
+type column C section (bay / 20) x (bay / 15)
+template typ
+  column C at */*

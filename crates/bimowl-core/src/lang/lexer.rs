@@ -19,6 +19,9 @@ pub enum Tok {
     LParen,
     RParen,
     Star,
+    /// `-` that does not start a number.
+    Minus,
+    Equals,
     /// The `x` of a size such as `600x600`.
     Times,
 }
@@ -36,6 +39,8 @@ impl fmt::Display for Tok {
             Tok::LParen => f.write_str("`(`"),
             Tok::RParen => f.write_str("`)`"),
             Tok::Star => f.write_str("`*`"),
+            Tok::Minus => f.write_str("`-`"),
+            Tok::Equals => f.write_str("`=`"),
             Tok::Times => f.write_str("`x`"),
         }
     }
@@ -147,6 +152,8 @@ fn lex_line(b: &[u8], line: u32) -> Result<Option<Line>, LineError> {
                 Tok::Ident(String::from_utf8_lossy(&b[start..i]).into_owned())
             }
             b'-' if b.get(i + 1).is_some_and(u8::is_ascii_digit) => number(b, &mut i, line)?,
+            b'-' => single(&mut i, Tok::Minus),
+            b'=' => single(&mut i, Tok::Equals),
             b'0'..=b'9' => number(b, &mut i, line)?,
             c if c.is_ascii_alphabetic() || c == b'_' => {
                 while i < b.len()

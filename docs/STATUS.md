@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/01-parameters
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-7/02-regions
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-6-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-parameters](steps/phase-7/01-parameters.md) | pending | |
+| [01-parameters](steps/phase-7/01-parameters.md) | done | HASH1 |
 | [02-regions](steps/phase-7/02-regions.md) | pending | |
 | [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | pending | |
 | [04-progressive-design](steps/phase-7/04-progressive-design.md) | pending | |
@@ -37,6 +37,15 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-8-plan](steps/phase-7/06-phase-8-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-7/01-parameters — done (HASH1)
+- What exists: crates/bimowl-core/src/lang/params.rs (`Params::{read, unused}`), parser.rs
+  `parse_with`, `Cursor::{number, expr}`, resolve `load_with(entry, loader, sets)`, CLI `--set`
+  (load.rs `read_sets`), MCP `set`; goldens lang/params, lang/err-params, resolve/params.
+- Next step will use: parser.rs `Cursor::{anchor, number, expr}`; tower-30 now has `let bay`.
+- Run: `cargo run -q -p bimowl-cli -- check examples/tower-30 --set bay=8700`
+- Decision: D-052. Evals rerun: 15/15.
+- Open: `--set` takes numbers only, not expressions.
 
 ### phase-6/06-phase-7-plan — done (80b7275)
 - What exists: docs/steps/phase-7/01–06 (parameters, regions, rooms by relation, progressive
@@ -53,15 +62,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/foreign-ifc.py` (needs a release build)
 - Decision: D-051. Open: never tried on a Revit or Archicad export (needs a file from the owner);
   a leaning beam's length is its plan length.
-
-### phase-6/05a-foreign-fixtures — done (fd66f05)
-- What exists: scripts/foreign-ifc.py (building by IfcOpenShell in m and mm, volumes against
-  its kernel; in check.sh and CI), solid.rs `Solids::item(e, at, &mut Body, depth)`,
-  `Body{solids, cuts}`, `half_space`, `pushed`, `layers`; check.sh runs the oracles in parallel.
-- Next step will use: `Solids::item` (new branches for breps), `layers`.
-- Run: `python3 scripts/foreign-ifc.py --keep /tmp/f` (needs a release build)
-- Decision: D-050. Open: preview ignores voids of non-wall items; public sample files were not
-  fetched (no licence-checked source chosen).
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

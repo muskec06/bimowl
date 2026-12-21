@@ -1,0 +1,39 @@
+1:1 let bay = 7500
+2:1 let bay = 8000
+3:1 let a = 2
+4:1 let b = 2
+5:1 let zero = 0
+8:1 let unused = 5
+13:1 let after = 2
+20:1 level L4 at 1
+21:1 level L5 at 1
+--- diagnostics
+err-params.bimowl:2:5 error E0023 `bay` is already defined at err-params.bimowl:1
+  hint: give it another name, or change the first one
+err-params.bimowl:3:5 error E0025 `a` depends on itself through b
+err-params.bimowl:4:5 error E0025 `b` depends on itself through a
+err-params.bimowl:6:15 error E0026 division by zero
+err-params.bimowl:7:11 error E0024 unknown parameter "bax"
+  hint: did you mean bad?
+err-params.bimowl:8:5 warning W0002 `unused` is not used
+  hint: use it where a number goes, or remove the line
+err-params.bimowl:9:5 error E0028 "x" cannot be a parameter name
+  hint: start with a letter; letters, digits and `_`; not `x`
+err-params.bimowl:10:5 error E0028 "two-words" cannot be a parameter name
+  hint: start with a letter; letters, digits and `_`; not `x`
+err-params.bimowl:11:10 error E0011 expected `=`, found number 3
+  hint: write a parameter as: let bay = 7500
+err-params.bimowl:12:14 error E0012 unexpected number 4 after the statement
+err-params.bimowl:14:19 error E0011 expected the axis spacing, found "bax"
+  hint: did you mean bad?
+err-params.bimowl:15:23 error E0012 unexpected `+` after the statement
+  hint: an expression goes in parentheses: (bay + 100)
+err-params.bimowl:16:17 error E0011 expected `)`, found end of line
+err-params.bimowl:17:14 error E0024 unknown parameter "nothing"
+  hint: parameters include: a, after, b, bad, bay, far, half, long
+err-params.bimowl:18:14 error E0024 unknown parameter "bay-200"
+  hint: put spaces around `-`, and the sum in parentheses: (bay - 200)
+err-params.bimowl:19:13 error E0011 expected an elevation, found "bay-200"
+  hint: put spaces around `-`, and the sum in parentheses: (bay - 200)
+err-params.bimowl:22:3 error E0013 indented line outside a block
+  hint: only lines under `template` or `override` are indented

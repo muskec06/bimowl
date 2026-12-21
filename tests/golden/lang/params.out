@@ -1,0 +1,17 @@
+2:1 let bay = 7500
+3:1 let half = 3750
+4:1 let floor = 3400
+5:1 let core = 7100
+6:1 let below = -4000
+7:1 let n = 4
+8:1 grid x A..D every 7500
+9:1 grid x A B C at 0 7500 7600
+10:1 level B1 at -4000 use typ
+11:1 levels L00..L03 from 0 step 3400 use typ
+12:1 type column C section 4x600
+13:1 type column D section 375x500
+14:1 template typ
+  15:3 column C at A/1+(3550,-3750) rotate 22.5
+  16:3 column C at B/1+(7300,7300)
+  17:3 wall W along 1 height 2700 offset -3750
+  18:3 window F on 1 between A and B each bay count 4

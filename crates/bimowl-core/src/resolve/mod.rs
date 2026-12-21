@@ -40,7 +40,12 @@ pub struct Loaded {
 
 /// Like [`load`], and also reports the files read.
 pub fn load_sources(entry: &str, loader: &dyn Loader) -> Loaded {
-    let (files, stmts, mut diags) = files::collect(entry, loader);
+    load_with(entry, loader, &[])
+}
+
+/// Like [`load_sources`], with the values of some `let` parameters replaced.
+pub fn load_with(entry: &str, loader: &dyn Loader, sets: &[(String, f64)]) -> Loaded {
+    let (files, stmts, mut diags) = files::collect(entry, loader, sets);
     if diags.iter().any(|d| d.severity == Severity::Error) {
         let diags = finish_diags(diags);
         return Loaded {
@@ -291,7 +296,10 @@ impl<'a> Ctx<'a> {
                         self.templates.insert(name.text.clone(), (s.file, body));
                     }
                 }
-                StmtKind::Import(_) | StmtKind::Override { .. } | StmtKind::Section { .. } => {}
+                StmtKind::Import(_)
+                | StmtKind::Let { .. }
+                | StmtKind::Override { .. }
+                | StmtKind::Section { .. } => {}
             }
         }
         self.levels

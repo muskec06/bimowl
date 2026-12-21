@@ -1,0 +1,18 @@
+# parameters: `let` lines in any order, names and expressions where a number goes
+let bay = 7.5m
+let half = bay / 2
+let floor = 3400
+let core = 2 * (half - 250) + 100
+let below = -(floor + 600)
+let n = 4
+grid x A..D every bay
+grid x A B C at 0 bay (bay + 100)
+level B1 at below use typ
+levels L00..L03 from 0 step floor use typ
+type column C section n x (n * 150)
+type column D section (bay/20)x500
+template typ
+  column C at A/1+(core/2, -half) rotate (90 / n)
+  column C at B/1+(bay -200, bay - 200)
+  wall W along 1 height (floor - 700) offset (-half)
+  window F on 1 between A and B each bay count n

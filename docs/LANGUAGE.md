@@ -33,6 +33,25 @@ Axis names are words or numbers (`A`, `B.1`, `1`, `2.5`). A range `A..F` means e
 axis from A to F in position order (also ones added later, like `B.1`); `*` means all axes
 of that direction (for `along *`: every axis).
 
+## Parameters
+```
+let bay = 7500                      # start of line, any file, any order
+let floor = 3400
+let core = 2 * (bay - 500)          # + - * / and parentheses, other parameters
+grid x A..H every bay
+levels L01..L29 from 5400 step floor use typical
+type column C60 section (bay / 12) x (bay / 12) material concrete
+template typical
+  column C60 at A/1+(core/2, 0)     # an expression is free inside +(dx,dy)
+  wall W10 along 2 height (floor - 700)
+```
+A parameter name or an expression in parentheses stands wherever a number goes. A name is
+letters, digits and `_` (not `x`); put spaces around `-`, since `floor-700` is one word.
+Every command that loads a model takes `--set bay=8100` (repeatable, or `a=1,b=2`), which
+replaces the value for that run only; parameters made from it follow. Errors: E0023 defined
+twice, E0024 unknown name, E0025 depends on itself, E0026 division by zero, E0027 `--set` of a
+name the model lacks, E0028 name not allowed; W0002 a parameter nothing uses.
+
 ## Grid references
 `A/1` is the intersection of x axis A and y axis 1. `C/3+(400,-400)` is that point moved by
 dx=400, dy=-400 (for partitions, cores, shafts). In `at` lists x and y may be ranges or `*`:

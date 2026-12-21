@@ -1,0 +1,17 @@
+building "Params"
+grid x A=0 B=6000
+grid y 1=0 2=4500
+level L00 0
+level L01 3200
+level L02 6400
+L00/column/A-1 C at (0,0)
+L00/column/A-2 C at (0,4500)
+L00/column/B-1 C at (6000,0)
+L00/column/B-2 C at (6000,4500)
+L01/column/A-1 C at (0,0)
+L01/column/A-2 C at (0,4500)
+L01/column/B-1 C at (6000,0)
+L01/column/B-2 C at (6000,4500)
+params.bimowl:10:7 warning W0101 level L02 has no template and no override
+  hint: add `use <template>` to the level
+ok with 1 warning: 3 levels, 8 columns

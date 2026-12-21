@@ -1,0 +1,22 @@
+let bay = 7500
+let bay = 8000
+let a = b + 1
+let b = a * 2
+let zero = bay - bay
+let bad = bay / zero
+let far = bax + 1
+let unused = 5
+let x = 3
+let two-words = 3
+let half 3
+let long = 3 4
+let after = bad + 1
+grid x A..D every bax
+grid y 1..4 every bay + 100
+level L0 at (bay
+level L1 at (nothing + 1)
+level L2 at (bay-200)
+level L3 at bay-200
+level L4 at after
+level L5 at (a)
+  let inner = 3
