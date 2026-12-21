@@ -31,13 +31,13 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-model-core](steps/phase-0/01-model-core.md) | done | 5b8bb3a |
 | [02-language-v0](steps/phase-0/02-language-v0.md) | done | db97882 |
-| [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | done | HASH03 |
+| [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | done | f1249db |
 | [04-example-buildings](steps/phase-0/04-example-buildings.md) | pending | |
 | [05-phase-1-plan](steps/phase-0/05-phase-1-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### 03-resolve-and-check — done (HASH03)
+### 03-resolve-and-check — done (f1249db)
 - What exists: `bimowl_core::resolve` — `load(entry, &dyn Loader) -> (Option<Project>, Vec<Diagnostic>)`,
   `FsLoader`/`MemLoader`, `summary(project, diags)`, `count`, `dump(&Project)`, `expand_range`;
   resolve/elements.rs (templates, overrides, hosts, type checks). CLI `bimowl check <file|dir>`.
