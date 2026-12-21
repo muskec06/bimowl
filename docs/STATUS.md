@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-railings](steps/phase-8/01a-railings.md) | done | HASHA |
+| [01a-railings](steps/phase-8/01a-railings.md) | done | 65b34ad |
 | [01b-balconies](steps/phase-8/01b-balconies.md) | pending | |
 | [02-frames-and-curtain-walls](steps/phase-8/02-frames-and-curtain-walls.md) | pending | |
 | [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-7/01a-railings — done (HASHA)
+### phase-7/01a-railings — done (65b34ad)
 - What exists: `Kind::Railing` (last kind), model `Railing{railing_type, path}`, `RailingType`,
   `Infill`; geom `railing(t, a, b, z)`; IFC `IfcRailing` out and in; layer A-HRAL; lint W0508;
   sample price item RAILING; goldens lang/err-railings, resolve/railings. Step 01 split in 01a/01b.
