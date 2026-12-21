@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-parameters](steps/phase-7/01-parameters.md) | done | 3316cf4 |
-| [02-regions](steps/phase-7/02-regions.md) | done | HASH2 |
+| [02-regions](steps/phase-7/02-regions.md) | done | 79ab695 |
 | [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | pending | |
 | [04-progressive-design](steps/phase-7/04-progressive-design.md) | pending | |
 | [05-options](steps/phase-7/05-options.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-7/02-regions — done (HASH2)
+### phase-7/02-regions — done (79ab695)
 - What exists: crates/bimowl-core/src/resolve/regions.rs (`Region{w,e,s,n}` of `Edge{axis, off,
   at}`, `B::{read_regions, find_region, points}`, `Region::{point, minus}`), ast `PointPat`,
   `Corner`, `Side`, `RegionBase`; parser `region`, `rectangle`, `corners`; tower-30 has 0 offsets.
