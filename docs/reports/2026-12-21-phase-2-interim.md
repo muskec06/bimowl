@@ -14,7 +14,7 @@ reads the XLSX back with openpyxl and still validates the IFC with IfcOpenShell.
 | phase-2/01-wall-joins | b8b6648 | L/T/X joins by model order; no corner counted twice (house walls −0.8 %). |
 | phase-2/02-takeoff | 2b244f3 | `bimowl-qto` and `bimowl qto`: per element, per type, per level, JSON. |
 | phase-2/03-price-book-and-cost | 534e792 | Price book format, integer money, located diagnostics, sample book. |
-| phase-2/04-budget-export | HASH | Own CSV and XLSX writers; openpyxl totals match in CI. |
+| phase-2/04-budget-export | 30493e2 | Own CSV and XLSX writers; openpyxl totals match in CI. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

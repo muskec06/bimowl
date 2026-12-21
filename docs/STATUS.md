@@ -32,13 +32,13 @@ Rules: CLAUDE.md → "Session routine".
 | [01-wall-joins](steps/phase-2/01-wall-joins.md) | done | b8b6648 |
 | [02-takeoff](steps/phase-2/02-takeoff.md) | done | 2b244f3 |
 | [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | done | 534e792 |
-| [04-budget-export](steps/phase-2/04-budget-export.md) | done | HASH |
+| [04-budget-export](steps/phase-2/04-budget-export.md) | done | 30493e2 |
 | [05-ifc-quantities](steps/phase-2/05-ifc-quantities.md) | pending | |
 | [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-2/04-budget-export — done (HASH)
+### phase-2/04-budget-export — done (30493e2)
 - What exists: bimowl-cost/src/export.rs (`csv(&Cost) -> String`, `xlsx(&Cost, &Takeoff) ->
   Vec<u8>`, `zip(&[(name, bytes)])` stored ZIP); CLI `bimowl cost … --csv f --xlsx f`;
   scripts/xlsx-check.py (openpyxl totals and rows, CI and check.sh); goldens tests/golden/cost/.
