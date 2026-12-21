@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-brief-format](steps/phase-3/01-brief-format.md) | done | HASH |
+| [01-brief-format](steps/phase-3/01-brief-format.md) | done | de73820 |
 | [02-brief-checks](steps/phase-3/02-brief-checks.md) | pending | |
 | [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | pending | |
 | [04-clash](steps/phase-3/04-clash.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-3/01-brief-format — done (HASH)
+### phase-3/01-brief-format — done (de73820)
 - What exists: crate `bimowl-brief` — `parse(file, src) -> (Brief{name, prices, reqs}, diags)`,
   `Req{line, subject, op, value}`, `Subject::{Levels, Height, Elements, Sum, PerLevel,
   GridSpacing, Cost}`, `Filter`, `Op::holds`, `num`; docs/BRIEF.md; examples/*/brief.req;
