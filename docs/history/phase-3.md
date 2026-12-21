@@ -19,3 +19,23 @@ Older handoff notes of phase 3, moved here from docs/STATUS.md.
 - Next step will use: diagnostics format and `(×N)` merging from bimowl-core resolve.
 - Run: `cargo run -q -p bimowl-cli -- test examples/tower-30`
 - Decision: price book in a brief is relative to the brief; E0309 when it has errors.
+
+### phase-3/03-geometric-lint — done (c7f38fa)
+- What exists: crate `bimowl-lint` (`lint(&Project, &Geometry, origins) -> Vec<Diagnostic>`,
+  W0501–W0507, polygon `overlap`/`inside` helpers); core `Loaded.origins` (file, line, col per
+  element) and public `resolve::finish_diags`; `bimowl check [--no-lint]`.
+- Next step will use: `Loaded.origins` for clash locations; `Geometry.items` prisms.
+- Run: `cargo run -q -p bimowl-cli -- check examples/tower-30`
+- Decision: D-032. Examples fixed to lint clean: residential corridor walls end on the core,
+  no corridor on L00, roof stair void; tower meeting rooms closed, office split, stair voids.
+
+## Phase 3 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-brief-format](steps/phase-3/01-brief-format.md) | done | de73820 |
+| [02-brief-checks](steps/phase-3/02-brief-checks.md) | done | 694a1d9 |
+| [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | done | c7f38fa |
+| [04-clash](steps/phase-3/04-clash.md) | done | 87d18be |
+| [05-ids](steps/phase-3/05-ids.md) | done | 2d26c8c |
+| [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | done | HASH |
