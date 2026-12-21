@@ -235,7 +235,17 @@ const TOOLS: &[Tool] = &[
                 "Declared section to draw, e.g. S1",
                 false,
             ),
-            switch("all", "--all", "Every level and section, one file each"),
+            opt(
+                "elevation",
+                "--elevation",
+                "Facade to draw: north, south, east or west",
+                false,
+            ),
+            switch(
+                "all",
+                "--all",
+                "Every level, section and elevation, one file each",
+            ),
             switch("dxf", "--dxf", "Layered DXF (R2000) instead of SVG"),
             opt("out", "-o", "SVG/DXF file (or directory with all)", true),
         ],

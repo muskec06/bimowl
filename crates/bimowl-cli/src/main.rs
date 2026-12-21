@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The `bimowl` command. Commands are added phase by phase (docs/PROJECT.md §5).
 
+use bimowl_core::model::Look;
 use std::process::ExitCode;
 
 const USAGE: &str = "\
@@ -19,11 +20,13 @@ Commands:
                      and glTF binary with --glb.
   preview <file|dir> [-o out.svg] [--level L03]
                      Axonometric SVG picture of the model or one level.
-  draw <file|dir> (--level L01 | --section S1 [-o file] | --all [-o dir]) [--dxf]
-                     Floor plans cut 1.2 m above the level, or a declared section,
+  draw <file|dir> (--level L01 | --section S1 | --elevation north [-o file]
+                  | --all [-o dir]) [--dxf]
+                     Floor plans cut 1.2 m above the level, a declared section or
+                     an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
                      that fits, as SVG (or layered DXF R2000 with --dxf). --all:
-                     every plan and section.
+                     every plan, section and elevation.
   qto <file|dir> [--by type|level|element] [--json]
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
@@ -99,11 +102,13 @@ fn main() -> ExitCode {
             let views = match (
                 flag(&args, "--level"),
                 flag(&args, "--section"),
+                flag(&args, "--elevation"),
                 args.iter().any(|a| a == "--all"),
             ) {
-                (Some(l), None, false) => Some(View::Plan(l.to_string())),
-                (None, Some(s), false) => Some(View::Section(s.to_string())),
-                (None, None, true) => Some(View::All),
+                (Some(l), None, None, false) => Some(View::Plan(l.to_string())),
+                (None, Some(s), None, false) => Some(View::Section(s.to_string())),
+                (None, None, Some(e), false) => Some(View::Elevation(e.to_string())),
+                (None, None, None, true) => Some(View::All),
                 _ => None,
             };
             match (positional(&args), views) {
@@ -115,7 +120,7 @@ fn main() -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L>, --section <S> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L>, --section <S>, --elevation <north|south|east|west> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -1090,7 +1095,8 @@ fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>)
 enum View {
     Plan(String),
     Section(String),
-    /// Every level plan and every declared section.
+    Elevation(String),
+    /// Every level plan, every declared section and the four elevations.
     All,
 }
 
@@ -1100,33 +1106,36 @@ fn draw(path: &str, view: View, out: Option<&str>, dxf: bool) -> ExitCode {
     };
     let g = bimowl_geom::build(&p);
     let all = matches!(view, View::All);
-    let jobs: Vec<(String, bool)> = match view {
-        View::Plan(l) => vec![(l, false)],
-        View::Section(s) => vec![(s, true)],
+    // (name, kind): 0 plan, 1 section, 2 elevation
+    let jobs: Vec<(String, u8)> = match view {
+        View::Plan(l) => vec![(l, 0)],
+        View::Section(s) => vec![(s, 1)],
+        View::Elevation(e) => vec![(e, 2)],
         View::All => p
             .levels
             .iter()
-            .map(|l| (l.name.clone(), false))
-            .chain(p.sections.iter().map(|s| (s.name.clone(), true)))
+            .map(|l| (l.name.clone(), 0))
+            .chain(p.sections.iter().map(|s| (s.name.clone(), 1)))
+            .chain(Look::ALL.iter().map(|l| (l.name().to_string(), 2)))
             .collect(),
     };
     let ext = if dxf { "dxf" } else { "svg" };
     let stem = default_out(path, ext);
     let stem = stem.trim_end_matches(&format!(".{ext}"));
-    for (name, is_section) in &jobs {
-        let drawing = if *is_section {
-            bimowl_draw::section::section(&p, &g, name)
-        } else {
-            bimowl_draw::plan(&p, &g, name, bimowl_draw::CUT)
+    for (name, kind) in &jobs {
+        let drawing = match kind {
+            1 => bimowl_draw::section::section(&p, &g, name),
+            2 => Look::parse(name).and_then(|l| bimowl_draw::section::elevation(&p, &g, l)),
+            _ => bimowl_draw::plan(&p, &g, name, bimowl_draw::CUT),
         };
         let Some(d) = drawing else {
-            let (what, known): (&str, Vec<&str>) = if *is_section {
-                (
+            let (what, known): (&str, Vec<&str>) = match kind {
+                1 => (
                     "section",
                     p.sections.iter().map(|s| s.name.as_str()).collect(),
-                )
-            } else {
-                ("level", p.levels.iter().map(|l| l.name.as_str()).collect())
+                ),
+                2 => ("elevation", Look::ALL.iter().map(|l| l.name()).collect()),
+                _ => ("level", p.levels.iter().map(|l| l.name.as_str()).collect()),
             };
             let known = if known.is_empty() {
                 "none (declare one: section S1 along B from 1 to 6)".to_string()

@@ -172,3 +172,42 @@ fn tower_section_has_every_level() {
         .count();
     assert!(cut_walls >= 30, "{cut_walls}");
 }
+
+#[test]
+fn house_north_elevation_golden() {
+    let (p, g) = load("house");
+    let d = bimowl_draw::section::elevation(&p, &g, bimowl_core::model::Look::North).unwrap();
+    golden("house-north.txt", &dump(&d));
+    // windows of the north wall on both storeys, nothing from the south side
+    let ids: BTreeSet<&str> = d.prims.iter().filter_map(|p| p.id.as_deref()).collect();
+    assert!(ids.contains("L00/window/3.A-B") && ids.contains("L01/window/3.B-C"));
+    assert!(!ids.iter().any(|i| i.contains("window/1.")), "{ids:?}");
+}
+
+#[test]
+fn tower_elevation_shows_every_level_and_facade_window() {
+    let (p, g) = load("tower-30");
+    let d = bimowl_draw::section::elevation(&p, &g, bimowl_core::model::Look::South).unwrap();
+    let lines = d
+        .prims
+        .iter()
+        .filter(|p| p.layer == "A-LEVEL" && matches!(p.shape, Shape::Line(..)))
+        .count();
+    assert_eq!(lines, 32);
+    let model: BTreeSet<String> = p
+        .elements
+        .iter()
+        .filter(|e| e.kind() == Kind::Window && e.level == "L05")
+        .map(|e| e.id().to_string())
+        .filter(|id| id.starts_with("L05/window/1."))
+        .collect();
+    let drawn: BTreeSet<String> = d
+        .prims
+        .iter()
+        .filter(|p| p.layer == "A-GLAZ")
+        .filter_map(|p| p.id.clone())
+        .filter(|id| id.starts_with("L05/"))
+        .collect();
+    assert!(!model.is_empty());
+    assert_eq!(drawn, model);
+}

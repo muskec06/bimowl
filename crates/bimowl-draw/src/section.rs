@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! Vertical sections along a declared `section` line (D-044).
+//! Vertical sections along a declared `section` line (D-044) and elevations (D-045).
 //!
 //! Drawing coordinates: x = distance along the cut, left to right as the viewer sees it
 //! (looking towards `look`), y = height above project zero. Elements the plane crosses are
@@ -9,7 +9,7 @@
 //! a level dimension chain and the crossing grid axes complete the sheet.
 
 use super::{BUBBLE, Drawing, Labels, Shape, TEXT, circle_points};
-use bimowl_core::model::{AxisDir, Kind, Mm, Point2, Project, SectionCut};
+use bimowl_core::model::{AxisDir, Kind, Look, Mm, Point2, Project, SectionCut};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 
 /// Distance the drawing extends past the section ends (catches walls centred on the end axes).
@@ -221,7 +221,11 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
     // paper size
     let n = super::svg::fit_scale(hi - lo + 6000.0, zmax - zmin + 4000.0);
     levels(p, (lo, hi), n, &mut d);
-    axes(p, c, &pl, (lo, hi), (zmin, zmax), &mut d);
+    let family = match p.grid.axis(&c.axis) {
+        Some((AxisDir::X, _)) => AxisDir::Y,
+        _ => AxisDir::X,
+    };
+    axes(p, family, &pl, (lo, hi), (zmin, zmax), &mut d);
     Some(d)
 }
 
@@ -315,26 +319,25 @@ fn levels(p: &Project, (lo, hi): (f64, f64), n: f64, d: &mut Drawing) {
     }
 }
 
-/// Grid axes of the other set that cross the section, with bubbles on top.
+/// Grid axes of one set that cross the drawing, with bubbles on top.
 fn axes(
     p: &Project,
-    c: &SectionCut,
+    family: AxisDir,
     pl: &Plane,
     (lo, hi): (f64, f64),
     (zmin, zmax): (f64, f64),
     d: &mut Drawing,
 ) {
-    let across = match p.grid.axis(&c.axis) {
-        Some((AxisDir::X, _)) => &p.grid.y,
-        Some((AxisDir::Y, _)) => &p.grid.x,
-        None => return,
+    let list = match family {
+        AxisDir::X => &p.grid.x,
+        AxisDir::Y => &p.grid.y,
     };
-    let mut v: Vec<(f64, &str)> = across
+    let mut v: Vec<(f64, &str)> = list
         .iter()
         .map(|a| {
-            let q = match p.grid.axis(&c.axis) {
-                Some((AxisDir::X, _)) => Point2::new(0.0, a.position),
-                _ => Point2::new(a.position, 0.0),
+            let q = match family {
+                AxisDir::X => Point2::new(a.position, 0.0),
+                AxisDir::Y => Point2::new(0.0, a.position),
             };
             (pl.s(q), a.name.as_str())
         })
@@ -352,4 +355,120 @@ fn axes(
         d.push("S-GRID", None, Shape::Circle(b, BUBBLE));
         d.push("S-GRID", None, Shape::Text(b, TEXT * 1.4, name.to_string()));
     }
+}
+
+/// Elevation of the facade facing `facing` (the viewer stands on that side and looks back
+/// at the building). Every wall, column, beam, door, window and stair is projected onto the
+/// view plane; an outline is drawn unless a nearer wall, column or slab covers it fully
+/// (D-045). Slab edges, level lines, the ground line and the grid axes along the facade
+/// complete the sheet.
+pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
+    if g.items.is_empty() {
+        return None;
+    }
+    let look = Point2::new(-facing.dir().x, -facing.dir().y);
+    // the plane sits far outside the building on the facing side; depths are then positive
+    let far = 1e7;
+    let pl = Plane {
+        o: Point2::new(-look.x * far, -look.y * far),
+        look,
+        right: Point2::new(look.y, -look.x),
+    };
+    struct Seen<'a> {
+        it: &'a Item,
+        rect: Rect,
+        near: f64,
+        opaque: bool,
+    }
+    let mut seen: Vec<Seen> = Vec::new();
+    for it in &g.items {
+        let opaque = matches!(it.kind, Kind::Wall | Kind::Column | Kind::Slab);
+        if line_layer(it.kind).is_none() && it.kind != Kind::Slab {
+            continue;
+        }
+        for Prism { profile, z0, z1 } in &it.solids {
+            let ((d0, _), (s0, s1)) = pl.extent(profile);
+            if s1 - s0 < 1e-6 || z1 - z0 < 1e-6 {
+                continue;
+            }
+            seen.push(Seen {
+                it,
+                rect: (s0, *z0, s1, *z1),
+                near: d0,
+                opaque,
+            });
+        }
+    }
+    let (mut lo, mut hi) = (f64::MAX, f64::MIN);
+    let (mut zmin, mut zmax) = (f64::MAX, f64::MIN);
+    for v in &seen {
+        lo = lo.min(v.rect.0);
+        hi = hi.max(v.rect.2);
+        zmin = zmin.min(v.rect.1);
+        zmax = zmax.max(v.rect.3);
+    }
+    // nearest first, so a cover test only looks at earlier entries
+    let mut order: Vec<usize> = (0..seen.len()).collect();
+    order.sort_by(|&a, &b| seen[a].near.total_cmp(&seen[b].near).then(a.cmp(&b)));
+    let mut covers: Vec<Rect> = Vec::new();
+    let mut shown = vec![false; seen.len()];
+    // cover rects grouped by near depth: an element is hidden only by strictly nearer ones
+    let mut k = 0;
+    while k < order.len() {
+        let mut j = k;
+        while j < order.len() && seen[order[j]].near - seen[order[k]].near < 1.0 {
+            j += 1;
+        }
+        for &i in &order[k..j] {
+            let r = seen[i].rect;
+            shown[i] = !covers.iter().any(|c| {
+                c.0 <= r.0 + 1e-6 && r.2 <= c.2 + 1e-6 && c.1 <= r.1 + 1e-6 && r.3 <= c.3 + 1e-6
+            });
+        }
+        for &i in &order[k..j] {
+            if seen[i].opaque && shown[i] {
+                covers.push(seen[i].rect);
+            }
+        }
+        k = j;
+    }
+    let mut d = Drawing {
+        title: format!("{} elevation {}", p.name, facing.name()),
+        prims: Vec::new(),
+    };
+    for (i, v) in seen.iter().enumerate() {
+        if !shown[i] {
+            continue;
+        }
+        let layer = match v.it.kind {
+            Kind::Slab => "S-SLAB-EDGE",
+            Kind::Wall => "A-WALL",
+            Kind::Column | Kind::Beam => "S-COLS",
+            k => line_layer(k).unwrap_or("A-WALL-PRJ"),
+        };
+        d.push(
+            layer,
+            Some(&v.it.id.to_string()),
+            Shape::Polygon(rect_pts(v.rect)),
+        );
+    }
+    let n = super::svg::fit_scale(hi - lo + 6000.0, zmax - zmin + 4000.0);
+    levels(p, (lo, hi), n, &mut d);
+    let ground = p.level("L00").map_or(zmin, |l| l.elevation);
+    let k = (n / 100.0).max(1.0);
+    d.push(
+        "S-SLAB",
+        None,
+        Shape::Line(
+            Point2::new(lo - 1000.0 * k, ground),
+            Point2::new(hi + 1000.0 * k, ground),
+        ),
+    );
+    let family = if look.x == 0.0 {
+        AxisDir::X
+    } else {
+        AxisDir::Y
+    };
+    axes(p, family, &pl, (lo, hi), (zmin, zmax), &mut d);
+    Some(d)
 }
