@@ -41,4 +41,4 @@
 | [04-foreign-takeoff-checks](../steps/phase-6/04-foreign-takeoff-checks.md) | done | b44edf6 |
 | [05a-foreign-fixtures](../steps/phase-6/05a-foreign-fixtures.md) | done | fd66f05 |
 | [05b-faceted-solids](../steps/phase-6/05b-faceted-solids.md) | done | 4ec56da |
-| [06-phase-7-plan](../steps/phase-6/06-phase-7-plan.md) | done | HASH06 |
+| [06-phase-7-plan](../steps/phase-6/06-phase-7-plan.md) | done | 80b7275 |

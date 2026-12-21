@@ -11,7 +11,7 @@ Revit, Archicad or other commercial tools have not been tried.
 | --- | --- | --- |
 | phase-6/05a-foreign-fixtures | fd66f05 | Test building by IfcOpenShell; mapped items, clipping, steel profiles. |
 | phase-6/05b-faceted-solids | 4ec56da | Breps, tessellations and leaning extrusions through a closed mesh. |
-| phase-6/06-phase-7-plan | HASH06 | Phase 7 steps: parameters, regions, rooms, massing, options. |
+| phase-6/06-phase-7-plan | 80b7275 | Phase 7 steps: parameters, regions, rooms, massing, options. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-6/06-phase-7-plan — done (HASH06)
+### phase-6/06-phase-7-plan — done (80b7275)
 - What exists: docs/steps/phase-7/01–06 (parameters, regions, rooms by relation, progressive
   design, options, phase-8 plan); phase 6 report; phase 6 table and notes in docs/history/phase-6.md.
 - Next step will use: crates/bimowl-core/src/lang/{lexer,parser}.rs (numbers and lengths).
