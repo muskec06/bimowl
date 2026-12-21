@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-1/06-phase-2-plan — done (HASH)
+### phase-1/06-phase-2-plan — done (a1b6f03)
 - What exists: docs/steps/phase-2/01–06 (wall joins, takeoff, price book + cost, CSV/XLSX
   budget, IFC base quantities + 0.5 % check, phase-3 plan); phase-1 table in docs/history.
 - Next step will use: `bimowl_geom::build`, walls in `Geometry.items` (kind wall, solids[0]).

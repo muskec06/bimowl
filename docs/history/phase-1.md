@@ -41,4 +41,4 @@ Older handoff notes, newest first.
 | [03-ifc-elements](../steps/phase-1/03-ifc-elements.md) | done | 8024d65 |
 | [04-glb-and-preview](../steps/phase-1/04-glb-and-preview.md) | done | 11f2281 |
 | [05-ifc-validation](../steps/phase-1/05-ifc-validation.md) | done | d976ac6 |
-| [06-phase-2-plan](../steps/phase-1/06-phase-2-plan.md) | done | see phase-2 STATUS |
+| [06-phase-2-plan](../steps/phase-1/06-phase-2-plan.md) | done | a1b6f03 |

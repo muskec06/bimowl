@@ -12,7 +12,7 @@ with a pinned IfcOpenShell (schema, EXPRESS rules, class counts, wall/slab volum
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | phase-1/05-ifc-validation | d976ac6 | IfcOpenShell oracle in CI and check.sh; `stats --json` gives volumes. |
-| phase-1/06-phase-2-plan | HASH | Phase 2 step files 01–06; STATUS and history updated. |
+| phase-1/06-phase-2-plan | a1b6f03 | Phase 2 step files 01–06; STATUS and history updated. |
 
 ## Metrics
 | Metric | Value | Previous | Target |
