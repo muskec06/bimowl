@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-3/06-phase-4-plan — done (HASH)
+### phase-3/06-phase-4-plan — done (ca15280)
 - What exists: docs/steps/phase-4/01–06 (MCP server, AGENTS.md + prompt card, show/where/
   edit tools, offline eval harness, live eval, phase-5 plan); phase-3 phase-end report.
 - Next step will use: CLI command functions in bimowl-cli (move shared code to a lib if the

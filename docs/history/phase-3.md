@@ -38,4 +38,4 @@ Older handoff notes of phase 3, moved here from docs/STATUS.md.
 | [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | done | c7f38fa |
 | [04-clash](steps/phase-3/04-clash.md) | done | 87d18be |
 | [05-ids](steps/phase-3/05-ids.md) | done | 2d26c8c |
-| [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | done | HASH |
+| [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | done | ca15280 |
