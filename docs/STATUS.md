@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-plan-cut](steps/phase-5/01-plan-cut.md) | done | HASH |
+| [01-plan-cut](steps/phase-5/01-plan-cut.md) | done | 3adc0fb |
 | [02-plan-svg](steps/phase-5/02-plan-svg.md) | pending | |
 | [03-dimensions](steps/phase-5/03-dimensions.md) | pending | |
 | [04-dxf](steps/phase-5/04-dxf.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-5/01-plan-cut — done (HASH)
+### phase-5/01-plan-cut — done (3adc0fb)
 - What exists: crate `bimowl-draw` (`plan(&Project, &Geometry, level, cut) -> Option<Drawing>`,
   `Drawing{title, prims}`, `Prim{layer, id, shape}`, `Shape::{Line, Polygon, Hatch, Circle,
   Arc, Text}`, `LAYERS`, `counts`, `bounds`, `dump`, `r1`; `merged_outline`, `Frame`).
