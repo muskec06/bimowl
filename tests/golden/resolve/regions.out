@@ -1,0 +1,21 @@
+building "Regions"
+grid x A=0 B=9000 C=18000
+grid y 1=0 2=6000 3=12000
+level L00 0
+level L01 3200
+L00/column/core.sw C at (300,300)
+L00/column/core.c C at (4500,3000)
+L00/column/hall.ne C at (18000,12000)
+L00/wall/core.1 W (300,300)-(8700,300)
+L00/wall/core.2 W (8700,300)-(8700,5700)
+L00/wall/core.3 W (8700,5700)-(300,5700)
+L00/wall/core.4 W (300,5700)-(300,300)
+L00/wall/mid W (2300,300)-(2300,5700)
+L00/slab/hall S [(8700,300) (18000,300) (18000,12000) (8700,12000)]
+L00/space/meet office [(9100,1150) (17900,1150) (17900,5850) (9100,5850)]
+L00/space/half office [(8700,6150) (18000,6150) (18000,12000) (8700,12000)]
+L00/stair/st (2900,3800)-(7400,3800) width 1000 to L01
+L01/slab/A-1.C-3 S [(0,0) (18000,0) (18000,12000) (0,12000)]
+L01/opening/well in A-1.C-3 [(2300,3300) (8200,3300) (8200,5700) (2300,5700)]
+L01/opening/shaft in A-1.C-3 [(300,300) (2300,300) (2300,5700) (300,5700)]
+ok: 2 levels, 5 walls, 2 slabs, 3 columns, 2 openings, 2 spaces, 1 stair

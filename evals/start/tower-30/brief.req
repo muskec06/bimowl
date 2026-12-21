@@ -1,0 +1,13 @@
+# What the 30-storey tower was designed for; `bimowl test examples/tower-30`.
+brief "Tower 30"
+prices "../sample.prices"
+require levels >= 30
+require height <= 110 m
+require space type office area >= 44000 m2
+require level L01..L29 count door >= 4
+require level L01..L29 count stair >= 2
+require elements column >= 1000
+require grid x spacing <= 8.1 m
+require slab material concrete volume >= 15000 m3
+require wall type CW gross_side_area >= 19000 m2
+require cost <= 320000000

@@ -1,0 +1,28 @@
+# regions: strips, what is left, insets, points; declared after their use
+building "Regions"
+grid x A..C every 9000
+grid y 1..3 every 6000
+level L00 at 0 use typ
+level L01 at 3200 use roof
+region flight of well south 1000 inset 600x0
+region well of core without lift, duct north 2400
+region lift of core west (2 * 1000)
+region duct of core east 500
+region core within A/1 .. B/2 inset 300
+region hall within core.se .. C/3
+region meet within B/1+(0,1000) .. C/2 inset 100x(100+50)
+type wall W thickness 200 material concrete
+type slab S thickness 200 material concrete
+type column C section 300x300 material concrete
+template typ
+  column C at core.sw core.c, hall.ne
+  wall W loop core
+  wall W from lift.se to lift.ne as mid
+  slab S outline hall
+  space office within meet
+  space office within hall.w .. C/3 as half
+  stair width 1000 from flight.w to flight.e+(-200,0) as st
+template roof
+  slab S within A/1 .. C/3
+  void within well
+  void within core.sw .. lift.ne as shaft

@@ -28,11 +28,72 @@ pub enum NameItem {
     All(Span),
 }
 
-/// Grid reference pattern `x/y` with an optional offset: `A/1`, `*/*`, `B..E/2`, `C/3+(400,-400)`.
+/// Points of a named region: corners, side middles and the centre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Corner {
+    SW,
+    S,
+    SE,
+    E,
+    NE,
+    N,
+    NW,
+    W,
+    C,
+}
+
+impl Corner {
+    /// Round the region from the south-west, anticlockwise like the grid; the centre last.
+    pub const ALL: [(Corner, &str); 9] = [
+        (Corner::SW, "sw"),
+        (Corner::S, "s"),
+        (Corner::SE, "se"),
+        (Corner::E, "e"),
+        (Corner::NE, "ne"),
+        (Corner::N, "n"),
+        (Corner::NW, "nw"),
+        (Corner::W, "w"),
+        (Corner::C, "c"),
+    ];
+}
+
+/// A side of a region.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    West,
+    East,
+    South,
+    North,
+}
+
+impl Side {
+    pub const ALL: [(Side, &str); 4] = [
+        (Side::West, "west"),
+        (Side::East, "east"),
+        (Side::South, "south"),
+        (Side::North, "north"),
+    ];
+}
+
+/// What a region starts from: `within A/1 .. B/2` or `of core`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RegionBase {
+    Within(Box<(AnchorPat, AnchorPat)>),
+    Of(Name),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum PointPat {
+    /// `x/y`: `A/1`, `*/*`, `B..E/2`
+    Grid(NameItem, NameItem),
+    /// `core.sw`
+    Region(Name, Corner),
+}
+
+/// A place on the plan with an optional offset: `A/1`, `*/*`, `C/3+(400,-400)`, `core.sw`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AnchorPat {
-    pub x: NameItem,
-    pub y: NameItem,
+    pub at: PointPat,
     pub offset: Option<(f64, f64)>,
     pub span: Span,
 }
@@ -104,6 +165,14 @@ pub enum StmtKind {
         from: Name,
         to: Name,
         look: Option<Name>,
+    },
+    /// `region lift of core [without hall, ...] [west 3400] [inset 200 | 200x0]`
+    Region {
+        name: Name,
+        base: RegionBase,
+        without: Vec<Name>,
+        strip: Option<(Side, f64)>,
+        inset: (f64, f64),
     },
 }
 
@@ -291,9 +360,21 @@ impl Display for NameItem {
     }
 }
 
+impl Display for PointPat {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            PointPat::Grid(x, y) => write!(f, "{x}/{y}"),
+            PointPat::Region(n, c) => {
+                let c = Corner::ALL.iter().find(|a| a.0 == *c).map_or("", |a| a.1);
+                write!(f, "{n}.{c}")
+            }
+        }
+    }
+}
+
 impl Display for AnchorPat {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(f, "{}/{}", self.x, self.y)?;
+        write!(f, "{}", self.at)?;
         if let Some((dx, dy)) = self.offset {
             write!(f, "+({dx},{dy})")?;
         }
@@ -469,6 +550,31 @@ impl Display for StmtKind {
             StmtKind::Override { levels, .. } => {
                 f.write_str("override ")?;
                 list(f, levels, ", ")
+            }
+            StmtKind::Region {
+                name,
+                base,
+                without,
+                strip,
+                inset,
+            } => {
+                match base {
+                    RegionBase::Within(r) => write!(f, "region {name} within {} .. {}", r.0, r.1)?,
+                    RegionBase::Of(n) => write!(f, "region {name} of {n}")?,
+                }
+                if !without.is_empty() {
+                    f.write_str(" without ")?;
+                    list(f, without, ", ")?;
+                }
+                if let Some((side, by)) = strip {
+                    let side = Side::ALL.iter().find(|s| s.0 == *side).map_or("", |s| s.1);
+                    write!(f, " {side} {by}")?;
+                }
+                match inset {
+                    (0.0, 0.0) => Ok(()),
+                    (x, y) if x == y => write!(f, " inset {x}"),
+                    (x, y) => write!(f, " inset {x}x{y}"),
+                }
             }
             StmtKind::Section {
                 name,

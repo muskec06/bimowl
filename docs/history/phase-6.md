@@ -40,6 +40,15 @@
 - Decision: D-050. Open: preview ignores voids of non-wall items; public sample files were not
   fetched (no licence-checked source chosen).
 
+### phase-6/05b-faceted-solids — done (4ec56da)
+- What exists: crates/bimowl-ifcin/src/mesh.rs (`Mesh::{face, pushed, prisms, largest_side}`,
+  `layers`), breps and tessellations in solid.rs `faces`; qto handles stacked solids
+  (`plan`, `stacked`, `risers`); foreign-ifc.py has no skipped geometry left.
+- Next step will use: nothing of it; phase 7 works on the language (docs/PROJECT.md §5).
+- Run: `python3 scripts/foreign-ifc.py` (needs a release build)
+- Decision: D-051. Open: never tried on a Revit or Archicad export (needs a file from the owner);
+  a leaning beam's length is its plan length.
+
 ## Phase 6 steps
 
 | Step | Status | Commit |

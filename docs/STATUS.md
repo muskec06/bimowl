@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/02-regions
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-7/03-rooms-by-relation
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-6-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -30,13 +30,22 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-parameters](steps/phase-7/01-parameters.md) | done | 3316cf4 |
-| [02-regions](steps/phase-7/02-regions.md) | pending | |
+| [02-regions](steps/phase-7/02-regions.md) | done | HASH2 |
 | [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | pending | |
 | [04-progressive-design](steps/phase-7/04-progressive-design.md) | pending | |
 | [05-options](steps/phase-7/05-options.md) | pending | |
 | [06-phase-8-plan](steps/phase-7/06-phase-8-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-7/02-regions — done (HASH2)
+- What exists: crates/bimowl-core/src/resolve/regions.rs (`Region{w,e,s,n}` of `Edge{axis, off,
+  at}`, `B::{read_regions, find_region, points}`, `Region::{point, minus}`), ast `PointPat`,
+  `Corner`, `Side`, `RegionBase`; parser `region`, `rectangle`, `corners`; tower-30 has 0 offsets.
+- Next step will use: `Region` and `find_region` as the area rooms are cut from.
+- Run: `cargo test -q -p bimowl-core --test resolve_golden` (tests/golden/resolve/regions.bimowl)
+- Decision: D-053. tower-30 model text 5,005 → 4,636 bytes (−7 %), IFC byte-identical.
+- Open: regions belong to the project, not to one template; rectangles only.
 
 ### phase-7/01-parameters — done (3316cf4)
 - What exists: crates/bimowl-core/src/lang/params.rs (`Params::{read, unused}`), parser.rs
@@ -53,15 +62,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: crates/bimowl-core/src/lang/{lexer,parser}.rs (numbers and lengths).
 - Run: `cat docs/steps/phase-7/01-parameters.md`
 - Open: evals were last run at phase-5/05a (15/15); rerun when the language changes.
-
-### phase-6/05b-faceted-solids — done (4ec56da)
-- What exists: crates/bimowl-ifcin/src/mesh.rs (`Mesh::{face, pushed, prisms, largest_side}`,
-  `layers`), breps and tessellations in solid.rs `faces`; qto handles stacked solids
-  (`plan`, `stacked`, `risers`); foreign-ifc.py has no skipped geometry left.
-- Next step will use: nothing of it; phase 7 works on the language (docs/PROJECT.md §5).
-- Run: `python3 scripts/foreign-ifc.py` (needs a release build)
-- Decision: D-051. Open: never tried on a Revit or Archicad export (needs a file from the owner);
-  a leaning beam's length is its plan length.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

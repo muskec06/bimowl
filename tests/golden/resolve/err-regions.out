@@ -1,0 +1,23 @@
+err-regions.bimowl:8:8 error E0102 duplicate region "core"
+err-regions.bimowl:9:8 error E0122 region "flat" is empty: 0 x 6000
+  hint: corners must differ in x and in y, and the inset must leave something
+err-regions.bimowl:10:8 error E0122 region "gone" is empty: 3000 x 0
+  hint: corners must differ in x and in y, and the inset must leave something
+err-regions.bimowl:11:8 error E0123 a strip of 9500 does not fit: "wide" has 9000 there
+err-regions.bimowl:13:29 error E0123 taking "mid" away does not leave a rectangle
+  hint: it must fill one whole side, like a strip: region lift of core west 3400
+err-regions.bimowl:14:8 error E0124 region "a" depends on itself
+  hint: it uses: b
+err-regions.bimowl:15:8 error E0124 region "b" depends on itself
+  hint: it uses: a
+err-regions.bimowl:16:13 error E0121 unknown region "coer"
+  hint: did you mean core?
+err-regions.bimowl:17:28 error E0121 unknown region "nothing"
+  hint: regions: c, core, flat, gone, mid, rest, wide
+err-regions.bimowl:19:23 error E0121 unknown region "cor"
+  hint: did you mean core?
+err-regions.bimowl:21:15 error E0121 unknown region "hall"
+  hint: regions: a, b, c, core, far, flat, gone, mid, rest, wide
+err-regions.bimowl:23:23 error E0121 unknown region "core.middle"
+  hint: points of a region: .sw .s .se .e .ne .n .nw .w .c
+12 errors

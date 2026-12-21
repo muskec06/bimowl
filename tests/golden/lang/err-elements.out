@@ -3,7 +3,7 @@
 err-elements.bimowl:2:3 error E0020 column needs `at`
   hint: e.g. column C60 at */*
 err-elements.bimowl:3:19 error E0011 expected `/`, found end of line
-  hint: grid references are written <x-axis>/<y-axis>, e.g. A/1
+  hint: grid references are written <x-axis>/<y-axis>, e.g. A/1, or as a point of a region, e.g. core.sw
 err-elements.bimowl:4:27 error E0011 expected an angle in degrees, found end of line
 err-elements.bimowl:5:32 error E0019 `sill` is not allowed on wall
   hint: wall takes: along, from, to, loop, offset, height, as

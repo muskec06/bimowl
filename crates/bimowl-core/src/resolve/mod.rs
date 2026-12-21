@@ -6,6 +6,7 @@
 
 mod elements;
 mod files;
+mod regions;
 
 pub use files::{FsLoader, Loader, MemLoader, join};
 
@@ -299,6 +300,7 @@ impl<'a> Ctx<'a> {
                 StmtKind::Import(_)
                 | StmtKind::Let { .. }
                 | StmtKind::Override { .. }
+                | StmtKind::Region { .. }
                 | StmtKind::Section { .. } => {}
             }
         }

@@ -3,10 +3,11 @@
 //! Element expansion: templates onto levels, overrides (add, remove, replace), then hosts
 //! (doors, windows and openings in walls, voids in slabs) and type checks.
 
+use super::regions::Regions;
 use super::{Ctx, FileStmt, Loc};
 use crate::lang::ast::{
-    AnchorPat, BodyKind, BodyStmt, Clause, ElemKind, ElemStmt, Endpoint, Name, NameItem, Selector,
-    StmtKind,
+    AnchorPat, BodyKind, BodyStmt, Clause, ElemKind, ElemStmt, Endpoint, Name, NameItem, PointPat,
+    Selector, StmtKind,
 };
 use crate::model::{
     Anchor, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Mm, Opening,
@@ -14,7 +15,7 @@ use crate::model::{
 };
 use std::collections::HashSet;
 
-const EPS: Mm = 1e-6;
+pub(super) const EPS: Mm = 1e-6;
 
 struct Draft {
     level: usize,
@@ -90,16 +91,30 @@ fn gref(d: AxisDir, axis: &str, cross: &str) -> GridRef {
     }
 }
 
-struct B<'c, 'a> {
-    cx: &'c mut Ctx<'a>,
+/// The region that gives all these points (`within core`, `loop core`), if one does.
+fn whole_region(pats: &[&AnchorPat]) -> Option<String> {
+    let name = |p: &AnchorPat| match &p.at {
+        PointPat::Region(n, _) if p.offset.is_none() => Some(n.text.clone()),
+        _ => None,
+    };
+    let first = name(pats.first()?)?;
+    let same = |p: &&AnchorPat| name(p).as_deref() == Some(first.as_str());
+    pats.iter().all(same).then_some(first)
+}
+
+pub(super) struct B<'c, 'a> {
+    pub(super) cx: &'c mut Ctx<'a>,
     drafts: Vec<Draft>,
+    pub(super) regions: Regions,
 }
 
 pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
     let mut b = B {
         cx,
         drafts: Vec::new(),
+        regions: Regions::new(),
     };
+    b.read_regions(stmts);
     let n = b.cx.levels.len();
     let mut touched = vec![false; n];
     for (li, t) in touched.iter_mut().enumerate() {
@@ -329,7 +344,7 @@ impl B<'_, '_> {
     }
 
     /// Axis names of one direction matched by an item (`A`, `A..F`, `*`), in position order.
-    fn axis_item(
+    pub(super) fn axis_item(
         &mut self,
         file: usize,
         it: &NameItem,
@@ -368,25 +383,14 @@ impl B<'_, '_> {
         }
     }
 
-    /// Every intersection an anchor pattern matches.
-    fn refs(&mut self, file: usize, p: &AnchorPat) -> Option<Vec<GridRef>> {
-        let h = "grid references are <x-axis>/<y-axis>, e.g. A/1";
-        let (_, xs) = self.axis_item(file, &p.x, Some(AxisDir::X), h)?;
-        let (_, ys) = self.axis_item(file, &p.y, Some(AxisDir::Y), h)?;
-        Some(
-            xs.iter()
-                .flat_map(|x| ys.iter().map(move |y| GridRef::new(x, y)))
-                .collect(),
-        )
-    }
-
     fn anchors_of(&mut self, file: usize, p: &AnchorPat) -> Option<Vec<Anchor>> {
-        let refs = self.refs(file, p)?;
-        let (dx, dy) = p.offset.unwrap_or((0.0, 0.0));
-        let out: Vec<Anchor> = refs
-            .into_iter()
-            .map(|r| Anchor::at(r).offset(dx, dy))
-            .collect();
+        let mut out = self.points(file, p)?;
+        if let Some((dx, dy)) = p.offset {
+            for a in &mut out {
+                a.dx += dx;
+                a.dy += dy;
+            }
+        }
         if p.offset.is_some() {
             for a in &out {
                 self.inside(file, p, a);
@@ -396,7 +400,7 @@ impl B<'_, '_> {
     }
 
     /// One anchor (no ranges).
-    fn anchor(&mut self, file: usize, p: &AnchorPat) -> Option<Anchor> {
+    pub(super) fn anchor(&mut self, file: usize, p: &AnchorPat) -> Option<Anchor> {
         let mut v = self.anchors_of(file, p)?;
         if v.len() != 1 {
             let loc = Loc { file, span: p.span };
@@ -550,17 +554,23 @@ impl B<'_, '_> {
         match e.kind {
             ElemKind::Column => {
                 let mut anchors = Vec::new();
+                let mut derived: Vec<String> = Vec::new();
                 for c in &e.clauses {
                     if let Clause::At(pats) = c {
                         for p in pats {
                             match self.anchors_of(file, p) {
-                                Some(v) => anchors.extend(v),
+                                Some(v) => {
+                                    derived.extend(v.iter().map(|a| match &p.at {
+                                        PointPat::Grid(..) => a.grid.id_name(),
+                                        at @ PointPat::Region(..) => at.to_string(),
+                                    }));
+                                    anchors.extend(v);
+                                }
                                 None => return,
                             }
                         }
                     }
                 }
-                let derived: Vec<String> = anchors.iter().map(|a| a.grid.id_name()).collect();
                 let names = self.names(as_name, derived);
                 for (a, name) in anchors.into_iter().zip(names) {
                     let refs = vec![a.grid.clone()];
@@ -780,8 +790,13 @@ impl B<'_, '_> {
                         "e.g. beam B40 from A/1 to C/3 as diag",
                     );
                 }
-                let Some(base) = self.need_as(loc, as_name, kw) else {
-                    return;
+                let region = lp.and_then(|l| whole_region(&l.iter().collect::<Vec<_>>()));
+                let base = match (as_name, region) {
+                    (None, Some(r)) => r,
+                    _ => match self.need_as(loc, as_name, kw) {
+                        Some(b) => b,
+                        None => return,
+                    },
                 };
                 let n = if closed { pts.len() } else { pts.len() - 1 };
                 for i in 0..n {
@@ -808,6 +823,8 @@ impl B<'_, '_> {
                 let name = match (as_name, derived, e.kind) {
                     (Some(n), _, _) => n.text.clone(),
                     (None, Some(d), ElemKind::Slab | ElemKind::Space) => d,
+                    // a void has no name of its own unless a region gives it one
+                    (None, Some(d), _) if self.regions.contains_key(&d) => d,
                     _ => match self.need_as(loc, None, kw) {
                         Some(n) => n,
                         None => return,
@@ -919,6 +936,7 @@ impl B<'_, '_> {
         for c in &e.clauses {
             match c {
                 Clause::Within(a, b) => {
+                    let region = whole_region(&[a, b]);
                     let (a, b) = (self.anchor(file, a)?, self.anchor(file, b)?);
                     let g = &self.cx.grid;
                     let (pa, pb) = (g.resolve(&a)?, g.resolve(&b)?);
@@ -934,7 +952,8 @@ impl B<'_, '_> {
                     let corner = |x: &Anchor, y: &Anchor| {
                         Anchor::at(GridRef::new(&x.grid.x, &y.grid.y)).offset(x.dx, y.dy)
                     };
-                    let name = format!("{}.{}", a.grid.id_name(), b.grid.id_name());
+                    let name = region
+                        .unwrap_or_else(|| format!("{}.{}", a.grid.id_name(), b.grid.id_name()));
                     return Some((
                         vec![
                             corner(&a, &a),
@@ -959,7 +978,7 @@ impl B<'_, '_> {
                     for p in pats {
                         v.push(self.anchor(file, p)?);
                     }
-                    return Some((v, None));
+                    return Some((v, whole_region(&pats.iter().collect::<Vec<_>>())));
                 }
                 _ => {}
             }
@@ -1130,8 +1149,8 @@ impl B<'_, '_> {
         if let Selector::At(pats) = sel {
             let mut s = HashSet::new();
             for p in pats {
-                match self.refs(file, p) {
-                    Some(v) => s.extend(v),
+                match self.points(file, p) {
+                    Some(v) => s.extend(v.into_iter().map(|a| a.grid)),
                     None => return Vec::new(),
                 }
             }

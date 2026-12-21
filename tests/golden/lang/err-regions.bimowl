@@ -1,0 +1,12 @@
+region core
+region core.sw within A/1 .. B/2
+region core of
+region core of all west
+region core of all up 3
+region core of all inset 200 west 3
+region ok of all without a, b west 3 inset 5
+region ok within a.sw .. B/2 inset 5x0
+template t
+  column C at A
+override *
+  remove column at core.sw

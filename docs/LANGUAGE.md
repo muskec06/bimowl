@@ -58,6 +58,21 @@ dx=400, dy=-400 (for partitions, cores, shafts). In `at` lists x and y may be ra
 `*/*` (every intersection), `B..G/2..5`, `A/1 B/2` (several, spaces or commas). The offset
 form works wherever a grid reference is written (`within`, `outline`, `loop`, `from`, `to`).
 
+## Regions
+```
+region core within C/3 .. D/4 inset 400          # a rectangle, here 400 mm inside the bay
+region lift of core west 3400                    # a strip along one side
+region well of core without lift north 2000      # what is left of core, then a strip of it
+region flight of well south 800 inset 600x0      # inset in x and in y
+```
+A `region` (start of line, any order) names a rectangle and makes no element. Parts come in
+this order: `within`/`of`, `without <regions>`, one strip (`west|east|south|north <mm>`),
+`inset`. `within core`, `loop core` and `outline core` take the whole region, and the element
+is called after it unless `as` says otherwise. Its points stand wherever a grid reference does:
+corners `core.sw .se .ne .nw`, side middles `core.s .e .n .w`, centre `core.c`, also with an
+offset. Errors: E0121 unknown region or point, E0122 empty region, E0123 a strip wider than its
+region or a `without` that leaves no rectangle, E0124 depends on itself.
+
 ## Templates and overrides
 ```
 template typical                    # elements of every level that uses it

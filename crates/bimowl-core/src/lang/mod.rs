@@ -9,6 +9,7 @@ mod params;
 mod parser;
 
 pub use params::Params;
+pub(crate) use parser::near;
 pub use parser::{parse, parse_with};
 
 /// A plain number with an optional unit, as in the language: `7500`, `7.5m`, `25cm`.

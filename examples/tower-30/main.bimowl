@@ -24,6 +24,17 @@ type door   D90 size 900x2100
 type door   D120 size 1200x2100
 type window F15 size 1600x2700 sill 300
 
+# West core, inside the bay: lifts, then a stair well along the north wall; east the same.
+region core-w within C/3 .. D/4 inset 400
+region lift-w of core-w west 3400
+region stair-well-w of core-w without lift-w north 2000
+region flight-w of stair-well-w south 800 inset 600x0
+region core-e within E/3 .. F/4 inset 400
+region lift-e of core-e west 3400
+region stair-well-e of core-e without lift-e north 2000
+region flight-e of stair-well-e south 800 inset 600x0
+region meeting within C/2 .. F/3 south 2400
+
 # Typical office floor: frame, two cores, curtain wall, open office.
 template typical
   column C60 at */*
@@ -35,33 +46,33 @@ template typical
   window F15 on 6 between A and H each bay count 4
   window F15 on A between 1 and 6 each bay count 4
   window F15 on H between 1 and 6 each bay count 4
-  # core west: four walls round C/3..D/4, a lift shaft and a stair well
-  wall W30 loop C/3+(400,400) D/3+(-400,400) D/4+(-400,-400) C/4+(400,-400) as core-w
-  wall W20 from C/3+(3800,400) to C/4+(3800,-400) as core-w-mid
-  void within C/3+(400,400) .. C/4+(3800,-400) as lift-w
-  void within C/4+(3800,-2400) .. D/4+(-400,-400) as stair-well-w
-  stair width 1200 from C/4+(4400,-2000) to D/4+(-1000,-2000) as stair-w
+  # core west
+  wall W30 loop core-w
+  wall W20 from lift-w.se to lift-w.ne as core-w-mid
+  void within lift-w
+  void within stair-well-w
+  stair width 1200 from flight-w.w to flight-w.e as stair-w
   door D90 in core-w.1 at 2000 as dw1
   door D90 in core-w-mid at 1500 as dw2
   # core east
-  wall W30 loop E/3+(400,400) F/3+(-400,400) F/4+(-400,-400) E/4+(400,-400) as core-e
-  wall W20 from E/3+(3800,400) to E/4+(3800,-400) as core-e-mid
-  void within E/3+(400,400) .. E/4+(3800,-400) as lift-e
-  void within E/4+(3800,-2400) .. F/4+(-400,-400) as stair-well-e
-  stair width 1200 from E/4+(4400,-2000) to F/4+(-1000,-2000) as stair-e
+  wall W30 loop core-e
+  wall W20 from lift-e.se to lift-e.ne as core-e-mid
+  void within lift-e
+  void within stair-well-e
+  stair width 1200 from flight-e.w to flight-e.e as stair-e
   door D90 in core-e.1 at 2000 as de1
   door D90 in core-e-mid at 1500 as de2
   # meeting rooms along axis 2 next to the cores
   wall W10 along 2 from C to F offset 2400 height 2700 as meet
-  wall W10 from C/2 to C/2+(0,2400) height 2700 as meet.w
-  wall W10 from F/2 to F/2+(0,2400) height 2700 as meet.e
+  wall W10 from meeting.sw to meeting.nw height 2700 as meet.w
+  wall W10 from meeting.se to meeting.ne height 2700 as meet.e
   door D90 on 2 between C and D at 1000
   space office within A/1 .. H/2 as open-s
   space office within A/2 .. C/3 as open-sw
-  space office within C/2+(0,2400) .. F/3 as open-sc
+  space office within meeting.nw .. F/3 as open-sc
   space office within F/2 .. H/3 as open-se
   space office within A/4 .. H/6 as open-n
-  space meeting within C/2 .. F/2+(0,2400) as meeting
+  space meeting within meeting
 
 # Ground floor: lobby, double-height entrance, bigger columns.
 template ground
@@ -71,13 +82,13 @@ template ground
   wall CW along 1, 6 from A to H
   wall CW along A, H from 1 to 6
   door D120 on 1 between D and E as entrance
-  wall W30 loop C/3+(400,400) D/3+(-400,400) D/4+(-400,-400) C/4+(400,-400) as core-w
-  wall W30 loop E/3+(400,400) F/3+(-400,400) F/4+(-400,-400) E/4+(400,-400) as core-e
-  void within C/3+(400,400) .. C/4+(3800,-400) as lift-w
-  void within E/3+(400,400) .. E/4+(3800,-400) as lift-e
-  void within C/4+(3800,-2400) .. D/4+(-400,-400) as stair-well-w
-  stair width 1200 from C/4+(4400,-2000) to D/4+(-1000,-2000) as stair-w
-  stair width 1200 from E/4+(4400,-2000) to F/4+(-1000,-2000) as stair-e
+  wall W30 loop core-w
+  wall W30 loop core-e
+  void within lift-w
+  void within lift-e
+  void within stair-well-w
+  stair width 1200 from flight-w.w to flight-w.e as stair-w
+  stair width 1200 from flight-e.w to flight-e.e as stair-e
   space lobby within A/1 .. H/6 as lobby
 
 # Basement: parking, retaining walls, no facade.
@@ -86,15 +97,15 @@ template basement
   slab S30 within A/1 .. H/6
   wall W30 along 1, 6 from A to H
   wall W30 along A, H from 1 to 6
-  wall W30 loop C/3+(400,400) D/3+(-400,400) D/4+(-400,-400) C/4+(400,-400) as core-w
-  wall W30 loop E/3+(400,400) F/3+(-400,400) F/4+(-400,-400) E/4+(400,-400) as core-e
-  stair width 1200 from C/4+(4400,-2000) to D/4+(-1000,-2000) as stair-w
+  wall W30 loop core-w
+  wall W30 loop core-e
+  stair width 1200 from flight-w.w to flight-w.e as stair-w
   space parking within A/1 .. H/6 as parking
 
 template roof
   slab S30 within A/1 .. H/6
-  void within C/4+(3800,-2400) .. D/4+(-400,-400) as stair-well-w
-  void within E/4+(3800,-2400) .. F/4+(-400,-400) as stair-well-e
+  void within stair-well-w
+  void within stair-well-e
   wall W20 along 1, 6 from A to H height 1100
   wall W20 along A, H from 1 to 6 height 1100
 

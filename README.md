@@ -19,7 +19,7 @@ every build.
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 62 (1) | 16 walls, 11 windows, 7 spaces |
 | [residential-6](examples/residential-6) | 7 | 469 | 77 (4) | 127 beams, 104 windows, 90 columns |
-| [tower-30](examples/tower-30) | 32 | 7,760 | 116 (1) | 2,744 windows, 2,460 beams, 1,488 columns |
+| [tower-30](examples/tower-30) | 32 | 7,760 | 127 (1) | 2,744 windows, 2,460 beams, 1,488 columns |
 <!-- numbers:end -->
 
 ## Why
@@ -71,7 +71,7 @@ bimowl qto other.ifc                          # check, cost, clash, draw, … ta
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities
-bimowl where examples/tower-30 main.bimowl:29   # what one source line makes
+bimowl where examples/tower-30 main.bimowl:40   # what one source line makes
 bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
 ```

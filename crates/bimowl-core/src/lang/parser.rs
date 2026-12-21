@@ -36,7 +36,7 @@ impl Err {
 }
 
 const STATEMENTS: &str =
-    "building, import, let, grid, level, levels, type, template, override, section";
+    "building, import, let, grid, level, levels, type, template, override, section, region";
 const BODY: &str =
     "column, wall, slab, beam, door, window, opening, void, space, stair, remove, replace";
 
@@ -135,7 +135,7 @@ pub fn parse_with(file: &str, src: &str, params: &Params) -> (File, Vec<Diagnost
 }
 
 /// The name closest to `name`, if it is close enough to be a typing mistake.
-pub(super) fn near<'a>(name: &str, all: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+pub(crate) fn near<'a>(name: &str, all: impl Iterator<Item = &'a str>) -> Option<&'a str> {
     let distance = |a: &str, b: &str| {
         let b: Vec<char> = b.chars().collect();
         let mut row: Vec<usize> = (0..=b.len()).collect();
@@ -349,6 +349,22 @@ impl<'a> Cursor<'a> {
         })
     }
 
+    /// Whether the expression in parentheses at the cursor ends the line.
+    fn closes_line(&self) -> bool {
+        let mut depth = 0;
+        for (i, t) in self.toks[self.pos..].iter().enumerate() {
+            match t.tok {
+                Tok::LParen => depth += 1,
+                Tok::RParen => depth -= 1,
+                _ => {}
+            }
+            if depth == 0 {
+                return self.pos + i + 1 == self.toks.len();
+            }
+        }
+        true
+    }
+
     /// The rest of the line as one expression.
     pub(super) fn whole_expr(&mut self) -> R<f64> {
         let v = self.expr()?;
@@ -465,7 +481,71 @@ impl<'a> Cursor<'a> {
     }
 
     /// Does an anchor start here? A name or `*` followed by `/` or `..`.
+    /// `core.sw` at the cursor: a region's name and one of its points.
+    fn region_point(&self) -> Option<(Name, Corner)> {
+        let Some(Tok::Ident(t)) = self.peek_at(0) else {
+            return None;
+        };
+        if self.peek_at(1) == Some(&Tok::Slash) {
+            return None; // an axis
+        }
+        let (text, c) = t.rsplit_once('.')?;
+        let corner = Corner::ALL.iter().find(|a| a.1 == c)?.0;
+        let name = Name {
+            text: text.to_string(),
+            span: self.span(),
+        };
+        Some((name, corner))
+    }
+
+    /// A whole region by name (`within core`), as the anchors at `corners`.
+    fn whole_region(&mut self, corners: &[Corner]) -> Option<Vec<AnchorPat>> {
+        let Some(Tok::Ident(text)) = self.peek_at(0) else {
+            return None;
+        };
+        if matches!(self.peek_at(1), Some(Tok::Slash | Tok::DotDot))
+            || self.region_point().is_some()
+        {
+            return None;
+        }
+        let name = Name {
+            text: text.clone(),
+            span: self.span(),
+        };
+        self.pos += 1;
+        let at = |c: &Corner| AnchorPat {
+            at: PointPat::Region(name.clone(), *c),
+            offset: None,
+            span: name.span,
+        };
+        Some(corners.iter().map(at).collect())
+    }
+
+    /// `A/1 .. B/2` or a region name.
+    fn rectangle(&mut self) -> R<(AnchorPat, AnchorPat)> {
+        if let Some(mut v) = self.whole_region(&[Corner::SW, Corner::NE])
+            && let (Some(b), Some(a)) = (v.pop(), v.pop())
+        {
+            return Ok((a, b));
+        }
+        let a = self.anchor(false)?;
+        self.tok(&Tok::DotDot)
+            .map_err(|e| e.hint("write a rectangle as A/1 .. F/4"))?;
+        Ok((a, self.anchor(false)?))
+    }
+
+    /// Corners of an outline or a loop: a region name or a list of points.
+    fn corners(&mut self) -> R<Vec<AnchorPat>> {
+        match self.whole_region(&[Corner::SW, Corner::SE, Corner::NE, Corner::NW]) {
+            Some(v) => Ok(v),
+            None => self.anchors(false),
+        }
+    }
+
     fn anchor_starts(&self) -> bool {
+        if self.region_point().is_some() {
+            return true;
+        }
         matches!(
             self.peek_at(0),
             Some(Tok::Ident(_) | Tok::Num(..) | Tok::Star)
@@ -488,7 +568,15 @@ impl<'a> Cursor<'a> {
     /// `x/y[+(dx,dy)]`; with `ranges`, x and y may be `*` or `A..F`.
     fn anchor(&mut self, ranges: bool) -> R<AnchorPat> {
         let span = self.span();
-        let hint = "grid references are written <x-axis>/<y-axis>, e.g. A/1";
+        if let Some((name, corner)) = self.region_point() {
+            self.pos += 1;
+            return Ok(AnchorPat {
+                at: PointPat::Region(name, corner),
+                offset: self.offset()?,
+                span,
+            });
+        }
+        let hint = "grid references are written <x-axis>/<y-axis>, e.g. A/1, or as a point of a region, e.g. core.sw";
         let part = |c: &mut Self| -> R<NameItem> {
             if ranges {
                 c.name_item("a grid axis")
@@ -500,8 +588,7 @@ impl<'a> Cursor<'a> {
         self.tok(&Tok::Slash).map_err(|e| e.hint(hint))?;
         let y = part(self).map_err(|e| e.hint(hint))?;
         Ok(AnchorPat {
-            x,
-            y,
+            at: PointPat::Grid(x, y),
             offset: self.offset()?,
             span,
         })
@@ -521,7 +608,7 @@ impl<'a> Cursor<'a> {
     }
 
     fn endpoint(&mut self) -> R<Endpoint> {
-        if matches!(self.peek_at(1), Some(Tok::Slash)) {
+        if matches!(self.peek_at(1), Some(Tok::Slash)) || self.region_point().is_some() {
             Ok(Endpoint::Anchor(self.anchor(false)?))
         } else {
             Ok(Endpoint::Axis(self.name("an axis or a grid reference")?))
@@ -583,6 +670,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
             levels: c.name_items("a level or level range")?,
             body: Vec::new(),
         },
+        "region" => region(c)?,
         "section" => {
             let name = c.name("a section name")?;
             c.word("along")
@@ -632,6 +720,67 @@ fn string(c: &mut Cursor, what: &str) -> R<String> {
         }
         _ => Err(c.expected(&format!("{what} in quotes"))),
     }
+}
+
+fn region(c: &mut Cursor) -> R<StmtKind> {
+    let name = c.name("a region name")?;
+    if name.text.contains('.') {
+        let msg = format!("\"{}\" cannot be a region name", name.text);
+        let hint = "no `.` in it: core.sw is the south-west corner of core";
+        return Err(err(name.span, "E0028", msg).hint(hint));
+    }
+    let base = if c.eat_word("of") {
+        RegionBase::Of(c.name("a region name")?)
+    } else if c.eat_word("within") {
+        RegionBase::Within(Box::new(c.rectangle()?))
+    } else {
+        return Err(c
+            .expected("`within` or `of`")
+            .hint("region core within C/3 .. D/4 inset 400 / region lift of core west 3400"));
+    };
+    let mut without = Vec::new();
+    if c.eat_word("without") {
+        without.push(c.name("a region name")?);
+        while c.eat(&Tok::Comma) {
+            without.push(c.name("a region name")?);
+        }
+    }
+    let side = Side::ALL.iter().find(|s| c.is_word(s.1)).map(|s| s.0);
+    let strip = match side {
+        Some(s) => {
+            c.pos += 1;
+            Some((s, c.number("the depth of the strip")?))
+        }
+        None => None,
+    };
+    let mut inset = (0.0, 0.0);
+    if c.eat_word("inset") {
+        let next = c.peek_at(1);
+        let pair = matches!(next, Some(Tok::Times))
+            || matches!(next, Some(Tok::Ident(t)) if t.strip_prefix('x').is_some_and(
+                |r| r.is_empty() || r.parse::<f64>().is_ok()))
+            || c.peek_at(0) == Some(&Tok::LParen) && !c.closes_line();
+        inset = if pair {
+            c.size()?
+        } else {
+            let v = c.number("an inset in mm")?;
+            (v, v)
+        };
+    }
+    if c.peek().is_some() {
+        return Err(c
+            .expected("west, east, south or north with a depth, `inset`, or the end of the line")
+            .hint(
+                "in this order: region <name> of <region> without <region> west 3400 inset 200",
+            ));
+    }
+    Ok(StmtKind::Region {
+        name,
+        base,
+        without,
+        strip,
+        inset,
+    })
 }
 
 fn use_template(c: &mut Cursor) -> R<Option<Name>> {
@@ -853,7 +1002,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             BodyKind::Element(elem_stmt(c)?)
         }
         "building" | "import" | "let" | "grid" | "level" | "levels" | "type" | "template"
-        | "override" | "section" => {
+        | "override" | "section" | "region" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }
@@ -882,7 +1031,12 @@ fn selector(c: &mut Cursor) -> R<Selector> {
         return Ok(Selector::All(t.span));
     }
     if c.eat_word("at") {
-        return Ok(Selector::At(c.anchors(true)?));
+        let at = c.anchors(true)?;
+        if let Some(p) = at.iter().find(|p| matches!(p.at, PointPat::Region(..))) {
+            let msg = format!("`{p}` cannot select elements");
+            return Err(err(p.span, "E0011", msg).hint("give grid crossings (C/3) or names"));
+        }
+        return Ok(Selector::At(at));
     }
     let mut v = vec![c.name("`*`, `at <grid>` or element names")?];
     while c.eat(&Tok::Comma) {
@@ -969,13 +1123,11 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "from" => Clause::From(c.endpoint()?),
         "to" => Clause::To(c.endpoint()?),
         "within" => {
-            let a = c.anchor(false)?;
-            c.tok(&Tok::DotDot)
-                .map_err(|e| e.hint("write a rectangle as A/1 .. F/4"))?;
-            Clause::Within(a, c.anchor(false)?)
+            let (a, b) = c.rectangle()?;
+            Clause::Within(a, b)
         }
-        "outline" => Clause::Outline(c.anchors(false)?),
-        "loop" => Clause::Loop(c.anchors(false)?),
+        "outline" => Clause::Outline(c.corners()?),
+        "loop" => Clause::Loop(c.corners()?),
         "on" => Clause::On(c.name("an axis")?),
         "between" => {
             let a = c.name("an axis")?;

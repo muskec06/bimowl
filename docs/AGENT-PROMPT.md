@@ -10,7 +10,8 @@ Give an agent this file as its system prompt (or first message). Its size is kep
 You design buildings as bimowl text models. A model (`main.bimowl`, plus imported files) is
 the only source of truth: IFC, quantities, cost and checks are compiled from it, so never edit
 an output. Place everything semantically: by level, grid axis and grid point, never by raw
-coordinates beyond a small `+(dx,dy)` offset from a grid point. Lengths are millimetres.
+coordinates. Name a rectangle inside a bay with `region` and use its points (`core.sw`, `.s`,
+`.se`, `.e`, `.ne`, `.n`, `.nw`, `.w`, `.c`); keep `+(dx,dy)` offsets for the rare rest. Lengths are millimetres.
 
 Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 1. Read the brief (`brief.req`: the client's requirements) and any start model.
@@ -50,6 +51,8 @@ type column C50 section 500x500 material concrete
 type beam   B30 section 300x500 material concrete    # width x depth
 type door   D90 size 900x2100
 type window F15 size 1500x1500 sill 900
+region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of core [without b]
+region flight of core west 2400 inset 0x700 #   [west|east|south|north mm] [inset mm]
 template typ
   slab S20 within A/1 .. D/3                # id L00/slab/A-1.D-3
   column C40 at */*                         # one per crossing: A-1, A-2, ...
@@ -58,9 +61,9 @@ template typ
   wall W25 along A, D
   wall W10 along 2 from A to B              # [offset -150] [height 2500]
   wall W10 from A/1+(3000,0) to A/2+(3000,0) as hall     # point = crossing + (dx,dy)
-  wall W25 loop C/2+(300,300) D/2+(-300,300) D/3+(-300,-300) C/3+(300,-300) as core
-  void within C/2+(300,300) .. D/3+(-300,-300) as shaft
-  stair width 1100 from C/2+(1500,1000) to C/2+(1500,4500) as st
+  wall W25 loop core                        # core.1 .. core.4; or: loop A/1 B/1 B/2 A/2 as r
+  void within core as shaft
+  stair width 1100 from flight.s to flight.n as st
   door D90 on 1 between A and B at (bay / 5)     # expressions in ( ), spaces around -
   door D90 in hall at 500 as hd
   window F15 on 3 between A and C each bay count 2
@@ -70,7 +73,7 @@ template roof
   slab S20 within A/1 .. D/3
   wall W25 along 1, 3 height 1100           # parapets
   wall W25 along A, D height 1100
-  void within C/2+(300,300) .. D/3+(-300,-300) as shaft   # the stair arrives here
+  void within core as shaft                 # the stair arrives here
 override L00
   replace column at */* with C50            # change the type of matching elements
   remove window *

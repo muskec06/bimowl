@@ -122,7 +122,10 @@ fn lex_line(b: &[u8], line: u32) -> Result<Option<Line>, LineError> {
             b'(' => single(&mut i, Tok::LParen),
             b')' => single(&mut i, Tok::RParen),
             b'*' => single(&mut i, Tok::Star),
-            b'x' if num_end == i && b.get(i + 1).is_some_and(u8::is_ascii_digit) => {
+            b'x' if num_end == i
+                && b.get(i + 1)
+                    .is_some_and(|c| c.is_ascii_digit() || *c == b'(') =>
+            {
                 single(&mut i, Tok::Times)
             }
             b'.' if b.get(i + 1) == Some(&b'.') => {
@@ -248,8 +251,8 @@ fn number(b: &[u8], i: &mut usize, line: u32) -> Result<Tok, LineError> {
         "" | "mm" => 1.0,
         "cm" => 10.0,
         "m" => 1000.0,
-        "x" if b.get(*i).is_some_and(u8::is_ascii_digit) => {
-            // `600x600`: stop before the `x`; lex_line turns it into Tok::Times
+        "x" if b.get(*i).is_some_and(|c| c.is_ascii_digit() || *c == b'(') => {
+            // `600x600`, `600x(w/2)`: stop before the `x`; lex_line turns it into Tok::Times
             *i = s;
             return Ok(Tok::Num(value, digits.to_string()));
         }

@@ -1,0 +1,19 @@
+7:1 region ok of all without a, b west 3 inset 5
+8:1 region ok within a.sw .. B/2 inset 5x0
+9:1 template t
+11:1 override *
+--- diagnostics
+err-regions.bimowl:1:12 error E0011 expected `within` or `of`, found end of line
+  hint: region core within C/3 .. D/4 inset 400 / region lift of core west 3400
+err-regions.bimowl:2:8 error E0028 "core.sw" cannot be a region name
+  hint: no `.` in it: core.sw is the south-west corner of core
+err-regions.bimowl:3:15 error E0011 expected a region name, found end of line
+err-regions.bimowl:4:24 error E0011 expected the depth of the strip, found end of line
+err-regions.bimowl:5:20 error E0011 expected west, east, south or north with a depth, `inset`, or the end of the line, found "up"
+  hint: in this order: region <name> of <region> without <region> west 3400 inset 200
+err-regions.bimowl:6:30 error E0011 expected west, east, south or north with a depth, `inset`, or the end of the line, found "west"
+  hint: in this order: region <name> of <region> without <region> west 3400 inset 200
+err-regions.bimowl:10:16 error E0011 expected `/`, found end of line
+  hint: grid references are written <x-axis>/<y-axis>, e.g. A/1, or as a point of a region, e.g. core.sw
+err-regions.bimowl:12:20 error E0011 `core.sw` cannot select elements
+  hint: give grid crossings (C/3) or names

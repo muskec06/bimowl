@@ -1,0 +1,23 @@
+building "Bad regions"
+grid x A..C every 9000
+grid y 1..3 every 6000
+level L00 at 0 use typ
+type column C section 300x300
+type wall W thickness 200
+region core within A/1 .. B/2
+region core within A/1 .. B/2
+region flat within A/1 .. A/2
+region gone of core inset 3000
+region wide of core west 9500
+region mid of core west 2000 inset 200
+region rest of core without mid
+region a of b
+region b of a north 100
+region c of coer
+region far of core without nothing
+template typ
+  column C at core.sw cor.se
+  column C at mid.ne
+  wall W loop hall as w
+  wall W from flat.sw to flat.ne as x
+  space office within core.middle

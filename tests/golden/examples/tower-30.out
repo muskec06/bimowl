@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 32 levels, 518 walls, 32 slabs, 1,488 columns, 2,460 beams, 141 openings, 145 doors, 2,744 windows, 171 spaces, 61 stairs
 $ bimowl stats
-Tower 30: 32 levels, 7,760 elements, 116 source lines in 1 file, resolved in <t> ms
+Tower 30: 32 levels, 7,760 elements, 127 source lines in 1 file, resolved in <t> ms
   wall             518
   slab              32
   column         1,488

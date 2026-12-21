@@ -6,8 +6,10 @@ recorded sessions replayed against the current bimowl (`python3 scripts/eval.py`
 ## Tasks: `evals/tasks/<name>/`
 - `task.md` — the task in words, as given to the agent (after docs/AGENT-PROMPT.md).
 - `brief.req` — the pass condition (docs/BRIEF.md); prices are `sample.prices`.
-- `task.json` — `{"start": null | "start" | "examples/<name>", "model": ".", "max_calls": N}`:
-  the workspace starts empty, from the task's `start/` folder or from a copy of an example.
+- `task.json` — `{"start": null | "start" | "<path from the repo root>", "model": ".", "max_calls": N}`:
+  the workspace starts empty, from the task's `start/` folder or from a copy of the path
+  given. `evals/start/tower-30` is the tower as it was when its runs were recorded; the example
+  has moved on (regions), and recorded line edits would no longer fit it.
 The workspace also gets `brief.req` and `examples/sample.prices` (as `sample.prices`). The
 start must fail the brief, or the task measures nothing (the script checks this).
 
