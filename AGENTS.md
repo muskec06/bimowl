@@ -27,6 +27,7 @@ prices/local.prices  # a price book (docs/PRICEBOOK.md); prices are the user's o
 | Budget | `cost` | `bimowl cost my-building --prices p.prices` | total within the brief |
 | Look at it | `preview` | `bimowl preview my-building --level L01` | — |
 | Plans, sections | `draw` | `bimowl draw my-building --all -o plans` (`--section S1`, `--elevation north`; `--dxf` for CAD) | — |
+| Read a foreign IFC4 | — | `bimowl import other.ifc --stats` | what was skipped and why (W06xx) |
 | Deliver | `build` | `bimowl build my-building -o out.ifc --glb out.glb` | — |
 Also: `qto` (quantities, `by` type/level/element), `stats` (counts, resolve time).
 

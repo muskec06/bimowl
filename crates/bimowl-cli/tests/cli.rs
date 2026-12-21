@@ -239,3 +239,25 @@ fn draw_plans_as_svg() {
     assert_eq!(bad.status.code(), Some(1));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn import_summarises_a_foreign_ifc() {
+    let ifc = golden("ifcin/foreign.ifc");
+    let out = bimowl(&["import", &ifc, "--stats"]);
+    let text = String::from_utf8_lossy(&out.stdout).replace(&ifc, "foreign.ifc");
+    assert!(out.status.success(), "{text}");
+    let path = golden("ifcin/foreign.out");
+    if std::env::var_os("BLESS").is_some() {
+        std::fs::write(&path, &text).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), text);
+    let short = bimowl(&["import", &ifc]);
+    assert_eq!(
+        String::from_utf8_lossy(&short.stdout).lines().count(),
+        4,
+        "three warnings and the summary"
+    );
+    let bad = bimowl(&["import", &golden("../../examples/house/main.bimowl")]);
+    assert_eq!(bad.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&bad.stdout).contains("E0604"));
+}

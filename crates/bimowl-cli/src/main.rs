@@ -20,6 +20,10 @@ Commands:
                      and glTF binary with --glb.
   preview <file|dir> [-o out.svg] [--level L03]
                      Axonometric SVG picture of the model or one level.
+  import <file.ifc> [--stats]
+                     Read an IFC4 file from another tool: levels, elements by
+                     kind, and what was skipped and why. --stats: elements per
+                     level and volume per kind.
   draw <file|dir> (--level L01 | --section S1 | --elevation north [-o file]
                   | --all [-o dir]) [--dxf]
                      Floor plans cut 1.2 m above the level, a declared section or
@@ -94,6 +98,15 @@ fn main() -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl preview: missing <file|dir>\n  hint: bimowl preview tower.bimowl --level L03"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("import") => match positional(&args) {
+            Some(path) => import(path, args.iter().any(|a| a == "--stats")),
+            None => {
+                eprintln!(
+                    "bimowl import: missing <file.ifc>\n  hint: bimowl import other.ifc --stats"
                 );
                 ExitCode::from(2)
             }
@@ -367,6 +380,7 @@ fn positional(args: &[String]) -> Option<&str> {
                 || args[i] == "--no-lint"
                 || args[i] == "--all"
                 || args[i] == "--dxf"
+                || args[i] == "--stats"
             {
                 1
             } else {
@@ -1089,6 +1103,63 @@ fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>)
         Some(m) => check(m, true),
         None => ExitCode::SUCCESS,
     }
+}
+
+/// Reads a foreign IFC4 file and says what of it bimowl understands.
+fn import(path: &str, stats: bool) -> ExitCode {
+    use bimowl_core::resolve::{count, thousands};
+    let text = match std::fs::read(path) {
+        Ok(b) => String::from_utf8_lossy(&b).into_owned(),
+        Err(e) => {
+            println!("{path}:1:1 error E0115 cannot read file: {e}\n1 error");
+            return ExitCode::from(1);
+        }
+    };
+    let m = match bimowl_ifcin::import(path, &text) {
+        Ok(m) => m,
+        Err(d) => {
+            println!("{d}\n1 error");
+            return ExitCode::from(1);
+        }
+    };
+    for d in &m.diags {
+        println!("{d}");
+    }
+    if stats {
+        println!(
+            "{}: {}, {}",
+            m.project.name,
+            m.schema,
+            count(m.entities, "entity").replace("entitys", "entities")
+        );
+        for l in m.project.levels.iter().take(LIST) {
+            let n = m.project.elements_on(&l.name).count();
+            println!(
+                "  {:<12} {:>+9.3} m {:>7}",
+                l.name,
+                l.elevation / 1000.0,
+                thousands(n)
+            );
+        }
+        if m.project.levels.len() > LIST {
+            println!("  … {} more levels", m.project.levels.len() - LIST);
+        }
+        for (k, n) in m.project.count_by_kind() {
+            let items = m.geometry.items.iter().filter(|i| i.kind == k);
+            let v: f64 = items.map(bimowl_geom::Item::net_volume).sum();
+            println!(
+                "  {:<12} {:>7} {:>12.3} m3",
+                k.as_str(),
+                thousands(n),
+                v / 1e9
+            );
+        }
+    }
+    println!(
+        "{}",
+        bimowl_core::resolve::summary(Some(&m.project), &m.diags)
+    );
+    ExitCode::SUCCESS
 }
 
 /// What `bimowl draw` writes.

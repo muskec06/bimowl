@@ -3,7 +3,7 @@
 ## Summary
 Phase 5 (drawings) is done. From the model, bimowl draws dimensioned floor plans, declared
 sections and the four elevations. Each comes as an A3 SVG sheet and as a layered R2000 DXF
-with real DIMENSION entities. All 44 example DXF files pass a strict ezdxf audit in CI.
+with real DIMENSION entities. All 56 example DXF files pass a strict ezdxf audit in CI.
 Sections are a new, semantic statement: `section S1 along B offset 600 from 1 to 6`.
 
 ## Completed steps (this period)
@@ -19,7 +19,7 @@ Sections are a new, semantic statement: `section S1 along B offset 600 from 1 to
 | Tests / status | 89 passed + ifc, xlsx, ids, dxf oracles; eval 15/15 | 85 passed | green |
 | tower-30: lines / elements / IFC time | 116 / 7,760 / 0.17 s | 113 / 7,760 / 0.17 s | <150 / ~20,000 / <2 s |
 | tower-30 drawings (`draw --all`) | 37 sheets: 32 plans, 1 section, 4 elevations | 32 plans | – |
-| DXF audit (ezdxf 1.4.2) | 44 files, 0 errors, 0 fixes | 42 files | 0 |
+| DXF audit (ezdxf 1.4.2) | 56 files, 0 errors, 0 fixes | 42 files | 0 |
 
 ## Phase 5 against PROJECT.md §5 and §7
 - §5 phase 5 is met: plan, section and elevation drawings, as SVG and as layered,

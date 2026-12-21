@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Import: our own IFC comes back as the same elements and volumes; a hand-made file in the
+//! style of other tools comes back with the volumes worked out by hand.
+
+use bimowl_core::model::{Kind, Project};
+use bimowl_core::resolve::{FsLoader, load_sources};
+use bimowl_geom::{Geometry, Item, Profile};
+use bimowl_ifcin::{Import, import};
+use std::collections::BTreeMap;
+
+fn root() -> String {
+    format!("{}/../..", env!("CARGO_MANIFEST_DIR"))
+}
+
+fn round_trip(ex: &str) -> (Project, Geometry, Import) {
+    let p = load_sources(&format!("{}/examples/{ex}/main.bimowl", root()), &FsLoader)
+        .project
+        .expect("example resolves");
+    let g = bimowl_geom::build(&p);
+    let ifc = bimowl_ifc::write(&p, "x.ifc");
+    let m = import("x.ifc", &ifc).unwrap_or_else(|d| panic!("{d}"));
+    (p, g, m)
+}
+
+fn check(ex: &str) {
+    let (p, g, m) = round_trip(ex);
+    assert!(m.diags.is_empty(), "{ex}: {:?}", m.diags);
+    assert_eq!(m.project.name, p.name);
+    assert_eq!(m.project.levels, p.levels, "{ex}");
+    assert_eq!(m.project.count_by_kind(), p.count_by_kind(), "{ex}");
+    let back: BTreeMap<String, &Item> = m
+        .geometry
+        .items
+        .iter()
+        .map(|i| (i.id.to_string(), i))
+        .collect();
+    assert_eq!(back.len(), g.items.len());
+    for (it, e) in g.items.iter().zip(&p.elements) {
+        let id = it.id.to_string();
+        let b = back
+            .get(&id)
+            .unwrap_or_else(|| panic!("{ex}: {id} is lost"));
+        let (v, w) = (it.net_volume(), b.net_volume());
+        assert!((v - w).abs() <= v.abs() * 0.001, "{ex}: {id} {v} → {w}");
+        assert_eq!(b.solids.len(), it.solids.len(), "{ex}: {id}");
+        assert_eq!(b.voids.len(), it.voids.len(), "{ex}: {id}");
+        assert_eq!(b.material, it.material, "{ex}: {id}");
+        let el = m.project.element(&it.id);
+        if ex == "house" {
+            assert_eq!(el.unwrap().type_name(), e.type_name(), "{id}");
+        }
+    }
+}
+
+#[test]
+fn house_round_trip() {
+    check("house");
+}
+
+#[test]
+fn residential_round_trip() {
+    check("residential-6");
+}
+
+#[test]
+fn tower_round_trip() {
+    check("tower-30");
+}
+
+fn foreign() -> (String, Import) {
+    let text =
+        std::fs::read_to_string(format!("{}/tests/golden/ifcin/foreign.ifc", root())).unwrap();
+    let m = import("foreign.ifc", &text).unwrap_or_else(|d| panic!("{d}"));
+    (text, m)
+}
+
+#[test]
+fn foreign_file_has_the_hand_computed_volumes() {
+    let (_, m) = foreign();
+    let ids: Vec<String> = m.geometry.items.iter().map(|i| i.id.to_string()).collect();
+    assert_eq!(
+        ids,
+        [
+            "Ground/wall/Basic_Wall",
+            "Ground/door/Door",
+            "First/beam/Beam",
+            "Ground/column/C",
+            "First/slab/Floor",
+            "First/opening/Shaft"
+        ]
+    );
+    let m3 = |i: usize| m.geometry.items[i].net_volume() / 1e9;
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-6, "{a} is not {b}");
+    // wall 5 × 0.2 × 3 less the opening, cut back to the wall thickness: 1 × 0.2 × 2.1
+    near(m3(0), 3.0 - 0.42);
+    // the brep door takes the opening's shape inside the wall
+    near(m3(1), 0.42);
+    near(m3(2), 0.3 * 0.5 * 4.0);
+    near(m3(3), std::f64::consts::PI * 0.25 * 0.25 * 3.0);
+    near(m3(4), (5.0 * 4.0 - 1.0) * 0.2);
+    assert_eq!(m.geometry.items[0].material, "Brick", "the thickest layer");
+    // the site is turned by 90°: the wall along local x runs along world y from (10, 20)
+    let Profile::Polygon { outer, .. } = &m.geometry.items[0].solids[0].profile else {
+        panic!("wall is a polygon");
+    };
+    let ys: Vec<f64> = outer.iter().map(|q| q.y).collect();
+    near(ys.iter().copied().fold(f64::MAX, f64::min), 20_000.0);
+    near(ys.iter().copied().fold(f64::MIN, f64::max), 25_000.0);
+    // the beam lies below its level, 500 deep
+    let b = &m.geometry.items[2].solids[0];
+    near(b.z0, 2500.0);
+    near(b.z1, 3000.0);
+    assert_eq!(m.project.elements_of(Kind::Column).count(), 1);
+}
+
+#[test]
+fn foreign_file_reports_what_it_leaves_out() {
+    let (_, m) = foreign();
+    let mut got: Vec<String> = m
+        .diags
+        .iter()
+        .map(|d| format!("{} {}", d.code, d.message))
+        .collect();
+    got.sort();
+    assert_eq!(
+        got,
+        [
+            "W0601 1 IFCCOLUMN skipped: extrusion that is neither vertical nor an upright box",
+            "W0602 1 IFCFURNITURE ignored: no such element in bimowl",
+            "W0604 1 IFCDOOR drawn as their opening: IFCFACETEDBREP",
+        ]
+    );
+}
+
+#[test]
+fn unusable_files_give_one_error() {
+    let (text, _) = foreign();
+    for (from, to, code) in [
+        ("'IFC4'", "'IFC2X3'", "E0605"),
+        ("IFCBUILDINGSTOREY(", "IFCZONE(", "E0606"),
+        (".LENGTHUNIT.", ".AREAUNIT.", "E0607"),
+    ] {
+        let d = import("f.ifc", &text.replace(from, to)).expect_err(code);
+        assert_eq!(d.code, code);
+    }
+}

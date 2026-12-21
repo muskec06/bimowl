@@ -24,6 +24,7 @@ dependencies = [
  "bimowl-geom",
  "bimowl-glb",
  "bimowl-ifc",
+ "bimowl-ifcin",
  "bimowl-lint",
  "bimowl-mcp",
  "bimowl-qto",
@@ -89,6 +90,7 @@ name = "bimowl-ifcin"
 version = "0.0.1"
 dependencies = [
  "bimowl-core",
+ "bimowl-geom",
  "bimowl-ifc",
 ]
 

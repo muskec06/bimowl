@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-6/03-ifc-to-model
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-6/04-foreign-takeoff-checks
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-5-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5
 
@@ -31,12 +31,20 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-step-reader](steps/phase-6/01-step-reader.md) | done | a3dbe7f |
 | [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | done (not adopted) | 9292f08 |
-| [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | pending | |
+| [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | done | HASH03 |
 | [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | pending | |
 | [05-foreign-fixtures](steps/phase-6/05-foreign-fixtures.md) | pending | |
 | [06-phase-7-plan](steps/phase-6/06-phase-7-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-6/03-ifc-to-model — done (HASH03)
+- What exists: crates/bimowl-ifcin/src/{import,solid}.rs (`import(file, text) -> Result<Import,
+  Diagnostic>`, `Import{project, geometry, source, schema, entities, diags}`; E0605–E0607,
+  W0601–W0604), CLI `import [--stats]`, tests/golden/ifcin/foreign.ifc (hand-made).
+- Next step will use: `Import.project` + `Import.geometry` in place of `load_sources` + `build`.
+- Run: `cargo run -q -p bimowl-cli -- import tests/golden/ifcin/foreign.ifc --stats`
+- Decision: D-048. Open: never tried on a file from a real foreign tool (step 05).
 
 ### phase-6/02-ifclite-adapter — done, not adopted (9292f08)
 - What exists: decision D-047 only (no code): IFClite v35, MPL-2.0, but very fast major
@@ -52,13 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `StepFile` as the reference the IFClite adapter must match.
 - Run: `STEP_TIMES=1 cargo test -q --release -p bimowl-ifcin -- --nocapture` (tower 0.19 s)
 - Decision: D-046. Complex instances `#1=(A()B())` give E0601 (none in IFC4 from common tools).
-
-### phase-5/06-phase-6-plan — done (607ac7b)
-- What exists: docs/steps/phase-6/01–06 (own STEP reader, IFClite adapter decision, IFC to
-  geometry, takeoff/checks/drawings on .ifc, foreign fixtures from IfcOpenShell, phase-7
-  plan); phase 5 report; phase 5 table and notes in docs/history/phase-5.md.
-- Next step will use: our IFC writer output (crates/bimowl-ifc) as the first parser input.
-- Run: `cat docs/steps/phase-6/01-step-reader.md`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

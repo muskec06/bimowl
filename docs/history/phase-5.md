@@ -66,3 +66,10 @@ Handoff notes moved out of STATUS.md.
 - Next step will use: phase 5 is complete: docs/PROJECT.md §5 phase 6 for the step files.
 - Run: `cargo run -q -p bimowl-cli -- draw examples/tower-30 --elevation south -o /tmp/e.svg`
 - Decision: D-045. Open: interior seen through glazing is not drawn (cover ignores openings).
+
+### phase-5/06-phase-6-plan — done (607ac7b)
+- What exists: docs/steps/phase-6/01–06 (own STEP reader, IFClite adapter decision, IFC to
+  geometry, takeoff/checks/drawings on .ifc, foreign fixtures from IfcOpenShell, phase-7
+  plan); phase 5 report; phase 5 table and notes in docs/history/phase-5.md.
+- Next step will use: our IFC writer output (crates/bimowl-ifc) as the first parser input.
+- Run: `cat docs/steps/phase-6/01-step-reader.md`

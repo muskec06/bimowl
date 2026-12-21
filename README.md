@@ -66,6 +66,7 @@ bimowl preview examples/tower-30 -o tower.svg [--level L05]
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
 bimowl draw examples/house --elevation north    # also --section S1 (declared in the model)
+bimowl import other.ifc --stats               # read an IFC4 file from another tool
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities

@@ -11,6 +11,7 @@ publish = false
 
 [dependencies]
 bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
 
 [dev-dependencies]
 bimowl-ifc = { path = "../bimowl-ifc" }
