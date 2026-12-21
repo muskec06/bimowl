@@ -37,3 +37,8 @@ Diagnostics: E0201 syntax, E0202 duplicate item, E0203 unknown item, E0204 unkno
 E0205 measure not available for the kind, E0206 unit mismatch or unknown unit, E0207
 currency missing or conflicting, E0208 unreadable file; W0201 elements no map prices (one
 per kind and type, with a count), W0202 a map that matches no element.
+
+Export: `bimowl cost <model> --prices <book> --csv budget.csv --xlsx budget.xlsx`. The CSV
+is UTF-8 with a byte-order mark and CRLF line ends (one row per item and a TOTAL row); the
+XLSX has a "Budget" sheet (total as a SUM formula) and a "Takeoff" sheet (one row per
+element). Both are byte-identical across runs.

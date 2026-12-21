@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-2/04-budget-export
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-1-phase-end.md
+**Next step:** phase-2/05-ifc-quantities
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-2-interim.md
 **Completed phases:** 0, 1
 
 ## Phases
@@ -32,11 +32,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-wall-joins](steps/phase-2/01-wall-joins.md) | done | b8b6648 |
 | [02-takeoff](steps/phase-2/02-takeoff.md) | done | 2b244f3 |
 | [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | done | 534e792 |
-| [04-budget-export](steps/phase-2/04-budget-export.md) | pending | |
+| [04-budget-export](steps/phase-2/04-budget-export.md) | done | HASH |
 | [05-ifc-quantities](steps/phase-2/05-ifc-quantities.md) | pending | |
 | [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-2/04-budget-export — done (HASH)
+- What exists: bimowl-cost/src/export.rs (`csv(&Cost) -> String`, `xlsx(&Cost, &Takeoff) ->
+  Vec<u8>`, `zip(&[(name, bytes)])` stored ZIP); CLI `bimowl cost … --csv f --xlsx f`;
+  scripts/xlsx-check.py (openpyxl totals and rows, CI and check.sh); goldens tests/golden/cost/.
+- Next step will use: `bimowl_qto::takeoff` rows for IfcElementQuantity; ifc-validate.py.
+- Run: `python3 scripts/xlsx-check.py examples/sample.prices examples/*/`
+- Decision: D-029 (own XLSX writer; openpyxl as CI reader; scripts/requirements-ci.txt).
+- Open: tower XLSX 2.9 MB (stored, no compression).
 
 ### phase-2/03-price-book-and-cost — done (534e792)
 - What exists: crate `bimowl-cost` — `parse(entry, loader) -> (Book, diags)`, `cost(&Book,
@@ -56,16 +65,6 @@ Rules: CLAUDE.md → "Session routine".
   gross_side_area, net_side_area, area, perimeter, volume, risers; `Row.type_name`.
 - Run: `cargo run -q --release -p bimowl-cli -- qto examples/tower-30` (0.12 s)
 - Open: space areas use the boundary on grid lines (gross, not net of walls).
-
-### phase-2/01-wall-joins — done (b8b6648)
-- What exists: bimowl-geom/src/joins.rs (`spans(p, walls) -> BTreeMap<usize, Span>`,
-  `Span{u0, u1, gaps}.pieces()`); a wall item may now have several solids (crossings);
-  GLB splits each solid around voids.
-- Next step will use: `Item.solids` (sum over pieces), `Item.voids`, `net_volume()`.
-- Run: `cargo test -q -p bimowl-geom`
-- Decision: D-027 (join rules by model order). House L00 walls: 9300 / 7700 / 4250 mm.
-- Open: true X crossings of equal walls cut only the later wall; voids reaching into a
-  trimmed end are still subtracted in full (rare; lint in phase 3).
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

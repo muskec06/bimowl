@@ -20,9 +20,10 @@ Commands:
   qto <file|dir> [--by type|level|element] [--json]
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
-  cost <file|dir> --prices <book> [--json]
+  cost <file|dir> --prices <book> [--json] [--csv out.csv] [--xlsx out.xlsx]
                      Budget from a price book (docs/PRICEBOOK.md): quantity,
-                     unit price and amount per item, total, unpriced elements.
+                     unit price and amount per item, total, unpriced elements;
+                     also as CSV and as XLSX (Budget and Takeoff sheets).
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -81,7 +82,12 @@ fn main() -> ExitCode {
             }
         },
         Some("cost") => match (positional(&args), flag(&args, "--prices")) {
-            (Some(path), Some(book)) => cost(path, book, args.iter().any(|a| a == "--json")),
+            (Some(path), Some(book)) => cost(
+                path,
+                book,
+                args.iter().any(|a| a == "--json"),
+                (flag(&args, "--csv"), flag(&args, "--xlsx")),
+            ),
             _ => {
                 eprintln!(
                     "bimowl cost: needs <file|dir> and --prices <book>\n  hint: bimowl cost tower.bimowl --prices sample.prices"
@@ -426,7 +432,7 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn cost(path: &str, prices: &str, json: bool) -> ExitCode {
+fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>)) -> ExitCode {
     use bimowl_core::diag::{Severity, summary};
     use bimowl_cost::{decimal, milli, money};
     let (book, mut diags) = bimowl_cost::parse(prices, &bimowl_core::resolve::FsLoader);
@@ -443,6 +449,18 @@ fn cost(path: &str, prices: &str, json: bool) -> ExitCode {
     let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
     let (c, more) = bimowl_cost::cost(&book, &t);
     diags.extend(more);
+    if let Some(out) = files.0 {
+        if !write_out(out, bimowl_cost::export::csv(&c).as_bytes()) {
+            return ExitCode::from(1);
+        }
+        eprintln!("wrote {out}");
+    }
+    if let Some(out) = files.1 {
+        if !write_out(out, &bimowl_cost::export::xlsx(&c, &t)) {
+            return ExitCode::from(1);
+        }
+        eprintln!("wrote {out}");
+    }
     if json {
         let lines: Vec<String> = c
             .lines

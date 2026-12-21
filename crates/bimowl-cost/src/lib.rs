@@ -5,6 +5,7 @@
 //! (1/100), rounded half away from zero once per item. No floating-point sums of money.
 
 pub mod book;
+pub mod export;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::Kind;

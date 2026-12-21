@@ -30,6 +30,15 @@ else
   echo "ifc: skipped (ifcopenshell not installed; CI job ifc-validate checks it)"
 fi
 
+# XLSX budget read back by openpyxl when it is installed (CI runs it on every example)
+if python3 -c "import openpyxl" 2>/dev/null; then
+  BIMOWL=target/debug/bimowl python3 scripts/xlsx-check.py examples/sample.prices examples/house \
+    >/tmp/bimowl-xlsx.log 2>&1 || { grep error /tmp/bimowl-xlsx.log | head -5; tail -3 /tmp/bimowl-xlsx.log; echo "xlsx: failed"; exit 1; }
+  echo "xlsx: ok"
+else
+  echo "xlsx: skipped (openpyxl not installed; CI job ifc-validate checks it)"
+fi
+
 # every Rust source starts with the licence header (CLAUDE.md "Licence header")
 missing=$(find crates -name '*.rs' -not -path '*/target/*' -print0 \
   | xargs -0 -r awk 'FNR==1 && $0 != "// SPDX-License-Identifier: AGPL-3.0-or-later" {print FILENAME}')
