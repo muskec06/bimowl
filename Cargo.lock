@@ -85,6 +85,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "bimowl-ifcin"
+version = "0.0.1"
+dependencies = [
+ "bimowl-core",
+ "bimowl-ifc",
+]
+
+[[package]]
 name = "bimowl-lint"
 version = "0.0.1"
 dependencies = [

@@ -1,0 +1,19 @@
+[package]
+name = "bimowl-ifcin"
+description = "Reads IFC files from other tools: an own minimal ISO 10303-21 (STEP) parser, no external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+
+[dev-dependencies]
+bimowl-ifc = { path = "../bimowl-ifc" }
+
+[lints]
+workspace = true

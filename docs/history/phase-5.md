@@ -49,3 +49,12 @@ Handoff notes moved out of STATUS.md.
 | [05a-sections](../steps/phase-5/05a-sections.md) | done | 0615716 |
 | [05b-elevations](../steps/phase-5/05b-elevations.md) | done | 5dd5594 |
 | [06-phase-6-plan](../steps/phase-5/06-phase-6-plan.md) | done | 607ac7b |
+
+### phase-5/05a-sections — done (0615716)
+- What exists: core `section` statement (ast `StmtKind::Section`, `Project.sections:
+  Vec<SectionCut>`, `Look`, E0117–E0120); bimowl-draw/src/section.rs (`section(p, g, name)`,
+  `Plane` cut/extent, `rect_minus`, `Behind::project`, `levels`, `axes`); CLI `--section`.
+- Next step will use: `Plane` with look = −facade normal for elevations, `levels`, `axes`.
+- Run: `cargo run -q -p bimowl-cli -- draw examples/house --section S1 -o /tmp/s.svg`
+- Decision: D-044. Step 05 split into 05a/05b (elevations). Examples declare S1 at file end
+  (eval runs edit by line number). Open: cut stair shows one step only.
