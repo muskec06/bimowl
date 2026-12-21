@@ -29,6 +29,15 @@ Older handoff notes of phase 3, moved here from docs/STATUS.md.
 - Decision: D-032. Examples fixed to lint clean: residential corridor walls end on the core,
   no corridor on L00, roof stair void; tower meeting rooms closed, office split, stair voids.
 
+### phase-3/04-clash — done (87d18be)
+- What exists: bimowl-lint/src/clash.rs (`clashes(&Project, &Geometry) -> Vec<Clash{a, b,
+  volume}>`, grid buckets, convex clipping minus holes, `expected` contact rules); CLI
+  `bimowl clash <model> [--json]` (C0001, summary per kind pair, first 20); CI runs it on examples.
+- Next step will use: `bimowl build` IFC output; scripts/requirements-ci.txt for the oracle.
+- Run: `cargo run -q --release -p bimowl-cli -- clash examples/tower-30`
+- Decision: D-033. Examples fixed: house stair off wall, residential core moved in 50 mm, no
+  beam 2.C-D over the core, partitions height 2400/2700 under beams. Interim report written.
+
 ## Phase 3 steps
 
 | Step | Status | Commit |

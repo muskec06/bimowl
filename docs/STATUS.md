@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/01-mcp-server
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-4/02-agents-md
+**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-3-phase-end.md
 **Completed phases:** 0, 1, 2, 3
 
@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-mcp-server](steps/phase-4/01-mcp-server.md) | pending | |
+| [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | HASH |
 | [02-agents-md](steps/phase-4/02-agents-md.md) | pending | |
 | [03-agent-edits](steps/phase-4/03-agent-edits.md) | pending | |
 | [04-eval-harness](steps/phase-4/04-eval-harness.md) | pending | |
@@ -37,6 +37,15 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-4/01-mcp-server — done (HASH)
+- What exists: crate `bimowl-mcp` (`handle(line, &Runner) -> Option<String>`, `serve`,
+  `json::{Json, parse}`, `TOOLS` table → CLI args, root check `inside_root`); `bimowl mcp
+  [--root dir]` runs itself as a child per call; CLI `write_out` now creates parent dirs.
+- Next step will use: tool names/args in `TOOLS` (lib.rs) for AGENTS.md; add tools by adding
+  a `Tool` entry (03: show/where/edit).
+- Run: `cargo test -q -p bimowl-cli --test mcp` (golden tests/golden/mcp/session.{in,out})
+- Decision: D-035. Open: symlinks inside the root are followed (not checked).
 
 ### phase-3/06-phase-4-plan — done (ca15280)
 - What exists: docs/steps/phase-4/01–06 (MCP server, AGENTS.md + prompt card, show/where/
@@ -55,15 +64,6 @@ Rules: CLAUDE.md → "Session routine".
   property(+Qto)/classification with simpleValue and xs:pattern, type inheritance of
   PredefinedType, the same applicability/requirement result per spec.
 - Run: `python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/*/` · Decision: D-034.
-
-### phase-3/04-clash — done (87d18be)
-- What exists: bimowl-lint/src/clash.rs (`clashes(&Project, &Geometry) -> Vec<Clash{a, b,
-  volume}>`, grid buckets, convex clipping minus holes, `expected` contact rules); CLI
-  `bimowl clash <model> [--json]` (C0001, summary per kind pair, first 20); CI runs it on examples.
-- Next step will use: `bimowl build` IFC output; scripts/requirements-ci.txt for the oracle.
-- Run: `cargo run -q --release -p bimowl-cli -- clash examples/tower-30`
-- Decision: D-033. Examples fixed: house stair off wall, residential core moved in 50 mm, no
-  beam 2.C-D over the core, partitions height 2400/2700 under beams. Interim report written.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

@@ -1,0 +1,459 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! bimowl-mcp: a Model Context Protocol server over stdio (newline-delimited JSON-RPC 2.0).
+//! Each tool is one `bimowl` CLI command; the server turns the tool's arguments into the
+//! command line, checks that every path stays inside the project root, runs the command
+//! through a caller-supplied runner and returns its output as text, so an agent reads the
+//! same short, located summary a person reads in a terminal (D-035).
+
+pub mod json;
+
+use json::Json;
+use std::io::{BufRead, Write};
+use std::path::{Component, Path};
+
+/// Protocol versions this server speaks; the first is offered when the client asks for
+/// another one.
+pub const PROTOCOL_VERSIONS: [&str; 4] = ["2025-06-18", "2025-11-25", "2025-03-26", "2024-11-05"];
+
+/// Runs `bimowl <args>` in the project root: (stdout and stderr text, success).
+pub type Runner<'a> = dyn Fn(&[String]) -> (String, bool) + 'a;
+
+/// One argument of a tool.
+struct Arg {
+    name: &'static str,
+    kind: &'static str, // "string" | "boolean"
+    about: &'static str,
+    required: bool,
+    /// CLI flag; `None` for the positional model path.
+    flag: Option<&'static str>,
+    /// A path that must stay inside the root.
+    path: bool,
+}
+
+const fn model() -> Arg {
+    Arg {
+        name: "model",
+        kind: "string",
+        about: "Model file or directory (with main.bimowl), relative to the project root",
+        required: true,
+        flag: None,
+        path: true,
+    }
+}
+
+const fn opt(name: &'static str, flag: &'static str, about: &'static str, path: bool) -> Arg {
+    Arg {
+        name,
+        kind: "string",
+        about,
+        required: false,
+        flag: Some(flag),
+        path,
+    }
+}
+
+const fn switch(name: &'static str, flag: &'static str, about: &'static str) -> Arg {
+    Arg {
+        name,
+        kind: "boolean",
+        about,
+        required: false,
+        flag: Some(flag),
+        path: false,
+    }
+}
+
+const JSON: Arg = switch(
+    "json",
+    "--json",
+    "Machine-readable JSON instead of the text summary",
+);
+
+struct Tool {
+    name: &'static str,
+    about: &'static str,
+    args: &'static [Arg],
+}
+
+const TOOLS: &[Tool] = &[
+    Tool {
+        name: "check",
+        about: "Parse and resolve a model and lint its geometry: located diagnostics \
+                (file:line:col severity CODE message) and one summary line.",
+        args: &[
+            model(),
+            switch("no_lint", "--no-lint", "Skip the geometric lint (W05xx)"),
+        ],
+    },
+    Tool {
+        name: "test",
+        about: "Check the model against its brief (default <dir>/brief.req): failures located \
+                on the brief, a pass/fail summary.",
+        args: &[
+            model(),
+            opt("brief", "--brief", "Brief file, relative to the root", true),
+            JSON,
+        ],
+    },
+    Tool {
+        name: "clash",
+        about: "Structural elements whose solids overlap beyond wall joins and bearing: count \
+                per kind pair, then the first 20 clashes located on the model.",
+        args: &[model(), JSON],
+    },
+    Tool {
+        name: "qto",
+        about: "Quantity takeoff (m, m2, m3, pcs), net of openings, after wall joins.",
+        args: &[
+            model(),
+            opt(
+                "by",
+                "--by",
+                "Grouping: type (default), level or element",
+                false,
+            ),
+            JSON,
+        ],
+    },
+    Tool {
+        name: "cost",
+        about: "Budget from a price book: quantity, unit price and amount per item, total, \
+                unpriced elements; optional CSV/XLSX files.",
+        args: &[
+            model(),
+            Arg {
+                name: "prices",
+                kind: "string",
+                about: "Price book, relative to the root",
+                required: true,
+                flag: Some("--prices"),
+                path: true,
+            },
+            opt("csv", "--csv", "Write the budget as CSV to this path", true),
+            opt(
+                "xlsx",
+                "--xlsx",
+                "Write the budget as XLSX to this path",
+                true,
+            ),
+            JSON,
+        ],
+    },
+    Tool {
+        name: "stats",
+        about: "Element counts per kind and level, source lines and resolve time.",
+        args: &[model(), JSON],
+    },
+    Tool {
+        name: "build",
+        about: "Write IFC4 (and glTF binary with glb); returns the paths and counts.",
+        args: &[
+            model(),
+            opt(
+                "out",
+                "-o",
+                "IFC output path (default <name>.ifc in the root)",
+                true,
+            ),
+            opt("glb", "--glb", "Also write a GLB to this path", true),
+        ],
+    },
+    Tool {
+        name: "preview",
+        about: "Write an axonometric SVG picture of the model or one level; returns the path \
+                and size.",
+        args: &[
+            model(),
+            opt(
+                "out",
+                "-o",
+                "SVG output path (default <name>.svg in the root)",
+                true,
+            ),
+            opt("level", "--level", "Only this level, e.g. L03", false),
+        ],
+    },
+];
+
+/// Whether `p` is a relative path that cannot leave the root.
+fn inside_root(p: &str) -> bool {
+    let path = Path::new(p);
+    !p.is_empty()
+        && path
+            .components()
+            .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+}
+
+fn schema(t: &Tool) -> Json {
+    let props = t
+        .args
+        .iter()
+        .map(|a| {
+            (
+                a.name.to_string(),
+                Json::obj([
+                    ("type", Json::str(a.kind)),
+                    ("description", Json::str(a.about)),
+                ]),
+            )
+        })
+        .collect();
+    let required = t
+        .args
+        .iter()
+        .filter(|a| a.required)
+        .map(|a| Json::str(a.name))
+        .collect();
+    Json::obj([
+        ("type", Json::str("object")),
+        ("properties", Json::Obj(props)),
+        ("required", Json::Arr(required)),
+        ("additionalProperties", Json::Bool(false)),
+    ])
+}
+
+/// The command line for a tool call, or a message for the agent.
+fn command(t: &Tool, args: &Json) -> Result<Vec<String>, String> {
+    let given = match args {
+        Json::Obj(kv) => kv.as_slice(),
+        Json::Null => &[],
+        _ => return Err("arguments must be an object".into()),
+    };
+    if let Some((k, _)) = given
+        .iter()
+        .find(|(k, _)| !t.args.iter().any(|a| a.name == k))
+    {
+        let names: Vec<&str> = t.args.iter().map(|a| a.name).collect();
+        return Err(format!(
+            "unknown argument \"{k}\" (allowed: {})",
+            names.join(", ")
+        ));
+    }
+    let mut line = vec![t.name.to_string()];
+    for a in t.args {
+        let v = args.get(a.name);
+        match (a.kind, v) {
+            (_, None | Some(Json::Null)) if a.required => {
+                return Err(format!("missing argument \"{}\"", a.name));
+            }
+            (_, None | Some(Json::Null)) => {}
+            ("boolean", Some(Json::Bool(b))) => {
+                if *b {
+                    line.push(a.flag.unwrap_or_default().to_string());
+                }
+            }
+            ("string", Some(Json::Str(s))) => {
+                if a.path && !inside_root(s) {
+                    return Err(format!(
+                        "\"{}\": path \"{s}\" must be relative and stay inside the project root",
+                        a.name
+                    ));
+                }
+                if !a.path && s.starts_with('-') {
+                    return Err(format!(
+                        "\"{}\": value \"{s}\" may not start with -",
+                        a.name
+                    ));
+                }
+                if let Some(f) = a.flag {
+                    line.push(f.to_string());
+                }
+                line.push(s.clone());
+            }
+            _ => return Err(format!("argument \"{}\" must be a {}", a.name, a.kind)),
+        }
+    }
+    Ok(line)
+}
+
+fn text_result(text: String, is_error: bool) -> Json {
+    Json::obj([
+        (
+            "content",
+            Json::Arr(vec![Json::obj([
+                ("type", Json::str("text")),
+                ("text", Json::Str(text)),
+            ])]),
+        ),
+        ("isError", Json::Bool(is_error)),
+    ])
+}
+
+/// A JSON-RPC error object.
+fn error(code: i64, message: impl Into<String>) -> Json {
+    Json::obj([
+        ("code", Json::Num(code as f64)),
+        ("message", Json::Str(message.into())),
+    ])
+}
+
+/// Answers one request (`Ok` result or `Err` error object).
+fn dispatch(method: &str, params: &Json, run: &Runner) -> Result<Json, Json> {
+    match method {
+        "initialize" => {
+            let asked = params.get("protocolVersion").and_then(Json::as_str);
+            let v = asked
+                .filter(|a| PROTOCOL_VERSIONS.contains(a))
+                .unwrap_or(PROTOCOL_VERSIONS[0]);
+            Ok(Json::obj([
+                ("protocolVersion", Json::str(v)),
+                (
+                    "capabilities",
+                    Json::obj([("tools", Json::obj([("listChanged", Json::Bool(false))]))]),
+                ),
+                (
+                    "serverInfo",
+                    Json::obj([
+                        ("name", Json::str("bimowl")),
+                        ("version", Json::str(env!("CARGO_PKG_VERSION"))),
+                    ]),
+                ),
+                (
+                    "instructions",
+                    Json::str(
+                        "bimowl compiles a short text model (.bimowl) of a building. Loop: \
+                         edit the model, then check, test (brief), clash and cost. Paths are \
+                         relative to the project root.",
+                    ),
+                ),
+            ]))
+        }
+        "ping" => Ok(Json::obj([])),
+        "tools/list" => Ok(Json::obj([(
+            "tools",
+            Json::Arr(
+                TOOLS
+                    .iter()
+                    .map(|t| {
+                        Json::obj([
+                            ("name", Json::str(t.name)),
+                            ("description", Json::str(t.about)),
+                            ("inputSchema", schema(t)),
+                        ])
+                    })
+                    .collect(),
+            ),
+        )])),
+        "tools/call" => {
+            let name = params.get("name").and_then(Json::as_str).unwrap_or("");
+            let Some(t) = TOOLS.iter().find(|t| t.name == name) else {
+                return Err(error(-32602, format!("unknown tool \"{name}\"")));
+            };
+            let args = params.get("arguments").unwrap_or(&Json::Null);
+            Ok(match command(t, args) {
+                Ok(line) => {
+                    let (out, ok) = run(&line);
+                    text_result(out, !ok)
+                }
+                Err(m) => text_result(format!("bimowl {name}: {m}"), true),
+            })
+        }
+        _ => Err(error(-32601, format!("method \"{method}\" not found"))),
+    }
+}
+
+fn response(id: Json, r: Result<Json, Json>) -> String {
+    let (key, v) = match r {
+        Ok(v) => ("result", v),
+        Err(e) => ("error", e),
+    };
+    Json::obj([("jsonrpc", Json::str("2.0")), ("id", id), (key, v)]).to_string()
+}
+
+/// Handles one line of input; `None` for notifications and empty lines.
+pub fn handle(line: &str, run: &Runner) -> Option<String> {
+    if line.trim().is_empty() {
+        return None;
+    }
+    let msg = match json::parse(line) {
+        Ok(m) => m,
+        Err(e) => {
+            return Some(response(
+                Json::Null,
+                Err(error(-32700, format!("parse error: {e}"))),
+            ));
+        }
+    };
+    let id = msg.get("id").cloned();
+    let Some(method) = msg.get("method").and_then(Json::as_str) else {
+        // a response from the client, or not a request at all
+        return id.map(|id| response(id, Err(error(-32600, "invalid request: no method"))));
+    };
+    let id = id?; // notifications (e.g. notifications/initialized) get no answer
+    let params = msg.get("params").cloned().unwrap_or(Json::Null);
+    Some(response(id, dispatch(method, &params, run)))
+}
+
+/// Serves requests from `input` until it ends, one JSON message per line.
+pub fn serve(input: impl BufRead, mut output: impl Write, run: &Runner) -> std::io::Result<()> {
+    for line in input.lines() {
+        if let Some(out) = handle(&line?, run) {
+            writeln!(output, "{out}")?;
+            output.flush()?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn echo(args: &[String]) -> (String, bool) {
+        (args.join(" "), true)
+    }
+
+    fn call(name: &str, args: &str) -> String {
+        handle(
+            &format!(
+                r#"{{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{{"name":"{name}","arguments":{args}}}}}"#
+            ),
+            &echo,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn arguments_become_the_command_line() {
+        let r = call(
+            "cost",
+            r#"{"model":"examples/house","prices":"p.prices","json":true}"#,
+        );
+        assert!(
+            r.contains(r#""text":"cost examples/house --prices p.prices --json""#),
+            "{r}"
+        );
+        assert!(r.contains(r#""isError":false"#));
+    }
+
+    #[test]
+    fn paths_stay_in_the_root() {
+        for bad in ["/etc/passwd", "../x", "a/../../b"] {
+            let r = call("check", &format!(r#"{{"model":"{bad}"}}"#));
+            assert!(
+                r.contains("inside the project root") && r.contains(r#""isError":true"#),
+                "{r}"
+            );
+        }
+        assert!(call("qto", r#"{"model":"m","by":"--json"}"#).contains("may not start with -"));
+        assert!(call("check", r#"{"model":"m","x":1}"#).contains("unknown argument"));
+        assert!(call("check", "{}").contains("missing argument"));
+        assert!(call("nope", "{}").contains(r#""code":-32602"#));
+    }
+
+    #[test]
+    fn protocol_errors() {
+        let r = handle("{not json", &echo).unwrap();
+        assert!(r.contains(r#""id":null"#) && r.contains("-32700"), "{r}");
+        let r = handle(r#"{"jsonrpc":"2.0","id":"a","method":"x/y"}"#, &echo).unwrap();
+        assert!(r.contains(r#""id":"a""#) && r.contains("-32601"), "{r}");
+        assert_eq!(
+            handle(
+                r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+                &echo
+            ),
+            None
+        );
+    }
+}

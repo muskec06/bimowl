@@ -35,6 +35,9 @@ Commands:
                      beyond wall joins and normal bearing; a count per kind pair,
                      then the first 20 clashes located on the model. Exit code 1
                      on any clash.
+  mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
+                     agent tools, paths relative to the root (default: current
+                     directory).
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -126,6 +129,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("mcp") => mcp(flag(&args, "--root").unwrap_or(".")),
         Some("stats") => {
             let json = args.iter().any(|a| a == "--json");
             match args.iter().skip(1).find(|a| !a.starts_with("--")) {
@@ -316,6 +320,11 @@ fn load_ok(path: &str) -> Option<bimowl_core::model::Project> {
 }
 
 fn write_out(out: &str, bytes: &[u8]) -> bool {
+    if let Some(dir) = std::path::Path::new(out).parent()
+        && !dir.as_os_str().is_empty()
+    {
+        let _ = std::fs::create_dir_all(dir);
+    }
     match std::fs::write(out, bytes) {
         Ok(()) => true,
         Err(e) => {
@@ -733,5 +742,38 @@ fn clash(path: &str, json: bool) -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
+    }
+}
+
+fn mcp(root: &str) -> ExitCode {
+    let Ok(exe) = std::env::current_exe() else {
+        eprintln!("bimowl mcp: cannot find the bimowl executable");
+        return ExitCode::from(2);
+    };
+    if !std::path::Path::new(root).is_dir() {
+        eprintln!("bimowl mcp: root \"{root}\" is not a directory");
+        return ExitCode::from(2);
+    }
+    let run = |args: &[String]| -> (String, bool) {
+        match std::process::Command::new(&exe)
+            .args(args)
+            .current_dir(root)
+            .output()
+        {
+            Ok(o) => {
+                let mut text = String::from_utf8_lossy(&o.stdout).into_owned();
+                text.push_str(&String::from_utf8_lossy(&o.stderr));
+                (text.trim_end().to_string(), o.status.success())
+            }
+            Err(e) => (format!("bimowl {}: {e}", args[0]), false),
+        }
+    };
+    let stdin = std::io::stdin();
+    match bimowl_mcp::serve(stdin.lock(), std::io::stdout().lock(), &run) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("bimowl mcp: {e}");
+            ExitCode::from(1)
+        }
     }
 }

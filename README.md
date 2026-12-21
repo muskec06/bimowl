@@ -68,6 +68,11 @@ bimowl qto examples/tower-30      # quantities per kind and type (--by level|ele
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
 ```
 
+Agents can drive the same commands through MCP (stdio): `bimowl mcp --root <project dir>`
+serves `check`, `test`, `clash`, `qto`, `cost`, `stats`, `build` and `preview` as tools with
+the same short output; paths must stay inside the root. Client config:
+`{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.
+
 ## Principles
 
 - The text model is the single source of truth; every other file is an output.
