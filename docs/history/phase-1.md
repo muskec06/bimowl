@@ -2,6 +2,16 @@
 
 Older handoff notes, newest first.
 
+### phase-1/03-ifc-elements — done (8024d65)
+- What exists: bimowl-ifc/src/elements.rs (`Ifc::elements(&Geometry)`: IfcWall/Slab/Column/
+  Beam/Stair/Space/Door/Window, IfcOpeningElement + voids/fills, types, materials, layer sets),
+  `write`, `write_counted`; CLI `bimowl build <file|dir> [-o out.ifc]`; golden house.ifc (50 KB).
+- Next step will use: `bimowl_geom::build` + `Item.material` for GLB/SVG.
+- Run: `cargo run -q --release -p bimowl-cli -- build examples/tower-30 -o /tmp/t.ifc`
+- Decision: walls/slabs keep full profiles, openings cut them; Psets skipped for now.
+- Open: tower IFC 0.34 s, 8 MB; IfcOpenShell 0.9.0 validate (incl. EXPRESS rules): 0 issues
+  on all examples; wall/slab volumes match bimowl-geom exactly.
+
 ### phase-1/02-step-writer — done (6ab75be)
 - What exists: crate `bimowl-ifc` — `step::{Step, Ref, s, opt, real, list}`, `Ifc::new(&Project)`
   (header entities, units mm, project/site/building/storeys, IfcGrid), `Ifc::{gid, placement,
@@ -21,3 +31,14 @@ Older handoff notes, newest first.
 - Decision: all elements are vertical prisms in world coordinates (beams too); stairs are
   stacked step blocks; doors/windows carry the same box as their void.
 - Open: no wall joins (corners overlap); tower geometry 0.07 s in a release test.
+
+## Phase 1
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-geometry](../steps/phase-1/01-geometry.md) | done | f4846a0 |
+| [02-step-writer](../steps/phase-1/02-step-writer.md) | done | 6ab75be |
+| [03-ifc-elements](../steps/phase-1/03-ifc-elements.md) | done | 8024d65 |
+| [04-glb-and-preview](../steps/phase-1/04-glb-and-preview.md) | done | 11f2281 |
+| [05-ifc-validation](../steps/phase-1/05-ifc-validation.md) | done | d976ac6 |
+| [06-phase-2-plan](../steps/phase-1/06-phase-2-plan.md) | done | see phase-2 STATUS |

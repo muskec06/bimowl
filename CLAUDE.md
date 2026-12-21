@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 1 — IFC and 3D (geometry, own IFC4 writer, GLB, SVG preview, CI validation).
+Phase 2 — Quantities and cost (wall joins, takeoff, price book, cost, CSV/XLSX budget, IFC quantities).

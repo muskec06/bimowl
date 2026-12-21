@@ -3,18 +3,18 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/06-phase-2-plan
-**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-1-interim.md
-**Completed phases:** 0
+**Next step:** phase-2/01-wall-joins
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-1-phase-end.md
+**Completed phases:** 0, 1
 
 ## Phases
 
 | Phase | Name | Status |
 | --- | --- | --- |
 | 0 | Foundation (model core, language v0, resolver, examples) | done |
-| 1 | IFC and 3D (own IFC4 writer, GLB, SVG preview, CI validation) | in progress |
-| 2 | Quantities and cost | planned |
+| 1 | IFC and 3D (own IFC4 writer, GLB, SVG preview, CI validation) | done |
+| 2 | Quantities and cost | in progress |
 | 3 | Checks (brief-as-tests, lint, clash, IDS) | planned |
 | 4 | Agent tooling (MCP, prompt, evals) | planned |
 | 5 | Drawings (SVG, DXF) | planned |
@@ -25,18 +25,26 @@ Rules: CLAUDE.md → "Session routine".
 | 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | planned |
 | 11 | Productization | planned |
 
-## Phase 1
+## Phase 2
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-geometry](steps/phase-1/01-geometry.md) | done | f4846a0 |
-| [02-step-writer](steps/phase-1/02-step-writer.md) | done | 6ab75be |
-| [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | done | 8024d65 |
-| [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | done | 11f2281 |
-| [05-ifc-validation](steps/phase-1/05-ifc-validation.md) | done | d976ac6 |
-| [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
+| [01-wall-joins](steps/phase-2/01-wall-joins.md) | pending | |
+| [02-takeoff](steps/phase-2/02-takeoff.md) | pending | |
+| [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | pending | |
+| [04-budget-export](steps/phase-2/04-budget-export.md) | pending | |
+| [05-ifc-quantities](steps/phase-2/05-ifc-quantities.md) | pending | |
+| [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-1/06-phase-2-plan — done (HASH)
+- What exists: docs/steps/phase-2/01–06 (wall joins, takeoff, price book + cost, CSV/XLSX
+  budget, IFC base quantities + 0.5 % check, phase-3 plan); phase-1 table in docs/history.
+- Next step will use: `bimowl_geom::build`, walls in `Geometry.items` (kind wall, solids[0]).
+- Run: `bash scripts/check.sh`
+- Decision: wall joins come first so phase-2 quantities never count corners twice.
+- Open: tower 7,617 elements vs ~20,000 (§7); Revit open test is manual (phase 10).
 
 ### phase-1/05-ifc-validation — done (d976ac6)
 - What exists: scripts/ifc-validate.py (IfcOpenShell validate + EXPRESS rules, IFC class counts
@@ -56,15 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-025 (one GLB node per element; SVG data-id groups, < 10 px faces dropped).
 - Open: tower SVG 449 KB / 0.2 s, GLB 10.9 MB; trimesh loads both GLBs; no wall joins yet.
 
-### phase-1/03-ifc-elements — done (8024d65)
-- What exists: bimowl-ifc/src/elements.rs (`Ifc::elements(&Geometry)`: IfcWall/Slab/Column/
-  Beam/Stair/Space/Door/Window, IfcOpeningElement + voids/fills, types, materials, layer sets),
-  `write`, `write_counted`; CLI `bimowl build <file|dir> [-o out.ifc]`; golden house.ifc (50 KB).
-- Next step will use: `bimowl_geom::build` + `Item.material` for GLB/SVG.
-- Run: `cargo run -q --release -p bimowl-cli -- build examples/tower-30 -o /tmp/t.ifc`
-- Decision: walls/slabs keep full profiles, openings cut them; Psets skipped for now.
-- Open: tower IFC 0.34 s, 8 MB; IfcOpenShell 0.9.0 validate (incl. EXPRESS rules): 0 issues
-  on all examples; wall/slab volumes match bimowl-geom exactly.
-
 ## Tried and rejected
-- (none yet)
+- SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face
+  culling with a 10-pixel threshold and relative paths gives 449 KB (D-025).
