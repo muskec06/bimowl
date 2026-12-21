@@ -2,6 +2,15 @@
 
 Older handoff notes, newest first.
 
+### phase-2/03-price-book-and-cost — done (534e792)
+- What exists: crate `bimowl-cost` — `parse(entry, loader) -> (Book, diags)`, `cost(&Book,
+  &Takeoff) -> (Cost{currency, lines: Vec<Line>, total, unpriced}, diags)`, `money`, `decimal`,
+  `milli`; qto `Row.material`, `Measure::of(kind)`; CLI `bimowl cost <model> --prices <book>
+  [--json]`; docs/PRICEBOOK.md; examples/sample.prices (made-up prices).
+- Next step will use: `Line{code, description, unit, quantity (milli), price, amount (minor)}`.
+- Run: `cargo run -q -p bimowl-cli -- cost examples/house --prices examples/sample.prices`
+- Decision: D-028 (format, integer money, codes E0201–E0208 / W0201–W0202).
+
 ### phase-2/02-takeoff — done (2b244f3)
 - What exists: crate `bimowl-qto` — `takeoff(&Project, &Geometry) -> Takeoff{rows: Vec<Row>}`,
   `Row{id, kind, type_name, level, q: Vec<(Measure, f64)>}`, `Measure::{name, unit, parse}`,
@@ -21,3 +30,14 @@ Older handoff notes, newest first.
 - Decision: D-027 (join rules by model order). House L00 walls: 9300 / 7700 / 4250 mm.
 - Open: true X crossings of equal walls cut only the later wall; voids reaching into a
   trimmed end are still subtracted in full (rare; lint in phase 3).
+
+## Phase 2
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-wall-joins](../steps/phase-2/01-wall-joins.md) | done | b8b6648 |
+| [02-takeoff](../steps/phase-2/02-takeoff.md) | done | 2b244f3 |
+| [03-price-book-and-cost](../steps/phase-2/03-price-book-and-cost.md) | done | 534e792 |
+| [04-budget-export](../steps/phase-2/04-budget-export.md) | done | 30493e2 |
+| [05-ifc-quantities](../steps/phase-2/05-ifc-quantities.md) | done | b2aa03a |
+| [06-phase-3-plan](../steps/phase-2/06-phase-3-plan.md) | done | HASH |

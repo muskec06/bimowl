@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 2 — Quantities and cost (wall joins, takeoff, price book, cost, CSV/XLSX budget, IFC quantities).
+Phase 3 — Checks (brief-as-tests, geometric lint, clash, IDS).
