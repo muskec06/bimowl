@@ -1,0 +1,476 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Syntax tree of a `.bimowl` file. `Display` prints the canonical form of each statement,
+//! which the golden tests compare and a later `bimowl fmt` can reuse.
+
+use crate::model::{AxisDir, Kind};
+use std::fmt::{self, Display, Formatter};
+
+/// 1-based source location.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+pub struct Span {
+    pub line: u32,
+    pub col: u32,
+}
+
+/// A name as written, with its location (axis, level, type, element or template name).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Name {
+    pub text: String,
+    pub span: Span,
+}
+
+/// One item of a name list: `A`, `A..F` or `*`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum NameItem {
+    One(Name),
+    Range(Name, Name),
+    All(Span),
+}
+
+/// Grid reference pattern `x/y` with an optional offset: `A/1`, `*/*`, `B..E/2`, `C/3+(400,-400)`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnchorPat {
+    pub x: NameItem,
+    pub y: NameItem,
+    pub offset: Option<(f64, f64)>,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Spacing {
+    /// `every 7500 [from 0]`
+    Every { step: f64, from: f64 },
+    /// `at 0 7500 16000`
+    At(Vec<f64>),
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct File {
+    pub stmts: Vec<Stmt>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stmt {
+    pub span: Span,
+    pub kind: StmtKind,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum StmtKind {
+    Building(String),
+    Import(String),
+    Grid {
+        dir: AxisDir,
+        axes: Vec<NameItem>,
+        spacing: Spacing,
+    },
+    Level {
+        name: Name,
+        elevation: f64,
+        template: Option<Name>,
+    },
+    Levels {
+        first: Name,
+        last: Name,
+        from: f64,
+        step: f64,
+        template: Option<Name>,
+    },
+    Type {
+        kind: Kind,
+        name: Name,
+        props: Vec<Prop>,
+    },
+    Template {
+        name: Name,
+        body: Vec<BodyStmt>,
+    },
+    Override {
+        levels: Vec<NameItem>,
+        body: Vec<BodyStmt>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Prop {
+    pub key: &'static str,
+    pub value: PropValue,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum PropValue {
+    Number(f64),
+    Size(f64, f64),
+    Word(String),
+}
+
+/// A statement inside a `template` or `override` block.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BodyStmt {
+    pub span: Span,
+    pub kind: BodyKind,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum BodyKind {
+    Element(ElemStmt),
+    /// `remove <kind> <selector>` (overrides only)
+    Remove {
+        kind: ElemKind,
+        sel: Selector,
+    },
+    /// `replace <kind> <selector> with <type>` (overrides only)
+    Replace {
+        kind: ElemKind,
+        sel: Selector,
+        with: Name,
+    },
+}
+
+/// Element keywords of the language. `void` is an opening in a slab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ElemKind {
+    Column,
+    Wall,
+    Slab,
+    Beam,
+    Door,
+    Window,
+    Opening,
+    Void,
+    Space,
+    Stair,
+}
+
+impl ElemKind {
+    pub const ALL: [ElemKind; 10] = [
+        ElemKind::Column,
+        ElemKind::Wall,
+        ElemKind::Slab,
+        ElemKind::Beam,
+        ElemKind::Door,
+        ElemKind::Window,
+        ElemKind::Opening,
+        ElemKind::Void,
+        ElemKind::Space,
+        ElemKind::Stair,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ElemKind::Column => "column",
+            ElemKind::Wall => "wall",
+            ElemKind::Slab => "slab",
+            ElemKind::Beam => "beam",
+            ElemKind::Door => "door",
+            ElemKind::Window => "window",
+            ElemKind::Opening => "opening",
+            ElemKind::Void => "void",
+            ElemKind::Space => "space",
+            ElemKind::Stair => "stair",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|k| k.as_str() == s)
+    }
+}
+
+/// `column C60 at */* as x`: keyword, head word (type, or usage for `space`), clauses.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ElemStmt {
+    pub kind: ElemKind,
+    pub head: Option<Name>,
+    pub clauses: Vec<Clause>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Clause {
+    /// `at A/1 B/2` (columns)
+    At(Vec<AnchorPat>),
+    /// `at 1200`: distance along the host wall (doors, windows, openings)
+    AtDist(f64),
+    Along(Vec<NameItem>),
+    From(Endpoint),
+    To(Endpoint),
+    Within(AnchorPat, AnchorPat),
+    Outline(Vec<AnchorPat>),
+    Loop(Vec<AnchorPat>),
+    On(Name),
+    Between(Name, Name),
+    In(Name),
+    Offset(f64),
+    Height(f64),
+    Rotate(f64),
+    Sill(f64),
+    Drop(f64),
+    Size(f64, f64),
+    Width(f64),
+    Count(u32),
+    EachBay,
+    UpTo(Name),
+    As(Name),
+}
+
+impl Clause {
+    /// The clause's keyword, used in diagnostics and allow-lists.
+    pub fn keyword(&self) -> &'static str {
+        match self {
+            Clause::At(_) | Clause::AtDist(_) => "at",
+            Clause::Along(_) => "along",
+            Clause::From(_) => "from",
+            Clause::To(_) => "to",
+            Clause::Within(..) => "within",
+            Clause::Outline(_) => "outline",
+            Clause::Loop(_) => "loop",
+            Clause::On(_) => "on",
+            Clause::Between(..) => "between",
+            Clause::In(_) => "in",
+            Clause::Offset(_) => "offset",
+            Clause::Height(_) => "height",
+            Clause::Rotate(_) => "rotate",
+            Clause::Sill(_) => "sill",
+            Clause::Drop(_) => "drop",
+            Clause::Size(..) => "size",
+            Clause::Width(_) => "width",
+            Clause::Count(_) => "count",
+            Clause::EachBay => "each",
+            Clause::UpTo(_) => "up",
+            Clause::As(_) => "as",
+        }
+    }
+}
+
+/// End of a wall, beam or stair: an axis name (`from A to F`) or an anchor (`from B/2+(0,400)`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Endpoint {
+    Axis(Name),
+    Anchor(AnchorPat),
+}
+
+/// What `remove`/`replace` match: `*`, names, or grid positions (`at C/2`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Selector {
+    All(Span),
+    Names(Vec<Name>),
+    At(Vec<AnchorPat>),
+}
+
+// ---- canonical printing ----
+
+impl Display for Name {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+impl Display for NameItem {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            NameItem::One(n) => write!(f, "{n}"),
+            NameItem::Range(a, b) => write!(f, "{a}..{b}"),
+            NameItem::All(_) => f.write_str("*"),
+        }
+    }
+}
+
+impl Display for AnchorPat {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}/{}", self.x, self.y)?;
+        if let Some((dx, dy)) = self.offset {
+            write!(f, "+({dx},{dy})")?;
+        }
+        Ok(())
+    }
+}
+
+impl Display for Endpoint {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Endpoint::Axis(n) => write!(f, "{n}"),
+            Endpoint::Anchor(a) => write!(f, "{a}"),
+        }
+    }
+}
+
+/// Writes items separated by `sep`.
+fn list<T: Display>(f: &mut Formatter<'_>, items: &[T], sep: &str) -> fmt::Result {
+    for (i, it) in items.iter().enumerate() {
+        if i > 0 {
+            f.write_str(sep)?;
+        }
+        write!(f, "{it}")?;
+    }
+    Ok(())
+}
+
+impl Display for Selector {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Selector::All(_) => f.write_str("*"),
+            Selector::Names(n) => list(f, n, ", "),
+            Selector::At(a) => {
+                f.write_str("at ")?;
+                list(f, a, " ")
+            }
+        }
+    }
+}
+
+impl Display for Clause {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Clause::At(a) => {
+                f.write_str("at ")?;
+                list(f, a, " ")
+            }
+            Clause::AtDist(d) => write!(f, "at {d}"),
+            Clause::Along(a) => {
+                f.write_str("along ")?;
+                list(f, a, ", ")
+            }
+            Clause::From(e) => write!(f, "from {e}"),
+            Clause::To(e) => write!(f, "to {e}"),
+            Clause::Within(a, b) => write!(f, "within {a} .. {b}"),
+            Clause::Outline(a) => {
+                f.write_str("outline ")?;
+                list(f, a, " ")
+            }
+            Clause::Loop(a) => {
+                f.write_str("loop ")?;
+                list(f, a, " ")
+            }
+            Clause::On(n) => write!(f, "on {n}"),
+            Clause::Between(a, b) => write!(f, "between {a} and {b}"),
+            Clause::In(n) => write!(f, "in {n}"),
+            Clause::Offset(v) => write!(f, "offset {v}"),
+            Clause::Height(v) => write!(f, "height {v}"),
+            Clause::Rotate(v) => write!(f, "rotate {v}"),
+            Clause::Sill(v) => write!(f, "sill {v}"),
+            Clause::Drop(v) => write!(f, "drop {v}"),
+            Clause::Size(w, h) => write!(f, "size {w}x{h}"),
+            Clause::Width(v) => write!(f, "width {v}"),
+            Clause::Count(n) => write!(f, "count {n}"),
+            Clause::EachBay => f.write_str("each bay"),
+            Clause::UpTo(n) => write!(f, "up to {n}"),
+            Clause::As(n) => write!(f, "as {n}"),
+        }
+    }
+}
+
+impl Display for ElemStmt {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.write_str(self.kind.as_str())?;
+        if let Some(h) = &self.head {
+            write!(f, " {h}")?;
+        }
+        for c in &self.clauses {
+            write!(f, " {c}")?;
+        }
+        Ok(())
+    }
+}
+
+impl Display for BodyKind {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            BodyKind::Element(e) => write!(f, "{e}"),
+            BodyKind::Remove { kind, sel } => write!(f, "remove {} {sel}", kind.as_str()),
+            BodyKind::Replace { kind, sel, with } => {
+                write!(f, "replace {} {sel} with {with}", kind.as_str())
+            }
+        }
+    }
+}
+
+impl Display for PropValue {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            PropValue::Number(v) => write!(f, "{v}"),
+            PropValue::Size(w, h) => write!(f, "{w}x{h}"),
+            PropValue::Word(w) => f.write_str(w),
+        }
+    }
+}
+
+fn use_clause(f: &mut Formatter<'_>, t: &Option<Name>) -> fmt::Result {
+    match t {
+        Some(t) => write!(f, " use {t}"),
+        None => Ok(()),
+    }
+}
+
+/// The statement header in canonical form; block bodies are not included.
+impl Display for StmtKind {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            StmtKind::Building(n) => write!(f, "building \"{n}\""),
+            StmtKind::Import(p) => write!(f, "import \"{p}\""),
+            StmtKind::Grid { dir, axes, spacing } => {
+                let d = match dir {
+                    AxisDir::X => "x",
+                    AxisDir::Y => "y",
+                };
+                write!(f, "grid {d} ")?;
+                list(f, axes, " ")?;
+                match spacing {
+                    Spacing::Every { step, from } if *from == 0.0 => write!(f, " every {step}"),
+                    Spacing::Every { step, from } => write!(f, " every {step} from {from}"),
+                    Spacing::At(v) => {
+                        f.write_str(" at ")?;
+                        list(f, v, " ")
+                    }
+                }
+            }
+            StmtKind::Level {
+                name,
+                elevation,
+                template,
+            } => {
+                write!(f, "level {name} at {elevation}")?;
+                use_clause(f, template)
+            }
+            StmtKind::Levels {
+                first,
+                last,
+                from,
+                step,
+                template,
+            } => {
+                write!(f, "levels {first}..{last} from {from} step {step}")?;
+                use_clause(f, template)
+            }
+            StmtKind::Type { kind, name, props } => {
+                write!(f, "type {kind} {name}")?;
+                for p in props {
+                    write!(f, " {} {}", p.key, p.value)?;
+                }
+                Ok(())
+            }
+            StmtKind::Template { name, .. } => write!(f, "template {name}"),
+            StmtKind::Override { levels, .. } => {
+                f.write_str("override ")?;
+                list(f, levels, ", ")
+            }
+        }
+    }
+}
+
+impl File {
+    /// One line per statement, `line:col canonical-form`, block bodies indented. This is the
+    /// AST summary the golden tests compare.
+    pub fn summary(&self) -> String {
+        let mut out = String::new();
+        for s in &self.stmts {
+            out += &format!("{}:{} {}\n", s.span.line, s.span.col, s.kind);
+            if let StmtKind::Template { body, .. } | StmtKind::Override { body, .. } = &s.kind {
+                for b in body {
+                    out += &format!("  {}:{} {}\n", b.span.line, b.span.col, b.kind);
+                }
+            }
+        }
+        out
+    }
+}

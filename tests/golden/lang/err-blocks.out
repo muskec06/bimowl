@@ -1,0 +1,18 @@
+1:1 grid x A..C every 7500
+4:1 template typical
+8:1 template empty
+9:1 override L01
+--- diagnostics
+err-blocks.bimowl:2:3 error E0013 indented line outside a block
+  hint: only lines under `template` or `override` are indented
+err-blocks.bimowl:3:1 error E0014 `column` outside a block
+  hint: put elements under `template <name>` or `override <levels>`, indented
+err-blocks.bimowl:5:3 error E0021 `remove` inside a template
+  hint: templates only add elements; use `override <levels>` to change them
+err-blocks.bimowl:6:3 error E0022 `type` inside a block
+  hint: write it at the start of the line, not indented
+err-blocks.bimowl:7:3 error E0010 unknown element "colum"
+  hint: in a block: column, wall, slab, beam, door, window, opening, void, space, stair, remove, replace
+err-blocks.bimowl:8:1 warning W0001 empty block `template empty`
+  hint: indent the statements that belong to it
+err-blocks.bimowl:10:24 error E0011 expected `with`, found end of line

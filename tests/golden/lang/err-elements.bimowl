@@ -1,0 +1,13 @@
+template t
+  column C60
+  column C60 at A1
+  column C60 at A/1 rotate
+  wall W20 along 1 from A to C sill 900
+  slab S25 within A/1 F/4
+  door D90 on 1 on 2
+  window F12 on 1 count 0
+  opening on 1 size 1200
+  stair width 1200 from A/1
+  column C60 at A/1+(100 200)
+  space within A/1 .. B/2
+  beam B40 along 1 extra

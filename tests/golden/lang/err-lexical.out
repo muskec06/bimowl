@@ -1,0 +1,9 @@
+4:1 template t
+--- diagnostics
+err-lexical.bimowl:1:10 error E0003 unterminated string
+  hint: close it with `"`
+err-lexical.bimowl:2:24 error E0001 unexpected character ';'
+err-lexical.bimowl:3:19 error E0004 bad number "6zz"
+  hint: lengths are millimetres; allowed suffixes are mm, cm, m
+err-lexical.bimowl:5:1 error E0002 tab in indentation
+  hint: indent with spaces

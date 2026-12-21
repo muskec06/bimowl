@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** 02-language-v0
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** 03-resolve-and-check
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** none
 **Completed phases:** none
 
@@ -30,12 +30,22 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-model-core](steps/phase-0/01-model-core.md) | done | 5b8bb3a |
-| [02-language-v0](steps/phase-0/02-language-v0.md) | pending | |
+| [02-language-v0](steps/phase-0/02-language-v0.md) | done | HASH02 |
 | [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | pending | |
 | [04-example-buildings](steps/phase-0/04-example-buildings.md) | pending | |
 | [05-phase-1-plan](steps/phase-0/05-phase-1-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### 02-language-v0 — done (HASH02)
+- What exists: docs/LANGUAGE.md (grammar + naming rules), `bimowl_core::lang::parse(file, src)
+  -> (ast::File, Vec<Diagnostic>)`, `lang::ast` (`StmtKind`, `BodyKind`, `ElemStmt`, `Clause`,
+  `AnchorPat`, `NameItem`, `Selector`, `File::summary`), golden tests tests/golden/lang/*.bimowl.
+- Next step will use: `ast::File` → model; the naming/semantics rules in LANGUAGE.md "Elements".
+- Run: `BLESS=1 cargo test -p bimowl-core --test lang_golden` to regenerate goldens.
+- Decision: D-021. Design test tests/golden/lang/tower-30.bimowl: 97 lines, parses clean.
+- Open: parser checks clause allow-lists and required clauses; combos (e.g. `to` without
+  `from`, `between` without `on`) are for the resolver.
 
 ### 01-model-core — done (5b8bb3a)
 - What exists: `bimowl_core::model` — `Project` (`level`, `level_above`, `storey_height`, `element`,

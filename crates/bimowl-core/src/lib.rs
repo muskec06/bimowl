@@ -5,6 +5,7 @@
 //! This crate has no external dependencies (docs/DECISIONS.md, D-003).
 
 pub mod diag;
+pub mod lang;
 pub mod model;
 
 /// Version of the bimowl workspace, shared by the CLI.

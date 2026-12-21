@@ -1,0 +1,87 @@
+# bimowl language v0
+
+A `.bimowl` file describes a building semantically: everything is placed on a grid, by level,
+never by raw coordinates. One statement per line; `#` starts a comment. Lengths are millimetres;
+`7.5m`, `25cm`, `300mm` are accepted. Blocks (`template`, `override`) are the indented lines
+under them (spaces only). Full example: tests/golden/lang/tower-30.bimowl.
+
+## Project statements (start of line)
+```
+building "Tower 30"                 # project name (also seeds IFC GlobalIds)
+import "types.bimowl"               # another file, relative to this one
+grid x A..H every 8100              # x axes are lines x = const, first at 0
+grid x A B C at 0 7500 16500        # or explicit positions; `every 7500 from 3000` shifts
+grid y 1..6 every 7200              # y axes are lines y = const
+level L00 at 0 use ground           # elevation = top of the structural floor
+levels L01..L29 from 5400 step 3400 use typical   # names count up, zero padding kept
+type wall   W30 thickness 300 material concrete
+type slab   S25 thickness 250 material concrete
+type column C60 section 600x600 material concrete # or: diameter 500
+type beam   B50 section 500x700 material concrete # width x depth
+type door   D90 size 900x2100
+type window F15 size 1500x1800 sill 900           # sill: default height above the level
+```
+Axis names are words or numbers (`A`, `B.1`, `1`, `2.5`). A range `A..F` means every
+declared axis from A to F in declaration order; `*` means all axes of that direction.
+
+## Grid references
+`A/1` is the intersection of x axis A and y axis 1. `C/3+(400,-400)` is that point moved by
+dx=400, dy=-400 (for partitions, cores, shafts). In `at` lists x and y may be ranges or `*`:
+`*/*` (every intersection), `B..G/2..5`, `A/1 B/2` (several, spaces or commas).
+
+## Templates and overrides
+```
+template typical                    # elements of every level that uses it
+  column C60 at */*
+override L01..L10                   # applied after templates, in file order
+  replace column at */* with C70    # change the type of matching elements
+override L15
+  remove column at B..G/2..5        # remove: `at <refs>`, element names, or `*`
+  remove space meeting
+  window F15 on H between 1 and 6 each bay count 2    # overrides may also add
+```
+Elements only appear inside blocks. A level without `use` has only what overrides add.
+
+## Elements (inside a block)
+Each element has a stable ID `<level>/<kind>/<name>` (e.g. `L03/column/C-2`). Names come from
+the placement where they can (shown below) or from `as <name>`; names must be unique per level
+and kind and must not contain `/`.
+
+| Statement | Name if no `as` |
+| --- | --- |
+| `column C60 at */* [rotate 45] [height 2800]` | `A-1` per intersection |
+| `wall W30 along 1, 6 from A to H [offset -150] [height 1100]` | `1.A-H` per axis |
+| `wall W20 from B/1+(0,1000) to B/2 [to C/2 …] as hall` | needs `as` |
+| `wall W30 loop C/3 D/3 D/4 C/4 as core` (closed) | segments `core.1`, `core.2`, … |
+| `slab S25 within A/1 .. H/6` | `A-1.H-6` |
+| `slab S25 outline A/1 C/1 C/3 A/3 as odd` | needs `as` |
+| `beam B50 along * [drop 100]` | one per bay: `1.A-B` |
+| `beam B50 from A/1 to C/3 as diag` | needs `as` |
+| `door D90 on 1 between A and B [at 1200]` | `1.A-B` |
+| `door D90 in hall at 500` | needs `as` |
+| `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-B.1`, `1.A-B.2`, … per bay |
+| `opening on 1 between B and C size 1200x600 sill 900` | `1.B-C` |
+| `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
+| `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
+| `stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000) [up to L02] as st` | needs `as` |
+
+Meaning of the clauses:
+- `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`
+  the element spans the whole axis, split into one element per bay for beams.
+- `offset` moves a wall perpendicular to its axis (+x for x axes, +y for y axes); a wall is
+  centred on its line.
+- Walls and columns run from their level up to the next level unless `height` is given.
+- Slab tops are at the level elevation. A beam belongs to the level it carries; its top is
+  at the level elevation minus `drop`.
+- Doors, windows and openings sit in a wall: `on 1 between A and B` finds the wall along axis 1
+  covering that bay; `in <wall>` names it. `at` is the distance from the start of the span
+  (or wall) to the near jamb; without `at` the element is centred. `each bay` repeats per bay,
+  `count n` puts n evenly spaced per bay (or per span).
+- `void` cuts the slab that contains it, or the slab named with `in`.
+- A stair climbs from its level to the next one unless `up to <level>`; `from`→`to` is its
+  walking line.
+
+## Diagnostics
+Every error is `file:line:col severity CODE message`, often with a `hint:` line. Syntax codes
+are `E00xx` (`W00xx` warnings); name and placement errors are `E01xx`. Fix the first error of a
+line first: a line with an error is skipped, the next lines are still checked.

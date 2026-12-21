@@ -1,0 +1,78 @@
+3:1 building "Tower 30"
+5:1 grid x A..H every 8100
+6:1 grid y 1..6 every 7200
+8:1 level B01 at -4000 use basement
+9:1 level L00 at 0 use ground
+10:1 levels L01..L29 from 5400 step 3400 use typical
+11:1 level RF at 104000 use roof
+13:1 type wall W30 thickness 300 material concrete
+14:1 type wall W20 thickness 200 material concrete
+15:1 type wall W10 thickness 100 material gypsum
+16:1 type wall CW thickness 150 material glass
+17:1 type slab S30 thickness 300 material concrete
+18:1 type slab S25 thickness 250 material concrete
+19:1 type column C90 section 900x900 material concrete
+20:1 type column C70 section 700x700 material concrete
+21:1 type column C60 section 600x600 material concrete
+22:1 type beam B50 section 500x700 material concrete
+23:1 type door D90 size 900x2100
+24:1 type door D120 size 1200x2100
+25:1 type window F15 size 1500x1800 sill 900
+28:1 template typical
+  29:3 column C60 at */*
+  30:3 slab S25 within A/1 .. H/6
+  31:3 beam B50 along *
+  32:3 wall CW along 1, 6 from A to H
+  33:3 wall CW along A, H from 1 to 6
+  35:3 wall W30 loop C/3+(400,400) D/3+(-400,400) D/4+(-400,-400) C/4+(400,-400) as core-w
+  36:3 wall W20 from C/3+(3800,400) to C/4+(3800,-400) as core-w-mid
+  37:3 void within C/3+(400,400) .. C/4+(3800,-400) as lift-w
+  38:3 void within C/4+(3800,-2400) .. D/4+(-400,-400) as stair-well-w
+  39:3 stair width 1200 from C/4+(4400,-2000) to D/4+(-1000,-2000) as stair-w
+  40:3 door D90 in core-w.1 at 2000 as dw1
+  41:3 door D90 in core-w-mid at 1500 as dw2
+  43:3 wall W30 loop E/3+(400,400) F/3+(-400,400) F/4+(-400,-400) E/4+(400,-400) as core-e
+  44:3 wall W20 from E/3+(3800,400) to E/4+(3800,-400) as core-e-mid
+  45:3 void within E/3+(400,400) .. E/4+(3800,-400) as lift-e
+  46:3 void within E/4+(3800,-2400) .. F/4+(-400,-400) as stair-well-e
+  47:3 stair width 1200 from E/4+(4400,-2000) to F/4+(-1000,-2000) as stair-e
+  48:3 door D90 in core-e.1 at 2000 as de1
+  49:3 door D90 in core-e-mid at 1500 as de2
+  51:3 wall W10 along 2 from C to F offset 2400 as meet
+  52:3 door D90 on 2 between C and D at 1000
+  53:3 space office within A/1 .. H/3 as open-s
+  54:3 space office within A/4 .. H/6 as open-n
+  55:3 space meeting within C/2 .. F/2+(0,2400) as meeting
+58:1 template ground
+  59:3 column C90 at */*
+  60:3 slab S30 within A/1 .. H/6
+  61:3 beam B50 along *
+  62:3 wall CW along 1, 6 from A to H
+  63:3 wall CW along A, H from 1 to 6
+  64:3 door D120 on 1 between D and E as entrance
+  65:3 wall W30 loop C/3+(400,400) D/3+(-400,400) D/4+(-400,-400) C/4+(400,-400) as core-w
+  66:3 wall W30 loop E/3+(400,400) F/3+(-400,400) F/4+(-400,-400) E/4+(400,-400) as core-e
+  67:3 void within C/3+(400,400) .. C/4+(3800,-400) as lift-w
+  68:3 void within E/3+(400,400) .. E/4+(3800,-400) as lift-e
+  69:3 stair width 1200 from C/4+(4400,-2000) to D/4+(-1000,-2000) as stair-w
+  70:3 stair width 1200 from E/4+(4400,-2000) to F/4+(-1000,-2000) as stair-e
+  71:3 space lobby within A/1 .. H/6 as lobby
+74:1 template basement
+  75:3 column C90 at */*
+  76:3 slab S30 within A/1 .. H/6
+  77:3 wall W30 along 1, 6 from A to H
+  78:3 wall W30 along A, H from 1 to 6
+  79:3 wall W30 loop C/3+(400,400) D/3+(-400,400) D/4+(-400,-400) C/4+(400,-400) as core-w
+  80:3 wall W30 loop E/3+(400,400) F/3+(-400,400) F/4+(-400,-400) E/4+(400,-400) as core-e
+  81:3 stair width 1200 from C/4+(4400,-2000) to D/4+(-1000,-2000) as stair-w
+  82:3 space parking within A/1 .. H/6 as parking
+84:1 template roof
+  85:3 slab S30 within A/1 .. H/6
+  86:3 wall W20 along 1, 6 from A to H height 1100
+  87:3 wall W20 along A, H from 1 to 6 height 1100
+90:1 override L01..L10
+  91:3 replace column at */* with C70
+94:1 override L15
+  95:3 remove column at B..G/2..5
+  96:3 remove space meeting
+  97:3 window F15 on H between 1 and 6 each bay count 2

@@ -1,0 +1,5 @@
+building "Unclosed
+grid x A..C every 7500 ; note
+grid y 1..3 every 6zz
+template t
+	column C60 at A/1

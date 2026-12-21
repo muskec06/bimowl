@@ -1,0 +1,6 @@
+buildng "Typo"
+grid z A..C every 7500
+grid x A..C
+level L00 0
+levels L01-L05 from 3000 step 3000
+level L09 at 3000 use typical extra

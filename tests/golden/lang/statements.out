@@ -1,0 +1,43 @@
+2:1 building "All Statements"
+3:1 import "types/common.bimowl"
+4:1 grid x A..C every 7500
+5:1 grid x C.1 at 16500
+6:1 grid y 1 2 3 at 0 6000 12500
+7:1 grid y 4..5 every 6000 from 18500
+8:1 level B01 at -3000
+9:1 level L00 at 0 use ground
+10:1 levels L01..L04 from 3200 step 3000 use typical
+11:1 type wall W20 thickness 200 material concrete
+12:1 type slab S25 thickness 250
+13:1 type column C60 section 600x600 material concrete
+14:1 type column R50 diameter 500
+15:1 type beam B40 section 400x600
+16:1 type door D90 size 900x2100
+17:1 type window F12 size 1200x1500 sill 900
+19:1 template typical
+  20:3 column C60 at */* rotate 45 height 2800
+  21:3 column R50 at B..C/2 A/1+(1200,-300) as extra
+  22:3 wall W20 along 1, 3 from A to C offset -100 height 2700
+  23:3 wall W20 from B/1+(0,1000) to B/2 to C/2 as hall
+  24:3 wall W20 loop B/2 C/2 C/3 B/3 as core
+  25:3 slab S25 within A/1 .. C/3
+  26:3 slab S25 outline A/1 C/1 C/3 B/3+(0,-2000) A/3 as odd
+  27:3 beam B40 along * drop 100
+  28:3 beam B40 from A/1 to C/3 as diagonal
+  29:3 door D90 on 1 between A and B at 1200 as entry
+  30:3 door D90 in hall at 500
+  31:3 window F12 on 3 between A and C each bay count 2 sill 1000
+  32:3 opening on 1 between B and C size 1200x600 sill 900
+  33:3 void within B/2+(200,200) .. C/3+(-200,-200) in odd as shaft
+  34:3 space office within A/1 .. B/2 as r101
+  35:3 space corridor outline A/2 C/2 C/3 A/3
+  36:3 stair width 1200 from B/2+(300,500) to B/3+(300,-500) up to L02 as st1
+37:1 template ground
+  38:3 column C60 at */*
+40:1 override L01..L02, L04
+  41:3 remove column at B/2
+  42:3 remove space r101, corridor
+  43:3 remove window *
+  44:3 replace wall at A..C/1 with W20
+  45:3 replace column at */* with R50
+  46:3 column C60 at B/2+(0,500)

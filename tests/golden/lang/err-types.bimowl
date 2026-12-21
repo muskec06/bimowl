@@ -1,0 +1,6 @@
+type roof R1 thickness 200
+type wall W20 thick 200
+type wall W30 material concrete
+type door D90 size 900 2100
+type column C1 section 400x400 diameter 400
+type slab S1 thickness 200 thickness 250

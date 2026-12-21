@@ -1,0 +1,10 @@
+grid x A..C every 7500
+  column C60 at A/1
+column C60 at A/1
+template typical
+  remove column at A/1
+  type wall W20 thickness 200
+  colum C60 at A/1
+template empty
+override L01
+  replace column at A/1

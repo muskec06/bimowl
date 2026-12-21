@@ -1,0 +1,23 @@
+1:1 template t
+--- diagnostics
+err-elements.bimowl:2:3 error E0020 column needs `at`
+  hint: e.g. column C60 at */*
+err-elements.bimowl:3:19 error E0011 expected `/`, found end of line
+  hint: grid references are written <x-axis>/<y-axis>, e.g. A/1
+err-elements.bimowl:4:27 error E0011 expected an angle in degrees, found end of line
+err-elements.bimowl:5:32 error E0019 `sill` is not allowed on wall
+  hint: wall takes: along, from, to, loop, offset, height, as
+err-elements.bimowl:6:23 error E0011 expected `..`, found "F"
+  hint: write a rectangle as A/1 .. F/4
+err-elements.bimowl:7:17 error E0018 `on` given twice
+err-elements.bimowl:8:25 error E0011 expected a whole count from 1 to 1000
+err-elements.bimowl:9:25 error E0011 expected `x`, found end of line
+  hint: write sizes as <width>x<height>, e.g. 900x2100
+err-elements.bimowl:10:3 error E0020 stair needs `to`
+  hint: e.g. stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000)
+err-elements.bimowl:11:26 error E0011 expected `,`, found number 200
+  hint: offsets are written +(dx,dy) in millimetres
+err-elements.bimowl:12:9 error E0020 space needs a usage such as office
+  hint: e.g. space office within A/1 .. C/2
+err-elements.bimowl:13:20 error E0019 `extra` is not allowed on beam
+  hint: beam takes: along, from, to, drop, as

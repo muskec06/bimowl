@@ -1,0 +1,816 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Recursive-descent parser: one statement per line, `template`/`override` bodies indented.
+//! A line with an error is skipped, so one run reports the errors of every line.
+
+use super::ast::*;
+use super::lexer::{Line, Tok, Token, lex};
+use crate::diag::Diagnostic;
+use crate::model::{AxisDir, Kind};
+
+/// A parse error before the file name is attached.
+struct Err {
+    span: Span,
+    code: &'static str,
+    msg: String,
+    hint: Option<String>,
+}
+
+type R<T> = Result<T, Err>;
+
+fn err(span: Span, code: &'static str, msg: impl Into<String>) -> Err {
+    Err {
+        span,
+        code,
+        msg: msg.into(),
+        hint: None,
+    }
+}
+
+impl Err {
+    fn hint(mut self, h: impl Into<String>) -> Self {
+        self.hint = Some(h.into());
+        self
+    }
+}
+
+const STATEMENTS: &str = "building, import, grid, level, levels, type, template, override";
+const BODY: &str =
+    "column, wall, slab, beam, door, window, opening, void, space, stair, remove, replace";
+
+/// Parses one file. Returns the syntax tree of every line that parsed and the diagnostics.
+pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
+    let mut errors: Vec<Err> = Vec::new();
+    let mut warnings: Vec<Err> = Vec::new();
+    let mut out = File::default();
+    // index into out.stmts of the open block; Some(None) = a block whose header failed
+    let mut block: Option<Option<usize>> = None;
+    // the open block has at least one indented line, even one with an error
+    let mut has_body = false;
+    for line in lex(src) {
+        let line = match line {
+            Ok(l) => l,
+            Err((span, code, msg, hint, indent)) => {
+                if indent == 0 {
+                    close_block(&out, block, has_body, &mut warnings);
+                    block = None;
+                } else {
+                    has_body = true;
+                }
+                errors.push(Err {
+                    span,
+                    code,
+                    msg,
+                    hint: hint.map(str::to_string),
+                });
+                continue;
+            }
+        };
+        let line = &line;
+        if line.indent > 0 {
+            has_body = true;
+            match block {
+                None => errors.push(
+                    err(line.span, "E0013", "indented line outside a block")
+                        .hint("only lines under `template` or `override` are indented"),
+                ),
+                Some(target) => {
+                    let mut c = Cursor::new(line);
+                    match body_stmt(&mut c, target.map(|i| &out.stmts[i].kind)) {
+                        Ok(b) => {
+                            if let Some(i) = target
+                                && let StmtKind::Template { body, .. }
+                                | StmtKind::Override { body, .. } = &mut out.stmts[i].kind
+                            {
+                                body.push(b);
+                            }
+                        }
+                        Err(e) => errors.push(e),
+                    }
+                }
+            }
+            continue;
+        }
+        close_block(&out, block, has_body, &mut warnings);
+        has_body = false;
+        let mut c = Cursor::new(line);
+        match stmt(&mut c) {
+            Ok(kind) => {
+                let is_block =
+                    matches!(kind, StmtKind::Template { .. } | StmtKind::Override { .. });
+                out.stmts.push(Stmt {
+                    span: line.span,
+                    kind,
+                });
+                block = is_block.then_some(Some(out.stmts.len() - 1));
+            }
+            Err(e) => {
+                let header = matches!(&line.tokens[0].tok, Tok::Ident(w) if w == "template" || w == "override");
+                block = header.then_some(None);
+                errors.push(e);
+            }
+        }
+    }
+    close_block(&out, block, has_body, &mut warnings);
+    let mut diags: Vec<Diagnostic> = errors
+        .into_iter()
+        .map(|e| to_diag(file, e, true))
+        .chain(warnings.into_iter().map(|e| to_diag(file, e, false)))
+        .collect();
+    diags.sort_by_key(|d| (d.line, d.col));
+    (out, diags)
+}
+
+fn to_diag(file: &str, e: Err, error: bool) -> Diagnostic {
+    let d = if error {
+        Diagnostic::error(file, e.span.line, e.span.col, e.code, e.msg)
+    } else {
+        Diagnostic::warning(file, e.span.line, e.span.col, e.code, e.msg)
+    };
+    match e.hint {
+        Some(h) => d.with_hint(h),
+        None => d,
+    }
+}
+
+fn close_block(out: &File, block: Option<Option<usize>>, has_body: bool, warnings: &mut Vec<Err>) {
+    if let Some(Some(i)) = block
+        && !has_body
+    {
+        let s = &out.stmts[i];
+        {
+            warnings.push(
+                err(s.span, "W0001", format!("empty block `{}`", s.kind))
+                    .hint("indent the statements that belong to it"),
+            );
+        }
+    }
+}
+
+struct Cursor<'a> {
+    toks: &'a [Token],
+    pos: usize,
+    eol: Span,
+}
+
+impl<'a> Cursor<'a> {
+    fn new(line: &'a Line) -> Self {
+        let last = line.tokens.last().map_or(line.span, |t| Span {
+            line: t.span.line,
+            col: t.end,
+        });
+        Self {
+            toks: &line.tokens,
+            pos: 0,
+            eol: last,
+        }
+    }
+
+    fn peek(&self) -> Option<&'a Token> {
+        self.toks.get(self.pos)
+    }
+
+    fn peek_at(&self, k: usize) -> Option<&'a Tok> {
+        self.toks.get(self.pos + k).map(|t| &t.tok)
+    }
+
+    fn span(&self) -> Span {
+        self.peek().map_or(self.eol, |t| t.span)
+    }
+
+    fn found(&self) -> String {
+        self.peek()
+            .map_or_else(|| "end of line".to_string(), |t| t.tok.to_string())
+    }
+
+    fn expected(&self, what: &str) -> Err {
+        err(
+            self.span(),
+            "E0011",
+            format!("expected {what}, found {}", self.found()),
+        )
+    }
+
+    fn is_word(&self, w: &str) -> bool {
+        matches!(self.peek_at(0), Some(Tok::Ident(s)) if s == w)
+    }
+
+    fn eat_word(&mut self, w: &str) -> bool {
+        let yes = self.is_word(w);
+        if yes {
+            self.pos += 1;
+        }
+        yes
+    }
+
+    fn word(&mut self, w: &str) -> R<()> {
+        if self.eat_word(w) {
+            Ok(())
+        } else {
+            Err(self.expected(&format!("`{w}`")))
+        }
+    }
+
+    fn eat(&mut self, t: &Tok) -> bool {
+        let yes = self.peek_at(0) == Some(t);
+        if yes {
+            self.pos += 1;
+        }
+        yes
+    }
+
+    fn tok(&mut self, t: &Tok) -> R<()> {
+        if self.eat(t) {
+            Ok(())
+        } else {
+            Err(self.expected(&t.to_string()))
+        }
+    }
+
+    fn ident(&mut self, what: &str) -> R<(String, Span)> {
+        match self.peek() {
+            Some(Token {
+                tok: Tok::Ident(s),
+                span,
+                ..
+            }) => {
+                self.pos += 1;
+                Ok((s.clone(), *span))
+            }
+            _ => Err(self.expected(what)),
+        }
+    }
+
+    /// A name: a word or a number written as a name (axes `1`, `2.5`).
+    fn name(&mut self, what: &str) -> R<Name> {
+        match self.peek() {
+            Some(Token {
+                tok: Tok::Ident(s) | Tok::Num(_, s),
+                span,
+                ..
+            }) => {
+                self.pos += 1;
+                Ok(Name {
+                    text: s.clone(),
+                    span: *span,
+                })
+            }
+            _ => Err(self.expected(what)),
+        }
+    }
+
+    fn number(&mut self, what: &str) -> R<f64> {
+        match self.peek_at(0) {
+            Some(Tok::Num(v, _)) => {
+                self.pos += 1;
+                Ok(*v)
+            }
+            _ => Err(self.expected(what)),
+        }
+    }
+
+    fn size(&mut self) -> R<(f64, f64)> {
+        let w = self.number("a size such as 600x600")?;
+        self.tok(&Tok::Times)
+            .map_err(|e| e.hint("write sizes as <width>x<height>, e.g. 900x2100"))?;
+        Ok((w, self.number("the second number of the size")?))
+    }
+
+    fn end(&self) -> R<()> {
+        match self.peek() {
+            None => Ok(()),
+            Some(t) => Err(err(
+                t.span,
+                "E0012",
+                format!("unexpected {} after the statement", t.tok),
+            )),
+        }
+    }
+
+    fn name_item(&mut self, what: &str) -> R<NameItem> {
+        if let Some(t) = self.peek()
+            && t.tok == Tok::Star
+        {
+            self.pos += 1;
+            return Ok(NameItem::All(t.span));
+        }
+        let a = self.name(what)?;
+        if self.eat(&Tok::DotDot) {
+            return Ok(NameItem::Range(a, self.name("the end of the range")?));
+        }
+        Ok(NameItem::One(a))
+    }
+
+    /// `item (, item)*`
+    fn name_items(&mut self, what: &str) -> R<Vec<NameItem>> {
+        let mut v = vec![self.name_item(what)?];
+        while self.eat(&Tok::Comma) {
+            v.push(self.name_item(what)?);
+        }
+        Ok(v)
+    }
+
+    /// Does an anchor start here? A name or `*` followed by `/` or `..`.
+    fn anchor_starts(&self) -> bool {
+        matches!(
+            self.peek_at(0),
+            Some(Tok::Ident(_) | Tok::Num(..) | Tok::Star)
+        ) && matches!(self.peek_at(1), Some(Tok::Slash | Tok::DotDot))
+    }
+
+    fn offset(&mut self) -> R<Option<(f64, f64)>> {
+        if !self.eat(&Tok::Plus) {
+            return Ok(None);
+        }
+        let hint = "offsets are written +(dx,dy) in millimetres";
+        self.tok(&Tok::LParen).map_err(|e| e.hint(hint))?;
+        let dx = self.number("dx").map_err(|e| e.hint(hint))?;
+        self.tok(&Tok::Comma).map_err(|e| e.hint(hint))?;
+        let dy = self.number("dy").map_err(|e| e.hint(hint))?;
+        self.tok(&Tok::RParen).map_err(|e| e.hint(hint))?;
+        Ok(Some((dx, dy)))
+    }
+
+    /// `x/y[+(dx,dy)]`; with `ranges`, x and y may be `*` or `A..F`.
+    fn anchor(&mut self, ranges: bool) -> R<AnchorPat> {
+        let span = self.span();
+        let hint = "grid references are written <x-axis>/<y-axis>, e.g. A/1";
+        let part = |c: &mut Self| -> R<NameItem> {
+            if ranges {
+                c.name_item("a grid axis")
+            } else {
+                c.name("a grid axis").map(NameItem::One)
+            }
+        };
+        let x = part(self).map_err(|e| e.hint(hint))?;
+        self.tok(&Tok::Slash).map_err(|e| e.hint(hint))?;
+        let y = part(self).map_err(|e| e.hint(hint))?;
+        Ok(AnchorPat {
+            x,
+            y,
+            offset: self.offset()?,
+            span,
+        })
+    }
+
+    /// One or more anchors, separated by spaces or commas.
+    fn anchors(&mut self, ranges: bool) -> R<Vec<AnchorPat>> {
+        let mut v = vec![self.anchor(ranges)?];
+        loop {
+            let comma = self.eat(&Tok::Comma);
+            if !comma && !self.anchor_starts() {
+                break;
+            }
+            v.push(self.anchor(ranges)?);
+        }
+        Ok(v)
+    }
+
+    fn endpoint(&mut self) -> R<Endpoint> {
+        if matches!(self.peek_at(1), Some(Tok::Slash)) {
+            Ok(Endpoint::Anchor(self.anchor(false)?))
+        } else {
+            Ok(Endpoint::Axis(self.name("an axis or a grid reference")?))
+        }
+    }
+}
+
+fn stmt(c: &mut Cursor) -> R<StmtKind> {
+    let (kw, span) = c.ident("a statement")?;
+    let kind = match kw.as_str() {
+        "building" => StmtKind::Building(string(c, "the building name")?),
+        "import" => StmtKind::Import(string(c, "a file path")?),
+        "grid" => grid(c)?,
+        "level" => {
+            let name = c.name("a level name")?;
+            c.word("at")?;
+            StmtKind::Level {
+                name,
+                elevation: c.number("an elevation")?,
+                template: use_template(c)?,
+            }
+        }
+        "levels" => {
+            let first = c.name("the first level name")?;
+            c.tok(&Tok::DotDot)
+                .map_err(|e| e.hint("write a level range as L01..L28"))?;
+            let last = c.name("the last level name")?;
+            c.word("from")?;
+            let from = c.number("the first elevation")?;
+            c.word("step")?;
+            StmtKind::Levels {
+                first,
+                last,
+                from,
+                step: c.number("the storey height")?,
+                template: use_template(c)?,
+            }
+        }
+        "type" => type_stmt(c)?,
+        "template" => StmtKind::Template {
+            name: c.name("a template name")?,
+            body: Vec::new(),
+        },
+        "override" => StmtKind::Override {
+            levels: c.name_items("a level or level range")?,
+            body: Vec::new(),
+        },
+        w if ElemKind::parse(w).is_some() || w == "remove" || w == "replace" => {
+            return Err(err(span, "E0014", format!("`{w}` outside a block"))
+                .hint("put elements under `template <name>` or `override <levels>`, indented"));
+        }
+        w => {
+            return Err(err(span, "E0010", format!("unknown statement \"{w}\""))
+                .hint(format!("statements: {STATEMENTS}")));
+        }
+    };
+    c.end()?;
+    Ok(kind)
+}
+
+fn string(c: &mut Cursor, what: &str) -> R<String> {
+    match c.peek_at(0) {
+        Some(Tok::Str(s)) => {
+            c.pos += 1;
+            Ok(s.clone())
+        }
+        _ => Err(c.expected(&format!("{what} in quotes"))),
+    }
+}
+
+fn use_template(c: &mut Cursor) -> R<Option<Name>> {
+    if c.eat_word("use") {
+        Ok(Some(c.name("a template name")?))
+    } else {
+        Ok(None)
+    }
+}
+
+fn grid(c: &mut Cursor) -> R<StmtKind> {
+    let (d, span) = c.ident("`x` or `y`")?;
+    let dir = match d.as_str() {
+        "x" => AxisDir::X,
+        "y" => AxisDir::Y,
+        _ => {
+            return Err(
+                err(span, "E0011", format!("expected `x` or `y`, found \"{d}\""))
+                    .hint("grid x A..F every 7500 / grid y 1..4 every 6000"),
+            );
+        }
+    };
+    let mut axes = Vec::new();
+    while !c.is_word("every") && !c.is_word("at") {
+        if c.peek().is_none() {
+            return Err(c
+                .expected("`every` or `at`")
+                .hint("grid x A..F every 7500, or grid x A B C at 0 7500 16000"));
+        }
+        axes.push(c.name_item("an axis name")?);
+        c.eat(&Tok::Comma);
+    }
+    if axes.is_empty() {
+        return Err(c.expected("axis names"));
+    }
+    let spacing = if c.eat_word("every") {
+        let step = c.number("the axis spacing")?;
+        let from = if c.eat_word("from") {
+            c.number("the first position")?
+        } else {
+            0.0
+        };
+        Spacing::Every { step, from }
+    } else {
+        c.word("at")?;
+        let mut v = vec![c.number("an axis position")?];
+        while c.peek().is_some() {
+            c.eat(&Tok::Comma);
+            v.push(c.number("an axis position")?);
+        }
+        Spacing::At(v)
+    };
+    Ok(StmtKind::Grid { dir, axes, spacing })
+}
+
+/// Allowed properties per type kind: (key, is-size, required group).
+fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
+    match kind {
+        Kind::Wall | Kind::Slab => &[("thickness", false), ("material", false)],
+        Kind::Column => &[("section", true), ("diameter", false), ("material", false)],
+        Kind::Beam => &[("section", true), ("material", false)],
+        Kind::Door => &[("size", true)],
+        Kind::Window => &[("size", true), ("sill", false)],
+        _ => &[],
+    }
+}
+
+fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
+    let (k, span) = c.ident("a type kind")?;
+    let kind = match Kind::parse(&k) {
+        Some(kd) if !type_props(kd).is_empty() => kd,
+        _ => {
+            return Err(err(span, "E0015", format!("unknown type kind \"{k}\""))
+                .hint("type kinds: wall, slab, column, beam, door, window"));
+        }
+    };
+    let name = c.name("a type name")?;
+    let allowed = type_props(kind);
+    let mut props: Vec<Prop> = Vec::new();
+    while c.peek().is_some() {
+        let (key, kspan) = c.ident("a property")?;
+        let Some(&(key, is_size)) = allowed.iter().find(|(a, _)| *a == key) else {
+            let keys: Vec<&str> = allowed.iter().map(|p| p.0).collect();
+            return Err(err(
+                kspan,
+                "E0016",
+                format!("unknown property \"{key}\" for type {kind}"),
+            )
+            .hint(format!("{kind} properties: {}", keys.join(", "))));
+        };
+        if props.iter().any(|p| p.key == key) {
+            return Err(err(kspan, "E0018", format!("`{key}` given twice")));
+        }
+        let value = if is_size {
+            let (w, h) = c.size()?;
+            PropValue::Size(w, h)
+        } else if key == "material" {
+            PropValue::Word(c.ident("a material name")?.0)
+        } else {
+            PropValue::Number(c.number(&format!("a number for `{key}`"))?)
+        };
+        props.push(Prop {
+            key,
+            value,
+            span: kspan,
+        });
+    }
+    let has = |k: &str| props.iter().any(|p| p.key == k);
+    let required: &[&str] = match kind {
+        Kind::Wall | Kind::Slab => &["thickness"],
+        Kind::Column => &["section", "diameter"],
+        Kind::Beam => &["section"],
+        _ => &["size"],
+    };
+    if !required.iter().any(|k| has(k)) {
+        return Err(err(
+            c.eol,
+            "E0017",
+            format!("type {kind} {name} needs `{}`", required.join("` or `")),
+        )
+        .hint(match kind {
+            Kind::Wall | Kind::Slab => "e.g. thickness 200",
+            Kind::Column | Kind::Beam => "e.g. section 600x600",
+            _ => "e.g. size 900x2100",
+        }));
+    }
+    if has("section") && has("diameter") {
+        return Err(err(
+            span,
+            "E0018",
+            "a column has `section` or `diameter`, not both",
+        ));
+    }
+    Ok(StmtKind::Type { kind, name, props })
+}
+
+/// (has head word, allowed clause keywords, required groups: one of each group)
+fn elem_rules(
+    k: ElemKind,
+) -> (
+    bool,
+    &'static [&'static str],
+    &'static [&'static [&'static str]],
+) {
+    use ElemKind::*;
+    match k {
+        Column => (true, &["at", "rotate", "height", "as"], &[&["at"]]),
+        Wall => (
+            true,
+            &["along", "from", "to", "loop", "offset", "height", "as"],
+            &[&["along", "from", "loop"]],
+        ),
+        Slab => (
+            true,
+            &["within", "outline", "as"],
+            &[&["within", "outline"]],
+        ),
+        Beam => (
+            true,
+            &["along", "from", "to", "drop", "as"],
+            &[&["along", "from"]],
+        ),
+        Door => (true, &["on", "between", "in", "at", "as"], &[&["on", "in"]]),
+        Window => (
+            true,
+            &["on", "between", "in", "at", "sill", "each", "count", "as"],
+            &[&["on", "in"]],
+        ),
+        Opening => (
+            false,
+            &["on", "between", "in", "at", "size", "sill", "as"],
+            &[&["on", "in"], &["size"]],
+        ),
+        Void => (
+            false,
+            &["within", "outline", "in", "as"],
+            &[&["within", "outline"]],
+        ),
+        Space => (
+            true,
+            &["within", "outline", "as"],
+            &[&["within", "outline"]],
+        ),
+        Stair => (
+            false,
+            &["from", "to", "width", "up", "as"],
+            &[&["from"], &["to"]],
+        ),
+    }
+}
+
+fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
+    let span = c.span();
+    let (kw, kspan) = c.ident("an element")?;
+    let in_template = matches!(block, Some(StmtKind::Template { .. }));
+    let kind = match kw.as_str() {
+        "remove" | "replace" => {
+            if in_template {
+                return Err(err(kspan, "E0021", format!("`{kw}` inside a template"))
+                    .hint("templates only add elements; use `override <levels>` to change them"));
+            }
+            let kind = elem_kind(c)?;
+            let sel = selector(c)?;
+            if kw == "remove" {
+                BodyKind::Remove { kind, sel }
+            } else {
+                c.word("with")?;
+                BodyKind::Replace {
+                    kind,
+                    sel,
+                    with: c.name("a type name")?,
+                }
+            }
+        }
+        w if ElemKind::parse(w).is_some() => {
+            c.pos -= 1;
+            BodyKind::Element(elem_stmt(c)?)
+        }
+        "building" | "import" | "grid" | "level" | "levels" | "type" | "template" | "override" => {
+            return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
+                .hint("write it at the start of the line, not indented"));
+        }
+        w => {
+            return Err(err(kspan, "E0010", format!("unknown element \"{w}\""))
+                .hint(format!("in a block: {BODY}")));
+        }
+    };
+    c.end()?;
+    Ok(BodyStmt { span, kind })
+}
+
+fn elem_kind(c: &mut Cursor) -> R<ElemKind> {
+    let (w, span) = c.ident("an element kind")?;
+    ElemKind::parse(&w).ok_or_else(|| {
+        err(span, "E0010", format!("unknown element \"{w}\""))
+            .hint("elements: column, wall, slab, beam, door, window, opening, void, space, stair")
+    })
+}
+
+fn selector(c: &mut Cursor) -> R<Selector> {
+    if let Some(t) = c.peek()
+        && t.tok == Tok::Star
+    {
+        c.pos += 1;
+        return Ok(Selector::All(t.span));
+    }
+    if c.eat_word("at") {
+        return Ok(Selector::At(c.anchors(true)?));
+    }
+    let mut v = vec![c.name("`*`, `at <grid>` or element names")?];
+    while c.eat(&Tok::Comma) {
+        v.push(c.name("an element name")?);
+    }
+    Ok(Selector::Names(v))
+}
+
+fn elem_stmt(c: &mut Cursor) -> R<ElemStmt> {
+    let (kw, kspan) = c.ident("an element")?;
+    let kind = ElemKind::parse(&kw).expect("caller checked the keyword");
+    let (has_head, allowed, required) = elem_rules(kind);
+    if has_head
+        && c.peek()
+            .is_none_or(|t| matches!(&t.tok, Tok::Ident(w) if allowed.contains(&w.as_str())))
+    {
+        let what = if kind == ElemKind::Space {
+            "a usage such as office"
+        } else {
+            "a type name"
+        };
+        return Err(err(c.span(), "E0020", format!("{kw} needs {what}")).hint(example(kind)));
+    }
+    let head = if has_head {
+        let what = if kind == ElemKind::Space {
+            "a usage such as office"
+        } else {
+            "a type name"
+        };
+        Some(c.name(what)?)
+    } else {
+        None
+    };
+    let mut clauses: Vec<Clause> = Vec::new();
+    while let Some(t) = c.peek() {
+        let (w, wspan) = c.ident("a clause")?;
+        if !allowed.contains(&w.as_str()) {
+            return Err(err(wspan, "E0019", format!("`{w}` is not allowed on {kw}"))
+                .hint(format!("{kw} takes: {}", allowed.join(", "))));
+        }
+        let repeat_ok = kind == ElemKind::Wall && w == "to";
+        if !repeat_ok && clauses.iter().any(|cl| cl.keyword() == w) {
+            return Err(err(t.span, "E0018", format!("`{w}` given twice")));
+        }
+        clauses.push(clause(c, kind, &w)?);
+    }
+    for group in required {
+        if !clauses.iter().any(|cl| group.contains(&cl.keyword())) {
+            return Err(err(
+                kspan,
+                "E0020",
+                format!("{kw} needs `{}`", group.join("` or `")),
+            )
+            .hint(example(kind)));
+        }
+    }
+    Ok(ElemStmt {
+        kind,
+        head,
+        clauses,
+    })
+}
+
+fn example(k: ElemKind) -> &'static str {
+    match k {
+        ElemKind::Column => "e.g. column C60 at */*",
+        ElemKind::Wall => "e.g. wall W20 along 1 from A to F",
+        ElemKind::Slab => "e.g. slab S25 within A/1 .. F/4",
+        ElemKind::Beam => "e.g. beam B50 along *",
+        ElemKind::Door => "e.g. door D90 on 1 between A and B",
+        ElemKind::Window => "e.g. window F15 on 1 between A and F each bay",
+        ElemKind::Opening => "e.g. opening on 1 between A and B size 1200x600 sill 900",
+        ElemKind::Void => "e.g. void within C/3 .. D/4",
+        ElemKind::Space => "e.g. space office within A/1 .. C/2",
+        ElemKind::Stair => "e.g. stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000)",
+    }
+}
+
+fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
+    Ok(match w {
+        "at" if kind == ElemKind::Column => Clause::At(c.anchors(true)?),
+        "at" => Clause::AtDist(c.number("a distance along the wall")?),
+        "along" => Clause::Along(c.name_items("an axis, axis range or `*`")?),
+        "from" => Clause::From(c.endpoint()?),
+        "to" => Clause::To(c.endpoint()?),
+        "within" => {
+            let a = c.anchor(false)?;
+            c.tok(&Tok::DotDot)
+                .map_err(|e| e.hint("write a rectangle as A/1 .. F/4"))?;
+            Clause::Within(a, c.anchor(false)?)
+        }
+        "outline" => Clause::Outline(c.anchors(false)?),
+        "loop" => Clause::Loop(c.anchors(false)?),
+        "on" => Clause::On(c.name("an axis")?),
+        "between" => {
+            let a = c.name("an axis")?;
+            c.word("and")?;
+            Clause::Between(a, c.name("an axis")?)
+        }
+        "in" => Clause::In(c.name("a host element name")?),
+        "offset" => Clause::Offset(c.number("an offset")?),
+        "height" => Clause::Height(c.number("a height")?),
+        "rotate" => Clause::Rotate(c.number("an angle in degrees")?),
+        "sill" => Clause::Sill(c.number("a sill height")?),
+        "drop" => Clause::Drop(c.number("a drop below the level")?),
+        "width" => Clause::Width(c.number("a width")?),
+        "size" => {
+            let (a, b) = c.size()?;
+            Clause::Size(a, b)
+        }
+        "count" => {
+            let span = c.span();
+            let n = c.number("a count")?;
+            if n < 1.0 || n.fract() != 0.0 || n > 1000.0 {
+                return Err(err(span, "E0011", "expected a whole count from 1 to 1000"));
+            }
+            Clause::Count(n as u32)
+        }
+        "each" => {
+            c.word("bay")?;
+            Clause::EachBay
+        }
+        "up" => {
+            c.word("to")?;
+            Clause::UpTo(c.name("a level name")?)
+        }
+        "as" => Clause::As(c.name("an element name")?),
+        _ => unreachable!("allow-list and match agree"),
+    })
+}
