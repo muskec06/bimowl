@@ -32,8 +32,7 @@ walls, beams through cores and partitions), which were fixed in the models.
 ## Risks and open questions
 - Expected-contact rules are heuristics; a real clash between e.g. a column and a wall end
   is hidden → widen tests as agents produce models (phase 4 evals).
-- Non-convex against non-convex outlines (slab vs slab) are not measured → only slabs are
-  non-convex today; revisit if outlines gain other kinds.
+- Slab vs slab (both non-convex) is not measured → revisit if other kinds get such outlines.
 
 ## Next
 - phase-3/05-ids: IDS checks with IfcTester as an out-of-process oracle (licence check first).
