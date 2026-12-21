@@ -79,6 +79,7 @@ impl ProjectBuilder {
         let t = WallType {
             thickness,
             material: material.into(),
+            curtain: None,
         };
         self.p.types.wall.insert(name.into(), t);
         self

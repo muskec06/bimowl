@@ -15,7 +15,7 @@ use bimowl_core::model::{
 };
 use std::collections::{BTreeMap, HashMap};
 
-mod frames;
+pub mod frames;
 pub mod joins;
 pub mod poly;
 
@@ -91,7 +91,7 @@ pub struct Item {
     pub solids: Vec<Prism>,
     /// Prisms cut out of the solids (openings, doors and windows hosted by a wall).
     pub voids: Vec<Prism>,
-    /// A window or door in detail (`solids` is the whole hole); empty for the rest.
+    /// A window, door or curtain wall in detail (`solids` is the whole of it); else empty.
     pub parts: Vec<Part>,
 }
 
@@ -512,10 +512,28 @@ pub fn build(p: &Project) -> Geometry {
             parts,
         });
     }
-    for (it, e) in items.iter_mut().zip(&p.elements) {
+    for (i, (it, e)) in items.iter_mut().zip(&p.elements).enumerate() {
         let key = (e.level.clone(), e.name.clone());
         match it.kind {
-            Kind::Wall => it.voids = wall_voids.remove(&key).unwrap_or_default(),
+            Kind::Wall => {
+                it.voids = wall_voids.remove(&key).unwrap_or_default();
+                let ElementData::Wall(w) = &e.data else {
+                    continue;
+                };
+                let curtain = t.wall.get(&w.wall_type).and_then(|x| x.curtain.as_ref());
+                if let (Some(c), Some(&(a, b, thickness, z))) = (curtain, walls.get(&i)) {
+                    let whole = || vec![(0.0, dist(a, b))];
+                    let facade = frames::Facade {
+                        a,
+                        b,
+                        thickness,
+                        z,
+                        pieces: spans.get(&i).map_or_else(whole, joins::Span::pieces),
+                        axes: frames::crossings(&p.grid, a, b),
+                    };
+                    it.parts = frames::curtain(&facade, c, &it.voids);
+                }
+            }
             Kind::Slab => {
                 if let (
                     Some(h),

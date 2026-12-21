@@ -16,8 +16,8 @@ use crate::diag::{Diagnostic, Severity};
 use crate::lang::ast::{BodyStmt, Name, NameItem, Spacing, Span, StmtKind};
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, ColumnType, DoorType, Frame, Grid, Infill, Kind, Level, Look, Mm,
-    Point2, Project, RailingType, Section, SectionCut, SlabType, Types, WallType, WindowType,
+    Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Frame, Grid, Infill, Kind, Level, Look,
+    Mm, Point2, Project, RailingType, Section, SectionCut, SlabType, Types, WallType, WindowType,
 };
 use std::collections::HashMap;
 
@@ -494,6 +494,23 @@ impl<'a> Ctx<'a> {
         });
         // the frame of a window or door: what the type says over the defaults
         let mut tight = None;
+        let curtain = ["mullion", "every", "spandrel"].map(num);
+        let curtain = (kind == Kind::Wall && curtain.iter().any(Option::is_some)).then(|| {
+            let [mullion, every, spandrel] = curtain;
+            Curtain {
+                mullion: mullion.unwrap_or(50.0),
+                every: every.unwrap_or(1500.0),
+                spandrel: spandrel.unwrap_or(0.0),
+            }
+        });
+        if let Some(c) = curtain
+            && (c.mullion <= 0.0 || c.every < 3.0 * c.mullion)
+        {
+            tight = Some(format!(
+                "mullions of {} every {} leave no room for glass",
+                c.mullion, c.every
+            ));
+        }
         let mut framed = |mut f: Frame, sill: bool| {
             if infill == Some("glass") {
                 (f.glass, f.width) = (true, 90.0);
@@ -526,6 +543,7 @@ impl<'a> Ctx<'a> {
                     WallType {
                         thickness: num("thickness").unwrap_or_default(),
                         material,
+                        curtain,
                     },
                 )
                 .is_some(),
@@ -615,7 +633,11 @@ impl<'a> Ctx<'a> {
                 },
                 "E0128",
                 msg,
-                Some("use a smaller `frame` or fewer `panes`".into()),
+                Some(if kind == Kind::Wall {
+                    "e.g. mullion 50 every 1500 spandrel 700".into()
+                } else {
+                    "use a smaller `frame` or fewer `panes`".into()
+                }),
             );
         }
         if dup {

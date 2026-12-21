@@ -19,7 +19,7 @@ every build.
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 62 (1) | 16 walls, 11 windows, 7 spaces |
 | [residential-6](examples/residential-6) | 7 | 669 | 116 (4) | 127 beams, 102 walls, 90 columns |
-| [tower-30](examples/tower-30) | 32 | 7,760 | 136 (1) | 2,744 windows, 2,460 beams, 1,488 columns |
+| [tower-30](examples/tower-30) | 32 | 5,016 | 130 (1) | 2,460 beams, 1,488 columns, 518 walls |
 <!-- numbers:end -->
 
 ## Why
@@ -71,7 +71,7 @@ bimowl qto other.ifc                          # check, cost, clash, draw, … ta
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities
-bimowl where examples/tower-30 main.bimowl:40   # what one source line makes
+bimowl where examples/tower-30 main.bimowl:39   # what one source line makes
 bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
 bimowl compare examples/tower-30  # the model and its `option` blocks side by side
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
@@ -83,7 +83,7 @@ and `preview` as tools with
 the same short output; paths must stay inside the root. Client config:
 `{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.
 Agents start from [AGENTS.md](AGENTS.md); the system prompt with a tested language card is
-[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,728 estimated tokens, `python3 scripts/prompt-size.py`).
+[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,748 estimated tokens, `python3 scripts/prompt-size.py`).
 
 ## Agent evals
 Recorded sessions replayed against the current build (docs/EVALS.md): hand-written
@@ -94,26 +94,26 @@ only call `./bw` (bimowl commands plus read/write). Table written by `python3 sc
 | --- | --- | ---: | ---: | ---: | ---: |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 65,771 |
-| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 1,985 (est.) |
+| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 2,005 (est.) |
 | house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 68,084 |
 | house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 64,581 |
-| house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,024 (est.) |
+| house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,045 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,295 (est.) |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,315 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,338 (est.) |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,359 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
-| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 1,906 (est.) |
+| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 1,927 (est.) |
 | tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | 69,116 |
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
-| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 1,936 (est.) |
+| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 1,956 (est.) |
 
 - claude haiku (subagent): 6/6 runs pass, median 7 tool calls, median 68,600 tokens per task.
 - claude sonnet (subagent): 6/6 runs pass, median 6.5 tool calls, median 66,548 tokens per task.
-- reference (hand-written): 6/6 runs pass, median 4.5 tool calls, median 2,004 tokens per task.
+- reference (hand-written): 6/6 runs pass, median 4.5 tool calls, median 2,025 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->

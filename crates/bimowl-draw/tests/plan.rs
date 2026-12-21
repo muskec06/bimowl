@@ -185,7 +185,7 @@ fn house_north_elevation_golden() {
 }
 
 #[test]
-fn tower_elevation_shows_every_level_and_facade_window() {
+fn tower_elevation_shows_every_level_and_the_curtain_wall() {
     let (p, g) = load("tower-30");
     let d = bimowl_draw::section::elevation(&p, &g, bimowl_core::model::Look::South).unwrap();
     let lines = d
@@ -194,20 +194,11 @@ fn tower_elevation_shows_every_level_and_facade_window() {
         .filter(|p| p.layer == "A-LEVEL" && matches!(p.shape, Shape::Line(..)))
         .count();
     assert_eq!(lines, 32);
-    let model: BTreeSet<String> = p
-        .elements
-        .iter()
-        .filter(|e| e.kind() == Kind::Window && e.level == "L05")
-        .map(|e| e.id().to_string())
-        .filter(|id| id.starts_with("L05/window/1."))
-        .collect();
-    let drawn: BTreeSet<String> = d
+    // 7 bays of 6 panels, each glass and spandrel
+    let panes = d
         .prims
         .iter()
-        .filter(|p| p.layer == "A-GLAZ")
-        .filter_map(|p| p.id.clone())
-        .filter(|id| id.starts_with("L05/"))
-        .collect();
-    assert!(!model.is_empty());
-    assert_eq!(drawn, model);
+        .filter(|p| p.layer == "A-GLAZ" && p.id.as_deref() == Some("L05/wall/1.A-H"))
+        .count();
+    assert_eq!(panes, 7 * 6 * 2);
 }

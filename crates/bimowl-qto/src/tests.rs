@@ -3,7 +3,7 @@
 //! Hand-computed quantities of the house example.
 
 use super::*;
-use bimowl_core::resolve::{FsLoader, load};
+use bimowl_core::resolve::{FsLoader, MemLoader, load};
 
 fn house() -> (Project, Takeoff) {
     let path = format!(
@@ -149,4 +149,22 @@ fn a_balcony_is_not_floor_and_hides_no_facade() {
     assert_eq!((plain.gross, plain.facade), (with.gross, with.facade));
     // 1500 from the outer face of the wall, which is 100 beyond the axis
     close(Some(with.balcony), 6.0 * 1.6);
+}
+
+#[test]
+fn a_curtain_wall_counts_its_glass_and_mullions() {
+    // 12 m on three axes, 3 m high, panels of 1500 at most, a door 1000 x 2100
+    let src = "grid x A..C every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+               type wall W thickness 150 material glass mullion 50 every 1500 spandrel 600\n\
+               level R at 3000 use r\ntemplate r\ntemplate t\n  wall W along 1\n";
+    let l = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let p = load("m.bimowl", &l).0.unwrap();
+    let t = takeoff(&p, &bimowl_geom::build(&p));
+    let w = &t.rows[0];
+    // each half: 25 at the end, 4 panels to the axis; 9 mullions in all, 8 panels between them
+    let clear = 12.0 - 9.0 * 0.05;
+    // foot transom, transom under the spandrel, head transom
+    close(w.get(Measure::GlassArea), clear * (3.0 - 0.6 - 2.0 * 0.05));
+    close(w.get(Measure::MullionLength), 9.0 * 3.0 + 3.0 * clear);
+    close(w.get(Measure::GrossSideArea), 12.0 * 3.0);
 }

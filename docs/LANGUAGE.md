@@ -15,6 +15,7 @@ grid y 1..6 every 7200              # y axes are lines y = const
 level L00 at 0 use ground           # elevation = top of the structural floor
 levels L01..L29 from 5400 step 3400 use typical   # names count up, zero padding kept
 type wall   W30 thickness 300 material concrete
+type wall   CW thickness 150 material glass mullion 50 every 1500 spandrel 700   # curtain wall
 type slab   S25 thickness 250 material concrete
 type column C60 section 600x600 material concrete # or: diameter 500
 type beam   B50 section 500x700 material concrete # width x depth
@@ -175,6 +176,10 @@ Meaning of the clauses:
 - Walls and columns run from their level up to the next level unless `height` is given.
 - A railing stands on the floor of its level, centred on its line; its height, posts and infill
   (bars at most 110 mm apart, glass, or open) come from the type. It is measured in metres.
+- A wall type with `mullion`, `every` or `spandrel` is a curtain wall: mullions on the axes that
+  cross it and between them at most `every` (1500) apart, transoms, glass, and an opaque panel of
+  height `spandrel` (0) at the head, in front of the beams. Doors and openings cut it; it needs no
+  windows. The takeoff gives `glass_area` and `mullion_length`.
 - Windows and doors have a frame and panes without being told: 60 mm aluminium and a sash per
   1200 mm for windows, 50 mm wood and two leaves from 1400 mm on for doors. They show in GLB,
   preview, plans and elevations, and in the IFC with `build --detail high`; `glass_area` in the

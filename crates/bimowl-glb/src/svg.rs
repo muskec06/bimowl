@@ -179,12 +179,9 @@ fn front(faces: &[(usize, Face)], size: (usize, usize)) -> Vec<u32> {
 
 const NONE: u32 = u32::MAX;
 
-/// Painting order: a face comes before every face that hides a part of it, the farther one
-/// first where that leaves a choice. Solids that run into each other can make this go round in
-/// a circle; the face that spoils the fewest pixels then goes first.
-fn paint_order(faces: &[(usize, Face)], front: &[u32], size: (usize, usize)) -> Vec<usize> {
+/// For every face the faces in front of it somewhere, and on how many pixels.
+fn hidden(faces: &[(usize, Face)], front: &[u32], size: (usize, usize)) -> Vec<Vec<(u32, usize)>> {
     let n = faces.len();
-    // hides[i]: the faces in front of i somewhere, and on how many pixels
     let mut hides: Vec<Vec<(u32, usize)>> = Vec::with_capacity(n);
     let mut seen = vec![0usize; n];
     for (i, (_, f)) in faces.iter().enumerate() {
@@ -201,16 +198,96 @@ fn paint_order(faces: &[(usize, Face)], front: &[u32], size: (usize, usize)) -> 
         let count = |t: u32| (t, std::mem::take(&mut seen[t as usize]));
         hides.push(found.into_iter().map(count).collect());
     }
-    // of two faces that hide parts of each other only the larger part counts
-    let part = |i: usize, t: usize| {
-        let mut v = hides[i].iter();
-        v.find(|h| h.0 as usize == t).map_or(0, |h| h.1)
+    hides
+}
+
+/// Pixels of `i` that `t` hides.
+fn part(hides: &[Vec<(u32, usize)>], i: usize, t: usize) -> usize {
+    let mut v = hides[i].iter();
+    v.find(|h| h.0 as usize == t).map_or(0, |h| h.1)
+}
+
+/// Cuts faces that run into each other: where two hide parts of each other, the smaller one is
+/// cut along the line in which they meet, so that each piece is wholly in front or behind.
+fn cut(faces: &mut Vec<(usize, Face)>, size: (usize, usize)) {
+    let hides = hidden(faces, &front(faces, size), size);
+    let mut lines: Vec<Vec<(f64, f64, f64)>> = vec![Vec::new(); faces.len()];
+    for (i, v) in hides.iter().enumerate() {
+        for &(t, k) in v {
+            let t = t as usize;
+            if t < i || k.min(part(&hides, t, i)) == 0 {
+                continue;
+            }
+            let (a, b) = (&faces[i].1, &faces[t].1);
+            let line = (
+                a.plane.0 - b.plane.0,
+                a.plane.1 - b.plane.1,
+                a.plane.2 - b.plane.2,
+            );
+            let small = if area(a) <= area(b) { i } else { t };
+            // rings with holes stay whole
+            if faces[small].1.rings.len() == 1 {
+                lines[small].push(line);
+            }
+        }
+    }
+    let whole = std::mem::take(faces);
+    for ((shape, f), lines) in whole.into_iter().zip(lines) {
+        let mut rings = vec![f.rings[0].clone()];
+        for l in lines {
+            rings = rings.iter().flat_map(|r| sides(r, l)).collect();
+        }
+        if rings.len() == 1 {
+            faces.push((shape, f));
+            continue;
+        }
+        for ring in rings {
+            faces.push((
+                shape,
+                Face {
+                    rings: vec![ring],
+                    ..f
+                },
+            ));
+        }
+    }
+}
+
+/// The parts of a ring on either side of the line `a·x + b·y + c = 0`.
+fn sides(ring: &[(f64, f64)], (a, b, c): (f64, f64, f64)) -> Vec<Vec<(f64, f64)>> {
+    let at = |q: (f64, f64)| a * q.0 + b * q.1 + c;
+    let half = |sign: f64| {
+        let mut out = Vec::new();
+        for i in 0..ring.len() {
+            let (p, q) = (ring[i], ring[(i + 1) % ring.len()]);
+            let (dp, dq) = (at(p) * sign, at(q) * sign);
+            if dp >= 0.0 {
+                out.push(p);
+            }
+            if (dp > 0.0 && dq < 0.0) || (dp < 0.0 && dq > 0.0) {
+                let k = dp / (dp - dq);
+                out.push((p.0 + (q.0 - p.0) * k, p.1 + (q.1 - p.1) * k));
+            }
+        }
+        out
     };
+    let mut out = vec![half(1.0), half(-1.0)];
+    out.retain(|r| r.len() > 2);
+    out
+}
+
+/// Painting order: a face comes before every face that hides a part of it, the farther one
+/// first where that leaves a choice. Should this still go round in a circle, the face that
+/// spoils the fewest pixels goes first.
+fn paint_order(faces: &[(usize, Face)], front: &[u32], size: (usize, usize)) -> Vec<usize> {
+    let n = faces.len();
+    let hides = hidden(faces, front, size);
+    // of two faces that hide parts of each other only the larger part counts
     let kept: Vec<Vec<(usize, usize)>> = (0..n)
         .map(|i| {
             let v = hides[i].iter().map(|h| (h.0 as usize, h.1));
             v.filter_map(|(t, k)| {
-                let back = part(t, i);
+                let back = part(&hides, t, i);
                 (k > back || (k == back && i < t)).then(|| (t, k - back))
             })
             .collect()
@@ -310,6 +387,7 @@ fn scene(shapes: &[Shape]) -> Scene {
         }
         shown
     };
+    cut(&mut all, size);
     // a face that shows fewer than MIN_PIXELS pixels is noise at this size
     let shown = count(&front(&all, size), all.len());
     let mut k = shown.iter();
@@ -318,13 +396,8 @@ fn scene(shapes: &[Shape]) -> Scene {
     Scene { all, order, size }
 }
 
-/// Preview of `p` (or one level of it).
-pub fn write(p: &Project, level: Option<&str>) -> Preview {
-    write_geometry(p, &bimowl_geom::build(p), level)
-}
-
-/// Like [`write`], with the geometry given (an imported file brings its own).
-pub fn write_geometry(p: &Project, g: &bimowl_geom::Geometry, level: Option<&str>) -> Preview {
+/// The shapes as they are drawn: with frames if those are wide enough on paper.
+fn drawn(g: &bimowl_geom::Geometry, level: Option<&str>) -> Vec<Shape> {
     let mut shapes = super::shapes(g, level, false);
     if FRAME
         * scale(&bounds(
@@ -334,6 +407,17 @@ pub fn write_geometry(p: &Project, g: &bimowl_geom::Geometry, level: Option<&str
     {
         shapes = super::shapes(g, level, true);
     }
+    shapes
+}
+
+/// Preview of `p` (or one level of it).
+pub fn write(p: &Project, level: Option<&str>) -> Preview {
+    write_geometry(p, &bimowl_geom::build(p), level)
+}
+
+/// Like [`write`], with the geometry given (an imported file brings its own).
+pub fn write_geometry(p: &Project, g: &bimowl_geom::Geometry, level: Option<&str>) -> Preview {
+    let shapes = drawn(g, level);
     let Scene { all, order, size } = scene(&shapes);
     let height = size.1;
     let mut fills: Vec<String> = Vec::new();
@@ -413,7 +497,7 @@ mod tests {
             env!("CARGO_MANIFEST_DIR")
         );
         let p = load(&path, &FsLoader).0.unwrap();
-        let Scene { all, order, size } = scene(&crate::shapes(&bimowl_geom::build(&p), None, true));
+        let Scene { all, order, size } = scene(&drawn(&bimowl_geom::build(&p), None));
         let mut painted = vec![NONE; size.0 * size.1];
         for i in order {
             cover(&all[i].1.rings, size, &mut |px, _, _| {
@@ -435,11 +519,11 @@ mod tests {
 
     const STRIP: usize = 4;
 
-    /// Walls that run through columns leave thin strips no order can paint right (D-059).
+    /// What is left are edges, where a pixel can belong to either face.
     #[test]
     fn the_painted_picture_is_what_the_viewer_sees() {
         let seen = ["house", "residential-6", "tower-30"].map(wrong);
-        let fine = |[bad, wide, all]: &[usize; 3]| bad * 50 <= *all && *wide == 0;
+        let fine = |[bad, wide, all]: &[usize; 3]| bad * 1000 <= *all && *wide == 0;
         assert!(seen.iter().all(fine), "wrong, wide, all: {seen:?}");
     }
 }

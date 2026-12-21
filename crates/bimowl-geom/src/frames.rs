@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! What stands in the hole of a window or door: the frame around and between the panes, and
-//! the panes (glass, or the leaves of a door).
+//! the panes (glass, or the leaves of a door); and what a curtain wall is made of.
 
 use super::{Part, Prism, Profile, band};
-use bimowl_core::model::{Frame, Mm, Point2};
+use bimowl_core::model::{Curtain, Frame, Grid, Mm, Point2};
 
 /// Depth of a frame, and thickness of a glass pane and of a door leaf.
 const DEPTH: Mm = 80.0;
-const GLASS: Mm = 24.0;
+pub const GLASS: Mm = 24.0;
 const LEAF: Mm = 45.0;
 
 /// A hole in the wall from `a` to `b`: its start on that line, size, wall thickness, underside.
@@ -69,5 +69,137 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
             });
         }
     }
+    out
+}
+
+/// Thickness of a spandrel panel.
+const SPANDREL: Mm = 60.0;
+
+/// A curtain wall from `a` to `b`: thickness, underside and top, the pieces of it that stand
+/// (along the line) and the axes that cross it.
+pub(super) struct Facade {
+    pub a: Point2,
+    pub b: Point2,
+    pub thickness: Mm,
+    pub z: (Mm, Mm),
+    pub pieces: Vec<(Mm, Mm)>,
+    pub axes: Vec<Mm>,
+}
+
+/// Where axes parallel to the wall's normal cross the line from `a` to `b`.
+pub(super) fn crossings(grid: &Grid, a: Point2, b: Point2) -> Vec<Mm> {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let len = dx.hypot(dy);
+    let (axes, from, d) = if dx.abs() > dy.abs() {
+        (&grid.x, a.x, dx)
+    } else {
+        (&grid.y, a.y, dy)
+    };
+    axes.iter().map(|x| (x.position - from) / d * len).collect()
+}
+
+/// A rectangle on the face of a wall: along it, and up.
+type Rect = [(Mm, Mm); 2];
+
+/// `r` without `hole`: what is left of it and right of it, below and above.
+fn without(r: Rect, hole: Rect) -> Vec<Rect> {
+    let [(u0, u1), (z0, z1)] = r;
+    let [(h0, h1), (k0, k1)] = hole;
+    if h1 <= u0 || h0 >= u1 || k1 <= z0 || k0 >= z1 {
+        return vec![r];
+    }
+    let mid = (u0.max(h0), u1.min(h1));
+    let all = [
+        [(u0, h0), (z0, z1)],
+        [(h1, u1), (z0, z1)],
+        [mid, (z0, k0)],
+        [mid, (k1, z1)],
+    ];
+    let some = |r: &Rect| r.iter().all(|s| s.1 - s.0 > 1.0);
+    all.into_iter().filter(some).collect()
+}
+
+/// Mullions on the axes and between them, transoms at foot, head and spandrel; glass, and
+/// spandrel panels at the head. `voids` are the holes of doors, windows and openings.
+pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism]) -> Vec<Part> {
+    let m = c.mullion;
+    let len = (w.b.x - w.a.x).hypot(w.b.y - w.a.y);
+    let along = |p: &Point2| {
+        ((p.x - w.a.x) * (w.b.x - w.a.x) + (p.y - w.a.y) * (w.b.y - w.a.y)) / len.max(1e-9)
+    };
+    let holes: Vec<Rect> = voids
+        .iter()
+        .filter_map(|v| match &v.profile {
+            Profile::Polygon { outer, .. } => {
+                let us = outer.iter().map(along);
+                let span = us.fold((f64::MAX, f64::MIN), |s, u| (s.0.min(u), s.1.max(u)));
+                Some([span, (v.z0, v.z1)])
+            }
+            Profile::Circle { .. } => None,
+        })
+        .collect();
+    let (z0, z1) = w.z;
+    // the glass ends at the transom under the spandrel
+    let split = if c.spandrel > 0.0 {
+        (z1 - c.spandrel).max(z0 + 2.0 * m)
+    } else {
+        z1
+    };
+    let (mut frame, mut glass, mut panel): (Vec<Rect>, Vec<Rect>, Vec<Rect>) = Default::default();
+    for &(from, to) in &w.pieces {
+        // no axis closer to an end than half a panel is a mullion of its own
+        let near = c.every / 4.0;
+        let mut stops = vec![from + m / 2.0];
+        let mut axes = w.axes.clone();
+        axes.sort_by(f64::total_cmp);
+        stops.extend(
+            axes.into_iter()
+                .filter(|u| *u > from + near && *u < to - near),
+        );
+        stops.push(to - m / 2.0);
+        let mut lines = vec![stops[0]];
+        for s in stops.windows(2) {
+            // the bit a wall is longer at a corner does not count: end bays divide as the others
+            let bay = s[1].min(len) - s[0].max(0.0);
+            let n = (bay / c.every - 1e-6).ceil().max(1.0);
+            lines.extend((1..=n as usize).map(|k| s[0] + (s[1] - s[0]) * k as f64 / n));
+        }
+        frame.extend(lines.iter().map(|u| [(u - m / 2.0, u + m / 2.0), (z0, z1)]));
+        for l in lines.windows(2) {
+            let u = (l[0] + m / 2.0, l[1] - m / 2.0);
+            frame.push([u, (z0, z0 + m)]);
+            frame.push([u, (z1 - m, z1)]);
+            if split < z1 {
+                frame.push([u, (split - m, split)]);
+                panel.push([u, (split, z1 - m)]);
+            }
+            glass.push([u, (z0 + m, split - m)]);
+        }
+    }
+    let part = |pane: bool, rects: Vec<Rect>, depth: Mm, material: &str| {
+        let cut = holes.iter().fold(rects, |rs, h| {
+            rs.into_iter().flat_map(|r| without(r, *h)).collect()
+        });
+        let solids = cut
+            .into_iter()
+            .filter(|r| r[0].1 > r[0].0 && r[1].1 > r[1].0);
+        Part {
+            pane,
+            material: material.to_string(),
+            solids: solids
+                .map(|[u, z]| Prism {
+                    profile: Profile::poly(band(w.a, w.b, depth.min(w.thickness), u.0, u.1)),
+                    z0: z.0,
+                    z1: z.1,
+                })
+                .collect(),
+        }
+    };
+    let mut out = vec![
+        part(false, frame, w.thickness, "aluminium"),
+        part(true, glass, GLASS, "glass"),
+        part(true, panel, SPANDREL, "aluminium"),
+    ];
+    out.retain(|p| !p.solids.is_empty());
     out
 }

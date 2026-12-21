@@ -9,6 +9,19 @@ use std::collections::BTreeMap;
 pub struct WallType {
     pub thickness: Mm,
     pub material: String,
+    /// Set for a curtain wall.
+    pub curtain: Option<Curtain>,
+}
+
+/// How a curtain wall is divided. Mullions stand on the axes that cross it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Curtain {
+    /// Width of mullions and transoms as seen from the front; they are as deep as the wall.
+    pub mullion: Mm,
+    /// Largest distance between mullions.
+    pub every: Mm,
+    /// Height of the opaque panel at the head, in front of beams and ceiling; 0 for none.
+    pub spandrel: Mm,
 }
 
 #[derive(Debug, Clone, PartialEq)]

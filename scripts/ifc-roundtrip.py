@@ -51,6 +51,9 @@ def main():
                         continue
                     types += 1
                     for m, v in q.items():
+                        # a curtain wall comes back as one glass wall
+                        if kind == "wall" and m in ("glass_area", "mullion_length"):
+                            continue
                         w = back[key].get(m)
                         diff = 100.0 if w is None else abs(v - w) / max(abs(v), 1e-9) * 100
                         worst[m] = max(worst.get(m, 0.0), diff)

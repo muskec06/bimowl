@@ -16,6 +16,7 @@
 pub mod summary;
 
 use bimowl_core::model::{ElementData, ElementId, Kind, Mm, Point2, Project};
+use bimowl_geom::frames::GLASS;
 use bimowl_geom::poly::covers;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -30,8 +31,10 @@ pub enum Measure {
     GrossSideArea,
     NetSideArea,
     Area,
-    /// Glass of windows and glass doors, without the frames.
+    /// Glass of windows, glass doors and curtain walls, without the frames.
     GlassArea,
+    /// Mullions and transoms of a curtain wall.
+    MullionLength,
     Perimeter,
     Volume,
     Risers,
@@ -47,6 +50,7 @@ impl Measure {
             Measure::NetSideArea => "net_side_area",
             Measure::Area => "area",
             Measure::GlassArea => "glass_area",
+            Measure::MullionLength => "mullion_length",
             Measure::Perimeter => "perimeter",
             Measure::Volume => "volume",
             Measure::Risers => "risers",
@@ -56,7 +60,7 @@ impl Measure {
     pub fn unit(self) -> &'static str {
         match self {
             Measure::Count | Measure::Risers => "pcs",
-            Measure::Length | Measure::Height | Measure::Perimeter => "m",
+            Measure::Length | Measure::Height | Measure::Perimeter | Measure::MullionLength => "m",
             Measure::GrossSideArea | Measure::NetSideArea | Measure::Area | Measure::GlassArea => {
                 "m2"
             }
@@ -77,7 +81,15 @@ impl Measure {
     pub fn of(kind: Kind) -> &'static [Measure] {
         use Measure::*;
         match kind {
-            Kind::Wall => &[Length, Height, GrossSideArea, NetSideArea, Volume],
+            Kind::Wall => &[
+                Length,
+                Height,
+                GrossSideArea,
+                NetSideArea,
+                Volume,
+                GlassArea,
+                MullionLength,
+            ],
             Kind::Slab | Kind::Space => &[Area, Perimeter, Volume],
             Kind::Column | Kind::Beam => &[Count, Length, Volume],
             Kind::Door | Kind::Window => &[Count, Area, GlassArea],
@@ -88,7 +100,7 @@ impl Measure {
     }
 }
 
-pub const ALL: [Measure; 10] = [
+pub const ALL: [Measure; 11] = [
     Measure::Count,
     Measure::Length,
     Measure::Height,
@@ -96,6 +108,7 @@ pub const ALL: [Measure; 10] = [
     Measure::NetSideArea,
     Measure::Area,
     Measure::GlassArea,
+    Measure::MullionLength,
     Measure::Perimeter,
     Measure::Volume,
     Measure::Risers,
@@ -217,13 +230,25 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 } else {
                     (0.0, 0.0)
                 };
-                vec![
+                let mut q = vec![
                     (Length, length * M),
                     (Height, h * M),
                     (GrossSideArea, gross * M2),
                     (NetSideArea, (gross - void_side_area(it, th)) * M2),
                     (Volume, it.net_volume() * M3),
-                ]
+                ];
+                let curtain = t.wall.get(&w.wall_type).and_then(|x| x.curtain.as_ref());
+                if let (Some(c), false) = (curtain, it.parts.is_empty()) {
+                    // members and panes have one thickness each
+                    let sum = |f: &dyn Fn(&bimowl_geom::Part) -> bool| -> f64 {
+                        let parts = it.parts.iter().filter(|p| f(p));
+                        parts.map(|p| vol(&p.solids)).sum()
+                    };
+                    let glass = sum(&|p| p.pane && p.material == "glass") / GLASS;
+                    let bars = sum(&|p| !p.pane) / (c.mullion * th);
+                    q.extend([(GlassArea, glass * M2), (MullionLength, bars * M)]);
+                }
+                q
             }
             ElementData::Slab(x) => {
                 let th = t.slab.get(&x.slab_type).map_or(0.0, |x| x.thickness);

@@ -14,6 +14,8 @@ use bimowl_core::model::{ElementId, Kind, Mm, Point2};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::HashSet;
 
+/// Half the thickness of the sheet behind the panes of a curtain wall seen from afar.
+const SHEET: Mm = 3.0;
 /// Segments used for round columns.
 pub const CIRCLE_SEGMENTS: usize = 24;
 
@@ -143,7 +145,47 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
     out
 }
 
+/// A wall pulled in towards its centre line until it is thinner than any pane.
+fn sheet(w: &Prism) -> Prism {
+    let mut w = w.clone();
+    if let Profile::Polygon { outer: p, .. } = &mut w.profile
+        && p.len() == 4
+    {
+        let len = |a: Point2, b: Point2| (b.x - a.x).hypot(b.y - a.y);
+        // the short edges are the ends of the wall
+        let ends = if len(p[0], p[1]) >= len(p[1], p[2]) {
+            [(1, 2), (3, 0)]
+        } else {
+            [(0, 1), (2, 3)]
+        };
+        for (i, j) in ends {
+            let m = mid(p[i], p[j]);
+            let half = len(p[i], p[j]).max(1e-9) / 2.0;
+            for k in [i, j] {
+                let f = (SHEET / half).min(1.0);
+                p[k] = Point2::new(m.x + (p[k].x - m.x) * f, m.y + (p[k].y - m.y) * f);
+            }
+        }
+    }
+    w
+}
+
 fn shape(item: &Item, detail: bool) -> Option<Shape> {
+    if item.kind == Kind::Wall && !detail && !item.parts.is_empty() {
+        // a curtain wall from afar: its panes in front of a thin sheet, which shows between
+        // them as mullions
+        let sheets: Vec<Prism> = item.solids.iter().map(sheet).collect();
+        let behind = sheets.iter().flat_map(|w| wall_pieces(w, &item.voids));
+        let mut parts = vec![("aluminium".to_string(), behind.collect())];
+        for p in item.parts.iter().filter(|p| p.pane) {
+            parts.push((p.material.clone(), p.solids.iter().map(solid).collect()));
+        }
+        return Some(Shape {
+            id: item.id.clone(),
+            kind: item.kind,
+            parts,
+        });
+    }
     if detail && !item.parts.is_empty() {
         let parts = item.parts.iter();
         return Some(Shape {
@@ -175,7 +217,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
 }
 
 /// Render shapes of every visible element, in model order; `level` keeps one level only,
-/// `detail` gives windows and doors their frames.
+/// `detail` gives windows, doors and curtain walls their frames.
 pub fn shapes(g: &Geometry, level: Option<&str>, detail: bool) -> Vec<Shape> {
     let built: HashSet<&str> = g
         .items

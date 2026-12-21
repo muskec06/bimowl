@@ -11,7 +11,7 @@ err.req:4:16 error E0302 expected a comparison, got "about"
 err.req:5:19 error E0304 needs a length (mm, cm, m), got no unit
 err.req:6:18 error E0304 needs no unit, got a length (mm, cm, m)
 err.req:7:14 error E0306 wall has no measure "area"
-  hint: measures: length, height, gross_side_area, net_side_area, volume
+  hint: measures: length, height, gross_side_area, net_side_area, volume, glass_area, mullion_length
 err.req:8:18 error E0305 unknown kind "roof"
   hint: kinds: wall, slab, column, beam, opening, door, window, space, stair
 err.req:9:19 error E0301 expected count after the level

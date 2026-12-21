@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/02b-curtain-walls
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/03-looks-and-site
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01b-balconies](steps/phase-8/01b-balconies.md) | done | 225edcc |
 | [01c-preview-order](steps/phase-8/01c-preview-order.md) | done | 5a06611 |
 | [02a-frames](steps/phase-8/02a-frames.md) | done | 80d6aa5 |
-| [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | pending | |
+| [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | done | HASHE |
 | [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
@@ -42,6 +42,16 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-8/02b-curtain-walls — done (HASHE)
+- What exists: `WallType.curtain: Option<Curtain{mullion, every, spandrel}>`; geom frames.rs
+  `curtain(&Facade, &Curtain, voids)`, `crossings`; qto `MullionLength`; ifc `detailed`; glb
+  `sheet` (from afar), svg.rs `cut` (faces that run into each other), `drawn`.
+- Next step will use: glb `colour`, `Shape.parts` material words, glb.rs materials, type props.
+- Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 -o /tmp/t.svg`
+- Decision: D-061 (tower-30 now 5,016 elements: 2,744 windows became mullions).
+- Open: a curtain wall is `IfcWall`, not `IfcCurtainWall`, and comes back as one glass wall;
+  the glass stands on the column axis, so columns show through the facade.
 
 ### phase-8/02a-frames — done (80d6aa5)
 - What exists: model `Frame{width, panes, material, glass}` (`window`, `door`, `glazed`,
@@ -60,17 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-059.
 - Open: thin strips of columns are lost where a wall runs through them (under 2 % of pixels);
   wide doors are drawn as one leaf.
-
-### phase-8/01b-balconies — done (225edcc)
-- What exists: resolve/balconies.rs (`B::balcony`, E0127), rooms.rs `half_on`, `Slab.balcony`,
-  `Draft.balcony` (`remove/replace balcony`), `at` with `each bay`, doors `each bay`; qto
-  `Summary.balcony`; lint W0509; IFC ObjectType BALCONY out and in; draw `balcony_points`;
-  residential-6: 25 balconies, 145 → 132 m of railing to stay inside its budget.
-- Next step will use: bimowl-glb/src/svg.rs (`faces`, coverage raster, `write_geometry`).
-- Run: `cargo run -q -p bimowl-cli -- check examples/residential-6`
-- Decision: D-058.
-- Open: preview paints some hidden walls over roofs (older than this step) → 01c; wide doors are
-  drawn as one leaf; balconies only on the outermost axes.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

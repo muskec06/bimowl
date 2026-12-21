@@ -48,7 +48,7 @@ level L00 at 0 use typ                      # elevation (mm) = top of the floor;
 levels L01..L02 from 4000 step 3000 use typ
 level RF at 10000 use roof
 type wall   W25 thickness 250 material masonry
-type wall   W10 thickness 100 material gypsum
+type wall   W10 thickness 100 material gypsum   # curtain wall: thickness 150 material glass mullion 50 every 1500 spandrel 700
 type slab   S20 thickness 200 material concrete
 type column C40 section 400x400 material concrete    # or: diameter 400
 type column C50 section 500x500 material concrete

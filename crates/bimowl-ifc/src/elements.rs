@@ -86,6 +86,16 @@ impl Ifc<'_> {
             .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"))
     }
 
+    /// Shape of an element: its parts if they are wanted and there are any.
+    fn detailed(&mut self, it: &Item, base: f64) -> Ref {
+        if self.detail && !it.parts.is_empty() {
+            let parts = it.parts.iter().flat_map(|p| &p.solids);
+            self.shape(&parts.cloned().collect::<Vec<_>>(), base)
+        } else {
+            self.shape(&it.solids, base)
+        }
+    }
+
     fn rel(&mut self, entity: &str, path: &str, a: Ref, b: Ref) {
         let g = self.gid(path);
         self.st.add(entity, &format!("{g},$,$,$,{a},{b}"));
@@ -122,7 +132,7 @@ impl Ifc<'_> {
                 | ElementData::Stair(_)
                 | ElementData::Railing(_) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
-                    let shape = self.shape(&it.solids, base);
+                    let shape = self.detailed(it, base);
                     let (ent, pt) = match e.kind() {
                         Kind::Wall => ("IFCWALL", ".NOTDEFINED."),
                         Kind::Slab if balcony => ("IFCSLAB", ".USERDEFINED."),
@@ -209,12 +219,7 @@ impl Ifc<'_> {
                 continue;
             }
             let pl = self.placement(Some(pl_storey), 0.0);
-            let shape = if self.detail && !it.parts.is_empty() {
-                let parts = it.parts.iter().flat_map(|p| &p.solids);
-                self.shape(&parts.cloned().collect::<Vec<_>>(), base)
-            } else {
-                self.shape(&it.solids, base)
-            };
+            let shape = self.detailed(it, base);
             let gid = s(&ifc_global_id(&ns, &id));
             let t = &p.types;
             let tn = e.type_name().unwrap_or_default().to_string();

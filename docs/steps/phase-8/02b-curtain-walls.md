@@ -3,8 +3,8 @@
 **Goal:** Glass facades with mullions, panels and spandrels as a wall type.
 
 **To do**
-- `type curtain CW1 grid 1500x3400 mullion 50x150 glass 30 spandrel 900`, placed like a wall
-  type; mullions follow the wall's grid axes.
+- `type wall CW thickness 150 material glass mullion 50 every 1500 spandrel 700` (a wall type,
+  D-061); mullions follow the wall's grid axes.
 - Parts come from `Item.parts` like window frames (02a); IFC low writes one body, high the parts.
 - Glass area and mullion length in the takeoff; price map and `summary` facade area still right.
 - tower-30 gets a curtain wall facade in place of its rows of windows, if brief and evals allow.

@@ -886,7 +886,14 @@ fn grid(c: &mut Cursor) -> R<StmtKind> {
 /// Allowed properties per type kind: (key, is-size, required group).
 fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
     match kind {
-        Kind::Wall | Kind::Slab => &[("thickness", false), ("material", false)],
+        Kind::Wall => &[
+            ("thickness", false),
+            ("material", false),
+            ("mullion", false),
+            ("every", false),
+            ("spandrel", false),
+        ],
+        Kind::Slab => &[("thickness", false), ("material", false)],
         Kind::Column => &[("section", true), ("diameter", false), ("material", false)],
         Kind::Beam => &[("section", true), ("material", false)],
         Kind::Door => &[

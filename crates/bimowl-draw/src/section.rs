@@ -380,6 +380,7 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
         rect: Rect,
         near: f64,
         opaque: bool,
+        pane: bool,
     }
     let mut seen: Vec<Seen> = Vec::new();
     for it in &g.items {
@@ -397,6 +398,7 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
                 rect: (s0, *z0, s1, *z1),
                 near: d0,
                 opaque,
+                pane: false,
             });
         }
         // panes, as far as the hole they stand in is seen
@@ -412,7 +414,8 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
                     it,
                     rect: (s0, *z0, s1, *z1),
                     near,
-                    opaque,
+                    opaque: false,
+                    pane: true,
                 });
             }
         }
@@ -460,6 +463,7 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
         }
         let layer = match v.it.kind {
             Kind::Slab => "S-SLAB-EDGE",
+            Kind::Wall if v.pane => "A-GLAZ",
             Kind::Wall => "A-WALL",
             Kind::Column | Kind::Beam => "S-COLS",
             k => line_layer(k).unwrap_or("A-WALL-PRJ"),

@@ -245,6 +245,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         WallType {
                             thickness,
                             material,
+                            curtain: None,
                         },
                         |a, b| close(a.thickness, b.thickness),
                     ),

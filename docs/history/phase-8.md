@@ -9,3 +9,14 @@
 - Run: `cargo run -q -p bimowl-cli -- preview tests/golden/resolve/railings.bimowl -o /tmp/r.svg`
 - Decision: D-057.
 - Open: no example uses a railing yet; no curved or sloping (stair) rails; clash ignores railings.
+
+### phase-8/01b-balconies — done (225edcc)
+- What exists: resolve/balconies.rs (`B::balcony`, E0127), rooms.rs `half_on`, `Slab.balcony`,
+  `Draft.balcony` (`remove/replace balcony`), `at` with `each bay`, doors `each bay`; qto
+  `Summary.balcony`; lint W0509; IFC ObjectType BALCONY out and in; draw `balcony_points`;
+  residential-6: 25 balconies, 145 → 132 m of railing to stay inside its budget.
+- Next step will use: bimowl-glb/src/svg.rs (`faces`, coverage raster, `write_geometry`).
+- Run: `cargo run -q -p bimowl-cli -- check examples/residential-6`
+- Decision: D-058.
+- Open: preview paints some hidden walls over roofs (older than this step) → 01c; wide doors are
+  drawn as one leaf; balconies only on the outermost axes.

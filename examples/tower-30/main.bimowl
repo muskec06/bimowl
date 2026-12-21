@@ -13,7 +13,7 @@ level RF at 104000 use roof
 type wall   W30 thickness 300 material concrete
 type wall   W20 thickness 200 material concrete
 type wall   W10 thickness 100 material gypsum
-type wall   CW  thickness 150 material glass
+type wall   CW  thickness 150 material glass mullion 50 every 1350 spandrel 700
 type slab   S30 thickness 300 material concrete
 type slab   S25 thickness 250 material concrete
 type column C90 section 900x900 material concrete
@@ -22,7 +22,6 @@ type column C60 section 600x600 material concrete
 type beam   B50 section 500x700 material concrete
 type door   D90 size 900x2100
 type door   D120 size 1200x2100
-type window F15 size 1600x2700 sill 300
 
 # West core, inside the bay: lifts, then a stair well along the north wall; east the same.
 region core-w within C/3 .. D/4 inset 400
@@ -42,10 +41,6 @@ template typical
   beam B50 along *
   wall CW along 1, 6 from A to H
   wall CW along A, H from 1 to 6
-  window F15 on 1 between A and H each bay count 4
-  window F15 on 6 between A and H each bay count 4
-  window F15 on A between 1 and 6 each bay count 4
-  window F15 on H between 1 and 6 each bay count 4
   # core west
   wall W30 loop core-w
   wall W20 from lift-w.se to lift-w.ne as core-w-mid
@@ -118,7 +113,6 @@ override L15
   remove space *
   remove wall meet
   remove door 2
-  remove window A, H
   opening on A between 1 and 6 each bay count 2 size 2400x1500 sill 600
   opening on H between 1 and 6 each bay count 2 size 2400x1500 sill 600
   space plant within A/1 .. H/6 as plant

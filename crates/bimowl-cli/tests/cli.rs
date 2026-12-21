@@ -160,8 +160,8 @@ fn show_and_where_on_the_tower() {
     for args in [
         vec!["show", &tower, "L05/column/B-2"],
         vec!["show", &tower, "RF/wall/*"],
-        vec!["where", &tower, "main.bimowl:40"],
-        vec!["where", &tower, "main.bimowl:50"],
+        vec!["where", &tower, "main.bimowl:39"],
+        vec!["where", &tower, "main.bimowl:46"],
     ] {
         let out = bimowl(&args);
         assert!(out.status.success(), "{out:?}");
