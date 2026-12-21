@@ -33,12 +33,12 @@ Rules: CLAUDE.md → "Session routine".
 | [02-brief-checks](steps/phase-3/02-brief-checks.md) | done | 694a1d9 |
 | [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | done | c7f38fa |
 | [04-clash](steps/phase-3/04-clash.md) | done | 87d18be |
-| [05-ids](steps/phase-3/05-ids.md) | done | HASH |
+| [05-ids](steps/phase-3/05-ids.md) | done | 2d26c8c |
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-3/05-ids — done (HASH)
+### phase-3/05-ids — done (2d26c8c)
 - What exists: scripts/ids-check.py (builds each example, IfcTester validates, one line per
   spec; `--expect-fail`); tests/fixtures/ids/meets.ids (storeys named, walls typed via
   IfcWallType STANDARD, Qto Length/NetVolume, slab NetArea) and fails.ids (FireRating, names);
