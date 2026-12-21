@@ -12,7 +12,7 @@ quantities of the three examples come back from their own IFC with no measurable
 | phase-6/01-step-reader | a3dbe7f | Own ISO 10303-21 reader, no dependencies, references checked. |
 | phase-6/02-ifclite-adapter | 9292f08 | Decision only: IFClite is not adopted. |
 | phase-6/03-ifc-to-model | 29107f4 | IFC4 to levels, elements and prisms; every loss is a W06xx warning. |
-| phase-6/04-foreign-takeoff-checks | HASH04 | Reading commands accept `.ifc`; round-trip table in CI. |
+| phase-6/04-foreign-takeoff-checks | b44edf6 | Reading commands accept `.ifc`; round-trip table in CI. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

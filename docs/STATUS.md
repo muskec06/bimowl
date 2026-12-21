@@ -32,13 +32,13 @@ Rules: CLAUDE.md → "Session routine".
 | [01-step-reader](steps/phase-6/01-step-reader.md) | done | a3dbe7f |
 | [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | done (not adopted) | 9292f08 |
 | [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | done | 29107f4 |
-| [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | done | HASH04 |
+| [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | done | b44edf6 |
 | [05-foreign-fixtures](steps/phase-6/05-foreign-fixtures.md) | pending | |
 | [06-phase-7-plan](steps/phase-6/06-phase-7-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-6/04-foreign-takeoff-checks — done (HASH04)
+### phase-6/04-foreign-takeoff-checks — done (b44edf6)
 - What exists: crates/bimowl-cli/src/load.rs (`model(path) -> Model`, `load_ok`), ifcin
   src/recover.rs (lines, sizes, types from prisms), `Import.source: Vec<Source{guid, id, line}>`,
   scripts/ifc-roundtrip.py (0.5 % table, in check.sh and CI), `svg::write_geometry`.
