@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-2/01-wall-joins
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-2/02-takeoff
+**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-1-phase-end.md
 **Completed phases:** 0, 1
 
@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-wall-joins](steps/phase-2/01-wall-joins.md) | pending | |
+| [01-wall-joins](steps/phase-2/01-wall-joins.md) | done | HASH |
 | [02-takeoff](steps/phase-2/02-takeoff.md) | pending | |
 | [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | pending | |
 | [04-budget-export](steps/phase-2/04-budget-export.md) | pending | |
@@ -37,6 +37,16 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-2/01-wall-joins — done (HASH)
+- What exists: bimowl-geom/src/joins.rs (`spans(p, walls) -> BTreeMap<usize, Span>`,
+  `Span{u0, u1, gaps}.pieces()`); a wall item may now have several solids (crossings);
+  GLB splits each solid around voids.
+- Next step will use: `Item.solids` (sum over pieces), `Item.voids`, `net_volume()`.
+- Run: `cargo test -q -p bimowl-geom`
+- Decision: D-027 (join rules by model order). House L00 walls: 9300 / 7700 / 4250 mm.
+- Open: true X crossings of equal walls cut only the later wall; voids reaching into a
+  trimmed end are still subtracted in full (rare; lint in phase 3).
 
 ### phase-1/06-phase-2-plan — done (a1b6f03)
 - What exists: docs/steps/phase-2/01–06 (wall joins, takeoff, price book + cost, CSV/XLSX
@@ -54,15 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/ifc-validate.py examples/*/`
 - Decision: D-026 (IfcOpenShell 0.9.0.post1 + pytest pinned in scripts/requirements-ifc.txt).
 - Open: house and residential wall/slab volumes agree exactly; fixture tests/fixtures/ifc/broken.ifc.
-
-### phase-1/04-glb-and-preview — done (11f2281)
-- What exists: crate `bimowl-glb` — `shapes(p, level)`, `glb::write(p, level) -> Vec<u8>`
-  (ear clipping with hole bridging), `svg::write(p, level) -> Preview{svg, elements, faces}`;
-  CLI `bimowl build --glb out.glb`, `bimowl preview <file|dir> [-o out.svg] [--level L]`.
-- Next step will use: `bimowl build` IFC output; tests/golden/preview/ (house.svg, GLB hash).
-- Run: `cargo run -q --release -p bimowl-cli -- preview examples/tower-30 -o /tmp/t.svg`
-- Decision: D-025 (one GLB node per element; SVG data-id groups, < 10 px faces dropped).
-- Open: tower SVG 449 KB / 0.2 s, GLB 10.9 MB; trimesh loads both GLBs; no wall joins yet.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

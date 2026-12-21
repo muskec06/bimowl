@@ -27,12 +27,13 @@ fn close(a: Mm, b: Mm) {
 fn house_facade_wall_net_volume() {
     let g = build(&example("house"));
     let w = g.get(&id("L00/wall/1.A-C")).unwrap();
-    // 9000 long, 300 thick, 2900 high, minus door 1000x2200 and window 1200x1400
-    close(w.solids[0].volume(), 9000.0 * 300.0 * 2900.0);
+    // 9000 long + 150 at each L corner, 300 thick, 2900 high, minus door 1000x2200 and
+    // window 1200x1400
+    close(w.solids[0].volume(), 9300.0 * 300.0 * 2900.0);
     assert_eq!(w.voids.len(), 2);
     close(
         w.net_volume(),
-        9000.0 * 300.0 * 2900.0 - 300.0 * (1000.0 * 2200.0 + 1200.0 * 1400.0),
+        9300.0 * 300.0 * 2900.0 - 300.0 * (1000.0 * 2200.0 + 1200.0 * 1400.0),
     );
     assert_eq!(w.material, "masonry");
 }
@@ -91,4 +92,51 @@ fn rotated_column_corners() {
     close(xs.iter().cloned().fold(f64::MIN, f64::max), 100.0);
     close(ys.iter().cloned().fold(f64::MIN, f64::max), 200.0);
     close(g.items[0].solids[0].z1, TOP_STOREY);
+}
+
+/// Lengths of the pieces of a wall (plan area / thickness).
+fn pieces(g: &Geometry, wall: &str, t: Mm) -> Vec<Mm> {
+    let w = g.get(&id(wall)).unwrap_or_else(|| panic!("{wall}"));
+    w.solids
+        .iter()
+        .map(|s| (s.profile.area() / t).round())
+        .collect()
+}
+
+#[test]
+fn house_walls_join_at_corners_tees_and_crossings() {
+    let g = build(&example("house"));
+    // L: walls along 1 and 3 come first and run to the outer faces; A and C stop inside
+    assert_eq!(pieces(&g, "L00/wall/3.A-C", 300.0), [9300.0]);
+    assert_eq!(pieces(&g, "L00/wall/A.1-3", 300.0), [7700.0]);
+    assert_eq!(pieces(&g, "L00/wall/C.1-3", 300.0), [7700.0]);
+    // T: B ends on 1 and 3 (300 thick); 2 ends on B (200) and on C (300)
+    assert_eq!(pieces(&g, "L00/wall/B.1-3", 200.0), [7700.0]);
+    assert_eq!(
+        pieces(&g, "L00/wall/2.B-C", 100.0),
+        [4500.0 - 100.0 - 150.0]
+    );
+    // X: on L01 the wall along 2 crosses B and gets a 200 gap; it ends on A and C
+    assert_eq!(
+        pieces(&g, "L01/wall/2.A-C", 100.0),
+        [4500.0 - 150.0 - 100.0, 4500.0 - 100.0 - 150.0]
+    );
+    // parapets on the roof join the same way (200 thick, 600 high)
+    assert_eq!(pieces(&g, "RF/wall/1.A-C", 200.0), [9200.0]);
+    assert_eq!(pieces(&g, "RF/wall/A.1-3", 200.0), [7800.0]);
+}
+
+#[test]
+fn house_ground_floor_wall_volume_has_no_overlaps() {
+    let g = build(&example("house"));
+    let gross: Mm = g
+        .items
+        .iter()
+        .filter(|i| i.kind == Kind::Wall && i.id.as_str().starts_with("L00/"))
+        .flat_map(|i| i.solids.iter().map(Prism::volume))
+        .sum();
+    // plan area by hand: outer ring 9300x8300 minus 8700x7700 inside, plus B (7700 x 200)
+    // and 2 (4250 x 100); all 2900 high
+    let ring = 9300.0 * 8300.0 - 8700.0 * 7700.0;
+    close(gross, (ring + 7700.0 * 200.0 + 4250.0 * 100.0) * 2900.0);
 }

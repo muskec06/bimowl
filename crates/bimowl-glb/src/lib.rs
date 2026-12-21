@@ -147,8 +147,9 @@ fn shape(item: &Item) -> Option<Shape> {
         Kind::Window => "glass".to_string(),
         _ => item.material.clone(),
     };
-    let solids = if item.kind == Kind::Wall && item.solids.len() == 1 {
-        wall_pieces(&item.solids[0], &item.voids)
+    let solids = if item.kind == Kind::Wall {
+        let s = &item.solids;
+        s.iter().flat_map(|w| wall_pieces(w, &item.voids)).collect()
     } else {
         item.solids.iter().map(solid).collect()
     };

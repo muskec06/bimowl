@@ -2,6 +2,15 @@
 
 Older handoff notes, newest first.
 
+### phase-1/04-glb-and-preview — done (11f2281)
+- What exists: crate `bimowl-glb` — `shapes(p, level)`, `glb::write(p, level) -> Vec<u8>`
+  (ear clipping with hole bridging), `svg::write(p, level) -> Preview{svg, elements, faces}`;
+  CLI `bimowl build --glb out.glb`, `bimowl preview <file|dir> [-o out.svg] [--level L]`.
+- Next step will use: `bimowl build` IFC output; tests/golden/preview/ (house.svg, GLB hash).
+- Run: `cargo run -q --release -p bimowl-cli -- preview examples/tower-30 -o /tmp/t.svg`
+- Decision: D-025 (one GLB node per element; SVG data-id groups, < 10 px faces dropped).
+- Open: tower SVG 449 KB / 0.2 s, GLB 10.9 MB; trimesh loads both GLBs; no wall joins yet.
+
 ### phase-1/03-ifc-elements — done (8024d65)
 - What exists: bimowl-ifc/src/elements.rs (`Ifc::elements(&Geometry)`: IfcWall/Slab/Column/
   Beam/Stair/Space/Door/Window, IfcOpeningElement + voids/fills, types, materials, layer sets),

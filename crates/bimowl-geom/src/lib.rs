@@ -6,13 +6,15 @@
 //!
 //! Conventions (docs/LANGUAGE.md): walls are centred on their line; walls, columns and spaces
 //! run to the next level unless a height is given (3000 on the top level); slab tops are at
-//! the level, beam tops at the level minus drop. Wall joins are not cleaned up: walls overlap
-//! at corners.
+//! the level, beam tops at the level minus drop. Walls are joined at corners, tees and
+//! crossings ([`joins`]).
 
 use bimowl_core::model::{
     Anchor, ElementData, ElementId, Kind, Mm, OpeningHost, Point2, Project, Section,
 };
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+
+pub mod joins;
 
 /// Height used for walls, columns and spaces on the top level when none is given.
 pub const TOP_STOREY: Mm = 3000.0;
@@ -211,7 +213,23 @@ pub fn build(p: &Project) -> Geometry {
     // (level, wall name) → voids to cut; (level, slab name) → holes
     let mut wall_voids: HashMap<(String, String), Vec<Prism>> = HashMap::new();
     let mut slab_holes: HashMap<(String, String), Vec<Vec<Point2>>> = HashMap::new();
-    for e in &p.elements {
+    let mut walls = BTreeMap::new();
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Wall(w) = &e.data else {
+            continue;
+        };
+        let Some((a, b)) = p.wall_endpoints(&w.path) else {
+            continue;
+        };
+        let th = t.wall.get(&w.wall_type).map_or(0.0, |x| x.thickness);
+        let z = cx.elevation(&e.level);
+        walls.insert(
+            i,
+            (a, b, th, (z, z + w.height.unwrap_or(cx.storey(&e.level)))),
+        );
+    }
+    let spans = joins::spans(p, &walls);
+    for (i, e) in p.elements.iter().enumerate() {
         let z = cx.elevation(&e.level);
         let storey = cx.storey(&e.level);
         let (mut material, mut solids) = (String::new(), Vec::new());
@@ -221,12 +239,16 @@ pub fn build(p: &Project) -> Geometry {
                 material = wt.map(|x| x.material.clone()).unwrap_or_default();
                 if let Some((a, b)) = p.wall_endpoints(&w.path) {
                     let th = wt.map_or(0.0, |x| x.thickness);
-                    let profile = Profile::poly(band(a, b, th, 0.0, dist(a, b)));
-                    solids.push(Prism {
-                        profile,
-                        z0: z,
-                        z1: z + w.height.unwrap_or(storey),
-                    });
+                    let pieces = spans
+                        .get(&i)
+                        .map_or_else(|| vec![(0.0, dist(a, b))], joins::Span::pieces);
+                    for (u0, u1) in pieces {
+                        solids.push(Prism {
+                            profile: Profile::poly(band(a, b, th, u0, u1)),
+                            z0: z,
+                            z1: z + w.height.unwrap_or(storey),
+                        });
+                    }
                 }
             }
             ElementData::Column(c) => {
