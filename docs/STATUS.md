@@ -34,12 +34,12 @@ Rules: CLAUDE.md → "Session routine".
 | [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | done | 29107f4 |
 | [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | done | b44edf6 |
 | [05a-foreign-fixtures](steps/phase-6/05a-foreign-fixtures.md) | done | fd66f05 |
-| [05b-faceted-solids](steps/phase-6/05b-faceted-solids.md) | done | HASH05B |
+| [05b-faceted-solids](steps/phase-6/05b-faceted-solids.md) | done | 4ec56da |
 | [06-phase-7-plan](steps/phase-6/06-phase-7-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-6/05b-faceted-solids — done (HASH05B)
+### phase-6/05b-faceted-solids — done (4ec56da)
 - What exists: crates/bimowl-ifcin/src/mesh.rs (`Mesh::{face, pushed, prisms, largest_side}`,
   `layers`), breps and tessellations in solid.rs `faces`; qto handles stacked solids
   (`plan`, `stacked`, `risers`); foreign-ifc.py has no skipped geometry left.
