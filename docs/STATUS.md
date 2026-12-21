@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-2/06-phase-3-plan — done (HASH)
+### phase-2/06-phase-3-plan — done (19e0757)
 - What exists: docs/steps/phase-3/01–06 (brief format, `bimowl test`, geometric lint, clash,
   IDS via IfcTester, phase-4 plan); phase-2 table and notes in docs/history/phase-2.md.
 - Next step will use: language/price-book line style for the brief; `bimowl_qto::takeoff`

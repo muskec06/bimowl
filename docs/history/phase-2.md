@@ -40,4 +40,4 @@ Older handoff notes, newest first.
 | [03-price-book-and-cost](../steps/phase-2/03-price-book-and-cost.md) | done | 534e792 |
 | [04-budget-export](../steps/phase-2/04-budget-export.md) | done | 30493e2 |
 | [05-ifc-quantities](../steps/phase-2/05-ifc-quantities.md) | done | b2aa03a |
-| [06-phase-3-plan](../steps/phase-2/06-phase-3-plan.md) | done | HASH |
+| [06-phase-3-plan](../steps/phase-2/06-phase-3-plan.md) | done | 19e0757 |

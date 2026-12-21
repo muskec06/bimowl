@@ -12,7 +12,7 @@ quantity, kernel volumes and slab areas within 0.5 %) and openpyxl (budget total
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | phase-2/05-ifc-quantities | b2aa03a | Qto_*BaseQuantities in IFC, checked against qto and the kernel. |
-| phase-2/06-phase-3-plan | HASH | Phase 3 step files (brief, test, lint, clash, IDS, plan). |
+| phase-2/06-phase-3-plan | 19e0757 | Phase 3 step files (brief, test, lint, clash, IDS, plan). |
 
 ## Metrics
 | Metric | Value | Previous | Target |
