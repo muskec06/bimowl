@@ -126,9 +126,9 @@ fn foreign_file_reports_what_it_leaves_out() {
     assert_eq!(
         got,
         [
-            "W0601 1 IFCCOLUMN skipped: extrusion that is neither vertical nor an upright box",
-            "W0602 1 IFCFURNITURE ignored: no such element in bimowl",
-            "W0604 1 IFCDOOR drawn as their opening: IFCFACETEDBREP",
+            "W0601 1 IFCCOLUMN skipped: extrusion that is neither vertical nor an upright box (#90)",
+            "W0602 1 IFCFURNITURE ignored: no such element in bimowl (#116)",
+            "W0604 1 IFCDOOR given the shape of the opening: IFCFACETEDBREP (#56)",
         ]
     );
 }
@@ -144,4 +144,71 @@ fn unusable_files_give_one_error() {
         let d = import("f.ifc", &text.replace(from, to)).expect_err(code);
         assert_eq!(d.code, code);
     }
+}
+
+/// Every quantity of every element comes back from our own IFC.
+fn same_takeoff(ex: &str) {
+    let (p, g, m) = round_trip(ex);
+    let a = bimowl_qto::takeoff(&p, &g);
+    let b = bimowl_qto::takeoff(&m.project, &m.geometry);
+    let back: BTreeMap<String, &bimowl_qto::Row> =
+        b.rows.iter().map(|r| (r.id.to_string(), r)).collect();
+    let mut bad = Vec::new();
+    for r in &a.rows {
+        let id = r.id.to_string();
+        let o = back[&id];
+        if o.type_name != r.type_name || o.q.len() != r.q.len() {
+            bad.push(format!("{id}: {} → {}", r.type_name, o.type_name));
+        }
+        for ((n, v), (_, w)) in r.q.iter().zip(&o.q) {
+            if (v - w).abs() > 0.005 * v.abs() {
+                bad.push(format!("{id} {}: {v} → {w}", n.name()));
+            }
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "{ex}: {} differ, {:#?}",
+        bad.len(),
+        &bad[..bad.len().min(12)]
+    );
+    let clash = |p: &Project, g: &Geometry| {
+        let c = bimowl_lint::clashes(p, g);
+        let id = |i: usize| p.elements[i].id().to_string();
+        c.iter()
+            .map(|c| format!("{} x {}", id(c.a), id(c.b)))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        clash(&m.project, &m.geometry),
+        clash(&p, &g),
+        "{ex} clashes"
+    );
+    let codes = |d: Vec<bimowl_core::diag::Diagnostic>| {
+        let v: Vec<String> = d
+            .iter()
+            .map(|d| format!("{} {}", d.code, d.message))
+            .collect();
+        v
+    };
+    assert_eq!(
+        codes(bimowl_lint::lint(&m.project, &m.geometry, &[])),
+        codes(bimowl_lint::lint(&p, &g, &[])),
+        "{ex} lint"
+    );
+}
+
+#[test]
+fn house_takeoff() {
+    same_takeoff("house");
+}
+
+#[test]
+fn residential_takeoff() {
+    same_takeoff("residential-6");
+}
+
+#[test]
+fn tower_takeoff() {
+    same_takeoff("tower-30");
 }

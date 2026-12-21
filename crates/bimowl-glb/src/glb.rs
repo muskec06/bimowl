@@ -170,7 +170,7 @@ fn num(v: f32) -> String {
 
 /// GLB bytes of `p` (or one level of it).
 pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
-    let shapes: Vec<Shape> = super::shapes(p, level);
+    let shapes: Vec<Shape> = super::shapes(&bimowl_geom::build(p), level);
     let mut materials: BTreeMap<String, usize> = BTreeMap::new();
     for s in &shapes {
         let n = materials.len();

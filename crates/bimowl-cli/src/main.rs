@@ -2,7 +2,10 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The `bimowl` command. Commands are added phase by phase (docs/PROJECT.md §5).
 
+mod load;
+
 use bimowl_core::model::Look;
+use load::{entry, load_ok};
 use std::process::ExitCode;
 
 const USAGE: &str = "\
@@ -23,7 +26,9 @@ Commands:
   import <file.ifc> [--stats]
                      Read an IFC4 file from another tool: levels, elements by
                      kind, and what was skipped and why. --stats: elements per
-                     level and volume per kind.
+                     level and volume per kind. The commands that only read
+                     (check, test, clash, qto, cost, show, where, draw,
+                     preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 | --section S1 | --elevation north [-o file]
                   | --all [-o dir]) [--dxf]
                      Floor plans cut 1.2 m above the level, a declared section or
@@ -245,29 +250,21 @@ fn main() -> ExitCode {
     }
 }
 
-/// The file to load for `path`: the path itself, or `<dir>/main.bimowl` for a directory.
-fn entry(path: &str) -> String {
-    if std::path::Path::new(path).is_dir() {
-        format!("{}/main.bimowl", path.trim_end_matches('/'))
-    } else {
-        path.to_string()
-    }
-}
-
 fn check(path: &str, lint: bool) -> ExitCode {
     use bimowl_core::resolve;
-    let loaded = resolve::load_sources(&entry(path), &resolve::FsLoader);
-    let mut diags = loaded.diags;
-    if lint && let Some(p) = &loaded.project {
-        let g = bimowl_geom::build(p);
+    let mut loaded = load::model(path);
+    let mut diags = std::mem::take(&mut loaded.diags);
+    let project = loaded.project.take();
+    if lint && let Some(p) = &project {
+        let g = loaded.geometry(p);
         diags.extend(bimowl_lint::lint(p, &g, &loaded.origins));
         diags.sort_by(|a, b| (&a.file, a.line, a.col).cmp(&(&b.file, b.line, b.col)));
     }
     for d in &diags {
         println!("{d}");
     }
-    println!("{}", resolve::summary(loaded.project.as_ref(), &diags));
-    if loaded.project.is_some() {
+    println!("{}", resolve::summary(project.as_ref(), &diags));
+    if project.is_some() {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
@@ -276,16 +273,12 @@ fn check(path: &str, lint: bool) -> ExitCode {
 
 fn stats(path: &str, json: bool) -> ExitCode {
     use bimowl_core::model::Kind;
-    use bimowl_core::resolve::{self, count, thousands};
+    use bimowl_core::resolve::{count, thousands};
     let start = std::time::Instant::now();
-    let loaded = resolve::load_sources(&entry(path), &resolve::FsLoader);
+    let mut loaded = load::model(path);
     let ms = start.elapsed().as_secs_f64() * 1000.0;
-    let Some(p) = loaded.project else {
-        for d in &loaded.diags {
-            println!("{d}");
-        }
-        println!("{}", resolve::summary(None, &loaded.diags));
-        return ExitCode::from(1);
+    let Some(p) = loaded.project.take() else {
+        return loaded.fail();
     };
     let lines: usize = loaded.files.iter().map(|f| f.1).sum();
     let kinds = p.count_by_kind();
@@ -318,7 +311,7 @@ fn stats(path: &str, json: bool) -> ExitCode {
             .collect());
         // net geometric volume per kind (prisms minus voids), m³: a check value, not a quantity take-off
         let mut vol = std::collections::BTreeMap::new();
-        for it in bimowl_geom::build(&p).items {
+        for it in loaded.geometry(&p).items {
             *vol.entry(it.kind.as_str()).or_insert(0.0) += it.net_volume() / 1e9;
         }
         let v = vol
@@ -407,19 +400,6 @@ fn default_out(path: &str, ext: &str) -> String {
     )
 }
 
-/// Loads a model for an output command; prints diagnostics; `None` on errors.
-fn load_ok(path: &str) -> Option<bimowl_core::model::Project> {
-    use bimowl_core::resolve;
-    let (project, diags) = resolve::load(&entry(path), &resolve::FsLoader);
-    for d in &diags {
-        println!("{d}");
-    }
-    if project.is_none() {
-        println!("{}", resolve::summary(None, &diags));
-    }
-    project
-}
-
 fn write_out(out: &str, bytes: &[u8]) -> bool {
     if let Some(dir) = std::path::Path::new(out).parent()
         && !dir.as_os_str().is_empty()
@@ -437,7 +417,7 @@ fn write_out(out: &str, bytes: &[u8]) -> bool {
 
 fn preview(path: &str, out: Option<&str>, level: Option<&str>) -> ExitCode {
     use bimowl_core::resolve::thousands;
-    let Some(p) = load_ok(path) else {
+    let Some((p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
     if let Some(l) = level
@@ -447,7 +427,7 @@ fn preview(path: &str, out: Option<&str>, level: Option<&str>) -> ExitCode {
         return ExitCode::from(1);
     }
     let out = out.map_or_else(|| default_out(path, "svg"), str::to_string);
-    let pv = bimowl_glb::svg::write(&p, level);
+    let pv = bimowl_glb::svg::write_geometry(&p, &g, level);
     if !write_out(&out, pv.svg.as_bytes()) {
         return ExitCode::from(1);
     }
@@ -462,7 +442,10 @@ fn preview(path: &str, out: Option<&str>, level: Option<&str>) -> ExitCode {
 
 fn build(path: &str, out: Option<&str>, glb: Option<&str>) -> ExitCode {
     use bimowl_core::resolve;
-    let Some(p) = load_ok(path) else {
+    if load::refuse_ifc("build", path) {
+        return ExitCode::from(1);
+    }
+    let Some((p, _)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
     let out = out.map_or_else(|| default_out(path, "ifc"), str::to_string);
@@ -496,10 +479,10 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
         println!("bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level or element");
         return ExitCode::from(2);
     }
-    let Some(p) = load_ok(path) else {
+    let Some((p, g)) = load_ok(path, json) else {
         return ExitCode::from(1);
     };
-    let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
+    let t = bimowl_qto::takeoff(&p, &g);
     let q_json = |q: &mut dyn Iterator<Item = (&bimowl_qto::Measure, &f64)>| {
         q.map(|(m, v)| {
             let v = if m.unit() == "pcs" {
@@ -594,10 +577,10 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
         println!("{}", summary(&diags));
         return ExitCode::from(1);
     }
-    let Some(p) = load_ok(path) else {
+    let Some((p, g)) = load_ok(path, json) else {
         return ExitCode::from(1);
     };
-    let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
+    let t = bimowl_qto::takeoff(&p, &g);
     let (c, more) = bimowl_cost::cost(&book, &t);
     diags.extend(more);
     if let Some(out) = files.0 {
@@ -692,10 +675,10 @@ fn test(path: &str, brief: Option<&str>, json: bool) -> ExitCode {
         }
     };
     let (b, mut diags) = bimowl_brief::parse(&brief_path, &src);
-    let Some(p) = load_ok(path) else {
+    let Some((p, g)) = load_ok(path, json) else {
         return ExitCode::from(1);
     };
-    let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
+    let t = bimowl_qto::takeoff(&p, &g);
     let mut total = None;
     if let Some((rel, line)) = &b.prices {
         let book_path = join(&brief_path, rel);
@@ -767,17 +750,12 @@ fn test(path: &str, brief: Option<&str>, json: bool) -> ExitCode {
 const CLASH_LIST: usize = 20;
 
 fn clash(path: &str, json: bool) -> ExitCode {
-    use bimowl_core::resolve;
     let start = std::time::Instant::now();
-    let loaded = resolve::load_sources(&entry(path), &resolve::FsLoader);
-    let Some(p) = &loaded.project else {
-        for d in &loaded.diags {
-            println!("{d}");
-        }
-        println!("{}", resolve::summary(None, &loaded.diags));
-        return ExitCode::from(1);
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
     };
-    let g = bimowl_geom::build(p);
+    let g = loaded.geometry(p);
     let found = bimowl_lint::clashes(p, &g);
     let ms = start.elapsed().as_secs_f64() * 1000.0;
     let id = |i: usize| p.elements[i].id().to_string();
@@ -899,16 +877,11 @@ fn block_of(file: &str, line: u32) -> Option<String> {
 }
 
 fn show(path: &str, pat: &str, json: bool) -> ExitCode {
-    use bimowl_core::resolve;
-    let loaded = resolve::load_sources(&entry(path), &resolve::FsLoader);
-    let Some(p) = &loaded.project else {
-        for d in &loaded.diags {
-            println!("{d}");
-        }
-        println!("{}", resolve::summary(None, &loaded.diags));
-        return ExitCode::from(1);
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
     };
-    let g = bimowl_geom::build(p);
+    let g = loaded.geometry(p);
     let t = bimowl_qto::takeoff(p, &g);
     let rows: std::collections::HashMap<String, &bimowl_qto::Row> =
         t.rows.iter().map(|r| (r.id.to_string(), r)).collect();
@@ -920,7 +893,10 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
     for &i in hits.iter().take(if json { usize::MAX } else { LIST }) {
         let id = p.elements[i].id().to_string();
         let (f, l, c) = &loaded.origins[i];
-        let block = block_of(f, *l);
+        let block = match loaded.labels.get(i) {
+            Some(label) => Some(label.clone()),
+            None => block_of(f, *l),
+        };
         let row = rows.get(&id);
         let ty = row.map_or("-", |r| r.type_name.as_str());
         let q = row.map_or(String::new(), |r| {
@@ -971,7 +947,7 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
 }
 
 fn where_line(path: &str, at: &str) -> ExitCode {
-    use bimowl_core::resolve::{self, thousands};
+    use bimowl_core::resolve::thousands;
     let Some((file, line)) = at
         .rsplit_once(':')
         .and_then(|(f, l)| Some((f, l.parse::<u32>().ok()?)))
@@ -981,13 +957,9 @@ fn where_line(path: &str, at: &str) -> ExitCode {
         );
         return ExitCode::from(2);
     };
-    let loaded = resolve::load_sources(&entry(path), &resolve::FsLoader);
-    let Some(p) = &loaded.project else {
-        for d in &loaded.diags {
-            println!("{d}");
-        }
-        println!("{}", resolve::summary(None, &loaded.diags));
-        return ExitCode::from(1);
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
     };
     let same = |f: &str| f == file || f.ends_with(&format!("/{file}"));
     let hits: Vec<usize> = (0..p.elements.len())
@@ -1055,6 +1027,9 @@ fn where_line(path: &str, at: &str) -> ExitCode {
 }
 
 fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>) -> ExitCode {
+    if load::refuse_ifc("edit", file) {
+        return ExitCode::from(1);
+    }
     let Ok(n) = line.parse::<usize>() else {
         eprintln!("bimowl edit: --line {line} is not a line number");
         return ExitCode::from(2);
@@ -1107,45 +1082,31 @@ fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>)
 
 /// Reads a foreign IFC4 file and says what of it bimowl understands.
 fn import(path: &str, stats: bool) -> ExitCode {
-    use bimowl_core::resolve::{count, thousands};
-    let text = match std::fs::read(path) {
-        Ok(b) => String::from_utf8_lossy(&b).into_owned(),
-        Err(e) => {
-            println!("{path}:1:1 error E0115 cannot read file: {e}\n1 error");
-            return ExitCode::from(1);
-        }
-    };
-    let m = match bimowl_ifcin::import(path, &text) {
-        Ok(m) => m,
-        Err(d) => {
-            println!("{d}\n1 error");
-            return ExitCode::from(1);
-        }
+    use bimowl_core::resolve::{summary, thousands};
+    let mut m = load::ifc(path);
+    let Some(p) = m.project.take() else {
+        return m.fail();
     };
     for d in &m.diags {
         println!("{d}");
     }
     if stats {
-        println!(
-            "{}: {}, {}",
-            m.project.name,
-            m.schema,
-            count(m.entities, "entity").replace("entitys", "entities")
-        );
-        for l in m.project.levels.iter().take(LIST) {
-            let n = m.project.elements_on(&l.name).count();
+        let (schema, entities) = m.ifc.clone().unwrap_or_default();
+        println!("{}: {schema}, {} entities", p.name, thousands(entities));
+        for l in p.levels.iter().take(LIST) {
             println!(
                 "  {:<12} {:>+9.3} m {:>7}",
                 l.name,
                 l.elevation / 1000.0,
-                thousands(n)
+                thousands(p.elements_on(&l.name).count())
             );
         }
-        if m.project.levels.len() > LIST {
-            println!("  … {} more levels", m.project.levels.len() - LIST);
+        if p.levels.len() > LIST {
+            println!("  ... {} more levels", p.levels.len() - LIST);
         }
-        for (k, n) in m.project.count_by_kind() {
-            let items = m.geometry.items.iter().filter(|i| i.kind == k);
+        let g = m.geometry(&p);
+        for (k, n) in p.count_by_kind() {
+            let items = g.items.iter().filter(|i| i.kind == k);
             let v: f64 = items.map(bimowl_geom::Item::net_volume).sum();
             println!(
                 "  {:<12} {:>7} {:>12.3} m3",
@@ -1155,10 +1116,7 @@ fn import(path: &str, stats: bool) -> ExitCode {
             );
         }
     }
-    println!(
-        "{}",
-        bimowl_core::resolve::summary(Some(&m.project), &m.diags)
-    );
+    println!("{}", summary(Some(&p), &m.diags));
     ExitCode::SUCCESS
 }
 
@@ -1172,10 +1130,9 @@ enum View {
 }
 
 fn draw(path: &str, view: View, out: Option<&str>, dxf: bool) -> ExitCode {
-    let Some(p) = load_ok(path) else {
+    let Some((p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
-    let g = bimowl_geom::build(&p);
     let all = matches!(view, View::All);
     // (name, kind): 0 plan, 1 section, 2 elevation
     let jobs: Vec<(String, u8)> = match view {

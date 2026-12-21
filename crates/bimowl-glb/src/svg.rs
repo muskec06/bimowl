@@ -146,7 +146,12 @@ fn hex(c: [u8; 3], f: f64) -> String {
 
 /// Preview of `p` (or one level of it).
 pub fn write(p: &Project, level: Option<&str>) -> Preview {
-    let shapes = super::shapes(p, level);
+    write_geometry(p, &bimowl_geom::build(p), level)
+}
+
+/// Like [`write`], with the geometry given (an imported file brings its own).
+pub fn write_geometry(p: &Project, g: &bimowl_geom::Geometry, level: Option<&str>) -> Preview {
+    let shapes = super::shapes(g, level);
     let mut elems: Vec<(usize, Vec<Face>, f64)> = shapes
         .iter()
         .enumerate()

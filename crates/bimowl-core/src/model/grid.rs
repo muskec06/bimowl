@@ -106,7 +106,12 @@ impl Grid {
         })
     }
 
+    /// An empty axis name is the world origin: elements read from a foreign file have no
+    /// grid, only offsets (D-049). The language cannot write an empty name.
     fn position(axes: &[Axis], name: &str) -> Option<Mm> {
+        if name.is_empty() {
+            return Some(0.0);
+        }
         axes.iter().find(|a| a.name == name).map(|a| a.position)
     }
 
@@ -169,6 +174,8 @@ mod tests {
         assert_eq!(g.point(&GridRef::new("B", "A")), None);
         let a = Anchor::at(GridRef::new("A", "2")).offset(1200.0, -300.0);
         assert_eq!(g.resolve(&a), Some(Point2::new(1200.0, 5700.0)));
+        let free = Anchor::at(GridRef::new("", "")).offset(10.0, 20.0);
+        assert_eq!(g.resolve(&free), Some(Point2::new(10.0, 20.0)));
     }
 
     #[test]

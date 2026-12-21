@@ -140,7 +140,18 @@ fn vol(ps: &[Prism]) -> Mm {
 }
 
 fn height(it: &Item) -> Mm {
-    it.solids.first().map_or(0.0, |s| s.z1 - s.z0)
+    let z = |(a, b): (Mm, Mm), s: &Prism| (a.min(s.z0), b.max(s.z1));
+    let (z0, z1) = it.solids.iter().fold((Mm::MAX, Mm::MIN), z);
+    (z1 - z0).max(0.0)
+}
+
+/// Plan area and outline length of all solids (one for our own slabs and spaces).
+fn plan(it: &Item) -> (Mm, Mm) {
+    let p = || it.solids.iter().map(|s| &s.profile);
+    (
+        p().map(|p| p.area()).sum(),
+        p().map(|p| p.perimeter()).sum(),
+    )
 }
 
 /// Area of a wall's voids seen from the side: void volume over the wall thickness.
@@ -151,7 +162,7 @@ fn void_side_area(it: &Item, thickness: Mm) -> Mm {
     vol(&it.voids) / thickness
 }
 
-/// Takeoff of `p`; `g` must be `bimowl_geom::build(p)`.
+/// Takeoff of `p`; `g` is its geometry: `bimowl_geom::build(p)`, or that of an import.
 pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
     let t = &p.types;
     let pt = |a| p.grid.resolve(a).unwrap_or_default();
@@ -181,10 +192,10 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 ]
             }
             ElementData::Slab(_) => {
-                let s = it.solids.first();
+                let (area, perimeter) = plan(it);
                 vec![
-                    (Area, s.map_or(0.0, |s| s.profile.area()) * M2),
-                    (Perimeter, s.map_or(0.0, |s| s.profile.perimeter()) * M),
+                    (Area, area * M2),
+                    (Perimeter, perimeter * M),
                     (Volume, it.net_volume() * M3),
                 ]
             }
@@ -214,18 +225,16 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             ElementData::Opening(o) => {
                 let a = match &o.host {
                     bimowl_core::model::OpeningHost::Wall { width, height, .. } => width * height,
-                    bimowl_core::model::OpeningHost::Slab { .. } => {
-                        it.solids.first().map_or(0.0, |s| s.profile.area())
-                    }
+                    bimowl_core::model::OpeningHost::Slab { .. } => plan(it).0,
                 };
                 vec![(Count, 1.0), (Area, a * M2)]
             }
             ElementData::Space(s) => {
                 type_name = s.usage.clone();
-                let f = it.solids.first();
+                let (area, perimeter) = plan(it);
                 vec![
-                    (Area, f.map_or(0.0, |s| s.profile.area()) * M2),
-                    (Perimeter, f.map_or(0.0, |s| s.profile.perimeter()) * M),
+                    (Area, area * M2),
+                    (Perimeter, perimeter * M),
                     (Volume, it.net_volume() * M3),
                 ]
             }

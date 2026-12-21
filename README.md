@@ -7,7 +7,7 @@ compiles it into IFC, drawings, quantities and a cost estimate.
 > lint) / `bimowl stats`, IFC4 export with base quantities (validated by IfcOpenShell and IDS
 > checks in CI), GLB, an SVG preview, quantity takeoff, a price-book budget (CSV/XLSX), brief
 > tests (`bimowl test`), clash detection, agent tooling (MCP, evals) and drawings (dimensioned plans,
-> sections, elevations as SVG and DXF) work; reading foreign IFC is next (see [docs/STATUS.md](docs/STATUS.md)).
+> sections, elevations as SVG and DXF) work; reading IFC4 back works on our own files, files of other tools are next (see [docs/STATUS.md](docs/STATUS.md)).
 
 ## Examples
 
@@ -66,7 +66,8 @@ bimowl preview examples/tower-30 -o tower.svg [--level L05]
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
 bimowl draw examples/house --elevation north    # also --section S1 (declared in the model)
-bimowl import other.ifc --stats               # read an IFC4 file from another tool
+bimowl import other.ifc --stats               # what bimowl understands of a foreign IFC4 file
+bimowl qto other.ifc                          # check, cost, clash, draw, … take an .ifc too
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities

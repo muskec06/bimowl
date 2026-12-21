@@ -40,6 +40,8 @@ jobs:
         run: python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/*/
       - name: IDS requirements the examples do not meet must fail
         run: python3 scripts/ids-check.py --expect-fail tests/fixtures/ids/fails.ids examples/*/
+      - name: quantities survive the way through IFC and back (0.5 %)
+        run: python3 scripts/ifc-roundtrip.py examples/*/
       - name: DXF plans of every example pass the ezdxf audit
         run: python3 scripts/dxf-check.py examples/*/
       - name: eval runs replay and pass; README eval table is current

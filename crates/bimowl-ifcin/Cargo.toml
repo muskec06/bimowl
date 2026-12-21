@@ -15,6 +15,8 @@ bimowl-geom = { path = "../bimowl-geom" }
 
 [dev-dependencies]
 bimowl-ifc = { path = "../bimowl-ifc" }
+bimowl-lint = { path = "../bimowl-lint" }
+bimowl-qto = { path = "../bimowl-qto" }
 
 [lints]
 workspace = true

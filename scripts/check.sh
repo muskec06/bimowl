@@ -49,6 +49,11 @@ else
   echo "ids: skipped (ifctester not installed; CI job ifc-validate checks it)"
 fi
 
+# quantities from a model against those from its re-imported IFC (D-049; CI runs every example)
+BIMOWL=target/debug/bimowl python3 scripts/ifc-roundtrip.py examples/house examples/residential-6 \
+  >/tmp/bimowl-roundtrip.log 2>&1 || { grep error /tmp/bimowl-roundtrip.log | head -8; echo "roundtrip: failed"; exit 1; }
+echo "roundtrip: ok"
+
 # DXF plans audited by ezdxf when it is installed (D-043)
 if python3 -c "import ezdxf" 2>/dev/null; then
   BIMOWL=target/debug/bimowl python3 scripts/dxf-check.py examples/house examples/residential-6 \

@@ -3,8 +3,8 @@
 //! IFC4 file → levels, elements and prism geometry (D-048).
 //!
 //! The result has the shape our own compiler produces: `project.elements[i]` belongs to
-//! `geometry.items[i]`. The placement data of the elements (axes, anchors) is empty because
-//! a foreign file has none; `geometry` is the truth. What cannot be read exactly is left out
+//! `geometry.items[i]`. A foreign file has no grid anchors, so lines, sizes and types are
+//! worked out from the prisms (`recover`); `geometry` is the truth. What cannot be read exactly is left out
 //! and reported, one warning per class and reason:
 //!
 //! - E0605 schema is not IFC4, E0606 no storeys, E0607 no usable length unit
@@ -13,13 +13,11 @@
 //! - W0603 openings that could not be cut from their host
 //! - W0604 doors and windows that got the shape of the opening they fill
 
+use crate::recover::{Said, recover};
 use crate::solid::{Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{
-    Anchor, Beam, Column, Door, Element, ElementData, GridRef, Kind, Level, Opening, OpeningHost,
-    Project, Slab, Space, Stair, Wall, WallPath, Window,
-};
+use bimowl_core::model::{Element, ElementData, ElementId, Kind, Level, Project, Slab};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -28,12 +26,21 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 pub struct Import {
     pub project: Project,
     pub geometry: Geometry,
-    /// IFC GlobalId and entity number of each element, parallel to `project.elements`.
-    pub source: Vec<(String, u64)>,
+    /// Where each element comes from, parallel to `project.elements`.
+    pub source: Vec<Source>,
     pub schema: String,
     pub entities: usize,
     /// Warnings, in line order.
     pub diags: Vec<Diagnostic>,
+}
+
+/// The IFC entity an element was read from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Source {
+    pub guid: String,
+    /// Entity number: 12 for `#12`.
+    pub id: u64,
+    pub line: u32,
 }
 
 /// Element kind of an IFC class; openings and stair parts are handled apart.
@@ -191,65 +198,16 @@ fn material_name(f: &StepFile, id: u64) -> Option<String> {
     }
 }
 
-/// Element data with only what an IFC file says: the type or usage name.
-fn data(kind: Kind, ty: String) -> ElementData {
-    let none = || Anchor {
-        grid: GridRef::new("", ""),
-        dx: 0.0,
-        dy: 0.0,
-    };
-    match kind {
-        Kind::Wall => ElementData::Wall(Wall {
-            wall_type: ty,
-            path: WallPath::Between {
-                start: none(),
-                end: none(),
-            },
-            height: None,
-        }),
-        Kind::Slab => ElementData::Slab(Slab {
-            slab_type: ty,
-            boundary: Vec::new(),
-        }),
-        Kind::Column => ElementData::Column(Column {
-            column_type: ty,
-            at: none(),
-            rotation: 0.0,
-            height: None,
-        }),
-        Kind::Beam => ElementData::Beam(Beam {
-            beam_type: ty,
-            start: none(),
-            end: none(),
-            top_offset: 0.0,
-        }),
-        Kind::Opening => ElementData::Opening(Opening {
-            host: OpeningHost::Slab {
-                slab: String::new(),
-                boundary: Vec::new(),
-            },
-        }),
-        Kind::Door => ElementData::Door(Door {
-            door_type: ty,
-            wall: String::new(),
-            at: 0.0,
-        }),
-        Kind::Window => ElementData::Window(Window {
-            window_type: ty,
-            wall: String::new(),
-            at: 0.0,
-            sill: None,
-        }),
-        Kind::Space => ElementData::Space(Space {
-            usage: ty,
-            boundary: Vec::new(),
-        }),
-        Kind::Stair => ElementData::Stair(Stair {
-            start: none(),
-            end: none(),
-            width: 0.0,
-            to_level: String::new(),
-        }),
+/// Total layer thickness of a layered material, in file units.
+fn layer_total(f: &StepFile, id: u64) -> Option<f64> {
+    let e = f.get(id)?;
+    match e.name.as_str() {
+        "IFCMATERIALLAYERSETUSAGE" => layer_total(f, e.arg(0).as_id()?),
+        "IFCMATERIALLAYERSET" => {
+            let l = e.arg(0).as_list()?.iter().filter_map(|l| f.follow(l));
+            Some(l.filter_map(|l| l.arg(1).as_f64()).sum()).filter(|t| *t > 0.0)
+        }
+        _ => None,
     }
 }
 
@@ -270,23 +228,27 @@ fn unique<K: std::hash::Hash + Eq>(
 
 /// Warnings counted per message, placed at the first case.
 #[derive(Default)]
-struct Notes(BTreeMap<(&'static str, String, String), (usize, u32)>);
+struct Notes(BTreeMap<(&'static str, String, String), (usize, u32, u64)>);
 
 impl Notes {
-    fn add(&mut self, code: &'static str, class: &str, why: impl Into<String>, line: u32) {
+    fn add(&mut self, code: &'static str, class: &str, why: impl Into<String>, e: &Entity) {
         let n = self
             .0
             .entry((code, class.to_string(), why.into()))
-            .or_insert((0, line));
+            .or_insert((0, e.line, e.id));
         n.0 += 1;
-        n.1 = n.1.min(line);
+        if e.line < n.1 {
+            (n.1, n.2) = (e.line, e.id);
+        }
     }
     fn finish(self, file: &str) -> Vec<Diagnostic> {
         let mut v: Vec<Diagnostic> = self
             .0
             .into_iter()
-            .map(|((code, class, why), (n, line))| {
-                Diagnostic::warning(file, line, 1, code, format!("{n} {class} {why}"))
+            .map(|((code, class, why), (n, line, id))| {
+                let at = if n > 1 { "first " } else { "" };
+                let text = format!("{n} {class} {why} ({at}#{id})");
+                Diagnostic::warning(file, line, 1, code, text)
             })
             .collect();
         v.sort_by_key(|d| d.line);
@@ -377,6 +339,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     }
     let mut geometry = Geometry::default();
     let mut source = Vec::new();
+    let mut said: Vec<Said> = Vec::new();
     let mut used = HashSet::new();
     let mut index: HashMap<u64, usize> = HashMap::new();
     for e in &f.entities {
@@ -393,12 +356,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                     .iter()
                     .all(|p| f.get(*p).is_some_and(|p| kind_of(&p.name).is_some()));
             if in_storey && !read && !matches!(e.name.as_str(), "IFCGRID" | "IFCANNOTATION") {
-                notes.add(
-                    "W0602",
-                    &e.name,
-                    "ignored: no such element in bimowl",
-                    e.line,
-                );
+                notes.add("W0602", &e.name, "ignored: no such element in bimowl", e);
             }
             continue;
         };
@@ -438,13 +396,13 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                         notes.add(
                             "W0604",
                             &e.name,
-                            format!("drawn as their opening: {why}"),
-                            e.line,
+                            format!("given the shape of the opening: {why}"),
+                            e,
                         );
                         if cut.is_empty() { v.clone() } else { cut }
                     }
                     _ => {
-                        notes.add("W0601", &e.name, format!("skipped: {why}"), e.line);
+                        notes.add("W0601", &e.name, format!("skipped: {why}"), e);
                         continue;
                     }
                 }
@@ -475,12 +433,27 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             })
             .unwrap_or_default()
             .to_string();
-        let material = rels
+        let made_of = rels
             .material
             .get(&e.id)
             .or_else(|| rels.material.get(&ty?))
-            .and_then(|m| material_name(&f, *m))
+            .copied();
+        let material = made_of
+            .and_then(|m| material_name(&f, m))
             .unwrap_or_default();
+        // OverallHeight and OverallWidth
+        let size = match kind {
+            Kind::Door | Kind::Window => e.arg(9).as_f64().zip(e.arg(8).as_f64()),
+            _ => None,
+        };
+        said.push(Said {
+            ty: ty_name,
+            size: size
+                .filter(|(w, h)| *w > 0.0 && *h > 0.0)
+                .map(|(w, h)| (w * scale, h * scale)),
+            layers: made_of.and_then(|m| layer_total(&f, m)).map(|t| t * scale),
+            host: None,
+        });
         let base = e
             .arg(2)
             .as_str()
@@ -490,18 +463,25 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         let element = Element {
             level,
             name,
-            data: data(kind, ty_name),
+            data: ElementData::Slab(Slab {
+                slab_type: String::new(),
+                boundary: Vec::new(),
+            }), // until `recover`
         };
         index.insert(e.id, geometry.items.len());
         geometry.items.push(Item {
-            id: element.id(),
+            id: ElementId::new(&element.level, kind, &element.name),
             kind,
             material,
             solids,
             voids: Vec::new(),
         });
         project.elements.push(element);
-        source.push((e.arg(0).as_str().unwrap_or_default().to_string(), e.id));
+        source.push(Source {
+            guid: e.arg(0).as_str().unwrap_or_default().to_string(),
+            id: e.id,
+            line: e.line,
+        });
     }
 
     // cut every opening from its host, in file order
@@ -509,21 +489,36 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         let (Some(host), Some(body)) = (rels.voids.get(&e.id), openings.get(&e.id)) else {
             continue;
         };
-        let Some(it) = index.get(host).map(|&i| &mut geometry.items[i]) else {
+        let Some(&host) = index.get(host) else {
             continue;
         };
+        let it = &mut geometry.items[host];
+        let mut inner = Vec::new();
         match body {
-            Err(why) => notes.add("W0603", &e.name, format!("not cut: {why}"), e.line),
-            Ok(v) if v.is_empty() => {
-                notes.add("W0603", &e.name, "not cut: no body geometry", e.line)
-            }
+            Err(why) => notes.add("W0603", &e.name, format!("not cut: {why}"), e),
+            Ok(v) if v.is_empty() => notes.add("W0603", &e.name, "not cut: no body geometry", e),
             Ok(v) => {
-                if !v.iter().all(|o| cut(it, o)) {
-                    notes.add("W0603", &e.name, "not cut: shape too complex", e.line);
+                let missed = v.iter().filter(|o| !cut(it, o, &mut inner)).count();
+                if missed > 0 {
+                    notes.add("W0603", &e.name, "not cut: shape too complex", e);
                 }
             }
         }
+        if let Some(&o) = index.get(&e.id) {
+            said[o].host = Some(host);
+            // what sticks out of the host is not part of the hole
+            if !inner.is_empty() {
+                geometry.items[o].solids = inner;
+            }
+        }
     }
+    for (door, opening) in &rels.fills {
+        let host = rels.voids.get(opening).and_then(|h| index.get(h));
+        if let (Some(&d), Some(&h)) = (index.get(door), host) {
+            said[d].host = Some(h);
+        }
+    }
+    recover(&mut project, &geometry, &said);
     Ok(Import {
         project,
         geometry,
@@ -535,14 +530,15 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
 }
 
 /// Cuts `void` from an item: through a slab as a hole of its profile, else as a void prism.
-/// `false` if some solid could not be intersected with it.
-fn cut(it: &mut Item, void: &Prism) -> bool {
+/// The parts inside the item go to `inner`; `false` if some solid could not be intersected.
+fn cut(it: &mut Item, void: &Prism, inner: &mut Vec<Prism>) -> bool {
     let mut ok = true;
     for s in &mut it.solids {
         match inside(void, s) {
             Err(()) => ok = false,
             Ok(None) => {}
             Ok(Some(v)) => {
+                inner.push(v.clone());
                 let through = v.z0 <= s.z0 + 0.01 && v.z1 >= s.z1 - 0.01;
                 match (&mut s.profile, v.profile) {
                     (Profile::Polygon { holes, .. }, Profile::Polygon { outer, .. })

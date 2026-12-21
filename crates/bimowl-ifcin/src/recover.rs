@@ -1,0 +1,390 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Centre lines, sizes and types of imported elements, worked out from their prisms, so
+//! that takeoff, clash, lint and drawings find what they expect of a model (D-049). Points
+//! are anchors without a grid axis: plain offsets from the world origin.
+
+use bimowl_core::model::{
+    Anchor, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, GridRef, Kind, Mm,
+    Opening, OpeningHost, Point2, Project, Section, Slab, SlabType, Space, Stair, Wall, WallPath,
+    WallType, Window, WindowType,
+};
+use bimowl_geom::{Geometry, Prism, Profile};
+use std::collections::BTreeMap;
+
+/// What the file says about an element besides its geometry.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Said {
+    /// Type name, or the usage of a space.
+    pub ty: String,
+    /// Width and height attributes of a door or window.
+    pub size: Option<(Mm, Mm)>,
+    /// Total thickness of the material layers.
+    pub layers: Option<Mm>,
+    /// Index of the element this one is cut into.
+    pub host: Option<usize>,
+}
+
+fn anchor(p: Point2) -> Anchor {
+    Anchor::at(GridRef::new("", "")).offset(p.x, p.y)
+}
+
+fn dot(a: Point2, b: Point2) -> f64 {
+    a.x * b.x + a.y * b.y
+}
+
+/// Corner points of a profile; a circle gives its square box.
+fn points(p: &Profile) -> Vec<Point2> {
+    match p {
+        Profile::Polygon { outer, .. } => outer.clone(),
+        Profile::Circle { center: c, radius } => {
+            [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+                .map(|(x, y)| Point2::new(c.x + x * radius, c.y + y * radius))
+                .to_vec()
+        }
+    }
+}
+
+/// Box around plan points, `u` along one of its sides.
+#[derive(Debug, Clone, Copy)]
+struct Band {
+    u: Point2,
+    along: (Mm, Mm),
+    across: (Mm, Mm),
+}
+
+impl Band {
+    fn new(solids: &[Prism], u: Point2) -> Band {
+        let v = Point2::new(-u.y, u.x);
+        let (mut along, mut across) = ((f64::MAX, f64::MIN), (f64::MAX, f64::MIN));
+        for q in solids.iter().flat_map(|s| points(&s.profile)) {
+            let (a, b) = (dot(q, u), dot(q, v));
+            along = (along.0.min(a), along.1.max(a));
+            across = (across.0.min(b), across.1.max(b));
+        }
+        Band { u, along, across }
+    }
+    fn length(&self) -> Mm {
+        self.along.1 - self.along.0
+    }
+    fn width(&self) -> Mm {
+        self.across.1 - self.across.0
+    }
+    fn turned(self) -> Band {
+        Band {
+            u: Point2::new(-self.u.y, self.u.x),
+            along: self.across,
+            across: (-self.along.1, -self.along.0),
+        }
+    }
+    /// Point at `a` along the middle of the band.
+    fn at(&self, a: Mm) -> Point2 {
+        let m = (self.across.0 + self.across.1) / 2.0;
+        Point2::new(self.u.x * a - self.u.y * m, self.u.y * a + self.u.x * m)
+    }
+    fn ends(&self) -> (Point2, Point2) {
+        (self.at(self.along.0), self.at(self.along.1))
+    }
+    /// The band pointing east, or north when it runs along y.
+    fn eastward(self) -> Band {
+        let flip = self.u.x < -1e-9 || (self.u.x.abs() <= 1e-9 && self.u.y < 0.0);
+        if flip { self.turned().turned() } else { self }
+    }
+}
+
+/// Box along the longest edge of the solids, its longer side along `u`.
+fn long_band(solids: &[Prism]) -> Band {
+    let mut best = (0.0, Point2::new(1.0, 0.0));
+    for s in solids {
+        let q = points(&s.profile);
+        for i in 0..q.len() {
+            let (a, b) = (q[i], q[(i + 1) % q.len()]);
+            let l = (b.x - a.x).hypot(b.y - a.y);
+            if l > best.0 + 0.01 {
+                best = (l, Point2::new((b.x - a.x) / l, (b.y - a.y) / l));
+            }
+        }
+    }
+    let b = Band::new(solids, best.1);
+    if b.width() > b.length() + 0.01 {
+        b.turned()
+    } else {
+        b
+    }
+}
+
+/// Centre band and thickness of a wall. A wall shorter than it is thick is told by its
+/// layers; one that is not straight gets the thickness of a strip with its area and outline.
+fn wall_band(solids: &[Prism], layers: Option<Mm>) -> (Band, Mm) {
+    let mut b = long_band(solids);
+    if let Some(t) = layers
+        && (b.length() - t).abs() < 1.0
+        && (b.width() - t).abs() > 1.0
+    {
+        b = b.turned();
+    }
+    let area: Mm = solids.iter().map(|s| s.profile.area()).sum();
+    let one = solids.len() == 1;
+    let t = if one && area < 0.9 * b.length() * b.width() {
+        // strip of length l and thickness t: area l·t, outline 2(l + t)
+        let half = solids[0].profile.perimeter() / 2.0;
+        (half - (half * half - 4.0 * area).max(0.0).sqrt()) / 2.0
+    } else {
+        b.width()
+    };
+    (b.eastward(), t)
+}
+
+fn heights(solids: &[Prism]) -> (Mm, Mm) {
+    solids
+        .iter()
+        .fold((f64::MAX, f64::MIN), |(a, b), s| (a.min(s.z0), b.max(s.z1)))
+}
+
+/// Files `t` under `name` and returns the name used: an unnamed type is called after its
+/// size, and a name already taken by a type of another size gets the size appended.
+fn file_type<T>(
+    map: &mut BTreeMap<String, T>,
+    (kind, name, size): (Kind, &str, String),
+    t: T,
+    same: impl Fn(&T, &T) -> bool,
+) -> String {
+    let own = if name.is_empty() {
+        format!("{kind}-{size}")
+    } else {
+        name.to_string()
+    };
+    let key = match map.get(&own) {
+        Some(old) if !same(old, &t) => format!("{own} {size}"),
+        _ => own,
+    };
+    map.entry(key.clone()).or_insert(t);
+    key
+}
+
+fn close(a: Mm, b: Mm) -> bool {
+    (a - b).abs() <= 1.0
+}
+
+fn same_section(a: &Section, b: &Section) -> bool {
+    match (a, b) {
+        (Section::Rect { width: a, depth: b }, Section::Rect { width: c, depth: d }) => {
+            close(*a, *c) && close(*b, *d)
+        }
+        (Section::Circle { diameter: a }, Section::Circle { diameter: b }) => close(*a, *b),
+        _ => false,
+    }
+}
+
+fn outline(solids: &[Prism]) -> Vec<Anchor> {
+    let p = solids.first().map(|s| points(&s.profile));
+    p.unwrap_or_default().into_iter().map(anchor).collect()
+}
+
+/// Fills in the data and the types of every element; `said` is parallel to the elements.
+pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
+    // walls first: doors and openings are measured along them
+    let mut walls: BTreeMap<usize, Band> = BTreeMap::new();
+    for (i, it) in g.items.iter().enumerate() {
+        if it.kind == Kind::Wall {
+            walls.insert(i, wall_band(&it.solids, said[i].layers).0);
+        }
+    }
+    for (i, it) in g.items.iter().enumerate() {
+        let s = &said[i];
+        let (z0, z1) = heights(&it.solids);
+        let level = p.elements[i].level.clone();
+        let elevation = p.level(&level).map_or(0.0, |l| l.elevation);
+        // the wall this element sits in, and where along it
+        let host = s.host.and_then(|h| Some((h, walls.get(&h)?)));
+        let hosted = host.map(|(h, w)| {
+            let own = Band::new(&it.solids, w.u);
+            let e = &p.elements[h];
+            let name = if e.level == level {
+                e.name.as_str()
+            } else {
+                ""
+            };
+            (name.to_string(), own.along.0 - w.along.0, own.length())
+        });
+        let size = s.size.unwrap_or_else(|| {
+            let along = hosted.as_ref().map(|h| h.2);
+            (
+                along.unwrap_or_else(|| long_band(&it.solids).length()),
+                z1 - z0,
+            )
+        });
+        let sized = format!("{:.0}x{:.0}", size.0, size.1);
+        let (wall, at) = hosted.clone().map_or_else(Default::default, |h| (h.0, h.1));
+        let material = it.material.clone();
+        let t = &mut p.types;
+        let data = match it.kind {
+            Kind::Wall => {
+                let (b, thickness) = wall_band(&it.solids, s.layers);
+                let (start, end) = b.ends();
+                ElementData::Wall(Wall {
+                    wall_type: file_type(
+                        &mut t.wall,
+                        (it.kind, &s.ty, format!("{thickness:.0}")),
+                        WallType {
+                            thickness,
+                            material,
+                        },
+                        |a, b| close(a.thickness, b.thickness),
+                    ),
+                    path: WallPath::Between {
+                        start: anchor(start),
+                        end: anchor(end),
+                    },
+                    height: Some(z1 - z0),
+                })
+            }
+            Kind::Slab => ElementData::Slab(Slab {
+                slab_type: file_type(
+                    &mut t.slab,
+                    (it.kind, &s.ty, format!("{:.0}", z1 - z0)),
+                    SlabType {
+                        thickness: z1 - z0,
+                        material,
+                    },
+                    |a, b| close(a.thickness, b.thickness),
+                ),
+                boundary: outline(&it.solids),
+            }),
+            Kind::Column => {
+                let b = long_band(&it.solids);
+                let round = matches!(
+                    it.solids.first().map(|s| &s.profile),
+                    Some(Profile::Circle { .. })
+                );
+                let (section, name) = if round {
+                    let diameter = b.length();
+                    (Section::Circle { diameter }, format!("d{diameter:.0}"))
+                } else {
+                    let (width, depth) = (b.length(), b.width());
+                    (
+                        Section::Rect { width, depth },
+                        format!("{width:.0}x{depth:.0}"),
+                    )
+                };
+                ElementData::Column(Column {
+                    column_type: file_type(
+                        &mut t.column,
+                        (it.kind, &s.ty, name),
+                        ColumnType { section, material },
+                        |a, b| same_section(&a.section, &b.section),
+                    ),
+                    at: anchor(b.at((b.along.0 + b.along.1) / 2.0)),
+                    rotation: if round {
+                        0.0
+                    } else {
+                        b.u.y.atan2(b.u.x).to_degrees()
+                    },
+                    height: Some(z1 - z0),
+                })
+            }
+            Kind::Beam => {
+                let b = long_band(&it.solids).eastward();
+                let (start, end) = b.ends();
+                let (width, depth) = (b.width(), z1 - z0);
+                ElementData::Beam(Beam {
+                    beam_type: file_type(
+                        &mut t.beam,
+                        (it.kind, &s.ty, format!("{width:.0}x{depth:.0}")),
+                        BeamType {
+                            section: Section::Rect { width, depth },
+                            material,
+                        },
+                        |a, b| same_section(&a.section, &b.section),
+                    ),
+                    start: anchor(start),
+                    end: anchor(end),
+                    top_offset: z1 - elevation,
+                })
+            }
+            Kind::Door => ElementData::Door(Door {
+                door_type: file_type(
+                    &mut t.door,
+                    (it.kind, &s.ty, sized),
+                    DoorType {
+                        width: size.0,
+                        height: size.1,
+                    },
+                    |a, b| close(a.width, b.width) && close(a.height, b.height),
+                ),
+                wall,
+                at,
+            }),
+            Kind::Window => ElementData::Window(Window {
+                window_type: file_type(
+                    &mut t.window,
+                    (it.kind, &s.ty, sized),
+                    WindowType {
+                        width: size.0,
+                        height: size.1,
+                        sill: z0 - elevation,
+                    },
+                    |a, b| close(a.width, b.width) && close(a.height, b.height),
+                ),
+                wall,
+                at,
+                sill: Some(z0 - elevation),
+            }),
+            Kind::Opening => ElementData::Opening(Opening {
+                host: match hosted {
+                    Some((wall, at, width)) => OpeningHost::Wall {
+                        wall,
+                        at,
+                        width,
+                        height: z1 - z0,
+                        sill: z0 - elevation,
+                    },
+                    None => OpeningHost::Slab {
+                        slab: s
+                            .host
+                            .map(|h| &p.elements[h])
+                            .filter(|e| e.level == level)
+                            .map_or(String::new(), |e| e.name.clone()),
+                        boundary: outline(&it.solids),
+                    },
+                },
+            }),
+            Kind::Space => ElementData::Space(Space {
+                usage: s.ty.clone(),
+                boundary: outline(&it.solids),
+            }),
+            Kind::Stair => {
+                // it climbs from its lowest step to its highest
+                let mut b = long_band(&it.solids);
+                let mid = |s: &Prism| {
+                    let q = points(&s.profile);
+                    let n = q.len().max(1) as f64;
+                    q.iter().map(|q| dot(*q, b.u)).sum::<f64>() / n
+                };
+                let by_top = |a: &&Prism, b: &&Prism| a.z1.total_cmp(&b.z1);
+                let low = it.solids.iter().min_by(by_top).map_or(0.0, mid);
+                let high = it.solids.iter().max_by(by_top).map_or(0.0, mid);
+                if high < low {
+                    b = b.turned().turned();
+                }
+                let (start, end) = b.ends();
+                let to = p
+                    .levels
+                    .iter()
+                    .filter(|l| l.elevation > elevation + 1.0)
+                    .min_by(|a, b| {
+                        (a.elevation - z1)
+                            .abs()
+                            .total_cmp(&(b.elevation - z1).abs())
+                    });
+                ElementData::Stair(Stair {
+                    start: anchor(start),
+                    end: anchor(end),
+                    width: b.width(),
+                    to_level: to.map_or(String::new(), |l| l.name.clone()),
+                })
+            }
+        };
+        p.elements[i].data = data;
+    }
+}

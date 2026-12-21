@@ -123,8 +123,8 @@ fn bbox(it: &Item) -> Option<(f64, f64, f64, f64)> {
     ))
 }
 
-fn near(a: Point2, b: Point2) -> bool {
-    (a.x - b.x).hypot(a.y - b.y) < TOL
+fn near(a: Point2, b: Point2, reach: Mm) -> bool {
+    (a.x - b.x).hypot(a.y - b.y) < reach
 }
 
 /// Distance of `p` from the line through `a`–`b`, and its parameter along it (mm).
@@ -159,13 +159,6 @@ fn shape(p: &Project, i: usize) -> Shape {
     }
 }
 
-fn wall_thickness(p: &Project, i: usize) -> Mm {
-    match &p.elements[i].data {
-        ElementData::Wall(w) => p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness),
-        _ => 0.0,
-    }
-}
-
 /// Whether the contact of elements `i` and `j` is part of how the building is made.
 fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
     use Kind::*;
@@ -176,6 +169,13 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         (j, i, kj, ki)
     };
     let (si, sj) = (shape(p, i), shape(p, j));
+    // How far from a line or point an end still meets it. Our own lines end on grid axes;
+    // the lines of an imported file end where the bodies do, up to half a width away (D-049).
+    let meet = if crate::free(p) {
+        TOL + (crate::width(p, i) + crate::width(p, j)) / 2.0
+    } else {
+        TOL
+    };
     match (ki, kj) {
         (Wall, Wall) | (Wall, Slab) | (Slab, Column) | (Slab, Beam) | (Slab, Stair) => true,
         (Wall, Column) => match (si, sj) {
@@ -183,7 +183,7 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
             // or a wall ending in (or at the corner of) the column
             (Shape::Line(a, b), Shape::Point(c)) => {
                 let (d, s) = on_line(c, a, b);
-                let reach = wall_thickness(p, i) / 2.0 + TOL;
+                let reach = crate::width(p, i) / 2.0 + TOL;
                 let ends_in = |q: Point2| {
                     bbox(&g.items[j]).is_some_and(|(x0, y0, x1, y1)| {
                         q.x > x0 - reach && q.x < x1 + reach && q.y > y0 - reach && q.y < y1 + reach
@@ -205,19 +205,19 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
                 let bl = (d.x - c.x).hypot(d.y - c.y);
                 let under = |q: Point2| {
                     let (dq, s) = on_line(q, c, d);
-                    dq < TOL && s > -TOL && s < bl + TOL
+                    dq < meet && s > -meet && s < bl + meet
                 };
                 let wl = (b.x - a.x).hypot(b.y - a.y);
                 let end_on = |q: Point2| {
                     let (dq, s) = on_line(q, a, b);
-                    dq < TOL && s > -TOL && s < wl + TOL
+                    dq < meet && s > -meet && s < wl + meet
                 };
                 along || end_on(c) || end_on(d) || under(a) || under(b)
             }
             _ => false,
         },
         (Column, Beam) => match (si, sj) {
-            (Shape::Point(c), Shape::Line(a, b)) => near(c, a) || near(c, b),
+            (Shape::Point(c), Shape::Line(a, b)) => near(c, a, meet) || near(c, b, meet),
             _ => false,
         },
         (Beam, Beam) => match (si, sj) {
@@ -226,7 +226,7 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
                 let ol = (d.x - c.x).hypot(d.y - c.y);
                 let on = |q: Point2, a: Point2, b: Point2, l: f64| {
                     let (dq, s) = on_line(q, a, b);
-                    dq < TOL && s > -TOL && s < l + TOL
+                    dq < meet && s > -meet && s < l + meet
                 };
                 on(c, a, b, wl) || on(d, a, b, wl) || on(a, c, d, ol) || on(b, c, d, ol)
             }
@@ -236,7 +236,7 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
     }
 }
 
-/// All clashes of `p` (with `g = bimowl_geom::build(p)`), in model order.
+/// All clashes of `p` (`g`: `bimowl_geom::build(p)` or an import), in model order.
 pub fn clashes(p: &Project, g: &Geometry) -> Vec<Clash> {
     let solid = |k: Kind| {
         matches!(

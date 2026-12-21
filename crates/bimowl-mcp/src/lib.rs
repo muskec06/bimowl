@@ -425,7 +425,8 @@ fn dispatch(method: &str, params: &Json, run: &Runner) -> Result<Json, Json> {
                     Json::str(
                         "bimowl compiles a short text model (.bimowl) of a building. Loop: \
                          edit the model, then check, test (brief), clash and cost. Paths are \
-                         relative to the project root.",
+                         relative to the project root. Tools that only read also take an .ifc \
+                         file as the model.",
                     ),
                 ),
             ]))

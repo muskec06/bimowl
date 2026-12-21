@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-6/04-foreign-takeoff-checks
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-5-phase-end.md
+**Next step:** phase-6/05-foreign-fixtures
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-6-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5
 
 ## Phases
@@ -32,11 +32,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01-step-reader](steps/phase-6/01-step-reader.md) | done | a3dbe7f |
 | [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | done (not adopted) | 9292f08 |
 | [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | done | 29107f4 |
-| [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | pending | |
+| [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | done | HASH04 |
 | [05-foreign-fixtures](steps/phase-6/05-foreign-fixtures.md) | pending | |
 | [06-phase-7-plan](steps/phase-6/06-phase-7-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-6/04-foreign-takeoff-checks — done (HASH04)
+- What exists: crates/bimowl-cli/src/load.rs (`model(path) -> Model`, `load_ok`), ifcin
+  src/recover.rs (lines, sizes, types from prisms), `Import.source: Vec<Source{guid, id, line}>`,
+  scripts/ifc-roundtrip.py (0.5 % table, in check.sh and CI), `svg::write_geometry`.
+- Next step will use: `bimowl import x.ifc --stats` and `check x.ifc` on IfcOpenShell files.
+- Run: `python3 scripts/ifc-roundtrip.py examples/*/` (needs a release build)
+- Decision: D-049. Open: sections of an .ifc (no grid is read); preview yes, GLB of an .ifc no.
 
 ### phase-6/03-ifc-to-model — done (29107f4)
 - What exists: crates/bimowl-ifcin/src/{import,solid}.rs (`import(file, text) -> Result<Import,
@@ -52,14 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `bimowl_ifcin::step` as the only reader.
 - Run: `grep D-047 docs/DECISIONS.md`
 - Open: revisit for geometry if 05 shows many skipped non-extruded solids.
-
-### phase-6/01-step-reader — done (a3dbe7f)
-- What exists: crate bimowl-ifcin, src/step.rs (`parse(file, text) -> Result<StepFile,
-  Diagnostic>`, `StepFile::{get, follow, of_type, counts, schema}`, `Entity{id, name, args,
-  line}`, `Value::{as_id, as_str, as_f64, as_list, as_enum}`), E0601–E0604.
-- Next step will use: `StepFile` as the reference the IFClite adapter must match.
-- Run: `STEP_TIMES=1 cargo test -q --release -p bimowl-ifcin -- --nocapture` (tower 0.19 s)
-- Decision: D-046. Complex instances `#1=(A()B())` give E0601 (none in IFC4 from common tools).
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

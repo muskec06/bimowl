@@ -9,8 +9,8 @@
 pub mod glb;
 pub mod svg;
 
-use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
-use bimowl_geom::{Item, Prism, Profile};
+use bimowl_core::model::{ElementId, Kind, Mm, Point2};
+use bimowl_geom::{Geometry, Item, Prism, Profile};
 
 /// Segments used for round columns.
 pub const CIRCLE_SEGMENTS: usize = 24;
@@ -162,8 +162,7 @@ fn shape(item: &Item) -> Option<Shape> {
 }
 
 /// Render shapes of every visible element, in model order; `level` keeps one level only.
-pub fn shapes(p: &Project, level: Option<&str>) -> Vec<Shape> {
-    let g = bimowl_geom::build(p);
+pub fn shapes(g: &Geometry, level: Option<&str>) -> Vec<Shape> {
     g.items
         .iter()
         .filter(|i| level.is_none_or(|l| i.id.level() == l))

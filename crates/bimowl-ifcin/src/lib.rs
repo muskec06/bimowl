@@ -5,6 +5,7 @@
 //! [`import`] turns an IFC4 file into the elements and prism geometry our compiler makes.
 
 pub mod import;
+mod recover;
 mod solid;
 pub mod step;
 

@@ -13,7 +13,7 @@
 //! - W0507 element lies outside the grid (more than 1 m beyond its outer axes)
 
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project};
+use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
 use bimowl_geom::{Geometry, Profile};
 use std::collections::HashMap;
 
@@ -98,6 +98,27 @@ fn overlap(a: &[Point2], b: &[Point2]) -> bool {
     inside(c(a), b) || inside(c(b), a)
 }
 
+/// Whether `p` has no grid: it was imported, and its lines end where the bodies do.
+pub(crate) fn free(p: &Project) -> bool {
+    p.grid.x.is_empty() && p.grid.y.is_empty()
+}
+
+/// Plan width of a wall, beam or column by its type; 0 for other elements.
+pub(crate) fn width(p: &Project, i: usize) -> Mm {
+    let of = |s: Section| match s {
+        Section::Rect { width, .. } => width,
+        Section::Circle { diameter } => diameter,
+    };
+    let t = &p.types;
+    match &p.elements[i].data {
+        ElementData::Wall(w) => t.wall.get(&w.wall_type).map(|t| t.thickness),
+        ElementData::Beam(b) => t.beam.get(&b.beam_type).map(|t| of(t.section)),
+        ElementData::Column(c) => t.column.get(&c.column_type).map(|t| of(t.section)),
+        _ => None,
+    }
+    .unwrap_or(0.0)
+}
+
 struct Wall {
     idx: usize,
     a: Point2,
@@ -105,7 +126,7 @@ struct Wall {
     z: (Mm, Mm),
 }
 
-/// Lint warnings for `p`; `g` is `bimowl_geom::build(p)` and `origins` the element source
+/// Lint warnings for `p`; `g` is `bimowl_geom::build(p)` or that of an import, and `origins` the element source
 /// locations from `resolve::load_sources` (parallel to `p.elements`).
 pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
@@ -171,21 +192,29 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             }
             // W0502: ends touching nothing
             for end in [w.a, w.b] {
-                let near = |q: Point2| len(sub(q, end)) < TOUCH;
+                // an imported wall ends at the other body, not on its centre line
+                let meet = |j: usize| {
+                    if free(p) {
+                        TOUCH + (width(p, w.idx) + width(p, j)) / 2.0
+                    } else {
+                        TOUCH
+                    }
+                };
+                let near = |q: Point2, m: Mm| len(sub(q, end)) < m;
                 let on_wall = ws.iter().any(|o| {
                     o.idx != w.idx && {
-                        let od = sub(o.b, o.a);
+                        let (od, m) = (sub(o.b, o.a), meet(o.idx));
                         let lo = len(od);
                         let s = dot(sub(end, o.a), od) / lo;
-                        near(o.a)
-                            || near(o.b)
-                            || ((-TOUCH..=lo + TOUCH).contains(&s)
-                                && (cross(od, sub(end, o.a)) / lo).abs() < TOUCH)
+                        near(o.a, m)
+                            || near(o.b, m)
+                            || ((-m..=lo + m).contains(&s)
+                                && (cross(od, sub(end, o.a)) / lo).abs() < m)
                     }
                 });
                 let on_column = columns
                     .get(l)
-                    .is_some_and(|cs| cs.iter().any(|(_, c)| near(*c)));
+                    .is_some_and(|cs| cs.iter().any(|(j, c)| near(*c, meet(*j))));
                 if !on_wall && !on_column {
                     warn(
                         w.idx,

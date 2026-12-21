@@ -261,3 +261,54 @@ fn import_summarises_a_foreign_ifc() {
     assert_eq!(bad.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&bad.stdout).contains("E0604"));
 }
+
+/// Our house written as IFC and read back gives the same answers through every reading command.
+#[test]
+fn reading_commands_accept_ifc() {
+    let dir = std::env::temp_dir().join(format!("bimowl-ifcin-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let house = golden("../../examples/house");
+    let ifc = dir.join("house.IFC").to_str().unwrap().to_string();
+    assert!(bimowl(&["build", &house, "-o", &ifc]).status.success());
+    let run = |args: &[&str]| {
+        let o = bimowl(args);
+        assert!(o.status.success(), "{args:?}: {o:?}");
+        String::from_utf8_lossy(&o.stdout).into_owned()
+    };
+    let prices = golden("../../examples/sample.prices");
+    for args in [
+        vec!["check"],
+        vec!["qto", "--by", "element", "--json"],
+        vec!["cost", "--prices", &prices],
+    ] {
+        let with = |path: &str| {
+            let mut a = vec![args[0], path];
+            a.extend(&args[1..]);
+            // the IFC lists doors after their walls, our model in source order
+            let mut l: Vec<String> = run(&a)
+                .lines()
+                .map(|l| l.trim_end_matches(',').to_string())
+                .collect();
+            l.sort();
+            l
+        };
+        assert_eq!(with(&ifc), with(&house), "{args:?}");
+    }
+    assert!(run(&["clash", &ifc]).contains("45 elements, 0 clashes"));
+    assert!(run(&["stats", &ifc]).contains("wall"));
+    assert!(run(&["show", &ifc, "L00/wall/1.*"]).contains("house.IFC:"));
+    let svg = dir.join("p.svg");
+    for view in [["--level", "L00"], ["--elevation", "north"]] {
+        run(&["draw", &ifc, view[0], view[1], "-o", svg.to_str().unwrap()]);
+    }
+    run(&["preview", &ifc, "-o", svg.to_str().unwrap()]);
+    for refused in [
+        vec!["build", ifc.as_str()],
+        vec!["edit", &ifc, "--line", "1", "--old", "a", "--new", "b"],
+    ] {
+        let o = bimowl(&refused);
+        assert_eq!(o.status.code(), Some(1), "{refused:?}");
+        assert!(String::from_utf8_lossy(&o.stdout).contains("only reads"));
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
