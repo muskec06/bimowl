@@ -20,9 +20,10 @@ Rules: CLAUDE.md → "Session routine".
 | 5 | Drawings (SVG, DXF) | planned |
 | 6 | IFC in (reader adapter) | planned |
 | 7 | Constraints and options | planned |
-| 8 | Structure | planned |
-| 9 | Bridges (Revit MCP, AutoLISP, DWG) | planned |
-| 10 | Productization | planned |
+| 8 | Visualization (photoreal stills and video) | planned |
+| 9 | Structure | planned |
+| 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | planned |
+| 11 | Productization | planned |
 
 ## Phase 0
 

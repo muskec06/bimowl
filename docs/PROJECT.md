@@ -78,15 +78,19 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 5 | Drawings | Plan, section, elevation → SVG and layered, dimensioned DXF |
 | 6 | IFC in | Reader adapter (IFClite), takeoff and checks on models from other tools |
 | 7 | Constraints and options | Constraint placement, progressive design workflow, option comparison |
-| 8 | Structure | Column/beam continuity, pre-sizing warnings, analytical model export |
-| 9 | Bridges | Revit MCP bridge, AutoLISP target, DWG via converter, render bridge (headless Blender script: stills and turntable from the GLB) |
-| 10 | Productization | WASM playground with a clean 3D viewer, showcase gallery, docs site, release, regional rule and cost packs |
+| 8 | Visualization | Photorealistic stills and walkthrough video for marketing: shots (camera, sun, season) declared in the model, facade detail, material library, headless Blender render bridge |
+| 9 | Structure | Column/beam continuity, pre-sizing warnings, analytical model export |
+| 10 | Bridges | Revit MCP bridge, AutoLISP target, DWG via converter, clean export for Twinmotion/D5/Lumion |
+| 11 | Productization | WASM playground with a clean 3D viewer, showcase gallery, docs site, release, regional rule and cost packs |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to
 change. Drawings follow on a stable language; foreign IFC is the first phase with an
 external dependency.
-After phase 10 (not scheduled): MEP discipline, foundations and roofs in depth, free-form
+Visualization (D-017) sits after constraints because photoreal quality is limited by model
+detail, not by the renderer: it needs facade elements (balconies, railings, frames, curtain
+walls), materials and site context first, and it can then also render foreign IFC (phase 6).
+After phase 11 (not scheduled): MEP discipline, foundations and roofs in depth, free-form
 geometry adapter, schedule (4D).
 Each phase must be useful on its own. The last step of a phase writes the next phase's steps.
 
@@ -114,12 +118,14 @@ outputs compared on every upgrade; no GPL code in-process (Bonsai, Sculta: separ
 - Construction-document quality sheet sets (target is concept and preliminary design).
 - Native DWG or RVT writing (DXF, IFC and bridges instead).
 - Free-form geometry in the core (later, as an optional geometry adapter).
-- A photorealistic renderer of our own (D-016): GLB goes to existing renderers; promotion
-  videos are made with the owner's tinythree/tinyreel from the same GLB, not in this repo.
+- A render engine of our own (D-016, D-017): photoreal output comes from Blender driven as a
+  separate process; AI image/video enhancement is an optional adapter decided later.
 
 ## 9. Open questions
 - Regional cost packs (Turkey first): source and licence of official cost items; needed for
-  phase 10, not for phase 2 (D-015).
-- Check of Turkish quantity/cost software for AI and IFC support before phase 10 packs.
+  phase 11, not for phase 2 (D-015).
+- Check of Turkish quantity/cost software for AI and IFC support before phase 11 packs.
 - Name availability on crates.io, npm and as a domain before any publish.
+- Visualization: asset packs must be CC0 or similarly free and are downloaded, never committed;
+  AI enhancement (external service or local GPU model) is a cost decision for the owner.
 - Income model: hosted version, regional packs, support, link to buildowl.
