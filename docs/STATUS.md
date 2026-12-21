@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-step-reader](steps/phase-6/01-step-reader.md) | done | a3dbe7f |
-| [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | done (not adopted) | COMMIT |
+| [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | done (not adopted) | 9292f08 |
 | [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | pending | |
 | [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | pending | |
 | [05-foreign-fixtures](steps/phase-6/05-foreign-fixtures.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-6/02-ifclite-adapter — done, not adopted (COMMIT)
+### phase-6/02-ifclite-adapter — done, not adopted (9292f08)
 - What exists: decision D-047 only (no code): IFClite v35, MPL-2.0, but very fast major
   churn and a transitive Unicode-3.0 crate (not on the allowed list → owner decision).
 - Next step will use: `bimowl_ifcin::step` as the only reader.
