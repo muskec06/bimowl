@@ -66,23 +66,5 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: `as` on a multi-element statement names them `name.1`, `name.2` (was E0107).
 - Open: one template per level; tower-30 at 7,617 elements (target ~20,000) — see report.
 
-### 04-example-buildings — done (9d2040c)
-- What exists: examples/{house,residential-6,tower-30}/main.bimowl; `bimowl stats [--json]`;
-  `resolve::load_sources` (files + line counts), `resolve::thousands`; tests/golden/examples/;
-  scripts/readme-numbers.py (`--check` in check.sh); CI checks every example.
-- Next step will use: `resolve::load` → `Project` as the input of the phase-1 IFC writer.
-- Run: `cargo run -q -p bimowl-cli -- stats examples/tower-30`
-- Decision: `as` on a multi-element statement names them `name.1`, `name.2` (was E0107).
-- Open: one template per level; tower-30 at 7,617 elements (target ~20,000) — see report.
-
-### 03-resolve-and-check — done (f1249db)
-- What exists: `bimowl_core::resolve` — `load(entry, &dyn Loader) -> (Option<Project>, Vec<Diagnostic>)`,
-  `FsLoader`/`MemLoader`, `summary(project, diags)`, `count`, `dump(&Project)`, `expand_range`;
-  resolve/elements.rs (templates, overrides, hosts, type checks). CLI `bimowl check <file|dir>`.
-- Next step will use: `resolve::load` + `Project::count_by_kind` for `bimowl stats`.
-- Run: `cargo run -q -p bimowl-cli -- check tests/golden/lang/tower-30.bimowl`
-- Decision: D-022. Codes E0101–E0116, W0101–W0104 each covered in tests/golden/resolve/.
-- Open: tower-30 design file gives 4,842 elements; the §7 target (~20,000) needs facade detail.
-
 ## Tried and rejected
 - (none yet)
