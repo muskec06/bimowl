@@ -11,7 +11,7 @@ been wrong since phase 1 (partitions showed through roofs); a depth buffer and a
 | phase-8/01a-railings | 65b34ad | Railings as an element with posts, rail and infill, in every output. |
 | phase-8/01b-balconies | 225edcc | `balcony … depth 1500 railing R11`: slab and railings, measured from the wall face. |
 | phase-8/01c-preview-order | 5a06611 | The SVG preview takes its order from a depth buffer. |
-| phase-8/02a-frames | HASHD | Frames, sashes and door leaves in GLB, preview, drawings and (on request) IFC. |
+| phase-8/02a-frames | 80d6aa5 | Frames, sashes and door leaves in GLB, preview, drawings and (on request) IFC. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

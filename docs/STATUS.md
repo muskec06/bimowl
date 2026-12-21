@@ -32,7 +32,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01a-railings](steps/phase-8/01a-railings.md) | done | 65b34ad |
 | [01b-balconies](steps/phase-8/01b-balconies.md) | done | 225edcc |
 | [01c-preview-order](steps/phase-8/01c-preview-order.md) | done | 5a06611 |
-| [02a-frames](steps/phase-8/02a-frames.md) | done | HASHD |
+| [02a-frames](steps/phase-8/02a-frames.md) | done | 80d6aa5 |
 | [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | pending | |
 | [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-8/02a-frames — done (HASHD)
+### phase-8/02a-frames — done (80d6aa5)
 - What exists: model `Frame{width, panes, material, glass}` (`window`, `door`, `glazed`,
   `glass_area`) on both types; geom frames.rs → `Item.parts: Vec<Part{pane, material, solids}>`;
   glb `Shape.parts`, shared meshes; `write_detailed`, `--detail`; qto `GlassArea`; E0128.
