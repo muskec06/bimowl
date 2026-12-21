@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-5/01-plan-cut
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-5/02-plan-svg
+**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-4-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4
 
@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-plan-cut](steps/phase-5/01-plan-cut.md) | pending | |
+| [01-plan-cut](steps/phase-5/01-plan-cut.md) | done | HASH |
 | [02-plan-svg](steps/phase-5/02-plan-svg.md) | pending | |
 | [03-dimensions](steps/phase-5/03-dimensions.md) | pending | |
 | [04-dxf](steps/phase-5/04-dxf.md) | pending | |
@@ -37,6 +37,15 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-5/01-plan-cut — done (HASH)
+- What exists: crate `bimowl-draw` (`plan(&Project, &Geometry, level, cut) -> Option<Drawing>`,
+  `Drawing{title, prims}`, `Prim{layer, id, shape}`, `Shape::{Line, Polygon, Hatch, Circle,
+  Arc, Text}`, `LAYERS`, `counts`, `bounds`, `dump`, `r1`; `merged_outline`, `Frame`).
+- Next step will use: `Drawing.bounds()` for the sheet, layer names for CSS classes, Hatch
+  `class` = material word, Arc angles CCW in degrees (SVG y axis flips).
+- Run: `cargo test -q -p bimowl-draw` (goldens tests/golden/draw/)
+- Decision: D-040. Open: door swing side is fixed (+normal), beams above the cut not drawn.
 
 ### phase-4/06-phase-5-plan — done (b67e239)
 - What exists: docs/steps/phase-5/01–06 (plan cut, plan SVG, dimensions, DXF with ezdxf
@@ -53,14 +62,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py --readme-check`
 - Decision: D-039 (owner: subagents, no paid API now; API later if needed). max_calls 15.
 - Open: one run per task/agent; subagent token totals are mostly fixed overhead (~64k).
-
-### phase-4/04-eval-harness — done (b15495e)
-- What exists: evals/tasks/{house-new,house-clash,tower-storeys,tower-columns,
-  residential-budget} (task.md, brief.req, task.json), evals/runs/*/reference.jsonl,
-  scripts/eval.py (`replay`, `Mcp`, `write_file`, `table`), docs/EVALS.md, README eval table.
-- Next step will use: run format in docs/EVALS.md (add `usage` records), `eval.py` scoring.
-- Run: `python3 scripts/eval.py --verbose tower-columns` (needs a release build)
-- Decision: D-038. Interim report written. Open: 4/05 needs the owner's API/budget decision.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

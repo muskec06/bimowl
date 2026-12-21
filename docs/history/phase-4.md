@@ -28,6 +28,14 @@ Older handoff notes of phase 4, moved here from docs/STATUS.md.
 - Run: `cargo run -q -p bimowl-cli -- where examples/tower-30 main.bimowl:29`
 - Decision: D-037. Open: `show` names the template line even when an override replaced the type.
 
+### phase-4/04-eval-harness — done (b15495e)
+- What exists: evals/tasks/{house-new,house-clash,tower-storeys,tower-columns,
+  residential-budget} (task.md, brief.req, task.json), evals/runs/*/reference.jsonl,
+  scripts/eval.py (`replay`, `Mcp`, `write_file`, `table`), docs/EVALS.md, README eval table.
+- Next step will use: run format in docs/EVALS.md (add `usage` records), `eval.py` scoring.
+- Run: `python3 scripts/eval.py --verbose tower-columns` (needs a release build)
+- Decision: D-038. Interim report written. Open: 4/05 needs the owner's API/budget decision.
+
 ## Phase 4 steps
 
 | Step | Status | Commit |

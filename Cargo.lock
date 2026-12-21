@@ -41,6 +41,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "bimowl-draw"
+version = "0.0.1"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+]
+
+[[package]]
 name = "bimowl-geom"
 version = "0.0.1"
 dependencies = [

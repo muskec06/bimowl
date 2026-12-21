@@ -1,0 +1,18 @@
+[package]
+name = "bimowl-draw"
+description = "2D drawings from a bimowl model: plan cuts as typed, layered primitives shared by the SVG and DXF writers. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true
+
