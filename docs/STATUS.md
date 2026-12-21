@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01b-balconies](steps/phase-8/01b-balconies.md) | done | 225edcc |
 | [01c-preview-order](steps/phase-8/01c-preview-order.md) | done | 5a06611 |
 | [02a-frames](steps/phase-8/02a-frames.md) | done | 80d6aa5 |
-| [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | done | HASHE |
+| [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | done | 652fedc |
 | [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-8/02b-curtain-walls — done (HASHE)
+### phase-8/02b-curtain-walls — done (652fedc)
 - What exists: `WallType.curtain: Option<Curtain{mullion, every, spandrel}>`; geom frames.rs
   `curtain(&Facade, &Curtain, voids)`, `crossings`; qto `MullionLength`; ifc `detailed`; glb
   `sheet` (from afar), svg.rs `cut` (faces that run into each other), `drawn`.
