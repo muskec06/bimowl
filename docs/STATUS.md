@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/06-phase-5-plan
-**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-4-interim.md
-**Completed phases:** 0, 1, 2, 3
+**Next step:** phase-5/01-plan-cut
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-4-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4
 
 ## Phases
 
@@ -16,8 +16,8 @@ Rules: CLAUDE.md → "Session routine".
 | 1 | IFC and 3D (own IFC4 writer, GLB, SVG preview, CI validation) | done |
 | 2 | Quantities and cost | done |
 | 3 | Checks (brief-as-tests, lint, clash, IDS) | done |
-| 4 | Agent tooling (MCP, prompt, evals) | in progress |
-| 5 | Drawings (SVG, DXF) | planned |
+| 4 | Agent tooling (MCP, prompt, evals) | done |
+| 5 | Drawings (SVG, DXF) | in progress |
 | 6 | IFC in (reader adapter) | planned |
 | 7 | Constraints and options | planned |
 | 8 | Visualization (photoreal stills and video) | planned |
@@ -25,18 +25,25 @@ Rules: CLAUDE.md → "Session routine".
 | 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | planned |
 | 11 | Productization | planned |
 
-## Phase 4
+## Phase 5
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | 6cac0a5 |
-| [02-agents-md](steps/phase-4/02-agents-md.md) | done | b54acd2 |
-| [03-agent-edits](steps/phase-4/03-agent-edits.md) | done | dbace3b |
-| [04-eval-harness](steps/phase-4/04-eval-harness.md) | done | b15495e |
-| [05-live-eval](steps/phase-4/05-live-eval.md) | done | 0e716eb |
-| [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | pending | |
+| [01-plan-cut](steps/phase-5/01-plan-cut.md) | pending | |
+| [02-plan-svg](steps/phase-5/02-plan-svg.md) | pending | |
+| [03-dimensions](steps/phase-5/03-dimensions.md) | pending | |
+| [04-dxf](steps/phase-5/04-dxf.md) | pending | |
+| [05-sections-elevations](steps/phase-5/05-sections-elevations.md) | pending | |
+| [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-4/06-phase-5-plan — done (HASH)
+- What exists: docs/steps/phase-5/01–06 (plan cut, plan SVG, dimensions, DXF with ezdxf
+  oracle, sections/elevations with a `section` statement, phase-6 plan); phase-4 report.
+- Next step will use: `bimowl_geom::Geometry` prisms and `joins::spans`, qto rows for labels,
+  the SVG style of bimowl-glb/src/svg.rs.
+- Run: `cat docs/steps/phase-5/01-plan-cut.md`
 
 ### phase-4/05-live-eval — done (0e716eb)
 - What exists: scripts/eval-live.py (`prepare`, `shim` = `./bw`, `finish`); eval.py replays
@@ -54,15 +61,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: run format in docs/EVALS.md (add `usage` records), `eval.py` scoring.
 - Run: `python3 scripts/eval.py --verbose tower-columns` (needs a release build)
 - Decision: D-038. Interim report written. Open: 4/05 needs the owner's API/budget decision.
-
-### phase-4/03-agent-edits — done (dbace3b)
-- What exists: CLI `show`, `where`, `edit` (main.rs: `show`, `where_line`, `edit`, `block_of`);
-  MCP tools show/where/edit (string args accept integers); goldens tests/golden/lookup/
-  tower.out, MCP session ids 16–18; cli.rs edit test on a temp copy.
-- Next step will use: MCP tool names/args for recorded runs; `bimowl test` exit code as the
-  pass condition; `edit` as the main write tool in reference runs.
-- Run: `cargo run -q -p bimowl-cli -- where examples/tower-30 main.bimowl:29`
-- Decision: D-037. Open: `show` names the template line even when an override replaced the type.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

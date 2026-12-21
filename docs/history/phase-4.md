@@ -18,3 +18,23 @@ Older handoff notes of phase 4, moved here from docs/STATUS.md.
 - Sizes: AGENT-PROMPT.md 4,949 bytes ~1,237 tokens; AGENTS.md 2,365 bytes ~591 (bytes/4 est.).
 - Next step will use: add `show`/`where`/`edit` to the AGENTS.md loop table and the prompt.
 - Run: `python3 scripts/prompt-size.py` · Decision: D-036.
+
+### phase-4/03-agent-edits — done (dbace3b)
+- What exists: CLI `show`, `where`, `edit` (main.rs: `show`, `where_line`, `edit`, `block_of`);
+  MCP tools show/where/edit (string args accept integers); goldens tests/golden/lookup/
+  tower.out, MCP session ids 16–18; cli.rs edit test on a temp copy.
+- Next step will use: MCP tool names/args for recorded runs; `bimowl test` exit code as the
+  pass condition; `edit` as the main write tool in reference runs.
+- Run: `cargo run -q -p bimowl-cli -- where examples/tower-30 main.bimowl:29`
+- Decision: D-037. Open: `show` names the template line even when an override replaced the type.
+
+## Phase 4 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | 6cac0a5 |
+| [02-agents-md](steps/phase-4/02-agents-md.md) | done | b54acd2 |
+| [03-agent-edits](steps/phase-4/03-agent-edits.md) | done | dbace3b |
+| [04-eval-harness](steps/phase-4/04-eval-harness.md) | done | b15495e |
+| [05-live-eval](steps/phase-4/05-live-eval.md) | done | 0e716eb |
+| [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | done | HASH |
