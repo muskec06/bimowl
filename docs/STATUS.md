@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-parameters](steps/phase-7/01-parameters.md) | done | HASH1 |
+| [01-parameters](steps/phase-7/01-parameters.md) | done | 3316cf4 |
 | [02-regions](steps/phase-7/02-regions.md) | pending | |
 | [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | pending | |
 | [04-progressive-design](steps/phase-7/04-progressive-design.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-7/01-parameters — done (HASH1)
+### phase-7/01-parameters — done (3316cf4)
 - What exists: crates/bimowl-core/src/lang/params.rs (`Params::{read, unused}`), parser.rs
   `parse_with`, `Cursor::{number, expr}`, resolve `load_with(entry, loader, sets)`, CLI `--set`
   (load.rs `read_sets`), MCP `set`; goldens lang/params, lang/err-params, resolve/params.
