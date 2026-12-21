@@ -31,14 +31,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-step-reader](steps/phase-6/01-step-reader.md) | done | a3dbe7f |
 | [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | done (not adopted) | 9292f08 |
-| [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | done | HASH03 |
+| [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | done | 29107f4 |
 | [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | pending | |
 | [05-foreign-fixtures](steps/phase-6/05-foreign-fixtures.md) | pending | |
 | [06-phase-7-plan](steps/phase-6/06-phase-7-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-6/03-ifc-to-model — done (HASH03)
+### phase-6/03-ifc-to-model — done (29107f4)
 - What exists: crates/bimowl-ifcin/src/{import,solid}.rs (`import(file, text) -> Result<Import,
   Diagnostic>`, `Import{project, geometry, source, schema, entities, diags}`; E0605–E0607,
   W0601–W0604), CLI `import [--stats]`, tests/golden/ifcin/foreign.ifc (hand-made).
