@@ -32,13 +32,13 @@ Rules: CLAUDE.md → "Session routine".
 | [01-geometry](steps/phase-1/01-geometry.md) | done | f4846a0 |
 | [02-step-writer](steps/phase-1/02-step-writer.md) | done | 6ab75be |
 | [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | done | 8024d65 |
-| [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | done | HASH |
+| [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | done | 11f2281 |
 | [05-ifc-validation](steps/phase-1/05-ifc-validation.md) | pending | |
 | [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-1/04-glb-and-preview — done (HASH)
+### phase-1/04-glb-and-preview — done (11f2281)
 - What exists: crate `bimowl-glb` — `shapes(p, level)`, `glb::write(p, level) -> Vec<u8>`
   (ear clipping with hole bridging), `svg::write(p, level) -> Preview{svg, elements, faces}`;
   CLI `bimowl build --glb out.glb`, `bimowl preview <file|dir> [-o out.svg] [--level L]`.

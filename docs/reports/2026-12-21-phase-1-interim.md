@@ -14,7 +14,7 @@ pixel-level culling to stay under the 500 KB agent-readable limit (now 449 KB).
 | phase-1/01-geometry | f4846a0 | Every element becomes vertical prisms with tracked opening voids. |
 | phase-1/02-step-writer | 6ab75be | Own STEP writer, IFC4 header, spatial tree and grid, stable GlobalIds. |
 | phase-1/03-ifc-elements | 8024d65 | Walls, slabs, columns, beams, stairs, spaces, doors, windows, types, materials. |
-| phase-1/04-glb-and-preview | HASH | GLB export (node per element) and isometric SVG preview with golden tests. |
+| phase-1/04-glb-and-preview | 11f2281 | GLB export (node per element) and isometric SVG preview with golden tests. |
 
 ## Metrics
 | Metric | Value | Previous | Target |
