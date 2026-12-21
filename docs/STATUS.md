@@ -3,17 +3,17 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** 05-phase-1-plan
+**Next step:** phase-1/01-geometry
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-0-interim.md
-**Completed phases:** none
+**Last report:** docs/reports/2026-12-21-phase-0-phase-end.md
+**Completed phases:** 0
 
 ## Phases
 
 | Phase | Name | Status |
 | --- | --- | --- |
-| 0 | Foundation (model core, language v0, resolver, examples) | in progress |
-| 1 | IFC and 3D (own IFC4 writer, GLB, SVG preview, CI validation) | planned |
+| 0 | Foundation (model core, language v0, resolver, examples) | done |
+| 1 | IFC and 3D (own IFC4 writer, GLB, SVG preview, CI validation) | in progress |
 | 2 | Quantities and cost | planned |
 | 3 | Checks (brief-as-tests, lint, clash, IDS) | planned |
 | 4 | Agent tooling (MCP, prompt, evals) | planned |
@@ -25,17 +25,27 @@ Rules: CLAUDE.md → "Session routine".
 | 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | planned |
 | 11 | Productization | planned |
 
-## Phase 0
+## Phase 1
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-model-core](steps/phase-0/01-model-core.md) | done | 5b8bb3a |
-| [02-language-v0](steps/phase-0/02-language-v0.md) | done | db97882 |
-| [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | done | f1249db |
-| [04-example-buildings](steps/phase-0/04-example-buildings.md) | done | 9d2040c |
-| [05-phase-1-plan](steps/phase-0/05-phase-1-plan.md) | pending | |
+| [01-geometry](steps/phase-1/01-geometry.md) | pending | |
+| [02-step-writer](steps/phase-1/02-step-writer.md) | pending | |
+| [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | pending | |
+| [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | pending | |
+| [05-ifc-validation](steps/phase-1/05-ifc-validation.md) | pending | |
+| [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### 05-phase-1-plan — done (HASH05)
+- What exists: docs/steps/phase-1/01…06; phase 0 table and notes in docs/history/phase-0.md.
+- Phase 0 vs PROJECT.md §5: all listed outcomes exist. Missing vs §7: tower-30 has 7,617
+  elements (target ~20,000, needs facade detail); a level cannot `use` two templates.
+- Next step will use: `resolve::load` → `Project`; `Project::wall_endpoints`, `storey_height`.
+- Run: `cargo run -q -p bimowl-cli -- stats examples/tower-30`
+- Decision: D-023 (number format), D-024 (phase 1 crates).
+- Open: BuildingML not read yet; phase-1/02 reads it before writing the STEP writer.
 
 ### 04-example-buildings — done (9d2040c)
 - What exists: examples/{house,residential-6,tower-30}/main.bimowl; `bimowl stats [--json]`;
@@ -54,16 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- check tests/golden/lang/tower-30.bimowl`
 - Decision: D-022. Codes E0101–E0116, W0101–W0104 each covered in tests/golden/resolve/.
 - Open: tower-30 design file gives 4,842 elements; the §7 target (~20,000) needs facade detail.
-
-### 02-language-v0 — done (db97882)
-- What exists: docs/LANGUAGE.md (grammar + naming rules), `bimowl_core::lang::parse(file, src)
-  -> (ast::File, Vec<Diagnostic>)`, `lang::ast` (`StmtKind`, `BodyKind`, `ElemStmt`, `Clause`,
-  `AnchorPat`, `NameItem`, `Selector`, `File::summary`), golden tests tests/golden/lang/*.bimowl.
-- Next step will use: `ast::File` → model; the naming/semantics rules in LANGUAGE.md "Elements".
-- Run: `BLESS=1 cargo test -p bimowl-core --test lang_golden` to regenerate goldens.
-- Decision: D-021. Design test tests/golden/lang/tower-30.bimowl: 97 lines, parses clean.
-- Open: parser checks clause allow-lists and required clauses; combos (e.g. `to` without
-  `from`, `between` without `on`) are for the resolver.
 
 ## Tried and rejected
 - (none yet)
