@@ -8,6 +8,10 @@
   `ColumnType`, `BeamType`, `DoorType`, `WindowType`) and elements (`Wall`, `Slab`, `Column`,
   `Beam`, `Opening`, `Door`, `Window`, `Space`) that refer to levels, grid references and types
   by name, not by coordinates.
+- Placement that covers real plans without raw coordinates: a grid reference plus an optional
+  offset from it (interior partitions, shafts), wall runs along an axis or between two
+  references, slab boundaries as a polygon of references (non-rectangular floors, voids).
+  Core walls, stairs and shafts must be expressible; foundations and roofs may wait.
 - Stable element IDs derived from the element's path (D-011): e.g. `L03/column/C-2`. One
   function that turns an ID into a 22-character IFC GlobalId deterministically.
 - Units: millimetres as `f64` (D-005); a small `Mm` newtype or alias, decided here.

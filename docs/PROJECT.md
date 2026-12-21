@@ -81,6 +81,8 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 8 | Structure | Column/beam continuity, pre-sizing warnings, analytical model export |
 | 9 | Bridges | Revit MCP bridge, AutoLISP target, DWG via converter |
 | 10 | Productization | WASM playground, docs site, release, regional rule and cost packs |
+After phase 10 (not scheduled): MEP discipline, foundations and roofs in depth, free-form
+geometry adapter, schedule (4D).
 Each phase must be useful on its own. The last step of a phase writes the next phase's steps.
 
 ## 6. Dependency policy (D-003, D-010)

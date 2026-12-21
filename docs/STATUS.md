@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### planning — done
+### planning — done (45c9be6)
 - What exists: session structure (CLAUDE.md, docs/), cargo workspace, `bimowl-core::diag`
   (`Diagnostic`, `Severity`, `Display` in the D-006 format), CLI `bimowl --version|--help`, CI.
 - Next step will use: `bimowl_core::diag::Diagnostic::{error, warning, with_hint}`.

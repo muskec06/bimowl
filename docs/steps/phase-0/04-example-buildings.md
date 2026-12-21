@@ -9,6 +9,10 @@
 - `bimowl stats <file|dir>`: element counts per kind and per level, source line count, compile
   time; short table by default, `--json` for scripts.
 - Golden tests: `check` and `stats` output of all three examples.
+- Fresh-agent test (the first agent eval, in this session, no API key): give a subagent only
+  docs/LANGUAGE.md and a one-paragraph brief for a 4-storey building; it must reach a clean
+  `bimowl check`. Record tool calls, diagnostics hit and what confused it in
+  docs/reports/; fix the language doc or diagnostics that caused avoidable errors.
 - CI runs `bimowl check` on every example.
 - README: replace the status section with the three examples and their numbers, taken from
   `bimowl stats` by a script (`scripts/readme-numbers.py --check` in check.sh).
