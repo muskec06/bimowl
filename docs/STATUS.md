@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/01-geometry
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-1/02-step-writer
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-0-phase-end.md
 **Completed phases:** 0
 
@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-geometry](steps/phase-1/01-geometry.md) | pending | |
+| [01-geometry](steps/phase-1/01-geometry.md) | done | HASH06 |
 | [02-step-writer](steps/phase-1/02-step-writer.md) | pending | |
 | [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | pending | |
 | [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | pending | |
@@ -37,6 +37,16 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-1/01-geometry — done (HASH06)
+- What exists: crate `bimowl-geom` — `build(&Project) -> Geometry{items: Vec<Item>}`,
+  `Item{id, kind, material, solids, voids}`, `Prism{profile, z0, z1}`, `Profile::{Polygon{outer,
+  holes}, Circle}`, `area`, `volume`, `net_volume`; `TOP_STOREY` 3000, `MAX_RISER` 175.
+- Next step will use: `Geometry::items` in model order; wall voids = hosted doors/windows/openings.
+- Run: `cargo test -q -p bimowl-geom`
+- Decision: all elements are vertical prisms in world coordinates (beams too); stairs are
+  stacked step blocks; doors/windows carry the same box as their void.
+- Open: no wall joins (corners overlap); tower geometry 0.07 s in a release test.
 
 ### 05-phase-1-plan — done (e0a4a04)
 - What exists: docs/steps/phase-1/01…06; phase 0 table and notes in docs/history/phase-0.md.
@@ -46,6 +56,15 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- stats examples/tower-30`
 - Decision: D-023 (number format), D-024 (phase 1 crates).
 - Open: BuildingML not read yet; phase-1/02 reads it before writing the STEP writer.
+
+### 04-example-buildings — done (9d2040c)
+- What exists: examples/{house,residential-6,tower-30}/main.bimowl; `bimowl stats [--json]`;
+  `resolve::load_sources` (files + line counts), `resolve::thousands`; tests/golden/examples/;
+  scripts/readme-numbers.py (`--check` in check.sh); CI checks every example.
+- Next step will use: `resolve::load` → `Project` as the input of the phase-1 IFC writer.
+- Run: `cargo run -q -p bimowl-cli -- stats examples/tower-30`
+- Decision: `as` on a multi-element statement names them `name.1`, `name.2` (was E0107).
+- Open: one template per level; tower-30 at 7,617 elements (target ~20,000) — see report.
 
 ### 04-example-buildings — done (9d2040c)
 - What exists: examples/{house,residential-6,tower-30}/main.bimowl; `bimowl stats [--json]`;

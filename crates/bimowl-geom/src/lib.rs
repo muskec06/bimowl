@@ -1,0 +1,405 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! bimowl-geom: explicit 3D geometry of a resolved model, shared by the IFC, GLB and SVG
+//! writers. Every element is a vertical prism (a plan profile extruded between two heights);
+//! there is no solid kernel (D-003, D-024). Millimetres, z up, project zero at 0.
+//!
+//! Conventions (docs/LANGUAGE.md): walls are centred on their line; walls, columns and spaces
+//! run to the next level unless a height is given (3000 on the top level); slab tops are at
+//! the level, beam tops at the level minus drop. Wall joins are not cleaned up: walls overlap
+//! at corners.
+
+use bimowl_core::model::{
+    Anchor, ElementData, ElementId, Kind, Mm, OpeningHost, Point2, Project, Section,
+};
+use std::collections::HashMap;
+
+/// Height used for walls, columns and spaces on the top level when none is given.
+pub const TOP_STOREY: Mm = 3000.0;
+/// Maximum riser height used to divide a stair flight into steps.
+pub const MAX_RISER: Mm = 175.0;
+
+/// A plan profile.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Profile {
+    /// Closed polygon, counter-clockwise, with polygon holes.
+    Polygon {
+        outer: Vec<Point2>,
+        holes: Vec<Vec<Point2>>,
+    },
+    Circle {
+        center: Point2,
+        radius: Mm,
+    },
+}
+
+impl Profile {
+    fn poly(outer: Vec<Point2>) -> Self {
+        Profile::Polygon {
+            outer: ccw(outer),
+            holes: Vec::new(),
+        }
+    }
+
+    /// Net area (outer minus holes).
+    pub fn area(&self) -> Mm {
+        match self {
+            Profile::Polygon { outer, holes } => {
+                signed_area(outer).abs() - holes.iter().map(|h| signed_area(h).abs()).sum::<Mm>()
+            }
+            Profile::Circle { radius, .. } => std::f64::consts::PI * radius * radius,
+        }
+    }
+}
+
+/// A profile extruded from `z0` up to `z1`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Prism {
+    pub profile: Profile,
+    pub z0: Mm,
+    pub z1: Mm,
+}
+
+impl Prism {
+    pub fn volume(&self) -> Mm {
+        self.profile.area() * (self.z1 - self.z0)
+    }
+}
+
+/// Geometry of one element.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Item {
+    pub id: ElementId,
+    pub kind: Kind,
+    /// Material word of the element's type, empty if none.
+    pub material: String,
+    pub solids: Vec<Prism>,
+    /// Prisms cut out of the solids (openings, doors and windows hosted by a wall).
+    pub voids: Vec<Prism>,
+}
+
+impl Item {
+    /// Solid volume minus voids (voids are assumed to lie inside the solids).
+    pub fn net_volume(&self) -> Mm {
+        self.solids.iter().map(Prism::volume).sum::<Mm>()
+            - self.voids.iter().map(Prism::volume).sum::<Mm>()
+    }
+}
+
+/// Geometry of a whole project, in model element order.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Geometry {
+    pub items: Vec<Item>,
+}
+
+impl Geometry {
+    pub fn get(&self, id: &ElementId) -> Option<&Item> {
+        self.items.iter().find(|i| i.id == *id)
+    }
+}
+
+fn signed_area(p: &[Point2]) -> Mm {
+    let n = p.len();
+    (0..n)
+        .map(|i| {
+            let (a, b) = (p[i], p[(i + 1) % n]);
+            a.x * b.y - b.x * a.y
+        })
+        .sum::<Mm>()
+        / 2.0
+}
+
+fn ccw(mut p: Vec<Point2>) -> Vec<Point2> {
+    if signed_area(&p) < 0.0 {
+        p.reverse();
+    }
+    p
+}
+
+fn add(a: Point2, b: Point2, s: Mm) -> Point2 {
+    Point2::new(a.x + b.x * s, a.y + b.y * s)
+}
+
+/// Rectangle around the segment `a`→`b`, `width` across it, between distances `u0..u1`
+/// along it.
+fn band(a: Point2, b: Point2, width: Mm, u0: Mm, u1: Mm) -> Vec<Point2> {
+    let len = ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt().max(1e-9);
+    let u = Point2::new((b.x - a.x) / len, (b.y - a.y) / len);
+    let n = Point2::new(-u.y, u.x);
+    let (s, e) = (add(a, u, u0), add(a, u, u1));
+    vec![
+        add(s, n, -width / 2.0),
+        add(e, n, -width / 2.0),
+        add(e, n, width / 2.0),
+        add(s, n, width / 2.0),
+    ]
+}
+
+fn dist(a: Point2, b: Point2) -> Mm {
+    ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt()
+}
+
+struct Ctx<'a> {
+    p: &'a Project,
+}
+
+impl Ctx<'_> {
+    fn pt(&self, a: &Anchor) -> Point2 {
+        self.p.grid.resolve(a).unwrap_or_default()
+    }
+
+    fn elevation(&self, level: &str) -> Mm {
+        self.p.level(level).map_or(0.0, |l| l.elevation)
+    }
+
+    fn storey(&self, level: &str) -> Mm {
+        self.p.storey_height(level).unwrap_or(TOP_STOREY)
+    }
+
+    /// Start, end, thickness and base of a wall on `level` named `name`.
+    fn wall(&self, level: &str, name: &str) -> Option<(Point2, Point2, Mm, Mm)> {
+        let e = self
+            .p
+            .elements_on(level)
+            .find(|e| e.kind() == Kind::Wall && e.name == name)?;
+        let ElementData::Wall(w) = &e.data else {
+            return None;
+        };
+        let (a, b) = self.p.wall_endpoints(&w.path)?;
+        let t = self
+            .p
+            .types
+            .wall
+            .get(&w.wall_type)
+            .map_or(0.0, |t| t.thickness);
+        Some((a, b, t, self.elevation(level)))
+    }
+
+    /// Void prism of a rectangular hole in a wall.
+    fn wall_hole(
+        &self,
+        level: &str,
+        wall: &str,
+        at: Mm,
+        width: Mm,
+        sill: Mm,
+        height: Mm,
+    ) -> Option<(String, Prism)> {
+        let (a, b, t, z) = self.wall(level, wall)?;
+        let profile = Profile::poly(band(a, b, t, at, at + width));
+        Some((
+            wall.to_string(),
+            Prism {
+                profile,
+                z0: z + sill,
+                z1: z + sill + height,
+            },
+        ))
+    }
+
+    fn polygon(&self, b: &[Anchor]) -> Vec<Point2> {
+        b.iter().map(|a| self.pt(a)).collect()
+    }
+}
+
+/// Builds the geometry of every element of `p`. Unknown references (which the resolver
+/// rejects) give empty or zero-sized geometry rather than a panic.
+pub fn build(p: &Project) -> Geometry {
+    let cx = Ctx { p };
+    let t = &p.types;
+    let mut items: Vec<Item> = Vec::with_capacity(p.elements.len());
+    // (level, wall name) → voids to cut; (level, slab name) → holes
+    let mut wall_voids: HashMap<(String, String), Vec<Prism>> = HashMap::new();
+    let mut slab_holes: HashMap<(String, String), Vec<Vec<Point2>>> = HashMap::new();
+    for e in &p.elements {
+        let z = cx.elevation(&e.level);
+        let storey = cx.storey(&e.level);
+        let (mut material, mut solids) = (String::new(), Vec::new());
+        match &e.data {
+            ElementData::Wall(w) => {
+                let wt = t.wall.get(&w.wall_type);
+                material = wt.map(|x| x.material.clone()).unwrap_or_default();
+                if let Some((a, b)) = p.wall_endpoints(&w.path) {
+                    let th = wt.map_or(0.0, |x| x.thickness);
+                    let profile = Profile::poly(band(a, b, th, 0.0, dist(a, b)));
+                    solids.push(Prism {
+                        profile,
+                        z0: z,
+                        z1: z + w.height.unwrap_or(storey),
+                    });
+                }
+            }
+            ElementData::Column(c) => {
+                let ct = t.column.get(&c.column_type);
+                material = ct.map(|x| x.material.clone()).unwrap_or_default();
+                let at = cx.pt(&c.at);
+                let profile = match ct.map(|x| x.section) {
+                    Some(Section::Circle { diameter }) => Profile::Circle {
+                        center: at,
+                        radius: diameter / 2.0,
+                    },
+                    Some(Section::Rect { width, depth }) => {
+                        let r = c.rotation.to_radians();
+                        let (cs, sn) = (r.cos(), r.sin());
+                        let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
+                        Profile::poly(
+                            corners
+                                .iter()
+                                .map(|(sx, sy)| {
+                                    let (x, y) = (sx * width / 2.0, sy * depth / 2.0);
+                                    Point2::new(at.x + x * cs - y * sn, at.y + x * sn + y * cs)
+                                })
+                                .collect(),
+                        )
+                    }
+                    None => Profile::poly(vec![at, at, at]),
+                };
+                solids.push(Prism {
+                    profile,
+                    z0: z,
+                    z1: z + c.height.unwrap_or(storey),
+                });
+            }
+            ElementData::Slab(s) => {
+                let st = t.slab.get(&s.slab_type);
+                material = st.map(|x| x.material.clone()).unwrap_or_default();
+                let profile = Profile::poly(cx.polygon(&s.boundary));
+                solids.push(Prism {
+                    profile,
+                    z0: z - st.map_or(0.0, |x| x.thickness),
+                    z1: z,
+                });
+            }
+            ElementData::Beam(b) => {
+                let bt = t.beam.get(&b.beam_type);
+                material = bt.map(|x| x.material.clone()).unwrap_or_default();
+                let (w, d) = match bt.map(|x| x.section) {
+                    Some(Section::Rect { width, depth }) => (width, depth),
+                    Some(Section::Circle { diameter }) => (diameter, diameter),
+                    None => (0.0, 0.0),
+                };
+                let (a, e2) = (cx.pt(&b.start), cx.pt(&b.end));
+                let top = z + b.top_offset;
+                solids.push(Prism {
+                    profile: Profile::poly(band(a, e2, w, 0.0, dist(a, e2))),
+                    z0: top - d,
+                    z1: top,
+                });
+            }
+            ElementData::Door(d) => {
+                let dt = t.door.get(&d.door_type);
+                let (w, h) = dt.map_or((0.0, 0.0), |x| (x.width, x.height));
+                if let Some((wall, v)) = cx.wall_hole(&e.level, &d.wall, d.at, w, 0.0, h) {
+                    solids.push(v.clone());
+                    wall_voids
+                        .entry((e.level.clone(), wall))
+                        .or_default()
+                        .push(v);
+                }
+            }
+            ElementData::Window(win) => {
+                let wt = t.window.get(&win.window_type);
+                let (w, h, s) = wt.map_or((0.0, 0.0, 0.0), |x| (x.width, x.height, x.sill));
+                if let Some((wall, v)) =
+                    cx.wall_hole(&e.level, &win.wall, win.at, w, win.sill.unwrap_or(s), h)
+                {
+                    solids.push(v.clone());
+                    wall_voids
+                        .entry((e.level.clone(), wall))
+                        .or_default()
+                        .push(v);
+                }
+            }
+            ElementData::Opening(o) => match &o.host {
+                OpeningHost::Wall {
+                    wall,
+                    at,
+                    width,
+                    height,
+                    sill,
+                } => {
+                    if let Some((wall, v)) =
+                        cx.wall_hole(&e.level, wall, *at, *width, *sill, *height)
+                    {
+                        solids.push(v.clone());
+                        wall_voids
+                            .entry((e.level.clone(), wall))
+                            .or_default()
+                            .push(v);
+                    }
+                }
+                OpeningHost::Slab { slab, boundary } => {
+                    let poly = ccw(cx.polygon(boundary));
+                    let th = p.elements_on(&e.level).find_map(|s| match &s.data {
+                        ElementData::Slab(sl) if s.name == *slab => {
+                            t.slab.get(&sl.slab_type).map(|x| x.thickness)
+                        }
+                        _ => None,
+                    });
+                    solids.push(Prism {
+                        profile: Profile::poly(poly.clone()),
+                        z0: z - th.unwrap_or(0.0),
+                        z1: z,
+                    });
+                    slab_holes
+                        .entry((e.level.clone(), slab.clone()))
+                        .or_default()
+                        .push(poly);
+                }
+            },
+            ElementData::Space(s) => {
+                solids.push(Prism {
+                    profile: Profile::poly(cx.polygon(&s.boundary)),
+                    z0: z,
+                    z1: z + storey,
+                });
+            }
+            ElementData::Stair(s) => {
+                let rise = cx.elevation(&s.to_level) - z;
+                let n = (rise / MAX_RISER).ceil().max(1.0);
+                let (a, b) = (cx.pt(&s.start), cx.pt(&s.end));
+                let going = dist(a, b) / n;
+                for i in 0..n as usize {
+                    let u = i as Mm * going;
+                    let profile = Profile::poly(band(a, b, s.width, u, u + going));
+                    let r = rise / n;
+                    solids.push(Prism {
+                        profile,
+                        z0: z + i as Mm * r,
+                        z1: z + (i as Mm + 1.0) * r,
+                    });
+                }
+            }
+        }
+        items.push(Item {
+            id: e.id(),
+            kind: e.kind(),
+            material,
+            solids,
+            voids: Vec::new(),
+        });
+    }
+    for (it, e) in items.iter_mut().zip(&p.elements) {
+        let key = (e.level.clone(), e.name.clone());
+        match it.kind {
+            Kind::Wall => it.voids = wall_voids.remove(&key).unwrap_or_default(),
+            Kind::Slab => {
+                if let (
+                    Some(h),
+                    Some(Prism {
+                        profile: Profile::Polygon { holes, .. },
+                        ..
+                    }),
+                ) = (slab_holes.remove(&key), it.solids.first_mut())
+                {
+                    *holes = h;
+                }
+            }
+            _ => {}
+        }
+    }
+    Geometry { items }
+}
+
+#[cfg(test)]
+mod tests;

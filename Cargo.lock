@@ -12,3 +12,10 @@ dependencies = [
 [[package]]
 name = "bimowl-core"
 version = "0.0.1"
+
+[[package]]
+name = "bimowl-geom"
+version = "0.0.1"
+dependencies = [
+ "bimowl-core",
+]
