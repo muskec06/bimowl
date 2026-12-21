@@ -33,13 +33,13 @@ Rules: CLAUDE.md → "Session routine".
 | [02-plan-svg](steps/phase-5/02-plan-svg.md) | done | 8fdcaf1 |
 | [03-dimensions](steps/phase-5/03-dimensions.md) | done | 5a6560f |
 | [04-dxf](steps/phase-5/04-dxf.md) | done | f3b2dc0 |
-| [05a-sections](steps/phase-5/05a-sections.md) | done | COMMIT |
+| [05a-sections](steps/phase-5/05a-sections.md) | done | 0615716 |
 | [05b-elevations](steps/phase-5/05b-elevations.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-5/05a-sections — done (COMMIT)
+### phase-5/05a-sections — done (0615716)
 - What exists: core `section` statement (ast `StmtKind::Section`, `Project.sections:
   Vec<SectionCut>`, `Look`, E0117–E0120); bimowl-draw/src/section.rs (`section(p, g, name)`,
   `Plane` cut/extent, `rect_minus`, `Behind::project`, `levels`, `axes`); CLI `--section`.
