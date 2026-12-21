@@ -28,3 +28,24 @@ Handoff notes moved out of STATUS.md.
 - Run: `cargo test -q -p bimowl-draw` (dimension test checks grid spacing and qto length)
 - Decision: D-042. Open: tiny 300 mm wall-end texts crowd at corners; facade chains of a
   non-rectangular footprint only use the extreme sides.
+
+### phase-5/04-dxf — done (f3b2dc0)
+- What exists: crate bimowl-dxf (`dxf(&Drawing, subtitle) -> String`: R2000 tables, LTYPE
+  CENTER/DASHED, layers with colour/weight, HATCH SOLID/ANSI31, DIMENSION + *Dn blocks, XDATA
+  ids, LAYOUT objects); CLI/MCP `draw --dxf`; scripts/dxf-check.py (ezdxf audit) in check.sh + CI.
+- Next step will use: `Drawing` → `svg::svg` and `bimowl_dxf::dxf` unchanged for sections.
+- Run: `python3 scripts/dxf-check.py examples/*/` (needs target/release/bimowl, ezdxf)
+- Decision: D-043. Step file said `--dxf plan.dxf`; `--dxf` is a switch with `-o`, so `--all` works.
+- Open: not opened in AutoCAD/BricsCAD/LibreCAD (no such program here); ezdxf is the only oracle.
+
+## Phase 5 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-plan-cut](../steps/phase-5/01-plan-cut.md) | done | 3adc0fb |
+| [02-plan-svg](../steps/phase-5/02-plan-svg.md) | done | 8fdcaf1 |
+| [03-dimensions](../steps/phase-5/03-dimensions.md) | done | 5a6560f |
+| [04-dxf](../steps/phase-5/04-dxf.md) | done | f3b2dc0 |
+| [05a-sections](../steps/phase-5/05a-sections.md) | done | 0615716 |
+| [05b-elevations](../steps/phase-5/05b-elevations.md) | done | 5dd5594 |
+| [06-phase-6-plan](../steps/phase-5/06-phase-6-plan.md) | done | COMMIT |

@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-5/06-phase-6-plan
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-5-interim.md
-**Completed phases:** 0, 1, 2, 3, 4
+**Next step:** phase-6/01-step-reader
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-5-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5
 
 ## Phases
 
@@ -17,27 +17,33 @@ Rules: CLAUDE.md → "Session routine".
 | 2 | Quantities and cost | done |
 | 3 | Checks (brief-as-tests, lint, clash, IDS) | done |
 | 4 | Agent tooling (MCP, prompt, evals) | done |
-| 5 | Drawings (SVG, DXF) | in progress |
-| 6 | IFC in (reader adapter) | planned |
+| 5 | Drawings (SVG, DXF) | done |
+| 6 | IFC in (reader adapter) | in progress |
 | 7 | Constraints and options | planned |
 | 8 | Visualization (photoreal stills and video) | planned |
 | 9 | Structure | planned |
 | 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | planned |
 | 11 | Productization | planned |
 
-## Phase 5
+## Phase 6
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-plan-cut](steps/phase-5/01-plan-cut.md) | done | 3adc0fb |
-| [02-plan-svg](steps/phase-5/02-plan-svg.md) | done | 8fdcaf1 |
-| [03-dimensions](steps/phase-5/03-dimensions.md) | done | 5a6560f |
-| [04-dxf](steps/phase-5/04-dxf.md) | done | f3b2dc0 |
-| [05a-sections](steps/phase-5/05a-sections.md) | done | 0615716 |
-| [05b-elevations](steps/phase-5/05b-elevations.md) | done | 5dd5594 |
-| [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
+| [01-step-reader](steps/phase-6/01-step-reader.md) | pending | |
+| [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | pending | |
+| [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | pending | |
+| [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | pending | |
+| [05-foreign-fixtures](steps/phase-6/05-foreign-fixtures.md) | pending | |
+| [06-phase-7-plan](steps/phase-6/06-phase-7-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-5/06-phase-6-plan — done (COMMIT)
+- What exists: docs/steps/phase-6/01–06 (own STEP reader, IFClite adapter decision, IFC to
+  geometry, takeoff/checks/drawings on .ifc, foreign fixtures from IfcOpenShell, phase-7
+  plan); phase 5 report; phase 5 table and notes in docs/history/phase-5.md.
+- Next step will use: our IFC writer output (crates/bimowl-ifc) as the first parser input.
+- Run: `cat docs/steps/phase-6/01-step-reader.md`
 
 ### phase-5/05b-elevations — done (5dd5594)
 - What exists: section.rs `elevation(p, g, Look)` (every element projected, outline unless a
@@ -55,15 +61,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw examples/house --section S1 -o /tmp/s.svg`
 - Decision: D-044. Step 05 split into 05a/05b (elevations). Examples declare S1 at file end
   (eval runs edit by line number). Open: cut stair shows one step only.
-
-### phase-5/04-dxf — done (f3b2dc0)
-- What exists: crate bimowl-dxf (`dxf(&Drawing, subtitle) -> String`: R2000 tables, LTYPE
-  CENTER/DASHED, layers with colour/weight, HATCH SOLID/ANSI31, DIMENSION + *Dn blocks, XDATA
-  ids, LAYOUT objects); CLI/MCP `draw --dxf`; scripts/dxf-check.py (ezdxf audit) in check.sh + CI.
-- Next step will use: `Drawing` → `svg::svg` and `bimowl_dxf::dxf` unchanged for sections.
-- Run: `python3 scripts/dxf-check.py examples/*/` (needs target/release/bimowl, ezdxf)
-- Decision: D-043. Step file said `--dxf plan.dxf`; `--dxf` is a switch with `-o`, so `--all` works.
-- Open: not opened in AutoCAD/BricsCAD/LibreCAD (no such program here); ezdxf is the only oracle.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

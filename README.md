@@ -3,10 +3,11 @@
 **BIM as code, built for AI agents.** Describe a building in a short text model; bimowl
 compiles it into IFC, drawings, quantities and a cost estimate.
 
-> Status: phase 4 (agent tooling) done. The language, the resolver, `bimowl check` (with geometric
+> Status: phase 5 (drawings) done. The language, the resolver, `bimowl check` (with geometric
 > lint) / `bimowl stats`, IFC4 export with base quantities (validated by IfcOpenShell and IDS
 > checks in CI), GLB, an SVG preview, quantity takeoff, a price-book budget (CSV/XLSX), brief
-> tests (`bimowl test`), clash detection and agent tooling (MCP, evals) work; drawings are next (see [docs/STATUS.md](docs/STATUS.md)).
+> tests (`bimowl test`), clash detection, agent tooling (MCP, evals) and drawings (dimensioned plans,
+> sections, elevations as SVG and DXF) work; reading foreign IFC is next (see [docs/STATUS.md](docs/STATUS.md)).
 
 ## Examples
 

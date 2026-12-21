@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 5 — Drawings (plan, section, elevation → SVG and layered, dimensioned DXF).
+Phase 6 — IFC in (own STEP reader, IFClite adapter, takeoff and checks on foreign IFC).
