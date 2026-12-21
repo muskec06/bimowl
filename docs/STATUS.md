@@ -33,12 +33,12 @@ Rules: CLAUDE.md → "Session routine".
 | [02-agents-md](steps/phase-4/02-agents-md.md) | done | b54acd2 |
 | [03-agent-edits](steps/phase-4/03-agent-edits.md) | done | dbace3b |
 | [04-eval-harness](steps/phase-4/04-eval-harness.md) | done | b15495e |
-| [05-live-eval](steps/phase-4/05-live-eval.md) | done | HASH |
+| [05-live-eval](steps/phase-4/05-live-eval.md) | done | 0e716eb |
 | [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-4/05-live-eval — done (HASH)
+### phase-4/05-live-eval — done (0e716eb)
 - What exists: scripts/eval-live.py (`prepare`, `shim` = `./bw`, `finish`); eval.py replays
   `argv` calls and `read_file`, sums `total_tokens`; evals/runs/*/{haiku-1,sonnet-1}.jsonl;
   README table per task and agent. Haiku 5/5, Sonnet 5/5, median 7–8 `./bw` calls.
