@@ -12,7 +12,7 @@ from an empty folder; both pass, but only one of them used the massing stage.
 | phase-7/01-parameters | 3316cf4 | `let`, expressions, and `--set` for one run. |
 | phase-7/02-regions | 79ab695 | Named rectangles cut from each other; no offsets in tower-30. |
 | phase-7/03-rooms-by-relation | 9763233 | `rooms in flat: …` places partitions, doors and spaces. |
-| phase-7/04-progressive-design | HASH4 | Massing, stages, and brief lines that are answered later. |
+| phase-7/04-progressive-design | 48edbca | Massing, stages, and brief lines that are answered later. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

@@ -32,13 +32,13 @@ Rules: CLAUDE.md → "Session routine".
 | [01-parameters](steps/phase-7/01-parameters.md) | done | 3316cf4 |
 | [02-regions](steps/phase-7/02-regions.md) | done | 79ab695 |
 | [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | done | 9763233 |
-| [04-progressive-design](steps/phase-7/04-progressive-design.md) | done | HASH4 |
+| [04-progressive-design](steps/phase-7/04-progressive-design.md) | done | 48edbca |
 | [05-options](steps/phase-7/05-options.md) | pending | |
 | [06-phase-8-plan](steps/phase-7/06-phase-8-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-7/04-progressive-design — done (HASH4)
+### phase-7/04-progressive-design — done (48edbca)
 - What exists: `massing` statement (elements.rs `B::massing`, `Space.massing`), model/project.rs
   `Stage`, `Project::{stage, open_levels}`; brief eval.rs `Outcome.later`; `test --final`,
   `qto --by use`, MCP `final`; eval task office-new (empty start; Sonnet 5 calls, Haiku 22).
