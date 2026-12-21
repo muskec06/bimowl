@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-step-reader](steps/phase-6/01-step-reader.md) | done | COMMIT |
+| [01-step-reader](steps/phase-6/01-step-reader.md) | done | a3dbe7f |
 | [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | pending | |
 | [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | pending | |
 | [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-6/01-step-reader — done (COMMIT)
+### phase-6/01-step-reader — done (a3dbe7f)
 - What exists: crate bimowl-ifcin, src/step.rs (`parse(file, text) -> Result<StepFile,
   Diagnostic>`, `StepFile::{get, follow, of_type, counts, schema}`, `Entity{id, name, args,
   line}`, `Value::{as_id, as_str, as_f64, as_list, as_enum}`), E0601–E0604.
