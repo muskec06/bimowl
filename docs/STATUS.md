@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01a-railings](steps/phase-8/01a-railings.md) | done | 65b34ad |
-| [01b-balconies](steps/phase-8/01b-balconies.md) | done | HASHB |
+| [01b-balconies](steps/phase-8/01b-balconies.md) | done | 225edcc |
 | [01c-preview-order](steps/phase-8/01c-preview-order.md) | pending | |
 | [02-frames-and-curtain-walls](steps/phase-8/02-frames-and-curtain-walls.md) | pending | |
 | [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-7/01b-balconies — done (HASHB)
+### phase-7/01b-balconies — done (225edcc)
 - What exists: resolve/balconies.rs (`B::balcony`, E0127), rooms.rs `half_on`, `Slab.balcony`,
   `Draft.balcony` (`remove/replace balcony`), `at` with `each bay`, doors `each bay`; qto
   `Summary.balcony`; lint W0509; IFC ObjectType BALCONY out and in; draw `balcony_points`;
