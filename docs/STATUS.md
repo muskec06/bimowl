@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-brief-format](steps/phase-3/01-brief-format.md) | done | de73820 |
-| [02-brief-checks](steps/phase-3/02-brief-checks.md) | done | HASH |
+| [02-brief-checks](steps/phase-3/02-brief-checks.md) | done | 694a1d9 |
 | [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | pending | |
 | [04-clash](steps/phase-3/04-clash.md) | pending | |
 | [05-ids](steps/phase-3/05-ids.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-3/02-brief-checks — done (HASH)
+### phase-3/02-brief-checks — done (694a1d9)
 - What exists: bimowl-brief/src/eval.rs (`evaluate(&Brief, &Project, &Takeoff, cost_total) ->
   Vec<Outcome{line, pass, got}>`, `diagnostics` → T0001, `select_levels` globs/ranges,
   `grouped`); CLI `bimowl test <model> [--brief f] [--json]`; CI runs it on every example;
