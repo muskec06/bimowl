@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/06-phase-8-plan
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-7-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6
+**Next step:** phase-8/01-railings-and-balconies
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-7-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
 ## Phases
 
@@ -19,24 +19,35 @@ Rules: CLAUDE.md → "Session routine".
 | 4 | Agent tooling (MCP, prompt, evals) | done |
 | 5 | Drawings (SVG, DXF) | done |
 | 6 | IFC in (own reader) | done |
-| 7 | Constraints and options | in progress |
-| 8 | Visualization (photoreal stills and video) | planned |
+| 7 | Constraints and options | done |
+| 8 | Visualization (photoreal stills and video) | in progress |
 | 9 | Structure | planned |
 | 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | planned |
 | 11 | Productization | planned |
 
-## Phase 7
+## Phase 8
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-parameters](steps/phase-7/01-parameters.md) | done | 3316cf4 |
-| [02-regions](steps/phase-7/02-regions.md) | done | 79ab695 |
-| [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | done | 9763233 |
-| [04-progressive-design](steps/phase-7/04-progressive-design.md) | done | 48edbca |
-| [05-options](steps/phase-7/05-options.md) | done | 4c3cabd |
-| [06-phase-8-plan](steps/phase-7/06-phase-8-plan.md) | pending | |
+| [01-railings-and-balconies](steps/phase-8/01-railings-and-balconies.md) | pending | |
+| [02-frames-and-curtain-walls](steps/phase-8/02-frames-and-curtain-walls.md) | pending | |
+| [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
+| [04-shots](steps/phase-8/04-shots.md) | pending | |
+| [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
+| [06-material-library](steps/phase-8/06-material-library.md) | pending | |
+| [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | pending | |
+| [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-7/06-phase-8-plan — done (HASH6)
+- What exists: docs/steps/phase-8/01–08 (railings and balconies, frames and curtain walls, looks
+  and site, shots, Blender bridge, material library, video, phase-9 plan); phase 7 report.
+- Next step will use: resolve/elements.rs `B` (wall and slab placement), model/element.rs `Kind`,
+  bimowl-qto/src/summary.rs (balconies must not hide the facade behind them).
+- Run: `cat docs/steps/phase-8/01-railings-and-balconies.md`
+- Decision: none. download.blender.org, Poly Haven and ambientCG answer from the container (HTTP 200).
+- Open: no live eval run used `option` or `compare` yet.
 
 ### phase-7/05-options — done (4c3cabd)
 - What exists: `option` blocks (ast `StmtKind::Option`, params.rs `Params::read(.., option, ..)`,
@@ -56,15 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- test tests/golden/test/massing.bimowl --brief tests/golden/test/massing.req`
 - Decision: D-055. Interim report: docs/reports/2026-12-21-phase-7-interim.md.
 - Open: massing is a rectangle per line; the stage is advice, agents may skip it.
-
-### phase-7/03-rooms-by-relation — done (9763233)
-- What exists: resolve/rooms.rs (`B::{rooms, wall_between}`, `Room`), ast `RoomsStmt`,
-  `Target::Rooms`; bimowl-geom/src/poly.rs (`inside`, `covers`); qto `Row.within`,
-  `Takeoff::{outer, part_of}`; residential-6 on regions and rooms (cost +4.6 %: partitions, doors).
-- Next step will use: `Region` (massing outline), brief/src/eval.rs `evaluate`, `Takeoff::outer`.
-- Run: `cargo run -q -p bimowl-cli -- show examples/residential-6 'L01/*/flat-1*'`
-- Decision: D-054. Evals 15/15 on frozen starts (evals/start/).
-- Open: rooms split in one direction at a time; overrides that change a wall's type do not move rooms.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

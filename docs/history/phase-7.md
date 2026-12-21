@@ -17,3 +17,23 @@
 - Run: `cargo test -q -p bimowl-core --test resolve_golden` (tests/golden/resolve/regions.bimowl)
 - Decision: D-053. tower-30 model text 5,005 → 4,636 bytes (−7 %), IFC byte-identical.
 - Open: regions belong to the project, not to one template; rectangles only.
+
+### phase-7/03-rooms-by-relation — done (9763233)
+- What exists: resolve/rooms.rs (`B::{rooms, wall_between}`, `Room`), ast `RoomsStmt`,
+  `Target::Rooms`; bimowl-geom/src/poly.rs (`inside`, `covers`); qto `Row.within`,
+  `Takeoff::{outer, part_of}`; residential-6 on regions and rooms (cost +4.6 %: partitions, doors).
+- Next step will use: `Region` (massing outline), brief/src/eval.rs `evaluate`, `Takeoff::outer`.
+- Run: `cargo run -q -p bimowl-cli -- show examples/residential-6 'L01/*/flat-1*'`
+- Decision: D-054. Evals 15/15 on frozen starts (evals/start/).
+- Open: rooms split in one direction at a time; overrides that change a wall's type do not move rooms.
+
+## Phase 7 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-parameters](../steps/phase-7/01-parameters.md) | done | 3316cf4 |
+| [02-regions](../steps/phase-7/02-regions.md) | done | 79ab695 |
+| [03-rooms-by-relation](../steps/phase-7/03-rooms-by-relation.md) | done | 9763233 |
+| [04-progressive-design](../steps/phase-7/04-progressive-design.md) | done | 48edbca |
+| [05-options](../steps/phase-7/05-options.md) | done | 4c3cabd |
+| [06-phase-8-plan](../steps/phase-7/06-phase-8-plan.md) | done | HASH6 |
