@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-geometry](steps/phase-1/01-geometry.md) | done | HASH06 |
+| [01-geometry](steps/phase-1/01-geometry.md) | done | f4846a0 |
 | [02-step-writer](steps/phase-1/02-step-writer.md) | pending | |
 | [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | pending | |
 | [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-1/01-geometry — done (HASH06)
+### phase-1/01-geometry — done (f4846a0)
 - What exists: crate `bimowl-geom` — `build(&Project) -> Geometry{items: Vec<Item>}`,
   `Item{id, kind, material, solids, voids}`, `Prism{profile, z0, z1}`, `Profile::{Polygon{outer,
   holes}, Circle}`, `area`, `volume`, `net_volume`; `TOP_STOREY` 3000, `MAX_RISER` 175.
