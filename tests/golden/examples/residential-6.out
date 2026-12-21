@@ -14,3 +14,23 @@ Residential 6: 7 levels, 474 elements, 71 source lines in 4 files, resolved in <
   L00               59
   L01..L05          82 each
   RF                 5
+$ bimowl qto
+Residential 6: quantities by type, 474 elements (18 lines)
+wall W12 x20: length 235.050 m, gross_side_area 705.150 m2, net_side_area 667.350 m2, volume 80.082 m3
+wall W20 x28: length 165.600 m, gross_side_area 375.600 m2, net_side_area 375.600 m2, volume 75.120 m3
+wall W25 x24: length 432.000 m, gross_side_area 1368.000 m2, net_side_area 1089.600 m2, volume 272.400 m3
+slab S22 x7: area 1938.240 m2, perimeter 504.000 m, volume 426.413 m3
+column C40 x75: count 75, length 225.000 m, volume 36.000 m3
+column C50 x15: count 15, length 60.000 m, volume 15.000 m3
+beam B30 x132: count 132, length 792.000 m, volume 142.560 m3
+opening - x6: count 6, area 77.760 m2
+door D100 x1: count 1, area 2.200 m2
+door D200 x2: count 2, area 9.600 m2
+door D90 x20: count 20, area 37.800 m2
+window F15 x100: count 100, area 225.000 m2
+window SF x4: count 4, area 41.600 m2
+space corridor x6: area 129.600 m2, perimeter 165.600 m, volume 410.400 m3
+space flat x25: area 972.000 m2, perimeter 624.000 m, volume 2916.000 m3
+space lobby x1: area 144.000 m2, perimeter 48.000 m, volume 576.000 m3
+space shop x2: area 144.000 m2, perimeter 72.000 m, volume 576.000 m3
+stair - x6: count 6, length 20.400 m, risers 113

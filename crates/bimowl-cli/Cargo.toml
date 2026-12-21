@@ -18,6 +18,7 @@ bimowl-core = { path = "../bimowl-core" }
 bimowl-ifc = { path = "../bimowl-ifc" }
 bimowl-glb = { path = "../bimowl-glb" }
 bimowl-geom = { path = "../bimowl-geom" }
+bimowl-qto = { path = "../bimowl-qto" }
 
 [lints]
 workspace = true

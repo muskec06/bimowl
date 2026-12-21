@@ -61,6 +61,7 @@ bimowl check examples/tower-30    # diagnostics + one summary line
 bimowl stats examples/tower-30    # counts per kind and level, resolve time
 bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
 bimowl preview examples/tower-30 -o tower.svg [--level L05]
+bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
 ```
 
 ## Principles

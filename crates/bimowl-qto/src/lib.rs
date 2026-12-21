@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! bimowl-qto: quantity takeoff straight from the model and its geometry (bimowl-geom), net
+//! of openings, after wall joins (D-027). One row per element; totals per kind and type and
+//! per level. Output units are m, m2, m3 and pieces.
+//!
+//! Measures per kind:
+//! - wall: length (centre line, after joins), height, gross_side_area (one face),
+//!   net_side_area (minus doors, windows and openings), volume (net)
+//! - slab: area (net of holes), perimeter, volume
+//! - column, beam: count, length, volume
+//! - door, window, opening: count, area (wall openings: width x height; slab: plan area)
+//! - space: area, perimeter, volume
+//! - stair: count, risers, length (plan length of the flight)
+
+use bimowl_core::model::{ElementData, ElementId, Kind, Mm, Project};
+use bimowl_geom::{Geometry, Item, Prism};
+use std::collections::BTreeMap;
+use std::fmt::Write;
+
+/// A measure: name and unit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Measure {
+    Count,
+    Length,
+    Height,
+    GrossSideArea,
+    NetSideArea,
+    Area,
+    Perimeter,
+    Volume,
+    Risers,
+}
+
+impl Measure {
+    pub fn name(self) -> &'static str {
+        match self {
+            Measure::Count => "count",
+            Measure::Length => "length",
+            Measure::Height => "height",
+            Measure::GrossSideArea => "gross_side_area",
+            Measure::NetSideArea => "net_side_area",
+            Measure::Area => "area",
+            Measure::Perimeter => "perimeter",
+            Measure::Volume => "volume",
+            Measure::Risers => "risers",
+        }
+    }
+
+    pub fn unit(self) -> &'static str {
+        match self {
+            Measure::Count | Measure::Risers => "pcs",
+            Measure::Length | Measure::Height | Measure::Perimeter => "m",
+            Measure::GrossSideArea | Measure::NetSideArea | Measure::Area => "m2",
+            Measure::Volume => "m3",
+        }
+    }
+
+    /// Whether summing it over elements means something (heights do not add up).
+    pub fn additive(self) -> bool {
+        self != Measure::Height
+    }
+
+    pub fn parse(s: &str) -> Option<Measure> {
+        ALL.into_iter().find(|m| m.name() == s)
+    }
+}
+
+pub const ALL: [Measure; 9] = [
+    Measure::Count,
+    Measure::Length,
+    Measure::Height,
+    Measure::GrossSideArea,
+    Measure::NetSideArea,
+    Measure::Area,
+    Measure::Perimeter,
+    Measure::Volume,
+    Measure::Risers,
+];
+
+/// Quantities of one element, in output units.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Row {
+    pub id: ElementId,
+    pub kind: Kind,
+    /// Type name; space usage for spaces; "-" when the kind has no type.
+    pub type_name: String,
+    pub level: String,
+    pub q: Vec<(Measure, f64)>,
+}
+
+impl Row {
+    pub fn get(&self, m: Measure) -> Option<f64> {
+        self.q.iter().find(|x| x.0 == m).map(|x| x.1)
+    }
+}
+
+/// Sums of the additive measures of a group of rows.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Total {
+    pub elements: usize,
+    pub q: BTreeMap<Measure, f64>,
+}
+
+impl Total {
+    fn add(&mut self, r: &Row) {
+        self.elements += 1;
+        for &(m, v) in r.q.iter().filter(|x| x.0.additive()) {
+            *self.q.entry(m).or_insert(0.0) += v;
+        }
+    }
+}
+
+/// The takeoff of a project.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Takeoff {
+    pub rows: Vec<Row>,
+}
+
+const M: f64 = 1e-3;
+const M2: f64 = 1e-6;
+const M3: f64 = 1e-9;
+
+fn vol(ps: &[Prism]) -> Mm {
+    ps.iter().map(Prism::volume).sum()
+}
+
+fn height(it: &Item) -> Mm {
+    it.solids.first().map_or(0.0, |s| s.z1 - s.z0)
+}
+
+/// Area of a wall's voids seen from the side: void volume over the wall thickness.
+fn void_side_area(it: &Item, thickness: Mm) -> Mm {
+    if thickness <= 0.0 {
+        return 0.0;
+    }
+    vol(&it.voids) / thickness
+}
+
+/// Takeoff of `p`; `g` must be `bimowl_geom::build(p)`.
+pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
+    let t = &p.types;
+    let pt = |a| p.grid.resolve(a).unwrap_or_default();
+    let flat = |a: bimowl_core::model::Point2, b: bimowl_core::model::Point2| {
+        ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt()
+    };
+    let mut rows = Vec::with_capacity(p.elements.len());
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        use Measure::*;
+        let mut type_name = e.type_name().unwrap_or("-").to_string();
+        let q: Vec<(Measure, f64)> = match &e.data {
+            ElementData::Wall(w) => {
+                let th = t.wall.get(&w.wall_type).map_or(0.0, |x| x.thickness);
+                let h = height(it);
+                let length = if th > 0.0 {
+                    it.solids.iter().map(|s| s.profile.area()).sum::<Mm>() / th
+                } else {
+                    0.0
+                };
+                let gross = length * h;
+                vec![
+                    (Length, length * M),
+                    (Height, h * M),
+                    (GrossSideArea, gross * M2),
+                    (NetSideArea, (gross - void_side_area(it, th)) * M2),
+                    (Volume, it.net_volume() * M3),
+                ]
+            }
+            ElementData::Slab(_) => {
+                let s = it.solids.first();
+                vec![
+                    (Area, s.map_or(0.0, |s| s.profile.area()) * M2),
+                    (Perimeter, s.map_or(0.0, |s| s.profile.perimeter()) * M),
+                    (Volume, it.net_volume() * M3),
+                ]
+            }
+            ElementData::Column(_) => {
+                vec![
+                    (Count, 1.0),
+                    (Length, height(it) * M),
+                    (Volume, it.net_volume() * M3),
+                ]
+            }
+            ElementData::Beam(b) => vec![
+                (Count, 1.0),
+                (Length, flat(pt(&b.start), pt(&b.end)) * M),
+                (Volume, it.net_volume() * M3),
+            ],
+            ElementData::Door(d) => {
+                let a = t.door.get(&d.door_type).map_or(0.0, |x| x.width * x.height);
+                vec![(Count, 1.0), (Area, a * M2)]
+            }
+            ElementData::Window(w) => {
+                let a = t
+                    .window
+                    .get(&w.window_type)
+                    .map_or(0.0, |x| x.width * x.height);
+                vec![(Count, 1.0), (Area, a * M2)]
+            }
+            ElementData::Opening(o) => {
+                let a = match &o.host {
+                    bimowl_core::model::OpeningHost::Wall { width, height, .. } => width * height,
+                    bimowl_core::model::OpeningHost::Slab { .. } => {
+                        it.solids.first().map_or(0.0, |s| s.profile.area())
+                    }
+                };
+                vec![(Count, 1.0), (Area, a * M2)]
+            }
+            ElementData::Space(s) => {
+                type_name = s.usage.clone();
+                let f = it.solids.first();
+                vec![
+                    (Area, f.map_or(0.0, |s| s.profile.area()) * M2),
+                    (Perimeter, f.map_or(0.0, |s| s.profile.perimeter()) * M),
+                    (Volume, it.net_volume() * M3),
+                ]
+            }
+            ElementData::Stair(s) => vec![
+                (Count, 1.0),
+                (Risers, it.solids.len() as f64),
+                (Length, flat(pt(&s.start), pt(&s.end)) * M),
+            ],
+        };
+        rows.push(Row {
+            id: e.id(),
+            kind: e.kind(),
+            type_name: if type_name.is_empty() {
+                "-".into()
+            } else {
+                type_name
+            },
+            level: e.level.clone(),
+            q,
+        });
+    }
+    Takeoff { rows }
+}
+
+impl Takeoff {
+    /// Totals per (kind, type), in kind order then type name.
+    pub fn by_type(&self) -> Vec<((Kind, String), Total)> {
+        let mut m: BTreeMap<(usize, String), Total> = BTreeMap::new();
+        for r in &self.rows {
+            let k = Kind::ALL.iter().position(|k| *k == r.kind).unwrap_or(0);
+            m.entry((k, r.type_name.clone())).or_default().add(r);
+        }
+        m.into_iter()
+            .map(|((k, t), v)| ((Kind::ALL[k], t), v))
+            .collect()
+    }
+
+    /// Totals per (level, kind), in level order of `p`.
+    pub fn by_level(&self, p: &Project) -> Vec<((String, Kind), Total)> {
+        let mut m: BTreeMap<(usize, usize), Total> = BTreeMap::new();
+        for r in &self.rows {
+            let l = p.levels.iter().position(|l| l.name == r.level).unwrap_or(0);
+            let k = Kind::ALL.iter().position(|k| *k == r.kind).unwrap_or(0);
+            m.entry((l, k)).or_default().add(r);
+        }
+        m.into_iter()
+            .map(|((l, k), v)| ((p.levels[l].name.clone(), Kind::ALL[k]), v))
+            .collect()
+    }
+}
+
+/// `12.345` with three decimals, `-0.000` written as `0.000`.
+pub fn fmt3(v: f64) -> String {
+    let s = format!("{v:.3}");
+    if s == "-0.000" { "0.000".into() } else { s }
+}
+
+/// Measures as `name 1.234 unit, ...`; counts as whole numbers.
+pub fn describe<'a>(q: impl IntoIterator<Item = (&'a Measure, &'a f64)>) -> String {
+    let mut s = String::new();
+    for (m, v) in q {
+        if !s.is_empty() {
+            s += ", ";
+        }
+        if m.unit() == "pcs" {
+            let _ = write!(s, "{} {}", m.name(), v.round());
+        } else {
+            let _ = write!(s, "{} {} {}", m.name(), fmt3(*v), m.unit());
+        }
+    }
+    s
+}
+
+#[cfg(test)]
+mod tests;

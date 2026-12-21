@@ -52,6 +52,16 @@ impl Profile {
             Profile::Circle { radius, .. } => std::f64::consts::PI * radius * radius,
         }
     }
+
+    /// Length of the outer boundary (holes not included).
+    pub fn perimeter(&self) -> Mm {
+        match self {
+            Profile::Polygon { outer, .. } => (0..outer.len())
+                .map(|i| dist(outer[i], outer[(i + 1) % outer.len()]))
+                .sum(),
+            Profile::Circle { radius, .. } => 2.0 * std::f64::consts::PI * radius,
+        }
+    }
 }
 
 /// A profile extruded from `z0` up to `z1`.

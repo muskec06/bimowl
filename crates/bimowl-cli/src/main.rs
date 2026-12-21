@@ -17,6 +17,9 @@ Commands:
                      and glTF binary with --glb.
   preview <file|dir> [-o out.svg] [--level L03]
                      Axonometric SVG picture of the model or one level.
+  qto <file|dir> [--by type|level|element] [--json]
+                     Quantity takeoff (m, m2, m3, pcs), net of openings, after
+                     wall joins; totals per kind and type by default.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -57,6 +60,19 @@ fn main() -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl preview: missing <file|dir>\n  hint: bimowl preview tower.bimowl --level L03"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("qto") => match positional(&args) {
+            Some(path) => qto(
+                path,
+                flag(&args, "--by").unwrap_or("type"),
+                args.iter().any(|a| a == "--json"),
+            ),
+            None => {
+                eprintln!(
+                    "bimowl qto: missing <file|dir>\n  hint: bimowl qto tower.bimowl --by level"
                 );
                 ExitCode::from(2)
             }
@@ -300,6 +316,100 @@ fn build(path: &str, out: Option<&str>, glb: Option<&str>) -> ExitCode {
             return ExitCode::from(1);
         }
         println!("wrote {g}: {} bytes", resolve::thousands(bytes.len()));
+    }
+    ExitCode::SUCCESS
+}
+
+fn qto(path: &str, by: &str, json: bool) -> ExitCode {
+    use bimowl_core::resolve::count;
+    use bimowl_qto::{describe, fmt3};
+    if !["type", "level", "element"].contains(&by) {
+        println!("bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level or element");
+        return ExitCode::from(2);
+    }
+    let Some(p) = load_ok(path) else {
+        return ExitCode::from(1);
+    };
+    let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
+    let q_json = |q: &mut dyn Iterator<Item = (&bimowl_qto::Measure, &f64)>| {
+        q.map(|(m, v)| {
+            let v = if m.unit() == "pcs" {
+                format!("{}", v.round())
+            } else {
+                fmt3(*v)
+            };
+            format!("\"{}\":{v}", m.name())
+        })
+        .collect::<Vec<_>>()
+        .join(",")
+    };
+    let mut lines: Vec<String> = Vec::new();
+    match by {
+        "type" => {
+            for ((k, ty), tot) in t.by_type() {
+                lines.push(if json {
+                    format!(
+                        "{{\"kind\":\"{}\",\"type\":\"{ty}\",\"elements\":{},\"q\":{{{}}}}}",
+                        k.as_str(),
+                        tot.elements,
+                        q_json(&mut tot.q.iter())
+                    )
+                } else {
+                    format!(
+                        "{} {ty} x{}: {}",
+                        k.as_str(),
+                        tot.elements,
+                        describe(&tot.q)
+                    )
+                });
+            }
+        }
+        "level" => {
+            for ((l, k), tot) in t.by_level(&p) {
+                lines.push(if json {
+                    format!(
+                        "{{\"level\":\"{l}\",\"kind\":\"{}\",\"elements\":{},\"q\":{{{}}}}}",
+                        k.as_str(),
+                        tot.elements,
+                        q_json(&mut tot.q.iter())
+                    )
+                } else {
+                    format!("{l} {} x{}: {}", k.as_str(), tot.elements, describe(&tot.q))
+                });
+            }
+        }
+        _ => {
+            for r in &t.rows {
+                let q: Vec<_> = r.q.iter().map(|(m, v)| (m, v)).collect();
+                lines.push(if json {
+                    format!(
+                        "{{\"id\":\"{}\",\"type\":\"{}\",\"q\":{{{}}}}}",
+                        r.id.as_str(),
+                        r.type_name,
+                        q_json(&mut q.into_iter())
+                    )
+                } else {
+                    format!("{} {}: {}", r.id.as_str(), r.type_name, describe(q))
+                });
+            }
+        }
+    }
+    if json {
+        println!(
+            "{{\"building\":\"{}\",\"by\":\"{by}\",\"rows\":[\n{}\n]}}",
+            p.name.replace('"', "'"),
+            lines.join(",\n")
+        );
+    } else {
+        println!(
+            "{}: quantities by {by}, {} ({})",
+            p.name,
+            count(p.elements.len(), "element"),
+            count(lines.len(), "line")
+        );
+        for l in lines {
+            println!("{l}");
+        }
     }
     ExitCode::SUCCESS
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! Golden tests: `bimowl check` and `bimowl stats` on every example in examples/.
+//! Golden tests: `bimowl check`, `bimowl stats` and `bimowl qto` on every example in
+//! examples/.
 //! The resolve time is replaced by `<t>`. Regenerate with
 //! `BLESS=1 cargo test -p bimowl-cli --test examples`.
 
@@ -28,7 +29,7 @@ fn mask_time(s: &str) -> String {
 }
 
 #[test]
-fn examples_check_and_stats_match_golden() {
+fn examples_check_stats_and_qto_match_golden() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let golden = root.join("tests/golden/examples");
     let bless = std::env::var_os("BLESS").is_some();
@@ -46,8 +47,10 @@ fn examples_check_and_stats_match_golden() {
         let (ok, check) = run(&["check", dir]);
         assert!(ok, "{name}: {check}");
         let (_, stats) = run(&["stats", dir]);
+        let (ok, qto) = run(&["qto", dir]);
+        assert!(ok, "{name}: {qto}");
         let got = format!(
-            "$ bimowl check\n{check}$ bimowl stats\n{}",
+            "$ bimowl check\n{check}$ bimowl stats\n{}$ bimowl qto\n{qto}",
             mask_time(&stats)
         );
         let path = golden.join(format!("{name}.out"));

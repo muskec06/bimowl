@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-2/02-takeoff
-**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
+**Next step:** phase-2/03-price-book-and-cost
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-1-phase-end.md
 **Completed phases:** 0, 1
 
@@ -30,13 +30,23 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-wall-joins](steps/phase-2/01-wall-joins.md) | done | b8b6648 |
-| [02-takeoff](steps/phase-2/02-takeoff.md) | pending | |
+| [02-takeoff](steps/phase-2/02-takeoff.md) | done | HASH |
 | [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | pending | |
 | [04-budget-export](steps/phase-2/04-budget-export.md) | pending | |
 | [05-ifc-quantities](steps/phase-2/05-ifc-quantities.md) | pending | |
 | [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-2/02-takeoff — done (HASH)
+- What exists: crate `bimowl-qto` — `takeoff(&Project, &Geometry) -> Takeoff{rows: Vec<Row>}`,
+  `Row{id, kind, type_name, level, q: Vec<(Measure, f64)>}`, `Measure::{name, unit, parse}`,
+  `Takeoff::{by_type, by_level}`, `fmt3`, `describe`; CLI `bimowl qto [--by type|level|element]
+  [--json]`; goldens in tests/golden/examples/*.out; geom `Profile::perimeter`.
+- Next step will use: `Measure::parse("net_volume"…)` names: count, length, height,
+  gross_side_area, net_side_area, area, perimeter, volume, risers; `Row.type_name`.
+- Run: `cargo run -q --release -p bimowl-cli -- qto examples/tower-30` (0.12 s)
+- Open: space areas use the boundary on grid lines (gross, not net of walls).
 
 ### phase-2/01-wall-joins — done (b8b6648)
 - What exists: bimowl-geom/src/joins.rs (`spans(p, walls) -> BTreeMap<usize, Span>`,
@@ -55,15 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bash scripts/check.sh`
 - Decision: wall joins come first so phase-2 quantities never count corners twice.
 - Open: tower 7,617 elements vs ~20,000 (§7); Revit open test is manual (phase 10).
-
-### phase-1/05-ifc-validation — done (d976ac6)
-- What exists: scripts/ifc-validate.py (IfcOpenShell validate + EXPRESS rules, IFC class counts
-  vs `bimowl stats --json`, wall/slab kernel volumes within 0.5 % up to 1,000 elements,
-  `--expect-invalid`); CI job `ifc-validate` (+ IFC/GLB artifacts, 14 days); check.sh `ifc:` line.
-- Next step will use: `stats --json` now has `volume_m3` per kind (net prism volume).
-- Run: `python3 scripts/ifc-validate.py examples/*/`
-- Decision: D-026 (IfcOpenShell 0.9.0.post1 + pytest pinned in scripts/requirements-ifc.txt).
-- Open: house and residential wall/slab volumes agree exactly; fixture tests/fixtures/ifc/broken.ifc.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

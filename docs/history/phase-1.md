@@ -2,6 +2,15 @@
 
 Older handoff notes, newest first.
 
+### phase-1/05-ifc-validation — done (d976ac6)
+- What exists: scripts/ifc-validate.py (IfcOpenShell validate + EXPRESS rules, IFC class counts
+  vs `bimowl stats --json`, wall/slab kernel volumes within 0.5 % up to 1,000 elements,
+  `--expect-invalid`); CI job `ifc-validate` (+ IFC/GLB artifacts, 14 days); check.sh `ifc:` line.
+- Next step will use: `stats --json` now has `volume_m3` per kind (net prism volume).
+- Run: `python3 scripts/ifc-validate.py examples/*/`
+- Decision: D-026 (IfcOpenShell 0.9.0.post1 + pytest pinned in scripts/requirements-ifc.txt).
+- Open: house and residential wall/slab volumes agree exactly; fixture tests/fixtures/ifc/broken.ifc.
+
 ### phase-1/04-glb-and-preview — done (11f2281)
 - What exists: crate `bimowl-glb` — `shapes(p, level)`, `glb::write(p, level) -> Vec<u8>`
   (ear clipping with hole bridging), `svg::write(p, level) -> Preview{svg, elements, faces}`;

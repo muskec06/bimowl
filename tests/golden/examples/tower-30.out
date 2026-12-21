@@ -17,3 +17,25 @@ Tower 30: 32 levels, 7,617 elements, 105 source lines in 1 file, resolved in <t>
   L15              232
   L16..L29         256 each
   RF                 5
+$ bimowl qto
+Tower 30: quantities by type, 7,617 elements (20 lines)
+wall CW x120: length 5562.000 m, gross_side_area 19281.600 m2, net_side_area 7353.000 m2, volume 1102.950 m3
+wall W10 x28: length 680.400 m, gross_side_area 2313.360 m2, net_side_area 2260.440 m2, volume 226.044 m3
+wall W20 x62: length 539.200 m, gross_side_area 1406.860 m2, net_side_area 1297.240 m2, volume 259.448 m3
+wall W30 x252: length 1884.200 m, gross_side_area 6660.000 m2, net_side_area 6550.380 m2, volume 1965.114 m3
+slab S25 x29: area 57480.320 m2, perimeter 5376.600 m, volume 14370.080 m3
+slab S30 x3: area 6080.080 m2, perimeter 556.200 m, volume 1824.024 m3
+column C60 x912: count 912, length 3100.800 m, volume 1116.288 m3
+column C70 x480: count 480, length 1632.000 m, volume 799.680 m3
+column C90 x96: count 96, length 451.200 m, volume 365.472 m3
+beam B50 x2460: count 2460, length 18846.000 m, volume 6596.100 m3
+opening - x138: count 138, area 1830.000 m2
+door D120 x1: count 1, area 2.520 m2
+door D90 x144: count 144, area 272.160 m2
+window F15 x2744: count 2744, area 11854.080 m2
+space lobby x1: area 2041.200 m2, perimeter 185.400 m, volume 11022.480 m3
+space meeting x28: area 1632.960 m2, perimeter 1495.200 m, volume 5552.064 m3
+space office x56: area 45722.880 m2, perimeter 7963.200 m, volume 155457.792 m3
+space parking x1: area 2041.200 m2, perimeter 185.400 m, volume 8164.800 m3
+space plant x1: area 2041.200 m2, perimeter 185.400 m, volume 6940.080 m3
+stair - x61: count 61, length 164.700 m, risers 1245

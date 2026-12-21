@@ -1,0 +1,17 @@
+[package]
+name = "bimowl-qto"
+description = "Quantity takeoff for bimowl models: lengths, areas and volumes net of openings. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true

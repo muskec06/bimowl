@@ -10,6 +10,7 @@ dependencies = [
  "bimowl-geom",
  "bimowl-glb",
  "bimowl-ifc",
+ "bimowl-qto",
 ]
 
 [[package]]
@@ -33,6 +34,14 @@ dependencies = [
 
 [[package]]
 name = "bimowl-ifc"
+version = "0.0.1"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+]
+
+[[package]]
+name = "bimowl-qto"
 version = "0.0.1"
 dependencies = [
  "bimowl-core",
