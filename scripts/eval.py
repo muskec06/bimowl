@@ -22,10 +22,12 @@ import statistics
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BIMOWL = os.environ.get("BIMOWL", str(ROOT / "target" / "release" / "bimowl"))
+BIMOWL = str(Path(BIMOWL).resolve())  # commands run inside a workspace
 TASKS, RUNS = ROOT / "evals" / "tasks", ROOT / "evals" / "runs"
 PROMPT = ROOT / "docs" / "AGENT-PROMPT.md"
 START, END = "<!-- evals:start -->", "<!-- evals:end -->"
@@ -188,13 +190,20 @@ def main(argv):
     names = [a for a in argv if not a.startswith("--")] or sorted(
         p.name for p in TASKS.iterdir() if p.is_dir())
     results, bad = [], []
-    with tempfile.TemporaryDirectory() as tmp:
+    # each run replays in its own folder, so they can go side by side; results keep their order
+    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(4) as pool:
+        jobs = {}
+        for task in names:
+            for run in sorted((RUNS / task).glob("*.jsonl")):
+                own = Path(tmp) / task / run.stem
+                own.mkdir(parents=True)
+                jobs[run] = pool.submit(replay, task, run, own)
         for task in names:
             runs = sorted((RUNS / task).glob("*.jsonl")) if (RUNS / task).is_dir() else []
             if not runs:
                 bad.append(f"{task}: no recorded run")
             for run in runs:
-                r = replay(task, run, tmp)
+                r = jobs[run].result()
                 results.append(r)
                 if r["start_clean"]:
                     bad.append(f"{task}: the start already meets the brief")

@@ -19,6 +19,12 @@ grep -E "^test result" /tmp/bimowl-test.log \
 # README numbers come from bimowl stats (CLAUDE.md "Honest claims only")
 readme() { python3 scripts/readme-numbers.py --check || return 1; }
 
+# recorded agent runs replay and pass, README table (docs/EVALS.md)
+evals() {
+  python3 scripts/eval.py --readme-check >/tmp/bimowl-evals.log 2>&1 \
+    || { grep -E "FAIL|^eval" /tmp/bimowl-evals.log | head -8; return 1; }
+}
+
 # IFC validation with IfcOpenShell (CI job ifc-validate is the oracle, D-007)
 ifc() {
   python3 scripts/ifc-validate.py examples/house examples/residential-6 >/tmp/bimowl-ifc.log 2>&1 \
@@ -62,7 +68,7 @@ dxf() {
 # one whose module is not installed is skipped here and runs in the CI job ifc-validate.
 export BIMOWL=target/debug/bimowl
 out=$(mktemp -d); names=""
-for c in readme: roundtrip: ifc:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester dxf:ezdxf; do
+for c in readme: evals: roundtrip: ifc:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester dxf:ezdxf; do
   n=${c%%:*}; m=${c#*:}; names="$names $n"
   if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
     echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"
