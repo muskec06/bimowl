@@ -33,13 +33,13 @@ Rules: CLAUDE.md → "Session routine".
 | [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | done (not adopted) | 9292f08 |
 | [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | done | 29107f4 |
 | [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | done | b44edf6 |
-| [05a-foreign-fixtures](steps/phase-6/05a-foreign-fixtures.md) | done | HASH05A |
+| [05a-foreign-fixtures](steps/phase-6/05a-foreign-fixtures.md) | done | fd66f05 |
 | [05b-faceted-solids](steps/phase-6/05b-faceted-solids.md) | pending | |
 | [06-phase-7-plan](steps/phase-6/06-phase-7-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-6/05a-foreign-fixtures — done (HASH05A)
+### phase-6/05a-foreign-fixtures — done (fd66f05)
 - What exists: scripts/foreign-ifc.py (building by IfcOpenShell in m and mm, volumes against
   its kernel; in check.sh and CI), solid.rs `Solids::item(e, at, &mut Body, depth)`,
   `Body{solids, cuts}`, `half_space`, `pushed`, `layers`; check.sh runs the oracles in parallel.
