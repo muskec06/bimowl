@@ -31,14 +31,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-wall-joins](steps/phase-2/01-wall-joins.md) | done | b8b6648 |
 | [02-takeoff](steps/phase-2/02-takeoff.md) | done | 2b244f3 |
-| [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | done | HASH |
+| [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | done | 534e792 |
 | [04-budget-export](steps/phase-2/04-budget-export.md) | pending | |
 | [05-ifc-quantities](steps/phase-2/05-ifc-quantities.md) | pending | |
 | [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-2/03-price-book-and-cost — done (HASH)
+### phase-2/03-price-book-and-cost — done (534e792)
 - What exists: crate `bimowl-cost` — `parse(entry, loader) -> (Book, diags)`, `cost(&Book,
   &Takeoff) -> (Cost{currency, lines: Vec<Line>, total, unpriced}, diags)`, `money`, `decimal`,
   `milli`; qto `Row.material`, `Measure::of(kind)`; CLI `bimowl cost <model> --prices <book>
