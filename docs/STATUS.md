@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-geometry](steps/phase-1/01-geometry.md) | done | f4846a0 |
-| [02-step-writer](steps/phase-1/02-step-writer.md) | done | HASH07 |
+| [02-step-writer](steps/phase-1/02-step-writer.md) | done | 6ab75be |
 | [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | pending | |
 | [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | pending | |
 | [05-ifc-validation](steps/phase-1/05-ifc-validation.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-1/02-step-writer — done (HASH07)
+### phase-1/02-step-writer — done (6ab75be)
 - What exists: crate `bimowl-ifc` — `step::{Step, Ref, s, opt, real, list}`, `Ifc::new(&Project)`
   (header entities, units mm, project/site/building/storeys, IfcGrid), `Ifc::{gid, placement,
   finish}`, `write(p, file_name)`; core `ifc_global_id_path`; tests/golden/ifc/house.ifc.
