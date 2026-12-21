@@ -31,14 +31,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | 6cac0a5 |
 | [02-agents-md](steps/phase-4/02-agents-md.md) | done | b54acd2 |
-| [03-agent-edits](steps/phase-4/03-agent-edits.md) | done | HASH |
+| [03-agent-edits](steps/phase-4/03-agent-edits.md) | done | dbace3b |
 | [04-eval-harness](steps/phase-4/04-eval-harness.md) | pending | |
 | [05-live-eval](steps/phase-4/05-live-eval.md) | pending (asks the user first) | |
 | [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-4/03-agent-edits — done (HASH)
+### phase-4/03-agent-edits — done (dbace3b)
 - What exists: CLI `show`, `where`, `edit` (main.rs: `show`, `where_line`, `edit`, `block_of`);
   MCP tools show/where/edit (string args accept integers); goldens tests/golden/lookup/
   tower.out, MCP session ids 16–18; cli.rs edit test on a temp copy.
