@@ -2,6 +2,14 @@
 
 Older handoff notes, newest first.
 
+### phase-1/06-phase-2-plan — done (a1b6f03)
+- What exists: docs/steps/phase-2/01–06 (wall joins, takeoff, price book + cost, CSV/XLSX
+  budget, IFC base quantities + 0.5 % check, phase-3 plan); phase-1 table in docs/history.
+- Next step will use: `bimowl_geom::build`, walls in `Geometry.items` (kind wall, solids[0]).
+- Run: `bash scripts/check.sh`
+- Decision: wall joins come first so phase-2 quantities never count corners twice.
+- Open: tower 7,617 elements vs ~20,000 (§7); Revit open test is manual (phase 10).
+
 ### phase-1/05-ifc-validation — done (d976ac6)
 - What exists: scripts/ifc-validate.py (IfcOpenShell validate + EXPRESS rules, IFC class counts
   vs `bimowl stats --json`, wall/slab kernel volumes within 0.5 % up to 1,000 elements,

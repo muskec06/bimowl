@@ -39,3 +39,17 @@ space office x56: area 45722.880 m2, perimeter 7963.200 m, volume 155457.792 m3
 space parking x1: area 2041.200 m2, perimeter 185.400 m, volume 8164.800 m3
 space plant x1: area 2041.200 m2, perimeter 185.400 m, volume 6940.080 m3
 stair - x61: count 61, length 164.700 m, risers 1245
+$ bimowl cost --prices examples/sample.prices
+Tower 30: cost from sample.prices, 10 items, total TRY 307,417,653.20
+CONC-WALL        2224.562 m3  x     4,000.00 =     8,898,248.00  Reinforced concrete walls
+GYP-WALL         2260.440 m2  x       600.00 =     1,356,264.00  Gypsum board partitions
+CURTAIN         19281.600 m2  x     6,000.00 =   115,689,600.00  Curtain wall, glazed
+CONC-SLAB       16194.104 m3  x     3,800.00 =    61,537,595.20  Reinforced concrete slabs
+CONC-COL         2281.440 m3  x     4,200.00 =     9,582,048.00  Reinforced concrete columns
+CONC-BEAM        6596.100 m3  x     4,100.00 =    27,044,010.00  Reinforced concrete beams
+DOOR              145.000 pcs x     5,000.00 =       725,000.00  Doors, supply and fit
+WINDOW          11854.080 m2  x     3,500.00 =    41,489,280.00  Windows, supply and fit
+STAIR              61.000 pcs x    60,000.00 =     3,660,000.00  Stair flight, concrete
+SCREED          53479.440 m2  x       700.00 =    37,435,608.00  Floor screed and finish
+examples/sample.prices:18:1 warning W0202 map MAS-WALL wall matches no element
+1 warning

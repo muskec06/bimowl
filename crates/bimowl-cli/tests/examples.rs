@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! Golden tests: `bimowl check`, `bimowl stats` and `bimowl qto` on every example in
-//! examples/.
+//! Golden tests: `bimowl check`, `bimowl stats`, `bimowl qto` and `bimowl cost` (with
+//! examples/sample.prices) on every example in examples/.
 //! The resolve time is replaced by `<t>`. Regenerate with
 //! `BLESS=1 cargo test -p bimowl-cli --test examples`.
 
@@ -35,7 +35,9 @@ fn examples_check_stats_and_qto_match_golden() {
     let bless = std::env::var_os("BLESS").is_some();
     let mut names: Vec<String> = fs::read_dir(root.join("examples"))
         .unwrap()
-        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .map(|e| e.unwrap())
+        .filter(|e| e.path().is_dir())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
     names.sort();
     assert_eq!(names, ["house", "residential-6", "tower-30"]);
@@ -49,8 +51,12 @@ fn examples_check_stats_and_qto_match_golden() {
         let (_, stats) = run(&["stats", dir]);
         let (ok, qto) = run(&["qto", dir]);
         assert!(ok, "{name}: {qto}");
+        let prices = root.join("examples/sample.prices");
+        let (ok, cost) = run(&["cost", dir, "--prices", prices.to_str().unwrap()]);
+        assert!(ok, "{name}: {cost}");
+        let cost = cost.replace(prices.to_str().unwrap(), "examples/sample.prices");
         let got = format!(
-            "$ bimowl check\n{check}$ bimowl stats\n{}$ bimowl qto\n{qto}",
+            "$ bimowl check\n{check}$ bimowl stats\n{}$ bimowl qto\n{qto}$ bimowl cost --prices examples/sample.prices\n{cost}",
             mask_time(&stats)
         );
         let path = golden.join(format!("{name}.out"));

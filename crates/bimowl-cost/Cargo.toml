@@ -1,0 +1,20 @@
+[package]
+name = "bimowl-cost"
+description = "Cost from a user-supplied price book for bimowl takeoffs. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-qto = { path = "../bimowl-qto" }
+
+[dev-dependencies]
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true

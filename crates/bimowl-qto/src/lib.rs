@@ -64,6 +64,18 @@ impl Measure {
     pub fn parse(s: &str) -> Option<Measure> {
         ALL.into_iter().find(|m| m.name() == s)
     }
+
+    /// The measures a kind's rows carry.
+    pub fn of(kind: Kind) -> &'static [Measure] {
+        use Measure::*;
+        match kind {
+            Kind::Wall => &[Length, Height, GrossSideArea, NetSideArea, Volume],
+            Kind::Slab | Kind::Space => &[Area, Perimeter, Volume],
+            Kind::Column | Kind::Beam => &[Count, Length, Volume],
+            Kind::Door | Kind::Window | Kind::Opening => &[Count, Area],
+            Kind::Stair => &[Count, Risers, Length],
+        }
+    }
 }
 
 pub const ALL: [Measure; 9] = [
@@ -86,6 +98,8 @@ pub struct Row {
     /// Type name; space usage for spaces; "-" when the kind has no type.
     pub type_name: String,
     pub level: String,
+    /// Material word of the type (walls, slabs, columns, beams); empty otherwise.
+    pub material: String,
     pub q: Vec<(Measure, f64)>,
 }
 
@@ -230,6 +244,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 type_name
             },
             level: e.level.clone(),
+            material: it.material.clone(),
             q,
         });
     }

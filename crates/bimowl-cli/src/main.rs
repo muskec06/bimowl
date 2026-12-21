@@ -20,6 +20,9 @@ Commands:
   qto <file|dir> [--by type|level|element] [--json]
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
+  cost <file|dir> --prices <book> [--json]
+                     Budget from a price book (docs/PRICEBOOK.md): quantity,
+                     unit price and amount per item, total, unpriced elements.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -73,6 +76,15 @@ fn main() -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl qto: missing <file|dir>\n  hint: bimowl qto tower.bimowl --by level"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("cost") => match (positional(&args), flag(&args, "--prices")) {
+            (Some(path), Some(book)) => cost(path, book, args.iter().any(|a| a == "--json")),
+            _ => {
+                eprintln!(
+                    "bimowl cost: needs <file|dir> and --prices <book>\n  hint: bimowl cost tower.bimowl --prices sample.prices"
                 );
                 ExitCode::from(2)
             }
@@ -411,5 +423,88 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
             println!("{l}");
         }
     }
+    ExitCode::SUCCESS
+}
+
+fn cost(path: &str, prices: &str, json: bool) -> ExitCode {
+    use bimowl_core::diag::{Severity, summary};
+    use bimowl_cost::{decimal, milli, money};
+    let (book, mut diags) = bimowl_cost::parse(prices, &bimowl_core::resolve::FsLoader);
+    if diags.iter().any(|d| d.severity == Severity::Error) {
+        for d in &diags {
+            println!("{d}");
+        }
+        println!("{}", summary(&diags));
+        return ExitCode::from(1);
+    }
+    let Some(p) = load_ok(path) else {
+        return ExitCode::from(1);
+    };
+    let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
+    let (c, more) = bimowl_cost::cost(&book, &t);
+    diags.extend(more);
+    if json {
+        let lines: Vec<String> = c
+            .lines
+            .iter()
+            .map(|l| {
+                format!(
+                    "{{\"code\":\"{}\",\"description\":\"{}\",\"unit\":\"{}\",\"quantity\":{},\"price\":{},\"amount\":{},\"elements\":{}}}",
+                    l.code,
+                    l.description.replace('"', "'"),
+                    l.unit,
+                    milli(l.quantity),
+                    decimal(l.price),
+                    decimal(l.amount),
+                    l.elements
+                )
+            })
+            .collect();
+        let unpriced: Vec<String> = c
+            .unpriced
+            .iter()
+            .map(|(k, ty, n)| {
+                format!(
+                    "{{\"kind\":\"{}\",\"type\":\"{ty}\",\"elements\":{n}}}",
+                    k.as_str()
+                )
+            })
+            .collect();
+        println!(
+            "{{\"building\":\"{}\",\"currency\":\"{}\",\"total\":{},\"lines\":[\n{}\n],\"unpriced\":[{}]}}",
+            p.name.replace('"', "'"),
+            c.currency,
+            decimal(c.total),
+            lines.join(",\n"),
+            unpriced.join(",")
+        );
+        return ExitCode::SUCCESS;
+    }
+    let book_name = std::path::Path::new(prices)
+        .file_name()
+        .map_or(prices.into(), |f| f.to_string_lossy());
+    println!(
+        "{}: cost from {book_name}, {} items, total {} {}",
+        p.name,
+        c.lines.len(),
+        c.currency,
+        money(c.total)
+    );
+    let w = c.lines.iter().map(|l| l.code.len()).max().unwrap_or(0);
+    for l in &c.lines {
+        println!(
+            "{:w$}  {:>14} {:<3} x {:>12} = {:>16}  {}",
+            l.code,
+            milli(l.quantity),
+            l.unit,
+            money(l.price),
+            money(l.amount),
+            l.description
+        );
+    }
+    for d in &diags {
+        println!("{d}");
+    }
+    println!("{}", summary(&diags));
     ExitCode::SUCCESS
 }

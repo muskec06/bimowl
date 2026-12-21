@@ -7,7 +7,7 @@
 mod elements;
 mod files;
 
-pub use files::{FsLoader, Loader, MemLoader};
+pub use files::{FsLoader, Loader, MemLoader, join};
 
 use crate::diag::{Diagnostic, Severity};
 use crate::lang::ast::{BodyStmt, Name, NameItem, Spacing, Span, StmtKind};

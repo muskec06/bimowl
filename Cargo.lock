@@ -7,6 +7,7 @@ name = "bimowl-cli"
 version = "0.0.1"
 dependencies = [
  "bimowl-core",
+ "bimowl-cost",
  "bimowl-geom",
  "bimowl-glb",
  "bimowl-ifc",
@@ -16,6 +17,15 @@ dependencies = [
 [[package]]
 name = "bimowl-core"
 version = "0.0.1"
+
+[[package]]
+name = "bimowl-cost"
+version = "0.0.1"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-qto",
+]
 
 [[package]]
 name = "bimowl-geom"

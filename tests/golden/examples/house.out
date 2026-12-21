@@ -29,3 +29,17 @@ space hall x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space kitchen x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space living x1: area 36.000 m2, perimeter 25.000 m, volume 104.400 m3
 stair - x1: count 1, length 3.000 m, risers 17
+$ bimowl cost --prices examples/sample.prices
+House: cost from sample.prices, 7 items, total TRY 642,484.60
+MAS-WALL          237.500 m2  x       900.00 =       213,750.00  Masonry walls (one face area)
+GYP-WALL           35.295 m2  x       600.00 =        21,177.00  Gypsum board partitions
+CONC-SLAB          42.452 m3  x     3,800.00 =       161,317.60  Reinforced concrete slabs
+DOOR                6.000 pcs x     5,000.00 =        30,000.00  Doors, supply and fit
+WINDOW             15.840 m2  x     3,500.00 =        55,440.00  Windows, supply and fit
+STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
+SCREED            144.000 m2  x       700.00 =       100,800.00  Floor screed and finish
+examples/sample.prices:17:1 warning W0202 map CONC-WALL wall matches no element
+examples/sample.prices:20:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:22:1 warning W0202 map CONC-COL column matches no element
+examples/sample.prices:23:1 warning W0202 map CONC-BEAM beam matches no element
+4 warnings

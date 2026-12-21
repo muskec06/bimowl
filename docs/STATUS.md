@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-2/03-price-book-and-cost
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-2/04-budget-export
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-1-phase-end.md
 **Completed phases:** 0, 1
 
@@ -31,12 +31,21 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-wall-joins](steps/phase-2/01-wall-joins.md) | done | b8b6648 |
 | [02-takeoff](steps/phase-2/02-takeoff.md) | done | 2b244f3 |
-| [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | pending | |
+| [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | done | HASH |
 | [04-budget-export](steps/phase-2/04-budget-export.md) | pending | |
 | [05-ifc-quantities](steps/phase-2/05-ifc-quantities.md) | pending | |
 | [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-2/03-price-book-and-cost — done (HASH)
+- What exists: crate `bimowl-cost` — `parse(entry, loader) -> (Book, diags)`, `cost(&Book,
+  &Takeoff) -> (Cost{currency, lines: Vec<Line>, total, unpriced}, diags)`, `money`, `decimal`,
+  `milli`; qto `Row.material`, `Measure::of(kind)`; CLI `bimowl cost <model> --prices <book>
+  [--json]`; docs/PRICEBOOK.md; examples/sample.prices (made-up prices).
+- Next step will use: `Line{code, description, unit, quantity (milli), price, amount (minor)}`.
+- Run: `cargo run -q -p bimowl-cli -- cost examples/house --prices examples/sample.prices`
+- Decision: D-028 (format, integer money, codes E0201–E0208 / W0201–W0202).
 
 ### phase-2/02-takeoff — done (2b244f3)
 - What exists: crate `bimowl-qto` — `takeoff(&Project, &Geometry) -> Takeoff{rows: Vec<Row>}`,
@@ -57,14 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-027 (join rules by model order). House L00 walls: 9300 / 7700 / 4250 mm.
 - Open: true X crossings of equal walls cut only the later wall; voids reaching into a
   trimmed end are still subtracted in full (rare; lint in phase 3).
-
-### phase-1/06-phase-2-plan — done (a1b6f03)
-- What exists: docs/steps/phase-2/01–06 (wall joins, takeoff, price book + cost, CSV/XLSX
-  budget, IFC base quantities + 0.5 % check, phase-3 plan); phase-1 table in docs/history.
-- Next step will use: `bimowl_geom::build`, walls in `Geometry.items` (kind wall, solids[0]).
-- Run: `bash scripts/check.sh`
-- Decision: wall joins come first so phase-2 quantities never count corners twice.
-- Open: tower 7,617 elements vs ~20,000 (§7); Revit open test is manual (phase 10).
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! bimowl-cost: money from a takeoff and a price book the user owns (D-015). Quantities are
+//! rounded to 0.001 per element and summed as integers; amounts are integer minor units
+//! (1/100), rounded half away from zero once per item. No floating-point sums of money.
+
+pub mod book;
+
+use bimowl_core::diag::Diagnostic;
+use bimowl_core::model::Kind;
+use bimowl_qto::{Row, Takeoff};
+pub use book::{Book, Item, Map, glob, parse};
+use std::collections::BTreeMap;
+
+/// One priced item of the budget.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Line {
+    pub code: String,
+    pub description: String,
+    pub unit: &'static str,
+    /// Quantity in thousandths of the unit.
+    pub quantity: i64,
+    /// Price per unit, minor units.
+    pub price: i64,
+    /// Amount, minor units.
+    pub amount: i64,
+    /// Elements that contributed.
+    pub elements: usize,
+}
+
+/// The cost of a takeoff.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cost {
+    pub currency: String,
+    pub lines: Vec<Line>,
+    pub total: i64,
+    /// Elements no map matched, per (kind, type): count.
+    pub unpriced: Vec<(Kind, String, usize)>,
+}
+
+fn matches(m: &Map, r: &Row) -> bool {
+    let ok = |pat: &Option<String>, v: &str| pat.as_ref().is_none_or(|p| glob(p, v));
+    m.kind == r.kind
+        && ok(&m.type_pat, &r.type_name)
+        && ok(&m.level_pat, &r.level)
+        && ok(&m.material_pat, &r.material)
+}
+
+/// `a * b / d` rounded half away from zero.
+fn mul_div(a: i64, b: i64, d: i64) -> i64 {
+    let n = i128::from(a) * i128::from(b);
+    let d = i128::from(d);
+    let q = (n.abs() + d / 2) / d;
+    (if n < 0 { -q } else { q }) as i64
+}
+
+/// Prices `t` with `book`. Every map adds its measure of every matching element to its
+/// item; an element may count toward several items. Openings are deductions already
+/// netted in their hosts, so they are never reported as unpriced. Diagnostics: W0201 per
+/// unpriced kind and type, W0202 per map that matched nothing.
+pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
+    let mut qty: BTreeMap<&str, (i64, usize)> = BTreeMap::new();
+    let mut used = vec![false; book.maps.len()];
+    let mut unpriced: BTreeMap<(usize, String), usize> = BTreeMap::new();
+    for r in &t.rows {
+        let mut priced = false;
+        for (i, m) in book.maps.iter().enumerate() {
+            if !matches(m, r) {
+                continue;
+            }
+            let v = r.get(m.measure).unwrap_or(0.0);
+            let e = qty.entry(m.code.as_str()).or_insert((0, 0));
+            e.0 += (v * 1000.0).round() as i64;
+            e.1 += 1;
+            used[i] = true;
+            priced = true;
+        }
+        if !priced && r.kind != Kind::Opening {
+            let k = Kind::ALL.iter().position(|k| *k == r.kind).unwrap_or(0);
+            *unpriced.entry((k, r.type_name.clone())).or_insert(0) += 1;
+        }
+    }
+    let mut lines = Vec::new();
+    for it in &book.items {
+        let Some(&(q, n)) = qty.get(it.code.as_str()) else {
+            continue;
+        };
+        lines.push(Line {
+            code: it.code.clone(),
+            description: it.description.clone(),
+            unit: it.unit,
+            quantity: q,
+            price: it.price,
+            amount: mul_div(q, it.price, 1000),
+            elements: n,
+        });
+    }
+    let mut diags = Vec::new();
+    let unpriced: Vec<(Kind, String, usize)> = unpriced
+        .into_iter()
+        .map(|((k, ty), n)| (Kind::ALL[k], ty, n))
+        .collect();
+    for (k, ty, n) in &unpriced {
+        let filter = if ty == "-" {
+            String::new()
+        } else {
+            format!(" type {ty}")
+        };
+        diags.push(
+            Diagnostic::warning(
+                &book.file,
+                1,
+                1,
+                "W0201",
+                format!(
+                    "no price for {n} {}{}{}",
+                    k.as_str(),
+                    if *n == 1 { "" } else { "s" },
+                    if ty == "-" {
+                        String::new()
+                    } else {
+                        format!(" of type {ty}")
+                    }
+                ),
+            )
+            .with_hint(format!("map <item> {}{filter} measure <...>", k.as_str())),
+        );
+    }
+    for (m, u) in book.maps.iter().zip(&used) {
+        if !u {
+            diags.push(Diagnostic::warning(
+                &m.file,
+                m.line,
+                1,
+                "W0202",
+                format!("map {} {} matches no element", m.code, m.kind.as_str()),
+            ));
+        }
+    }
+    let total = lines.iter().map(|l| l.amount).sum();
+    (
+        Cost {
+            currency: book.currency.clone(),
+            lines,
+            total,
+            unpriced,
+        },
+        diags,
+    )
+}
+
+/// `1234567.8` style amounts: minor units as `1,234,567.80`.
+pub fn money(minor: i64) -> String {
+    let neg = minor < 0;
+    let m = minor.unsigned_abs();
+    let int = (m / 100).to_string();
+    let mut s = String::new();
+    for (i, c) in int.chars().enumerate() {
+        if i > 0 && (int.len() - i) % 3 == 0 {
+            s.push(',');
+        }
+        s.push(c);
+    }
+    format!("{}{s}.{:02}", if neg { "-" } else { "" }, m % 100)
+}
+
+/// Minor units as a plain decimal for machines: `1234567.80`.
+pub fn decimal(minor: i64) -> String {
+    let m = minor.unsigned_abs();
+    format!(
+        "{}{}.{:02}",
+        if minor < 0 { "-" } else { "" },
+        m / 100,
+        m % 100
+    )
+}
+
+/// Thousandths as `12.345`.
+pub fn milli(q: i64) -> String {
+    let m = q.unsigned_abs();
+    format!(
+        "{}{}.{:03}",
+        if q < 0 { "-" } else { "" },
+        m / 1000,
+        m % 1000
+    )
+}
+
+#[cfg(test)]
+mod tests;

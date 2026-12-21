@@ -1,0 +1,405 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Price book parser (docs/PRICEBOOK.md). One statement per line, words separated by
+//! spaces, `"quoted text"`, `#` comments:
+//!
+//! ```text
+//! currency TRY
+//! import walls.prices
+//! item CONC-WALL "Reinforced concrete walls" unit m3 price 4000
+//! map CONC-WALL wall material concrete measure volume
+//! ```
+
+use bimowl_core::diag::Diagnostic;
+use bimowl_core::model::Kind;
+use bimowl_core::resolve::Loader;
+use bimowl_qto::Measure;
+use std::collections::BTreeSet;
+
+/// A cost item: what a unit of work costs.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Item {
+    pub code: String,
+    pub description: String,
+    pub unit: &'static str,
+    /// Price per unit in minor units (1/100).
+    pub price: i64,
+    pub file: String,
+    pub line: u32,
+}
+
+/// A mapping rule: which elements' measure counts toward an item.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Map {
+    pub code: String,
+    pub kind: Kind,
+    pub type_pat: Option<String>,
+    pub level_pat: Option<String>,
+    pub material_pat: Option<String>,
+    pub measure: Measure,
+    pub file: String,
+    pub line: u32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Book {
+    pub currency: String,
+    pub items: Vec<Item>,
+    pub maps: Vec<Map>,
+    /// The entry file, where book-wide diagnostics point.
+    pub file: String,
+}
+
+impl Book {
+    pub fn item(&self, code: &str) -> Option<&Item> {
+        self.items.iter().find(|i| i.code == code)
+    }
+}
+
+/// `*` matches any run of characters; everything else matches itself.
+pub fn glob(pat: &str, s: &str) -> bool {
+    match pat.split_once('*') {
+        None => pat == s,
+        Some((head, rest)) => {
+            let Some(tail) = s.strip_prefix(head) else {
+                return false;
+            };
+            (0..=tail.len())
+                .filter(|&i| tail.is_char_boundary(i))
+                .any(|i| glob(rest, &tail[i..]))
+        }
+    }
+}
+
+/// Words of a line with their 1-based columns; quotes keep spaces.
+fn words(line: &str) -> Result<Vec<(usize, String)>, usize> {
+    let mut out = Vec::new();
+    let mut it = line.char_indices().peekable();
+    while let Some(&(i, c)) = it.peek() {
+        if c == '#' {
+            break;
+        }
+        if c.is_whitespace() {
+            it.next();
+            continue;
+        }
+        if c == '"' {
+            it.next();
+            let mut w = String::new();
+            let mut closed = false;
+            for (_, c) in it.by_ref() {
+                if c == '"' {
+                    closed = true;
+                    break;
+                }
+                w.push(c);
+            }
+            if !closed {
+                return Err(i + 1);
+            }
+            out.push((i + 1, w));
+        } else {
+            let mut w = String::new();
+            while let Some(&(_, c)) = it.peek() {
+                if c.is_whitespace() || c == '#' {
+                    break;
+                }
+                w.push(c);
+                it.next();
+            }
+            out.push((i + 1, w));
+        }
+    }
+    Ok(out)
+}
+
+/// `4200`, `4200.5`, `4200.50` → minor units; at most two decimals, not negative.
+fn money(s: &str) -> Option<i64> {
+    let (int, frac) = s.split_once('.').unwrap_or((s, ""));
+    if int.is_empty() || frac.len() > 2 || !int.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    if !frac.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let f: i64 = format!("{frac:0<2}").parse().ok()?;
+    int.parse::<i64>().ok()?.checked_mul(100)?.checked_add(f)
+}
+
+#[cfg(test)]
+pub(crate) fn money_for_tests(s: &str) -> Option<i64> {
+    money(s)
+}
+
+fn unit(s: &str) -> Option<&'static str> {
+    ["m", "m2", "m3", "pcs"].into_iter().find(|u| *u == s)
+}
+
+struct Parser<'a> {
+    loader: &'a dyn Loader,
+    book: Book,
+    diags: Vec<Diagnostic>,
+    seen: BTreeSet<String>,
+    codes: BTreeSet<String>,
+}
+
+impl Parser<'_> {
+    fn file(&mut self, path: &str, from: Option<(&str, u32, u32)>) {
+        if !self.seen.insert(path.to_string()) {
+            return; // each file once; a cycle is harmless here
+        }
+        let src = match self.loader.read(path) {
+            Ok(s) => s,
+            Err(e) => {
+                let (f, l, c) = from.unwrap_or((path, 0, 0));
+                self.diags.push(Diagnostic::error(
+                    f,
+                    l,
+                    c,
+                    "E0208",
+                    format!("cannot read price book {path}: {e}"),
+                ));
+                return;
+            }
+        };
+        for (n, line) in src.lines().enumerate() {
+            self.line(path, n as u32 + 1, line);
+        }
+    }
+
+    fn line(&mut self, file: &str, ln: u32, text: &str) {
+        let err = |col: usize, code: &'static str, msg: String| {
+            Diagnostic::error(file, ln, col as u32, code, msg)
+        };
+        let w = match words(text) {
+            Ok(w) => w,
+            Err(col) => {
+                self.diags
+                    .push(err(col, "E0201", "unclosed quote".into()).with_hint("close it with \""));
+                return;
+            }
+        };
+        let Some((c0, head)) = w.first() else {
+            return;
+        };
+        let arg = |i: usize| w.get(i).map(|x| x.1.as_str());
+        let col = |i: usize| w.get(i).map_or(text.len() + 1, |x| x.0);
+        match head.as_str() {
+            "currency" => {
+                let Some(cur) = arg(1).filter(|_| w.len() == 2) else {
+                    self.diags.push(
+                        err(*c0, "E0201", "currency takes one word".into())
+                            .with_hint("currency TRY"),
+                    );
+                    return;
+                };
+                if !self.book.currency.is_empty() && self.book.currency != cur {
+                    self.diags.push(err(
+                        col(1),
+                        "E0207",
+                        format!("currency {cur} differs from {}", self.book.currency),
+                    ));
+                    return;
+                }
+                self.book.currency = cur.to_string();
+            }
+            "import" => match arg(1).filter(|_| w.len() == 2) {
+                Some(rel) => {
+                    let path = bimowl_core::resolve::join(file, rel);
+                    self.file(&path, Some((file, ln, col(1) as u32)));
+                }
+                None => self.diags.push(
+                    err(*c0, "E0201", "import takes one path".into())
+                        .with_hint("import walls.prices"),
+                ),
+            },
+            "item" => {
+                // item <code> "<description>" unit <u> price <p>
+                let ok = w.len() == 7 && arg(3) == Some("unit") && arg(5) == Some("price");
+                if !ok {
+                    self.diags.push(
+                        err(*c0, "E0201", "malformed item".into())
+                            .with_hint("item CONC-WALL \"Concrete walls\" unit m3 price 4000"),
+                    );
+                    return;
+                }
+                let code = arg(1).unwrap_or_default().to_string();
+                let Some(u) = unit(arg(4).unwrap_or_default()) else {
+                    self.diags.push(
+                        err(
+                            col(4),
+                            "E0206",
+                            format!("unknown unit {}", arg(4).unwrap_or("")),
+                        )
+                        .with_hint("units: m, m2, m3, pcs"),
+                    );
+                    return;
+                };
+                let Some(price) = money(arg(6).unwrap_or_default()) else {
+                    self.diags.push(
+                        err(
+                            col(6),
+                            "E0201",
+                            format!("bad price {}", arg(6).unwrap_or("")),
+                        )
+                        .with_hint("a number with at most two decimals, e.g. 4200.50"),
+                    );
+                    return;
+                };
+                if !self.codes.insert(code.clone()) {
+                    self.diags.push(err(
+                        col(1),
+                        "E0202",
+                        format!("item {code} is defined twice"),
+                    ));
+                    return;
+                }
+                self.book.items.push(Item {
+                    code,
+                    description: arg(2).unwrap_or_default().to_string(),
+                    unit: u,
+                    price,
+                    file: file.to_string(),
+                    line: ln,
+                });
+            }
+            "map" => self.map(file, ln, &w, text.len() + 1),
+            other => self.diags.push(
+                err(*c0, "E0201", format!("unknown statement \"{other}\""))
+                    .with_hint("statements: currency, import, item, map"),
+            ),
+        }
+    }
+
+    fn map(&mut self, file: &str, ln: u32, w: &[(usize, String)], eol: usize) {
+        let err = |col: usize, code: &'static str, msg: String| {
+            Diagnostic::error(file, ln, col as u32, code, msg)
+        };
+        let hint = "map CONC-WALL wall material concrete measure volume";
+        if w.len() < 3 {
+            self.diags
+                .push(err(w[0].0, "E0201", "malformed map".into()).with_hint(hint));
+            return;
+        }
+        let Some(kind) = Kind::parse(&w[2].1) else {
+            self.diags.push(
+                err(w[2].0, "E0204", format!("unknown kind \"{}\"", w[2].1)).with_hint(
+                    "kinds: wall, slab, column, beam, opening, door, window, space, stair",
+                ),
+            );
+            return;
+        };
+        let mut m = Map {
+            code: w[1].1.clone(),
+            kind,
+            type_pat: None,
+            level_pat: None,
+            material_pat: None,
+            measure: Measure::Count,
+            file: file.to_string(),
+            line: ln,
+        };
+        let mut measure = None;
+        let mut i = 3;
+        while i < w.len() {
+            let (c, key) = (w[i].0, w[i].1.as_str());
+            let Some((vc, val)) = w.get(i + 1).map(|x| (x.0, x.1.clone())) else {
+                self.diags
+                    .push(err(eol, "E0201", format!("{key} needs a value")).with_hint(hint));
+                return;
+            };
+            match key {
+                "type" => m.type_pat = Some(val),
+                "level" => m.level_pat = Some(val),
+                "material" => m.material_pat = Some(val),
+                "measure" => match Measure::parse(&val) {
+                    Some(x) if Measure::of(kind).contains(&x) => measure = Some(x),
+                    _ => {
+                        let names: Vec<_> = Measure::of(kind).iter().map(|x| x.name()).collect();
+                        self.diags.push(
+                            err(
+                                vc,
+                                "E0205",
+                                format!("{} has no measure \"{val}\"", kind.as_str()),
+                            )
+                            .with_hint(format!("measures: {}", names.join(", "))),
+                        );
+                        return;
+                    }
+                },
+                _ => {
+                    self.diags.push(
+                        err(c, "E0201", format!("unknown map clause \"{key}\""))
+                            .with_hint("clauses: type, level, material, measure"),
+                    );
+                    return;
+                }
+            }
+            i += 2;
+        }
+        let Some(measure) = measure else {
+            self.diags
+                .push(err(eol, "E0201", "map needs a measure".into()).with_hint(hint));
+            return;
+        };
+        m.measure = measure;
+        self.book.maps.push(m);
+    }
+}
+
+/// Parses the price book at `entry` and its imports. Checks needing the whole book (item
+/// references, units) run here too.
+pub fn parse(entry: &str, loader: &dyn Loader) -> (Book, Vec<Diagnostic>) {
+    let mut p = Parser {
+        loader,
+        book: Book {
+            file: entry.to_string(),
+            ..Book::default()
+        },
+        diags: Vec::new(),
+        seen: BTreeSet::new(),
+        codes: BTreeSet::new(),
+    };
+    p.file(entry, None);
+    let (mut book, mut diags) = (p.book, p.diags);
+    if book.currency.is_empty() && !diags.iter().any(|d| d.code == "E0208") {
+        diags.push(
+            Diagnostic::error(entry, 1, 1, "E0207", "price book has no currency")
+                .with_hint("add a first line: currency TRY"),
+        );
+    }
+    let mut keep = Vec::new();
+    for m in std::mem::take(&mut book.maps) {
+        match book.item(&m.code) {
+            None => diags.push(
+                Diagnostic::error(
+                    &m.file,
+                    m.line,
+                    5,
+                    "E0203",
+                    format!("unknown item {}", m.code),
+                )
+                .with_hint("define it with an item line"),
+            ),
+            Some(it) if it.unit != m.measure.unit() => diags.push(
+                Diagnostic::error(
+                    &m.file,
+                    m.line,
+                    5,
+                    "E0206",
+                    format!(
+                        "item {} is priced per {}, measure {} is in {}",
+                        m.code,
+                        it.unit,
+                        m.measure.name(),
+                        m.measure.unit()
+                    ),
+                )
+                .with_hint("use a measure in the item's unit"),
+            ),
+            Some(_) => keep.push(m),
+        }
+    }
+    book.maps = keep;
+    (book, diags)
+}

@@ -1,0 +1,39 @@
+# bimowl price book
+
+A price book turns quantities (`bimowl qto`) into money (`bimowl cost`). It belongs to the
+user: bimowl ships no real prices (D-015). One statement per line, words separated by
+spaces, `"quoted text"` keeps spaces, `#` starts a comment. Sample: examples/sample.prices.
+
+```
+currency TRY                                   # required, once (imports must agree)
+import "walls.prices"                          # another book, relative to this one
+item CONC-WALL "Reinforced concrete walls" unit m3 price 4000
+map  CONC-WALL wall material concrete measure volume
+map  PLASTER   wall type W2* level L0* measure net_side_area
+```
+- `item <code> "<description>" unit <m|m2|m3|pcs> price <number>`: price per unit, at most
+  two decimals. Codes are unique.
+- `map <code> <kind> [type <pat>] [level <pat>] [material <pat>] measure <measure>`: every
+  element of that kind whose type, level and material match adds its measure to the item.
+  Patterns use `*` for any text. An element may count toward several items (concrete and
+  formwork, wall and plaster). Space type = usage; kinds without a type match type `-`.
+- The measure's unit must equal the item's unit.
+
+Measures per kind (from `bimowl qto`):
+
+| Kind | Measures |
+| --- | --- |
+| wall | length (m), height (m), gross_side_area, net_side_area (m2, one face), volume (m3) |
+| slab, space | area (m2), perimeter (m), volume (m3) |
+| column, beam | count (pcs), length (m), volume (m3) |
+| door, window, opening | count (pcs), area (m2) |
+| stair | count, risers (pcs), length (m) |
+
+Arithmetic: each element's quantity is rounded to 0.001 of its unit; an item's amount is
+quantity × price, rounded to 0.01 once per item. Openings are already deducted from their
+hosts and are never reported as unpriced.
+
+Diagnostics: E0201 syntax, E0202 duplicate item, E0203 unknown item, E0204 unknown kind,
+E0205 measure not available for the kind, E0206 unit mismatch or unknown unit, E0207
+currency missing or conflicting, E0208 unreadable file; W0201 elements no map prices (one
+per kind and type, with a count), W0202 a map that matches no element.
