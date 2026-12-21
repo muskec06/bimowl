@@ -13,6 +13,7 @@ item DOOR       "Doors, supply and fit"            unit pcs price 5000
 item WINDOW     "Windows, supply and fit"          unit m2  price 3500
 item STAIR      "Stair flight, concrete"           unit pcs price 60000
 item SCREED     "Floor screed and finish"          unit m2  price 700
+item RAILING    "Steel railings"                   unit m   price 2500
 
 map CONC-WALL  wall   material concrete measure volume
 map MAS-WALL   wall   material masonry  measure net_side_area
@@ -24,4 +25,5 @@ map CONC-BEAM  beam   material concrete measure volume
 map DOOR       door   measure count
 map WINDOW     window measure area
 map STAIR      stair  measure count
+map RAILING    railing measure length
 map SCREED     space  measure area

@@ -7,7 +7,7 @@ use super::ast::*;
 use super::lexer::{Line, Tok, Token, lex};
 use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
-use crate::model::{AxisDir, Kind};
+use crate::model::{AxisDir, Infill, Kind};
 
 /// A parse error before the file name is attached.
 pub(super) struct Err {
@@ -36,8 +36,7 @@ impl Err {
 }
 
 const STATEMENTS: &str = "building, import, let, grid, level, levels, type, template, override, section, region, massing, option";
-const BODY: &str =
-    "column, wall, slab, beam, door, window, opening, void, space, stair, rooms, remove, replace";
+const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, railing, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
 pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
@@ -892,6 +891,13 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
         Kind::Beam => &[("section", true), ("material", false)],
         Kind::Door => &[("size", true)],
         Kind::Window => &[("size", true), ("sill", false)],
+        Kind::Railing => &[
+            ("height", false),
+            ("post", false),
+            ("every", false),
+            ("infill", false),
+            ("material", false),
+        ],
         _ => &[],
     }
 }
@@ -902,7 +908,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         Some(kd) if !type_props(kd).is_empty() => kd,
         _ => {
             return Err(err(span, "E0015", format!("unknown type kind \"{k}\""))
-                .hint("type kinds: wall, slab, column, beam, door, window"));
+                .hint("type kinds: wall, slab, column, beam, door, window, railing"));
         }
     };
     let name = c.name("a type name")?;
@@ -925,6 +931,13 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         let value = if is_size {
             let (w, h) = c.size()?;
             PropValue::Size(w, h)
+        } else if key == "infill" {
+            let (w, wspan) = c.ident("bars, glass or open")?;
+            if !Infill::ALL.iter().any(|i| i.1 == w) {
+                return Err(err(wspan, "E0016", format!("unknown infill \"{w}\""))
+                    .hint("infill: bars, glass, open"));
+            }
+            PropValue::Word(w)
         } else if key == "material" {
             PropValue::Word(c.ident("a material name")?.0)
         } else {
@@ -941,6 +954,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         Kind::Wall | Kind::Slab => &["thickness"],
         Kind::Column => &["section", "diameter"],
         Kind::Beam => &["section"],
+        Kind::Railing => &["height"],
         _ => &["size"],
     };
     if !required.iter().any(|k| has(k)) {
@@ -952,6 +966,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         .hint(match kind {
             Kind::Wall | Kind::Slab => "e.g. thickness 200",
             Kind::Column | Kind::Beam => "e.g. section 600x600",
+            Kind::Railing => "e.g. height 1100 infill bars material steel",
             _ => "e.g. size 900x2100",
         }));
     }
@@ -1017,6 +1032,11 @@ fn elem_rules(
             true,
             &["within", "outline", "as"],
             &[&["within", "outline"]],
+        ),
+        Railing => (
+            true,
+            &["along", "from", "to", "loop", "offset", "as"],
+            &[&["along", "from", "loop"]],
         ),
         Stair => (
             false,
@@ -1194,7 +1214,7 @@ fn elem_stmt(c: &mut Cursor) -> R<ElemStmt> {
             return Err(err(wspan, "E0019", format!("`{w}` is not allowed on {kw}"))
                 .hint(format!("{kw} takes: {}", allowed.join(", "))));
         }
-        let repeat_ok = kind == ElemKind::Wall && w == "to";
+        let repeat_ok = matches!(kind, ElemKind::Wall | ElemKind::Railing) && w == "to";
         if !repeat_ok && clauses.iter().any(|cl| cl.keyword() == w) {
             return Err(err(t.span, "E0018", format!("`{w}` given twice")));
         }
@@ -1228,6 +1248,7 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Opening => "e.g. opening on 1 between A and B size 1200x600 sill 900",
         ElemKind::Void => "e.g. void within C/3 .. D/4",
         ElemKind::Space => "e.g. space office within A/1 .. C/2",
+        ElemKind::Railing => "e.g. railing R11 along 1 from A to B offset -1500",
         ElemKind::Stair => "e.g. stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000)",
     }
 }

@@ -14,13 +14,16 @@ mod types;
 
 pub use builder::ProjectBuilder;
 pub use element::{
-    Beam, Column, Door, Element, ElementData, Kind, Opening, OpeningHost, Slab, Space, Stair, Wall,
-    WallPath, Window,
+    Beam, Column, Door, Element, ElementData, Kind, Opening, OpeningHost, Railing, Slab, Space,
+    Stair, Wall, WallPath, Window,
 };
 pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef};
 pub use id::{ElementId, ifc_global_id, ifc_global_id_path};
 pub use project::{Level, Look, Project, SectionCut, Stage};
-pub use types::{BeamType, ColumnType, DoorType, Section, SlabType, Types, WallType, WindowType};
+pub use types::{
+    BeamType, ColumnType, DoorType, Infill, RailingType, Section, SlabType, Types, WallType,
+    WindowType,
+};
 
 /// A length in millimetres (D-005, D-018).
 pub type Mm = f64;

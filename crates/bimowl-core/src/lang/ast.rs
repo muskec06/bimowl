@@ -260,10 +260,11 @@ pub enum ElemKind {
     Void,
     Space,
     Stair,
+    Railing,
 }
 
 impl ElemKind {
-    pub const ALL: [ElemKind; 10] = [
+    pub const ALL: [ElemKind; 11] = [
         ElemKind::Column,
         ElemKind::Wall,
         ElemKind::Slab,
@@ -274,6 +275,7 @@ impl ElemKind {
         ElemKind::Void,
         ElemKind::Space,
         ElemKind::Stair,
+        ElemKind::Railing,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -288,6 +290,7 @@ impl ElemKind {
             ElemKind::Void => "void",
             ElemKind::Space => "space",
             ElemKind::Stair => "stair",
+            ElemKind::Railing => "railing",
         }
     }
 

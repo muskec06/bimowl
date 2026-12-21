@@ -140,3 +140,36 @@ fn house_ground_floor_wall_volume_has_no_overlaps() {
     let ring = 9300.0 * 8300.0 - 8700.0 * 7700.0;
     close(gross, (ring + 7700.0 * 200.0 + 4250.0 * 100.0) * 2900.0);
 }
+
+#[test]
+fn railing_bars_are_close_enough() {
+    let t = RailingType {
+        height: 1100.0,
+        post: 40.0,
+        every: 1200.0,
+        infill: Infill::Bars,
+        material: "steel".into(),
+    };
+    let parts = railing(&t, Point2::new(0.0, 0.0), Point2::new(5000.0, 0.0), 3000.0);
+    let x = |p: &Prism| match &p.profile {
+        Profile::Polygon { outer, .. } => outer
+            .iter()
+            .fold((Mm::MAX, Mm::MIN), |(a, b), q| (a.min(q.x), b.max(q.x))),
+        Profile::Circle { .. } => unreachable!(),
+    };
+    // it fills its line from end to end and its height from the floor up
+    let (lo, hi) = parts
+        .iter()
+        .map(x)
+        .fold((Mm::MAX, Mm::MIN), |a, b| (a.0.min(b.0), a.1.max(b.1)));
+    let top = parts.iter().map(|p| p.z1).fold(0.0, Mm::max);
+    assert_eq!((lo, hi, top), (0.0, 5000.0, 4100.0));
+    // half way up, no gap between posts and bars lets a 100 mm ball through
+    let mut at: Vec<(Mm, Mm)> = parts
+        .iter()
+        .filter(|p| p.z0 < 3500.0 && p.z1 > 3500.0)
+        .map(x)
+        .collect();
+    at.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert!(at.windows(2).all(|w| w[1].0 - w[0].1 <= 100.0), "{at:?}");
+}

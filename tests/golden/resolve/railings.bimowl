@@ -1,0 +1,20 @@
+building "Rails"
+grid x A..C every 6000
+grid y 1..2 every 5000
+level L00 at 0 use floor
+level L01 at 3000 use floor
+type slab S20 thickness 200 material concrete
+type railing R11 height 1100 infill bars material steel
+type railing G12 height 1200 post 50 every 1500 infill glass material aluminium
+type railing O09 height 900 infill open
+region all within A/1 .. C/2
+region hole within A/1 .. B/2 inset 1500
+template floor
+  slab S20 within all
+  void within hole
+  railing R11 loop hole
+  railing G12 along 1, 2 from A to C
+  railing O09 from B/1 to B/2 to C/2 as path
+override L01
+  remove railing 2
+  replace railing hole with O09

@@ -5,9 +5,9 @@
 //! are anchors without a grid axis: plain offsets from the world origin.
 
 use bimowl_core::model::{
-    Anchor, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, GridRef, Kind, Mm,
-    Opening, OpeningHost, Point2, Project, Section, Slab, SlabType, Space, Stair, Wall, WallPath,
-    WallType, Window, WindowType,
+    Anchor, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, GridRef, Infill, Kind,
+    Mm, Opening, OpeningHost, Point2, Project, Railing, RailingType, Section, Slab, SlabType,
+    Space, Stair, Wall, WallPath, WallType, Window, WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -367,6 +367,30 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 boundary: outline(&it.solids),
                 massing: false,
             }),
+            Kind::Railing => {
+                let b = long_band(&it.solids);
+                let (start, end) = b.ends();
+                let height = z1 - z0;
+                ElementData::Railing(Railing {
+                    railing_type: file_type(
+                        &mut t.railing,
+                        (it.kind, &s.ty, format!("{height:.0}")),
+                        // posts and infill are in the solids; the type only names them
+                        RailingType {
+                            height,
+                            post: b.width(),
+                            every: b.length(),
+                            infill: Infill::Open,
+                            material,
+                        },
+                        |a, b| close(a.height, b.height),
+                    ),
+                    path: WallPath::Between {
+                        start: anchor(start),
+                        end: anchor(end),
+                    },
+                })
+            }
             Kind::Stair => {
                 // it climbs from its lowest step to its highest
                 let mut b = long_band(&it.solids);

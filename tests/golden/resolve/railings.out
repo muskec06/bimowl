@@ -1,0 +1,25 @@
+building "Rails"
+grid x A=0 B=6000 C=12000
+grid y 1=0 2=5000
+level L00 0
+level L01 3000
+L00/slab/all S20 [(0,0) (12000,0) (12000,5000) (0,5000)]
+L00/opening/hole in all [(1500,1500) (4500,1500) (4500,3500) (1500,3500)]
+L00/railing/hole.1 R11 (1500,1500)-(4500,1500)
+L00/railing/hole.2 R11 (4500,1500)-(4500,3500)
+L00/railing/hole.3 R11 (4500,3500)-(1500,3500)
+L00/railing/hole.4 R11 (1500,3500)-(1500,1500)
+L00/railing/1.A-C G12 (0,0)-(12000,0)
+L00/railing/2.A-C G12 (0,5000)-(12000,5000)
+L00/railing/path.1 O09 (6000,0)-(6000,5000)
+L00/railing/path.2 O09 (6000,5000)-(12000,5000)
+L01/slab/all S20 [(0,0) (12000,0) (12000,5000) (0,5000)]
+L01/opening/hole in all [(1500,1500) (4500,1500) (4500,3500) (1500,3500)]
+L01/railing/hole.1 O09 (1500,1500)-(4500,1500)
+L01/railing/hole.2 O09 (4500,1500)-(4500,3500)
+L01/railing/hole.3 O09 (4500,3500)-(1500,3500)
+L01/railing/hole.4 O09 (1500,3500)-(1500,1500)
+L01/railing/1.A-C G12 (0,0)-(12000,0)
+L01/railing/path.1 O09 (6000,0)-(6000,5000)
+L01/railing/path.2 O09 (6000,5000)-(12000,5000)
+ok: 2 levels, 2 slabs, 2 openings, 15 railings

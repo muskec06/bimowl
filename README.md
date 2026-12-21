@@ -83,7 +83,7 @@ and `preview` as tools with
 the same short output; paths must stay inside the root. Client config:
 `{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.
 Agents start from [AGENTS.md](AGENTS.md); the system prompt with a tested language card is
-[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,646 estimated tokens, `python3 scripts/prompt-size.py`).
+[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,690 estimated tokens, `python3 scripts/prompt-size.py`).
 
 ## Agent evals
 Recorded sessions replayed against the current build (docs/EVALS.md): hand-written
@@ -94,26 +94,26 @@ only call `./bw` (bimowl commands plus read/write). Table written by `python3 sc
 | --- | --- | ---: | ---: | ---: | ---: |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 65,771 |
-| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 1,903 (est.) |
+| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 1,947 (est.) |
 | house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 68,084 |
 | house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 64,581 |
-| house-new | reference (hand-written) | 1 | 1/1 | 4 | 1,942 (est.) |
+| house-new | reference (hand-written) | 1 | 1/1 | 4 | 1,987 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,195 (est.) |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,257 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,238 (est.) |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,301 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
-| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 1,824 (est.) |
+| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 1,869 (est.) |
 | tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | 69,116 |
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
-| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 1,854 (est.) |
+| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 1,898 (est.) |
 
 - claude haiku (subagent): 6/6 runs pass, median 7 tool calls, median 68,600 tokens per task.
 - claude sonnet (subagent): 6/6 runs pass, median 6.5 tool calls, median 66,548 tokens per task.
-- reference (hand-written): 6/6 runs pass, median 4.5 tool calls, median 1,922 tokens per task.
+- reference (hand-written): 6/6 runs pass, median 4.5 tool calls, median 1,967 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->

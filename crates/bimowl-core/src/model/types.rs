@@ -56,6 +56,33 @@ pub struct WindowType {
     pub sill: Mm,
 }
 
+/// What fills a railing between its posts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Infill {
+    Bars,
+    Glass,
+    Open,
+}
+
+impl Infill {
+    pub const ALL: [(Infill, &str); 3] = [
+        (Infill::Bars, "bars"),
+        (Infill::Glass, "glass"),
+        (Infill::Open, "open"),
+    ];
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RailingType {
+    pub height: Mm,
+    /// Side of a square post; the hand rail is as wide.
+    pub post: Mm,
+    /// Largest distance between posts.
+    pub every: Mm,
+    pub infill: Infill,
+    pub material: String,
+}
+
 /// All types of a project, by name. Sorted maps keep iteration deterministic (D-011).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Types {
@@ -65,4 +92,5 @@ pub struct Types {
     pub beam: BTreeMap<String, BeamType>,
     pub door: BTreeMap<String, DoorType>,
     pub window: BTreeMap<String, WindowType>,
+    pub railing: BTreeMap<String, RailingType>,
 }

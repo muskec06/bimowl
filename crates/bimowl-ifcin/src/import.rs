@@ -55,6 +55,7 @@ fn kind_of(class: &str) -> Option<Kind> {
         "IFCWINDOW" | "IFCWINDOWSTANDARDCASE" => Kind::Window,
         "IFCSPACE" => Kind::Space,
         "IFCSTAIR" => Kind::Stair,
+        "IFCRAILING" => Kind::Railing,
         "IFCOPENINGELEMENT" | "IFCOPENINGSTANDARDCASE" => Kind::Opening,
         _ => return None,
     })

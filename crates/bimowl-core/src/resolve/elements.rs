@@ -12,7 +12,7 @@ use crate::lang::ast::{
 };
 use crate::model::{
     Anchor, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Mm, Opening,
-    OpeningHost, Point2, Project, Slab, Space, Stair, Wall, WallPath, Window,
+    OpeningHost, Point2, Project, Railing, Slab, Space, Stair, Wall, WallPath, Window,
 };
 use std::collections::HashSet;
 
@@ -69,6 +69,7 @@ fn kind_of(ek: ElemKind) -> Kind {
         ElemKind::Opening | ElemKind::Void => Kind::Opening,
         ElemKind::Space => Kind::Space,
         ElemKind::Stair => Kind::Stair,
+        ElemKind::Railing => Kind::Railing,
     }
 }
 
@@ -521,6 +522,7 @@ impl B<'_, '_> {
             Kind::Beam => t.beam.contains_key(name),
             Kind::Door => t.door.contains_key(name),
             Kind::Window => t.window.contains_key(name),
+            Kind::Railing => t.railing.contains_key(name),
             _ => true,
         }
     }
@@ -534,12 +536,14 @@ impl B<'_, '_> {
             Kind::Beam => t.beam.keys().collect(),
             Kind::Door => t.door.keys().collect(),
             Kind::Window => t.window.keys().collect(),
+            Kind::Railing => t.railing.keys().collect(),
             _ => Vec::new(),
         };
         if names.is_empty() {
             let ex = match k {
                 Kind::Wall | Kind::Slab => "thickness 200",
                 Kind::Column | Kind::Beam => "section 600x600",
+                Kind::Railing => "height 1100",
                 _ => "size 900x2100",
             };
             format!("declare one: type {k} <name> {ex}")
@@ -659,7 +663,7 @@ impl B<'_, '_> {
                     self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
                 }
             }
-            ElemKind::Wall | ElemKind::Beam => {
+            ElemKind::Wall | ElemKind::Beam | ElemKind::Railing => {
                 let from = e.clauses.iter().find_map(|c| match c {
                     Clause::From(x) => Some(x),
                     _ => None,
@@ -695,7 +699,12 @@ impl B<'_, '_> {
                     );
                 }
                 let mk = |path: WallPath, start: &Anchor, end: &Anchor| -> ElementData {
-                    if e.kind == ElemKind::Wall {
+                    if e.kind == ElemKind::Railing {
+                        ElementData::Railing(Railing {
+                            railing_type: String::new(),
+                            path,
+                        })
+                    } else if e.kind == ElemKind::Wall {
                         ElementData::Wall(Wall {
                             wall_type: String::new(),
                             path,
@@ -774,7 +783,7 @@ impl B<'_, '_> {
                                 _ => return,
                             },
                         };
-                        if e.kind == ElemKind::Wall {
+                        if e.kind != ElemKind::Beam {
                             let path = WallPath::Along {
                                 axis: ax.clone(),
                                 from: f.0.clone(),
@@ -1582,7 +1591,8 @@ fn set_type(data: &mut ElementData, t: &str) {
         ElementData::Beam(b) => &mut b.beam_type,
         ElementData::Door(d) => &mut d.door_type,
         ElementData::Window(w) => &mut w.window_type,
-        _ => return,
+        ElementData::Railing(r) => &mut r.railing_type,
+        ElementData::Opening(_) | ElementData::Space(_) | ElementData::Stair(_) => return,
     };
     *slot = t.to_string();
 }
@@ -1639,6 +1649,12 @@ pub(super) fn dump(p: &Project) -> String {
                 format!("{} {}-{}", w.wall_type, pt(a), pt(b))
             }
             ElementData::Slab(sl) => format!("{} [{}]", sl.slab_type, poly(&sl.boundary)),
+            ElementData::Railing(r) => {
+                let (a, b) = p
+                    .wall_endpoints(&r.path)
+                    .map_or((None, None), |(a, b)| (Some(a), Some(b)));
+                format!("{} {}-{}", r.railing_type, pt(a), pt(b))
+            }
             ElementData::Beam(b) => format!(
                 "{} {}-{} top {}",
                 b.beam_type,

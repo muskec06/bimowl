@@ -38,8 +38,9 @@ DOOR                6.000 pcs x     5,000.00 =        30,000.00  Doors, supply a
 WINDOW             15.840 m2  x     3,500.00 =        55,440.00  Windows, supply and fit
 STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
 SCREED            144.000 m2  x       700.00 =       100,800.00  Floor screed and finish
-examples/sample.prices:17:1 warning W0202 map CONC-WALL wall matches no element
-examples/sample.prices:20:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:22:1 warning W0202 map CONC-COL column matches no element
-examples/sample.prices:23:1 warning W0202 map CONC-BEAM beam matches no element
-4 warnings
+examples/sample.prices:18:1 warning W0202 map CONC-WALL wall matches no element
+examples/sample.prices:21:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:23:1 warning W0202 map CONC-COL column matches no element
+examples/sample.prices:24:1 warning W0202 map CONC-BEAM beam matches no element
+examples/sample.prices:28:1 warning W0202 map RAILING railing matches no element
+5 warnings

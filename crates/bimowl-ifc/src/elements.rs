@@ -119,7 +119,8 @@ impl Ifc<'_> {
                 | ElementData::Slab(_)
                 | ElementData::Column(_)
                 | ElementData::Beam(_)
-                | ElementData::Stair(_) => {
+                | ElementData::Stair(_)
+                | ElementData::Railing(_) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
                     let shape = self.shape(&it.solids, base);
                     let (ent, pt) = match e.kind() {
@@ -128,6 +129,7 @@ impl Ifc<'_> {
                         Kind::Slab => ("IFCSLAB", ".FLOOR."),
                         Kind::Column => ("IFCCOLUMN", ".COLUMN."),
                         Kind::Beam => ("IFCBEAM", ".BEAM."),
+                        Kind::Railing => ("IFCRAILING", ".GUARDRAIL."),
                         _ => ("IFCSTAIR", ".STRAIGHT_RUN_STAIR."),
                     };
                     let r = self.st.add(ent, &format!("{},{pt}", head(pl, shape)));
@@ -309,6 +311,7 @@ impl Ifc<'_> {
                     "Qto_StairBaseQuantities",
                     &[(Length, "Length"), (Risers, "NumberOfRiser")],
                 ),
+                Kind::Railing => ("Qto_RailingBaseQuantities", &[(Length, "Length")]),
                 Kind::Opening => continue,
             };
             let mut qs = Vec::new();
@@ -376,6 +379,15 @@ impl Ifc<'_> {
                     "IFCBEAMTYPE",
                     ".BEAM.",
                     t.beam
+                        .get(&name)
+                        .map(|x| x.material.clone())
+                        .unwrap_or_default(),
+                    None,
+                ),
+                Kind::Railing => (
+                    "IFCRAILINGTYPE",
+                    ".GUARDRAIL.",
+                    t.railing
                         .get(&name)
                         .map(|x| x.material.clone())
                         .unwrap_or_default(),

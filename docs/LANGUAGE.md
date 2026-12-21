@@ -20,6 +20,7 @@ type column C60 section 600x600 material concrete # or: diameter 500
 type beam   B50 section 500x700 material concrete # width x depth
 type door   D90 size 900x2100
 type window F15 size 1500x1800 sill 900           # sill: default height above the level
+type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
 section S1 along B from 1 to 6                    # vertical cut for drawings, seen towards east
 section S2 along 3 offset 600 from A to H look south   # moved 600 mm towards +y
 ```
@@ -155,6 +156,7 @@ and kind and must not contain `/`.
 | `slab S25 outline A/1 C/1 C/3 A/3 as odd` | needs `as` |
 | `beam B50 along * [drop 100]` | one per bay: `1.A-B` |
 | `beam B50 from A/1 to C/3 as diag` | needs `as` |
+| `railing R11 along 1 from A to B [offset -1500]`, `from … to …`, `loop …` | as for walls |
 | `door D90 on 1 between A and B [at 1200]` | `1.A-B` |
 | `door D90 in hall at 500` | needs `as` |
 | `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-H`; `each bay`: `1.A-B`, …; `count`: `.1`, `.2` |
@@ -169,6 +171,8 @@ Meaning of the clauses:
 - `offset` moves a wall perpendicular to its axis (+x for x axes, +y for y axes); a wall is
   centred on its line.
 - Walls and columns run from their level up to the next level unless `height` is given.
+- A railing stands on the floor of its level, centred on its line; its height, posts and infill
+  (bars at most 110 mm apart, glass, or open) come from the type. It is measured in metres.
 - Slab tops are at the level elevation. A beam belongs to the level it carries; its top is
   at the level elevation minus `drop`.
 - `on` takes exactly one axis (write one line per facade).
@@ -195,7 +199,7 @@ After resolving, `check` lints the geometry (skip with `--no-lint`); warnings si
 that made the element: W0501 collinear walls overlap, W0502 wall end on nothing (end walls on
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column without a
 column below, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
-than 1 m outside the grid.
+than 1 m outside the grid, W0508 railing without a floor beside it.
 
 `bimowl clash` finds walls, slabs, columns, beams and stairs whose solids overlap by more than
 1 mm (C0001, located on the first element). These contacts are how a building is made and are

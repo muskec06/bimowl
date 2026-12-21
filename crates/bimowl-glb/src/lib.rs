@@ -190,6 +190,7 @@ pub fn colour(material: &str) -> [u8; 3] {
         "gypsum" | "plaster" => [238, 238, 234],
         "wood" | "timber" => [139, 90, 43],
         "steel" => [120, 130, 140],
+        "aluminium" | "aluminum" => [176, 180, 184],
         "massing" => [214, 222, 232],
         _ => [200, 200, 200],
     }

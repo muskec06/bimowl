@@ -10,7 +10,8 @@
 //! crossings ([`joins`]).
 
 use bimowl_core::model::{
-    Anchor, ElementData, ElementId, Kind, Mm, OpeningHost, Point2, Project, Section,
+    Anchor, ElementData, ElementId, Infill, Kind, Mm, OpeningHost, Point2, Project, RailingType,
+    Section,
 };
 use std::collections::{BTreeMap, HashMap};
 
@@ -215,6 +216,53 @@ impl Ctx<'_> {
     }
 }
 
+/// Height of a hand rail and of the lower rail.
+const RAIL: Mm = 40.0;
+/// Clear space under the infill.
+const RAIL_GAP: Mm = 80.0;
+/// Side of a bar and thickness of a glass panel.
+const BAR: Mm = 12.0;
+/// Largest distance between bar centres: no gap wider than 100 mm.
+const BAR_STEP: Mm = 110.0;
+
+/// Posts, hand rail and infill of a railing from `a` to `b` on a floor at `z`.
+fn railing(t: &RailingType, a: Point2, b: Point2, z: Mm) -> Vec<Prism> {
+    let len = dist(a, b);
+    let part = |w: Mm, (u0, u1): (Mm, Mm), (z0, z1): (Mm, Mm)| Prism {
+        profile: Profile::poly(band(a, b, w, u0, u1)),
+        z0: z + z0,
+        z1: z + z1,
+    };
+    let under = t.height - RAIL;
+    let mut out = vec![part(t.post, (0.0, len), (under, t.height))];
+    if len <= 2.0 * t.post || under <= RAIL_GAP + RAIL {
+        return out;
+    }
+    let bays = (len / t.every.max(2.0 * t.post)).ceil().max(1.0);
+    let step = (len - t.post) / bays;
+    for i in 0..=bays as usize {
+        let u = i as Mm * step;
+        out.push(part(t.post, (u, u + t.post), (0.0, under)));
+    }
+    for i in 0..bays as usize {
+        let (u0, u1) = (i as Mm * step + t.post, (i as Mm + 1.0) * step);
+        match t.infill {
+            Infill::Open => {}
+            Infill::Glass => out.push(part(BAR, (u0, u1), (RAIL_GAP, under))),
+            Infill::Bars => {
+                out.push(part(BAR, (u0, u1), (RAIL_GAP, RAIL_GAP + RAIL)));
+                let n = ((u1 - u0) / BAR_STEP).ceil();
+                for k in 1..n as usize {
+                    let u = u0 + (u1 - u0) * k as Mm / n;
+                    let at = (u - BAR / 2.0, u + BAR / 2.0);
+                    out.push(part(BAR, at, (RAIL_GAP + RAIL, under)));
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Builds the geometry of every element of `p`. Unknown references (which the resolver
 /// rejects) give empty or zero-sized geometry rather than a panic.
 pub fn build(p: &Project) -> Geometry {
@@ -292,6 +340,14 @@ pub fn build(p: &Project) -> Geometry {
                     z0: z,
                     z1: z + c.height.unwrap_or(storey),
                 });
+            }
+            ElementData::Railing(r) => {
+                if let (Some(rt), Some((a, b))) =
+                    (t.railing.get(&r.railing_type), p.wall_endpoints(&r.path))
+                {
+                    material = rt.material.clone();
+                    solids = railing(rt, a, b, z);
+                }
             }
             ElementData::Slab(s) => {
                 let st = t.slab.get(&s.slab_type);

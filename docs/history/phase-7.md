@@ -27,6 +27,15 @@
 - Decision: D-054. Evals 15/15 on frozen starts (evals/start/).
 - Open: rooms split in one direction at a time; overrides that change a wall's type do not move rooms.
 
+### phase-7/04-progressive-design — done (48edbca)
+- What exists: `massing` statement (elements.rs `B::massing`, `Space.massing`), model/project.rs
+  `Stage`, `Project::{stage, open_levels}`; brief eval.rs `Outcome.later`; `test --final`,
+  `qto --by use`, MCP `final`; eval task office-new (empty start; Sonnet 5 calls, Haiku 22).
+- Next step will use: resolve `load_with`, `Params::read`, `Takeoff::{outer, by_use}`, brief `evaluate`.
+- Run: `cargo run -q -p bimowl-cli -- test tests/golden/test/massing.bimowl --brief tests/golden/test/massing.req`
+- Decision: D-055. Interim report: docs/reports/2026-12-21-phase-7-interim.md.
+- Open: massing is a rectangle per line; the stage is advice, agents may skip it.
+
 ## Phase 7 steps
 
 | Step | Status | Commit |

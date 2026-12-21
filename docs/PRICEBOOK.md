@@ -29,6 +29,7 @@ Measures per kind (from `bimowl qto`):
 | column, beam | count (pcs), length (m), volume (m3) |
 | door, window, opening | count (pcs), area (m2) |
 | stair | count, risers (pcs), length (m) |
+| railing | length, height (m) |
 
 Arithmetic: each element's quantity is rounded to 0.001 of its unit; an item's amount is
 quantity × price, rounded to 0.01 once per item. Openings are already deducted from their

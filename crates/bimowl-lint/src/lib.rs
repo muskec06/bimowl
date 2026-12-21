@@ -11,12 +11,16 @@
 //! - W0505 spaces overlap (a room inside a flat, a space of another usage, is fine)
 //! - W0506 stair has no slab opening on the level it climbs to
 //! - W0507 element lies outside the grid (more than 1 m beyond its outer axes)
+//! - W0508 railing has no floor under it
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Profile};
 use std::collections::HashMap;
+
+/// How far beside a railing its floor may end (mm).
+const BESIDE: Mm = 100.0;
 
 /// Distances under this (mm) count as touching.
 const TOUCH: Mm = 1.0;
@@ -375,6 +379,47 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     s.to_level
                 ),
                 "add `void in <slab> within …` over the stair on that level",
+            );
+        }
+    }
+    // W0508: railings without floor on either side
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Railing(r) = &e.data else {
+            continue;
+        };
+        let floors: Vec<&Vec<Point2>> = p
+            .elements
+            .iter()
+            .zip(&g.items)
+            .filter(|(x, _)| x.level == e.level && x.kind() == Kind::Slab)
+            .filter_map(|(_, it)| match it.solids.first().map(|s| &s.profile) {
+                Some(Profile::Polygon { outer, .. }) => Some(outer),
+                _ => None,
+            })
+            .collect();
+        let Some((a, b)) = p.wall_endpoints(&r.path) else {
+            continue;
+        };
+        let l = (b.x - a.x).hypot(b.y - a.y);
+        if floors.is_empty() || l < 1.0 {
+            continue;
+        }
+        let (nx, ny) = ((a.y - b.y) / l * BESIDE, (b.x - a.x) / l * BESIDE);
+        let on = |t: f64| {
+            let (x, y) = (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+            let near = [
+                Point2::new(x, y),
+                Point2::new(x + nx, y + ny),
+                Point2::new(x - nx, y - ny),
+            ];
+            floors.iter().any(|f| near.iter().any(|q| inside(*q, f)))
+        };
+        if (0..10).any(|k| !on((k as f64 + 0.5) / 10.0)) {
+            warn(
+                i,
+                "W0508",
+                format!("railing {} has no floor under it", e.id()),
+                "put it on the edge of a slab of the same level",
             );
         }
     }

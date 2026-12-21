@@ -52,5 +52,6 @@ DOOR              145.000 pcs x     5,000.00 =       725,000.00  Doors, supply a
 WINDOW          11854.080 m2  x     3,500.00 =    41,489,280.00  Windows, supply and fit
 STAIR              61.000 pcs x    60,000.00 =     3,660,000.00  Stair flight, concrete
 SCREED          51846.480 m2  x       700.00 =    36,292,536.00  Floor screed and finish
-examples/sample.prices:18:1 warning W0202 map MAS-WALL wall matches no element
-1 warning
+examples/sample.prices:19:1 warning W0202 map MAS-WALL wall matches no element
+examples/sample.prices:28:1 warning W0202 map RAILING railing matches no element
+2 warnings

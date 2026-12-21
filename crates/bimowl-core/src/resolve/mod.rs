@@ -15,8 +15,8 @@ use crate::diag::{Diagnostic, Severity};
 use crate::lang::ast::{BodyStmt, Name, NameItem, Spacing, Span, StmtKind};
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, ColumnType, DoorType, Grid, Kind, Level, Look, Mm, Point2, Project,
-    Section, SectionCut, SlabType, Types, WallType, WindowType,
+    Axis, AxisDir, BeamType, ColumnType, DoorType, Grid, Infill, Kind, Level, Look, Mm, Point2,
+    Project, RailingType, Section, SectionCut, SlabType, Types, WallType, WindowType,
 };
 use std::collections::HashMap;
 
@@ -543,6 +543,26 @@ impl<'a> Ctx<'a> {
                             width,
                             height,
                             sill,
+                        },
+                    )
+                    .is_some()
+            }
+            Kind::Railing => {
+                let infill = props.iter().find_map(|p| match (&p.key, &p.value) {
+                    (&"infill", PropValue::Word(w)) => {
+                        Infill::ALL.iter().find(|i| i.1 == w).map(|i| i.0)
+                    }
+                    _ => None,
+                });
+                t.railing
+                    .insert(
+                        n,
+                        RailingType {
+                            height: num("height").unwrap_or_default(),
+                            post: num("post").unwrap_or(40.0),
+                            every: num("every").unwrap_or(1200.0),
+                            infill: infill.unwrap_or(Infill::Bars),
+                            material,
                         },
                     )
                     .is_some()

@@ -129,6 +129,7 @@ fn line_layer(kind: Kind) -> Option<&'static str> {
     match kind {
         Kind::Door => Some("A-DOOR"),
         Kind::Window => Some("A-GLAZ"),
+        Kind::Railing => Some("A-HRAL"),
         Kind::Wall | Kind::Column | Kind::Beam | Kind::Stair => Some("A-WALL-PRJ"),
         _ => None,
     }

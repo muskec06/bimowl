@@ -168,3 +168,19 @@ fn examples_are_clash_free() {
         );
     }
 }
+
+#[test]
+fn a_railing_needs_floor_beside_it() {
+    let found = run(
+        "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+         type slab S thickness 200 material concrete\ntype railing R height 1100\n\
+         region all within A/1 .. B/2\nregion hole of all inset 1500\ntemplate t\n  slab S within all\n  \
+         void within hole\n  railing R loop all\n  railing R loop hole\n  \
+         railing R along 1 offset -500 as out\n",
+    );
+    let got: Vec<String> = found
+        .iter()
+        .map(|d| format!("{} {}", d.line, d.code))
+        .collect();
+    assert_eq!(got, ["13 W0508"]);
+}

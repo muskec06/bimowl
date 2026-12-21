@@ -55,6 +55,7 @@ type column C50 section 500x500 material concrete
 type beam   B30 section 300x500 material concrete    # width x depth
 type door   D90 size 900x2100
 type window F15 size 1500x1500 sill 900
+type railing R11 height 1100 infill bars material steel    # or: infill glass, infill open
 region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of core [without b]
 region flight of core west 2400 inset 0x700 #   [west|east|south|north mm] [inset mm]
 massing office within A/1 .. D/3 levels L00..L02   # early areas; gone where a level has spaces
@@ -86,6 +87,7 @@ template roof
   wall W25 along 1, 3 height 1100           # parapets
   wall W25 along A, D height 1100
   void within core as shaft                 # the stair arrives here
+  railing R11 from core.sw to core.se as guard   # along, from/to, loop: as for walls
 override L00
   replace column at */* with C50            # change the type of matching elements
   remove window *

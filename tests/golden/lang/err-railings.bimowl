@@ -1,0 +1,8 @@
+type railing R1 post 40
+type railing R2 height 1100 infill wood
+type railing R3 height 1100 width 3
+type railing R4 height 1100
+template t
+  railing R4 as x
+  railing R4 along 1 height 900
+  railing from A/1 to B/1 as y

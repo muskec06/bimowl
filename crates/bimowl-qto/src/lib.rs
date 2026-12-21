@@ -77,6 +77,7 @@ impl Measure {
             Kind::Column | Kind::Beam => &[Count, Length, Volume],
             Kind::Door | Kind::Window | Kind::Opening => &[Count, Area],
             Kind::Stair => &[Count, Risers, Length],
+            Kind::Railing => &[Length, Height],
         }
     }
 }
@@ -272,6 +273,10 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                     (Perimeter, perimeter * M),
                     (Volume, it.net_volume() * M3),
                 ]
+            }
+            ElementData::Railing(r) => {
+                let length = p.wall_endpoints(&r.path).map_or(0.0, |(a, b)| flat(a, b));
+                vec![(Length, length * M), (Height, height(it) * M)]
             }
             ElementData::Stair(s) => {
                 let mut q = vec![(Count, 1.0)];

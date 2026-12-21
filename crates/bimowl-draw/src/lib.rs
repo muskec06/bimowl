@@ -27,7 +27,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 16] = [
+pub const LAYERS: [&str; 17] = [
     "S-GRID",
     "S-SLAB-EDGE",
     "A-WALL",
@@ -40,6 +40,7 @@ pub const LAYERS: [&str; 16] = [
     "A-DOOR",
     "A-GLAZ",
     "A-STAIR",
+    "A-HRAL",
     "A-AREA",
     "A-LEVEL",
     "A-ANNO",
@@ -633,6 +634,17 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         {
             d.push("A-STAIR", Some(&id), Shape::Line(a, b));
             d.push("A-STAIR", Some(&id), Shape::Text(a, TEXT, "UP".into()));
+        }
+    }
+
+    // railings from above: the hand rail
+    for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Railing) {
+        let id = it.id.to_string();
+        let top = it.solids.iter().map(|s| s.z1).fold(f64::MIN, f64::max);
+        for s in it.solids.iter().filter(|s| s.z1 > top - 1.0) {
+            if let Some(o) = outline(&s.profile) {
+                d.push("A-HRAL", Some(&id), Shape::Polygon(o.to_vec()));
+            }
         }
     }
 

@@ -24,6 +24,7 @@ BIMOWL = os.environ.get("BIMOWL", "target/release/bimowl")
 CLASSES = {
     "wall": "IfcWall", "slab": "IfcSlab", "column": "IfcColumn", "beam": "IfcBeam",
     "door": "IfcDoor", "window": "IfcWindow", "space": "IfcSpace", "stair": "IfcStair",
+    "railing": "IfcRailing",
 }
 VOLUME_MAX_ELEMENTS = 1000  # geometry kernel volumes only on small models (time)
 VOLUME_TOLERANCE = 0.005  # 0.5 %, PROJECT.md §7
@@ -37,7 +38,7 @@ QTO_NAMES = {
     "beam": {"length": "Length", "volume": "NetVolume"},
     "door": {"area": "Area"}, "window": {"area": "Area"},
     "space": {"area": "GrossFloorArea", "perimeter": "GrossPerimeter", "volume": "GrossVolume"},
-    "stair": {"length": "Length", "risers": "NumberOfRiser"},
+    "stair": {"length": "Length", "risers": "NumberOfRiser"}, "railing": {"length": "Length"},
 }
 LENGTHS = {"length", "height", "perimeter"}
 

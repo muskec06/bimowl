@@ -18,10 +18,11 @@ pub enum Kind {
     Window,
     Space,
     Stair,
+    Railing,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 9] = [
+    pub const ALL: [Kind; 10] = [
         Kind::Wall,
         Kind::Slab,
         Kind::Column,
@@ -31,6 +32,7 @@ impl Kind {
         Kind::Window,
         Kind::Space,
         Kind::Stair,
+        Kind::Railing,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -44,6 +46,7 @@ impl Kind {
             Kind::Window => "window",
             Kind::Space => "space",
             Kind::Stair => "stair",
+            Kind::Railing => "railing",
         }
     }
 
@@ -167,6 +170,13 @@ pub struct Stair {
     pub to_level: String,
 }
 
+/// Guard rail standing on the floor of its level; its height comes from the type.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Railing {
+    pub railing_type: String,
+    pub path: WallPath,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ElementData {
     Wall(Wall),
@@ -178,6 +188,7 @@ pub enum ElementData {
     Window(Window),
     Space(Space),
     Stair(Stair),
+    Railing(Railing),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -200,6 +211,7 @@ impl Element {
             ElementData::Window(_) => Kind::Window,
             ElementData::Space(_) => Kind::Space,
             ElementData::Stair(_) => Kind::Stair,
+            ElementData::Railing(_) => Kind::Railing,
         }
     }
 
@@ -217,6 +229,7 @@ impl Element {
             ElementData::Beam(b) => Some(&b.beam_type),
             ElementData::Door(d) => Some(&d.door_type),
             ElementData::Window(w) => Some(&w.window_type),
+            ElementData::Railing(r) => Some(&r.railing_type),
             ElementData::Opening(_) | ElementData::Space(_) | ElementData::Stair(_) => None,
         }
     }

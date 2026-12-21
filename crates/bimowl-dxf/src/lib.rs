@@ -23,6 +23,7 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "A-LEVEL" => (8, "DASHED", 13),
         "A-WALL-PRJ" => (8, "Continuous", 18),
         "A-GLAZ" => (4, "Continuous", 13),
+        "A-HRAL" => (6, "Continuous", 18),
         "A-DIMS" => (3, "Continuous", 13),
         _ => (7, "Continuous", 18),
     }
