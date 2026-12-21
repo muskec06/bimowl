@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/05-ifc-validation
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-1/06-phase-2-plan
+**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-1-interim.md
 **Completed phases:** 0
 
@@ -33,10 +33,19 @@ Rules: CLAUDE.md → "Session routine".
 | [02-step-writer](steps/phase-1/02-step-writer.md) | done | 6ab75be |
 | [03-ifc-elements](steps/phase-1/03-ifc-elements.md) | done | 8024d65 |
 | [04-glb-and-preview](steps/phase-1/04-glb-and-preview.md) | done | 11f2281 |
-| [05-ifc-validation](steps/phase-1/05-ifc-validation.md) | pending | |
+| [05-ifc-validation](steps/phase-1/05-ifc-validation.md) | done | d976ac6 |
 | [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-1/05-ifc-validation — done (d976ac6)
+- What exists: scripts/ifc-validate.py (IfcOpenShell validate + EXPRESS rules, IFC class counts
+  vs `bimowl stats --json`, wall/slab kernel volumes within 0.5 % up to 1,000 elements,
+  `--expect-invalid`); CI job `ifc-validate` (+ IFC/GLB artifacts, 14 days); check.sh `ifc:` line.
+- Next step will use: `stats --json` now has `volume_m3` per kind (net prism volume).
+- Run: `python3 scripts/ifc-validate.py examples/*/`
+- Decision: D-026 (IfcOpenShell 0.9.0.post1 + pytest pinned in scripts/requirements-ifc.txt).
+- Open: house and residential wall/slab volumes agree exactly; fixture tests/fixtures/ifc/broken.ifc.
 
 ### phase-1/04-glb-and-preview — done (11f2281)
 - What exists: crate `bimowl-glb` — `shapes(p, level)`, `glb::write(p, level) -> Vec<u8>`
@@ -56,16 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: walls/slabs keep full profiles, openings cut them; Psets skipped for now.
 - Open: tower IFC 0.34 s, 8 MB; IfcOpenShell 0.9.0 validate (incl. EXPRESS rules): 0 issues
   on all examples; wall/slab volumes match bimowl-geom exactly.
-
-### phase-1/02-step-writer — done (6ab75be)
-- What exists: crate `bimowl-ifc` — `step::{Step, Ref, s, opt, real, list}`, `Ifc::new(&Project)`
-  (header entities, units mm, project/site/building/storeys, IfcGrid), `Ifc::{gid, placement,
-  finish}`, `write(p, file_name)`; core `ifc_global_id_path`; tests/golden/ifc/house.ifc.
-- Next step will use: `Ifc.storeys[i] = (storey, placement)`, `Ifc.body` context, `Ifc::gid(path)`.
-- Run: `BLESS=1 cargo test -q -p bimowl-ifc` (regenerate golden)
-- Decision: no OwnerHistory (optional in IFC4); fixed header time stamp; grid in the building.
-- Open: BuildingML source not found in one search, nothing borrowed (no NOTICE entry).
-  `pip install ifcopenshell` (0.9.0.post1) works in the container: house.ifc validates clean.
 
 ## Tried and rejected
 - (none yet)
