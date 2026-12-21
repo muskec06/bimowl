@@ -31,7 +31,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01a-railings](steps/phase-8/01a-railings.md) | done | 65b34ad |
 | [01b-balconies](steps/phase-8/01b-balconies.md) | done | 225edcc |
-| [01c-preview-order](steps/phase-8/01c-preview-order.md) | done | HASHC |
+| [01c-preview-order](steps/phase-8/01c-preview-order.md) | done | 5a06611 |
 | [02-frames-and-curtain-walls](steps/phase-8/02-frames-and-curtain-walls.md) | pending | |
 | [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-7/01c-preview-order — done (HASHC)
+### phase-7/01c-preview-order — done (5a06611)
 - What exists: bimowl-glb/src/svg.rs `scene(&[Shape]) -> Scene{all, order, size}`, `front` (depth
   buffer), `paint_order` (cheapest face first when solids run into each other).
 - Next step will use: geom `openings`/window solids, `WindowType`, ifc window and door writers.
