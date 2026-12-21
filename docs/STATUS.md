@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | HASH |
+| [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | 6cac0a5 |
 | [02-agents-md](steps/phase-4/02-agents-md.md) | pending | |
 | [03-agent-edits](steps/phase-4/03-agent-edits.md) | pending | |
 | [04-eval-harness](steps/phase-4/04-eval-harness.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-4/01-mcp-server — done (HASH)
+### phase-4/01-mcp-server — done (6cac0a5)
 - What exists: crate `bimowl-mcp` (`handle(line, &Runner) -> Option<String>`, `serve`,
   `json::{Json, parse}`, `TOOLS` table → CLI args, root check `inside_root`); `bimowl mcp
   [--root dir]` runs itself as a child per call; CLI `write_out` now creates parent dirs.
