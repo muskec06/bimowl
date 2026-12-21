@@ -62,7 +62,8 @@ bimowl check examples/tower-30    # diagnostics + one summary line
 bimowl stats examples/tower-30    # counts per kind and level, resolve time
 bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
 bimowl preview examples/tower-30 -o tower.svg [--level L05]
-bimowl draw examples/tower-30 --all -o plans   # floor plans as SVG on A3 sheets
+bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
+bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities

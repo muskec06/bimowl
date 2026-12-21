@@ -1,0 +1,623 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! DXF writer for [`Drawing`]s: AutoCAD R2000 (AC1015) ASCII, millimetres, model space.
+//!
+//! Every drawing layer becomes a DXF layer with a colour, line type and line weight; lines,
+//! polygons, hatches, circles, arcs and texts map one to one onto LINE, LWPOLYLINE, HATCH,
+//! CIRCLE, ARC and TEXT; a [`Shape::Dim`] becomes an aligned DIMENSION with its own
+//! anonymous block. The element id of a primitive is attached as XDATA (application
+//! `BIMOWL`). Handles are numbered in writing order, so the output is deterministic (D-043).
+
+use bimowl_core::model::Point2;
+use bimowl_draw::svg::{fit_scale, text_size};
+use bimowl_draw::{Drawing, LAYERS, Shape, dim_text};
+use std::fmt::Write;
+
+/// Colour (ACI), line type and line weight (1/100 mm) of a layer.
+fn layer_style(layer: &str) -> (u8, &'static str, i32) {
+    match layer {
+        "S-GRID" => (1, "CENTER", 13),
+        "S-SLAB-EDGE" => (8, "DASHED", 18),
+        "A-WALL" | "S-COLS" => (7, "Continuous", 50),
+        "A-WALL-HATCH" | "S-COLS-HATCH" => (8, "Continuous", 13),
+        "A-WALL-PRJ" => (8, "Continuous", 18),
+        "A-GLAZ" => (4, "Continuous", 13),
+        "A-DIMS" => (3, "Continuous", 13),
+        _ => (7, "Continuous", 18),
+    }
+}
+
+/// Line types in paper millimetres; `$LTSCALE` is the sheet scale.
+const LTYPES: [(&str, &str, &[f64]); 3] = [
+    ("Continuous", "Solid line", &[]),
+    ("CENTER", "Center ____ _ ____ _", &[6.0, -1.5, 1.0, -1.5]),
+    ("DASHED", "Dashed __ __ __", &[2.0, -1.0]),
+];
+
+/// Group-code writer with a handle counter.
+struct W {
+    s: String,
+    next: u32,
+}
+
+impl W {
+    fn new(first: u32) -> W {
+        W {
+            s: String::new(),
+            next: first,
+        }
+    }
+    fn h(&mut self) -> String {
+        let h = format!("{:X}", self.next);
+        self.next += 1;
+        h
+    }
+    fn p(&mut self, code: i32, v: impl std::fmt::Display) {
+        let _ = write!(self.s, "{code:>3}\n{v}\n");
+    }
+    fn f(&mut self, code: i32, v: f64) {
+        self.p(code, num(v));
+    }
+    fn xy(&mut self, code: i32, q: Point2) {
+        self.f(code, q.x);
+        self.f(code + 10, q.y);
+        self.f(code + 20, 0.0);
+    }
+    /// Entity head: type, handle, owner, layer.
+    fn ent(&mut self, kind: &str, owner: &str, layer: &str) {
+        let h = self.h();
+        self.p(0, kind);
+        self.p(5, h);
+        self.p(330, owner);
+        self.p(100, "AcDbEntity");
+        self.p(8, layer);
+    }
+    fn xdata(&mut self, id: Option<&str>) {
+        if let Some(id) = id {
+            self.p(1001, "BIMOWL");
+            self.p(1000, id);
+        }
+    }
+}
+
+/// Shortest exact-enough decimal: 0.001 mm, no trailing zeros, never "-0".
+fn num(v: f64) -> String {
+    let r = (v * 1000.0).round() / 1000.0;
+    let r = if r == 0.0 { 0.0 } else { r };
+    let s = format!("{r:.3}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    if s.is_empty() || s == "-" {
+        "0".into()
+    } else {
+        s.to_string()
+    }
+}
+
+fn sub(a: Point2, b: Point2) -> Point2 {
+    Point2::new(a.x - b.x, a.y - b.y)
+}
+
+fn add(a: Point2, b: Point2, k: f64) -> Point2 {
+    Point2::new(a.x + b.x * k, a.y + b.y * k)
+}
+
+/// Text angle in degrees (y up), turned to read from the bottom or the right: (-90, 90].
+fn readable(d: Point2) -> f64 {
+    let mut a = d.y.atan2(d.x).to_degrees();
+    if a > 90.0 + 1e-6 {
+        a -= 180.0;
+    } else if a <= -90.0 + 1e-6 {
+        a += 180.0;
+    }
+    a
+}
+
+/// Geometry of a dimension at 1:`n`, in model mm: extension lines, dimension line and ticks,
+/// then the text.
+struct DimGeom {
+    lines: Vec<(Point2, Point2)>,
+    text_at: Point2,
+    angle: f64,
+    height: f64,
+    /// Point on the dimension line at the second extension line.
+    p2: Point2,
+    text: String,
+}
+
+fn dim_geom(a: Point2, b: Point2, off: f64, n: f64) -> Option<DimGeom> {
+    let v = sub(b, a);
+    let l = (v.x * v.x + v.y * v.y).sqrt();
+    if l < 1e-9 {
+        return None;
+    }
+    let d = Point2::new(v.x / l, v.y / l);
+    let nm = Point2::new(-d.y, d.x);
+    let sg = if off < 0.0 { -1.0 } else { 1.0 };
+    let (a2, b2) = (add(a, nm, off), add(b, nm, off));
+    let (gap, over, t) = (0.8 * n * sg, 1.0 * n * sg, 0.8 * n);
+    let tick = Point2::new((d.x + nm.x) * t / 2.0, (d.y + nm.y) * t / 2.0);
+    let lines = vec![
+        (add(a, nm, gap), add(a2, nm, over)),
+        (add(b, nm, gap), add(b2, nm, over)),
+        (a2, b2),
+        (sub(a2, tick), add(a2, tick, 1.0)),
+        (sub(b2, tick), add(b2, tick, 1.0)),
+    ];
+    let angle = readable(d);
+    let r = angle.to_radians();
+    let mid = Point2::new((a2.x + b2.x) / 2.0, (a2.y + b2.y) / 2.0);
+    Some(DimGeom {
+        lines,
+        text_at: add(mid, Point2::new(-r.sin(), r.cos()), 1.3 * n),
+        angle,
+        height: 2.0 * n,
+        p2: b2,
+        text: dim_text(a, b),
+    })
+}
+
+fn text(w: &mut W, owner: &str, layer: &str, at: Point2, h: f64, angle: f64, t: &str) {
+    w.ent("TEXT", owner, layer);
+    w.p(100, "AcDbText");
+    w.xy(10, at);
+    w.f(40, h);
+    w.p(1, t);
+    if angle != 0.0 {
+        w.f(50, angle);
+    }
+    w.p(7, "Standard");
+    w.p(72, 1);
+    w.xy(11, at);
+    w.p(100, "AcDbText");
+    w.p(73, 2);
+}
+
+fn line(w: &mut W, owner: &str, layer: &str, a: Point2, b: Point2) {
+    w.ent("LINE", owner, layer);
+    w.p(100, "AcDbLine");
+    w.xy(10, a);
+    w.xy(11, b);
+}
+
+/// The DXF text of a drawing. `subtitle` (e.g. the model file) goes into the header comment.
+pub fn dxf(d: &Drawing, subtitle: &str) -> String {
+    let (x0, y0, x1, y1) = d.bounds();
+    let n = fit_scale(x1 - x0, y1 - y0);
+    let dims: Vec<DimGeom> = d
+        .prims
+        .iter()
+        .filter_map(|p| match p.shape {
+            Shape::Dim(a, b, off) => dim_geom(a, b, off, n),
+            _ => None,
+        })
+        .collect();
+
+    // fixed handles: tables 1–9, root dictionaries A–C, layouts D–E
+    let mut w = W::new(0x20);
+    let (t_vport, t_ltype, t_layer, t_style, t_view, t_ucs, t_appid, t_dimstyle, t_brec) =
+        ("1", "2", "3", "4", "5", "6", "7", "8", "9");
+    let (root, groups, layouts, lay_model, lay_paper) = ("A", "B", "C", "D", "E");
+
+    // TABLES
+    let table = |w: &mut W, name: &str, h: &str, count: usize| {
+        w.p(0, "TABLE");
+        w.p(2, name);
+        w.p(5, h);
+        w.p(330, "0");
+        w.p(100, "AcDbSymbolTable");
+        w.p(70, count);
+    };
+    let record = |w: &mut W, kind: &str, owner: &str, sub: &str| -> String {
+        let h = w.h();
+        w.p(0, kind);
+        w.p(if kind == "DIMSTYLE" { 105 } else { 5 }, &h);
+        w.p(330, owner);
+        w.p(100, "AcDbSymbolTableRecord");
+        w.p(100, sub);
+        h
+    };
+    let mut t = W::new(0);
+    std::mem::swap(&mut t.next, &mut w.next);
+    t.p(0, "SECTION");
+    t.p(2, "TABLES");
+    // VPORT: the active view frames the drawing
+    table(&mut t, "VPORT", t_vport, 1);
+    record(&mut t, "VPORT", t_vport, "AcDbViewportTableRecord");
+    t.p(2, "*Active");
+    t.p(70, 0);
+    for (c, v) in [(10, 0.0), (20, 0.0), (11, 1.0), (21, 1.0)] {
+        t.f(c, v);
+    }
+    t.f(12, (x0 + x1) / 2.0);
+    t.f(22, (y0 + y1) / 2.0);
+    for (c, v) in [
+        (13, 0.0),
+        (23, 0.0),
+        (14, 10.0),
+        (24, 10.0),
+        (15, 10.0),
+        (25, 10.0),
+    ] {
+        t.f(c, v);
+    }
+    for (c, v) in [
+        (16, 0.0),
+        (26, 0.0),
+        (36, 1.0),
+        (17, 0.0),
+        (27, 0.0),
+        (37, 0.0),
+    ] {
+        t.f(c, v);
+    }
+    t.f(40, ((y1 - y0) * 1.1).max((x1 - x0) * 1.1 / 1.414));
+    t.f(41, 1.414);
+    t.f(42, 50.0);
+    for c in [43, 44, 50, 51] {
+        t.f(c, 0.0);
+    }
+    for (c, v) in [
+        (71, 0),
+        (72, 100),
+        (73, 1),
+        (74, 3),
+        (75, 0),
+        (76, 0),
+        (77, 0),
+        (78, 0),
+    ] {
+        t.p(c, v);
+    }
+    t.p(0, "ENDTAB");
+    // LTYPE
+    table(&mut t, "LTYPE", t_ltype, LTYPES.len() + 2);
+    for name in ["ByBlock", "ByLayer"] {
+        record(&mut t, "LTYPE", t_ltype, "AcDbLinetypeTableRecord");
+        t.p(2, name);
+        t.p(70, 0);
+        t.p(3, "");
+        t.p(72, 65);
+        t.p(73, 0);
+        t.f(40, 0.0);
+    }
+    for (name, desc, dashes) in LTYPES {
+        record(&mut t, "LTYPE", t_ltype, "AcDbLinetypeTableRecord");
+        t.p(2, name);
+        t.p(70, 0);
+        t.p(3, desc);
+        t.p(72, 65);
+        t.p(73, dashes.len());
+        t.f(40, dashes.iter().map(|x| x.abs()).sum());
+        for x in dashes {
+            t.f(49, *x);
+            t.p(74, 0);
+        }
+    }
+    t.p(0, "ENDTAB");
+    // LAYER: "0" and every drawing layer, in the fixed order
+    // ("Defpoints" holds dimension definition points in CAD programs and never plots)
+    table(&mut t, "LAYER", t_layer, LAYERS.len() + 2);
+    for name in ["0", "Defpoints"].into_iter().chain(LAYERS) {
+        record(&mut t, "LAYER", t_layer, "AcDbLayerTableRecord");
+        let (c, lt, lw) = match name {
+            "0" | "Defpoints" => (7, "Continuous", -3),
+            _ => layer_style(name),
+        };
+        t.p(2, name);
+        t.p(70, 0);
+        t.p(62, c);
+        t.p(6, lt);
+        if name == "Defpoints" {
+            t.p(290, 0);
+        }
+        t.p(370, lw);
+    }
+    t.p(0, "ENDTAB");
+    // STYLE
+    table(&mut t, "STYLE", t_style, 1);
+    let style = record(&mut t, "STYLE", t_style, "AcDbTextStyleTableRecord");
+    t.p(2, "Standard");
+    t.p(70, 0);
+    t.f(40, 0.0);
+    t.f(41, 1.0);
+    t.f(50, 0.0);
+    t.p(71, 0);
+    t.f(42, 2.5);
+    t.p(3, "txt");
+    t.p(4, "");
+    t.p(0, "ENDTAB");
+    for (name, h) in [("VIEW", t_view), ("UCS", t_ucs)] {
+        table(&mut t, name, h, 0);
+        t.p(0, "ENDTAB");
+    }
+    table(&mut t, "APPID", t_appid, 2);
+    for name in ["ACAD", "BIMOWL"] {
+        record(&mut t, "APPID", t_appid, "AcDbRegAppTableRecord");
+        t.p(2, name);
+        t.p(70, 0);
+    }
+    t.p(0, "ENDTAB");
+    // DIMSTYLE: values in paper mm, DIMSCALE = sheet scale; ticks, text above the line
+    table(&mut t, "DIMSTYLE", t_dimstyle, 2);
+    t.p(100, "AcDbDimStyleTable");
+    for name in ["Standard", "bimowl"] {
+        record(&mut t, "DIMSTYLE", t_dimstyle, "AcDbDimStyleTableRecord");
+        t.p(2, name);
+        t.p(70, 0);
+        t.f(40, if name == "bimowl" { n } else { 1.0 });
+        t.f(41, 2.5);
+        t.f(42, 0.8);
+        t.f(44, 1.0);
+        t.f(140, 2.0);
+        t.f(142, if name == "bimowl" { 0.8 } else { 0.0 });
+        t.f(147, 0.6);
+        t.p(73, 0);
+        t.p(74, 0);
+        t.p(77, 1);
+        t.p(271, 0);
+        t.p(340, &style);
+    }
+    t.p(0, "ENDTAB");
+    // BLOCK_RECORD: model, paper and one anonymous block per dimension
+    table(&mut t, "BLOCK_RECORD", t_brec, dims.len() + 2);
+    let mut brecs = Vec::new();
+    for (i, name) in ["*Model_Space".to_string(), "*Paper_Space".to_string()]
+        .into_iter()
+        .chain((1..=dims.len()).map(|k| format!("*D{k}")))
+        .enumerate()
+    {
+        let h = record(&mut t, "BLOCK_RECORD", t_brec, "AcDbBlockTableRecord");
+        t.p(2, &name);
+        if i < 2 {
+            t.p(340, if i == 0 { lay_model } else { lay_paper });
+        }
+        brecs.push((name, h));
+    }
+    t.p(0, "ENDTAB");
+    t.p(0, "ENDSEC");
+    std::mem::swap(&mut t.next, &mut w.next);
+    w.s.push_str(&t.s);
+    let ms = brecs[0].1.clone();
+
+    // BLOCKS
+    w.p(0, "SECTION");
+    w.p(2, "BLOCKS");
+    for (i, (name, rec)) in brecs.iter().enumerate() {
+        w.ent("BLOCK", rec, "0");
+        w.p(100, "AcDbBlockBegin");
+        w.p(2, name);
+        w.p(70, u8::from(i >= 2));
+        w.xy(10, Point2::new(0.0, 0.0));
+        w.p(3, name);
+        w.p(1, "");
+        if i >= 2 {
+            let g = &dims[i - 2];
+            for (a, b) in &g.lines {
+                line(&mut w, rec, "A-DIMS", *a, *b);
+            }
+            text(&mut w, rec, "A-DIMS", g.text_at, g.height, g.angle, &g.text);
+        }
+        w.ent("ENDBLK", rec, "0");
+        w.p(100, "AcDbBlockEnd");
+    }
+    w.p(0, "ENDSEC");
+
+    // ENTITIES
+    w.p(0, "SECTION");
+    w.p(2, "ENTITIES");
+    let mut k = 0;
+    for p in &d.prims {
+        let id = p.id.as_deref();
+        match &p.shape {
+            Shape::Line(a, b) => line(&mut w, &ms, p.layer, *a, *b),
+            Shape::Polygon(v) => {
+                w.ent("LWPOLYLINE", &ms, p.layer);
+                w.p(100, "AcDbPolyline");
+                w.p(90, v.len());
+                w.p(70, 1);
+                for q in v {
+                    w.f(10, q.x);
+                    w.f(20, q.y);
+                }
+            }
+            Shape::Hatch(v, class) => {
+                w.ent("HATCH", &ms, p.layer);
+                if class != "masonry" {
+                    w.p(62, if class == "concrete" { 252 } else { 254 });
+                }
+                w.p(100, "AcDbHatch");
+                w.xy(10, Point2::new(0.0, 0.0));
+                w.f(210, 0.0);
+                w.f(220, 0.0);
+                w.f(230, 1.0);
+                let solid = class != "masonry";
+                w.p(2, if solid { "SOLID" } else { "ANSI31" });
+                w.p(70, u8::from(solid));
+                w.p(71, 0);
+                w.p(91, 1);
+                w.p(92, 3);
+                w.p(72, 0);
+                w.p(73, 1);
+                w.p(93, v.len());
+                for q in v {
+                    w.f(10, q.x);
+                    w.f(20, q.y);
+                }
+                w.p(97, 0);
+                w.p(75, 0);
+                w.p(76, 1);
+                if !solid {
+                    // ANSI31: 45° lines 3.175 apart, scaled to 1.2 mm on paper
+                    let s = 1.2 * n;
+                    w.f(52, 0.0);
+                    w.f(41, s / 3.175);
+                    w.p(77, 0);
+                    w.p(78, 1);
+                    w.f(53, 45.0);
+                    w.f(43, 0.0);
+                    w.f(44, 0.0);
+                    w.f(45, -s * std::f64::consts::FRAC_1_SQRT_2);
+                    w.f(46, s * std::f64::consts::FRAC_1_SQRT_2);
+                    w.p(79, 0);
+                }
+                w.p(98, 0);
+            }
+            Shape::Circle(c, r) => {
+                w.ent("CIRCLE", &ms, p.layer);
+                w.p(100, "AcDbCircle");
+                w.xy(10, *c);
+                w.f(40, *r);
+            }
+            Shape::Arc(c, r, a0, a1) => {
+                w.ent("ARC", &ms, p.layer);
+                w.p(100, "AcDbCircle");
+                w.xy(10, *c);
+                w.f(40, *r);
+                w.p(100, "AcDbArc");
+                w.f(50, *a0);
+                w.f(51, *a1);
+            }
+            Shape::Text(c, h, s) => {
+                text(&mut w, &ms, p.layer, *c, text_size(*h, n) * n, 0.0, s);
+            }
+            Shape::Dim(a, b, off) => {
+                // zero-length dimensions have no block (same filter as `dims`)
+                if dim_geom(*a, *b, *off, n).is_none() {
+                    continue;
+                }
+                let g = &dims[k];
+                let block = brecs[k + 2].0.clone();
+                k += 1;
+                w.ent("DIMENSION", &ms, p.layer);
+                w.p(100, "AcDbDimension");
+                w.p(2, block);
+                w.xy(10, g.p2);
+                w.xy(11, g.text_at);
+                w.p(70, 33);
+                w.p(71, 5);
+                w.f(42, (sub(*b, *a).x.powi(2) + sub(*b, *a).y.powi(2)).sqrt());
+                w.p(3, "bimowl");
+                w.p(100, "AcDbAlignedDimension");
+                w.xy(13, *a);
+                w.xy(14, *b);
+            }
+        }
+        w.xdata(id);
+    }
+    w.p(0, "ENDSEC");
+
+    // OBJECTS: root dictionary, groups, layouts
+    w.p(0, "SECTION");
+    w.p(2, "OBJECTS");
+    let dict = |w: &mut W, h: &str, owner: &str, items: &[(&str, &str)]| {
+        w.p(0, "DICTIONARY");
+        w.p(5, h);
+        w.p(330, owner);
+        w.p(100, "AcDbDictionary");
+        w.p(281, 1);
+        for (k, v) in items {
+            w.p(3, k);
+            w.p(350, v);
+        }
+    };
+    dict(
+        &mut w,
+        root,
+        "0",
+        &[("ACAD_GROUP", groups), ("ACAD_LAYOUT", layouts)],
+    );
+    dict(&mut w, groups, root, &[]);
+    dict(
+        &mut w,
+        layouts,
+        root,
+        &[("Model", lay_model), ("Layout1", lay_paper)],
+    );
+    for (h, name, tab, rec) in [
+        (lay_model, "Model", 0, brecs[0].1.clone()),
+        (lay_paper, "Layout1", 1, brecs[1].1.clone()),
+    ] {
+        w.p(0, "LAYOUT");
+        w.p(5, h);
+        w.p(330, layouts);
+        w.p(100, "AcDbPlotSettings");
+        w.p(1, "");
+        w.p(4, "ISO_A3_(420.00_x_297.00_MM)");
+        w.p(6, "");
+        for (c, v) in [
+            (40, 7.5),
+            (41, 20.0),
+            (42, 7.5),
+            (43, 20.0),
+            (44, 420.0),
+            (45, 297.0),
+        ] {
+            w.f(c, v);
+        }
+        for c in [46, 47, 48, 49, 140, 141] {
+            w.f(c, 0.0);
+        }
+        w.f(142, 1.0);
+        w.f(143, n);
+        w.p(70, if tab == 0 { 1024 } else { 0 });
+        for (c, v) in [(72, 1), (73, 0), (74, 5)] {
+            w.p(c, v);
+        }
+        w.p(7, "");
+        w.p(75, 16);
+        w.f(147, 1.0);
+        w.f(148, 0.0);
+        w.f(149, 0.0);
+        w.p(100, "AcDbLayout");
+        w.p(1, name);
+        w.p(70, 1);
+        w.p(71, tab);
+        for (c, v) in [(10, 0.0), (20, 0.0), (11, 420.0), (21, 297.0)] {
+            w.f(c, v);
+        }
+        w.xy(12, Point2::new(0.0, 0.0));
+        for c in [14, 24, 34] {
+            w.f(c, x0.min(y0).min(0.0));
+        }
+        for c in [15, 25, 35] {
+            w.f(c, x1.max(y1));
+        }
+        w.f(146, 0.0);
+        w.xy(13, Point2::new(0.0, 0.0));
+        w.xy(16, Point2::new(1.0, 0.0));
+        w.xy(17, Point2::new(0.0, 1.0));
+        w.p(76, 0);
+        w.p(330, rec);
+    }
+    w.p(0, "ENDSEC");
+    w.p(0, "EOF");
+
+    // HEADER last: it needs the next free handle
+    let mut hd = W::new(0);
+    hd.p(999, format!("bimowl {} - {}", d.title, subtitle));
+    hd.p(0, "SECTION");
+    hd.p(2, "HEADER");
+    hd.p(9, "$ACADVER");
+    hd.p(1, "AC1015");
+    hd.p(9, "$HANDSEED");
+    hd.p(5, format!("{:X}", w.next));
+    hd.p(9, "$INSUNITS");
+    hd.p(70, 4);
+    hd.p(9, "$MEASUREMENT");
+    hd.p(70, 1);
+    hd.p(9, "$LTSCALE");
+    hd.f(40, n);
+    hd.p(9, "$DIMSCALE");
+    hd.f(40, n);
+    hd.p(9, "$DIMSTYLE");
+    hd.p(2, "bimowl");
+    hd.p(9, "$EXTMIN");
+    hd.xy(10, Point2::new(x0, y0));
+    hd.p(9, "$EXTMAX");
+    hd.xy(10, Point2::new(x1, y1));
+    hd.p(0, "ENDSEC");
+    hd.p(0, "SECTION");
+    hd.p(2, "CLASSES");
+    hd.p(0, "ENDSEC");
+    hd.s + &w.s
+}

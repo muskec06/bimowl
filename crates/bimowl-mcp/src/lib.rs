@@ -219,7 +219,7 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "draw",
-        about: "Write floor plans as SVG on an A3 sheet (cut 1.2 m above the level); \
+        about: "Write floor plans as SVG on an A3 sheet or as layered DXF (cut 1.2 m above the level); \
                 returns paths, scale and sizes.",
         args: &[
             model(),
@@ -230,7 +230,8 @@ const TOOLS: &[Tool] = &[
                 false,
             ),
             switch("all", "--all", "Every level, one file each"),
-            opt("out", "-o", "SVG file (or directory with all)", true),
+            switch("dxf", "--dxf", "Layered DXF (R2000) instead of SVG"),
+            opt("out", "-o", "SVG/DXF file (or directory with all)", true),
         ],
     },
     Tool {

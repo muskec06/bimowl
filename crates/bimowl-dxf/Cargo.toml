@@ -1,0 +1,20 @@
+[package]
+name = "bimowl-dxf"
+description = "Layered DXF (R2000, ASCII) writer for bimowl drawings: tables, real DIMENSION entities, element ids as XDATA. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-draw = { path = "../bimowl-draw" }
+
+[dev-dependencies]
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true

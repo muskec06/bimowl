@@ -237,7 +237,7 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
                     let (x, y) = pl.xy(c);
                     // paper size of the text: model height at 1:100, never larger than a
                     // grid bubble at small scales
-                    let size = (h / 100.0).min(h / pl.n * 2.0).max(1.2);
+                    let size = text_size(*h, pl.n);
                     writeln!(
                         s,
                         "<text x=\"{}\" y=\"{}\" font-size=\"{}\"{id}>{}</text>",
@@ -276,6 +276,12 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
 }
 
 /// The scale `svg` chooses for a drawing (1:N).
+/// Paper size (mm) of model text `h` at 1:`n`: model height at 1:100, never larger than a
+/// grid bubble at small scales, never below 1.2 mm.
+pub fn text_size(h: f64, n: f64) -> f64 {
+    (h / 100.0).min(h / n * 2.0).max(1.2)
+}
+
 pub fn scale(d: &Drawing) -> f64 {
     place(d).n
 }

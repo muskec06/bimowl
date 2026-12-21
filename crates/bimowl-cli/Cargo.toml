@@ -24,6 +24,7 @@ bimowl-brief = { path = "../bimowl-brief" }
 bimowl-lint = { path = "../bimowl-lint" }
 bimowl-mcp = { path = "../bimowl-mcp" }
 bimowl-draw = { path = "../bimowl-draw" }
+bimowl-dxf = { path = "../bimowl-dxf" }
 
 [lints]
 workspace = true

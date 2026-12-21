@@ -49,6 +49,15 @@ else
   echo "ids: skipped (ifctester not installed; CI job ifc-validate checks it)"
 fi
 
+# DXF plans audited by ezdxf when it is installed (D-043)
+if python3 -c "import ezdxf" 2>/dev/null; then
+  BIMOWL=target/debug/bimowl python3 scripts/dxf-check.py examples/house examples/residential-6 \
+    >/tmp/bimowl-dxf.log 2>&1 || { grep -v ": ok$" /tmp/bimowl-dxf.log | head -8; echo "dxf: failed"; exit 1; }
+  echo "dxf: ok"
+else
+  echo "dxf: skipped (ezdxf not installed; CI job ifc-validate checks it)"
+fi
+
 # every Rust source starts with the licence header (CLAUDE.md "Licence header")
 missing=$(find crates -name '*.rs' -not -path '*/target/*' -print0 \
   | xargs -0 -r awk 'FNR==1 && $0 != "// SPDX-License-Identifier: AGPL-3.0-or-later" {print FILENAME}')

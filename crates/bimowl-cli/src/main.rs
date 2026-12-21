@@ -19,9 +19,10 @@ Commands:
                      and glTF binary with --glb.
   preview <file|dir> [-o out.svg] [--level L03]
                      Axonometric SVG picture of the model or one level.
-  draw <file|dir> (--level L01 [-o plan.svg] | --all [-o dir])
-                     Floor plans cut 1.2 m above the level, on an A3 sheet at
-                     the smallest standard scale that fits, as SVG.
+  draw <file|dir> (--level L01 [-o plan.svg] | --all [-o dir]) [--dxf]
+                     Floor plans cut 1.2 m above the level, dimensioned, on an
+                     A3 sheet at the smallest standard scale that fits, as SVG
+                     (or layered DXF R2000 with --dxf).
   qto <file|dir> [--by type|level|element] [--json]
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
@@ -98,10 +99,20 @@ fn main() -> ExitCode {
             flag(&args, "--level"),
             args.iter().any(|a| a == "--all"),
         ) {
-            (Some(path), Some(level), false) => {
-                draw(path, &[level.to_string()], flag(&args, "-o"), false)
-            }
-            (Some(path), None, true) => draw(path, &[], flag(&args, "-o"), true),
+            (Some(path), Some(level), false) => draw(
+                path,
+                &[level.to_string()],
+                flag(&args, "-o"),
+                false,
+                args.iter().any(|a| a == "--dxf"),
+            ),
+            (Some(path), None, true) => draw(
+                path,
+                &[],
+                flag(&args, "-o"),
+                true,
+                args.iter().any(|a| a == "--dxf"),
+            ),
             _ => {
                 eprintln!(
                     "bimowl draw: needs <file|dir> and --level <L> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
@@ -346,7 +357,11 @@ fn positional(args: &[String]) -> Option<&str> {
     let mut i = 1;
     while i < args.len() {
         if args[i].starts_with('-') {
-            i += if args[i] == "--json" || args[i] == "--no-lint" || args[i] == "--all" {
+            i += if args[i] == "--json"
+                || args[i] == "--no-lint"
+                || args[i] == "--all"
+                || args[i] == "--dxf"
+            {
                 1
             } else {
                 2
@@ -1070,7 +1085,7 @@ fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>)
     }
 }
 
-fn draw(path: &str, levels: &[String], out: Option<&str>, all: bool) -> ExitCode {
+fn draw(path: &str, levels: &[String], out: Option<&str>, all: bool, dxf: bool) -> ExitCode {
     let Some(p) = load_ok(path) else {
         return ExitCode::from(1);
     };
@@ -1080,8 +1095,9 @@ fn draw(path: &str, levels: &[String], out: Option<&str>, all: bool) -> ExitCode
     } else {
         levels.to_vec()
     };
-    let stem = default_out(path, "svg");
-    let stem = stem.trim_end_matches(".svg");
+    let ext = if dxf { "dxf" } else { "svg" };
+    let stem = default_out(path, ext);
+    let stem = stem.trim_end_matches(&format!(".{ext}"));
     for level in &names {
         let Some(d) = bimowl_draw::plan(&p, &g, level, bimowl_draw::CUT) else {
             let known: Vec<&str> = p.levels.iter().map(|l| l.name.as_str()).collect();
@@ -1094,15 +1110,19 @@ fn draw(path: &str, levels: &[String], out: Option<&str>, all: bool) -> ExitCode
         let file = match (out, all) {
             (Some(o), false) => o.to_string(),
             (Some(dir), true) => format!(
-                "{}/{}-{level}.svg",
+                "{}/{}-{level}.{ext}",
                 dir.trim_end_matches('/'),
                 std::path::Path::new(stem)
                     .file_name()
                     .map_or("plan".into(), |s| s.to_string_lossy())
             ),
-            (None, _) => format!("{stem}-{level}.svg"),
+            (None, _) => format!("{stem}-{level}.{ext}"),
         };
-        let text = bimowl_draw::svg::svg(&d, &entry(path));
+        let text = if dxf {
+            bimowl_dxf::dxf(&d, &entry(path))
+        } else {
+            bimowl_draw::svg::svg(&d, &entry(path))
+        };
         if !write_out(&file, text.as_bytes()) {
             return ExitCode::from(1);
         }

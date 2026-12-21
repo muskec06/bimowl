@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-5/04-dxf
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-4-phase-end.md
+**Next step:** phase-5/05-sections-elevations
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-5-interim.md
 **Completed phases:** 0, 1, 2, 3, 4
 
 ## Phases
@@ -32,11 +32,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-plan-cut](steps/phase-5/01-plan-cut.md) | done | 3adc0fb |
 | [02-plan-svg](steps/phase-5/02-plan-svg.md) | done | 8fdcaf1 |
 | [03-dimensions](steps/phase-5/03-dimensions.md) | done | 5a6560f |
-| [04-dxf](steps/phase-5/04-dxf.md) | pending | |
+| [04-dxf](steps/phase-5/04-dxf.md) | done | COMMIT |
 | [05-sections-elevations](steps/phase-5/05-sections-elevations.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-5/04-dxf — done (COMMIT)
+- What exists: crate bimowl-dxf (`dxf(&Drawing, subtitle) -> String`: R2000 tables, LTYPE
+  CENTER/DASHED, layers with colour/weight, HATCH SOLID/ANSI31, DIMENSION + *Dn blocks, XDATA
+  ids, LAYOUT objects); CLI/MCP `draw --dxf`; scripts/dxf-check.py (ezdxf audit) in check.sh + CI.
+- Next step will use: `Drawing` → `svg::svg` and `bimowl_dxf::dxf` unchanged for sections.
+- Run: `python3 scripts/dxf-check.py examples/*/` (needs target/release/bimowl, ezdxf)
+- Decision: D-043. Step file said `--dxf plan.dxf`; `--dxf` is a switch with `-o`, so `--all` works.
+- Open: not opened in AutoCAD/BricsCAD/LibreCAD (no such program here); ezdxf is the only oracle.
 
 ### phase-5/03-dimensions — done (5a6560f)
 - What exists: bimowl-draw `Shape::Dim(a, b, off)`, `dim_text`, layers A-ANNO and A-DIMS,
@@ -55,15 +64,6 @@ Rules: CLAUDE.md → "Session routine".
   qto rows for room labels.
 - Run: `cargo run -q -p bimowl-cli -- draw examples/tower-30 --level L05 -o /tmp/p.svg`
 - Decision: D-041. Tower plans 1:200, ~80 KB each.
-
-### phase-5/01-plan-cut — done (3adc0fb)
-- What exists: crate `bimowl-draw` (`plan(&Project, &Geometry, level, cut) -> Option<Drawing>`,
-  `Drawing{title, prims}`, `Prim{layer, id, shape}`, `Shape::{Line, Polygon, Hatch, Circle,
-  Arc, Text}`, `LAYERS`, `counts`, `bounds`, `dump`, `r1`; `merged_outline`, `Frame`).
-- Next step will use: `Drawing.bounds()` for the sheet, layer names for CSS classes, Hatch
-  `class` = material word, Arc angles CCW in degrees (SVG y axis flips).
-- Run: `cargo test -q -p bimowl-draw` (goldens tests/golden/draw/)
-- Decision: D-040. Open: door swing side is fixed (+normal), beams above the cut not drawn.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face
