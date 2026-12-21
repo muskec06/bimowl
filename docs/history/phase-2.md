@@ -2,6 +2,15 @@
 
 Older handoff notes, newest first.
 
+### phase-2/04-budget-export — done (30493e2)
+- What exists: bimowl-cost/src/export.rs (`csv(&Cost) -> String`, `xlsx(&Cost, &Takeoff) ->
+  Vec<u8>`, `zip(&[(name, bytes)])` stored ZIP); CLI `bimowl cost … --csv f --xlsx f`;
+  scripts/xlsx-check.py (openpyxl totals and rows, CI and check.sh); goldens tests/golden/cost/.
+- Next step will use: `bimowl_qto::takeoff` rows for IfcElementQuantity; ifc-validate.py.
+- Run: `python3 scripts/xlsx-check.py examples/sample.prices examples/*/`
+- Decision: D-029 (own XLSX writer; openpyxl as CI reader; scripts/requirements-ci.txt).
+- Open: tower XLSX 2.9 MB (stored, no compression).
+
 ### phase-2/03-price-book-and-cost — done (534e792)
 - What exists: crate `bimowl-cost` — `parse(entry, loader) -> (Book, diags)`, `cost(&Book,
   &Takeoff) -> (Cost{currency, lines: Vec<Line>, total, unpriced}, diags)`, `money`, `decimal`,

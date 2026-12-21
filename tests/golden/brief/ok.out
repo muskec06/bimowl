@@ -1,0 +1,16 @@
+brief "Every subject"
+prices "costs.prices"
+require levels >= 30
+require height <= 110 m
+require elements column >= 1000
+require elements space type off* level L0* > 3
+require wall material concrete volume >= 1200.5 m3
+require space type office area >= 45000 m2
+require level L01..L29 count door >= 4
+require level L1* count stair type * = 2
+require grid x spacing <= 8.1 m
+require grid y spacing != 7.2 m
+require beam length > 10 m
+require stair risers < 20
+require cost <= 320000000
+ok

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-3/01-brief-format
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-3/02-brief-checks
+**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-2-phase-end.md
 **Completed phases:** 0, 1, 2
 
@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-brief-format](steps/phase-3/01-brief-format.md) | pending | |
+| [01-brief-format](steps/phase-3/01-brief-format.md) | done | HASH |
 | [02-brief-checks](steps/phase-3/02-brief-checks.md) | pending | |
 | [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | pending | |
 | [04-clash](steps/phase-3/04-clash.md) | pending | |
@@ -37,6 +37,15 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-3/01-brief-format — done (HASH)
+- What exists: crate `bimowl-brief` — `parse(file, src) -> (Brief{name, prices, reqs}, diags)`,
+  `Req{line, subject, op, value}`, `Subject::{Levels, Height, Elements, Sum, PerLevel,
+  GridSpacing, Cost}`, `Filter`, `Op::holds`, `num`; docs/BRIEF.md; examples/*/brief.req;
+  goldens tests/golden/brief/; cost `book::words` now public.
+- Next step will use: `Op::holds(got, want)`, `Subject::unit()`, `Brief.prices` (relative path).
+- Run: `cargo test -q -p bimowl-brief`
+- Decision: D-031. Open: example brief values are not evaluated yet (02 may adjust them).
 
 ### phase-2/06-phase-3-plan — done (19e0757)
 - What exists: docs/steps/phase-3/01–06 (brief format, `bimowl test`, geometric lint, clash,
@@ -56,15 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: nothing new; phase 3 plans checks on top of qto/geom.
 - Run: `python3 scripts/ifc-validate.py examples/*/` (house 129, residential 1,066 quantities)
 - Decision: D-030. Open: tower IFC 10.2 MB, 0.30 s.
-
-### phase-2/04-budget-export — done (30493e2)
-- What exists: bimowl-cost/src/export.rs (`csv(&Cost) -> String`, `xlsx(&Cost, &Takeoff) ->
-  Vec<u8>`, `zip(&[(name, bytes)])` stored ZIP); CLI `bimowl cost … --csv f --xlsx f`;
-  scripts/xlsx-check.py (openpyxl totals and rows, CI and check.sh); goldens tests/golden/cost/.
-- Next step will use: `bimowl_qto::takeoff` rows for IfcElementQuantity; ifc-validate.py.
-- Run: `python3 scripts/xlsx-check.py examples/sample.prices examples/*/`
-- Decision: D-029 (own XLSX writer; openpyxl as CI reader; scripts/requirements-ci.txt).
-- Open: tower XLSX 2.9 MB (stored, no compression).
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

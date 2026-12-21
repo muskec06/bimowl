@@ -1,0 +1,21 @@
+[package]
+name = "bimowl-brief"
+description = "Briefs as tests: machine-checkable requirements for bimowl models. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-qto = { path = "../bimowl-qto" }
+bimowl-cost = { path = "../bimowl-cost" }
+
+[dev-dependencies]
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true

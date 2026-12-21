@@ -1,0 +1,13 @@
+# What the residential block was designed for; `bimowl test examples/residential-6`.
+brief "Residential 6"
+prices "../sample.prices"
+require levels = 7
+require height <= 21 m
+require space type flat area >= 900 m2
+require elements space type flat >= 24
+require level L01..L05 count space type flat >= 5
+require elements stair >= 6
+require grid x spacing = 6 m
+require grid y spacing = 6 m
+require column volume >= 50 m3
+require cost <= 7000000

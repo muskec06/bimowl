@@ -71,8 +71,9 @@ pub fn glob(pat: &str, s: &str) -> bool {
     }
 }
 
-/// Words of a line with their 1-based columns; quotes keep spaces.
-fn words(line: &str) -> Result<Vec<(usize, String)>, usize> {
+/// Words of a line with their 1-based columns; quotes keep spaces; `#` ends the line.
+/// `Err(col)` for an unclosed quote.
+pub fn words(line: &str) -> Result<Vec<(usize, String)>, usize> {
     let mut out = Vec::new();
     let mut it = line.char_indices().peekable();
     while let Some(&(i, c)) = it.peek() {

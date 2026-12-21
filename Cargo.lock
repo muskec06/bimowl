@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "bimowl-brief"
+version = "0.0.1"
+dependencies = [
+ "bimowl-core",
+ "bimowl-cost",
+ "bimowl-geom",
+ "bimowl-qto",
+]
+
+[[package]]
 name = "bimowl-cli"
 version = "0.0.1"
 dependencies = [

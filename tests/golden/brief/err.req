@@ -1,0 +1,15 @@
+prices "a.prices"
+prices "b.prices"
+require floors >= 3
+require levels about 3
+require height <= 110
+require levels = 3 m
+require wall area >= 3 m2
+require elements roof >= 1
+require level L01 door >= 1
+require grid z spacing = 8 m
+require levels = 3 extra
+require beam volume >= 2 kg
+require space type "unclosed >= 1
+frobnicate
+require cost <= 5

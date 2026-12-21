@@ -1,0 +1,27 @@
+brief ""
+prices "a.prices"
+require cost <= 5
+err.req:1:1 warning W0301 brief has no name
+  hint: first line: brief "<project>"
+err.req:2:1 error E0308 prices is given twice
+err.req:3:9 error E0301 unknown subject "floors"
+  hint: require levels >= 30 | height <= 110 m | elements column >= 100 | space type office area >= 4000 m2 | level L01..L09 count door >= 4 | grid x spacing <= 9 m | cost <= 1000000
+err.req:4:16 error E0302 expected a comparison, got "about"
+  hint: one of = != < <= > >=
+err.req:5:19 error E0304 needs a length (mm, cm, m), got no unit
+err.req:6:18 error E0304 needs no unit, got a length (mm, cm, m)
+err.req:7:14 error E0306 wall has no measure "area"
+  hint: measures: length, height, gross_side_area, net_side_area, volume
+err.req:8:18 error E0305 unknown kind "roof"
+  hint: kinds: wall, slab, column, beam, opening, door, window, space, stair
+err.req:9:19 error E0301 expected count after the level
+  hint: require level L01..L09 count door >= 4
+err.req:10:14 error E0301 grid needs x or y
+err.req:11:18 error E0303 unknown unit "extra"
+  hint: units: mm, cm, m, m2, m3; counts and cost have none
+err.req:12:24 error E0303 unknown unit "kg"
+  hint: units: mm, cm, m, m2, m3; counts and cost have none
+err.req:13:20 error E0301 unclosed quote
+err.req:14:1 error E0301 unknown statement "frobnicate"
+  hint: statements: brief, prices, require
+13 errors, 1 warning

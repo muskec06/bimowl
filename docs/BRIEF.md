@@ -1,0 +1,31 @@
+# bimowl brief: requirements as tests
+
+A brief states what the building must achieve; `bimowl test` (phase-3/02) checks the model
+against it. It lives next to the model as `<dir>/brief.req` and is the client's, not part of
+the model (D-002). Same line style as the language: one statement per line, `#` comments,
+`"quoted text"`. Examples: examples/*/brief.req; every form: tests/golden/brief/ok.req.
+
+```
+brief "Tower 30"                          # name (warning W0301 if missing)
+prices "../sample.prices"                 # price book, needed for `cost`
+require levels >= 30
+require height <= 110 m                   # elevation of the top level
+require elements column >= 1000           # number of elements of a kind
+require space type office area >= 45000 m2          # sum of a qto measure
+require wall material concrete volume >= 1200 m3
+require level L01..L29 count door >= 4    # per level: every matching level must pass
+require grid x spacing <= 8.1 m           # every spacing between neighbouring axes
+require cost <= 320000000                 # budget total in the book's currency
+```
+- Comparisons: `= != < <= > >=`.
+- Filters after a kind: `type <glob>` (for spaces `usage` is the same), `level <glob>`,
+  `material <glob>`; `*` matches any text. Levels in `level …` take a glob or a range
+  `L01..L29`.
+- Measures are those of `bimowl qto` (docs/PRICEBOOK.md table). Values carry the measure's
+  unit: lengths `mm`, `cm` or `m` (stored in m), areas `m2`, volumes `m3`; counts and cost
+  have none. The unit may be attached (`110m`) or a separate word.
+
+Diagnostics: E0301 syntax or unknown subject/statement, E0302 bad comparison, E0303 bad
+number or unknown unit, E0304 wrong unit for the subject, E0305 unknown kind, E0306 measure
+not available for the kind, E0307 `cost` without `prices`, E0308 `brief`/`prices` given
+twice; W0301 no name.
