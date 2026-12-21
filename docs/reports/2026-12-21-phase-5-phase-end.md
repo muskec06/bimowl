@@ -11,7 +11,7 @@ Sections are a new, semantic statement: `section S1 along B offset 600 from 1 to
 | --- | --- | --- |
 | phase-5/05a-sections | 0615716 | `section` statement (E0117–E0120) and cut/projection section drawings. |
 | phase-5/05b-elevations | 5dd5594 | Four elevations with a nearer-cover visibility rule. |
-| phase-5/06-phase-6-plan | see STATUS | Phase 6 steps: own STEP reader, IFClite decision, import. |
+| phase-5/06-phase-6-plan | 607ac7b | Phase 6 steps: own STEP reader, IFClite decision, import. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

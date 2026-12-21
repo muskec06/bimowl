@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-5/06-phase-6-plan — done (COMMIT)
+### phase-5/06-phase-6-plan — done (607ac7b)
 - What exists: docs/steps/phase-6/01–06 (own STEP reader, IFClite adapter decision, IFC to
   geometry, takeoff/checks/drawings on .ifc, foreign fixtures from IfcOpenShell, phase-7
   plan); phase 5 report; phase 5 table and notes in docs/history/phase-5.md.

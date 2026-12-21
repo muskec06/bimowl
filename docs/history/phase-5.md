@@ -48,4 +48,4 @@ Handoff notes moved out of STATUS.md.
 | [04-dxf](../steps/phase-5/04-dxf.md) | done | f3b2dc0 |
 | [05a-sections](../steps/phase-5/05a-sections.md) | done | 0615716 |
 | [05b-elevations](../steps/phase-5/05b-elevations.md) | done | 5dd5594 |
-| [06-phase-6-plan](../steps/phase-5/06-phase-6-plan.md) | done | COMMIT |
+| [06-phase-6-plan](../steps/phase-5/06-phase-6-plan.md) | done | 607ac7b |
