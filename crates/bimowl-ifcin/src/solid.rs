@@ -2,25 +2,22 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Placements and swept solids of an IFC file, turned into vertical prisms in world
 //! millimetres (D-048, D-050). What is not made of vertical prisms is cut into them:
-//! an extrusion pushed sideways becomes a stack of boxes, a part taken off by a sloped plane
-//! a stack of voids. Layers are sampled at half height, which keeps the volume exact as long
+//! other extrusions and faceted solids go through a mesh (`mesh`), a part taken off by a
+//! sloped plane becomes a stack of voids. Layers are sampled at half height, which keeps the volume exact as long
 //! as outlines change linearly. The rest is refused with a short reason.
 
+use crate::mesh::{Mesh, V3, layers, signed_area};
 use crate::step::{Entity, StepFile, Value};
 use bimowl_core::model::Point2;
 use bimowl_geom::{Prism, Profile};
 use std::collections::HashMap;
 
-type V3 = [f64; 3];
 /// Lengths closer than this are equal (mm).
 const TOL: f64 = 0.01;
 /// Direction components smaller than this are zero.
 const DIR_TOL: f64 = 1e-6;
 /// Placement chains longer than this are taken for a cycle.
 const MAX_CHAIN: usize = 64;
-/// Layers standing for a sloped edge are at most this high (mm).
-const LAYER: f64 = 100.0;
-const MAX_LAYERS: f64 = 100.0;
 /// Corners of the polygon standing for a full circle.
 const ROUND: usize = 48;
 /// Boolean results and mapped items nested deeper than this are refused.
@@ -31,6 +28,20 @@ const MAX_DEPTH: usize = 16;
 pub(crate) struct Body {
     pub solids: Vec<Prism>,
     pub cuts: Vec<Prism>,
+    /// Area of the largest flat side of a solid that went through a mesh.
+    pub side: Option<f64>,
+}
+
+impl Body {
+    fn mesh(&mut self, m: &Mesh) -> Result<(), String> {
+        self.solids.extend(m.prisms()?);
+        self.widen(Some(m.largest_side()));
+        Ok(())
+    }
+
+    pub fn widen(&mut self, side: Option<f64>) {
+        self.side = [self.side, side].into_iter().flatten().reduce(f64::max);
+    }
 }
 
 fn dot(a: V3, b: V3) -> f64 {
@@ -382,8 +393,8 @@ impl Solids<'_> {
         }
     }
 
-    /// One `IfcExtrudedAreaSolid` placed by `at` as vertical prisms, or why it is not.
-    fn extrusion(&self, e: &Entity, at: &Frame) -> Result<Vec<Prism>, String> {
+    /// One `IfcExtrudedAreaSolid` placed by `at`.
+    fn extrusion(&self, e: &Entity, at: &Frame, out: &mut Body) -> Result<(), String> {
         let profile = self.profile(e.arg(0))?;
         let frame = at.then(&self.axis3(e.arg(1)).ok_or(UNREADABLE)?);
         let dir = self
@@ -414,14 +425,12 @@ impl Solids<'_> {
                     holes: holes.iter().map(|h| flat(h)).collect(),
                 },
             };
-            return Ok(vec![Prism {
+            out.solids.push(Prism {
                 profile,
                 z0: z.min(z + d[2]),
                 z1: z.max(z + d[2]),
-            }]);
-        }
-        if d[2].abs() > eps || frame.z[2].abs() > 1.0 - DIR_TOL {
-            return Err("extrusion that is neither vertical nor horizontal".into());
+            });
+            return Ok(());
         }
         let rings: Vec<Vec<V3>> = match &profile {
             Profile::Circle { center, radius } => {
@@ -432,7 +441,7 @@ impl Solids<'_> {
                 .map(|r| r.iter().map(world).collect())
                 .collect(),
         };
-        Ok(pushed(&rings, d))
+        out.mesh(&Mesh::pushed(&rings, d))
     }
 
     /// One representation item, placed by `at`, added to `out`.
@@ -442,7 +451,13 @@ impl Solids<'_> {
         }
         let f = self.f;
         match e.name.as_str() {
-            "IFCEXTRUDEDAREASOLID" => out.solids.extend(self.extrusion(e, at)?),
+            "IFCEXTRUDEDAREASOLID" => self.extrusion(e, at, out)?,
+            "IFCFACETEDBREP"
+            | "IFCFACETEDBREPWITHVOIDS"
+            | "IFCTRIANGULATEDFACESET"
+            | "IFCPOLYGONALFACESET"
+            | "IFCFACEBASEDSURFACEMODEL"
+            | "IFCSHELLBASEDSURFACEMODEL" => out.mesh(&self.faces(e, at).ok_or(UNREADABLE)?)?,
             "IFCMAPPEDITEM" => {
                 let map = f.follow(e.arg(0)).ok_or(UNREADABLE)?;
                 let origin = self.axis3(map.arg(0)).ok_or(UNREADABLE)?;
@@ -480,10 +495,83 @@ impl Solids<'_> {
                 }
                 out.solids.append(&mut b.solids);
                 out.cuts.append(&mut b.cuts);
+                out.widen(b.side);
             }
             n => return Err(n.to_string()),
         }
         Ok(())
+    }
+
+    /// Faces of a brep, a surface model or a tessellation.
+    fn faces(&self, e: &Entity, at: &Frame) -> Option<Mesh> {
+        let f = self.f;
+        let mut m = Mesh::default();
+        if let "IFCTRIANGULATEDFACESET" | "IFCPOLYGONALFACESET" = e.name.as_str() {
+            let points: Option<Vec<V3>> = f
+                .follow(e.arg(0))?
+                .arg(0)
+                .as_list()?
+                .iter()
+                .map(|p| {
+                    let c = |i: usize| Some(p.as_list()?.get(i)?.as_f64()? * self.scale);
+                    Some(at.point([c(0)?, c(1)?, c(2)?]))
+                })
+                .collect();
+            let points = points?;
+            let ring = |v: &Value| -> Option<Vec<V3>> {
+                let l = v.as_list()?.iter();
+                l.map(|i| points.get((i.as_f64()? as usize).checked_sub(1)?).copied())
+                    .collect()
+            };
+            // indices may point into the point list through PnIndex: rare, not supported
+            let last = if e.name == "IFCPOLYGONALFACESET" {
+                3
+            } else {
+                4
+            };
+            if *e.arg(last) != Value::Null && e.args.len() > last {
+                return None;
+            }
+            for t in e.arg(if last == 4 { 3 } else { 2 }).as_list()? {
+                if last == 4 {
+                    m.face([ring(t)?.as_slice()]);
+                    continue;
+                }
+                let t = f.follow(t)?;
+                let mut rings = vec![ring(t.arg(0))?];
+                for h in t.arg(1).as_list().unwrap_or_default() {
+                    rings.push(ring(h)?);
+                }
+                m.face(rings.iter().map(Vec::as_slice));
+            }
+            return Some(m);
+        }
+        // shells: one reference, or a list of them
+        let mut shells = Vec::new();
+        for v in &e.args {
+            match v.as_list() {
+                Some(l) => shells.extend(l.iter().filter_map(|s| f.follow(s))),
+                None => shells.extend(f.follow(v)),
+            }
+        }
+        for s in shells {
+            for face in s.arg(0).as_list()? {
+                let mut rings = Vec::new();
+                for b in f.follow(face)?.arg(0).as_list()? {
+                    let l = f.follow(f.follow(b)?.arg(0))?;
+                    if l.name != "IFCPOLYLOOP" {
+                        return None;
+                    }
+                    let p = l.arg(0).as_list()?.iter();
+                    let ring: Option<Vec<V3>> = p
+                        .map(|p| Some(at.point(self.coords(p, self.scale)?)))
+                        .collect();
+                    rings.push(ring?);
+                }
+                m.face(rings.iter().map(Vec::as_slice));
+            }
+        }
+        Some(m)
     }
 
     /// `IfcCartesianTransformationOperator3D` without scaling or mirroring.
@@ -715,81 +803,6 @@ fn rounded(corners: &[(f64, f64, f64)]) -> Vec<Point2> {
     out
 }
 
-/// Height ranges between `stops`; those that are `sloped` are split into thin layers.
-fn layers(mut stops: Vec<f64>, sloped: impl Fn(f64, f64) -> bool) -> Vec<(f64, f64)> {
-    stops.sort_by(f64::total_cmp);
-    stops.dedup_by(|a, b| (*a - *b).abs() < TOL);
-    let mut out = Vec::new();
-    for w in stops.windows(2) {
-        let (a, b) = (w[0], w[1]);
-        let n = if sloped(a, b) {
-            ((b - a) / LAYER).ceil().clamp(1.0, MAX_LAYERS)
-        } else {
-            1.0
-        };
-        let at = |i: f64| a + (b - a) * i / n;
-        out.extend((0..n as usize).map(|i| (at(i as f64), at(i as f64 + 1.0))));
-    }
-    out
-}
-
-/// A profile (outline and holes, in any plane that is not horizontal) pushed along the
-/// horizontal vector `d`, as boxes on top of each other.
-fn pushed(rings: &[Vec<V3>], d: V3) -> Vec<Prism> {
-    let edges: Vec<(V3, V3)> = rings
-        .iter()
-        .flat_map(|r| (0..r.len()).map(|i| (r[i], r[(i + 1) % r.len()])))
-        .collect();
-    let crossing = |a: f64, b: f64| {
-        let m = (a + b) / 2.0;
-        edges
-            .iter()
-            .filter(move |(p, q)| (p[2] > m) != (q[2] > m))
-            .copied()
-    };
-    let slanted = |a: f64, b: f64| {
-        crossing(a, b).any(|(p, q)| {
-            let run = (q[0] - p[0]).hypot(q[1] - p[1]);
-            run * (b - a) > TOL * (q[2] - p[2]).abs()
-        })
-    };
-    let stops = edges.iter().map(|(p, _)| p[2]).collect();
-    let mut out = Vec::new();
-    for (z0, z1) in layers(stops, slanted) {
-        let m = (z0 + z1) / 2.0;
-        let mut at: Vec<Point2> = crossing(z0, z1)
-            .map(|(p, q)| {
-                let t = (m - p[2]) / (q[2] - p[2]);
-                Point2::new(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
-            })
-            .collect();
-        // all lie on one line: order them along it, then solid is between 1–2, 3–4, …
-        at.sort_by(|a, b| {
-            if (a.x - b.x).abs() > 1e-6 {
-                a.x.total_cmp(&b.x)
-            } else {
-                a.y.total_cmp(&b.y)
-            }
-        });
-        for w in at.chunks_exact(2) {
-            let (a, b) = (w[0], w[1]);
-            if (a.x - b.x).hypot(a.y - b.y) < TOL {
-                continue;
-            }
-            let far = |p: Point2| Point2::new(p.x + d[0], p.y + d[1]);
-            out.push(Prism {
-                profile: Profile::Polygon {
-                    outer: ccw(vec![a, b, far(b), far(a)]),
-                    holes: Vec::new(),
-                },
-                z0,
-                z1,
-            });
-        }
-    }
-    out
-}
-
 /// The part of a polygon where `side` is positive.
 fn half_plane(poly: &[Point2], side: impl Fn(Point2) -> f64) -> Vec<Point2> {
     let mut out = Vec::new();
@@ -805,16 +818,6 @@ fn half_plane(poly: &[Point2], side: impl Fn(Point2) -> f64) -> Vec<Point2> {
         }
     }
     out
-}
-
-fn signed_area(p: &[Point2]) -> f64 {
-    (0..p.len())
-        .map(|i| {
-            let (a, b) = (p[i], p[(i + 1) % p.len()]);
-            a.x * b.y - b.x * a.y
-        })
-        .sum::<f64>()
-        / 2.0
 }
 
 fn ccw(mut p: Vec<Point2>) -> Vec<Point2> {

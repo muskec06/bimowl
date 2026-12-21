@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-6/05b-faceted-solids
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-6/06-phase-7-plan
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-6-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5
 
@@ -34,10 +34,19 @@ Rules: CLAUDE.md → "Session routine".
 | [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | done | 29107f4 |
 | [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | done | b44edf6 |
 | [05a-foreign-fixtures](steps/phase-6/05a-foreign-fixtures.md) | done | fd66f05 |
-| [05b-faceted-solids](steps/phase-6/05b-faceted-solids.md) | pending | |
+| [05b-faceted-solids](steps/phase-6/05b-faceted-solids.md) | done | HASH05B |
 | [06-phase-7-plan](steps/phase-6/06-phase-7-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-6/05b-faceted-solids — done (HASH05B)
+- What exists: crates/bimowl-ifcin/src/mesh.rs (`Mesh::{face, pushed, prisms, largest_side}`,
+  `layers`), breps and tessellations in solid.rs `faces`; qto handles stacked solids
+  (`plan`, `stacked`, `risers`); foreign-ifc.py has no skipped geometry left.
+- Next step will use: nothing of it; phase 7 works on the language (docs/PROJECT.md §5).
+- Run: `python3 scripts/foreign-ifc.py` (needs a release build)
+- Decision: D-051. Open: never tried on a Revit or Archicad export (needs a file from the owner);
+  a leaning beam's length is its plan length.
 
 ### phase-6/05a-foreign-fixtures — done (fd66f05)
 - What exists: scripts/foreign-ifc.py (building by IfcOpenShell in m and mm, volumes against
@@ -55,14 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `bimowl import x.ifc --stats` and `check x.ifc` on IfcOpenShell files.
 - Run: `python3 scripts/ifc-roundtrip.py examples/*/` (needs a release build)
 - Decision: D-049. Open: sections of an .ifc (no grid is read); preview yes, GLB of an .ifc no.
-
-### phase-6/03-ifc-to-model — done (29107f4)
-- What exists: crates/bimowl-ifcin/src/{import,solid}.rs (`import(file, text) -> Result<Import,
-  Diagnostic>`, `Import{project, geometry, source, schema, entities, diags}`; E0605–E0607,
-  W0601–W0604), CLI `import [--stats]`, tests/golden/ifcin/foreign.ifc (hand-made).
-- Next step will use: `Import.project` + `Import.geometry` in place of `load_sources` + `build`.
-- Run: `cargo run -q -p bimowl-cli -- import tests/golden/ifcin/foreign.ifc --stats`
-- Decision: D-048. Open: never tried on a file from a real foreign tool (step 05).
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

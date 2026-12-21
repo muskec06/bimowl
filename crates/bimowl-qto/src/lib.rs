@@ -145,23 +145,35 @@ fn height(it: &Item) -> Mm {
     (z1 - z0).max(0.0)
 }
 
-/// Plan area and outline length of all solids (one for our own slabs and spaces).
-fn plan(it: &Item) -> (Mm, Mm) {
-    let p = || it.solids.iter().map(|s| &s.profile);
-    (
-        p().map(|p| p.area()).sum(),
-        p().map(|p| p.perimeter()).sum(),
-    )
+/// Whether the solids stand on each other: an imported body cut into layers.
+fn stacked(it: &Item) -> bool {
+    let first = it.solids.first().map(|s| (s.z0, s.z1));
+    it.solids.iter().any(|s| Some((s.z0, s.z1)) != first)
 }
 
-/// Largest plan area of the solids standing at one height: all pieces of our own walls; an
-/// imported gable is a stack of layers.
-fn foot_area(it: &Item) -> Mm {
+/// Plan area and outline length where they are largest, over the solids at one height: all
+/// of them in our own walls, slabs and spaces.
+fn plan(it: &Item) -> (Mm, Mm) {
     let at = |z: Mm| {
         let side = it.solids.iter().filter(move |s| s.z0 <= z && s.z1 > z);
-        side.map(|s| s.profile.area()).sum::<Mm>()
+        side.fold((0.0, 0.0), |(a, p), s| {
+            (a + s.profile.area(), p + s.profile.perimeter())
+        })
     };
-    it.solids.iter().map(|s| at(s.z0)).fold(0.0, Mm::max)
+    let wider = |a: (Mm, Mm), b: (Mm, Mm)| if b.0 > a.0 { b } else { a };
+    it.solids.iter().map(|s| at(s.z0)).fold((0.0, 0.0), wider)
+}
+
+/// Steps of a stair, if its solids are equal steps on top of each other.
+fn risers(it: &Item) -> Option<usize> {
+    let rise = |i: usize| it.solids[i].z1 - it.solids[i].z0;
+    let step = |i: usize| (it.solids[i].z0 - it.solids[i - 1].z1).abs() < 1.0;
+    let even = |i: usize| {
+        (rise(i) - rise(0)).abs() < 1.0
+            && (it.solids[i].profile.area() / it.solids[0].profile.area() - 1.0).abs() < 0.01
+    };
+    let n = it.solids.len();
+    (n > 0 && (1..n).all(|i| step(i) && even(i))).then_some(n)
 }
 
 /// Area of a wall's voids seen from the side: void volume over the wall thickness.
@@ -188,7 +200,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 let th = t.wall.get(&w.wall_type).map_or(0.0, |x| x.thickness);
                 let h = height(it);
                 let (length, gross) = if th > 0.0 {
-                    (foot_area(it) / th, vol(&it.solids) / th)
+                    (plan(it).0 / th, vol(&it.solids) / th)
                 } else {
                     (0.0, 0.0)
                 };
@@ -200,13 +212,22 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                     (Volume, it.net_volume() * M3),
                 ]
             }
-            ElementData::Slab(_) => {
-                let (area, perimeter) = plan(it);
-                vec![
-                    (Area, area * M2),
-                    (Perimeter, perimeter * M),
-                    (Volume, it.net_volume() * M3),
-                ]
+            ElementData::Slab(x) => {
+                let th = t.slab.get(&x.slab_type).map_or(0.0, |x| x.thickness);
+                if stacked(it) && th > 0.0 {
+                    // a pitched slab: its area along the slope; its outline is not known here
+                    vec![
+                        (Area, it.net_volume() / th * M2),
+                        (Volume, it.net_volume() * M3),
+                    ]
+                } else {
+                    let (area, perimeter) = plan(it);
+                    vec![
+                        (Area, area * M2),
+                        (Perimeter, perimeter * M),
+                        (Volume, it.net_volume() * M3),
+                    ]
+                }
             }
             ElementData::Column(_) => {
                 vec![
@@ -247,11 +268,12 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                     (Volume, it.net_volume() * M3),
                 ]
             }
-            ElementData::Stair(s) => vec![
-                (Count, 1.0),
-                (Risers, it.solids.len() as f64),
-                (Length, flat(pt(&s.start), pt(&s.end)) * M),
-            ],
+            ElementData::Stair(s) => {
+                let mut q = vec![(Count, 1.0)];
+                q.extend(risers(it).map(|n| (Risers, n as f64)));
+                q.push((Length, flat(pt(&s.start), pt(&s.end)) * M));
+                q
+            }
         };
         rows.push(Row {
             id: e.id(),

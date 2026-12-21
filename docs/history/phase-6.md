@@ -14,3 +14,11 @@
 - Next step will use: `bimowl_ifcin::step` as the only reader.
 - Run: `grep D-047 docs/DECISIONS.md`
 - Open: revisit for geometry if 05 shows many skipped non-extruded solids.
+
+### phase-6/03-ifc-to-model — done (29107f4)
+- What exists: crates/bimowl-ifcin/src/{import,solid}.rs (`import(file, text) -> Result<Import,
+  Diagnostic>`, `Import{project, geometry, source, schema, entities, diags}`; E0605–E0607,
+  W0601–W0604), CLI `import [--stats]`, tests/golden/ifcin/foreign.ifc (hand-made).
+- Next step will use: `Import.project` + `Import.geometry` in place of `load_sources` + `build`.
+- Run: `cargo run -q -p bimowl-cli -- import tests/golden/ifcin/foreign.ifc --stats`
+- Decision: D-048. Open: never tried on a file from a real foreign tool (step 05).

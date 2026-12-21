@@ -9,7 +9,7 @@ use bimowl_core::model::{
     Opening, OpeningHost, Point2, Project, Section, Slab, SlabType, Space, Stair, Wall, WallPath,
     WallType, Window, WindowType,
 };
-use bimowl_geom::{Geometry, Prism, Profile};
+use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
 
 /// What the file says about an element besides its geometry.
@@ -21,6 +21,8 @@ pub(crate) struct Said {
     pub size: Option<(Mm, Mm)>,
     /// Total thickness of the material layers.
     pub layers: Option<Mm>,
+    /// Area of the largest flat side, if the body went through a mesh.
+    pub side: Option<f64>,
     /// Index of the element this one is cut into.
     pub host: Option<usize>,
 }
@@ -181,6 +183,16 @@ fn outline(solids: &[Prism]) -> Vec<Anchor> {
     p.unwrap_or_default().into_iter().map(anchor).collect()
 }
 
+/// Height of a flat slab; of a pitched one, its volume over its largest side.
+fn slab_thickness(it: &Item, s: &Said) -> Mm {
+    let (z0, z1) = heights(&it.solids);
+    let volume: Mm = it.solids.iter().map(Prism::volume).sum();
+    match s.side {
+        Some(a) if it.solids.len() > 1 && a > 0.0 => (volume / a).min(z1 - z0),
+        _ => z1 - z0,
+    }
+}
+
 /// Fills in the data and the types of every element; `said` is parallel to the elements.
 pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
     // walls first: doors and openings are measured along them
@@ -242,9 +254,9 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             Kind::Slab => ElementData::Slab(Slab {
                 slab_type: file_type(
                     &mut t.slab,
-                    (it.kind, &s.ty, format!("{:.0}", z1 - z0)),
+                    (it.kind, &s.ty, format!("{:.0}", slab_thickness(it, s))),
                     SlabType {
-                        thickness: z1 - z0,
+                        thickness: slab_thickness(it, s),
                         material,
                     },
                     |a, b| close(a.thickness, b.thickness),
@@ -252,7 +264,8 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 boundary: outline(&it.solids),
             }),
             Kind::Column => {
-                let b = long_band(&it.solids);
+                // its foot: a raking column is a stack of layers
+                let b = long_band(&it.solids[..1]);
                 let round = matches!(
                     it.solids.first().map(|s| &s.profile),
                     Some(Profile::Circle { .. })

@@ -86,6 +86,7 @@ fn foreign_file_has_the_hand_computed_volumes() {
             "Ground/door/Door",
             "First/beam/Beam",
             "Ground/column/C",
+            "Ground/column/C.2",
             "First/slab/Floor",
             "First/opening/Shaft"
         ]
@@ -98,7 +99,9 @@ fn foreign_file_has_the_hand_computed_volumes() {
     near(m3(1), 0.42);
     near(m3(2), 0.3 * 0.5 * 4.0);
     near(m3(3), std::f64::consts::PI * 0.25 * 0.25 * 3.0);
-    near(m3(4), (5.0 * 4.0 - 1.0) * 0.2);
+    // the raking column: 0.3 × 0.3 level section, 3 along its axis (1 : 2)
+    near(m3(4), 0.3 * 0.3 * 3.0 * (0.8_f64).sqrt());
+    near(m3(5), (5.0 * 4.0 - 1.0) * 0.2);
     assert_eq!(m.geometry.items[0].material, "Brick", "the thickest layer");
     // the site is turned by 90°: the wall along local x runs along world y from (10, 20)
     let Profile::Polygon { outer, .. } = &m.geometry.items[0].solids[0].profile else {
@@ -111,12 +114,17 @@ fn foreign_file_has_the_hand_computed_volumes() {
     let b = &m.geometry.items[2].solids[0];
     near(b.z0, 2500.0);
     near(b.z1, 3000.0);
-    assert_eq!(m.project.elements_of(Kind::Column).count(), 1);
+    assert_eq!(m.project.elements_of(Kind::Column).count(), 2);
 }
 
 #[test]
 fn foreign_file_reports_what_it_leaves_out() {
-    let (_, m) = foreign();
+    let (text, _) = foreign();
+    let m = import(
+        "f.ifc",
+        &text.replace("IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF"),
+    )
+    .unwrap();
     let mut got: Vec<String> = m
         .diags
         .iter()
@@ -126,7 +134,7 @@ fn foreign_file_reports_what_it_leaves_out() {
     assert_eq!(
         got,
         [
-            "W0601 1 IFCCOLUMN skipped: extrusion that is neither vertical nor horizontal (#90)",
+            "W0601 1 IFCCOLUMN skipped: IFCELLIPSEPROFILEDEF (#79)",
             "W0602 1 IFCFURNITURE ignored: no such element in bimowl (#116)",
         ]
     );

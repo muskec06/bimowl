@@ -254,8 +254,8 @@ fn import_summarises_a_foreign_ifc() {
     let short = bimowl(&["import", &ifc]);
     assert_eq!(
         String::from_utf8_lossy(&short.stdout).lines().count(),
-        3,
-        "two warnings and the summary"
+        2,
+        "one warning and the summary"
     );
     let bad = bimowl(&["import", &golden("../../examples/house/main.bimowl")]);
     assert_eq!(bad.status.code(), Some(1));

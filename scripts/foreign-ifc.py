@@ -6,8 +6,8 @@
     foreign-ifc.py [--keep DIR]
 
 Writes a small two-storey building with IfcOpenShell's authoring API (typed and layered
-walls with joins, mapped type geometry, steel profiles, breps, clipped walls, openings that
-stick out, a turned site), once in metres and once in millimetres. bimowl reads it, and the
+walls, mapped type geometry, steel profiles, breps and tessellations, clipped walls, leaning
+extrusions, openings that stick out, a turned site), once in metres and once in millimetres. bimowl reads it, and the
 volume of every element it read is compared with IfcOpenShell's geometry kernel. Prints what
 was read, skipped and why; exit 1 on an import error, a volume more than 0.5 % off, or an
 element that is lost without a warning. Needs `ifcopenshell` (pinned in CI).
@@ -255,7 +255,46 @@ def write(path, prefix):
     b.place(b.entity("IfcSlab", "Terrace"), 0, matrix(12, 0, 0), body(f.create_entity(
         "IfcExtrudedAreaSolid", f.create_entity("IfcArbitraryClosedProfileDef", "AREA", None,
                                                 curve), axes((0, 0, 0)), up, 0.2 * u)))
-    b.place(b.entity("IfcStair", "Stair"), 0, matrix(7, 5, 0), b.box_mesh(1.0, 2.0, 3.0))
+
+    # faceted solids: brep, polygons, triangles; and extrusions that lean
+    def mesh(vertices, faces, brep=False):
+        return call("geometry.add_mesh_representation", f, context=b.body, vertices=[vertices],
+                    faces=[faces], force_faceted_brep=brep)
+
+    def extruded(outline, w):
+        """Mesh of an outline in the xz plane, w deep."""
+        n = len(outline)
+        v = [(x, y, z) for y in (0.0, w) for x, z in outline]
+        sides = [[(i + 1) % n, i, i + n, (i + 1) % n + n] for i in range(n)]
+        return v, [list(range(n)), list(range(2 * n - 1, n - 1, -1)), *sides]
+    steps = [(0.0, 0.0)]
+    for i in range(15):  # 15 risers of 0.2 m, a sloped underside
+        steps += [(0.28 * i, 0.2 * (i + 1)), (0.28 * (i + 1), 0.2 * (i + 1))]
+    steps += [(4.2, 2.7), (0.35, 0.0)]
+    b.place(b.entity("IfcStair", "Stair"), 0, matrix(5, 5, 0),
+            mesh(*extruded(steps, 1.2), brep=True))
+    pent = [(0, 0), (4, 0), (4, 2), (2, 3.2), (0, 2)]
+    b.place(b.entity("IfcWall", "Brep gable"), 0, matrix(0, 16, 0), mesh(*extruded(pent, 0.3), True))
+    v, faces = extruded(pent, 0.3)
+    b.place(b.entity("IfcWall", "Polygon gable"), 0, matrix(6, 16, 0), mesh(v, faces))
+    triangles = f.create_entity("IfcTriangulatedFaceSet", f.create_entity(
+        "IfcCartesianPointList3D", tuple(tuple(float(c) * u for c in p) for p in v)),
+        CoordIndex=tuple((q[0] + 1, q[i] + 1, q[i + 1] + 1)
+                         for q in faces for i in range(1, len(q) - 1)))
+    b.place(b.entity("IfcWall", "Triangle gable"), 0, matrix(12, 16, 0),
+            body(triangles, "Tessellation"))
+    cone = [(0.4 * math.cos(math.tau * i / 24), 0.4 * math.sin(math.tau * i / 24), 0.0)
+            for i in range(24)]
+    cone += [(x / 2, y / 2, 3.0) for x, y, _ in cone]
+    b.place(b.entity("IfcColumn", "Cone"), 0, matrix(18, 16, 0), mesh(cone, [
+        list(range(23, -1, -1)), list(range(24, 48)),
+        *([i, (i + 1) % 24, (i + 1) % 24 + 24, i + 24] for i in range(24))]))
+    b.place(b.entity("IfcSlab", "Pitched roof"), 1, matrix(0, 0, 6), call(
+        "geometry.add_slab_representation", f, context=b.body, depth=0.25,
+        x_angle=math.radians(30), polyline=[(0, 0), (10, 0), (10, 5), (0, 5), (0, 0)]))
+    lean = np.array([[1, 0, 0, 20], [0, 0.8, 0.6, 16], [0, -0.6, 0.8, 0], [0, 0, 0, 1.0]])
+    b.place(b.entity("IfcColumn", "Raking"), 0, lean, call(
+        "geometry.add_profile_representation", f, context=b.body, profile=rect, depth=4.0))
     f.write(str(path))
     return f
 
@@ -292,6 +331,12 @@ def check(path, f):
         if len(lost) != warned.get(cls.upper(), 0):
             bad += 1
             print(f"error {kind}: {len(lost)} not read, {warned.get(cls.upper(), 0)} reported")
+        if kind == "stair":  # no volume in its quantities: the total of the import summary
+            m = re.search(r"^  stair +\d+ +([\d.]+) m3", text, re.M)
+            ours, v = float(m[1]) if m else 0.0, sum(volumes(f, cls).values())
+            if abs(ours - v) > max(LIMIT * v, 0.0005):
+                bad += 1
+                print(f"error stairs: volume {ours} m3, kernel {v:.3f} m3")
         worst, n = 0.0, 0
         for guid, v in (volumes(f, cls) if kind in KINDS else {}).items():
             if guid not in read:

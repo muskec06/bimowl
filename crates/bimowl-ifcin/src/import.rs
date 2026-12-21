@@ -389,7 +389,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             }),
             _ => whole(&f, &mut geo, &rels, e),
         };
-        let Body { solids, cuts } = match body {
+        let Body { solids, cuts, side } = match body {
             Ok(b) if !b.solids.is_empty() => b,
             other => {
                 let why = other.err().unwrap_or_else(|| "no body geometry".into());
@@ -441,6 +441,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                 .filter(|(w, h)| *w > 0.0 && *h > 0.0)
                 .map(|(w, h)| (w * scale, h * scale)),
             layers: made_of.and_then(|m| layer_total(&f, m)).map(|t| t * scale),
+            side,
             host: None,
         });
         let base = e
@@ -528,6 +529,7 @@ fn whole(f: &StepFile, geo: &mut Solids, rels: &Rels, e: &Entity) -> Result<Body
                 let mut part = geo.body(p)?;
                 b.solids.append(&mut part.solids);
                 b.cuts.append(&mut part.cuts);
+                b.widen(part.side);
             }
         }
     }
