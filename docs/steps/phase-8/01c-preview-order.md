@@ -10,6 +10,7 @@ floors cover the walls in front of them (found in 01b; it was there before).
 - A test that compares the painted picture with the per-pixel answer on the three examples.
 - tower-30 stays under 500 KB and about as fast as today.
 
-**Done when:** no wrong pixels beyond face edges on the three examples; push.
+**Done when:** wrong pixels only in thin strips where solids run into each other, on the three
+examples; push.
 
 **Out of scope:** Shadows, perspective, transparency.

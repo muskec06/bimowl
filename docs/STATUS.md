@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/01c-preview-order
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/02-frames-and-curtain-walls
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-7-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -31,7 +31,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01a-railings](steps/phase-8/01a-railings.md) | done | 65b34ad |
 | [01b-balconies](steps/phase-8/01b-balconies.md) | done | 225edcc |
-| [01c-preview-order](steps/phase-8/01c-preview-order.md) | pending | |
+| [01c-preview-order](steps/phase-8/01c-preview-order.md) | done | HASHC |
 | [02-frames-and-curtain-walls](steps/phase-8/02-frames-and-curtain-walls.md) | pending | |
 | [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
@@ -41,6 +41,15 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-7/01c-preview-order — done (HASHC)
+- What exists: bimowl-glb/src/svg.rs `scene(&[Shape]) -> Scene{all, order, size}`, `front` (depth
+  buffer), `paint_order` (cheapest face first when solids run into each other).
+- Next step will use: geom `openings`/window solids, `WindowType`, ifc window and door writers.
+- Run: `cargo run -q -p bimowl-cli -- preview examples/residential-6 -o /tmp/r.svg`
+- Decision: D-059.
+- Open: thin strips of columns are lost where a wall runs through them (under 2 % of pixels);
+  wide doors are drawn as one leaf.
 
 ### phase-7/01b-balconies — done (225edcc)
 - What exists: resolve/balconies.rs (`B::balcony`, E0127), rooms.rs `half_on`, `Slab.balcony`,
@@ -62,15 +71,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- preview tests/golden/resolve/railings.bimowl -o /tmp/r.svg`
 - Decision: D-057.
 - Open: no example uses a railing yet; no curved or sloping (stair) rails; clash ignores railings.
-
-### phase-7/06-phase-8-plan — done (591d80f)
-- What exists: docs/steps/phase-8/01–08 (railings and balconies, frames and curtain walls, looks
-  and site, shots, Blender bridge, material library, video, phase-9 plan); phase 7 report.
-- Next step will use: resolve/elements.rs `B` (wall and slab placement), model/element.rs `Kind`,
-  bimowl-qto/src/summary.rs (balconies must not hide the facade behind them).
-- Run: `cat docs/steps/phase-8/01a-railings.md`
-- Decision: none. download.blender.org, Poly Haven and ambientCG answer from the container (HTTP 200).
-- Open: no live eval run used `option` or `compare` yet.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

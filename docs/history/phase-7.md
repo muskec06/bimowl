@@ -46,6 +46,15 @@
 - Open: options do not combine; facade area counts parapets; tower-30 `low-floors` has 54 real
   beam-partition clashes on purpose: the table shows them.
 
+### phase-7/06-phase-8-plan — done (591d80f)
+- What exists: docs/steps/phase-8/01–08 (railings and balconies, frames and curtain walls, looks
+  and site, shots, Blender bridge, material library, video, phase-9 plan); phase 7 report.
+- Next step will use: resolve/elements.rs `B` (wall and slab placement), model/element.rs `Kind`,
+  bimowl-qto/src/summary.rs (balconies must not hide the facade behind them).
+- Run: `cat docs/steps/phase-8/01a-railings.md`
+- Decision: none. download.blender.org, Poly Haven and ambientCG answer from the container (HTTP 200).
+- Open: no live eval run used `option` or `compare` yet.
+
 ## Phase 7 steps
 
 | Step | Status | Commit |

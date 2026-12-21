@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! Axonometric SVG preview: an isometric view from the south-west, painter's order by face,
-//! faces hidden behind nearer faces dropped with a coverage raster so the file stays small.
+//! Axonometric SVG preview: an isometric view from the south-west. A depth buffer
+//! tells which face is in front at every pixel; faces nobody sees are dropped, and every face
+//! is painted before those that hide it.
 //! Consecutive faces of one element share a `<g data-id="<element id>">` (an element can
 //! appear in several groups, so `data-id`, not `id`). Coordinates are whole pixels.
 
@@ -12,8 +13,10 @@ use std::fmt::Write;
 /// Width of the drawing in pixels (height follows the model).
 pub const WIDTH: f64 = 1200.0;
 const MARGIN: f64 = 20.0;
-/// Fewest new pixels a face must add to be drawn.
+/// Fewest pixels a face must show to be drawn.
 const MIN_PIXELS: usize = 10;
+/// Faces closer than this in depth (mm) lie in one plane.
+const SAME: f64 = 1.0;
 
 /// Result of [`write`].
 pub struct Preview {
@@ -25,14 +28,24 @@ pub struct Preview {
 struct Face {
     /// Rings in screen units before scaling (outer first).
     rings: Vec<Vec<(f64, f64)>>,
+    /// Depth of its middle.
     depth: f64,
+    /// Depth over the screen: `a·x + b·y + c`.
+    plane: (f64, f64, f64),
     shade: f64,
 }
 
+impl Face {
+    fn at(&self, x: f64, y: f64) -> f64 {
+        self.plane.0 * x + self.plane.1 * y + self.plane.2
+    }
+}
+
 const S2: f64 = std::f64::consts::SQRT_2;
+const S6: f64 = 2.449_489_742_783_178;
 
 fn screen(p: Point2, z: f64) -> (f64, f64) {
-    ((p.x - p.y) / S2, -(p.x + p.y + 2.0 * z) / 6f64.sqrt())
+    ((p.x - p.y) / S2, -(p.x + p.y + 2.0 * z) / S6)
 }
 
 fn depth(p: Point2, z: f64) -> f64 {
@@ -53,6 +66,7 @@ fn faces(s: &Shape) -> Vec<Face> {
         out.push(Face {
             rings: cap,
             depth: depth(c, so.z1),
+            plane: (0.0, -S6, -3.0 * so.z1),
             shade: 1.0,
         });
         for (ring, outward) in
@@ -84,6 +98,11 @@ fn faces(s: &Shape) -> Vec<Face> {
                 out.push(Face {
                     rings: vec![quad],
                     depth: depth(m, (so.z0 + so.z1) / 2.0),
+                    plane: (
+                        -1.5 * S2 * (nx - ny) / (nx + ny),
+                        S6 / 2.0,
+                        3.0 * (nx * a.x + ny * a.y) / (nx + ny),
+                    ),
                     shade: 0.72 * nx * nx + 0.86 * ny * ny,
                 });
             }
@@ -92,56 +111,198 @@ fn faces(s: &Shape) -> Vec<Face> {
     out
 }
 
-/// Coverage raster: marks the pixel centres a face covers; true if any was still free.
-struct Raster {
-    w: usize,
-    h: usize,
-    px: Vec<bool>,
-}
-
-impl Raster {
-    fn cover(&mut self, rings: &[Vec<(f64, f64)>]) -> usize {
-        let ys = rings.iter().flatten().map(|p| p.1);
-        let (y0, y1) = ys.fold((f64::MAX, f64::MIN), |(a, b), y| (a.min(y), b.max(y)));
-        let mut fresh = 0;
-        let (r0, r1) = (
-            (y0 - 0.5).ceil().max(0.0) as usize,
-            ((y1 - 0.5).floor().max(-1.0) + 1.0).min(self.h as f64) as usize,
-        );
-        let mut xs = Vec::new();
-        for row in r0..r1 {
-            let y = row as f64 + 0.5;
-            xs.clear();
-            for r in rings {
-                for i in 0..r.len() {
-                    let (a, b) = (r[i], r[(i + 1) % r.len()]);
-                    if (a.1 <= y) != (b.1 <= y) {
-                        xs.push(a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0));
-                    }
-                }
-            }
-            xs.sort_by(f64::total_cmp);
-            for pair in xs.chunks(2) {
-                if let [xa, xb] = pair {
-                    let c0 = (xa - 0.5).ceil().max(0.0) as usize;
-                    let c1 = (((xb - 0.5).floor() + 1.0).max(0.0) as usize).min(self.w);
-                    for col in c0..c1 {
-                        let p = &mut self.px[row * self.w + col];
-                        if !*p {
-                            *p = true;
-                            fresh += 1;
-                        }
-                    }
+/// Calls `f(pixel, x, y)` for every pixel centre the rings cover.
+fn cover(rings: &[Vec<(f64, f64)>], (w, h): (usize, usize), f: &mut impl FnMut(usize, f64, f64)) {
+    let ys = rings.iter().flatten().map(|p| p.1);
+    let (y0, y1) = ys.fold((f64::MAX, f64::MIN), |(a, b), y| (a.min(y), b.max(y)));
+    let (r0, r1) = (
+        (y0 - 0.5).ceil().max(0.0) as usize,
+        ((y1 - 0.5).floor().max(-1.0) + 1.0).min(h as f64) as usize,
+    );
+    let mut xs = Vec::new();
+    for row in r0..r1 {
+        let y = row as f64 + 0.5;
+        xs.clear();
+        for r in rings {
+            for i in 0..r.len() {
+                let (a, b) = (r[i], r[(i + 1) % r.len()]);
+                if (a.1 <= y) != (b.1 <= y) {
+                    xs.push(a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0));
                 }
             }
         }
-        fresh
+        xs.sort_by(f64::total_cmp);
+        for pair in xs.chunks(2) {
+            if let [xa, xb] = pair {
+                let c0 = (xa - 0.5).ceil().max(0.0) as usize;
+                let c1 = (((xb - 0.5).floor() + 1.0).max(0.0) as usize).min(w);
+                for col in c0..c1 {
+                    f(row * w + col, col as f64 + 0.5, y);
+                }
+            }
+        }
     }
+}
+
+/// Twice the area of a face on the screen (outer ring).
+fn area(f: &Face) -> f64 {
+    let r = &f.rings[0];
+    let k = r.len();
+    let cross = |i: usize| r[i].0 * r[(i + 1) % k].1 - r[(i + 1) % k].0 * r[i].1;
+    (0..k).map(cross).sum::<f64>().abs()
+}
+
+/// Index of the face in front at every pixel; `NONE` where there is none. Of faces in one
+/// plane the largest is in front: a floor hides the tops of the walls that end in it.
+fn front(faces: &[(usize, Face)], size: (usize, usize)) -> Vec<u32> {
+    let mut best = vec![(f64::MAX, NONE); size.0 * size.1];
+    let mut large: Vec<usize> = (0..faces.len()).collect();
+    large.sort_by(|a, b| area(&faces[*b].1).total_cmp(&area(&faces[*a].1)));
+    for i in large {
+        let f = &faces[i].1;
+        cover(&f.rings, size, &mut |px, x, y| {
+            let d = f.at(x, y);
+            if d < best[px].0 - SAME {
+                best[px] = (d, i as u32);
+            }
+        });
+    }
+    best.into_iter().map(|b| b.1).collect()
+}
+
+const NONE: u32 = u32::MAX;
+
+/// Painting order: a face comes before every face that hides a part of it, the farther one
+/// first where that leaves a choice. Solids that run into each other can make this go round in
+/// a circle; the face that spoils the fewest pixels then goes first.
+fn paint_order(faces: &[(usize, Face)], front: &[u32], size: (usize, usize)) -> Vec<usize> {
+    let n = faces.len();
+    // hides[i]: the faces in front of i somewhere, and on how many pixels
+    let mut hides: Vec<Vec<(u32, usize)>> = Vec::with_capacity(n);
+    let mut seen = vec![0usize; n];
+    for (i, (_, f)) in faces.iter().enumerate() {
+        let mut found = Vec::new();
+        cover(&f.rings, size, &mut |px, _, _| {
+            let t = front[px];
+            if t != NONE && t != i as u32 {
+                if seen[t as usize] == 0 {
+                    found.push(t);
+                }
+                seen[t as usize] += 1;
+            }
+        });
+        let count = |t: u32| (t, std::mem::take(&mut seen[t as usize]));
+        hides.push(found.into_iter().map(count).collect());
+    }
+    // of two faces that hide parts of each other only the larger part counts
+    let part = |i: usize, t: usize| {
+        let mut v = hides[i].iter();
+        v.find(|h| h.0 as usize == t).map_or(0, |h| h.1)
+    };
+    let kept: Vec<Vec<(usize, usize)>> = (0..n)
+        .map(|i| {
+            let v = hides[i].iter().map(|h| (h.0 as usize, h.1));
+            v.filter_map(|(t, k)| {
+                let back = part(t, i);
+                (k > back || (k == back && i < t)).then(|| (t, k - back))
+            })
+            .collect()
+        })
+        .collect();
+    // pixels each face would spoil if it were painted now
+    let mut cost = vec![0usize; n];
+    for (t, k) in kept.iter().flatten() {
+        cost[*t] += k.max(&1);
+    }
+    let mut far: Vec<usize> = (0..n).collect();
+    far.sort_by(|a, b| {
+        let (x, y) = (&faces[*a], &faces[*b]);
+        y.1.depth.total_cmp(&x.1.depth).then(y.0.cmp(&x.0))
+    });
+    let mut rank = vec![0; n];
+    for (r, i) in far.iter().enumerate() {
+        rank[*i] = r;
+    }
+    let mut next: std::collections::BTreeSet<(usize, usize)> =
+        (0..n).map(|i| (cost[i], rank[i])).collect();
+    let mut out = Vec::with_capacity(n);
+    while let Some((_, r)) = next.pop_first() {
+        let i = far[r];
+        out.push(i);
+        for &(t, k) in &kept[i] {
+            if next.remove(&(cost[t], rank[t])) {
+                cost[t] -= k.max(1);
+                next.insert((cost[t], rank[t]));
+            }
+        }
+    }
+    out
 }
 
 fn hex(c: [u8; 3], f: f64) -> String {
     let k = |v: u8| ((f64::from(v) * f).round().clamp(0.0, 255.0)) as u8;
     format!("#{:02x}{:02x}{:02x}", k(c[0]), k(c[1]), k(c[2]))
+}
+
+/// The faces that show, in pixels.
+struct Scene {
+    /// (shape index, face)
+    all: Vec<(usize, Face)>,
+    /// Painting order: indices into `all`.
+    order: Vec<usize>,
+    size: (usize, usize),
+}
+
+fn scene(shapes: &[Shape]) -> Scene {
+    // (shape index, face)
+    let mut all: Vec<(usize, Face)> = shapes
+        .iter()
+        .enumerate()
+        .flat_map(|(i, s)| faces(s).into_iter().map(move |f| (i, f)))
+        .collect();
+    // bounds in screen units
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    for pt in all.iter().flat_map(|(_, f)| f.rings.iter().flatten()) {
+        x0 = x0.min(pt.0);
+        x1 = x1.max(pt.0);
+        y0 = y0.min(pt.1);
+        y1 = y1.max(pt.1);
+    }
+    if x0 > x1 {
+        (x0, y0, x1, y1) = (0.0, 0.0, 1.0, 1.0);
+    }
+    let scale = (WIDTH - 2.0 * MARGIN) / (x1 - x0).max(1e-9);
+    let height = ((y1 - y0) * scale + 2.0 * MARGIN).ceil();
+    let to_px = |q: (f64, f64)| ((q.0 - x0) * scale + MARGIN, (q.1 - y0) * scale + MARGIN);
+    for (_, f) in &mut all {
+        for r in &mut f.rings {
+            for q in r.iter_mut() {
+                *q = to_px(*q);
+            }
+            r.dedup();
+        }
+        let (a, b, c) = f.plane;
+        let (a, b) = (a / scale, b / scale);
+        f.plane = (
+            a,
+            b,
+            c + a * (x0 * scale - MARGIN) + b * (y0 * scale - MARGIN),
+        );
+    }
+    let size = (WIDTH as usize, height as usize);
+    let count = |front: &[u32], n: usize| {
+        let mut shown = vec![0; n];
+        for t in front.iter().filter(|t| **t != NONE) {
+            shown[*t as usize] += 1;
+        }
+        shown
+    };
+    // a face that shows fewer than MIN_PIXELS pixels is noise at this size
+    let shown = count(&front(&all, size), all.len());
+    let mut k = shown.iter();
+    all.retain(|_| k.next().is_some_and(|n| *n >= MIN_PIXELS));
+    let order = paint_order(&all, &front(&all, size), size);
+    Scene { all, order, size }
 }
 
 /// Preview of `p` (or one level of it).
@@ -152,63 +313,13 @@ pub fn write(p: &Project, level: Option<&str>) -> Preview {
 /// Like [`write`], with the geometry given (an imported file brings its own).
 pub fn write_geometry(p: &Project, g: &bimowl_geom::Geometry, level: Option<&str>) -> Preview {
     let shapes = super::shapes(g, level);
-    let mut elems: Vec<(usize, Vec<Face>, f64)> = shapes
-        .iter()
-        .enumerate()
-        .map(|(i, s)| {
-            let f = faces(s);
-            let d = if f.is_empty() {
-                0.0
-            } else {
-                f.iter().map(|x| x.depth).sum::<f64>() / f.len() as f64
-            };
-            (i, f, d)
-        })
-        .collect();
-    // bounds in screen units
-    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
-    for (_, fs, _) in &elems {
-        for pt in fs.iter().flat_map(|f| f.rings.iter().flatten()) {
-            x0 = x0.min(pt.0);
-            x1 = x1.max(pt.0);
-            y0 = y0.min(pt.1);
-            y1 = y1.max(pt.1);
-        }
-    }
-    if x0 > x1 {
-        (x0, y0, x1, y1) = (0.0, 0.0, 1.0, 1.0);
-    }
-    let scale = (WIDTH - 2.0 * MARGIN) / (x1 - x0).max(1e-9);
-    let height = ((y1 - y0) * scale + 2.0 * MARGIN).ceil();
-    let to_px = |q: (f64, f64)| ((q.0 - x0) * scale + MARGIN, (q.1 - y0) * scale + MARGIN);
-    for (_, fs, _) in &mut elems {
-        for f in fs.iter_mut() {
-            for r in &mut f.rings {
-                for q in r.iter_mut() {
-                    *q = to_px(*q);
-                }
-            }
-            f.rings.iter_mut().for_each(|r| r.dedup());
-        }
-    }
-    // all faces near → far; keep the ones that still show something
-    let mut all: Vec<(usize, Face)> = Vec::new();
-    for (i, fs, _) in elems {
-        all.extend(fs.into_iter().map(|f| (i, f)));
-    }
-    all.sort_by(|a, b| a.1.depth.total_cmp(&b.1.depth).then(a.0.cmp(&b.0)));
-    let mut raster = Raster {
-        w: WIDTH as usize,
-        h: height as usize,
-        px: vec![false; WIDTH as usize * height as usize],
-    };
-    // a face that adds fewer than MIN_PIXELS new pixels is noise at this size
-    all.retain(|(_, f)| raster.cover(&f.rings) >= MIN_PIXELS);
+    let Scene { all, order, size } = scene(&shapes);
+    let height = size.1;
     let mut fills: Vec<String> = Vec::new();
     let mut body = String::new();
     let mut drawn = std::collections::BTreeSet::new();
     let mut open: Option<usize> = None;
-    for (i, f) in all.iter().rev() {
+    for (i, f) in order.iter().map(|k| &all[*k]) {
         let s = &shapes[*i];
         if open != Some(*i) {
             if open.is_some() {
@@ -265,5 +376,49 @@ pub fn write_geometry(p: &Project, g: &bimowl_geom::Geometry, level: Option<&str
         svg,
         elements: n_el,
         faces: n_f,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bimowl_core::resolve::{FsLoader, load};
+
+    /// Pixels whose painted face is not the one in front; those of them with no right pixel
+    /// `STRIP` or less to the left or right; and all painted pixels.
+    fn wrong(example: &str) -> [usize; 3] {
+        let path = format!(
+            "{}/../../examples/{example}/main.bimowl",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let p = load(&path, &FsLoader).0.unwrap();
+        let Scene { all, order, size } = scene(&crate::shapes(&bimowl_geom::build(&p), None));
+        let mut painted = vec![NONE; size.0 * size.1];
+        for i in order {
+            cover(&all[i].1.rings, size, &mut |px, _, _| {
+                painted[px] = i as u32
+            });
+        }
+        let want = front(&all, size);
+        let bad: Vec<usize> = (0..want.len())
+            .filter(|k| want[*k] != painted[*k])
+            .collect();
+        let right = |k: usize| want.get(k).is_some_and(|w| *w == painted[k]);
+        let wide = |k: &&usize| !(1..=STRIP).any(|d| right(**k + d) || right(k.wrapping_sub(d)));
+        [
+            bad.len(),
+            bad.iter().filter(wide).count(),
+            want.iter().filter(|t| **t != NONE).count(),
+        ]
+    }
+
+    const STRIP: usize = 4;
+
+    /// Walls that run through columns leave thin strips no order can paint right (D-059).
+    #[test]
+    fn the_painted_picture_is_what_the_viewer_sees() {
+        let seen = ["house", "residential-6", "tower-30"].map(wrong);
+        let fine = |[bad, wide, all]: &[usize; 3]| bad * 50 <= *all && *wide == 0;
+        assert!(seen.iter().all(fine), "wrong, wide, all: {seen:?}");
     }
 }
