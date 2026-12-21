@@ -102,3 +102,8 @@ ending in `(×N)` comes from a template line and occurs on N levels.
 
 `bimowl check <file|dir>` (a directory means `<dir>/main.bimowl`) prints the diagnostics and
 one summary line such as `ok: 32 levels, 1,464 columns, …`; exit code 1 on errors.
+After resolving, `check` lints the geometry (skip with `--no-lint`); warnings sit on the line
+that made the element: W0501 collinear walls overlap, W0502 wall end on nothing (end walls on
+walls or columns), W0503 door/window/opening past a joined wall end, W0504 column without a
+column below, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
+than 1 m outside the grid.

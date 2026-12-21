@@ -32,6 +32,10 @@ pub struct Loaded {
     pub diags: Vec<Diagnostic>,
     /// Every file read, in include order, with its line count.
     pub files: Vec<(String, usize)>,
+    /// Where each element of the project was written (file, line, col), parallel to
+    /// `project.elements`: the statement that made it, or the template line for template
+    /// elements. Empty when there is no project.
+    pub origins: Vec<(String, u32, u32)>,
 }
 
 /// Like [`load`], and also reports the files read.
@@ -43,6 +47,7 @@ pub fn load_sources(entry: &str, loader: &dyn Loader) -> Loaded {
             project: None,
             diags,
             files,
+            origins: Vec::new(),
         };
     }
     let names: Vec<String> = files.iter().map(|f| f.0.clone()).collect();
@@ -52,16 +57,25 @@ pub fn load_sources(entry: &str, loader: &dyn Loader) -> Loaded {
     diags.append(&mut cx.diags);
     let diags = finish_diags(diags);
     let ok = !diags.iter().any(|d| d.severity == Severity::Error);
+    let origins = if ok {
+        cx.origins
+            .iter()
+            .map(|l| (names[l.file].clone(), l.span.line, l.span.col))
+            .collect()
+    } else {
+        Vec::new()
+    };
     Loaded {
         project: ok.then_some(project),
         diags,
         files,
+        origins,
     }
 }
 
 /// Sorts and merges diagnostics that repeat at one location (a template used by many levels):
 /// the first message is kept and `(×N)` appended.
-fn finish_diags(diags: Vec<Diagnostic>) -> Vec<Diagnostic> {
+pub fn finish_diags(diags: Vec<Diagnostic>) -> Vec<Diagnostic> {
     let mut out: Vec<(Diagnostic, usize)> = Vec::new();
     let mut seen: HashMap<(String, u32, u32, &'static str), usize> = HashMap::new();
     for d in diags {
@@ -146,6 +160,8 @@ pub(crate) struct Ctx<'a> {
     pub levels: Vec<(Level, Option<Name>, Loc)>,
     pub types: Types,
     pub templates: HashMap<String, (usize, &'a [BodyStmt])>,
+    /// Source location of each built element, parallel to `Project::elements`.
+    pub origins: Vec<Loc>,
 }
 
 impl<'a> Ctx<'a> {
@@ -158,6 +174,7 @@ impl<'a> Ctx<'a> {
             levels: Vec::new(),
             types: Types::default(),
             templates: HashMap::new(),
+            origins: Vec::new(),
         }
     }
 

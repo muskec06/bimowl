@@ -1,0 +1,17 @@
+[package]
+name = "bimowl-lint"
+description = "Geometric lint for bimowl models: located warnings for mistakes that resolve but are wrong as a building. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true

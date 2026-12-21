@@ -17,8 +17,8 @@ every build.
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 59 (1) | 16 walls, 11 windows, 7 spaces |
-| [residential-6](examples/residential-6) | 7 | 474 | 71 (4) | 132 beams, 104 windows, 90 columns |
-| [tower-30](examples/tower-30) | 32 | 7,617 | 105 (1) | 2,744 windows, 2,460 beams, 1,488 columns |
+| [residential-6](examples/residential-6) | 7 | 474 | 73 (4) | 132 beams, 104 windows, 90 columns |
+| [tower-30](examples/tower-30) | 32 | 7,760 | 113 (1) | 2,744 windows, 2,460 beams, 1,488 columns |
 <!-- numbers:end -->
 
 ## Why

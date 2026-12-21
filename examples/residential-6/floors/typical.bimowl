@@ -8,8 +8,8 @@ template typical
   wall W20 loop C/2+(300,-1200) D/2+(-300,-1200) D/2+(-300,1200) C/2+(300,1200) as core
   void within C/2+(300,-1200) .. D/2+(-300,1200) as core-void
   stair width 1100 from C/2+(800,-700) to C/2+(4200,-700) as stair
-  wall W12 along 2 from A to C offset -900 as corr-s
-  wall W12 along 2 from A to C offset 900 as corr-n
+  wall W12 from A/2+(0,-900) to C/2+(300,-900) as corr-s
+  wall W12 from A/2+(0,900) to C/2+(300,900) as corr-n
   wall W12 along B, D as party
   door D90 in corr-s at 2500 as flat.1
   door D90 in corr-s at 8500 as flat.2

@@ -1,0 +1,407 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! bimowl-lint: geometric lint. Finds model mistakes that resolve fine but are wrong as a
+//! building, as warnings located on the statement that made the element, merged across
+//! levels `(×N)` like resolver diagnostics. Pre-sizing hints only, no engineering (D-009).
+//!
+//! - W0501 collinear walls overlap
+//! - W0502 wall end touches no wall and no column
+//! - W0503 door, window or opening reaches past the end of its (joined) wall
+//! - W0504 column has no column below it
+//! - W0505 spaces overlap
+//! - W0506 stair has no slab opening on the level it climbs to
+//! - W0507 element lies outside the grid (more than 1 m beyond its outer axes)
+
+use bimowl_core::diag::Diagnostic;
+use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project};
+use bimowl_geom::{Geometry, Profile};
+use std::collections::HashMap;
+
+/// Distances under this (mm) count as touching.
+const TOUCH: Mm = 1.0;
+/// How far an element may reach beyond the outer grid axes (mm).
+const GRID_MARGIN: Mm = 1000.0;
+
+fn sub(a: Point2, b: Point2) -> Point2 {
+    Point2::new(a.x - b.x, a.y - b.y)
+}
+
+fn dot(a: Point2, b: Point2) -> f64 {
+    a.x * b.x + a.y * b.y
+}
+
+fn cross(a: Point2, b: Point2) -> f64 {
+    a.x * b.y - a.y * b.x
+}
+
+fn len(a: Point2) -> f64 {
+    a.x.hypot(a.y)
+}
+
+/// Strictly inside a polygon (points on the boundary are not inside).
+fn inside(p: Point2, poly: &[Point2]) -> bool {
+    let n = poly.len();
+    for i in 0..n {
+        let (a, b) = (poly[i], poly[(i + 1) % n]);
+        let ab = sub(b, a);
+        let l = len(ab);
+        if l > 0.0 && (cross(ab, sub(p, a)) / l).abs() < TOUCH {
+            let t = dot(sub(p, a), ab) / (l * l);
+            if (-1e-9..=1.0 + 1e-9).contains(&t) {
+                return false; // on an edge
+            }
+        }
+    }
+    let mut c = false;
+    for i in 0..n {
+        let (a, b) = (poly[i], poly[(i + 1) % n]);
+        if (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x) {
+            c = !c;
+        }
+    }
+    c
+}
+
+/// Two segments cross at a point strictly inside both.
+fn proper_cross(a: Point2, b: Point2, c: Point2, d: Point2) -> bool {
+    let (r, s) = (sub(b, a), sub(d, c));
+    let den = cross(r, s);
+    if den.abs() < 1e-9 {
+        return false;
+    }
+    let t = cross(sub(c, a), s) / den;
+    let u = cross(sub(c, a), r) / den;
+    let (et, eu) = (TOUCH / len(r).max(1e-9), TOUCH / len(s).max(1e-9));
+    t > et && t < 1.0 - et && u > eu && u < 1.0 - eu
+}
+
+/// Interiors of two simple polygons overlap (touching edges do not count).
+fn overlap(a: &[Point2], b: &[Point2]) -> bool {
+    if a.iter().any(|p| inside(*p, b)) || b.iter().any(|p| inside(*p, a)) {
+        return true;
+    }
+    for i in 0..a.len() {
+        for j in 0..b.len() {
+            if proper_cross(a[i], a[(i + 1) % a.len()], b[j], b[(j + 1) % b.len()]) {
+                return true;
+            }
+        }
+    }
+    // one inside the other along shared edges, or identical
+    let c = |p: &[Point2]| {
+        let n = p.len() as f64;
+        Point2::new(
+            p.iter().map(|q| q.x).sum::<f64>() / n,
+            p.iter().map(|q| q.y).sum::<f64>() / n,
+        )
+    };
+    inside(c(a), b) || inside(c(b), a)
+}
+
+struct Wall {
+    idx: usize,
+    a: Point2,
+    b: Point2,
+    z: (Mm, Mm),
+}
+
+/// Lint warnings for `p`; `g` is `bimowl_geom::build(p)` and `origins` the element source
+/// locations from `resolve::load_sources` (parallel to `p.elements`).
+pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    let mut warn = |i: usize, code: &'static str, msg: String, hint: &str| {
+        let (f, l, c) = origins.get(i).cloned().unwrap_or_default();
+        out.push(Diagnostic::warning(f, l, c, code, msg).with_hint(hint));
+    };
+    let elev = |l: &str| p.level(l).map_or(0.0, |x| x.elevation);
+    // walls per level
+    let mut walls: HashMap<&str, Vec<Wall>> = HashMap::new();
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
+        if let ElementData::Wall(w) = &e.data
+            && let Some((a, b)) = p.wall_endpoints(&w.path)
+            && len(sub(b, a)) > TOUCH
+        {
+            let z = it.solids.first().map_or((0.0, 0.0), |s| (s.z0, s.z1));
+            walls
+                .entry(e.level.as_str())
+                .or_default()
+                .push(Wall { idx: i, a, b, z });
+        }
+    }
+    // column points per level
+    let mut columns: HashMap<&str, Vec<(usize, Point2)>> = HashMap::new();
+    for (i, e) in p.elements.iter().enumerate() {
+        if let ElementData::Column(c) = &e.data
+            && let Some(pt) = p.grid.resolve(&c.at)
+        {
+            columns.entry(e.level.as_str()).or_default().push((i, pt));
+        }
+    }
+    let mut levels: Vec<&str> = walls.keys().copied().collect();
+    levels.sort_by(|a, b| elev(a).total_cmp(&elev(b)));
+    for l in &levels {
+        let ws = &walls[l];
+        for (k, w) in ws.iter().enumerate() {
+            let d = sub(w.b, w.a);
+            let lw = len(d);
+            let u = Point2::new(d.x / lw, d.y / lw);
+            // W0501: a later collinear wall on the same line overlapping this one
+            for o in &ws[k + 1..] {
+                if o.z != w.z || cross(u, sub(o.b, o.a)).abs() > 1e-6 * len(sub(o.b, o.a)) {
+                    continue;
+                }
+                if cross(u, sub(o.a, w.a)).abs() > TOUCH {
+                    continue;
+                }
+                let (s0, s1) = (dot(sub(o.a, w.a), u), dot(sub(o.b, w.a), u));
+                let (lo, hi) = (s0.min(s1).max(0.0), s0.max(s1).min(lw));
+                if hi - lo > TOUCH {
+                    warn(
+                        o.idx,
+                        "W0501",
+                        format!(
+                            "wall {} overlaps wall {} for {:.0} mm",
+                            p.elements[o.idx].id(),
+                            p.elements[w.idx].name,
+                            hi - lo
+                        ),
+                        "remove one of them or shorten it to where the other ends",
+                    );
+                }
+            }
+            // W0502: ends touching nothing
+            for end in [w.a, w.b] {
+                let near = |q: Point2| len(sub(q, end)) < TOUCH;
+                let on_wall = ws.iter().any(|o| {
+                    o.idx != w.idx && {
+                        let od = sub(o.b, o.a);
+                        let lo = len(od);
+                        let s = dot(sub(end, o.a), od) / lo;
+                        near(o.a)
+                            || near(o.b)
+                            || ((-TOUCH..=lo + TOUCH).contains(&s)
+                                && (cross(od, sub(end, o.a)) / lo).abs() < TOUCH)
+                    }
+                });
+                let on_column = columns
+                    .get(l)
+                    .is_some_and(|cs| cs.iter().any(|(_, c)| near(*c)));
+                if !on_wall && !on_column {
+                    warn(
+                        w.idx,
+                        "W0502",
+                        format!(
+                            "wall {} ends at ({:.0}, {:.0}) on nothing",
+                            p.elements[w.idx].id(),
+                            end.x,
+                            end.y
+                        ),
+                        "end it on another wall or a column, or extend it to the next axis",
+                    );
+                }
+            }
+        }
+    }
+    // W0503: hosted elements beyond their wall's pieces
+    let index: HashMap<(&str, &str), usize> = p
+        .elements
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.kind() == Kind::Wall)
+        .map(|(i, e)| ((e.level.as_str(), e.name.as_str()), i))
+        .collect();
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
+        let host = match &e.data {
+            ElementData::Door(d) => &d.wall,
+            ElementData::Window(w) => &w.wall,
+            ElementData::Opening(o) => match &o.host {
+                OpeningHost::Wall { wall, .. } => wall,
+                OpeningHost::Slab { .. } => continue,
+            },
+            _ => continue,
+        };
+        let Some(&wi) = index.get(&(e.level.as_str(), host.as_str())) else {
+            continue;
+        };
+        let ElementData::Wall(w) = &p.elements[wi].data else {
+            continue;
+        };
+        let Some((a, b)) = p.wall_endpoints(&w.path) else {
+            continue;
+        };
+        let d = sub(b, a);
+        let u = Point2::new(d.x / len(d), d.y / len(d));
+        let span = |pr: &Profile| match pr {
+            Profile::Polygon { outer, .. } => {
+                let s: Vec<f64> = outer.iter().map(|q| dot(sub(*q, a), u)).collect();
+                Some((
+                    s.iter().copied().fold(f64::MAX, f64::min),
+                    s.iter().copied().fold(f64::MIN, f64::max),
+                ))
+            }
+            Profile::Circle { .. } => None,
+        };
+        let pieces: Vec<(f64, f64)> = g.items[wi]
+            .solids
+            .iter()
+            .filter_map(|s| span(&s.profile))
+            .collect();
+        let Some((lo, hi)) = it.solids.first().and_then(|s| span(&s.profile)) else {
+            continue;
+        };
+        if !pieces
+            .iter()
+            .any(|(p0, p1)| lo >= p0 - TOUCH && hi <= p1 + TOUCH)
+        {
+            warn(
+                i,
+                "W0503",
+                format!(
+                    "{} {} reaches past the end of wall {} (joined to another wall there)",
+                    e.kind().as_str(),
+                    e.id(),
+                    host
+                ),
+                "move it along the wall (at) away from the corner",
+            );
+        }
+    }
+    // W0504: columns without a column below
+    let order: Vec<&str> = p.levels.iter().map(|l| l.name.as_str()).collect();
+    let lowest = order
+        .iter()
+        .position(|l| columns.contains_key(l))
+        .unwrap_or(order.len());
+    for (li, l) in order.iter().enumerate() {
+        if li <= lowest {
+            continue;
+        }
+        let below = columns.get(order[li - 1]).map(Vec::as_slice).unwrap_or(&[]);
+        for (i, c) in columns.get(l).map(Vec::as_slice).unwrap_or(&[]) {
+            if !below.iter().any(|(_, b)| len(sub(*b, *c)) < TOUCH) {
+                warn(
+                    *i,
+                    "W0504",
+                    format!(
+                        "column {} has no column below it on {} (load path; pre-sizing only)",
+                        p.elements[*i].id(),
+                        order[li - 1]
+                    ),
+                    "add the column below, or carry it on a transfer beam on purpose",
+                );
+            }
+        }
+    }
+    // W0505: overlapping spaces
+    let mut spaces: HashMap<&str, Vec<(usize, Vec<Point2>)>> = HashMap::new();
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
+        if e.kind() == Kind::Space
+            && let Some(Profile::Polygon { outer, .. }) = it.solids.first().map(|s| &s.profile)
+        {
+            spaces
+                .entry(e.level.as_str())
+                .or_default()
+                .push((i, outer.clone()));
+        }
+    }
+    let mut lv: Vec<&&str> = spaces.keys().collect();
+    lv.sort_by(|a, b| elev(a).total_cmp(&elev(b)));
+    for l in lv {
+        let ss = &spaces[*l];
+        for (k, (i, a)) in ss.iter().enumerate() {
+            for (j, b) in &ss[k + 1..] {
+                if overlap(a, b) {
+                    warn(
+                        *j,
+                        "W0505",
+                        format!(
+                            "space {} overlaps space {}",
+                            p.elements[*j].id(),
+                            p.elements[*i].name
+                        ),
+                        "make the boundaries meet on a common axis instead of crossing",
+                    );
+                }
+            }
+        }
+    }
+    // W0506: stairs without a slab opening above
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Stair(s) = &e.data else {
+            continue;
+        };
+        let (Some(a), Some(b)) = (p.grid.resolve(&s.start), p.grid.resolve(&s.end)) else {
+            continue;
+        };
+        let mid = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+        let mut slabs = p
+            .elements_on(&s.to_level)
+            .filter(|x| x.kind() == Kind::Slab);
+        if slabs.next().is_none() {
+            continue;
+        }
+        let holed = p
+            .elements
+            .iter()
+            .zip(&g.items)
+            .filter(|(x, _)| {
+                x.level == s.to_level
+                    && matches!(&x.data, ElementData::Opening(o) if matches!(o.host, OpeningHost::Slab { .. }))
+            })
+            .any(|(_, it)| match it.solids.first().map(|s| &s.profile) {
+                Some(Profile::Polygon { outer, .. }) => inside(mid, outer),
+                _ => false,
+            });
+        if !holed {
+            warn(
+                i,
+                "W0506",
+                format!(
+                    "stair {} has no slab opening above it on {}",
+                    e.id(),
+                    s.to_level
+                ),
+                "add `void in <slab> within …` over the stair on that level",
+            );
+        }
+    }
+    // W0507: outside the grid
+    let ext = |v: &[bimowl_core::model::Axis]| {
+        v.iter().fold((f64::MAX, f64::MIN), |(a, b), x| {
+            (a.min(x.position), b.max(x.position))
+        })
+    };
+    let ((x0, x1), (y0, y1)) = (ext(&p.grid.x), ext(&p.grid.y));
+    if x0 <= x1 && y0 <= y1 {
+        for (i, it) in g.items.iter().enumerate() {
+            let pts: Vec<Point2> = it
+                .solids
+                .iter()
+                .flat_map(|s| match &s.profile {
+                    Profile::Polygon { outer, .. } => outer.clone(),
+                    Profile::Circle { center, radius } => vec![
+                        Point2::new(center.x - radius, center.y - radius),
+                        Point2::new(center.x + radius, center.y + radius),
+                    ],
+                })
+                .collect();
+            if pts.iter().any(|q| {
+                q.x < x0 - GRID_MARGIN
+                    || q.x > x1 + GRID_MARGIN
+                    || q.y < y0 - GRID_MARGIN
+                    || q.y > y1 + GRID_MARGIN
+            }) {
+                warn(
+                    i,
+                    "W0507",
+                    format!("{} lies more than 1 m outside the grid", it.id),
+                    "check its offsets, or add an axis where it belongs",
+                );
+            }
+        }
+    }
+    bimowl_core::resolve::finish_diags(out)
+}
+
+#[cfg(test)]
+mod tests;

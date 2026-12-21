@@ -2,6 +2,16 @@
 
 Older handoff notes, newest first.
 
+### phase-2/06-phase-3-plan — done (19e0757)
+- What exists: docs/steps/phase-3/01–06 (brief format, `bimowl test`, geometric lint, clash,
+  IDS via IfcTester, phase-4 plan); phase-2 table and notes in docs/history/phase-2.md.
+- Next step will use: language/price-book line style for the brief; `bimowl_qto::takeoff`
+  and `Measure::parse` for requirement subjects.
+- Run: `bash scripts/check.sh`
+- Decision: the brief is its own file (`<dir>/brief.req`), not part of the model (D-002 keeps
+  the model the single source of truth for the building; the brief is the client's).
+- Open: IfcTester licence/offline check is part of phase-3/05.
+
 ### phase-2/05-ifc-quantities — done (b2aa03a)
 - What exists: bimowl-ifc `Ifc::elements` returns id → product; `Ifc::quantities(&Takeoff,
   &products)` writes IfcElementQuantity + IfcRelDefinesByProperties; ifc-validate.py compares

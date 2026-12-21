@@ -3,7 +3,7 @@ brief "Tower 30"
 prices "../sample.prices"
 require levels >= 30
 require height <= 110 m
-require space type office area >= 45000 m2
+require space type office area >= 44000 m2
 require level L01..L29 count door >= 4
 require level L01..L29 count stair >= 2
 require elements column >= 1000

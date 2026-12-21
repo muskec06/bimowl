@@ -53,8 +53,13 @@ template typical
   door D90 in core-e-mid at 1500 as de2
   # meeting rooms along axis 2 next to the cores
   wall W10 along 2 from C to F offset 2400 as meet
+  wall W10 from C/2 to C/2+(0,2400) as meet.w
+  wall W10 from F/2 to F/2+(0,2400) as meet.e
   door D90 on 2 between C and D at 1000
-  space office within A/1 .. H/3 as open-s
+  space office within A/1 .. H/2 as open-s
+  space office within A/2 .. C/3 as open-sw
+  space office within C/2+(0,2400) .. F/3 as open-sc
+  space office within F/2 .. H/3 as open-se
   space office within A/4 .. H/6 as open-n
   space meeting within C/2 .. F/2+(0,2400) as meeting
 
@@ -70,6 +75,7 @@ template ground
   wall W30 loop E/3+(400,400) F/3+(-400,400) F/4+(-400,-400) E/4+(400,-400) as core-e
   void within C/3+(400,400) .. C/4+(3800,-400) as lift-w
   void within E/3+(400,400) .. E/4+(3800,-400) as lift-e
+  void within C/4+(3800,-2400) .. D/4+(-400,-400) as stair-well-w
   stair width 1200 from C/4+(4400,-2000) to D/4+(-1000,-2000) as stair-w
   stair width 1200 from E/4+(4400,-2000) to F/4+(-1000,-2000) as stair-e
   space lobby within A/1 .. H/6 as lobby
@@ -87,6 +93,8 @@ template basement
 
 template roof
   slab S30 within A/1 .. H/6
+  void within C/4+(3800,-2400) .. D/4+(-400,-400) as stair-well-w
+  void within E/4+(3800,-2400) .. F/4+(-400,-400) as stair-well-e
   wall W20 along 1, 6 from A to H height 1100
   wall W20 along A, H from 1 to 6 height 1100
 

@@ -1,8 +1,8 @@
 tower-fail.req:4:1 error T0001 levels is 32, required >= 40
 tower-fail.req:5:1 error T0001 height is 104 m, required <= 100 m
-tower-fail.req:7:1 error T0001 space type office area is 45,722.88 m2, required >= 50,000 m2
+tower-fail.req:7:1 error T0001 space type office area is 44,089.92 m2, required >= 50,000 m2
 tower-fail.req:8:1 error T0001 level L00..L29 count door is 1 on L00; 4 on L15, required >= 5
 tower-fail.req:10:1 error T0001 grid x spacing is 8.1 m, required <= 8 m
 tower-fail.req:12:1 error T0001 wall material concrete volume is 2,224.562 m3, required < 2,000 m3
-tower-fail.req:13:1 error T0001 cost is 307,417,653.2, required <= 300,000,000
+tower-fail.req:13:1 error T0001 cost is 306,522,081.2, required <= 300,000,000
 Tower 30, stricter: 3 passed, 7 failed

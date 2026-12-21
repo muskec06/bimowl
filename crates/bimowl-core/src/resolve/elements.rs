@@ -1227,6 +1227,7 @@ impl B<'_, '_> {
                 );
                 continue;
             }
+            self.cx.origins.push(d.loc);
             out.push(el);
         }
         out

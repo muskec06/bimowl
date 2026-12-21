@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/bimowl-core", "crates/bimowl-geom", "crates/bimowl-ifc", "crates/bimowl-glb", "crates/bimowl-qto", "crates/bimowl-cost", "crates/bimowl-brief", "crates/bimowl-cli"]
+members = ["crates/bimowl-core", "crates/bimowl-geom", "crates/bimowl-ifc", "crates/bimowl-glb", "crates/bimowl-qto", "crates/bimowl-cost", "crates/bimowl-brief", "crates/bimowl-lint", "crates/bimowl-cli"]
 
 [workspace.package]
 version = "0.0.1"

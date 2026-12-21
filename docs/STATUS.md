@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-3/03-geometric-lint
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-3/04-clash
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-2-phase-end.md
 **Completed phases:** 0, 1, 2
 
@@ -31,12 +31,21 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-brief-format](steps/phase-3/01-brief-format.md) | done | de73820 |
 | [02-brief-checks](steps/phase-3/02-brief-checks.md) | done | 694a1d9 |
-| [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | pending | |
+| [03-geometric-lint](steps/phase-3/03-geometric-lint.md) | done | HASH |
 | [04-clash](steps/phase-3/04-clash.md) | pending | |
 | [05-ids](steps/phase-3/05-ids.md) | pending | |
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-3/03-geometric-lint — done (HASH)
+- What exists: crate `bimowl-lint` (`lint(&Project, &Geometry, origins) -> Vec<Diagnostic>`,
+  W0501–W0507, polygon `overlap`/`inside` helpers); core `Loaded.origins` (file, line, col per
+  element) and public `resolve::finish_diags`; `bimowl check [--no-lint]`.
+- Next step will use: `Loaded.origins` for clash locations; `Geometry.items` prisms.
+- Run: `cargo run -q -p bimowl-cli -- check examples/tower-30`
+- Decision: D-032. Examples fixed to lint clean: residential corridor walls end on the core,
+  no corridor on L00, roof stair void; tower meeting rooms closed, office split, stair voids.
 
 ### phase-3/02-brief-checks — done (694a1d9)
 - What exists: bimowl-brief/src/eval.rs (`evaluate(&Brief, &Project, &Takeoff, cost_total) ->
@@ -55,16 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `Op::holds(got, want)`, `Subject::unit()`, `Brief.prices` (relative path).
 - Run: `cargo test -q -p bimowl-brief`
 - Decision: D-031. Open: example brief values are not evaluated yet (02 may adjust them).
-
-### phase-2/06-phase-3-plan — done (19e0757)
-- What exists: docs/steps/phase-3/01–06 (brief format, `bimowl test`, geometric lint, clash,
-  IDS via IfcTester, phase-4 plan); phase-2 table and notes in docs/history/phase-2.md.
-- Next step will use: language/price-book line style for the brief; `bimowl_qto::takeoff`
-  and `Measure::parse` for requirement subjects.
-- Run: `bash scripts/check.sh`
-- Decision: the brief is its own file (`<dir>/brief.req`), not part of the model (D-002 keeps
-  the model the single source of truth for the building; the brief is the client's).
-- Open: IfcTester licence/offline check is part of phase-3/05.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

@@ -10,8 +10,10 @@ bimowl — BIM as code, built for AI agents
 Usage: bimowl <command> [options]
 
 Commands:
-  check <file|dir>   Parse and resolve a model; print diagnostics and a summary.
-                     A directory means <dir>/main.bimowl. Exit code 1 on errors.
+  check <file|dir> [--no-lint]
+                     Parse and resolve a model, then lint its geometry (W05xx);
+                     print diagnostics and a summary. A directory means
+                     <dir>/main.bimowl. Exit code 1 on errors.
   build <file|dir> [-o out.ifc] [--glb out.glb]
                      Write IFC4 (default: <name>.ifc in the current directory),
                      and glTF binary with --glb.
@@ -47,8 +49,8 @@ fn main() -> ExitCode {
             println!("bimowl {}", bimowl_core::VERSION);
             ExitCode::SUCCESS
         }
-        Some("check") => match args.get(1) {
-            Some(path) => check(path),
+        Some("check") => match positional(&args) {
+            Some(path) => check(path, !args.iter().any(|a| a == "--no-lint")),
             None => {
                 eprintln!("bimowl check: missing <file|dir>\n  hint: bimowl check tower.bimowl");
                 ExitCode::from(2)
@@ -138,14 +140,20 @@ fn entry(path: &str) -> String {
     }
 }
 
-fn check(path: &str) -> ExitCode {
+fn check(path: &str, lint: bool) -> ExitCode {
     use bimowl_core::resolve;
-    let (project, diags) = resolve::load(&entry(path), &resolve::FsLoader);
+    let loaded = resolve::load_sources(&entry(path), &resolve::FsLoader);
+    let mut diags = loaded.diags;
+    if lint && let Some(p) = &loaded.project {
+        let g = bimowl_geom::build(p);
+        diags.extend(bimowl_lint::lint(p, &g, &loaded.origins));
+        diags.sort_by(|a, b| (&a.file, a.line, a.col).cmp(&(&b.file, b.line, b.col)));
+    }
     for d in &diags {
         println!("{d}");
     }
-    println!("{}", resolve::summary(project.as_ref(), &diags));
-    if project.is_some() {
+    println!("{}", resolve::summary(loaded.project.as_ref(), &diags));
+    if loaded.project.is_some() {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
@@ -254,7 +262,11 @@ fn positional(args: &[String]) -> Option<&str> {
     let mut i = 1;
     while i < args.len() {
         if args[i].starts_with('-') {
-            i += if args[i] == "--json" { 1 } else { 2 };
+            i += if args[i] == "--json" || args[i] == "--no-lint" {
+                1
+            } else {
+                2
+            };
             continue;
         }
         return Some(&args[i]);
