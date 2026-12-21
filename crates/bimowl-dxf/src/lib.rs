@@ -18,8 +18,9 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
     match layer {
         "S-GRID" => (1, "CENTER", 13),
         "S-SLAB-EDGE" => (8, "DASHED", 18),
-        "A-WALL" | "S-COLS" => (7, "Continuous", 50),
-        "A-WALL-HATCH" | "S-COLS-HATCH" => (8, "Continuous", 13),
+        "A-WALL" | "S-COLS" | "S-SLAB" => (7, "Continuous", 50),
+        "A-WALL-HATCH" | "S-COLS-HATCH" | "S-SLAB-HATCH" => (8, "Continuous", 13),
+        "A-LEVEL" => (8, "DASHED", 13),
         "A-WALL-PRJ" => (8, "Continuous", 18),
         "A-GLAZ" => (4, "Continuous", 13),
         "A-DIMS" => (3, "Continuous", 13),

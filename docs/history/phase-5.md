@@ -10,3 +10,12 @@ Handoff notes moved out of STATUS.md.
   `class` = material word, Arc angles CCW in degrees (SVG y axis flips).
 - Run: `cargo test -q -p bimowl-draw` (goldens tests/golden/draw/)
 - Decision: D-040. Open: door swing side is fixed (+normal), beams above the cut not drawn.
+
+### phase-5/02-plan-svg — done (8fdcaf1)
+- What exists: bimowl-draw/src/svg.rs (`svg(&Drawing, subtitle) -> String`, `scale`,
+  `SCALES`, A3 sheet, title block); CLI `bimowl draw <model> --level L [-o f] | --all [-o dir]`;
+  MCP `draw`; goldens tests/golden/draw/house-L00.svg; CI artifact out/plans/.
+- Next step will use: `Shape` enum (add a dimension shape), `Place` paper transform in svg.rs,
+  qto rows for room labels.
+- Run: `cargo run -q -p bimowl-cli -- draw examples/tower-30 --level L05 -o /tmp/p.svg`
+- Decision: D-041. Tower plans 1:200, ~80 KB each.

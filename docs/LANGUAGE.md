@@ -20,7 +20,15 @@ type column C60 section 600x600 material concrete # or: diameter 500
 type beam   B50 section 500x700 material concrete # width x depth
 type door   D90 size 900x2100
 type window F15 size 1500x1800 sill 900           # sill: default height above the level
+section S1 along B from 1 to 6                    # vertical cut for drawings, seen towards east
+section S2 along 3 offset 600 from A to H look south   # moved 600 mm towards +y
 ```
+A `section` cuts along one grid axis (optionally moved by `offset`, in mm towards +x or +y)
+between two axes of the other set. `look` is north, south, east or west, across the cut;
+the default is east for an x axis and north for a y axis. `bimowl draw --section S1` draws
+it. Errors: E0117 unknown axis, E0118 ends not across the cut axis, E0119 look direction
+along the cut, E0120 duplicate section name.
+
 Axis names are words or numbers (`A`, `B.1`, `1`, `2.5`). A range `A..F` means every
 axis from A to F in position order (also ones added later, like `B.1`); `*` means all axes
 of that direction (for `along *`: every axis).

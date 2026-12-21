@@ -11,6 +11,56 @@ pub struct Level {
     pub elevation: Mm,
 }
 
+/// Compass direction in plan: north is +y, east is +x.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    North,
+    South,
+    East,
+    West,
+}
+
+impl Look {
+    pub const ALL: [Look; 4] = [Look::North, Look::South, Look::East, Look::West];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Look::North => "north",
+            Look::South => "south",
+            Look::East => "east",
+            Look::West => "west",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Look> {
+        Look::ALL.into_iter().find(|l| l.name() == s)
+    }
+
+    /// Unit vector in plan.
+    pub fn dir(self) -> Point2 {
+        match self {
+            Look::North => Point2::new(0.0, 1.0),
+            Look::South => Point2::new(0.0, -1.0),
+            Look::East => Point2::new(1.0, 0.0),
+            Look::West => Point2::new(-1.0, 0.0),
+        }
+    }
+}
+
+/// A vertical cut along a grid axis, between two axes of the other set, seen towards `look`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SectionCut {
+    pub name: String,
+    pub axis: String,
+    pub from: String,
+    pub to: String,
+    pub look: Look,
+    /// Distance of the cut from the axis, in the axis' positive direction (+x or +y).
+    pub offset: Mm,
+    /// Plan start and end of the cut line (from `from` to `to`).
+    pub line: (Point2, Point2),
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Project {
     pub name: String,
@@ -20,6 +70,8 @@ pub struct Project {
     pub types: Types,
     /// In definition order, which is deterministic for a given input.
     pub elements: Vec<Element>,
+    /// Declared section cuts, in source order.
+    pub sections: Vec<SectionCut>,
 }
 
 impl Project {

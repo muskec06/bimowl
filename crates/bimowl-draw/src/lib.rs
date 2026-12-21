@@ -14,6 +14,7 @@ use bimowl_geom::{Geometry, Item, Profile};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+pub mod section;
 pub mod svg;
 
 /// Default cut height above the level elevation (mm).
@@ -25,7 +26,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 13] = [
+pub const LAYERS: [&str; 16] = [
     "S-GRID",
     "S-SLAB-EDGE",
     "A-WALL",
@@ -33,10 +34,13 @@ pub const LAYERS: [&str; 13] = [
     "A-WALL-PRJ",
     "S-COLS",
     "S-COLS-HATCH",
+    "S-SLAB",
+    "S-SLAB-HATCH",
     "A-DOOR",
     "A-GLAZ",
     "A-STAIR",
     "A-AREA",
+    "A-LEVEL",
     "A-ANNO",
     "A-DIMS",
 ];

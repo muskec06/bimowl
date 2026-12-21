@@ -13,8 +13,8 @@ use crate::diag::{Diagnostic, Severity};
 use crate::lang::ast::{BodyStmt, Name, NameItem, Spacing, Span, StmtKind};
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, ColumnType, DoorType, Grid, Kind, Level, Mm, Project, Section,
-    SlabType, Types, WallType, WindowType,
+    Axis, AxisDir, BeamType, ColumnType, DoorType, Grid, Kind, Level, Look, Mm, Point2, Project,
+    Section, SectionCut, SlabType, Types, WallType, WindowType,
 };
 use std::collections::HashMap;
 
@@ -291,7 +291,7 @@ impl<'a> Ctx<'a> {
                         self.templates.insert(name.text.clone(), (s.file, body));
                     }
                 }
-                StmtKind::Import(_) | StmtKind::Override { .. } => {}
+                StmtKind::Import(_) | StmtKind::Override { .. } | StmtKind::Section { .. } => {}
             }
         }
         self.levels
@@ -527,13 +527,109 @@ impl<'a> Ctx<'a> {
     /// Second pass: templates expanded per level, overrides applied, hosts resolved.
     fn build(&mut self, stmts: &'a [FileStmt]) -> Project {
         let elements = elements::build(self, stmts);
+        let sections = self.sections(stmts);
         Project {
             name: self.name.clone().unwrap_or_default(),
             levels: self.levels.iter().map(|l| l.0.clone()).collect(),
             grid: self.grid.clone(),
             types: self.types.clone(),
             elements,
+            sections,
         }
+    }
+
+    /// `section` statements checked against the grid: the cut axis, two end axes of the other
+    /// set, and a look direction across the cut (default: east for an x axis, north for y).
+    fn sections(&mut self, stmts: &[FileStmt]) -> Vec<SectionCut> {
+        let mut out: Vec<SectionCut> = Vec::new();
+        for s in stmts {
+            let StmtKind::Section {
+                name,
+                axis,
+                offset,
+                from,
+                to,
+                look,
+            } = &s.kind
+            else {
+                continue;
+            };
+            let at = |n: &Name| Loc {
+                file: s.file,
+                span: n.span,
+            };
+            if out.iter().any(|c| c.name == name.text) {
+                self.error(
+                    at(name),
+                    "E0120",
+                    format!("duplicate section \"{}\"", name.text),
+                    None,
+                );
+                continue;
+            }
+            let Some((dir, ax)) = self.grid.axis(&axis.text).map(|(d, a)| (d, a.position)) else {
+                self.error(
+                    at(axis),
+                    "E0117",
+                    format!("unknown axis \"{}\"", axis.text),
+                    Some("a section runs along one grid axis, e.g. `along B`".into()),
+                );
+                continue;
+            };
+            let other = match dir {
+                AxisDir::X => &self.grid.y,
+                AxisDir::Y => &self.grid.x,
+            };
+            let pos = |n: &Name| other.iter().find(|a| a.name == n.text).map(|a| a.position);
+            let (Some(a), Some(b)) = (pos(from), pos(to)) else {
+                let bad = if pos(from).is_none() { from } else { to };
+                let names: Vec<&str> = other.iter().map(|a| a.name.as_str()).collect();
+                self.error(
+                    at(bad),
+                    "E0118",
+                    format!(
+                        "section ends must be axes across \"{}\", not \"{}\"",
+                        axis.text, bad.text
+                    ),
+                    Some(format!("axes across it: {}", names.join(", "))),
+                );
+                continue;
+            };
+            let (default, across) = match dir {
+                AxisDir::X => (Look::East, [Look::East, Look::West]),
+                AxisDir::Y => (Look::North, [Look::North, Look::South]),
+            };
+            let look = match look {
+                None => default,
+                Some(n) => match Look::parse(&n.text).filter(|l| across.contains(l)) {
+                    Some(l) => l,
+                    None => {
+                        self.error(
+                            at(n),
+                            "E0119",
+                            format!("cannot look \"{}\" across axis \"{}\"", n.text, axis.text),
+                            Some(format!("look {} or {}", across[0].name(), across[1].name())),
+                        );
+                        continue;
+                    }
+                },
+            };
+            let c = ax + offset;
+            let pt = |t: f64| match dir {
+                AxisDir::X => Point2::new(c, t),
+                AxisDir::Y => Point2::new(t, c),
+            };
+            out.push(SectionCut {
+                name: name.text.clone(),
+                axis: axis.text.clone(),
+                from: from.text.clone(),
+                to: to.text.clone(),
+                look,
+                offset: *offset,
+                line: (pt(a), pt(b)),
+            });
+        }
+        out
     }
 }
 

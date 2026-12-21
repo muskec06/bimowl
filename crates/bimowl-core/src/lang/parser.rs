@@ -34,7 +34,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, grid, level, levels, type, template, override";
+const STATEMENTS: &str = "building, import, grid, level, levels, type, template, override, section";
 const BODY: &str =
     "column, wall, slab, beam, door, window, opening, void, space, stair, remove, replace";
 
@@ -415,6 +415,34 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
             levels: c.name_items("a level or level range")?,
             body: Vec::new(),
         },
+        "section" => {
+            let name = c.name("a section name")?;
+            c.word("along")
+                .map_err(|e| e.hint("write a section as: section S1 along B from 1 to 6"))?;
+            let axis = c.name("a grid axis")?;
+            let offset = if c.eat_word("offset") {
+                c.number("an offset in mm")?
+            } else {
+                0.0
+            };
+            c.word("from")?;
+            let from = c.name("the axis where the section starts")?;
+            c.word("to")?;
+            let to = c.name("the axis where the section ends")?;
+            let look = if c.eat_word("look") {
+                Some(c.name("a direction: north, south, east or west")?)
+            } else {
+                None
+            };
+            StmtKind::Section {
+                name,
+                axis,
+                offset,
+                from,
+                to,
+                look,
+            }
+        }
         w if ElemKind::parse(w).is_some() || w == "remove" || w == "replace" => {
             return Err(err(span, "E0014", format!("`{w}` outside a block"))
                 .hint("put elements under `template <name>` or `override <levels>`, indented"));
@@ -656,7 +684,8 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             c.pos -= 1;
             BodyKind::Element(elem_stmt(c)?)
         }
-        "building" | "import" | "grid" | "level" | "levels" | "type" | "template" | "override" => {
+        "building" | "import" | "grid" | "level" | "levels" | "type" | "template" | "override"
+        | "section" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

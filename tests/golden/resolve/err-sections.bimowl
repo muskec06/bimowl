@@ -1,0 +1,11 @@
+# section statements: one good, then each error once
+building "Sections"
+grid x A B C at 0 4500 9000
+grid y 1..3 every 4000
+level L00 at 0
+section S1 along B offset 600 from 1 to 3 look west
+section S1 along A from 1 to 3
+section S2 along Q from 1 to 3
+section S3 along B from A to 3
+section S4 along 2 from A to C look east
+section S5 along 2 from A to C

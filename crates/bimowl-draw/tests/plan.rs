@@ -134,3 +134,41 @@ fn house_dimensions_match_grid_and_quantities() {
     assert!(text.contains("text") && text.contains("L00 +0.000"));
     assert!(text.contains(" D100") && text.contains(" F12"));
 }
+
+#[test]
+fn house_section_golden() {
+    let (p, g) = load("house");
+    let d = bimowl_draw::section::section(&p, &g, "S1").expect("house declares S1");
+    golden("house-S1.txt", &dump(&d));
+    assert!(bimowl_draw::section::section(&p, &g, "S9").is_none());
+    // the cut slabs: three levels, each one hatched piece or more
+    let slabs: BTreeSet<&str> = d
+        .prims
+        .iter()
+        .filter(|p| p.layer == "S-SLAB-HATCH")
+        .filter_map(|p| p.id.as_deref())
+        .collect();
+    assert_eq!(slabs.len(), 3, "{slabs:?}");
+}
+
+#[test]
+fn tower_section_has_every_level() {
+    let (p, g) = load("tower-30");
+    let d = bimowl_draw::section::section(&p, &g, "S1").expect("tower declares S1");
+    let lines = d
+        .prims
+        .iter()
+        .filter(|p| p.layer == "A-LEVEL" && matches!(p.shape, Shape::Line(..)))
+        .count();
+    assert_eq!(lines, 32);
+    assert_eq!(lines, p.levels.len());
+    // walls of the west core are cut on every floor
+    let cut_walls = d
+        .prims
+        .iter()
+        .filter(|p| p.layer == "A-WALL-HATCH")
+        .filter_map(|p| p.id.as_deref())
+        .filter(|id| id.contains("/wall/core-w"))
+        .count();
+    assert!(cut_walls >= 30, "{cut_walls}");
+}

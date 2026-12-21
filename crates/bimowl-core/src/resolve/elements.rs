@@ -1469,6 +1469,19 @@ pub(super) fn dump(p: &Project) -> String {
     for l in &p.levels {
         s += &format!("level {} {}\n", l.name, l.elevation);
     }
+    for c in &p.sections {
+        s += &format!(
+            "section {} along {} offset {} from {} to {} look {} line {} {}\n",
+            c.name,
+            c.axis,
+            c.offset,
+            c.from,
+            c.to,
+            c.look.name(),
+            pt(Some(c.line.0)),
+            pt(Some(c.line.1))
+        );
+    }
     let g = &p.grid;
     let poly = |b: &[Anchor]| {
         b.iter()

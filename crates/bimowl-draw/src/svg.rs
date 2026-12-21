@@ -22,12 +22,13 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 .S-GRID *{stroke:#b03030;stroke-width:.13;stroke-dasharray:6 1.5 1 1.5}
 .S-GRID circle{stroke-dasharray:none}.S-GRID text{fill:#b03030;stroke:none}
 .S-SLAB-EDGE *{stroke:#777;stroke-width:.18;stroke-dasharray:2 1}
-.A-WALL *{stroke-width:.5}.S-COLS *{stroke-width:.5}
+.A-WALL *{stroke-width:.5}.S-COLS *{stroke-width:.5}.S-SLAB *{stroke-width:.5}
+.A-LEVEL line{stroke:#555;stroke-width:.13;stroke-dasharray:4 1}
 .A-WALL-PRJ *{stroke:#555;stroke-width:.18}
 .A-DOOR *{stroke-width:.18}.A-GLAZ *{stroke-width:.13}.A-STAIR *{stroke-width:.18}
-.A-STAIR text,.A-AREA text,.A-ANNO text,.A-DIMS text{stroke:none}
+.A-STAIR text,.A-AREA text,.A-ANNO text,.A-DIMS text,.A-LEVEL text{stroke:none}
 .A-DIMS *{stroke-width:.1}
-.A-WALL-HATCH *,.S-COLS-HATCH *{stroke:none}
+.A-WALL-HATCH *,.S-COLS-HATCH *,.S-SLAB-HATCH *{stroke:none}
 .f-concrete{fill:#bdbdbd}.f-masonry{fill:url(#masonry)}.f-other{fill:#d8d8d8}
 .frame{stroke-width:.5}.tb text{text-anchor:start}";
 

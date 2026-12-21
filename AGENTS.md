@@ -26,7 +26,7 @@ prices/local.prices  # a price book (docs/PRICEBOOK.md); prices are the user's o
 | No clashes | `clash` | `bimowl clash my-building` | `0 clashes` |
 | Budget | `cost` | `bimowl cost my-building --prices p.prices` | total within the brief |
 | Look at it | `preview` | `bimowl preview my-building --level L01` | — |
-| Plans | `draw` | `bimowl draw my-building --all -o plans` (add `--dxf` for CAD) | — |
+| Plans, sections | `draw` | `bimowl draw my-building --all -o plans` (`--section S1`; `--dxf` for CAD) | — |
 | Deliver | `build` | `bimowl build my-building -o out.ifc --glb out.glb` | — |
 Also: `qto` (quantities, `by` type/level/element), `stats` (counts, resolve time).
 

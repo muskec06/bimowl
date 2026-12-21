@@ -111,3 +111,6 @@ override L15
   opening on A between 1 and 6 each bay count 2 size 2400x1500 sill 600
   opening on H between 1 and 6 each bay count 2 size 2400x1500 sill 600
   space plant within A/1 .. H/6 as plant
+
+# drawings: a cut through the west core, seen towards east
+section S1 along C offset 5000 from 1 to 6

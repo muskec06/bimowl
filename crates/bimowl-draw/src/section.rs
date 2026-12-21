@@ -1,0 +1,355 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Vertical sections along a declared `section` line (D-044).
+//!
+//! Drawing coordinates: x = distance along the cut, left to right as the viewer sees it
+//! (looking towards `look`), y = height above project zero. Elements the plane crosses are
+//! cut (outline plus fill, voids left out); elements behind the plane up to the next grid
+//! axis of the cut's set are drawn in projection as outlines. Level lines with elevations,
+//! a level dimension chain and the crossing grid axes complete the sheet.
+
+use super::{BUBBLE, Drawing, Labels, Shape, TEXT, circle_points};
+use bimowl_core::model::{AxisDir, Kind, Mm, Point2, Project, SectionCut};
+use bimowl_geom::{Geometry, Item, Prism, Profile};
+
+/// Distance the drawing extends past the section ends (catches walls centred on the end axes).
+const END_MARGIN: Mm = 1000.0;
+/// Depth of projection when no grid axis lies behind the cut.
+const DEFAULT_DEPTH: Mm = 8000.0;
+
+/// Rectangle in section coordinates: (s0, z0, s1, z1).
+type Rect = (f64, f64, f64, f64);
+
+fn rings(p: &Profile) -> Vec<Vec<Point2>> {
+    match p {
+        Profile::Polygon { outer, holes } => std::iter::once(outer.clone())
+            .chain(holes.iter().cloned())
+            .collect(),
+        Profile::Circle { center, radius } => vec![circle_points(*center, *radius)],
+    }
+}
+
+/// The plane: origin, look direction (depth) and right direction (drawing x).
+struct Plane {
+    o: Point2,
+    look: Point2,
+    right: Point2,
+}
+
+impl Plane {
+    fn depth(&self, q: Point2) -> f64 {
+        (q.x - self.o.x) * self.look.x + (q.y - self.o.y) * self.look.y
+    }
+    fn s(&self, q: Point2) -> f64 {
+        q.x * self.right.x + q.y * self.right.y
+    }
+    /// Intervals of `s` where the plane crosses the profile (even-odd over all rings).
+    fn cut(&self, p: &Profile) -> Vec<(f64, f64)> {
+        let mut xs = Vec::new();
+        for ring in rings(p) {
+            for i in 0..ring.len() {
+                let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+                let (da, db) = (self.depth(a), self.depth(b));
+                // half-open rule: a vertex on the plane counts on the positive side
+                if (da >= 0.0) != (db >= 0.0) {
+                    let t = da / (da - db);
+                    xs.push(self.s(a) + (self.s(b) - self.s(a)) * t);
+                }
+            }
+        }
+        xs.sort_by(f64::total_cmp);
+        xs.chunks(2)
+            .filter(|c| c.len() == 2 && c[1] - c[0] > 1e-6)
+            .map(|c| (c[0], c[1]))
+            .collect()
+    }
+    /// Depth range and `s` range of a profile.
+    fn extent(&self, p: &Profile) -> ((f64, f64), (f64, f64)) {
+        let mut d = (f64::MAX, f64::MIN);
+        let mut s = (f64::MAX, f64::MIN);
+        for q in rings(p).into_iter().flatten() {
+            let (a, b) = (self.depth(q), self.s(q));
+            d = (d.0.min(a), d.1.max(a));
+            s = (s.0.min(b), s.1.max(b));
+        }
+        (d, s)
+    }
+}
+
+/// `r` minus every rectangle in `holes`, as disjoint rectangles.
+fn rect_minus(r: Rect, holes: &[Rect]) -> Vec<Rect> {
+    let Some((h, rest)) = holes.split_first() else {
+        return vec![r];
+    };
+    let (s0, z0, s1, z1) = (r.0.max(h.0), r.1.max(h.1), r.2.min(h.2), r.3.min(h.3));
+    if s1 - s0 < 1e-6 || z1 - z0 < 1e-6 {
+        return rect_minus(r, rest);
+    }
+    let mut parts = Vec::new();
+    if s0 > r.0 {
+        parts.push((r.0, r.1, s0, r.3));
+    }
+    if s1 < r.2 {
+        parts.push((s1, r.1, r.2, r.3));
+    }
+    if z0 > r.1 {
+        parts.push((s0, r.1, s1, z0));
+    }
+    if z1 < r.3 {
+        parts.push((s0, z1, s1, r.3));
+    }
+    parts
+        .into_iter()
+        .flat_map(|p| rect_minus(p, rest))
+        .collect()
+}
+
+fn rect_pts(r: Rect) -> Vec<Point2> {
+    vec![
+        Point2::new(r.0, r.1),
+        Point2::new(r.2, r.1),
+        Point2::new(r.2, r.3),
+        Point2::new(r.0, r.3),
+    ]
+}
+
+/// Layers for a cut element: outline and fill.
+fn cut_layers(kind: Kind) -> Option<(&'static str, &'static str)> {
+    match kind {
+        Kind::Wall => Some(("A-WALL", "A-WALL-HATCH")),
+        Kind::Column | Kind::Beam => Some(("S-COLS", "S-COLS-HATCH")),
+        Kind::Slab => Some(("S-SLAB", "S-SLAB-HATCH")),
+        Kind::Stair => Some(("A-STAIR", "A-STAIR")),
+        _ => None,
+    }
+}
+
+/// Layer for an element seen in projection or cut without fill.
+fn line_layer(kind: Kind) -> Option<&'static str> {
+    match kind {
+        Kind::Door => Some("A-DOOR"),
+        Kind::Window => Some("A-GLAZ"),
+        Kind::Wall | Kind::Column | Kind::Beam | Kind::Stair => Some("A-WALL-PRJ"),
+        _ => None,
+    }
+}
+
+/// The section named `name`, or `None` if the project declares no such section.
+pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
+    let c = p.sections.iter().find(|c| c.name == name)?;
+    let look = c.look.dir();
+    let pl = Plane {
+        o: c.line.0,
+        look,
+        right: Point2::new(look.y, -look.x),
+    };
+    let (sa, sb) = (pl.s(c.line.0), pl.s(c.line.1));
+    let (lo, hi) = (sa.min(sb) - END_MARGIN, sa.max(sb) + END_MARGIN);
+    let depth = depth_limit(p, c);
+    let mut d = Drawing {
+        title: format!(
+            "{} section {} along {} (look {})",
+            p.name,
+            c.name,
+            c.axis,
+            c.look.name()
+        ),
+        prims: Vec::new(),
+    };
+    let clip = |a: f64, b: f64| (a.max(lo), b.min(hi));
+    let (mut zmin, mut zmax) = (f64::MAX, f64::MIN);
+    // cut elements first; their pieces hide what lies behind them
+    let mut solid: Vec<Rect> = Vec::new();
+    let mut cut = vec![false; g.items.len()];
+    for (k, it) in g.items.iter().enumerate() {
+        let id = it.id.to_string();
+        let voids: Vec<Rect> = it
+            .voids
+            .iter()
+            .flat_map(|v| {
+                pl.cut(&v.profile)
+                    .into_iter()
+                    .map(|(a, b)| (a, v.z0, b, v.z1))
+            })
+            .collect();
+        for s in &it.solids {
+            for (a, b) in pl.cut(&s.profile) {
+                let (a, b) = clip(a, b);
+                if b - a < 1e-6 {
+                    continue;
+                }
+                cut[k] = true;
+                zmin = zmin.min(s.z0);
+                zmax = zmax.max(s.z1);
+                let r = (a, s.z0, b, s.z1);
+                match cut_layers(it.kind) {
+                    Some((line, fill)) => {
+                        for q in rect_minus(r, &voids) {
+                            d.push(
+                                fill,
+                                Some(&id),
+                                Shape::Hatch(rect_pts(q), it.material.clone()),
+                            );
+                            d.push(line, Some(&id), Shape::Polygon(rect_pts(q)));
+                            solid.push(q);
+                        }
+                    }
+                    None => {
+                        if let Some(l) = line_layer(it.kind) {
+                            d.push(l, Some(&id), Shape::Polygon(rect_pts(r)));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (k, it) in g.items.iter().enumerate() {
+        if !cut[k] {
+            let ctx = Behind {
+                pl: &pl,
+                depth,
+                range: (lo, hi),
+                solid: &solid,
+            };
+            ctx.project(it, &mut d, &mut zmin, &mut zmax);
+        }
+    }
+    if zmin > zmax {
+        (zmin, zmax) = (0.0, 3000.0);
+    }
+    // sheet scale estimate (same extents the sheet will see), so annotations keep their
+    // paper size
+    let n = super::svg::fit_scale(hi - lo + 6000.0, zmax - zmin + 4000.0);
+    levels(p, (lo, hi), n, &mut d);
+    axes(p, c, &pl, (lo, hi), (zmin, zmax), &mut d);
+    Some(d)
+}
+
+/// What lies behind the plane: up to `depth`, inside `range`, not hidden by `solid` cut pieces.
+struct Behind<'a> {
+    pl: &'a Plane,
+    depth: f64,
+    range: (f64, f64),
+    solid: &'a [Rect],
+}
+
+impl Behind<'_> {
+    /// An element behind the plane as outlines of its extent.
+    fn project(&self, it: &Item, d: &mut Drawing, zmin: &mut f64, zmax: &mut f64) {
+        let Some(layer) = line_layer(it.kind) else {
+            return;
+        };
+        let id = it.id.to_string();
+        for Prism { profile, z0, z1 } in &it.solids {
+            let ((d0, d1), (s0, s1)) = self.pl.extent(profile);
+            if d1 <= 0.0 || d0 > self.depth {
+                continue;
+            }
+            let (s0, s1) = (s0.max(self.range.0), s1.min(self.range.1));
+            if s1 - s0 < 1e-6 {
+                continue;
+            }
+            let hidden = self.solid.iter().any(|c| {
+                c.0 <= s0 + 1e-6 && s1 <= c.2 + 1e-6 && c.1 <= z0 + 1e-6 && *z1 <= c.3 + 1e-6
+            });
+            if hidden {
+                continue;
+            }
+            *zmin = zmin.min(*z0);
+            *zmax = zmax.max(*z1);
+            d.push(
+                layer,
+                Some(&id),
+                Shape::Polygon(rect_pts((s0, *z0, s1, *z1))),
+            );
+        }
+    }
+}
+
+/// Distance from the cut to the next axis of its set in the look direction.
+fn depth_limit(p: &Project, c: &SectionCut) -> f64 {
+    let (dir, at) = match p.grid.axis(&c.axis) {
+        Some((dir, a)) => (dir, a.position + c.offset),
+        None => return DEFAULT_DEPTH,
+    };
+    let axes = match dir {
+        AxisDir::X => &p.grid.x,
+        AxisDir::Y => &p.grid.y,
+    };
+    let sign = c.look.dir().x + c.look.dir().y;
+    axes.iter()
+        .map(|a| (a.position - at) * sign)
+        .filter(|&t| t > 1.0)
+        .fold(None, |m: Option<f64>, t| Some(m.map_or(t, |m| m.min(t))))
+        .unwrap_or(DEFAULT_DEPTH)
+}
+
+/// Level lines across the section with name and elevation, and a level dimension chain.
+fn levels(p: &Project, (lo, hi): (f64, f64), n: f64, d: &mut Drawing) {
+    let k = (n / 100.0).max(1.0);
+    let (x0, x1) = (lo - 1500.0 * k, hi + 1500.0 * k);
+    let mut labels = Labels::default();
+    for lv in &p.levels {
+        let e = lv.elevation;
+        d.push(
+            "A-LEVEL",
+            None,
+            Shape::Line(Point2::new(x0, e), Point2::new(x1, e)),
+        );
+        let sign = if e < 0.0 { "-" } else { "+" };
+        let t = format!("{} {sign}{:.3}", lv.name, e.abs() / 1000.0);
+        let w = t.chars().count() as f64 * 0.6 * super::svg::text_size(TEXT, n) * n;
+        let at = labels.place(Point2::new(x1 + w / 2.0 + 200.0 * k, e), w, TEXT, 1);
+        d.push("A-LEVEL", None, Shape::Text(at, TEXT, t));
+    }
+    for w in p.levels.windows(2) {
+        d.push(
+            "A-DIMS",
+            None,
+            Shape::Dim(
+                Point2::new(lo, w[0].elevation),
+                Point2::new(lo, w[1].elevation),
+                700.0 * k,
+            ),
+        );
+    }
+}
+
+/// Grid axes of the other set that cross the section, with bubbles on top.
+fn axes(
+    p: &Project,
+    c: &SectionCut,
+    pl: &Plane,
+    (lo, hi): (f64, f64),
+    (zmin, zmax): (f64, f64),
+    d: &mut Drawing,
+) {
+    let across = match p.grid.axis(&c.axis) {
+        Some((AxisDir::X, _)) => &p.grid.y,
+        Some((AxisDir::Y, _)) => &p.grid.x,
+        None => return,
+    };
+    let mut v: Vec<(f64, &str)> = across
+        .iter()
+        .map(|a| {
+            let q = match p.grid.axis(&c.axis) {
+                Some((AxisDir::X, _)) => Point2::new(0.0, a.position),
+                _ => Point2::new(a.position, 0.0),
+            };
+            (pl.s(q), a.name.as_str())
+        })
+        .filter(|(s, _)| *s >= lo && *s <= hi)
+        .collect();
+    v.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (z0, z1) = (zmin - 1000.0, zmax + 1500.0);
+    for (s, name) in v {
+        d.push(
+            "S-GRID",
+            None,
+            Shape::Line(Point2::new(s, z0), Point2::new(s, z1)),
+        );
+        let b = Point2::new(s, z1 + BUBBLE);
+        d.push("S-GRID", None, Shape::Circle(b, BUBBLE));
+        d.push("S-GRID", None, Shape::Text(b, TEXT * 1.4, name.to_string()));
+    }
+}

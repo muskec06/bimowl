@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-5/05-sections-elevations
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-5/05b-elevations
+**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-5-interim.md
 **Completed phases:** 0, 1, 2, 3, 4
 
@@ -33,10 +33,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02-plan-svg](steps/phase-5/02-plan-svg.md) | done | 8fdcaf1 |
 | [03-dimensions](steps/phase-5/03-dimensions.md) | done | 5a6560f |
 | [04-dxf](steps/phase-5/04-dxf.md) | done | f3b2dc0 |
-| [05-sections-elevations](steps/phase-5/05-sections-elevations.md) | pending | |
+| [05a-sections](steps/phase-5/05a-sections.md) | done | COMMIT |
+| [05b-elevations](steps/phase-5/05b-elevations.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-5/05a-sections — done (COMMIT)
+- What exists: core `section` statement (ast `StmtKind::Section`, `Project.sections:
+  Vec<SectionCut>`, `Look`, E0117–E0120); bimowl-draw/src/section.rs (`section(p, g, name)`,
+  `Plane` cut/extent, `rect_minus`, `Behind::project`, `levels`, `axes`); CLI `--section`.
+- Next step will use: `Plane` with look = −facade normal for elevations, `levels`, `axes`.
+- Run: `cargo run -q -p bimowl-cli -- draw examples/house --section S1 -o /tmp/s.svg`
+- Decision: D-044. Step 05 split into 05a/05b (elevations). Examples declare S1 at file end
+  (eval runs edit by line number). Open: cut stair shows one step only.
 
 ### phase-5/04-dxf — done (f3b2dc0)
 - What exists: crate bimowl-dxf (`dxf(&Drawing, subtitle) -> String`: R2000 tables, LTYPE
@@ -55,15 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -q -p bimowl-draw` (dimension test checks grid spacing and qto length)
 - Decision: D-042. Open: tiny 300 mm wall-end texts crowd at corners; facade chains of a
   non-rectangular footprint only use the extreme sides.
-
-### phase-5/02-plan-svg — done (8fdcaf1)
-- What exists: bimowl-draw/src/svg.rs (`svg(&Drawing, subtitle) -> String`, `scale`,
-  `SCALES`, A3 sheet, title block); CLI `bimowl draw <model> --level L [-o f] | --all [-o dir]`;
-  MCP `draw`; goldens tests/golden/draw/house-L00.svg; CI artifact out/plans/.
-- Next step will use: `Shape` enum (add a dimension shape), `Place` paper transform in svg.rs,
-  qto rows for room labels.
-- Run: `cargo run -q -p bimowl-cli -- draw examples/tower-30 --level L05 -o /tmp/p.svg`
-- Decision: D-041. Tower plans 1:200, ~80 KB each.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

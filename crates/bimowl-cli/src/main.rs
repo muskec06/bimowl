@@ -19,10 +19,11 @@ Commands:
                      and glTF binary with --glb.
   preview <file|dir> [-o out.svg] [--level L03]
                      Axonometric SVG picture of the model or one level.
-  draw <file|dir> (--level L01 [-o plan.svg] | --all [-o dir]) [--dxf]
-                     Floor plans cut 1.2 m above the level, dimensioned, on an
-                     A3 sheet at the smallest standard scale that fits, as SVG
-                     (or layered DXF R2000 with --dxf).
+  draw <file|dir> (--level L01 | --section S1 [-o file] | --all [-o dir]) [--dxf]
+                     Floor plans cut 1.2 m above the level, or a declared section,
+                     dimensioned, on an A3 sheet at the smallest standard scale
+                     that fits, as SVG (or layered DXF R2000 with --dxf). --all:
+                     every plan and section.
   qto <file|dir> [--by type|level|element] [--json]
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
@@ -94,32 +95,32 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("draw") => match (
-            positional(&args),
-            flag(&args, "--level"),
-            args.iter().any(|a| a == "--all"),
-        ) {
-            (Some(path), Some(level), false) => draw(
-                path,
-                &[level.to_string()],
-                flag(&args, "-o"),
-                false,
-                args.iter().any(|a| a == "--dxf"),
-            ),
-            (Some(path), None, true) => draw(
-                path,
-                &[],
-                flag(&args, "-o"),
-                true,
-                args.iter().any(|a| a == "--dxf"),
-            ),
-            _ => {
-                eprintln!(
-                    "bimowl draw: needs <file|dir> and --level <L> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
-                );
-                ExitCode::from(2)
+        Some("draw") => {
+            let views = match (
+                flag(&args, "--level"),
+                flag(&args, "--section"),
+                args.iter().any(|a| a == "--all"),
+            ) {
+                (Some(l), None, false) => Some(View::Plan(l.to_string())),
+                (None, Some(s), false) => Some(View::Section(s.to_string())),
+                (None, None, true) => Some(View::All),
+                _ => None,
+            };
+            match (positional(&args), views) {
+                (Some(path), Some(v)) => draw(
+                    path,
+                    v,
+                    flag(&args, "-o"),
+                    args.iter().any(|a| a == "--dxf"),
+                ),
+                _ => {
+                    eprintln!(
+                        "bimowl draw: needs <file|dir> and one of --level <L>, --section <S> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                    );
+                    ExitCode::from(2)
+                }
             }
-        },
+        }
         Some("qto") => match positional(&args) {
             Some(path) => qto(
                 path,
@@ -1085,38 +1086,66 @@ fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>)
     }
 }
 
-fn draw(path: &str, levels: &[String], out: Option<&str>, all: bool, dxf: bool) -> ExitCode {
+/// What `bimowl draw` writes.
+enum View {
+    Plan(String),
+    Section(String),
+    /// Every level plan and every declared section.
+    All,
+}
+
+fn draw(path: &str, view: View, out: Option<&str>, dxf: bool) -> ExitCode {
     let Some(p) = load_ok(path) else {
         return ExitCode::from(1);
     };
     let g = bimowl_geom::build(&p);
-    let names: Vec<String> = if all {
-        p.levels.iter().map(|l| l.name.clone()).collect()
-    } else {
-        levels.to_vec()
+    let all = matches!(view, View::All);
+    let jobs: Vec<(String, bool)> = match view {
+        View::Plan(l) => vec![(l, false)],
+        View::Section(s) => vec![(s, true)],
+        View::All => p
+            .levels
+            .iter()
+            .map(|l| (l.name.clone(), false))
+            .chain(p.sections.iter().map(|s| (s.name.clone(), true)))
+            .collect(),
     };
     let ext = if dxf { "dxf" } else { "svg" };
     let stem = default_out(path, ext);
     let stem = stem.trim_end_matches(&format!(".{ext}"));
-    for level in &names {
-        let Some(d) = bimowl_draw::plan(&p, &g, level, bimowl_draw::CUT) else {
-            let known: Vec<&str> = p.levels.iter().map(|l| l.name.as_str()).collect();
-            println!(
-                "bimowl draw: no level \"{level}\"\n  hint: levels: {}",
+    for (name, is_section) in &jobs {
+        let drawing = if *is_section {
+            bimowl_draw::section::section(&p, &g, name)
+        } else {
+            bimowl_draw::plan(&p, &g, name, bimowl_draw::CUT)
+        };
+        let Some(d) = drawing else {
+            let (what, known): (&str, Vec<&str>) = if *is_section {
+                (
+                    "section",
+                    p.sections.iter().map(|s| s.name.as_str()).collect(),
+                )
+            } else {
+                ("level", p.levels.iter().map(|l| l.name.as_str()).collect())
+            };
+            let known = if known.is_empty() {
+                "none (declare one: section S1 along B from 1 to 6)".to_string()
+            } else {
                 known.join(", ")
-            );
+            };
+            println!("bimowl draw: no {what} \"{name}\"\n  hint: {what}s: {known}");
             return ExitCode::from(1);
         };
         let file = match (out, all) {
             (Some(o), false) => o.to_string(),
             (Some(dir), true) => format!(
-                "{}/{}-{level}.{ext}",
+                "{}/{}-{name}.{ext}",
                 dir.trim_end_matches('/'),
                 std::path::Path::new(stem)
                     .file_name()
                     .map_or("plan".into(), |s| s.to_string_lossy())
             ),
-            (None, _) => format!("{stem}-{level}.{ext}"),
+            (None, _) => format!("{stem}-{name}.{ext}"),
         };
         let text = if dxf {
             bimowl_dxf::dxf(&d, &entry(path))

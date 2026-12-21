@@ -33,7 +33,6 @@ chain against the qto wall length and the grid chain against the axis spacing.
 ## Risks and open questions
 - The DXF files were never opened in a real CAD program; ezdxf is the only oracle. → An owner
   test in AutoCAD or LibreCAD is welcome; the format choices (R2000, no proxy objects) are safe.
-- Small texts (300 mm wall ends) crowd at corners. → Fix this in the drawing polish of phase 10/11.
 
 ## Next
 - phase-5/05-sections-elevations (`section` statement, cut and view drawings)

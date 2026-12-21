@@ -90,6 +90,16 @@ pub enum StmtKind {
         levels: Vec<NameItem>,
         body: Vec<BodyStmt>,
     },
+    /// `section S1 along B [offset 600] from 1 to 6 [look east]`: a vertical cut on a grid
+    /// axis, optionally moved parallel to it.
+    Section {
+        name: Name,
+        axis: Name,
+        offset: f64,
+        from: Name,
+        to: Name,
+        look: Option<Name>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -453,6 +463,24 @@ impl Display for StmtKind {
             StmtKind::Override { levels, .. } => {
                 f.write_str("override ")?;
                 list(f, levels, ", ")
+            }
+            StmtKind::Section {
+                name,
+                axis,
+                offset,
+                from,
+                to,
+                look,
+            } => {
+                write!(f, "section {name} along {axis}")?;
+                if *offset != 0.0 {
+                    write!(f, " offset {offset}")?;
+                }
+                write!(f, " from {from} to {to}")?;
+                match look {
+                    Some(l) => write!(f, " look {l}"),
+                    None => Ok(()),
+                }
             }
         }
     }
