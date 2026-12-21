@@ -1,0 +1,49 @@
+err-placement.bimowl:5:7 warning W0101 level L02 has no template and no override
+  hint: add `use <template>` to the level
+err-placement.bimowl:12:3 error E0110 wall needs both `from` and `to` (×2)
+  hint: e.g. from A to F, or from A/1 to B/1
+err-placement.bimowl:13:3 error E0110 axis names in `from`/`to` need `along` (×2)
+  hint: use along 1 from A to F, or grid references: from A/1 to F/1
+err-placement.bimowl:14:3 error E0110 with `along`, `from` and `to` name crossing axes (×2)
+  hint: e.g. wall W20 along 1 from A to F
+err-placement.bimowl:15:3 error E0110 a loop needs at least 3 corners (×2)
+  hint: e.g. loop C/3 D/3 D/4 C/4
+err-placement.bimowl:16:3 error E0107 this wall needs a name (×2)
+  hint: add `as <name>`
+err-placement.bimowl:17:3 error E0110 `within` corners must differ in x and in y (×2)
+  hint: give opposite corners, e.g. A/1 .. C/3
+err-placement.bimowl:18:3 error E0107 this slab needs a name (×2)
+  hint: add `as <name>`
+err-placement.bimowl:19:3 error E0110 axis names in `from`/`to` need `along` (×2)
+  hint: use along 1 from A to F, or grid references: from A/1 to F/1
+err-placement.bimowl:20:3 error E0110 `on` needs `between A and B` (×2)
+  hint: e.g. door D90 on 1 between A and B
+err-placement.bimowl:21:3 error E0110 `between` needs two different axes (×2)
+  hint: e.g. between A and B
+err-placement.bimowl:22:3 error E0111 no wall along 2 for door 2.A-B on L00 (×2)
+  hint: add `wall <type> along 2 …` covering this span, or use `in <wall>`
+err-placement.bimowl:23:15 error E0111 no wall "nowhere" on L00 (×2)
+  hint: name a wall of the same level
+err-placement.bimowl:24:3 error E0107 this void needs a name (×2)
+  hint: add `as <name>`
+err-placement.bimowl:26:3 warning W0104 window 1.A-B.1 (2000 wide) does not fit in 5000 of wall 1.A-B (×4)
+  hint: use a smaller type, fewer per bay or another `at`
+err-placement.bimowl:27:3 error E0110 `at` cannot be combined with `count` or `each bay` (×2)
+  hint: without `at` the elements are spaced evenly
+err-placement.bimowl:28:27 error E0108 "1" is a y axis, expected an x axis (×2)
+  hint: `between` names x axes that cross 1
+err-placement.bimowl:28:33 error E0108 "2" is a y axis, expected an x axis (×2)
+  hint: `between` names x axes that cross 1
+err-placement.bimowl:30:3 error E0104 unknown column type "C1" (×2)
+  hint: declare one: type column <name> section 600x600
+err-placement.bimowl:30:16 warning W0102 A/1+(-6000,0) is outside the grid at (-6000,0) (×2)
+  hint: check the sign of the offset
+err-placement.bimowl:31:10 error E0103 unknown level "L09"
+  hint: levels: L00 … L02 (3)
+err-placement.bimowl:34:3 warning W0103 override matches nothing
+  hint: check the element kind, names or grid references
+err-placement.bimowl:35:3 error E0110 space has no type to replace
+  hint: use `remove` and add the new element
+err-placement.bimowl:36:30 error E0104 unknown column type "C9"
+  hint: declare one: type column <name> section 600x600
+20 errors, 4 warnings

@@ -1,0 +1,36 @@
+grid x A..C every 5000
+grid y 1..2 every 4000
+level L00 at 0 use t
+level L01 at 3000 use t
+level L02 at 6000
+type wall W20 thickness 200
+type slab S20 thickness 200
+type door D90 size 900x2100
+type window F20 size 2000x1500
+type beam B30 section 300x500
+template t
+  wall W20 from A/1 as w1
+  wall W20 from A to B as w2
+  wall W20 along 1 from A/1 to B/1
+  wall W20 loop A/1 B/1 as tri
+  wall W20 from A/1 to B/1
+  slab S20 within A/1 .. A/2
+  slab S20 outline A/1 B/1 B/2
+  beam B30 from A to B as b
+  door D90 on 1 at 100
+  door D90 on 1 between A and A
+  door D90 on 2 between A and B
+  door D90 in nowhere as d1
+  void within A/1+(100,100) .. A/1+(200,200)
+  wall W20 along 1 from A to B
+  window F20 on 1 between A and B count 3
+  window F20 on 1 between A and B at 100 count 2
+  window F20 on 1 between 1 and 2
+  stair from A/1 to B/1 as s1
+  column C1 at A/1+(-6000,0) as out
+override L09
+  remove column at A/1
+override L00
+  remove beam *
+  replace space * with S20
+  replace column at A/1 with C9

@@ -1,0 +1,7 @@
+building "Multi"
+import "types.bimowl"
+import "floors/typical.bimowl"
+grid x A..B every 5000
+grid y 1..2 every 4000
+level L00 at 0 use typical
+level L01 at 3000 use typical

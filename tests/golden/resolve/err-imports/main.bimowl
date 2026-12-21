@@ -1,0 +1,5 @@
+import "a.bimowl"
+import "missing.bimowl"
+grid x A..B every 5000
+grid y 1..2 every 4000
+level L00 at 0

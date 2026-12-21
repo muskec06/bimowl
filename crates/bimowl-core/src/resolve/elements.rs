@@ -1,0 +1,1539 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Element expansion: templates onto levels, overrides (add, remove, replace), then hosts
+//! (doors, windows and openings in walls, voids in slabs) and type checks.
+
+use super::{Ctx, FileStmt, Loc};
+use crate::lang::ast::{
+    AnchorPat, BodyKind, BodyStmt, Clause, ElemKind, ElemStmt, Endpoint, Name, NameItem, Selector,
+    StmtKind,
+};
+use crate::model::{
+    Anchor, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Mm, Opening,
+    OpeningHost, Point2, Project, Slab, Space, Stair, Wall, WallPath, Window,
+};
+use std::collections::HashSet;
+
+const EPS: Mm = 1e-6;
+
+struct Draft {
+    level: usize,
+    ek: ElemKind,
+    name: String,
+    loc: Loc,
+    type_name: Option<String>,
+    /// Grid intersections the element is placed on, for `remove … at` / `replace … at`.
+    refs: Vec<GridRef>,
+    body: Body,
+    removed: bool,
+}
+
+enum Body {
+    Ready(ElementData),
+    /// Door, window or wall opening; `slot` is (i, n) of n evenly spaced in the span.
+    Hosted {
+        target: Target,
+        at: Option<Mm>,
+        sill: Option<Mm>,
+        size: Option<(Mm, Mm)>,
+        slot: (u32, u32),
+    },
+    Void {
+        boundary: Vec<Anchor>,
+        slab: Option<Name>,
+    },
+}
+
+enum Target {
+    /// The wall along `axis` covering `lo..hi` (positions on the crossing direction).
+    Axis {
+        axis: String,
+        lo: Mm,
+        hi: Mm,
+    },
+    Wall(Name),
+}
+
+fn kind_of(ek: ElemKind) -> Kind {
+    match ek {
+        ElemKind::Column => Kind::Column,
+        ElemKind::Wall => Kind::Wall,
+        ElemKind::Slab => Kind::Slab,
+        ElemKind::Beam => Kind::Beam,
+        ElemKind::Door => Kind::Door,
+        ElemKind::Window => Kind::Window,
+        ElemKind::Opening | ElemKind::Void => Kind::Opening,
+        ElemKind::Space => Kind::Space,
+        ElemKind::Stair => Kind::Stair,
+    }
+}
+
+fn dir_name(d: AxisDir) -> &'static str {
+    match d {
+        AxisDir::X => "x",
+        AxisDir::Y => "y",
+    }
+}
+
+fn other(d: AxisDir) -> AxisDir {
+    match d {
+        AxisDir::X => AxisDir::Y,
+        AxisDir::Y => AxisDir::X,
+    }
+}
+
+/// Grid reference of the intersection of `axis` (direction `d`) with crossing axis `cross`.
+fn gref(d: AxisDir, axis: &str, cross: &str) -> GridRef {
+    match d {
+        AxisDir::X => GridRef::new(axis, cross),
+        AxisDir::Y => GridRef::new(cross, axis),
+    }
+}
+
+struct B<'c, 'a> {
+    cx: &'c mut Ctx<'a>,
+    drafts: Vec<Draft>,
+}
+
+pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
+    let mut b = B {
+        cx,
+        drafts: Vec::new(),
+    };
+    let n = b.cx.levels.len();
+    let mut touched = vec![false; n];
+    for (li, t) in touched.iter_mut().enumerate() {
+        let Some(tpl) = b.cx.levels[li].1.clone() else {
+            continue;
+        };
+        *t = true;
+        let t = tpl;
+        let found = b.cx.templates.get(&t.text).copied();
+        match found {
+            Some((file, body)) => {
+                for bs in body {
+                    if let BodyKind::Element(e) = &bs.kind {
+                        b.element(li, file, bs, e);
+                    }
+                }
+            }
+            None => {
+                let loc = Loc {
+                    file: b.cx.levels[li].2.file,
+                    span: t.span,
+                };
+                let names: Vec<&String> = b.cx.templates.keys().collect();
+                let mut names: Vec<String> = names.into_iter().cloned().collect();
+                names.sort();
+                let hint = if names.is_empty() {
+                    "declare it with `template <name>`".to_string()
+                } else {
+                    format!("templates: {}", names.join(", "))
+                };
+                b.cx.error(
+                    loc,
+                    "E0106",
+                    format!("unknown template \"{}\"", t.text),
+                    Some(hint),
+                );
+            }
+        }
+    }
+    for s in stmts {
+        let StmtKind::Override { levels, body } = &s.kind else {
+            continue;
+        };
+        let lis = b.level_items(s.file, levels);
+        for &li in &lis {
+            touched[li] = true;
+        }
+        for bs in body {
+            let loc = Loc {
+                file: s.file,
+                span: bs.span,
+            };
+            match &bs.kind {
+                BodyKind::Element(e) => {
+                    for &li in &lis {
+                        b.element(li, s.file, bs, e);
+                    }
+                }
+                BodyKind::Remove { kind, sel } => {
+                    let hits = b.select(s.file, &lis, *kind, sel);
+                    for &i in &hits {
+                        b.drafts[i].removed = true;
+                    }
+                    b.no_match(loc, hits.is_empty(), &lis);
+                }
+                BodyKind::Replace { kind, sel, with } => {
+                    let k = kind_of(*kind);
+                    if matches!(k, Kind::Opening | Kind::Space | Kind::Stair) {
+                        b.cx.error(
+                            loc,
+                            "E0110",
+                            format!("{} has no type to replace", kind.as_str()),
+                            Some("use `remove` and add the new element".into()),
+                        );
+                        continue;
+                    }
+                    if !b.type_exists(k, &with.text) {
+                        let l = Loc {
+                            file: s.file,
+                            span: with.span,
+                        };
+                        let hint = b.type_hint(k);
+                        b.cx.error(
+                            l,
+                            "E0104",
+                            format!("unknown {k} type \"{}\"", with.text),
+                            Some(hint),
+                        );
+                        continue;
+                    }
+                    let hits = b.select(s.file, &lis, *kind, sel);
+                    for &i in &hits {
+                        b.drafts[i].type_name = Some(with.text.clone());
+                    }
+                    b.no_match(loc, hits.is_empty(), &lis);
+                }
+            }
+        }
+    }
+    for (li, t) in touched.iter().enumerate() {
+        if !t {
+            let (l, _, loc) = &b.cx.levels[li];
+            let msg = format!("level {} has no template and no override", l.name);
+            let loc = *loc;
+            b.cx.warning(
+                loc,
+                "W0101",
+                msg,
+                Some("add `use <template>` to the level".into()),
+            );
+        }
+    }
+    b.finish()
+}
+
+impl B<'_, '_> {
+    fn no_match(&mut self, loc: Loc, none: bool, lis: &[usize]) {
+        if none && !lis.is_empty() {
+            self.cx.warning(
+                loc,
+                "W0103",
+                "override matches nothing",
+                Some("check the element kind, names or grid references".into()),
+            );
+        }
+    }
+
+    fn level_items(&mut self, file: usize, items: &[NameItem]) -> Vec<usize> {
+        let mut out = Vec::new();
+        for it in items {
+            match it {
+                NameItem::All(_) => out.extend(0..self.cx.levels.len()),
+                NameItem::One(n) => out.extend(self.level_index(file, n)),
+                NameItem::Range(a, b) => {
+                    if let (Some(i), Some(j)) =
+                        (self.level_index(file, a), self.level_index(file, b))
+                    {
+                        out.extend(i.min(j)..=i.max(j));
+                    }
+                }
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    fn level_index(&mut self, file: usize, n: &Name) -> Option<usize> {
+        let i = self.cx.levels.iter().position(|l| l.0.name == n.text);
+        if i.is_none() {
+            let hint = self.levels_hint();
+            self.cx.error(
+                Loc { file, span: n.span },
+                "E0103",
+                format!("unknown level \"{}\"", n.text),
+                Some(hint),
+            );
+        }
+        i
+    }
+
+    fn levels_hint(&self) -> String {
+        let l = &self.cx.levels;
+        match l.len() {
+            0 => "declare levels with `level` or `levels`".into(),
+            1 => format!("levels: {}", l[0].0.name),
+            n => format!("levels: {} … {} ({n})", l[0].0.name, l[n - 1].0.name),
+        }
+    }
+
+    fn axes_hint(&self, d: AxisDir) -> String {
+        let a = match d {
+            AxisDir::X => &self.cx.grid.x,
+            AxisDir::Y => &self.cx.grid.y,
+        };
+        let names: Vec<&str> = a.iter().map(|x| x.name.as_str()).collect();
+        let list = if names.len() > 6 {
+            format!(
+                "{} … {} ({})",
+                names[0],
+                names[names.len() - 1],
+                names.len()
+            )
+        } else {
+            names.join(", ")
+        };
+        format!("{} axes: {list}", dir_name(d))
+    }
+
+    /// Looks up an axis; `want` restricts the direction. Reports E0101/E0108.
+    fn axis(
+        &mut self,
+        file: usize,
+        n: &Name,
+        want: Option<AxisDir>,
+        hint: &str,
+    ) -> Option<(AxisDir, Mm)> {
+        let loc = Loc { file, span: n.span };
+        match self.cx.grid.axis(&n.text) {
+            None => {
+                let d = want.unwrap_or(AxisDir::X);
+                let mut h = self.axes_hint(d);
+                if want.is_none() {
+                    h = format!("{h}; {}", self.axes_hint(AxisDir::Y));
+                }
+                self.cx.error(
+                    loc,
+                    "E0101",
+                    format!("unknown axis \"{}\"", n.text),
+                    Some(h),
+                );
+                None
+            }
+            Some((d, a)) if want.is_some_and(|w| w != d) => {
+                let msg = format!(
+                    "\"{}\" is {} axis, expected {} axis",
+                    n.text,
+                    article(d),
+                    article(other(d))
+                );
+                let _ = a;
+                self.cx.error(loc, "E0108", msg, Some(hint.to_string()));
+                None
+            }
+            Some((d, a)) => Some((d, a.position)),
+        }
+    }
+
+    /// Axis names of one direction matched by an item (`A`, `A..F`, `*`), in position order.
+    fn axis_item(
+        &mut self,
+        file: usize,
+        it: &NameItem,
+        want: Option<AxisDir>,
+        hint: &str,
+    ) -> Option<(AxisDir, Vec<String>)> {
+        let names_of = |cx: &Ctx, d: AxisDir| -> Vec<String> {
+            let a = match d {
+                AxisDir::X => &cx.grid.x,
+                AxisDir::Y => &cx.grid.y,
+            };
+            a.iter().map(|x| x.name.clone()).collect()
+        };
+        match it {
+            NameItem::All(_) => {
+                let d = want.unwrap_or(AxisDir::X);
+                Some((d, names_of(self.cx, d)))
+            }
+            NameItem::One(n) => {
+                let (d, _) = self.axis(file, n, want, hint)?;
+                Some((d, vec![n.text.clone()]))
+            }
+            NameItem::Range(a, b) => {
+                let (da, _) = self.axis(file, a, want, hint)?;
+                let (db, _) = self.axis(
+                    file,
+                    b,
+                    Some(da),
+                    "both ends of a range are axes of one direction",
+                )?;
+                let all = names_of(self.cx, db);
+                let i = all.iter().position(|x| *x == a.text)?;
+                let j = all.iter().position(|x| *x == b.text)?;
+                Some((da, all[i.min(j)..=i.max(j)].to_vec()))
+            }
+        }
+    }
+
+    /// Every intersection an anchor pattern matches.
+    fn refs(&mut self, file: usize, p: &AnchorPat) -> Option<Vec<GridRef>> {
+        let h = "grid references are <x-axis>/<y-axis>, e.g. A/1";
+        let (_, xs) = self.axis_item(file, &p.x, Some(AxisDir::X), h)?;
+        let (_, ys) = self.axis_item(file, &p.y, Some(AxisDir::Y), h)?;
+        Some(
+            xs.iter()
+                .flat_map(|x| ys.iter().map(move |y| GridRef::new(x, y)))
+                .collect(),
+        )
+    }
+
+    fn anchors_of(&mut self, file: usize, p: &AnchorPat) -> Option<Vec<Anchor>> {
+        let refs = self.refs(file, p)?;
+        let (dx, dy) = p.offset.unwrap_or((0.0, 0.0));
+        let out: Vec<Anchor> = refs
+            .into_iter()
+            .map(|r| Anchor::at(r).offset(dx, dy))
+            .collect();
+        if p.offset.is_some() {
+            for a in &out {
+                self.inside(file, p, a);
+            }
+        }
+        Some(out)
+    }
+
+    /// One anchor (no ranges).
+    fn anchor(&mut self, file: usize, p: &AnchorPat) -> Option<Anchor> {
+        let mut v = self.anchors_of(file, p)?;
+        if v.len() != 1 {
+            let loc = Loc { file, span: p.span };
+            self.cx.error(
+                loc,
+                "E0110",
+                format!("{p} names {} points, expected one", v.len()),
+                Some("use a single reference such as A/1".into()),
+            );
+            return None;
+        }
+        v.pop()
+    }
+
+    fn inside(&mut self, file: usize, p: &AnchorPat, a: &Anchor) {
+        let g = &self.cx.grid;
+        let Some(pt) = g.resolve(a) else { return };
+        let span = |ax: &[crate::model::Axis]| {
+            let lo = ax.first().map_or(0.0, |x| x.position);
+            let hi = ax.last().map_or(0.0, |x| x.position);
+            (lo, hi)
+        };
+        let ((x0, x1), (y0, y1)) = (span(&g.x), span(&g.y));
+        if pt.x < x0 - EPS || pt.x > x1 + EPS || pt.y < y0 - EPS || pt.y > y1 + EPS {
+            let loc = Loc { file, span: p.span };
+            let msg = format!("{p} is outside the grid at ({},{})", pt.x, pt.y);
+            self.cx.warning(
+                loc,
+                "W0102",
+                msg,
+                Some("check the sign of the offset".into()),
+            );
+        }
+    }
+
+    fn type_exists(&self, k: Kind, name: &str) -> bool {
+        let t = &self.cx.types;
+        match k {
+            Kind::Wall => t.wall.contains_key(name),
+            Kind::Slab => t.slab.contains_key(name),
+            Kind::Column => t.column.contains_key(name),
+            Kind::Beam => t.beam.contains_key(name),
+            Kind::Door => t.door.contains_key(name),
+            Kind::Window => t.window.contains_key(name),
+            _ => true,
+        }
+    }
+
+    fn type_hint(&self, k: Kind) -> String {
+        let t = &self.cx.types;
+        let names: Vec<&String> = match k {
+            Kind::Wall => t.wall.keys().collect(),
+            Kind::Slab => t.slab.keys().collect(),
+            Kind::Column => t.column.keys().collect(),
+            Kind::Beam => t.beam.keys().collect(),
+            Kind::Door => t.door.keys().collect(),
+            Kind::Window => t.window.keys().collect(),
+            _ => Vec::new(),
+        };
+        if names.is_empty() {
+            let ex = match k {
+                Kind::Wall | Kind::Slab => "thickness 200",
+                Kind::Column | Kind::Beam => "section 600x600",
+                _ => "size 900x2100",
+            };
+            format!("declare one: type {k} <name> {ex}")
+        } else {
+            let n: Vec<&str> = names.into_iter().map(String::as_str).collect();
+            format!("{k} types: {}", n.join(", "))
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn push(
+        &mut self,
+        level: usize,
+        ek: ElemKind,
+        name: String,
+        loc: Loc,
+        type_name: Option<String>,
+        refs: Vec<GridRef>,
+        body: Body,
+    ) {
+        self.drafts.push(Draft {
+            level,
+            ek,
+            name,
+            loc,
+            type_name,
+            refs,
+            body,
+            removed: false,
+        });
+    }
+
+    /// `as` names exactly one element; reports E0107 otherwise. Returns the names to use.
+    fn names(
+        &mut self,
+        loc: Loc,
+        as_name: Option<&Name>,
+        derived: Vec<String>,
+        kw: &str,
+    ) -> Option<Vec<String>> {
+        match as_name {
+            Some(n) if derived.len() == 1 => Some(vec![n.text.clone()]),
+            Some(_) => {
+                self.cx.error(
+                    loc,
+                    "E0107",
+                    format!(
+                        "`as` names one element but this {kw} places {}",
+                        derived.len()
+                    ),
+                    Some("remove `as`; the names come from the grid".into()),
+                );
+                None
+            }
+            None => Some(derived),
+        }
+    }
+
+    fn need_as(&mut self, loc: Loc, as_name: Option<&Name>, kw: &str) -> Option<String> {
+        match as_name {
+            Some(n) => Some(n.text.clone()),
+            None => {
+                self.cx.error(
+                    loc,
+                    "E0107",
+                    format!("this {kw} needs a name"),
+                    Some("add `as <name>`".into()),
+                );
+                None
+            }
+        }
+    }
+
+    fn element(&mut self, li: usize, file: usize, bs: &BodyStmt, e: &ElemStmt) {
+        let loc = Loc {
+            file,
+            span: bs.span,
+        };
+        let kw = e.kind.as_str();
+        let as_name = e.clauses.iter().find_map(|c| match c {
+            Clause::As(n) => Some(n),
+            _ => None,
+        });
+        let num = |k: &str| {
+            e.clauses.iter().find_map(|c| match (k, c) {
+                ("height", Clause::Height(v))
+                | ("offset", Clause::Offset(v))
+                | ("rotate", Clause::Rotate(v))
+                | ("sill", Clause::Sill(v))
+                | ("drop", Clause::Drop(v))
+                | ("width", Clause::Width(v))
+                | ("at", Clause::AtDist(v)) => Some(*v),
+                _ => None,
+            })
+        };
+        let has = |k: &str| e.clauses.iter().any(|c| c.keyword() == k);
+        let head = e.head.as_ref().map(|h| h.text.clone());
+        let combo = |b: &mut Self, msg: &str, hint: &str| {
+            b.cx.error(loc, "E0110", msg.to_string(), Some(hint.to_string()));
+        };
+        match e.kind {
+            ElemKind::Column => {
+                let mut anchors = Vec::new();
+                for c in &e.clauses {
+                    if let Clause::At(pats) = c {
+                        for p in pats {
+                            match self.anchors_of(file, p) {
+                                Some(v) => anchors.extend(v),
+                                None => return,
+                            }
+                        }
+                    }
+                }
+                let derived: Vec<String> = anchors.iter().map(|a| a.grid.id_name()).collect();
+                let Some(names) = self.names(loc, as_name, derived, kw) else {
+                    return;
+                };
+                for (a, name) in anchors.into_iter().zip(names) {
+                    let refs = vec![a.grid.clone()];
+                    let data = ElementData::Column(Column {
+                        column_type: String::new(),
+                        at: a,
+                        rotation: num("rotate").unwrap_or(0.0),
+                        height: num("height"),
+                    });
+                    self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
+                }
+            }
+            ElemKind::Wall | ElemKind::Beam => {
+                let from = e.clauses.iter().find_map(|c| match c {
+                    Clause::From(x) => Some(x),
+                    _ => None,
+                });
+                let tos: Vec<&Endpoint> = e
+                    .clauses
+                    .iter()
+                    .filter_map(|c| match c {
+                        Clause::To(x) => Some(x),
+                        _ => None,
+                    })
+                    .collect();
+                let along = e.clauses.iter().find_map(|c| match c {
+                    Clause::Along(x) => Some(x),
+                    _ => None,
+                });
+                let lp = e.clauses.iter().find_map(|c| match c {
+                    Clause::Loop(x) => Some(x),
+                    _ => None,
+                });
+                if from.is_some() != !tos.is_empty() {
+                    return combo(
+                        self,
+                        &format!("{kw} needs both `from` and `to`"),
+                        "e.g. from A to F, or from A/1 to B/1",
+                    );
+                }
+                if has("offset") && along.is_none() {
+                    return combo(
+                        self,
+                        "`offset` needs `along`",
+                        "offset moves a wall off its axis: wall W20 along 1 offset 300",
+                    );
+                }
+                let mk = |path: WallPath, start: &Anchor, end: &Anchor| -> ElementData {
+                    if e.kind == ElemKind::Wall {
+                        ElementData::Wall(Wall {
+                            wall_type: String::new(),
+                            path,
+                            height: num("height"),
+                        })
+                    } else {
+                        ElementData::Beam(Beam {
+                            beam_type: String::new(),
+                            start: start.clone(),
+                            end: end.clone(),
+                            top_offset: 0.0 - num("drop").unwrap_or(0.0),
+                        })
+                    }
+                };
+                if let Some(items) = along {
+                    if lp.is_some() {
+                        return combo(
+                            self,
+                            "`along` and `loop` cannot be combined",
+                            "use one of them",
+                        );
+                    }
+                    let ends = match (from, tos.first()) {
+                        (Some(Endpoint::Axis(a)), Some(Endpoint::Axis(b))) if tos.len() == 1 => {
+                            Some((a, b))
+                        }
+                        (None, None) => None,
+                        _ => {
+                            return combo(
+                                self,
+                                "with `along`, `from` and `to` name crossing axes",
+                                "e.g. wall W20 along 1 from A to F",
+                            );
+                        }
+                    };
+                    let mut axes = Vec::new();
+                    for it in items {
+                        match it {
+                            NameItem::All(_) => {
+                                for d in [AxisDir::X, AxisDir::Y] {
+                                    if let Some((_, v)) = self.axis_item(file, it, Some(d), "") {
+                                        axes.extend(v.into_iter().map(|n| (d, n)));
+                                    }
+                                }
+                            }
+                            _ => match self.axis_item(file, it, None, "") {
+                                Some((d, v)) => axes.extend(v.into_iter().map(|n| (d, n))),
+                                None => return,
+                            },
+                        }
+                    }
+                    let mut made: Vec<(String, Vec<GridRef>, ElementData)> = Vec::new();
+                    for (d, ax) in axes {
+                        let cd = other(d);
+                        let crossing: Vec<(String, Mm)> = match cd {
+                            AxisDir::X => &self.cx.grid.x,
+                            AxisDir::Y => &self.cx.grid.y,
+                        }
+                        .iter()
+                        .map(|a| (a.name.clone(), a.position))
+                        .collect();
+                        let hint =
+                            format!("`from`/`to` name {} axes that cross {ax}", dir_name(cd));
+                        let (f, t) = match ends {
+                            Some((a, b)) => {
+                                let (Some((_, pa)), Some((_, pb))) = (
+                                    self.axis(file, a, Some(cd), &hint),
+                                    self.axis(file, b, Some(cd), &hint),
+                                ) else {
+                                    return;
+                                };
+                                ((a.text.clone(), pa), (b.text.clone(), pb))
+                            }
+                            None => match (crossing.first(), crossing.last()) {
+                                (Some(a), Some(b)) => (a.clone(), b.clone()),
+                                _ => return,
+                            },
+                        };
+                        if e.kind == ElemKind::Wall {
+                            let path = WallPath::Along {
+                                axis: ax.clone(),
+                                from: f.0.clone(),
+                                to: t.0.clone(),
+                                offset: num("offset").unwrap_or(0.0),
+                            };
+                            let (s, en) = (
+                                Anchor::at(gref(d, &ax, &f.0)),
+                                Anchor::at(gref(d, &ax, &t.0)),
+                            );
+                            let refs = vec![s.grid.clone(), en.grid.clone()];
+                            made.push((format!("{ax}.{}-{}", f.0, t.0), refs, mk(path, &s, &en)));
+                        } else {
+                            let (lo, hi) = (f.1.min(t.1), f.1.max(t.1));
+                            let bay: Vec<&(String, Mm)> = crossing
+                                .iter()
+                                .filter(|c| c.1 >= lo - EPS && c.1 <= hi + EPS)
+                                .collect();
+                            for w in bay.windows(2) {
+                                let (s, en) = (
+                                    Anchor::at(gref(d, &ax, &w[0].0)),
+                                    Anchor::at(gref(d, &ax, &w[1].0)),
+                                );
+                                let refs = vec![s.grid.clone(), en.grid.clone()];
+                                let path = WallPath::Between {
+                                    start: s.clone(),
+                                    end: en.clone(),
+                                };
+                                made.push((
+                                    format!("{ax}.{}-{}", w[0].0, w[1].0),
+                                    refs,
+                                    mk(path, &s, &en),
+                                ));
+                            }
+                        }
+                    }
+                    let derived = made.iter().map(|m| m.0.clone()).collect();
+                    let Some(names) = self.names(loc, as_name, derived, kw) else {
+                        return;
+                    };
+                    for ((_, refs, data), name) in made.into_iter().zip(names) {
+                        self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
+                    }
+                    return;
+                }
+                // anchor paths: from/to (polyline) or loop (closed)
+                let mut pts: Vec<Anchor> = Vec::new();
+                let closed = lp.is_some();
+                if let Some(l) = lp {
+                    if from.is_some() {
+                        return combo(
+                            self,
+                            "`loop` and `from` cannot be combined",
+                            "a loop lists its corners: loop C/3 D/3 D/4 C/4",
+                        );
+                    }
+                    if l.len() < 3 {
+                        return combo(
+                            self,
+                            "a loop needs at least 3 corners",
+                            "e.g. loop C/3 D/3 D/4 C/4",
+                        );
+                    }
+                    for p in l {
+                        match self.anchor(file, p) {
+                            Some(a) => pts.push(a),
+                            None => return,
+                        }
+                    }
+                } else {
+                    for ep in from.into_iter().chain(tos) {
+                        match ep {
+                            Endpoint::Anchor(p) => match self.anchor(file, p) {
+                                Some(a) => pts.push(a),
+                                None => return,
+                            },
+                            Endpoint::Axis(_) => {
+                                return combo(
+                                    self,
+                                    "axis names in `from`/`to` need `along`",
+                                    "use along 1 from A to F, or grid references: from A/1 to F/1",
+                                );
+                            }
+                        }
+                    }
+                }
+                if e.kind == ElemKind::Beam && pts.len() != 2 {
+                    return combo(
+                        self,
+                        "a beam has one `from` and one `to`",
+                        "e.g. beam B40 from A/1 to C/3 as diag",
+                    );
+                }
+                let Some(base) = self.need_as(loc, as_name, kw) else {
+                    return;
+                };
+                let n = if closed { pts.len() } else { pts.len() - 1 };
+                for i in 0..n {
+                    let (s, en) = (&pts[i], &pts[(i + 1) % pts.len()]);
+                    let name = if n == 1 {
+                        base.clone()
+                    } else {
+                        format!("{base}.{}", i + 1)
+                    };
+                    let refs = vec![s.grid.clone(), en.grid.clone()];
+                    let path = WallPath::Between {
+                        start: s.clone(),
+                        end: en.clone(),
+                    };
+                    let data = mk(path, s, en);
+                    self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
+                }
+            }
+            ElemKind::Slab | ElemKind::Space | ElemKind::Void => {
+                let (boundary, derived) = match self.boundary(file, loc, e) {
+                    Some(b) => b,
+                    None => return,
+                };
+                let name = match (as_name, derived, e.kind) {
+                    (Some(n), _, _) => n.text.clone(),
+                    (None, Some(d), ElemKind::Slab | ElemKind::Space) => d,
+                    _ => match self.need_as(loc, None, kw) {
+                        Some(n) => n,
+                        None => return,
+                    },
+                };
+                let refs = boundary.iter().map(|a| a.grid.clone()).collect();
+                let body = match e.kind {
+                    ElemKind::Slab => Body::Ready(ElementData::Slab(Slab {
+                        slab_type: String::new(),
+                        boundary,
+                    })),
+                    ElemKind::Space => Body::Ready(ElementData::Space(Space {
+                        usage: head.clone().unwrap_or_default(),
+                        boundary,
+                    })),
+                    _ => Body::Void {
+                        boundary,
+                        slab: e.clauses.iter().find_map(|c| match c {
+                            Clause::In(n) => Some(n.clone()),
+                            _ => None,
+                        }),
+                    },
+                };
+                let tn = if e.kind == ElemKind::Slab { head } else { None };
+                self.push(li, e.kind, name, loc, tn, refs, body);
+            }
+            ElemKind::Door | ElemKind::Window | ElemKind::Opening => {
+                self.hosted(li, file, loc, e, as_name)
+            }
+            ElemKind::Stair => {
+                let mut ends = Vec::new();
+                for c in &e.clauses {
+                    if let Clause::From(ep) | Clause::To(ep) = c {
+                        match ep {
+                            Endpoint::Anchor(p) => match self.anchor(file, p) {
+                                Some(a) => ends.push(a),
+                                None => return,
+                            },
+                            Endpoint::Axis(_) => {
+                                return combo(
+                                    self,
+                                    "a stair runs between grid references",
+                                    "e.g. from C/4+(400,-2000) to D/4+(-400,-2000)",
+                                );
+                            }
+                        }
+                    }
+                }
+                let to_level = match e.clauses.iter().find_map(|c| match c {
+                    Clause::UpTo(n) => Some(n),
+                    _ => None,
+                }) {
+                    Some(n) => {
+                        let Some(j) = self.level_index(file, n) else {
+                            return;
+                        };
+                        if j <= li {
+                            return combo(
+                                self,
+                                &format!(
+                                    "`up to {}` is not above {}",
+                                    n.text, self.cx.levels[li].0.name
+                                ),
+                                "a stair climbs to a higher level",
+                            );
+                        }
+                        n.text.clone()
+                    }
+                    None => match self.cx.levels.get(li + 1) {
+                        Some(l) => l.0.name.clone(),
+                        None => {
+                            let msg = format!(
+                                "stair on the top level {} has no level to climb to",
+                                self.cx.levels[li].0.name
+                            );
+                            self.cx.error(
+                                loc,
+                                "E0103",
+                                msg,
+                                Some("add a level above, or `up to <level>`".into()),
+                            );
+                            return;
+                        }
+                    },
+                };
+                let Some(name) = self.need_as(loc, as_name, kw) else {
+                    return;
+                };
+                let (start, end) = (ends[0].clone(), ends[1].clone());
+                let refs = vec![start.grid.clone(), end.grid.clone()];
+                let data = ElementData::Stair(Stair {
+                    start,
+                    end,
+                    width: num("width").unwrap_or(1200.0),
+                    to_level,
+                });
+                self.push(li, e.kind, name, loc, None, refs, Body::Ready(data));
+            }
+        }
+    }
+
+    /// Boundary of a slab, space or void, and its derived name for `within`.
+    fn boundary(
+        &mut self,
+        file: usize,
+        loc: Loc,
+        e: &ElemStmt,
+    ) -> Option<(Vec<Anchor>, Option<String>)> {
+        for c in &e.clauses {
+            match c {
+                Clause::Within(a, b) => {
+                    let (a, b) = (self.anchor(file, a)?, self.anchor(file, b)?);
+                    let g = &self.cx.grid;
+                    let (pa, pb) = (g.resolve(&a)?, g.resolve(&b)?);
+                    if (pa.x - pb.x).abs() < EPS || (pa.y - pb.y).abs() < EPS {
+                        self.cx.error(
+                            loc,
+                            "E0110",
+                            "`within` corners must differ in x and in y",
+                            Some("give opposite corners, e.g. A/1 .. C/3".into()),
+                        );
+                        return None;
+                    }
+                    let corner = |x: &Anchor, y: &Anchor| {
+                        Anchor::at(GridRef::new(&x.grid.x, &y.grid.y)).offset(x.dx, y.dy)
+                    };
+                    let name = format!("{}.{}", a.grid.id_name(), b.grid.id_name());
+                    return Some((
+                        vec![
+                            corner(&a, &a),
+                            corner(&b, &a),
+                            corner(&b, &b),
+                            corner(&a, &b),
+                        ],
+                        Some(name),
+                    ));
+                }
+                Clause::Outline(pats) => {
+                    if pats.len() < 3 {
+                        self.cx.error(
+                            loc,
+                            "E0110",
+                            "an outline needs at least 3 corners",
+                            Some("e.g. outline A/1 C/1 C/3 A/3".into()),
+                        );
+                        return None;
+                    }
+                    let mut v = Vec::new();
+                    for p in pats {
+                        v.push(self.anchor(file, p)?);
+                    }
+                    return Some((v, None));
+                }
+                _ => {}
+            }
+        }
+        None
+    }
+
+    fn hosted(&mut self, li: usize, file: usize, loc: Loc, e: &ElemStmt, as_name: Option<&Name>) {
+        let kw = e.kind.as_str();
+        let get = |k: &str| e.clauses.iter().find(|c| c.keyword() == k);
+        let at = e.clauses.iter().find_map(|c| match c {
+            Clause::AtDist(v) => Some(*v),
+            _ => None,
+        });
+        let sill = e.clauses.iter().find_map(|c| match c {
+            Clause::Sill(v) => Some(*v),
+            _ => None,
+        });
+        let size = e.clauses.iter().find_map(|c| match c {
+            Clause::Size(a, b) => Some((*a, *b)),
+            _ => None,
+        });
+        let count = e.clauses.iter().find_map(|c| match c {
+            Clause::Count(n) => Some(*n),
+            _ => None,
+        });
+        let each = get("each").is_some();
+        let err = |b: &mut Self, msg: &str, hint: &str| {
+            b.cx.error(loc, "E0110", msg.to_string(), Some(hint.to_string()))
+        };
+        if at.is_some() && (count.is_some_and(|n| n > 1) || each) {
+            return err(
+                self,
+                "`at` cannot be combined with `count` or `each bay`",
+                "without `at` the elements are spaced evenly",
+            );
+        }
+        let head = e.head.as_ref().map(|h| h.text.clone());
+        let n = count.unwrap_or(1);
+        match (get("on"), get("between"), get("in")) {
+            (Some(Clause::On(ax)), Some(Clause::Between(a, b)), None) => {
+                let Some((d, _)) = self.axis(file, ax, None, "") else {
+                    return;
+                };
+                let hint = format!(
+                    "`between` names {} axes that cross {}",
+                    dir_name(other(d)),
+                    ax.text
+                );
+                let (Some((_, pa)), Some((_, pb))) = (
+                    self.axis(file, a, Some(other(d)), &hint),
+                    self.axis(file, b, Some(other(d)), &hint),
+                ) else {
+                    return;
+                };
+                if (pa - pb).abs() < EPS {
+                    return err(
+                        self,
+                        "`between` needs two different axes",
+                        "e.g. between A and B",
+                    );
+                }
+                let (lo, hi) = (pa.min(pb), pa.max(pb));
+                let spans: Vec<(String, Mm, Mm)> = if each {
+                    let cross: Vec<(String, Mm)> = match other(d) {
+                        AxisDir::X => &self.cx.grid.x,
+                        AxisDir::Y => &self.cx.grid.y,
+                    }
+                    .iter()
+                    .filter(|c| c.position >= lo - EPS && c.position <= hi + EPS)
+                    .map(|c| (c.name.clone(), c.position))
+                    .collect();
+                    cross
+                        .windows(2)
+                        .map(|w| (format!("{}.{}-{}", ax.text, w[0].0, w[1].0), w[0].1, w[1].1))
+                        .collect()
+                } else {
+                    vec![(format!("{}.{}-{}", ax.text, a.text, b.text), lo, hi)]
+                };
+                let mut made = Vec::new();
+                for (base, lo, hi) in spans {
+                    for i in 1..=n {
+                        let name = if count.is_some() {
+                            format!("{base}.{i}")
+                        } else {
+                            base.clone()
+                        };
+                        made.push((name, lo, hi, i));
+                    }
+                }
+                let derived = made.iter().map(|m| m.0.clone()).collect();
+                let Some(names) = self.names(loc, as_name, derived, kw) else {
+                    return;
+                };
+                for ((_, lo, hi, i), name) in made.into_iter().zip(names) {
+                    let target = Target::Axis {
+                        axis: ax.text.clone(),
+                        lo,
+                        hi,
+                    };
+                    let body = Body::Hosted {
+                        target,
+                        at,
+                        sill,
+                        size,
+                        slot: (i, n),
+                    };
+                    self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
+                }
+            }
+            (None, None, Some(Clause::In(w))) => {
+                if each {
+                    return err(
+                        self,
+                        "`each bay` needs `on <axis> between A and B`",
+                        "with `in <wall>` use `count`",
+                    );
+                }
+                let Some(base) = self.need_as(loc, as_name, kw) else {
+                    return;
+                };
+                for i in 1..=n {
+                    let name = if n == 1 {
+                        base.clone()
+                    } else {
+                        format!("{base}.{i}")
+                    };
+                    let body = Body::Hosted {
+                        target: Target::Wall(w.clone()),
+                        at,
+                        sill,
+                        size,
+                        slot: (i, n),
+                    };
+                    self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
+                }
+            }
+            (Some(_), None, _) => err(
+                self,
+                "`on` needs `between A and B`",
+                "e.g. door D90 on 1 between A and B",
+            ),
+            (None, Some(_), _) => err(
+                self,
+                "`between` needs `on <axis>`",
+                "e.g. door D90 on 1 between A and B",
+            ),
+            _ => err(
+                self,
+                "use either `on <axis> between A and B` or `in <wall>`",
+                "not both",
+            ),
+        }
+    }
+
+    fn select(&mut self, file: usize, lis: &[usize], ek: ElemKind, sel: &Selector) -> Vec<usize> {
+        let mut set: Option<HashSet<GridRef>> = None;
+        if let Selector::At(pats) = sel {
+            let mut s = HashSet::new();
+            for p in pats {
+                match self.refs(file, p) {
+                    Some(v) => s.extend(v),
+                    None => return Vec::new(),
+                }
+            }
+            set = Some(s);
+        }
+        let mut out = Vec::new();
+        for (i, d) in self.drafts.iter().enumerate() {
+            if d.removed || d.ek != ek || !lis.contains(&d.level) {
+                continue;
+            }
+            let hit = match sel {
+                Selector::All(_) => true,
+                Selector::Names(names) => names
+                    .iter()
+                    .any(|n| d.name == n.text || d.name.starts_with(&format!("{}.", n.text))),
+                Selector::At(_) => {
+                    let s = set.as_ref().expect("set built above");
+                    !d.refs.is_empty() && d.refs.iter().all(|r| s.contains(r))
+                }
+            };
+            if hit {
+                out.push(i);
+            }
+        }
+        out
+    }
+
+    fn finish(mut self) -> Vec<Element> {
+        let grid = Project {
+            grid: self.cx.grid.clone(),
+            ..Project::default()
+        };
+        let mut drafts = std::mem::take(&mut self.drafts);
+        drafts.retain(|d| !d.removed);
+        drafts.sort_by_key(|d| d.level);
+        let mut out = Vec::new();
+        let mut ids = HashSet::new();
+        for i in 0..drafts.len() {
+            let d = &drafts[i];
+            let kind = kind_of(d.ek);
+            if let Some(t) = &d.type_name
+                && !self.type_exists(kind, t)
+            {
+                let hint = self.type_hint(kind);
+                self.cx.error(
+                    d.loc,
+                    "E0104",
+                    format!("unknown {kind} type \"{t}\""),
+                    Some(hint),
+                );
+                continue;
+            }
+            let level_name = self.cx.levels[d.level].0.name.clone();
+            let data = match &d.body {
+                Body::Ready(data) => Some(data.clone()),
+                Body::Hosted {
+                    target,
+                    at,
+                    sill,
+                    size,
+                    slot,
+                } => self.host(
+                    &grid,
+                    &drafts,
+                    d,
+                    target,
+                    *at,
+                    *sill,
+                    *size,
+                    *slot,
+                    &level_name,
+                ),
+                Body::Void { boundary, slab } => {
+                    self.void_host(&grid, &drafts, d, boundary, slab.as_ref(), &level_name)
+                }
+            };
+            let Some(mut data) = data else { continue };
+            if let Some(t) = &d.type_name {
+                set_type(&mut data, t);
+            }
+            let el = Element {
+                level: level_name,
+                name: d.name.clone(),
+                data,
+            };
+            let id = el.id();
+            if !ids.insert(id.clone()) {
+                self.cx.error(
+                    d.loc,
+                    "E0105",
+                    format!("duplicate element {id}"),
+                    Some("give one of them another name with `as <name>`".into()),
+                );
+                continue;
+            }
+            out.push(el);
+        }
+        out
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn host(
+        &mut self,
+        grid: &Project,
+        drafts: &[Draft],
+        d: &Draft,
+        target: &Target,
+        at: Option<Mm>,
+        sill: Option<Mm>,
+        size: Option<(Mm, Mm)>,
+        slot: (u32, u32),
+        level: &str,
+    ) -> Option<ElementData> {
+        let t = &self.cx.types;
+        let tn = d.type_name.clone().unwrap_or_default();
+        let width = match d.ek {
+            ElemKind::Door => t.door.get(&tn)?.width,
+            ElemKind::Window => t.window.get(&tn)?.width,
+            _ => size?.0,
+        };
+        let walls = drafts
+            .iter()
+            .filter(|w| w.level == d.level && w.ek == ElemKind::Wall);
+        // (wall name, distance from wall start to span start, span length)
+        let found = match target {
+            Target::Axis { axis, lo, hi } => walls.into_iter().find_map(|w| {
+                let Body::Ready(ElementData::Wall(Wall {
+                    path:
+                        WallPath::Along {
+                            axis: a, from, to, ..
+                        },
+                    ..
+                })) = &w.body
+                else {
+                    return None;
+                };
+                if a != axis {
+                    return None;
+                }
+                let pf = grid.grid.axis(from)?.1.position;
+                let pt = grid.grid.axis(to)?.1.position;
+                if lo + EPS < pf.min(pt) || hi - EPS > pf.max(pt) {
+                    return None;
+                }
+                let s = if pt >= pf { 1.0 } else { -1.0 };
+                let (ua, ub) = ((lo - pf) * s, (hi - pf) * s);
+                Some((w.name.clone(), ua.min(ub), hi - lo))
+            }),
+            Target::Wall(n) => walls.into_iter().find(|w| w.name == n.text).and_then(|w| {
+                let Body::Ready(ElementData::Wall(wall)) = &w.body else {
+                    return None;
+                };
+                let (a, b) = grid.wall_endpoints(&wall.path)?;
+                Some((
+                    w.name.clone(),
+                    0.0,
+                    ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt(),
+                ))
+            }),
+        };
+        let kw = d.ek.as_str();
+        let Some((wall, start, len)) = found else {
+            let (msg, hint) = match target {
+                Target::Axis { axis, .. } => (
+                    format!("no wall along {axis} for {kw} {} on {level}", d.name),
+                    format!(
+                        "add `wall <type> along {axis} …` covering this span, or use `in <wall>`"
+                    ),
+                ),
+                Target::Wall(n) => (
+                    format!("no wall \"{}\" on {level}", n.text),
+                    "name a wall of the same level".to_string(),
+                ),
+            };
+            let loc = match target {
+                Target::Wall(n) => Loc {
+                    file: d.loc.file,
+                    span: n.span,
+                },
+                _ => d.loc,
+            };
+            self.cx.error(loc, "E0111", msg, Some(hint));
+            return None;
+        };
+        let (i, n) = slot;
+        let gap = (len - n as Mm * width) / (n as Mm + 1.0);
+        let local = at.unwrap_or(gap + (i as Mm - 1.0) * (width + gap));
+        if local < -EPS || local + width > len + EPS {
+            let msg = format!(
+                "{kw} {} ({width} wide) does not fit in {len} of wall {wall}",
+                d.name
+            );
+            self.cx.warning(
+                d.loc,
+                "W0104",
+                msg,
+                Some("use a smaller type, fewer per bay or another `at`".into()),
+            );
+        }
+        let at = start + local;
+        Some(match d.ek {
+            ElemKind::Door => ElementData::Door(Door {
+                door_type: tn,
+                wall,
+                at,
+            }),
+            ElemKind::Window => ElementData::Window(Window {
+                window_type: tn,
+                wall,
+                at,
+                sill,
+            }),
+            _ => {
+                let (width, height) = size?;
+                ElementData::Opening(Opening {
+                    host: OpeningHost::Wall {
+                        wall,
+                        at,
+                        width,
+                        height,
+                        sill: sill.unwrap_or(0.0),
+                    },
+                })
+            }
+        })
+    }
+
+    fn void_host(
+        &mut self,
+        grid: &Project,
+        drafts: &[Draft],
+        d: &Draft,
+        boundary: &[Anchor],
+        slab: Option<&Name>,
+        level: &str,
+    ) -> Option<ElementData> {
+        let slabs = drafts
+            .iter()
+            .filter(|s| s.level == d.level && s.ek == ElemKind::Slab);
+        let found = match slab {
+            Some(n) => slabs
+                .into_iter()
+                .find(|s| s.name == n.text)
+                .map(|s| s.name.clone()),
+            None => {
+                let pts: Vec<Point2> = boundary
+                    .iter()
+                    .filter_map(|a| grid.grid.resolve(a))
+                    .collect();
+                let c = Point2::new(
+                    pts.iter().map(|p| p.x).sum::<Mm>() / pts.len() as Mm,
+                    pts.iter().map(|p| p.y).sum::<Mm>() / pts.len() as Mm,
+                );
+                slabs.into_iter().find_map(|s| {
+                    let Body::Ready(ElementData::Slab(sl)) = &s.body else {
+                        return None;
+                    };
+                    let poly: Vec<Point2> = sl
+                        .boundary
+                        .iter()
+                        .filter_map(|a| grid.grid.resolve(a))
+                        .collect();
+                    contains(&poly, c).then(|| s.name.clone())
+                })
+            }
+        };
+        let Some(slab) = found else {
+            let msg = match slab {
+                Some(n) => format!("no slab \"{}\" on {level}", n.text),
+                None => format!("no slab under void {} on {level}", d.name),
+            };
+            self.cx.error(
+                d.loc,
+                "E0111",
+                msg,
+                Some("add a slab that covers it, or `in <slab>`".into()),
+            );
+            return None;
+        };
+        Some(ElementData::Opening(Opening {
+            host: OpeningHost::Slab {
+                slab,
+                boundary: boundary.to_vec(),
+            },
+        }))
+    }
+}
+
+/// Even-odd point-in-polygon test.
+fn contains(poly: &[Point2], p: Point2) -> bool {
+    let mut inside = false;
+    let n = poly.len();
+    for i in 0..n {
+        let (a, b) = (poly[i], poly[(i + n - 1) % n]);
+        if (a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x {
+            inside = !inside;
+        }
+    }
+    inside
+}
+
+fn set_type(data: &mut ElementData, t: &str) {
+    let slot = match data {
+        ElementData::Wall(w) => &mut w.wall_type,
+        ElementData::Slab(s) => &mut s.slab_type,
+        ElementData::Column(c) => &mut c.column_type,
+        ElementData::Beam(b) => &mut b.beam_type,
+        ElementData::Door(d) => &mut d.door_type,
+        ElementData::Window(w) => &mut w.window_type,
+        _ => return,
+    };
+    *slot = t.to_string();
+}
+
+/// A length for the dump: rounded to 0.001 mm so float noise does not show.
+fn mm(v: Mm) -> String {
+    let r = (v * 1000.0).round() / 1000.0;
+    format!("{}", if r == 0.0 { 0.0 } else { r })
+}
+
+fn pt(p: Option<Point2>) -> String {
+    p.map_or_else(|| "(?)".into(), |p| format!("({},{})", mm(p.x), mm(p.y)))
+}
+
+pub(super) fn dump(p: &Project) -> String {
+    let mut s = format!("building \"{}\"\n", p.name);
+    for (d, axes) in [("x", &p.grid.x), ("y", &p.grid.y)] {
+        let a: Vec<String> = axes
+            .iter()
+            .map(|a| format!("{}={}", a.name, a.position))
+            .collect();
+        s += &format!("grid {d} {}\n", a.join(" "));
+    }
+    for l in &p.levels {
+        s += &format!("level {} {}\n", l.name, l.elevation);
+    }
+    let g = &p.grid;
+    let poly = |b: &[Anchor]| {
+        b.iter()
+            .map(|a| pt(g.resolve(a)))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    for e in &p.elements {
+        let detail = match &e.data {
+            ElementData::Column(c) => format!("{} at {}", c.column_type, pt(g.resolve(&c.at))),
+            ElementData::Wall(w) => {
+                let (a, b) = p
+                    .wall_endpoints(&w.path)
+                    .map_or((None, None), |(a, b)| (Some(a), Some(b)));
+                format!("{} {}-{}", w.wall_type, pt(a), pt(b))
+            }
+            ElementData::Slab(sl) => format!("{} [{}]", sl.slab_type, poly(&sl.boundary)),
+            ElementData::Beam(b) => format!(
+                "{} {}-{} top {}",
+                b.beam_type,
+                pt(g.resolve(&b.start)),
+                pt(g.resolve(&b.end)),
+                b.top_offset
+            ),
+            ElementData::Door(d) => format!("{} in {} at {}", d.door_type, d.wall, mm(d.at)),
+            ElementData::Window(w) => format!(
+                "{} in {} at {}{}",
+                w.window_type,
+                w.wall,
+                mm(w.at),
+                w.sill.map_or(String::new(), |s| format!(" sill {s}"))
+            ),
+            ElementData::Opening(o) => match &o.host {
+                OpeningHost::Wall {
+                    wall,
+                    at,
+                    width,
+                    height,
+                    sill,
+                } => format!("in {wall} at {} {width}x{height} sill {sill}", mm(*at)),
+                OpeningHost::Slab { slab, boundary } => format!("in {slab} [{}]", poly(boundary)),
+            },
+            ElementData::Space(sp) => format!("{} [{}]", sp.usage, poly(&sp.boundary)),
+            ElementData::Stair(st) => format!(
+                "{}-{} width {} to {}",
+                pt(g.resolve(&st.start)),
+                pt(g.resolve(&st.end)),
+                st.width,
+                st.to_level
+            ),
+        };
+        s += &format!("{} {detail}\n", e.id());
+    }
+    s
+}
+
+fn article(d: AxisDir) -> &'static str {
+    match d {
+        AxisDir::X => "an x",
+        AxisDir::Y => "a y",
+    }
+}

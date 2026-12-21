@@ -22,7 +22,8 @@ type door   D90 size 900x2100
 type window F15 size 1500x1800 sill 900           # sill: default height above the level
 ```
 Axis names are words or numbers (`A`, `B.1`, `1`, `2.5`). A range `A..F` means every
-declared axis from A to F in declaration order; `*` means all axes of that direction.
+axis from A to F in position order (also ones added later, like `B.1`); `*` means all axes
+of that direction (for `along *`: every axis).
 
 ## Grid references
 `A/1` is the intersection of x axis A and y axis 1. `C/3+(400,-400)` is that point moved by
@@ -36,11 +37,13 @@ template typical                    # elements of every level that uses it
 override L01..L10                   # applied after templates, in file order
   replace column at */* with C70    # change the type of matching elements
 override L15
-  remove column at B..G/2..5        # remove: `at <refs>`, element names, or `*`
+  remove column at B..G/2..5        # `at <refs>`: elements whose grid points are all in it
   remove space meeting
   window F15 on H between 1 and 6 each bay count 2    # overrides may also add
 ```
-Elements only appear inside blocks. A level without `use` has only what overrides add.
+`remove`/`replace` select by `at <refs>`, by names (`core` also matches `core.1`, `core.2`;
+`1` matches `1.A-H`) or `*`. Elements only appear inside blocks; a level without `use` has
+only what overrides add.
 
 ## Elements (inside a block)
 Each element has a stable ID `<level>/<kind>/<name>` (e.g. `L03/column/C-2`). Names come from
@@ -59,11 +62,11 @@ and kind and must not contain `/`.
 | `beam B50 from A/1 to C/3 as diag` | needs `as` |
 | `door D90 on 1 between A and B [at 1200]` | `1.A-B` |
 | `door D90 in hall at 500` | needs `as` |
-| `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-B.1`, `1.A-B.2`, … per bay |
+| `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-H`; `each bay`: `1.A-B`, …; `count`: `.1`, `.2` |
 | `opening on 1 between B and C size 1200x600 sill 900` | `1.B-C` |
 | `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
-| `stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000) [up to L02] as st` | needs `as` |
+| `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [up to L02] as st` | needs `as` |
 
 Meaning of the clauses:
 - `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`
@@ -74,14 +77,18 @@ Meaning of the clauses:
 - Slab tops are at the level elevation. A beam belongs to the level it carries; its top is
   at the level elevation minus `drop`.
 - Doors, windows and openings sit in a wall: `on 1 between A and B` finds the wall along axis 1
-  covering that bay; `in <wall>` names it. `at` is the distance from the start of the span
-  (or wall) to the near jamb; without `at` the element is centred. `each bay` repeats per bay,
-  `count n` puts n evenly spaced per bay (or per span).
+  covering that span; `in <wall>` names it. `at` is the distance from the end of the span
+  nearer the wall's start (or from the wall's start) to the near jamb; without `at` the element
+  is centred. `each bay` repeats per bay, `count n` puts n evenly spaced per bay (or span).
 - `void` cuts the slab that contains it, or the slab named with `in`.
 - A stair climbs from its level to the next one unless `up to <level>`; `from`→`to` is its
-  walking line.
+  walking line; its width defaults to 1200.
 
 ## Diagnostics
 Every error is `file:line:col severity CODE message`, often with a `hint:` line. Syntax codes
 are `E00xx` (`W00xx` warnings); name and placement errors are `E01xx`. Fix the first error of a
-line first: a line with an error is skipped, the next lines are still checked.
+line first: a line with an error is skipped, the next lines are still checked. A message
+ending in `(×N)` comes from a template line and occurs on N levels.
+
+`bimowl check <file|dir>` (a directory means `<dir>/main.bimowl`) prints the diagnostics and
+one summary line such as `ok: 32 levels, 1,464 columns, …`; exit code 1 on errors.

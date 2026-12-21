@@ -1,0 +1,5 @@
+err-empty.bimowl:1:1 error E0112 the grid has no x axes
+  hint: add e.g. `grid x A..F every 7500`
+err-empty.bimowl:1:1 error E0103 the project has no levels
+  hint: add e.g. `level L00 at 0 use typical`
+2 errors

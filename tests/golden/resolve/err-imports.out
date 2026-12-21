@@ -1,0 +1,5 @@
+err-imports/a.bimowl:1:1 error E0114 import cycle: err-imports/main.bimowl -> err-imports/a.bimowl -> err-imports/main.bimowl
+  hint: remove one of the imports
+err-imports/main.bimowl:2:1 error E0115 cannot read "err-imports/missing.bimowl": no such file
+  hint: import paths are relative to the importing file
+2 errors

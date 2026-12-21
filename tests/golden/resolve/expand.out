@@ -1,0 +1,75 @@
+building "Expand"
+grid x A=0 B=6000 B.1=9000 C=12000
+grid y 1=0 2=5000
+level L00 0
+level L01 3000
+level L02 6000
+level RF 9000
+L00/column/A-1 C50 at (0,0)
+L00/column/A-2 C50 at (0,5000)
+L00/column/B-1 C50 at (6000,0)
+L00/column/B-2 C50 at (6000,5000)
+L00/column/B.1-1 C50 at (9000,0)
+L00/column/B.1-2 C50 at (9000,5000)
+L00/column/C-1 C50 at (12000,0)
+L00/column/C-2 C50 at (12000,5000)
+L00/slab/ground-slab S20 [(0,0) (12000,0) (12000,5000) (0,5000)]
+L00/wall/A.1-2 W20 (100,0)-(100,5000)
+L00/wall/C.1-2 W20 (12100,0)-(12100,5000)
+L01/column/A-1 C40 at (0,0)
+L01/column/A-2 C40 at (0,5000)
+L01/column/B-1 C40 at (6000,0)
+L01/column/B-2 C40 at (6000,5000)
+L01/column/B.1-1 C40 at (9000,0)
+L01/column/B.1-2 C40 at (9000,5000)
+L01/column/C-1 C40 at (12000,0)
+L01/column/C-2 C40 at (12000,5000)
+L01/slab/A-1.C-2 S20 [(0,0) (12000,0) (12000,5000) (0,5000)]
+L01/wall/1.A-C W20 (0,0)-(12000,0)
+L01/wall/2.A-C W20 (0,5000)-(12000,5000)
+L01/wall/hall.1 W10 (6000,1000)-(6000,4000)
+L01/wall/hall.2 W10 (6000,4000)-(12000,4000)
+L01/wall/tri.1 W10 (500,500)-(2500,500)
+L01/wall/tri.2 W10 (2500,500)-(2500,2500)
+L01/wall/tri.3 W10 (2500,2500)-(500,500)
+L01/beam/A.1-2 B30 (0,0)-(0,5000) top 0
+L01/beam/diag B30 (0,0)-(12000,5000) top -100
+L01/door/1.A-B D90 in 1.A-C at 1000
+L01/door/dh D90 in hall.1 at 1050
+L01/window/2.A-B F10 in 2.A-C at 2500
+L01/window/2.B-B.1 F10 in 2.A-C at 7000
+L01/window/2.B.1-C F10 in 2.A-C at 10000
+L01/window/1.B-C.1 F10 in 1.A-C at 7333.333 sill 1000
+L01/window/1.B-C.2 F10 in 1.A-C at 9666.667 sill 1000
+L01/opening/2.A-B in 2.A-C at 2700 600x600 sill 1500
+L01/opening/shaft in A-1.C-2 [(6500,500) (8500,500) (8500,2500) (6500,2500)]
+L01/space/A-1.B-2 office [(0,0) (6000,0) (6000,5000) (0,5000)]
+L01/space/east hall [(6000,0) (12000,0) (12000,5000) (6000,5000)]
+L01/stair/st (500,4500)-(3000,4500) width 1100 to L02
+L02/column/A-1 C50 at (0,0)
+L02/column/A-2 C50 at (0,5000)
+L02/column/B-1 C40 at (6000,0)
+L02/column/B.1-1 C40 at (9000,0)
+L02/column/C-1 C40 at (12000,0)
+L02/slab/A-1.C-2 S20 [(0,0) (12000,0) (12000,5000) (0,5000)]
+L02/wall/1.A-C W20 (0,0)-(12000,0)
+L02/wall/2.A-C W20 (0,5000)-(12000,5000)
+L02/wall/tri.1 W10 (500,500)-(2500,500)
+L02/wall/tri.2 W10 (2500,500)-(2500,2500)
+L02/wall/tri.3 W10 (2500,2500)-(500,500)
+L02/beam/A.1-2 B30 (0,0)-(0,5000) top 0
+L02/beam/diag B30 (0,0)-(12000,5000) top -100
+L02/door/1.A-B D90 in 1.A-C at 1000
+L02/window/2.A-B F10 in 2.A-C at 2500
+L02/window/2.B-B.1 F10 in 2.A-C at 7000
+L02/window/2.B.1-C F10 in 2.A-C at 10000
+L02/window/1.B-C.1 F10 in 1.A-C at 7333.333 sill 1000
+L02/window/1.B-C.2 F10 in 1.A-C at 9666.667 sill 1000
+L02/opening/2.A-B in 2.A-C at 2700 600x600 sill 1500
+L02/opening/shaft in A-1.C-2 [(6500,500) (8500,500) (8500,2500) (6500,2500)]
+L02/space/A-1.B-2 office [(0,0) (6000,0) (6000,5000) (0,5000)]
+L02/space/east hall [(6000,0) (12000,0) (12000,5000) (6000,5000)]
+L02/stair/st (500,4500)-(3000,4500) width 1100 to RF
+L02/column/moved C40 at (6000,4500)
+RF/slab/A-1.C-2 S20 [(0,0) (12000,0) (12000,5000) (0,5000)]
+ok: 4 levels, 14 walls, 4 slabs, 22 columns, 4 beams, 4 openings, 3 doors, 10 windows, 4 spaces, 2 stairs

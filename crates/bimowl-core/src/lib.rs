@@ -7,6 +7,7 @@
 pub mod diag;
 pub mod lang;
 pub mod model;
+pub mod resolve;
 
 /// Version of the bimowl workspace, shared by the CLI.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

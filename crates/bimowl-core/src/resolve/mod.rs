@@ -1,0 +1,557 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Resolver: syntax trees of a project's files → semantic [`Project`] plus diagnostics
+//! (codes E01xx, W01xx). Imports, level ranges, grid references, types, template expansion
+//! and overrides are handled here; docs/LANGUAGE.md is the contract.
+
+mod elements;
+mod files;
+
+pub use files::{FsLoader, Loader, MemLoader};
+
+use crate::diag::{Diagnostic, Severity};
+use crate::lang::ast::{BodyStmt, Name, NameItem, Spacing, Span, StmtKind};
+use crate::lang::ast::{Prop, PropValue};
+use crate::model::{
+    Axis, AxisDir, BeamType, ColumnType, DoorType, Grid, Kind, Level, Mm, Project, Section,
+    SlabType, Types, WallType, WindowType,
+};
+use std::collections::HashMap;
+
+/// Loads `entry` and its imports through `loader` and resolves them. Returns the project when
+/// there are no errors (warnings allowed), and every diagnostic, sorted by file and location.
+/// Syntax errors stop before resolution.
+pub fn load(entry: &str, loader: &dyn Loader) -> (Option<Project>, Vec<Diagnostic>) {
+    let (files, stmts, mut diags) = files::collect(entry, loader);
+    if diags.iter().any(|d| d.severity == Severity::Error) {
+        return (None, finish_diags(diags));
+    }
+    let mut cx = Ctx::new(&files);
+    cx.declare(&stmts);
+    let project = cx.build(&stmts);
+    diags.append(&mut cx.diags);
+    let diags = finish_diags(diags);
+    let ok = !diags.iter().any(|d| d.severity == Severity::Error);
+    (ok.then_some(project), diags)
+}
+
+/// Sorts and merges diagnostics that repeat at one location (a template used by many levels):
+/// the first message is kept and `(×N)` appended.
+fn finish_diags(diags: Vec<Diagnostic>) -> Vec<Diagnostic> {
+    let mut out: Vec<(Diagnostic, usize)> = Vec::new();
+    let mut seen: HashMap<(String, u32, u32, &'static str), usize> = HashMap::new();
+    for d in diags {
+        let key = (d.file.clone(), d.line, d.col, d.code);
+        match seen.get(&key) {
+            Some(&i) => out[i].1 += 1,
+            None => {
+                seen.insert(key, out.len());
+                out.push((d, 1));
+            }
+        }
+    }
+    let mut v: Vec<Diagnostic> = out
+        .into_iter()
+        .map(|(mut d, n)| {
+            if n > 1 {
+                d.message = format!("{} (×{n})", d.message);
+            }
+            d
+        })
+        .collect();
+    v.sort_by(|a, b| (&a.file, a.line, a.col).cmp(&(&b.file, b.line, b.col)));
+    v
+}
+
+/// One-line result of a check: `ok: 31 levels, 1,488 columns, …` (with `, N warnings` when
+/// there are any) or the error/warning count.
+pub fn summary(project: Option<&Project>, diags: &[Diagnostic]) -> String {
+    let base = crate::diag::summary(diags);
+    let Some(p) = project else { return base };
+    let mut parts = vec![count(p.levels.len(), "level")];
+    for (k, n) in p.count_by_kind() {
+        parts.push(count(n, k.as_str()));
+    }
+    let head = if diags.is_empty() {
+        "ok".to_string()
+    } else {
+        format!("ok with {base}")
+    };
+    format!("{head}: {}", parts.join(", "))
+}
+
+/// `1,488 columns`, `1 stair`.
+pub fn count(n: usize, word: &str) -> String {
+    let digits = n.to_string();
+    let mut s = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            s.push(',');
+        }
+        s.push(c);
+    }
+    let plural = if n == 1 { "" } else { "s" };
+    format!("{s} {word}{plural}")
+}
+
+/// Where something was written: file index and position.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Loc {
+    pub file: usize,
+    pub span: Span,
+}
+
+/// A statement together with the file it came from.
+pub(crate) struct FileStmt {
+    pub file: usize,
+    pub span: Span,
+    pub kind: StmtKind,
+}
+
+pub(crate) struct Ctx<'a> {
+    pub files: &'a [String],
+    pub diags: Vec<Diagnostic>,
+    pub name: Option<String>,
+    pub grid: Grid,
+    /// Sorted by elevation, with the template named in `use` and where the level was declared.
+    pub levels: Vec<(Level, Option<Name>, Loc)>,
+    pub types: Types,
+    pub templates: HashMap<String, (usize, &'a [BodyStmt])>,
+}
+
+impl<'a> Ctx<'a> {
+    fn new(files: &'a [String]) -> Self {
+        Self {
+            files,
+            diags: Vec::new(),
+            name: None,
+            grid: Grid::default(),
+            levels: Vec::new(),
+            types: Types::default(),
+            templates: HashMap::new(),
+        }
+    }
+
+    pub fn error(
+        &mut self,
+        loc: Loc,
+        code: &'static str,
+        msg: impl Into<String>,
+        hint: Option<String>,
+    ) {
+        let d = Diagnostic::error(
+            &self.files[loc.file],
+            loc.span.line,
+            loc.span.col,
+            code,
+            msg,
+        );
+        self.diags.push(match hint {
+            Some(h) => d.with_hint(h),
+            None => d,
+        });
+    }
+
+    pub fn warning(
+        &mut self,
+        loc: Loc,
+        code: &'static str,
+        msg: impl Into<String>,
+        hint: Option<String>,
+    ) {
+        let d = Diagnostic::warning(
+            &self.files[loc.file],
+            loc.span.line,
+            loc.span.col,
+            code,
+            msg,
+        );
+        self.diags.push(match hint {
+            Some(h) => d.with_hint(h),
+            None => d,
+        });
+    }
+
+    /// First pass: building, grid, levels, types, templates.
+    fn declare(&mut self, stmts: &'a [FileStmt]) {
+        let mut seen_levels: HashMap<String, Loc> = HashMap::new();
+        for s in stmts {
+            let loc = Loc {
+                file: s.file,
+                span: s.span,
+            };
+            match &s.kind {
+                StmtKind::Building(n) => {
+                    if self.name.is_some() {
+                        self.error(
+                            loc,
+                            "E0116",
+                            "second `building` statement",
+                            Some("a project has one building name".into()),
+                        );
+                    } else {
+                        self.name = Some(n.clone());
+                    }
+                }
+                StmtKind::Grid { dir, axes, spacing } => self.grid_stmt(loc, *dir, axes, spacing),
+                StmtKind::Level {
+                    name,
+                    elevation,
+                    template,
+                } => self.add_level(&mut seen_levels, s.file, name, *elevation, template.clone()),
+                StmtKind::Levels {
+                    first,
+                    last,
+                    from,
+                    step,
+                    template,
+                } => {
+                    let Some(names) = expand_range(&first.text, &last.text) else {
+                        let l = Loc {
+                            file: s.file,
+                            span: first.span,
+                        };
+                        self.error(l, "E0109", format!("bad level range {}..{}", first.text, last.text), Some("both ends need the same prefix and ascending numbers, e.g. L01..L28".into()));
+                        continue;
+                    };
+                    for (i, n) in names.into_iter().enumerate() {
+                        let name = Name {
+                            text: n,
+                            span: first.span,
+                        };
+                        self.add_level(
+                            &mut seen_levels,
+                            s.file,
+                            &name,
+                            from + step * i as Mm,
+                            template.clone(),
+                        );
+                    }
+                }
+                StmtKind::Type { kind, name, props } => self.type_stmt(s.file, *kind, name, props),
+                StmtKind::Template { name, body } => {
+                    if self.templates.contains_key(&name.text) {
+                        let l = Loc {
+                            file: s.file,
+                            span: name.span,
+                        };
+                        self.error(
+                            l,
+                            "E0102",
+                            format!("duplicate template \"{}\"", name.text),
+                            None,
+                        );
+                    } else {
+                        self.templates.insert(name.text.clone(), (s.file, body));
+                    }
+                }
+                StmtKind::Import(_) | StmtKind::Override { .. } => {}
+            }
+        }
+        self.levels
+            .sort_by(|a, b| a.0.elevation.total_cmp(&b.0.elevation));
+        for ax in [&mut self.grid.x, &mut self.grid.y] {
+            ax.sort_by(|a, b| a.position.total_cmp(&b.position));
+        }
+        let first = Loc {
+            file: 0,
+            span: Span { line: 1, col: 1 },
+        };
+        if self.grid.x.is_empty() || self.grid.y.is_empty() {
+            let d = if self.grid.x.is_empty() { "x" } else { "y" };
+            self.error(
+                first,
+                "E0112",
+                format!("the grid has no {d} axes"),
+                Some(format!(
+                    "add e.g. `grid {d} {} every 7500`",
+                    if d == "x" { "A..F" } else { "1..4" }
+                )),
+            );
+        }
+        if self.levels.is_empty() {
+            self.error(
+                first,
+                "E0103",
+                "the project has no levels",
+                Some("add e.g. `level L00 at 0 use typical`".into()),
+            );
+        }
+    }
+
+    fn add_level(
+        &mut self,
+        seen: &mut HashMap<String, Loc>,
+        file: usize,
+        name: &Name,
+        elevation: Mm,
+        template: Option<Name>,
+    ) {
+        let loc = Loc {
+            file,
+            span: name.span,
+        };
+        if seen.contains_key(&name.text) {
+            self.error(
+                loc,
+                "E0102",
+                format!("duplicate level \"{}\"", name.text),
+                None,
+            );
+            return;
+        }
+        seen.insert(name.text.clone(), loc);
+        let level = Level {
+            name: name.text.clone(),
+            elevation,
+        };
+        self.levels.push((level, template, loc));
+    }
+
+    fn grid_stmt(&mut self, loc: Loc, dir: AxisDir, items: &[NameItem], spacing: &Spacing) {
+        let mut names = Vec::new();
+        for it in items {
+            match it {
+                NameItem::One(n) => names.push(n.text.clone()),
+                NameItem::Range(a, b) => match expand_range(&a.text, &b.text) {
+                    Some(v) => names.extend(v),
+                    None => {
+                        let l = Loc {
+                            file: loc.file,
+                            span: a.span,
+                        };
+                        self.error(l, "E0109", format!("cannot count from \"{}\" to \"{}\"", a.text, b.text), Some("ranges count letters (A..F), numbers (1..4) or a prefix with numbers (X1..X9)".into()));
+                        return;
+                    }
+                },
+                NameItem::All(span) => {
+                    let l = Loc {
+                        file: loc.file,
+                        span: *span,
+                    };
+                    self.error(
+                        l,
+                        "E0109",
+                        "`*` cannot declare axes",
+                        Some("name them: grid x A..F every 7500".into()),
+                    );
+                    return;
+                }
+            }
+        }
+        let positions: Vec<Mm> = match spacing {
+            Spacing::Every { step, from } => {
+                (0..names.len()).map(|i| from + step * i as Mm).collect()
+            }
+            Spacing::At(v) => {
+                if v.len() != names.len() {
+                    self.error(
+                        loc,
+                        "E0113",
+                        format!("{} axes but {} positions", names.len(), v.len()),
+                        Some("give one position per axis".into()),
+                    );
+                    return;
+                }
+                v.clone()
+            }
+        };
+        for (name, position) in names.into_iter().zip(positions) {
+            if self.grid.axis(&name).is_some() {
+                self.error(loc, "E0102", format!("duplicate axis \"{name}\""), None);
+                continue;
+            }
+            let axes = match dir {
+                AxisDir::X => &mut self.grid.x,
+                AxisDir::Y => &mut self.grid.y,
+            };
+            axes.push(Axis { name, position });
+        }
+    }
+
+    fn type_stmt(&mut self, file: usize, kind: Kind, name: &Name, props: &[Prop]) {
+        let num = |k: &str| {
+            props
+                .iter()
+                .find(|p| p.key == k)
+                .and_then(|p| match p.value {
+                    PropValue::Number(v) => Some(v),
+                    _ => None,
+                })
+        };
+        let size = |k: &str| {
+            props
+                .iter()
+                .find(|p| p.key == k)
+                .and_then(|p| match p.value {
+                    PropValue::Size(a, b) => Some((a, b)),
+                    _ => None,
+                })
+        };
+        let material = props
+            .iter()
+            .find_map(|p| match (&p.key, &p.value) {
+                (&"material", PropValue::Word(w)) => Some(w.clone()),
+                _ => None,
+            })
+            .unwrap_or_default();
+        let section = || match (size("section"), num("diameter")) {
+            (Some((width, depth)), _) => Section::Rect { width, depth },
+            (None, d) => Section::Circle {
+                diameter: d.unwrap_or_default(),
+            },
+        };
+        let n = name.text.clone();
+        let t = &mut self.types;
+        let dup = match kind {
+            Kind::Wall => t
+                .wall
+                .insert(
+                    n,
+                    WallType {
+                        thickness: num("thickness").unwrap_or_default(),
+                        material,
+                    },
+                )
+                .is_some(),
+            Kind::Slab => t
+                .slab
+                .insert(
+                    n,
+                    SlabType {
+                        thickness: num("thickness").unwrap_or_default(),
+                        material,
+                    },
+                )
+                .is_some(),
+            Kind::Column => t
+                .column
+                .insert(
+                    n,
+                    ColumnType {
+                        section: section(),
+                        material,
+                    },
+                )
+                .is_some(),
+            Kind::Beam => t
+                .beam
+                .insert(
+                    n,
+                    BeamType {
+                        section: section(),
+                        material,
+                    },
+                )
+                .is_some(),
+            Kind::Door => {
+                let (width, height) = size("size").unwrap_or_default();
+                t.door.insert(n, DoorType { width, height }).is_some()
+            }
+            Kind::Window => {
+                let (width, height) = size("size").unwrap_or_default();
+                let sill = num("sill").unwrap_or_default();
+                t.window
+                    .insert(
+                        n,
+                        WindowType {
+                            width,
+                            height,
+                            sill,
+                        },
+                    )
+                    .is_some()
+            }
+            _ => false,
+        };
+        if dup {
+            let l = Loc {
+                file,
+                span: name.span,
+            };
+            self.error(
+                l,
+                "E0102",
+                format!("duplicate {kind} type \"{}\"", name.text),
+                None,
+            );
+        }
+    }
+
+    /// Second pass: templates expanded per level, overrides applied, hosts resolved.
+    fn build(&mut self, stmts: &'a [FileStmt]) -> Project {
+        let elements = elements::build(self, stmts);
+        Project {
+            name: self.name.clone().unwrap_or_default(),
+            levels: self.levels.iter().map(|l| l.0.clone()).collect(),
+            grid: self.grid.clone(),
+            types: self.types.clone(),
+            elements,
+        }
+    }
+}
+
+/// Expands a name range: letters `A..F`, integers `1..4`, prefix plus number `L01..L28`
+/// (zero padding of the first end kept). `None` if the ends do not count up in one scheme.
+pub fn expand_range(a: &str, b: &str) -> Option<Vec<String>> {
+    let (ab, bb) = (a.as_bytes(), b.as_bytes());
+    if ab.len() == 1 && bb.len() == 1 && ab[0].is_ascii_alphabetic() && bb[0].is_ascii_alphabetic()
+    {
+        let same_case = ab[0].is_ascii_uppercase() == bb[0].is_ascii_uppercase();
+        return (same_case && ab[0] <= bb[0])
+            .then(|| (ab[0]..=bb[0]).map(|c| (c as char).to_string()).collect());
+    }
+    let split = |s: &str| {
+        let i = s.len() - s.bytes().rev().take_while(u8::is_ascii_digit).count();
+        (s[..i].to_string(), s[i..].to_string())
+    };
+    let (pa, da) = split(a);
+    let (pb, db) = split(b);
+    if pa != pb || da.is_empty() || db.is_empty() {
+        return None;
+    }
+    let (na, nb): (u32, u32) = (da.parse().ok()?, db.parse().ok()?);
+    if na > nb || nb - na > 10_000 {
+        return None;
+    }
+    let width = da.len();
+    Some((na..=nb).map(|n| format!("{pa}{n:0width$}")).collect())
+}
+
+/// Builds the canonical dump of a resolved project used by golden tests: levels, axes and one
+/// line per element with its resolved placement.
+pub fn dump(p: &Project) -> String {
+    elements::dump(p)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ranges_count_letters_numbers_and_prefixes() {
+        assert_eq!(expand_range("A", "D").unwrap(), ["A", "B", "C", "D"]);
+        assert_eq!(expand_range("1", "3").unwrap(), ["1", "2", "3"]);
+        assert_eq!(
+            expand_range("L08", "L11").unwrap(),
+            ["L08", "L09", "L10", "L11"]
+        );
+        assert_eq!(expand_range("L8", "L10").unwrap(), ["L8", "L9", "L10"]);
+        for (a, b) in [
+            ("D", "A"),
+            ("A", "b"),
+            ("L01", "B05"),
+            ("L05", "L01"),
+            ("A", "3"),
+        ] {
+            assert_eq!(expand_range(a, b), None, "{a}..{b}");
+        }
+    }
+
+    #[test]
+    fn counts_have_thousands_separators() {
+        assert_eq!(count(1488, "column"), "1,488 columns");
+        assert_eq!(count(1, "stair"), "1 stair");
+        assert_eq!(count(1_234_567, "x"), "1,234,567 xs");
+    }
+}

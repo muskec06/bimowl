@@ -36,3 +36,36 @@ fn unknown_command_exits_2_with_hint() {
     assert!(err.contains("unknown command \"frobnicate\""));
     assert!(err.contains("hint:"));
 }
+
+fn golden(rel: &str) -> String {
+    format!("{}/../../tests/golden/{rel}", env!("CARGO_MANIFEST_DIR"))
+}
+
+#[test]
+fn check_ok_prints_summary_and_exits_0() {
+    let out = bimowl(&["check", &golden("resolve/multi")]);
+    assert!(out.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "ok: 2 levels, 2 slabs, 8 columns\n"
+    );
+}
+
+#[test]
+fn check_broken_file_prints_located_diagnostics_and_exits_1() {
+    let out = bimowl(&["check", &golden("resolve/err-names.bimowl")]);
+    assert_eq!(out.status.code(), Some(1));
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        s.contains("err-names.bimowl:14:17 error E0101 unknown axis \"D\""),
+        "{s}"
+    );
+    assert!(s.trim_end().ends_with("14 errors"), "{s}");
+}
+
+#[test]
+fn check_without_path_exits_2() {
+    let out = bimowl(&["check"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("hint:"));
+}

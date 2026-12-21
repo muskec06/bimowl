@@ -1,0 +1,25 @@
+err-names.bimowl:2:1 error E0116 second `building` statement
+  hint: a project has one building name
+err-names.bimowl:4:1 error E0102 duplicate axis "C"
+err-names.bimowl:6:1 error E0113 2 axes but 1 positions
+  hint: give one position per axis
+err-names.bimowl:8:7 error E0102 duplicate level "L00"
+err-names.bimowl:9:8 error E0109 bad level range L01..B05
+  hint: both ends need the same prefix and ascending numbers, e.g. L01..L28
+err-names.bimowl:10:23 error E0106 unknown template "missing"
+  hint: templates: typical
+err-names.bimowl:12:13 error E0102 duplicate column type "C40"
+err-names.bimowl:14:17 error E0101 unknown axis "D"
+  hint: x axes: A, B, C
+err-names.bimowl:15:17 error E0108 "1" is a y axis, expected an x axis
+  hint: grid references are <x-axis>/<y-axis>, e.g. A/1
+err-names.bimowl:16:3 error E0104 unknown column type "C41"
+  hint: column types: C40
+err-names.bimowl:17:3 error E0104 unknown wall type "W20"
+  hint: declare one: type wall <name> thickness 200
+err-names.bimowl:18:3 error E0107 `as` names one element but this column places 2
+  hint: remove `as`; the names come from the grid
+err-names.bimowl:20:3 error E0105 duplicate element L00/column/B-1
+  hint: give one of them another name with `as <name>`
+err-names.bimowl:21:10 error E0102 duplicate template "typical"
+14 errors

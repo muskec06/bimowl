@@ -1,0 +1,45 @@
+# Expansion of every element kind, templates and overrides.
+building "Expand"
+grid x A..C every 6000
+grid x B.1 at 9000
+grid y 1..2 every 5000
+level L00 at 0 use ground
+levels L01..L02 from 3000 step 3000 use typical
+level RF at 9000 use roof
+type wall W20 thickness 200 material concrete
+type wall W10 thickness 100
+type slab S20 thickness 200
+type column C40 section 400x400
+type column C50 section 500x500
+type beam B30 section 300x500
+type door D90 size 900x2100
+type window F10 size 1000x1200 sill 900
+template typical
+  column C40 at */*
+  slab S20 within A/1 .. C/2
+  wall W20 along 1, 2
+  wall W10 from B/1+(0,1000) to B/2+(0,-1000) to C/2+(0,-1000) as hall
+  wall W10 loop A/1+(500,500) A/1+(2500,500) A/1+(2500,2500) as tri
+  beam B30 along A
+  beam B30 from A/1 to C/2 drop 100 as diag
+  door D90 on 1 between A and B at 1000
+  door D90 in hall.1 as dh
+  window F10 on 2 between A and C each bay
+  window F10 on 1 between B and C count 2 sill 1000
+  opening on 2 between A and B size 600x600 sill 1500
+  void within B/1+(500,500) .. B.1/1+(-500,2500) as shaft
+  space office within A/1 .. B/2
+  space hall outline B/1 C/1 C/2 B/2 as east
+  stair width 1100 from A/2+(500,-500) to A/2+(3000,-500) as st
+template ground
+  column C50 at */*
+  slab S20 within A/1 .. C/2 as ground-slab
+  wall W20 along A, C from 1 to 2 offset 100
+template roof
+  slab S20 within A/1 .. C/2
+override L02
+  remove column at B..C/2
+  remove wall hall
+  replace column at A/* with C50
+  remove door dh
+  column C40 at B/2+(0,-500) as moved
