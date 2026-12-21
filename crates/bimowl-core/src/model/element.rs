@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Building elements. Each belongs to one level, has a name unique within its level and kind,
+//! and refers to its type and host by name.
+
+use super::{Anchor, ElementId, Mm};
+use std::fmt;
+
+/// Element kind; its name is the middle part of an element ID (`L03/column/C-2`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Kind {
+    Wall,
+    Slab,
+    Column,
+    Beam,
+    Opening,
+    Door,
+    Window,
+    Space,
+    Stair,
+}
+
+impl Kind {
+    pub const ALL: [Kind; 9] = [
+        Kind::Wall,
+        Kind::Slab,
+        Kind::Column,
+        Kind::Beam,
+        Kind::Opening,
+        Kind::Door,
+        Kind::Window,
+        Kind::Space,
+        Kind::Stair,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Kind::Wall => "wall",
+            Kind::Slab => "slab",
+            Kind::Column => "column",
+            Kind::Beam => "beam",
+            Kind::Opening => "opening",
+            Kind::Door => "door",
+            Kind::Window => "window",
+            Kind::Space => "space",
+            Kind::Stair => "stair",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|k| k.as_str() == s)
+    }
+}
+
+impl fmt::Display for Kind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// Where a wall runs, in grid terms.
+#[derive(Debug, Clone, PartialEq)]
+pub enum WallPath {
+    /// Along a named axis between two crossing axes (`wall W20 along 1 from A to F`).
+    /// `offset` moves the wall perpendicular to the axis (+x for x axes, +y for y axes).
+    Along {
+        axis: String,
+        from: String,
+        to: String,
+        offset: Mm,
+    },
+    /// Straight from one anchor to another (core walls, partitions off the grid).
+    Between { start: Anchor, end: Anchor },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Wall {
+    pub wall_type: String,
+    pub path: WallPath,
+    /// `None`: up to the next level.
+    pub height: Option<Mm>,
+}
+
+/// Floor slab; its top is at the level elevation. Voids are [`Opening`]s hosted on the slab.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Slab {
+    pub slab_type: String,
+    /// Closed polygon, at least three anchors, in order.
+    pub boundary: Vec<Anchor>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Column {
+    pub column_type: String,
+    pub at: Anchor,
+    /// Plan rotation in degrees, counter-clockwise.
+    pub rotation: f64,
+    /// `None`: up to the next level.
+    pub height: Option<Mm>,
+}
+
+/// Beam between two anchors. Its level is the level it carries; its top sits at the level
+/// elevation plus `top_offset` (normally 0 or negative).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Beam {
+    pub beam_type: String,
+    pub start: Anchor,
+    pub end: Anchor,
+    pub top_offset: Mm,
+}
+
+/// What an opening cuts.
+#[derive(Debug, Clone, PartialEq)]
+pub enum OpeningHost {
+    /// Rectangular hole in a wall of the same level; `at` is measured along the wall from its
+    /// start to the near edge of the hole.
+    Wall {
+        wall: String,
+        at: Mm,
+        width: Mm,
+        height: Mm,
+        sill: Mm,
+    },
+    /// Void in a slab of the same level (shafts, stair wells, atria).
+    Slab { slab: String, boundary: Vec<Anchor> },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Opening {
+    pub host: OpeningHost,
+}
+
+/// Door in a wall of the same level; `at` is measured along the wall from its start to the
+/// near jamb.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Door {
+    pub door_type: String,
+    pub wall: String,
+    pub at: Mm,
+}
+
+/// Window in a wall of the same level; `at` as for [`Door`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct Window {
+    pub window_type: String,
+    pub wall: String,
+    pub at: Mm,
+    /// `None`: the type's sill.
+    pub sill: Option<Mm>,
+}
+
+/// A room or zone bounded by a polygon of anchors.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Space {
+    pub usage: String,
+    pub boundary: Vec<Anchor>,
+}
+
+/// One straight flight from this level up to `to_level`; `start`→`end` is its walking line.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Stair {
+    pub start: Anchor,
+    pub end: Anchor,
+    pub width: Mm,
+    pub to_level: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ElementData {
+    Wall(Wall),
+    Slab(Slab),
+    Column(Column),
+    Beam(Beam),
+    Opening(Opening),
+    Door(Door),
+    Window(Window),
+    Space(Space),
+    Stair(Stair),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Element {
+    pub level: String,
+    /// Unique within level and kind; must not contain `/`.
+    pub name: String,
+    pub data: ElementData,
+}
+
+impl Element {
+    pub fn kind(&self) -> Kind {
+        match self.data {
+            ElementData::Wall(_) => Kind::Wall,
+            ElementData::Slab(_) => Kind::Slab,
+            ElementData::Column(_) => Kind::Column,
+            ElementData::Beam(_) => Kind::Beam,
+            ElementData::Opening(_) => Kind::Opening,
+            ElementData::Door(_) => Kind::Door,
+            ElementData::Window(_) => Kind::Window,
+            ElementData::Space(_) => Kind::Space,
+            ElementData::Stair(_) => Kind::Stair,
+        }
+    }
+
+    /// Stable ID from the element's path (D-011).
+    pub fn id(&self) -> ElementId {
+        ElementId::new(&self.level, self.kind(), &self.name)
+    }
+
+    /// Name of the element's type, for kinds that have one.
+    pub fn type_name(&self) -> Option<&str> {
+        match &self.data {
+            ElementData::Wall(w) => Some(&w.wall_type),
+            ElementData::Slab(s) => Some(&s.slab_type),
+            ElementData::Column(c) => Some(&c.column_type),
+            ElementData::Beam(b) => Some(&b.beam_type),
+            ElementData::Door(d) => Some(&d.door_type),
+            ElementData::Window(w) => Some(&w.window_type),
+            ElementData::Opening(_) | ElementData::Space(_) | ElementData::Stair(_) => None,
+        }
+    }
+}

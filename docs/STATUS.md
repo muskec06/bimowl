@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** 01-model-core
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** 02-language-v0
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** none
 **Completed phases:** none
 
@@ -29,13 +29,23 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-model-core](steps/phase-0/01-model-core.md) | pending | |
+| [01-model-core](steps/phase-0/01-model-core.md) | done | HASH01 |
 | [02-language-v0](steps/phase-0/02-language-v0.md) | pending | |
 | [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | pending | |
 | [04-example-buildings](steps/phase-0/04-example-buildings.md) | pending | |
 | [05-phase-1-plan](steps/phase-0/05-phase-1-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### 01-model-core — done (HASH01)
+- What exists: `bimowl_core::model` — `Project` (`level`, `level_above`, `storey_height`, `element`,
+  `elements_on`, `elements_of`, `count_by_kind`, `wall_endpoints`), `Grid` (`axis`, `point`, `resolve`,
+  `intersections`), `GridRef::parse("A/1")`, `Anchor{grid,dx,dy}`, `Element{level,name,data}`, `Kind`,
+  `ElementId` (`L03/column/C-2`), `ifc_global_id(ns, &id)`, `Types`, `ProjectBuilder`.
+- Next step will use: `ProjectBuilder`/`Project` fields as the AST→model target; `Kind::parse`.
+- Run: `cargo test -q -p bimowl-core model`
+- Decision: D-018 (Mm alias), D-019 (GlobalId), D-020 (placement conventions).
+- Open: builder does no validation; duplicate IDs and unknown refs are for 03-resolve-and-check.
 
 ### planning — done (45c9be6)
 - What exists: session structure (CLAUDE.md, docs/), cargo workspace, `bimowl-core::diag`

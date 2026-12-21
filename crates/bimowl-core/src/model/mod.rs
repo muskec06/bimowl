@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! The semantic building model (docs/PROJECT.md §3).
+//!
+//! Elements refer to levels, grid references and types by name, never by raw coordinates.
+//! Lengths are millimetres ([`Mm`], D-005). Element IDs come from the element's path (D-011).
+
+mod builder;
+mod element;
+mod grid;
+mod id;
+mod project;
+mod types;
+
+pub use builder::ProjectBuilder;
+pub use element::{
+    Beam, Column, Door, Element, ElementData, Kind, Opening, OpeningHost, Slab, Space, Stair, Wall,
+    WallPath, Window,
+};
+pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef};
+pub use id::{ElementId, ifc_global_id};
+pub use project::{Level, Project};
+pub use types::{BeamType, ColumnType, DoorType, Section, SlabType, Types, WallType, WindowType};
+
+/// A length in millimetres (D-005, D-018).
+pub type Mm = f64;
+
+/// A point in plan, millimetres.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Point2 {
+    pub x: Mm,
+    pub y: Mm,
+}
+
+impl Point2 {
+    pub const fn new(x: Mm, y: Mm) -> Self {
+        Self { x, y }
+    }
+}
