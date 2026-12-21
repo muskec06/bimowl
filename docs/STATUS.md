@@ -30,14 +30,14 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-model-core](steps/phase-0/01-model-core.md) | done | 5b8bb3a |
-| [02-language-v0](steps/phase-0/02-language-v0.md) | done | HASH02 |
+| [02-language-v0](steps/phase-0/02-language-v0.md) | done | db97882 |
 | [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | pending | |
 | [04-example-buildings](steps/phase-0/04-example-buildings.md) | pending | |
 | [05-phase-1-plan](steps/phase-0/05-phase-1-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### 02-language-v0 — done (HASH02)
+### 02-language-v0 — done (db97882)
 - What exists: docs/LANGUAGE.md (grammar + naming rules), `bimowl_core::lang::parse(file, src)
   -> (ast::File, Vec<Diagnostic>)`, `lang::ast` (`StmtKind`, `BodyKind`, `ElemStmt`, `Clause`,
   `AnchorPat`, `NameItem`, `Selector`, `File::summary`), golden tests tests/golden/lang/*.bimowl.
