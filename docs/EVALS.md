@@ -17,9 +17,11 @@ One JSON object per line:
 - `{"type": "message", "role": "assistant", "text": "..."}` — what the agent said.
 - `{"type": "call", "tool": "<mcp tool>|write_file", "arguments": {...}}` — a tool call;
   bimowl tools go to `bimowl mcp`, `write_file {path, content}` writes into the workspace
-  (the agent's own file tool). A `result` field may be recorded; replay recomputes it.
-- `{"type": "usage", "input_tokens": N, "output_tokens": M}` — token counts reported by the
-  model API; when a run has none, tokens are estimated as bytes / 4 of the prompt, task,
+  (the agent's own file tool), `read_file {path}` reads one. A call may instead carry
+  `"argv": [...]`, a bimowl command line run in the workspace (live runs record this).
+  A `result` field may be recorded; replay recomputes it.
+- `{"type": "usage", "input_tokens": N, "output_tokens": M}` or `{"type": "usage",
+  "total_tokens": N}` — token counts reported by the model API or agent runner; when a run has none, tokens are estimated as bytes / 4 of the prompt, task,
   messages, arguments and results, and marked "est.".
 
 ## Score
@@ -30,3 +32,12 @@ test the harness and the tasks in CI, they are not agent results.
 
 Commands: `python3 scripts/eval.py [task ...]`, `--verbose` prints every tool result,
 `--json` for scripts, `--readme` writes the README table.
+
+## Live runs (D-039)
+`python3 scripts/eval-live.py prepare <task> <run> <agent> <dir>` builds a workspace with a
+`./bw` command and prints the agent's prompt (docs/AGENT-PROMPT.md prompt + tool notes +
+task). The agent may only call `./bw read|write|<bimowl command>`; every call is recorded in
+evals/runs/<task>/<run>.jsonl. `eval-live.py finish <task> <run> <total_tokens>` adds the
+token total the runner reported. Current live runs use Claude Code subagents (Haiku,
+Sonnet) on the owner's plan, not a paid API; their token totals include the subagent's own
+system prompt and tool overhead, so they are higher than the prompt alone.

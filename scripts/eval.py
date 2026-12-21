@@ -94,6 +94,27 @@ def write_file(ws, args):
     return f"wrote {path}: {len(args.get('content', ''))} bytes", False
 
 
+def read_file(ws, args):
+    path = args.get("path", "")
+    if not path or os.path.isabs(path) or ".." in Path(path).parts:
+        return f"read_file: path {path!r} must stay inside the workspace", True
+    try:
+        return (ws / path).read_text(encoding="utf-8"), False
+    except OSError as e:
+        return f"read_file: {e}", True
+
+
+def cli(ws, argv):
+    """A bimowl command line recorded by scripts/eval-live.py, run in the workspace."""
+    text = {i + 1 for i, a in enumerate(argv) if a in ("--old", "--new")}  # line text, not paths
+    paths = [a for i, a in enumerate(argv) if i not in text]
+    if not argv or argv[0] == "mcp" or any(os.path.isabs(a) or ".." in Path(a).parts
+                                           for a in paths):
+        return f"refused: {argv}", True
+    r = subprocess.run([BIMOWL, *argv], cwd=ws, capture_output=True, text=True)
+    return (r.stdout + r.stderr).rstrip(), r.returncode != 0
+
+
 def replay(task, run, tmp):
     meta, ws = workspace(task, tmp)
     started = clean(ws, meta["model"])
@@ -110,6 +131,10 @@ def replay(task, run, tmp):
             args = x.get("arguments", {})
             if x["tool"] == "write_file":
                 out, err = write_file(ws, args)
+            elif x["tool"] == "read_file":
+                out, err = read_file(ws, args)
+            elif "argv" in x:
+                out, err = cli(ws, x["argv"])
             else:
                 out, err = mcp.call(x["tool"], args)
             errors += err
@@ -121,7 +146,8 @@ def replay(task, run, tmp):
     mcp.close()
     ok = clean(ws, meta["model"]) and calls <= meta["max_calls"]
     if usage:
-        tokens = sum(u.get("input_tokens", 0) + u.get("output_tokens", 0) for u in usage)
+        tokens = sum(u.get("total_tokens", u.get("input_tokens", 0) + u.get("output_tokens", 0))
+                     for u in usage)
         est = False
     else:
         tokens, est = nbytes // 4, True
@@ -133,17 +159,27 @@ def replay(task, run, tmp):
 
 
 def table(results):
-    rows = ["| Task | Runs | Success | Median tool calls | Median tokens |",
-            "| --- | ---: | ---: | ---: | ---: |"]
-    for task in sorted({r["task"] for r in results}):
-        rs = [r for r in results if r["task"] == task]
-        est = " (est.)" if any(r["tokens_estimated"] for r in rs) else ""
-        rows.append(f"| {task} | {len(rs)} | {sum(r['success'] for r in rs)}/{len(rs)} | "
-                    f"{statistics.median(r['calls'] for r in rs):g} | "
-                    f"{statistics.median(r['tokens'] for r in rs):,.0f}{est} |")
+    rows = ["| Task | Agent | Runs | Success | Median tool calls | Median tokens |",
+            "| --- | --- | ---: | ---: | ---: | ---: |"]
     agents = sorted({r["agent"] for r in results})
-    rows.append(f"\nAgents: {', '.join(agents)}. Tokens marked est. are bytes / 4 of prompt, "
-                "messages, tool arguments and results, not a tokenizer count.")
+    for task in sorted({r["task"] for r in results}):
+        for agent in agents:
+            rs = [r for r in results if r["task"] == task and r["agent"] == agent]
+            if not rs:
+                continue
+            est = " (est.)" if any(r["tokens_estimated"] for r in rs) else ""
+            rows.append(f"| {task} | {agent} | {len(rs)} | {sum(r['success'] for r in rs)}/{len(rs)} "
+                        f"| {statistics.median(r['calls'] for r in rs):g} | "
+                        f"{statistics.median(r['tokens'] for r in rs):,.0f}{est} |")
+    rows.append("")
+    for agent in agents:
+        rs = [r for r in results if r["agent"] == agent]
+        rows.append(f"- {agent}: {sum(r['success'] for r in rs)}/{len(rs)} runs pass, median "
+                    f"{statistics.median(r['calls'] for r in rs):g} tool calls, median "
+                    f"{statistics.median(r['tokens'] for r in rs):,.0f} tokens per task.")
+    rows.append("\nTokens marked est. are bytes / 4 of prompt, messages, tool arguments and "
+                "results. Subagent totals are reported by Claude Code and include the subagent's "
+                "own system prompt and tool definitions, so most of them is fixed overhead.")
     return "\n".join(rows)
 
 

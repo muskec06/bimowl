@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+"""Live eval runs with an agent that has a shell (docs/EVALS.md, D-039).
+
+  python3 scripts/eval-live.py prepare <task> <run> <agent> <workspace-dir>
+      Creates the workspace (task start, brief.req, sample.prices), a `./bw` command in it,
+      and evals/runs/<task>/<run>.jsonl with a meta line; prints the prompt for the agent.
+  ./bw <command> ...          (inside the workspace; this script's `shim` mode)
+      read <file> | write <file> (content on stdin) | any bimowl command (check, test, ...).
+      Each call is appended to the run as a `call` record, then executed.
+  python3 scripts/eval-live.py finish <task> <run> <total_tokens> [note]
+      Appends the usage record the agent runner reported.
+
+Then `python3 scripts/eval.py <task>` replays the run and scores it.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BIMOWL = os.environ.get("BIMOWL", str(ROOT / "target" / "release" / "bimowl"))
+TASKS, RUNS = ROOT / "evals" / "tasks", ROOT / "evals" / "runs"
+
+
+def append(log, rec):
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec) + "\n")
+
+
+def inside(path):
+    return path and not os.path.isabs(path) and ".." not in Path(path).parts
+
+
+def prompt_text():
+    doc = (ROOT / "docs" / "AGENT-PROMPT.md").read_text(encoding="utf-8")
+    return doc[doc.index("## Prompt"):]
+
+
+def prepare(task, run, agent, ws):
+    meta = json.loads((TASKS / task / "task.json").read_text())
+    ws = Path(ws).resolve()
+    if ws.exists():
+        shutil.rmtree(ws)
+    if meta["start"] is None:
+        ws.mkdir(parents=True)
+    elif meta["start"] == "start":
+        shutil.copytree(TASKS / task / "start", ws)
+    else:
+        shutil.copytree(ROOT / meta["start"], ws)
+    shutil.copy(TASKS / task / "brief.req", ws / "brief.req")
+    shutil.copy(ROOT / "examples" / "sample.prices", ws / "sample.prices")
+    log = RUNS / task / f"{run}.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(json.dumps({"type": "meta", "task": task, "agent": agent}) + "\n")
+    bw = ws / "bw"
+    bw.write_text(f'#!/bin/sh\nexec python3 "{Path(__file__).resolve()}" shim "{log}" "$@"\n')
+    bw.chmod(0o755)
+    print(f"""{prompt_text()}
+## Tools
+Your only tool is the command `./bw`, run from the directory {ws}
+(always `cd {ws} && ./bw ...`). Do not read, write or run anything else.
+- `./bw read <file>` prints a file; `./bw write <file> <<'EOF' ... EOF` writes one.
+- `./bw check .`, `./bw test .`, `./bw clash .`, `./bw cost . --prices sample.prices`,
+  `./bw qto .`, `./bw show . '<id glob>'`, `./bw where . main.bimowl:<n>`,
+  `./bw edit <file> --line N --old '<exact line>' --new '<line>' --check .`
+Paths are relative to that directory. Use as few calls as you can.
+
+## Task
+{(TASKS / task / "task.md").read_text(encoding="utf-8")}""")
+
+
+def shim(log, argv):
+    if not argv:
+        print("bw: give a command (read, write, check, test, clash, ...)")
+        return 2
+    if argv[0] == "read":
+        path = argv[1] if len(argv) > 1 else ""
+        append(log, {"type": "call", "tool": "read_file", "arguments": {"path": path}})
+        if not inside(path):
+            print(f"bw read: {path!r} must be a relative path inside the workspace")
+            return 1
+        try:
+            sys.stdout.write(Path(path).read_text(encoding="utf-8"))
+            return 0
+        except OSError as e:
+            print(f"bw read: {e}")
+            return 1
+    if argv[0] == "write":
+        path = argv[1] if len(argv) > 1 else ""
+        content = sys.stdin.read()
+        append(log, {"type": "call", "tool": "write_file",
+                     "arguments": {"path": path, "content": content}})
+        if not inside(path):
+            print(f"bw write: {path!r} must be a relative path inside the workspace")
+            return 1
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(content, encoding="utf-8")
+        print(f"wrote {path}: {len(content)} bytes")
+        return 0
+    append(log, {"type": "call", "tool": argv[0], "argv": argv})
+    if argv[0] == "mcp":
+        print("bw: mcp is not available here")
+        return 2
+    return subprocess.run([BIMOWL, *argv]).returncode
+
+
+def finish(task, run, total, note=""):
+    rec = {"type": "usage", "total_tokens": int(total)}
+    if note:
+        rec["note"] = note
+    append(RUNS / task / f"{run}.jsonl", rec)
+
+
+def main(a):
+    if a[:1] == ["prepare"] and len(a) == 5:
+        prepare(*a[1:])
+    elif a[:1] == ["shim"] and len(a) >= 2:
+        return shim(a[1], a[2:])
+    elif a[:1] == ["finish"] and len(a) in (4, 5):
+        finish(*a[1:])
+    else:
+        print(__doc__.strip())
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

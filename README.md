@@ -79,18 +79,33 @@ Agents start from [AGENTS.md](AGENTS.md); the system prompt with a tested langua
 [docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,280 estimated tokens, `python3 scripts/prompt-size.py`).
 
 ## Agent evals
-Recorded sessions replayed against the current build (docs/EVALS.md). So far only
-hand-written reference runs exist; live agent runs come with phase 4/05.
+Recorded sessions replayed against the current build (docs/EVALS.md): hand-written
+reference runs, and live runs of Claude Haiku and Sonnet as Claude Code subagents that may
+only call `./bw` (bimowl commands plus read/write). Table written by `python3 scripts/eval.py --readme`.
 <!-- evals:start -->
-| Task | Runs | Success | Median tool calls | Median tokens |
-| --- | ---: | ---: | ---: | ---: |
-| house-clash | 1 | 1/1 | 5 | 1,536 (est.) |
-| house-new | 1 | 1/1 | 4 | 1,575 (est.) |
-| residential-budget | 1 | 1/1 | 6 | 1,871 (est.) |
-| tower-columns | 1 | 1/1 | 4 | 1,457 (est.) |
-| tower-storeys | 1 | 1/1 | 4 | 1,486 (est.) |
+| Task | Agent | Runs | Success | Median tool calls | Median tokens |
+| --- | --- | ---: | ---: | ---: | ---: |
+| house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 67,823 |
+| house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 65,771 |
+| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 1,536 (est.) |
+| house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 68,084 |
+| house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 64,581 |
+| house-new | reference (hand-written) | 1 | 1/1 | 4 | 1,575 (est.) |
+| residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
+| residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 1,871 (est.) |
+| tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
+| tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
+| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 1,457 (est.) |
+| tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | 69,116 |
+| tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
+| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 1,486 (est.) |
 
-Agents: reference (hand-written). Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results, not a tokenizer count.
+- claude haiku (subagent): 5/5 runs pass, median 7 tool calls, median 68,084 tokens per task.
+- claude sonnet (subagent): 5/5 runs pass, median 8 tool calls, median 65,771 tokens per task.
+- reference (hand-written): 5/5 runs pass, median 4 tool calls, median 1,536 tokens per task.
+
+Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->
 
 ## Principles
