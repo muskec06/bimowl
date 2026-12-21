@@ -31,14 +31,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-plan-cut](steps/phase-5/01-plan-cut.md) | done | 3adc0fb |
 | [02-plan-svg](steps/phase-5/02-plan-svg.md) | done | 8fdcaf1 |
-| [03-dimensions](steps/phase-5/03-dimensions.md) | done | COMMIT |
+| [03-dimensions](steps/phase-5/03-dimensions.md) | done | 5a6560f |
 | [04-dxf](steps/phase-5/04-dxf.md) | pending | |
 | [05-sections-elevations](steps/phase-5/05-sections-elevations.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-5/03-dimensions — done (COMMIT)
+### phase-5/03-dimensions — done (5a6560f)
 - What exists: bimowl-draw `Shape::Dim(a, b, off)`, `dim_text`, layers A-ANNO and A-DIMS,
   `dimensions()` (facade, grid and overall chains, level mark), `Labels::place` (collision
   shifts), door/window tags; svg.rs `dim()` (ticks, turned text) and `fit_scale(w, h)`.
