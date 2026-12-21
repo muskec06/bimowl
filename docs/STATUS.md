@@ -32,13 +32,13 @@ Rules: CLAUDE.md → "Session routine".
 | [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | 6cac0a5 |
 | [02-agents-md](steps/phase-4/02-agents-md.md) | done | b54acd2 |
 | [03-agent-edits](steps/phase-4/03-agent-edits.md) | done | dbace3b |
-| [04-eval-harness](steps/phase-4/04-eval-harness.md) | done | HASH |
+| [04-eval-harness](steps/phase-4/04-eval-harness.md) | done | b15495e |
 | [05-live-eval](steps/phase-4/05-live-eval.md) | pending (asks the user first) | |
 | [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-4/04-eval-harness — done (HASH)
+### phase-4/04-eval-harness — done (b15495e)
 - What exists: evals/tasks/{house-new,house-clash,tower-storeys,tower-columns,
   residential-budget} (task.md, brief.req, task.json), evals/runs/*/reference.jsonl,
   scripts/eval.py (`replay`, `Mcp`, `write_file`, `table`), docs/EVALS.md, README eval table.

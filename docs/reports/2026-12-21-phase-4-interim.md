@@ -15,7 +15,7 @@ runs exist, so the numbers measure the tasks and tools, not an agent.
 | phase-4/01-mcp-server | 6cac0a5 | stdio JSON-RPC MCP server with own JSON, paths kept in the root. |
 | phase-4/02-agents-md | b54acd2 | AGENTS.md and docs/AGENT-PROMPT.md with a language card tested clean. |
 | phase-4/03-agent-edits | dbace3b | `show`, `where`, `edit` commands and MCP tools. |
-| phase-4/04-eval-harness | (this push) | evals/ tasks and runs, scripts/eval.py, README table from the script. |
+| phase-4/04-eval-harness | b15495e | evals/ tasks and runs, scripts/eval.py, README table from the script. |
 
 ## Metrics
 | Metric | Value | Previous | Target |
