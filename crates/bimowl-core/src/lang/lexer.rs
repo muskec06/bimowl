@@ -141,6 +141,11 @@ fn lex_line(b: &[u8], line: u32) -> Result<Option<Line>, LineError> {
                 i += 1;
                 Tok::Str(String::from_utf8_lossy(&b[s..i - 1]).into_owned())
             }
+            b'0'..=b'9' if dotted_name_end(b, i) > i => {
+                // a derived name such as `1.C-D` or `2-A`
+                i = dotted_name_end(b, i);
+                Tok::Ident(String::from_utf8_lossy(&b[start..i]).into_owned())
+            }
             b'-' if b.get(i + 1).is_some_and(u8::is_ascii_digit) => number(b, &mut i, line)?,
             b'0'..=b'9' => number(b, &mut i, line)?,
             c if c.is_ascii_alphabetic() || c == b'_' => {
@@ -178,6 +183,30 @@ fn lex_line(b: &[u8], line: u32) -> Result<Option<Line>, LineError> {
         span: at(indent as usize),
         tokens,
     }))
+}
+
+/// End of a name that starts with digits and continues with `.`/`-` and a letter (`1.C-D`),
+/// or `i` when the text at `i` is a plain number such as `2.5` or `600x600`.
+fn dotted_name_end(b: &[u8], i: usize) -> usize {
+    let mut j = i;
+    while j < b.len() && b[j].is_ascii_digit() {
+        j += 1;
+    }
+    let joins = |k: usize| {
+        matches!(b.get(k), Some(b'.' | b'-'))
+            && b.get(k + 1)
+                .is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_')
+    };
+    if !joins(j) {
+        return i;
+    }
+    while j < b.len()
+        && (is_word(b[j])
+            || (matches!(b[j], b'-' | b'.') && b.get(j + 1).is_some_and(|&n| is_word(n))))
+    {
+        j += 1;
+    }
+    j
 }
 
 fn single(i: &mut usize, t: Tok) -> Tok {
@@ -271,6 +300,10 @@ mod tests {
         assert_eq!(toks("L01..L28"), [id("L01"), Tok::DotDot, id("L28")]);
         assert_eq!(toks("1..4"), [num(1.0, "1"), Tok::DotDot, num(4.0, "4")]);
         assert_eq!(toks("core-w.1 B.1"), [id("core-w.1"), id("B.1")]);
+        assert_eq!(
+            toks("1.C-D 2-A 2.5"),
+            [id("1.C-D"), id("2-A"), num(2.5, "2.5")]
+        );
         assert_eq!(
             toks("C/3+(400,-400) # note"),
             [

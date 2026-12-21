@@ -61,10 +61,7 @@ L02/beam/A.1-2 B30 (0,0)-(0,5000) top 0
 L02/beam/diag B30 (0,0)-(12000,5000) top -100
 L02/door/1.A-B D90 in 1.A-C at 1000
 L02/window/2.A-B F10 in 2.A-C at 2500
-L02/window/2.B-B.1 F10 in 2.A-C at 7000
 L02/window/2.B.1-C F10 in 2.A-C at 10000
-L02/window/1.B-C.1 F10 in 1.A-C at 7333.333 sill 1000
-L02/window/1.B-C.2 F10 in 1.A-C at 9666.667 sill 1000
 L02/opening/2.A-B in 2.A-C at 2700 600x600 sill 1500
 L02/opening/shaft in A-1.C-2 [(6500,500) (8500,500) (8500,2500) (6500,2500)]
 L02/space/A-1.B-2 office [(0,0) (6000,0) (6000,5000) (0,5000)]
@@ -72,4 +69,4 @@ L02/space/east hall [(6000,0) (12000,0) (12000,5000) (6000,5000)]
 L02/stair/st (500,4500)-(3000,4500) width 1100 to RF
 L02/column/moved C40 at (6000,4500)
 RF/slab/A-1.C-2 S20 [(0,0) (12000,0) (12000,5000) (0,5000)]
-ok: 4 levels, 14 walls, 4 slabs, 22 columns, 4 beams, 4 openings, 3 doors, 10 windows, 4 spaces, 2 stairs
+ok: 4 levels, 14 walls, 4 slabs, 22 columns, 4 beams, 4 openings, 3 doors, 7 windows, 4 spaces, 2 stairs

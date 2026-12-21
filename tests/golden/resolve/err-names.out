@@ -17,9 +17,7 @@ err-names.bimowl:16:3 error E0104 unknown column type "C41"
   hint: column types: C40
 err-names.bimowl:17:3 error E0104 unknown wall type "W20"
   hint: declare one: type wall <name> thickness 200
-err-names.bimowl:18:3 error E0107 `as` names one element but this column places 2
-  hint: remove `as`; the names come from the grid
 err-names.bimowl:20:3 error E0105 duplicate element L00/column/B-1
   hint: give one of them another name with `as <name>`
 err-names.bimowl:21:10 error E0102 duplicate template "typical"
-14 errors
+13 errors

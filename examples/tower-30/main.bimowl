@@ -1,0 +1,105 @@
+# 30-storey office tower with a concrete frame and two cores (docs/PROJECT.md §7).
+# No raw coordinates: everything hangs off the grid.
+building "Tower 30"
+
+grid x A..H every 8100
+grid y 1..6 every 7200
+
+level B01 at -4000 use basement
+level L00 at 0 use ground
+levels L01..L29 from 5400 step 3400 use typical
+level RF at 104000 use roof
+
+type wall   W30 thickness 300 material concrete
+type wall   W20 thickness 200 material concrete
+type wall   W10 thickness 100 material gypsum
+type wall   CW  thickness 150 material glass
+type slab   S30 thickness 300 material concrete
+type slab   S25 thickness 250 material concrete
+type column C90 section 900x900 material concrete
+type column C70 section 700x700 material concrete
+type column C60 section 600x600 material concrete
+type beam   B50 section 500x700 material concrete
+type door   D90 size 900x2100
+type door   D120 size 1200x2100
+type window F15 size 1600x2700 sill 300
+
+# Typical office floor: frame, two cores, curtain wall, open office.
+template typical
+  column C60 at */*
+  slab S25 within A/1 .. H/6
+  beam B50 along *
+  wall CW along 1, 6 from A to H
+  wall CW along A, H from 1 to 6
+  window F15 on 1 between A and H each bay count 4
+  window F15 on 6 between A and H each bay count 4
+  window F15 on A between 1 and 6 each bay count 4
+  window F15 on H between 1 and 6 each bay count 4
+  # core west: four walls round C/3..D/4, a lift shaft and a stair well
+  wall W30 loop C/3+(400,400) D/3+(-400,400) D/4+(-400,-400) C/4+(400,-400) as core-w
+  wall W20 from C/3+(3800,400) to C/4+(3800,-400) as core-w-mid
+  void within C/3+(400,400) .. C/4+(3800,-400) as lift-w
+  void within C/4+(3800,-2400) .. D/4+(-400,-400) as stair-well-w
+  stair width 1200 from C/4+(4400,-2000) to D/4+(-1000,-2000) as stair-w
+  door D90 in core-w.1 at 2000 as dw1
+  door D90 in core-w-mid at 1500 as dw2
+  # core east
+  wall W30 loop E/3+(400,400) F/3+(-400,400) F/4+(-400,-400) E/4+(400,-400) as core-e
+  wall W20 from E/3+(3800,400) to E/4+(3800,-400) as core-e-mid
+  void within E/3+(400,400) .. E/4+(3800,-400) as lift-e
+  void within E/4+(3800,-2400) .. F/4+(-400,-400) as stair-well-e
+  stair width 1200 from E/4+(4400,-2000) to F/4+(-1000,-2000) as stair-e
+  door D90 in core-e.1 at 2000 as de1
+  door D90 in core-e-mid at 1500 as de2
+  # meeting rooms along axis 2 next to the cores
+  wall W10 along 2 from C to F offset 2400 as meet
+  door D90 on 2 between C and D at 1000
+  space office within A/1 .. H/3 as open-s
+  space office within A/4 .. H/6 as open-n
+  space meeting within C/2 .. F/2+(0,2400) as meeting
+
+# Ground floor: lobby, double-height entrance, bigger columns.
+template ground
+  column C90 at */*
+  slab S30 within A/1 .. H/6
+  beam B50 along *
+  wall CW along 1, 6 from A to H
+  wall CW along A, H from 1 to 6
+  door D120 on 1 between D and E as entrance
+  wall W30 loop C/3+(400,400) D/3+(-400,400) D/4+(-400,-400) C/4+(400,-400) as core-w
+  wall W30 loop E/3+(400,400) F/3+(-400,400) F/4+(-400,-400) E/4+(400,-400) as core-e
+  void within C/3+(400,400) .. C/4+(3800,-400) as lift-w
+  void within E/3+(400,400) .. E/4+(3800,-400) as lift-e
+  stair width 1200 from C/4+(4400,-2000) to D/4+(-1000,-2000) as stair-w
+  stair width 1200 from E/4+(4400,-2000) to F/4+(-1000,-2000) as stair-e
+  space lobby within A/1 .. H/6 as lobby
+
+# Basement: parking, retaining walls, no facade.
+template basement
+  column C90 at */*
+  slab S30 within A/1 .. H/6
+  wall W30 along 1, 6 from A to H
+  wall W30 along A, H from 1 to 6
+  wall W30 loop C/3+(400,400) D/3+(-400,400) D/4+(-400,-400) C/4+(400,-400) as core-w
+  wall W30 loop E/3+(400,400) F/3+(-400,400) F/4+(-400,-400) E/4+(400,-400) as core-e
+  stair width 1200 from C/4+(4400,-2000) to D/4+(-1000,-2000) as stair-w
+  space parking within A/1 .. H/6 as parking
+
+template roof
+  slab S30 within A/1 .. H/6
+  wall W20 along 1, 6 from A to H height 1100
+  wall W20 along A, H from 1 to 6 height 1100
+
+# Lower floors carry more load: bigger columns.
+override L01..L10
+  replace column at */* with C70
+
+# Plant floor: no offices, louvres instead of glazing on the east and west.
+override L15
+  remove space *
+  remove wall meet
+  remove door 2
+  remove window A, H
+  opening on A between 1 and 6 each bay count 2 size 2400x1500 sill 600
+  opening on H between 1 and 6 each bay count 2 size 2400x1500 sill 600
+  space plant within A/1 .. H/6 as plant

@@ -28,7 +28,8 @@ of that direction (for `along *`: every axis).
 ## Grid references
 `A/1` is the intersection of x axis A and y axis 1. `C/3+(400,-400)` is that point moved by
 dx=400, dy=-400 (for partitions, cores, shafts). In `at` lists x and y may be ranges or `*`:
-`*/*` (every intersection), `B..G/2..5`, `A/1 B/2` (several, spaces or commas).
+`*/*` (every intersection), `B..G/2..5`, `A/1 B/2` (several, spaces or commas). The offset
+form works wherever a grid reference is written (`within`, `outline`, `loop`, `from`, `to`).
 
 ## Templates and overrides
 ```
@@ -41,9 +42,14 @@ override L15
   remove space meeting
   window F15 on H between 1 and 6 each bay count 2    # overrides may also add
 ```
-`remove`/`replace` select by `at <refs>`, by names (`core` also matches `core.1`, `core.2`;
-`1` matches `1.A-H`) or `*`. Elements only appear inside blocks; a level without `use` has
-only what overrides add.
+`remove`/`replace` select by `at <refs>`, by names, or `*`. A name is written as listed
+(`remove window 1.C-D`); `core` also matches `core.1`, `core.2`, and `1` matches `1.A-H`.
+Grid points used by `at`: a column's intersection, the two ends of a wall or beam, the
+corners of a slab or space, and the span ends of a door/window/opening placed `on … between`
+(`remove window at C..D/1` removes the windows of bay C-D on axis 1).
+Elements only appear inside blocks; a level uses at most one template, and a level without
+`use` has only what overrides add. To vary one floor, `use` the shared template and write an
+`override` for that level instead of copying the template.
 
 ## Elements (inside a block)
 Each element has a stable ID `<level>/<kind>/<name>` (e.g. `L03/column/C-2`). Names come from
@@ -76,13 +82,17 @@ Meaning of the clauses:
 - Walls and columns run from their level up to the next level unless `height` is given.
 - Slab tops are at the level elevation. A beam belongs to the level it carries; its top is
   at the level elevation minus `drop`.
+- `on` takes exactly one axis (write one line per facade).
 - Doors, windows and openings sit in a wall: `on 1 between A and B` finds the wall along axis 1
   covering that span; `in <wall>` names it. `at` is the distance from the end of the span
   nearer the wall's start (or from the wall's start) to the near jamb; without `at` the element
   is centred. `each bay` repeats per bay, `count n` puts n evenly spaced per bay (or span).
-- `void` cuts the slab that contains it, or the slab named with `in`.
+- `void` cuts the slab that contains it, or the slab named with `in`. Voids and wall
+  openings are both counted as `openings` in the summary.
+- Overlaps (a door over a window, a column inside a wall) are not checked yet.
 - A stair climbs from its level to the next one unless `up to <level>`; `from`→`to` is its
-  walking line; its width defaults to 1200.
+  walking line; its width defaults to 1200. A stair on the top level is an error, so a roof
+  level usually has only a slab and parapet walls (`height 1100`).
 
 ## Diagnostics
 Every error is `file:line:col severity CODE message`, often with a `hint:` line. Syntax codes

@@ -42,4 +42,6 @@ override L02
   remove wall hall
   replace column at A/* with C50
   remove door dh
+  remove window 2.B-B.1
+  remove window at B..C/1
   column C40 at B/2+(0,-500) as moved

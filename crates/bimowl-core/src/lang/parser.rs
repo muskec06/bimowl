@@ -606,7 +606,9 @@ fn elem_rules(
         ),
         Opening => (
             false,
-            &["on", "between", "in", "at", "size", "sill", "as"],
+            &[
+                "on", "between", "in", "at", "size", "sill", "each", "count", "as",
+            ],
             &[&["on", "in"], &["size"]],
         ),
         Void => (

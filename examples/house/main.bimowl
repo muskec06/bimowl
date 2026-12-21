@@ -1,0 +1,59 @@
+# Two-storey house with load-bearing masonry walls.
+building "House"
+
+grid x A B C at 0 4500 9000
+grid y 1..3 every 4000
+
+level L00 at 0 use ground
+level L01 at 2900 use upper
+level RF at 5800 use roof
+
+type wall   W30 thickness 300 material masonry
+type wall   W20 thickness 200 material masonry
+type wall   W10 thickness 100 material gypsum
+type slab   S20 thickness 200 material concrete
+type door   D100 size 1000x2200
+type door   D80 size 800x2100
+type window F12 size 1200x1400 sill 900
+type window F06 size 600x600 sill 1500
+
+template ground
+  slab S20 within A/1 .. C/3
+  wall W30 along 1, 3
+  wall W30 along A, C
+  wall W20 along B
+  wall W10 along 2 from B to C
+  door D100 on 1 between A and B as entrance
+  door D80 on B between 1 and 2 as to-kitchen
+  door D80 on B between 2 and 3 as to-bath
+  window F12 on 1 between B and C
+  window F12 on 3 between A and C each bay
+  window F12 on A between 1 and 3 each bay
+  window F06 on C between 2 and 3 as bath-window
+  stair width 1000 from A/2+(600,300) to A/2+(600,3300) as stair
+  space living within A/1 .. B/3
+  space kitchen within B/1 .. C/2
+  space bath within B/2 .. C/3
+
+template upper
+  slab S20 within A/1 .. C/3
+  void within A/2+(100,200) .. A/2+(1200,3600) as stair-well
+  wall W30 along 1, 3
+  wall W30 along A, C
+  wall W20 along B
+  wall W10 along 2
+  door D80 on B between 1 and 2 as to-bed-2
+  door D80 on B between 2 and 3 as to-bed-3
+  door D80 on 2 between A and B as to-bed-1
+  window F12 on 1 between A and C each bay
+  window F12 on 3 between A and C each bay
+  window F06 on A between 2 and 3 as stair-window
+  space bedroom within A/1 .. B/2 as bed-1
+  space bedroom within B/1 .. C/2 as bed-2
+  space bedroom within B/2 .. C/3 as bed-3
+  space hall within A/2 .. B/3 as hall
+
+template roof
+  slab S20 within A/1 .. C/3
+  wall W20 along 1, 3 height 600
+  wall W20 along A, C height 600

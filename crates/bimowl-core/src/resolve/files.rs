@@ -54,8 +54,12 @@ pub fn join(from: &str, rel: &str) -> String {
     parts.join("/")
 }
 
-/// Returns file names (index = `FileStmt::file`), statements in include order, diagnostics.
-pub fn collect(entry: &str, loader: &dyn Loader) -> (Vec<String>, Vec<FileStmt>, Vec<Diagnostic>) {
+/// Returns file names with their line counts (index = `FileStmt::file`), statements in
+/// include order, diagnostics.
+pub fn collect(
+    entry: &str,
+    loader: &dyn Loader,
+) -> (Vec<(String, usize)>, Vec<FileStmt>, Vec<Diagnostic>) {
     let mut st = State::default();
     match loader.read(entry) {
         Ok(src) => st.file(entry, &src, loader),
@@ -66,13 +70,16 @@ pub fn collect(entry: &str, loader: &dyn Loader) -> (Vec<String>, Vec<FileStmt>,
     }
     if st.files.is_empty() {
         st.files.push(entry.to_string());
+        st.lines.push(0);
     }
-    (st.files, st.stmts, st.diags)
+    let files = st.files.into_iter().zip(st.lines).collect();
+    (files, st.stmts, st.diags)
 }
 
 #[derive(Default)]
 struct State {
     files: Vec<String>,
+    lines: Vec<usize>,
     stmts: Vec<FileStmt>,
     diags: Vec<Diagnostic>,
     stack: Vec<String>,
@@ -82,6 +89,7 @@ impl State {
     fn file(&mut self, path: &str, src: &str, loader: &dyn Loader) {
         let idx = self.files.len();
         self.files.push(path.to_string());
+        self.lines.push(src.lines().count());
         self.stack.push(path.to_string());
         let (ast, mut d) = parse(path, src);
         self.diags.append(&mut d);

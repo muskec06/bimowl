@@ -3,9 +3,21 @@
 **BIM as code, built for AI agents.** Describe a building in a short text model; bimowl
 compiles it into IFC, drawings, quantities and a cost estimate.
 
-> Status: early development. The session structure, the workspace and the diagnostics format
-> exist; the model and the language are being built (see [docs/STATUS.md](docs/STATUS.md)).
-> Nothing below is usable yet.
+> Status: phase 0 (foundation). The language, the resolver and `bimowl check` / `bimowl stats`
+> work; IFC, 3D and drawings come next (see [docs/STATUS.md](docs/STATUS.md)).
+
+## Examples
+
+Numbers below are written by `scripts/readme-numbers.py` from `bimowl stats` and checked on
+every build.
+
+<!-- numbers:start -->
+| Example | Levels | Elements | Source lines (files) | Largest kinds |
+| --- | ---: | ---: | ---: | --- |
+| [house](examples/house) | 3 | 45 | 59 (1) | 16 walls, 11 windows, 7 spaces |
+| [residential-6](examples/residential-6) | 7 | 474 | 71 (4) | 132 beams, 104 windows, 90 columns |
+| [tower-30](examples/tower-30) | 32 | 7,617 | 105 (1) | 2,744 windows, 2,460 beams, 1,488 columns |
+<!-- numbers:end -->
 
 ## Why
 
@@ -15,7 +27,7 @@ compiles it into IFC, drawings, quantities and a cost estimate.
   exceptions, placed on a grid — not thousands of coordinates.
 - Drawings, quantities and cost should come from one model, so they cannot disagree.
 
-## Planned pipeline
+## Pipeline (planned)
 
 ```
 brief → .bimowl text model → semantic model → IFC4 / GLB
@@ -24,17 +36,28 @@ brief → .bimowl text model → semantic model → IFC4 / GLB
                                             → checks (brief as tests, clash, lint)
 ```
 
-A taste of the draft language:
+A taste of the language ([docs/LANGUAGE.md](docs/LANGUAGE.md)):
 
 ```
 building "Sample Tower"
 grid x A..F every 7500
 grid y 1..4 every 6000
-levels L01..L28 from 3200 step 3000 use typical
+level L00 at 0 use typical
+levels L01..L28 from 4500 step 3200 use typical
 
 template typical
-  column C60 at grid *,*
+  column C60 at */*
   slab S25 within A/1 .. F/4
+  wall CW along 1, 4
+  window F15 on 1 between A and F each bay count 3
+
+override L01..L10
+  replace column at */* with C80
+```
+
+```
+bimowl check examples/tower-30    # diagnostics + one summary line
+bimowl stats examples/tower-30    # counts per kind and level, resolve time
 ```
 
 ## Principles

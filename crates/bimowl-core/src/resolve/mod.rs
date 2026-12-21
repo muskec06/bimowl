@@ -22,17 +22,41 @@ use std::collections::HashMap;
 /// there are no errors (warnings allowed), and every diagnostic, sorted by file and location.
 /// Syntax errors stop before resolution.
 pub fn load(entry: &str, loader: &dyn Loader) -> (Option<Project>, Vec<Diagnostic>) {
+    let l = load_sources(entry, loader);
+    (l.project, l.diags)
+}
+
+/// Result of [`load_sources`].
+pub struct Loaded {
+    pub project: Option<Project>,
+    pub diags: Vec<Diagnostic>,
+    /// Every file read, in include order, with its line count.
+    pub files: Vec<(String, usize)>,
+}
+
+/// Like [`load`], and also reports the files read.
+pub fn load_sources(entry: &str, loader: &dyn Loader) -> Loaded {
     let (files, stmts, mut diags) = files::collect(entry, loader);
     if diags.iter().any(|d| d.severity == Severity::Error) {
-        return (None, finish_diags(diags));
+        let diags = finish_diags(diags);
+        return Loaded {
+            project: None,
+            diags,
+            files,
+        };
     }
-    let mut cx = Ctx::new(&files);
+    let names: Vec<String> = files.iter().map(|f| f.0.clone()).collect();
+    let mut cx = Ctx::new(&names);
     cx.declare(&stmts);
     let project = cx.build(&stmts);
     diags.append(&mut cx.diags);
     let diags = finish_diags(diags);
     let ok = !diags.iter().any(|d| d.severity == Severity::Error);
-    (ok.then_some(project), diags)
+    Loaded {
+        project: ok.then_some(project),
+        diags,
+        files,
+    }
 }
 
 /// Sorts and merges diagnostics that repeat at one location (a template used by many levels):
@@ -82,6 +106,12 @@ pub fn summary(project: Option<&Project>, diags: &[Diagnostic]) -> String {
 
 /// `1,488 columns`, `1 stair`.
 pub fn count(n: usize, word: &str) -> String {
+    let plural = if n == 1 { "" } else { "s" };
+    format!("{} {word}{plural}", thousands(n))
+}
+
+/// `1488` → `1,488`.
+pub fn thousands(n: usize) -> String {
     let digits = n.to_string();
     let mut s = String::new();
     for (i, c) in digits.chars().enumerate() {
@@ -90,8 +120,7 @@ pub fn count(n: usize, word: &str) -> String {
         }
         s.push(c);
     }
-    let plural = if n == 1 { "" } else { "s" };
-    format!("{s} {word}{plural}")
+    s
 }
 
 /// Where something was written: file index and position.

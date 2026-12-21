@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** 04-example-buildings
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** none
+**Next step:** 05-phase-1-plan
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-0-interim.md
 **Completed phases:** none
 
 ## Phases
@@ -32,10 +32,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01-model-core](steps/phase-0/01-model-core.md) | done | 5b8bb3a |
 | [02-language-v0](steps/phase-0/02-language-v0.md) | done | db97882 |
 | [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | done | f1249db |
-| [04-example-buildings](steps/phase-0/04-example-buildings.md) | pending | |
+| [04-example-buildings](steps/phase-0/04-example-buildings.md) | done | HASH04 |
 | [05-phase-1-plan](steps/phase-0/05-phase-1-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### 04-example-buildings — done (HASH04)
+- What exists: examples/{house,residential-6,tower-30}/main.bimowl; `bimowl stats [--json]`;
+  `resolve::load_sources` (files + line counts), `resolve::thousands`; tests/golden/examples/;
+  scripts/readme-numbers.py (`--check` in check.sh); CI checks every example.
+- Next step will use: `resolve::load` → `Project` as the input of the phase-1 IFC writer.
+- Run: `cargo run -q -p bimowl-cli -- stats examples/tower-30`
+- Decision: `as` on a multi-element statement names them `name.1`, `name.2` (was E0107).
+- Open: one template per level; tower-30 at 7,617 elements (target ~20,000) — see report.
 
 ### 03-resolve-and-check — done (f1249db)
 - What exists: `bimowl_core::resolve` — `load(entry, &dyn Loader) -> (Option<Project>, Vec<Diagnostic>)`,
@@ -55,16 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-021. Design test tests/golden/lang/tower-30.bimowl: 97 lines, parses clean.
 - Open: parser checks clause allow-lists and required clauses; combos (e.g. `to` without
   `from`, `between` without `on`) are for the resolver.
-
-### 01-model-core — done (5b8bb3a)
-- What exists: `bimowl_core::model` — `Project` (`level`, `level_above`, `storey_height`, `element`,
-  `elements_on`, `elements_of`, `count_by_kind`, `wall_endpoints`), `Grid` (`axis`, `point`, `resolve`,
-  `intersections`), `GridRef::parse("A/1")`, `Anchor{grid,dx,dy}`, `Element{level,name,data}`, `Kind`,
-  `ElementId` (`L03/column/C-2`), `ifc_global_id(ns, &id)`, `Types`, `ProjectBuilder`.
-- Next step will use: `ProjectBuilder`/`Project` fields as the AST→model target; `Kind::parse`.
-- Run: `cargo test -q -p bimowl-core model`
-- Decision: D-018 (Mm alias), D-019 (GlobalId), D-020 (placement conventions).
-- Open: builder does no validation; duplicate IDs and unknown refs are for 03-resolve-and-check.
 
 ## Tried and rejected
 - (none yet)

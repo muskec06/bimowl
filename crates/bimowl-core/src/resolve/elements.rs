@@ -493,28 +493,15 @@ impl B<'_, '_> {
     }
 
     /// `as` names exactly one element; reports E0107 otherwise. Returns the names to use.
-    fn names(
-        &mut self,
-        loc: Loc,
-        as_name: Option<&Name>,
-        derived: Vec<String>,
-        kw: &str,
-    ) -> Option<Vec<String>> {
+    /// Names for the elements of one statement: derived ones, or `as` (`name` for one
+    /// element, `name.1`, `name.2`, … for several).
+    fn names(&self, as_name: Option<&Name>, derived: Vec<String>) -> Vec<String> {
         match as_name {
-            Some(n) if derived.len() == 1 => Some(vec![n.text.clone()]),
-            Some(_) => {
-                self.cx.error(
-                    loc,
-                    "E0107",
-                    format!(
-                        "`as` names one element but this {kw} places {}",
-                        derived.len()
-                    ),
-                    Some("remove `as`; the names come from the grid".into()),
-                );
-                None
-            }
-            None => Some(derived),
+            Some(n) if derived.len() == 1 => vec![n.text.clone()],
+            Some(n) => (1..=derived.len())
+                .map(|i| format!("{}.{i}", n.text))
+                .collect(),
+            None => derived,
         }
     }
 
@@ -574,9 +561,7 @@ impl B<'_, '_> {
                     }
                 }
                 let derived: Vec<String> = anchors.iter().map(|a| a.grid.id_name()).collect();
-                let Some(names) = self.names(loc, as_name, derived, kw) else {
-                    return;
-                };
+                let names = self.names(as_name, derived);
                 for (a, name) in anchors.into_iter().zip(names) {
                     let refs = vec![a.grid.clone()];
                     let data = ElementData::Column(Column {
@@ -741,9 +726,7 @@ impl B<'_, '_> {
                         }
                     }
                     let derived = made.iter().map(|m| m.0.clone()).collect();
-                    let Some(names) = self.names(loc, as_name, derived, kw) else {
-                        return;
-                    };
+                    let names = self.names(as_name, derived);
                     for ((_, refs, data), name) in made.into_iter().zip(names) {
                         self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
                     }
@@ -1068,9 +1051,7 @@ impl B<'_, '_> {
                     }
                 }
                 let derived = made.iter().map(|m| m.0.clone()).collect();
-                let Some(names) = self.names(loc, as_name, derived, kw) else {
-                    return;
-                };
+                let names = self.names(as_name, derived);
                 for ((_, lo, hi, i), name) in made.into_iter().zip(names) {
                     let target = Target::Axis {
                         axis: ax.text.clone(),
@@ -1084,7 +1065,19 @@ impl B<'_, '_> {
                         size,
                         slot: (i, n),
                     };
-                    self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
+                    // grid points of the span ends, so `remove window at C..D/1` matches
+                    let cross = match other(d) {
+                        AxisDir::X => &self.cx.grid.x,
+                        AxisDir::Y => &self.cx.grid.y,
+                    };
+                    let end = |p: Mm| {
+                        cross
+                            .iter()
+                            .find(|c| (c.position - p).abs() < EPS)
+                            .map(|c| gref(d, &ax.text, &c.name))
+                    };
+                    let refs = [end(lo), end(hi)].into_iter().flatten().collect();
+                    self.push(li, e.kind, name, loc, head.clone(), refs, body);
                 }
             }
             (None, None, Some(Clause::In(w))) => {

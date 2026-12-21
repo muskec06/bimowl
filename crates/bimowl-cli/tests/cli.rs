@@ -60,7 +60,7 @@ fn check_broken_file_prints_located_diagnostics_and_exits_1() {
         s.contains("err-names.bimowl:14:17 error E0101 unknown axis \"D\""),
         "{s}"
     );
-    assert!(s.trim_end().ends_with("14 errors"), "{s}");
+    assert!(s.trim_end().ends_with("13 errors"), "{s}");
 }
 
 #[test]

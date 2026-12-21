@@ -1,0 +1,16 @@
+$ bimowl check
+ok: 7 levels, 72 walls, 7 slabs, 90 columns, 132 beams, 6 openings, 23 doors, 104 windows, 34 spaces, 6 stairs
+$ bimowl stats
+Residential 6: 7 levels, 474 elements, 71 source lines in 4 files, resolved in <t> ms
+  wall              72
+  slab               7
+  column            90
+  beam             132
+  opening            6
+  door              23
+  window           104
+  space             34
+  stair              6
+  L00               59
+  L01..L05          82 each
+  RF                 5

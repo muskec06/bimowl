@@ -13,3 +13,5 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: bash scripts/check.sh
       - run: cargo run -q -p bimowl-cli -- --version
+      - name: bimowl check on every example
+        run: for d in examples/*/; do cargo run -q -p bimowl-cli -- check "$d" || exit 1; done

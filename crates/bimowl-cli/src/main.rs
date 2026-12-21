@@ -12,6 +12,9 @@ Usage: bimowl <command> [options]
 Commands:
   check <file|dir>   Parse and resolve a model; print diagnostics and a summary.
                      A directory means <dir>/main.bimowl. Exit code 1 on errors.
+  stats <file|dir> [--json]
+                     Element counts per kind and per level, source lines and
+                     resolve time; --json for scripts.
 
 Options:
   -h, --help       Print this help
@@ -35,6 +38,18 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("stats") => {
+            let json = args.iter().any(|a| a == "--json");
+            match args.iter().skip(1).find(|a| !a.starts_with("--")) {
+                Some(path) => stats(path, json),
+                None => {
+                    eprintln!(
+                        "bimowl stats: missing <file|dir>\n  hint: bimowl stats tower.bimowl"
+                    );
+                    ExitCode::from(2)
+                }
+            }
+        }
         Some(other) => {
             eprintln!("bimowl: unknown command \"{other}\"\n  hint: run `bimowl --help`");
             ExitCode::from(2)
@@ -63,4 +78,85 @@ fn check(path: &str) -> ExitCode {
     } else {
         ExitCode::from(1)
     }
+}
+
+fn stats(path: &str, json: bool) -> ExitCode {
+    use bimowl_core::model::Kind;
+    use bimowl_core::resolve::{self, count, thousands};
+    let start = std::time::Instant::now();
+    let loaded = resolve::load_sources(&entry(path), &resolve::FsLoader);
+    let ms = start.elapsed().as_secs_f64() * 1000.0;
+    let Some(p) = loaded.project else {
+        for d in &loaded.diags {
+            println!("{d}");
+        }
+        println!("{}", resolve::summary(None, &loaded.diags));
+        return ExitCode::from(1);
+    };
+    let lines: usize = loaded.files.iter().map(|f| f.1).sum();
+    let kinds = p.count_by_kind();
+    let per_level: Vec<(String, Vec<usize>)> = p
+        .levels
+        .iter()
+        .map(|l| {
+            let mut v = vec![0; Kind::ALL.len()];
+            for e in p.elements_on(&l.name) {
+                v[Kind::ALL.iter().position(|k| *k == e.kind()).unwrap_or(0)] += 1;
+            }
+            (l.name.clone(), v)
+        })
+        .collect();
+    if json {
+        let kv = |items: Vec<(String, usize)>| {
+            items
+                .iter()
+                .map(|(k, v)| format!("\"{k}\":{v}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        let k = kv(kinds
+            .iter()
+            .map(|(k, n)| (k.as_str().to_string(), *n))
+            .collect());
+        let l = kv(per_level
+            .iter()
+            .map(|(n, v)| (n.clone(), v.iter().sum()))
+            .collect());
+        println!(
+            "{{\"building\":\"{}\",\"levels\":{},\"elements\":{},\"files\":{},\"source_lines\":{lines},\"resolve_ms\":{ms:.1},\"kinds\":{{{k}}},\"per_level\":{{{l}}}}}",
+            p.name.replace('"', "'"),
+            p.levels.len(),
+            p.elements.len(),
+            loaded.files.len(),
+        );
+        return ExitCode::SUCCESS;
+    }
+    println!(
+        "{}: {}, {}, {} in {}, resolved in {ms:.0} ms",
+        p.name,
+        count(p.levels.len(), "level"),
+        count(p.elements.len(), "element"),
+        count(lines, "source line"),
+        count(loaded.files.len(), "file"),
+    );
+    for (k, n) in &kinds {
+        println!("  {:<12} {:>7}", k.as_str(), thousands(*n));
+    }
+    // runs of consecutive levels with identical counts print as one row
+    let mut i = 0;
+    while i < per_level.len() {
+        let mut j = i;
+        while j + 1 < per_level.len() && per_level[j + 1].1 == per_level[i].1 {
+            j += 1;
+        }
+        let total: usize = per_level[i].1.iter().sum();
+        let (name, each) = if j > i {
+            (format!("{}..{}", per_level[i].0, per_level[j].0), " each")
+        } else {
+            (per_level[i].0.clone(), "")
+        };
+        println!("  {name:<12} {:>7}{each}", thousands(total));
+        i = j + 1;
+    }
+    ExitCode::SUCCESS
 }
