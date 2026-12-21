@@ -145,8 +145,18 @@ fn stats(path: &str, json: bool) -> ExitCode {
             .iter()
             .map(|(n, v)| (n.clone(), v.iter().sum()))
             .collect());
+        // net geometric volume per kind (prisms minus voids), m³: a check value, not a quantity take-off
+        let mut vol = std::collections::BTreeMap::new();
+        for it in bimowl_geom::build(&p).items {
+            *vol.entry(it.kind.as_str()).or_insert(0.0) += it.net_volume() / 1e9;
+        }
+        let v = vol
+            .iter()
+            .map(|(k, m3)| format!("\"{k}\":{m3:.3}"))
+            .collect::<Vec<_>>()
+            .join(",");
         println!(
-            "{{\"building\":\"{}\",\"levels\":{},\"elements\":{},\"files\":{},\"source_lines\":{lines},\"resolve_ms\":{ms:.1},\"kinds\":{{{k}}},\"per_level\":{{{l}}}}}",
+            "{{\"building\":\"{}\",\"levels\":{},\"elements\":{},\"files\":{},\"source_lines\":{lines},\"resolve_ms\":{ms:.1},\"kinds\":{{{k}}},\"per_level\":{{{l}}},\"volume_m3\":{{{v}}}}}",
             p.name.replace('"', "'"),
             p.levels.len(),
             p.elements.len(),

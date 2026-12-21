@@ -19,6 +19,17 @@ grep -E "^test result" /tmp/bimowl-test.log \
 # README numbers come from bimowl stats (CLAUDE.md "Honest claims only")
 python3 scripts/readme-numbers.py --check || exit 1
 
+# IFC validation with IfcOpenShell when it is installed (CI job ifc-validate is the oracle, D-007)
+if python3 -c "import ifcopenshell" 2>/dev/null; then
+  BIMOWL=target/debug/bimowl python3 scripts/ifc-validate.py examples/house examples/residential-6 \
+    >/tmp/bimowl-ifc.log 2>&1 || { grep error /tmp/bimowl-ifc.log | head -10; echo "ifc: failed"; exit 1; }
+  python3 scripts/ifc-validate.py --expect-invalid tests/fixtures/ifc/broken.ifc >>/tmp/bimowl-ifc.log 2>&1 \
+    || { tail -3 /tmp/bimowl-ifc.log; echo "ifc: broken fixture validated"; exit 1; }
+  echo "ifc: ok ($(grep -c ': ok' /tmp/bimowl-ifc.log) files)"
+else
+  echo "ifc: skipped (ifcopenshell not installed; CI job ifc-validate checks it)"
+fi
+
 # every Rust source starts with the licence header (CLAUDE.md "Licence header")
 missing=$(find crates -name '*.rs' -not -path '*/target/*' -print0 \
   | xargs -0 -r awk 'FNR==1 && $0 != "// SPDX-License-Identifier: AGPL-3.0-or-later" {print FILENAME}')

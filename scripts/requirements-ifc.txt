@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# IFC validation oracle (LGPL-3.0, out of process, D-026)
+ifcopenshell==0.9.0.post1

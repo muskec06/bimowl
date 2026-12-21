@@ -14,4 +14,8 @@ if ! command -v cargo >/dev/null 2>&1; then
   . "$HOME/.cargo/env"
 fi
 cargo build --workspace --quiet 2>/tmp/bimowl-build.log || { tail -20 /tmp/bimowl-build.log; exit 1; }
+# IFC validation oracle; optional here, the CI job ifc-validate always runs it
+python3 -c "import ifcopenshell" 2>/dev/null \
+  || pip install -q -r scripts/requirements-ifc.txt >/tmp/bimowl-pip.log 2>&1 \
+  || echo "setup: ifcopenshell not installed (check.sh will skip IFC validation)"
 echo "setup: ok ($(rustc --version | cut -d' ' -f1-2))"

@@ -15,3 +15,25 @@ jobs:
       - run: cargo run -q -p bimowl-cli -- --version
       - name: bimowl check on every example
         run: for d in examples/*/; do cargo run -q -p bimowl-cli -- check "$d" || exit 1; done
+  ifc-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r scripts/requirements-ifc.txt
+      - run: cargo build -q --release -p bimowl-cli
+      - name: validate every example (IfcOpenShell, counts, volumes)
+        run: python3 scripts/ifc-validate.py examples/*/
+      - name: a broken IFC must fail
+        run: python3 scripts/ifc-validate.py --expect-invalid tests/fixtures/ifc/broken.ifc
+      - name: keep the IFC files as artifacts
+        run: mkdir -p out && for d in examples/*/; do target/release/bimowl build "$d" -o "out/$(basename "$d").ifc" --glb "out/$(basename "$d").glb"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ifc-${{ github.sha }}
+          path: out/
+          retention-days: 14
