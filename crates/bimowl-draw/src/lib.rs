@@ -25,7 +25,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 11] = [
+pub const LAYERS: [&str; 13] = [
     "S-GRID",
     "S-SLAB-EDGE",
     "A-WALL",
@@ -37,6 +37,8 @@ pub const LAYERS: [&str; 11] = [
     "A-GLAZ",
     "A-STAIR",
     "A-AREA",
+    "A-ANNO",
+    "A-DIMS",
 ];
 
 /// One drawing primitive. Points in mm, angles in degrees counter-clockwise from +x.
@@ -52,6 +54,9 @@ pub enum Shape {
     Arc(Point2, Mm, f64, f64),
     /// Text centred on the point.
     Text(Point2, Mm, String),
+    /// Dimension of the distance `a`–`b`, its line offset by the third value along the
+    /// left normal of `a`→`b` (negative: right). The text is the length in whole mm.
+    Dim(Point2, Point2, Mm),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -107,6 +112,10 @@ impl Drawing {
                 Shape::Polygon(v) | Shape::Hatch(v, _) => v.iter().for_each(|p| add(p, 0.0)),
                 Shape::Circle(c, r) | Shape::Arc(c, r, ..) => add(c, *r),
                 Shape::Text(p, h, _) => add(p, *h),
+                Shape::Dim(a, c, off) => {
+                    add(a, off.abs() + TEXT);
+                    add(c, off.abs() + TEXT);
+                }
             }
         }
         if b.0 > b.2 { (0.0, 0.0, 0.0, 0.0) } else { b }
@@ -136,10 +145,143 @@ pub fn dump(d: &Drawing) -> String {
             Shape::Circle(c, r) => format!("circle {} r{}", pt(c), r1(*r)),
             Shape::Arc(c, r, a, b) => format!("arc {} r{} {}..{}", pt(c), r1(*r), r1(*a), r1(*b)),
             Shape::Text(c, h, t) => format!("text {} h{} {t}", pt(c), r1(*h)),
+            Shape::Dim(a, b, off) => format!(
+                "dim {} {} off{} = {}",
+                pt(a),
+                pt(b),
+                r1(*off),
+                dim_text(*a, *b)
+            ),
         };
         let _ = writeln!(s, "{} {body}{id}", p.layer);
     }
     s
+}
+
+/// The text of a dimension: its length in whole millimetres.
+pub fn dim_text(a: Point2, b: Point2) -> String {
+    format!("{}", len(sub(b, a)).round() as i64)
+}
+
+/// Offsets of the dimension rows outside the plan (mm): facade openings, grid, overall.
+const DIM_ROWS: [Mm; 3] = [700.0, 1300.0, 1900.0];
+
+/// Text placement that avoids earlier labels: tries a fixed list of shifts (D-042).
+#[derive(Default)]
+struct Labels {
+    boxes: Vec<(f64, f64, f64, f64)>,
+}
+
+impl Labels {
+    /// Where to put a block of `lines` text lines of height `h` centred at `c`, `w` wide.
+    fn place(&mut self, c: Point2, w: f64, h: f64, lines: usize) -> Point2 {
+        let bh = h * 1.6 * lines as f64;
+        let shifts = [
+            (0.0, 0.0),
+            (0.0, 1.0),
+            (0.0, -1.0),
+            (1.0, 0.0),
+            (-1.0, 0.0),
+            (0.0, 2.0),
+            (0.0, -2.0),
+        ];
+        let mut best = c;
+        for (sx, sy) in shifts {
+            let q = Point2::new(c.x + sx * w, c.y + sy * bh);
+            let b = (q.x - w / 2.0, q.y - bh + h, q.x + w / 2.0, q.y + h);
+            if !self
+                .boxes
+                .iter()
+                .any(|o| b.0 < o.2 && o.0 < b.2 && b.1 < o.3 && o.1 < b.3)
+            {
+                best = q;
+                self.boxes.push(b);
+                return best;
+            }
+        }
+        self.boxes.push((
+            best.x - w / 2.0,
+            best.y - bh + h,
+            best.x + w / 2.0,
+            best.y + h,
+        ));
+        best
+    }
+}
+
+fn text_width(t: &str, h: f64) -> f64 {
+    t.chars().count() as f64 * h * 0.6
+}
+
+/// Whether a space name was made from its corners (`A-1.H-3`) rather than given with `as`.
+fn auto_name(name: &str) -> bool {
+    match name.split_once('.') {
+        Some((a, b)) => a.contains('-') && b.contains('-'),
+        None => false,
+    }
+}
+
+/// Facade chains (wall ends and jambs) on all four sides, grid chains and overall
+/// dimensions below and right of the plan (the grid bubbles are above and left), and the level mark.
+fn dimensions(p: &Project, level: &str, elev: Mm, walls: &[Vec<Point2>], d: &mut Drawing) {
+    let pts: Vec<Point2> = walls.iter().flatten().copied().collect();
+    let gx: Vec<Mm> = p.grid.x.iter().map(|a| a.position).collect();
+    let gy: Vec<Mm> = p.grid.y.iter().map(|a| a.position).collect();
+    let ext = |v: &mut dyn Iterator<Item = f64>| {
+        v.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)))
+    };
+    let (x0, x1) = ext(&mut pts.iter().map(|q| q.x).chain(gx.iter().copied()));
+    let (y0, y1) = ext(&mut pts.iter().map(|q| q.y).chain(gy.iter().copied()));
+    if x0 > x1 || y0 > y1 {
+        return;
+    }
+    // rows are 700/1300/1900 mm at 1:100 and grow with the sheet scale, so they keep
+    // their paper distance (the estimate uses the extent the grid bubbles give)
+    let pad = 2.0 * (2000.0 + 2.0 * BUBBLE + DIM_ROWS[2]);
+    let k = (svg::fit_scale(x1 - x0 + pad, y1 - y0 + pad) / 100.0).max(1.0);
+    let row = |i: usize| DIM_ROWS[i] * k;
+    let chain = |d: &mut Drawing, mut v: Vec<f64>, at: &dyn Fn(f64) -> Point2, off: f64| {
+        v.sort_by(f64::total_cmp);
+        v.dedup_by(|a, b| (*a - *b).abs() < 1.0);
+        for w in v.windows(2) {
+            d.push("A-DIMS", None, Shape::Dim(at(w[0]), at(w[1]), off));
+        }
+    };
+    // facade chains: rectangle ends along each side of the cut walls' extent
+    let (wx0, wx1) = ext(&mut pts.iter().map(|q| q.x));
+    let (wy0, wy1) = ext(&mut pts.iter().map(|q| q.y));
+    if !pts.is_empty() {
+        let on = |f: &dyn Fn(&Point2) -> bool, g: &dyn Fn(&Point2) -> f64| -> Vec<f64> {
+            walls
+                .iter()
+                .filter(|r| r.iter().filter(|q| f(q)).count() >= 2)
+                .flat_map(|r| r.iter().map(g).collect::<Vec<_>>())
+                .collect()
+        };
+        let s = on(&|q| (q.y - wy0).abs() < 1.0, &|q| q.x);
+        chain(d, s, &|x| Point2::new(x, wy0), -row(0) - (wy0 - y0));
+        let n = on(&|q| (q.y - wy1).abs() < 1.0, &|q| q.x);
+        chain(d, n, &|x| Point2::new(x, wy1), row(0) + (y1 - wy1));
+        let w = on(&|q| (q.x - wx0).abs() < 1.0, &|q| q.y);
+        chain(d, w, &|y| Point2::new(wx0, y), row(0) + (wx0 - x0));
+        let e = on(&|q| (q.x - wx1).abs() < 1.0, &|q| q.y);
+        chain(d, e, &|y| Point2::new(wx1, y), -row(0) - (x1 - wx1));
+    }
+    // grid chains and overall dimensions, below and left
+    if gx.len() > 1 {
+        chain(d, gx.clone(), &|x| Point2::new(x, y0), -row(1));
+        let (a, b) = ext(&mut gx.iter().copied());
+        chain(d, vec![a, b], &|x| Point2::new(x, y0), -row(2));
+    }
+    if gy.len() > 1 {
+        chain(d, gy.clone(), &|y| Point2::new(x1, y), -row(1));
+        let (a, b) = ext(&mut gy.iter().copied());
+        chain(d, vec![a, b], &|y| Point2::new(x1, y), -row(2));
+    }
+    let sign = if elev < 0.0 { "-" } else { "+" };
+    let mark = format!("{level} {sign}{:.3}", elev.abs() / 1000.0);
+    let at = Point2::new(x0 - 2.0 * BUBBLE - 2000.0, y0 - 2000.0 - 2.0 * BUBBLE);
+    d.push("A-ANNO", None, Shape::Text(at, TEXT, mark));
 }
 
 fn sub(a: Point2, b: Point2) -> Point2 {
@@ -489,7 +631,8 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         }
     }
 
-    // space labels: usage and area
+    // space labels: name (if given), usage and area; kept apart from each other
+    let mut labels = Labels::default();
     for (i, it) in on.iter().filter(|(_, it)| it.kind == Kind::Space) {
         let (ElementData::Space(sp), Some(o)) = (
             &p.elements[*i].data,
@@ -498,15 +641,69 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
             continue;
         };
         let id = it.id.to_string();
-        let c = centroid(o);
-        d.push("A-AREA", Some(&id), Shape::Text(c, TEXT, sp.usage.clone()));
-        let label = format!("{} m2", r1(area(o).abs() / 1e6).trim_end_matches(".0"));
+        let name = &p.elements[*i].name;
+        let mut lines = Vec::new();
+        if !auto_name(name) && name != &sp.usage {
+            lines.push((name.clone(), TEXT));
+        }
+        lines.push((
+            sp.usage.clone(),
+            if lines.is_empty() { TEXT } else { TEXT * 0.8 },
+        ));
+        lines.push((
+            format!("{} m2", r1(area(o).abs() / 1e6).trim_end_matches(".0")),
+            TEXT * 0.8,
+        ));
+        let w = lines
+            .iter()
+            .map(|(t, h)| text_width(t, *h))
+            .fold(0.0, f64::max);
+        let at = labels.place(centroid(o), w, TEXT, lines.len());
+        for (k, (t, h)) in lines.into_iter().enumerate() {
+            let q = Point2::new(at.x, at.y - k as f64 * 1.6 * TEXT);
+            d.push("A-AREA", Some(&id), Shape::Text(q, h, t));
+        }
+    }
+    // door and window tags: the type name beside the opening
+    let mid = {
+        let v: Vec<Point2> = cut_walls.iter().flatten().copied().collect();
+        let n = v.len().max(1) as f64;
+        Point2::new(
+            v.iter().map(|q| q.x).sum::<f64>() / n,
+            v.iter().map(|q| q.y).sum::<f64>() / n,
+        )
+    };
+    for (i, it) in &on {
+        let ty = match &p.elements[*i].data {
+            ElementData::Door(x) => &x.door_type,
+            ElementData::Window(x) => &x.window_type,
+            _ => continue,
+        };
+        let Some(f) = it
+            .solids
+            .first()
+            .and_then(|s| outline(&s.profile))
+            .and_then(Frame::of)
+        else {
+            continue;
+        };
+        let h = TEXT * 0.7;
+        // on the side of the wall nearer the middle of the plan (inside the building)
+        let m = (f.u.0 + f.u.1) / 2.0;
+        let (c0, c1) = (f.at(m, f.v.0 - 2.0 * h), f.at(m, f.v.1 + 2.0 * h));
+        let c = if len(sub(c0, mid)) <= len(sub(c1, mid)) {
+            c0
+        } else {
+            c1
+        };
+        let at = labels.place(c, text_width(ty, h), h, 1);
         d.push(
-            "A-AREA",
-            Some(&id),
-            Shape::Text(Point2::new(c.x, c.y - 1.6 * TEXT), TEXT * 0.8, label),
+            "A-ANNO",
+            Some(&it.id.to_string()),
+            Shape::Text(at, h, ty.clone()),
         );
     }
+    dimensions(p, level, lv.elevation, &cut_walls, &mut d);
     Some(d)
 }
 

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-5/03-dimensions
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-5/04-dxf
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-4-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4
 
@@ -31,12 +31,21 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-plan-cut](steps/phase-5/01-plan-cut.md) | done | 3adc0fb |
 | [02-plan-svg](steps/phase-5/02-plan-svg.md) | done | 8fdcaf1 |
-| [03-dimensions](steps/phase-5/03-dimensions.md) | pending | |
+| [03-dimensions](steps/phase-5/03-dimensions.md) | done | COMMIT |
 | [04-dxf](steps/phase-5/04-dxf.md) | pending | |
 | [05-sections-elevations](steps/phase-5/05-sections-elevations.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-5/03-dimensions — done (COMMIT)
+- What exists: bimowl-draw `Shape::Dim(a, b, off)`, `dim_text`, layers A-ANNO and A-DIMS,
+  `dimensions()` (facade, grid and overall chains, level mark), `Labels::place` (collision
+  shifts), door/window tags; svg.rs `dim()` (ticks, turned text) and `fit_scale(w, h)`.
+- Next step will use: `Drawing.prims` incl. Dim (DXF DIMENSION or line+text), `LAYERS` (13).
+- Run: `cargo test -q -p bimowl-draw` (dimension test checks grid spacing and qto length)
+- Decision: D-042. Open: tiny 300 mm wall-end texts crowd at corners; facade chains of a
+  non-rectangular footprint only use the extreme sides.
 
 ### phase-5/02-plan-svg — done (8fdcaf1)
 - What exists: bimowl-draw/src/svg.rs (`svg(&Drawing, subtitle) -> String`, `scale`,
@@ -55,13 +64,6 @@ Rules: CLAUDE.md → "Session routine".
   `class` = material word, Arc angles CCW in degrees (SVG y axis flips).
 - Run: `cargo test -q -p bimowl-draw` (goldens tests/golden/draw/)
 - Decision: D-040. Open: door swing side is fixed (+normal), beams above the cut not drawn.
-
-### phase-4/06-phase-5-plan — done (b67e239)
-- What exists: docs/steps/phase-5/01–06 (plan cut, plan SVG, dimensions, DXF with ezdxf
-  oracle, sections/elevations with a `section` statement, phase-6 plan); phase-4 report.
-- Next step will use: `bimowl_geom::Geometry` prisms and `joins::spans`, qto rows for labels,
-  the SVG style of bimowl-glb/src/svg.rs.
-- Run: `cat docs/steps/phase-5/01-plan-cut.md`
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

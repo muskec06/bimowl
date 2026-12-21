@@ -55,3 +55,10 @@ Older handoff notes of phase 4, moved here from docs/STATUS.md.
 | [04-eval-harness](steps/phase-4/04-eval-harness.md) | done | b15495e |
 | [05-live-eval](steps/phase-4/05-live-eval.md) | done | 0e716eb |
 | [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | done | b67e239 |
+
+### phase-4/06-phase-5-plan — done (b67e239)
+- What exists: docs/steps/phase-5/01–06 (plan cut, plan SVG, dimensions, DXF with ezdxf
+  oracle, sections/elevations with a `section` statement, phase-6 plan); phase-4 report.
+- Next step will use: `bimowl_geom::Geometry` prisms and `joins::spans`, qto rows for labels,
+  the SVG style of bimowl-glb/src/svg.rs.
+- Run: `cat docs/steps/phase-5/01-plan-cut.md`

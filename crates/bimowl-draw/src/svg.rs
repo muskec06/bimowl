@@ -25,10 +25,22 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 .A-WALL *{stroke-width:.5}.S-COLS *{stroke-width:.5}
 .A-WALL-PRJ *{stroke:#555;stroke-width:.18}
 .A-DOOR *{stroke-width:.18}.A-GLAZ *{stroke-width:.13}.A-STAIR *{stroke-width:.18}
-.A-STAIR text,.A-AREA text{stroke:none}
+.A-STAIR text,.A-AREA text,.A-ANNO text,.A-DIMS text{stroke:none}
+.A-DIMS *{stroke-width:.1}
 .A-WALL-HATCH *,.S-COLS-HATCH *{stroke:none}
 .f-concrete{fill:#bdbdbd}.f-masonry{fill:url(#masonry)}.f-other{fill:#d8d8d8}
 .frame{stroke-width:.5}.tb text{text-anchor:start}";
+
+/// The first scale 1:N in [`SCALES`] at which a `w` × `h` mm drawing fits the sheet.
+pub fn fit_scale(w: f64, h: f64) -> f64 {
+    let area_w = SHEET.0 - 2.0 * MARGIN - 10.0;
+    let area_h = SHEET.1 - 2.0 * MARGIN - TITLE_H - 10.0;
+    SCALES
+        .iter()
+        .copied()
+        .find(|n| w / n <= area_w && h / n <= area_h)
+        .unwrap_or(SCALES[SCALES.len() - 1])
+}
 
 /// Paper placement of the drawing: 1:N and the transform from model mm to paper mm.
 struct Place {
@@ -60,11 +72,7 @@ fn place(d: &Drawing) -> Place {
     let (x0, y0, x1, y1) = d.bounds();
     let area_w = SHEET.0 - 2.0 * MARGIN - 10.0;
     let area_h = SHEET.1 - 2.0 * MARGIN - TITLE_H - 10.0;
-    let n = SCALES
-        .iter()
-        .copied()
-        .find(|n| (x1 - x0) / n <= area_w && (y1 - y0) / n <= area_h)
-        .unwrap_or(SCALES[SCALES.len() - 1]);
+    let n = fit_scale(x1 - x0, y1 - y0);
     let cx = MARGIN + 5.0 + area_w / 2.0;
     let cy = MARGIN + 5.0 + area_h / 2.0;
     Place {
@@ -72,6 +80,74 @@ fn place(d: &Drawing) -> Place {
         ox: cx - (x0 + x1) / 2.0 / n,
         oy: cy + (y0 + y1) / 2.0 / n,
     }
+}
+
+/// A dimension in paper units: extension lines, dimension line, 45° ticks and the
+/// length text above the line, turned to read from the bottom or the right.
+fn dim(s: &mut String, pl: &Place, a: Point2, b: Point2, off: f64, id: &str) -> std::fmt::Result {
+    let (pa, pb) = (pl.xy(&a), pl.xy(&b));
+    let (dx, dy) = (pb.0 - pa.0, pb.1 - pa.1);
+    let l = (dx * dx + dy * dy).sqrt();
+    if l < 1e-9 {
+        return Ok(());
+    }
+    let (ux, uy) = (dx / l, dy / l);
+    // left normal in the model is (-dy, dx); on paper y flips, so it is (dy, -dx) of the
+    // paper direction
+    let (nx, ny) = (uy, -ux);
+    let o = off / pl.n;
+    let (a2, b2) = (
+        (pa.0 + nx * o, pa.1 + ny * o),
+        (pb.0 + nx * o, pb.1 + ny * o),
+    );
+    let gap = 0.8 * o.signum();
+    let over = 1.0 * o.signum();
+    let ext = |p: (f64, f64), q: (f64, f64)| {
+        format!(
+            "M{},{} L{},{}",
+            f(p.0 + nx * gap),
+            f(p.1 + ny * gap),
+            f(q.0 + nx * over),
+            f(q.1 + ny * over)
+        )
+    };
+    let t = 0.8;
+    let tick = |p: (f64, f64)| {
+        let (tx, ty) = ((ux + nx) * t / 2.0, (uy + ny) * t / 2.0);
+        format!(
+            "M{},{} L{},{}",
+            f(p.0 - tx),
+            f(p.1 - ty),
+            f(p.0 + tx),
+            f(p.1 + ty)
+        )
+    };
+    // text reads from the bottom or the right of the sheet: angle in [-90, 90)
+    let mut ang = uy.atan2(ux).to_degrees();
+    if ang >= 90.0 - 1e-6 {
+        ang -= 180.0;
+    } else if ang < -90.0 - 1e-6 {
+        ang += 180.0;
+    }
+    let mid = ((a2.0 + b2.0) / 2.0, (a2.1 + b2.1) / 2.0);
+    let r = ang.to_radians();
+    let tp = (mid.0 + r.sin() * 1.3, mid.1 - r.cos() * 1.3);
+    writeln!(
+        s,
+        "<path d=\"{} {} M{},{} L{},{} {} {}\"{id}/><text x=\"{x}\" y=\"{y}\" font-size=\"2\" transform=\"rotate({r} {x} {y})\">{}</text>",
+        ext(pa, a2),
+        ext(pb, b2),
+        f(a2.0),
+        f(a2.1),
+        f(b2.0),
+        f(b2.1),
+        tick(a2),
+        tick(b2),
+        crate::dim_text(a, b),
+        x = f(tp.0),
+        y = f(tp.1),
+        r = f(ang),
+    )
 }
 
 /// SVG text of the sheet; `subtitle` goes into the title block (e.g. the model file).
@@ -156,6 +232,7 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
                         r = f(r / pl.n)
                     )
                 }
+                Shape::Dim(a, b, off) => dim(&mut s, &pl, *a, *b, *off, &id),
                 Shape::Text(c, h, t) => {
                     let (x, y) = pl.xy(c);
                     // paper size of the text: model height at 1:100, never larger than a

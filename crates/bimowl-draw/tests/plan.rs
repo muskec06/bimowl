@@ -82,3 +82,55 @@ fn every_cut_wall_once() {
         }
     }
 }
+
+/// Rows of horizontal dimensions keyed by the paper offset line (y of the dim line).
+fn rows(d: &bimowl_draw::Drawing) -> std::collections::BTreeMap<i64, Vec<f64>> {
+    let mut r = std::collections::BTreeMap::<i64, Vec<f64>>::new();
+    for p in d.prims.iter().filter(|p| p.layer == "A-DIMS") {
+        if let Shape::Dim(a, b, off) = &p.shape {
+            if (a.y - b.y).abs() < 1e-6 {
+                r.entry((a.y + off).round() as i64)
+                    .or_default()
+                    .push((b.x - a.x).abs());
+            }
+        }
+    }
+    r
+}
+
+#[test]
+fn house_dimensions_match_grid_and_quantities() {
+    let (p, g) = load("house");
+    let d = plan(&p, &g, "L00", CUT).unwrap();
+    let r = rows(&d);
+    // lowest three rows: overall, grid, south facade (row keys are the dim line y)
+    let keys: Vec<i64> = r.keys().copied().collect();
+    assert!(keys.len() >= 4, "{keys:?}");
+    let overall = &r[&keys[0]];
+    let grid = &r[&keys[1]];
+    let facade = &r[&keys[2]];
+    let axes: Vec<f64> = p.grid.x.iter().map(|a| a.position).collect();
+    let spacing: Vec<f64> = axes.windows(2).map(|w| w[1] - w[0]).collect();
+    assert_eq!(grid, &spacing);
+    assert_eq!(overall, &vec![axes[axes.len() - 1] - axes[0]]);
+    let q = bimowl_qto::takeoff(&p, &g);
+    let wall = q
+        .rows
+        .iter()
+        .find(|row| row.id.to_string() == "L00/wall/1.A-C")
+        .expect("south wall");
+    let length = wall.get(bimowl_qto::Measure::Length).unwrap() * 1000.0; // qto is in m
+    let sum: f64 = facade.iter().sum();
+    assert!(
+        (sum - length).abs() < 1.0,
+        "facade chain {sum} vs wall {length}"
+    );
+    // the facade chain stops at the jambs of the entrance door and of the window
+    assert!(
+        facade.contains(&1000.0) && facade.contains(&1200.0),
+        "{facade:?}"
+    );
+    let text = dump(&d);
+    assert!(text.contains("text") && text.contains("L00 +0.000"));
+    assert!(text.contains(" D100") && text.contains(" F12"));
+}
