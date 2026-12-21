@@ -48,6 +48,22 @@ fn slab_with_stair_void() {
 }
 
 #[test]
+fn a_room_counts_with_its_flat() {
+    let src = "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+               region flat within A/1 .. B/2\ntemplate t\n  space flat within flat\n  \
+               rooms in flat along x: bath 2000, hall rest\n";
+    let l = bimowl_core::resolve::MemLoader([("m".to_string(), src.to_string())].into());
+    let (p, d) = bimowl_core::resolve::load("m", &l);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let t = takeoff(&p, &bimowl_geom::build(&p));
+    let area = |hit: &dyn Fn(&Row) -> bool| -> f64 {
+        t.outer(hit).filter_map(|r| r.get(Measure::Area)).sum()
+    };
+    close(Some(area(&|r| r.kind == Kind::Space)), 30.0);
+    close(Some(area(&|r| r.type_name == "bath")), 10.0);
+}
+
+#[test]
 fn totals_are_sums_of_rows() {
     let (p, t) = house();
     let by_type = t.by_type();

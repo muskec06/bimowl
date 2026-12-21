@@ -1,0 +1,5 @@
+template roof
+  slab S22 within A/1 .. E/3
+  void within C/2+(350,-1200) .. D/2+(-350,1200) as core-void   # stair to the roof
+  wall W20 along 1, 3 height 1100
+  wall W20 along A, E height 1100

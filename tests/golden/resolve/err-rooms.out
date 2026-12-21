@@ -1,0 +1,23 @@
+err-rooms.bimowl:14:3 error E0125 the rooms are 1100 too long for "flat"
+  hint: 6000 clear = bed 4000 + bath 3000 + walls 100
+err-rooms.bimowl:17:3 error E0125 the rooms leave 900 of "flat" unused
+  hint: give one room `rest` instead of a size; 6000 clear = bed 3000 + bath 2000 + walls 100
+err-rooms.bimowl:20:35 error E0126 bed gets 3000, max 2900: 100 too wide
+  hint: 5800 clear = bed 3000 + bath 1800 + hall rest + walls 200
+err-rooms.bimowl:20:65 error E0126 hall gets 800, min 1200: 400 short
+  hint: 5800 clear = bed 3000 + bath 1800 + hall rest + walls 200
+err-rooms.bimowl:22:12 error E0121 unknown region "flt"
+  hint: did you mean flat?
+err-rooms.bimowl:23:30 error E0104 unknown wall type "W11"
+  hint: wall types: W10, W20
+err-rooms.bimowl:26:3 error E0111 no wall between flat.bed.1 and flat.bed.2 on L04
+  hint: they must be neighbours with a wall on their common side
+err-rooms.bimowl:27:30 error E0111 no room "kitchen" on L04
+  hint: rooms there include: flat.bed.1, flat.bath, flat.bed.2
+err-rooms.bimowl:28:35 error E0111 no room "flat.bth" on L04
+  hint: did you mean flat.bath?
+err-rooms.bimowl:29:3 error E0110 `between` goes with `on <axis>` or alone, not with `in`
+  hint: e.g. door D90 on 1 between A and B, or door D90 between hall and office
+err-rooms.bimowl:30:3 error E0110 `each bay` needs `on <axis>`
+  hint: between two rooms use `count`
+11 errors

@@ -17,6 +17,7 @@ map  PLASTER   wall type W2* level L0* measure net_side_area
   element of that kind whose type, level and material match adds its measure to the item.
   Patterns use `*` for any text. An element may count toward several items (concrete and
   formwork, wall and plaster). Space type = usage; kinds without a type match type `-`.
+  A room inside a space that the same map already prices (a room of a flat) is not priced again.
 - The measure's unit must equal the item's unit.
 
 Measures per kind (from `bimowl qto`):

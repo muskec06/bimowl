@@ -18,6 +18,7 @@ require grid x spacing <= 8.1 m           # every spacing between neighbouring a
 require cost <= 320000000                 # budget total in the book's currency
 ```
 - Comparisons: `= != < <= > >=`.
+- An area sum counts a space inside another counted one (a room of a flat) once.
 - Filters after a kind: `type <glob>` (for spaces `usage` is the same), `level <glob>`,
   `material <glob>`; `*` matches any text. Levels in `level …` take a glob or a range
   `L01..L29`.

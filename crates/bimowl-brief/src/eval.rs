@@ -112,9 +112,7 @@ pub fn evaluate(b: &Brief, p: &Project, t: &Takeoff, cost_total: Option<f64>) ->
                         .count() as f64,
                 ),
                 Subject::Sum(k, f, m) => single(
-                    t.rows
-                        .iter()
-                        .filter(|x| x.kind == *k && row_matches(f, x))
+                    t.outer(|x| x.kind == *k && row_matches(f, x))
                         .filter_map(|x| x.get(*m))
                         .sum(),
                 ),

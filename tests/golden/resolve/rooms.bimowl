@@ -1,0 +1,23 @@
+# rooms by relation: clear widths, a second split, doors between rooms
+building "Rooms"
+grid x A..C every 6000
+grid y 1..2 every 5000
+level L00 at 0 use typ
+level L01 at 3000 use typ
+type wall W20 thickness 200 material masonry
+type wall W10 thickness 100 material gypsum
+type door D80 size 800x2100
+region flat within A/1 .. B/2
+region shop within B/1 .. C/2
+template typ
+  rooms in flat along y wall W10 height 2600: living rest min 2500, service 1700
+  rooms in flat.service along x wall W10: bath 2000, hall rest min 1200 max 5000
+  rooms in shop along x: sale rest, sale rest, store 1500 as back
+  door D80 between flat.living and flat.hall
+  door D80 between bath and hall at 100 as wc
+  opening between flat.hall and shop.sale.1 size 900x2100
+  wall W20 along 1, 2
+  wall W20 along A, B, C
+override L01
+  remove door wc
+  remove wall flat.bath-hall

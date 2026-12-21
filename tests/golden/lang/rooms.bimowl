@@ -1,0 +1,11 @@
+let w = 2400
+template t
+  rooms in flat along x wall W10 height (w + 200): bath w, hall 1.5m as entry, bed rest min 2800 max 4m
+  rooms in a.b along y: x rest
+  rooms flat along x: a rest
+  rooms in flat x: a rest
+  rooms in flat along z: a rest
+  rooms in flat along x wall W10 a rest
+  rooms in flat along x: a
+  rooms in flat along x: a 200 b 300
+rooms in flat along x: a rest

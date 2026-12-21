@@ -53,6 +53,7 @@ type door   D90 size 900x2100
 type window F15 size 1500x1500 sill 900
 region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of core [without b]
 region flight of core west 2400 inset 0x700 #   [west|east|south|north mm] [inset mm]
+region west within A/2 .. B/3
 template typ
   slab S20 within A/1 .. D/3                # id L00/slab/A-1.D-3
   column C40 at */*                         # one per crossing: A-1, A-2, ...
@@ -69,6 +70,10 @@ template typ
   window F15 on 3 between A and C each bay count 2
   opening on 1 between C and D size 1200x600 sill 900
   space office within A/1 .. B/2 as off
+  wall W10 along B from 2 to 3
+  rooms in west along y wall W10: office rest min 2500, service 1700     # clear widths, S to N / W to E
+  rooms in west.service along x wall W10: hall 3500, bath rest           # split a room again
+  door D90 between west.hall and west.bath  # on the wall two rooms share
 template roof
   slab S20 within A/1 .. D/3
   wall W25 along 1, 3 height 1100           # parapets

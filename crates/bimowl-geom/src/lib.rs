@@ -15,6 +15,7 @@ use bimowl_core::model::{
 use std::collections::{BTreeMap, HashMap};
 
 pub mod joins;
+pub mod poly;
 
 /// Height used for walls, columns and spaces on the top level when none is given.
 pub const TOP_STOREY: Mm = 3000.0;

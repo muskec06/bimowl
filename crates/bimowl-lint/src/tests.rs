@@ -55,6 +55,20 @@ fn every_rule_fires_on_its_line() {
 }
 
 #[test]
+fn a_room_may_lie_in_a_flat() {
+    let nested = |usage: &str| {
+        let src = format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+             region flat within A/1 .. B/2\ntemplate t\n  space flat within flat\n  \
+             rooms in flat along x: {usage} 2000, hall rest\n"
+        );
+        run(&src).iter().filter(|d| d.code == "W0505").count()
+    };
+    assert_eq!(nested("bath"), 0);
+    assert_eq!(nested("flat"), 1, "same usage twice is an overlap");
+}
+
+#[test]
 fn examples_lint_clean() {
     for ex in ["house", "residential-6", "tower-30"] {
         let path = format!(

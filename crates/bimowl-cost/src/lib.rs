@@ -69,6 +69,10 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
             if !matches(m, r) {
                 continue;
             }
+            if t.part_of(r, |x| matches(m, x)) {
+                priced = true; // a room of a flat that this map prices already
+                continue;
+            }
             let v = r.get(m.measure).unwrap_or(0.0);
             let e = qty.entry(m.code.as_str()).or_insert((0, 0));
             e.0 += (v * 1000.0).round() as i64;

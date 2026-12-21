@@ -1,0 +1,36 @@
+building "Rooms"
+grid x A=0 B=6000 C=12000
+grid y 1=0 2=5000
+level L00 0
+level L01 3000
+L00/door/flat.living-hall D80 in flat.living-service at 3650
+L00/door/wc D80 in flat.bath-hall at 150
+L00/opening/flat.hall-shop.sale.1 in B.1-2 at 3600 900x2100 sill 0
+L00/wall/1.A-C W20 (0,0)-(12000,0)
+L00/wall/2.A-C W20 (0,5000)-(12000,5000)
+L00/wall/A.1-2 W20 (0,0)-(0,5000)
+L00/wall/B.1-2 W20 (6000,0)-(6000,5000)
+L00/wall/C.1-2 W20 (12000,0)-(12000,5000)
+L00/space/flat.living living [(100,100) (5900,100) (5900,3100) (100,3100)]
+L00/wall/flat.living-service W10 (0,3150)-(6000,3150)
+L00/space/flat.bath bath [(100,3200) (2100,3200) (2100,4900) (100,4900)]
+L00/wall/flat.bath-hall W10 (2150,3150)-(2150,5000)
+L00/space/flat.hall hall [(2200,3200) (5900,3200) (5900,4900) (2200,4900)]
+L00/space/shop.sale.1 sale [(6100,100) (8250,100) (8250,4900) (6100,4900)]
+L00/space/shop.sale.2 sale [(8250,100) (10400,100) (10400,4900) (8250,4900)]
+L00/space/shop.back store [(10400,100) (11900,100) (11900,4900) (10400,4900)]
+L01/door/flat.living-hall D80 in flat.living-service at 3650
+L01/opening/flat.hall-shop.sale.1 in B.1-2 at 3600 900x2100 sill 0
+L01/wall/1.A-C W20 (0,0)-(12000,0)
+L01/wall/2.A-C W20 (0,5000)-(12000,5000)
+L01/wall/A.1-2 W20 (0,0)-(0,5000)
+L01/wall/B.1-2 W20 (6000,0)-(6000,5000)
+L01/wall/C.1-2 W20 (12000,0)-(12000,5000)
+L01/space/flat.living living [(100,100) (5900,100) (5900,3100) (100,3100)]
+L01/wall/flat.living-service W10 (0,3150)-(6000,3150)
+L01/space/flat.bath bath [(100,3200) (2100,3200) (2100,4900) (100,4900)]
+L01/space/flat.hall hall [(2200,3200) (5900,3200) (5900,4900) (2200,4900)]
+L01/space/shop.sale.1 sale [(6100,100) (8250,100) (8250,4900) (6100,4900)]
+L01/space/shop.sale.2 sale [(8250,100) (10400,100) (10400,4900) (8250,4900)]
+L01/space/shop.back store [(10400,100) (11900,100) (11900,4900) (10400,4900)]
+ok: 2 levels, 13 walls, 2 openings, 3 doors, 12 spaces

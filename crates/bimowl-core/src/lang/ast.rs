@@ -211,6 +211,28 @@ pub enum BodyKind {
         sel: Selector,
         with: Name,
     },
+    Rooms(RoomsStmt),
+}
+
+/// `rooms in flat along x [wall W10 [height 2400]]: bath 2400, hall rest min 1200`
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoomsStmt {
+    pub region: Name,
+    /// The direction in which the rooms follow each other.
+    pub dir: AxisDir,
+    pub wall: Option<Name>,
+    pub height: Option<f64>,
+    pub rooms: Vec<Room>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Room {
+    pub usage: Name,
+    pub name: Option<Name>,
+    /// Clear width; `None` is `rest`.
+    pub size: Option<f64>,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
 }
 
 /// Element keywords of the language. `void` is an opening in a slab.
@@ -469,10 +491,48 @@ impl Display for ElemStmt {
     }
 }
 
+impl Display for RoomsStmt {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let d = match self.dir {
+            AxisDir::X => "x",
+            AxisDir::Y => "y",
+        };
+        write!(f, "rooms in {} along {d}", self.region)?;
+        if let Some(w) = &self.wall {
+            write!(f, " wall {w}")?;
+        }
+        if let Some(h) = self.height {
+            write!(f, " height {h}")?;
+        }
+        f.write_str(": ")?;
+        list(f, &self.rooms, ", ")
+    }
+}
+
+impl Display for Room {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.usage)?;
+        match self.size {
+            Some(v) => write!(f, " {v}")?,
+            None => f.write_str(" rest")?,
+        }
+        for (k, v) in [("min", self.min), ("max", self.max)] {
+            if let Some(v) = v {
+                write!(f, " {k} {v}")?;
+            }
+        }
+        match &self.name {
+            Some(n) => write!(f, " as {n}"),
+            None => Ok(()),
+        }
+    }
+}
+
 impl Display for BodyKind {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
             BodyKind::Element(e) => write!(f, "{e}"),
+            BodyKind::Rooms(r) => write!(f, "{r}"),
             BodyKind::Remove { kind, sel } => write!(f, "remove {} {sel}", kind.as_str()),
             BodyKind::Replace { kind, sel, with } => {
                 write!(f, "replace {} {sel} with {with}", kind.as_str())

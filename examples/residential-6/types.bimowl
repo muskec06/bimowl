@@ -10,3 +10,5 @@ type door   D90 size 900x2100
 type door   D200 size 2000x2400
 type window F15 size 1500x1500 sill 900
 type window SF size 4000x2600 sill 200
+type wall   W10 thickness 100 material gypsum
+type door   D80 size 800x2100

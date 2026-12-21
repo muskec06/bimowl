@@ -22,6 +22,7 @@ pub enum Tok {
     /// `-` that does not start a number.
     Minus,
     Equals,
+    Colon,
     /// The `x` of a size such as `600x600`.
     Times,
 }
@@ -40,6 +41,7 @@ impl fmt::Display for Tok {
             Tok::RParen => f.write_str("`)`"),
             Tok::Star => f.write_str("`*`"),
             Tok::Minus => f.write_str("`-`"),
+            Tok::Colon => f.write_str("`:`"),
             Tok::Equals => f.write_str("`=`"),
             Tok::Times => f.write_str("`x`"),
         }
@@ -120,11 +122,12 @@ fn lex_line(b: &[u8], line: u32) -> Result<Option<Line>, LineError> {
             b',' => single(&mut i, Tok::Comma),
             b'+' => single(&mut i, Tok::Plus),
             b'(' => single(&mut i, Tok::LParen),
+            b':' => single(&mut i, Tok::Colon),
             b')' => single(&mut i, Tok::RParen),
             b'*' => single(&mut i, Tok::Star),
             b'x' if num_end == i
                 && b.get(i + 1)
-                    .is_some_and(|c| c.is_ascii_digit() || *c == b'(') =>
+                    .is_some_and(|c| c.is_ascii_digit() || b"(-".contains(c)) =>
             {
                 single(&mut i, Tok::Times)
             }
@@ -251,7 +254,10 @@ fn number(b: &[u8], i: &mut usize, line: u32) -> Result<Tok, LineError> {
         "" | "mm" => 1.0,
         "cm" => 10.0,
         "m" => 1000.0,
-        "x" if b.get(*i).is_some_and(|c| c.is_ascii_digit() || *c == b'(') => {
+        "x" if b
+            .get(*i)
+            .is_some_and(|c| c.is_ascii_digit() || b"(-".contains(c)) =>
+        {
             // `600x600`, `600x(w/2)`: stop before the `x`; lex_line turns it into Tok::Times
             *i = s;
             return Ok(Tok::Num(value, digits.to_string()));

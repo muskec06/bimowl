@@ -1,15 +1,24 @@
-# Typical floor: four flats on a central corridor, stair and lift core in bay C-D.
+# Typical floor: five flats round a corridor, stair and lift core in bay C-D.
+region core within C/2 .. D/2 inset 350x-1200          # inset < 0: grows about axis 2
+region corridor within A/2 .. core.w inset 0x-900
+region flat-1 within A/1 .. B/2 south 5100
+region flat-2 within B/1 .. C/2 south 5100
+region flat-3 within A/2 .. B/3 north 5100
+region flat-4 within B/2 .. C/3 north 5100
+region stairs of core west 4300
+region flight of stairs south 1400 inset 450x0
+
 template typical
   column C40 at */*
   slab S22 within A/1 .. E/3
   beam B30 along *
   wall W25 along 1, 3
   wall W25 along A, E
-  wall W20 loop C/2+(350,-1200) D/2+(-350,-1200) D/2+(-350,1200) C/2+(350,1200) as core
-  void within C/2+(350,-1200) .. D/2+(-350,1200) as core-void
-  stair width 1100 from C/2+(800,-500) to C/2+(4200,-500) as stair
-  wall W12 from A/2+(0,-900) to C/2+(350,-900) height 2400 as corr-s
-  wall W12 from A/2+(0,900) to C/2+(350,900) height 2400 as corr-n
+  wall W20 loop core
+  void within core as core-void
+  stair width 1100 from flight.w to flight.e as stair
+  wall W12 from corridor.sw to corridor.se height 2400 as corr-s
+  wall W12 from corridor.nw to corridor.ne height 2400 as corr-n
   wall W12 along B, D as party
   door D90 in corr-s at 2500 as flat.1
   door D90 in corr-s at 8500 as flat.2
@@ -17,11 +26,25 @@ template typical
   door D90 in corr-n at 8500 as flat.4
   window F15 on 1 between A and E each bay count 2
   window F15 on 3 between A and E each bay count 2
-  window F15 on A between 1 and 3 each bay
+  window F15 on A between 1 and 2 at 1000
+  window F15 on A between 2 and 3 at 3500
   window F15 on E between 1 and 3 each bay
-  space flat within A/1 .. B/2+(0,-900) as flat.1
-  space flat within B/1 .. C/2+(0,-900) as flat.2
-  space flat within A/2+(0,900) .. B/3 as flat.3
-  space flat within B/2+(0,900) .. C/3 as flat.4
-  space corridor within A/2+(0,-900) .. C/2+(0,900) as corridor
+  space flat within flat-1 as flat.1
+  space flat within flat-2 as flat.2
+  space flat within flat-3 as flat.3
+  space flat within flat-4 as flat.4
+  space corridor within corridor
   space flat within D/1 .. E/3 as flat.5
+  # the two flats on the west end: living and bedroom to the facade, bath and hall inside
+  rooms in flat-1 along y wall W10 height 2600: day rest, service 1700
+  rooms in flat-1.day along x wall W10 height 2600: bedroom 2500, living rest min 3000
+  rooms in flat-1.service along x wall W10 height 2600: hall 3500, bath rest min 1800
+  door D80 between flat-1.hall and flat-1.bath
+  door D80 between flat-1.hall and flat-1.bedroom
+  door D80 between flat-1.hall and flat-1.living
+  rooms in flat-3 along y wall W10 height 2600: service 1700, day rest
+  rooms in flat-3.day along x wall W10 height 2600: bedroom 2500, living rest min 3000
+  rooms in flat-3.service along x wall W10 height 2600: hall 3500, bath rest min 1800
+  door D80 between flat-3.hall and flat-3.bath
+  door D80 between flat-3.hall and flat-3.bedroom
+  door D80 between flat-3.hall and flat-3.living

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/03-rooms-by-relation
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-7/04-progressive-design
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-6-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -31,12 +31,21 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-parameters](steps/phase-7/01-parameters.md) | done | 3316cf4 |
 | [02-regions](steps/phase-7/02-regions.md) | done | 79ab695 |
-| [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | pending | |
+| [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | done | HASH3 |
 | [04-progressive-design](steps/phase-7/04-progressive-design.md) | pending | |
 | [05-options](steps/phase-7/05-options.md) | pending | |
 | [06-phase-8-plan](steps/phase-7/06-phase-8-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-7/03-rooms-by-relation — done (HASH3)
+- What exists: resolve/rooms.rs (`B::{rooms, wall_between}`, `Room`), ast `RoomsStmt`,
+  `Target::Rooms`; bimowl-geom/src/poly.rs (`inside`, `covers`); qto `Row.within`,
+  `Takeoff::{outer, part_of}`; residential-6 on regions and rooms (cost +4.6 %: partitions, doors).
+- Next step will use: `Region` (massing outline), brief/src/eval.rs `evaluate`, `Takeoff::outer`.
+- Run: `cargo run -q -p bimowl-cli -- show examples/residential-6 'L01/*/flat-1*'`
+- Decision: D-054. Evals 15/15 on frozen starts (evals/start/).
+- Open: rooms split in one direction at a time; overrides that change a wall's type do not move rooms.
 
 ### phase-7/02-regions — done (79ab695)
 - What exists: crates/bimowl-core/src/resolve/regions.rs (`Region{w,e,s,n}` of `Edge{axis, off,
@@ -55,13 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- check examples/tower-30 --set bay=8700`
 - Decision: D-052. Evals rerun: 15/15.
 - Open: `--set` takes numbers only, not expressions.
-
-### phase-6/06-phase-7-plan — done (80b7275)
-- What exists: docs/steps/phase-7/01–06 (parameters, regions, rooms by relation, progressive
-  design, options, phase-8 plan); phase 6 report; phase 6 table and notes in docs/history/phase-6.md.
-- Next step will use: crates/bimowl-core/src/lang/{lexer,parser}.rs (numbers and lengths).
-- Run: `cat docs/steps/phase-7/01-parameters.md`
-- Open: evals were last run at phase-5/05a (15/15); rerun when the language changes.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

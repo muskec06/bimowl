@@ -1,0 +1,18 @@
+1:1 let w = 2400
+2:1 template t
+  3:3 rooms in flat along x wall W10 height 2600: bath 2400, hall 1500 as entry, bed rest min 2800 max 4000
+  4:3 rooms in a.b along y: x rest
+--- diagnostics
+rooms.bimowl:5:9 error E0011 expected `in`, found "flat"
+  hint: rooms in <region> along x wall W10: bath 2400, hall 1500, office rest min 2800
+rooms.bimowl:6:17 error E0011 expected `along`, found "x"
+  hint: rooms in <region> along x wall W10: bath 2400, hall 1500, office rest min 2800
+rooms.bimowl:7:23 error E0011 expected `x` or `y`, found "z"
+  hint: rooms in <region> along x wall W10: bath 2400, hall 1500, office rest min 2800
+rooms.bimowl:8:34 error E0011 expected `:`, found "a"
+  hint: rooms in <region> along x wall W10: bath 2400, hall 1500, office rest min 2800
+rooms.bimowl:9:27 error E0011 expected a clear width or `rest`, found end of line
+rooms.bimowl:10:32 error E0011 expected `,`, `min`, `max`, `as` or the end of the line, found "b"
+  hint: rooms in <region> along x wall W10: bath 2400, hall 1500, office rest min 2800
+rooms.bimowl:11:1 error E0014 `rooms` outside a block
+  hint: put elements under `template <name>` or `override <levels>`, indented

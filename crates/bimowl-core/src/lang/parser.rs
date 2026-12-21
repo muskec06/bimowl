@@ -38,7 +38,7 @@ impl Err {
 const STATEMENTS: &str =
     "building, import, let, grid, level, levels, type, template, override, section, region";
 const BODY: &str =
-    "column, wall, slab, beam, door, window, opening, void, space, stair, remove, replace";
+    "column, wall, slab, beam, door, window, opening, void, space, stair, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
 pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
@@ -699,7 +699,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 look,
             }
         }
-        w if ElemKind::parse(w).is_some() || w == "remove" || w == "replace" => {
+        w if ElemKind::parse(w).is_some() || ["remove", "replace", "rooms"].contains(&w) => {
             return Err(err(span, "E0014", format!("`{w}` outside a block"))
                 .hint("put elements under `template <name>` or `override <levels>`, indented"));
         }
@@ -943,18 +943,22 @@ fn elem_rules(
             &["along", "from", "to", "drop", "as"],
             &[&["along", "from"]],
         ),
-        Door => (true, &["on", "between", "in", "at", "as"], &[&["on", "in"]]),
+        Door => (
+            true,
+            &["on", "between", "in", "at", "as"],
+            &[&["on", "in", "between"]],
+        ),
         Window => (
             true,
             &["on", "between", "in", "at", "sill", "each", "count", "as"],
-            &[&["on", "in"]],
+            &[&["on", "in", "between"]],
         ),
         Opening => (
             false,
             &[
                 "on", "between", "in", "at", "size", "sill", "each", "count", "as",
             ],
-            &[&["on", "in"], &["size"]],
+            &[&["on", "in", "between"], &["size"]],
         ),
         Void => (
             false,
@@ -997,6 +1001,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
                 }
             }
         }
+        "rooms" => BodyKind::Rooms(rooms(c)?),
         w if ElemKind::parse(w).is_some() => {
             c.pos -= 1;
             BodyKind::Element(elem_stmt(c)?)
@@ -1013,6 +1018,70 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
     };
     c.end()?;
     Ok(BodyStmt { span, kind })
+}
+
+fn rooms(c: &mut Cursor) -> R<RoomsStmt> {
+    let form = "rooms in <region> along x wall W10: bath 2400, hall 1500, office rest min 2800";
+    c.word("in").map_err(|e| e.hint(form))?;
+    let region = c.name("a region name")?;
+    c.word("along").map_err(|e| e.hint(form))?;
+    let dir = if c.eat_word("x") {
+        AxisDir::X
+    } else if c.eat_word("y") {
+        AxisDir::Y
+    } else {
+        return Err(c.expected("`x` or `y`").hint(form));
+    };
+    let wall = match c.eat_word("wall") {
+        true => Some(c.name("a wall type")?),
+        false => None,
+    };
+    let height = match wall.is_some() && c.eat_word("height") {
+        true => Some(c.number("a height")?),
+        false => None,
+    };
+    c.tok(&Tok::Colon).map_err(|e| e.hint(form))?;
+    let mut rooms = Vec::new();
+    loop {
+        let usage = c.name("a room usage such as office")?;
+        let size = match c.eat_word("rest") {
+            true => None,
+            false => Some(c.number("a clear width or `rest`")?),
+        };
+        let mut room = Room {
+            usage,
+            name: None,
+            size,
+            min: None,
+            max: None,
+        };
+        loop {
+            if c.eat_word("min") {
+                room.min = Some(c.number("the least width")?);
+            } else if c.eat_word("max") {
+                room.max = Some(c.number("the greatest width")?);
+            } else if c.eat_word("as") {
+                room.name = Some(c.name("a room name")?);
+            } else {
+                break;
+            }
+        }
+        rooms.push(room);
+        if !c.eat(&Tok::Comma) {
+            break;
+        }
+    }
+    if c.peek().is_some() {
+        let e = c.expected("`,`, `min`, `max`, `as` or the end of the line");
+        return Err(e.hint(form));
+    }
+    Ok(RoomsStmt {
+        region,
+        dir,
+        wall,
+        height,
+        rooms,
+    })
 }
 
 fn elem_kind(c: &mut Cursor) -> R<ElemKind> {

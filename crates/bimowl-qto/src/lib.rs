@@ -13,8 +13,9 @@
 //! - space: area, perimeter, volume
 //! - stair: count, risers, length (plan length of the flight)
 
-use bimowl_core::model::{ElementData, ElementId, Kind, Mm, Project};
-use bimowl_geom::{Geometry, Item, Prism};
+use bimowl_core::model::{ElementData, ElementId, Kind, Mm, Point2, Project};
+use bimowl_geom::poly::covers;
+use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -101,6 +102,8 @@ pub struct Row {
     /// Material word of the type (walls, slabs, columns, beams); empty otherwise.
     pub material: String,
     pub q: Vec<(Measure, f64)>,
+    /// For a space inside a larger one of another usage (a room of a flat): its row.
+    pub within: Option<usize>,
 }
 
 impl Row {
@@ -286,12 +289,66 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             level: e.level.clone(),
             material: it.material.clone(),
             q,
+            within: None,
         });
     }
+    nest(g, &mut rows);
     Takeoff { rows }
 }
 
+/// A space on a level: its row, outline and area.
+type Outline<'a> = (usize, &'a [Point2], f64);
+
+/// Links every space to the smallest space of another usage that covers it.
+fn nest(g: &Geometry, rows: &mut [Row]) {
+    let mut levels: BTreeMap<&str, Vec<Outline>> = BTreeMap::new();
+    let area = |r: &Row| r.get(Measure::Area).unwrap_or(0.0);
+    for (i, (r, it)) in rows.iter().zip(&g.items).enumerate() {
+        if r.kind == Kind::Space
+            && let Some(Profile::Polygon { outer, .. }) = it.solids.first().map(|s| &s.profile)
+        {
+            let l = levels.entry(r.level.as_str()).or_default();
+            l.push((i, outer, area(r)));
+        }
+    }
+    let mut links = Vec::new();
+    for spaces in levels.values() {
+        for (i, inner, a) in spaces {
+            let host = spaces
+                .iter()
+                .filter(|(j, outer, b)| {
+                    b > a && rows[*j].type_name != rows[*i].type_name && covers(outer, inner)
+                })
+                .min_by(|x, y| x.2.total_cmp(&y.2));
+            links.extend(host.map(|h| (*i, h.0)));
+        }
+    }
+    for (i, h) in links {
+        rows[i].within = Some(h);
+    }
+}
+
 impl Takeoff {
+    /// Whether `r` is a part of a space that `hit` accepts.
+    pub fn part_of(&self, r: &Row, hit: impl Fn(&Row) -> bool) -> bool {
+        let mut up = r.within;
+        while let Some(i) = up {
+            if hit(&self.rows[i]) {
+                return true;
+            }
+            up = self.rows[i].within;
+        }
+        false
+    }
+
+    /// Rows that `hit` accepts, without those inside another accepted one: a room does not add
+    /// to the area of the flat it is part of.
+    pub fn outer<'a>(&'a self, hit: impl Fn(&Row) -> bool + 'a) -> impl Iterator<Item = &'a Row> {
+        self.rows
+            .iter()
+            .filter(move |r| hit(r) && !self.part_of(r, &hit))
+    }
+
     /// Totals per (kind, type), in kind order then type name.
     pub fn by_type(&self) -> Vec<((Kind, String), Total)> {
         let mut m: BTreeMap<(usize, String), Total> = BTreeMap::new();

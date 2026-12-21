@@ -10,6 +10,7 @@
 //! projection, plus grid lines with bubbles and space labels.
 
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_geom::poly::covers;
 use bimowl_geom::{Geometry, Item, Profile};
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -637,7 +638,22 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
 
     // space labels: name (if given), usage and area; kept apart from each other
     let mut labels = Labels::default();
-    for (i, it) in on.iter().filter(|(_, it)| it.kind == Kind::Space) {
+    let spaces: Vec<(usize, &[Point2])> = on
+        .iter()
+        .filter(|(_, it)| it.kind == Kind::Space)
+        .filter_map(|(i, it)| Some((*i, outline(&it.solids.first()?.profile)?)))
+        .collect();
+    // a flat that holds rooms gets one line, after the rooms have taken their places
+    let holds = |i: usize, o: &[Point2]| {
+        spaces
+            .iter()
+            .any(|(j, r)| *j != i && area(r).abs() < area(o).abs() && covers(o, r))
+    };
+    let (whole, rooms): (Vec<_>, Vec<_>) = on
+        .iter()
+        .filter(|(_, it)| it.kind == Kind::Space)
+        .partition(|(i, _)| spaces.iter().any(|(j, o)| j == i && holds(*i, o)));
+    for (i, it) in rooms.iter().chain(&whole) {
         let (ElementData::Space(sp), Some(o)) = (
             &p.elements[*i].data,
             it.solids.first().and_then(|s| outline(&s.profile)),
@@ -647,7 +663,9 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         let id = it.id.to_string();
         let name = &p.elements[*i].name;
         let mut lines = Vec::new();
-        if !auto_name(name) && name != &sp.usage {
+        if name.ends_with(&format!(".{}", sp.usage)) {
+            // `flat-1.hall`: the usage says it all
+        } else if !auto_name(name) && name != &sp.usage {
             lines.push((name.clone(), TEXT));
         }
         lines.push((
@@ -658,6 +676,10 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
             format!("{} m2", r1(area(o).abs() / 1e6).trim_end_matches(".0")),
             TEXT * 0.8,
         ));
+        if whole.iter().any(|(j, _)| j == i) {
+            let all: Vec<&str> = lines.iter().map(|l| l.0.as_str()).collect();
+            lines = vec![(all.join(", "), TEXT * 0.8)];
+        }
         let w = lines
             .iter()
             .map(|(t, h)| text_width(t, *h))

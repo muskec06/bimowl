@@ -4,6 +4,7 @@
 //! (doors, windows and openings in walls, voids in slabs) and type checks.
 
 use super::regions::Regions;
+use super::rooms::Rooms;
 use super::{Ctx, FileStmt, Loc};
 use crate::lang::ast::{
     AnchorPat, BodyKind, BodyStmt, Clause, ElemKind, ElemStmt, Endpoint, Name, NameItem, PointPat,
@@ -17,19 +18,19 @@ use std::collections::HashSet;
 
 pub(super) const EPS: Mm = 1e-6;
 
-struct Draft {
-    level: usize,
-    ek: ElemKind,
-    name: String,
-    loc: Loc,
-    type_name: Option<String>,
+pub(super) struct Draft {
+    pub(super) level: usize,
+    pub(super) ek: ElemKind,
+    pub(super) name: String,
+    pub(super) loc: Loc,
+    pub(super) type_name: Option<String>,
     /// Grid intersections the element is placed on, for `remove … at` / `replace … at`.
     refs: Vec<GridRef>,
-    body: Body,
-    removed: bool,
+    pub(super) body: Body,
+    pub(super) removed: bool,
 }
 
-enum Body {
+pub(super) enum Body {
     Ready(ElementData),
     /// Door, window or wall opening; `slot` is (i, n) of n evenly spaced in the span.
     Hosted {
@@ -45,7 +46,7 @@ enum Body {
     },
 }
 
-enum Target {
+pub(super) enum Target {
     /// The wall along `axis` covering `lo..hi` (positions on the crossing direction).
     Axis {
         axis: String,
@@ -53,6 +54,8 @@ enum Target {
         hi: Mm,
     },
     Wall(Name),
+    /// The wall between two rooms.
+    Rooms(Name, Name),
 }
 
 fn kind_of(ek: ElemKind) -> Kind {
@@ -104,8 +107,11 @@ fn whole_region(pats: &[&AnchorPat]) -> Option<String> {
 
 pub(super) struct B<'c, 'a> {
     pub(super) cx: &'c mut Ctx<'a>,
-    drafts: Vec<Draft>,
+    pub(super) drafts: Vec<Draft>,
     pub(super) regions: Regions,
+    pub(super) rooms: Rooms,
+    /// Levels on which a `rooms` statement failed.
+    pub(super) broken: HashSet<usize>,
 }
 
 pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
@@ -113,6 +119,8 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
         cx,
         drafts: Vec::new(),
         regions: Regions::new(),
+        rooms: Rooms::new(),
+        broken: HashSet::new(),
     };
     b.read_regions(stmts);
     let n = b.cx.levels.len();
@@ -129,6 +137,12 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
                 for bs in body {
                     if let BodyKind::Element(e) = &bs.kind {
                         b.element(li, file, bs, e);
+                    }
+                }
+                // rooms measure from the walls around them, so those come first
+                for bs in body {
+                    if let BodyKind::Rooms(r) = &bs.kind {
+                        b.rooms(li, file, bs.span, r);
                     }
                 }
             }
@@ -171,6 +185,11 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
                 BodyKind::Element(e) => {
                     for &li in &lis {
                         b.element(li, s.file, bs, e);
+                    }
+                }
+                BodyKind::Rooms(r) => {
+                    for &li in &lis {
+                        b.rooms(li, s.file, bs.span, r);
                     }
                 }
                 BodyKind::Remove { kind, sel } => {
@@ -449,7 +468,7 @@ impl B<'_, '_> {
         }
     }
 
-    fn type_hint(&self, k: Kind) -> String {
+    pub(super) fn type_hint(&self, k: Kind) -> String {
         let t = &self.cx.types;
         let names: Vec<&String> = match k {
             Kind::Wall => t.wall.keys().collect(),
@@ -474,7 +493,7 @@ impl B<'_, '_> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn push(
+    pub(super) fn push(
         &mut self,
         level: usize,
         ek: ElemKind,
@@ -1126,6 +1145,40 @@ impl B<'_, '_> {
                     self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
                 }
             }
+            (None, Some(Clause::Between(a, b)), None) => {
+                if each {
+                    return err(
+                        self,
+                        "`each bay` needs `on <axis>`",
+                        "between two rooms use `count`",
+                    );
+                }
+                // hall-bath, or flat-1.hall-bath for two rooms of one region
+                let split = |n: &str| {
+                    n.rsplit_once('.')
+                        .map(|(p, l)| (p.to_string(), l.to_string()))
+                };
+                let derived = match (split(&a.text), split(&b.text)) {
+                    (Some((p, x)), Some((q, y))) if p == q => format!("{p}.{x}-{y}"),
+                    _ => format!("{}-{}", a.text, b.text),
+                };
+                let base = as_name.map_or(derived, |n| n.text.clone());
+                for i in 1..=n {
+                    let name = if n == 1 {
+                        base.clone()
+                    } else {
+                        format!("{base}.{i}")
+                    };
+                    let body = Body::Hosted {
+                        target: Target::Rooms(a.clone(), b.clone()),
+                        at,
+                        sill,
+                        size,
+                        slot: (i, n),
+                    };
+                    self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
+                }
+            }
             (Some(_), None, _) => err(
                 self,
                 "`on` needs `between A and B`",
@@ -1133,8 +1186,8 @@ impl B<'_, '_> {
             ),
             (None, Some(_), _) => err(
                 self,
-                "`between` needs `on <axis>`",
-                "e.g. door D90 on 1 between A and B",
+                "`between` goes with `on <axis>` or alone, not with `in`",
+                "e.g. door D90 on 1 between A and B, or door D90 between hall and office",
             ),
             _ => err(
                 self,
@@ -1277,6 +1330,7 @@ impl B<'_, '_> {
             .filter(|w| w.level == d.level && w.ek == ElemKind::Wall);
         // (wall name, distance from wall start to span start, span length)
         let found = match target {
+            Target::Rooms(a, b) => Some(self.wall_between(grid, drafts, d, [a, b], level)?),
             Target::Axis { axis, lo, hi } => walls.into_iter().find_map(|w| {
                 let Body::Ready(ElementData::Wall(Wall {
                     path:
@@ -1321,6 +1375,7 @@ impl B<'_, '_> {
                         "add `wall <type> along {axis} …` covering this span, or use `in <wall>`"
                     ),
                 ),
+                Target::Rooms(..) => return None, // reported
                 Target::Wall(n) => (
                     format!("no wall \"{}\" on {level}", n.text),
                     "name a wall of the same level".to_string(),

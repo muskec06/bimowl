@@ -1,0 +1,33 @@
+# Six-storey apartment block: ground-floor shops, five typical apartment floors.
+building "Residential 6"
+import "types.bimowl"
+import "floors/typical.bimowl"
+import "floors/roof.bimowl"
+
+grid x A..E every 6000
+grid y 1..3 every 6000
+
+level L00 at 0 use typical
+levels L01..L05 from 4000 step 3000 use typical
+level RF at 19000 use roof
+
+# Ground floor: shops instead of flats, a taller storey, glass shopfronts.
+override L00
+  remove wall party, corr-s, corr-n
+  remove door flat
+  remove space flat
+  remove space corridor
+  remove window *
+  replace column at */* with C50
+  door D200 on 1 between A and B as shop-1
+  door D200 on 1 between D and E as shop-2
+  door D100 on 3 between C and D as lobby
+  window SF on 1 between B and D each bay
+  window SF on 3 between A and C each bay
+  space shop within A/1 .. B/3 as shop-1
+  space shop within D/1 .. E/3 as shop-2
+  space lobby within B/1 .. D/3 as lobby
+
+# No beam across the stair and lift core: the core walls carry the slab there.
+override L01..RF
+  remove beam 2.C-D

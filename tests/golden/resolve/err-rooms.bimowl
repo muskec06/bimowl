@@ -1,0 +1,30 @@
+building "Bad rooms"
+grid x A..C every 6000
+grid y 1..2 every 5000
+level L00 at 0 use long
+level L01 at 3000 use short
+level L02 at 6000 use tight
+level L03 at 9000 use names
+level L04 at 12000 use doors
+type wall W20 thickness 200 material masonry
+type wall W10 thickness 100 material gypsum
+type door D80 size 800x2100
+region flat within A/1 .. B/2
+template long
+  rooms in flat along x wall W10: bed 4000, bath 3000
+  door D80 between bed and bath
+template short
+  rooms in flat along x wall W10: bed 3000, bath 2000
+template tight
+  wall W20 along A, B
+  rooms in flat along x wall W10: bed 3000 max 2900, bath 1800, hall rest min 1200
+template names
+  rooms in flt along x: bed rest
+  rooms in flat along x wall W11: bed rest
+template doors
+  rooms in flat along x wall W10: bed 2000, bath rest, bed 2000
+  door D80 between flat.bed.1 and flat.bed.2
+  door D80 between bed.1 and kitchen
+  door D80 between flat.bed.1 and flat.bth
+  door D80 between flat.bed.1 and bath in w
+  window D80 between bed.1 and bath each bay

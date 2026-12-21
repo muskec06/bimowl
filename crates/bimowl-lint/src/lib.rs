@@ -8,12 +8,13 @@
 //! - W0502 wall end touches no wall and no column
 //! - W0503 door, window or opening reaches past the end of its (joined) wall
 //! - W0504 column has no column below it
-//! - W0505 spaces overlap
+//! - W0505 spaces overlap (a room inside a flat, a space of another usage, is fine)
 //! - W0506 stair has no slab opening on the level it climbs to
 //! - W0507 element lies outside the grid (more than 1 m beyond its outer axes)
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
+use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Profile};
 use std::collections::HashMap;
 
@@ -36,30 +37,6 @@ fn cross(a: Point2, b: Point2) -> f64 {
 
 fn len(a: Point2) -> f64 {
     a.x.hypot(a.y)
-}
-
-/// Strictly inside a polygon (points on the boundary are not inside).
-fn inside(p: Point2, poly: &[Point2]) -> bool {
-    let n = poly.len();
-    for i in 0..n {
-        let (a, b) = (poly[i], poly[(i + 1) % n]);
-        let ab = sub(b, a);
-        let l = len(ab);
-        if l > 0.0 && (cross(ab, sub(p, a)) / l).abs() < TOUCH {
-            let t = dot(sub(p, a), ab) / (l * l);
-            if (-1e-9..=1.0 + 1e-9).contains(&t) {
-                return false; // on an edge
-            }
-        }
-    }
-    let mut c = false;
-    for i in 0..n {
-        let (a, b) = (poly[i], poly[(i + 1) % n]);
-        if (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x) {
-            c = !c;
-        }
-    }
-    c
 }
 
 /// Two segments cross at a point strictly inside both.
@@ -322,6 +299,13 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     // W0505: overlapping spaces
+    let usage = |i: usize| match &p.elements[i].data {
+        ElementData::Space(s) => s.usage.as_str(),
+        _ => "",
+    };
+    let nested = |i: usize, a: &[Point2], j: usize, b: &[Point2]| {
+        usage(i) != usage(j) && (covers(a, b) || covers(b, a))
+    };
     let mut spaces: HashMap<&str, Vec<(usize, Vec<Point2>)>> = HashMap::new();
     for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
         if e.kind() == Kind::Space
@@ -339,7 +323,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         let ss = &spaces[*l];
         for (k, (i, a)) in ss.iter().enumerate() {
             for (j, b) in &ss[k + 1..] {
-                if overlap(a, b) {
+                if overlap(a, b) && !nested(*i, a, *j, b) {
                     warn(
                         *j,
                         "W0505",

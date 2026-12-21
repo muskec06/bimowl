@@ -7,6 +7,7 @@
 mod elements;
 mod files;
 mod regions;
+mod rooms;
 
 pub use files::{FsLoader, Loader, MemLoader, join};
 

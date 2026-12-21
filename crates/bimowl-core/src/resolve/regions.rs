@@ -13,14 +13,15 @@ use std::collections::HashMap;
 
 /// A line on the plan: an axis and the distance from it.
 #[derive(Debug, Clone)]
-struct Edge {
+pub(super) struct Edge {
     axis: String,
     off: Mm,
-    at: Mm,
+    /// Position on the plan.
+    pub(super) at: Mm,
 }
 
 impl Edge {
-    fn moved(&self, by: Mm) -> Edge {
+    pub(super) fn moved(&self, by: Mm) -> Edge {
         Edge {
             axis: self.axis.clone(),
             off: round(self.off + by),
@@ -31,10 +32,10 @@ impl Edge {
 
 #[derive(Debug, Clone)]
 pub(super) struct Region {
-    w: Edge,
-    e: Edge,
-    s: Edge,
-    n: Edge,
+    pub(super) w: Edge,
+    pub(super) e: Edge,
+    pub(super) s: Edge,
+    pub(super) n: Edge,
 }
 
 /// By name; `None` if its statement has an error (already reported).
@@ -49,7 +50,7 @@ struct Def<'s> {
     inset: (Mm, Mm),
 }
 
-fn round(v: Mm) -> Mm {
+pub(super) fn round(v: Mm) -> Mm {
     (v * 1e6).round() / 1e6
 }
 
@@ -58,7 +59,7 @@ impl Region {
         (self.e.at - self.w.at, self.n.at - self.s.at)
     }
 
-    fn point(&self, c: Corner) -> Anchor {
+    pub(super) fn point(&self, c: Corner) -> Anchor {
         let mid = |a: &Edge, b: &Edge| a.moved((b.at - a.at) / 2.0);
         let x = match c {
             Corner::SW | Corner::W | Corner::NW => self.w.clone(),
@@ -229,7 +230,7 @@ impl B<'_, '_> {
     }
 
     /// The region `n` names; reports E0121 if there is none.
-    fn find_region(&mut self, file: usize, n: &Name) -> Option<Region> {
+    pub(super) fn find_region(&mut self, file: usize, n: &Name) -> Option<Region> {
         if let Some(r) = self.regions.get(&n.text) {
             return r.clone();
         }

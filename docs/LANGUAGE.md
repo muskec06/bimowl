@@ -73,6 +73,27 @@ corners `core.sw .se .ne .nw`, side middles `core.s .e .n .w`, centre `core.c`, 
 offset. Errors: E0121 unknown region or point, E0122 empty region, E0123 a strip wider than its
 region or a `without` that leaves no rectangle, E0124 depends on itself.
 
+## Rooms
+```
+region flat within A/1 .. B/2 south 5100
+template typical
+  rooms in flat along y wall W10: day rest, service 1700             # south to north
+  rooms in flat.day along x wall W10 height 2600: bedroom 2500, living rest min 3000
+  rooms in flat.service along x wall W10: hall 3500, bath rest       # splits `service` again
+  door D80 between flat.hall and flat.bath                           # on the wall they share
+  opening between hall and living size 1800x2200                     # `flat.` may be left out
+```
+`rooms in <region> along x|y [wall <type> [height <mm>]]: <usage> <mm>|rest [min <mm>]
+[max <mm>] [as <name>], …` (in a block) lays rooms side by side, west to east or south to
+north, with partitions between them. Sizes are clear widths: half of each wall standing on the
+region's edges is taken off first. Rooms with `rest` share what is left; without one the sizes
+must fill the region. Spaces are called `<region>.<usage>` (`.1`, `.2` if a usage repeats, or
+the `as` name), partitions `<region>.<room>-<room>`. A room may be split again; its parts keep
+the first region's name and replace it. `remove wall flat` removes all partitions of `flat`.
+A space may lie inside a larger one of another usage (rooms of a flat): areas in briefs and
+budgets then count it once. Errors: E0125 rooms too long or short for the region, E0126 a room
+under its `min` or over its `max`, E0111 no such room or no wall between two rooms.
+
 ## Templates and overrides
 ```
 template typical                    # elements of every level that uses it
