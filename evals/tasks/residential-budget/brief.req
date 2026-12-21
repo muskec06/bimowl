@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Residential 6, budget"
+prices "sample.prices"
+require cost <= 6300000
+require levels = 7
+require space type flat area >= 972 m2
+require elements door >= 23
+require slab volume >= 350 m3

@@ -78,6 +78,21 @@ the same short output; paths must stay inside the root. Client config:
 Agents start from [AGENTS.md](AGENTS.md); the system prompt with a tested language card is
 [docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,280 estimated tokens, `python3 scripts/prompt-size.py`).
 
+## Agent evals
+Recorded sessions replayed against the current build (docs/EVALS.md). So far only
+hand-written reference runs exist; live agent runs come with phase 4/05.
+<!-- evals:start -->
+| Task | Runs | Success | Median tool calls | Median tokens |
+| --- | ---: | ---: | ---: | ---: |
+| house-clash | 1 | 1/1 | 5 | 1,536 (est.) |
+| house-new | 1 | 1/1 | 4 | 1,575 (est.) |
+| residential-budget | 1 | 1/1 | 6 | 1,871 (est.) |
+| tower-columns | 1 | 1/1 | 4 | 1,457 (est.) |
+| tower-storeys | 1 | 1/1 | 4 | 1,486 (est.) |
+
+Agents: reference (hand-written). Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results, not a tokenizer count.
+<!-- evals:end -->
+
 ## Principles
 
 - The text model is the single source of truth; every other file is an output.

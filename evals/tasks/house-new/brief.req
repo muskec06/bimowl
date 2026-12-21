@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Studio"
+require levels = 2
+require height <= 3.5 m
+require elements door >= 1
+require elements window >= 2
+require space area >= 50 m2
+require wall material masonry net_side_area >= 70 m2
+require grid x spacing <= 4.5 m

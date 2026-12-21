@@ -1,0 +1,6 @@
+{"type": "meta", "task": "tower-columns", "agent": "reference (hand-written)"}
+{"type": "message", "role": "assistant", "text": "The C70 override covers L01..L10; widen it to L20."}
+{"type": "call", "tool": "where", "arguments": {"model": ".", "at": "main.bimowl:103"}}
+{"type": "call", "tool": "edit", "arguments": {"file": "main.bimowl", "line": 102, "old": "override L01..L10", "new": "override L01..L20", "check": "."}}
+{"type": "call", "tool": "test", "arguments": {"model": "."}}
+{"type": "call", "tool": "clash", "arguments": {"model": "."}}

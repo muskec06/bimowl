@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/04-eval-harness
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-3-phase-end.md
+**Next step:** phase-4/05-live-eval (asks the user first)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-4-interim.md
 **Completed phases:** 0, 1, 2, 3
 
 ## Phases
@@ -32,11 +32,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | 6cac0a5 |
 | [02-agents-md](steps/phase-4/02-agents-md.md) | done | b54acd2 |
 | [03-agent-edits](steps/phase-4/03-agent-edits.md) | done | dbace3b |
-| [04-eval-harness](steps/phase-4/04-eval-harness.md) | pending | |
+| [04-eval-harness](steps/phase-4/04-eval-harness.md) | done | HASH |
 | [05-live-eval](steps/phase-4/05-live-eval.md) | pending (asks the user first) | |
 | [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-4/04-eval-harness — done (HASH)
+- What exists: evals/tasks/{house-new,house-clash,tower-storeys,tower-columns,
+  residential-budget} (task.md, brief.req, task.json), evals/runs/*/reference.jsonl,
+  scripts/eval.py (`replay`, `Mcp`, `write_file`, `table`), docs/EVALS.md, README eval table.
+- Next step will use: run format in docs/EVALS.md (add `usage` records), `eval.py` scoring.
+- Run: `python3 scripts/eval.py --verbose tower-columns` (needs a release build)
+- Decision: D-038. Interim report written. Open: 4/05 needs the owner's API/budget decision.
 
 ### phase-4/03-agent-edits — done (dbace3b)
 - What exists: CLI `show`, `where`, `edit` (main.rs: `show`, `where_line`, `edit`, `block_of`);
@@ -54,15 +62,6 @@ Rules: CLAUDE.md → "Session routine".
 - Sizes: AGENT-PROMPT.md 4,949 bytes ~1,237 tokens; AGENTS.md 2,365 bytes ~591 (bytes/4 est.).
 - Next step will use: add `show`/`where`/`edit` to the AGENTS.md loop table and the prompt.
 - Run: `python3 scripts/prompt-size.py` · Decision: D-036.
-
-### phase-4/01-mcp-server — done (6cac0a5)
-- What exists: crate `bimowl-mcp` (`handle(line, &Runner) -> Option<String>`, `serve`,
-  `json::{Json, parse}`, `TOOLS` table → CLI args, root check `inside_root`); `bimowl mcp
-  [--root dir]` runs itself as a child per call; CLI `write_out` now creates parent dirs.
-- Next step will use: tool names/args in `TOOLS` (lib.rs) for AGENTS.md; add tools by adding
-  a `Tool` entry (03: show/where/edit).
-- Run: `cargo test -q -p bimowl-cli --test mcp` (golden tests/golden/mcp/session.{in,out})
-- Decision: D-035. Open: symlinks inside the root are followed (not checked).
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

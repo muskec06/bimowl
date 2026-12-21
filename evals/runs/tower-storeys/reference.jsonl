@@ -1,0 +1,6 @@
+{"type": "meta", "task": "tower-storeys", "agent": "reference (hand-written)"}
+{"type": "message", "role": "assistant", "text": "Extend the typical levels to L31 and raise the roof by two storeys (2 x 3400)."}
+{"type": "call", "tool": "edit", "arguments": {"file": "main.bimowl", "line": 10, "old": "levels L01..L29 from 5400 step 3400 use typical", "new": "levels L01..L31 from 5400 step 3400 use typical"}}
+{"type": "call", "tool": "edit", "arguments": {"file": "main.bimowl", "line": 11, "old": "level RF at 104000 use roof", "new": "level RF at 110800 use roof", "check": "."}}
+{"type": "call", "tool": "test", "arguments": {"model": "."}}
+{"type": "call", "tool": "clash", "arguments": {"model": "."}}

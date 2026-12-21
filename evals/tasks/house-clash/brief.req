@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "House"
+require levels = 3
+require elements stair = 1
+require elements door >= 6
+require space type bedroom area >= 50 m2

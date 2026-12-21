@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+"""Replays recorded agent sessions against the current bimowl and scores them (docs/EVALS.md).
+
+Usage: python3 scripts/eval.py [--json] [--verbose] [--readme | --readme-check] [task ...]
+
+For every task in evals/tasks (or the ones named) and every run in evals/runs/<task>/*.jsonl:
+copy the task's start into a fresh workspace (with brief.req and examples/sample.prices),
+send each recorded tool call to `bimowl mcp --root <workspace>` (or, for write_file, write
+the file), then score: success = check, test and clash all clean and no more tool calls
+than the task allows. Tokens come from the run's usage records; without them they are
+estimated as bytes / 4 of prompt, messages, arguments and results, and marked "est".
+The start of every task must fail its brief (else the task tests nothing).
+--readme writes the eval table into README.md, --readme-check fails if it is out of date.
+"""
+import json
+import re
+import os
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BIMOWL = os.environ.get("BIMOWL", str(ROOT / "target" / "release" / "bimowl"))
+TASKS, RUNS = ROOT / "evals" / "tasks", ROOT / "evals" / "runs"
+PROMPT = ROOT / "docs" / "AGENT-PROMPT.md"
+START, END = "<!-- evals:start -->", "<!-- evals:end -->"
+VERBOSE = "--verbose" in sys.argv
+
+
+def workspace(task, tmp):
+    meta = json.loads((TASKS / task / "task.json").read_text())
+    ws = Path(tmp) / task
+    if meta["start"] is None:
+        ws.mkdir(parents=True)
+    elif meta["start"] == "start":
+        shutil.copytree(TASKS / task / "start", ws)
+    else:
+        shutil.copytree(ROOT / meta["start"], ws)
+    shutil.copy(TASKS / task / "brief.req", ws / "brief.req")
+    shutil.copy(ROOT / "examples" / "sample.prices", ws / "sample.prices")
+    return meta, ws
+
+
+def clean(ws, model):
+    """(check, test, clash) all clean on the workspace model."""
+    m = str(ws / model)
+    if not (Path(m) / "main.bimowl").exists() and not Path(m).is_file():
+        return False
+    for cmd in (["check", m], ["test", m, "--brief", str(ws / "brief.req")], ["clash", m]):
+        if subprocess.run([BIMOWL, *cmd], capture_output=True).returncode != 0:
+            return False
+    return True
+
+
+class Mcp:
+    def __init__(self, root):
+        self.p = subprocess.Popen([BIMOWL, "mcp", "--root", str(root)], stdin=subprocess.PIPE,
+                                  stdout=subprocess.PIPE, text=True)
+        self.n = 0
+        self.ask("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                "clientInfo": {"name": "bimowl-eval", "version": "0"}})
+
+    def ask(self, method, params):
+        self.n += 1
+        self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.n, "method": method,
+                                       "params": params}) + "\n")
+        self.p.stdin.flush()
+        return json.loads(self.p.stdout.readline())
+
+    def call(self, tool, args):
+        r = self.ask("tools/call", {"name": tool, "arguments": args})
+        if "error" in r:
+            return r["error"]["message"], True
+        res = r["result"]
+        return "\n".join(c["text"] for c in res["content"]), res["isError"]
+
+    def close(self):
+        self.p.stdin.close()
+        self.p.wait()
+
+
+def write_file(ws, args):
+    path = args.get("path", "")
+    if not path or os.path.isabs(path) or ".." in Path(path).parts:
+        return f"write_file: path {path!r} must stay inside the workspace", True
+    f = ws / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(args.get("content", ""), encoding="utf-8")
+    return f"wrote {path}: {len(args.get('content', ''))} bytes", False
+
+
+def replay(task, run, tmp):
+    meta, ws = workspace(task, tmp)
+    started = clean(ws, meta["model"])
+    lines = [json.loads(x) for x in run.read_text().splitlines() if x.strip()]
+    nbytes = len(PROMPT.read_bytes()) + len((TASKS / task / "task.md").read_bytes())
+    usage = [x for x in lines if x.get("type") == "usage"]
+    calls, errors = 0, 0
+    mcp = Mcp(ws)
+    for x in lines:
+        if x.get("type") == "message":
+            nbytes += len(x.get("text", "").encode())
+        elif x.get("type") == "call":
+            calls += 1
+            args = x.get("arguments", {})
+            if x["tool"] == "write_file":
+                out, err = write_file(ws, args)
+            else:
+                out, err = mcp.call(x["tool"], args)
+            errors += err
+            if VERBOSE:
+                print(f"--- {x['tool']} {json.dumps(args)}\n{out}")
+            # run times vary; count them as a fixed-width placeholder
+            stable = re.sub(r"\d+(\.\d+)? ms", "<t> ms", out)
+            nbytes += len(json.dumps(args).encode()) + len(stable.encode())
+    mcp.close()
+    ok = clean(ws, meta["model"]) and calls <= meta["max_calls"]
+    if usage:
+        tokens = sum(u.get("input_tokens", 0) + u.get("output_tokens", 0) for u in usage)
+        est = False
+    else:
+        tokens, est = nbytes // 4, True
+    agent = next((x.get("agent", "?") for x in lines if x.get("type") == "meta"), "?")
+    shutil.rmtree(ws)
+    return {"task": task, "run": run.stem, "agent": agent, "start_clean": started,
+            "success": ok, "calls": calls, "tool_errors": errors, "tokens": tokens,
+            "tokens_estimated": est}
+
+
+def table(results):
+    rows = ["| Task | Runs | Success | Median tool calls | Median tokens |",
+            "| --- | ---: | ---: | ---: | ---: |"]
+    for task in sorted({r["task"] for r in results}):
+        rs = [r for r in results if r["task"] == task]
+        est = " (est.)" if any(r["tokens_estimated"] for r in rs) else ""
+        rows.append(f"| {task} | {len(rs)} | {sum(r['success'] for r in rs)}/{len(rs)} | "
+                    f"{statistics.median(r['calls'] for r in rs):g} | "
+                    f"{statistics.median(r['tokens'] for r in rs):,.0f}{est} |")
+    agents = sorted({r["agent"] for r in results})
+    rows.append(f"\nAgents: {', '.join(agents)}. Tokens marked est. are bytes / 4 of prompt, "
+                "messages, tool arguments and results, not a tokenizer count.")
+    return "\n".join(rows)
+
+
+def main(argv):
+    flags = {a for a in argv if a.startswith("--")}
+    names = [a for a in argv if not a.startswith("--")] or sorted(
+        p.name for p in TASKS.iterdir() if p.is_dir())
+    results, bad = [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        for task in names:
+            runs = sorted((RUNS / task).glob("*.jsonl")) if (RUNS / task).is_dir() else []
+            if not runs:
+                bad.append(f"{task}: no recorded run")
+            for run in runs:
+                r = replay(task, run, tmp)
+                results.append(r)
+                if r["start_clean"]:
+                    bad.append(f"{task}: the start already meets the brief")
+    if "--json" in flags:
+        print(json.dumps(results, indent=1))
+    else:
+        for r in results:
+            est = " est" if r["tokens_estimated"] else ""
+            state = "pass" if r["success"] else "FAIL"
+            print(f"{r['task']}/{r['run']}: {state}, {r['calls']} calls "
+                  f"({r['tool_errors']} errors), {r['tokens']:,} tokens{est}")
+        ok = sum(r["success"] for r in results)
+        print(f"eval: {ok}/{len(results)} runs pass on {len(names)} tasks")
+    for b in bad:
+        print(f"eval: {b}")
+    if "--readme" in flags or "--readme-check" in flags:
+        readme = ROOT / "README.md"
+        text = readme.read_text(encoding="utf-8")
+        a, b = text.index(START) + len(START), text.index(END)
+        new = text[:a] + "\n" + table(results) + "\n" + text[b:]
+        if "--readme-check" in flags:
+            if new != text:
+                print("eval: README table is out of date; run python3 scripts/eval.py --readme")
+                return 1
+        else:
+            readme.write_text(new, encoding="utf-8")
+    want_all = "--allow-fail" not in flags
+    return 1 if bad or (want_all and not all(r["success"] for r in results)) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

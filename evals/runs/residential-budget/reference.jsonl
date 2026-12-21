@@ -1,0 +1,8 @@
+{"type": "meta", "task": "residential-budget", "agent": "reference (hand-written)"}
+{"type": "message", "role": "assistant", "text": "Cost first, then switch the slab type to 200 mm everywhere it is used."}
+{"type": "call", "tool": "cost", "arguments": {"model": ".", "prices": "sample.prices"}}
+{"type": "call", "tool": "edit", "arguments": {"file": "types.bimowl", "line": 4, "old": "type slab   S22 thickness 220 material concrete", "new": "type slab   S20 thickness 200 material concrete", "check": "."}}
+{"type": "call", "tool": "edit", "arguments": {"file": "floors/typical.bimowl", "line": 4, "old": "  slab S22 within A/1 .. E/3", "new": "  slab S20 within A/1 .. E/3"}}
+{"type": "call", "tool": "edit", "arguments": {"file": "floors/roof.bimowl", "line": 2, "old": "  slab S22 within A/1 .. E/3", "new": "  slab S20 within A/1 .. E/3", "check": "."}}
+{"type": "call", "tool": "test", "arguments": {"model": "."}}
+{"type": "call", "tool": "clash", "arguments": {"model": "."}}

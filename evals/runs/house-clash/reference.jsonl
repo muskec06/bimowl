@@ -1,0 +1,7 @@
+{"type": "meta", "task": "house-clash", "agent": "reference (hand-written)"}
+{"type": "message", "role": "assistant", "text": "Find the clash, look at the stair line, move the stair off the wall."}
+{"type": "call", "tool": "clash", "arguments": {"model": "."}}
+{"type": "call", "tool": "show", "arguments": {"model": ".", "pattern": "L00/stair/*"}}
+{"type": "call", "tool": "edit", "arguments": {"file": "main.bimowl", "line": 33, "old": "  stair width 1000 from A/2+(600,300) to A/2+(600,3300) as stair", "new": "  stair width 1000 from A/2+(650,300) to A/2+(650,3300) as stair", "check": "."}}
+{"type": "call", "tool": "test", "arguments": {"model": "."}}
+{"type": "call", "tool": "clash", "arguments": {"model": "."}}

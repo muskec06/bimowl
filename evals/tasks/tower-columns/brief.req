@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Tower 30, heavier columns"
+require elements column type C60 level L11..L20 = 0
+require elements column type C70 >= 960
+require elements column type C60 >= 400
+require levels = 32

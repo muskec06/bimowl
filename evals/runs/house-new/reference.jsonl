@@ -1,0 +1,6 @@
+{"type": "meta", "task": "house-new", "agent": "reference (hand-written)"}
+{"type": "message", "role": "assistant", "text": "Grid A..C at 4.5 m, axes 1-2 at 6 m; one floor template and a roof slab."}
+{"type": "call", "tool": "write_file", "arguments": {"path": "main.bimowl", "content": "building \"Studio\"\ngrid x A..C every 4500\ngrid y 1 2 at 0 6000\nlevel L00 at 0 use floor\nlevel RF at 3000 use roof\ntype wall W25 thickness 250 material masonry\ntype slab S20 thickness 200 material concrete\ntype door D90 size 900x2100\ntype window F15 size 1500x1500 sill 900\ntemplate floor\n  slab S20 within A/1 .. C/2\n  wall W25 along 1, 2\n  wall W25 along A, C\n  door D90 on 1 between A and B\n  window F15 on 2 between A and C each bay\n  space living within A/1 .. C/2 as studio\ntemplate roof\n  slab S20 within A/1 .. C/2\n"}}
+{"type": "call", "tool": "check", "arguments": {"model": "."}}
+{"type": "call", "tool": "test", "arguments": {"model": "."}}
+{"type": "call", "tool": "clash", "arguments": {"model": "."}}

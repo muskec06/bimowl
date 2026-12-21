@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Tower 32"
+require levels = 34
+require height <= 112 m
+require level L30..L31 count column >= 48
+require level L30..L31 count stair >= 2
+require elements column >= 1100
