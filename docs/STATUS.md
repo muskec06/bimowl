@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/03-agent-edits
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-4/04-eval-harness
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-3-phase-end.md
 **Completed phases:** 0, 1, 2, 3
 
@@ -31,12 +31,21 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-mcp-server](steps/phase-4/01-mcp-server.md) | done | 6cac0a5 |
 | [02-agents-md](steps/phase-4/02-agents-md.md) | done | b54acd2 |
-| [03-agent-edits](steps/phase-4/03-agent-edits.md) | pending | |
+| [03-agent-edits](steps/phase-4/03-agent-edits.md) | done | HASH |
 | [04-eval-harness](steps/phase-4/04-eval-harness.md) | pending | |
 | [05-live-eval](steps/phase-4/05-live-eval.md) | pending (asks the user first) | |
 | [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-4/03-agent-edits — done (HASH)
+- What exists: CLI `show`, `where`, `edit` (main.rs: `show`, `where_line`, `edit`, `block_of`);
+  MCP tools show/where/edit (string args accept integers); goldens tests/golden/lookup/
+  tower.out, MCP session ids 16–18; cli.rs edit test on a temp copy.
+- Next step will use: MCP tool names/args for recorded runs; `bimowl test` exit code as the
+  pass condition; `edit` as the main write tool in reference runs.
+- Run: `cargo run -q -p bimowl-cli -- where examples/tower-30 main.bimowl:29`
+- Decision: D-037. Open: `show` names the template line even when an override replaced the type.
 
 ### phase-4/02-agents-md — done (b54acd2)
 - What exists: AGENTS.md (layout, loop table tool↔command, output codes, rules of thumb);
@@ -54,14 +63,6 @@ Rules: CLAUDE.md → "Session routine".
   a `Tool` entry (03: show/where/edit).
 - Run: `cargo test -q -p bimowl-cli --test mcp` (golden tests/golden/mcp/session.{in,out})
 - Decision: D-035. Open: symlinks inside the root are followed (not checked).
-
-### phase-3/06-phase-4-plan — done (ca15280)
-- What exists: docs/steps/phase-4/01–06 (MCP server, AGENTS.md + prompt card, show/where/
-  edit tools, offline eval harness, live eval, phase-5 plan); phase-3 phase-end report.
-- Next step will use: CLI command functions in bimowl-cli (move shared code to a lib if the
-  MCP crate needs it), `Loaded.origins`, golden-test style of tests/golden/.
-- Run: `cat docs/steps/phase-4/01-mcp-server.md`
-- Open: phase-4/05 needs the user's API/budget decision before it starts.
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face

@@ -1,0 +1,34 @@
+$ bimowl show examples/tower-30 L05/column/B-2
+L05/column/B-2 column C70 at examples/tower-30/main.bimowl:29:3 (template typical)
+  count 1, length 3.400 m, volume 1.666 m3
+show: 1 of 7760 elements match L05/column/B-2
+$ bimowl show examples/tower-30 RF/wall/*
+RF/wall/1.A-H wall W20 at examples/tower-30/main.bimowl:98:3 (template roof)
+  length 56.900 m, height 1.100 m, gross_side_area 62.590 m2, net_side_area 62.590 m2, volume 12.518 m3
+RF/wall/6.A-H wall W20 at examples/tower-30/main.bimowl:98:3 (template roof)
+  length 56.900 m, height 1.100 m, gross_side_area 62.590 m2, net_side_area 62.590 m2, volume 12.518 m3
+RF/wall/A.1-6 wall W20 at examples/tower-30/main.bimowl:99:3 (template roof)
+  length 35.800 m, height 1.100 m, gross_side_area 39.380 m2, net_side_area 39.380 m2, volume 7.876 m3
+RF/wall/H.1-6 wall W20 at examples/tower-30/main.bimowl:99:3 (template roof)
+  length 35.800 m, height 1.100 m, gross_side_area 39.380 m2, net_side_area 39.380 m2, volume 7.876 m3
+show: 4 of 7760 elements match RF/wall/*
+$ bimowl where examples/tower-30 main.bimowl:29
+examples/tower-30/main.bimowl:29: column C60 at */* (in template typical)
+  L01..L29      48 each
+  L01/column/A-1
+  L01/column/A-2
+  L01/column/A-3
+  L01/column/A-4
+  L01/column/A-5
+  ... 1387 more
+where: main.bimowl:29 makes 1,392 of 7,760 elements on 29 levels
+$ bimowl where examples/tower-30 main.bimowl:39
+examples/tower-30/main.bimowl:39: wall W30 loop C/3+(400,400) D/3+(-400,400) D/4+(-400,-400) C/4+(400,-400) as core-w (in template typical)
+  L01..L29       4 each
+  L01/wall/core-w.1
+  L01/wall/core-w.2
+  L01/wall/core-w.3
+  L01/wall/core-w.4
+  L02/wall/core-w.1
+  ... 111 more
+where: main.bimowl:39 makes 116 of 7,760 elements on 29 levels

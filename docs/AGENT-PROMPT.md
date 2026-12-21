@@ -15,7 +15,9 @@ coordinates beyond a small `+(dx,dy)` offset from a grid point. Lengths are mill
 Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 1. Read the brief (`brief.req`: the client's requirements) and any start model.
 2. Write or edit the model: grid, levels, types, one template per repeated floor, overrides
-   for floors that differ. Prefer changing one template line to copying floors.
+   for floors that differ. Prefer changing one template line to copying floors. To change an
+   existing model, `show <id glob>` or `where <file:line>` finds the line, `edit` replaces it
+   (give the old text exactly) and checks in the same call.
 3. `check` — fix every error, then warnings (W05xx are geometry mistakes).
 4. `test` — the brief; each failure names the requirement line and the value found.
 5. `clash` — overlapping solids; `cost --prices <book>` and `qto` when the brief limits them.

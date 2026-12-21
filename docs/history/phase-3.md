@@ -48,6 +48,14 @@ Older handoff notes of phase 3, moved here from docs/STATUS.md.
   PredefinedType, the same applicability/requirement result per spec.
 - Run: `python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/*/` · Decision: D-034.
 
+### phase-3/06-phase-4-plan — done (ca15280)
+- What exists: docs/steps/phase-4/01–06 (MCP server, AGENTS.md + prompt card, show/where/
+  edit tools, offline eval harness, live eval, phase-5 plan); phase-3 phase-end report.
+- Next step will use: CLI command functions in bimowl-cli (move shared code to a lib if the
+  MCP crate needs it), `Loaded.origins`, golden-test style of tests/golden/.
+- Run: `cat docs/steps/phase-4/01-mcp-server.md`
+- Open: phase-4/05 needs the user's API/budget decision before it starts.
+
 ## Phase 3 steps
 
 | Step | Status | Commit |

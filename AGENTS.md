@@ -28,6 +28,13 @@ prices/local.prices  # a price book (docs/PRICEBOOK.md); prices are the user's o
 | Look at it | `preview` | `bimowl preview my-building --level L01` | — |
 | Deliver | `build` | `bimowl build my-building -o out.ifc --glb out.glb` | — |
 Also: `qto` (quantities, `by` type/level/element), `stats` (counts, resolve time).
+
+Find and change things without reading whole files:
+- `show` (`bimowl show my-building 'L05/column/*'`): kind, type, source `file:line:col`, its
+  template/override, quantities.
+- `where` (`bimowl where my-building main.bimowl:29`): what one line makes, per level.
+- `edit` (`bimowl edit main.bimowl --line 29 --old '<line>' --new '<line>' --check .`):
+  replaces the line only if it still reads `old`, then runs check, in one call.
 Every tool takes `json: true` where the command has `--json`.
 
 MCP: `bimowl mcp --root <project dir>` (stdio); every path argument is relative to the root.
@@ -35,7 +42,7 @@ MCP: `bimowl mcp --root <project dir>` (stdio); every path argument is relative 
 ## Reading output
 - `file:line:col severity CODE message` and an optional `hint:` line; `(×N)` = a template line
   failing on N levels. E00xx syntax, E01xx names/placement, W05xx geometry, E03xx/T0001 brief,
-  E02xx/W02xx price book, C0001 clash.
+  E02xx/W02xx price book, C0001 clash, E09xx edit.
 - Element ids: `<level>/<kind>/<name>`, e.g. `L03/wall/core.2`.
 
 ## Rules of thumb

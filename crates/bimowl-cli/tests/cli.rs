@@ -123,3 +123,76 @@ fn test_reports_failures_on_the_brief() {
     let ok = bimowl(&["test", &golden("../../examples/house")]);
     assert!(ok.status.success(), "{ok:?}");
 }
+
+/// `show` and `where` on the tower, as a golden (paths made relative to the repo).
+#[test]
+fn show_and_where_on_the_tower() {
+    let tower = golden("../../examples/tower-30");
+    let mut got = String::new();
+    for args in [
+        vec!["show", &tower, "L05/column/B-2"],
+        vec!["show", &tower, "RF/wall/*"],
+        vec!["where", &tower, "main.bimowl:29"],
+        vec!["where", &tower, "main.bimowl:39"],
+    ] {
+        let out = bimowl(&args);
+        assert!(out.status.success(), "{out:?}");
+        got += &format!("$ bimowl {}\n", args.join(" "));
+        got += &String::from_utf8_lossy(&out.stdout);
+    }
+    let got = got.replace(&tower, "examples/tower-30");
+    let path = std::path::Path::new(&golden("lookup/tower.out")).to_path_buf();
+    if std::env::var_os("BLESS").is_some() {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, &got).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), got);
+    // the typical floor's column line makes 48 columns on each of 29 levels
+    assert!(got.contains("L01..L29      48 each"), "{got}");
+    assert!(got.contains("(template typical)"));
+}
+
+#[test]
+fn edit_replaces_one_line_and_checks() {
+    let dir = std::env::temp_dir().join(format!("bimowl-edit-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("main.bimowl");
+    let src = std::fs::read_to_string(golden("../../examples/house/main.bimowl")).unwrap();
+    std::fs::write(&file, &src).unwrap();
+    let f = file.to_str().unwrap();
+    let ok = bimowl(&[
+        "edit",
+        f,
+        "--line",
+        "22",
+        "--old",
+        "  wall W30 along 1, 3",
+        "--new",
+        "  wall W20 along 1, 3",
+        "--check",
+        f,
+    ]);
+    let text = String::from_utf8_lossy(&ok.stdout);
+    assert!(
+        ok.status.success() && text.contains("replaced") && text.contains("ok: "),
+        "{text}"
+    );
+    let after = std::fs::read_to_string(&file).unwrap();
+    assert_eq!(after.lines().nth(21), Some("  wall W20 along 1, 3"));
+    assert_eq!(after.lines().count(), src.lines().count());
+    // a stale edit changes nothing
+    let stale = bimowl(&[
+        "edit",
+        f,
+        "--line",
+        "22",
+        "--old",
+        "  wall W30 along 1, 3",
+        "--new",
+        "x",
+    ]);
+    assert_eq!(stale.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&stale.stdout).contains("E0903"));
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), after);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

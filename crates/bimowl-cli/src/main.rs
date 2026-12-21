@@ -35,6 +35,14 @@ Commands:
                      beyond wall joins and normal bearing; a count per kind pair,
                      then the first 20 clashes located on the model. Exit code 1
                      on any clash.
+  show <file|dir> <id|glob> [--json]
+                     Elements matching an id (`*` wildcards, e.g. L05/column/*):
+                     kind, type, source file:line:col, its block, quantities.
+  where <file|dir> <file:line>
+                     Which elements one source line makes: count per level and
+                     the first ids (see the effect of editing a template line).
+  edit <file> --line N --old <text> --new <text> [--check <file|dir>]
+                     Replace one line if it still reads <text>, then run check.
   mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
                      agent tools, paths relative to the root (default: current
                      directory).
@@ -125,6 +133,45 @@ fn main() -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl clash: missing <file|dir>\n  hint: bimowl clash examples/tower-30"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("show") => match (
+            positional(&args),
+            args.iter().skip(2).find(|a| !a.starts_with('-')),
+        ) {
+            (Some(path), Some(pat)) if pat != path => {
+                show(path, pat, args.iter().any(|a| a == "--json"))
+            }
+            _ => {
+                eprintln!(
+                    "bimowl show: needs <file|dir> and <id|glob>\n  hint: bimowl show examples/tower-30 'L05/column/B-*'"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("where") => match (args.get(1), args.get(2)) {
+            (Some(path), Some(at)) => where_line(path, at),
+            _ => {
+                eprintln!(
+                    "bimowl where: needs <file|dir> and <file:line>\n  hint: bimowl where examples/tower-30 main.bimowl:29"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("edit") => match (
+            args.get(1),
+            flag(&args, "--line"),
+            flag(&args, "--old"),
+            flag(&args, "--new"),
+        ) {
+            (Some(file), Some(line), Some(old), Some(new)) if !file.starts_with('-') => {
+                edit(file, line, old, new, flag(&args, "--check"))
+            }
+            _ => {
+                eprintln!(
+                    "bimowl edit: needs <file> --line N --old <text> --new <text>\n  hint: bimowl edit main.bimowl --line 29 --old '  column C60 at */*' --new '  column C70 at */*'"
                 );
                 ExitCode::from(2)
             }
@@ -775,5 +822,231 @@ fn mcp(root: &str) -> ExitCode {
             eprintln!("bimowl mcp: {e}");
             ExitCode::from(1)
         }
+    }
+}
+
+/// How many elements `show` lists, and `where` (whose ids follow one pattern).
+const LIST: usize = 20;
+const WHERE_LIST: usize = 5;
+
+/// The block (`template …` / `override …`) a source line sits in, if it is indented.
+fn block_of(file: &str, line: u32) -> Option<String> {
+    let src = std::fs::read_to_string(file).ok()?;
+    let lines: Vec<&str> = src.lines().collect();
+    let i = (line as usize).checked_sub(1)?;
+    if !lines.get(i)?.starts_with(' ') {
+        return None;
+    }
+    lines[..i]
+        .iter()
+        .rev()
+        .find(|l| !l.starts_with(' ') && !l.trim().is_empty() && !l.starts_with('#'))
+        .map(|l| l.split('#').next().unwrap_or("").trim().to_string())
+}
+
+fn show(path: &str, pat: &str, json: bool) -> ExitCode {
+    use bimowl_core::resolve;
+    let loaded = resolve::load_sources(&entry(path), &resolve::FsLoader);
+    let Some(p) = &loaded.project else {
+        for d in &loaded.diags {
+            println!("{d}");
+        }
+        println!("{}", resolve::summary(None, &loaded.diags));
+        return ExitCode::from(1);
+    };
+    let g = bimowl_geom::build(p);
+    let t = bimowl_qto::takeoff(p, &g);
+    let rows: std::collections::HashMap<String, &bimowl_qto::Row> =
+        t.rows.iter().map(|r| (r.id.to_string(), r)).collect();
+    let hits: Vec<usize> = (0..p.elements.len())
+        .filter(|&i| bimowl_cost::book::glob(pat, &p.elements[i].id().to_string()))
+        .collect();
+    let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+    let mut items = Vec::new();
+    for &i in hits.iter().take(if json { usize::MAX } else { LIST }) {
+        let id = p.elements[i].id().to_string();
+        let (f, l, c) = &loaded.origins[i];
+        let block = block_of(f, *l);
+        let row = rows.get(&id);
+        let ty = row.map_or("-", |r| r.type_name.as_str());
+        let q = row.map_or(String::new(), |r| {
+            bimowl_qto::describe(r.q.iter().map(|(m, v)| (m, v)))
+        });
+        if json {
+            items.push(format!(
+                "{{\"id\":\"{}\",\"kind\":\"{}\",\"type\":\"{}\",\"at\":\"{}:{l}:{c}\",\"block\":\"{}\",\"quantities\":\"{}\"}}",
+                esc(&id),
+                p.elements[i].kind().as_str(),
+                esc(ty),
+                esc(f),
+                esc(block.as_deref().unwrap_or("")),
+                esc(&q)
+            ));
+        } else {
+            let b = block.map_or(String::new(), |b| format!(" ({b})"));
+            println!(
+                "{id} {} {ty} at {f}:{l}:{c}{b}",
+                p.elements[i].kind().as_str()
+            );
+            if !q.is_empty() {
+                println!("  {q}");
+            }
+        }
+    }
+    if json {
+        println!(
+            "{{\"matches\":{},\"elements\":[{}]}}",
+            hits.len(),
+            items.join(",")
+        );
+    } else {
+        if hits.len() > LIST {
+            println!("... {} more (--json lists all)", hits.len() - LIST);
+        }
+        println!(
+            "show: {} of {} elements match {pat}",
+            hits.len(),
+            p.elements.len()
+        );
+    }
+    if hits.is_empty() {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+fn where_line(path: &str, at: &str) -> ExitCode {
+    use bimowl_core::resolve::{self, thousands};
+    let Some((file, line)) = at
+        .rsplit_once(':')
+        .and_then(|(f, l)| Some((f, l.parse::<u32>().ok()?)))
+    else {
+        eprintln!(
+            "bimowl where: \"{at}\" is not <file:line>\n  hint: bimowl where examples/tower-30 main.bimowl:29"
+        );
+        return ExitCode::from(2);
+    };
+    let loaded = resolve::load_sources(&entry(path), &resolve::FsLoader);
+    let Some(p) = &loaded.project else {
+        for d in &loaded.diags {
+            println!("{d}");
+        }
+        println!("{}", resolve::summary(None, &loaded.diags));
+        return ExitCode::from(1);
+    };
+    let same = |f: &str| f == file || f.ends_with(&format!("/{file}"));
+    let hits: Vec<usize> = (0..p.elements.len())
+        .filter(|&i| same(&loaded.origins[i].0) && loaded.origins[i].1 == line)
+        .collect();
+    let src = hits.first().map(|&i| loaded.origins[i].0.clone());
+    if let Some(f) = &src
+        && let Some(text) = std::fs::read_to_string(f)
+            .ok()
+            .and_then(|s| s.lines().nth(line as usize - 1).map(str::to_string))
+    {
+        let b = block_of(f, line).map_or(String::new(), |b| format!(" (in {b})"));
+        println!("{f}:{line}: {}{b}", text.trim());
+    }
+    // count per level, consecutive levels with the same count merged
+    let per: Vec<(String, usize)> = p
+        .levels
+        .iter()
+        .map(|l| {
+            let n = hits
+                .iter()
+                .filter(|&&i| p.elements[i].level == l.name)
+                .count();
+            (l.name.clone(), n)
+        })
+        .filter(|(_, n)| *n > 0)
+        .collect();
+    let mut i = 0;
+    while i < per.len() {
+        let mut j = i;
+        while j + 1 < per.len() && per[j + 1].1 == per[i].1 {
+            j += 1;
+        }
+        if j > i {
+            println!(
+                "  {}..{} {:>7} each",
+                per[i].0,
+                per[j].0,
+                thousands(per[i].1)
+            );
+        } else {
+            println!("  {:<12} {:>7}", per[i].0, thousands(per[i].1));
+        }
+        i = j + 1;
+    }
+    for &k in hits.iter().take(WHERE_LIST) {
+        println!("  {}", p.elements[k].id());
+    }
+    if hits.len() > WHERE_LIST {
+        println!("  ... {} more", hits.len() - WHERE_LIST);
+    }
+    println!(
+        "where: {}:{line} makes {} of {} elements on {} level{}",
+        file,
+        thousands(hits.len()),
+        thousands(p.elements.len()),
+        per.len(),
+        if per.len() == 1 { "" } else { "s" }
+    );
+    if hits.is_empty() {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>) -> ExitCode {
+    let Ok(n) = line.parse::<usize>() else {
+        eprintln!("bimowl edit: --line {line} is not a line number");
+        return ExitCode::from(2);
+    };
+    let src = match std::fs::read_to_string(file) {
+        Ok(s) => s,
+        Err(e) => {
+            println!("{file}:1:1 error E0115 cannot read file: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    if new.contains('\n') {
+        println!("{file}:{n}:1 error E0901 --new must be one line\n  hint: one edit per line");
+        return ExitCode::from(1);
+    }
+    let mut lines: Vec<&str> = src.split('\n').collect();
+    let current = lines
+        .get(n.wrapping_sub(1))
+        .map(|l| l.trim_end_matches('\r'));
+    if n == 0 || current.is_none() || n > src.lines().count() {
+        println!(
+            "{file}:{n}:1 error E0902 no line {n} (file has {} lines)",
+            src.lines().count()
+        );
+        return ExitCode::from(1);
+    }
+    let current = current.unwrap_or_default();
+    if current != old {
+        println!(
+            "{file}:{n}:1 error E0903 line {n} reads \"{current}\", not the --old text\n  hint: read the line again (it may have moved) and retry"
+        );
+        return ExitCode::from(1);
+    }
+    let cr = if lines[n - 1].ends_with('\r') {
+        "\r"
+    } else {
+        ""
+    };
+    let replaced = format!("{new}{cr}");
+    lines[n - 1] = &replaced;
+    if !write_out(file, lines.join("\n").as_bytes()) {
+        return ExitCode::from(1);
+    }
+    println!("edit: {file}:{n} replaced");
+    match check_model {
+        Some(m) => check(m, true),
+        None => ExitCode::SUCCESS,
     }
 }

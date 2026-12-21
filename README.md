@@ -64,16 +64,19 @@ bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
 bimowl preview examples/tower-30 -o tower.svg [--level L05]
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
+bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities
+bimowl where examples/tower-30 main.bimowl:29   # what one source line makes
 bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
 ```
 
 Agents can drive the same commands through MCP (stdio): `bimowl mcp --root <project dir>`
-serves `check`, `test`, `clash`, `qto`, `cost`, `stats`, `build` and `preview` as tools with
+serves `check`, `test`, `clash`, `qto`, `cost`, `stats`, `show`, `where`, `edit`, `build`
+and `preview` as tools with
 the same short output; paths must stay inside the root. Client config:
 `{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.
 Agents start from [AGENTS.md](AGENTS.md); the system prompt with a tested language card is
-[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,240 estimated tokens, `python3 scripts/prompt-size.py`).
+[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,280 estimated tokens, `python3 scripts/prompt-size.py`).
 
 ## Principles
 

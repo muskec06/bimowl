@@ -146,6 +146,78 @@ const TOOLS: &[Tool] = &[
         args: &[model(), JSON],
     },
     Tool {
+        name: "show",
+        about: "Elements matching an id or glob (L05/column/*): kind, type, source \
+                file:line:col and block, quantities; at most 20 plus a count.",
+        args: &[
+            model(),
+            Arg {
+                name: "pattern",
+                kind: "string",
+                about: "Element id <level>/<kind>/<name>, `*` matches any text",
+                required: true,
+                flag: None,
+                path: false,
+            },
+            JSON,
+        ],
+    },
+    Tool {
+        name: "where",
+        about: "Which elements one source line makes: count per level and the first ids.",
+        args: &[
+            model(),
+            Arg {
+                name: "at",
+                kind: "string",
+                about: "Source line as file:line, e.g. main.bimowl:29",
+                required: true,
+                flag: None,
+                path: false,
+            },
+        ],
+    },
+    Tool {
+        name: "edit",
+        about: "Replace one line of a model file if it still reads `old`, then run check on \
+                `check` (one round trip). Copy `old` exactly, indentation included.",
+        args: &[
+            Arg {
+                name: "file",
+                kind: "string",
+                about: "File to edit, relative to the project root",
+                required: true,
+                flag: None,
+                path: true,
+            },
+            Arg {
+                name: "line",
+                kind: "string",
+                about: "Line number (1-based)",
+                required: true,
+                flag: Some("--line"),
+                path: false,
+            },
+            Arg {
+                name: "old",
+                kind: "string",
+                about: "The line's current text",
+                required: true,
+                flag: Some("--old"),
+                path: false,
+            },
+            Arg {
+                name: "new",
+                kind: "string",
+                about: "Its new text (one line)",
+                required: true,
+                flag: Some("--new"),
+                path: false,
+            },
+            opt("check", "--check", "Model to check after the edit", true),
+        ],
+    },
+    Tool {
         name: "build",
         about: "Write IFC4 (and glTF binary with glb); returns the paths and counts.",
         args: &[
@@ -242,6 +314,12 @@ fn command(t: &Tool, args: &Json) -> Result<Vec<String>, String> {
                 if *b {
                     line.push(a.flag.unwrap_or_default().to_string());
                 }
+            }
+            ("string", Some(Json::Num(n))) if n.fract() == 0.0 && *n >= 0.0 => {
+                if let Some(f) = a.flag {
+                    line.push(f.to_string());
+                }
+                line.push(format!("{}", *n as u64));
             }
             ("string", Some(Json::Str(s))) => {
                 if a.path && !inside_root(s) {

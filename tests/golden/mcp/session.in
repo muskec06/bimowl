@@ -9,6 +9,9 @@
 {"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"stats","arguments":{"model":"examples/house"}}}
 {"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"build","arguments":{"model":"examples/house","out":"target/mcp-golden/house.ifc","glb":"target/mcp-golden/house.glb"}}}
 {"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"preview","arguments":{"model":"examples/house","out":"target/mcp-golden/house.svg","level":"L01"}}}
+{"jsonrpc":"2.0","id":16,"method":"tools/call","params":{"name":"show","arguments":{"model":"examples/house","pattern":"L01/door/*"}}}
+{"jsonrpc":"2.0","id":17,"method":"tools/call","params":{"name":"where","arguments":{"model":"examples/house","at":"main.bimowl:22"}}}
+{"jsonrpc":"2.0","id":18,"method":"tools/call","params":{"name":"edit","arguments":{"file":"examples/house/main.bimowl","line":22,"old":"  wall W99 along 1, 3","new":"  wall W20 along 1, 3"}}}
 {"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"check","arguments":{"model":"tests/golden/mcp/missing.bimowl"}}}
 {"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"check","arguments":{"model":"../outside"}}}
 {"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"render","arguments":{}}}
