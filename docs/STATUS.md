@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-wall-joins](steps/phase-2/01-wall-joins.md) | done | b8b6648 |
-| [02-takeoff](steps/phase-2/02-takeoff.md) | done | HASH |
+| [02-takeoff](steps/phase-2/02-takeoff.md) | done | 2b244f3 |
 | [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | pending | |
 | [04-budget-export](steps/phase-2/04-budget-export.md) | pending | |
 | [05-ifc-quantities](steps/phase-2/05-ifc-quantities.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-2/02-takeoff — done (HASH)
+### phase-2/02-takeoff — done (2b244f3)
 - What exists: crate `bimowl-qto` — `takeoff(&Project, &Geometry) -> Takeoff{rows: Vec<Row>}`,
   `Row{id, kind, type_name, level, q: Vec<(Measure, f64)>}`, `Measure::{name, unit, parse}`,
   `Takeoff::{by_type, by_level}`, `fmt3`, `describe`; CLI `bimowl qto [--by type|level|element]
