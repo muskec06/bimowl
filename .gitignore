@@ -9,3 +9,4 @@
 *.glb
 *.dxf
 !tests/golden/**
+!tests/fixtures/**
