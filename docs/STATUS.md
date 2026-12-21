@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-6/06-phase-7-plan
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-21-phase-6-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5
+**Next step:** phase-7/01-parameters
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-21-phase-6-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
 ## Phases
 
@@ -18,26 +18,32 @@ Rules: CLAUDE.md → "Session routine".
 | 3 | Checks (brief-as-tests, lint, clash, IDS) | done |
 | 4 | Agent tooling (MCP, prompt, evals) | done |
 | 5 | Drawings (SVG, DXF) | done |
-| 6 | IFC in (reader adapter) | in progress |
-| 7 | Constraints and options | planned |
+| 6 | IFC in (own reader) | done |
+| 7 | Constraints and options | in progress |
 | 8 | Visualization (photoreal stills and video) | planned |
 | 9 | Structure | planned |
 | 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | planned |
 | 11 | Productization | planned |
 
-## Phase 6
+## Phase 7
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-step-reader](steps/phase-6/01-step-reader.md) | done | a3dbe7f |
-| [02-ifclite-adapter](steps/phase-6/02-ifclite-adapter.md) | done (not adopted) | 9292f08 |
-| [03-ifc-to-model](steps/phase-6/03-ifc-to-model.md) | done | 29107f4 |
-| [04-foreign-takeoff-checks](steps/phase-6/04-foreign-takeoff-checks.md) | done | b44edf6 |
-| [05a-foreign-fixtures](steps/phase-6/05a-foreign-fixtures.md) | done | fd66f05 |
-| [05b-faceted-solids](steps/phase-6/05b-faceted-solids.md) | done | 4ec56da |
-| [06-phase-7-plan](steps/phase-6/06-phase-7-plan.md) | pending | |
+| [01-parameters](steps/phase-7/01-parameters.md) | pending | |
+| [02-regions](steps/phase-7/02-regions.md) | pending | |
+| [03-rooms-by-relation](steps/phase-7/03-rooms-by-relation.md) | pending | |
+| [04-progressive-design](steps/phase-7/04-progressive-design.md) | pending | |
+| [05-options](steps/phase-7/05-options.md) | pending | |
+| [06-phase-8-plan](steps/phase-7/06-phase-8-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-6/06-phase-7-plan — done (HASH06)
+- What exists: docs/steps/phase-7/01–06 (parameters, regions, rooms by relation, progressive
+  design, options, phase-8 plan); phase 6 report; phase 6 table and notes in docs/history/phase-6.md.
+- Next step will use: crates/bimowl-core/src/lang/{lexer,parser}.rs (numbers and lengths).
+- Run: `cat docs/steps/phase-7/01-parameters.md`
+- Open: evals were last run at phase-5/05a (15/15); rerun when the language changes.
 
 ### phase-6/05b-faceted-solids — done (4ec56da)
 - What exists: crates/bimowl-ifcin/src/mesh.rs (`Mesh::{face, pushed, prisms, largest_side}`,
@@ -56,14 +62,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/foreign-ifc.py --keep /tmp/f` (needs a release build)
 - Decision: D-050. Open: preview ignores voids of non-wall items; public sample files were not
   fetched (no licence-checked source chosen).
-
-### phase-6/04-foreign-takeoff-checks — done (b44edf6)
-- What exists: crates/bimowl-cli/src/load.rs (`model(path) -> Model`, `load_ok`), ifcin
-  src/recover.rs (lines, sizes, types from prisms), `Import.source: Vec<Source{guid, id, line}>`,
-  scripts/ifc-roundtrip.py (0.5 % table, in check.sh and CI), `svg::write_geometry`.
-- Next step will use: `bimowl import x.ifc --stats` and `check x.ifc` on IfcOpenShell files.
-- Run: `python3 scripts/ifc-roundtrip.py examples/*/` (needs a release build)
-- Decision: D-049. Open: sections of an .ifc (no grid is read); preview yes, GLB of an .ifc no.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
