@@ -13,6 +13,10 @@ if ! command -v cargo >/dev/null 2>&1; then
     || { tail -5 /tmp/bimowl-rustup.log; echo "setup: could not install Rust"; exit 1; }
   . "$HOME/.cargo/env"
 fi
+# CI takes the latest stable: an older clippy here misses warnings that turn main red
+command -v rustup >/dev/null 2>&1 \
+  && { timeout 120 rustup update stable --no-self-update >/tmp/bimowl-rustup.log 2>&1 \
+    || echo "setup: Rust not updated (CI may see newer warnings)"; }
 cargo build --workspace --quiet 2>/tmp/bimowl-build.log || { tail -20 /tmp/bimowl-build.log; exit 1; }
 # IFC validation oracle; optional here, the CI job ifc-validate always runs it
 python3 -c "import ifcopenshell" 2>/dev/null \

@@ -131,7 +131,7 @@ impl Model {
 pub fn load_ok(path: &str, json: bool) -> Option<(Project, Geometry)> {
     let mut m = model(path);
     let Some(p) = m.project.take() else {
-        m.fail();
+        let _ = m.fail();
         return None;
     };
     for d in &m.diags {
