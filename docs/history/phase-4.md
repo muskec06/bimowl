@@ -37,4 +37,4 @@ Older handoff notes of phase 4, moved here from docs/STATUS.md.
 | [03-agent-edits](steps/phase-4/03-agent-edits.md) | done | dbace3b |
 | [04-eval-harness](steps/phase-4/04-eval-harness.md) | done | b15495e |
 | [05-live-eval](steps/phase-4/05-live-eval.md) | done | 0e716eb |
-| [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | done | HASH |
+| [06-phase-5-plan](steps/phase-4/06-phase-5-plan.md) | done | b67e239 |

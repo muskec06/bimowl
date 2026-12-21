@@ -12,7 +12,7 @@ all five tasks, 10/10 runs, in a median of 7–8 bimowl calls.
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | phase-4/05-live-eval | 0e716eb | eval-live.py `./bw` shim records live runs; Haiku and Sonnet 5/5 each. |
-| phase-4/06-phase-5-plan | (this push) | Phase 5 step files: plan cut, SVG, dimensions, DXF, sections. |
+| phase-4/06-phase-5-plan | b67e239 | Phase 5 step files: plan cut, SVG, dimensions, DXF, sections. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

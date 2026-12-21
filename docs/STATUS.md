@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-4/06-phase-5-plan — done (HASH)
+### phase-4/06-phase-5-plan — done (b67e239)
 - What exists: docs/steps/phase-5/01–06 (plan cut, plan SVG, dimensions, DXF with ezdxf
   oracle, sections/elevations with a `section` statement, phase-6 plan); phase-4 report.
 - Next step will use: `bimowl_geom::Geometry` prisms and `joins::spans`, qto rows for labels,
