@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-2/05-ifc-quantities
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-2/06-phase-3-plan
+**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-2-interim.md
 **Completed phases:** 0, 1
 
@@ -33,10 +33,19 @@ Rules: CLAUDE.md → "Session routine".
 | [02-takeoff](steps/phase-2/02-takeoff.md) | done | 2b244f3 |
 | [03-price-book-and-cost](steps/phase-2/03-price-book-and-cost.md) | done | 534e792 |
 | [04-budget-export](steps/phase-2/04-budget-export.md) | done | 30493e2 |
-| [05-ifc-quantities](steps/phase-2/05-ifc-quantities.md) | pending | |
+| [05-ifc-quantities](steps/phase-2/05-ifc-quantities.md) | done | b2aa03a |
 | [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-2/05-ifc-quantities — done (b2aa03a)
+- What exists: bimowl-ifc `Ifc::elements` returns id → product; `Ifc::quantities(&Takeoff,
+  &products)` writes IfcElementQuantity + IfcRelDefinesByProperties; ifc-validate.py compares
+  every stored quantity with `qto --by element --json` and kernel volumes/slab areas (≤ 1,000
+  elements) within 0.5 %.
+- Next step will use: nothing new; phase 3 plans checks on top of qto/geom.
+- Run: `python3 scripts/ifc-validate.py examples/*/` (house 129, residential 1,066 quantities)
+- Decision: D-030. Open: tower IFC 10.2 MB, 0.30 s.
 
 ### phase-2/04-budget-export — done (30493e2)
 - What exists: bimowl-cost/src/export.rs (`csv(&Cost) -> String`, `xlsx(&Cost, &Takeoff) ->
@@ -55,16 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `Line{code, description, unit, quantity (milli), price, amount (minor)}`.
 - Run: `cargo run -q -p bimowl-cli -- cost examples/house --prices examples/sample.prices`
 - Decision: D-028 (format, integer money, codes E0201–E0208 / W0201–W0202).
-
-### phase-2/02-takeoff — done (2b244f3)
-- What exists: crate `bimowl-qto` — `takeoff(&Project, &Geometry) -> Takeoff{rows: Vec<Row>}`,
-  `Row{id, kind, type_name, level, q: Vec<(Measure, f64)>}`, `Measure::{name, unit, parse}`,
-  `Takeoff::{by_type, by_level}`, `fmt3`, `describe`; CLI `bimowl qto [--by type|level|element]
-  [--json]`; goldens in tests/golden/examples/*.out; geom `Profile::perimeter`.
-- Next step will use: `Measure::parse("net_volume"…)` names: count, length, height,
-  gross_side_area, net_side_area, area, perimeter, volume, risers; `Row.type_name`.
-- Run: `cargo run -q --release -p bimowl-cli -- qto examples/tower-30` (0.12 s)
-- Open: space areas use the boundary on grid lines (gross, not net of walls).
 
 ## Tried and rejected
 - SVG preview with culling per element (not per face): tower 722 KB, over 500 KB; per-face
