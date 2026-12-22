@@ -5,6 +5,7 @@
 //! it is linked or shipped; GLB and SVG preview work without it.
 
 pub mod assets;
+pub mod film;
 
 use bimowl_core::model::{Finish, Project, Shot, Stand, TEXTURES};
 use bimowl_geom::Geometry;
@@ -19,12 +20,16 @@ const HIGH: f64 = 40.0;
 const ASIDE: f64 = 50.0;
 /// Longest side of a draft in pixels.
 const DRAFT: f64 = 640.0;
+/// The same for a draft of a film.
+const ROUGH: f64 = 480.0;
 
 /// How good a picture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Quality {
     /// Small and with few samples, to check light and framing.
     Draft,
+    /// Smaller still: a draft of a film has hundreds of pictures.
+    Rough,
     Full,
 }
 
@@ -32,10 +37,15 @@ pub enum Quality {
 pub fn size(c: &Camera, q: Quality) -> (u32, u32) {
     let (w, h) = c.size;
     let longest = f64::from(w.max(h));
-    if q == Quality::Full || longest <= DRAFT {
+    let most = match q {
+        Quality::Rough => ROUGH,
+        Quality::Draft => DRAFT,
+        Quality::Full => longest,
+    };
+    if longest <= most {
         return c.size;
     }
-    let k = |v: u32| (f64::from(v) * DRAFT / longest).round().max(1.0) as u32;
+    let k = |v: u32| (f64::from(v) * most / longest).round().max(1.0) as u32;
     (k(w), k(h))
 }
 
@@ -87,10 +97,29 @@ fn surfaces(p: &Project) -> Vec<(&str, Finish)> {
     all.into_iter().map(|w| (w, p.types.finish(w))).collect()
 }
 
-/// The JSON render.py reads.
-pub fn job(p: &Project, shot: &Shot, c: &Camera, q: Quality, glb: &str, out: &str) -> String {
+/// One picture in the JSON for render.py.
+fn frame(c: &Camera, inside: bool, out: &str) -> String {
     let s = sun(c);
-    let inside = !matches!(shot.stand, Stand::Around { .. });
+    // a room gets its light through the windows only
+    let (exposure, white) = if inside { (3.6, 8500) } else { (0.3, 6500) };
+    format!(
+        "{{\"out\":{},\"exposure\":{exposure},\"white\":{white},\
+         \"sun\":{{\"altitude\":{:.3},\"azimuth\":{:.3}}},\
+         \"camera\":{{\"eye\":{},\"forward\":{},\"up\":{},\"right\":{},\"focal\":{:.3},\"shift\":{:.6}}}}}",
+        text(out),
+        s.altitude,
+        s.azimuth,
+        list(c.eye.map(|v| v / 1000.0)),
+        list(c.forward),
+        list(c.up),
+        list(c.right()),
+        c.focal,
+        c.shift,
+    )
+}
+
+/// The JSON render.py reads: the model once, then a camera for every picture.
+fn job(p: &Project, (w, h): (u32, u32), q: Quality, glb: &str, frames: &[String]) -> String {
     let (mut glass, mut patterns) = (Vec::new(), Vec::new());
     let packs: Vec<assets::Asset> = assets::all().into_iter().filter(|a| a.cached()).collect();
     for (name, f) in surfaces(p) {
@@ -125,31 +154,19 @@ pub fn job(p: &Project, shot: &Shot, c: &Camera, q: Quality, glb: &str, out: &st
             at.join(",")
         )
     });
-    let (w, h) = size(c, q);
     let (samples, noise) = match q {
+        Quality::Rough => (24, 0.2),
         Quality::Draft => (48, 0.1),
         Quality::Full => (128, 0.03),
     };
-    // a room gets its light through the windows only
-    let (exposure, white) = if inside { (3.6, 8500) } else { (0.3, 6500) };
     format!(
-        "{{\"glb\":{},\"out\":{},\"size\":[{w},{h}],\"samples\":{samples},\"noise\":{noise},\
-         \"exposure\":{exposure},\"white\":{white},\"sky_strength\":0.12,\"sun_strength\":3.2,\
-         \"sun\":{{\"altitude\":{:.3},\"azimuth\":{:.3}}},\
-         \"camera\":{{\"eye\":{},\"forward\":{},\"up\":{},\"right\":{},\"focal\":{},\"shift\":{:.6}}},\
-         \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}]}}",
+        "{{\"glb\":{},\"size\":[{w},{h}],\"samples\":{samples},\"noise\":{noise},\
+         \"sky_strength\":0.12,\"sun_strength\":3.2,\
+         \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}],\"frames\":[{}]}}",
         text(glb),
-        text(out),
-        s.altitude,
-        s.azimuth,
-        list(c.eye.map(|v| v / 1000.0)),
-        list(c.forward),
-        list(c.up),
-        list(c.right()),
-        c.focal,
-        c.shift,
         glass.join(","),
-        patterns.join(",")
+        patterns.join(","),
+        frames.join(",")
     )
 }
 
@@ -210,8 +227,8 @@ impl Drop for Scratch {
     }
 }
 
-/// Runs a script of ours in Blender; the error is one line.
-pub(crate) fn blender(program: &Path, script: &str, input: &str) -> Result<(), String> {
+/// Runs a script of ours in Blender and gives what it said; the error is one line.
+pub(crate) fn blender(program: &Path, script: &str, input: &str) -> Result<String, String> {
     let ran = Command::new(program)
         .args([
             "--background",
@@ -223,7 +240,7 @@ pub(crate) fn blender(program: &Path, script: &str, input: &str) -> Result<(), S
         .output()
         .map_err(|e| format!("cannot run {}: {e}", program.display()))?;
     if ran.status.success() {
-        return Ok(());
+        return Ok(String::from_utf8_lossy(&ran.stdout).into_owned());
     }
     let all = [ran.stdout, ran.stderr].concat();
     let all = String::from_utf8_lossy(&all);
@@ -245,7 +262,9 @@ pub fn render(
     let tmp = Scratch::new("render")?;
     let glb = tmp.write("model.glb", &bimowl_glb::glb::write(p, None))?;
     let png = tmp.name("shot.png");
-    let job = tmp.write("job.json", job(p, shot, &c, q, &glb, &png).as_bytes())?;
+    let inside = !matches!(shot.stand, Stand::Around { .. });
+    let job = job(p, size(&c, q), q, &glb, &[frame(&c, inside, &png)]);
+    let job = tmp.write("job.json", job.as_bytes())?;
     blender(program, &tmp.write("render.py", SCRIPT.as_bytes())?, &job)?;
     let picture = std::fs::read(&png).map_err(|e| format!("Blender wrote no picture: {e}"))?;
     std::fs::write(out, untitled(&picture))
@@ -299,23 +318,26 @@ mod tests {
     fn the_job_says_where_the_camera_stands() {
         let (p, g) = model();
         let c = camera(&p, &g, &p.shots[0]).unwrap();
-        let j = job(&p, &p.shots[0], &c, Quality::Draft, "m \"x\".glb", "o.png");
+        let j = job(
+            &p,
+            size(&c, Quality::Draft),
+            Quality::Draft,
+            "m \"x\".glb",
+            &[frame(&c, false, "o.png")],
+        );
         for want in [
-            r#""glb":"m \"x\".glb","out":"o.png","size":[640,360],"samples":48"#,
-            r#""eye":[3,-10.1,1.7],"forward":[0,1,0],"up":[0,0,1],"right":[1,0,0],"focal":30"#,
+            r#""glb":"m \"x\".glb","size":[640,360],"samples":48"#,
+            r#""eye":[3,-10.1,1.7],"forward":[0,1,0],"up":[0,0,1],"right":[1,0,0],"focal":30.000"#,
             r#""sun":{"altitude":40.000,"azimuth":230.000}"#,
             r#"{"name":"tint","colour":[1,0,0]}],"patterns":["#,
-            r#""exposure":0.3,"white":6500"#,
+            r#""frames":[{"out":"o.png","exposure":0.3,"white":6500"#,
         ] {
             assert!(j.contains(want), "{want}\n{j}");
         }
         assert!(!j.contains("plain"));
         let c = camera(&p, &g, &p.shots[1]).unwrap();
         assert_eq!(size(&c, Quality::Draft), (400, 300));
-        assert!(
-            job(&p, &p.shots[1], &c, Quality::Full, "", "")
-                .contains(r#""exposure":3.6,"white":8500"#)
-        );
+        assert!(frame(&c, true, "").contains(r#""exposure":3.6,"white":8500"#));
     }
 
     #[test]

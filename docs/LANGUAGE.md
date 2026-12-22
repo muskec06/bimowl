@@ -211,7 +211,10 @@ Meaning of the clauses:
   Verticals stay vertical, unless `eye` is above the building: then it looks down. `sun` is month-day
   and clock time at the `site`. `bimowl shots` lists what comes out and
   `preview --shot street` draws it in perspective (no shadows);
-  `render --shot street --draft` makes a photorealistic picture if Blender is installed. Errors: E0032 bad `shot` or
+  `render --shot street --draft` makes a photorealistic picture if Blender is installed.
+  `render --path tour --draft` makes a film: the camera glides from shot to shot at one speed, and
+  the film cuts where something solid is in the way or between outside and a room; a shot left on
+  its own moves a little. Every shot has the same share of `seconds`. Errors: E0032 bad `shot` or
   `path`, E0131 name given twice, unknown space, level or shot, a sun without `site latitude`;
   W0511 camera inside something, W0512 building not in the picture, W0513 sun below the horizon.
 - Windows and doors have a frame and panes without being told: 60 mm aluminium and a sash per

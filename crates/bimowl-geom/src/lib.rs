@@ -15,6 +15,7 @@ use bimowl_core::model::{
 };
 use std::collections::{BTreeMap, HashMap};
 
+pub mod film;
 pub mod frames;
 pub mod joins;
 pub mod poly;

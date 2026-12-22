@@ -76,3 +76,10 @@
 - Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 --shot plaza -o /tmp/t.svg`
 - Decision: D-065
 - Open: no shadows, glass is opaque in the preview; tower-30 preview takes 2 s (0.7 s before 03b)
+
+### phase-8/05-blender-bridge — done (72ab7da)
+- What exists: crate `bimowl-render` (`render(p, g, shot, Quality, blender, out)`, `job`, `find`, src/render.py inside Blender); `bimowl render --shot <name> [--draft]`; scripts/setup-blender.sh (4.5.9, 38 s); workflow `render` (manual)
+- Next step will use: `job` JSON (samples, noise, exposure, white), `glass` list, GLB material names = look names; render.py `pane` as the pattern for replacing a material
+- Run: `bash scripts/setup-blender.sh && cargo run -q --release -p bimowl-cli -- render examples/house --shot garden --draft`
+- Decision: D-066
+- Open: on 4 CPU cores a draft (640 px) takes 8-12 s outside and 21-33 s inside; full 1920x1080 took 265 s (residential-6 street) and 873 s (tower-30 office); surfaces are plain colours

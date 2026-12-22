@@ -7,6 +7,7 @@ import json
 import math
 import os
 import sys
+import time
 import zipfile
 
 import bpy
@@ -176,30 +177,13 @@ for tree in job["trees"]:
     if tree["at"]:
         plant(tree)
 
-# camera: the picture is shifted, not tilted, to keep verticals vertical
-cam = job["camera"]
-data = bpy.data.cameras.new("shot")
-data.sensor_fit = "HORIZONTAL"
-data.sensor_width = 36.0
-data.lens = cam["focal"]
-data.shift_y = cam["shift"]
-data.clip_start, data.clip_end = 0.05, 5000.0
-camera = bpy.data.objects.new("shot", data)
-right, up, forward = (Vector(cam[k]) for k in ("right", "up", "forward"))
-turn = Matrix((right, up, -forward)).transposed().to_4x4()
-camera.matrix_world = Matrix.Translation(cam["eye"]) @ turn
+camera = bpy.data.objects.new("shot", bpy.data.cameras.new("shot"))
+camera.data.sensor_fit = "HORIZONTAL"
+camera.data.sensor_width = 36.0
+camera.data.clip_start, camera.data.clip_end = 0.05, 5000.0
 scene.collection.objects.link(camera)
 scene.camera = camera
 
-# light: a sky for the position of the sun, and the sun itself as a lamp
-altitude, azimuth = (math.radians(job["sun"][k]) for k in ("altitude", "azimuth"))
-to_sun = Vector(
-    (
-        math.cos(altitude) * math.sin(azimuth),
-        math.cos(altitude) * math.cos(azimuth),
-        math.sin(altitude),
-    )
-)
 world = bpy.data.worlds.new("sky")
 world.use_nodes = True
 scene.world = world
@@ -207,22 +191,14 @@ nodes, links = world.node_tree.nodes, world.node_tree.links
 sky = nodes.new("ShaderNodeTexSky")
 sky.sky_type = "NISHITA"
 sky.sun_disc = False
-sky.sun_elevation = max(altitude, 0.0)
-sky.sun_rotation = azimuth
 background = nodes["Background"]
 background.inputs["Strength"].default_value = job["sky_strength"]
 links.new(sky.outputs[0], background.inputs[0])
-if altitude > 0:
-    lamp = bpy.data.lights.new("sun", "SUN")
-    # the lower the sun the more air its light crosses: weaker and warmer
-    clear = max(math.sin(altitude), 0.05) ** 0.4
-    lamp.energy = job["sun_strength"] * clear
-    lamp.color = (1.0, 0.82 + 0.15 * clear, 0.62 + 0.32 * clear)
-    lamp.angle = math.radians(0.53)
-    sun = bpy.data.objects.new("sun", lamp)
-    sun.rotation_mode = "QUATERNION"
-    sun.rotation_quaternion = to_sun.to_track_quat("Z", "Y")
-    scene.collection.objects.link(sun)
+lamp = bpy.data.lights.new("sun", "SUN")
+lamp.angle = math.radians(0.53)
+sun = bpy.data.objects.new("sun", lamp)
+sun.rotation_mode = "QUATERNION"
+scene.collection.objects.link(sun)
 
 scene.render.engine = "CYCLES"
 cycles = scene.cycles
@@ -239,14 +215,53 @@ cycles.caustics_reflective = cycles.caustics_refractive = False
 view = scene.view_settings
 view.view_transform = "AgX"
 view.look = "AgX - Medium High Contrast"
-view.exposure = job["exposure"]
 # white as the camera sees it: the light of the sky alone is blue
 view.use_white_balance = True
-view.white_balance_temperature = job["white"]
 render = scene.render
 render.resolution_x, render.resolution_y = job["size"]
 render.resolution_percentage = 100
 render.image_settings.file_format = "PNG"
 render.image_settings.color_mode = "RGB"
-render.filepath = job["out"]
-bpy.ops.render.render(write_still=True)
+# from one picture to the next only the camera moves
+render.use_persistent_data = len(job["frames"]) > 1
+
+
+def aim(cam):
+    """The picture is shifted, not tilted, to keep verticals vertical."""
+    camera.data.lens = cam["focal"]
+    camera.data.shift_y = cam["shift"]
+    right, up, forward = (Vector(cam[k]) for k in ("right", "up", "forward"))
+    turn = Matrix((right, up, -forward)).transposed().to_4x4()
+    camera.matrix_world = Matrix.Translation(cam["eye"]) @ turn
+
+
+def light(at):
+    """A sky for the position of the sun, and the sun itself as a lamp."""
+    altitude, azimuth = math.radians(at["altitude"]), math.radians(at["azimuth"])
+    sky.sun_elevation = max(altitude, 0.0)
+    sky.sun_rotation = azimuth
+    sun.hide_render = altitude <= 0
+    # the lower the sun the more air its light crosses: weaker and warmer
+    clear = max(math.sin(altitude), 0.05) ** 0.4
+    lamp.energy = job["sun_strength"] * clear
+    lamp.color = (1.0, 0.82 + 0.15 * clear, 0.62 + 0.32 * clear)
+    flat = math.cos(altitude)
+    to_sun = (flat * math.sin(azimuth), flat * math.cos(azimuth), math.sin(altitude))
+    sun.rotation_quaternion = Vector(to_sun).to_track_quat("Z", "Y")
+
+
+lit = None
+for frame in job["frames"]:
+    start = time.monotonic()
+    aim(frame["camera"])
+    if frame["sun"] != lit:
+        lit = frame["sun"]
+        light(lit)
+    view.exposure = frame["exposure"]
+    view.white_balance_temperature = frame["white"]
+    # a picture appears under its name only when it is finished
+    part = frame["out"][:-4] + ".part.png"
+    render.filepath = part
+    bpy.ops.render.render(write_still=True)
+    os.replace(part, frame["out"])
+    print(f"bimowl: picture {time.monotonic() - start:.2f} s", flush=True)

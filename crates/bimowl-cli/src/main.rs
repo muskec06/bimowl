@@ -81,6 +81,9 @@ Commands:
   render <file|dir> --shot <name> [-o out.png] [--draft] [--blender <path>]
                      Photorealistic picture of a shot by Blender, which runs as its
                      own process and must be installed; --draft is small and quick.
+  render <file|dir> --path <name> [-o out.mp4] [--draft] [--frames 1..100] [--estimate]
+                     Film along a `path`. It cuts where a wall is in the way. Pictures
+                     stay in a folder beside it: run again to go on where it stopped.
   assets [fetch] [--blender <path>]
                      Texture packs for render: which there are, their licence and
                      whether they are downloaded; fetch downloads the missing ones.
@@ -480,7 +483,8 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 7] = [
+const SWITCHES: [&str; 8] = [
+    "--estimate",
     "--draft",
     "--json",
     "--no-lint",
@@ -626,11 +630,96 @@ fn assets(args: &[String]) -> ExitCode {
     }
 }
 
+/// `render --path tour`: every picture of the path, then the film.
+fn film(
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+    name: &str,
+    args: &[String],
+) -> Result<(), String> {
+    use bimowl_render::{Quality, film::Plan, find};
+    let Some(tour) = p.tours.iter().find(|t| t.name == name) else {
+        let names: Vec<&str> = p.tours.iter().map(|t| t.name.as_str()).collect();
+        let names = names.join(", ");
+        return Err(format!("unknown path \"{name}\"\n  hint: paths: {names}"));
+    };
+    let blender = find(flag(args, "--blender"))
+        .ok_or("no Blender found\n  hint: install it and use --blender <path>")?;
+    let q = match args.iter().any(|a| a == "--draft") {
+        true => Quality::Rough,
+        false => Quality::Full,
+    };
+    let out = flag(args, "-o").map_or_else(|| format!("{name}.mp4"), str::to_string);
+    let plan = Plan::new(p, g, tour, q, std::path::Path::new(&out))?;
+    let n = plan.count();
+    let range = match flag(args, "--frames") {
+        None => 1..=n,
+        Some(r) => {
+            let ends = r.split_once("..");
+            let ends = ends.and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?)));
+            match ends {
+                Some((a, b)) if 1 <= a && a <= b && b <= n => a..=b,
+                _ => return Err(format!("bad --frames {r}\n  hint: --frames 1..{n}")),
+            }
+        }
+    };
+    let (w, h) = plan.size();
+    println!("{name}: {n} pictures of {w}x{h}, {} a second", plan.fps);
+    for x in &plan.pieces {
+        let (a, b) = (x.frames.start + 1, x.frames.end);
+        println!("  {a}..{b} {}", x.shots.join(" to "));
+    }
+    let mut todo = plan.missing(&range);
+    let there = range.clone().count() - todo.len();
+    if there > 0 {
+        println!("{there} are there already");
+    }
+    let estimate = args.iter().any(|a| a == "--estimate");
+    if todo.len() > 3 || estimate && !todo.is_empty() {
+        // the first, the middle and the last one say how long the rest takes
+        let mut probe = vec![todo[0], todo[todo.len() / 2], todo[todo.len() - 1]];
+        probe.dedup();
+        let one = plan.render(&probe, &blender)?;
+        todo.retain(|i| !probe.contains(i));
+        println!(
+            "{one:.1} s a picture: about {:.0} min for the other {}",
+            (one * todo.len() as f64 / 60.0).ceil(),
+            todo.len()
+        );
+    }
+    if estimate {
+        return Ok(());
+    }
+    if !todo.is_empty() {
+        plan.render(&todo, &blender)?;
+    }
+    let left = plan.missing(&(1..=n)).len();
+    if left > 0 {
+        println!(
+            "{left} pictures of {} are still missing, no film yet",
+            plan.dir().display()
+        );
+        return Ok(());
+    }
+    plan.join(&blender)?;
+    println!("wrote {out}; its pictures are in {}", plan.dir().display());
+    Ok(())
+}
+
 fn render(path: &str, args: &[String]) -> ExitCode {
     use bimowl_render::{Quality, find, render, size};
     let Some((p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
+    if let Some(name) = flag(args, "--path") {
+        return match film(&p, &g, name, args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                println!("bimowl render: {e}");
+                ExitCode::from(1)
+            }
+        };
+    }
     let names: Vec<&str> = p.shots.iter().map(|s| s.name.as_str()).collect();
     let asked = flag(args, "--shot");
     let Some(shot) = p.shots.iter().find(|s| Some(s.name.as_str()) == asked) else {

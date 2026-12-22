@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/07-walkthrough-video
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/08-phase-9-plan
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-8-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -41,10 +41,17 @@ Rules: CLAUDE.md → "Session routine".
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | done | 72ab7da |
 | [06a-material-library](steps/phase-8/06a-material-library.md) | done | 0783e51 |
 | [06b-trees](steps/phase-8/06b-trees.md) | done | f0fdd29 |
-| [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | pending | |
+| [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | done | PENDING07 |
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-8/07-walkthrough-video — done (PENDING07)
+- What exists: geom `film::film(p, g, tour, fps) -> (Vec<Frame>, Vec<Piece>)`; render `film::Plan` (`missing`, `render`, `join`), src/join.py; render.py takes `frames`; `render --path tour [--draft] [--frames 1..100] [--estimate]`
+- Next step will use: docs/PROJECT.md §5 and §7, D-009, scripts/eval.py
+- Run: `cargo run -q --release -p bimowl-cli -- render examples/house --path tour --draft --estimate`
+- Decision: D-069
+- Open: draft of the house (12 s, 144 pictures of 480x270) took 17 min 47 s on 4 CPU cores; final quality is about 25 pictures a second at minutes each, so it needs a GPU or many machines (owner's decision); no way through doors
 
 ### phase-8/06b-trees — done (f0fdd29)
 - What exists: `site trees`; core `Trees`; geom `site::trees(p) -> Vec<Tree{name, at, z, height, side}>`, stand-in bodies `tree.N.stem|low|middle|top`; assets/models.txt, `assets::models()`, `Model::file`; render.py `plant`; W0514
@@ -59,13 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q --release -p bimowl-cli -- assets fetch`, then `render examples/residential-6 --shot street --draft`
 - Decision: D-067
 - Open: full 1920x1080 on 4 CPU cores: 138 s outside, 528 s inside (128 samples); draft 15 s and up to 49 s; Plaster001's real size is an estimate; no interior finishes, rooms look like a bare shell
-
-### phase-8/05-blender-bridge — done (72ab7da)
-- What exists: crate `bimowl-render` (`render(p, g, shot, Quality, blender, out)`, `job`, `find`, src/render.py inside Blender); `bimowl render --shot <name> [--draft]`; scripts/setup-blender.sh (4.5.9, 38 s); workflow `render` (manual)
-- Next step will use: `job` JSON (samples, noise, exposure, white), `glass` list, GLB material names = look names; render.py `pane` as the pattern for replacing a material
-- Run: `bash scripts/setup-blender.sh && cargo run -q --release -p bimowl-cli -- render examples/house --shot garden --draft`
-- Decision: D-066
-- Open: on 4 CPU cores a draft (640 px) takes 8-12 s outside and 21-33 s inside; full 1920x1080 took 265 s (residential-6 street) and 873 s (tower-30 office); surfaces are plain colours
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

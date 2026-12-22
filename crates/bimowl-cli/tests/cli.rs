@@ -23,6 +23,23 @@ fn render_says_what_is_missing() {
         said(&["--shot", "nope"]),
         "bimowl render: unknown shot \"nope\"\n  hint: shots: garden, living\n"
     );
+    assert_eq!(
+        said(&["--path", "nope"]),
+        "bimowl render: unknown path \"nope\"\n  hint: paths: tour\n"
+    );
+    let bad = said(&[
+        "--path",
+        "tour",
+        "--draft",
+        "--frames",
+        "9..200",
+        "--blender",
+        "b",
+    ]);
+    assert_eq!(
+        bad,
+        "bimowl render: bad --frames 9..200\n  hint: --frames 1..144\n"
+    );
     let none = said(&["--draft", "--shot", "garden", "--blender", "/nonexistent/b"]);
     assert!(none.starts_with("bimowl render: cannot run /nonexistent/b: "));
 }
