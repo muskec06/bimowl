@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/04-autolisp
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-22-phase-10-interim-3.md
+**Next step:** phase-10/05-revit-bridge
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-22-phase-10-interim-4.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
 ## Phases
@@ -44,11 +44,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | done | f9cfadd |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | done | 3eb7bba |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | done | 3f27ed2 |
-| [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
+| [04-autolisp](steps/phase-10/04-autolisp.md) | done | PENDING04 |
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/04-autolisp — done (PENDING04)
+- What exists: bimowl-dxf/src/lisp.rs (`lisp(drawing, subtitle, key)`), `draw --lisp`, scripts/lisp-check.py (evaluator, 122 files equal to their DXF), docs/AUTOCAD.md
+- Next step will use: nothing of this; 05 starts from the IFC (stable ids, D-011) and scripts/ids-check.py
+- Run: `python3 scripts/lisp-check.py examples/house`
+- Decision: D-092
+- Open: not run in AutoCAD or LT; every plan lies at the project's zero, so one storey per drawing; no `lisp` in the MCP tool
+- Remind the owner at the end of phase 10 (asked for): open house-L00.dwg, round-L00.dwg and house-L00.lsp in AutoCAD 2024
 
 ### phase-10/03-dwg-converter — done (3f27ed2)
 - What exists: bimowl-dwg (`Converter::find`, `convert`, `version`), `draw --dwg [--converter program]`; scripts/setup-libredwg.sh, scripts/dwg-check.py (122 drawings there and back: no entity, text, dimension, hatch or element id changed)
@@ -63,13 +71,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house`
 - Decision: D-090
 - Open: not opened in Twinmotion, D5 or Lumion; GLB files are larger by the texture coordinates
-
-### phase-10/01j-curved-ramps — done (f9cfadd)
-- What exists: `Ramp::rise`, `Project::ramp_track`; `Slope::{line, sides, arcs, winding}` in bimowl-geom; `chain` puts cut pieces together in sections; `winding` in ifcin recover.rs finds the arc again; tests/fixtures/winding
-- Next step will use: `Item::worn` and the material looks (glb lib.rs `Solid`, `worn`), shots and tours, for a GLB a renderer can take
-- Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/winding`
-- Decision: D-089
-- Open: whether a car can take the bend is not checked; sections along an arc show a slight wave (some 20 mm) from the triangles; one turn at most
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

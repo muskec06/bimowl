@@ -63,6 +63,26 @@ fn house_ground_floor_dxf() {
     }
 }
 
+/// The AutoLISP file is made from the DXF; scripts/lisp-check.py runs it.
+#[test]
+fn house_ground_floor_lisp() {
+    let d = drawing("house", "L00");
+    let s = bimowl_dxf::lisp(&d, "examples/house/main.bimowl", "house \"ş\"");
+    assert_eq!(
+        s,
+        bimowl_dxf::lisp(&d, "examples/house/main.bimowl", "house \"ş\"")
+    );
+    assert!(s.is_ascii());
+    // a backslash and a quote inside a string are marked, or the reader takes them
+    assert!(s.contains(r#"(setq bimowl:key "house \"\\U+015F\"")"#));
+    let data = s.split_once("(setq bimowl:data '(").unwrap().1;
+    let ents = data.lines().filter(|l| l.starts_with("  (\"")).count();
+    assert_eq!(ents, d.prims.len());
+    // points are lists of reals, and the height of a text is not part of its point
+    assert!(data.contains(" 0.0)(40 . 175.0)(1 . \"F12\")"));
+    assert!(!data.contains("vla-") && !data.contains("*D"));
+}
+
 /// An arched edge is one bulge, not a run of chords.
 #[test]
 fn arcs_are_bulges() {

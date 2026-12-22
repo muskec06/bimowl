@@ -72,6 +72,12 @@ dxf() {
     || { grep -v ": ok$" /tmp/bimowl-dxf.log | head -8; return 1; }
 }
 
+# AutoLISP files run by a small evaluator against the DXF (D-092)
+lisp() {
+  python3 scripts/lisp-check.py examples/house examples/residential-6 tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding >/tmp/bimowl-lisp.log 2>&1 \
+    || { grep -v ", ok$" /tmp/bimowl-lisp.log | head -8; return 1; }
+}
+
 # plans as DWG through LibreDWG and back (D-091); scripts/setup-libredwg.sh puts it there
 dwg() {
   [ -x "${XDG_CACHE_HOME:-$HOME/.cache}/bimowl/libredwg/dxf2dwg" ] \
@@ -92,7 +98,7 @@ glb() {
 # one whose module is not installed is skipped here and runs in the CI job ifc-validate.
 export BIMOWL=target/debug/bimowl
 out=$(mktemp -d); names=""
-for c in readme: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester dxf:ezdxf dwg:ezdxf glb:; do
+for c in readme: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester dxf:ezdxf lisp: dwg:ezdxf glb:; do
   n=${c%%:*}; m=${c#*:}; names="$names $n"
   if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
     echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"

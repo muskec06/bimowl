@@ -50,6 +50,8 @@ jobs:
         run: python3 scripts/foreign-ifc.py
       - name: DXF plans of every example pass the ezdxf audit
         run: python3 scripts/dxf-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/
+      - name: AutoLISP files draw what the DXF holds, and replace only their own
+        run: python3 scripts/lisp-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/
       - uses: actions/cache@v4
         with:
           path: ~/.cache/bimowl/libredwg

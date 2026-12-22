@@ -84,3 +84,10 @@
 - Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/roofs -o /tmp/roofs.svg`
 - Decision: D-088
 - Open: no voids or chimneys in a roof; the sideways push of a gable roof is not looked at; elevations do not cut wall heads off behind eaves
+
+### phase-10/01j-curved-ramps — done (f9cfadd)
+- What exists: `Ramp::rise`, `Project::ramp_track`; `Slope::{line, sides, arcs, winding}` in bimowl-geom; `chain` puts cut pieces together in sections; `winding` in ifcin recover.rs finds the arc again; tests/fixtures/winding
+- Next step will use: `Item::worn` and the material looks (glb lib.rs `Solid`, `worn`), shots and tours, for a GLB a renderer can take
+- Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/winding`
+- Decision: D-089
+- Open: whether a car can take the bend is not checked; sections along an arc show a slight wave (some 20 mm) from the triangles; one turn at most

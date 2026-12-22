@@ -37,13 +37,15 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 | --section S1 | --elevation north [-o file]
-                  | --all [-o dir]) [--dxf | --dwg [--converter program]]
+                  | --all [-o dir]) [--dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
                      that fits, as SVG (or layered DXF R2000 with --dxf, or DWG
                      with --dwg by a converter you have installed: ODA File
-                     Converter or LibreDWG). --all:
+                     Converter or LibreDWG). --lisp: an AutoLISP file whose
+                     command BIMOWL draws it into the open AutoCAD drawing and
+                     replaces it on the next run. --all:
                      every plan, section and elevation.
   qto <file|dir> [--by type|level|element|use] [--json]
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
@@ -206,11 +208,11 @@ fn main() -> ExitCode {
                     path,
                     v,
                     flag(&args, "-o"),
-                    (
-                        args.iter().any(|a| a == "--dxf"),
-                        args.iter().any(|a| a == "--dwg"),
-                        flag(&args, "--converter"),
-                    ),
+                    match args.iter().map(String::as_str).find_map(Format::of) {
+                        Some(f) => f,
+                        None => Format::Svg,
+                    },
+                    flag(&args, "--converter"),
                 ),
                 _ => {
                     eprintln!(
@@ -549,7 +551,7 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 10] = [
+const SWITCHES: [&str; 11] = [
     "--estimate",
     "--loads",
     "--draft",
@@ -558,6 +560,7 @@ const SWITCHES: [&str; 10] = [
     "--all",
     "--dxf",
     "--dwg",
+    "--lisp",
     "--stats",
     "--final",
 ];
@@ -2049,15 +2052,45 @@ enum View {
     All,
 }
 
-/// `(dxf, dwg, converter)`: the file wanted, and the program that makes a DWG.
+/// What `draw` writes.
+#[derive(Clone, Copy, PartialEq)]
+enum Format {
+    Svg,
+    Dxf,
+    Dwg,
+    Lisp,
+}
+
+impl Format {
+    fn of(flag: &str) -> Option<Format> {
+        match flag {
+            "--dxf" => Some(Format::Dxf),
+            "--dwg" => Some(Format::Dwg),
+            "--lisp" => Some(Format::Lisp),
+            _ => None,
+        }
+    }
+
+    fn ending(self) -> &'static str {
+        match self {
+            Format::Svg => "svg",
+            Format::Dxf => "dxf",
+            Format::Dwg => "dwg",
+            Format::Lisp => "lsp",
+        }
+    }
+}
+
+/// Writes drawings; `named` is the converter the user wants for DWG.
 fn draw(
     path: &str,
     view: View,
     out: Option<&str>,
-    (dxf, dwg, named): (bool, bool, Option<&str>),
+    format: Format,
+    named: Option<&str>,
 ) -> ExitCode {
     // before any drawing: is there a converter?
-    let converter = if dwg {
+    let converter = if format == Format::Dwg {
         let dirs = std::env::var_os("PATH").unwrap_or_default();
         match bimowl_dwg::Converter::find(named, &dirs) {
             Ok(c) => Some(c),
@@ -2086,11 +2119,7 @@ fn draw(
             .chain(Look::ALL.iter().map(|l| (l.name().to_string(), 2)))
             .collect(),
     };
-    let ext = match (dwg, dxf) {
-        (true, _) => "dwg",
-        (_, true) => "dxf",
-        _ => "svg",
-    };
+    let ext = format.ending();
     let stem = default_out(path, ext);
     let stem = stem.trim_end_matches(&format!(".{ext}"));
     for (name, kind) in &jobs {
@@ -2150,10 +2179,15 @@ fn draw(
             );
             continue;
         }
-        let text = if dxf {
-            bimowl_dxf::dxf(&d, &entry(path))
-        } else {
-            bimowl_draw::svg::svg(&d, &entry(path))
+        let text = match format {
+            Format::Lisp => {
+                // a name of its own that -o does not change: the next run finds the old by it
+                let model = std::path::Path::new(stem).file_name().unwrap_or_default();
+                let key = format!("{}-{name}", model.to_string_lossy());
+                bimowl_dxf::lisp(&d, &entry(path), &key)
+            }
+            Format::Dxf => bimowl_dxf::dxf(&d, &entry(path)),
+            _ => bimowl_draw::svg::svg(&d, &entry(path)),
         };
         if !write_out(&file, text.as_bytes()) {
             return ExitCode::from(1);
