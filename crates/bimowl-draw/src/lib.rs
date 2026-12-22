@@ -15,6 +15,9 @@ use bimowl_geom::{Geometry, Item, Profile};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
+use labels::{Field, Rect};
+
+pub mod labels;
 pub mod section;
 pub mod svg;
 
@@ -61,8 +64,9 @@ pub enum Shape {
     /// Text centred on the point.
     Text(Point2, Mm, String),
     /// Dimension of the distance `a`–`b`, its line offset by the third value along the
-    /// left normal of `a`→`b` (negative: right). The text is the length in whole mm.
-    Dim(Point2, Point2, Mm),
+    /// left normal of `a`→`b` (negative: right). The text is the length in whole mm; the last
+    /// value moves it from its place over the middle ([`labels::dim_text_at`]).
+    Dim(Point2, Point2, Mm, Point2),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -118,7 +122,7 @@ impl Drawing {
                 Shape::Polygon(v) | Shape::Hatch(v, _) => v.iter().for_each(|p| add(p, 0.0)),
                 Shape::Circle(c, r) | Shape::Arc(c, r, ..) => add(c, *r),
                 Shape::Text(p, h, _) => add(p, *h),
-                Shape::Dim(a, c, off) => {
+                Shape::Dim(a, c, off, _) => {
                     add(a, off.abs() + TEXT);
                     add(c, off.abs() + TEXT);
                 }
@@ -151,12 +155,17 @@ pub fn dump(d: &Drawing) -> String {
             Shape::Circle(c, r) => format!("circle {} r{}", pt(c), r1(*r)),
             Shape::Arc(c, r, a, b) => format!("arc {} r{} {}..{}", pt(c), r1(*r), r1(*a), r1(*b)),
             Shape::Text(c, h, t) => format!("text {} h{} {t}", pt(c), r1(*h)),
-            Shape::Dim(a, b, off) => format!(
-                "dim {} {} off{} = {}",
+            Shape::Dim(a, b, off, s) => format!(
+                "dim {} {} off{} = {}{}",
                 pt(a),
                 pt(b),
                 r1(*off),
-                dim_text(*a, *b)
+                dim_text(*a, *b),
+                if s.x == 0.0 && s.y == 0.0 {
+                    String::new()
+                } else {
+                    format!(" text moved {}", pt(s))
+                }
             ),
         };
         let _ = writeln!(s, "{} {body}{id}", p.layer);
@@ -172,7 +181,7 @@ pub fn dim_text(a: Point2, b: Point2) -> String {
 /// Offsets of the dimension rows outside the plan (mm): facade openings, grid, overall.
 const DIM_ROWS: [Mm; 3] = [700.0, 1300.0, 1900.0];
 
-/// Text placement that avoids earlier labels: tries a fixed list of shifts (D-042).
+/// Text placement of the sections, that avoids earlier labels: tries a fixed list of shifts (D-042).
 #[derive(Default)]
 struct Labels {
     boxes: Vec<(f64, f64, f64, f64)>,
@@ -215,10 +224,6 @@ impl Labels {
     }
 }
 
-fn text_width(t: &str, h: f64) -> f64 {
-    t.chars().count() as f64 * h * 0.6
-}
-
 /// Whether a space name was made from its corners (`A-1.H-3`) rather than given with `as`.
 fn auto_name(name: &str) -> bool {
     match name.split_once('.') {
@@ -229,7 +234,13 @@ fn auto_name(name: &str) -> bool {
 
 /// Facade chains (wall ends and jambs) on all four sides, grid chains and overall
 /// dimensions below and right of the plan (the grid bubbles are above and left), and the level mark.
-fn dimensions(p: &Project, level: &str, elev: Mm, walls: &[Vec<Point2>], d: &mut Drawing) {
+fn dimensions(
+    p: &Project,
+    (level, elev): (&str, Mm),
+    out: &[Point2],
+    walls: &[Vec<Point2>],
+    d: &mut Drawing,
+) {
     let pts: Vec<Point2> = walls.iter().flatten().copied().collect();
     let gx: Vec<Mm> = p.grid.x.iter().map(|a| a.position).collect();
     let gy: Vec<Mm> = p.grid.y.iter().map(|a| a.position).collect();
@@ -241,8 +252,7 @@ fn dimensions(p: &Project, level: &str, elev: Mm, walls: &[Vec<Point2>], d: &mut
     if x0 > x1 || y0 > y1 {
         return;
     }
-    // the rows start outside the balconies
-    let out = balcony_points(p, level);
+    // the rows start outside `out`
     let (bx0, bx1) = ext(&mut out.iter().map(|q| q.x));
     let (by0, by1) = ext(&mut out.iter().map(|q| q.y));
     let (x0, x1, y0, y1) = (x0.min(bx0), x1.max(bx1), y0.min(by0), y1.max(by1));
@@ -255,7 +265,11 @@ fn dimensions(p: &Project, level: &str, elev: Mm, walls: &[Vec<Point2>], d: &mut
         v.sort_by(f64::total_cmp);
         v.dedup_by(|a, b| (*a - *b).abs() < 1.0);
         for w in v.windows(2) {
-            d.push("A-DIMS", None, Shape::Dim(at(w[0]), at(w[1]), off));
+            d.push(
+                "A-DIMS",
+                None,
+                Shape::Dim(at(w[0]), at(w[1]), off, Point2::new(0.0, 0.0)),
+            );
         }
     };
     // facade chains: rectangle ends along each side of the cut walls' extent
@@ -293,6 +307,10 @@ fn dimensions(p: &Project, level: &str, elev: Mm, walls: &[Vec<Point2>], d: &mut
     let mark = format!("{level} {sign}{:.3}", elev.abs() / 1000.0);
     let at = Point2::new(x0 - 2.0 * BUBBLE - 2000.0, y0 - 2000.0 - 2.0 * BUBBLE);
     d.push("A-ANNO", None, Shape::Text(at, TEXT, mark));
+}
+
+fn add(a: Point2, d: Point2, t: f64) -> Point2 {
+    Point2::new(a.x + d.x * t, a.y + d.y * t)
 }
 
 fn sub(a: Point2, b: Point2) -> Point2 {
@@ -496,8 +514,6 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         .enumerate()
         .filter(|(i, _)| p.elements[*i].level == level)
         .collect();
-    grid(p, level, &mut d);
-
     // slab edges and slab voids, in projection
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Slab) {
         for s in &it.solids {
@@ -627,6 +643,7 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
     }
 
     // stair steps below the cut and the walking line
+    let mut ups = Vec::new();
     for (i, it) in on.iter().filter(|(_, it)| it.kind == Kind::Stair) {
         let id = it.id.to_string();
         for s in it.solids.iter().filter(|s| s.z0 < z) {
@@ -638,7 +655,7 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
             && let (Some(a), Some(b)) = (p.grid.resolve(&st.start), p.grid.resolve(&st.end))
         {
             d.push("A-STAIR", Some(&id), Shape::Line(a, b));
-            d.push("A-STAIR", Some(&id), Shape::Text(a, TEXT, "UP".into()));
+            ups.push((id, a, b));
         }
     }
 
@@ -653,8 +670,37 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         }
     }
 
-    // space labels: name (if given), usage and area; kept apart from each other
-    let mut labels = Labels::default();
+    // grid bubbles and dimension rows keep clear of the balconies and the door leaves
+    let mut out = balcony_points(p, level);
+    for pr in d.prims.iter().filter(|pr| pr.layer == "A-DOOR") {
+        if let Shape::Line(a, b) = pr.shape {
+            out.extend([a, b]);
+        }
+    }
+    let mut under = Drawing::default();
+    grid(p, &out, &mut under);
+    d.prims.splice(0..0, under.prims);
+    dimensions(p, (level, lv.elevation), &out, &cut_walls, &mut d);
+    let n = svg::scale(&d);
+    labels::settle_dims(&mut d, n);
+    annotate(p, &on, &cut_walls, &ups, n, &mut d);
+    Some(d)
+}
+
+/// Space labels, "UP" marks and door and window tags, each where it covers least (D-078).
+fn annotate(
+    p: &Project,
+    on: &[(usize, &Item)],
+    cut_walls: &[Vec<Point2>],
+    ups: &[(String, Point2, Point2)],
+    n: f64,
+    d: &mut Drawing,
+) {
+    let mut field = Field::of(d);
+    let size = |h: Mm| svg::text_size(h, n) * n;
+    let margin = 0.3 * n;
+
+    // space labels: name (if given), usage and area
     let spaces: Vec<(usize, &[Point2])> = on
         .iter()
         .filter(|(_, it)| it.kind == Kind::Space)
@@ -679,16 +725,17 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         };
         let id = it.id.to_string();
         let name = &p.elements[*i].name;
+        // `flat-1.hall`: the usage says it all; `flat.3`: the name does
+        let by_usage = name.ends_with(&format!(".{}", sp.usage)) || name == &sp.usage;
+        let by_name = name.starts_with(&format!("{}.", sp.usage));
         let mut lines = Vec::new();
-        if name.ends_with(&format!(".{}", sp.usage)) {
-            // `flat-1.hall`: the usage says it all
-        } else if !auto_name(name) && name != &sp.usage {
+        if !by_usage && !auto_name(name) {
             lines.push((name.clone(), TEXT));
         }
-        lines.push((
-            sp.usage.clone(),
-            if lines.is_empty() { TEXT } else { TEXT * 0.8 },
-        ));
+        if lines.is_empty() || !by_name {
+            let h = if lines.is_empty() { TEXT } else { TEXT * 0.8 };
+            lines.push((sp.usage.clone(), h));
+        }
         lines.push((
             format!("{} m2", r1(area(o).abs() / 1e6).trim_end_matches(".0")),
             TEXT * 0.8,
@@ -697,15 +744,56 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
             let all: Vec<&str> = lines.iter().map(|l| l.0.as_str()).collect();
             lines = vec![(all.join(", "), TEXT * 0.8)];
         }
-        let w = lines
+        let step = 1.6 * size(TEXT);
+        let line = |c: Point2, k: usize| {
+            let mid = (lines.len() - 1) as f64 / 2.0;
+            Point2::new(c.x, c.y + (mid - k as f64) * step)
+        };
+        let spots = spots(o, size(TEXT));
+        let places: Vec<(Vec<Rect>, f64)> = spots
             .iter()
-            .map(|(t, h)| text_width(t, *h))
-            .fold(0.0, f64::max);
-        let at = labels.place(centroid(o), w, TEXT, lines.len());
-        for (k, (t, h)) in lines.into_iter().enumerate() {
-            let q = Point2::new(at.x, at.y - k as f64 * 1.6 * TEXT);
-            d.push("A-AREA", Some(&id), Shape::Text(q, h, t));
+            .map(|(c, far)| {
+                let boxes: Vec<Rect> = lines
+                    .iter()
+                    .enumerate()
+                    .map(|(k, (t, h))| labels::text_box(line(*c, k), *h, t, n))
+                    .collect();
+                let out = boxes
+                    .iter()
+                    .flat_map(Rect::corners)
+                    .any(|q| !labels::inside(o, q));
+                (boxes, far + if out { 100.0 } else { 0.0 })
+            })
+            .collect();
+        let at = spots[field.take(&places, margin)].0;
+        for (k, (t, h)) in lines.iter().enumerate() {
+            d.push("A-AREA", Some(&id), Shape::Text(line(at, k), *h, t.clone()));
         }
+    }
+    // the foot of each flight, on the side it starts from
+    for (id, a, b) in ups {
+        let l = len(sub(*b, *a)).max(1e-9);
+        let along = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
+        let side = Point2::new(-along.y, along.x);
+        let s = size(TEXT);
+        let mut at = Vec::new();
+        for back in [1.2, 2.0, 3.0, 0.0, -1.0, -2.0] {
+            for x in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0] {
+                at.push(add(add(*a, along, -back * s), side, x * s));
+            }
+        }
+        let places: Vec<_> = at
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                let b = vec![labels::text_box(*c, TEXT, "UP", n)];
+                // in the stairwell, not behind its wall
+                let out = if field.parted(*a, *c) { 200.0 } else { 0.0 };
+                (b, i as f64 * 0.5 + out)
+            })
+            .collect();
+        let c = at[field.take(&places, 0.0)];
+        d.push("A-STAIR", Some(id), Shape::Text(c, TEXT, "UP".into()));
     }
     // door and window tags: the type name beside the opening
     let mid = {
@@ -716,7 +804,7 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
             v.iter().map(|q| q.y).sum::<f64>() / n,
         )
     };
-    for (i, it) in &on {
+    for (i, it) in on {
         let ty = match &p.elements[*i].data {
             ElementData::Door(x) => &x.door_type,
             ElementData::Window(x) => &x.window_type,
@@ -731,26 +819,69 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
             continue;
         };
         let h = TEXT * 0.7;
-        // on the side of the wall nearer the middle of the plan (inside the building)
+        // inside the building first (the side nearer the middle of the plan), then slid along
+        // the wall, further off, or on the other side
         let m = (f.u.0 + f.u.1) / 2.0;
-        let (c0, c1) = (f.at(m, f.v.0 - 2.0 * h), f.at(m, f.v.1 + 2.0 * h));
-        let c = if len(sub(c0, mid)) <= len(sub(c1, mid)) {
-            c0
+        let b0 = labels::text_box(mid, h, ty, n);
+        let half = if f.d.x.abs() > f.d.y.abs() {
+            (b0.3 - b0.1) / 2.0
         } else {
-            c1
+            (b0.2 - b0.0) / 2.0
         };
-        let at = labels.place(c, text_width(ty, h), h, 1);
+        let near = |v: f64| len(sub(f.at(m, v), mid));
+        let (v0, v1) = (f.v.0 - half, f.v.1 + half);
+        let sides = if near(v0) <= near(v1) {
+            [(v0, -1.0), (v1, 1.0)]
+        } else {
+            [(v1, 1.0), (v0, -1.0)]
+        };
+        let s = size(h);
+        let mut at = Vec::new();
+        for (k, (v, out)) in sides.into_iter().enumerate() {
+            for off in [0.8, 1.5, 2.5, 3.5] {
+                for x in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0] {
+                    let own = 4.0 * k as f64 + 1.5 * (off - 0.8) + f64::abs(x);
+                    at.push((f.at(m + x * s, v + out * off * s), own));
+                }
+            }
+        }
+        let places: Vec<_> = at
+            .iter()
+            .map(|(c, own)| (vec![labels::text_box(*c, h, ty, n)], *own))
+            .collect();
+        let at = at[field.take(&places, margin)].0;
         d.push(
             "A-ANNO",
             Some(&it.id.to_string()),
             Shape::Text(at, h, ty.clone()),
         );
     }
-    dimensions(p, level, lv.elevation, &cut_walls, &mut d);
-    Some(d)
 }
 
-/// Grid lines past the outer axes with a named bubble at the top / left end.
+/// Places for a label in an outline: the centroid, then a lattice over its box, near ones first;
+/// each with what its distance costs.
+fn spots(o: &[Point2], step: f64) -> Vec<(Point2, f64)> {
+    let c = centroid(o);
+    let ext = |g: &dyn Fn(&Point2) -> f64| {
+        o.iter()
+            .map(g)
+            .fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)))
+    };
+    let ((x0, x1), (y0, y1)) = (ext(&|q| q.x), ext(&|q| q.y));
+    // no more than 30 steps to a side, however large the space
+    let step = step.max((x1 - x0).max(y1 - y0) / 60.0);
+    let k = |a: f64| (a / step).floor() as i64;
+    let mut v = vec![(c, 0.0)];
+    for i in -k(c.x - x0)..=k(x1 - c.x) {
+        for j in -k(c.y - y0)..=k(y1 - c.y) {
+            let q = Point2::new(c.x + i as f64 * step, c.y + j as f64 * step);
+            v.push((q, 0.5 * ((i * i + j * j) as f64).sqrt()));
+        }
+    }
+    v.sort_by(|a, b| a.1.total_cmp(&b.1));
+    v
+}
+
 /// Corners of the balconies on `level`.
 fn balcony_points(p: &Project, level: &str) -> Vec<Point2> {
     p.elements_on(level)
@@ -763,7 +894,8 @@ fn balcony_points(p: &Project, level: &str) -> Vec<Point2> {
         .collect()
 }
 
-fn grid(p: &Project, level: &str, d: &mut Drawing) {
+/// Grid lines past the outer axes with a named bubble at the top / left end, outside `out`.
+fn grid(p: &Project, out: &[Point2], d: &mut Drawing) {
     let ext = |v: &[bimowl_core::model::Axis]| {
         v.iter().fold((f64::MAX, f64::MIN), |(a, b), x| {
             (a.min(x.position), b.max(x.position))
@@ -773,8 +905,6 @@ fn grid(p: &Project, level: &str, d: &mut Drawing) {
     if p.grid.x.is_empty() || p.grid.y.is_empty() {
         return;
     }
-    // the bubbles keep clear of the balconies
-    let out = balcony_points(p, level);
     let x0 = out.iter().fold(x0, |v, q| v.min(q.x));
     let y1 = out.iter().fold(y1, |v, q| v.max(q.y));
     for a in &p.grid.x {

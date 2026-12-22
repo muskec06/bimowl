@@ -87,7 +87,7 @@ fn every_cut_wall_once() {
 fn rows(d: &bimowl_draw::Drawing) -> std::collections::BTreeMap<i64, Vec<f64>> {
     let mut r = std::collections::BTreeMap::<i64, Vec<f64>>::new();
     for p in d.prims.iter().filter(|p| p.layer == "A-DIMS") {
-        if let Shape::Dim(a, b, off) = &p.shape {
+        if let Shape::Dim(a, b, off, _) = &p.shape {
             if (a.y - b.y).abs() < 1e-6 {
                 r.entry((a.y + off).round() as i64)
                     .or_default()
@@ -201,4 +201,20 @@ fn tower_elevation_shows_every_level_and_the_curtain_wall() {
         .filter(|p| p.layer == "A-GLAZ" && p.id.as_deref() == Some("L05/wall/1.A-H"))
         .count();
     assert_eq!(panes, 7 * 6 * 2);
+}
+
+/// Texts that lie on another text, a wall, a column, a door, a window or a stair.
+#[test]
+fn labels_do_not_collide() {
+    for ex in ["house", "residential-6", "tower-30"] {
+        let (p, g) = load(ex);
+        let mut all = Vec::new();
+        for lv in &p.levels {
+            let d = plan(&p, &g, &lv.name, CUT).unwrap();
+            for c in bimowl_draw::labels::collisions(&d) {
+                all.push(format!("{}: {c}", lv.name));
+            }
+        }
+        assert!(all.is_empty(), "{ex}: {} of\n{}", all.len(), all.join("\n"));
+    }
 }

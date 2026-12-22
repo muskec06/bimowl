@@ -28,6 +28,13 @@
 - Decision: D-074
 - Open: no engineer's program has opened the IFC; openings in walls are not cut; PyNite only by hand (matplotlib licence)
 
+### phase-9/05-structure-eval — done (0192eff)
+- What exists: eval task office-frame (own start, `expect` with flags such as `structure --loads`), 1 reference and 4 live runs; `outcome` lines (`eval-live.py failed`); `edit --new` with several lines; `test` ends with the cost against its limit; size hints say to close gaps first; closed pipe ends quietly (exit 141)
+- Next step will use: docs/PROJECT.md §5 phase 10 row, docs/reports/TEMPLATE.md (phase-end report)
+- Run: `python3 scripts/eval.py office-frame --verbose`
+- Decision: D-075
+- Open: live runs pass 1 of 4 (Haiku 1/2, Sonnet 0/2). Every recorded or left model was right; three runs took 19 to 21 calls of 15, and sonnet-2 also edited outside `./bw`. The agents repeat check, test and clash after they are clean
+
 ## Phase 9 steps
 
 | Step | Status | Commit |

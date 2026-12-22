@@ -52,6 +52,8 @@ fn house_ground_floor_dxf() {
     assert_eq!(ents, d.prims.len());
     let dims = p[a..b].iter().filter(|x| **x == (0, "DIMENSION")).count();
     assert!(dims > 10, "{dims} dimensions");
+    // the 300 mm wall ends have no room for their text: moved, and marked as moved (D-078)
+    assert!(p[a..b].contains(&(70, "161")) && p[a..b].contains(&(70, "33")));
     assert!(s.contains("\n  8\nA-WALL\n") && s.contains("\n1000\nL00/wall/1.A-C\n"));
     if let Some(dir) = std::env::var_os("DXF_OUT") {
         let dir = std::path::PathBuf::from(dir);

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/00b-plan-labels
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/01-one-verdict
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-9-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [00-autocad-opens-dxf](steps/phase-10/00-autocad-opens-dxf.md) | done | a6d756c |
-| [00b-plan-labels](steps/phase-10/00b-plan-labels.md) | pending | |
+| [00b-plan-labels](steps/phase-10/00b-plan-labels.md) | done | PENDING100B |
 | [01-one-verdict](steps/phase-10/01-one-verdict.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
@@ -39,6 +39,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/00b-plan-labels — done (PENDING100B)
+- What exists: crates/bimowl-draw/src/labels.rs (`Field::take`, `settle_dims`, `collisions`, `dim_text_at`), `annotate` and `spots` in lib.rs; test `labels_do_not_collide` (0 on every level of the three examples)
+- Next step will use: `fn test` and `fn clash` in crates/bimowl-cli/src/main.rs, `test` in crates/bimowl-mcp/src/lib.rs, docs/AGENT-PROMPT.md, scripts/eval-live.py
+- Run: `cargo test -q -p bimowl-draw`
+- Decision: D-078
+- Open: thin lines (grid, slab edge) may still pass under a text; sections and elevations keep the old placement; the text width in AutoCAD was estimated from one screenshot
 
 ### phase-10/00-autocad-opens-dxf — done (a6d756c)
 - What exists: bimowl-dxf `plain` (`\U+XXXX`), plot styles, multiline style, CLASSES, more header variables; scripts/dxf-check.py `raw` (handles, plot styles, classes, ASCII)
@@ -53,13 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q --release -p bimowl-cli -- test examples/tower-30 --final`
 - Decision: D-076
 - Open: Revit, AutoCAD, Twinmotion, D5 and Lumion are not available here; formats of D5 and Lumion and the terms of the Revit preview are unconfirmed
-
-### phase-9/05-structure-eval — done (0192eff)
-- What exists: eval task office-frame (own start, `expect` with flags such as `structure --loads`), 1 reference and 4 live runs; `outcome` lines (`eval-live.py failed`); `edit --new` with several lines; `test` ends with the cost against its limit; size hints say to close gaps first; closed pipe ends quietly (exit 141)
-- Next step will use: docs/PROJECT.md §5 phase 10 row, docs/reports/TEMPLATE.md (phase-end report)
-- Run: `python3 scripts/eval.py office-frame --verbose`
-- Decision: D-075
-- Open: live runs pass 1 of 4 (Haiku 1/2, Sonnet 0/2). Every recorded or left model was right; three runs took 19 to 21 calls of 15, and sonnet-2 also edited outside `./bw`. The agents repeat check, test and clash after they are clean
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

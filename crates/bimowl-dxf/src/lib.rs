@@ -9,6 +9,7 @@
 //! `BIMOWL`). Handles are numbered in writing order, so the output is deterministic (D-043).
 
 use bimowl_core::model::Point2;
+use bimowl_draw::labels::{DIM_TEXT, dim_text_at};
 use bimowl_draw::svg::{fit_scale, text_size};
 use bimowl_draw::{Drawing, LAYERS, Shape, dim_text};
 use std::fmt::Write;
@@ -124,17 +125,6 @@ fn add(a: Point2, b: Point2, k: f64) -> Point2 {
     Point2::new(a.x + b.x * k, a.y + b.y * k)
 }
 
-/// Text angle in degrees (y up), turned to read from the bottom or the right: (-90, 90].
-fn readable(d: Point2) -> f64 {
-    let mut a = d.y.atan2(d.x).to_degrees();
-    if a > 90.0 + 1e-6 {
-        a -= 180.0;
-    } else if a <= -90.0 + 1e-6 {
-        a += 180.0;
-    }
-    a
-}
-
 /// Geometry of a dimension at 1:`n`, in model mm: extension lines, dimension line and ticks,
 /// then the text.
 struct DimGeom {
@@ -147,7 +137,7 @@ struct DimGeom {
     text: String,
 }
 
-fn dim_geom(a: Point2, b: Point2, off: f64, n: f64) -> Option<DimGeom> {
+fn dim_geom(a: Point2, b: Point2, off: f64, shift: Point2, n: f64) -> Option<DimGeom> {
     let v = sub(b, a);
     let l = (v.x * v.x + v.y * v.y).sqrt();
     if l < 1e-9 {
@@ -166,18 +156,19 @@ fn dim_geom(a: Point2, b: Point2, off: f64, n: f64) -> Option<DimGeom> {
         (sub(a2, tick), add(a2, tick, 1.0)),
         (sub(b2, tick), add(b2, tick, 1.0)),
     ];
-    let angle = readable(d);
-    let r = angle.to_radians();
-    let mid = Point2::new((a2.x + b2.x) / 2.0, (a2.y + b2.y) / 2.0);
+    let (text_at, angle) = dim_text_at(a, b, off, shift, n);
     Some(DimGeom {
         lines,
-        text_at: add(mid, Point2::new(-r.sin(), r.cos()), 1.3 * n),
+        text_at,
         angle,
-        height: 2.0 * n,
+        height: DIM_TEXT * n,
         p2: b2,
         text: dim_text(a, b),
     })
 }
+
+/// Width factor of the texts: the stroke font is wide, and labels are placed for this width.
+const CHAR_WIDTH: f64 = 0.7;
 
 fn text(w: &mut W, owner: &str, layer: &str, at: Point2, h: f64, angle: f64, t: &str) {
     w.ent("TEXT", owner, layer);
@@ -185,6 +176,7 @@ fn text(w: &mut W, owner: &str, layer: &str, at: Point2, h: f64, angle: f64, t: 
     w.xy(10, at);
     w.f(40, h);
     w.t(1, t);
+    w.f(41, CHAR_WIDTH);
     if angle != 0.0 {
         w.f(50, angle);
     }
@@ -210,7 +202,7 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
         .prims
         .iter()
         .filter_map(|p| match p.shape {
-            Shape::Dim(a, b, off) => dim_geom(a, b, off, n),
+            Shape::Dim(a, b, off, t) => dim_geom(a, b, off, t, n),
             _ => None,
         })
         .collect();
@@ -348,7 +340,7 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
     t.p(2, "Standard");
     t.p(70, 0);
     t.f(40, 0.0);
-    t.f(41, 1.0);
+    t.f(41, CHAR_WIDTH);
     t.f(50, 0.0);
     t.p(71, 0);
     t.f(42, 2.5);
@@ -384,6 +376,8 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
         t.p(74, 0);
         t.p(77, 1);
         t.p(271, 0);
+        // a moved text leaves its dimension line where it is
+        t.p(279, 2);
         t.p(340, &style);
     }
     t.p(0, "ENDTAB");
@@ -509,9 +503,9 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
             Shape::Text(c, h, s) => {
                 text(&mut w, &ms, p.layer, *c, text_size(*h, n) * n, 0.0, s);
             }
-            Shape::Dim(a, b, off) => {
+            Shape::Dim(a, b, off, moved) => {
                 // zero-length dimensions have no block (same filter as `dims`)
-                if dim_geom(*a, *b, *off, n).is_none() {
+                if dim_geom(*a, *b, *off, *moved, n).is_none() {
                     continue;
                 }
                 let g = &dims[k];
@@ -522,7 +516,13 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
                 w.p(2, block);
                 w.xy(10, g.p2);
                 w.xy(11, g.text_at);
-                w.p(70, 33);
+                // 128: the text was moved from its place, and stays there
+                let own = if moved.x != 0.0 || moved.y != 0.0 {
+                    128
+                } else {
+                    0
+                };
+                w.p(70, 33 + own);
                 w.p(71, 5);
                 w.f(42, (sub(*b, *a).x.powi(2) + sub(*b, *a).y.powi(2)).sqrt());
                 w.p(3, "bimowl");

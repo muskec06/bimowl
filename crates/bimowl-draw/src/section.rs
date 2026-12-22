@@ -315,6 +315,7 @@ fn levels(p: &Project, (lo, hi): (f64, f64), n: f64, d: &mut Drawing) {
                 Point2::new(lo, w[0].elevation),
                 Point2::new(lo, w[1].elevation),
                 700.0 * k,
+                Point2::new(0.0, 0.0),
             ),
         );
     }

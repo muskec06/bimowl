@@ -4,7 +4,7 @@
 //! fits, paper millimetres as user units, one `<g>` per layer with CSS line weights, hatch
 //! patterns per material, a border and a title block. Text keeps its paper size at any scale.
 
-use crate::{Drawing, LAYERS, Shape};
+use crate::{Drawing, LAYERS, Shape, labels};
 use bimowl_core::model::Point2;
 use std::fmt::Write;
 
@@ -85,7 +85,12 @@ fn place(d: &Drawing) -> Place {
 
 /// A dimension in paper units: extension lines, dimension line, 45° ticks and the
 /// length text above the line, turned to read from the bottom or the right.
-fn dim(s: &mut String, pl: &Place, a: Point2, b: Point2, off: f64, id: &str) -> std::fmt::Result {
+fn dim(
+    s: &mut String,
+    pl: &Place,
+    (a, b, off, shift): (Point2, Point2, f64, Point2),
+    id: &str,
+) -> std::fmt::Result {
     let (pa, pb) = (pl.xy(&a), pl.xy(&b));
     let (dx, dy) = (pb.0 - pa.0, pb.1 - pa.1);
     let l = (dx * dx + dy * dy).sqrt();
@@ -123,19 +128,11 @@ fn dim(s: &mut String, pl: &Place, a: Point2, b: Point2, off: f64, id: &str) -> 
             f(p.1 + ty)
         )
     };
-    // text reads from the bottom or the right of the sheet: angle in [-90, 90)
-    let mut ang = uy.atan2(ux).to_degrees();
-    if ang >= 90.0 - 1e-6 {
-        ang -= 180.0;
-    } else if ang < -90.0 - 1e-6 {
-        ang += 180.0;
-    }
-    let mid = ((a2.0 + b2.0) / 2.0, (a2.1 + b2.1) / 2.0);
-    let r = ang.to_radians();
-    let tp = (mid.0 + r.sin() * 1.3, mid.1 - r.cos() * 1.3);
+    let (at, ang) = labels::dim_text_at(a, b, off, shift, pl.n);
+    let tp = pl.xy(&at);
     writeln!(
         s,
-        "<path d=\"{} {} M{},{} L{},{} {} {}\"{id}/><text x=\"{x}\" y=\"{y}\" font-size=\"2\" transform=\"rotate({r} {x} {y})\">{}</text>",
+        "<path d=\"{} {} M{},{} L{},{} {} {}\"{id}/><text x=\"{x}\" y=\"{y}\" font-size=\"{}\" transform=\"rotate({r} {x} {y})\">{}</text>",
         ext(pa, a2),
         ext(pb, b2),
         f(a2.0),
@@ -144,10 +141,11 @@ fn dim(s: &mut String, pl: &Place, a: Point2, b: Point2, off: f64, id: &str) -> 
         f(b2.1),
         tick(a2),
         tick(b2),
+        f(labels::DIM_TEXT),
         crate::dim_text(a, b),
         x = f(tp.0),
         y = f(tp.1),
-        r = f(ang),
+        r = f(-ang),
     )
 }
 
@@ -233,7 +231,7 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
                         r = f(r / pl.n)
                     )
                 }
-                Shape::Dim(a, b, off) => dim(&mut s, &pl, *a, *b, *off, &id),
+                Shape::Dim(a, b, off, t) => dim(&mut s, &pl, (*a, *b, *off, *t), &id),
                 Shape::Text(c, h, t) => {
                     let (x, y) = pl.xy(c);
                     // paper size of the text: model height at 1:100, never larger than a
