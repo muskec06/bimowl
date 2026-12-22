@@ -23,7 +23,7 @@ from ezdxf import recover
 
 LAYERS = {
     "0", "Defpoints", "S-GRID", "S-SLAB-EDGE", "A-WALL", "A-WALL-HATCH", "A-WALL-PRJ", "S-COLS",
-    "S-COLS-HATCH", "S-SLAB", "S-SLAB-HATCH", "A-DOOR", "A-GLAZ", "A-STAIR", "A-HRAL", "A-PRKG", "A-AREA", "A-LEVEL", "A-ANNO", "A-DIMS",
+    "A-WALL-LAYR", "A-CLNG", "S-COLS-HATCH", "S-SLAB", "S-SLAB-HATCH", "A-DOOR", "A-GLAZ", "A-STAIR", "A-HRAL", "A-PRKG", "A-AREA", "A-LEVEL", "A-ANNO", "A-DIMS",
 }
 
 

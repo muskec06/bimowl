@@ -226,12 +226,15 @@ Meaning of the clauses:
   timber, wood, stud): it is the type's `material`, with `core_volume` in the takeoff, and what prices and structure use. The
   others are in `bimowl qto --by layer` and priced by `map … layer`. Without `outside`, `inside` or
   `look` the faces look like the outer layers. A partition's first layer is only the outside where
-  the wall has one. Material words are free; known are also render, screed, stone, tile, board,
+  the wall has one. Plans and sections fill layer by layer, with lines between them in the DXF and
+  on sheets at 1:50; a slab shows its first layer above, its last below. Material words are free; known are also render, screed, stone, tile, board,
   stud, wool, eps, xps, membrane, carpet, paint, air (nothing to buy).
 - `finish <use>, … [floor <m>] [walls <m>] [ceiling <m> [drop <mm>]]`: areas from the room as drawn;
   `walls` where a wall that is not a curtain wall stands at its edge, up to the ceiling (`drop`
-  below the slab above), less doors, windows and openings. They are quantities and prices, not
-  bodies or loads yet. W0005 a use no space has.
+  below the slab above), less doors, windows and openings; floor and ceiling less slab openings. A
+  ceiling is also a body (12.5 mm) in GLB, preview and sections; all are IfcCovering of the room.
+  They have no load. W0005 a use no space has, W0526 a ceiling below a door or window head, or
+  above the underside of a beam.
 - `site` lines set the building on a plot; none of it is an element, a quantity or a cost. A
   neighbour's `size` is along the side by away from it, `gap` counts from the plot or from the far
   side of the street there, `at` from the west or south end of the side (default: its middle).
@@ -313,7 +316,8 @@ walls or columns), W0503 door/window/opening past a joined wall end, W0504 colum
 column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
-W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof, W0515 beam end on nothing, W0516 slab side free for more than
+W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
+W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing, W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and

@@ -32,12 +32,14 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 18] = [
+pub const LAYERS: [&str; 20] = [
     "S-GRID",
     "S-SLAB-EDGE",
     "A-WALL",
     "A-WALL-HATCH",
+    "A-WALL-LAYR",
     "A-WALL-PRJ",
+    "A-CLNG",
     "S-COLS",
     "S-COLS-HATCH",
     "S-SLAB",
@@ -347,6 +349,36 @@ fn len(a: Point2) -> f64 {
     a.x.hypot(a.y)
 }
 
+/// Fills a cut piece of a wall; one of layers, with its centre line, layer by layer.
+fn fill_wall(d: &mut Drawing, it: &Item, line: Option<&Track>, ring: &[Point2]) {
+    let id = it.id.to_string();
+    let Some(line) = line else {
+        let hatch = Shape::Hatch(ring.to_vec(), it.material.clone());
+        return d.push("A-WALL-HATCH", Some(&id), hatch);
+    };
+    let us = ring.iter().map(|q| line.local(*q).0);
+    let (u0, u1) = us.fold((f64::MAX, f64::MIN), |(a, b), u| (a.min(u), b.max(u)));
+    let strip = |at| line.strip(at, u0, u1);
+    for (i, l) in it.layers.iter().enumerate() {
+        let (ring, _) = strip(l.at);
+        let hatch = Shape::Hatch(ring, l.material.clone());
+        d.push("A-WALL-HATCH", Some(&id), hatch);
+        // the face towards the layer after it
+        if let Some(next) = it.layers.get(i + 1) {
+            let v = if next.at.0 >= l.at.1 - 1e-6 {
+                l.at.1
+            } else {
+                l.at.0
+            };
+            let (ring, _) = strip((v, v));
+            let half = &ring[..ring.len() / 2];
+            for q in half.windows(2) {
+                d.push("A-WALL-LAYR", Some(&id), Shape::Line(q[0], q[1]));
+            }
+        }
+    }
+}
+
 fn outline(p: &Profile) -> Option<&[Point2]> {
     match p {
         Profile::Polygon { outer, .. } => Some(outer),
@@ -615,6 +647,10 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
     let slab_arcs = d.arcs.len();
     for (i, it) in on.iter().filter(|(_, it)| it.kind == Kind::Wall) {
         let id = it.id.to_string();
+        let track = match &p.elements[*i].data {
+            ElementData::Wall(w) if !it.layers.is_empty() => p.wall_track(&w.path),
+            _ => None,
+        };
         let solids = match &it.pitched {
             Some(r) => r.at(z),
             None => it.solids.clone(),
@@ -648,8 +684,7 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
                 for (u0, u1) in subtract(u0, u1, &mut cuts) {
                     let (ring, arcs) = line.strip((right, left), u0, u1);
                     d.arcs.extend(arcs);
-                    let hatch = Shape::Hatch(ring.clone(), it.material.clone());
-                    d.push("A-WALL-HATCH", Some(&id), hatch);
+                    fill_wall(&mut d, it, track.as_ref(), &ring);
                     cut_walls.push(ring);
                 }
                 continue;
@@ -668,11 +703,7 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
                 .collect();
             for (u0, u1) in subtract(f.u.0, f.u.1, &mut cuts) {
                 let r = f.rect(u0, u1);
-                d.push(
-                    "A-WALL-HATCH",
-                    Some(&id),
-                    Shape::Hatch(r.clone(), it.material.clone()),
-                );
+                fill_wall(&mut d, it, track.as_ref(), &r);
                 if it.pitched.is_none() {
                     measured.push(r.clone());
                 }

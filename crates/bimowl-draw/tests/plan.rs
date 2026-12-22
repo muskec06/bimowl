@@ -265,3 +265,46 @@ fn a_set_back_floor_keeps_the_scale_of_the_floors_below() {
     let n = |l: &str| bimowl_draw::svg::scale(&plan(&p, &g, l, CUT).unwrap());
     assert_eq!([n("B1"), n("L00"), n("L02"), n("L11")], [250.0; 4]);
 }
+
+/// Layers one by one from the outside, and ceilings between the walls with the stairwell open.
+#[test]
+fn office_shows_layers_and_ceilings() {
+    let (p, g) = load("office");
+    let on = |d: &bimowl_draw::Drawing, layer: &str, id: &str| -> Vec<Shape> {
+        let of = d.prims.iter().filter(|x| x.layer == layer);
+        let of = of.filter(|x| x.id.as_deref() == Some(id));
+        of.map(|x| x.shape.clone()).collect()
+    };
+    let d = plan(&p, &g, "L00", CUT).unwrap();
+    // the west and the east wall: the outside is on opposite sides
+    for (id, outward) in [("L00/wall/A.1-3", -1.0), ("L00/wall/D.1-3", 1.0)] {
+        let mut wool = Vec::new();
+        let mut core = Vec::new();
+        for s in on(&d, "A-WALL-HATCH", id) {
+            let Shape::Hatch(ring, m) = s else { continue };
+            let x = ring.iter().map(|q| q.x).sum::<f64>() / ring.len() as f64;
+            match m.as_str() {
+                "wool" => wool.push(x),
+                "masonry" => core.push(x),
+                _ => {}
+            }
+        }
+        assert!(!wool.is_empty() && !core.is_empty(), "{id}");
+        assert!((wool[0] - core[0]) * outward > 0.0, "{id}: wool outside");
+        assert!(!on(&d, "A-WALL-LAYR", id).is_empty(), "{id}");
+    }
+    let s = section(&p, &g, "S1").unwrap();
+    let ceilings = s.prims.iter().filter(|x| x.layer == "A-CLNG");
+    let mut n = 0;
+    for c in ceilings {
+        let Shape::Polygon(r) = &c.shape else {
+            continue;
+        };
+        let (lo, hi) = r
+            .iter()
+            .fold((f64::MAX, f64::MIN), |(a, b), q| (a.min(q.y), b.max(q.y)));
+        assert!((hi - lo - 12.5).abs() < 1e-6);
+        n += 1;
+    }
+    assert!(n >= 2, "{n} ceilings cut");
+}

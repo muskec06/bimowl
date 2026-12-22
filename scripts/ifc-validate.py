@@ -125,6 +125,61 @@ def stored_quantities(f, rows):
     return errs[:5], n
 
 
+def coverings(f, d):
+    """Areas of what rooms wear, stored and (ceilings) from the kernel, against the takeoff (m2)."""
+    import ifcopenshell.geom
+    import ifcopenshell.util.element
+    settings = ifcopenshell.geom.settings()
+    rows = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "layer", "--json"],
+                                     check=True, capture_output=True, text=True).stdout)["rows"]
+    want, stored, body = {}, {}, {}
+    for r in rows:
+        if r["on"] in ("floor", "walls", "ceiling"):
+            key = (r["on"], r["material"])
+            want[key] = want.get(key, 0.0) + r["q"]["area"]
+    for c in f.by_type("IfcCovering"):
+        key = (c.Name, ifcopenshell.util.element.get_material(c).Name)
+        q = ifcopenshell.util.element.get_psets(c, qtos_only=True)
+        q = q.get("Qto_CoveringBaseQuantities", {}).get("NetArea", 0.0)
+        stored[key] = stored.get(key, 0.0) + q
+        if c.Representation:
+            g = ifcopenshell.geom.create_shape(settings, c).geometry
+            body[key] = body.get(key, 0.0) + upper_area(g)
+        elif c.Name == "ceiling":
+            body[key] = body.get(key, 0.0)
+    errs = []
+    for got, name in ((stored, "stored"), (body, "kernel")):
+        keys = [k for k in want if name == "stored" or k[0] == "ceiling"]
+        for k in sorted(set(keys) | set(got)):
+            a, b = got.get(k, 0.0), want.get(k, 0.0)
+            if abs(a - b) > VOLUME_TOLERANCE * max(b, 1e-9):
+                errs.append(f"covering {k[1]} on {k[0]}: {a:.3f} {name}, {b:.3f} in qto")
+    return errs, sum(body.values())
+
+
+def laid(f):
+    """The thickness of layered walls and slabs lies where the layer set usage says (mm)."""
+    import ifcopenshell.geom
+    import ifcopenshell.util.element
+    settings = ifcopenshell.geom.settings()  # in the coordinates of the element
+    errs, n = [], 0
+    for rel in f.by_type("IfcRelAssociatesMaterial"):
+        u = rel.RelatingMaterial
+        if not u.is_a("IfcMaterialLayerSetUsage"):
+            continue
+        axis = {"AXIS2": 1, "AXIS3": 2}[u.LayerSetDirection]
+        total = sum(l.LayerThickness for l in u.ForLayerSet.MaterialLayers)
+        a = u.OffsetFromReferenceLine
+        b = a + (total if u.DirectionSense == "POSITIVE" else -total)
+        for e in rel.RelatedObjects:
+            v = ifcopenshell.geom.create_shape(settings, e).geometry.verts[axis::3]
+            n += 1
+            # a joined end may be cut slanted, never thicker
+            if abs(min(v) * 1000 - min(a, b)) > 0.1 or abs(max(v) * 1000 - max(a, b)) > 0.1:
+                errs.append(f"{e.Tag}: {min(v):.4f} to {max(v):.4f} m, layers {a} to {b} mm")
+    return errs[:5], n
+
+
 DETAIL = []
 
 
@@ -164,6 +219,13 @@ def check_example(d, tmp):
             ref = totals.get(key, 0.0)
             if abs(v - ref) > VOLUME_TOLERANCE * max(ref, 1e-9):
                 errs.append(f"{key[0]} {key[1]}: {v:.3f} in IFC kernel, {ref:.3f} in qto")
+        cerrs, ceilings = coverings(f, d)
+        lerrs, n = laid(f)
+        errs += cerrs + lerrs
+        if ceilings:
+            note += f", ceilings {ceilings:.3f}"
+        if n:
+            note += f", {n} layer usages"
         note += ", kernel " + " ".join(f"{k}.{m} {v:.3f}" for (k, m), v in sorted(got.items()))
     if errs:
         for e in errs:

@@ -121,3 +121,10 @@
 - Decision: D-093
 - Open: nothing was run in Revit; rooms arrive as generic models; doors and windows have no material in the IFC; Autodesk's MCP preview has no tool for IFC import, its terms were not found
 - Remind the owner at the end of phase 10 (asked for): open house-L00.dwg, round-L00.dwg and house-L00.lsp in AutoCAD 2024; link tower-30.ifc in Revit if there is one
+
+### phase-10/05b-review-fixes — done (8a8dc09)
+- What exists: `Storeys` (structure/lib.rs) remembers what stands at a height; one `Near` per height and room boxes in loads.rs; `clashes` skips pairs on other storeys; `warnings_on` for callers that have path and measures
+- Next step will use: scripts/eval-live.py, evals/tasks/podium-new
+- Run: `bimowl clash examples/tower-30`
+- Decision: D-094 (building services are phase 11, productization phase 12)
+- Open: tower of 119 typical storeys (19,866 elements, not in the repo), best of three, before and after: clash 4.2 → 0.4 s, structure 4.1 → 1.4 s, check 3.4 → 2.6 s; tower-30: 271 → 43, 845 → 321, 477 → 365 ms. What is left grows with the floor area; IFC of that tower takes 0.7 s (§7 asks for 2 s)

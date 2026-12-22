@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, HashMap};
 pub mod film;
 pub mod frames;
 pub mod joins;
+pub mod layers;
 pub mod parking;
 pub mod poly;
 pub mod rake;
@@ -27,6 +28,7 @@ pub mod site;
 pub mod slope;
 pub mod sun;
 
+pub use layers::Strip;
 pub use rake::Rake;
 pub use roof::{Pitched, Roof};
 pub use slope::Slope;
@@ -103,8 +105,11 @@ pub struct Item {
     pub solids: Vec<Prism>,
     /// Prisms cut out of the solids (openings, doors and windows hosted by a wall).
     pub voids: Vec<Prism>,
-    /// A window, door or curtain wall in detail (`solids` is the whole of it); else empty.
+    /// A window, door or curtain wall in detail (`solids` is the whole of it), or the ceiling in a
+    /// room; else empty.
     pub parts: Vec<Part>,
+    /// Where the layers of a wall or slab lie; empty for one material.
+    pub layers: Vec<Strip>,
     /// Looks its type asks for.
     pub worn: Worn,
     /// The body of a wall that is outside on one side, if its type looks different there.
@@ -610,6 +615,7 @@ pub fn build(p: &Project) -> Geometry {
             solids,
             voids: Vec::new(),
             parts,
+            layers: Vec::new(),
             worn: Worn::default(),
             sides: None,
             slope,
@@ -653,6 +659,37 @@ pub fn build(p: &Project) -> Geometry {
             }
             _ => {}
         }
+    }
+    for (i, e) in p.elements.iter().enumerate() {
+        let (all, th) = match &e.data {
+            ElementData::Wall(w) => match t.wall.get(&w.wall_type) {
+                Some(t) if !t.layers.is_empty() => (&t.layers, t.thickness),
+                _ => continue,
+            },
+            ElementData::Slab(s) => {
+                if let Some(t) = t
+                    .slab
+                    .get(&s.slab_type)
+                    .filter(|_| items[i].pitched.is_none())
+                {
+                    items[i].layers = layers::strips(&t.layers, 0.0, -1.0);
+                }
+                continue;
+            }
+            _ => continue,
+        };
+        let Some((line, ..)) = walls.get(&i).filter(|_| items[i].pitched.is_none()) else {
+            continue;
+        };
+        // the first layer is outside; between rooms it is on the left
+        let way = match outside(p, &items, e, (line, th)) {
+            Faces::Outside(false) => 1.0,
+            _ => -1.0,
+        };
+        items[i].layers = layers::strips(all, -way * th / 2.0, way);
+    }
+    for (i, part) in layers::ceilings(p, &items) {
+        items[i].parts.push(part);
     }
     for (i, e) in p.elements.iter().enumerate() {
         let ty = e.type_name().unwrap_or_default().to_string();

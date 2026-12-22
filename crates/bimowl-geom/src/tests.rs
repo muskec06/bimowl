@@ -379,3 +379,33 @@ fn a_wall_to_a_terrace_and_a_free_wall_show_their_outside() {
     assert!(outer.iter().all(|q| q.y <= 5000.0), "{outer:?}");
     assert_eq!(sides("L00/wall/free"), Some((1, 0)));
 }
+
+#[test]
+fn ceilings_hang_below_the_slab_and_leave_stairwells_open() {
+    let p = project(
+        "building \"C\"\ngrid x A..C every 5000\ngrid y 1..2 every 5000\n\
+         level L00 at 0 use t\nlevel RF at 3000 use r\n\
+         type wall W thickness 200 material masonry\n\
+         type slab S layers screed 50, concrete 150\n\
+         finish office ceiling board drop 300\n\
+         template t\n  wall W along 1, 2\n  wall W along A, C\n  space office within A/1 .. C/2\n\
+         template r\n  slab S within A/1 .. C/2\n  void within A/1 .. B/2 as well\n",
+    );
+    let g = build(&p);
+    let room = g.items.iter().find(|i| i.kind == Kind::Space).unwrap();
+    let body = &room.parts[0].solids[0];
+    assert_eq!((body.z0, body.z1), (2500.0, 2512.5));
+    let slab = g.items.iter().find(|i| i.kind == Kind::Slab).unwrap();
+    let hole = slab.solids[0].profile.area();
+    assert!((body.profile.area() - hole).abs() < 1.0);
+    assert!(hole < 50e6);
+    let bodies = slab.layer_bodies(None);
+    let z: Vec<_> = bodies
+        .iter()
+        .map(|(l, b)| (&*l.material, b.z0, b.z1))
+        .collect();
+    assert_eq!(
+        z,
+        [("screed", 2950.0, 3000.0), ("concrete", 2800.0, 2950.0)]
+    );
+}

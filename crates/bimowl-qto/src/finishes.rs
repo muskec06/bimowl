@@ -1,62 +1,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! What rooms wear: floor and ceiling have the area of the room; walls are counted where a
+//! What rooms wear: floor and ceiling have the area of the room without openings in the slab; walls are counted where a
 //! solid wall stands at its edge, from the floor to the ceiling, less doors, windows and openings.
 
 use crate::{Face, M2, Measure, Row};
 use bimowl_core::model::{ElementData, Mm, Point2, Project};
-use bimowl_geom::{Geometry, Item, Profile, poly};
+use bimowl_geom::layers::Slabs;
+use bimowl_geom::{Geometry, Item, Profile};
 use std::collections::BTreeMap;
 
 /// How far beside the face of a wall the edge of a room may lie and still be at that wall.
 const BESIDE: Mm = 100.0;
 const AT: (Mm, Mm) = (-BESIDE, BESIDE);
 
-/// The walls and slabs of a level, with their thickness.
-#[derive(Default)]
-struct Storey<'a> {
-    walls: Vec<(&'a Item, Mm)>,
-    slabs: Vec<(&'a Item, Mm)>,
-}
-
-type Storeys<'a> = BTreeMap<&'a str, Storey<'a>>;
-
-fn storeys<'a>(p: &'a Project, g: &'a Geometry) -> Storeys<'a> {
-    let mut all = Storeys::new();
+/// The walls of each level with their thickness.
+fn walls<'a>(p: &'a Project, g: &'a Geometry) -> BTreeMap<&'a str, Vec<(&'a Item, Mm)>> {
+    let mut all: BTreeMap<&str, Vec<_>> = BTreeMap::new();
     for (e, it) in p.elements.iter().zip(&g.items) {
         match &e.data {
             ElementData::Wall(w) if it.parts.is_empty() => {
                 let th = p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness);
-                all.entry(&e.level).or_default().walls.push((it, th));
-            }
-            ElementData::Slab(s) if it.pitched.is_none() => {
-                let th = p.types.slab.get(&s.slab_type).map_or(0.0, |t| t.thickness);
-                all.entry(&e.level).or_default().slabs.push((it, th));
+                all.entry(&e.level).or_default().push((it, th));
             }
             _ => {}
         }
     }
     all
-}
-
-/// The height from the floor of a room to its ceiling, or to the slab above.
-fn clear(p: &Project, on: &Storeys, level: &str, room: &Item, drop: Mm) -> Mm {
-    let Some(body) = room.solids.first() else {
-        return 0.0;
-    };
-    let ring = outline(room);
-    let n = ring.len().max(1) as f64;
-    let mid = Point2::new(
-        ring.iter().map(|q| q.x).sum::<Mm>() / n,
-        ring.iter().map(|q| q.y).sum::<Mm>() / n,
-    );
-    let covers = |it: &Item| {
-        let mut parts = it.solids.iter();
-        parts.any(|s| poly::inside(mid, ring_of(&s.profile)))
-    };
-    let above = p.level_above(level).and_then(|l| on.get(l.name.as_str()));
-    let slab = above.and_then(|s| s.slabs.iter().find(|x| covers(x.0)));
-    (body.z1 - body.z0 - slab.map_or(0.0, |x| x.1) - drop).max(0.0)
 }
 
 fn ring_of(x: &Profile) -> &[Point2] {
@@ -182,7 +151,7 @@ pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face,
     if p.types.finishes.is_empty() {
         return;
     }
-    let on = storeys(p, g);
+    let (on, slabs) = (walls(p, g), Slabs::new(p, &g.items));
     for ((e, it), row) in p.elements.iter().zip(&g.items).zip(rows) {
         let ElementData::Space(s) = &e.data else {
             continue;
@@ -191,12 +160,23 @@ pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face,
             continue;
         };
         let area = row.get(Measure::Area).unwrap_or(0.0);
-        let around = on.get(e.level.as_str()).map_or(&[][..], |x| &x.walls);
-        let high = clear(p, &on, &e.level, it, f.drop);
+        let around = on.get(e.level.as_str()).map_or(&[][..], |x| x);
+        let high = (slabs.headroom(&e.level, it) - f.drop).max(0.0);
+        let hole = |h: &Vec<Point2>| {
+            let profile = Profile::Polygon {
+                outer: h.clone(),
+                holes: Vec::new(),
+            };
+            profile.area() * M2
+        };
+        // stairwells are neither floor nor ceiling
+        let open: f64 = slabs.holes(&e.level, outline(it)).iter().map(hole).sum();
+        let ceiling = it.parts.first().map(|x| &x.solids[0].profile);
+        let ceiling = ceiling.map(|x| x.area() * M2);
         let each = [
-            (Face::Floor, &f.floor, area),
+            (Face::Floor, &f.floor, area - open),
             (Face::Walls, &f.walls, sides(it, around, high) * M2),
-            (Face::Ceiling, &f.ceiling, area),
+            (Face::Ceiling, &f.ceiling, ceiling.unwrap_or(area)),
         ];
         for (face, material, area) in each {
             if let Some(m) = material {

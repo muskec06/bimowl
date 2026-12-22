@@ -9,7 +9,7 @@
 //! a level dimension chain and the crossing grid axes complete the sheet.
 
 use super::{BUBBLE, Drawing, Labels, Shape, TEXT, circle_points};
-use bimowl_core::model::{AxisDir, Kind, Look, Mm, Point2, Project, SectionCut};
+use bimowl_core::model::{AxisDir, ElementData, Kind, Look, Mm, Point2, Project, SectionCut};
 use bimowl_geom::poly::covers as covers_all;
 use bimowl_geom::roof::Face;
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
@@ -425,6 +425,26 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
             }
             continue;
         }
+        let track = match &p.elements[k].data {
+            ElementData::Wall(w) if !it.layers.is_empty() => p.wall_track(&w.path),
+            _ => None,
+        };
+        for (l, s) in it.layer_bodies(track.as_ref()) {
+            let Some((_, fill)) = cut_layers(it.kind) else {
+                continue;
+            };
+            for (a, b) in pl.cut(&s.profile) {
+                let (a, b) = clip(a, b);
+                if b - a < 1e-6 {
+                    continue;
+                }
+                for q in rect_minus((a, s.z0, b, s.z1), &voids) {
+                    let shape = Shape::Hatch(rect_pts(q), l.material.clone());
+                    d.push(fill, Some(&id), shape);
+                    d.push("A-WALL-LAYR", Some(&id), Shape::Polygon(rect_pts(q)));
+                }
+            }
+        }
         for s in &it.solids {
             for (a, b) in pl.cut(&s.profile) {
                 let (a, b) = clip(a, b);
@@ -438,11 +458,10 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
                 match cut_layers(it.kind) {
                     Some((line, fill)) => {
                         for q in rect_minus(r, &voids) {
-                            d.push(
-                                fill,
-                                Some(&id),
-                                Shape::Hatch(rect_pts(q), it.material.clone()),
-                            );
+                            if it.layers.is_empty() {
+                                let shape = Shape::Hatch(rect_pts(q), it.material.clone());
+                                d.push(fill, Some(&id), shape);
+                            }
                             d.push(line, Some(&id), Shape::Polygon(rect_pts(q)));
                             solid.push(q);
                         }
@@ -451,6 +470,20 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
                         if let Some(l) = line_layer(it.kind) {
                             d.push(l, Some(&id), Shape::Polygon(rect_pts(r)));
                         }
+                    }
+                }
+            }
+        }
+    }
+    // ceilings go from wall to wall
+    for it in g.items.iter().filter(|it| it.kind == Kind::Space) {
+        for s in it.parts.iter().flat_map(|x| &x.solids) {
+            for (a, b) in pl.cut(&s.profile) {
+                let (a, b) = clip(a, b);
+                if b - a > 1e-6 {
+                    for q in rect_minus((a, s.z0, b, s.z1), &solid) {
+                        let shape = Shape::Polygon(rect_pts(q));
+                        d.push("A-CLNG", Some(&it.id.to_string()), shape);
                     }
                 }
             }

@@ -548,6 +548,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         index.insert(e.id, geometry.items.len());
         geometry.items.push(Item {
             parts: Vec::new(),
+            layers: Vec::new(),
             worn: Default::default(),
             sides: None,
             slope: None,

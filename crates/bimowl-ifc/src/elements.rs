@@ -8,12 +8,54 @@
 use super::Ifc;
 use super::step::{Ref, list, opt, real, s};
 use bimowl_core::model::{
-    Arc, Edge, ElementData, Kind, Layer, OpeningHost, Point2, core, ifc_global_id,
+    Arc, Edge, Element, ElementData, Kind, Layer, OpeningHost, Point2, Project, RoomFinish, Track,
+    core, ifc_global_id,
 };
 use bimowl_geom::roof::{Face, Foot, Pitched};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
 use bimowl_qto::{Measure, Takeoff};
 use std::collections::BTreeMap;
+
+/// How the layers of a level wall or slab lie in it: the centre line of a wall, the sense along the
+/// axis across the element, and where the first layer starts. The layers of a curved wall are in
+/// its type only.
+fn laid(
+    p: &Project,
+    e: &Element,
+    it: &Item,
+    base: f64,
+) -> Option<(Option<Track>, &'static str, f64)> {
+    let (first, last) = (it.layers.first()?, it.layers.last()?);
+    if it.slope.is_some() || it.rake.is_some() || it.pitched.is_some() {
+        return None;
+    }
+    let ElementData::Wall(w) = &e.data else {
+        return Some((None, ".NEGATIVE.", it.solids.first()?.z1 - base));
+    };
+    let line = p.wall_track(&w.path).filter(|l| l.arc.is_none())?;
+    Some(match first.at.0 <= last.at.0 {
+        true => (Some(line), ".POSITIVE.", first.at.0),
+        false => (Some(line), ".NEGATIVE.", first.at.1),
+    })
+}
+
+/// A piece of a wall in the coordinates of its centre line.
+fn in_wall(s: &Prism, line: Option<&Track>) -> Prism {
+    let (Some(line), Profile::Polygon { outer, .. }) = (line, &s.profile) else {
+        return s.clone();
+    };
+    let local = |q: &Point2| {
+        let (u, v) = line.local(*q);
+        Point2::new(u, v)
+    };
+    Prism {
+        profile: Profile::Polygon {
+            outer: outer.iter().map(local).collect(),
+            holes: Vec::new(),
+        },
+        ..*s
+    }
+}
 
 impl Ifc<'_> {
     /// A closed curve; true arcs where `arcs` has them.
@@ -59,8 +101,15 @@ impl Ifc<'_> {
     /// Profile definition; slab holes are left to openings (`holes` are not written).
     fn profile(&mut self, p: &Profile, arcs: &[Arc]) -> Ref {
         match p {
-            Profile::Polygon { outer, .. } => {
+            Profile::Polygon { outer, holes } => {
                 let c = self.curve(outer, arcs);
+                if !holes.is_empty() {
+                    let inner: Vec<Ref> = holes.iter().map(|h| self.curve(h, arcs)).collect();
+                    return self.st.add(
+                        "IFCARBITRARYPROFILEDEFWITHVOIDS",
+                        &format!(".AREA.,$,{c},{}", list(&inner)),
+                    );
+                }
                 self.st
                     .add("IFCARBITRARYCLOSEDPROFILEDEF", &format!(".AREA.,$,{c}"))
             }
@@ -285,7 +334,7 @@ impl Ifc<'_> {
         let mut typed: BTreeMap<(Kind, String), Vec<Ref>> = BTreeMap::new();
         // (level, wall/slab name) → entity, for voids
         let mut hosts: BTreeMap<(String, String), Ref> = BTreeMap::new();
-        let mut pending: Vec<(usize, &bimowl_core::model::Element, &Item)> = Vec::new();
+        let mut pending: Vec<(usize, &Element, &Item)> = Vec::new();
         for (e, it) in p.elements.iter().zip(&g.items) {
             let li = p.levels.iter().position(|l| l.name == e.level).unwrap_or(0);
             let (_, pl_storey) = self.storeys[li];
@@ -302,11 +351,32 @@ impl Ifc<'_> {
                 | ElementData::Stair(_)
                 | ElementData::Ramp(_)
                 | ElementData::Railing(_) => {
-                    let pl = self.placement(Some(pl_storey), 0.0);
+                    let laid = laid(p, e, it, base);
+                    let line = laid.as_ref().and_then(|l| l.0.as_ref());
+                    let pl = match line {
+                        Some(line) => self.along(pl_storey, line),
+                        None => self.placement(Some(pl_storey), 0.0),
+                    };
                     let shape = match (&it.slope, &it.rake, &it.pitched) {
+                        _ if line.is_some() => {
+                            let own = it.solids.iter().map(|s| in_wall(s, line));
+                            self.shape(&own.collect::<Vec<_>>(), &[], base)
+                        }
                         (.., Some(p)) => self.pitched(p, base),
                         (Some(s), ..) => self.leaning(s, base),
                         (_, Some(r), _) => self.raking(r, base),
+                        // its holes are openings of their own
+                        _ if e.kind() == Kind::Slab => {
+                            let whole = |s: &Prism| {
+                                let mut s = s.clone();
+                                if let Profile::Polygon { holes, .. } = &mut s.profile {
+                                    holes.clear();
+                                }
+                                s
+                            };
+                            let own: Vec<Prism> = it.solids.iter().map(whole).collect();
+                            self.shape(&own, &it.arcs, base)
+                        }
                         _ => self.detailed(it, base),
                     };
                     let (ent, pt) = match e.kind() {
@@ -334,7 +404,12 @@ impl Ifc<'_> {
                         hosts.insert((e.level.clone(), e.name.clone()), r);
                     }
                     if let Some(t) = e.type_name() {
-                        typed.entry((e.kind(), t.to_string())).or_default().push(r);
+                        let key = (e.kind(), t.to_string());
+                        if let Some((_, sense, start)) = laid {
+                            let of = self.laid.entry(key.clone()).or_default();
+                            of.entry((sense, real(start))).or_default().push(r);
+                        }
+                        typed.entry(key).or_default().push(r);
                     }
                 }
                 ElementData::Parking(x) => {
@@ -370,6 +445,10 @@ impl Ifc<'_> {
                     );
                     products.insert(id.to_string(), r);
                     spaces[li].push(r);
+                    let finish = p.types.finishes.get(&sp.usage).filter(|_| !sp.massing);
+                    if let Some(f) = finish {
+                        self.coverings((id.as_str(), r), f, it, (pl_storey, base));
+                    }
                 }
                 _ => pending.push((li, e, it)),
             }
@@ -484,6 +563,71 @@ impl Ifc<'_> {
         products
     }
 
+    /// The placement of a wall in its storey: x along its centre line, y to its left.
+    fn along(&mut self, storey: Ref, line: &Track) -> Ref {
+        let (o, u) = line.at(0.0, 0.0);
+        let pt = self
+            .st
+            .add("IFCCARTESIANPOINT", &list([o.x, o.y, 0.0].map(real)));
+        let x = self
+            .st
+            .add("IFCDIRECTION", &list([u.x, u.y, 0.0].map(real)));
+        let up = self.up();
+        let at = self
+            .st
+            .add("IFCAXIS2PLACEMENT3D", &format!("{pt},{up},{x}"));
+        self.st.add("IFCLOCALPLACEMENT", &format!("{storey},{at}"))
+    }
+
+    /// What a room wears, as coverings of its space: the ceiling with its body, floor and walls
+    /// by their area only (`quantities`).
+    fn coverings(
+        &mut self,
+        (room, space): (&str, Ref),
+        finish: &RoomFinish,
+        it: &Item,
+        (storey, base): (Ref, f64),
+    ) {
+        let each = [
+            ("floor", &finish.floor, ".FLOORING."),
+            ("walls", &finish.walls, ".CLADDING."),
+            ("ceiling", &finish.ceiling, ".CEILING."),
+        ];
+        let mut made = Vec::new();
+        for (on, material, sort) in each {
+            let Some(material) = material else { continue };
+            let path = format!("{room}/{on}");
+            let g = self.gid(&path);
+            let body = it.parts.first().filter(|_| on == "ceiling");
+            let (pl, shape) = match body {
+                Some(b) => {
+                    let pl = self.placement(Some(storey), 0.0).to_string();
+                    (pl, self.shape(&b.solids, &it.arcs, base).to_string())
+                }
+                None => ("$".to_string(), "$".to_string()),
+            };
+            let r = self.st.add(
+                "IFCCOVERING",
+                &format!("{g},$,{},$,$,{pl},{shape},{},{sort}", s(on), s(&path)),
+            );
+            self.worn.entry(material.clone()).or_default().push(r);
+            self.covers.insert(path, r);
+            made.push(r);
+        }
+        if !made.is_empty() {
+            let g = self.gid(&format!("rel/covers/{room}"));
+            self.st.add(
+                "IFCRELCOVERSSPACES",
+                &format!("{g},$,$,$,{space},{}", list(&made)),
+            );
+            let g = self.gid(&format!("rel/contains/{room}"));
+            self.st.add(
+                "IFCRELCONTAINEDINSPATIALSTRUCTURE",
+                &format!("{g},$,$,$,{},{space}", list(&made)),
+            );
+        }
+    }
+
     /// Base quantities (`Qto_*BaseQuantities`) of every product, from the takeoff: lengths
     /// in mm (project unit), areas in m2, volumes in m3.
     pub fn quantities(&mut self, t: &Takeoff, products: &BTreeMap<String, Ref>) {
@@ -565,6 +709,21 @@ impl Ifc<'_> {
                 &[product],
                 q,
             );
+        }
+        for (face, r) in &t.layers {
+            let path = format!("{}/{}", r.id.as_str(), face.name());
+            let (Some(&product), Some(area)) = (self.covers.get(&path), r.get(Area)) else {
+                continue;
+            };
+            let args = format!("'NetArea',$,$,{},$", real(area));
+            let q = self.st.add("IFCQUANTITYAREA", &args);
+            let g = self.gid(&format!("{path}/qto"));
+            let q = self.st.add(
+                "IFCELEMENTQUANTITY",
+                &format!("{g},$,'Qto_CoveringBaseQuantities',$,'BaseQuantities',({q})"),
+            );
+            let rel = format!("rel/qto/{path}");
+            self.rel_many("IFCRELDEFINESBYPROPERTIES", &rel, &[product], q);
         }
     }
 
@@ -747,6 +906,10 @@ impl Ifc<'_> {
             let assoc = match layer {
                 Some(_) if !layers.is_empty() => {
                     let heart = core(layers);
+                    let order = match kind {
+                        Kind::Slab => "'from the top down'",
+                        _ => "'from outside to inside'",
+                    };
                     let mut all = Vec::new();
                     for (i, l) in layers.iter().enumerate() {
                         let m = match l.material.as_str() {
@@ -765,7 +928,7 @@ impl Ifc<'_> {
                     }
                     self.st.add(
                         "IFCMATERIALLAYERSET",
-                        &format!("{},{},$", list(&all), s(&name)),
+                        &format!("{},{},{order}", list(&all), s(&name)),
                     )
                 }
                 Some(th) => {
@@ -782,6 +945,38 @@ impl Ifc<'_> {
                 "IFCRELASSOCIATESMATERIAL",
                 &format!("{g},$,$,$,({ty}),{assoc}"),
             );
+            // where the layers lie in each element
+            let laid = self.laid.remove(&(kind, name.clone())).unwrap_or_default();
+            for (i, ((sense, start), on)) in laid.into_iter().enumerate() {
+                let axis = match kind {
+                    Kind::Slab => ".AXIS3.",
+                    _ => ".AXIS2.",
+                };
+                let usage = self.st.add(
+                    "IFCMATERIALLAYERSETUSAGE",
+                    &format!("{assoc},{axis},{sense},{start},$"),
+                );
+                let rel = format!("rel/material/{kind}/{name}/{i}");
+                self.rel_many("IFCRELASSOCIATESMATERIAL", &rel, &on, usage);
+            }
+        }
+        self.wear(&mut materials);
+    }
+
+    /// The materials of the coverings.
+    fn wear(&mut self, materials: &mut BTreeMap<String, Ref>) {
+        for (word, on) in std::mem::take(&mut self.worn) {
+            let m = match materials.get(&word) {
+                Some(&m) => m,
+                None => {
+                    let m = self.st.add("IFCMATERIAL", &format!("{},$,$", s(&word)));
+                    self.colour(m, &word);
+                    materials.insert(word.clone(), m);
+                    m
+                }
+            };
+            let rel = format!("rel/material/finish/{word}");
+            self.rel_many("IFCRELASSOCIATESMATERIAL", &rel, &on, m);
         }
     }
 

@@ -380,6 +380,27 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
             // a wall between rooms has two insides
             None => vec![(inn, pieces(item.solids.clone()))],
         }
+    } else if let (Kind::Slab, [first, .., last], None) =
+        (item.kind, &item.layers[..], &item.worn.look)
+    {
+        // its top from above, its lowest layer from below, the core between them
+        let heart = (last.at.1, first.at.0);
+        let mut parts: Vec<(String, Vec<Solid>)> = Vec::new();
+        for (look, (z0, z1)) in [
+            (&first.material, first.at),
+            (&item.material, heart),
+            (&last.material, last.at),
+        ] {
+            let body = item.solids.iter().filter(|_| z1 - z0 > 1e-6);
+            let band = body.map(|s| Prism {
+                profile: s.profile.clone(),
+                z0: s.z1 + z0,
+                z1: s.z1 + z1,
+            });
+            parts.push((worn(look), band.map(|b| solid(&b)).collect()));
+        }
+        parts.retain(|x| !x.1.is_empty());
+        parts
     } else {
         let pane = item.parts.iter().find(|p| p.pane);
         let material = match item.kind {
@@ -441,7 +462,11 @@ pub fn shapes(g: &Geometry, level: Option<&str>, detail: bool) -> Vec<Shape> {
     g.items
         .iter()
         .filter(|i| level.is_none_or(|l| i.id.level() == l))
-        .filter(|i| i.kind != Kind::Space || !built.contains(i.id.level()))
+        // a room shows its ceiling, but not where one looks into a single level from above
+        .filter(|i| {
+            let ceiling = detail && level.is_none() && !i.parts.is_empty();
+            i.kind != Kind::Space || ceiling || !built.contains(i.id.level())
+        })
         .filter_map(|i| shape(i, detail))
         .collect()
 }

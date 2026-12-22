@@ -23,6 +23,7 @@
 //! - W0522 parking aisle narrower than its row asks for
 //! - W0523 parking row without a bay
 //! - W0525 window or door that the roof over its wall cuts off
+//! - W0526 ceiling below the head of a door or window, or above the underside of a beam
 //!
 //! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
@@ -384,6 +385,80 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                         "make the boundaries meet on a common axis instead of crossing",
                     );
                 }
+            }
+        }
+    }
+    // W0526: ceilings that cut a door or window, or do not hide a beam
+    let rooms = g.items.iter().enumerate();
+    let hung = rooms.filter(|(_, it)| it.kind == Kind::Space && !it.parts.is_empty());
+    for (i, it) in hung {
+        let (Some(Profile::Polygon { outer: ring, .. }), Some(z)) = (
+            it.solids.first().map(|s| &s.profile),
+            it.parts[0].solids.first().map(|s| s.z0),
+        ) else {
+            continue;
+        };
+        let level = p.elements[i].level.as_str();
+        let floor = it.solids[0].z0;
+        let same = |j: usize| p.elements[j].level == level;
+        let above = p.level_above(level).map_or("", |l| &l.name);
+        let mut said = Vec::new();
+        for (j, x) in g.items.iter().enumerate() {
+            let Some(body) = x.solids.first() else {
+                continue;
+            };
+            let Profile::Polygon { outer, .. } = &body.profile else {
+                continue;
+            };
+            if matches!(x.kind, Kind::Door | Kind::Window)
+                && same(j)
+                && body.z1 > z + TOUCH
+                && outer.iter().any(|q| inside(*q, ring))
+            {
+                said.push((
+                    format!(
+                        "ceiling of {} at {:.0} is below the head of {} at {:.0}",
+                        it.id,
+                        z - floor,
+                        x.id,
+                        body.z1 - floor
+                    ),
+                    body.z1 - z,
+                    false,
+                ));
+            }
+            // well inside the room, not in the wall under it
+            let free = |q: Point2| {
+                let around = [(300.0, 0.0), (-300.0, 0.0), (0.0, 300.0), (0.0, -300.0)];
+                let mut all = around.iter();
+                all.all(|d| inside(Point2::new(q.x + d.0, q.y + d.1), ring))
+            };
+            if x.kind == Kind::Beam && p.elements[j].level == above && body.z0 < z - TOUCH {
+                let n = outer.len() as f64;
+                let mid = outer.iter().fold(Point2::default(), |a, q| {
+                    Point2::new(a.x + q.x / n, a.y + q.y / n)
+                });
+                if free(mid) {
+                    said.push((
+                        format!(
+                            "beam {} shows {:.0} mm below the ceiling of {}",
+                            x.id,
+                            z - body.z0,
+                            it.id
+                        ),
+                        z - body.z0,
+                        true,
+                    ));
+                }
+            }
+        }
+        // the worst of each says it for the others
+        for down in [false, true] {
+            let of = said.iter().filter(|s| s.2 == down);
+            if let Some((msg, by, _)) = of.max_by(|a, b| a.1.total_cmp(&b.1)) {
+                let way = if down { "larger" } else { "smaller" };
+                let hint = format!("make its `drop` {by:.0} mm {way} in the `finish` line");
+                warn(i, "W0526", msg.clone(), &hint);
             }
         }
     }

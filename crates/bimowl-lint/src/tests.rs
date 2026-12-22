@@ -438,3 +438,34 @@ fn a_wall_into_a_beam_says_how_high_it_may_be() {
     assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(found[0].under, Some(3800.0));
 }
+
+#[test]
+fn a_ceiling_hides_beams_and_clears_doors() {
+    let src = |drop: u32| {
+        format!(
+            "building \"C\"\ngrid x A..C every 5000\ngrid y 1..2 every 5000\n\
+             level L00 at 0 use t\nlevel RF at 3000 use r\n\
+             type wall W thickness 200 material masonry\n\
+             type slab S thickness 200 material concrete\n\
+             type beam B section 300x500 material concrete\ntype door D size 900x2400\n\
+             finish office ceiling board drop {drop}\n\
+             template t\n  slab S within A/1 .. C/2\n  wall W along 1, 2\n  wall W along A, C\n  \
+             door D on 1 between A and B\n  space office within A/1 .. C/2\n\
+             template r\n  slab S within A/1 .. C/2\n  beam B along *\n"
+        )
+    };
+    let said = |drop: u32| {
+        let all = run(&src(drop)).into_iter().filter(|d| d.code == "W0526");
+        all.map(|d| d.message).collect::<Vec<_>>()
+    };
+    // the beam ends at 2500, the door at 2400
+    assert_eq!(
+        said(100),
+        ["beam RF/beam/B.1-2 shows 200 mm below the ceiling of L00/space/A-1.C-2"]
+    );
+    assert_eq!(said(350), Vec::<String>::new());
+    assert_eq!(
+        said(500),
+        ["ceiling of L00/space/A-1.C-2 at 2300 is below the head of L00/door/1.A-B at 2400"]
+    );
+}

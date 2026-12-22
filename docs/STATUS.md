@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/05db-finishes-in-the-model
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/05e-facades
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-5.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -50,11 +50,20 @@ Rules: CLAUDE.md → "Session routine".
 | [05b-review-fixes](steps/phase-10/05b-review-fixes.md) | done | 8a8dc09 |
 | [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | done | 8ba44f3 |
 | [05da-wall-layers](steps/phase-10/05da-wall-layers.md) | done | 1ecbca1 |
-| [05db-finishes-in-the-model](steps/phase-10/05db-finishes-in-the-model.md) | pending | |
+| [05db-finishes-in-the-model](steps/phase-10/05db-finishes-in-the-model.md) | done | PLACE05DB |
 | [05e-facades](steps/phase-10/05e-facades.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/05db-finishes-in-the-model — done (PLACE05DB)
+- What exists: crates/bimowl-geom/src/layers.rs (`Strip`, `Item.layers`, `layer_bodies`, `Slabs::headroom`, ceilings as `parts` of the space); `fill_wall` in bimowl-draw, layers A-WALL-LAYR and A-CLNG; `coverings`, `laid` (IfcMaterialLayerSetUsage) in bimowl-ifc; W0526 in bimowl-lint
+- Changed: straight layered walls have a placement along their centre line in IFC; floor and ceiling finishes leave out slab openings
+- Checked: scripts/ifc-validate.py compares ceilings in the IfcOpenShell kernel with `qto --by layer`, and body and layer usage of each wall and slab
+- Next step will use: `Item.layers`, `outside()`/`Faces`, `Curtain` in bimowl-core
+- Run: `cargo run -q -p bimowl-cli -- draw examples/office --section S1 -o /tmp/s.svg`
+- Decision: D-097
+- Open: curved layered walls have the order in their type only; finishes have no weight; our IFC import does not read coverings
 
 ### phase-10/05da-wall-layers — done (1ecbca1)
 - What exists: `Layer`, `core()`, `RoomFinish` in crates/bimowl-core/src/model/types.rs; `Takeoff.layers` (`Face`, `by_layer`), crates/bimowl-qto/src/finishes.rs; `map … layer on …` in bimowl-cost; examples/office with its own price book
@@ -71,13 +80,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py shapes-new`
 - Decision: D-095 layers and facades before services; hard tasks go to Sonnet or above
 - Open: partial basement, ground cut as a rectangle, W0516 on skylights (all in 05e)
-
-### phase-10/05b-review-fixes — done (8a8dc09)
-- What exists: `Storeys` (structure/lib.rs) remembers what stands at a height; one `Near` per height and room boxes in loads.rs; `clashes` skips pairs on other storeys; `warnings_on` for callers that have path and measures
-- Next step will use: scripts/eval-live.py, evals/tasks/podium-new
-- Run: `bimowl clash examples/tower-30`
-- Decision: D-094 (building services are phase 11, productization phase 12)
-- Open: tower of 119 typical storeys (19,866 elements, not in the repo), best of three, before and after: clash 4.2 → 0.4 s, structure 4.1 → 1.4 s, check 3.4 → 2.6 s; tower-30: 271 → 43, 845 → 321, 477 → 365 ms. What is left grows with the floor area; IFC of that tower takes 0.7 s (§7 asks for 2 s)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

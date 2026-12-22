@@ -16,6 +16,9 @@ const TITLE_W: f64 = 150.0;
 /// Scales tried in order (1:N).
 pub const SCALES: [f64; 7] = [50.0, 100.0, 200.0, 250.0, 500.0, 1000.0, 2000.0];
 
+/// The smallest scale at which a sheet shows the lines between the layers of walls and slabs.
+const LAYERED: f64 = 50.0;
+
 const STYLE: &str = "\
 line,polyline,polygon,circle,path{fill:none;stroke:#000;stroke-linecap:round;stroke-linejoin:round}
 text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#000}
@@ -25,12 +28,13 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 .A-WALL *{stroke-width:.5}.S-COLS *{stroke-width:.5}.S-SLAB *{stroke-width:.5}
 .A-LEVEL line{stroke:#555;stroke-width:.13;stroke-dasharray:4 1}
 .A-WALL-PRJ *{stroke:#555;stroke-width:.18}
+.A-WALL-LAYR *{stroke-width:.1}.A-CLNG *{stroke-width:.25}
 .A-DOOR *{stroke-width:.18}.A-GLAZ *{stroke-width:.13}.A-STAIR *,.A-HRAL *{stroke-width:.18}
 .A-PRKG *{stroke:#555;stroke-width:.18}
 .A-PRKG text,.A-STAIR text,.A-AREA text,.A-ANNO text,.A-DIMS text,.A-LEVEL text{stroke:none}
 .A-DIMS *{stroke-width:.1}
 .A-WALL-HATCH *,.S-COLS-HATCH *,.S-SLAB-HATCH *{stroke:none}
-.f-concrete{fill:#bdbdbd}.f-masonry{fill:url(#masonry)}.f-other{fill:#d8d8d8}
+.f-concrete{fill:#bdbdbd}.f-masonry{fill:url(#masonry)}.f-soft{fill:#f0e2a8}.f-other{fill:#d8d8d8}
 .frame{stroke-width:.5}.tb text{text-anchor:start}";
 
 /// The first scale 1:N in [`SCALES`] at which a `w` × `h` mm drawing fits the sheet.
@@ -166,6 +170,10 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
         t = esc(&d.title)
     );
     for layer in LAYERS {
+        // lines a tenth of a millimetre apart on paper are a blot
+        if layer == "A-WALL-LAYR" && pl.n > LAYERED {
+            continue;
+        }
         let prims: Vec<_> = d.prims.iter().filter(|p| p.layer == layer).collect();
         if prims.is_empty() {
             continue;
@@ -200,6 +208,7 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
                 Shape::Hatch(v, class) => {
                     let c = match class.as_str() {
                         "concrete" | "masonry" => class.as_str(),
+                        "wool" | "eps" | "xps" => "soft",
                         _ => "other",
                     };
                     writeln!(s, "<polygon class=\"f-{c}\" points=\"{}\"{id}/>", pts(v))

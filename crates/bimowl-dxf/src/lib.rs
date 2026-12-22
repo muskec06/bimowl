@@ -26,6 +26,7 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "A-WALL-HATCH" | "S-COLS-HATCH" | "S-SLAB-HATCH" => (8, "Continuous", 13),
         "A-LEVEL" => (8, "DASHED", 13),
         "A-WALL-PRJ" => (8, "Continuous", 18),
+        "A-WALL-LAYR" => (8, "Continuous", 9),
         "A-GLAZ" => (4, "Continuous", 13),
         "A-HRAL" => (6, "Continuous", 18),
         "A-DIMS" => (3, "Continuous", 13),
@@ -456,7 +457,12 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
             Shape::Hatch(v, class) => {
                 w.ent("HATCH", &ms, p.layer);
                 if class != "masonry" {
-                    w.p(62, if class == "concrete" { 252 } else { 254 });
+                    let colour = match class.as_str() {
+                        "concrete" => 252,
+                        "wool" | "eps" | "xps" => 51,
+                        _ => 254,
+                    };
+                    w.p(62, colour);
                 }
                 w.p(100, "AcDbHatch");
                 w.xy(10, Point2::new(0.0, 0.0));

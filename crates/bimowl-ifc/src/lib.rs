@@ -13,10 +13,14 @@ pub mod step;
 
 pub use analytical::write_analytical;
 use bimowl_core::model::{Project, ifc_global_id_path};
+use std::collections::BTreeMap;
 use step::{Ref, Step, list, opt, real, s};
 
 /// Extra length of drawn grid axes beyond the outermost axes, mm.
 const GRID_OVERHANG: f64 = 2000.0;
+
+/// Elements by the sense of their layers and where the first one starts (as written).
+type Lies = BTreeMap<(&'static str, String), Vec<Ref>>;
 
 /// Writer state shared by the spatial structure and (from phase-1/03) the elements.
 pub struct Ifc<'a> {
@@ -34,6 +38,13 @@ pub struct Ifc<'a> {
     up_dir: Option<Ref>,
     /// Windows and doors get frames and panes.
     pub detail: bool,
+    /// Elements of layers, by kind and type, then by the sense of the layers across the element and
+    /// where the first one starts (as written).
+    laid: BTreeMap<(bimowl_core::model::Kind, String), Lies>,
+    /// Coverings by material, until the materials are written.
+    worn: BTreeMap<String, Vec<Ref>>,
+    /// Coverings by `<space id>/<floor, walls or ceiling>`.
+    covers: BTreeMap<String, Ref>,
 }
 
 /// Degrees as an `IfcCompoundPlaneAngleMeasure`: degrees, minutes, seconds, millionths of a
@@ -143,6 +154,9 @@ impl<'a> Ifc<'a> {
             building: Ref(0),
             building_placement: Ref(0),
             storeys: Vec::new(),
+            laid: BTreeMap::new(),
+            worn: BTreeMap::new(),
+            covers: BTreeMap::new(),
             up_dir: None,
             detail: false,
         };
