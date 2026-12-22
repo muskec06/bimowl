@@ -1,0 +1,18 @@
+1:1 load office live 3 dead 1.5
+2:1 load * live 0 dead 2 on L01..L05, RF
+10:1 template t
+--- diagnostics
+err-loads.bimowl:3:12 error E0031 a load needs `live` or `dead`
+  hint: load office live 3.0 dead 1.5 on L01..L05 (kN/m2; `load *` for the rest)
+err-loads.bimowl:4:20 error E0011 expected `live`, `dead` or `on`, once each, found "live"
+  hint: load office live 3.0 dead 1.5 on L01..L05 (kN/m2; `load *` for the rest)
+err-loads.bimowl:5:18 error E0031 live 300: it goes from 0 to 100
+err-loads.bimowl:6:20 error E0011 expected `live`, `dead` or `on`, once each, found "wind"
+  hint: load office live 3.0 dead 1.5 on L01..L05 (kN/m2; `load *` for the rest)
+err-loads.bimowl:7:5 error E0011 expected a use such as office, or *, found end of line
+  hint: load office live 3.0 dead 1.5 on L01..L05 (kN/m2; `load *` for the rest)
+err-loads.bimowl:8:55 error E0031 density 0: it goes from 1 to 25000
+err-loads.bimowl:9:29 error E0016 unknown property "density" for type door
+  hint: door properties: size, frame, panes, infill, material, look
+err-loads.bimowl:11:3 error E0022 `load` inside a block
+  hint: write it at the start of the line, not indented

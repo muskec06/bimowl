@@ -242,6 +242,23 @@ pub struct Types {
     pub looks: BTreeMap<String, Finish>,
     /// Types that ask for a look.
     pub worn: BTreeMap<(Kind, String), Worn>,
+    /// `density` of types that give one, in kg/m³; the others weigh what their material does.
+    pub density: BTreeMap<(Kind, String), f64>,
+}
+
+/// What a material word weighs, in kg/m³: usual values, a type's `density` says better.
+pub fn density(material: &str) -> Option<f64> {
+    Some(match material {
+        "concrete" => 2500.0,
+        "masonry" | "brick" => 1800.0,
+        "gypsum" => 900.0,
+        "plaster" => 1300.0,
+        "glass" => 2500.0,
+        "wood" | "timber" => 500.0,
+        "steel" => 7850.0,
+        "aluminium" | "aluminum" => 2700.0,
+        _ => return None,
+    })
 }
 
 impl Types {

@@ -40,6 +40,12 @@ override L00
 override L01..RF
   remove beam 2.C-D
 
+# kN/m2, example values: take yours from your code (bimowl structure examples/residential-6 --loads)
+load * live 2.0 dead 1.5
+load corridor live 3.0 dead 1.5
+load shop live 5.0 dead 1.5
+load * live 1.0 dead 2.0 on RF
+
 # pictures: bimowl shots examples/residential-6
 shot street from sw sun 06-21 17:00
 shot balconies from s distance 14000 lens 24 sun 09-21 13:00 size 1200x1600

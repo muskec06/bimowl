@@ -16,9 +16,9 @@ use crate::diag::{Diagnostic, Severity};
 use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandPat, StmtKind};
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, Finish, Frame, Grid, Infill,
-    Kind, Level, Look, Mm, Point2, Project, RailingType, Section, SectionCut, Shot, Site, SlabType,
-    Stand, Tour, Types, WallType, WindowType, Worn,
+    Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
+    Grid, Infill, Kind, Level, Load, Look, Mm, Point2, Project, RailingType, Section, SectionCut,
+    Shot, Site, SlabType, Stand, Tour, Types, WallType, WindowType, Worn,
 };
 use std::collections::HashMap;
 
@@ -358,6 +358,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Override { .. }
                 | StmtKind::Region { .. }
                 | StmtKind::Massing { .. }
+                | StmtKind::Load { .. }
                 | StmtKind::Option { .. }
                 | StmtKind::Shot { .. }
                 | StmtKind::Path { .. }
@@ -592,6 +593,9 @@ impl<'a> Ctx<'a> {
             let msg = format!("a curtain wall has no {} look", p.key);
             self.error(l, "E0129", msg, Some(hint.into()));
         }
+        if let Some(d) = num("density") {
+            self.types.density.insert((kind, n.clone()), d);
+        }
         if worn != Worn::default() {
             self.types.worn.insert((kind, n.clone()), worn);
         }
@@ -799,7 +803,8 @@ impl<'a> Ctx<'a> {
     fn build(&mut self, stmts: &'a [FileStmt]) -> Project {
         self.check_looks();
         self.check_site();
-        let elements = elements::build(self, stmts);
+        let (elements, loads) = elements::build(self, stmts);
+        self.check_loads(stmts, &elements, &loads);
         let sections = self.sections(stmts);
         let (shots, tours) = self.shots(stmts, &elements);
         Project {
@@ -812,6 +817,47 @@ impl<'a> Ctx<'a> {
             site: self.site.clone(),
             shots,
             tours,
+            loads,
+        }
+    }
+
+    /// Two lines for one use must not meet on a level; a use nobody has is a typing mistake.
+    fn check_loads(&mut self, stmts: &[FileStmt], elements: &[Element], loads: &[Load]) {
+        let at = stmts.iter().filter_map(|s| match &s.kind {
+            StmtKind::Load { .. } => Some(Loc {
+                file: s.file,
+                span: s.span,
+            }),
+            _ => None,
+        });
+        for (i, (loc, l)) in at.zip(loads).enumerate() {
+            let what = l.usage.as_deref().unwrap_or("*");
+            let twice = loads[..i].iter().any(|o| {
+                o.usage == l.usage
+                    && match (&o.levels, &l.levels) {
+                        (None, None) => true,
+                        (Some(a), Some(b)) => a.iter().any(|x| b.contains(x)),
+                        _ => false,
+                    }
+            });
+            if twice {
+                let msg = format!("load {what} given twice for a level");
+                self.error(loc, "E0102", msg, None);
+            }
+            let mut uses: Vec<&str> = elements
+                .iter()
+                .filter_map(|e| match &e.data {
+                    ElementData::Space(s) => Some(s.usage.as_str()),
+                    _ => None,
+                })
+                .collect();
+            uses.sort_unstable();
+            uses.dedup();
+            if l.usage.is_some() && !uses.is_empty() && !uses.contains(&what) {
+                let hint = format!("uses: {}; `load *` is for the rest", uses.join(", "));
+                let msg = format!("no space is a {what}");
+                self.warning(loc, "W0005", msg, Some(hint));
+            }
         }
     }
 

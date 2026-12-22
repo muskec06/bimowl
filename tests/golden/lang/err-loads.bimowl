@@ -1,0 +1,11 @@
+load office live 3.0 dead 1.5
+load * dead 2 on L01..L05, RF
+load office
+load office live 3 live 4
+load office live 300
+load office live 3 wind 2
+load
+type slab S20 thickness 200 material concrete density 0
+type door D90 size 900x2100 density 500
+template t
+  load office live 3

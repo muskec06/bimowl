@@ -1,0 +1,377 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Load take-down for pre-sizing: every piece of floor, wall and beam goes to the nearest column
+//! or bearing wall below it, and from there down to the ground. Loads are as the model states
+//! them, without any factor; no wind, no earthquake, no continuity (D-009).
+
+use crate::{Body, SEAT, TOUCH, away, body, posts};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, density};
+use bimowl_geom::poly::inside;
+use bimowl_geom::{Geometry, Item, Prism, Profile};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+/// Largest side of the pieces a floor is cut into (mm).
+const PIECE: Mm = 250.0;
+/// Weight of 1 kg, in kN.
+const G: f64 = 9.81e-3;
+
+/// Unfactored load in kN.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Weight {
+    /// Of the elements of the model.
+    pub own: f64,
+    /// Of what `load … dead` adds.
+    pub dead: f64,
+    pub live: f64,
+}
+
+impl Weight {
+    pub fn sum(&self) -> f64 {
+        self.own + self.dead + self.live
+    }
+
+    fn add(&mut self, o: Weight, share: f64) {
+        self.own += o.own * share;
+        self.dead += o.dead * share;
+        self.live += o.live * share;
+    }
+}
+
+/// A column or bearing wall and what arrives at its foot.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Foot {
+    /// Index in `Project::elements`.
+    pub element: usize,
+    /// Floor area that rests on it directly, in m².
+    pub area: f64,
+    /// The same with everything above.
+    pub area_above: f64,
+    pub load: Weight,
+    pub on_ground: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct TakeDown {
+    /// In model order.
+    pub feet: Vec<Foot>,
+    /// Everything that is not on the ground itself; it equals the load of the feet on the ground
+    /// plus `lost`.
+    pub total: Weight,
+    /// What has no column or bearing wall below at all.
+    pub lost: Weight,
+    /// Floor without a `load` line, m² by use; "" is floor outside every space.
+    pub bare: BTreeMap<String, f64>,
+    /// Material words without a density; they weigh nothing here.
+    pub unknown: BTreeSet<String>,
+}
+
+/// `a` to `b` cut at the multiples of [`PIECE`], where the middle between two axes mostly is.
+fn steps(a: Mm, b: Mm) -> Vec<(Mm, Mm)> {
+    let mut out = Vec::new();
+    let mut from = a;
+    while from < b {
+        let next = ((from / PIECE + 1e-6).floor() + 1.0) * PIECE;
+        let to = if next > b - 1e-3 { b } else { next };
+        out.push((from, to));
+        from = to;
+    }
+    out
+}
+
+/// Use, outline and area of a space.
+type Room<'a> = (&'a str, &'a [Point2], Mm);
+
+/// Cuts a plan into pieces: the middle and area of each. The areas add up to that of the plan.
+fn pieces(plan: &Profile) -> Vec<(Point2, Mm)> {
+    let (outer, holes) = match plan {
+        Profile::Circle { center, .. } => return vec![(*center, plan.area())],
+        Profile::Polygon { outer, holes } => (outer, holes),
+    };
+    // between two corners every side is straight, so the middle of a strip gives its true area
+    let mut ys: Vec<Mm> = holes.iter().chain([outer]).flatten().map(|q| q.y).collect();
+    ys.sort_by(f64::total_cmp);
+    ys.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+    let across = |ring: &[Point2], y: Mm| -> Vec<Mm> {
+        let mut xs: Vec<Mm> = (0..ring.len())
+            .map(|i| (ring[i], ring[(i + 1) % ring.len()]))
+            .filter(|(a, b)| (a.y > y) != (b.y > y))
+            .map(|(a, b)| a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x))
+            .collect();
+        xs.sort_by(f64::total_cmp);
+        xs
+    };
+    let mut out = Vec::new();
+    for w in ys.windows(2) {
+        for (y0, y1) in steps(w[0], w[1]) {
+            let y = (y0 + y1) / 2.0;
+            let mut free: Vec<(Mm, Mm)> = across(outer, y)
+                .chunks_exact(2)
+                .map(|c| (c[0], c[1]))
+                .collect();
+            for h in holes {
+                for c in across(h, y).chunks_exact(2) {
+                    free = free
+                        .iter()
+                        .flat_map(|&(a, b)| [(a, b.min(c[0])), (a.max(c[1]), b)])
+                        .filter(|(a, b)| b > a)
+                        .collect();
+                }
+            }
+            for (a, b) in free {
+                for (x0, x1) in steps(a, b) {
+                    out.push((Point2::new((x0 + x1) / 2.0, y), (x1 - x0) * (y1 - y0)));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The nearest of `among` in plan, the first one if two are as near.
+fn nearest(q: Point2, posts: &[Body], among: &[usize]) -> Option<usize> {
+    let mut best: Option<(Mm, usize)> = None;
+    for &k in among {
+        let b = &posts[k];
+        let gap = |v: Mm, lo: Mm, hi: Mm| (lo - v).max(v - hi).max(0.0);
+        let box_ = gap(q.x, b.low.x, b.high.x).hypot(gap(q.y, b.low.y, b.high.y));
+        if best.is_some_and(|(d, _)| box_ >= d - 1e-6) {
+            continue;
+        }
+        let d = match b.boxy {
+            true => box_,
+            false => b.plan.iter().map(|s| away(q, s)).fold(f64::MAX, f64::min),
+        };
+        if best.is_none_or(|(o, _)| d < o - 1e-6) {
+            best = Some((d, k));
+        }
+    }
+    best.map(|b| b.1)
+}
+
+/// Follows the loads down; `g` as for [`crate::path`].
+pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
+    let posts = posts(p, g);
+    let mut out = TakeDown::default();
+    let Some(ground) = posts.iter().map(|b| b.z0).reduce(f64::min) else {
+        return out;
+    };
+    let grounded = |z: Mm| z <= ground + TOUCH;
+    let below = |z: Mm, seat: Mm| -> Vec<usize> {
+        (0..posts.len())
+            .filter(|&k| posts[k].z0 < z - TOUCH && posts[k].z1 >= z - seat - TOUCH)
+            .collect()
+    };
+    let mut load = vec![Weight::default(); posts.len()];
+    let mut area = vec![(0.0, 0.0); posts.len()];
+    let rank: HashMap<usize, usize> = posts.iter().enumerate().map(|(k, b)| (b.i, k)).collect();
+    // spaces per level, the smallest first: a room says more than the flat around it
+    let mut spaces: HashMap<&str, Vec<Room>> = HashMap::new();
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        if let (ElementData::Space(s), Some(Profile::Polygon { outer, .. })) =
+            (&e.data, it.solids.first().map(|s| &s.profile))
+        {
+            let a = it.solids[0].profile.area();
+            spaces
+                .entry(e.level.as_str())
+                .or_default()
+                .push((&s.usage, outer, a));
+        }
+    }
+    for v in spaces.values_mut() {
+        v.sort_by(|a, b| a.2.total_cmp(&b.2));
+    }
+    let rate = |usage: Option<&str>, level: &str| {
+        let of = |named: bool| {
+            p.loads.iter().find(|l| {
+                l.usage.as_deref() == usage
+                    && match &l.levels {
+                        Some(on) => named && on.iter().any(|x| x == level),
+                        None => !named,
+                    }
+            })
+        };
+        of(true).or_else(|| of(false))
+    };
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
+        let own = weight(p, i, it, &mut out.unknown);
+        if let Some(&k) = rank.get(&i) {
+            load[k].own += own;
+            out.total.own += own;
+            continue;
+        }
+        let Some(b) = body(i, e.kind(), &it.solids) else {
+            continue;
+        };
+        let slab = e.kind() == Kind::Slab;
+        // a floor or a wall on the lowest level rests on the ground, not on a column
+        if e.kind() == Kind::Space || grounded(if slab { b.z1 } else { b.z0 }) {
+            continue;
+        }
+        let foot = if e.kind() == Kind::Beam || slab {
+            below(b.z0, 0.0)
+        } else {
+            below(b.z0, SEAT)
+        };
+        let whole: f64 = it.solids.iter().map(Prism::volume).sum();
+        for s in &it.solids {
+            for (q, a) in pieces(&s.profile) {
+                let mut w = Weight {
+                    own: own * a * (s.z1 - s.z0) / whole,
+                    ..Weight::default()
+                };
+                let m2 = a / 1e6;
+                if slab {
+                    let here = spaces.get(e.level.as_str()).map_or(&[][..], Vec::as_slice);
+                    let mut uses = here.iter().filter(|x| within(q, x.1)).map(|x| x.0);
+                    let first = uses.next();
+                    let l = first
+                        .into_iter()
+                        .chain(uses)
+                        .find_map(|u| rate(Some(u), &e.level))
+                        .or_else(|| rate(None, &e.level));
+                    match l {
+                        Some(l) => (w.dead, w.live) = (l.dead * m2, l.live * m2),
+                        None => *out.bare.entry(first.unwrap_or("").into()).or_default() += m2,
+                    }
+                }
+                out.total.add(w, 1.0);
+                match nearest(q, &posts, &foot) {
+                    Some(k) => {
+                        load[k].add(w, 1.0);
+                        if slab {
+                            area[k].0 += m2;
+                            area[k].1 += m2;
+                        }
+                    }
+                    None => out.lost.add(w, 1.0),
+                }
+            }
+        }
+    }
+    // from the top down: what stands on others hands everything on
+    let mut order: Vec<usize> = (0..posts.len()).collect();
+    order.sort_by(|a, b| posts[*b].z0.total_cmp(&posts[*a].z0));
+    for k in order {
+        let b = &posts[k];
+        if grounded(b.z0) {
+            continue;
+        }
+        let foot = below(b.z0, SEAT);
+        // a column goes to the column under it before any wall beside it
+        let alike: Vec<usize> = foot
+            .iter()
+            .copied()
+            .filter(|&o| posts[o].kind == b.kind && reaches(b, &posts[o]))
+            .collect();
+        let foot = if alike.is_empty() { foot } else { alike };
+        let whole: f64 = b.plan.iter().map(|s| s.area()).sum();
+        let (l, up) = (load[k], area[k].1);
+        for s in &b.plan {
+            for (q, a) in pieces(s) {
+                match nearest(q, &posts, &foot) {
+                    Some(o) => {
+                        load[o].add(l, a / whole);
+                        area[o].1 += up * a / whole;
+                    }
+                    None => out.lost.add(l, a / whole),
+                }
+            }
+        }
+    }
+    out.feet = posts
+        .iter()
+        .enumerate()
+        .map(|(k, b)| Foot {
+            element: b.i,
+            area: area[k].0,
+            area_above: area[k].1,
+            load: load[k],
+            on_ground: grounded(b.z0),
+        })
+        .collect();
+    out
+}
+
+/// [`inside`] with a quick look at the outline's box first.
+fn within(q: Point2, ring: &[Point2]) -> bool {
+    let ends = |v: fn(&Point2) -> Mm| {
+        ring.iter()
+            .map(v)
+            .fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)))
+    };
+    let (x, y) = (ends(|r| r.x), ends(|r| r.y));
+    q.x > x.0 && q.x < x.1 && q.y > y.0 && q.y < y.1 && inside(q, ring)
+}
+
+/// The plans of two bodies have a common box.
+fn reaches(a: &Body, b: &Body) -> bool {
+    a.low.x < b.high.x && b.low.x < a.high.x && a.low.y < b.high.y && b.low.y < a.high.y
+}
+
+/// What an element weighs, in kN.
+fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<String>) -> f64 {
+    let name = match &p.elements[i].data {
+        ElementData::Wall(x) => &x.wall_type,
+        ElementData::Slab(x) => &x.slab_type,
+        ElementData::Column(x) => &x.column_type,
+        ElementData::Beam(x) => &x.beam_type,
+        ElementData::Space(_) | ElementData::Opening(_) => return 0.0,
+        _ => "",
+    };
+    // a stair has no type and no material word: it is cast with the floors
+    let word = match p.elements[i].kind() {
+        Kind::Stair if it.material.is_empty() => "concrete",
+        _ => &it.material,
+    };
+    if let Some(d) = p.types.density.get(&(it.kind, name.to_string())) {
+        return it.net_volume() / 1e9 * d * G;
+    }
+    let mut of = |word: &str, mm3: f64| {
+        let d = density(word).unwrap_or_else(|| {
+            if mm3 > 0.0 {
+                unknown.insert(word.to_string());
+            }
+            0.0
+        });
+        mm3 / 1e9 * d * G
+    };
+    // curtain walls, windows and doors are mostly air: count their bars and panes
+    if it.parts.is_empty() {
+        of(word, it.net_volume())
+    } else {
+        it.parts
+            .iter()
+            .map(|x| of(&x.material, x.solids.iter().map(Prism::volume).sum()))
+            .sum()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pieces_add_up() {
+        let q = |x: f64, y: f64| Point2::new(x, y);
+        let outer = vec![
+            q(0.0, 0.0),
+            q(5000.0, 0.0),
+            q(4000.0, 3000.0),
+            q(700.0, 2100.0),
+        ];
+        let hole = |x: f64| {
+            vec![
+                q(x, 500.0),
+                q(x + 600.0, 500.0),
+                q(x + 600.0, 1100.0),
+                q(x, 1300.0),
+            ]
+        };
+        let plan = Profile::Polygon {
+            outer,
+            holes: vec![hole(1500.0), hole(2900.0)],
+        };
+        let sum: f64 = pieces(&plan).iter().map(|x| x.1).sum();
+        assert!((sum - plan.area()).abs() < 1.0, "{sum} {}", plan.area());
+    }
+}

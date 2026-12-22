@@ -78,6 +78,20 @@ pub struct Project {
     pub site: Site,
     pub shots: Vec<Shot>,
     pub tours: Vec<Tour>,
+    /// `load` lines, in source order.
+    pub loads: Vec<Load>,
+}
+
+/// What a use of the floor weighs, as the user says: kN/m², without any factor.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Load {
+    /// Usage of the spaces it is for; `None`: every floor without a line of its own.
+    pub usage: Option<String>,
+    /// `None`: all levels.
+    pub levels: Option<Vec<String>>,
+    pub live: f64,
+    /// Finishes, screed, ceilings: what the model does not have as elements.
+    pub dead: f64,
 }
 
 /// How far a design has come. Only a model with `massing` lines is ever short of `Detail`.

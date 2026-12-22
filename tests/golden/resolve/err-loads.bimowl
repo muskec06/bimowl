@@ -1,0 +1,16 @@
+building "Loads"
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use floor
+levels L01..L02 from 3000 step 3000 use floor
+load office live 3 dead 1
+load office live 4 on L01
+load office live 5 on L01..L02
+load ofice live 3
+load * live 2
+load * dead 2
+load * live 1 on L09
+template floor
+  column C at */*
+  space office within A/1 .. B/2 as o
+type column C section 400x400 density 2400

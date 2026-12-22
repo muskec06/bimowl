@@ -13,6 +13,8 @@ mod project;
 mod shot;
 mod site;
 mod types;
+pub use project::Load;
+pub use types::density;
 
 pub use builder::ProjectBuilder;
 pub use element::{

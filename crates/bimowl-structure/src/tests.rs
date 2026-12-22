@@ -3,7 +3,7 @@
 //! A sound frame, then the same frame with one thing missing at a time.
 
 use super::*;
-use bimowl_core::resolve::{MemLoader, load_sources};
+use bimowl_core::resolve::{FsLoader, MemLoader, load_sources};
 
 const FRAME: &str = r#"building "Frame"
 grid x A..C every 6000
@@ -126,4 +126,91 @@ fn nothing_standing_yet_is_no_mistake() {
         .replace("  beam B30 along *\n", "");
     let (_, path, found) = read(&slabs);
     assert_eq!((path, found.len()), (Path::default(), 0));
+}
+
+fn example(name: &str) -> (Project, Geometry) {
+    let file = format!(
+        "{}/../../examples/{name}/main.bimowl",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let p = load_sources(&file, &FsLoader).project.unwrap();
+    let g = bimowl_geom::build(&p);
+    (p, g)
+}
+
+fn foot<'a>(p: &Project, t: &'a TakeDown, id: &str) -> &'a Foot {
+    let hit = |f: &&Foot| p.elements[f.element].id().to_string() == id;
+    t.feet.iter().find(hit).unwrap()
+}
+
+#[test]
+fn floors_and_loads_add_up() {
+    for name in ["house", "residential-6", "tower-30"] {
+        let (p, g) = example(name);
+        let t = take_down(&p, &g);
+        let way = path(&p, &g);
+        let on_ground = |i: usize| {
+            way.slabs
+                .iter()
+                .any(|s| s.slab == i && s.on == [On::Ground])
+        };
+        let slabs: f64 = (0..g.items.len())
+            .filter(|&i| g.items[i].kind == Kind::Slab && !on_ground(i))
+            .map(|i| g.items[i].solids[0].profile.area() / 1e6)
+            .sum();
+        let feet: f64 = t.feet.iter().map(|f| f.area).sum();
+        assert!((feet / slabs - 1.0).abs() < 1e-6, "{name}: {feet} {slabs}");
+        let down =
+            |of: fn(&Foot) -> f64| -> f64 { t.feet.iter().filter(|f| f.on_ground).map(of).sum() };
+        assert!(
+            (down(|f| f.area_above) / slabs - 1.0).abs() < 1e-6,
+            "{name}"
+        );
+        assert!(
+            (down(|f| f.load.sum()) / t.total.sum() - 1.0).abs() < 1e-6,
+            "{name}"
+        );
+        assert_eq!((t.lost, t.unknown.len()), (Weight::default(), 0), "{name}");
+    }
+}
+
+/// residential-6, corner column A-1 of L05, under the roof (which has no beams), by hand:
+/// - floor: half a bay each way, 3.0 × 3.0 = 9.0 m²
+/// - slab 9.0 × 0.22 = 1.98 m³; column 0.4 × 0.4 × 3.0 = 0.48 m³
+/// - parapets 1.1 × 0.2, along 1 from the corner at -0.1 to 3.0 and along A from 0.1 to 3.0:
+///   0.22 × (3.1 + 2.9) = 1.32 m³
+/// - own weight 3.78 m³ × 2500 kg/m³ × 9.81 N/kg = 92.7 kN
+/// - `load * live 1.0 dead 2.0 on RF`: dead 18 kN, live 9 kN
+#[test]
+fn a_column_worked_by_hand() {
+    let (p, g) = example("residential-6");
+    let t = take_down(&p, &g);
+    let f = foot(&p, &t, "L05/column/A-1");
+    let near = |a: f64, b: f64| (a - b).abs() < 0.001 * b;
+    assert!(near(f.area, 9.0) && !f.on_ground, "{f:?}");
+    let own = (1.98 + 0.48 + 1.32) * 2500.0 * 9.81 / 1000.0;
+    assert!(near(f.load.own, own), "{own} {f:?}");
+    assert!(near(f.load.dead, 18.0) && near(f.load.live, 9.0), "{f:?}");
+}
+
+#[test]
+fn a_load_line_for_the_use_and_level_wins() {
+    let frame = FRAME.replace(
+        "material concrete\ntype beam",
+        "material foam density 100\ntype beam",
+    );
+    let more = "load * live 1\nload office live 3\nload office live 4 dead 1 on L02\n\
+                override L01..L02\n  space office within A/1 .. B/3 as o\n";
+    let (p, ..) = read(&format!("{frame}{more}"));
+    let t = take_down(&p, &bimowl_geom::build(&p));
+    // the floor of L02 on L01: 36 m² round the middle column, half of it office
+    let here = |id: &str| foot(&p, &t, id).load;
+    let (upper, lower) = (here("L02/column/B-2"), here("L01/column/B-2"));
+    let live = lower.live - upper.live;
+    assert!((live - (18.0 * 4.0 + 18.0)).abs() < 0.01, "{live}");
+    assert!((lower.dead - 18.0).abs() < 0.01, "{lower:?}");
+    // roof 36 m² of 200 mm at 100 kg/m³, four half beams, the column
+    let own = (36.0 * 0.2 * 100.0 + (12.0 * 0.15 + 0.48) * 2500.0) * 9.81e-3;
+    assert!((upper.own - own).abs() < 0.01, "{own} {upper:?}");
+    assert!(t.bare.is_empty() && t.unknown.is_empty());
 }

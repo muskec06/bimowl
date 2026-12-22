@@ -74,6 +74,8 @@ struct Body<'a> {
     high: Point2,
     z0: Mm,
     z1: Mm,
+    /// The plan is one rectangle along the axes: its box says all.
+    boxy: bool,
 }
 
 fn sub(a: Point2, b: Point2) -> Point2 {
@@ -130,6 +132,7 @@ fn body<'a>(i: usize, kind: Kind, solids: &'a [Prism]) -> Option<Body<'a>> {
         high: Point2::new(f64::MIN, f64::MIN),
         z0: f64::MAX,
         z1: f64::MIN,
+        boxy: false,
     };
     for s in solids {
         let mut grow = |x: Mm, y: Mm| {
@@ -146,11 +149,18 @@ fn body<'a>(i: usize, kind: Kind, solids: &'a [Prism]) -> Option<Body<'a>> {
         b.plan.push(&s.profile);
         (b.z0, b.z1) = (b.z0.min(s.z0), b.z1.max(s.z1));
     }
+    if let [Profile::Polygon { outer, .. }] = b.plan[..] {
+        let flat = |v: Mm, lo: Mm, hi: Mm| (v - lo).abs() < 1e-6 || (v - hi).abs() < 1e-6;
+        b.boxy = outer.len() == 4
+            && outer
+                .iter()
+                .all(|q| flat(q.x, b.low.x, b.high.x) && flat(q.y, b.low.y, b.high.y));
+    }
     (!solids.is_empty()).then_some(b)
 }
 
-/// Reads the load path; `g` is `bimowl_geom::build(p)` or that of an import.
-pub fn path(p: &Project, g: &Geometry) -> Path {
+/// Columns and bearing walls.
+fn posts<'a>(p: &Project, g: &'a Geometry) -> Vec<Body<'a>> {
     let framed: HashSet<&str> = p
         .elements
         .iter()
@@ -166,7 +176,19 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
         }),
         _ => false,
     };
-    let (mut posts, mut beams, mut slabs) = (Vec::new(), Vec::new(), Vec::new());
+    p.elements
+        .iter()
+        .zip(&g.items)
+        .enumerate()
+        .filter(|(i, _)| bears(*i))
+        .filter_map(|(i, (e, it))| body(i, e.kind(), &it.solids))
+        .collect()
+}
+
+/// Reads the load path; `g` is `bimowl_geom::build(p)` or that of an import.
+pub fn path(p: &Project, g: &Geometry) -> Path {
+    let posts = posts(p, g);
+    let (mut beams, mut slabs) = (Vec::new(), Vec::new());
     for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
         let Some(b) = body(i, e.kind(), &it.solids) else {
             continue;
@@ -174,7 +196,6 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
         match &e.data {
             ElementData::Slab(s) if !s.balcony => slabs.push(b),
             ElementData::Beam(_) => beams.push(b),
-            _ if bears(i) => posts.push(b),
             _ => {}
         }
     }
@@ -466,6 +487,9 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
     }
     bimowl_core::resolve::finish_diags(out)
 }
+
+mod loads;
+pub use loads::{Foot, TakeDown, Weight, take_down};
 
 #[cfg(test)]
 mod tests;

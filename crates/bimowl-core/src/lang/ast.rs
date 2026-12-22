@@ -161,6 +161,13 @@ pub enum StmtKind {
     },
     /// `site ground 8000`, `site street south width 12000`, …
     Site(SiteStmt),
+    /// `load office live 3.0 dead 1.5 on L01..L05`, kN/m²; no usage: `load * …`
+    Load {
+        usage: Option<Name>,
+        live: f64,
+        dead: f64,
+        levels: Option<Vec<NameItem>>,
+    },
     /// `shot street from sw sun 06-21 17:00`
     Shot {
         name: Name,
@@ -683,6 +690,22 @@ impl Display for StmtKind {
                     "path {name} through {} seconds {seconds}",
                     names.join(", ")
                 )
+            }
+            StmtKind::Load {
+                usage,
+                live,
+                dead,
+                levels,
+            } => {
+                let usage = usage.as_ref().map_or("*", |u| u.text.as_str());
+                write!(f, "load {usage} live {live} dead {dead}")?;
+                match levels {
+                    Some(l) => {
+                        f.write_str(" on ")?;
+                        list(f, l, ", ")
+                    }
+                    None => Ok(()),
+                }
             }
             StmtKind::Site(SiteStmt::Ground(g)) => {
                 f.write_str("site ground")?;

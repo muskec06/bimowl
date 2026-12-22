@@ -57,6 +57,7 @@ type beam   B30 section 300x500 material concrete    # width x depth
 type door   D90 size 900x2100                  # glass door: infill glass
 type window F15 size 1500x1500 sill 900
 type railing R11 height 1100 infill bars material steel    # or: infill glass, infill open
+load office live 3.0 dead 1.5                # optional, kN/m2; `load * …` for the rest; structure --loads
 site ground 6000 south 8000 at -150         # optional plot: 8000 mm beyond the axes south, 6000 elsewhere
 site latitude 41.0 longitude 29.0 zone 3    # for the sun
 site street south width 10000               # also: site neighbour west gap 3000 size 12000x15000 height 9000

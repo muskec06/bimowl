@@ -257,6 +257,16 @@ W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing.
 
+`bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
+beam goes to the nearest column or bearing wall below, to about 125 mm; unfactored, in kN. Own
+weights come from the material word (kg/m3: concrete 2500, masonry and brick 1800, gypsum 900,
+plaster 1300, glass 2500, wood 500, steel 7850, aluminium 2700) or `density` on a wall, slab,
+column or beam type; where a slab, beam and column overlap, all count. Floors add
+`load <use>|* live 3.0 dead 1.5 [on L01..L05]` in kN/m2; bimowl has no values of its own. A room
+without a line takes that of the space around it, then `*`; a line with `on` beats one without.
+Balconies and roofs take `*`. Not in it: live load on stairs, wind, earthquake, anything on the
+lowest level's ground. W0005 a use no space has.
+
 `bimowl structure` shows the load path behind W0504 and W0515 to W0517: what columns, bearing
 walls, beam ends and slabs rest on. It says what touches what, not whether it is strong enough.
 Bearing walls are concrete ones, and masonry in storeys without columns (elsewhere it is infill).

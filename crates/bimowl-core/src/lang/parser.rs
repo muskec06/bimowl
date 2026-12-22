@@ -38,7 +38,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, site, shot, path, template, override, section, region, massing, option";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, load, site, shot, path, template, override, section, region, massing, option";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -691,6 +691,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         }
         "type" => type_stmt(c)?,
         "look" => look(c)?,
+        "load" => load(c)?,
         "site" => StmtKind::Site(site(c)?),
         "shot" => shot(c)?,
         "path" => path(c)?,
@@ -982,6 +983,39 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
     }
 }
 
+/// `load office live 3.0 dead 1.5 [on L01..L05]`, in kN/m²
+fn load(c: &mut Cursor) -> R<StmtKind> {
+    let form = "load office live 3.0 dead 1.5 on L01..L05 (kN/m2; `load *` for the rest)";
+    let usage = match c.eat(&Tok::Star) {
+        true => None,
+        false => Some(
+            c.name("a use such as office, or *")
+                .map_err(|e| e.hint(form))?,
+        ),
+    };
+    let (mut live, mut dead, mut levels) = (None, None, None);
+    while c.peek().is_some() {
+        if live.is_none() && c.eat_word("live") {
+            live = Some(between(c, "live", 0.0, 100.0)?);
+        } else if dead.is_none() && c.eat_word("dead") {
+            dead = Some(between(c, "dead", 0.0, 100.0)?);
+        } else if levels.is_none() && c.eat_word("on") {
+            levels = Some(c.name_items("a level or level range")?);
+        } else {
+            return Err(c.expected("`live`, `dead` or `on`, once each").hint(form));
+        }
+    }
+    if live.is_none() && dead.is_none() {
+        return Err(err(c.eol, "E0031", "a load needs `live` or `dead`").hint(form));
+    }
+    Ok(StmtKind::Load {
+        usage,
+        live: live.unwrap_or(0.0),
+        dead: dead.unwrap_or(0.0),
+        levels,
+    })
+}
+
 fn compass(c: &mut Cursor) -> R<Compass> {
     let (w, span) = c.ident("a direction")?;
     Compass::parse(&w).ok_or_else(|| {
@@ -1250,17 +1284,29 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("mullion", false),
             ("every", false),
             ("spandrel", false),
+            ("density", false),
             ("outside", false),
             ("inside", false),
         ],
-        Kind::Slab => &[("thickness", false), ("material", false), ("look", false)],
+        Kind::Slab => &[
+            ("thickness", false),
+            ("material", false),
+            ("look", false),
+            ("density", false),
+        ],
         Kind::Column => &[
             ("section", true),
             ("diameter", false),
             ("material", false),
+            ("density", false),
             ("look", false),
         ],
-        Kind::Beam => &[("section", true), ("material", false), ("look", false)],
+        Kind::Beam => &[
+            ("section", true),
+            ("material", false),
+            ("look", false),
+            ("density", false),
+        ],
         Kind::Door => &[
             ("size", true),
             ("frame", false),
@@ -1341,6 +1387,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Word(c.name("a look or material name")?.text)
         } else if key == "material" {
             PropValue::Word(c.ident("a material name")?.0)
+        } else if key == "density" {
+            PropValue::Number(between(c, "density", 1.0, 25_000.0)?)
         } else {
             PropValue::Number(c.number(&format!("a number for `{key}`"))?)
         };
@@ -1483,7 +1531,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             BodyKind::Element(elem_stmt(c)?)
         }
         "building" | "import" | "let" | "grid" | "level" | "levels" | "type" | "template"
-        | "override" | "section" | "region" | "massing" | "option" => {
+        | "load" | "override" | "section" | "region" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

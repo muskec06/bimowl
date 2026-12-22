@@ -129,7 +129,17 @@ const TOOLS: &[Tool] = &[
         name: "structure",
         about: "Load path: what columns, bearing walls, beam ends and slabs rest on, and the \
                 gaps, located on the model. Geometry only, not a structural check.",
-        args: &[model(), SET, OPTION, JSON],
+        args: &[
+            model(),
+            SET,
+            OPTION,
+            switch(
+                "loads",
+                "--loads",
+                "Floor area and rough unfactored load per column",
+            ),
+            JSON,
+        ],
     },
     Tool {
         name: "qto",

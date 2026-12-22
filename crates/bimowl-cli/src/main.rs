@@ -59,10 +59,12 @@ Commands:
                      beyond wall joins and normal bearing; a count per kind pair,
                      then the first 20 clashes located on the model. Exit code 1
                      on any clash.
-  structure <file|dir> [--json]
+  structure <file|dir> [--loads] [--json]
                      Load path: what columns, bearing walls, beam ends and slabs rest
                      on, and the gaps (also in `check`). Geometry only, not a
                      structural check. --json lists every element.
+                     --loads: floor area and rough load of every column and bearing
+                     wall, unfactored, from densities and `load` lines.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
           [--brief brief.req] [--json]
                      One column per variant: the model as it is, then its `option`
@@ -302,7 +304,13 @@ fn main() -> ExitCode {
         },
         Some("assets") => assets(&args),
         Some("structure") => match positional(&args) {
-            Some(path) => structure(path, args.iter().any(|a| a == "--json")),
+            Some(path) => {
+                let has = |s: &str| args.iter().any(|a| a == s);
+                match has("--loads") {
+                    true => loads(path, has("--json")),
+                    false => structure(path, has("--json")),
+                }
+            }
             None => {
                 eprintln!(
                     "bimowl structure: missing <file|dir>\n  hint: bimowl structure examples/tower-30"
@@ -498,8 +506,9 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 8] = [
+const SWITCHES: [&str; 9] = [
     "--estimate",
+    "--loads",
     "--draft",
     "--json",
     "--no-lint",
@@ -1274,6 +1283,100 @@ fn clash(path: &str, json: bool) -> ExitCode {
     } else {
         ExitCode::from(1)
     }
+}
+
+/// Rows of `structure --loads` without `--json`.
+const FEET: usize = 12;
+
+/// Load take-down: the heaviest feet on the ground; `--json` has every column and bearing wall.
+fn loads(path: &str, json: bool) -> ExitCode {
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    let g = loaded.geometry(p);
+    let t = bimowl_structure::take_down(p, &g);
+    let id = |f: &bimowl_structure::Foot| p.elements[f.element].id().to_string();
+    if json {
+        let w = |w: &bimowl_structure::Weight| {
+            format!(
+                "\"own\":{:.1},\"dead\":{:.1},\"live\":{:.1}",
+                w.own, w.dead, w.live
+            )
+        };
+        let feet: Vec<String> = t
+            .feet
+            .iter()
+            .map(|f| {
+                format!(
+                    "{{\"id\":\"{}\",\"area_m2\":{:.2},\"area_above_m2\":{:.2},{},\"on_ground\":{}}}",
+                    id(f),
+                    f.area,
+                    f.area_above,
+                    w(&f.load),
+                    f.on_ground
+                )
+            })
+            .collect();
+        println!(
+            "{{\"unit\":\"kN\",\"total\":{{{}}},\"lost\":{{{}}},\"feet\":[{}]}}",
+            w(&t.total),
+            w(&t.lost),
+            feet.join(",")
+        );
+        return ExitCode::SUCCESS;
+    }
+    println!("loads in kN, unfactored, for pre-sizing only (not a structural check)");
+    let mut feet: Vec<&bimowl_structure::Foot> = t.feet.iter().filter(|f| f.on_ground).collect();
+    if feet.is_empty() {
+        println!("structure: no columns or bearing walls yet");
+        return ExitCode::SUCCESS;
+    }
+    feet.sort_by(|a, b| b.load.sum().total_cmp(&a.load.sum()));
+    println!(
+        "  {:<28} {:>9} {:>9} {:>9} {:>9} {:>9}",
+        "foot on the ground", "floor m2", "own", "dead", "live", "sum"
+    );
+    let row = |name: &str, area: f64, w: &bimowl_structure::Weight| {
+        println!(
+            "  {name:<28} {area:>9.1} {:>9.0} {:>9.0} {:>9.0} {:>9.0}",
+            w.own,
+            w.dead,
+            w.live,
+            w.sum()
+        );
+    };
+    for f in feet.iter().take(FEET) {
+        row(&id(f), f.area_above, &f.load);
+    }
+    if feet.len() > FEET {
+        println!("  ... {} more (--json lists all)", feet.len() - FEET);
+    }
+    let area = feet.iter().map(|f| f.area_above).sum();
+    row("all", area, &t.total);
+    if t.lost.sum() > 0.5 {
+        println!("note: {:.0} kN have nothing below them", t.lost.sum());
+    }
+    if !t.bare.is_empty() {
+        let list: Vec<String> = t
+            .bare
+            .iter()
+            .map(|(u, a)| format!("{} {a:.0} m2", if u.is_empty() { "no space" } else { u }))
+            .collect();
+        println!(
+            "note: no `load` line for {}\n  hint: load {} live <kN/m2> dead <kN/m2>",
+            list.join(", "),
+            t.bare.keys().find(|u| !u.is_empty()).map_or("*", |u| u)
+        );
+    }
+    if !t.unknown.is_empty() {
+        let list: Vec<String> = t.unknown.iter().map(|w| format!("\"{w}\"")).collect();
+        println!(
+            "note: no density for material {}\n  hint: type … density <kg/m3>",
+            list.join(", ")
+        );
+    }
+    ExitCode::SUCCESS
 }
 
 /// What everything rests on: counts, then the gaps; `--json` has every element.

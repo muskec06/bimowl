@@ -1,0 +1,7 @@
+err-loads.bimowl:8:1 error E0102 load office given twice for a level
+err-loads.bimowl:9:1 warning W0005 no space is a ofice
+  hint: uses: office; `load *` is for the rest
+err-loads.bimowl:11:1 error E0102 load * given twice for a level
+err-loads.bimowl:12:18 error E0103 unknown level "L09"
+  hint: levels: L00 … L02 (3)
+3 errors, 1 warning

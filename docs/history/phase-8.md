@@ -98,6 +98,13 @@
 - Decision: D-068
 - Open: full 159 s (residential-6 street), 155 s (tower-30 plaza, 1200x1800); no people; `blocked` does not know the trees
 
+### phase-8/07-walkthrough-video — done (1934434)
+- What exists: geom `film::film(p, g, tour, fps) -> (Vec<Frame>, Vec<Piece>)`; render `film::Plan` (`missing`, `render`, `join`), src/join.py; render.py takes `frames`; `render --path tour [--draft] [--frames 1..100] [--estimate]`
+- Next step will use: docs/PROJECT.md §5 and §7, D-009, scripts/eval.py
+- Run: `cargo run -q --release -p bimowl-cli -- render examples/house --path tour --draft --estimate`
+- Decision: D-069
+- Open: draft of the house (12 s, 144 pictures of 480x270) took 17 min 47 s on 4 CPU cores; final quality is about 25 pictures a second at minutes each, so it needs a GPU or many machines (owner's decision); no way through doors
+
 ## Phase 8 steps
 
 | Step | Status | Commit |

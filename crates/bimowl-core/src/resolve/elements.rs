@@ -12,7 +12,7 @@ use crate::lang::ast::{
     Selector, StmtKind,
 };
 use crate::model::{
-    Anchor, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Mm, Opening,
+    Anchor, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Load, Mm, Opening,
     OpeningHost, Point2, Project, Railing, Slab, Space, Stair, Wall, WallPath, Window,
 };
 use std::collections::HashSet;
@@ -144,7 +144,7 @@ pub(super) fn point(
     b.anchor(file, p)
 }
 
-pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
+pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<Load>) {
     let mut b = B {
         cx,
         drafts: Vec::new(),
@@ -292,10 +292,40 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {
             );
         }
     }
-    b.finish()
+    let loads = b.loads(stmts);
+    (b.finish(), loads)
 }
 
 impl B<'_, '_> {
+    /// `load` lines with their level ranges written out.
+    fn loads(&mut self, stmts: &[FileStmt]) -> Vec<Load> {
+        let mut out = Vec::new();
+        for s in stmts {
+            let StmtKind::Load {
+                usage,
+                live,
+                dead,
+                levels,
+            } = &s.kind
+            else {
+                continue;
+            };
+            let levels = levels.as_ref().map(|items| {
+                self.level_items(s.file, items)
+                    .into_iter()
+                    .map(|li| self.cx.levels[li].0.name.clone())
+                    .collect()
+            });
+            out.push(Load {
+                usage: usage.as_ref().map(|u| u.text.clone()),
+                levels,
+                live: *live,
+                dead: *dead,
+            });
+        }
+        out
+    }
+
     /// `massing` lines: one space per level, on levels that have no spaces of their own yet.
     fn massing(&mut self, stmts: &[FileStmt], touched: &mut [bool]) {
         let laid_out: HashSet<usize> = self

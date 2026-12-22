@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-9/02-tributary-areas
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-9/03-pre-sizing
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-8-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8
 
@@ -30,13 +30,20 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-load-path](steps/phase-9/01-load-path.md) | done | eb7f671 |
-| [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | pending | |
+| [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | done | PENDING902 |
 | [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | pending | |
 | [04-analytical-model](steps/phase-9/04-analytical-model.md) | pending | |
 | [05-structure-eval](steps/phase-9/05-structure-eval.md) | pending | |
 | [06-phase-10-plan](steps/phase-9/06-phase-10-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-9/02-tributary-areas — done (PENDING902)
+- What exists: `load <use>|* live … dead … [on <levels>]` (core `Project.loads`), `density` on types (`Types.density`, `model::density(word)`); structure loads.rs `take_down(p, g) -> TakeDown{feet: Vec<Foot{element, area, area_above, load: Weight, on_ground}>, total, lost, bare, unknown}`; `bimowl structure --loads [--json]`, MCP `loads`
+- Next step will use: `Foot.load.sum()` over the column's section, `Path.beams` ends for spans, `Path.slabs[].on` and `away` for slab spans, brief `Subject`
+- Run: `cargo run -q --release -p bimowl-cli -- structure examples/residential-6 --loads`
+- Decision: D-071 (no GPU, owner), D-072
+- Open: overlaps of slab, beam and column count twice (a little high); no live load on stairs; tower-30 has no `load` lines (148 of <150 source lines); --loads takes 1.2 s there
 
 ### phase-9/01-load-path — done (eb7f671)
 - What exists: crate `bimowl-structure` (`path(p, g) -> Path{columns, walls, beams, slabs}` with `On::Ground|Element(i)`, `findings`); W0504, W0515, W0516, W0517 in `check`; `bimowl structure [--json]` and the MCP tool
@@ -51,13 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py residential-sales`
 - Decision: none
 - Open: owner's decisions: a GPU machine for final films, paid AI image enhancement; `bimowl show | head` panics on the closed pipe (phase-9/05)
-
-### phase-8/07-walkthrough-video — done (1934434)
-- What exists: geom `film::film(p, g, tour, fps) -> (Vec<Frame>, Vec<Piece>)`; render `film::Plan` (`missing`, `render`, `join`), src/join.py; render.py takes `frames`; `render --path tour [--draft] [--frames 1..100] [--estimate]`
-- Next step will use: docs/PROJECT.md §5 and §7, D-009, scripts/eval.py
-- Run: `cargo run -q --release -p bimowl-cli -- render examples/house --path tour --draft --estimate`
-- Decision: D-069
-- Open: draft of the house (12 s, 144 pictures of 480x270) took 17 min 47 s on 4 CPU cores; final quality is about 25 pictures a second at minutes each, so it needs a GPU or many machines (owner's decision); no way through doors
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
