@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01d-podium-example](steps/phase-10/01d-podium-example.md) | done | 9bc5df4 |
 | [01e-round-outlines](steps/phase-10/01e-round-outlines.md) | done | 6d50585 |
 | [01f-curved-walls](steps/phase-10/01f-curved-walls.md) | done | 6b0dc12 |
-| [01g-curved-beams](steps/phase-10/01g-curved-beams.md) | done | PENDING01G |
+| [01g-curved-beams](steps/phase-10/01g-curved-beams.md) | done | 7379e9e |
 | [01h-inclined-columns](steps/phase-10/01h-inclined-columns.md) | pending | |
 | [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | pending | |
 | [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | pending | |
@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01g-curved-beams — done (PENDING01G)
+### phase-10/01g-curved-beams — done (7379e9e)
 - What exists: `Beam::rise`, `Project::beam_track`; structure works on `Track` (spans, levers, analytical pieces); `R <mm>` labels in draw `annotate`; tests/fixtures/round with an arched edge beam
 - Next step will use: `Slope` (bimowl-geom slope.rs) and its uses in IFC, GLB, section; `posts`, `take_down_on` (bimowl-structure)
 - Run: `cargo run -q -p bimowl-cli -- structure tests/fixtures/round`
