@@ -3,7 +3,7 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/01-one-verdict
+**Next step:** phase-10/00b-plan-labels
 **Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-9-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
@@ -30,6 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [00-autocad-opens-dxf](steps/phase-10/00-autocad-opens-dxf.md) | done | a6d756c |
+| [00b-plan-labels](steps/phase-10/00b-plan-labels.md) | pending | |
 | [01-one-verdict](steps/phase-10/01-one-verdict.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
@@ -41,10 +42,10 @@ Rules: CLAUDE.md → "Session routine".
 
 ### phase-10/00-autocad-opens-dxf — done (a6d756c)
 - What exists: bimowl-dxf `plain` (`\U+XXXX`), plot styles, multiline style, CLASSES, more header variables; scripts/dxf-check.py `raw` (handles, plot styles, classes, ASCII)
-- Next step will use: `fn test` and `fn clash` in crates/bimowl-cli/src/main.rs, `test` in crates/bimowl-mcp/src/lib.rs, docs/AGENT-PROMPT.md, scripts/eval-live.py
+- Next step will use: crates/bimowl-draw (`Shape::Text`, `Shape::Dim`, `text_size`), bimowl-dxf `dim_geom`
 - Run: `python3 scripts/dxf-check.py examples/residential-6`
 - Decision: D-077
-- Open: likely cause only, not proven: the owner's AutoCAD 2024 has not opened the new file yet
+- Open: confirmed 2026-12-22: the owner's AutoCAD 2024 opens the new residential-6 L01; the other drawings and other CAD programs are untried; labels collide (00b)
 
 ### phase-9/06-phase-10-plan — done (a67f370)
 - What exists: docs/steps/phase-10/01…06, docs/reports/2026-12-22-phase-9-phase-end.md
