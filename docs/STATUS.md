@@ -45,12 +45,12 @@ Rules: CLAUDE.md → "Session routine".
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | done | 3eb7bba |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | done | 3f27ed2 |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | done | c14350b |
-| [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | done | PENDING05 |
+| [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | done | ac4c89a |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-10/05-revit-bridge — done (PENDING05)
+### phase-10/05-revit-bridge — done (ac4c89a)
 - What exists: docs/REVIT.md (what arrives as what, recipe beside Autodesk's MCP preview), tests/fixtures/ids/revit.ids, scripts/revit-check.py; bimowl-ifc writes `LoadBearing` for columns (`bearing`), material colours (`colour`), balconies as FLOOR
 - Next step will use: open points of all phase-10 handoffs (docs/history/phase-10.md) for the phase-11 plan
 - Run: `python3 scripts/revit-check.py examples/house && python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/house`
