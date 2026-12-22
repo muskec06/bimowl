@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A draft picture by Blender, on demand only; the picture is an artifact, never committed.
+name: render
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6
+      - run: bash scripts/setup-blender.sh
+      - run: cargo run -q --release -p bimowl-cli -- render examples/house --shot garden --draft -o garden.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: house-garden-draft
+          path: garden.png

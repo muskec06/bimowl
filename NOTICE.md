@@ -14,6 +14,12 @@ uses that are not compatible with the AGPL (for example, embedding it in a close
 product or offering a modified version as a hosted service without publishing the
 source). Contact the copyright holder through the GitHub profile of the repository owner.
 
+## Blender
+
+`bimowl render` starts Blender (GPL-3.0-or-later) as a separate program if the user has
+installed it. bimowl does not contain, link or distribute Blender. The script it runs there is
+`crates/bimowl-render/src/render.py`, under the AGPL like the rest of this repository.
+
 ## Trademark
 
 "bimowl" and its logo are not licensed under the AGPL. Forks must use a

@@ -167,7 +167,7 @@ impl Mesh {
 }
 
 /// An sRGB channel as the linear light glTF wants (IEC 61966-2-1).
-fn linear(v: u8) -> f64 {
+pub fn linear(v: u8) -> f64 {
     let c = f64::from(v) / 255.0;
     if c <= 0.04045 {
         c / 12.92

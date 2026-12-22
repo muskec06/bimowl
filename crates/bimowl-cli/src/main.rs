@@ -78,6 +78,9 @@ Commands:
                      directory).
   shots <file|dir>   The cameras of `shot` lines: where each stands, what it looks at,
                      lens, size and sun; and the paths through them.
+  render <file|dir> --shot <name> [-o out.png] [--draft] [--blender <path>]
+                     Photorealistic picture of a shot by Blender, which runs as its
+                     own process and must be installed; --draft is small and quick.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -278,6 +281,15 @@ fn main() -> ExitCode {
             }
         },
         Some("mcp") => mcp(flag(&args, "--root").unwrap_or(".")),
+        Some("render") => match positional(&args) {
+            Some(path) => render(path, &args),
+            None => {
+                eprintln!(
+                    "bimowl render: missing <file|dir>\n  hint: bimowl render examples/house --shot garden --draft"
+                );
+                ExitCode::from(2)
+            }
+        },
         Some("shots") => match positional(&args) {
             Some(path) => shots(path),
             None => {
@@ -463,7 +475,8 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 6] = [
+const SWITCHES: [&str; 7] = [
+    "--draft",
     "--json",
     "--no-lint",
     "--all",
@@ -564,6 +577,47 @@ fn preview(
         thousands(pv.elements),
         thousands(pv.faces),
         thousands(pv.svg.len())
+    );
+    ExitCode::SUCCESS
+}
+
+fn render(path: &str, args: &[String]) -> ExitCode {
+    use bimowl_render::{Quality, find, render, size};
+    let Some((p, g)) = load_ok(path, false) else {
+        return ExitCode::from(1);
+    };
+    let names: Vec<&str> = p.shots.iter().map(|s| s.name.as_str()).collect();
+    let asked = flag(args, "--shot");
+    let Some(shot) = p.shots.iter().find(|s| Some(s.name.as_str()) == asked) else {
+        let what = asked.map_or("missing --shot".into(), |n| format!("unknown shot \"{n}\""));
+        let hint = match names.is_empty() {
+            true => "add a line to the model: shot street from sw".into(),
+            false => format!("shots: {}", names.join(", ")),
+        };
+        println!("bimowl render: {what}\n  hint: {hint}");
+        return ExitCode::from(1);
+    };
+    let Some(blender) = find(flag(args, "--blender")) else {
+        println!(
+            "bimowl render: no Blender found\n  hint: install it and use --blender <path>; `bimowl preview --shot {}` works without",
+            shot.name
+        );
+        return ExitCode::from(1);
+    };
+    let q = match args.iter().any(|a| a == "--draft") {
+        true => Quality::Draft,
+        false => Quality::Full,
+    };
+    let out = flag(args, "-o").map_or_else(|| format!("{}.png", shot.name), str::to_string);
+    let start = std::time::Instant::now();
+    if let Err(e) = render(&p, &g, shot, q, &blender, std::path::Path::new(&out)) {
+        println!("bimowl render: {e}");
+        return ExitCode::from(1);
+    }
+    let (w, h) = bimowl_geom::shots::camera(&p, &g, shot).map_or((0, 0), |c| size(&c, q));
+    println!(
+        "wrote {out}: {w}x{h}, {:.0} s",
+        start.elapsed().as_secs_f64()
     );
     ExitCode::SUCCESS
 }

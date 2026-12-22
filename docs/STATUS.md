@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/05-blender-bridge
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/06-material-library
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -38,12 +38,19 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-site](steps/phase-8/03b-site.md) | done | 88c9a22 |
 | [04a-shots](steps/phase-8/04a-shots.md) | done | b3f5e52 |
 | [04b-shot-previews](steps/phase-8/04b-shot-previews.md) | done | 6606d0c |
-| [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
+| [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | done | PENDING05 |
 | [06-material-library](steps/phase-8/06-material-library.md) | pending | |
 | [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | pending | |
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-8/05-blender-bridge — done (PENDING05)
+- What exists: crate `bimowl-render` (`render(p, g, shot, Quality, blender, out)`, `job`, `find`, src/render.py inside Blender); `bimowl render --shot <name> [--draft]`; scripts/setup-blender.sh (4.5.9, 38 s); workflow `render` (manual)
+- Next step will use: `job` JSON (samples, noise, exposure, white), `glass` list, GLB material names = look names; render.py `pane` as the pattern for replacing a material
+- Run: `bash scripts/setup-blender.sh && cargo run -q --release -p bimowl-cli -- render examples/house --shot garden --draft`
+- Decision: D-066
+- Open: on 4 CPU cores a draft (640 px) takes 8-12 s outside and 21-33 s inside; full 1920x1080 took 265 s (residential-6 street) and 873 s (tower-30 office); surfaces are plain colours
 
 ### phase-8/04b-shot-previews — done (6606d0c)
 - What exists: glb view.rs `seen(shapes, camera)`, `size`; svg.rs `write_shot(p, g, camera)`, `arrange`, `repair`, `paint`; `Face.inverse`; `preview --shot`; site body `around` (500 m of land, not in `preview --site`)
@@ -58,13 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- shots examples/house`
 - Decision: D-064
 - Open: `Camera.sun` azimuth is from plan north, not true north; pictures of the shots not looked at yet
-
-### phase-8/03b-site — done (88c9a22)
-- What exists: core model/site.rs `Site{place, ground, streets, neighbours}`, `Project::plot()`; parser `site`; `bimowl_geom::site::site(p, g) -> Vec<Body{name, look, solid}>`; glb `site`, `preview --site`; W0510; svg `projected`
-- Next step will use: `Place{latitude, longitude, north}` for the sun, `Project::plot`, svg `scene`/`projected` (fixed axonometric view)
-- Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 --site -o /tmp/t.svg`
-- Decision: D-063. Preview: small faces go only if they show little of themselves (test: at most 0.1 % of pixels change)
-- Open: plot and neighbours are not in the IFC, and an imported IFC loses its place
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

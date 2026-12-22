@@ -206,7 +206,8 @@ Meaning of the clauses:
   the building, by default from as near as all of it fits; `distance` counts from its outer faces.
   Verticals stay vertical, unless `eye` is above the building: then it looks down. `sun` is month-day
   and clock time at the `site`. `bimowl shots` lists what comes out and
-  `preview --shot street` draws it in perspective (no shadows). Errors: E0032 bad `shot` or
+  `preview --shot street` draws it in perspective (no shadows);
+  `render --shot street --draft` makes a photorealistic picture if Blender is installed. Errors: E0032 bad `shot` or
   `path`, E0131 name given twice, unknown space, level or shot, a sun without `site latitude`;
   W0511 camera inside something, W0512 building not in the picture, W0513 sun below the horizon.
 - Windows and doors have a frame and panes without being told: 60 mm aluminium and a sash per

@@ -28,6 +28,7 @@ dependencies = [
  "bimowl-lint",
  "bimowl-mcp",
  "bimowl-qto",
+ "bimowl-render",
 ]
 
 [[package]]
@@ -114,4 +115,13 @@ version = "0.0.1"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
+]
+
+[[package]]
+name = "bimowl-render"
+version = "0.0.1"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-glb",
 ]

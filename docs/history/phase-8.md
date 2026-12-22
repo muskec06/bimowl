@@ -55,3 +55,10 @@
 - Run: `NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house`
 - Decision: D-062 (looks; glTF validator in CI)
 - Open: a look does not reach the IFC; steel and aluminium are metal in GLB and need an environment light in viewers
+
+### phase-8/03b-site — done (88c9a22)
+- What exists: core model/site.rs `Site{place, ground, streets, neighbours}`, `Project::plot()`; parser `site`; `bimowl_geom::site::site(p, g) -> Vec<Body{name, look, solid}>`; glb `site`, `preview --site`; W0510; svg `projected`
+- Next step will use: `Place{latitude, longitude, north}` for the sun, `Project::plot`, svg `scene`/`projected` (fixed axonometric view)
+- Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 --site -o /tmp/t.svg`
+- Decision: D-063. Preview: small faces go only if they show little of themselves (test: at most 0.1 % of pixels change)
+- Open: plot and neighbours are not in the IFC, and an imported IFC loses its place

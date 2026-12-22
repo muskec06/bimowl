@@ -12,6 +12,22 @@ fn bimowl(args: &[&str]) -> Output {
 }
 
 #[test]
+fn render_says_what_is_missing() {
+    let house = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/house");
+    let said = |args: &[&str]| {
+        let out = bimowl(&[&["render", house], args].concat());
+        assert_eq!(out.status.code(), Some(1));
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    assert_eq!(
+        said(&["--shot", "nope"]),
+        "bimowl render: unknown shot \"nope\"\n  hint: shots: garden, living\n"
+    );
+    let none = said(&["--draft", "--shot", "garden", "--blender", "/nonexistent/b"]);
+    assert!(none.starts_with("bimowl render: cannot run /nonexistent/b: "));
+}
+
+#[test]
 fn version_prints_workspace_version() {
     let out = bimowl(&["--version"]);
     assert!(out.status.success());

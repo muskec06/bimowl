@@ -17,6 +17,7 @@ path = "src/main.rs"
 bimowl-core = { path = "../bimowl-core" }
 bimowl-ifc = { path = "../bimowl-ifc" }
 bimowl-glb = { path = "../bimowl-glb" }
+bimowl-render = { path = "../bimowl-render" }
 bimowl-geom = { path = "../bimowl-geom" }
 bimowl-qto = { path = "../bimowl-qto" }
 bimowl-cost = { path = "../bimowl-cost" }
