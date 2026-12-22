@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01h-inclined-columns](steps/phase-10/01h-inclined-columns.md) | done | e8ac572 |
 | [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | done | d7a9aa5 |
 | [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | done | f9cfadd |
-| [02-renderer-export](steps/phase-10/02-renderer-export.md) | done | PENDING02 |
+| [02-renderer-export](steps/phase-10/02-renderer-export.md) | done | 3eb7bba |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | pending | |
@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/02-renderer-export — done (PENDING02)
+### phase-10/02-renderer-export — done (3eb7bba)
 - What exists: `Tree` in glb.rs (storey, kind, element), `TEXCOORD_0` in metres, docs/RENDERERS.md; scripts/glb-check.js reads names, counts, volumes and image scale back against `bimowl qto`
 - Next step will use: `bimowl draw --dxf` (bimowl-dxf) as the file a converter takes
 - Run: `NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house`
