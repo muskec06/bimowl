@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01e-round-outlines](steps/phase-10/01e-round-outlines.md) | done | 6d50585 |
 | [01f-curved-walls](steps/phase-10/01f-curved-walls.md) | done | 6b0dc12 |
 | [01g-curved-beams](steps/phase-10/01g-curved-beams.md) | done | 7379e9e |
-| [01h-inclined-columns](steps/phase-10/01h-inclined-columns.md) | done | PENDING01H |
+| [01h-inclined-columns](steps/phase-10/01h-inclined-columns.md) | done | e8ac572 |
 | [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | pending | |
 | [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01h-inclined-columns — done (PENDING01H)
+### phase-10/01h-inclined-columns — done (e8ac572)
 - What exists: `Column::lean`, `Item::rake` (bimowl-geom rake.rs: `at(z)`, `edges`, `slices`), `Solid::{low,high,side}` in glb, `Body::footed` in structure, rule `push`; tests/fixtures/raking (leaning colonnade, V columns)
 - Next step will use: `Slope` and `Solid::lean` for faces that fall; `Plane::exact`, `whole` in draw section.rs
 - Run: `cargo run -q -p bimowl-cli -- structure tests/fixtures/raking`
