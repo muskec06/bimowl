@@ -48,14 +48,14 @@ Rules: CLAUDE.md → "Session routine".
 | [04-autolisp](steps/phase-10/04-autolisp.md) | done | c14350b |
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | done | ac4c89a |
 | [05b-review-fixes](steps/phase-10/05b-review-fixes.md) | done | 8a8dc09 |
-| [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | done | PENDINGC |
+| [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | done | 8ba44f3 |
 | [05d-wall-layers](steps/phase-10/05d-wall-layers.md) | pending | |
 | [05e-facades](steps/phase-10/05e-facades.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-10/05c-live-runs-on-shapes — done (PENDINGC)
+### phase-10/05c-live-runs-on-shapes — done (8ba44f3)
 - What exists: evals/tasks/shapes-new (sonnet 2/2, haiku 0/2), podium-new round 3 (sonnet pass, haiku fail); `parking::short`, `rule parking aisle`, shape line in `show`; docs/reports/2026-12-22-famous-buildings.md with fixtures `savoye`, `guggenheim`
 - Fixed: windows in curved walls in GLB and preview (`chords`, `band_pieces`); outer face at a terrace or without floors (`Faces`); false W0507/W0102 at a bowed front
 - Next step will use: `Type` in crates/bimowl-core/src/model/project.rs, `Sides` in bimowl-geom, the takeoff in bimowl-qto
