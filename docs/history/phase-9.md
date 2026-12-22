@@ -35,6 +35,13 @@
 - Decision: D-075
 - Open: live runs pass 1 of 4 (Haiku 1/2, Sonnet 0/2). Every recorded or left model was right; three runs took 19 to 21 calls of 15, and sonnet-2 also edited outside `./bw`. The agents repeat check, test and clash after they are clean
 
+### phase-9/06-phase-10-plan — done (a67f370)
+- What exists: docs/steps/phase-10/01…06, docs/reports/2026-12-22-phase-9-phase-end.md
+- Next step will use: `fn test` and `fn clash` in crates/bimowl-cli/src/main.rs, `test` in crates/bimowl-mcp/src/lib.rs, docs/AGENT-PROMPT.md, scripts/eval-live.py
+- Run: `cargo run -q --release -p bimowl-cli -- test examples/tower-30 --final`
+- Decision: D-076
+- Open: Revit, AutoCAD, Twinmotion, D5 and Lumion are not available here; formats of D5 and Lumion and the terms of the Revit preview are unconfirmed
+
 ## Phase 9 steps
 
 | Step | Status | Commit |

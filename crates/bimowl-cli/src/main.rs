@@ -56,7 +56,10 @@ Commands:
                      <dir>/brief.req): failures located on the brief, a pass/fail
                      summary. While levels are still massing, requirements that
                      depend on them are listed as `later`. Exit code 1 on any
-                     failure; with --final also on `later`.
+                     failure. --final: is the design finished? Also runs check and
+                     clash; ends with `done: ...` (exit code 0) or `not done, left:
+                     ...` (any failure, `later`, error or clash).
+                     Warnings are named, but do not fail it.
   clash <file|dir> [--json]
                      Structural elements whose solids overlap (more than 1 mm),
                      beyond wall joins and normal bearing; a count per kind pair,
@@ -370,15 +373,20 @@ fn check(path: &str, lint: bool) -> ExitCode {
     let project = loaded.project.take();
     if lint && let Some(p) = &project {
         let g = loaded.geometry(p);
-        diags.extend(bimowl_lint::lint(p, &g, &loaded.origins));
-        diags.extend(bimowl_structure::warnings(p, &g, &loaded.origins));
+        diags.extend(lints(p, &g, &loaded.origins));
         diags.sort_by(|a, b| (&a.file, a.line, a.col).cmp(&(&b.file, b.line, b.col)));
     }
     for d in &diags {
         println!("{d}");
     }
     println!("{}", resolve::summary(project.as_ref(), &diags));
-    let broken = project.is_some() && !options_ok(path, &loaded.options, &diags);
+    let mut broken = false;
+    if project.is_some()
+        && let Some((ok, lines)) = options_ok(path, &loaded.options, &diags)
+    {
+        lines.iter().for_each(|l| println!("{l}"));
+        broken = !ok;
+    }
     if let Some(p) = &project
         && p.stage() != Stage::Detail
     {
@@ -396,29 +404,40 @@ fn check(path: &str, lint: bool) -> ExitCode {
     }
 }
 
-/// Resolves the model with each of its options and prints what is wrong only there.
-fn options_ok(path: &str, options: &[String], known: &[Diagnostic]) -> bool {
+/// What `check` finds in the geometry of a model that resolves.
+fn lints(
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+    origins: &[(String, u32, u32)],
+) -> Vec<Diagnostic> {
+    let mut v = bimowl_lint::lint(p, g, origins);
+    v.extend(bimowl_structure::warnings(p, g, origins));
+    v
+}
+
+/// Resolves the model with each of its options: whether all do, and what is wrong only there.
+/// `None` without options, or when one is chosen.
+fn options_ok(path: &str, options: &[String], known: &[Diagnostic]) -> Option<(bool, Vec<String>)> {
     let given = load::given();
     if options.is_empty() || given.option.is_some() {
-        return true;
+        return None;
     }
-    let mut state = Vec::new();
+    let (mut state, mut lines) = (Vec::new(), Vec::new());
     let mut ok = true;
     for o in options {
         let mut v = given.clone();
         v.option = Some(o.clone());
         let m = load::variant(path, &v);
-        for d in m.diags.iter().filter(|d| !known.contains(d)) {
-            println!("{d}");
-        }
+        let new = m.diags.iter().filter(|d| !known.contains(d));
+        lines.extend(new.map(|d| d.to_string()));
         ok &= m.project.is_some();
         state.push(match m.project {
             Some(_) => o.clone(),
             None => format!("{o} (errors)"),
         });
     }
-    println!("options: {}", state.join(", "));
-    ok
+    lines.push(format!("options: {}", state.join(", ")));
+    Some((ok, lines))
 }
 
 fn stats(path: &str, json: bool) -> ExitCode {
@@ -1193,6 +1212,76 @@ fn brief_total(
     (Some(total), Vec::new())
 }
 
+/// What `test --final` finds besides the brief: `check` and `clash` on the same model.
+struct Finish {
+    errors: usize,
+    warnings: usize,
+    clashes: usize,
+    /// What is wrong, as `check` and `clash` write it.
+    lines: Vec<String>,
+}
+
+impl Finish {
+    fn of(
+        path: &str,
+        p: &bimowl_core::model::Project,
+        g: &bimowl_geom::Geometry,
+        m: &load::Model,
+    ) -> Finish {
+        use bimowl_core::diag::Severity;
+        let new = lints(p, g, &m.origins);
+        let mut lines: Vec<String> = new.iter().map(|d| d.to_string()).collect();
+        let options = options_ok(path, &m.options, &m.diags);
+        let count = |s: Severity| {
+            m.diags
+                .iter()
+                .chain(&new)
+                .filter(|d| d.severity == s)
+                .count()
+        };
+        let mut errors = count(Severity::Error);
+        if let Some((false, l)) = options {
+            errors += 1;
+            lines.extend(l);
+        }
+        let found = bimowl_lint::clashes(p, g);
+        lines.extend(clash_lines(p, &m.origins, &found));
+        Finish {
+            errors,
+            warnings: count(Severity::Warning),
+            clashes: found.len(),
+            lines,
+        }
+    }
+
+    /// The last line of `test --final`, and whether the design is finished. Warnings are named
+    /// but do not hold it up, as in `check`.
+    fn verdict(&self, met: usize, failed: usize, later: usize) -> (bool, String) {
+        let some = |n: usize, one: &str, more: &str| match n {
+            0 => None,
+            1 => Some(format!("1 {one}")),
+            n => Some(format!("{n} {more}")),
+        };
+        let warn = some(self.warnings, "check warning", "check warnings");
+        let left: Vec<String> = [
+            some(self.errors, "check error", "check errors"),
+            some(failed + later, "requirement", "requirements"),
+            some(self.clashes, "clash", "clashes"),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if left.is_empty() {
+            let check = warn.map_or("check clean".to_string(), |w| format!("{w} (above)"));
+            let line = format!("done: {check}, all {met} requirements met, no clashes");
+            (true, line)
+        } else {
+            let left: Vec<String> = left.into_iter().chain(warn).collect();
+            (false, format!("not done, left: {}", left.join(", ")))
+        }
+    }
+}
+
 fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
     use bimowl_core::diag::{Severity, summary};
     use bimowl_core::resolve::join;
@@ -1224,6 +1313,9 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
     let out = bimowl_brief::eval::evaluate(&b, &p, &t, total, &structure);
     let later = out.iter().filter(|o| o.later).count();
     let failed = out.iter().filter(|o| !o.pass).count() - later;
+    let met = out.len() - failed - later;
+    let finish = last.then(|| Finish::of(path, &p, &g, &loaded));
+    let verdict = finish.as_ref().map(|f| f.verdict(met, failed, later));
     if json {
         let items: Vec<String> = b
             .reqs
@@ -1244,9 +1336,25 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
             })
             .collect();
         println!(
-            "{{\"brief\":\"{}\",\"passed\":{},\"failed\":{failed},{}\"results\":[\n{}\n]}}",
+            "{{\"brief\":\"{}\",\"passed\":{met},\"failed\":{failed},{}{}\"results\":[\n{}\n]}}",
             b.name.replace('"', "'"),
-            out.len() - failed - later,
+            match (&finish, &verdict) {
+                (Some(f), Some((done, _))) => format!(
+                    "\"done\":{done},\"check_errors\":{},\"check_warnings\":{},\"clashes\":{},\"left\":[{}],",
+                    f.errors,
+                    f.warnings,
+                    f.clashes,
+                    f.lines
+                        .iter()
+                        .map(|l| format!(
+                            "\"{}\"",
+                            l.replace('\\', "/").replace('"', "'").replace('\n', " ")
+                        ))
+                        .collect::<Vec<_>>()
+                        .join(",")
+                ),
+                _ => String::new(),
+            },
             if later > 0 {
                 format!("\"later\":{later},")
             } else {
@@ -1255,6 +1363,9 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
             items.join(",\n")
         );
     } else {
+        for l in finish.iter().flat_map(|f| &f.lines) {
+            println!("{l}");
+        }
         for d in diags
             .iter()
             .chain(&bimowl_brief::eval::diagnostics(&brief_path, &b, &out))
@@ -1278,12 +1389,14 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
         });
         let spent = spent.unwrap_or_default();
         println!(
-            "{}: {} passed, {failed} failed{rest}{spent}",
+            "{}: {met} passed, {failed} failed{rest}{spent}",
             if b.name.is_empty() { &p.name } else { &b.name },
-            out.len() - failed - later
         );
+        if let Some((_, line)) = &verdict {
+            println!("{line}");
+        }
     }
-    if failed > 0 || (last && later > 0) {
+    if failed > 0 || verdict.is_some_and(|(done, _)| !done) {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS
@@ -1292,6 +1405,34 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
 
 /// How many clashes `bimowl clash` lists after the summary.
 const CLASH_LIST: usize = 20;
+
+/// The first clashes, located on the model, and how many more there are.
+fn clash_lines(
+    p: &bimowl_core::model::Project,
+    origins: &[(String, u32, u32)],
+    found: &[bimowl_lint::Clash],
+) -> Vec<String> {
+    let mut v: Vec<String> = found
+        .iter()
+        .take(CLASH_LIST)
+        .map(|c| {
+            let (f, l, col) = &origins[c.a];
+            format!(
+                "{f}:{l}:{col} warning C0001 {} clashes with {} ({} m3)",
+                p.elements[c.a].id(),
+                p.elements[c.b].id(),
+                bimowl_qto::fmt3(c.volume)
+            )
+        })
+        .collect();
+    if found.len() > CLASH_LIST {
+        v.push(format!(
+            "... {} more (clash --json lists all)",
+            found.len() - CLASH_LIST
+        ));
+    }
+    v
+}
 
 fn clash(path: &str, json: bool) -> ExitCode {
     let start = std::time::Instant::now();
@@ -1342,17 +1483,8 @@ fn clash(path: &str, json: bool) -> ExitCode {
         for ((a, b), (n, v)) in &pairs {
             println!("{a}-{b}: {n} clashes, {} m3", bimowl_qto::fmt3(*v));
         }
-        for c in found.iter().take(CLASH_LIST) {
-            let (f, l, col) = &loaded.origins[c.a];
-            println!(
-                "{f}:{l}:{col} warning C0001 {} clashes with {} ({} m3)",
-                id(c.a),
-                id(c.b),
-                bimowl_qto::fmt3(c.volume)
-            );
-        }
-        if found.len() > CLASH_LIST {
-            println!("... {} more (--json lists all)", found.len() - CLASH_LIST);
+        for l in clash_lines(p, &loaded.origins, &found) {
+            println!("{l}");
         }
         println!(
             "clash: {} elements, {} clashes, {} m3 overlap ({ms:.0} ms)",

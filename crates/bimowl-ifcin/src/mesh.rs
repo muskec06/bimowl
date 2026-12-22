@@ -110,7 +110,7 @@ fn nest(mut rings: Vec<Vec<Point2>>) -> Vec<Profile> {
         }
     }
     (0..rings.len())
-        .filter(|&i| around[i].len() % 2 == 0)
+        .filter(|&i| around[i].len().is_multiple_of(2))
         .map(|i| Profile::Polygon {
             outer: rings[i].clone(),
             holes: holes.remove(&i).unwrap_or_default(),

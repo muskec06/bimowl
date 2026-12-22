@@ -15,15 +15,15 @@ fn bimowl(args: &[&str]) -> Output {
 fn a_closed_pipe_ends_quietly() {
     let house = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/house");
     for args in [["check", house], ["show", house], ["stats", house]] {
-        let mut run = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+        // closed before the program starts, so that nothing depends on who is faster
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
             .args(args)
             .args((args[0] == "show").then_some("*"))
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
+            .stdout(writer)
+            .output()
             .expect("bimowl binary runs");
-        drop(run.stdout.take());
-        let out = run.wait_with_output().unwrap();
         assert_eq!(String::from_utf8_lossy(&out.stderr), "", "{args:?}");
         assert_eq!(out.status.code(), Some(141), "{args:?}");
     }
@@ -525,4 +525,74 @@ fn edit_puts_several_lines_for_one() {
         "a\r\nx\r\ny\r\n\r\n"
     );
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// `test --final` is the one verdict: a brief that is met is not enough while `check` or
+/// `clash` finds something.
+#[test]
+fn final_test_needs_check_and_clash_too() {
+    let dir = std::env::temp_dir().join("bimowl-cli-final");
+    std::fs::create_dir_all(&dir).unwrap();
+    let brief = dir.join("brief.req");
+    std::fs::write(&brief, "brief \"T\"\nrequire levels = 2\n").unwrap();
+    let base = "building \"T\"\ngrid x A B at 0 6000\ngrid y 1 2 at 0 6000\nlevel L00 at 0 use typ\n\
+                level L01 at 3000\ntype wall W20 thickness 200 material concrete\n\
+                type column C40 section 400x400 material concrete\n";
+    let on = "template typ\n  wall W20 along 1\n";
+    let clash = "  column C40 at A/1+(3000,150)\n  column C40 at A/1+(3000,250) as twin\n";
+    let run = |name: &str, text: &str, more: &[&str]| {
+        let f = dir.join(format!("{name}.bimowl"));
+        std::fs::write(&f, text).unwrap();
+        let mut a = vec![
+            "test",
+            f.to_str().unwrap(),
+            "--brief",
+            brief.to_str().unwrap(),
+        ];
+        a.extend(more);
+        let out = bimowl(&a);
+        let s = String::from_utf8_lossy(&out.stdout).into_owned();
+        (out.status.code(), s)
+    };
+    let last = |s: &str| s.lines().last().unwrap_or_default().to_string();
+
+    let good = format!("{base}{on}");
+    let (code, s) = run("good", &good, &["--final"]);
+    assert_eq!(code, Some(0), "{s}");
+    assert!(
+        last(&s).starts_with("done: ") && last(&s).contains("all 1 requirements"),
+        "{s}"
+    );
+    // plain `test` says what it always said
+    assert!(!run("good", &good, &[]).1.contains("done"));
+
+    // only `check` fails: an option that does not resolve
+    let option = format!("{base}option bad\n  level L01 at 4000 use nothing\n{on}");
+    assert_eq!(run("option", &option, &[]).0, Some(0));
+    let (code, s) = run("option", &option, &["--final"]);
+    assert_eq!(code, Some(1), "{s}");
+    assert_eq!(
+        last(&s).split(',').nth(1),
+        Some(" left: 1 check error"),
+        "{s}"
+    );
+    assert!(s.contains(" error E"), "{s}");
+
+    // only `clash` fails
+    let twin = format!("{base}{on}{clash}");
+    assert_eq!(run("twin", &twin, &[]).0, Some(0));
+    let (code, s) = run("twin", &twin, &["--final"]);
+    assert_eq!(code, Some(1), "{s}");
+    assert!(
+        last(&s).starts_with("not done, left: ") && last(&s).contains("clash"),
+        "{s}"
+    );
+    assert!(s.contains("C0001"), "{s}");
+    let (code, s) = run("twin", &twin, &["--final", "--json"]);
+    assert_eq!(code, Some(1), "{s}");
+    assert!(
+        s.contains("\"done\":false") && s.contains("\"left\":[\""),
+        "{s}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }

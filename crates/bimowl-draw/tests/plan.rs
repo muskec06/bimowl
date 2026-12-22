@@ -87,12 +87,12 @@ fn every_cut_wall_once() {
 fn rows(d: &bimowl_draw::Drawing) -> std::collections::BTreeMap<i64, Vec<f64>> {
     let mut r = std::collections::BTreeMap::<i64, Vec<f64>>::new();
     for p in d.prims.iter().filter(|p| p.layer == "A-DIMS") {
-        if let Shape::Dim(a, b, off, _) = &p.shape {
-            if (a.y - b.y).abs() < 1e-6 {
-                r.entry((a.y + off).round() as i64)
-                    .or_default()
-                    .push((b.x - a.x).abs());
-            }
+        if let Shape::Dim(a, b, off, _) = &p.shape
+            && (a.y - b.y).abs() < 1e-6
+        {
+            r.entry((a.y + off).round() as i64)
+                .or_default()
+                .push((b.x - a.x).abs());
         }
     }
     r

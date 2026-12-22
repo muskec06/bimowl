@@ -21,16 +21,16 @@ Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
    (give the old text exactly; the new one may be several lines) and checks in the same call.
 3. `check` — fix every error, then warnings (W05xx are geometry mistakes; W0504 and
    W0515 to W0519 a gap or a slender member in the frame: `structure` shows the worst per type).
-4. `test` — the brief; each failure names the requirement line and the value found; the last line
-   shows the cost against its limit.
-5. `clash` — overlapping solids; `cost --prices <book>` and `qto` when the brief limits them.
+4. `test` — the brief; each failure names its line and the value found, the summary the cost.
+5. `test --final` — check, brief and clash in one call. It ends with `done: …` or what is left;
+   after `done` run nothing more. `cost --prices <book>`, `qto`: details.
 Write a number that drives the design once, as `let`; `check --set bay=7000` tries another value
 without an edit. Several variants: `option <name>` blocks, then `compare` for one table.
 A new building goes in stages, each checked before the next (`check` names the stage; `test`
 lists what it cannot judge yet as `later`): (a) `massing` lines until areas, height and levels
 pass; (b) templates with columns, slabs, core, stairs; (c) one typical floor with spaces, walls,
 doors; (d) the other floors and the roof.
-Stop when check, `test --final` and clash are clean. Report what you changed in a few lines.
+At `done` stop. Report what you changed in a few lines.
 
 Every message is `file:line:col severity CODE message`, sometimes with a `hint:` line; `(×N)`
 means a template line fails on N levels, so fix it once. Fix the first error of a line first.

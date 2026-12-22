@@ -5,7 +5,7 @@ members = ["crates/bimowl-core", "crates/bimowl-geom", "crates/bimowl-ifc", "cra
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 license = "AGPL-3.0-or-later"
 authors = ["Mustafa Keceli"]
 repository = "https://github.com/muskec06/bimowl"

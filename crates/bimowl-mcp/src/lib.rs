@@ -114,7 +114,7 @@ const TOOLS: &[Tool] = &[
             switch(
                 "final",
                 "--final",
-                "Fail on requirements not judged yet (open levels)",
+                "Is the design finished? Also runs check and clash; ends with `done: …`, or what is left",
             ),
             JSON,
         ],

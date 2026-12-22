@@ -66,8 +66,8 @@ def prepare(task, run, agent, ws):
 Your only tool is the command `./bw`, run from the directory {ws}
 (always `cd {ws} && ./bw ...`). Do not read, write or run anything else.
 - `./bw read <file>` prints a file; `./bw write <file> <<'EOF' ... EOF` writes one.
-- `./bw check .`, `./bw test .`, `./bw clash .`, `./bw cost . --prices sample.prices`,
-  `./bw qto .`, `./bw show . '<id glob>'`, `./bw where . main.bimowl:<n>`,
+- `./bw check .`, `./bw test .`, `./bw test . --final` (are you done?), `./bw clash .`,
+  `./bw cost . --prices sample.prices`, `./bw qto .`, `./bw show . '<id glob>'`, `./bw where . main.bimowl:<n>`,
   `./bw edit <file> --line N --old '<exact line>' --new '<line>' --check .`
 Paths are relative to that directory. Use as few calls as you can.
 

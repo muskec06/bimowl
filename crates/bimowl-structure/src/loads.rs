@@ -118,11 +118,13 @@ pub(crate) fn pieces(plan: &Profile) -> Vec<(Point2, Mm)> {
         for (y0, y1) in steps(w[0], w[1]) {
             let y = (y0 + y1) / 2.0;
             let mut free: Vec<(Mm, Mm)> = across(outer, y)
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|c| (c[0], c[1]))
                 .collect();
             for h in holes {
-                for c in across(h, y).chunks_exact(2) {
+                for c in across(h, y).as_chunks::<2>().0 {
                     free = free
                         .iter()
                         .flat_map(|&(a, b)| [(a, b.min(c[0])), (a.max(c[1]), b)])

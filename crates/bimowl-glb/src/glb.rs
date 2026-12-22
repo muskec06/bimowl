@@ -327,7 +327,7 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
     while j.len() % 4 != 0 {
         j.push(b' ');
     }
-    while bin.len() % 4 != 0 {
+    while !bin.len().is_multiple_of(4) {
         bin.push(0);
     }
     let total = 12 + 8 + j.len() + 8 + bin.len();

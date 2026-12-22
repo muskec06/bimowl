@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/01-one-verdict
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/02-renderer-export
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-9-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -31,7 +31,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [00-autocad-opens-dxf](steps/phase-10/00-autocad-opens-dxf.md) | done | a6d756c |
 | [00b-plan-labels](steps/phase-10/00b-plan-labels.md) | done | f734250 |
-| [01-one-verdict](steps/phase-10/01-one-verdict.md) | pending | |
+| [01-one-verdict](steps/phase-10/01-one-verdict.md) | done | PENDING101 |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
@@ -39,6 +39,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/01-one-verdict — done (PENDING101)
+- What exists: `Finish::of`, `Finish::verdict`, `clash_lines`, `lints` in crates/bimowl-cli/src/main.rs; `--final` in CLI, MCP and `--json` (`done`, `left`); live runs haiku-3 (12 calls) and sonnet-3 (9 calls), both pass
+- Next step will use: crates/bimowl-glb, crates/bimowl-render, docs/PROJECT.md renderer part
+- Run: `bimowl test examples/tower-30 --final`; `python3 scripts/eval.py office-frame`
+- Decision: D-079; rust-version is now 1.88 (the code already needed it)
+- Open: one run per model shows the direction, not a rate; office-frame live runs now pass 3 of 6
 
 ### phase-10/00b-plan-labels — done (f734250)
 - What exists: crates/bimowl-draw/src/labels.rs (`Field::take`, `settle_dims`, `collisions`, `dim_text_at`), `annotate` and `spots` in lib.rs; test `labels_do_not_collide` (0 on every level of the three examples)
@@ -53,13 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/dxf-check.py examples/residential-6`
 - Decision: D-077
 - Open: confirmed 2026-12-22: the owner's AutoCAD 2024 opens the new residential-6 L01; the other drawings and other CAD programs are untried; labels collide (00b)
-
-### phase-9/06-phase-10-plan — done (a67f370)
-- What exists: docs/steps/phase-10/01…06, docs/reports/2026-12-22-phase-9-phase-end.md
-- Next step will use: `fn test` and `fn clash` in crates/bimowl-cli/src/main.rs, `test` in crates/bimowl-mcp/src/lib.rs, docs/AGENT-PROMPT.md, scripts/eval-live.py
-- Run: `cargo run -q --release -p bimowl-cli -- test examples/tower-30 --final`
-- Decision: D-076
-- Open: Revit, AutoCAD, Twinmotion, D5 and Lumion are not available here; formats of D5 and Lumion and the terms of the Revit preview are unconfirmed
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

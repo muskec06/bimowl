@@ -104,12 +104,12 @@ only call `./bw` (bimowl commands plus read/write). Table written by `python3 sc
 | house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 68,084 |
 | house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 64,581 |
 | house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,315 (est.) |
-| office-frame | claude haiku (subagent) | 2 | 1/2 | 16.5 | 82,200 |
-| office-frame | claude sonnet (subagent) | 2 | 0/2 | 20 | 78,272 |
+| office-frame | claude haiku (subagent) | 3 | 2/3 | 14 | 83,109 |
+| office-frame | claude sonnet (subagent) | 3 | 1/3 | 19 | 77,884 |
 | office-frame | reference (hand-written) | 1 | 1/1 | 6 | 3,728 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,704 (est.) |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,827 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
 | residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,638 (est.) |
@@ -123,8 +123,8 @@ only call `./bw` (bimowl commands plus read/write). Table written by `python3 sc
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
 | tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 2,412 (est.) |
 
-- claude haiku (subagent): 8/9 runs pass, median 9 tool calls, median 70,566 tokens per task.
-- claude sonnet (subagent): 7/9 runs pass, median 10 tool calls, median 67,543 tokens per task.
+- claude haiku (subagent): 9/10 runs pass, median 10.5 tool calls, median 74,830 tokens per task.
+- claude sonnet (subagent): 8/10 runs pass, median 9.5 tool calls, median 67,706 tokens per task.
 - reference (hand-written): 8/8 runs pass, median 5.5 tool calls, median 2,525 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
