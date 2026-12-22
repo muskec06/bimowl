@@ -11,7 +11,7 @@ beforehand in a perspective SVG that needs no renderer.
 | phase-8/04b-shot-previews | 6606d0c | `preview --shot`: perspective SVG with the depth buffer of the axonometry. |
 | phase-8/05-blender-bridge | 72ab7da | `bimowl render --shot`: pinned Blender, sun and sky of the shot, thin-pane glass. |
 | phase-8/06a-material-library | 0783e51 | `look … texture brick`; eight CC0 packs with checksums; same model, same bytes. |
-| phase-8/06b-trees | PENDING06B | `site trees south`: a row on the plot; render uses a CC0 tree model. |
+| phase-8/06b-trees | f0fdd29 | `site trees south`: a row on the plot; render uses a CC0 tree model. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

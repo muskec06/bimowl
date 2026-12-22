@@ -40,13 +40,13 @@ Rules: CLAUDE.md → "Session routine".
 | [04b-shot-previews](steps/phase-8/04b-shot-previews.md) | done | 6606d0c |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | done | 72ab7da |
 | [06a-material-library](steps/phase-8/06a-material-library.md) | done | 0783e51 |
-| [06b-trees](steps/phase-8/06b-trees.md) | done | PENDING06B |
+| [06b-trees](steps/phase-8/06b-trees.md) | done | f0fdd29 |
 | [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | pending | |
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-8/06b-trees — done (PENDING06B)
+### phase-8/06b-trees — done (f0fdd29)
 - What exists: `site trees`; core `Trees`; geom `site::trees(p) -> Vec<Tree{name, at, z, height, side}>`, stand-in bodies `tree.N.stem|low|middle|top`; assets/models.txt, `assets::models()`, `Model::file`; render.py `plant`; W0514
 - Next step will use: `Project` paths (`Tour`), `shots::camera`, `blocked`; `job` for one camera, render.py (scene set-up once, then many cameras); `untitled`
 - Run: `cargo run -q --release -p bimowl-cli -- render examples/residential-6 --shot street`
