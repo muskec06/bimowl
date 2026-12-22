@@ -51,13 +51,13 @@ Rules: CLAUDE.md → "Session routine".
 | [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | done | 8ba44f3 |
 | [05da-wall-layers](steps/phase-10/05da-wall-layers.md) | done | 1ecbca1 |
 | [05db-finishes-in-the-model](steps/phase-10/05db-finishes-in-the-model.md) | done | f654fef |
-| [05ea-panels](steps/phase-10/05ea-panels.md) | done | PLACE05EA |
+| [05ea-panels](steps/phase-10/05ea-panels.md) | done | d6cbd19 |
 | [05eb-ribbon-windows](steps/phase-10/05eb-ribbon-windows.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-10/05ea-panels — done (PLACE05EA)
+### phase-10/05ea-panels — done (d6cbd19)
 - What exists: `Curtain.{panels,shift,head}` and `Types::glass()` in bimowl-core; `Part.{glass,own}` and `outward()` in bimowl-geom; `Face::{Glass,Panel}` and crates/bimowl-qto/src/facade.rs (`Skin`, `facade`); `bimowl facade` and the MCP tool; W0527 in bimowl-lint
 - Prices: named glass is in the wall's `glass_area` and never reported as unpriced; solid panels are (`map … layer on panel`)
 - Next step will use: `wall_hole`, `Hole` and `parts` in bimowl-geom (windows), W0503 in bimowl-lint
