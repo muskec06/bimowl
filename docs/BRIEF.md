@@ -15,6 +15,7 @@ require space type office area >= 45000 m2          # sum of a qto measure
 require wall material concrete volume >= 1200 m3
 require level L01..L29 count door >= 4    # per level: every matching level must pass
 require grid x spacing <= 8.1 m           # every spacing between neighbouring axes
+require structure warnings = 0            # load path and pre-sizing (docs/LANGUAGE.md)
 require cost <= 320000000                 # budget total in the book's currency
 ```
 - Comparisons: `= != < <= > >=`.

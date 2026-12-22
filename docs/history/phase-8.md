@@ -105,6 +105,13 @@
 - Decision: D-069
 - Open: draft of the house (12 s, 144 pictures of 480x270) took 17 min 47 s on 4 CPU cores; final quality is about 25 pictures a second at minutes each, so it needs a GPU or many machines (owner's decision); no way through doors
 
+### phase-8/08-phase-9-plan — done (f55fd07)
+- What exists: docs/steps/phase-9/01…06; eval task residential-sales (balconies, looks, site, trees, two shots) with `expect` in task.json (scripts/eval.py `shows`), live runs haiku-1 and sonnet-1
+- Next step will use: lint `W0504` (crates/bimowl-lint/src/lib.rs), geom element solids and `Obstacles` as a pattern, crate layout of bimowl-lint
+- Run: `python3 scripts/eval.py residential-sales`
+- Decision: none
+- Open: owner's decisions: a GPU machine for final films, paid AI image enhancement; `bimowl show | head` panics on the closed pipe (phase-9/05)
+
 ## Phase 8 steps
 
 | Step | Status | Commit |

@@ -5,11 +5,12 @@ levels                32                    32                    32            
 gross m2          61,511      68,436 (+11.3 %)                61,511       56,895 (-7.5 %)
 net m2            51,846      57,607 (+11.1 %)                51,846       48,006 (-7.4 %)
 facade m2         19,486       20,810 (+6.8 %)       18,410 (-5.5 %)       18,603 (-4.5 %)
-concrete m3       27,289       29,641 (+8.6 %)       27,067 (-0.8 %)       25,721 (-5.7 %)
-cost TRY     264,690,585  285,792,039 (+8.0 %)  257,327,292 (-2.8 %)  250,622,949 (-5.3 %)
-brief              10/10                  9/10                  9/10                  7/10
+concrete m3       29,061       31,413 (+8.1 %)       28,745 (-1.1 %)       27,493 (-5.4 %)
+cost TRY     272,133,657  293,235,111 (+7.8 %)  264,375,228 (-2.9 %)  258,066,021 (-5.2 %)
+brief              11/11                  9/11                 10/11                  8/11
 clashes                0                     0                    54                     0
 wide-bay fails: require grid x spacing <= 8.1 m (now 9 m)
+wide-bay fails: require structure warnings = 0 (now 1)
 low-floors fails: require wall type CW gross_side_area >= 19000 m2 (now 18,206.28 m2)
 slim fails: require space type office area >= 44000 m2 (now 40,824 m2)
 slim fails: require slab material concrete volume >= 15000 m3 (now 14,973.284 m3)

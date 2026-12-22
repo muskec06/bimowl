@@ -1,0 +1,12 @@
+building "Rules"
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use floor
+rule column stress max 12
+rule column stress max 12 for C
+rule column stress max 14 for C
+rule column stress min 2
+rule beam span/depth max 12 for C
+template floor
+  column C at */*
+type column C section 400x400

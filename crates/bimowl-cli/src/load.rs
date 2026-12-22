@@ -183,6 +183,11 @@ impl Model {
 /// Loads a model for an output command; prints diagnostics; `None` on errors. With `json`
 /// the warnings go to stderr, so that stdout is one JSON document.
 pub fn load_ok(path: &str, json: bool) -> Option<(Project, Geometry)> {
+    load_all(path, json).map(|(p, g, _)| (p, g))
+}
+
+/// Like [`load_ok`], with the rest of the model: where its elements come from.
+pub fn load_all(path: &str, json: bool) -> Option<(Project, Geometry, Model)> {
     let mut m = model(path);
     let Some(p) = m.project.take() else {
         let _ = m.fail();
@@ -196,5 +201,5 @@ pub fn load_ok(path: &str, json: bool) -> Option<(Project, Geometry)> {
         }
     }
     let g = m.geometry(&p);
-    Some((p, g))
+    Some((p, g, m))
 }

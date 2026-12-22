@@ -214,3 +214,116 @@ fn a_load_line_for_the_use_and_level_wins() {
     assert!((upper.own - own).abs() < 0.01, "{own} {upper:?}");
     assert!(t.bare.is_empty() && t.unknown.is_empty());
 }
+
+/// Pre-sizing messages for one bay of `bay` mm with the given beam depth, slab and column.
+fn sized(bay: u32, depth: u32, slab: u32, column: u32, more: &str) -> Vec<String> {
+    let src = format!(
+        "building \"Bay\"\ngrid x A..B every {bay}\ngrid y 1..2 every {bay}\n\
+         level L00 at 0 use low\nlevel L01 at 3000 use top\n\
+         type beam B section 300x{depth} material concrete\n\
+         type slab S thickness {slab} material concrete\n\
+         type column C section {column}x{column} material concrete\n\
+         template low\n  column C at */*\n\
+         template top\n  beam B along *\n  slab S within A/1 .. B/2\n{more}\n"
+    );
+    let l = MemLoader([("m.bimowl".to_string(), src)].into());
+    let loaded = load_sources("m.bimowl", &l);
+    let p = loaded
+        .project
+        .unwrap_or_else(|| panic!("{:?}", loaded.diags));
+    warnings(&p, &bimowl_geom::build(&p), &loaded.origins)
+        .iter()
+        .map(|d| {
+            format!(
+                "{} {} | {}",
+                d.code,
+                d.message,
+                d.hint.as_deref().unwrap_or("")
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn beam_rule_both_sides() {
+    // clear span 6000 - 300 = 5700: 407 mm is 14, 1140 mm is 5
+    assert_eq!(
+        sized(6000, 450, 220, 300, "load * live 5"),
+        Vec::<String>::new()
+    );
+    let slim = sized(6000, 380, 220, 300, "load * live 5");
+    assert_eq!(slim.len(), 1, "{slim:?}");
+    let want = "W0518 pre-sizing: L01/beam/A.1-2 B is slim: span/depth 15.0, max 14 (clear span 5.7 m) (×4)";
+    assert!(slim[0].starts_with(want), "{slim:?}");
+    assert!(slim[0].contains("try depth 450,"), "{slim:?}");
+    let thick = sized(6000, 1150, 220, 300, "load * live 5");
+    assert!(
+        thick[0].starts_with("W0519") && thick[0].contains("try depth 1100,"),
+        "{thick:?}"
+    );
+    assert_eq!(
+        sized(6000, 1100, 220, 300, "load * live 5"),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn slab_rule_both_sides() {
+    // between beams 300 wide: 5700, the middle of a piece lies up to 125 mm off
+    assert_eq!(
+        sized(6000, 500, 200, 300, "load * live 5"),
+        Vec::<String>::new()
+    );
+    let slim = sized(6000, 500, 180, 300, "load * live 5");
+    assert!(
+        slim.len() == 1 && slim[0].contains("L01/slab/A-1.B-2 S is slim"),
+        "{slim:?}"
+    );
+    assert!(
+        slim[0].contains("try thickness 190,") || slim[0].contains("try thickness 200,"),
+        "{slim:?}"
+    );
+    let thick = sized(6000, 700, 500, 300, "load * live 5");
+    assert!(
+        thick.len() == 1 && thick[0].starts_with("W0519"),
+        "{thick:?}"
+    );
+}
+
+#[test]
+fn column_rule_both_sides_and_own_rules() {
+    // a quarter of 36 m² with 20 kN/m² live, about 260 kN: 300 mm works at 2.9 N/mm²
+    let on =
+        |column: u32, more: &str| sized(6000, 500, 220, column, &format!("load * live 20\n{more}"));
+    assert_eq!(on(300, ""), Vec::<String>::new());
+    let slim = on(150, "");
+    assert!(
+        slim.len() == 1 && slim[0].contains("C is slim: stress"),
+        "{slim:?}"
+    );
+    assert!(slim[0].contains("try section 200x200,"), "{slim:?}");
+    let thick = on(700, "");
+    assert!(
+        thick.len() == 1 && thick[0].starts_with("W0519"),
+        "{thick:?}"
+    );
+    // the model's own rule, for all and for one type
+    assert_eq!(on(150, "rule column stress max 14"), Vec::<String>::new());
+    let own = "rule column stress max 2\nrule column stress max 5 for C";
+    assert_eq!(on(300, own), Vec::<String>::new());
+    assert_eq!(on(300, "rule column stress max 2").len(), 1);
+}
+
+#[test]
+fn slab_on_columns_spans_the_diagonal() {
+    let flat = FRAME.replace("  beam B30 along *\n", "").replace(
+        "thickness 200 material concrete\ntype beam",
+        "thickness 180 material concrete\ntype beam",
+    );
+    let (p, path, _) = read(&flat);
+    let g = bimowl_geom::build(&p);
+    let all = check(&p, &g, &path, &take_down(&p, &g));
+    let slab = worst(&p, &all)[&(Kind::Slab, "S20")];
+    // half the diagonal of the clear 5.6 m square, times the root of two
+    assert!((slab.from - 5600.0).abs() < 260.0, "{}", slab.from);
+}

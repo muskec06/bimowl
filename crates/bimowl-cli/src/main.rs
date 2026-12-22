@@ -61,8 +61,8 @@ Commands:
                      on any clash.
   structure <file|dir> [--loads] [--json]
                      Load path: what columns, bearing walls, beam ends and slabs rest
-                     on, and the gaps (also in `check`). Geometry only, not a
-                     structural check. --json lists every element.
+                     on; pre-sizing by rules of thumb (`rule` lines change them).
+                     Its warnings are also in `check`. Not a structural check. --json lists every element.
                      --loads: floor area and rough load of every column and bearing
                      wall, unfactored, from densities and `load` lines.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
@@ -352,8 +352,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
     if lint && let Some(p) = &project {
         let g = loaded.geometry(p);
         diags.extend(bimowl_lint::lint(p, &g, &loaded.origins));
-        let path = bimowl_structure::path(p, &g);
-        diags.extend(bimowl_structure::findings(p, &path, &loaded.origins));
+        diags.extend(bimowl_structure::warnings(p, &g, &loaded.origins));
         diags.sort_by(|a, b| (&a.file, a.line, a.col).cmp(&(&b.file, b.line, b.col)));
     }
     for d in &diags {
@@ -1134,7 +1133,7 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
         }
     };
     let (b, mut diags) = bimowl_brief::parse(&brief_path, &src);
-    let Some((p, g)) = load_ok(path, json) else {
+    let Some((p, g, loaded)) = load::load_all(path, json) else {
         return ExitCode::from(1);
     };
     let t = bimowl_qto::takeoff(&p, &g);
@@ -1147,7 +1146,8 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
         println!("{}", summary(&diags));
         return ExitCode::from(1);
     }
-    let out = bimowl_brief::eval::evaluate(&b, &p, &t, total);
+    let structure = || bimowl_structure::warnings(&p, &g, &loaded.origins).len();
+    let out = bimowl_brief::eval::evaluate(&b, &p, &t, total, &structure);
     let later = out.iter().filter(|o| o.later).count();
     let failed = out.iter().filter(|o| !o.pass).count() - later;
     if json {
@@ -1382,14 +1382,16 @@ fn loads(path: &str, json: bool) -> ExitCode {
 /// What everything rests on: counts, then the gaps; `--json` has every element.
 fn structure(path: &str, json: bool) -> ExitCode {
     use bimowl_core::model::Kind;
-    use bimowl_structure::On;
+    use bimowl_core::model::rule_measure;
+    use bimowl_structure::{On, type_name};
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
         return loaded.fail();
     };
     let g = loaded.geometry(p);
     let way = bimowl_structure::path(p, &g);
-    let gaps = bimowl_structure::findings(p, &way, &loaded.origins);
+    let checked = bimowl_structure::check(p, &g, &way, &bimowl_structure::take_down(p, &g));
+    let gaps = bimowl_structure::warnings(p, &g, &loaded.origins);
     if json {
         let on = |on: &[On]| {
             let names: Vec<String> = on
@@ -1423,12 +1425,25 @@ fn structure(path: &str, json: bool) -> ExitCode {
                 )
             })
             .collect();
+        let sized: Vec<String> = checked
+            .iter()
+            .map(|c| {
+                format!(
+                    "{{\"id\":\"{}\",\"value\":{:.2},\"min\":{},\"max\":{}}}",
+                    p.elements[c.element].id(),
+                    c.value,
+                    c.min,
+                    c.max
+                )
+            })
+            .collect();
         println!(
-            "{{\"columns\":[{}],\"walls\":[{}],\"beams\":[{}],\"slabs\":[{}],\"findings\":{}}}",
+            "{{\"columns\":[{}],\"walls\":[{}],\"beams\":[{}],\"slabs\":[{}],\"presizing\":[{}],\"warnings\":{}}}",
             columns.join(","),
             walls.join(","),
             beams.join(","),
             slabs.join(","),
+            sized.join(","),
             gaps.len()
         );
     } else {
@@ -1467,13 +1482,31 @@ fn structure(path: &str, json: bool) -> ExitCode {
             way.slabs.iter().filter(held).count(),
             way.slabs.iter().filter(|s| s.on.is_empty()).count()
         );
+        let worst = bimowl_structure::worst(p, &checked);
+        if !worst.is_empty() {
+            println!("pre-sizing, the hardest-worked member of each type (rules of thumb)");
+        }
+        for ((kind, name), c) in &worst {
+            println!(
+                "  {:<14} {:>5}: {} {:.1}, rule {}..{}",
+                format!("{kind} {name}"),
+                checked
+                    .iter()
+                    .filter(|x| x.max == c.max && type_name(p, x.element) == (*kind, *name))
+                    .count(),
+                rule_measure(*kind),
+                c.value,
+                c.min,
+                c.max
+            );
+        }
         for d in &gaps {
             println!("{d}");
         }
         match (way.columns.is_empty() && way.walls.is_empty(), gaps.len()) {
             (true, _) => println!("structure: no columns or bearing walls yet"),
-            (_, 0) => println!("structure: no gaps"),
-            (_, n) => println!("structure: {n} findings"),
+            (_, 0) => println!("structure: no warnings"),
+            (_, n) => println!("structure: {n} warnings"),
         }
     }
     if gaps.is_empty() {

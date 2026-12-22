@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-9/03-pre-sizing
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-9/04-analytical-model
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-8-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8
 
@@ -31,12 +31,19 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-load-path](steps/phase-9/01-load-path.md) | done | eb7f671 |
 | [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | done | 046152b |
-| [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | pending | |
+| [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | done | PENDING903 |
 | [04-analytical-model](steps/phase-9/04-analytical-model.md) | pending | |
 | [05-structure-eval](steps/phase-9/05-structure-eval.md) | pending | |
 | [06-phase-10-plan](steps/phase-9/06-phase-10-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-9/03-pre-sizing — done (PENDING903)
+- What exists: `rule beam span/depth|slab span/thickness|column stress max … [min …] [for …]` (core `Project.rules`); structure presize.rs `check(p, g, path, down) -> Vec<Checked>`, `worst`, `DEFAULTS`; `warnings(p, g, origins)` = gaps + W0518/W0519, in `check`; brief `require structure warnings = 0`
+- Next step will use: `path`, `take_down`, `Path.beams` ends, `Project.loads`; own IFC writer (crates/bimowl-ifc step.rs)
+- Run: `cargo run -q --release -p bimowl-cli -- structure examples/tower-30`
+- Decision: D-073
+- Open: tower-30 got bigger columns (C105/C85, own rule max 24 for C60 concrete, +2.8 % cost, 149 of <150 lines); residential-6 states max 14 (C35); `check` on tower-30 takes 0.7 s (0.1 s before); slab span beside core walls is an estimate
 
 ### phase-9/02-tributary-areas — done (046152b)
 - What exists: `load <use>|* live … dead … [on <levels>]` (core `Project.loads`), `density` on types (`Types.density`, `model::density(word)`); structure loads.rs `take_down(p, g) -> TakeDown{feet: Vec<Foot{element, area, area_above, load: Weight, on_ground}>, total, lost, bare, unknown}`; `bimowl structure --loads [--json]`, MCP `loads`
@@ -51,13 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- structure examples/tower-30`
 - Decision: D-070
 - Open: doors under a beam end, slab voids' edges and foundations are not looked at; a bearing wall that touches one column counts as carried
-
-### phase-8/08-phase-9-plan — done (f55fd07)
-- What exists: docs/steps/phase-9/01…06; eval task residential-sales (balconies, looks, site, trees, two shots) with `expect` in task.json (scripts/eval.py `shows`), live runs haiku-1 and sonnet-1
-- Next step will use: lint `W0504` (crates/bimowl-lint/src/lib.rs), geom element solids and `Obstacles` as a pattern, crate layout of bimowl-lint
-- Run: `python3 scripts/eval.py residential-sales`
-- Decision: none
-- Open: owner's decisions: a GPU machine for final films, paid AI image enhancement; `bimowl show | head` panics on the closed pipe (phase-9/05)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

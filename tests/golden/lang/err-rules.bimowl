@@ -1,0 +1,9 @@
+rule beam span/depth max 14 min 5 for B50, B60
+rule slab span/thickness max 28.5
+rule wall height max 3
+rule beam span/thickness max 14
+rule column stress
+rule column stress max 5 min 8
+rule column stress max 5 max 8
+template t
+  rule column stress max 5

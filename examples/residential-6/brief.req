@@ -10,4 +10,5 @@ require elements stair >= 6
 require grid x spacing = 6 m
 require grid y spacing = 6 m
 require column volume >= 50 m3
+require structure warnings = 0        # load path and pre-sizing
 require cost <= 7000000

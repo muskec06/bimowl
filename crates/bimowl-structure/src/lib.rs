@@ -10,6 +10,8 @@
 //!
 //! Bearing walls are concrete ones, and masonry in storeys without columns; elsewhere masonry is
 //! infill. Curtain walls and other materials never bear.
+//!
+//! `presize` holds the rules of thumb (W0518, W0519), `loads` the take-down behind them.
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
@@ -114,6 +116,21 @@ fn away(q: Point2, plan: &Profile) -> Mm {
 }
 
 impl Body<'_> {
+    /// `q` lies across from the body, not off one of its corners.
+    fn beside(&self, q: Point2) -> bool {
+        !self.boxy
+            || q.x >= self.low.x && q.x <= self.high.x
+            || q.y >= self.low.y && q.y <= self.high.y
+    }
+
+    /// The boxes of the two plans touch or overlap.
+    fn meets(&self, o: &Body) -> bool {
+        self.low.x < o.high.x + BESIDE
+            && self.high.x > o.low.x - BESIDE
+            && self.low.y < o.high.y + BESIDE
+            && self.high.y > o.low.y - BESIDE
+    }
+
     fn near(&self, q: Point2, reach: Mm) -> bool {
         q.x > self.low.x - reach
             && q.x < self.high.x + reach
@@ -377,6 +394,15 @@ fn sides(outline: &[Point2], bay: Mm, held: impl Fn(Point2) -> bool) -> Vec<Free
     out
 }
 
+/// Everything `check` says about the structure: gaps in the load path, then pre-sizing.
+pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let path = path(p, g);
+    let mut out = findings(p, &path, origins);
+    let all = check(p, g, &path, &take_down(p, g));
+    out.extend(presize::findings(p, &all, origins));
+    bimowl_core::resolve::finish_diags(out)
+}
+
 /// The grid crossing next to `q`, or its coordinates in metres without a grid.
 fn place(p: &Project, q: Point2) -> String {
     let near = |axes: &[bimowl_core::model::Axis], v: Mm| {
@@ -489,7 +515,9 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
 }
 
 mod loads;
+mod presize;
 pub use loads::{Foot, TakeDown, Weight, take_down};
+pub use presize::{Checked, DEFAULTS, check, type_name, worst};
 
 #[cfg(test)]
 mod tests;

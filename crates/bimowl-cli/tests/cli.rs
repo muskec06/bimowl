@@ -208,8 +208,8 @@ fn show_and_where_on_the_tower() {
     for args in [
         vec!["show", &tower, "L05/column/B-2"],
         vec!["show", &tower, "RF/wall/*"],
-        vec!["where", &tower, "main.bimowl:50"],
-        vec!["where", &tower, "main.bimowl:57"],
+        vec!["where", &tower, "main.bimowl:54"],
+        vec!["where", &tower, "main.bimowl:61"],
     ] {
         let out = bimowl(&args);
         assert!(out.status.success(), "{out:?}");
@@ -396,7 +396,7 @@ fn reading_commands_accept_ifc() {
 #[test]
 fn set_changes_a_parameter_for_one_run() {
     let tower = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/tower-30");
-    for bay in ["7500", "8.7m"] {
+    for bay in ["7500", "8.4m"] {
         let o = bimowl(&["check", tower, "--set", &format!("bay={bay}")]);
         let text = String::from_utf8_lossy(&o.stdout).into_owned();
         assert!(o.status.success(), "{bay}: {text}");

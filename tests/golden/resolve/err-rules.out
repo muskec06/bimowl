@@ -1,0 +1,7 @@
+err-rules.bimowl:7:1 error E0102 a second rule for the same column types
+  hint: write one line
+err-rules.bimowl:8:1 error E0102 a second rule for the same column types
+  hint: write one line
+err-rules.bimowl:9:33 error E0104 unknown beam type "C"
+  hint: declare it: type beam C …
+3 errors

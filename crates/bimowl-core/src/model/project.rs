@@ -80,6 +80,30 @@ pub struct Project {
     pub tours: Vec<Tour>,
     /// `load` lines, in source order.
     pub loads: Vec<Load>,
+    /// `rule` lines, in source order.
+    pub rules: Vec<Rule>,
+}
+
+/// What a `rule` limits, by the kind of member.
+pub fn rule_measure(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Beam => "span/depth",
+        Kind::Slab => "span/thickness",
+        _ => "stress",
+    }
+}
+
+/// Pre-sizing limits that replace bimowl's own for a kind of member.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rule {
+    /// Beam and slab: span by depth or thickness. Column: stress in N/mm².
+    pub kind: Kind,
+    /// More than this is slim.
+    pub max: Option<f64>,
+    /// Less than this in every member of a type is thick.
+    pub min: Option<f64>,
+    /// Types it is for; empty: all of the kind.
+    pub types: Vec<String>,
 }
 
 /// What a use of the floor weighs, as the user says: kN/m², without any factor.

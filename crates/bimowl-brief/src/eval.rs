@@ -71,7 +71,13 @@ fn with_unit(v: f64, u: Unit) -> String {
 
 /// Evaluates every requirement. `cost_total` is the budget total in currency units, when
 /// the brief names a price book that loaded.
-pub fn evaluate(b: &Brief, p: &Project, t: &Takeoff, cost_total: Option<f64>) -> Vec<Outcome> {
+pub fn evaluate(
+    b: &Brief,
+    p: &Project,
+    t: &Takeoff,
+    cost_total: Option<f64>,
+    structure: &dyn Fn() -> usize,
+) -> Vec<Outcome> {
     let open = p.open_levels();
     b.reqs
         .iter()
@@ -116,6 +122,15 @@ pub fn evaluate(b: &Brief, p: &Project, t: &Takeoff, cost_total: Option<f64>) ->
                         single(v)
                     } else {
                         growing(v)
+                    }
+                }
+                Subject::Structure => {
+                    let holds = r.op.holds(structure() as f64, r.value);
+                    Outcome {
+                        line: r.line,
+                        pass: holds && open.is_empty(),
+                        later: !open.is_empty(),
+                        got: structure().to_string(),
                     }
                 }
                 Subject::Cost => match cost_total {

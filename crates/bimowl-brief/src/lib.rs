@@ -111,6 +111,8 @@ pub enum Subject {
     GridSpacing(char),
     /// Budget total in the price book's currency.
     Cost,
+    /// Lines with a warning about load path or pre-sizing.
+    Structure,
 }
 
 /// Unit a requirement value is given in; values are stored in m, m2, m3 or plain numbers.
@@ -125,9 +127,11 @@ pub enum Unit {
 impl Subject {
     pub fn unit(&self) -> Unit {
         match self {
-            Subject::Levels | Subject::Elements(..) | Subject::PerLevel(..) | Subject::Cost => {
-                Unit::None
-            }
+            Subject::Levels
+            | Subject::Elements(..)
+            | Subject::PerLevel(..)
+            | Subject::Cost
+            | Subject::Structure => Unit::None,
             Subject::Height | Subject::GridSpacing(_) => Unit::Length,
             Subject::Sum(_, _, m) => match m.unit() {
                 "m" => Unit::Length,
@@ -149,6 +153,7 @@ impl fmt::Display for Subject {
             Subject::PerLevel(l, k, fl) => write!(f, "level {l} count {}{fl}", k.as_str()),
             Subject::GridSpacing(a) => write!(f, "grid {a} spacing"),
             Subject::Cost => write!(f, "cost"),
+            Subject::Structure => write!(f, "structure warnings"),
         }
     }
 }
@@ -211,7 +216,7 @@ impl fmt::Display for Brief {
 
 const HINT: &str = "require levels >= 30 | height <= 110 m | elements column >= 100 | \
                     space type office area >= 4000 m2 | level L01..L09 count door >= 4 | \
-                    grid x spacing <= 9 m | cost <= 1000000";
+                    grid x spacing <= 9 m | structure warnings = 0 | cost <= 1000000";
 
 /// `110`, `7.5` → number; `110m`, `25cm` style suffixes split off.
 fn split_unit(s: &str) -> (&str, &str) {
@@ -284,6 +289,15 @@ impl P<'_> {
             "levels" => Subject::Levels,
             "height" => Subject::Height,
             "cost" => Subject::Cost,
+            "structure" => {
+                let wcol = self.col();
+                if self.next().as_deref() != Some("warnings") {
+                    return Err(self
+                        .err(wcol, "E0301", "expected warnings")
+                        .with_hint("require structure warnings = 0"));
+                }
+                Subject::Structure
+            }
             "elements" => {
                 let k = self.kind()?;
                 Subject::Elements(k, self.filter()?)

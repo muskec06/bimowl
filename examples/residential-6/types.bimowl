@@ -3,6 +3,7 @@ look anthracite colour "383e42" rough 0.5 metal 0.6
 
 type column C40 section 400x400 material concrete
 type column C50 section 500x500 material concrete
+rule column stress max 14                              # C35 concrete: 0.4 x 35, a rule of thumb
 type beam   B30 section 300x600 material concrete
 type slab   S22 thickness 220 material concrete
 type slab   S15 thickness 150 material concrete        # balconies

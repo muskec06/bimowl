@@ -10,4 +10,5 @@ require elements column >= 1000
 require grid x spacing <= 8.1 m
 require slab material concrete volume >= 15000 m3
 require wall type CW gross_side_area >= 19000 m2
+require structure warnings = 0        # load path and pre-sizing
 require cost <= 320000000

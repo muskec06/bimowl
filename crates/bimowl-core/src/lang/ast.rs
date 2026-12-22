@@ -5,6 +5,7 @@
 
 use crate::model::{
     AxisDir, Compass, Finish, Ground, Kind, Lens, Look, Neighbour, Place, Street, Trees,
+    rule_measure,
 };
 use std::fmt::{self, Display, Formatter};
 
@@ -161,6 +162,13 @@ pub enum StmtKind {
     },
     /// `site ground 8000`, `site street south width 12000`, …
     Site(SiteStmt),
+    /// `rule beam span/depth max 14 min 5 for B50`
+    Rule {
+        kind: Kind,
+        max: Option<f64>,
+        min: Option<f64>,
+        types: Vec<Name>,
+    },
     /// `load office live 3.0 dead 1.5 on L01..L05`, kN/m²; no usage: `load * …`
     Load {
         usage: Option<Name>,
@@ -690,6 +698,24 @@ impl Display for StmtKind {
                     "path {name} through {} seconds {seconds}",
                     names.join(", ")
                 )
+            }
+            StmtKind::Rule {
+                kind,
+                max,
+                min,
+                types,
+            } => {
+                write!(f, "rule {kind} {}", rule_measure(*kind))?;
+                for (word, v) in [("max", max), ("min", min)] {
+                    if let Some(v) = v {
+                        write!(f, " {word} {v}")?;
+                    }
+                }
+                if !types.is_empty() {
+                    let names: Vec<&str> = types.iter().map(|n| n.text.as_str()).collect();
+                    write!(f, " for {}", names.join(", "))?;
+                }
+                Ok(())
             }
             StmtKind::Load {
                 usage,

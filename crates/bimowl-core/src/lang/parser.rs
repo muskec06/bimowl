@@ -9,7 +9,7 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
     AxisDir, Compass, Finish, Ground, Infill, Kind, Lens, Look, Neighbour, Place, Street, SunTime,
-    TEXTURES, Trees,
+    TEXTURES, Trees, rule_measure,
 };
 
 /// A parse error before the file name is attached.
@@ -38,7 +38,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, load, site, shot, path, template, override, section, region, massing, option";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, load, rule, site, shot, path, template, override, section, region, massing, option";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -692,6 +692,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         "type" => type_stmt(c)?,
         "look" => look(c)?,
         "load" => load(c)?,
+        "rule" => rule(c)?,
         "site" => StmtKind::Site(site(c)?),
         "shot" => shot(c)?,
         "path" => path(c)?,
@@ -981,6 +982,48 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
         _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
             .hint("site latitude …, site ground …, site street …, site neighbour …, site trees …")),
     }
+}
+
+/// `rule beam span/depth max 14 [min 5] [for B50, B60]`
+fn rule(c: &mut Cursor) -> R<StmtKind> {
+    let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
+                rule column stress max 10 [min 1] [for C40]";
+    let (w, span) = c.ident("beam, slab or column").map_err(|e| e.hint(form))?;
+    let kind = match Kind::parse(&w) {
+        Some(k @ (Kind::Beam | Kind::Slab | Kind::Column)) => k,
+        _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
+    };
+    let what = rule_measure(kind);
+    for (i, part) in what.split('/').enumerate() {
+        if (i > 0 && !c.eat(&Tok::Slash)) || !c.eat_word(part) {
+            return Err(c.expected(&format!("`{what}`")).hint(form));
+        }
+    }
+    let (mut max, mut min, mut types) = (None, None, Vec::new());
+    while c.peek().is_some() {
+        if max.is_none() && c.eat_word("max") {
+            max = Some(between(c, "max", 0.0, 1000.0)?);
+        } else if min.is_none() && c.eat_word("min") {
+            min = Some(between(c, "min", 0.0, 1000.0)?);
+        } else if types.is_empty() && c.eat_word("for") {
+            types.push(c.name("a type name")?);
+            while c.eat(&Tok::Comma) {
+                types.push(c.name("a type name")?);
+            }
+        } else {
+            return Err(c.expected("`max`, `min` or `for`, once each").hint(form));
+        }
+    }
+    if max.is_none() && min.is_none() || max.zip(min).is_some_and(|(a, b)| a <= b) {
+        let msg = "a rule needs `max` or `min`, and max above min";
+        return Err(err(c.eol, "E0033", msg).hint(form));
+    }
+    Ok(StmtKind::Rule {
+        kind,
+        max,
+        min,
+        types,
+    })
 }
 
 /// `load office live 3.0 dead 1.5 [on L01..L05]`, in kN/m²
@@ -1531,7 +1574,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             BodyKind::Element(elem_stmt(c)?)
         }
         "building" | "import" | "let" | "grid" | "level" | "levels" | "type" | "template"
-        | "load" | "override" | "section" | "region" | "massing" | "option" => {
+        | "load" | "rule" | "override" | "section" | "region" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

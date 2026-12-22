@@ -27,10 +27,14 @@ type wall   W10 thickness 100 material gypsum
 type wall   CW  thickness 150 material glass mullion 50 every 1350 spandrel 700 look anthracite
 type slab   S30 thickness 300 material concrete
 type slab   S25 thickness 250 material concrete
-type column C90 section 900x900 material concrete
-type column C70 section 700x700 material concrete
+type column C110 section 1100x1100 material concrete
+type column C105 section 1050x1050 material concrete
+type column C85 section 850x850 material concrete
 type column C60 section 600x600 material concrete
 type beam   B50 section 500x700 material concrete
+rule column stress max 24           # C60 concrete: 0.4 x 60, a rule of thumb
+load * live 3.0 dead 1.5            # kN/m2, example values
+
 type door   D90 size 900x2100
 type door   D120 size 1200x2100
 
@@ -80,9 +84,8 @@ template typical
   space office within A/4 .. H/6 as open-n
   space meeting within meeting
 
-# Ground floor: lobby, double-height entrance, bigger columns.
-template ground
-  column C90 at */*
+template ground                     # lobby, double-height entrance, bigger columns
+  column C110 at */*
   slab S30 within A/1 .. H/6
   beam B50 along *
   wall CW along 1, 6 from A to H
@@ -97,9 +100,8 @@ template ground
   stair width 1200 from flight-e.w to flight-e.e as stair-e
   space lobby within A/1 .. H/6 as lobby
 
-# Basement: parking, retaining walls, no facade.
-template basement
-  column C90 at */*
+template basement                   # parking, retaining walls, no facade
+  column C110 at */*
   slab S30 within A/1 .. H/6
   wall W30 along 1, 6 from A to H
   wall W30 along A, H from 1 to 6
@@ -115,12 +117,12 @@ template roof
   wall W20 along 1, 6 from A to H height 1100
   wall W20 along A, H from 1 to 6 height 1100
 
-# Lower floors carry more load: bigger columns.
-override L01..L10
-  replace column at */* with C70
+override L01..L10                   # lower floors carry more: bigger columns
+  replace column at */* with C105
+override L11..L20
+  replace column at */* with C85
 
-# Plant floor: no offices, louvres instead of glazing on the east and west.
-override L15
+override L15                        # plant floor: louvres instead of offices
   remove space *
   remove wall meet
   remove door 2
@@ -128,8 +130,7 @@ override L15
   opening on H between 1 and 6 each bay count 2 size 2400x1500 sill 600
   space plant within A/1 .. H/6 as plant
 
-# drawings: a cut through the west core, seen towards east
-section S1 along C offset 5000 from 1 to 6
+section S1 along C offset 5000 from 1 to 6     # through the west core, seen towards east
 
 # Variants: bimowl compare examples/tower-30
 option wide-bay                     # fewer columns, longer beams
@@ -143,6 +144,6 @@ option slim                         # shorter in plan
 # pictures: bimowl shots examples/tower-30
 shot skyline from sw eye 160000 sun 06-21 18:30
 shot plaza from se lens 24 sun 03-21 10:00 size 1200x1800
-shot office in L20/space/open-s look sw sun 03-21 16:00
+shot office in L21/space/open-s look sw sun 03-21 16:00
 path tour through skyline, plaza, office seconds 30
 site trees south every 9000 height 9000 gap 4000

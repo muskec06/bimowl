@@ -82,7 +82,7 @@ fn steps(a: Mm, b: Mm) -> Vec<(Mm, Mm)> {
 type Room<'a> = (&'a str, &'a [Point2], Mm);
 
 /// Cuts a plan into pieces: the middle and area of each. The areas add up to that of the plan.
-fn pieces(plan: &Profile) -> Vec<(Point2, Mm)> {
+pub(crate) fn pieces(plan: &Profile) -> Vec<(Point2, Mm)> {
     let (outer, holes) = match plan {
         Profile::Circle { center, .. } => return vec![(*center, plan.area())],
         Profile::Polygon { outer, holes } => (outer, holes),
@@ -127,25 +127,54 @@ fn pieces(plan: &Profile) -> Vec<(Point2, Mm)> {
     out
 }
 
-/// The nearest of `among` in plan, the first one if two are as near.
-fn nearest(q: Point2, posts: &[Body], among: &[usize]) -> Option<usize> {
-    let mut best: Option<(Mm, usize)> = None;
-    for &k in among {
-        let b = &posts[k];
-        let gap = |v: Mm, lo: Mm, hi: Mm| (lo - v).max(v - hi).max(0.0);
-        let box_ = gap(q.x, b.low.x, b.high.x).hypot(gap(q.y, b.low.y, b.high.y));
-        if best.is_some_and(|(d, _)| box_ >= d - 1e-6) {
-            continue;
-        }
-        let d = match b.boxy {
-            true => box_,
-            false => b.plan.iter().map(|s| away(q, s)).fold(f64::MAX, f64::min),
-        };
-        if best.is_none_or(|(o, _)| d < o - 1e-6) {
-            best = Some((d, k));
+/// Distance in plan from `q` to a body.
+pub(crate) fn away_from(q: Point2, b: &Body) -> Mm {
+    let gap = |v: Mm, lo: Mm, hi: Mm| (lo - v).max(v - hi).max(0.0);
+    match b.boxy {
+        true => gap(q.x, b.low.x, b.high.x).hypot(gap(q.y, b.low.y, b.high.y)),
+        false => b.plan.iter().map(|s| away(q, s)).fold(f64::MAX, f64::min),
+    }
+}
+
+/// Side of the squares that remember which posts can be nearest (mm).
+pub(crate) const TILE: Mm = 2000.0;
+
+/// Finds the nearest of some posts in plan, the first one if two are as near.
+struct Near<'a> {
+    posts: &'a [Body<'a>],
+    among: Vec<usize>,
+    tiles: HashMap<(i64, i64), Vec<usize>>,
+}
+
+impl<'a> Near<'a> {
+    fn new(posts: &'a [Body<'a>], among: Vec<usize>) -> Self {
+        Near {
+            posts,
+            among,
+            tiles: HashMap::new(),
         }
     }
-    best.map(|b| b.1)
+
+    fn find(&mut self, q: Point2) -> Option<usize> {
+        let (tx, ty) = ((q.x / TILE).floor(), (q.y / TILE).floor());
+        let (posts, among) = (self.posts, &self.among);
+        let few = self.tiles.entry((tx as i64, ty as i64)).or_insert_with(|| {
+            let mid = Point2::new((tx + 0.5) * TILE, (ty + 0.5) * TILE);
+            let d: Vec<Mm> = among.iter().map(|&k| away_from(mid, &posts[k])).collect();
+            // nothing in the square is farther than half its diagonal from the middle
+            let most = d.iter().copied().fold(f64::MAX, f64::min) + TILE * 1.415;
+            let kept = among.iter().zip(&d).filter(|(_, d)| **d <= most);
+            kept.map(|(k, _)| *k).collect()
+        });
+        let mut best: Option<(Mm, usize)> = None;
+        for &k in few.iter() {
+            let d = away_from(q, &posts[k]);
+            if best.is_none_or(|(o, _)| d < o - 1e-6) {
+                best = Some((d, k));
+            }
+        }
+        best.map(|b| b.1)
+    }
 }
 
 /// Follows the loads down; `g` as for [`crate::path`].
@@ -207,11 +236,14 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
         if e.kind() == Kind::Space || grounded(if slab { b.z1 } else { b.z0 }) {
             continue;
         }
-        let foot = if e.kind() == Kind::Beam || slab {
-            below(b.z0, 0.0)
-        } else {
-            below(b.z0, SEAT)
-        };
+        let mut foot = Near::new(
+            &posts,
+            if e.kind() == Kind::Beam || slab {
+                below(b.z0, 0.0)
+            } else {
+                below(b.z0, SEAT)
+            },
+        );
         let whole: f64 = it.solids.iter().map(Prism::volume).sum();
         for s in &it.solids {
             for (q, a) in pieces(&s.profile) {
@@ -235,7 +267,7 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
                     }
                 }
                 out.total.add(w, 1.0);
-                match nearest(q, &posts, &foot) {
+                match foot.find(q) {
                     Some(k) => {
                         load[k].add(w, 1.0);
                         if slab {
@@ -263,12 +295,12 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
             .copied()
             .filter(|&o| posts[o].kind == b.kind && reaches(b, &posts[o]))
             .collect();
-        let foot = if alike.is_empty() { foot } else { alike };
+        let mut foot = Near::new(&posts, if alike.is_empty() { foot } else { alike });
         let whole: f64 = b.plan.iter().map(|s| s.area()).sum();
         let (l, up) = (load[k], area[k].1);
         for s in &b.plan {
             for (q, a) in pieces(s) {
-                match nearest(q, &posts, &foot) {
+                match foot.find(q) {
                     Some(o) => {
                         load[o].add(l, a / whole);
                         area[o].1 += up * a / whole;

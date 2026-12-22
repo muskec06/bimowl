@@ -17,8 +17,8 @@ use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandP
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
-    Grid, Infill, Kind, Level, Load, Look, Mm, Point2, Project, RailingType, Section, SectionCut,
-    Shot, Site, SlabType, Stand, Tour, Types, WallType, WindowType, Worn,
+    Grid, Infill, Kind, Level, Load, Look, Mm, Point2, Project, RailingType, Rule, Section,
+    SectionCut, Shot, Site, SlabType, Stand, Tour, Types, WallType, WindowType, Worn,
 };
 use std::collections::HashMap;
 
@@ -359,6 +359,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Region { .. }
                 | StmtKind::Massing { .. }
                 | StmtKind::Load { .. }
+                | StmtKind::Rule { .. }
                 | StmtKind::Option { .. }
                 | StmtKind::Shot { .. }
                 | StmtKind::Path { .. }
@@ -818,7 +819,56 @@ impl<'a> Ctx<'a> {
             shots,
             tours,
             loads,
+            rules: self.rules(stmts),
         }
+    }
+
+    /// `rule` lines: their types must exist, and no two may speak about the same type.
+    fn rules(&mut self, stmts: &[FileStmt]) -> Vec<Rule> {
+        let mut out: Vec<Rule> = Vec::new();
+        for s in stmts {
+            let StmtKind::Rule {
+                kind,
+                max,
+                min,
+                types,
+            } = &s.kind
+            else {
+                continue;
+            };
+            let at = |span: Span| Loc { file: s.file, span };
+            let t = &self.types;
+            let known: Vec<String> = match kind {
+                Kind::Beam => t.beam.keys().cloned().collect(),
+                Kind::Slab => t.slab.keys().cloned().collect(),
+                _ => t.column.keys().cloned().collect(),
+            };
+            for n in types.iter().filter(|n| !known.contains(&n.text)) {
+                let msg = format!("unknown {kind} type \"{}\"", n.text);
+                let hint = match known.is_empty() {
+                    true => format!("declare it: type {kind} {} …", n.text),
+                    false => format!("{kind} types: {}", known.join(", ")),
+                };
+                self.error(at(n.span), "E0104", msg, Some(hint));
+            }
+            let rule = Rule {
+                kind: *kind,
+                max: *max,
+                min: *min,
+                types: types.iter().map(|n| n.text.clone()).collect(),
+            };
+            let meets = |o: &&Rule| {
+                o.kind == rule.kind
+                    && (o.types.iter().any(|x| rule.types.contains(x))
+                        || o.types.is_empty() && rule.types.is_empty())
+            };
+            if out.iter().any(|o| meets(&o)) {
+                let msg = format!("a second rule for the same {kind} types");
+                self.error(at(s.span), "E0102", msg, Some("write one line".into()));
+            }
+            out.push(rule);
+        }
+        out
     }
 
     /// Two lines for one use must not meet on a level; a use nobody has is a typing mistake.

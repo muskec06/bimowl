@@ -255,7 +255,7 @@ column or bearing wall, W0505 spaces overlap, W0506 stair without a slab void ab
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0515 beam end on nothing, W0516 slab side free for more than
-a bay, W0517 bearing wall on nothing.
+a bay, W0517 bearing wall on nothing, W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
 beam goes to the nearest column or bearing wall below, to about 125 mm; unfactored, in kN. Own
@@ -266,6 +266,21 @@ column or beam type; where a slab, beam and column overlap, all count. Floors ad
 without a line takes that of the space around it, then `*`; a line with `on` beats one without.
 Balconies and roofs take `*`. Not in it: live load on stairs, wind, earthquake, anything on the
 lowest level's ground. W0005 a use no space has.
+
+Pre-sizing (W0518 slim, W0519 all of a type thick) compares concrete beams, slabs and columns with
+rules of thumb; a quiet result does not mean a member is strong enough. Change a limit, for all
+or for some types (then also for other materials):
+
+| Rule | Default | From |
+| --- | --- | --- |
+| `rule beam span/depth max 14 min 5 [for B50]` | 5..14 | EN 1992-1-1 table 7.4N (max) |
+| `rule slab span/thickness max 30 min 12` | 12..30 | EN 1992-1-1 table 7.4N (max) |
+| `rule column stress max 10 min 1` | 1..10 N/mm2 | 0.4 of 25 N/mm2 concrete, load of `--loads` (max) |
+
+The lower limits are bimowl's own guess. Spans are clear: between supports for a beam (an overhang
+counts twice), for a slab the way across at the point farthest from its supports; whole depths,
+not effective ones. A `load`-less model is judged on its own weight. A brief can ask for
+`require structure warnings = 0` (load path and pre-sizing, lines of `check`).
 
 `bimowl structure` shows the load path behind W0504 and W0515 to W0517: what columns, bearing
 walls, beam ends and slabs rest on. It says what touches what, not whether it is strong enough.

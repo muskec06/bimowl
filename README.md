@@ -18,8 +18,8 @@ every build.
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 75 (1) | 16 walls, 11 windows, 7 spaces |
-| [residential-6](examples/residential-6) | 7 | 669 | 139 (4) | 127 beams, 102 walls, 90 columns |
-| [tower-30](examples/tower-30) | 32 | 5,016 | 148 (1) | 2,460 beams, 1,488 columns, 518 walls |
+| [residential-6](examples/residential-6) | 7 | 669 | 140 (4) | 127 beams, 102 walls, 90 columns |
+| [tower-30](examples/tower-30) | 32 | 5,016 | 149 (1) | 2,460 beams, 1,488 columns, 518 walls |
 <!-- numbers:end -->
 
 ## Why
@@ -76,7 +76,7 @@ bimowl structure examples/tower-30   # what everything rests on, and gaps in the
 bimowl structure examples/residential-6 --loads   # rough unfactored load per column, for pre-sizing
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities
-bimowl where examples/tower-30 main.bimowl:50   # what one source line makes
+bimowl where examples/tower-30 main.bimowl:54   # what one source line makes
 bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
 bimowl compare examples/tower-30  # the model and its `option` blocks side by side
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
@@ -88,7 +88,7 @@ and `preview` as tools with
 the same short output; paths must stay inside the root. Client config:
 `{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.
 Agents start from [AGENTS.md](AGENTS.md); the system prompt with a tested language card is
-[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,925 estimated tokens, `python3 scripts/prompt-size.py`).
+[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,954 estimated tokens, `python3 scripts/prompt-size.py`).
 
 ## Agent evals
 Recorded sessions replayed against the current build (docs/EVALS.md): hand-written
@@ -99,29 +99,29 @@ only call `./bw` (bimowl commands plus read/write). Table written by `python3 sc
 | --- | --- | ---: | ---: | ---: | ---: |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 65,771 |
-| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 2,182 (est.) |
+| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 2,211 (est.) |
 | house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 68,084 |
 | house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 64,581 |
-| house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,222 (est.) |
+| house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,251 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,492 (est.) |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,632 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,536 (est.) |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,565 (est.) |
 | residential-sales | claude haiku (subagent) | 1 | 1/1 | 15 | 83,235 |
 | residential-sales | claude sonnet (subagent) | 1 | 1/1 | 21 | 74,750 |
-| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,244 (est.) |
+| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,274 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
-| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 2,104 (est.) |
+| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 2,319 (est.) |
 | tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | 69,116 |
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
-| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 2,133 (est.) |
+| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 2,348 (est.) |
 
 - claude haiku (subagent): 7/7 runs pass, median 7 tool calls, median 69,116 tokens per task.
 - claude sonnet (subagent): 7/7 runs pass, median 8 tool calls, median 67,325 tokens per task.
-- reference (hand-written): 7/7 runs pass, median 5 tool calls, median 2,222 tokens per task.
+- reference (hand-written): 7/7 runs pass, median 5 tool calls, median 2,348 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->
