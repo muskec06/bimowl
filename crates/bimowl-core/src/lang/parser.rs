@@ -1527,6 +1527,8 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
         ],
         Kind::Window => &[
             ("size", true),
+            ("height", false),
+            ("every", false),
             ("sill", false),
             ("frame", false),
             ("panes", true),
@@ -1626,6 +1628,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         Kind::Column => &["section", "diameter"],
         Kind::Beam => &["section"],
         Kind::Railing => &["height"],
+        Kind::Window => &["size", "height"],
         _ => &["size"],
     };
     if !required.iter().any(|k| has(k)) {
@@ -1641,6 +1644,20 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             Kind::Railing => "e.g. height 1100 infill bars material steel",
             _ => "e.g. size 900x2100",
         }));
+    }
+    // a window has a size, or a height and runs along its wall
+    if kind == Kind::Window {
+        let ribbon = ["height", "every"].map(has);
+        let msg = match (has("size"), ribbon) {
+            (true, [true, _] | [_, true]) => "a window has `size`, or `height` and `every`",
+            (_, [true, false]) => "a ribbon window needs `every`, its widest pane",
+            (false, _) if has("panes") => "`every` says how many panes a ribbon window has",
+            _ => "",
+        };
+        if !msg.is_empty() {
+            let hint = "size 1800x1500, or height 1100 every 1500 for a ribbon";
+            return Err(err(kspan_of(&props, span), "E0018", msg).hint(hint));
+        }
     }
     // the layers say it already
     for key in [
@@ -1668,6 +1685,11 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         ));
     }
     Ok(StmtKind::Type { kind, name, props })
+}
+
+fn kspan_of(props: &[Prop], or: Span) -> Span {
+    let of = props.iter().find(|p| ["height", "every"].contains(&p.key));
+    of.map_or(or, |p| p.span)
 }
 
 /// (has head word, allowed clause keywords, required groups: one of each group)
@@ -1705,8 +1727,10 @@ fn elem_rules(
         ),
         Window => (
             true,
-            &["on", "between", "in", "at", "sill", "each", "count", "as"],
-            &[&["on", "in", "between"]],
+            &[
+                "on", "between", "in", "along", "at", "sill", "each", "count", "as",
+            ],
+            &[&["on", "in", "between", "along"]],
         ),
         Opening => (
             false,

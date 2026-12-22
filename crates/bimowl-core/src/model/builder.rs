@@ -131,6 +131,7 @@ impl ProjectBuilder {
             width,
             height,
             sill,
+            every: None,
             frame: Frame::window(width, height),
         };
         self.p.types.window.insert(name.into(), t);
@@ -246,6 +247,7 @@ impl ProjectBuilder {
             wall: wall.into(),
             at,
             sill: None,
+            corner: [None; 2],
         };
         self.element(level, name, ElementData::Window(w))
     }

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Ribbon"
+grid x A..D every 6000
+grid y 1..3 every 5000
+level L00 at 0 use t
+level RF at 3300
+type wall W thickness 300 material masonry
+type window RB height 1100 every 1500 sill 900
+type window R4 height 1100 every 60 frame 50
+type window R7 height 1100 every 0
+type window W1 size 1200x1200 sill 900
+template t
+  wall W along 1, 3 from A to D
+  wall W along 2 from A to B as one
+  wall W along 2 from C to D as two
+  wall W from A/1 to A/1+(0,700) as stub
+  window W1 along 1
+  window RB along 1 at 300
+  window RB on 1 between A and B count 2
+  window RB along 2
+  window RB along 1 as a
+  window RB along 1 between A and B
+  window RB along C
+  window RB in stub as tiny

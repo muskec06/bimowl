@@ -64,7 +64,13 @@ pub(super) enum Target {
     Wall(Name),
     /// The wall between two rooms.
     Rooms(Name, Name),
+    /// All of the wall along an axis.
+    Along(String),
 }
+
+/// A stretch of wall for something in it: the wall's place in the drafts, the way from its start,
+/// the length.
+type Stretch = (usize, Mm, Mm);
 
 fn kind_of(ek: ElemKind) -> Kind {
     match ek {
@@ -1481,6 +1487,48 @@ impl B<'_, '_> {
         }
         let head = e.head.as_ref().map(|h| h.text.clone());
         let n = count.unwrap_or(1);
+        let ribbon = e.kind == ElemKind::Window && {
+            let ty = head.as_ref().and_then(|t| self.cx.types.window.get(t));
+            ty.is_some_and(|t| t.every.is_some())
+        };
+        if ribbon && (at.is_some() || count.is_some()) {
+            return err(
+                self,
+                "a ribbon window fills its stretch of wall: no `at` or `count`",
+                "e.g. window RB on 1 between A and C, or window RB along 1, D",
+            );
+        }
+        if let Some(Clause::Along(items)) = get("along") {
+            let alone = ["on", "between", "in", "each"]
+                .iter()
+                .all(|k| get(k).is_none());
+            if !ribbon || !alone {
+                return err(
+                    self,
+                    "`along` is for ribbon windows, on whole walls",
+                    "e.g. type window RB height 1100 every 1500 sill 900, then window RB along 1, D",
+                );
+            }
+            let mut axes = Vec::new();
+            for it in items {
+                match self.axis_item(file, it, None, "") {
+                    Some((_, v)) => axes.extend(v),
+                    None => return,
+                }
+            }
+            let names = self.names(as_name, axes.clone());
+            for (axis, name) in axes.into_iter().zip(names) {
+                let body = Body::Hosted {
+                    target: Target::Along(axis),
+                    at,
+                    sill,
+                    size,
+                    slot: (1, 1),
+                };
+                self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
+            }
+            return;
+        }
         match (get("on"), get("between"), get("in")) {
             (Some(Clause::On(ax)), Some(Clause::Between(a, b)), None) => {
                 let Some((d, _)) = self.axis(file, ax, None, "") else {
@@ -1732,7 +1780,7 @@ impl B<'_, '_> {
                 }
             };
             let Some(mut data) = data else { continue };
-            if let Some(t) = &d.type_name {
+            if let (Some(t), Body::Ready(_)) = (&d.type_name, &d.body) {
                 set_type(&mut data, t);
             }
             let el = Element {
@@ -1804,6 +1852,117 @@ impl B<'_, '_> {
         }
     }
 
+    /// A ribbon window in a stretch of a wall. Where that reaches the wall's end, it goes round
+    /// the corner if there is one like it in the other wall, else it stops at that wall.
+    fn ribbon(
+        &mut self,
+        grid: &Project,
+        drafts: &[Draft],
+        d: &Draft,
+        (wall, start, len): (&str, Mm, Mm),
+        every: Mm,
+        sill: Option<Mm>,
+    ) -> Option<ElementData> {
+        let types = &self.cx.types;
+        let base = types.window.get(d.type_name.as_ref()?)?.clone();
+        // walls of this level by draft: line and thickness
+        let line = |i: usize| match &drafts[i].body {
+            Body::Ready(ElementData::Wall(w)) if drafts[i].level == d.level => {
+                let ty = types.wall.get(drafts[i].type_name.as_ref()?)?;
+                Some((grid.wall_track(&w.path)?, ty.thickness))
+            }
+            _ => None,
+        };
+        let me = (0..drafts.len()).find(|i| {
+            let x = &drafts[*i];
+            x.level == d.level && x.ek == ElemKind::Wall && x.name == wall
+        })?;
+        let (own, _) = line(me)?;
+        let long = own.length();
+        let apart = |a: Point2, b: Point2| (a.x - b.x).hypot(a.y - b.y);
+        // ribbons like this one, as stretches
+        let like: Vec<Stretch> = drafts
+            .iter()
+            .filter(|x| x.level == d.level && x.ek == ElemKind::Window)
+            .filter(|x| x.type_name == d.type_name)
+            .filter_map(|x| match &x.body {
+                Body::Hosted {
+                    target, sill: s, ..
+                } if *s == sill => stretch(grid, drafts, d.level, target),
+                _ => None,
+            })
+            .collect();
+        let (mut u, mut corner) = ([start, start + len], [None; 2]);
+        for k in 0..2 {
+            let (end, out) = if k == 0 { (0.0, -1.0) } else { (long, 1.0) };
+            // a wall that ends or passes here holds the end of the ribbon
+            if (u[k] - end) * out < -1.0 {
+                continue;
+            }
+            u[k] = end;
+            let (p, way) = own.at(end, 0.0);
+            let mut stop: Mm = 0.0;
+            for i in (0..drafts.len()).filter(|i| *i != me) {
+                let Some((l, t)) = line(i) else { continue };
+                let (v, w) = l.local(p);
+                let whole = l.length();
+                if w.abs() > 1.0 || v < -1.0 || v > whole + 1.0 {
+                    continue;
+                }
+                let along = l.at(v, 0.0).1;
+                let sin = (way.x * along.y - way.y * along.x).abs();
+                if sin < 0.5 {
+                    continue; // goes on in the same line
+                }
+                let first = apart(p, l.a) < 1.0;
+                let last = apart(p, l.b) < 1.0;
+                let round = like
+                    .iter()
+                    .any(|(j, s, n)| *j == i && (first && *s < 1.0 || last && s + n > whole - 1.0));
+                let square = sin > 0.999 && l.arc.is_none() && own.arc.is_none();
+                if !(round && square) {
+                    stop = stop.max(t / 2.0 / sin);
+                } else if me < i {
+                    // this wall runs through to the corner
+                    let to = l.at(whole / 2.0, 0.0).0;
+                    corner[k] = Some(own.local(to).1 > 0.0);
+                    stop = -t / 2.0;
+                } else {
+                    stop = t / 2.0;
+                }
+            }
+            u[k] -= stop * out;
+        }
+        let width = u[1] - u[0];
+        if width < 6.0 * base.frame.width.max(1.0) {
+            let msg = format!(
+                "no room for window {}: {width:.0} mm of wall {wall}",
+                d.name
+            );
+            let hint = "give it a longer stretch".to_string();
+            self.cx.error(d.loc, "E0111", msg, Some(hint));
+            return None;
+        }
+        let name = format!("{}-{width:.0}", d.type_name.as_deref().unwrap_or_default());
+        let mut ty = base;
+        ty.frame.panes = (((width / every) - 1e-6).ceil().max(1.0) as u32, 1);
+        (ty.width, ty.every) = (width, None);
+        let types = &mut self.cx.types;
+        let key = |n: &str| (Kind::Window, n.to_string());
+        let worn = types.worn.get(&key(d.type_name.as_deref()?)).cloned();
+        if let Some(w) = worn {
+            types.worn.insert(key(&name), w);
+        }
+        types.window.entry(name.clone()).or_insert(ty);
+        Some(ElementData::Window(Window {
+            window_type: name,
+            wall: wall.to_string(),
+            at: u[0],
+            sill,
+            corner,
+        }))
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn host(
         &mut self,
@@ -1824,42 +1983,12 @@ impl B<'_, '_> {
             ElemKind::Window => t.window.get(&tn)?.width,
             _ => size?.0,
         };
-        let walls = drafts
-            .iter()
-            .filter(|w| w.level == d.level && w.ek == ElemKind::Wall);
+        let every = t.window.get(&tn).and_then(|x| x.every);
         // (wall name, distance from wall start to span start, span length)
         let found = match target {
             Target::Rooms(a, b) => Some(self.wall_between(grid, drafts, d, [a, b], level)?),
-            Target::Axis { axis, lo, hi } => walls.into_iter().find_map(|w| {
-                let Body::Ready(ElementData::Wall(Wall {
-                    path:
-                        WallPath::Along {
-                            axis: a, from, to, ..
-                        },
-                    ..
-                })) = &w.body
-                else {
-                    return None;
-                };
-                if a != axis {
-                    return None;
-                }
-                let pf = grid.grid.axis(from)?.1.position;
-                let pt = grid.grid.axis(to)?.1.position;
-                if lo + EPS < pf.min(pt) || hi - EPS > pf.max(pt) {
-                    return None;
-                }
-                let s = if pt >= pf { 1.0 } else { -1.0 };
-                let (ua, ub) = ((lo - pf) * s, (hi - pf) * s);
-                Some((w.name.clone(), ua.min(ub), hi - lo))
-            }),
-            Target::Wall(n) => walls.into_iter().find(|w| w.name == n.text).and_then(|w| {
-                let Body::Ready(ElementData::Wall(wall)) = &w.body else {
-                    return None;
-                };
-                let t = grid.wall_track(&wall.path)?;
-                Some((w.name.clone(), 0.0, t.length()))
-            }),
+            _ => stretch(grid, drafts, d.level, target)
+                .map(|(i, start, len)| (drafts[i].name.clone(), start, len)),
         };
         let kw = d.ek.as_str();
         let Some((wall, start, len)) = found else {
@@ -1875,6 +2004,10 @@ impl B<'_, '_> {
                     format!("no wall \"{}\" on {level}", n.text),
                     "name a wall of the same level".to_string(),
                 ),
+                Target::Along(axis) => (
+                    format!("not one wall along {axis} for {kw} {} on {level}", d.name),
+                    format!("say which part: {kw} … on {axis} between … and …, or in <wall>"),
+                ),
             };
             let loc = match target {
                 Target::Wall(n) => Loc {
@@ -1886,6 +2019,11 @@ impl B<'_, '_> {
             self.cx.error(loc, "E0111", msg, Some(hint));
             return None;
         };
+        if d.ek == ElemKind::Window
+            && let Some(every) = every
+        {
+            return self.ribbon(grid, drafts, d, (&wall, start, len), every, sill);
+        }
         let (i, n) = slot;
         let gap = (len - n as Mm * width) / (n as Mm + 1.0);
         let local = at.unwrap_or(gap + (i as Mm - 1.0) * (width + gap));
@@ -1913,6 +2051,7 @@ impl B<'_, '_> {
                 wall,
                 at,
                 sill,
+                corner: [None; 2],
             }),
             _ => {
                 let (width, height) = size?;
@@ -2001,6 +2140,47 @@ pub(super) fn contains(poly: &[Point2], p: Point2) -> bool {
         }
     }
     inside
+}
+
+/// The wall that `target` names on a level, and which stretch of it.
+fn stretch(grid: &Project, drafts: &[Draft], level: usize, target: &Target) -> Option<Stretch> {
+    let mut walls = drafts.iter().enumerate().filter_map(|(i, w)| {
+        let Body::Ready(ElementData::Wall(wall)) = &w.body else {
+            return None;
+        };
+        (w.level == level).then_some((i, w, wall))
+    });
+    let on = |wall: &Wall, axis: &str| matches!(&wall.path, WallPath::Along { axis: a, .. } if a == axis);
+    match target {
+        Target::Rooms(..) => None,
+        Target::Axis { axis, lo, hi } => walls.find_map(|(i, _, wall)| {
+            let WallPath::Along { from, to, .. } = &wall.path else {
+                return None;
+            };
+            if !on(wall, axis) {
+                return None;
+            }
+            let pf = grid.grid.axis(from)?.1.position;
+            let pt = grid.grid.axis(to)?.1.position;
+            if lo + EPS < pf.min(pt) || hi - EPS > pf.max(pt) {
+                return None;
+            }
+            let s = if pt >= pf { 1.0 } else { -1.0 };
+            let (ua, ub) = ((lo - pf) * s, (hi - pf) * s);
+            Some((i, ua.min(ub), hi - lo))
+        }),
+        Target::Wall(n) => {
+            let (i, _, wall) = walls.find(|(_, w, _)| w.name == n.text)?;
+            Some((i, 0.0, grid.wall_track(&wall.path)?.length()))
+        }
+        Target::Along(axis) => {
+            let mut all = walls.filter(|(_, _, wall)| on(wall, axis));
+            let (i, _, wall) = all.next()?;
+            let one = all.next().is_none();
+            let len = grid.wall_track(&wall.path)?.length();
+            one.then_some((i, 0.0, len))
+        }
+    }
 }
 
 fn set_type(data: &mut ElementData, t: &str) {

@@ -57,3 +57,151 @@ pub fn inside(p: Point2, poly: &[Point2]) -> bool {
     }
     c
 }
+
+/// Outer outlines of what the polygons cover together, counter-clockwise; courts inside are left
+/// out. `None` if their edges run too close to each other to say.
+pub fn union(polys: &[&[Point2]]) -> Option<Vec<Vec<Point2>>> {
+    let turned = |p: &&[Point2]| {
+        let mut p = p.to_vec();
+        if area2(&p) < 0.0 {
+            p.reverse();
+        }
+        p
+    };
+    let polys: Vec<Vec<Point2>> = polys.iter().map(turned).collect();
+    let edges = |p: &[Point2]| -> Vec<(Point2, Point2)> {
+        (0..p.len())
+            .map(|i| (p[i], p[(i + 1) % p.len()]))
+            .filter(|(a, b)| len(sub(*b, *a)) > TOUCH)
+            .collect()
+    };
+    let all: Vec<_> = polys.iter().flat_map(|p| edges(p)).collect();
+    let same = |a: Point2, b: Point2| len(sub(a, b)) < 2.0 * TOUCH;
+    // every edge in pieces between the points where others meet it, without what lies inside
+    let mut pieces: Vec<(Point2, Point2)> = Vec::new();
+    for &(a, b) in &all {
+        let (d, l) = (sub(b, a), len(sub(b, a)));
+        let mut cuts = vec![0.0, 1.0];
+        for &(c, e) in &all {
+            let f = sub(e, c);
+            let by = cross(d, f);
+            if by.abs() > 1e-9 * l * len(f) {
+                let (t, u) = (cross(sub(c, a), f) / by, cross(sub(c, a), d) / by);
+                if (0.0..=1.0).contains(&t) && (-1e-9..=1.0 + 1e-9).contains(&u) {
+                    cuts.push(t);
+                }
+            }
+            for q in [c, e] {
+                let t = dot(sub(q, a), d) / (l * l);
+                if (cross(d, sub(q, a)) / l).abs() < TOUCH && (0.0..=1.0).contains(&t) {
+                    cuts.push(t);
+                }
+            }
+        }
+        cuts.sort_by(f64::total_cmp);
+        cuts.dedup_by(|x, y| (*x - *y).abs() * l < TOUCH);
+        let at = |t: f64| Point2::new(a.x + d.x * t, a.y + d.y * t);
+        for w in cuts.windows(2) {
+            let (p, q, mid) = (at(w[0]), at(w[1]), at((w[0] + w[1]) / 2.0));
+            let known = pieces.iter().any(|(x, y)| same(*x, p) && same(*y, q));
+            if !known && !polys.iter().any(|o| inside(mid, o)) {
+                pieces.push((p, q));
+            }
+        }
+    }
+    // an edge two polygons share runs both ways
+    let both = |(a, b): &(Point2, Point2)| pieces.iter().any(|(x, y)| same(*x, *b) && same(*y, *a));
+    let mut left: Vec<_> = pieces.iter().filter(|e| !both(e)).copied().collect();
+    let mut rings = Vec::new();
+    while let Some((start, mut end)) = left.pop() {
+        let mut ring = vec![start];
+        while !same(end, start) {
+            let from = sub(end, ring[ring.len() - 1]);
+            // where rings touch in a point, the way farthest to the left stays on this one
+            let turn = |(a, b): &(Point2, Point2)| {
+                let to = sub(*b, *a);
+                cross(from, to).atan2(dot(from, to))
+            };
+            let next = (0..left.len())
+                .filter(|i| same(left[*i].0, end))
+                .max_by(|i, j| turn(&left[*i]).total_cmp(&turn(&left[*j])))?;
+            let (a, b) = left.swap_remove(next);
+            ring.push(a);
+            end = b;
+        }
+        if area2(&ring) > 0.0 {
+            // corners only
+            let n = ring.len();
+            let bent = |i: &usize| {
+                let (a, b) = (ring[(i + n - 1) % n], ring[(i + 1) % n]);
+                let d = sub(b, a);
+                (cross(d, sub(ring[*i], a)) / len(d).max(1.0)).abs() > 1e-6
+            };
+            rings.push((0..n).filter(bent).map(|i| ring[i]).collect());
+        }
+    }
+    Some(rings)
+}
+
+/// Twice the area, positive counter-clockwise.
+fn area2(p: &[Point2]) -> f64 {
+    (0..p.len())
+        .map(|i| cross(p[i], p[(i + 1) % p.len()]))
+        .sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rect(a: Mm, b: Mm, c: Mm, d: Mm) -> Vec<Point2> {
+        [(a, b), (c, b), (c, d), (a, d)]
+            .map(|q| Point2::new(q.0, q.1))
+            .to_vec()
+    }
+
+    #[test]
+    fn what_outlines_cover_together() {
+        let sum = |p: &[Vec<Point2>]| {
+            let of: Vec<&[Point2]> = p.iter().map(Vec::as_slice).collect();
+            let mut r = union(&of).unwrap();
+            r.sort_by_key(Vec::len);
+            r.iter()
+                .map(|r| (r.len(), area2(r) / 2.0))
+                .collect::<Vec<_>>()
+        };
+        let one = rect(0.0, 0.0, 100.0, 100.0);
+        assert_eq!(
+            sum(&[one.clone(), one.clone()]),
+            [(4, 1e4)],
+            "the same twice"
+        );
+        let l = [rect(0.0, 0.0, 100.0, 50.0), rect(0.0, 50.0, 40.0, 100.0)];
+        assert_eq!(sum(&l), [(6, 7000.0)], "side by side");
+        let l = [rect(0.0, 0.0, 100.0, 50.0), rect(0.0, 0.0, 40.0, 100.0)];
+        assert_eq!(sum(&l), [(6, 7000.0)], "one over the other");
+        let x = [rect(0.0, 40.0, 100.0, 60.0), rect(40.0, 0.0, 60.0, 100.0)];
+        assert_eq!(sum(&x), [(12, 3600.0)], "crossed");
+        let two = [one.clone(), rect(200.0, 0.0, 300.0, 50.0)];
+        assert_eq!(sum(&two), [(4, 5000.0), (4, 1e4)], "apart");
+        assert_eq!(
+            sum(&[one.clone(), rect(20.0, 20.0, 30.0, 30.0)]),
+            [(4, 1e4)],
+            "inside"
+        );
+        let mut back = one.clone();
+        back.reverse();
+        assert_eq!(
+            sum(&[back, rect(100.0, 100.0, 200.0, 200.0)]).len(),
+            2,
+            "a corner"
+        );
+        let court = [
+            rect(0.0, 0.0, 100.0, 20.0),
+            rect(0.0, 80.0, 100.0, 100.0),
+            rect(0.0, 0.0, 20.0, 100.0),
+            rect(80.0, 0.0, 100.0, 100.0),
+        ];
+        assert_eq!(sum(&court), [(4, 1e4)], "round a court");
+    }
+}

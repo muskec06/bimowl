@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/05eb-ribbon-windows
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/06-phase-11-plan
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-5.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -52,10 +52,17 @@ Rules: CLAUDE.md → "Session routine".
 | [05da-wall-layers](steps/phase-10/05da-wall-layers.md) | done | 1ecbca1 |
 | [05db-finishes-in-the-model](steps/phase-10/05db-finishes-in-the-model.md) | done | f654fef |
 | [05ea-panels](steps/phase-10/05ea-panels.md) | done | d6cbd19 |
-| [05eb-ribbon-windows](steps/phase-10/05eb-ribbon-windows.md) | pending | |
+| [05eb-ribbon-windows](steps/phase-10/05eb-ribbon-windows.md) | done | RIBBON05EB |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/05eb-ribbon-windows — done (RIBBON05EB)
+- What exists: `type window RB height … every …`, clause `along` (`Target::Along`, `stretch`, `ribbon` in resolve/elements.rs), `Window.corner` with its post (geom), `poly::union` (ground cut to the floors), `Earth` in bimowl-structure (beside a partial basement), parapets and skylights that lie on a floor
+- Next step will use: the open list below and docs/reports/2026-12-22-famous-buildings.md for the owner's choices
+- Run: `bimowl preview tests/fixtures/savoye --shot approach`
+- Decision: D-099
+- Open: ribbons go round right-angled corners of straight walls only; a courtyard is cut out of the ground; ifc-validate on savoye reads its 28 cm round columns 0.56 % small (kernel facets, limit 0.5 %; so before this step too)
 
 ### phase-10/05ea-panels — done (d6cbd19)
 - What exists: `Curtain.{panels,shift,head}` and `Types::glass()` in bimowl-core; `Part.{glass,own}` and `outward()` in bimowl-geom; `Face::{Glass,Panel}` and crates/bimowl-qto/src/facade.rs (`Skin`, `facade`); `bimowl facade` and the MCP tool; W0527 in bimowl-lint
@@ -73,14 +80,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw examples/office --section S1 -o /tmp/s.svg`
 - Decision: D-097
 - Open: curved layered walls have the order in their type only; finishes have no weight; our IFC import does not read coverings
-
-### phase-10/05da-wall-layers — done (1ecbca1)
-- What exists: `Layer`, `core()`, `RoomFinish` in crates/bimowl-core/src/model/types.rs; `Takeoff.layers` (`Face`, `by_layer`), crates/bimowl-qto/src/finishes.rs; `map … layer on …` in bimowl-cost; examples/office with its own price book
-- Changed: `Measure::CoreVolume`; prices, briefs and concrete totals use `Row::of_material`, so `volume` of a layered wall priced by material is that of its core
-- Next step will use: `p.types.finishes`, `finishes::clear` (height to the ceiling), `Sides`/`Faces` in bimowl-geom, `types()` in bimowl-ifc/src/elements.rs
-- Run: `cargo run -q -p bimowl-cli -- qto examples/office --by layer`
-- Decision: D-096
-- Open: finishes have no body and no weight; the order of layers in IFC does not follow the outside yet
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

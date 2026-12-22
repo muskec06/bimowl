@@ -1,0 +1,9 @@
+err-ribbon-type.bimowl:7:16 error E0018 a ribbon window needs `every`, its widest pane
+  hint: size 1800x1500, or height 1100 every 1500 for a ribbon
+err-ribbon-type.bimowl:8:16 error E0018 a window has `size`, or `height` and `every`
+  hint: size 1800x1500, or height 1100 every 1500 for a ribbon
+err-ribbon-type.bimowl:9:16 error E0018 `every` says how many panes a ribbon window has
+  hint: size 1800x1500, or height 1100 every 1500 for a ribbon
+err-ribbon-type.bimowl:10:26 error E0017 type window R5 needs `size` or `height`
+  hint: e.g. size 900x2100
+4 errors

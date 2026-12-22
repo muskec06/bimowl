@@ -409,3 +409,43 @@ fn ceilings_hang_below_the_slab_and_leave_stairwells_open() {
         [("screed", 2950.0, 3000.0), ("concrete", 2800.0, 2950.0)]
     );
 }
+
+#[test]
+fn a_ribbon_goes_round_the_corner() {
+    let g = |more: &str| {
+        let src = format!(
+            "grid x A..C every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nlevel R at 3000\n\
+             type wall W thickness 300 material masonry\n\
+             type window RB height 1000 every 1500 sill 900\n\
+             template t\n  wall W along 1, 2 from A to C\n  wall W along A, C from 1 to 2\n{more}"
+        );
+        let l = MemLoader([("t.bimowl".to_string(), src)].into());
+        let (p, d) = load("t.bimowl", &l);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = build(&p);
+        // frame bodies and the way in x of each window
+        let of = |id: &str| {
+            let it = g.items.iter().find(|i| i.id.to_string() == id).unwrap();
+            let part = |pane: bool| it.parts.iter().filter(move |q| q.pane == pane);
+            let xs = part(false)
+                .flat_map(|q| &q.solids)
+                .flat_map(|s| match &s.profile {
+                    Profile::Polygon { outer, .. } => outer.iter().map(|q| q.x).collect(),
+                    Profile::Circle { .. } => Vec::new(),
+                });
+            let (lo, hi) = xs.fold((f64::MAX, f64::MIN), |a, x| (a.0.min(x), a.1.max(x)));
+            (
+                lo.round(),
+                hi.round(),
+                part(false).map(|q| q.solids.len()).sum::<usize>(),
+            )
+        };
+        of("L/window/1")
+    };
+    let (lo, hi, alone) = g("  window RB along 1\n");
+    assert_eq!((lo, hi), (150.0, 11850.0), "stops at the walls at its ends");
+    let (lo, hi, round) = g("  window RB along 1, C\n");
+    // the post is in the middle of the corner, 80 wide
+    assert_eq!((lo, hi), (150.0, 12040.0));
+    assert_eq!(round, alone + 1);
+}

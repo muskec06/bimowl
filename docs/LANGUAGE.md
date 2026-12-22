@@ -27,6 +27,7 @@ type beam   B50 section 500x700 material concrete # width x depth
 type door   D90 size 900x2100                     # [infill glass] [frame 50] [panes 2x1] [material wood]
 type window F15 size 1500x1800 sill 900           # sill: default height above the level
 type window F24 size 2400x1500 sill 900 frame 70 panes 3x2 material wood   # panes across x up
+type window RB height 1100 every 1500 sill 900      # ribbon: as wide as its stretch of wall
 type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
 site latitude 41.01 longitude 28.98 zone 3 north 15   # hours ahead of UTC; true north, degrees clockwise from +y
 site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [look grass]
@@ -181,6 +182,7 @@ and kind and must not contain `/`.
 | `door D90 on 1 between A and B [at 1200] [each bay]` | `1.A-B` |
 | `door D90 in hall at 500` | needs `as` |
 | `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-H`; `each bay`: `1.A-B`, …; `count`: `.1`, `.2` |
+| `window RB along 1, D [sill 1000]` (ribbon types only) | `1`, `D` |
 | `opening on 1 between B and C size 1200x600 sill 900` | `1.B-C` |
 | `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
@@ -262,6 +264,11 @@ Meaning of the clauses:
   1200 mm for windows, 50 mm wood and two leaves from 1400 mm on for doors. They show in GLB,
   preview, plans and elevations, and in the IFC with `build --detail high`; `glass_area` in the
   takeoff is the glass without the frames. E0128: the frame leaves no room for the panes.
+- A ribbon window has `height` and `every` (its widest pane) in place of `size` and fills its stretch
+  of wall, past the columns: `window RB along 1, D` takes the whole wall on each axis, `on 1 between A
+  and C` and `in <wall>` a part. No `at` or `count`. It stops at the wall that meets its end; where the
+  ribbon of the same type and sill in that wall comes to the same right-angled corner, both go round it
+  with one post. The takeoff and IFC list a type per width (`RB-17700`).
 - A balcony hangs on an outer axis: a slab `slab/balcony.1.A-B` reaching `depth` beyond the outer
   face of the wall there, and with `railing` three railings `.1` to `.3` on its free sides. `at` and
   `width` place it in the span; `as <name>` replaces the word `balcony`. It is no floor area:
@@ -322,7 +329,7 @@ than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
-a bay, W0517 bearing wall on nothing, W0518 slim and W0519 thick members (pre-sizing).
+a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
 beam goes to the nearest column or bearing wall below, to about 125 mm; unfactored, in kN. Own
@@ -364,7 +371,10 @@ walls, beam ends and slabs rest on. It says what touches what, not whether it is
 Bearing walls are concrete ones, and masonry in storeys without columns (elsewhere it is infill).
 A beam end needs a column, a bearing wall or another beam's span, or the beam goes on past a
 support; a slab may reach 1.5 m beyond what carries it. One missing column is one finding. The
-lowest level with columns or bearing walls stands on the ground; foundations are not looked at.
+lowest level with columns or bearing walls stands on the ground; foundations are not looked at. With
+a basement under only a part of the building, what lies beside its floor at ground level (`site
+ground`, else zero, within 1 m) stands on the ground too. A wall that carries nothing may stand on a
+floor, and a skylight or pad lie on one.
 
 `bimowl build --analytical frame.ifc` writes a starting point for an engineer's own program: an
 `IfcStructuralAnalysisModel` and the same as `frame-nodes.csv`, `-members`, `-surfaces` and

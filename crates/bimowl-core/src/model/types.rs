@@ -216,6 +216,9 @@ pub struct WindowType {
     pub height: Mm,
     /// Default sill height above the level; a window may override it.
     pub sill: Mm,
+    /// Largest pane of a ribbon window, which is as wide as its stretch of wall: the windows are
+    /// of types made from this one, named with their width (`RB-18600`).
+    pub every: Option<Mm>,
     pub frame: Frame,
 }
 

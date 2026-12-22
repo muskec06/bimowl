@@ -28,7 +28,7 @@ and is not kept, which is a result in itself.
 - The hint for a wrong `lean` was about something else; the card promised columns that follow a lean.
 
 ## Open, small
-- Columns beside a partial basement count as standing on nothing (W0504, W0518).
+- (Done in 05eb, all three.) Columns beside a partial basement count as standing on nothing (W0504, W0518).
 - `site ground` is cut out as one rectangle also under an L-shaped or round plan.
 - A railing wall over an empty level counts as floating; a skylight in a void as unsupported (W0516).
 

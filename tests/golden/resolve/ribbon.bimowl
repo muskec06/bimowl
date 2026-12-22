@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# ribbon windows: along whole walls, round corners, past columns, up to a wall
+building "Ribbon"
+grid x A..D every 6000
+grid y 1..3 every 5000
+level L00 at 0 use t
+level RF at 3300
+
+type wall W thickness 300 material masonry
+type column C diameter 300 material concrete
+type window RB height 1100 every 1500 sill 900 material steel
+type window HI height 600 every 2000 sill 2000
+
+template t
+  column C at */*
+  wall W along 1, 3 from A to D
+  wall W along A, D from 1 to 3
+  wall W along B from 1 to 2 as mid
+  window RB along 1, D
+  window RB on A between 1 and 2 as west
+  window HI on 3 between B and C
+  window HI in mid as inside
+  window HI along A

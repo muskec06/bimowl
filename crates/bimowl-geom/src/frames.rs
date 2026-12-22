@@ -7,7 +7,7 @@ use super::{Part, Prism, Profile, dist};
 use bimowl_core::model::{Curtain, Frame, Grid, Mm, Point2, Track, Types};
 
 /// Depth of a frame, and thickness of a glass pane and of a door leaf.
-const DEPTH: Mm = 80.0;
+pub(super) const DEPTH: Mm = 80.0;
 pub const GLASS: Mm = 24.0;
 const LEAF: Mm = 45.0;
 

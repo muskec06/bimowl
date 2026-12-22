@@ -14,6 +14,6 @@
 err-frames.bimowl:7:31 error E0016 panes 2.5x1: count them
   hint: across x up, e.g. panes 2x1
 err-frames.bimowl:8:31 error E0016 unknown property "infill" for type window
-  hint: window properties: size, sill, frame, panes, material, look
+  hint: window properties: size, height, every, sill, frame, panes, material, look
 err-frames.bimowl:9:36 error E0016 unknown infill "bars"
   hint: infill: glass, solid

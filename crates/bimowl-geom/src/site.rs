@@ -30,34 +30,40 @@ fn rect(a: Point2, b: Point2) -> Vec<Point2> {
     vec![a, Point2::new(b.x, a.y), b, Point2::new(a.x, b.y)]
 }
 
-/// Where floors pass through the ground, as one hole; none if it would reach the plot's edge.
-fn hole(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Option<Vec<Point2>> {
-    let mut through: Vec<&Vec<Point2>> = Vec::new();
+/// Where floors pass through the ground: their outlines, together; none if they would reach the
+/// plot's edge.
+fn holes(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Vec<Vec<Point2>> {
+    let mut through: Vec<&[Point2]> = Vec::new();
     for (e, it) in p.elements.iter().zip(&g.items) {
         if !matches!(&e.data, ElementData::Slab(s) if !s.balcony) {
             continue;
         }
         through.extend(it.solids.iter().filter_map(|s| match &s.profile {
-            Profile::Polygon { outer, .. } if s.z0 < top && s.z1 > top - THICK => Some(outer),
+            Profile::Polygon { outer, .. } if s.z0 < top && s.z1 > top - THICK => {
+                Some(outer.as_slice())
+            }
             _ => None,
         }));
     }
-    let outline = match through.as_slice() {
-        [] => return None,
-        [one] => (*one).clone(),
-        many => {
+    let outlines = match through.as_slice() {
+        [] => return Vec::new(),
+        [one] => vec![one.to_vec()],
+        many => crate::poly::union(many).unwrap_or_else(|| {
             let q = || many.iter().flat_map(|o| o.iter());
             let lo = |f: fn(&Point2) -> f64| q().map(f).fold(f64::MAX, f64::min);
             let hi = |f: fn(&Point2) -> f64| q().map(f).fold(f64::MIN, f64::max);
-            rect(
+            vec![rect(
                 Point2::new(lo(|q| q.x), lo(|q| q.y)),
                 Point2::new(hi(|q| q.x), hi(|q| q.y)),
-            )
-        }
+            )]
+        }),
     };
     let (a, b) = plot;
     let within = |q: &Point2| q.x > a.x && q.x < b.x && q.y > a.y && q.y < b.y;
-    outline.iter().all(within).then_some(outline)
+    match outlines.iter().flatten().all(within) {
+        true => outlines,
+        false => Vec::new(),
+    }
 }
 
 /// A tree of a row.
@@ -164,10 +170,8 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
         },
     };
     let mut plot = body("ground".into(), &ground.look, rect(a, b), top - THICK, top);
-    if let (Profile::Polygon { holes, .. }, Some(h)) =
-        (&mut plot.solid.profile, hole(p, g, (a, b), top))
-    {
-        holes.push(h);
+    if let Profile::Polygon { holes: cut, .. } = &mut plot.solid.profile {
+        *cut = holes(p, g, (a, b), top);
     }
     // just under the streets, with a hole for the plot
     let (far, z) = (Point2::new(LAND, LAND), top - KERB - 10.0);
@@ -305,6 +309,20 @@ mod tests {
         // beyond that street, 2 m wide along it and 4 m deep, from the south end of the plot
         assert_eq!(got[3], [-8500.0, -4000.0, -4500.0, -2000.0, -400.0, 8900.0]);
         assert_eq!(got[4], [2000.0, 6000.0, 4000.0, 10000.0, -400.0, 5900.0]);
+    }
+
+    #[test]
+    fn the_ground_follows_two_floors_side_by_side() {
+        let got = bodies("site ground 9000\n");
+        let l = bodies(
+            "site ground 9000\ntemplate more\n  slab S within B/1 .. B/2+(3000,-2000)\n\
+             level M at -100 use more\n",
+        );
+        let hole = |b: &[Body]| match &b[0].solid.profile {
+            Profile::Polygon { holes, .. } => holes.iter().map(Vec::len).collect::<Vec<_>>(),
+            Profile::Circle { .. } => Vec::new(),
+        };
+        assert_eq!((hole(&got), hole(&l)), (vec![4], vec![6]));
     }
 
     #[test]

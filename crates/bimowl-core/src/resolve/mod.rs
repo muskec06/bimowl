@@ -615,9 +615,11 @@ impl<'a> Ctx<'a> {
             if let Some((a, b)) = size("panes") {
                 f.panes = (a as u32, b as u32);
             }
-            let (w, h) = size("size").unwrap_or_default();
+            // a ribbon is judged by its widest pane
+            let ribbon = num("every").map(|w| (w, num("height").unwrap_or_default()));
+            let (w, h) = size("size").or(ribbon).unwrap_or_default();
             let (pw, ph) = f.pane(w, h, sill);
-            if w > 0.0 && h > 0.0 && (pw <= 0.0 || ph <= 0.0) {
+            if (ribbon.is_some() || w > 0.0 && h > 0.0) && (pw <= 0.0 || ph <= 0.0) {
                 let (a, b) = f.panes;
                 tight = Some(format!(
                     "a frame of {} leaves no room for {a}x{b} panes in {w}x{h}",
@@ -739,15 +741,24 @@ impl<'a> Ctx<'a> {
                     .is_some()
             }
             Kind::Window => {
-                let (width, height) = size("size").unwrap_or_default();
+                // the windows get types of their own, as wide as they turn out
+                let every = num("every");
+                let width = every.unwrap_or_default();
+                let height = num("height").unwrap_or_default();
+                let (width, height) = size("size").unwrap_or((width, height));
                 let sill = num("sill").unwrap_or_default();
-                let frame = framed(Frame::window(width, height), true);
+                let mut frame = Frame::window(width, height);
+                if every.is_some() {
+                    frame.panes = (1, 1);
+                }
+                let frame = framed(frame, true);
                 t.window
                     .insert(
                         n,
                         WindowType {
                             width,
                             height,
+                            every,
                             sill,
                             frame,
                         },

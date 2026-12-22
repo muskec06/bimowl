@@ -184,6 +184,9 @@ pub struct Window {
     pub at: Mm,
     /// `None`: the type's sill.
     pub sill: Option<Mm>,
+    /// Start and end of a ribbon that goes round the corner there and holds its post: whether the
+    /// other wall is to the left.
+    pub corner: [Option<bool>; 2],
 }
 
 /// A room or zone bounded by a polygon of anchors.

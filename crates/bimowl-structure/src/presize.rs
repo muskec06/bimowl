@@ -8,7 +8,7 @@
 
 use crate::loads::{TILE, away_from, pieces};
 use crate::transfer::{Beams, moments};
-use crate::{Body, On, Path, STEP, TakeDown, body};
+use crate::{Body, Earth, On, Path, STEP, TakeDown, body};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section};
 use bimowl_geom::Geometry;
@@ -285,6 +285,7 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
     }
     // most storeys repeat: a slab over the same supports has the same span
     let mut known: HashMap<Vec<u64>, Mm> = HashMap::new();
+    let earth = Earth::of(p, g);
     for s in &path.slabs {
         let ElementData::Slab(x) = &p.elements[s.slab].data else {
             continue;
@@ -311,11 +312,14 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             key.extend(edge.iter().map(|v| v.to_bits()));
             key.push(b.plan.len() as u64);
         }
+        let top = it.solids.first().map_or(0.0, |s| s.z1);
+        key.push(u64::from(earth.reaches(top)));
         let span = *known.entry(key).or_insert_with(|| {
             // per square of 2 m, only what can matter to a point in it
             let mut tiles: HashMap<(i64, i64), Vec<&Body>> = HashMap::new();
             pieces(plan)
                 .iter()
+                .filter(|(q, _)| !earth.holds(*q, top))
                 .map(|(q, _)| {
                     let (tx, ty) = ((q.x / TILE).floor(), (q.y / TILE).floor());
                     let under = tiles.entry((tx as i64, ty as i64)).or_insert_with(|| {

@@ -1,0 +1,19 @@
+err-ribbon.bimowl:7:7 warning W0101 level RF has no template and no override
+  hint: add `use <template>` to the level
+err-ribbon.bimowl:10:13 error E0128 a frame of 50 leaves no room for 1x1 panes in 60x1100
+  hint: use a smaller `frame` or fewer `panes`
+err-ribbon.bimowl:11:13 error E0128 a frame of 0 leaves no room for 1x1 panes in 0x1100
+  hint: use a smaller `frame` or fewer `panes`
+err-ribbon.bimowl:18:3 error E0110 `along` is for ribbon windows, on whole walls
+  hint: e.g. type window RB height 1100 every 1500 sill 900, then window RB along 1, D
+err-ribbon.bimowl:19:3 error E0110 a ribbon window fills its stretch of wall: no `at` or `count`
+  hint: e.g. window RB on 1 between A and C, or window RB along 1, D
+err-ribbon.bimowl:20:3 error E0110 a ribbon window fills its stretch of wall: no `at` or `count`
+  hint: e.g. window RB on 1 between A and C, or window RB along 1, D
+err-ribbon.bimowl:21:3 error E0111 not one wall along 2 for window 2 on L00
+  hint: say which part: window … on 2 between … and …, or in <wall>
+err-ribbon.bimowl:23:3 error E0110 `along` is for ribbon windows, on whole walls
+  hint: e.g. type window RB height 1100 every 1500 sill 900, then window RB along 1, D
+err-ribbon.bimowl:24:3 error E0111 not one wall along C for window C on L00
+  hint: say which part: window … on C between … and …, or in <wall>
+8 errors, 1 warning

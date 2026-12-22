@@ -730,3 +730,64 @@ override RF
     assert!(held.contains("RF/wall/2.A-B"), "{held}");
     assert!((w - 3800.0).abs() < 200.0, "{w}");
 }
+
+/// A basement under columns A to C, a floor beyond it.
+const HALF: &str = "building \"h\"\ngrid x A..E every 6000\ngrid y 1..3 every 6000\n\
+    level B1 at -3300 use cellar\nlevel L00 at 0 use floor\nlevel L01 at 3300 use roof\n\
+    type wall W thickness 250 material concrete\ntype slab S thickness 250 material concrete\n\
+    type column C section 400x400 material concrete\n\
+    template cellar\n  slab S within A/1 .. C/3\n  wall W loop A/1 C/1 C/3 A/3 as cellar\n  \
+    column C at B/2\n\
+    template floor\n  slab S within A/1 .. E/3\n  column C at */*\n\
+    template roof\n  slab S within A/1 .. E/3\n  wall W loop A/1 E/1 E/3 A/3 height 900 as rail\n";
+
+#[test]
+fn beside_a_basement_is_ground() {
+    let (p, way, found) = read(HALF);
+    assert_eq!(found, Vec::<String>::new());
+    let on = |id: &str| {
+        let i = p.elements.iter().position(|e| e.id().to_string() == id);
+        &way.columns.iter().find(|c| Some(c.0) == i).unwrap().1
+    };
+    assert_eq!(on("L00/column/D-2"), &[On::Ground]);
+    assert_ne!(on("L00/column/B-2"), &[On::Ground]);
+    let t = take_down(&p, &bimowl_geom::build(&p));
+    let down: f64 = t
+        .feet
+        .iter()
+        .filter(|f| f.on_ground)
+        .map(|f| f.load.sum())
+        .sum();
+    assert!(
+        (down / t.total.sum() - 1.0).abs() < 1e-6,
+        "{down} {}",
+        t.total.sum()
+    );
+    assert!(t.lost.sum() < 1e-9);
+    // over the basement a column needs one below
+    let found = read(&HALF.replace("  column C at B/2\n", "")).2;
+    assert!(
+        found[0].starts_with("W0504 column L00/column/B-2"),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn a_skylight_and_a_parapet_lie_on_the_floor() {
+    let roof = "  slab S within A/1 .. E/3\n  wall";
+    let lid = |by: &str| {
+        let more = format!(
+            "  slab S within A/1 .. E/3 as top\n  void within B/1+(1000,1000) .. D/3+(-1000,-1000) \
+             in top as hole\n  slab S within B/1+({by},{by}) .. D/3+(-{by},-{by}) fall 20 north south east west as lid\n  wall"
+        );
+        read(
+            &HALF
+                .replace(roof, &more)
+                .replace("column C at */*", "column C at */1, */3"),
+        )
+        .2
+    };
+    let has = |f: &[String]| f.iter().any(|x| x.contains("slab L01/slab/lid"));
+    assert!(!has(&lid("800")), "{:?}", lid("800"));
+    assert!(has(&lid("3500")), "{:?}", lid("3500"));
+}

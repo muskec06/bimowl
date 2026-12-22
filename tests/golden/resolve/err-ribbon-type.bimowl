@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Ribbon"
+grid x A..D every 6000
+grid y 1..3 every 5000
+level L00 at 0
+type window R1 height 1100 sill 900
+type window R2 height 1100 every 1500 size 1200x1200
+type window R3 height 1100 every 1500 panes 3x1
+type window R5 every 1500
+type window R6 height 1100 every 1500 frame 50

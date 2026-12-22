@@ -58,6 +58,9 @@ pub struct SlabPath {
     pub free: Vec<Free>,
 }
 
+/// The ground floor lies this near to the ground, a basement's floor deeper (mm).
+const PLINTH: Mm = 1000.0;
+
 /// What every carrying element rests on; indices point into `Project::elements`. An empty list
 /// means nothing is there.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -250,6 +253,48 @@ fn at2(a: Point2, b: Point2) -> Point2 {
     at(a, b, 0.5)
 }
 
+/// The earth beside a basement that lies under a part of the building only.
+pub(crate) struct Earth<'a> {
+    top: Mm,
+    /// Floors under it.
+    dug: Vec<&'a Profile>,
+}
+
+impl<'a> Earth<'a> {
+    pub(crate) fn of(p: &Project, g: &'a Geometry) -> Self {
+        let top = p.site.ground.as_ref().map_or(0.0, |x| x.elevation);
+        let slabs = g.items.iter().filter(|it| it.kind == Kind::Slab);
+        let deep = slabs
+            .flat_map(|it| &it.solids)
+            .filter(|s| s.z1 < top - PLINTH);
+        let dug = deep.map(|s| &s.profile).collect();
+        Earth { top, dug }
+    }
+
+    /// Whether there is such earth at this height.
+    pub(crate) fn reaches(&self, z: Mm) -> bool {
+        !self.dug.is_empty() && (z - self.top).abs() <= PLINTH
+    }
+
+    /// Whether something at `z` over `q` stands on it: no basement below, and not up in the air.
+    /// Without any basement the lowest level says where the ground is.
+    pub(crate) fn holds(&self, q: Point2, z: Mm) -> bool {
+        self.reaches(z) && self.dug.iter().all(|s| away(q, s) > BESIDE)
+    }
+}
+
+/// Whether `q` is on a floor or at its edge, not over a hole in it.
+fn upon(b: &Body, q: Point2, reach: Mm) -> bool {
+    let over = |s: &Profile| match s {
+        Profile::Polygon { holes, .. } => holes.iter().any(|h| {
+            let mut sides = (0..h.len()).map(|i| (h[i], h[(i + 1) % h.len()]));
+            inside(q, h) && sides.all(|(a, b)| to_segment(q, a, b) > reach)
+        }),
+        Profile::Circle { .. } => false,
+    };
+    b.near(q, reach) && !b.plan.iter().all(|s| over(s))
+}
+
 /// Columns and bearing walls.
 fn posts<'a>(p: &Project, g: &'a Geometry) -> Vec<Body<'a>> {
     let framed: HashSet<&str> = p
@@ -295,6 +340,7 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
     let Some(ground) = posts.iter().map(|b| b.z0).reduce(f64::min) else {
         return out;
     };
+    let earth = Earth::of(p, g);
     let grounded = |z: Mm| z <= ground + TOUCH;
     // what stands under `q` and reaches up to between `z - seat` and above
     let (carry, crossing) = (Storeys::default(), Storeys::default());
@@ -336,6 +382,9 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
                     })
                     .map(|o| On::Element(o.i)),
             );
+            if on.is_empty() && earth.holds(q, b.z1) {
+                on.push(On::Ground);
+            }
             on
         };
         let mut ends = [carried(s), carried(e)];
@@ -385,7 +434,10 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
             let mid = b.footed().mid();
             let mut on = under(mid, b.z0, SEAT);
             if on.is_empty() {
-                on = atop(mid, b.z0);
+                on = match earth.holds(mid, b.z0) {
+                    true => vec![On::Ground],
+                    false => atop(mid, b.z0),
+                };
             }
             out.columns.push((b.i, on));
         } else if let ElementData::Wall(w) = &p.elements[b.i].data
@@ -399,6 +451,10 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
                     }
                 }
             }
+            let spots = [0.0, 0.25, 0.5, 0.75, 1.0].map(|t| line.at(line.length() * t, 0.0).0);
+            if on.is_empty() && spots.iter().all(|q| earth.holds(*q, b.z0)) {
+                on.push(On::Ground);
+            }
             // on beams it needs more than one that crosses it somewhere
             if on.is_empty() {
                 let at_all =
@@ -408,6 +464,20 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
                     on = held.concat();
                     on.dedup();
                 }
+            }
+            // a parapet or a screen carries only itself: a floor under all of it will do
+            let bears = |o: &&Body| {
+                o.z0 > b.z0 + TOUCH
+                    && o.z0 <= b.z1 + BESIDE
+                    && o.z1 >= b.z1 - TOUCH
+                    && spots.iter().any(|q| o.near(*q, BESIDE))
+            };
+            if on.is_empty() && !slabs.iter().chain(&beams).chain(&posts).any(|o| bears(&o)) {
+                let under = |o: &&Body| (o.z1 - b.z0).abs() <= SEAT;
+                let floor = |q: &Point2| slabs.iter().filter(under).find(|o| upon(o, *q, BESIDE));
+                let found: Option<Vec<_>> = spots.iter().map(floor).collect();
+                on.extend(found.into_iter().flatten().map(|o| On::Element(o.i)));
+                on.dedup();
             }
             out.walls.push((b.i, on));
         }
@@ -420,7 +490,11 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
         .unwrap_or(NO_GRID);
     for b in &slabs {
         let (mut on, mut free) = (Vec::new(), Vec::new());
-        if grounded(b.z1) {
+        let lies = || {
+            let mut all = b.plan.iter().flat_map(|s| loads::pieces(s));
+            all.all(|(q, _)| earth.holds(q, b.z1))
+        };
+        if grounded(b.z1) || earth.reaches(b.z1) && lies() {
             on.push(On::Ground);
         } else {
             let roof = g.items[b.i].pitched.as_ref();
@@ -450,10 +524,17 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
                 .iter()
                 .filter(|o| o.i != b.i && o.z1 > b.z0 && o.z0 < b.z1)
                 .collect();
+            // a skylight or a pad lies on the floor under it
+            let lies_on = |o: &&Body, q: Point2| {
+                let under = roof.and_then(|r| r.underside(q)).unwrap_or(b.z0);
+                o.i != b.i && (o.z1 - under).abs() <= BESIDE && upon(o, q, OVERHANG)
+            };
             if let Some(Profile::Polygon { outer, .. }) = b.plan.first() {
                 free = sides(outer, bay, |q| {
                     carriers.iter().any(|o| o.near(q, OVERHANG))
                         || beside.iter().any(|o| o.near(q, BESIDE))
+                        || slabs.iter().any(|o| lies_on(&o, q))
+                        || earth.holds(q, b.z1)
                 });
             }
         }

@@ -648,6 +648,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         width: size.0,
                         height: size.1,
                         sill: z0 - elevation,
+                        every: None,
                         frame: Frame::glazed(size.0, size.1, s.glazing, true),
                     },
                     |a, b| close(a.width, b.width) && close(a.height, b.height),
@@ -655,6 +656,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 wall,
                 at,
                 sill: Some(z0 - elevation),
+                corner: [None; 2],
             }),
             Kind::Opening => ElementData::Opening(Opening {
                 host: match hosted {

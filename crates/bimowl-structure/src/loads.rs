@@ -5,11 +5,11 @@
 //! them, without any factor; no wind, no earthquake, no continuity (D-009).
 
 use crate::transfer::{Beams, OnBeam, Way};
-use crate::{Body, Few, On, Path, SEAT, Storeys, TOUCH, away, body, posts};
+use crate::{Body, Earth, Few, On, Path, SEAT, Storeys, TOUCH, away, body, posts};
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, density};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 /// Largest side of the pieces a floor is cut into (mm).
@@ -252,6 +252,15 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
         return out;
     };
     let grounded = |z: Mm| z <= ground + TOUCH;
+    // beside a basement
+    let earth = Earth::of(p, g);
+    let stands: HashSet<usize> = path
+        .columns
+        .iter()
+        .chain(&path.walls)
+        .filter(|x| x.1 == [On::Ground])
+        .map(|x| x.0)
+        .collect();
     let carry = Storeys::default();
     let below = |z: Mm, seat: Mm| {
         carry.of(&posts, (z, seat), |b| {
@@ -332,6 +341,9 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
         let mut shares: BTreeMap<Option<usize>, Weight> = BTreeMap::new();
         for s in &it.solids {
             for (q, a) in pieces(&s.profile) {
+                if earth.holds(q, if slab { b.z1 } else { b.z0 }) {
+                    continue;
+                }
                 let mut w = Weight {
                     own: own * a * (s.z1 - s.z0) / whole,
                     ..Weight::default()
@@ -392,7 +404,7 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
     order.sort_by(|a, b| posts[*b].z0.total_cmp(&posts[*a].z0));
     for k in order {
         let b = &posts[k].footed();
-        if grounded(b.z0) {
+        if grounded(b.z0) || stands.contains(&b.i) {
             continue;
         }
         if let (Some(on), Some(beams)) = (held.get(&b.i), &beams) {
@@ -467,7 +479,7 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
             area_above: area[k].1,
             load: load[k],
             own: alone[k],
-            on_ground: grounded(b.z0),
+            on_ground: grounded(b.z0) || stands.contains(&b.i),
         })
         .collect();
     out

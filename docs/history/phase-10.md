@@ -136,3 +136,11 @@
 - Run: `python3 scripts/eval.py shapes-new`
 - Decision: D-095 layers and facades before services; hard tasks go to Sonnet or above
 - Open: partial basement, ground cut as a rectangle, W0516 on skylights (all in 05eb)
+
+### phase-10/05da-wall-layers — done (1ecbca1)
+- What exists: `Layer`, `core()`, `RoomFinish` in crates/bimowl-core/src/model/types.rs; `Takeoff.layers` (`Face`, `by_layer`), crates/bimowl-qto/src/finishes.rs; `map … layer on …` in bimowl-cost; examples/office with its own price book
+- Changed: `Measure::CoreVolume`; prices, briefs and concrete totals use `Row::of_material`, so `volume` of a layered wall priced by material is that of its core
+- Next step will use: `p.types.finishes`, `finishes::clear` (height to the ceiling), `Sides`/`Faces` in bimowl-geom, `types()` in bimowl-ifc/src/elements.rs
+- Run: `cargo run -q -p bimowl-cli -- qto examples/office --by layer`
+- Decision: D-096
+- Open: finishes have no body and no weight; the order of layers in IFC does not follow the outside yet

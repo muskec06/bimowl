@@ -520,8 +520,31 @@ pub fn build(p: &Project) -> Geometry {
                 if let Some((wall, v, round)) =
                     cx.wall_hole(&e.level, &win.wall, win.at, w, win.sill.unwrap_or(s), h)
                 {
-                    let place = (&*e.level, &*win.wall, win.at);
-                    parts = cx.in_hole(place, (w, h, v.z0), wt.map(|x| &x.frame), true);
+                    // round a corner the panes of both walls meet
+                    let (mut at, mut long) = (win.at, w);
+                    if win.corner[0].is_some() {
+                        long += at + frames::DEPTH / 2.0;
+                        at = -frames::DEPTH / 2.0;
+                    }
+                    let line = cx.wall(&e.level, &win.wall).map(|x| (x.0, x.1));
+                    if let (Some(_), Some((line, _))) = (win.corner[1], line) {
+                        long = line.length() + frames::DEPTH / 2.0 - at;
+                    }
+                    let place = (&*e.level, &*win.wall, at);
+                    parts = cx.in_hole(place, (long, h, v.z0), wt.map(|x| &x.frame), true);
+                    if let (Some((line, th)), Some(frame)) = (line, parts.first_mut()) {
+                        let ends = [0.0, line.length()];
+                        let posts = ends.iter().zip(win.corner);
+                        frame.solids.extend(posts.filter_map(|(u, left)| {
+                            let (d, side) = (frames::DEPTH / 2.0, if left? { 1.0 } else { -1.0 });
+                            let (a, b) = (side * d, side * th / 2.0);
+                            let across = (a.min(b), a.max(b));
+                            Some(Prism {
+                                profile: Profile::poly(line.strip(across, u - d, u + d).0),
+                                ..v
+                            })
+                        }));
+                    }
                     arcs.extend(round);
                     solids.push(v.clone());
                     wall_voids

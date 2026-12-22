@@ -32,9 +32,7 @@ type door DE size 1800x2500 infill glass
 type door DG size 2400x2500 infill glass frame 60
 type door DI size 800x2100
 type door GD size 2600x2400 material steel
-type window RB1 size 18600x1100 sill 1050 panes 14x1 material steel frame 50
-type window RBS size 5600x1100 sill 1050 panes 4x1 material steel frame 50
-type window RBL size 21100x1100 sill 1050 panes 16x1 material steel frame 50
+type window RB height 1100 sill 1050 every 1400 material steel frame 50
 
 site ground 12000 south 16000 at -100
 site trees south every 8000 height 7000 gap 2000
@@ -71,12 +69,10 @@ template first
   column P28 at */1..5 height clear
   wall FAC along S, N from A to E height clear
   wall FAC along A, E from S to N height clear
-  window RB1 on S between A and E
-  window RB1 on N between A and E
-  window RBL on E between S and N
-  window RBS on A between S and 2 at 250
+  window RB along S, N, E
+  window RB on A between S and 2
   opening on A between 2 and 4 size 9100x1100 sill 1050
-  window RBS on A between 4 and N at 150
+  window RB on A between 4 and N
   wall CWT along 2 from A to C height clear
   door DG on 2 between A and C
   wall CW along C from 2 to 4 height clear
