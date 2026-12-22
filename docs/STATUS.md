@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/05-revit-bridge
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/06-phase-11-plan
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-4.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -45,10 +45,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | done | 3eb7bba |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | done | 3f27ed2 |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | done | c14350b |
-| [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | pending | |
+| [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | done | PENDING05 |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/05-revit-bridge — done (PENDING05)
+- What exists: docs/REVIT.md (what arrives as what, recipe beside Autodesk's MCP preview), tests/fixtures/ids/revit.ids, scripts/revit-check.py; bimowl-ifc writes `LoadBearing` for columns (`bearing`), material colours (`colour`), balconies as FLOOR
+- Next step will use: open points of all phase-10 handoffs (docs/history/phase-10.md) for the phase-11 plan
+- Run: `python3 scripts/revit-check.py examples/house && python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/house`
+- Decision: D-093
+- Open: nothing was run in Revit; rooms arrive as generic models; doors and windows have no material in the IFC; Autodesk's MCP preview has no tool for IFC import, its terms were not found
+- Remind the owner at the end of phase 10 (asked for): open house-L00.dwg, round-L00.dwg and house-L00.lsp in AutoCAD 2024; link tower-30.ifc in Revit if there is one
 
 ### phase-10/04-autolisp — done (c14350b)
 - What exists: bimowl-dxf/src/lisp.rs (`lisp(drawing, subtitle, key)`), `draw --lisp`, scripts/lisp-check.py (evaluator, 122 files equal to their DXF), docs/AUTOCAD.md
@@ -64,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bash scripts/setup-libredwg.sh && python3 scripts/dwg-check.py examples/house`
 - Decision: D-091
 - Open: no DWG of ours was opened in AutoCAD; ODA File Converter was not run (its agreement is the owner's to accept), its arguments are from the ezdxf source; dwg2dxf warns about hatch handles in files that dxf2dwg wrote; no `dwg` in the MCP tool
-
-### phase-10/02-renderer-export — done (3eb7bba)
-- What exists: `Tree` in glb.rs (storey, kind, element), `TEXCOORD_0` in metres, docs/RENDERERS.md; scripts/glb-check.js reads names, counts, volumes and image scale back against `bimowl qto`
-- Next step will use: `bimowl draw --dxf` (bimowl-dxf) as the file a converter takes
-- Run: `NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house`
-- Decision: D-090
-- Open: not opened in Twinmotion, D5 or Lumion; GLB files are larger by the texture coordinates
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

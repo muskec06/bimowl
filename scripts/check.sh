@@ -60,6 +60,13 @@ ids() {
     >/tmp/bimowl-ids.log 2>&1 || { grep -E "FAIL|ids:|Error" /tmp/bimowl-ids.log | head -8; return 1; }
 }
 
+# what Revit's importer needs of our IFC (D-093)
+revit() {
+  { python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/house examples/residential-6 \
+    && python3 scripts/revit-check.py examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding; } \
+    >/tmp/bimowl-revit.log 2>&1 || { grep -E "FAIL|error|Error" /tmp/bimowl-revit.log | head -8; return 1; }
+}
+
 # quantities from a model against those from its re-imported IFC (D-049; CI runs every example)
 roundtrip() {
   python3 scripts/ifc-roundtrip.py examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding >/tmp/bimowl-roundtrip.log 2>&1 \
@@ -98,7 +105,7 @@ glb() {
 # one whose module is not installed is skipped here and runs in the CI job ifc-validate.
 export BIMOWL=target/debug/bimowl
 out=$(mktemp -d); names=""
-for c in readme: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester dxf:ezdxf lisp: dwg:ezdxf glb:; do
+for c in readme: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf lisp: dwg:ezdxf glb:; do
   n=${c%%:*}; m=${c#*:}; names="$names $n"
   if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
     echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"

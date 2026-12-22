@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Mustafa Keceli -->
+<!-- What Revit's IFC importer reads to make levels, grids, categories, types and materials
+     (docs/REVIT.md, D-093).  scripts/revit-check.py holds the rules IDS cannot say. -->
+<ids xmlns="http://standards.buildingsmart.org/IDS" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://standards.buildingsmart.org/IDS http://standards.buildingsmart.org/IDS/1.0/ids.xsd">
+  <info>
+    <title>IFC for Revit: levels, grids, categories, types, materials</title>
+  </info>
+  <specifications>
+    <specification name="A storey becomes a level: name and height" ifcVersion="IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><simpleValue>IFCBUILDINGSTOREY</simpleValue></name></entity>
+      </applicability>
+      <requirements>
+        <attribute><name><simpleValue>Name</simpleValue></name><value><xs:restriction base="xs:string"><xs:pattern value="[^:{}\[\]&lt;&gt;|;?~`\\]+"/></xs:restriction></value></attribute>
+        <attribute><name><simpleValue>Elevation</simpleValue></name></attribute>
+      </requirements>
+    </specification>
+    <specification name="A grid axis becomes a grid line of the same name" ifcVersion="IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><simpleValue>IFCGRIDAXIS</simpleValue></name></entity>
+      </applicability>
+      <requirements>
+        <attribute><name><simpleValue>AxisTag</simpleValue></name><value><xs:restriction base="xs:string"><xs:pattern value="[^:{}\[\]&lt;&gt;|;?~`\\]+"/></xs:restriction></value></attribute>
+      </requirements>
+    </specification>
+    <specification name="Elements have names Revit takes as they are" ifcVersion="IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><xs:restriction base="xs:string"><xs:enumeration value="IFCWALL"/><xs:enumeration value="IFCSLAB"/><xs:enumeration value="IFCCOLUMN"/><xs:enumeration value="IFCBEAM"/><xs:enumeration value="IFCDOOR"/><xs:enumeration value="IFCWINDOW"/><xs:enumeration value="IFCSTAIR"/><xs:enumeration value="IFCRAMP"/><xs:enumeration value="IFCRAILING"/><xs:enumeration value="IFCSPACE"/></xs:restriction></name></entity>
+      </applicability>
+      <requirements>
+        <attribute><name><simpleValue>Name</simpleValue></name><value><xs:restriction base="xs:string"><xs:pattern value="[^:{}\[\]&lt;&gt;|;?~`\\]+"/></xs:restriction></value></attribute>
+        <attribute><name><simpleValue>GlobalId</simpleValue></name></attribute>
+      </requirements>
+    </specification>
+    <specification name="Types have names Revit takes as they are" ifcVersion="IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><xs:restriction base="xs:string"><xs:enumeration value="IFCWALLTYPE"/><xs:enumeration value="IFCSLABTYPE"/><xs:enumeration value="IFCCOLUMNTYPE"/><xs:enumeration value="IFCBEAMTYPE"/><xs:enumeration value="IFCDOORTYPE"/><xs:enumeration value="IFCWINDOWTYPE"/><xs:enumeration value="IFCRAILINGTYPE"/></xs:restriction></name></entity>
+      </applicability>
+      <requirements>
+        <attribute><name><simpleValue>Name</simpleValue></name><value><xs:restriction base="xs:string"><xs:pattern value="[^:{}\[\]&lt;&gt;|;?~`\\]+"/></xs:restriction></value></attribute>
+      </requirements>
+    </specification>
+    <specification name="A slab is a floor, a roof or a foundation, not a generic model" ifcVersion="IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><simpleValue>IFCSLAB</simpleValue></name></entity>
+      </applicability>
+      <requirements>
+        <entity><name><simpleValue>IFCSLAB</simpleValue></name><predefinedType><xs:restriction base="xs:string"><xs:enumeration value="FLOOR"/><xs:enumeration value="ROOF"/><xs:enumeration value="BASESLAB"/></xs:restriction></predefinedType></entity>
+      </requirements>
+    </specification>
+    <specification name="Columns bear: structural columns, not architectural ones" ifcVersion="IFC4">
+      <applicability minOccurs="0" maxOccurs="unbounded">
+        <entity><name><simpleValue>IFCCOLUMN</simpleValue></name></entity>
+      </applicability>
+      <requirements>
+        <property dataType="IFCBOOLEAN"><propertySet><simpleValue>Pset_ColumnCommon</simpleValue></propertySet><baseName><simpleValue>LoadBearing</simpleValue></baseName><value><simpleValue>true</simpleValue></value></property>
+      </requirements>
+    </specification>
+    <specification name="Walls, slabs, columns, beams and railings have a material" ifcVersion="IFC4">
+      <applicability minOccurs="1" maxOccurs="unbounded">
+        <entity><name><xs:restriction base="xs:string"><xs:enumeration value="IFCWALL"/><xs:enumeration value="IFCSLAB"/><xs:enumeration value="IFCCOLUMN"/><xs:enumeration value="IFCBEAM"/><xs:enumeration value="IFCRAILING"/></xs:restriction></name></entity>
+      </applicability>
+      <requirements>
+        <material/>
+      </requirements>
+    </specification>
+  </specifications>
+</ids>

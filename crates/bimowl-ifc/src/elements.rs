@@ -309,7 +309,8 @@ impl Ifc<'_> {
                     };
                     let (ent, pt) = match e.kind() {
                         Kind::Wall => ("IFCWALL", ".NOTDEFINED."),
-                        Kind::Slab if balcony => ("IFCSLAB", ".USERDEFINED."),
+                        // a floor to other programs: Revit has no category for USERDEFINED
+                        Kind::Slab if balcony => ("IFCSLAB", ".FLOOR."),
                         Kind::Slab if Some(&e.level) == top.as_ref() => ("IFCSLAB", ".ROOF."),
                         Kind::Slab => ("IFCSLAB", ".FLOOR."),
                         Kind::Column => ("IFCCOLUMN", ".COLUMN."),
@@ -319,7 +320,7 @@ impl Ifc<'_> {
                         Kind::Ramp => ("IFCRAMP", ".STRAIGHT_RUN_RAMP."),
                         _ => ("IFCSTAIR", ".STRAIGHT_RUN_STAIR."),
                     };
-                    // ObjectType says what a USERDEFINED slab is
+                    // ObjectType tells our own import that it is a balcony
                     let sort = if balcony { "'BALCONY'" } else { "$" };
                     let r = self.st.add(
                         ent,
@@ -471,6 +472,12 @@ impl Ifc<'_> {
                 );
             }
         }
+        let columns: Vec<Ref> = typed
+            .iter()
+            .filter(|((k, _), _)| *k == Kind::Column)
+            .flat_map(|(_, v)| v.iter().copied())
+            .collect();
+        self.bearing(&columns);
         self.types(typed);
         products
     }
@@ -557,6 +564,54 @@ impl Ifc<'_> {
                 q,
             );
         }
+    }
+
+    /// One property set for all columns: they bear. Without it Revit takes them for
+    /// architectural columns (D-093).
+    fn bearing(&mut self, columns: &[Ref]) {
+        if columns.is_empty() {
+            return;
+        }
+        let v = self.st.add(
+            "IFCPROPERTYSINGLEVALUE",
+            "'LoadBearing',$,IFCBOOLEAN(.T.),$",
+        );
+        let g = self.gid("pset/columns");
+        let set = self.st.add(
+            "IFCPROPERTYSET",
+            &format!("{g},$,'Pset_ColumnCommon',$,({v})"),
+        );
+        self.rel_many(
+            "IFCRELDEFINESBYPROPERTIES",
+            "rel/pset/columns",
+            columns,
+            set,
+        );
+    }
+
+    /// The colour of a material: that of its `look`, as in the GLB.
+    fn colour(&mut self, material: Ref, word: &str) {
+        let f = self.p.types.finish(word);
+        let [r, g, b] = f
+            .colour
+            .map(|c| real((f64::from(c) / 255.0 * 1e4).round() / 1e4));
+        let rgb = self.st.add("IFCCOLOURRGB", &format!("$,{r},{g},{b}"));
+        let clear = real(((1.0 - f.opacity) * 1e4).round() / 1e4);
+        let shade = self
+            .st
+            .add("IFCSURFACESTYLESHADING", &format!("{rgb},{clear}"));
+        let style = self
+            .st
+            .add("IFCSURFACESTYLE", &format!("{},.BOTH.,({shade})", s(word)));
+        let item = self.st.add("IFCSTYLEDITEM", &format!("$,({style}),$"));
+        let rep = self.st.add(
+            "IFCSTYLEDREPRESENTATION",
+            &format!("{},'Style','Material',({item})", self.body),
+        );
+        self.st.add(
+            "IFCMATERIALDEFINITIONREPRESENTATION",
+            &format!("$,$,({rep}),{material}"),
+        );
     }
 
     /// Property set list of a window or door type: the share of glass in it; `$` if none.
@@ -676,6 +731,7 @@ impl Ifc<'_> {
                 Some(&m) => m,
                 None => {
                     let m = self.st.add("IFCMATERIAL", &format!("{},$,$", s(&mat)));
+                    self.colour(m, &mat);
                     materials.insert(mat.clone(), m);
                     m
                 }

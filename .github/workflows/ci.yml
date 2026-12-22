@@ -42,6 +42,8 @@ jobs:
         run: python3 scripts/xlsx-check.py examples/sample.prices examples/*/
       - name: IDS requirements (IfcTester) pass on every example
         run: python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/*/
+      - name: the IFC holds what Revit's importer reads (docs/REVIT.md)
+        run: python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/*/ && python3 scripts/revit-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/
       - name: IDS requirements the examples do not meet must fail
         run: python3 scripts/ids-check.py --expect-fail tests/fixtures/ids/fails.ids examples/*/
       - name: quantities survive the way through IFC and back (0.5 %)

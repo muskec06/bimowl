@@ -91,3 +91,10 @@
 - Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/winding`
 - Decision: D-089
 - Open: whether a car can take the bend is not checked; sections along an arc show a slight wave (some 20 mm) from the triangles; one turn at most
+
+### phase-10/02-renderer-export — done (3eb7bba)
+- What exists: `Tree` in glb.rs (storey, kind, element), `TEXCOORD_0` in metres, docs/RENDERERS.md; scripts/glb-check.js reads names, counts, volumes and image scale back against `bimowl qto`
+- Next step will use: `bimowl draw --dxf` (bimowl-dxf) as the file a converter takes
+- Run: `NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house`
+- Decision: D-090
+- Open: not opened in Twinmotion, D5 or Lumion; GLB files are larger by the texture coordinates
