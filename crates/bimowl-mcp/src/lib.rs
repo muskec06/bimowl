@@ -342,6 +342,12 @@ const TOOLS: &[Tool] = &[
             ),
             opt("glb", "--glb", "Also write a GLB to this path", true),
             opt(
+                "analytical",
+                "--analytical",
+                "Also write an analytical model (IFC, and CSV tables beside it) to this path",
+                true,
+            ),
+            opt(
                 "detail",
                 "--detail",
                 "low (default) or high: window and door frames in the IFC",

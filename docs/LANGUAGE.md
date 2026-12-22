@@ -289,6 +289,16 @@ A beam end needs a column, a bearing wall or another beam's span, or the beam go
 support; a slab may reach 1.5 m beyond what carries it. One missing column is one finding. The
 lowest level with columns or bearing walls stands on the ground; foundations are not looked at.
 
+`bimowl build --analytical frame.ifc` writes a starting point for an engineer's own program: an
+`IfcStructuralAnalysisModel` and the same as `frame-nodes.csv`, `-members`, `-surfaces` and
+`-loads` (mm, kN, loads downwards, not factored). No analysis is done.
+- Columns and beams are lines, floors and bearing walls surfaces, all on their axes and at level
+  heights: a beam's depth, or a column a little beside the one below, leaves no gap. All joints are
+  rigid and all feet fixed; releases and offsets are the engineer's choice.
+- Load cases `own`, `dead` and `live` add up to those of `structure --loads`. Own weight is given as
+  loads: do not add it again. What is no member (infill, balconies, stairs) loads the head of the
+  column or wall that carries it. Openings in walls are not cut out; slabs on the ground are left out.
+
 `bimowl clash` finds walls, slabs, columns, beams and stairs whose solids overlap by more than
 1 mm (C0001, located on the first element). These contacts are how a building is made and are
 not clashes: wall joins and wall overlaps (W0501), slabs on walls, columns, beams and stairs,

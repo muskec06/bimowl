@@ -7,9 +7,11 @@
 //! and an IfcGrid with one IfcGridAxis per axis, contained in the building. Lengths are
 //! millimetres (IfcSIUnit MILLI METRE).
 
+mod analytical;
 mod elements;
 pub mod step;
 
+pub use analytical::write_analytical;
 use bimowl_core::model::{Project, ifc_global_id_path};
 use step::{Ref, Step, list, opt, real, s};
 
@@ -23,6 +25,9 @@ pub struct Ifc<'a> {
     pub origin: Ref,
     pub body: Ref,
     pub footprint: Ref,
+    /// Context of the analytical model; the body context in an ordinary file.
+    reference: Ref,
+    building: Ref,
     pub building_placement: Ref,
     /// Per level (model order): storey entity and its placement.
     pub storeys: Vec<(Ref, Ref)>,
@@ -77,6 +82,11 @@ impl<'a> Ifc<'a> {
 
     /// Writes the header entities and the spatial structure.
     pub fn new(p: &'a Project) -> Self {
+        Self::with(p, false)
+    }
+
+    /// `forces`: with the context and units of an analytical model.
+    fn with(p: &'a Project, forces: bool) -> Self {
         let mut st = Step::default();
         let o = st.add("IFCCARTESIANPOINT", "(0.,0.,0.)");
         let z = st.add("IFCDIRECTION", "(0.,0.,1.)");
@@ -100,12 +110,28 @@ impl<'a> Ifc<'a> {
             "IFCGEOMETRICREPRESENTATIONSUBCONTEXT",
             &format!("'FootPrint','Model',*,*,*,*,{ctx},$,.PLAN_VIEW.,$"),
         );
-        let units = [
+        let mut units = vec![
             st.add("IFCSIUNIT", "*,.LENGTHUNIT.,.MILLI.,.METRE."),
             st.add("IFCSIUNIT", "*,.AREAUNIT.,$,.SQUARE_METRE."),
             st.add("IFCSIUNIT", "*,.VOLUMEUNIT.,$,.CUBIC_METRE."),
             st.add("IFCSIUNIT", "*,.PLANEANGLEUNIT.,$,.RADIAN."),
         ];
+        let mut reference = body;
+        if forces {
+            reference = st.add(
+                "IFCGEOMETRICREPRESENTATIONSUBCONTEXT",
+                &format!("'Reference','Model',*,*,*,*,{ctx},$,.GRAPH_VIEW.,$"),
+            );
+            let kn = st.add("IFCSIUNIT", "*,.FORCEUNIT.,.KILO.,.NEWTON.");
+            units.push(kn);
+            // per metre, although lengths are millimetres
+            let m = st.add("IFCSIUNIT", "*,.LENGTHUNIT.,$,.METRE.");
+            let one = st.add("IFCDERIVEDUNITELEMENT", &format!("{kn},1"));
+            for (kind, power) in [("LINEARFORCEUNIT", -1), ("PLANARFORCEUNIT", -2)] {
+                let per = st.add("IFCDERIVEDUNITELEMENT", &format!("{m},{power}"));
+                units.push(st.add("IFCDERIVEDUNIT", &format!("({one},{per}),.{kind}.,$")));
+            }
+        }
         let ua = st.add("IFCUNITASSIGNMENT", &list(units));
         let mut w = Ifc {
             p,
@@ -113,6 +139,8 @@ impl<'a> Ifc<'a> {
             origin,
             body,
             footprint,
+            reference,
+            building: Ref(0),
             building_placement: Ref(0),
             storeys: Vec::new(),
             up_dir: None,
@@ -140,6 +168,7 @@ impl<'a> Ifc<'a> {
             "IFCBUILDING",
             &format!("{g},$,{},$,$,{bpl},$,$,.ELEMENT.,$,$,$", opt(&p.name)),
         );
+        w.building = building;
         w.aggregate("project", project, &[site]);
         w.aggregate("site", site, &[building]);
         let mut storeys = Vec::new();

@@ -514,10 +514,12 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
     bimowl_core::resolve::finish_diags(out)
 }
 
+mod analytical;
 mod loads;
+pub use analytical::{Analytical, CASES, Load, Member, Node, On3, Surface, analytical};
 mod presize;
-pub use loads::{Foot, TakeDown, Weight, take_down};
-pub use presize::{Checked, DEFAULTS, check, type_name, worst};
+pub use loads::{Foot, Given, TakeDown, Weight, take_down};
+pub use presize::{Checked, DEFAULTS, check, material, type_name, worst};
 
 #[cfg(test)]
 mod tests;

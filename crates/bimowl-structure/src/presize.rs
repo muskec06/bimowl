@@ -69,6 +69,7 @@ fn type_of(p: &Project, i: usize) -> &str {
         ElementData::Beam(b) => &b.beam_type,
         ElementData::Slab(s) => &s.slab_type,
         ElementData::Column(c) => &c.column_type,
+        ElementData::Wall(w) => &w.wall_type,
         _ => "",
     }
 }
@@ -76,6 +77,18 @@ fn type_of(p: &Project, i: usize) -> &str {
 /// Kind and type of a member.
 pub fn type_name(p: &Project, i: usize) -> (Kind, &str) {
     (p.elements[i].kind(), type_of(p, i))
+}
+
+/// Material word of a type of beam, column, slab or wall.
+pub fn material<'a>(p: &'a Project, kind: Kind, name: &str) -> &'a str {
+    match kind {
+        Kind::Wall => p.types.wall.get(name).map(|t| &t.material),
+        Kind::Slab => p.types.slab.get(name).map(|t| &t.material),
+        Kind::Column => p.types.column.get(name).map(|t| &t.material),
+        Kind::Beam => p.types.beam.get(name).map(|t| &t.material),
+        _ => None,
+    }
+    .map_or("", |m| m.as_str())
 }
 
 /// Limits for a type; `None`: no rule speaks about it. The defaults are for concrete.

@@ -13,6 +13,7 @@ publish = false
 bimowl-core = { path = "../bimowl-core" }
 bimowl-geom = { path = "../bimowl-geom" }
 bimowl-qto = { path = "../bimowl-qto" }
+bimowl-structure = { path = "../bimowl-structure" }
 
 [lints]
 workspace = true

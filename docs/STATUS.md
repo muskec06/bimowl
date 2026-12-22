@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-9/04-analytical-model
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-22-phase-8-phase-end.md
+**Next step:** phase-9/05-structure-eval
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-22-phase-9-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8
 
 ## Phases
@@ -32,11 +32,18 @@ Rules: CLAUDE.md → "Session routine".
 | [01-load-path](steps/phase-9/01-load-path.md) | done | eb7f671 |
 | [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | done | 046152b |
 | [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | done | 2e44bb3 |
-| [04-analytical-model](steps/phase-9/04-analytical-model.md) | pending | |
+| [04-analytical-model](steps/phase-9/04-analytical-model.md) | done | PENDING904 |
 | [05-structure-eval](steps/phase-9/05-structure-eval.md) | pending | |
 | [06-phase-10-plan](steps/phase-9/06-phase-10-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-9/04-analytical-model — done (PENDING904)
+- What exists: structure analytical.rs `analytical(p, g, path, down) -> Analytical` (nodes, members, surfaces, loads; `loose`, `csv`); ifc analytical.rs `write_analytical`; `build --analytical out.ifc` (CLI, MCP); `TakeDown.given`, `Foot.own`; oracle scripts/analytical-check.py (check.sh and CI)
+- Next step will use: `structure`, `rule`, `require structure warnings = 0`; evals/tasks + `expect` in task.json, scripts/eval.py, eval-live.py
+- Run: `python3 scripts/analytical-check.py examples/tower-30`
+- Decision: D-074
+- Open: no engineer's program has opened the IFC; openings in walls are not cut; PyNite only by hand (matplotlib licence)
 
 ### phase-9/03-pre-sizing — done (2e44bb3)
 - What exists: `rule beam span/depth|slab span/thickness|column stress max … [min …] [for …]` (core `Project.rules`); structure presize.rs `check(p, g, path, down) -> Vec<Checked>`, `worst`, `DEFAULTS`; `warnings(p, g, origins)` = gaps + W0518/W0519, in `check`; brief `require structure warnings = 0`
@@ -51,13 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q --release -p bimowl-cli -- structure examples/residential-6 --loads`
 - Decision: D-071 (no GPU, owner), D-072
 - Open: overlaps of slab, beam and column count twice (a little high); no live load on stairs; tower-30 has no `load` lines (148 of <150 source lines); --loads takes 1.2 s there
-
-### phase-9/01-load-path — done (eb7f671)
-- What exists: crate `bimowl-structure` (`path(p, g) -> Path{columns, walls, beams, slabs}` with `On::Ground|Element(i)`, `findings`); W0504, W0515, W0516, W0517 in `check`; `bimowl structure [--json]` and the MCP tool
-- Next step will use: `Path.slabs[].on`, `Path.columns`, geometry prisms with holes; new language line for loads and `density` on types (core lang + LANGUAGE.md)
-- Run: `cargo run -q -p bimowl-cli -- structure examples/tower-30`
-- Decision: D-070
-- Open: doors under a beam end, slab voids' edges and foundations are not looked at; a bearing wall that touches one column counts as carried
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

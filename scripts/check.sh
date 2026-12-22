@@ -35,6 +35,12 @@ ifc() {
     || { tail -3 /tmp/bimowl-ifc.log; echo "ifc: broken fixture validated"; return 1; }
 }
 
+# analytical models: valid, connected, loads of the take-down (D-074)
+analytical() {
+  python3 scripts/analytical-check.py examples/house examples/residential-6 >/tmp/bimowl-analytical.log 2>&1 \
+    || { grep error /tmp/bimowl-analytical.log | head -8; return 1; }
+}
+
 # import of IFC files written by IfcOpenShell, volumes against its kernel (D-050)
 foreign() {
   python3 scripts/foreign-ifc.py >/tmp/bimowl-foreign.log 2>&1 \
@@ -78,7 +84,7 @@ glb() {
 # one whose module is not installed is skipped here and runs in the CI job ifc-validate.
 export BIMOWL=target/debug/bimowl
 out=$(mktemp -d); names=""
-for c in readme: evals: roundtrip: ifc:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester dxf:ezdxf glb:; do
+for c in readme: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester dxf:ezdxf glb:; do
   n=${c%%:*}; m=${c#*:}; names="$names $n"
   if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
     echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"

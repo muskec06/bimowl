@@ -85,6 +85,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-qto",
+ "bimowl-structure",
 ]
 
 [[package]]

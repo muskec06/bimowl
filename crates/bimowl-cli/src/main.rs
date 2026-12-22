@@ -20,10 +20,13 @@ Commands:
                      Parse and resolve a model, then lint its geometry (W05xx);
                      print diagnostics and a summary. A directory means
                      <dir>/main.bimowl. Exit code 1 on errors.
-  build <file|dir> [-o out.ifc] [--glb out.glb] [--detail low|high]
+  build <file|dir> [-o out.ifc] [--glb out.glb] [--analytical out.ifc]
+        [--detail low|high]
                      Write IFC4 (default: <name>.ifc in the current directory),
                      and glTF binary with --glb. Windows and doors are one block
                      each in the IFC; --detail high gives them frames and panes.
+                     --analytical: nodes, members, surfaces and loads for an
+                     engineer's program, as IFC and as CSV tables beside it.
   preview <file|dir> [-o out.svg] [--level L03 | --site | --shot street]
                      Axonometric SVG picture of the model, one level, or the
                      model on its site; or what the camera of a shot sees.
@@ -133,6 +136,7 @@ fn main() -> ExitCode {
                 path,
                 flag(&args, "-o"),
                 flag(&args, "--glb"),
+                flag(&args, "--analytical"),
                 flag(&args, "--detail").unwrap_or("low"),
             ),
             None => {
@@ -843,7 +847,13 @@ fn shots(path: &str) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn build(path: &str, out: Option<&str>, glb: Option<&str>, detail: &str) -> ExitCode {
+fn build(
+    path: &str,
+    out: Option<&str>,
+    glb: Option<&str>,
+    frame: Option<&str>,
+    detail: &str,
+) -> ExitCode {
     use bimowl_core::resolve;
     if !["low", "high"].contains(&detail) {
         println!("bimowl build: unknown --detail \"{detail}\"\n  hint: --detail low or high");
@@ -852,7 +862,7 @@ fn build(path: &str, out: Option<&str>, glb: Option<&str>, detail: &str) -> Exit
     if load::refuse_ifc("build", path) {
         return ExitCode::from(1);
     }
-    let Some((p, _)) = load_ok(path, false) else {
+    let Some((p, geometry)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
     let out = out.map_or_else(|| default_out(path, "ifc"), str::to_string);
@@ -875,6 +885,55 @@ fn build(path: &str, out: Option<&str>, glb: Option<&str>, detail: &str) -> Exit
             return ExitCode::from(1);
         }
         println!("wrote {g}: {} bytes", resolve::thousands(bytes.len()));
+    }
+    if let Some(f) = frame {
+        return analytical(&p, &geometry, f);
+    }
+    ExitCode::SUCCESS
+}
+
+/// The analytical model as IFC, with its tables as CSV files beside it.
+fn analytical(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry, out: &str) -> ExitCode {
+    use bimowl_core::resolve::count;
+    let way = bimowl_structure::path(p, g);
+    let down = bimowl_structure::take_down(p, g);
+    let a = bimowl_structure::analytical(p, g, &way, &down);
+    let at = std::path::Path::new(out);
+    let name = at.file_name().unwrap_or_default().to_string_lossy();
+    let (text, _) = bimowl_ifc::write_analytical(p, &a, &name);
+    if !write_out(out, text.as_bytes()) {
+        return ExitCode::from(1);
+    }
+    let stem = out.strip_suffix(".ifc").unwrap_or(out);
+    let mut names = Vec::new();
+    for (table, text) in a.csv(p) {
+        let file = format!("{stem}-{table}.csv");
+        if !write_out(&file, text.as_bytes()) {
+            return ExitCode::from(1);
+        }
+        names.push(file);
+    }
+    println!(
+        "wrote {out}: {}, {}, {}, {} fixed, {:.0} kN; no analysis done",
+        count(a.nodes.len(), "node"),
+        count(a.members.len(), "member"),
+        count(a.surfaces.len(), "surface"),
+        a.nodes.iter().filter(|n| n.fixed).count(),
+        a.total().sum()
+    );
+    println!("wrote {}", names.join(", "));
+    let loose = a.loose();
+    if let Some(n) = loose.first() {
+        let [x, y, z] = a.nodes[*n].at;
+        println!(
+            "  {} without a way to the ground, first N{} at {x:.0},{y:.0},{z:.0}",
+            count(loose.len(), "node"),
+            n + 1
+        );
+    }
+    let lost = down.total.sum() - a.total().sum();
+    if lost > 0.5 {
+        println!("  {lost:.0} kN with nothing below are left out: see `bimowl structure`");
     }
     ExitCode::SUCCESS
 }

@@ -327,3 +327,66 @@ fn slab_on_columns_spans_the_diagonal() {
     // half the diagonal of the clear 5.6 m square, times the root of two
     assert!((slab.from - 5600.0).abs() < 260.0, "{}", slab.from);
 }
+
+fn frame_of(src: &str) -> (Project, Analytical, TakeDown) {
+    let (p, path, _) = read(src);
+    let g = bimowl_geom::build(&p);
+    let down = take_down(&p, &g);
+    let a = analytical(&p, &g, &path, &down);
+    (p, a, down)
+}
+
+fn same_total(a: &Analytical, down: &TakeDown) {
+    let want = down.total.sum() - down.lost.sum();
+    assert!((a.total().sum() - want).abs() < 1e-3 * want.max(1.0));
+}
+
+#[test]
+fn analytical_frame_meets_in_the_axes() {
+    let (p, a, down) = frame_of(&format!("{FRAME}load * live 2 dead 1\n"));
+    // nine columns at four heights; the slabs' corners are among them
+    assert_eq!(a.nodes.len(), 36);
+    assert_eq!(a.nodes.iter().filter(|n| n.fixed).count(), 9);
+    // 27 columns and 3 x 12 beams; the lowest slab lies on the ground and is no surface
+    assert_eq!((a.members.len(), a.surfaces.len()), (63, 3));
+    assert!(a.surfaces.iter().all(|s| s.nodes().len() == 9));
+    assert_eq!(a.loose(), Vec::<usize>::new());
+    // columns reach from floor to floor although they end under a beam
+    let c = a.members.iter().find(|m| m.name == "L01/column/B-2");
+    assert_eq!(a.length(c.unwrap()), 3000.0);
+    same_total(&a, &down);
+    let loads = &a.csv(&p)[3].1;
+    assert!(
+        loads.contains("live,surface,L01/slab/A-1.C-3,2.000000,kN/m2,288.0000"),
+        "{loads}"
+    );
+}
+
+#[test]
+fn analytical_joins_beams_on_beams_and_overhangs() {
+    let (p, a, down) = frame_of(&format!(
+        "{FRAME}override L01\n  beam B30 from A/1+(3000,0) to A/2+(3000,0) as mid\n  beam B30 from C/2 to C/2+(1200,0) as out\n"
+    ));
+    assert_eq!(a.loose(), Vec::<usize>::new());
+    let names: Vec<&str> = a.members.iter().map(|m| m.name.as_str()).collect();
+    // the beams that carry it are divided there
+    for n in ["L01/beam/1.A-B#1", "L01/beam/1.A-B#2", "L01/beam/2.A-B#2"] {
+        assert!(names.contains(&n), "{n}: {names:?}");
+    }
+    same_total(&a, &down);
+    let nodes = &a.csv(&p)[0].1;
+    assert!(nodes.contains(",3000,0,3000,"), "{nodes}");
+    assert!(nodes.contains(",13200,6000,3000,"), "{nodes}");
+}
+
+#[test]
+fn what_hangs_free_is_said() {
+    let bare = FRAME.replace("  column C40 at */*\n", "");
+    let (_, a, _) = frame_of(&bare);
+    assert_eq!(a.loose().len(), a.nodes.len());
+    let (_, a, down) = frame_of(
+        "building \"Empty\"\ngrid x A..B every 5000\ngrid y 1..2 every 5000\nlevel L00 at 0\n",
+    );
+    assert_eq!((a.nodes.len(), a.loads.len()), (0, 0));
+    same_total(&a, &down);
+}

@@ -1,0 +1,562 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Analytical model: a starting point for an engineer's own program, not an analysis (D-009).
+//! Beams and columns become lines between nodes, floors and bearing walls become surfaces. All of
+//! them lie on their axes and at the level elevations, so that what touches in the building meets
+//! in a node. The loads are those of the take-down and add up to the same total.
+//!
+//! What is not a member (infill walls, balconies, stairs, railings) is a point load at the head
+//! of the column or wall that carries it. Holes in walls are not cut.
+
+use crate::{BESIDE, Body, On, Path, SEAT, TOUCH, TakeDown, Weight, at, body, len, sub};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section};
+use bimowl_geom::poly::{covers, inside};
+use bimowl_geom::{Geometry, Profile};
+use std::collections::{BTreeMap, HashMap};
+use std::fmt::Write;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Node {
+    pub at: [Mm; 3],
+    /// Fixed to the ground.
+    pub fixed: bool,
+}
+
+/// A straight piece of a beam or column between two nodes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Member {
+    /// Element id; pieces of a divided one end in `#1`, `#2`, …
+    pub name: String,
+    pub element: usize,
+    pub start: usize,
+    pub end: usize,
+    pub section: Section,
+}
+
+/// A floor or bearing wall.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Surface {
+    pub name: String,
+    pub element: usize,
+    pub thickness: Mm,
+    pub outline: Vec<usize>,
+    pub holes: Vec<Vec<usize>>,
+    /// Other nodes in it, where columns, beams and walls meet it.
+    pub inner: Vec<usize>,
+    /// Without its holes, in m².
+    pub area: f64,
+}
+
+/// Where a load acts; indices into the lists of [`Analytical`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum On3 {
+    Node(usize),
+    /// Evenly along it.
+    Member(usize),
+    /// Evenly over it.
+    Surface(usize),
+}
+
+/// A downward load; `total` in kN.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Load {
+    pub on: On3,
+    pub total: Weight,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Analytical {
+    pub nodes: Vec<Node>,
+    pub members: Vec<Member>,
+    pub surfaces: Vec<Surface>,
+    pub loads: Vec<Load>,
+}
+
+#[derive(Default)]
+struct Nodes {
+    list: Vec<Node>,
+    known: HashMap<[i64; 3], usize>,
+}
+
+impl Nodes {
+    fn at(&mut self, q: Point2, z: Mm) -> usize {
+        let key = [q.x, q.y, z].map(|v| v.round() as i64);
+        *self.known.entry(key).or_insert_with(|| {
+            self.list.push(Node {
+                at: [q.x, q.y, z],
+                fixed: false,
+            });
+            self.list.len() - 1
+        })
+    }
+
+    fn plan(&self, n: usize) -> Point2 {
+        Point2::new(self.list[n].at[0], self.list[n].at[1])
+    }
+}
+
+/// How far along `a`–`b` the point nearest to `q` lies, 0 to 1.
+fn along(q: Point2, a: Point2, b: Point2) -> f64 {
+    let (d, e) = (sub(b, a), sub(q, a));
+    ((e.x * d.x + e.y * d.y) / (d.x * d.x + d.y * d.y).max(1e-9)).clamp(0.0, 1.0)
+}
+
+/// Where the lines `a`–`b` and `c`–`d` cross, as a share of `a`–`b`; both within their ends.
+fn crossing(a: Point2, b: Point2, c: Point2, d: Point2) -> Option<f64> {
+    let (r, s, o) = (sub(b, a), sub(d, c), sub(c, a));
+    let den = r.x * s.y - r.y * s.x;
+    if den.abs() < 1e-6 * len(r) * len(s) {
+        return None;
+    }
+    let t = (o.x * s.y - o.y * s.x) / den;
+    let u = (o.x * r.y - o.y * r.x) / den;
+    ((0.0..=1.0).contains(&t) && (-1e-6..=1.0 + 1e-6).contains(&u)).then_some(t)
+}
+
+/// Builds the analytical model from the load path and the take-down of the same project.
+pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Analytical {
+    let bodies: Vec<Option<Body>> = p
+        .elements
+        .iter()
+        .zip(&g.items)
+        .enumerate()
+        .map(|(i, (e, it))| body(i, e.kind(), &it.solids))
+        .collect();
+    let mut nodes = Nodes::default();
+    // a level's elevation, for tops and feet that stop a beam's depth short of it
+    let level = |z: Mm| {
+        let near = p.levels.iter().map(|l| l.elevation);
+        near.min_by(|a, b| (a - z).abs().total_cmp(&(b - z).abs()))
+            .filter(|e| (e - z).abs() <= SEAT)
+            .unwrap_or(z)
+    };
+    let axis = |i: usize| match &p.elements[i].data {
+        ElementData::Column(c) => p.grid.resolve(&c.at),
+        _ => None,
+    };
+    // the nodes of each line, with where along it they lie
+    let mut lines: BTreeMap<usize, Vec<(f64, usize)>> = BTreeMap::new();
+    let mut heads: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (i, on) in &path.columns {
+        let (Some(q), Some(b)) = (axis(*i), &bodies[*i]) else {
+            continue;
+        };
+        // it stands on the axis of the column below, also when its own is a little beside
+        let foot = on.iter().find_map(|x| match x {
+            On::Element(o) => axis(*o),
+            On::Ground => None,
+        });
+        let (z0, z1) = (level(b.z0), level(b.z1));
+        let start = nodes.at(foot.unwrap_or(q), z0);
+        nodes.list[start].fixed |= on.contains(&On::Ground);
+        let end = nodes.at(q, z1);
+        lines.insert(*i, vec![(z0, start), (z1, end)]);
+        heads.insert(*i, vec![end]);
+    }
+    let mut surfaces = Vec::new();
+    for (i, on) in &path.walls {
+        let (ElementData::Wall(w), Some(b)) = (&p.elements[*i].data, &bodies[*i]) else {
+            continue;
+        };
+        let Some((s, e)) = p.wall_endpoints(&w.path) else {
+            continue;
+        };
+        // a parapet ends below any level: its top stays where it is
+        let (z0, z1) = (level(b.z0), level(b.z1));
+        let z1 = if z1 > z0 { z1 } else { b.z1 };
+        let foot = [nodes.at(s, z0), nodes.at(e, z0)];
+        for n in foot {
+            nodes.list[n].fixed |= on.contains(&On::Ground);
+        }
+        let head = [nodes.at(e, z1), nodes.at(s, z1)];
+        heads.insert(*i, head.to_vec());
+        surfaces.push(Surface {
+            name: p.elements[*i].id().to_string(),
+            element: *i,
+            thickness: p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness),
+            outline: [foot, head].concat(),
+            holes: Vec::new(),
+            inner: Vec::new(),
+            area: len(sub(e, s)) * (z1 - z0) / 1e6,
+        });
+    }
+    let ends = |i: usize| match &p.elements[i].data {
+        ElementData::Beam(b) => Some((p.grid.resolve(&b.start)?, p.grid.resolve(&b.end)?)),
+        _ => None,
+    };
+    let mut guests: Vec<(usize, usize)> = Vec::new();
+    for (i, on) in &path.beams {
+        let (Some((s, e)), Some(b)) = (ends(*i), &bodies[*i]) else {
+            continue;
+        };
+        if on.iter().all(|x| x.contains(&On::Ground)) {
+            continue;
+        }
+        let z = level(b.z1);
+        let mut line = Vec::new();
+        for (t, q, on) in [(0.0, s, &on[0]), (1.0, e, &on[1])] {
+            // only what is right there: an overhang rests farther in
+            let here: Vec<usize> = on
+                .iter()
+                .filter_map(|x| match x {
+                    On::Element(o) => Some(*o),
+                    On::Ground => None,
+                })
+                .filter(|o| bodies[*o].as_ref().is_some_and(|o| o.near(q, BESIDE)))
+                .collect();
+            let host = here.iter().find(|o| ends(**o).is_some());
+            let n = if let Some(c) = here.iter().find_map(|o| axis(*o)) {
+                nodes.at(c, z)
+            } else if let (Some(h), true) = (host, here.iter().all(|o| ends(*o).is_some())) {
+                let (a, c) = ends(*h).unwrap_or((q, q));
+                let n = nodes.at(at(a, c, along(q, a, c)), z);
+                guests.push((*h, n));
+                n
+            } else {
+                nodes.at(q, z)
+            };
+            line.push((t, n));
+        }
+        // columns and walls it runs over
+        let l = len(sub(e, s));
+        let inner = |t: f64| t * l > SEAT / 2.0 && (1.0 - t) * l > SEAT / 2.0;
+        for (o, _) in path.columns.iter().chain(&path.walls) {
+            let Some(o) = bodies[*o].as_ref() else {
+                continue;
+            };
+            if o.z0 > b.z0 - TOUCH || o.z1 < b.z0 - TOUCH || !o.meets(b) {
+                continue;
+            }
+            if let Some(c) = axis(o.i) {
+                let t = along(c, s, e);
+                if inner(t) && b.near(c, BESIDE) {
+                    line.push((t, nodes.at(c, z)));
+                }
+            } else if let ElementData::Wall(w) = &p.elements[o.i].data
+                && let Some((c, d)) = p.wall_endpoints(&w.path)
+                && let Some(t) = crossing(s, e, c, d).filter(|t| inner(*t))
+            {
+                line.push((t, nodes.at(at(s, e, t), z)));
+            }
+        }
+        lines.insert(*i, line);
+    }
+    // beams that carry beams, and beams that carry a column with nothing below it
+    for (i, on) in &path.columns {
+        if let (true, Some(q), Some(b)) = (on.is_empty(), axis(*i), &bodies[*i]) {
+            let n = nodes.at(q, level(b.z0));
+            for (o, _) in &path.beams {
+                if lines.contains_key(o)
+                    && bodies[*o].as_ref().is_some_and(|o| {
+                        (level(o.z1) - level(b.z0)).abs() < TOUCH && o.near(q, BESIDE)
+                    })
+                {
+                    guests.push((*o, n));
+                }
+            }
+        }
+    }
+    for (host, n) in guests {
+        if let (Some(line), Some((s, e))) = (lines.get_mut(&host), ends(host)) {
+            line.push((along(nodes.plan(n), s, e), n));
+        }
+    }
+    // beams that end on a column between its foot and its head
+    let on_columns: Vec<usize> = (0..nodes.list.len()).collect();
+    for (i, _) in &path.columns {
+        let (Some(q), Some(line)) = (axis(*i), lines.get_mut(i)) else {
+            continue;
+        };
+        let (z0, z1) = (line[0].0, line[1].0);
+        for n in &on_columns {
+            let z = nodes.list[*n].at[2];
+            if z > z0 + TOUCH && z < z1 - TOUCH && len(sub(nodes.plan(*n), q)) < TOUCH {
+                line.push((z, *n));
+            }
+        }
+    }
+    let mut out = Analytical::default();
+    for (i, mut line) in lines {
+        line.sort_by(|a, b| a.0.total_cmp(&b.0));
+        line.dedup_by_key(|x| x.1);
+        let e = &p.elements[i];
+        let section = match &e.data {
+            ElementData::Column(c) => p.types.column.get(&c.column_type).map(|t| t.section),
+            ElementData::Beam(b) => p.types.beam.get(&b.beam_type).map(|t| t.section),
+            _ => None,
+        };
+        let Some(section) = section else { continue };
+        let pieces = line.len().saturating_sub(1);
+        for (k, w) in line.windows(2).enumerate() {
+            out.members.push(Member {
+                name: match pieces {
+                    1 => e.id().to_string(),
+                    _ => format!("{}#{}", e.id(), k + 1),
+                },
+                element: i,
+                start: w[0].1,
+                end: w[1].1,
+                section,
+            });
+        }
+    }
+    for s in &path.slabs {
+        let (ElementData::Slab(x), Some(b)) = (&p.elements[s.slab].data, &bodies[s.slab]) else {
+            continue;
+        };
+        let Some(Profile::Polygon { outer, holes }) = b.plan.first() else {
+            continue;
+        };
+        if s.on.contains(&On::Ground) {
+            continue;
+        }
+        let z = level(b.z1);
+        let mut ring = |r: &Vec<Point2>| r.iter().map(|q| nodes.at(*q, z)).collect::<Vec<_>>();
+        surfaces.push(Surface {
+            name: p.elements[s.slab].id().to_string(),
+            element: s.slab,
+            thickness: p.types.slab.get(&x.slab_type).map_or(0.0, |t| t.thickness),
+            outline: ring(outer),
+            holes: holes.iter().map(ring).collect(),
+            inner: Vec::new(),
+            area: b.plan[0].area() / 1e6,
+        });
+    }
+    // every node that lies in a surface belongs to it
+    for s in &mut surfaces {
+        let Some(b) = &bodies[s.element] else {
+            continue;
+        };
+        let own: Vec<usize> = s
+            .outline
+            .iter()
+            .chain(s.holes.iter().flatten())
+            .copied()
+            .collect();
+        let slab = p.elements[s.element].kind() == Kind::Slab;
+        let (z0, z1) = own.iter().fold((f64::MAX, f64::MIN), |(a, b), n| {
+            let z = nodes.list[*n].at[2];
+            (a.min(z), b.max(z))
+        });
+        for (n, node) in nodes.list.iter().enumerate() {
+            let (q, z) = (nodes.plan(n), node.at[2]);
+            if z < z0 - TOUCH || z > z1 + TOUCH || own.contains(&n) {
+                continue;
+            }
+            let within = match (slab, b.plan.first()) {
+                (true, Some(Profile::Polygon { outer, holes })) => {
+                    covers(outer, &[q]) && !holes.iter().any(|h| inside(q, h))
+                }
+                (true, _) => false,
+                (false, _) => b.near(q, BESIDE),
+            };
+            if within {
+                s.inner.push(n);
+            }
+        }
+    }
+    out.surfaces = surfaces;
+    out.nodes = nodes.list;
+    out.loads = loads(&out, &heads, down);
+    out
+}
+
+fn part(w: Weight, share: f64) -> Weight {
+    Weight {
+        own: w.own * share,
+        dead: w.dead * share,
+        live: w.live * share,
+    }
+}
+
+fn loads(a: &Analytical, heads: &HashMap<usize, Vec<usize>>, down: &TakeDown) -> Vec<Load> {
+    let mut lines: HashMap<usize, Vec<(usize, Mm)>> = HashMap::new();
+    for (k, m) in a.members.iter().enumerate() {
+        lines.entry(m.element).or_default().push((k, a.length(m)));
+    }
+    let areas: HashMap<usize, usize> = a
+        .surfaces
+        .iter()
+        .enumerate()
+        .map(|(k, s)| (s.element, k))
+        .collect();
+    let mut points: BTreeMap<usize, Weight> = BTreeMap::new();
+    let mut out: Vec<Load> = Vec::new();
+    // on the element itself if it is a member, otherwise on the heads of what carries it
+    let mut whole: BTreeMap<usize, Weight> = BTreeMap::new();
+    for f in &down.feet {
+        whole.entry(f.element).or_default().own += f.own;
+    }
+    for x in &down.given {
+        if lines.contains_key(&x.element) || areas.contains_key(&x.element) {
+            whole.entry(x.element).or_default().add(x.load, 1.0);
+        } else if let Some(h) = x.to.and_then(|t| heads.get(&t)) {
+            for n in h {
+                let w = points.entry(*n).or_default();
+                w.add(x.load, 1.0 / h.len() as f64);
+            }
+        }
+    }
+    for (e, w) in whole {
+        if let Some(k) = areas.get(&e) {
+            out.push(Load {
+                on: On3::Surface(*k),
+                total: w,
+            });
+        } else if let Some(pieces) = lines.get(&e) {
+            let l: Mm = pieces.iter().map(|x| x.1).sum();
+            out.extend(pieces.iter().map(|(k, x)| Load {
+                on: On3::Member(*k),
+                total: part(w, x / l),
+            }));
+        }
+    }
+    out.extend(points.into_iter().map(|(n, w)| Load {
+        on: On3::Node(n),
+        total: w,
+    }));
+    out
+}
+
+impl Analytical {
+    /// Length of a member in mm.
+    pub fn length(&self, m: &Member) -> Mm {
+        let (a, b) = (self.nodes[m.start].at, self.nodes[m.end].at);
+        (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>().sqrt()
+    }
+
+    /// Nodes from which no way through members and surfaces leads to the ground.
+    pub fn loose(&self) -> Vec<usize> {
+        let mut up: Vec<usize> = (0..self.nodes.len()).collect();
+        fn root(up: &mut [usize], mut n: usize) -> usize {
+            while up[n] != n {
+                up[n] = up[up[n]];
+                n = up[n];
+            }
+            n
+        }
+        let mut join = |ns: &mut dyn Iterator<Item = usize>| {
+            let Some(first) = ns.next() else { return };
+            for n in ns {
+                let (a, b) = (root(&mut up, first), root(&mut up, n));
+                up[a.max(b)] = a.min(b);
+            }
+        };
+        for m in &self.members {
+            join(&mut [m.start, m.end].into_iter());
+        }
+        for s in &self.surfaces {
+            join(&mut s.nodes().into_iter());
+        }
+        let held: Vec<usize> = (0..self.nodes.len())
+            .filter(|n| self.nodes[*n].fixed)
+            .map(|n| root(&mut up, n))
+            .collect();
+        (0..self.nodes.len())
+            .filter(|n| !held.contains(&root(&mut up, *n)))
+            .collect()
+    }
+
+    pub fn total(&self) -> Weight {
+        let mut w = Weight::default();
+        for l in &self.loads {
+            w.add(l.total, 1.0);
+        }
+        w
+    }
+
+    /// The model as plain tables: (name, CSV text) of nodes, members, surfaces and loads.
+    /// Lengths in mm, forces in kN, all loads downwards.
+    pub fn csv(&self, p: &Project) -> [(&'static str, String); 4] {
+        let list = |v: &[usize]| {
+            let v: Vec<String> = v.iter().map(|n| format!("N{}", n + 1)).collect();
+            v.join(" ")
+        };
+        let (mut n, mut m) = (
+            String::from("node,x_mm,y_mm,z_mm,support\n"),
+            String::from("member,start,end,type,width_mm,depth_mm,material\n"),
+        );
+        let (mut s, mut l) = (
+            String::from("surface,type,thickness_mm,material,area_m2,outline,holes,inner\n"),
+            String::from("case,on,name,value,unit,total_kN\n"),
+        );
+        for (k, x) in self.nodes.iter().enumerate() {
+            let [a, b, c] = x.at.map(|v| (v * 1000.0).round() / 1000.0 + 0.0);
+            let held = if x.fixed { "fixed" } else { "" };
+            let _ = writeln!(n, "N{},{a},{b},{c},{held}", k + 1);
+        }
+        for x in &self.members {
+            let (kind, name) = crate::type_name(p, x.element);
+            let (w, d) = match x.section {
+                Section::Rect { width, depth } => (width.to_string(), depth.to_string()),
+                // a round one has a diameter only
+                Section::Circle { diameter } => (diameter.to_string(), String::new()),
+            };
+            let material = crate::material(p, kind, name);
+            let (a, b) = (x.start + 1, x.end + 1);
+            let _ = writeln!(m, "{},N{a},N{b},{name},{w},{d},{material}", x.name);
+        }
+        for x in &self.surfaces {
+            let (kind, name) = crate::type_name(p, x.element);
+            let holes: Vec<String> = x.holes.iter().map(|h| list(h)).collect();
+            let _ = writeln!(
+                s,
+                "{},{name},{},{},{:.4},{},{},{}",
+                x.name,
+                x.thickness,
+                crate::material(p, kind, name),
+                x.area,
+                list(&x.outline),
+                holes.join(" | "),
+                list(&x.inner)
+            );
+        }
+        for (case, of) in CASES {
+            for x in &self.loads {
+                let total = of(&x.total);
+                if total <= 0.0 {
+                    continue;
+                }
+                let (on, name, size, unit) = match x.on {
+                    On3::Node(k) => ("node", format!("N{}", k + 1), 1.0, "kN"),
+                    On3::Member(k) => {
+                        let m = &self.members[k];
+                        ("member", m.name.clone(), self.length(m) / 1000.0, "kN/m")
+                    }
+                    On3::Surface(k) => {
+                        let s = &self.surfaces[k];
+                        ("surface", s.name.clone(), s.area, "kN/m2")
+                    }
+                };
+                let _ = writeln!(
+                    l,
+                    "{case},{on},{name},{:.6},{unit},{total:.4}",
+                    total / size
+                );
+            }
+        }
+        [("nodes", n), ("members", m), ("surfaces", s), ("loads", l)]
+    }
+}
+
+/// The three load cases and which part of a weight belongs to them.
+pub type Part = fn(&Weight) -> f64;
+pub const CASES: [(&str, Part); 3] = [
+    ("own", |w| w.own),
+    ("dead", |w| w.dead),
+    ("live", |w| w.live),
+];
+
+impl Surface {
+    /// All its nodes, each once: a hole may touch the edge or another hole.
+    pub fn nodes(&self) -> Vec<usize> {
+        let mut out = Vec::new();
+        for n in self.outline.iter().chain(self.holes.iter().flatten()) {
+            if !out.contains(n) {
+                out.push(*n);
+            }
+        }
+        out.extend(&self.inner);
+        out
+    }
+}

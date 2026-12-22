@@ -30,7 +30,7 @@ impl Weight {
         self.own + self.dead + self.live
     }
 
-    fn add(&mut self, o: Weight, share: f64) {
+    pub(crate) fn add(&mut self, o: Weight, share: f64) {
         self.own += o.own * share;
         self.dead += o.dead * share;
         self.live += o.live * share;
@@ -47,13 +47,26 @@ pub struct Foot {
     /// The same with everything above.
     pub area_above: f64,
     pub load: Weight,
+    /// Its own weight, in kN.
+    pub own: f64,
     pub on_ground: bool,
+}
+
+/// The part of an element that is no column or bearing wall that goes to one of these.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Given {
+    pub element: usize,
+    /// `None`: nothing is below it.
+    pub to: Option<usize>,
+    pub load: Weight,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct TakeDown {
     /// In model order.
     pub feet: Vec<Foot>,
+    /// What everything else hands to the feet, in model order.
+    pub given: Vec<Given>,
     /// Everything that is not on the ground itself; it equals the load of the feet on the ground
     /// plus `lost`.
     pub total: Weight,
@@ -191,6 +204,7 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
             .collect()
     };
     let mut load = vec![Weight::default(); posts.len()];
+    let mut alone = vec![0.0; posts.len()];
     let mut area = vec![(0.0, 0.0); posts.len()];
     let rank: HashMap<usize, usize> = posts.iter().enumerate().map(|(k, b)| (b.i, k)).collect();
     // spaces per level, the smallest first: a room says more than the flat around it
@@ -225,6 +239,7 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
         let own = weight(p, i, it, &mut out.unknown);
         if let Some(&k) = rank.get(&i) {
             load[k].own += own;
+            alone[k] = own;
             out.total.own += own;
             continue;
         }
@@ -245,6 +260,7 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
             },
         );
         let whole: f64 = it.solids.iter().map(Prism::volume).sum();
+        let mut shares: BTreeMap<Option<usize>, Weight> = BTreeMap::new();
         for s in &it.solids {
             for (q, a) in pieces(&s.profile) {
                 let mut w = Weight {
@@ -267,7 +283,9 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
                     }
                 }
                 out.total.add(w, 1.0);
-                match foot.find(q) {
+                let to = foot.find(q);
+                shares.entry(to).or_default().add(w, 1.0);
+                match to {
                     Some(k) => {
                         load[k].add(w, 1.0);
                         if slab {
@@ -279,6 +297,11 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
                 }
             }
         }
+        out.given.extend(shares.into_iter().map(|(k, load)| Given {
+            element: i,
+            to: k.map(|k| posts[k].i),
+            load,
+        }));
     }
     // from the top down: what stands on others hands everything on
     let mut order: Vec<usize> = (0..posts.len()).collect();
@@ -318,6 +341,7 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
             area: area[k].0,
             area_above: area[k].1,
             load: load[k],
+            own: alone[k],
             on_ground: grounded(b.z0),
         })
         .collect();
