@@ -30,4 +30,4 @@
 | [03-pre-sizing](../steps/phase-9/03-pre-sizing.md) | done | 2e44bb3 |
 | [04-analytical-model](../steps/phase-9/04-analytical-model.md) | done | 944a17c |
 | [05-structure-eval](../steps/phase-9/05-structure-eval.md) | done | 0192eff |
-| [06-phase-10-plan](../steps/phase-9/06-phase-10-plan.md) | done | PENDING906 |
+| [06-phase-10-plan](../steps/phase-9/06-phase-10-plan.md) | done | a67f370 |

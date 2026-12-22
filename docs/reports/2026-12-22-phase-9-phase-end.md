@@ -9,7 +9,7 @@ came out right, while only one of four live runs met the task's rules.
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | phase-9/05-structure-eval | 0192eff | Eval task office-frame, four live runs; fixes to `edit`, `test`, hints and closed pipes. |
-| phase-9/06-phase-10-plan | PENDING906 | Phase 10 (bridges) in six steps; this report. |
+| phase-9/06-phase-10-plan | a67f370 | Phase 10 (bridges) in six steps; this report. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-9/06-phase-10-plan — done (PENDING906)
+### phase-9/06-phase-10-plan — done (a67f370)
 - What exists: docs/steps/phase-10/01…06, docs/reports/2026-12-22-phase-9-phase-end.md
 - Next step will use: `fn test` and `fn clash` in crates/bimowl-cli/src/main.rs, `test` in crates/bimowl-mcp/src/lib.rs, docs/AGENT-PROMPT.md, scripts/eval-live.py
 - Run: `cargo run -q --release -p bimowl-cli -- test examples/tower-30 --final`
