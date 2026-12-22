@@ -5,6 +5,7 @@
 //! Elements refer to levels, grid references and types by name, never by raw coordinates.
 //! Lengths are millimetres ([`Mm`], D-005). Element IDs come from the element's path (D-011).
 
+mod arc;
 mod builder;
 mod element;
 mod grid;
@@ -16,6 +17,7 @@ mod types;
 pub use project::{Load, Rule, rule_measures};
 pub use types::density;
 
+pub use arc::{Arc, ArcEdge, Edge};
 pub use builder::ProjectBuilder;
 pub use element::{
     Beam, Column, Door, Element, ElementData, Kind, Opening, OpeningHost, Parking, Railing, Ramp,

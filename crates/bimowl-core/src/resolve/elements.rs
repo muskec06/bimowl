@@ -12,9 +12,9 @@ use crate::lang::ast::{
     Selector, StmtKind,
 };
 use crate::model::{
-    Anchor, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Load, Look, Mm,
-    Opening, OpeningHost, Parking, Point2, Project, Railing, Ramp, Slab, Space, Stair, Wall,
-    WallPath, Window,
+    Anchor, Arc, ArcEdge, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Load,
+    Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing, Ramp, Slab, Space, Stair,
+    Wall, WallPath, Window,
 };
 use std::collections::HashSet;
 
@@ -32,7 +32,11 @@ pub(super) struct Draft {
     pub(super) removed: bool,
     /// Name of the balcony this slab or railing is a part of.
     pub(super) balcony: Option<String>,
+    arcs: Vec<ArcEdge>,
 }
+
+/// Points of an outline, which of its edges are arcs, and the name `within` gives.
+type Outline = (Vec<Anchor>, Vec<ArcEdge>, Option<String>);
 
 pub(super) enum Body {
     Ready(ElementData),
@@ -649,6 +653,7 @@ impl B<'_, '_> {
             body,
             removed: false,
             balcony: None,
+            arcs: Vec::new(),
         });
     }
 
@@ -1006,7 +1011,7 @@ impl B<'_, '_> {
                 }
             }
             ElemKind::Slab | ElemKind::Space | ElemKind::Void => {
-                let (boundary, derived) = match self.boundary(file, loc, e) {
+                let (boundary, arcs, derived) = match self.boundary(file, loc, e) {
                     Some(b) => b,
                     None => return,
                 };
@@ -1020,7 +1025,8 @@ impl B<'_, '_> {
                         None => return,
                     },
                 };
-                let refs = boundary.iter().map(|a| a.grid.clone()).collect();
+                let mut refs: Vec<GridRef> = boundary.iter().map(|a| a.grid.clone()).collect();
+                refs.dedup();
                 let body = match e.kind {
                     ElemKind::Slab => Body::Ready(ElementData::Slab(Slab {
                         slab_type: String::new(),
@@ -1042,6 +1048,9 @@ impl B<'_, '_> {
                 };
                 let tn = if e.kind == ElemKind::Slab { head } else { None };
                 self.push(li, e.kind, name, loc, tn, refs, body);
+                if let Some(d) = self.drafts.last_mut() {
+                    d.arcs = arcs;
+                }
             }
             ElemKind::Balcony => self.balcony(li, file, loc, e),
             ElemKind::Door | ElemKind::Window | ElemKind::Opening => {
@@ -1178,16 +1187,43 @@ impl B<'_, '_> {
         ))
     }
 
-    fn boundary(
-        &mut self,
-        file: usize,
-        loc: Loc,
-        e: &ElemStmt,
-    ) -> Option<(Vec<Anchor>, Option<String>)> {
+    fn boundary(&mut self, file: usize, loc: Loc, e: &ElemStmt) -> Option<Outline> {
+        let shape = |c: &&Clause| matches!(c.keyword(), "within" | "outline" | "circle");
+        if e.clauses.iter().filter(shape).count() > 1 {
+            self.cx.error(
+                loc,
+                "E0110",
+                "give one of `within`, `outline` and `circle`",
+                Some("write one line per shape".into()),
+            );
+            return None;
+        }
         for c in &e.clauses {
             match c {
-                Clause::Within(a, b) => return self.rectangle(file, loc, a, b),
-                Clause::Outline(pats) => {
+                Clause::Within(a, b) => {
+                    let (v, name) = self.rectangle(file, loc, a, b)?;
+                    return Some((v, Vec::new(), name));
+                }
+                Clause::Circle(at, radius) => {
+                    if *radius <= 0.0 {
+                        let hint = "e.g. circle C/2 radius 9000";
+                        self.cx.error(
+                            loc,
+                            "E0110",
+                            "a circle needs a radius above 0",
+                            Some(hint.into()),
+                        );
+                        return None;
+                    }
+                    let at = self.anchor(file, at)?;
+                    let r = *radius;
+                    let corners = [(r, 0.0), (0.0, r), (-r, 0.0), (0.0, -r)]
+                        .map(|(x, y)| at.clone().offset(at.dx + x, at.dy + y));
+                    let quarter = r * (1.0 - std::f64::consts::FRAC_1_SQRT_2);
+                    let (v, arcs) = self.arched(&corners, &[0, 1, 2, 3].map(|i| (i, quarter)))?;
+                    return Some((v, arcs, Some(at.grid.id_name())));
+                }
+                Clause::Outline(pats, arcs) => {
                     if pats.len() < 3 {
                         self.cx.error(
                             loc,
@@ -1201,12 +1237,47 @@ impl B<'_, '_> {
                     for p in pats {
                         v.push(self.anchor(file, p)?);
                     }
-                    return Some((v, whole_region(&pats.iter().collect::<Vec<_>>())));
+                    let name = whole_region(&pats.iter().collect::<Vec<_>>());
+                    let (v, arcs) = self.arched(&v, arcs)?;
+                    return Some((v, arcs, name));
                 }
                 _ => {}
             }
         }
         None
+    }
+
+    /// The outline with the chords of its arcs; `arcs` are edges and how far they reach outwards.
+    fn arched(&self, v: &[Anchor], arcs: &[(usize, Mm)]) -> Option<(Vec<Anchor>, Vec<ArcEdge>)> {
+        let g = &self.cx.grid;
+        let pts: Vec<Point2> = v.iter().map(|a| g.resolve(a)).collect::<Option<_>>()?;
+        let n = pts.len();
+        let next = |i: usize| pts[(i + 1) % n];
+        let twice: Mm = (0..n)
+            .map(|i| pts[i].x * next(i).y - next(i).x * pts[i].y)
+            .sum();
+        let (mut out, mut edges) = (Vec::new(), Vec::new());
+        for (i, a) in v.iter().enumerate() {
+            let from = out.len();
+            out.push(a.clone());
+            let Some((_, rise)) = arcs.iter().find(|x| x.0 == i) else {
+                continue;
+            };
+            // outside is to the right of a way round to the left
+            let arc = Arc::new(pts[i], next(i), if twice < 0.0 { -rise } else { *rise });
+            for q in arc.between() {
+                let (dx, dy) = (a.dx + q.x - pts[i].x, a.dy + q.y - pts[i].y);
+                out.push(a.clone().offset(dx, dy));
+            }
+            if arc.steps > 1 {
+                edges.push(ArcEdge {
+                    from,
+                    steps: arc.steps,
+                    rise: arc.rise(),
+                });
+            }
+        }
+        Some((out, edges))
     }
 
     fn hosted(&mut self, li: usize, file: usize, loc: Loc, e: &ElemStmt, as_name: Option<&Name>) {
@@ -1499,6 +1570,7 @@ impl B<'_, '_> {
                 level: level_name,
                 name: d.name.clone(),
                 data,
+                arcs: d.arcs.clone(),
             };
             let id = el.id();
             if !ids.insert(id.clone()) {
@@ -1773,13 +1845,23 @@ pub(super) fn dump(p: &Project) -> String {
         );
     }
     let g = &p.grid;
-    let poly = |b: &[Anchor]| {
-        b.iter()
-            .map(|a| pt(g.resolve(a)))
-            .collect::<Vec<_>>()
-            .join(" ")
-    };
     for e in &p.elements {
+        // an arc is said by its ends and its rise, not by its chords
+        let poly = |b: &[Anchor]| {
+            let mut out = Vec::new();
+            let mut skip = 0..0;
+            for (i, a) in b.iter().enumerate() {
+                if skip.contains(&i) {
+                    continue;
+                }
+                out.push(pt(g.resolve(a)));
+                if let Some(x) = e.arcs.iter().find(|x| x.from == i) {
+                    out.push(format!("arc {}", mm(x.rise)));
+                    skip = i + 1..i + x.steps;
+                }
+            }
+            out.join(" ")
+        };
         let detail = match &e.data {
             ElementData::Column(c) => format!("{} at {}", c.column_type, pt(g.resolve(&c.at))),
             ElementData::Wall(w) => {

@@ -496,6 +496,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                 boundary: Vec::new(),
                 balcony: false,
             }), // until `recover`
+            arcs: Vec::new(),
         };
         index.insert(e.id, geometry.items.len());
         geometry.items.push(Item {
@@ -503,6 +504,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             worn: Default::default(),
             sides: None,
             slope: None,
+            arcs: Vec::new(),
             id: ElementId::new(&element.level, kind, &element.name),
             kind,
             material,

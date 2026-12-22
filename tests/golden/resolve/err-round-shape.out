@@ -1,0 +1,7 @@
+err-round-shape.bimowl:7:3 error E0110 a circle needs a radius above 0
+  hint: e.g. circle C/2 radius 9000
+err-round-shape.bimowl:8:3 error E0110 an outline needs at least 3 corners
+  hint: e.g. outline A/1 C/1 C/3 A/3
+err-round-shape.bimowl:9:3 error E0110 give one of `within`, `outline` and `circle`
+  hint: write one line per shape
+3 errors

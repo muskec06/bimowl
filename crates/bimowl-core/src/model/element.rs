@@ -232,6 +232,8 @@ pub struct Element {
     /// Unique within level and kind; must not contain `/`.
     pub name: String,
     pub data: ElementData,
+    /// Edges of its boundary that are arcs; `from` counts its points.
+    pub arcs: Vec<super::ArcEdge>,
 }
 
 impl Element {

@@ -141,6 +141,7 @@ impl ProjectBuilder {
             level: level.into(),
             name: name.into(),
             data,
+            arcs: Vec::new(),
         });
         self
     }

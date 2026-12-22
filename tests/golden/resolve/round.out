@@ -1,0 +1,9 @@
+building "Round"
+grid x A=0 B=6000 C=12000
+grid y 1=0 2=8000
+level L00 0
+L00/slab/plate S20 [(0,0) (12000,0) arc 1500 (12000,8000) arc -500 (0,8000) arc 1000]
+L00/slab/clockwise S20 [(0,0) (0,8000) arc -800 (12000,8000) (12000,0)]
+L00/space/B-1 hall [(9000,4000) arc 878.68 (6000,7000) arc 878.68 (3000,4000) arc 878.68 (6000,1000) arc 878.68]
+L00/opening/eye in plate [(6900,4000) arc 263.604 (6000,4900) arc 263.604 (5100,4000) arc 263.604 (6000,3100) arc 263.604]
+ok: 1 level, 2 slabs, 1 opening, 1 space

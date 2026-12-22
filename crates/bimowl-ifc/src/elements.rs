@@ -7,31 +7,57 @@
 
 use super::Ifc;
 use super::step::{Ref, list, opt, real, s};
-use bimowl_core::model::{ElementData, Kind, OpeningHost, Point2, ifc_global_id};
+use bimowl_core::model::{Arc, Edge, ElementData, Kind, OpeningHost, Point2, ifc_global_id};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Slope};
 use bimowl_qto::{Measure, Takeoff};
 use std::collections::BTreeMap;
 
 impl Ifc<'_> {
-    fn curve(&mut self, pts: &[bimowl_core::model::Point2]) -> Ref {
-        let mut refs: Vec<Ref> = pts
-            .iter()
-            .map(|p| {
-                self.st
-                    .add("IFCCARTESIANPOINT", &list([real(p.x), real(p.y)]))
-            })
-            .collect();
-        if let Some(&first) = refs.first() {
-            refs.push(first);
+    /// A closed curve; true arcs where `arcs` has them.
+    fn curve(&mut self, pts: &[Point2], arcs: &[Arc]) -> Ref {
+        let edges = Arc::edges(pts, arcs);
+        if edges.iter().all(|e| e.1 == Edge::Line) {
+            let mut refs: Vec<Ref> = pts
+                .iter()
+                .map(|p| {
+                    self.st
+                        .add("IFCCARTESIANPOINT", &list([real(p.x), real(p.y)]))
+                })
+                .collect();
+            if let Some(&first) = refs.first() {
+                refs.push(first);
+            }
+            return self.st.add("IFCPOLYLINE", &list(&refs));
         }
-        self.st.add("IFCPOLYLINE", &list(&refs))
+        let xy = |p: &Point2| list([real(p.x), real(p.y)]);
+        let (mut at, mut parts) = (Vec::new(), Vec::new());
+        for (p, _) in &edges {
+            at.push(xy(p));
+        }
+        for (i, (_, e)) in edges.iter().enumerate() {
+            let (a, b) = (i + 1, (i + 1) % edges.len() + 1);
+            parts.push(match e {
+                Edge::Line => format!("IFCLINEINDEX(({a},{b}))"),
+                Edge::Arc(mid) => {
+                    at.push(xy(mid));
+                    format!("IFCARCINDEX(({a},{},{b}))", at.len())
+                }
+            });
+        }
+        let points = self
+            .st
+            .add("IFCCARTESIANPOINTLIST2D", &format!("({})", at.join(",")));
+        self.st.add(
+            "IFCINDEXEDPOLYCURVE",
+            &format!("{points},({}),.F.", parts.join(",")),
+        )
     }
 
     /// Profile definition; slab holes are left to openings (`holes` are not written).
-    fn profile(&mut self, p: &Profile) -> Ref {
+    fn profile(&mut self, p: &Profile, arcs: &[Arc]) -> Ref {
         match p {
             Profile::Polygon { outer, .. } => {
-                let c = self.curve(outer);
+                let c = self.curve(outer, arcs);
                 self.st
                     .add("IFCARBITRARYCLOSEDPROFILEDEF", &format!(".AREA.,$,{c}"))
             }
@@ -49,8 +75,8 @@ impl Ifc<'_> {
     }
 
     /// Extrusion of a prism, z relative to the storey elevation `base`.
-    fn solid(&mut self, pr: &Prism, base: f64) -> Ref {
-        let prof = self.profile(&pr.profile);
+    fn solid(&mut self, pr: &Prism, arcs: &[Arc], base: f64) -> Ref {
+        let prof = self.profile(&pr.profile, arcs);
         let pos = if pr.z0 - base == 0.0 {
             self.origin
         } else {
@@ -76,8 +102,8 @@ impl Ifc<'_> {
         r
     }
 
-    fn shape(&mut self, prisms: &[Prism], base: f64) -> Ref {
-        let solids: Vec<Ref> = prisms.iter().map(|p| self.solid(p, base)).collect();
+    fn shape(&mut self, prisms: &[Prism], arcs: &[Arc], base: f64) -> Ref {
+        let solids: Vec<Ref> = prisms.iter().map(|p| self.solid(p, arcs, base)).collect();
         let rep = self.st.add(
             "IFCSHAPEREPRESENTATION",
             &format!("{},'Body','SweptSolid',{}", self.body, list(&solids)),
@@ -102,7 +128,7 @@ impl Ifc<'_> {
             ],
             holes: Vec::new(),
         };
-        let prof = self.profile(&side);
+        let prof = self.profile(&side, &[]);
         let half = s.width / 2.0;
         let corner = [s.a.x - r.x * half, s.a.y - r.y * half, 0.0].map(real);
         let pt = self.st.add("IFCCARTESIANPOINT", &list(corner));
@@ -132,9 +158,9 @@ impl Ifc<'_> {
     fn detailed(&mut self, it: &Item, base: f64) -> Ref {
         if self.detail && !it.parts.is_empty() {
             let parts = it.parts.iter().flat_map(|p| &p.solids);
-            self.shape(&parts.cloned().collect::<Vec<_>>(), base)
+            self.shape(&parts.cloned().collect::<Vec<_>>(), &[], base)
         } else {
-            self.shape(&it.solids, base)
+            self.shape(&it.solids, &it.arcs, base)
         }
     }
 
@@ -207,7 +233,7 @@ impl Ifc<'_> {
                 }
                 ElementData::Parking(x) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
-                    let shape = self.shape(&it.solids, base);
+                    let shape = self.shape(&it.solids, &it.arcs, base);
                     // read back by our own import
                     let what = s(&format!(
                         "bays {}x{} aisle {} {}",
@@ -228,7 +254,7 @@ impl Ifc<'_> {
                 }
                 ElementData::Space(sp) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
-                    let shape = self.shape(&it.solids, base);
+                    let shape = self.shape(&it.solids, &it.arcs, base);
                     let r = self.st.add(
                         "IFCSPACE",
                         &format!(
@@ -266,7 +292,7 @@ impl Ifc<'_> {
                 id.to_string()
             };
             let pl = self.placement(Some(pl_storey), 0.0);
-            let shape = self.shape(&it.solids, base);
+            let shape = self.shape(&it.solids, &it.arcs, base);
             let og = self.gid(&opath);
             let oname = if is_fill {
                 s(&format!("{} opening", e.name))

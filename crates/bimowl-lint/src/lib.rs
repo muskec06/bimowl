@@ -26,7 +26,7 @@
 //! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
+use bimowl_core::model::{Arc, Edge, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Prism, Profile, Slope, parking, shots};
 use std::collections::HashMap;
@@ -122,6 +122,20 @@ struct Wall {
     a: Point2,
     b: Point2,
     z: (Mm, Mm),
+}
+
+/// The corners with a straight edge on a side; the middle if there is none. Arcs reach beyond
+/// the grid on purpose.
+fn straight(ring: &[Point2], arcs: &[Arc]) -> Vec<Point2> {
+    let e = Arc::edges(ring, arcs);
+    let n = e.len();
+    let line = |i: &usize| e[*i].1 == Edge::Line || e[(i + n - 1) % n].1 == Edge::Line;
+    let v: Vec<Point2> = (0..n).filter(line).map(|i| e[i].0).collect();
+    if !v.is_empty() {
+        return v;
+    }
+    let sum = |f: fn(&Point2) -> Mm| e.iter().map(|x| f(&x.0)).sum::<Mm>() / n.max(1) as Mm;
+    vec![Point2::new(sum(|q| q.x), sum(|q| q.y))]
 }
 
 /// Lint warnings for `p`; `g` is `bimowl_geom::build(p)` or that of an import, and `origins` the source
@@ -630,7 +644,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 .solids
                 .iter()
                 .flat_map(|s| match &s.profile {
-                    Profile::Polygon { outer, .. } => outer.clone(),
+                    Profile::Polygon { outer, .. } => straight(outer, &it.arcs),
                     Profile::Circle { center, radius } => vec![
                         Point2::new(center.x - radius, center.y - radius),
                         Point2::new(center.x + radius, center.y + radius),

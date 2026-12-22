@@ -62,3 +62,23 @@ fn house_ground_floor_dxf() {
         std::fs::write(dir.join("tower-L05.dxf"), bimowl_dxf::dxf(&t, "tower")).unwrap();
     }
 }
+
+/// An arched edge is one bulge, not a run of chords.
+#[test]
+fn arcs_are_bulges() {
+    let s = bimowl_dxf::dxf(&drawing("../tests/fixtures/round", "L01"), "round");
+    let of = |code| {
+        let v = pairs(&s).into_iter().filter(move |x| x.0 == code);
+        v.map(|x| x.1.parse::<f64>().unwrap()).collect::<Vec<_>>()
+    };
+    let bulges = of(42);
+    // the plate: tan(t/4) = 2 * rise / chord; the hole: four quarters
+    let near = |want: f64| {
+        bulges
+            .iter()
+            .filter(|b| (b.abs() - want).abs() < 1e-3)
+            .count()
+    };
+    assert_eq!(near(6000.0 / 21000.0), 1, "{bulges:?}");
+    assert_eq!(near((std::f64::consts::PI / 8.0).tan()), 4, "{bulges:?}");
+}

@@ -570,6 +570,23 @@ impl<'a> Cursor<'a> {
         }
     }
 
+    /// Corners as [`Self::corners`]; `arc 2000` after one arches the edge to the next.
+    #[allow(clippy::type_complexity)]
+    fn outline(&mut self) -> R<(Vec<AnchorPat>, Vec<(usize, f64)>)> {
+        let mut v = self.corners()?;
+        let mut arcs = Vec::new();
+        while matches!(self.peek_at(0), Some(Tok::Ident(w)) if w == "arc") {
+            self.pos += 1;
+            let hint = "how far the middle of the arc is outside the straight edge, e.g. outline A/1 C/1 arc 2000 C/3 A/3";
+            let rise = self.number("a rise").map_err(|e| e.hint(hint))?;
+            arcs.push((v.len() - 1, rise));
+            if self.eat(&Tok::Comma) || self.anchor_starts() {
+                v.extend(self.anchors(false)?);
+            }
+        }
+        Ok((v, arcs))
+    }
+
     fn anchor_starts(&self) -> bool {
         if self.region_point().is_some() {
             return true;
@@ -1507,8 +1524,8 @@ fn elem_rules(
         ),
         Slab => (
             true,
-            &["within", "outline", "as"],
-            &[&["within", "outline"]],
+            &["within", "outline", "circle", "as"],
+            &[&["within", "outline", "circle"]],
         ),
         Beam => (
             true,
@@ -1534,13 +1551,13 @@ fn elem_rules(
         ),
         Void => (
             false,
-            &["within", "outline", "in", "as"],
-            &[&["within", "outline"]],
+            &["within", "outline", "circle", "in", "as"],
+            &[&["within", "outline", "circle"]],
         ),
         Space => (
             true,
-            &["within", "outline", "as"],
-            &[&["within", "outline"]],
+            &["within", "outline", "circle", "as"],
+            &[&["within", "outline", "circle"]],
         ),
         Balcony => (
             true,
@@ -1794,7 +1811,16 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             let (a, b) = c.rectangle()?;
             Clause::Within(a, b)
         }
-        "outline" => Clause::Outline(c.corners()?),
+        "outline" => {
+            let (corners, arcs) = c.outline()?;
+            Clause::Outline(corners, arcs)
+        }
+        "circle" => {
+            let hint = "e.g. circle C/2 radius 9000";
+            let at = c.anchor(false).map_err(|e| e.hint(hint))?;
+            c.word("radius").map_err(|e| e.hint(hint))?;
+            Clause::Circle(at, c.number("a radius").map_err(|e| e.hint(hint))?)
+        }
         "loop" => Clause::Loop(c.corners()?),
         "on" => Clause::On(c.name("an axis")?),
         "between" => {

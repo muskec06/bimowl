@@ -225,3 +225,20 @@ fn a_ramp_leans_and_its_slices_weigh_the_same() {
     let v: Mm = slices.iter().map(Prism::volume).sum();
     assert!((v - 20000.0 * 3500.0 * 200.0).abs() < 1.0);
 }
+
+/// Quantities of round outlines by hand: a segment has r²(t - sin t)/2, a circle πr².
+#[test]
+fn round_floors_have_the_area_of_the_true_curve() {
+    let p = example("../tests/fixtures/round");
+    let g = build(&p);
+    let of = |id: &str| g.items.iter().find(|i| i.id.to_string() == id).unwrap();
+    // 21 m wide, 3 m high: r = 19.875 m, t = 4 atan(6/21)
+    let (r, t) = (19875.0f64, 4.0 * (6000.0f64 / 21000.0).atan());
+    let plate = 21000.0 * 14000.0 + r * r * (t - t.sin()) / 2.0;
+    let area = |id: &str| of(id).solids[0].profile.area();
+    assert!((area("L00/slab/plate") - plate).abs() < 10.0);
+    let round = std::f64::consts::PI;
+    assert!((area("RF/slab/lid") - round * 8200.0 * 8200.0).abs() < 10.0);
+    assert!((area("L01/slab/plate") - plate + round * 4e6).abs() < 10.0);
+    assert_eq!(of("RF/slab/lid").arcs.len(), 4);
+}

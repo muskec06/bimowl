@@ -10,8 +10,8 @@
 //! crossings ([`joins`]).
 
 use bimowl_core::model::{
-    Anchor, Element, ElementData, ElementId, Frame, Infill, Kind, Mm, OpeningHost, Point2, Project,
-    RailingType, Section, Worn,
+    Anchor, Arc, ArcEdge, Element, ElementData, ElementId, Frame, Infill, Kind, Mm, Opening,
+    OpeningHost, Point2, Project, RailingType, Section, Worn,
 };
 use std::collections::{BTreeMap, HashMap};
 
@@ -107,6 +107,8 @@ pub struct Item {
     pub sides: Option<Sides>,
     /// The exact body of a ramp; `solids` are then its slices.
     pub slope: Option<Slope>,
+    /// The true curves behind runs of chords in its outline.
+    pub arcs: Vec<Arc>,
 }
 
 /// Prisms of one material inside an element.
@@ -258,6 +260,20 @@ impl Ctx<'_> {
             z,
         };
         frames::parts(&h, f, sill)
+    }
+
+    fn arcs(&self, e: &Element) -> Vec<Arc> {
+        let b = match &e.data {
+            ElementData::Slab(s) => &s.boundary,
+            ElementData::Space(s) => &s.boundary,
+            ElementData::Opening(Opening {
+                host: OpeningHost::Slab { boundary, .. },
+            }) => boundary,
+            _ => return Vec::new(),
+        };
+        let end = |i: usize| self.pt(&b[i % b.len()]);
+        let arc = |x: &ArcEdge| Arc::new(end(x.from), end(x.from + x.steps), x.rise);
+        e.arcs.iter().map(arc).collect()
     }
 
     fn polygon(&self, b: &[Anchor]) -> Vec<Point2> {
@@ -542,6 +558,7 @@ pub fn build(p: &Project) -> Geometry {
             worn: Worn::default(),
             sides: None,
             slope,
+            arcs: cx.arcs(e),
         });
     }
     for (i, (it, e)) in items.iter_mut().zip(&p.elements).enumerate() {

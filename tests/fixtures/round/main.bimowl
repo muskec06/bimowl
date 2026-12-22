@@ -1,0 +1,38 @@
+# Round outlines: floors with an arched front, a round hole in them, a round room and roof on top.
+building "Round"
+grid x A..D every 7000
+grid y 1..4 at 0 2400 9400 16400      # 1: the columns under the arch
+level L00 at 0 use hall
+level L01 at 4500 use hall
+level L02 at 8500 use drum
+level RF at 12000 use roof
+type slab S25 thickness 250 material concrete
+type column C50 section 500x500 material concrete
+type column R45 diameter 450 material concrete
+type beam B40 section 400x600 material concrete
+template hall
+  slab S25 outline A/2 arc 3000 D/2 D/4 A/4 as plate
+  column C50 at A..D/2..4
+  column R45 at B..C/1
+  beam B40 along 2..4
+  beam B40 along A, D from 2 to 4
+  beam B40 along B, C
+  space hall outline A/2 arc 3000 D/2 D/4 A/4 as hall
+template drum
+  slab S25 outline A/2 arc 3000 D/2 D/4 A/4 as plate
+  beam B40 along 2..4
+  beam B40 along A, D from 2 to 4
+  beam B40 along B, C
+  column R45 at B..C/2..4
+  column R45 at B/3+(-3500,0) as side-w      # on a beam
+  column R45 at C/3+(3500,0) as side-e
+  space gallery circle B/3+(3500,0) radius 6500
+template roof
+  slab S25 circle B/3+(3500,0) radius 8200 as lid
+  beam B40 along B, C from 2 to 4
+  beam B40 along 2..4 from B to C
+  beam B40 from B/3+(-3500,0) to B/3 as side-w
+  beam B40 from C/3 to C/3+(3500,0) as side-e
+override L01..L02
+  void circle B/3+(3500,0) radius 2000 as eye
+section S along 3 offset 500 from A to D

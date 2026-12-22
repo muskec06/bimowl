@@ -191,7 +191,10 @@ fn plan(it: &Item) -> (Mm, Mm) {
         })
     };
     let wider = |a: (Mm, Mm), b: (Mm, Mm)| if b.0 > a.0 { b } else { a };
-    it.solids.iter().map(|s| at(s.z0)).fold((0.0, 0.0), wider)
+    let (a, p) = it.solids.iter().map(|s| at(s.z0)).fold((0.0, 0.0), wider);
+    // round edges are longer than their chords
+    let round: Mm = it.arcs.iter().map(|x| x.length() - x.chords()).sum();
+    (a, p + round)
 }
 
 /// Steps of a stair, if its solids are equal steps on top of each other.

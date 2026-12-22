@@ -389,7 +389,9 @@ pub enum Clause {
     From(Endpoint),
     To(Endpoint),
     Within(AnchorPat, AnchorPat),
-    Outline(Vec<AnchorPat>),
+    /// Corners, and by how much the edge after a corner is arched outwards.
+    Outline(Vec<AnchorPat>, Vec<(usize, f64)>),
+    Circle(AnchorPat, f64),
     Loop(Vec<AnchorPat>),
     On(Name),
     Between(Name, Name),
@@ -423,7 +425,8 @@ impl Clause {
             Clause::From(_) => "from",
             Clause::To(_) => "to",
             Clause::Within(..) => "within",
-            Clause::Outline(_) => "outline",
+            Clause::Outline(..) => "outline",
+            Clause::Circle(..) => "circle",
             Clause::Loop(_) => "loop",
             Clause::On(_) => "on",
             Clause::Between(..) => "between",
@@ -550,10 +553,17 @@ impl Display for Clause {
             Clause::From(e) => write!(f, "from {e}"),
             Clause::To(e) => write!(f, "to {e}"),
             Clause::Within(a, b) => write!(f, "within {a} .. {b}"),
-            Clause::Outline(a) => {
-                f.write_str("outline ")?;
-                list(f, a, " ")
+            Clause::Outline(a, arcs) => {
+                f.write_str("outline")?;
+                for (i, p) in a.iter().enumerate() {
+                    write!(f, " {p}")?;
+                    if let Some((_, rise)) = arcs.iter().find(|x| x.0 == i) {
+                        write!(f, " arc {rise}")?;
+                    }
+                }
+                Ok(())
             }
+            Clause::Circle(p, r) => write!(f, "circle {p} radius {r}"),
             Clause::Loop(a) => {
                 f.write_str("loop ")?;
                 list(f, a, " ")

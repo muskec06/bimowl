@@ -8,7 +8,7 @@
 
 use crate::mesh::{Mesh, V3, layers, signed_area};
 use crate::step::{Entity, StepFile, Value};
-use bimowl_core::model::Point2;
+use bimowl_core::model::{Arc, Point2};
 use bimowl_geom::{Prism, Profile};
 use std::collections::HashMap;
 
@@ -749,8 +749,9 @@ fn circle(c: Point2, r: f64) -> Vec<Point2> {
         .collect()
 }
 
-/// Points on the arc from `a` through `b` to `c`, ends included, at most 5° apart.
+/// Points for the arc from `a` through `b` to `c`, ends included, with its area under them.
 fn arc(a: Point2, b: Point2, c: Point2) -> Vec<Point2> {
+    // the point given is anywhere on the arc: find its middle
     let d = 2.0 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
     if d.abs() < 1e-9 {
         return vec![a, b, c]; // on one line
@@ -768,11 +769,10 @@ fn arc(a: Point2, b: Point2, c: Point2) -> Vec<Point2> {
     if d < 0.0 {
         turn -= tau;
     }
-    let n = (turn.abs().to_degrees() / 5.0).ceil().max(1.0);
-    let mut out: Vec<Point2> = (0..n as usize)
-        .map(|i| (angle(a) + turn * i as f64 / n).sin_cos())
-        .map(|(s, k)| Point2::new(o.x + r * k, o.y + r * s))
-        .collect();
+    let (s, k) = (angle(a) + turn / 2.0).sin_cos();
+    let mid = Point2::new(o.x + r * k, o.y + r * s);
+    let mut out = vec![a];
+    out.extend(Arc::through(a, mid, c).between());
     out.push(c);
     out
 }

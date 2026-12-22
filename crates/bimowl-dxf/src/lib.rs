@@ -8,7 +8,7 @@
 //! anonymous block. The element id of a primitive is attached as XDATA (application
 //! `BIMOWL`). Handles are numbered in writing order, so the output is deterministic (D-043).
 
-use bimowl_core::model::Point2;
+use bimowl_core::model::{Arc, Edge, Point2};
 use bimowl_draw::labels::{DIM_TEXT, dim_text_at};
 use bimowl_draw::svg::{fit_scale, text_size};
 use bimowl_draw::{Drawing, LAYERS, Shape, dim_text};
@@ -436,11 +436,17 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
             Shape::Polygon(v) => {
                 w.ent("LWPOLYLINE", &ms, p.layer);
                 w.p(100, "AcDbPolyline");
-                w.p(90, v.len());
+                let edges = Arc::edges(v, &d.arcs);
+                w.p(90, edges.len());
                 w.p(70, 1);
-                for q in v {
+                for (i, (q, e)) in edges.iter().enumerate() {
                     w.f(10, q.x);
                     w.f(20, q.y);
+                    if let Edge::Arc(mid) = e {
+                        // the tangent of a quarter of the angle, positive to the left
+                        let next = edges[(i + 1) % edges.len()].0;
+                        w.f(42, (Arc::through(*q, *mid, next).turn() / 4.0).tan());
+                    }
                 }
             }
             Shape::Hatch(v, class) => {

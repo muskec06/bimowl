@@ -1,0 +1,10 @@
+building "Round"
+grid x A..C every 6000
+grid y 1..2 every 8000
+level L00 at 0 use t
+type slab S20 thickness 200 material concrete
+template t
+  slab S20 outline A/1 C/1 arc 1500 C/2 arc -500 A/2 arc 1000 as plate
+  slab S20 outline A/1, A/2 arc 800, C/2, C/1 as clockwise
+  space hall circle B/1+(0,4000) radius 3000
+  void circle B/1+(0,4000) radius 900 in plate as eye

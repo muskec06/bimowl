@@ -9,7 +9,7 @@
 //! lines, the level's slab edges, slab voids and stair steps below the cut are drawn in
 //! projection, plus grid lines with bubbles and space labels.
 
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{Arc, ElementData, Kind, Mm, Point2, Project};
 use bimowl_core::resolve::count;
 use bimowl_geom::poly::covers;
 use bimowl_geom::{Geometry, Item, Profile};
@@ -84,6 +84,8 @@ pub struct Prim {
 pub struct Drawing {
     pub title: String,
     pub prims: Vec<Prim>,
+    /// True curves behind runs of chords in the polygons.
+    pub arcs: Vec<Arc>,
 }
 
 impl Drawing {
@@ -513,6 +515,7 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
             r1(cut).trim_end_matches(".0")
         ),
         prims: Vec::new(),
+        arcs: Vec::new(),
     };
     let on: Vec<(usize, &Item)> = g
         .items
@@ -520,6 +523,8 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         .enumerate()
         .filter(|(i, _)| p.elements[*i].level == level)
         .collect();
+    d.arcs
+        .extend(on.iter().flat_map(|(_, it)| it.arcs.iter().copied()));
     // slab edges and slab voids, in projection
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Slab) {
         for s in &it.solids {
@@ -703,6 +708,8 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
 
     // grid bubbles and dimension rows keep clear of the balconies and the door leaves
     let mut out = balcony_points(p, level);
+    let slabs = on.iter().filter(|(_, it)| it.kind == Kind::Slab);
+    out.extend(slabs.flat_map(|(_, it)| it.arcs.iter().flat_map(|x| [x.a, x.mid, x.b])));
     for pr in d.prims.iter().filter(|pr| pr.layer == "A-DOOR") {
         if let Shape::Line(a, b) = pr.shape {
             out.extend([a, b]);

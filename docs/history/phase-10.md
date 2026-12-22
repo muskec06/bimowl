@@ -27,3 +27,10 @@
 - Run: `cargo test -q -p bimowl-structure`
 - Decision: D-080
 - Open: shear and the floor on a transfer beam are not looked at; live agents have not used one yet (01d)
+
+### phase-10/01ca-ramp — done (ac47fff)
+- What exists: `Kind::Ramp`, `Ramp` (model/element.rs); crates/bimowl-geom/src/slope.rs (`Slope`, `Item::slope`); `Solid::lean` (bimowl-glb); `headroom`, W0520, W0521 (bimowl-lint); tests/fixtures/ramp in check.sh and CI
+- Next step will use: `ElementData::Space` and `region` as models for a row of bays, `Kind::ALL`, bimowl-brief subjects, `annotate` in bimowl-draw
+- Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/ramp`
+- Decision: D-081; 01c split into 01ca and 01cb
+- Open: no "down" mark on the upper plan; walls and columns seen through a ramp in section are not hidden; not opened in Revit or AutoCAD yet

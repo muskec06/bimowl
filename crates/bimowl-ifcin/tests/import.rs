@@ -253,3 +253,10 @@ fn residential_takeoff() {
 fn tower_takeoff() {
     same_takeoff("tower-30");
 }
+
+/// Round outlines are written as true arcs and come back with the same area.
+#[test]
+fn round_floors_round_trip() {
+    check("../tests/fixtures/round");
+    same_takeoff("../tests/fixtures/round");
+}

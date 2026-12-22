@@ -213,6 +213,7 @@ fn labels_do_not_collide() {
         "podium-tower",
         "tower-30",
         "../tests/fixtures/ramp",
+        "../tests/fixtures/round",
     ] {
         let (p, g) = load(ex);
         let mut all = Vec::new();

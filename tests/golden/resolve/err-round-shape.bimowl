@@ -1,0 +1,9 @@
+building "Round"
+grid x A..C every 6000
+grid y 1..2 every 8000
+level L00 at 0 use t
+type slab S20 thickness 200 material concrete
+template t
+  slab S20 circle B/1 radius 0 as c
+  slab S20 outline A/1 arc 4000 A/2 arc 4000 as d
+  slab S20 circle B/1 radius 900 within A/1 .. B/2 as e
