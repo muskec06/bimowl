@@ -49,3 +49,10 @@
 - Decision: D-083
 - Open: live runs on podium-new: Sonnet 1 of 2 (the failure is a lost record, not the design), Haiku 0 of 2 (parking layout; first run also the transfer beams, before the W0504 hint named the level); `check` does not see whether a car can turn into a ramp; tower-30 reaches its stairs through the lift shaft
 - Open: what such buildings still need, with estimates, is in docs/steps/phase-10/06-phase-11-plan.md
+
+### phase-10/01e-round-outlines — done (6d50585)
+- What exists: `Arc` (`between`, `edges`, `through`), `ArcEdge` (bimowl-core model/arc.rs); `arc <rise>` in `outline`, `circle … radius …`; `Item::arcs`, `Drawing::arcs`; tests/fixtures/round in check.sh and CI
+- Next step will use: `Arc::new`, `WallPath`, `joins` (bimowl-geom), `Curtain`, `wall_hole`, `Arc::edges` in the IFC and DXF writers
+- Run: `cargo run -q -p bimowl-cli -- qto tests/fixtures/round`
+- Decision: D-084
+- Open: a round floor has no round façade or edge beam yet (01f); shading in the GLB is faceted; an imported IFC keeps chords, not arcs

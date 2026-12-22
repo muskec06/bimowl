@@ -129,10 +129,10 @@ fn on_line(p: Point2, line: &Track) -> (f64, f64) {
     (v.abs(), u)
 }
 
-/// Centre line of a wall or beam, or the point of a column.
+/// Centre line of a wall or beam, or foot and head of a column.
 enum Shape {
     Line(Track),
-    Point(Point2),
+    Post([Point2; 2]),
     Other,
 }
 
@@ -146,7 +146,9 @@ fn shape(p: &Project, i: usize) -> Shape {
             (Some(a), Some(c)) => Shape::Line(Track::line(a, c)),
             _ => Shape::Other,
         },
-        ElementData::Column(c) => r(&c.at).map_or(Shape::Other, Shape::Point),
+        ElementData::Column(c) => r(&c.at).map_or(Shape::Other, |q| {
+            Shape::Post([q, Point2::new(q.x + c.lean.x, q.y + c.lean.y)])
+        }),
         _ => Shape::Other,
     }
 }
@@ -189,15 +191,18 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         (Wall, Column) => match (si, sj) {
             // a column on the wall's line is built into it
             // or a wall ending in (or at the corner of) the column
-            (Shape::Line(w), Shape::Point(c)) => {
-                let (d, s) = on_line(c, &w);
+            (Shape::Line(w), Shape::Post(ends)) => {
                 let reach = crate::width(p, i) / 2.0 + TOL;
                 let ends_in = |q: Point2| {
                     bbox(&g.items[j]).is_some_and(|(x0, y0, x1, y1)| {
                         q.x > x0 - reach && q.x < x1 + reach && q.y > y0 - reach && q.y < y1 + reach
                     })
                 };
-                (d < TOL && s > -TOL && s < w.length() + TOL) || ends_in(w.a) || ends_in(w.b)
+                let on = |c: Point2| {
+                    let (d, s) = on_line(c, &w);
+                    d < TOL && s > -TOL && s < w.length() + TOL
+                };
+                ends.into_iter().any(on) || ends_in(w.a) || ends_in(w.b)
             }
             _ => false,
         },
@@ -217,12 +222,21 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
             }
             _ => false,
         },
+        // the arms of a V start from one foot, those of an A meet at one head
+        (Column, Column) => match (si, sj) {
+            (Shape::Post(a), Shape::Post(b)) => {
+                let leans = |x: [Point2; 2]| x[0] != x[1];
+                let meet = |k: usize| (a[k].x - b[k].x).hypot(a[k].y - b[k].y) < TOL;
+                leans(a) && leans(b) && (meet(0) || meet(1))
+            }
+            _ => false,
+        },
         (Column, Beam) => match (si, sj) {
             // at its ends, or cast together where the beam runs through or carries the column
-            (Shape::Point(c), Shape::Line(b)) => {
+            (Shape::Post(ends), Shape::Line(b)) => ends.into_iter().any(|c| {
                 let (d, s) = on_line(c, &b);
                 d < meet && s > -meet && s < b.length() + meet
-            }
+            }),
             _ => false,
         },
         (Beam, Beam) => match (si, sj) {

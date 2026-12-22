@@ -667,8 +667,24 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
     // columns crossing the cut
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Column) {
         let id = it.id.to_string();
-        for s in it.solids.iter().filter(|s| s.z0 <= z && s.z1 > z) {
-            match &s.profile {
+        let leans = it.rake.as_ref().map(|r| (r.z0, r.z1, r.at(z)));
+        let upright = it.solids.iter().map(|s| (s.z0, s.z1, s.profile.clone()));
+        let cuts: Vec<_> = match leans {
+            Some(cut) => vec![cut],
+            None => upright.collect(),
+        };
+        // a leaning one: its foot below the cut and its head above it
+        if let Some(r) = &it.rake {
+            for q in [r.z0, r.z1] {
+                let ring = match r.at(q) {
+                    Profile::Polygon { outer, .. } => outer,
+                    Profile::Circle { center, radius } => circle_points(center, radius),
+                };
+                d.push("S-SLAB-EDGE", Some(&id), Shape::Polygon(ring));
+            }
+        }
+        for (_, _, cut) in cuts.iter().filter(|s| s.0 <= z && s.1 > z) {
+            match cut {
                 Profile::Polygon { outer, .. } => {
                     d.push(
                         "S-COLS-HATCH",

@@ -1516,7 +1516,7 @@ fn elem_rules(
 ) {
     use ElemKind::*;
     match k {
-        Column => (true, &["at", "rotate", "height", "as"], &[&["at"]]),
+        Column => (true, &["at", "lean", "rotate", "height", "as"], &[&["at"]]),
         Wall => (
             true,
             &[
@@ -1850,6 +1850,26 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "railing" => Clause::Railing(c.name("a railing type")?),
         "width" => Clause::Width(c.number("a width")?),
         "thickness" => Clause::Thickness(c.number("a thickness")?),
+        "lean" => {
+            let mut ways = Vec::new();
+            while ways.is_empty() || matches!(c.peek_at(0), Some(Tok::Num(..))) {
+                let from = c.span();
+                let far = c.number("how far the head is beside the foot")?;
+                if far <= 0.0 {
+                    let msg = "a lean is above 0; the side says where to".to_string();
+                    return Err(err(from, "E0011", msg).hint(example(kind)));
+                }
+                let (w, span) = c.ident("the side it leans to: north, south, east or west")?;
+                let Some(side) = Look::parse(&w) else {
+                    let msg = format!("expected north, south, east or west, found \"{w}\"");
+                    return Err(
+                        err(span, "E0011", msg).hint("e.g. column C40 at */1 lean 1500 south")
+                    );
+                };
+                ways.push((far, side));
+            }
+            Clause::Lean(ways)
+        }
         "aisle" => {
             let (w, span) = c.ident("the side of the aisle: north, south, east or west")?;
             let Some(side) = Look::parse(&w) else {

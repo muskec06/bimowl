@@ -1,0 +1,6 @@
+err-lean.bimowl:7:29 error E0011 expected the side it leans to: north, south, east or west, found end of line
+err-lean.bimowl:8:26 error E0011 a lean is above 0; the side says where to
+  hint: e.g. column C60 at */*
+err-lean.bimowl:9:30 error E0011 expected north, south, east or west, found "up"
+  hint: e.g. column C40 at */1 lean 1500 south
+3 errors

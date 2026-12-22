@@ -1,0 +1,12 @@
+building "T"
+grid x A=0 B=6000 C=12000
+grid y 1=0 2=5000
+level L00 0
+level L01 3000
+L00/column/A-1 C40 at (0,0) lean (0,-800)
+L00/column/B-1 C40 at (6000,0) lean (0,-800)
+L00/column/C-1 C40 at (12000,0) lean (0,-800)
+L00/column/v C40 at (6000,5000) lean (-600,400)
+lean.bimowl:5:7 warning W0101 level L01 has no template and no override
+  hint: add `use <template>` to the level
+ok with 1 warning: 2 levels, 4 columns

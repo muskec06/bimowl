@@ -10,7 +10,7 @@
 
 use super::{BUBBLE, Drawing, Labels, Shape, TEXT, circle_points};
 use bimowl_core::model::{AxisDir, Kind, Look, Mm, Point2, Project, SectionCut};
-use bimowl_geom::{Geometry, Item, Prism, Profile, Slope};
+use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
 
 /// Distance the drawing extends past the section ends (catches walls centred on the end axes).
 const END_MARGIN: Mm = 1000.0;
@@ -56,6 +56,40 @@ impl Plane {
         };
         hull(r.outline().iter().flat_map(ends).collect())
     }
+    /// The exact body of a ramp or a leaning column as it is seen; `None` for upright ones.
+    fn exact(&self, it: &Item) -> Option<Vec<Point2>> {
+        if let Some(r) = &it.slope {
+            return Some(self.seen(r));
+        }
+        let r = it.rake.as_ref()?;
+        let ends =
+            |(a, b): (Point2, Point2)| [Point2::new(self.s(a), r.z0), Point2::new(self.s(b), r.z1)];
+        Some(hull(r.edges().into_iter().flat_map(ends).collect()))
+    }
+    /// Where the plane cuts a leaning column.
+    fn through(&self, r: &Rake) -> Vec<Point2> {
+        let edges = r.edges();
+        let n = edges.len();
+        let ring = |up: bool| -> Vec<(Point2, Mm)> {
+            let at = |e: &(Point2, Point2)| if up { (e.1, r.z1) } else { (e.0, r.z0) };
+            edges.iter().map(at).collect()
+        };
+        let (low, high) = (ring(false), ring(true));
+        let sides = (0..n).flat_map(|i| {
+            let j = (i + 1) % n;
+            [(low[i], high[i]), (low[i], low[j]), (high[i], high[j])]
+        });
+        let hits = sides.filter_map(|((a, za), (b, zb))| {
+            let (da, db) = (self.depth(a), self.depth(b));
+            if (da > 0.0) == (db > 0.0) {
+                return None;
+            }
+            let t = da / (da - db);
+            let (sa, sb) = (self.s(a), self.s(b));
+            Some(Point2::new(sa + (sb - sa) * t, za + (zb - za) * t))
+        });
+        hull(hits.collect())
+    }
     /// Intervals of `s` where the plane crosses the profile (even-odd over all rings).
     fn cut(&self, p: &Profile) -> Vec<(f64, f64)> {
         let mut xs = Vec::new();
@@ -86,6 +120,21 @@ impl Plane {
             s = (s.0.min(b), s.1.max(b));
         }
         (d, s)
+    }
+}
+
+impl Plane {
+    /// Depth range and `s` range of a ramp or a leaning column.
+    fn whole(&self, it: &Item) -> ((f64, f64), (f64, f64)) {
+        let ring = match (&it.slope, &it.rake) {
+            (Some(r), _) => r.outline(),
+            (_, Some(r)) => r.edges().into_iter().flat_map(|e| [e.0, e.1]).collect(),
+            _ => Vec::new(),
+        };
+        self.extent(&Profile::Polygon {
+            outer: ring,
+            holes: Vec::new(),
+        })
     }
 }
 
@@ -236,6 +285,19 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
             }
             continue;
         }
+        if let Some(r) = &it.rake {
+            let shape = pl.through(r);
+            let s = |q: &Point2| q.x > lo - 1e-6 && q.x < hi + 1e-6;
+            if shape.len() > 2 && shape.iter().all(s) {
+                cut[k] = true;
+                zmin = zmin.min(r.z0);
+                zmax = zmax.max(r.z1);
+                let fill = Shape::Hatch(shape.clone(), it.material.clone());
+                d.push("S-COLS-HATCH", Some(&id), fill);
+                d.push("S-COLS", Some(&id), Shape::Polygon(shape));
+            }
+            continue;
+        }
         for s in &it.solids {
             for (a, b) in pl.cut(&s.profile) {
                 let (a, b) = clip(a, b);
@@ -309,14 +371,9 @@ impl Behind<'_> {
             return;
         };
         let id = it.id.to_string();
-        if let Some(ramp) = &it.slope {
-            let outer = ramp.outline();
-            let ((d0, d1), s) = self.pl.extent(&Profile::Polygon {
-                outer,
-                holes: Vec::new(),
-            });
+        if let Some(shape) = self.pl.exact(it) {
+            let ((d0, d1), s) = self.pl.whole(it);
             if d1 > 0.0 && d0 <= self.depth && s.0 >= self.range.0 && s.1 <= self.range.1 {
-                let shape = self.pl.seen(ramp);
                 for q in &shape {
                     *zmin = zmin.min(q.y);
                     *zmax = zmax.max(q.y);
@@ -477,17 +534,25 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
             continue;
         }
         if let Some(ramp) = &it.slope {
-            let profile = Profile::Polygon {
-                outer: ramp.outline(),
-                holes: Vec::new(),
-            };
-            let ((near, _), (s0, s1)) = pl.extent(&profile);
+            let ((near, _), (s0, s1)) = pl.whole(it);
             let (z0, z1) = (ramp.za - ramp.thickness, ramp.zb);
             seen.push(Seen {
                 it,
                 rect: (s0, z0, s1, z1),
                 near,
                 opaque,
+                pane: false,
+            });
+            continue;
+        }
+        if let Some(r) = &it.rake {
+            let ((near, _), (s0, s1)) = pl.whole(it);
+            seen.push(Seen {
+                it,
+                rect: (s0, r.z0, s1, r.z1),
+                near,
+                // its box is more than what it hides
+                opaque: false,
                 pane: false,
             });
             continue;
@@ -576,10 +641,7 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
         d.push(
             layer,
             Some(&v.it.id.to_string()),
-            Shape::Polygon(match &v.it.slope {
-                Some(ramp) => pl.seen(ramp),
-                None => rect_pts(v.rect),
-            }),
+            Shape::Polygon(pl.exact(v.it).unwrap_or_else(|| rect_pts(v.rect))),
         );
     }
     let (zmin, zmax) = with_levels(p, zmin, zmax);

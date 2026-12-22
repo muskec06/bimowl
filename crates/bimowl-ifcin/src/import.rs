@@ -18,8 +18,10 @@ use crate::recover::{Said, recover, slices};
 use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{Element, ElementData, ElementId, Kind, Level, Look, Project, Slab};
-use bimowl_geom::{Geometry, Item, Prism, Profile};
+use bimowl_core::model::{
+    Element, ElementData, ElementId, Kind, Level, Look, Point2, Project, Slab,
+};
+use bimowl_geom::{Geometry, Item, Prism, Profile, Rake};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// An imported file.
@@ -504,6 +506,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             worn: Default::default(),
             sides: None,
             slope: None,
+            rake: None,
             arcs: Vec::new(),
             id: ElementId::new(&element.level, kind, &element.name),
             kind,
@@ -554,6 +557,24 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         }
     }
     recover(&mut project, &geometry, &said);
+    // a leaning column gets its exact body back
+    for (it, e) in geometry.items.iter_mut().zip(&project.elements) {
+        if let ElementData::Column(c) = &e.data
+            && c.lean != Point2::default()
+            && let Some(s) = it.solids.first()
+        {
+            let (z0, z1) = (s.z0, s.z0 + c.height.unwrap_or(0.0));
+            let mut body = Rake {
+                foot: s.profile.clone(),
+                lean: c.lean,
+                z0,
+                z1,
+            };
+            // the lowest slice is cut at half its height
+            body.foot = body.at(z0 - (s.z1 - s.z0) / 2.0);
+            it.rake = Some(body);
+        }
+    }
     Ok(Import {
         project,
         geometry,

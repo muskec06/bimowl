@@ -115,6 +115,8 @@ pub struct Column {
     pub rotation: f64,
     /// `None`: up to the next level.
     pub height: Option<Mm>,
+    /// How far the head is beside the foot, east and north; zero: upright.
+    pub lean: super::Point2,
 }
 
 /// Beam between two anchors. Its level is the level it carries; its top sits at the level

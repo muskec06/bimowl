@@ -8,7 +8,7 @@
 use super::Ifc;
 use super::step::{Ref, list, opt, real, s};
 use bimowl_core::model::{Arc, Edge, ElementData, Kind, OpeningHost, Point2, ifc_global_id};
-use bimowl_geom::{Geometry, Item, Prism, Profile, Slope};
+use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
 use bimowl_qto::{Measure, Takeoff};
 use std::collections::BTreeMap;
 
@@ -93,6 +93,33 @@ impl Ifc<'_> {
         )
     }
 
+    /// A leaning column: its level cut, extruded along its axis.
+    fn raking(&mut self, r: &Rake, base: f64) -> Ref {
+        let prof = self.profile(&r.foot, &[]);
+        let pt = self.st.add(
+            "IFCCARTESIANPOINT",
+            &list([0.0, 0.0, r.z0 - base].map(real)),
+        );
+        let pos = self.st.add("IFCAXIS2PLACEMENT3D", &format!("{pt},$,$"));
+        let l = r.length();
+        let way = [r.lean.x / l, r.lean.y / l, (r.z1 - r.z0) / l].map(real);
+        let way = self.st.add("IFCDIRECTION", &list(way));
+        let solid = self.st.add(
+            "IFCEXTRUDEDAREASOLID",
+            &format!("{prof},{pos},{way},{}", real(l)),
+        );
+        self.swept(&[solid])
+    }
+
+    fn swept(&mut self, solids: &[Ref]) -> Ref {
+        let rep = self.st.add(
+            "IFCSHAPEREPRESENTATION",
+            &format!("{},'Body','SweptSolid',{}", self.body, list(solids)),
+        );
+        self.st
+            .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"))
+    }
+
     fn up(&mut self) -> Ref {
         if let Some(r) = self.up_dir {
             return r;
@@ -104,12 +131,7 @@ impl Ifc<'_> {
 
     fn shape(&mut self, prisms: &[Prism], arcs: &[Arc], base: f64) -> Ref {
         let solids: Vec<Ref> = prisms.iter().map(|p| self.solid(p, arcs, base)).collect();
-        let rep = self.st.add(
-            "IFCSHAPEREPRESENTATION",
-            &format!("{},'Body','SweptSolid',{}", self.body, list(&solids)),
-        );
-        self.st
-            .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"))
+        self.swept(&solids)
     }
 
     /// A ramp: its long side, extruded across.
@@ -146,12 +168,7 @@ impl Ifc<'_> {
             "IFCEXTRUDEDAREASOLID",
             &format!("{prof},{pos},{up},{}", real(s.width)),
         );
-        let rep = self.st.add(
-            "IFCSHAPEREPRESENTATION",
-            &format!("{},'Body','SweptSolid',({solid})", self.body),
-        );
-        self.st
-            .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"))
+        self.swept(&[solid])
     }
 
     /// Shape of an element: its parts if they are wanted and there are any.
@@ -201,9 +218,10 @@ impl Ifc<'_> {
                 | ElementData::Ramp(_)
                 | ElementData::Railing(_) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
-                    let shape = match &it.slope {
-                        Some(s) => self.leaning(s, base),
-                        None => self.detailed(it, base),
+                    let shape = match (&it.slope, &it.rake) {
+                        (Some(s), _) => self.leaning(s, base),
+                        (_, Some(r)) => self.raking(r, base),
+                        _ => self.detailed(it, base),
                     };
                     let (ent, pt) = match e.kind() {
                         Kind::Wall => ("IFCWALL", ".NOTDEFINED."),

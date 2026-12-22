@@ -30,6 +30,8 @@ pub struct Solid {
     /// `z0` and `z1` are the heights at this point; from there both faces rise by so much per
     /// millimetre to the east and to the north.
     pub lean: Option<(Point2, Point2)>,
+    /// How far the upper face is beside the lower one.
+    pub shift: Point2,
 }
 
 impl Solid {
@@ -37,6 +39,26 @@ impl Solid {
     pub fn lift(&self, q: Point2) -> Mm {
         let up = |(o, g): (Point2, Point2)| g.x * (q.x - o.x) + g.y * (q.y - o.y);
         self.lean.map_or(0.0, up)
+    }
+
+    /// The point of the lower face at the corner `q`.
+    pub fn low(&self, q: Point2) -> (Point2, Mm) {
+        (q, self.z0 + self.lift(q))
+    }
+
+    /// The point of the upper face over the corner `q`.
+    pub fn high(&self, q: Point2) -> (Point2, Mm) {
+        let up = Point2::new(q.x + self.shift.x, q.y + self.shift.y);
+        (up, self.z1 + self.lift(q))
+    }
+
+    /// Unit normal of the side from corner `a` on to `b`, outwards on the outer ring.
+    pub fn side(&self, a: Point2, b: Point2) -> [f64; 3] {
+        let len = (b.x - a.x).hypot(b.y - a.y);
+        let (x, y) = ((b.y - a.y) / len, -(b.x - a.x) / len);
+        let z = -(x * self.shift.x + y * self.shift.y) / (self.z1 - self.z0).max(1e-9);
+        let l = (1.0 + z * z).sqrt();
+        [x / l, y / l, z / l]
     }
 }
 
@@ -69,6 +91,7 @@ fn solid(p: &Prism) -> Solid {
         z0: p.z0,
         z1: p.z1,
         lean: None,
+        shift: Point2::default(),
     }
 }
 
@@ -116,6 +139,7 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
             z0,
             z1,
             lean: None,
+            shift: Point2::default(),
         }
     };
     let spans: Vec<(f64, f64, f64, f64)> = voids
@@ -233,15 +257,24 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
             Kind::Window => "glass".to_string(),
             _ => worn(&item.material),
         };
-        let solids = match &item.slope {
-            Some(s) => vec![Solid {
+        let solids = match (&item.slope, &item.rake) {
+            (None, Some(r)) => vec![Solid {
+                shift: r.lean,
+                ..solid(&Prism {
+                    profile: r.foot.clone(),
+                    z0: r.z0,
+                    z1: r.z1,
+                })
+            }],
+            (Some(s), _) => vec![Solid {
                 outer: s.outline(),
                 holes: Vec::new(),
                 z0: s.za - s.thickness,
                 z1: s.za,
                 lean: Some((s.a, s.lean())),
+                shift: Point2::default(),
             }],
-            None => item.solids.iter().map(solid).collect(),
+            _ => item.solids.iter().map(solid).collect(),
         };
         vec![(material, solids)]
     };

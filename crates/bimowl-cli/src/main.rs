@@ -1704,14 +1704,14 @@ fn structure(path: &str, json: bool) -> ExitCode {
         }
         for ((kind, name, measure), c) in &worst {
             println!(
-                "  {:<14} {:>5}: {} {:.1}, rule {}..{}",
+                "  {:<14} {:>5}: {} {}, rule {}..{}",
                 format!("{kind} {name}"),
                 checked
                     .iter()
                     .filter(|x| x.measure == *measure && type_name(p, x.element) == (*kind, *name))
                     .count(),
                 measure,
-                c.value,
+                bimowl_structure::shown(c),
                 c.min,
                 c.max
             );

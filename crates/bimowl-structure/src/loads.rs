@@ -5,7 +5,7 @@
 //! them, without any factor; no wind, no earthquake, no continuity (D-009).
 
 use crate::transfer::{Beams, OnBeam, Way};
-use crate::{Body, On, Path, SEAT, TOUCH, at, away, body, posts};
+use crate::{Body, On, Path, SEAT, TOUCH, away, body, posts};
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, density};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
@@ -253,7 +253,7 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
             out.total.own += own;
             continue;
         }
-        let Some(b) = body(i, e.kind(), &it.solids) else {
+        let Some(b) = body(i, it) else {
             continue;
         };
         let slab = e.kind() == Kind::Slab;
@@ -332,14 +332,14 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
     let mut order: Vec<usize> = (0..posts.len()).collect();
     order.sort_by(|a, b| posts[*b].z0.total_cmp(&posts[*a].z0));
     for k in order {
-        let b = &posts[k];
+        let b = &posts[k].footed();
         if grounded(b.z0) {
             continue;
         }
         if let (Some(on), Some(beams)) = (held.get(&b.i), &beams) {
             let mut way = Way::default();
             if b.kind == Kind::Column {
-                beams.stand(on, at(b.low, b.high, 0.5), 1.0, &mut way);
+                beams.stand(on, b.mid(), 1.0, &mut way);
             } else {
                 let whole: f64 = b.plan.iter().map(|s| s.area()).sum();
                 for (q, a) in b.plan.iter().flat_map(|s| pieces(s)) {

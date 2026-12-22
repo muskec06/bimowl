@@ -31,13 +31,13 @@ jobs:
       - run: pip install -q -r scripts/requirements-ci.txt
       - run: cargo build -q --release -p bimowl-cli
       - name: validate every example (IfcOpenShell, counts, volumes)
-        run: python3 scripts/ifc-validate.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/
+        run: python3 scripts/ifc-validate.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/
       - name: the same with window and door frames
         run: python3 scripts/ifc-validate.py --detail high examples/house examples/residential-6
       - name: a broken IFC must fail
         run: python3 scripts/ifc-validate.py --expect-invalid tests/fixtures/ifc/broken.ifc
       - name: analytical models are valid, connected and carry the take-down's loads
-        run: python3 scripts/analytical-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/
+        run: python3 scripts/analytical-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/
       - name: budget XLSX reads back in openpyxl with the same totals
         run: python3 scripts/xlsx-check.py examples/sample.prices examples/*/
       - name: IDS requirements (IfcTester) pass on every example
@@ -45,13 +45,13 @@ jobs:
       - name: IDS requirements the examples do not meet must fail
         run: python3 scripts/ids-check.py --expect-fail tests/fixtures/ids/fails.ids examples/*/
       - name: quantities survive the way through IFC and back (0.5 %)
-        run: python3 scripts/ifc-roundtrip.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/
+        run: python3 scripts/ifc-roundtrip.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/
       - name: files written by IfcOpenShell import with the volumes of its kernel
         run: python3 scripts/foreign-ifc.py
       - name: DXF plans of every example pass the ezdxf audit
-        run: python3 scripts/dxf-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/
+        run: python3 scripts/dxf-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/
       - name: GLB of every example passes the glTF validator
-        run: npm install --silent --no-audit --no-fund --ignore-scripts --prefix target/node gltf-validator@2.0.0-dev.3.10 && NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/*/ tests/fixtures/ramp/ tests/fixtures/round/
+        run: npm install --silent --no-audit --no-fund --ignore-scripts --prefix target/node gltf-validator@2.0.0-dev.3.10 && NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/
       - name: eval runs replay and pass; README eval table is current
         run: python3 scripts/eval.py --readme-check
       - name: keep the IFC files as artifacts

@@ -20,11 +20,13 @@ pub mod frames;
 pub mod joins;
 pub mod parking;
 pub mod poly;
+pub mod rake;
 pub mod shots;
 pub mod site;
 pub mod slope;
 pub mod sun;
 
+pub use rake::Rake;
 pub use slope::Slope;
 
 /// Height used for walls, columns and spaces on the top level when none is given.
@@ -107,6 +109,8 @@ pub struct Item {
     pub sides: Option<Sides>,
     /// The exact body of a ramp; `solids` are then its slices.
     pub slope: Option<Slope>,
+    /// The exact body of a leaning column; `solids` are then its slices, from the foot up.
+    pub rake: Option<Rake>,
     /// The true curves behind runs of chords in its outline.
     pub arcs: Vec<Arc>,
 }
@@ -348,6 +352,7 @@ pub fn build(p: &Project) -> Geometry {
         let storey = cx.storey(&e.level);
         let (mut material, mut solids) = (String::new(), Vec::new());
         let mut slope = None;
+        let mut rake = None;
         let mut parts = Vec::new();
         let mut arcs = cx.arcs(e);
         match &e.data {
@@ -395,11 +400,19 @@ pub fn build(p: &Project) -> Geometry {
                     }
                     None => Profile::poly(vec![at, at, at]),
                 };
-                solids.push(Prism {
-                    profile,
-                    z0: z,
-                    z1: z + c.height.unwrap_or(storey),
-                });
+                let z1 = z + c.height.unwrap_or(storey);
+                if c.lean == Point2::default() {
+                    solids.push(Prism { profile, z0: z, z1 });
+                } else {
+                    let body = Rake {
+                        foot: profile,
+                        lean: c.lean,
+                        z0: z,
+                        z1,
+                    };
+                    solids = body.slices();
+                    rake = Some(body);
+                }
             }
             ElementData::Railing(r) => {
                 if let (Some(rt), Some(line)) =
@@ -558,6 +571,7 @@ pub fn build(p: &Project) -> Geometry {
             worn: Worn::default(),
             sides: None,
             slope,
+            rake,
             arcs,
         });
     }

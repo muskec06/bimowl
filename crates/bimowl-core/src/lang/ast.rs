@@ -409,6 +409,8 @@ pub enum Clause {
     Thickness(f64),
     /// `aisle north 6000`
     Aisle(Look, Option<f64>),
+    /// `lean 1500 south`: the head beside the foot, one or two ways (columns)
+    Lean(Vec<(f64, Look)>),
     /// `depth 1500`: how far a balcony reaches out
     Depth(f64),
     /// `railing R11` (balconies)
@@ -444,6 +446,7 @@ impl Clause {
             Clause::Width(_) => "width",
             Clause::Thickness(_) => "thickness",
             Clause::Aisle(..) => "aisle",
+            Clause::Lean(..) => "lean",
             Clause::Depth(_) => "depth",
             Clause::Railing(_) => "railing",
             Clause::Count(_) => "count",
@@ -583,6 +586,11 @@ impl Display for Clause {
             Clause::Aisle(l, v) => {
                 write!(f, "aisle {}", l.name())?;
                 v.map_or(Ok(()), |v| write!(f, " {v}"))
+            }
+            Clause::Lean(ways) => {
+                f.write_str("lean")?;
+                ways.iter()
+                    .try_for_each(|(v, l)| write!(f, " {v} {}", l.name()))
             }
             Clause::Depth(v) => write!(f, "depth {v}"),
             Clause::Railing(n) => write!(f, "railing {n}"),

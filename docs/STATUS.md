@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/01h-inclined-columns
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/01i-pitched-roofs
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01e-round-outlines](steps/phase-10/01e-round-outlines.md) | done | 6d50585 |
 | [01f-curved-walls](steps/phase-10/01f-curved-walls.md) | done | 6b0dc12 |
 | [01g-curved-beams](steps/phase-10/01g-curved-beams.md) | done | 7379e9e |
-| [01h-inclined-columns](steps/phase-10/01h-inclined-columns.md) | pending | |
+| [01h-inclined-columns](steps/phase-10/01h-inclined-columns.md) | done | PENDING01H |
 | [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | pending | |
 | [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
@@ -49,6 +49,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/01h-inclined-columns — done (PENDING01H)
+- What exists: `Column::lean`, `Item::rake` (bimowl-geom rake.rs: `at(z)`, `edges`, `slices`), `Solid::{low,high,side}` in glb, `Body::footed` in structure, rule `push`; tests/fixtures/raking (leaning colonnade, V columns)
+- Next step will use: `Slope` and `Solid::lean` for faces that fall; `Plane::exact`, `whole` in draw section.rs
+- Run: `cargo run -q -p bimowl-cli -- structure tests/fixtures/raking`
+- Decision: D-087
+- Open: beams meet a leaning column at its head only; what holds the push is not looked at
 
 ### phase-10/01g-curved-beams — done (7379e9e)
 - What exists: `Beam::rise`, `Project::beam_track`; structure works on `Track` (spans, levers, analytical pieces); `R <mm>` labels in draw `annotate`; tests/fixtures/round with an arched edge beam
@@ -63,13 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/round -o /tmp/round.svg`
 - Decision: D-085
 - Open: no live agent has built a curved wall yet; no dimensions on arcs; `rooms` between curved walls see the straight way; a slab's arcs are chords after an import; elevations show slab edges dashed (D-045), also where they overhang
-
-### phase-10/01e-round-outlines — done (6d50585)
-- What exists: `Arc` (`between`, `edges`, `through`), `ArcEdge` (bimowl-core model/arc.rs); `arc <rise>` in `outline`, `circle … radius …`; `Item::arcs`, `Drawing::arcs`; tests/fixtures/round in check.sh and CI
-- Next step will use: `Arc::new`, `WallPath`, `joins` (bimowl-geom), `Curtain`, `wall_hole`, `Arc::edges` in the IFC and DXF writers
-- Run: `cargo run -q -p bimowl-cli -- qto tests/fixtures/round`
-- Decision: D-084
-- Open: a round floor has no round façade or edge beam yet (01f); shading in the GLB is faceted; an imported IFC keeps chords, not arcs
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

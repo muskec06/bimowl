@@ -43,8 +43,8 @@ fn check(ex: &str) {
             .unwrap_or_else(|| panic!("{ex}: {id} is lost"));
         let (v, w) = (it.net_volume(), b.net_volume());
         assert!((v - w).abs() <= v.abs() * 0.001, "{ex}: {id} {v} → {w}");
-        // a ramp comes back in other slices
-        if it.slope.is_none() {
+        // a ramp and a leaning column come back in other slices
+        if it.slope.is_none() && it.rake.is_none() {
             assert_eq!(b.solids.len(), it.solids.len(), "{ex}: {id}");
         }
         assert_eq!(b.voids.len(), it.voids.len(), "{ex}: {id}");
@@ -259,4 +259,30 @@ fn tower_takeoff() {
 fn round_floors_round_trip() {
     check("../tests/fixtures/round");
     same_takeoff("../tests/fixtures/round");
+}
+
+/// Leaning columns are written as one body each and come back with foot, head and section.
+#[test]
+fn leaning_columns_round_trip() {
+    let ex = "../tests/fixtures/raking";
+    check(ex);
+    same_takeoff(ex);
+    let (p, _, m) = round_trip(ex);
+    for e in &p.elements {
+        let ElementData::Column(c) = &e.data else {
+            continue;
+        };
+        let back = m.project.element(&e.id()).map(|b| &b.data);
+        let Some(ElementData::Column(b)) = back else {
+            panic!("{} is lost", e.id())
+        };
+        assert_eq!(b.lean, c.lean, "{}", e.id());
+        let (q, r) = (p.grid.resolve(&c.at), m.project.grid.resolve(&b.at));
+        let (q, r) = (q.unwrap(), r.unwrap());
+        assert!((q.x - r.x).hypot(q.y - r.y) < 1.0, "{}", e.id());
+        let sort = std::mem::discriminant;
+        let here = &p.types.column[&c.column_type].section;
+        let there = &m.project.types.column[&b.column_type].section;
+        assert_eq!(sort(here), sort(there), "{}", e.id());
+    }
 }

@@ -742,10 +742,20 @@ impl B<'_, '_> {
                         }
                     }
                 }
+                let mut lean = Point2::default();
+                for c in &e.clauses {
+                    if let Clause::Lean(ways) = c {
+                        for (far, side) in ways {
+                            let d = side.dir();
+                            lean = Point2::new(lean.x + d.x * far, lean.y + d.y * far);
+                        }
+                    }
+                }
                 let names = self.names(as_name, derived);
                 for (a, name) in anchors.into_iter().zip(names) {
                     let refs = vec![a.grid.clone()];
                     let data = ElementData::Column(Column {
+                        lean,
                         column_type: String::new(),
                         at: a,
                         rotation: num("rotate").unwrap_or(0.0),
@@ -1962,7 +1972,13 @@ pub(super) fn dump(p: &Project) -> String {
             out.join(" ")
         };
         let detail = match &e.data {
-            ElementData::Column(c) => format!("{} at {}", c.column_type, pt(g.resolve(&c.at))),
+            ElementData::Column(c) => {
+                let lean = match (c.lean.x, c.lean.y) {
+                    (0.0, 0.0) => String::new(),
+                    (x, y) => format!(" lean ({},{})", mm(x), mm(y)),
+                };
+                format!("{} at {}{lean}", c.column_type, pt(g.resolve(&c.at)))
+            }
             ElementData::Wall(w) => {
                 let (a, b) = p
                     .wall_endpoints(&w.path)

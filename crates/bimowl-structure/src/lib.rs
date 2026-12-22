@@ -16,7 +16,7 @@
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
-use bimowl_geom::{Geometry, Prism, Profile};
+use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeMap, HashSet};
 
 /// Distances under this (mm) count as touching.
@@ -78,6 +78,8 @@ struct Body<'a> {
     z1: Mm,
     /// The plan is one rectangle along the axes: its box says all.
     boxy: bool,
+    /// A leaning column: `plan` and the box are those of its head, this is its foot.
+    foot: Option<&'a Profile>,
 }
 
 fn sub(a: Point2, b: Point2) -> Point2 {
@@ -115,7 +117,19 @@ fn away(q: Point2, plan: &Profile) -> Mm {
     }
 }
 
-impl Body<'_> {
+impl<'a> Body<'a> {
+    /// The body as what is under it meets it.
+    fn footed(&self) -> Body<'a> {
+        let (i, kind, z0, z1) = (self.i, self.kind, self.z0, self.z1);
+        let plan = self.foot.map_or_else(|| self.plan.clone(), |f| vec![f]);
+        around(i, kind, plan, (z0, z1))
+    }
+
+    /// Middle of the box.
+    fn mid(&self) -> Point2 {
+        at(self.low, self.high, 0.5)
+    }
+
     /// `q` lies across from the body, not off one of its corners.
     fn beside(&self, q: Point2) -> bool {
         !self.boxy
@@ -140,31 +154,46 @@ impl Body<'_> {
     }
 }
 
-fn body<'a>(i: usize, kind: Kind, solids: &'a [Prism]) -> Option<Body<'a>> {
+fn body(i: usize, it: &Item) -> Option<Body<'_>> {
+    if let (Some(r), [low, .., high]) = (&it.rake, &it.solids[..]) {
+        let mut b = around(i, it.kind, vec![&high.profile], (r.z0, r.z1));
+        b.foot = Some(&low.profile);
+        return Some(b);
+    }
+    let of = |v: fn(&Prism) -> Mm| it.solids.iter().map(v);
+    let z = (
+        of(|s| s.z0).fold(f64::MAX, f64::min),
+        of(|s| s.z1).fold(f64::MIN, f64::max),
+    );
+    let plan = it.solids.iter().map(|s| &s.profile).collect();
+    (!it.solids.is_empty()).then(|| around(i, it.kind, plan, z))
+}
+
+fn around<'a>(i: usize, kind: Kind, plan: Vec<&'a Profile>, (z0, z1): (Mm, Mm)) -> Body<'a> {
     let mut b = Body {
         i,
         kind,
         plan: Vec::new(),
         low: Point2::new(f64::MAX, f64::MAX),
         high: Point2::new(f64::MIN, f64::MIN),
-        z0: f64::MAX,
-        z1: f64::MIN,
+        z0,
+        z1,
         boxy: false,
+        foot: None,
     };
-    for s in solids {
+    for s in plan {
         let mut grow = |x: Mm, y: Mm| {
             b.low = Point2::new(b.low.x.min(x), b.low.y.min(y));
             b.high = Point2::new(b.high.x.max(x), b.high.y.max(y));
         };
-        match &s.profile {
+        match s {
             Profile::Polygon { outer, .. } => outer.iter().for_each(|q| grow(q.x, q.y)),
             Profile::Circle { center: c, radius } => {
                 grow(c.x - radius, c.y - radius);
                 grow(c.x + radius, c.y + radius);
             }
         }
-        b.plan.push(&s.profile);
-        (b.z0, b.z1) = (b.z0.min(s.z0), b.z1.max(s.z1));
+        b.plan.push(s);
     }
     if let [Profile::Polygon { outer, .. }] = b.plan[..] {
         let flat = |v: Mm, lo: Mm, hi: Mm| (v - lo).abs() < 1e-6 || (v - hi).abs() < 1e-6;
@@ -173,7 +202,7 @@ fn body<'a>(i: usize, kind: Kind, solids: &'a [Prism]) -> Option<Body<'a>> {
                 .iter()
                 .all(|q| flat(q.x, b.low.x, b.high.x) && flat(q.y, b.low.y, b.high.y));
     }
-    (!solids.is_empty()).then_some(b)
+    b
 }
 
 /// Columns and bearing walls.
@@ -198,7 +227,7 @@ fn posts<'a>(p: &Project, g: &'a Geometry) -> Vec<Body<'a>> {
         .zip(&g.items)
         .enumerate()
         .filter(|(i, _)| bears(*i))
-        .filter_map(|(i, (e, it))| body(i, e.kind(), &it.solids))
+        .filter_map(|(i, (_, it))| body(i, it))
         .collect()
 }
 
@@ -207,7 +236,7 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
     let posts = posts(p, g);
     let (mut beams, mut slabs) = (Vec::new(), Vec::new());
     for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
-        let Some(b) = body(i, e.kind(), &it.solids) else {
+        let Some(b) = body(i, it) else {
             continue;
         };
         match &e.data {
@@ -295,7 +324,7 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
                 _ => out.walls.push((b.i, on)),
             }
         } else if b.kind == Kind::Column {
-            let mid = at(b.low, b.high, 0.5);
+            let mid = b.footed().mid();
             let mut on = under(mid, b.z0, SEAT);
             if on.is_empty() {
                 on = atop(mid, b.z0);
@@ -564,7 +593,7 @@ pub use analytical::{Analytical, CASES, Load, Member, Node, On3, Surface, analyt
 mod presize;
 mod transfer;
 pub use loads::{Foot, Given, TakeDown, Weight, take_down, take_down_on};
-pub use presize::{Checked, DEFAULTS, check, material, type_name, worst};
+pub use presize::{Checked, DEFAULTS, check, material, shown, type_name, worst};
 pub use transfer::OnBeam;
 
 #[cfg(test)]

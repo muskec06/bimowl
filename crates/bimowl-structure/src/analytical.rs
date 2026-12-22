@@ -119,7 +119,7 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         .iter()
         .zip(&g.items)
         .enumerate()
-        .map(|(i, (e, it))| body(i, e.kind(), &it.solids))
+        .map(|(i, (_, it))| body(i, it))
         .collect();
     let mut nodes = Nodes::default();
     // a level's elevation, for tops and feet that stop a beam's depth short of it
@@ -129,15 +129,20 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
             .filter(|e| (e - z).abs() <= SEAT)
             .unwrap_or(z)
     };
-    let axis = |i: usize| match &p.elements[i].data {
-        ElementData::Column(c) => p.grid.resolve(&c.at),
+    // foot and head of a column
+    let posts = |i: usize| match &p.elements[i].data {
+        ElementData::Column(c) => {
+            let q = p.grid.resolve(&c.at)?;
+            Some((q, Point2::new(q.x + c.lean.x, q.y + c.lean.y)))
+        }
         _ => None,
     };
+    let axis = |i: usize| Some(posts(i)?.1);
     // the nodes of each line, with where along it they lie
     let mut lines: BTreeMap<usize, Vec<(f64, usize)>> = BTreeMap::new();
     let mut heads: HashMap<usize, Vec<usize>> = HashMap::new();
     for (i, on) in &path.columns {
-        let (Some(q), Some(b)) = (axis(*i), &bodies[*i]) else {
+        let (Some((base, q)), Some(b)) = (posts(*i), &bodies[*i]) else {
             continue;
         };
         // it stands on the axis of the column below, also when its own is a little beside
@@ -146,7 +151,7 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
             On::Ground => None,
         });
         let (z0, z1) = (level(b.z0), level(b.z1));
-        let start = nodes.at(foot.unwrap_or(q), z0);
+        let start = nodes.at(foot.unwrap_or(base), z0);
         nodes.list[start].fixed |= on.contains(&On::Ground);
         let end = nodes.at(q, z1);
         lines.insert(*i, vec![(z0, start), (z1, end)]);
@@ -273,7 +278,7 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         let no_post = on
             .iter()
             .all(|x| matches!(x, On::Element(o) if ends(*o).is_some()));
-        if let (true, Some(q), Some(b)) = (no_post, axis(*i), &bodies[*i]) {
+        if let (true, Some(q), Some(b)) = (no_post, posts(*i).map(|x| x.0), &bodies[*i]) {
             let n = nodes.at(q, level(b.z0));
             for (o, _) in &path.beams {
                 if lines.contains_key(o)
@@ -294,12 +299,13 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
     // beams that end on a column between its foot and its head
     let on_columns: Vec<usize> = (0..nodes.list.len()).collect();
     for (i, _) in &path.columns {
-        let (Some(q), Some(line)) = (axis(*i), lines.get_mut(i)) else {
+        let (Some((base, head)), Some(line)) = (posts(*i), lines.get_mut(i)) else {
             continue;
         };
         let (z0, z1) = (line[0].0, line[1].0);
         for n in &on_columns {
             let z = nodes.list[*n].at[2];
+            let q = at(base, head, (z - z0) / (z1 - z0));
             if z > z0 + TOUCH && z < z1 - TOUCH && len(sub(nodes.plan(*n), q)) < TOUCH {
                 line.push((z, *n));
             }

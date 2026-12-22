@@ -274,10 +274,10 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                     ]
                 }
             }
-            ElementData::Column(_) => {
+            ElementData::Column(c) => {
                 vec![
                     (Count, 1.0),
-                    (Length, height(it) * M),
+                    (Length, c.lean.x.hypot(c.lean.y).hypot(height(it)) * M),
                     (Volume, it.net_volume() * M3),
                 ]
             }

@@ -154,6 +154,7 @@ impl ProjectBuilder {
             at,
             rotation: 0.0,
             height: None,
+            lean: Default::default(),
         };
         self.element(level, &name, ElementData::Column(c))
     }

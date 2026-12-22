@@ -630,3 +630,50 @@ override L01
     let bent = a.members.iter().filter(|m| m.name.contains("/bow#"));
     assert!(bent.count() > 5);
 }
+
+/// A leaning column carries what its head is under and hands it over at its foot.
+#[test]
+fn a_leaning_column_leads_loads_to_its_foot() {
+    let model = |lean: &str, foot: &str| {
+        format!(
+            "building \"T\"
+grid x A..B every 6000
+grid y 1..2 every 6000
+level L00 at 0
+level L01 at 3000
+level L02 at 6000
+type column C40 section 400x400 material concrete
+type beam B40 section 400x600 material concrete
+type slab S20 thickness 200 material concrete
+load * live 2
+override L00
+  column C40 at {foot}
+  column C40 at */2 as back
+override L01
+  column C40 at A..B/1+(0,1000) lean {lean} south as front
+  column C40 at */2 as back
+override L02
+  slab S20 outline A/1 B/1 B/2 A/2 as top
+  beam B40 along 1, 2, A, B
+"
+        )
+    };
+    let src = model("1000", "A..B/1+(0,1000)");
+    let (p, path, warnings) = read(&src);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let g = bimowl_geom::build(&p);
+    let down = take_down_on(&p, &g, &path);
+    let all = check(&p, &g, &path, &down);
+    let push = all.iter().find(|c| c.measure == "push").unwrap();
+    assert!((push.value - 1.0 / 3.0).abs() < 1e-9);
+    let foot = down.feet.iter().find(|f| f.element == push.element);
+    assert!((push.from - foot.unwrap().load.sum() / 3.0).abs() < 1e-6);
+    let (_, a, down) = frame_of(&src);
+    same_total(&a, &down);
+    assert_eq!(a.loose(), Vec::<usize>::new());
+    // nothing under the foot, and a head beside the beams
+    let (_, _, w) = read(&model("1000", "A..B/1"));
+    assert!(w.iter().any(|d| d.contains("W0504")), "{w:?}");
+    let (_, _, w) = read(&model("400", "A..B/1+(0,1000)"));
+    assert!(w.iter().any(|d| d.contains("W0515")), "{w:?}");
+}

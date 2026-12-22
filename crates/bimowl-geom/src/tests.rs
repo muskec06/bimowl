@@ -265,3 +265,21 @@ fn curved_walls_have_the_volume_of_a_ring() {
     let panes = |it: &Item| it.parts.iter().filter(|x| x.pane).count();
     assert!(panes(drum) == 1 && panes(of("L00/wall/front")) == 1);
 }
+
+#[test]
+fn a_leaning_column_is_a_stack_with_its_volume() {
+    let p = example("../tests/fixtures/raking");
+    let g = build(&p);
+    let mut n = 0;
+    for it in &g.items {
+        let Some(r) = &it.rake else { continue };
+        n += 1;
+        let whole = r.foot.area() * (r.z1 - r.z0);
+        assert!((it.net_volume() / whole - 1.0).abs() < 1e-9);
+        assert_eq!(it.solids[0].z0, r.z0);
+        assert_eq!(it.solids.last().unwrap().z1, r.z1);
+        // 1.5 m sideways on 4.8 m
+        assert!((r.length() - 1500f64.hypot(4800.0)).abs() < 1e-6);
+    }
+    assert_eq!(n, 9);
+}

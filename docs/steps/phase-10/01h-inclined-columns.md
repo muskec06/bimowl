@@ -3,7 +3,7 @@
 **Goal:** Columns that lean from one point on their level to another on the next.
 
 **To do**
-- `column C50 from A/1 to A/1+(1500,0) as rake`: foot and head; a true leaning body in IFC and GLB.
+- `column C50 at A..E/1 lean 1500 south`: foot at the point, head beside it; a true leaning body in IFC and GLB.
 - Load path and take-down from head to foot; the sideways push named as a warning with its size.
 - Plan at the cut, section, elevation, preview, quantities along the axis, clash, import.
 - A fixture for every oracle script and CI.

@@ -1,0 +1,9 @@
+building "T"
+grid x A..C every 6000
+grid y 1 2 at 0 5000
+level L00 at 0 use t
+level L01 at 3000
+type column C40 section 400x400 material concrete
+template t
+  column C40 at A..C/1 lean 800 south
+  column C40 at B/2 lean 600 west 400 north height 2500 as v

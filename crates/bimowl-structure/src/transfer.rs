@@ -3,7 +3,7 @@
 //! Transfer beams: a column or bearing wall that starts on a beam. Its load goes to what holds
 //! the beam on both sides of it, by the lever rule, each span as simply supported (D-080).
 
-use crate::{BESIDE, Body, On, Path, TOUCH, Weight, at, body};
+use crate::{BESIDE, Body, On, Path, TOUCH, Weight, body};
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
 use bimowl_geom::Geometry;
 use std::collections::{BTreeMap, HashMap};
@@ -48,7 +48,7 @@ impl<'a> Beams<'a> {
                 .iter()
                 .zip(&g.items)
                 .enumerate()
-                .map(|(i, (e, it))| body(i, e.kind(), &it.solids))
+                .map(|(i, (_, it))| body(i, it))
                 .collect(),
             ends: path.beams.iter().map(|(i, on)| (*i, on)).collect(),
             posts: path
@@ -86,7 +86,7 @@ impl<'a> Beams<'a> {
             }
             match b.kind {
                 Kind::Column => {
-                    let v = line.local(at(b.low, b.high, 0.5)).0.clamp(0.0, l);
+                    let v = line.local(b.mid()).0.clamp(0.0, l);
                     if b.near(line.at(v, 0.0).0, BESIDE) {
                         hold(v, o);
                     }

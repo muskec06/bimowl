@@ -106,6 +106,7 @@ override L00
 ```
 
 More forms: `grid x A B C at 0 7500 16500`, `column C60 at B..G/2..5 rotate 45`,
+`column C60 at B/1+(0,1500) lean 1500 south` (foot at the point, head 1500 further south; two of them make a V),
 `slab S25 outline A/1 C/1 C/3 A/3 as odd`, `outline A/1 arc 2000 C/1 C/3 A/3` (the edge after A/1 bows
 2000 mm outwards; `arc -500` inwards), `circle B/2 radius 9000`; walls, railings and beams too:
 `wall CW from A/1 arc 2000 to D/1 as front` (bows to the right of the way), `wall W20 circle B/2 radius 6000 as drum`

@@ -87,7 +87,10 @@ fn faces(s: &Shape) -> Vec<Face> {
     for (part, so) in parts.flat_map(|(i, p)| p.1.iter().map(move |so| (i, so))) {
         let cap: Vec<Vec<(f64, f64)>> = std::iter::once(&so.outer)
             .chain(&so.holes)
-            .map(|r| r.iter().map(|&p| screen(p, so.z1 + so.lift(p))).collect())
+            .map(|r| {
+                let up = r.iter().map(|&p| so.high(p));
+                up.map(|(p, z)| screen(p, z)).collect()
+            })
             .collect();
         let n = so.outer.len().max(1) as f64;
         let c = so.outer.iter().fold(Point2::default(), |a, p| {
@@ -95,7 +98,7 @@ fn faces(s: &Shape) -> Vec<Face> {
         });
         out.push(Face {
             rings: cap,
-            depth: depth(c, so.z1 + so.lift(c)),
+            depth: depth(so.high(c).0, so.high(c).1),
             plane: top(so),
             inverse: false,
             shade: 1.0,
@@ -112,31 +115,29 @@ fn faces(s: &Shape) -> Vec<Face> {
                 if len < 1e-9 {
                     continue;
                 }
-                let (nx, ny) = if outward {
-                    (dy / len, -dx / len)
-                } else {
-                    (-dy / len, dx / len)
-                };
-                if nx + ny >= -1e-9 {
+                let n = so.side(a, b);
+                let [nx, ny, nz] = if outward { n } else { n.map(|v| -v) };
+                let m = nx + ny - nz;
+                if m >= -1e-9 {
                     continue; // faces away from the viewer
                 }
-                let quad = vec![
-                    screen(a, so.z0 + so.lift(a)),
-                    screen(b, so.z0 + so.lift(b)),
-                    screen(b, so.z1 + so.lift(b)),
-                    screen(a, so.z1 + so.lift(a)),
-                ];
-                let m = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+                let quad = [so.low(a), so.low(b), so.high(b), so.high(a)]
+                    .map(|(q, z)| screen(q, z))
+                    .to_vec();
+                let mid = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+                let half = Point2::new(mid.x + so.shift.x / 2.0, mid.y + so.shift.y / 2.0);
                 out.push(Face {
                     rings: vec![quad],
-                    depth: depth(m, (so.z0 + so.z1) / 2.0 + so.lift(m)),
+                    depth: depth(half, (so.z0 + so.z1) / 2.0 + so.lift(mid)),
                     plane: (
-                        -1.5 * S2 * (nx - ny) / (nx + ny),
-                        S6 / 2.0,
-                        3.0 * (nx * a.x + ny * a.y) / (nx + ny),
+                        -1.5 * S2 * (nx - ny) / m,
+                        S6 * (((nx + ny) / 2.0 + nz) / m),
+                        3.0 * (nx * a.x + ny * a.y + nz * so.low(a).1) / m,
                     ),
                     inverse: false,
-                    shade: 0.72 * nx * nx + 0.86 * ny * ny,
+                    shade: 0.72 * nx * nx
+                        + 0.86 * ny * ny
+                        + if nz > 0.0 { 1.0 } else { 0.6 } * nz * nz,
                     part,
                 });
             }
@@ -734,6 +735,46 @@ mod tests {
         );
     }
 
+    /// The side faces of a leaning column lie in the planes their depths are read from.
+    #[test]
+    fn a_shifted_side_is_as_deep_as_its_corners() {
+        let at = |x: f64, y: f64| Point2::new(x, y);
+        let so = Solid {
+            outer: vec![
+                at(0.0, 0.0),
+                at(500.0, 0.0),
+                at(500.0, 500.0),
+                at(0.0, 500.0),
+            ],
+            holes: Vec::new(),
+            z0: 0.0,
+            z1: 4800.0,
+            lean: None,
+            shift: at(300.0, -1500.0),
+        };
+        let s = Shape {
+            id: bimowl_core::model::ElementId::new("L00", bimowl_core::model::Kind::Column, "c"),
+            kind: bimowl_core::model::Kind::Column,
+            parts: vec![(String::new(), vec![so.clone()])],
+        };
+        let mut corners = Vec::new();
+        for q in &so.outer {
+            for (p, z) in [so.low(*q), so.high(*q)] {
+                corners.push((screen(p, z), depth(p, z)));
+            }
+        }
+        let all = faces(&s);
+        assert_eq!(all.len(), 3);
+        for f in all {
+            let (a, b, c) = f.plane;
+            for (x, y) in f.rings.iter().flatten() {
+                let deep = |k: &&((f64, f64), f64)| (k.0.0 - x).hypot(k.0.1 - y) < 1e-6;
+                let near = corners.iter().find(deep).unwrap().1;
+                assert!((a * x + b * y + c - near).abs() < 1e-6);
+            }
+        }
+    }
+
     /// What is left are edges, where a pixel can belong to either face.
     #[test]
     fn a_leaning_face_is_as_deep_as_its_corners() {
@@ -744,6 +785,7 @@ mod tests {
             z0: -3200.0,
             z1: -3000.0,
             lean: Some((at(1e3, 2e3), at(0.15, -0.05))),
+            shift: Point2::default(),
         };
         let (a, b, c) = top(&so);
         for q in &so.outer {

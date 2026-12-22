@@ -4,6 +4,7 @@
 
 use super::Shape;
 use super::svg::Face;
+use bimowl_core::model::Point2;
 use bimowl_geom::shots::{Camera, P3};
 
 /// Nothing nearer to the camera than this is drawn (mm).
@@ -60,11 +61,11 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
     for (i, s) in shapes.iter().enumerate() {
         for (part, (_, solids)) in s.parts.iter().enumerate() {
             for so in solids {
-                let flat = |z: f64| -> Vec<Vec<P3>> {
+                let p3 = |(q, z): (Point2, f64)| -> P3 { [q.x, q.y, z] };
+                let flat = |up: bool| -> Vec<Vec<P3>> {
+                    let at = |q: &Point2| p3(if up { so.high(*q) } else { so.low(*q) });
                     let rings = std::iter::once(&so.outer).chain(&so.holes);
-                    rings
-                        .map(|r| r.iter().map(|q| [q.x, q.y, z + so.lift(*q)]).collect())
-                        .collect()
+                    rings.map(|r| r.iter().map(at).collect()).collect()
                 };
                 let mut add = |rings: Vec<Vec<P3>>, n: P3| {
                     out.extend(face(rings, n, part, c).map(|f| (i, f)));
@@ -76,8 +77,8 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
                     }
                     None => [0.0, 0.0, 1.0],
                 };
-                add(flat(so.z1), n);
-                add(flat(so.z0), n.map(|v| -v));
+                add(flat(true), n);
+                add(flat(false), n.map(|v| -v));
                 let holes = so.holes.iter().map(|h| (h, -1.0));
                 for (ring, sign) in std::iter::once((&so.outer, 1.0)).chain(holes) {
                     for k in 0..ring.len() {
@@ -86,13 +87,9 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
                         if len < 1e-9 {
                             continue;
                         }
-                        let n = [sign * (b.y - a.y) / len, -sign * (b.x - a.x) / len, 0.0];
-                        let quad = vec![
-                            [a.x, a.y, so.z0 + so.lift(a)],
-                            [b.x, b.y, so.z0 + so.lift(b)],
-                            [b.x, b.y, so.z1 + so.lift(b)],
-                            [a.x, a.y, so.z1 + so.lift(a)],
-                        ];
+                        let n = so.side(a, b).map(|v| sign * v);
+                        let quad =
+                            vec![p3(so.low(a)), p3(so.low(b)), p3(so.high(b)), p3(so.high(a))];
                         add(vec![quad], n);
                     }
                 }

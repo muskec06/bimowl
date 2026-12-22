@@ -159,7 +159,7 @@ and kind and must not contain `/`.
 
 | Statement | Name if no `as` |
 | --- | --- |
-| `column C60 at */* [rotate 45] [height 2800]` | `A-1` per intersection |
+| `column C60 at */* [lean 1500 south] [rotate 45] [height 2800]` | `A-1` per intersection |
 | `wall W30 along 1, 6 from A to H [offset -150] [height 1100]` | `1.A-H` per axis |
 | `wall W20 from B/1+(0,1000) to B/2 [to C/2 …] as hall` | needs `as` |
 | `wall W30 loop C/3 D/3 D/4 C/4 as core` (closed) | segments `core.1`, `core.2`, … |
@@ -183,6 +183,10 @@ and kind and must not contain `/`.
 | `parking along 1 from A to F aisle north [6000] [size 2500x5000] [offset 2500]`, `from … to …` | `1.A-F` |
 
 Meaning of the clauses:
+- `lean 1500 south [600 east]` (columns): the head is that far beside the foot. The foot is at the
+  point; what the head carries, and the columns above it, go where the head is. The `section` is
+  the level cut. `structure` says how hard it pushes its floors sideways; what holds that push is
+  not looked at.
 - `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`
   the element spans the whole axis, split into one element per bay for beams.
 - `offset` moves a wall perpendicular to its axis (+x for x axes, +y for y axes); a wall is
@@ -303,6 +307,7 @@ or for some types (then also for other materials):
 | `rule beam span/depth max 14 min 5 [for B50]` | 5..14 | EN 1992-1-1 table 7.4N (max) |
 | `rule beam bending max 2.4` (transfer beams) | 0..2.4 N/mm2 | 0.167 of 25 N/mm2 concrete at 0.9 of the depth, by 1.4 for the loads |
 | `rule slab span/thickness max 30 min 12` | 12..30 | EN 1992-1-1 table 7.4N (max) |
+| `rule column push max 0.35` (leaning columns) | 0..0.35 | lean by height, about 19 degrees; bimowl's own guess |
 | `rule column stress max 10 min 1` | 1..10 N/mm2 | 0.4 of 25 N/mm2 concrete, load of `--loads` (max) |
 
 The lower limits are bimowl's own guess. Spans are clear: between supports for a beam (an overhang

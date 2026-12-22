@@ -133,12 +133,12 @@ impl Mesh {
     fn add_solid(&mut self, s: &super::Solid) {
         let base = |m: &Mesh| m.pos.len() as u32;
         let (o, z0) = self.origin;
-        let at = |p: Point2, z: f64| {
-            let z = z + s.lift(p) - z0;
-            gl(Point2::new(p.x - o.x, p.y - o.y), z)
+        let at = |p: Point2, up: bool| {
+            let (p, z) = if up { s.high(p) } else { s.low(p) };
+            gl(Point2::new(p.x - o.x, p.y - o.y), z - z0)
         };
         // caps
-        for (z, up) in [(s.z1, true), (s.z0, false)] {
+        for up in [true, false] {
             for t in triangulate(&s.outer, &s.holes) {
                 let b = base(self);
                 let tri = if up {
@@ -147,7 +147,7 @@ impl Mesh {
                     [t[0], t[2], t[1]]
                 };
                 for p in tri {
-                    self.pos.push(at(p, z));
+                    self.pos.push(at(p, up));
                 }
                 self.idx.extend([b, b + 1, b + 2]);
             }
@@ -162,7 +162,7 @@ impl Mesh {
                 let (a, c) = if outward { (a, c) } else { (c, a) };
                 let b = base(self);
                 self.pos
-                    .extend([at(a, s.z0), at(c, s.z0), at(c, s.z1), at(a, s.z1)]);
+                    .extend([at(a, false), at(c, false), at(c, true), at(a, true)]);
                 self.idx.extend([b, b + 1, b + 2, b, b + 2, b + 3]);
             }
         }

@@ -101,6 +101,48 @@ impl Band {
     }
 }
 
+/// A circle, also one written with many corners.
+fn is_round(p: &Profile) -> bool {
+    let Profile::Polygon { outer, .. } = p else {
+        return true;
+    };
+    let c = middle(outer);
+    let far = |q: &Point2| (q.x - c.x).hypot(q.y - c.y);
+    let (lo, hi) = outer
+        .iter()
+        .map(far)
+        .fold((f64::MAX, f64::MIN), |(a, b), r| (a.min(r), b.max(r)));
+    outer.len() >= 12 && hi - lo < 1.0
+}
+
+/// Middle of the corners of a ring.
+fn middle(ring: &[Point2]) -> Point2 {
+    let n = ring.len().max(1) as f64;
+    let sum = |f: fn(&Point2) -> f64| ring.iter().map(f).sum::<f64>() / n;
+    Point2::new(sum(|q| q.x), sum(|q| q.y))
+}
+
+/// How far the head of a column cut into layers is beside its foot, in whole millimetres.
+fn lean(solids: &[Prism]) -> Point2 {
+    let by_z = |a: &&Prism, b: &&Prism| a.z0.total_cmp(&b.z0);
+    let (Some(a), Some(b)) = (solids.iter().min_by(by_z), solids.iter().max_by(by_z)) else {
+        return Point2::default();
+    };
+    let mid = |s: &Prism| (middle(&points(&s.profile)), (s.z0 + s.z1) / 2.0);
+    let ((p, za), (q, zb)) = (mid(a), mid(b));
+    if zb - za < 1.0 {
+        return Point2::default();
+    }
+    let k = (b.z1 - a.z0) / (zb - za);
+    let v = Point2::new(((q.x - p.x) * k).round(), ((q.y - p.y) * k).round());
+    // what is thicker on one side only does not lean
+    if v.x.hypot(v.y) < 20.0 {
+        Point2::default()
+    } else {
+        v
+    }
+}
+
 /// Box along the longest edge of the solids, its longer side along `u`.
 fn long_band(solids: &[Prism]) -> Band {
     let mut best = (0.0, Point2::new(1.0, 0.0));
@@ -386,10 +428,8 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             Kind::Column => {
                 // its foot: a raking column is a stack of layers
                 let b = long_band(&it.solids[..1]);
-                let round = matches!(
-                    it.solids.first().map(|s| &s.profile),
-                    Some(Profile::Circle { .. })
-                );
+                let round = it.solids.first().is_some_and(|s| is_round(&s.profile));
+                let lean = lean(&it.solids);
                 let (section, name) = if round {
                     let diameter = b.length();
                     (Section::Circle { diameter }, format!("d{diameter:.0}"))
@@ -407,13 +447,20 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         ColumnType { section, material },
                         |a, b| same_section(&a.section, &b.section),
                     ),
-                    at: anchor(b.at((b.along.0 + b.along.1) / 2.0)),
+                    at: anchor({
+                        // the lowest layer is cut at half its height
+                        let q = b.at((b.along.0 + b.along.1) / 2.0);
+                        let up = it.solids[0].z1 - it.solids[0].z0;
+                        let k = up / 2.0 / (z1 - z0).max(1e-9);
+                        Point2::new(q.x - lean.x * k, q.y - lean.y * k)
+                    }),
                     rotation: if round {
                         0.0
                     } else {
                         b.u.y.atan2(b.u.x).to_degrees()
                     },
                     height: Some(z1 - z0),
+                    lean,
                 })
             }
             Kind::Beam => {

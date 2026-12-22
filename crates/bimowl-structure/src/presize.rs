@@ -25,7 +25,7 @@ pub struct Default {
 }
 
 /// Rules of thumb for concrete members. The lower limits are bimowl's own guess at waste.
-pub const DEFAULTS: [Default; 4] = [
+pub const DEFAULTS: [Default; 5] = [
     Default {
         kind: Kind::Beam,
         measure: "span/depth",
@@ -46,6 +46,14 @@ pub const DEFAULTS: [Default; 4] = [
         max: 10.0,
         min: 1.0,
         source: "0.4 of 25 N/mm2 concrete, unfactored load",
+    },
+    // only for columns that lean
+    Default {
+        kind: Kind::Column,
+        measure: "push",
+        max: 0.35,
+        min: 0.0,
+        source: "bimowl's own guess: about 19 degrees off upright",
     },
     // only for beams that carry a column or bearing wall
     Default {
@@ -175,7 +183,7 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
         .iter()
         .zip(&g.items)
         .enumerate()
-        .map(|(i, (e, it))| body(i, e.kind(), &it.solids))
+        .map(|(i, (_, it))| body(i, it))
         .collect();
     // a type that carries columns is deep for that, not for its span
     let carries: HashSet<&str> = down.on_beams.iter().map(|o| type_of(p, o.beam)).collect();
@@ -342,7 +350,22 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             && area(t.section) > 0.0
         {
             let kn = f.load.sum();
-            add(f.element, "stress", kn, kn * 1000.0 / area(t.section));
+            let far = c.lean.x.hypot(c.lean.y);
+            let up = g.items[f.element]
+                .rake
+                .as_ref()
+                .map_or(0.0, |r| far / (r.z1 - r.z0));
+            // along the axis the force is larger and the cut across it smaller
+            let along = 1.0 + up * up;
+            add(
+                f.element,
+                "stress",
+                kn,
+                kn * 1000.0 / area(t.section) * along,
+            );
+            if up > 0.0 {
+                add(f.element, "push", kn * up, up);
+            }
         }
     }
     if !down.on_beams.is_empty() {
@@ -383,6 +406,10 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
             format!("depth {}", step(depth * (c.value / limit).sqrt(), SIZE))
         }
         ElementData::Beam(_) => format!("depth {}", step(c.from / limit, SIZE)),
+        ElementData::Column(x) if c.measure == "push" => {
+            let far = x.lean.x.hypot(x.lean.y) * limit / c.value;
+            format!("a lean of {:.0}", (far / 50.0 + 1e-6).floor() * 50.0)
+        }
         ElementData::Column(x) => {
             let k = (c.value / limit).sqrt();
             match p.types.column.get(&x.column_type).map(|t| t.section) {
@@ -400,6 +427,14 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
             }
         }
         _ => String::new(),
+    }
+}
+
+/// The value of a measure as it is printed: a push is a share, with two digits.
+pub fn shown(c: &Checked) -> String {
+    match c.measure {
+        "push" => format!("{:.2}", c.value),
+        _ => format!("{:.1}", c.value),
     }
 }
 
@@ -429,6 +464,10 @@ pub(crate) fn findings(
         let e = &p.elements[c.element];
         let (kind, name) = type_name(p, c.element);
         let from = match kind {
+            _ if c.measure == "push" => format!(
+                "pushes the floors at its head and foot {:.0} kN sideways",
+                c.from
+            ),
             Kind::Column if p.loads.is_empty() => {
                 format!("{:.0} kN of own weight only, no `load` lines", c.from)
             }
@@ -439,12 +478,16 @@ pub(crate) fn findings(
             _ => format!("clear span {:.1} m", c.from / 1000.0),
         };
         let what = c.measure;
-        let unit = if what.contains('/') { "" } else { " N/mm2" };
+        let unit = if what.contains('/') || what == "push" {
+            ""
+        } else {
+            " N/mm2"
+        };
         let word = if up { "max" } else { "min" };
         let msg = format!(
-            "pre-sizing: {} {name} is {how}: {what} {:.1}{unit}, {word} {limit} ({from})",
+            "pre-sizing: {} {name} is {how}: {what} {}{unit}, {word} {limit} ({from})",
             e.id(),
-            c.value
+            shown(c)
         );
         let next = size(p, c, limit, up);
         let hint =
@@ -456,7 +499,12 @@ pub(crate) fn findings(
     let mut slim: Vec<&Checked> = all.iter().filter(|c| c.value > c.max * 1.0001).collect();
     slim.sort_by(|a, b| (b.value / b.max).total_cmp(&(a.value / a.max)));
     for c in slim {
-        warn(c, "W0518", "slim", c.max, true);
+        let how = if c.measure == "push" {
+            "leaning far"
+        } else {
+            "slim"
+        };
+        warn(c, "W0518", how, c.max, true);
     }
     for c in worst(p, all).values() {
         if c.value < c.min * 0.9999 {
