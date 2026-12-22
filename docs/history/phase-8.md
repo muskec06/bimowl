@@ -108,4 +108,4 @@
 | [06a-material-library](../steps/phase-8/06a-material-library.md) | done | 0783e51 |
 | [06b-trees](../steps/phase-8/06b-trees.md) | done | f0fdd29 |
 | [07-walkthrough-video](../steps/phase-8/07-walkthrough-video.md) | done | 1934434 |
-| [08-phase-9-plan](../steps/phase-8/08-phase-9-plan.md) | done | PENDING08 |
+| [08-phase-9-plan](../steps/phase-8/08-phase-9-plan.md) | done | f55fd07 |

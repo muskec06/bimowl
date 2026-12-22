@@ -9,7 +9,7 @@ Sonnet) gave a plain block balconies, looks, a site and two shots, each in one r
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | phase-8/07-walkthrough-video | 1934434 | `render --path`: glides where the way is free, cuts at walls, resumes, estimates its time. |
-| phase-8/08-phase-9-plan | PENDING08 | Eval task residential-sales with live runs; phase 9 in six steps. |
+| phase-8/08-phase-9-plan | f55fd07 | Eval task residential-sales with live runs; phase 9 in six steps. |
 
 ## Metrics
 | Metric | Value | Previous | Target |
