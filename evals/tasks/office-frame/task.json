@@ -1,0 +1,7 @@
+{"start": "start", "model": ".", "max_calls": 15,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["structure", "(?m)^structure: no warnings"],
+  ["structure", "^(?![\\s\\S]*rule (?!12\\.\\.30|1\\.\\.10|5\\.\\.14))"],
+  ["structure --loads", "(?m)^  all +[0-9.]+ +[0-9]+ +4146 +9707 "]
+ ]}

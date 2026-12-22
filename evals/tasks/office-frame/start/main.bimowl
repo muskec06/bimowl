@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Five-storey office with a stair and service core in bay C-D/2-3.
+building "Office 5"
+
+grid x A..F every 7000
+grid y 1..4 every 6500
+
+level L00 at 0 use ground
+levels L01..L04 from 4000 step 3500 use typical
+level RF at 18000 use roof
+
+type wall   W20 thickness 200 material concrete
+type wall   W12 thickness 120 material gypsum
+type wall   CW  thickness 150 material glass mullion 50 every 1500 spandrel 700
+type column C35 section 350x350 material concrete
+type beam   B30 section 300x500 material concrete
+type slab   S16 thickness 160 material concrete
+type slab   S25 thickness 250 material concrete
+type door   D90 size 900x2100
+type door   D180 size 1800x2400
+type railing R11 height 1100 infill bars material steel
+
+load office live 3.0 dead 1.5
+load * live 3.0 dead 1.0
+
+region core within C/2 .. D/3 inset 400
+region flight of core west 2600 inset 100x800
+
+template typical
+  slab S16 within A/1 .. F/4
+  column C35 at A..B/*
+  column C35 at D..F/*
+  beam B30 along *
+  wall CW along 1, 4
+  wall CW along A, F
+  wall W20 loop core
+  void within core as shaft
+  stair width 1200 from flight.s to flight.n as st
+  door D90 in core.1 as core-s
+  space office within A/1 .. F/2 as south
+  space office within A/3 .. F/4 as north
+
+template ground
+  slab S25 within A/1 .. F/4
+  column C35 at A..B/*
+  column C35 at D..F/*
+  wall CW along 1, 4
+  wall CW along A, F
+  wall W20 loop core
+  stair width 1200 from flight.s to flight.n as st
+  door D90 in core.1 as core-s
+  door D180 on 1 between A and B as entrance
+  space office within A/1 .. F/2 as south
+  space office within A/3 .. F/4 as north
+
+template roof
+  slab S16 within A/1 .. F/4
+  beam B30 along *
+  wall W20 along 1, 4 height 1100
+  wall W20 along A, F height 1100
+  wall W20 loop core height 2600
+  void within core as shaft

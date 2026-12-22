@@ -284,7 +284,7 @@ const TOOLS: &[Tool] = &[
             Arg {
                 name: "new",
                 kind: "string",
-                about: "Its new text (one line)",
+                about: "Its new text; several lines may replace it",
                 required: true,
                 flag: Some("--new"),
                 path: false,

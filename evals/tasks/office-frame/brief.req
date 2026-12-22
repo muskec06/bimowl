@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Office 5, frame"
+prices "sample.prices"
+require levels = 6
+require grid x spacing >= 7 m
+require space type office area >= 2200 m2
+require slab area >= 3200 m2
+require beam material concrete volume >= 150 m3
+require structure warnings = 0
+require cost <= 18850000

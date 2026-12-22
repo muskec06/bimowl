@@ -11,6 +11,8 @@
       Each call is appended to the run as a `call` record, then executed.
   python3 scripts/eval-live.py finish <task> <run> <total_tokens> [note]
       Appends the usage record the agent runner reported.
+  python3 scripts/eval-live.py failed <task> <run> <why>
+      Marks a run that did not pass; it is kept and counted as a failure.
 
 Then `python3 scripts/eval.py <task>` replays the run and scores it.
 """
@@ -115,6 +117,10 @@ def finish(task, run, total, note=""):
     append(RUNS / task / f"{run}.jsonl", rec)
 
 
+def failed(task, run, why):
+    append(RUNS / task / f"{run}.jsonl", {"type": "outcome", "success": False, "why": why})
+
+
 def main(a):
     if a[:1] == ["prepare"] and len(a) == 5:
         prepare(*a[1:])
@@ -122,6 +128,8 @@ def main(a):
         return shim(a[1], a[2:])
     elif a[:1] == ["finish"] and len(a) in (4, 5):
         finish(*a[1:])
+    elif a[:1] == ["failed"] and len(a) == 4:
+        failed(*a[1:])
     else:
         print(__doc__.strip())
         return 2

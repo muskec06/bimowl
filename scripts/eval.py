@@ -120,7 +120,8 @@ def cli(ws, argv):
 def shows(ws, meta):
     """What the brief cannot see: the output of `bimowl <command> <model>` must match."""
     def ok(command, pattern):
-        r = subprocess.run([BIMOWL, command, meta["model"]], cwd=ws, capture_output=True, text=True)
+        name, *more = command.split()
+        r = subprocess.run([BIMOWL, name, meta["model"], *more], cwd=ws, capture_output=True, text=True)
         return r.returncode == 0 and re.search(pattern, r.stdout) is not None
     return all(ok(*e) for e in meta.get("expect", []))
 
@@ -163,7 +164,10 @@ def replay(task, run, tmp):
         tokens, est = nbytes // 4, True
     agent = next((x.get("agent", "?") for x in lines if x.get("type") == "meta"), "?")
     shutil.rmtree(ws)
-    return {"task": task, "run": run.stem, "agent": agent, "start_clean": started,
+    # a recorded run that failed stays a failure; it only must not change unnoticed
+    known = next((x for x in lines if x.get("type") == "outcome"), {"success": True})
+    return {"task": task, "run": run.stem, "as_recorded": ok == known["success"],
+            "why": known.get("why", ""), "agent": agent, "start_clean": started,
             "success": ok, "calls": calls, "tool_errors": errors, "tokens": tokens,
             "tokens_estimated": est}
 
@@ -221,8 +225,10 @@ def main(argv):
         for r in results:
             est = " est" if r["tokens_estimated"] else ""
             state = "pass" if r["success"] else "FAIL"
+            state += "" if r["as_recorded"] else " (recorded otherwise)"
             print(f"{r['task']}/{r['run']}: {state}, {r['calls']} calls "
-                  f"({r['tool_errors']} errors), {r['tokens']:,} tokens{est}")
+                  f"({r['tool_errors']} errors), {r['tokens']:,} tokens{est}"
+                  + (f"; {r['why']}" if r["why"] else ""))
         ok = sum(r["success"] for r in results)
         print(f"eval: {ok}/{len(results)} runs pass on {len(names)} tasks")
     for b in bad:
@@ -239,7 +245,7 @@ def main(argv):
         else:
             readme.write_text(new, encoding="utf-8")
     want_all = "--allow-fail" not in flags
-    return 1 if bad or (want_all and not all(r["success"] for r in results)) else 0
+    return 1 if bad or (want_all and not all(r["as_recorded"] for r in results)) else 0
 
 
 if __name__ == "__main__":

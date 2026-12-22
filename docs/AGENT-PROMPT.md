@@ -18,9 +18,11 @@ Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 2. Write or edit the model: grid, levels, types, one template per repeated floor, overrides
    for floors that differ. Prefer changing one template line to copying floors. To change an
    existing model, `show <id glob>` or `where <file:line>` finds the line, `edit` replaces it
-   (give the old text exactly) and checks in the same call.
-3. `check` — fix every error, then warnings (W05xx are geometry mistakes).
-4. `test` — the brief; each failure names the requirement line and the value found.
+   (give the old text exactly; the new one may be several lines) and checks in the same call.
+3. `check` — fix every error, then warnings (W05xx are geometry mistakes; W0504 and
+   W0515 to W0519 a gap or a slender member in the frame: `structure` shows the worst per type).
+4. `test` — the brief; each failure names the requirement line and the value found; the last line
+   shows the cost against its limit.
 5. `clash` — overlapping solids; `cost --prices <book>` and `qto` when the brief limits them.
 Write a number that drives the design once, as `let`; `check --set bay=7000` tries another value
 without an edit. Several variants: `option <name>` blocks, then `compare` for one table.
@@ -120,6 +122,7 @@ require space type bedroom area >= 50 m2
 require elements door >= 6
 require level L00..L01 count window >= 4
 require wall material masonry net_side_area >= 200 m2
+require structure warnings = 0        # load path and pre-sizing
 require cost <= 700000
 ```
 Price book (docs/PRICEBOOK.md): `currency TRY`, `item CONC-WALL "Concrete walls" unit m3 price 4000`,

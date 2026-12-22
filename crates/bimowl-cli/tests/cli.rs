@@ -12,6 +12,24 @@ fn bimowl(args: &[&str]) -> Output {
 }
 
 #[test]
+fn a_closed_pipe_ends_quietly() {
+    let house = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/house");
+    for args in [["check", house], ["show", house], ["stats", house]] {
+        let mut run = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .args(args)
+            .args((args[0] == "show").then_some("*"))
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .expect("bimowl binary runs");
+        drop(run.stdout.take());
+        let out = run.wait_with_output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&out.stderr), "", "{args:?}");
+        assert_eq!(out.status.code(), Some(141), "{args:?}");
+    }
+}
+
+#[test]
 fn render_says_what_is_missing() {
     let house = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/house");
     let said = |args: &[&str]| {
@@ -482,4 +500,29 @@ fn compare_puts_options_side_by_side() {
     }
     assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), got);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn edit_puts_several_lines_for_one() {
+    let dir = std::env::temp_dir().join(format!("bimowl-edit-lines-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("m.bimowl");
+    let f = file.to_str().unwrap();
+    std::fs::write(&file, "a\r\nb\r\nc\r\n").unwrap();
+    let edit = |line: &str, old: &str, new: &str| {
+        let o = bimowl(&["edit", f, "--line", line, "--old", old, "--new", new]);
+        assert!(o.status.success(), "{o:?}");
+        String::from_utf8_lossy(&o.stdout).into_owned()
+    };
+    assert!(edit("2", "b", "x\ny\n").contains("later lines moved down by 1"));
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "a\r\nx\r\ny\r\nc\r\n"
+    );
+    edit("4", "c", "");
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "a\r\nx\r\ny\r\n\r\n"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
 }

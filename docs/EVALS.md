@@ -9,7 +9,8 @@ recorded sessions replayed against the current bimowl (`python3 scripts/eval.py`
 - `task.json` — `{"start": null | "start" | "<path from the repo root>", "model": ".", "max_calls": N}`:
   the workspace starts empty, from the task's `start/` folder or from a copy of the path
   given. An optional `"expect": [["shots", "<regex>"], …]` asks for what a brief cannot see: the
-  output of `bimowl shots <model>` after the last call must match. `evals/start/` holds examples as they were when the runs were recorded; the examples
+  output of `bimowl shots <model>` after the last call must match (`"structure --loads"` runs
+  `bimowl structure <model> --loads`). `evals/start/` holds examples as they were when the runs were recorded; the examples
   have moved on (regions, rooms), and recorded line edits would no longer fit them.
 The workspace also gets `brief.req` and `examples/sample.prices` (as `sample.prices`). The
 start must fail the brief, or the task measures nothing (the script checks this).
@@ -27,8 +28,11 @@ One JSON object per line:
   "total_tokens": N}` — token counts reported by the model API or agent runner; when a run has none, tokens are estimated as bytes / 4 of the prompt, task,
   messages, arguments and results, and marked "est.".
 
+- `{"type": "outcome", "success": false, "why": "..."}` — the run failed when it was recorded.
+  It stays, counts as a failure in every table, and the script fails if its replay now passes.
+
 ## Score
-A run passes when, after its last call, `check`, `test` (with the task brief) and `clash`
+Limits are set before the first live run and are not moved afterwards. A run passes when, after its last call, `check`, `test` (with the task brief) and `clash`
 are clean, within `max_calls`. Tool errors on the way (a failing `check` the agent then
 fixes) are counted but allowed. `reference.jsonl` runs are hand-written solutions: they
 test the harness and the tasks in CI, they are not agent results.

@@ -81,7 +81,8 @@ Commands:
                      Which elements one source line makes: count per level and
                      the first ids (see the effect of editing a template line).
   edit <file> --line N --old <text> --new <text> [--check <file|dir>]
-                     Replace one line if it still reads <text>, then run check.
+                     Replace one line, by one or several, if it still reads <text>,
+                     then run check.
   mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
                      agent tools, paths relative to the root (default: current
                      directory).
@@ -109,7 +110,21 @@ Options:
   -h, --help       Print this help
   -V, --version    Print the version";
 
+/// What a shell reports for a program stopped by a closed pipe (128 + SIGPIPE).
+const PIPE_CLOSED: i32 = 141;
+
 fn main() -> ExitCode {
+    // `bimowl show … | head`: the reader has seen enough, end like any other program there
+    let report = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |why| {
+        let text = why.payload().downcast_ref::<String>();
+        if text
+            .is_some_and(|t| t.starts_with("failed printing to std") && t.contains("Broken pipe"))
+        {
+            std::process::exit(PIPE_CLOSED);
+        }
+        report(why);
+    }));
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Err(why) = load::read_sets(&args) {
         eprintln!("bimowl: {why}\n  hint: bimowl check tower.bimowl --set bay=8100 --option slim");
@@ -1253,8 +1268,17 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
             0 => String::new(),
             n => format!(", {n} not judged yet (stage: {})", p.stage().name()),
         };
+        // how much of the budget is left, so that nobody has to ask `cost` for it
+        let spent = b.reqs.iter().zip(&out).find_map(|(r, o)| {
+            let cost = matches!(r.subject, bimowl_brief::Subject::Cost) && !o.later;
+            cost.then(|| {
+                let r = r.to_string();
+                format!("; {} (now {})", r.trim_start_matches("require "), o.got)
+            })
+        });
+        let spent = spent.unwrap_or_default();
         println!(
-            "{}: {} passed, {failed} failed{rest}",
+            "{}: {} passed, {failed} failed{rest}{spent}",
             if b.name.is_empty() { &p.name } else { &b.name },
             out.len() - failed - later
         );
@@ -1792,10 +1816,6 @@ fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>)
             return ExitCode::from(1);
         }
     };
-    if new.contains('\n') {
-        println!("{file}:{n}:1 error E0901 --new must be one line\n  hint: one edit per line");
-        return ExitCode::from(1);
-    }
     let mut lines: Vec<&str> = src.split('\n').collect();
     let current = lines
         .get(n.wrapping_sub(1))
@@ -1819,12 +1839,21 @@ fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>)
     } else {
         ""
     };
-    let replaced = format!("{new}{cr}");
+    // several lines may stand in for one; a line end after the last is not one more line
+    let new: Vec<&str> = new.strip_suffix('\n').unwrap_or(new).lines().collect();
+    let count = new.len().max(1);
+    let replaced = format!("{}{cr}", new.join(&format!("{cr}\n")));
     lines[n - 1] = &replaced;
     if !write_out(file, lines.join("\n").as_bytes()) {
         return ExitCode::from(1);
     }
-    println!("edit: {file}:{n} replaced");
+    match count {
+        1 => println!("edit: {file}:{n} replaced"),
+        c => println!(
+            "edit: {file}:{n} replaced by {c} lines; later lines moved down by {}",
+            c - 1
+        ),
+    }
     match check_model {
         Some(m) => check(m, true),
         None => ExitCode::SUCCESS,

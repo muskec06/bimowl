@@ -390,3 +390,18 @@ fn what_hangs_free_is_said() {
     assert_eq!((a.nodes.len(), a.loads.len()), (0, 0));
     same_total(&a, &down);
 }
+
+#[test]
+fn gaps_come_before_sizes() {
+    let hint = |more: &str| {
+        let src = format!("{FRAME}load * live 20\nrule column stress max 2\n{more}");
+        let l = MemLoader([("m.bimowl".to_string(), src)].into());
+        let m = load_sources("m.bimowl", &l);
+        let p = m.project.unwrap();
+        let all = warnings(&p, &bimowl_geom::build(&p), &m.origins);
+        let slim = all.iter().find(|d| d.code == "W0518").unwrap();
+        slim.hint.clone().unwrap()
+    };
+    assert!(hint("").starts_with("try section"));
+    assert!(hint("override L01\n  remove column at B/2\n").starts_with("close the gaps"));
+}

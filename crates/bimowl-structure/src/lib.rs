@@ -399,7 +399,19 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
     let path = path(p, g);
     let mut out = findings(p, &path, origins);
     let all = check(p, g, &path, &take_down(p, g));
-    out.extend(presize::findings(p, &all, origins));
+    let gaps = !out.is_empty();
+    out.extend(
+        presize::findings(p, &all, origins)
+            .into_iter()
+            .map(|mut d| {
+                // a missing column changes what the others carry
+                if gaps && let Some(h) = d.hint.as_mut() {
+                    *h =
+                        format!("close the gaps in the load path first, loads will move; then {h}");
+                }
+                d
+            }),
+    );
     bimowl_core::resolve::finish_diags(out)
 }
 
