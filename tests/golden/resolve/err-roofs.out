@@ -1,0 +1,17 @@
+err-roofs.bimowl:11:3 error E0110 no slab on L00 falls: nothing to reach up to
+  hint: e.g. slab S20 within A/1 .. D/3 fall 33 north south
+err-roofs.bimowl:12:3 error E0110 give one of `height` and `under roof`
+  hint: `under roof` goes up to the slab with `fall` on the same level
+err-roofs.bimowl:13:3 error E0110 `eaves` belongs to a slab with `fall`
+  hint: e.g. slab S20 within A/1 .. D/3 fall 33 north south eaves 600
+err-roofs.bimowl:15:3 error E0110 a slab with `fall` needs straight sides and no corner that goes in
+  hint: write one slab for each wing
+err-roofs.bimowl:16:3 error E0110 a slab with `fall` needs straight sides and no corner that goes in
+  hint: write one slab for each wing
+err-roofs.bimowl:19:3 error E0110 slab lid falls and takes no void yet
+  hint: write the roof as slabs beside the void
+err-roofs.bimowl:20:3 error E0110 a wall under a roof is straight
+  hint: give the curved one a height
+err-roofs.bimowl:21:3 error E0110 a curtain wall does not reach up to a roof
+  hint: give it a height, or use another type
+8 errors

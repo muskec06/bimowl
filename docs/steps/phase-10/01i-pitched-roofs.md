@@ -9,4 +9,4 @@
 
 **Done when:** a house with a gable roof passes every check and oracle; push.
 
-**Out of scope:** Hipped roofs, dormers, rafters and tiles.
+**Out of scope:** Dormers, voids and chimneys in the roof, rafters and tiles.

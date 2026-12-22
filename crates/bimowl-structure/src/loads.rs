@@ -261,9 +261,20 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
         if e.kind() == Kind::Space || grounded(if slab { b.z1 } else { b.z0 }) {
             continue;
         }
+        // a roof that falls stands on what the load path says
+        let roof = it.pitched.as_ref().and_then(|_| {
+            let s = path.slabs.iter().find(|s| s.slab == i)?;
+            let on = s.on.iter().filter_map(|x| match x {
+                On::Element(o) => rank.get(o).copied(),
+                On::Ground => None,
+            });
+            Some(on.collect::<Vec<_>>())
+        });
         let mut foot = Near::new(
             &posts,
-            if e.kind() == Kind::Beam || slab {
+            if let Some(on) = roof {
+                on
+            } else if e.kind() == Kind::Beam || slab {
                 below(b.z0, 0.0)
             } else {
                 below(b.z0, SEAT)

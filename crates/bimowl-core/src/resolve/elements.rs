@@ -13,8 +13,8 @@ use crate::lang::ast::{
 };
 use crate::model::{
     Anchor, Arc, ArcEdge, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Load,
-    Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing, Ramp, Slab, Space, Stair,
-    Wall, WallPath, Window,
+    Look, Mm, Opening, OpeningHost, Parking, Pitch, Point2, Project, Railing, Ramp, Slab, Space,
+    Stair, Wall, WallPath, Window,
 };
 use std::collections::HashSet;
 
@@ -823,6 +823,13 @@ impl B<'_, '_> {
                         "e.g. from A/1 arc 2000 to D/1; in a loop it follows a corner",
                     );
                 }
+                if has("under") && has("height") {
+                    return combo(
+                        self,
+                        "give one of `height` and `under roof`",
+                        "`under roof` goes up to the slab with `fall` on the same level",
+                    );
+                }
                 if e.kind == ElemKind::Beam && along.is_some() && !bows.is_empty() {
                     return combo(
                         self,
@@ -883,6 +890,7 @@ impl B<'_, '_> {
                             wall_type: String::new(),
                             path,
                             height: num("height"),
+                            under: has("under"),
                         })
                     } else {
                         ElementData::Beam(Beam {
@@ -1110,11 +1118,41 @@ impl B<'_, '_> {
                 };
                 let mut refs: Vec<GridRef> = boundary.iter().map(|a| a.grid.clone()).collect();
                 refs.dedup();
+                let fall = e.clauses.iter().find_map(|c| match c {
+                    Clause::Fall(percent, to) => Some((*percent, to.clone())),
+                    _ => None,
+                });
+                let eaves = e.clauses.iter().find_map(|c| match c {
+                    Clause::Eaves(v) => Some(*v),
+                    _ => None,
+                });
+                let pitch = match (fall, eaves) {
+                    (None, Some(_)) => {
+                        return combo(
+                            self,
+                            "`eaves` belongs to a slab with `fall`",
+                            "e.g. slab S20 within A/1 .. D/3 fall 33 north south eaves 600",
+                        );
+                    }
+                    (fall, eaves) => fall.map(|(percent, to)| Pitch {
+                        percent,
+                        to,
+                        eaves: eaves.unwrap_or(0.0).max(0.0),
+                    }),
+                };
+                if pitch.is_some() && (!arcs.is_empty() || !self.convex(&boundary)) {
+                    return combo(
+                        self,
+                        "a slab with `fall` needs straight sides and no corner that goes in",
+                        "write one slab for each wing",
+                    );
+                }
                 let body = match e.kind {
                     ElemKind::Slab => Body::Ready(ElementData::Slab(Slab {
                         slab_type: String::new(),
                         boundary,
                         balcony: false,
+                        pitch,
                     })),
                     ElemKind::Space => Body::Ready(ElementData::Space(Space {
                         usage: head.clone().unwrap_or_default(),
@@ -1314,6 +1352,18 @@ impl B<'_, '_> {
             }
         }
         None
+    }
+
+    /// Whether an outline turns one way only.
+    fn convex(&self, b: &[Anchor]) -> bool {
+        let q: Vec<Point2> = b.iter().filter_map(|a| self.cx.grid.resolve(a)).collect();
+        let n = q.len();
+        let turn = |i: usize| {
+            let (a, b, c) = (q[i], q[(i + 1) % n], q[(i + 2) % n]);
+            (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
+        };
+        let turns: Vec<f64> = (0..n).map(turn).collect();
+        turns.iter().all(|t| *t >= -EPS) || turns.iter().all(|t| *t <= EPS)
     }
 
     /// A circle as four points round to the left, the rise of each quarter, and its name.
@@ -1690,7 +1740,54 @@ impl B<'_, '_> {
             self.cx.origins.push(d.loc);
             out.push(el);
         }
+        self.roofs(&out);
         out
+    }
+
+    /// What belongs together under a roof that falls.
+    fn roofs(&mut self, all: &[Element]) {
+        let from = self.cx.origins.len() - all.len();
+        let roof = |level: &str| {
+            let on = all.iter().filter(|e| e.level == level);
+            on.filter(|e| matches!(&e.data, ElementData::Slab(s) if s.pitch.is_some()))
+                .map(|e| e.name.as_str())
+                .collect::<Vec<_>>()
+        };
+        for (i, e) in all.iter().enumerate() {
+            let loc = self.cx.origins[from + i];
+            match &e.data {
+                ElementData::Wall(w) if w.under => {
+                    let curtain = self.cx.types.wall.get(&w.wall_type);
+                    let (msg, hint) = if roof(&e.level).is_empty() {
+                        (
+                            format!("no slab on {} falls: nothing to reach up to", e.level),
+                            "e.g. slab S20 within A/1 .. D/3 fall 33 north south",
+                        )
+                    } else if matches!(w.path, WallPath::Arc { .. }) {
+                        (
+                            "a wall under a roof is straight".to_string(),
+                            "give the curved one a height",
+                        )
+                    } else if curtain.is_some_and(|t| t.curtain.is_some()) {
+                        (
+                            "a curtain wall does not reach up to a roof".to_string(),
+                            "give it a height, or use another type",
+                        )
+                    } else {
+                        continue;
+                    };
+                    self.cx.error(loc, "E0110", msg, Some(hint.into()));
+                }
+                ElementData::Opening(Opening {
+                    host: OpeningHost::Slab { slab, .. },
+                }) if roof(&e.level).contains(&slab.as_str()) => {
+                    let msg = format!("slab {slab} falls and takes no void yet");
+                    let hint = "write the roof as slabs beside the void";
+                    self.cx.error(loc, "E0110", msg, Some(hint.into()));
+                }
+                _ => {}
+            }
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1983,9 +2080,18 @@ pub(super) fn dump(p: &Project) -> String {
                 let (a, b) = p
                     .wall_endpoints(&w.path)
                     .map_or((None, None), |(a, b)| (Some(a), Some(b)));
-                format!("{} {}-{}{}", w.wall_type, pt(a), pt(b), bow(&w.path))
+                let under = if w.under { " under roof" } else { "" };
+                format!("{} {}-{}{}{under}", w.wall_type, pt(a), pt(b), bow(&w.path))
             }
-            ElementData::Slab(sl) => format!("{} [{}]", sl.slab_type, poly(&sl.boundary)),
+            ElementData::Slab(sl) => {
+                let fall = sl.pitch.as_ref().map(|f| {
+                    let to: Vec<&str> = f.to.iter().map(|l| l.name()).collect();
+                    let (percent, eaves) = (f.percent, mm(f.eaves));
+                    format!(" fall {percent} {} eaves {eaves}", to.join(" "))
+                });
+                let fall = fall.unwrap_or_default();
+                format!("{} [{}]{fall}", sl.slab_type, poly(&sl.boundary))
+            }
             ElementData::Railing(r) => {
                 let (a, b) = p
                     .wall_endpoints(&r.path)

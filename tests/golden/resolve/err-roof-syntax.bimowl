@@ -1,0 +1,10 @@
+building "T"
+grid x A B at 0 5000
+grid y 1 2 at 0 5000
+level L00 at 0
+type slab S20 thickness 200 material concrete
+override L00
+  slab S20 within A/1 .. B/2 fall 500 south
+  slab S20 within A/1 .. B/2 fall 30 up
+  slab S20 within A/1 .. B/2 fall 30 south south
+  slab S20 within A/1 .. B/2 fall

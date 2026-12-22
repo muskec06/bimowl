@@ -300,7 +300,9 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
         if thick <= 0.0 || under.is_empty() {
             continue;
         }
-        let Some(plan) = g.items[s.slab].solids.first().map(|s| &s.profile) else {
+        let it = &g.items[s.slab];
+        let plan = it.pitched.as_ref().map(|r| &r.plan);
+        let Some(plan) = plan.or(it.solids.first().map(|s| &s.profile)) else {
             continue;
         };
         let mut key: Vec<u64> = vec![plan.area().to_bits(), plan.perimeter().to_bits()];

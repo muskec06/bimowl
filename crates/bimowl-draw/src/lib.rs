@@ -12,6 +12,7 @@
 use bimowl_core::model::{Arc, ElementData, Kind, Mm, OpeningHost, Point2, Project, Track};
 use bimowl_core::resolve::count;
 use bimowl_geom::poly::covers;
+use bimowl_geom::roof::{Face, Pitched};
 use bimowl_geom::{Geometry, Item, Profile};
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -578,6 +579,10 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         .extend(on.iter().flat_map(|(_, it)| it.arcs.iter().copied()));
     // slab edges and slab voids, in projection
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Slab) {
+        if let Some(r) = &it.pitched {
+            roof(r, &it.id.to_string(), &mut d);
+            continue;
+        }
         for s in &it.solids {
             if let Profile::Polygon { outer, holes } = &s.profile {
                 let id = Some(it.id.to_string());
@@ -595,10 +600,16 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
 
     // walls: cut pieces minus the openings at the cut height; low walls in projection
     let mut cut_walls = Vec::new();
+    // without those that the cut meets where the roof comes down
+    let mut measured = Vec::new();
     let slab_arcs = d.arcs.len();
     for (i, it) in on.iter().filter(|(_, it)| it.kind == Kind::Wall) {
         let id = it.id.to_string();
-        for s in &it.solids {
+        let solids = match &it.pitched {
+            Some(r) => r.at(z),
+            None => it.solids.clone(),
+        };
+        for s in &solids {
             let Some(band) = outline(&s.profile) else {
                 continue;
             };
@@ -652,6 +663,9 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
                     Some(&id),
                     Shape::Hatch(r.clone(), it.material.clone()),
                 );
+                if it.pitched.is_none() {
+                    measured.push(r.clone());
+                }
                 cut_walls.push(r);
             }
         }
@@ -814,11 +828,59 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
     let mut under = Drawing::default();
     grid(p, &out, &mut under);
     d.prims.splice(0..0, under.prims);
-    dimensions(p, (level, lv.elevation), &out, &cut_walls, &mut d);
+    dimensions(p, (level, lv.elevation), &out, &measured, &mut d);
     let n = svg::scale(&d);
     labels::settle_dims(&mut d, n);
     annotate(p, &on, &cut_walls, &ups, n, &mut d);
     Some(d)
+}
+
+/// A roof from below: its edge, its ridges and hips, and an arrow down each face.
+fn roof(r: &Pitched, id: &str, d: &mut Drawing) {
+    let layer = "S-SLAB-EDGE";
+    if let Some(edge) = outline(&r.plan) {
+        d.push(layer, Some(id), Shape::Polygon(edge.to_vec()));
+    }
+    let on = |q: Point2, a: Point2, b: Point2| {
+        let l = len(sub(b, a)).max(1e-9);
+        ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)).abs() / l < 1.0
+    };
+    for (i, f) in r.faces.iter().enumerate() {
+        let n = f.ring.len();
+        for k in 0..n {
+            let (a, b) = (f.ring[k], f.ring[(k + 1) % n]);
+            // an edge that a face before this one has too
+            let shared = r.faces[..i].iter().any(|o| {
+                let m = o.ring.len();
+                (0..m).any(|j| {
+                    let (c, e) = (o.ring[j], o.ring[(j + 1) % m]);
+                    on(a, c, e) && on(b, c, e)
+                })
+            });
+            if shared && len(sub(b, a)) > 1.0 {
+                d.push(layer, Some(id), Shape::Line(a, b));
+            }
+        }
+        let (tail, tip) = fall(f);
+        d.push(layer, Some(id), Shape::Line(tail, tip));
+        let l = len(sub(tip, tail)).max(1e-9);
+        let u = Point2::new((tip.x - tail.x) / l, (tip.y - tail.y) / l);
+        for side in [1.0, -1.0] {
+            let q = add(tip, u, -l / 5.0);
+            let q = add(q, Point2::new(-u.y, u.x), side * l / 12.0);
+            d.push(layer, Some(id), Shape::Line(q, tip));
+        }
+    }
+}
+
+/// The arrow of a roof face, from its tail to its tip: down, through its middle.
+fn fall(f: &Face) -> (Point2, Point2) {
+    let c = f.centre();
+    let l = f.climb.x.hypot(f.climb.y).max(1e-9);
+    let u = Point2::new(-f.climb.x / l, -f.climb.y / l);
+    let way = f.ring.iter().map(|q| (q.x - c.x) * u.x + (q.y - c.y) * u.y);
+    let down = way.fold(0.0, f64::max).min(3000.0) * 0.6;
+    (add(c, u, -down), add(c, u, down))
 }
 
 /// A stair or ramp from its foot to its head; width and text of a ramp.
@@ -965,6 +1027,41 @@ fn annotate(
             .collect();
         let c = at[field.take(&places, 0.0)];
         d.push("A-STAIR", Some(id), Shape::Text(c, TEXT, text.into()));
+    }
+    // how steep each roof face is, beside its arrow
+    for (_, it) in on {
+        for f in it
+            .pitched
+            .iter()
+            .filter(|_| it.kind == Kind::Slab)
+            .flat_map(|r| &r.faces)
+        {
+            let (tail, tip) = fall(f);
+            let l = len(sub(tip, tail)).max(1e-9);
+            let u = Point2::new((tip.x - tail.x) / l, (tip.y - tail.y) / l);
+            let side = Point2::new(-u.y, u.x);
+            let text = format!("{}%", r1(f.percent()).trim_end_matches(".0"));
+            let b = labels::text_box(tail, TEXT, &text, n);
+            let half = (b.2 - b.0).hypot(b.3 - b.1) / 2.0 + margin;
+            let mid = add(tail, u, l / 2.0);
+            let mut at = Vec::new();
+            for k in [0.0, 0.3, -0.3, 0.6, -0.6] {
+                for x in [1.0, -1.0, 1.6, -1.6] {
+                    at.push(add(add(mid, u, k * l), side, x * half));
+                }
+            }
+            let places: Vec<_> = at
+                .iter()
+                .enumerate()
+                .map(|(i, c)| (vec![labels::text_box(*c, TEXT, &text, n)], i as f64 * 0.1))
+                .collect();
+            let c = at[field.take(&places, margin)];
+            d.push(
+                "A-ANNO",
+                Some(&it.id.to_string()),
+                Shape::Text(c, TEXT, text),
+            );
+        }
     }
     // the radius of each circle that walls, floors or holes follow, once
     let mut told: Vec<(Point2, f64)> = Vec::new();

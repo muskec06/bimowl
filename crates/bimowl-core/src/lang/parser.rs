@@ -1520,13 +1520,13 @@ fn elem_rules(
         Wall => (
             true,
             &[
-                "along", "from", "to", "arc", "loop", "circle", "offset", "height", "as",
+                "along", "from", "to", "arc", "loop", "circle", "offset", "height", "under", "as",
             ],
             &[&["along", "from", "loop", "circle"]],
         ),
         Slab => (
             true,
-            &["within", "outline", "circle", "as"],
+            &["within", "outline", "circle", "fall", "eaves", "as"],
             &[&["within", "outline", "circle"]],
         ),
         Beam => (
@@ -1850,6 +1850,37 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "railing" => Clause::Railing(c.name("a railing type")?),
         "width" => Clause::Width(c.number("a width")?),
         "thickness" => Clause::Thickness(c.number("a thickness")?),
+        "fall" => {
+            let from = c.span();
+            let percent = c.number("how steep it is, in percent")?;
+            if !(1.0..=300.0).contains(&percent) {
+                let msg = format!("a fall is 1 to 300 percent, not {percent}");
+                return Err(err(from, "E0011", msg).hint("33 is about 18 degrees, 100 is 45"));
+            }
+            let mut to = Vec::new();
+            while to.is_empty()
+                || matches!(c.peek_at(0), Some(Tok::Ident(w)) if Look::parse(w).is_some())
+            {
+                let (w, span) = c.ident("the side it falls to: north, south, east or west")?;
+                match Look::parse(&w) {
+                    Some(l) if !to.contains(&l) => to.push(l),
+                    Some(_) => {
+                        return Err(err(span, "E0011", format!("\"{w}\" is there twice")));
+                    }
+                    None => {
+                        let msg = format!("expected north, south, east or west, found \"{w}\"");
+                        let hint = "e.g. fall 33 north south (a gable roof)";
+                        return Err(err(span, "E0011", msg).hint(hint));
+                    }
+                }
+            }
+            Clause::Fall(percent, to)
+        }
+        "eaves" => Clause::Eaves(c.number("how far the roof goes on past its outline")?),
+        "under" => {
+            c.word("roof")?;
+            Clause::UnderRoof
+        }
         "lean" => {
             let mut ways = Vec::new();
             while ways.is_empty() || matches!(c.peek_at(0), Some(Tok::Num(..))) {

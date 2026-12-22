@@ -56,3 +56,10 @@
 - Run: `cargo run -q -p bimowl-cli -- qto tests/fixtures/round`
 - Decision: D-084
 - Open: a round floor has no round façade or edge beam yet (01f); shading in the GLB is faceted; an imported IFC keeps chords, not arcs
+
+### phase-10/01f-curved-walls — done (6b0dc12)
+- What exists: `Track` (`at`, `local`, `strip`, `points`), `WallPath::Arc`, `Project::wall_track` (bimowl-core); `arc` and `circle` for walls and railings; `bows` in ifcin recover.rs; `bends` (true arcs in plan and DXF)
+- Next step will use: bimowl-glb writer, examples/podium-tower and tests/fixtures/round as test models
+- Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/round -o /tmp/round.svg`
+- Decision: D-085
+- Open: no live agent has built a curved wall yet; no dimensions on arcs; `rooms` between curved walls see the straight way; a slab's arcs are chords after an import; elevations show slab edges dashed (D-045), also where they overhang

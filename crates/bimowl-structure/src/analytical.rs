@@ -8,9 +8,10 @@
 //! What is not a member (infill walls, balconies, stairs, railings) is a point load at the head
 //! of the column or wall that carries it. Holes in walls are not cut.
 
-use crate::{BESIDE, Body, On, Path, SEAT, TOUCH, TakeDown, Weight, at, body, len, sub};
+use crate::{BESIDE, Body, On, Path, SEAT, TOUCH, TakeDown, Weight, at, away, body, len, sub};
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section, Track};
 use bimowl_geom::poly::{covers, inside};
+use bimowl_geom::roof::Face;
 use bimowl_geom::{Geometry, Profile};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
@@ -168,6 +169,46 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         // a parapet ends below any level: its top stays where it is
         let (z0, z1) = (level(b.z0), level(b.z1));
         let z1 = if z1 > z0 { z1 } else { b.z1 };
+        // up to a roof: its top there, so that both share their nodes
+        if let Some(r) = &g.items[*i].pitched {
+            let over = p
+                .elements
+                .iter()
+                .zip(&g.items)
+                .filter(|(e, _)| e.level == p.elements[*i].level && e.kind() == Kind::Slab)
+                .filter_map(|(_, it)| it.pitched.as_ref())
+                .find(|o| away(line.at(line.length() / 2.0, 0.0).0, &o.plan) < TOUCH);
+            let Some(over) = over else { continue };
+            let top = |q: Point2| over.underside(q).unwrap_or(z0);
+            let mut us: Vec<Mm> = vec![0.0, line.length()];
+            us.extend(r.faces.iter().map(|f| line.local(f.at).0));
+            us.retain(|u| *u > -TOUCH && *u < line.length() + TOUCH);
+            us.sort_by(|a, b| b.total_cmp(a));
+            us.dedup_by(|a, b| (*a - *b).abs() < TOUCH);
+            let foot = [nodes.at(line.a, z0), nodes.at(line.b, z0)];
+            for n in foot {
+                nodes.list[n].fixed |= on.contains(&On::Ground);
+            }
+            let mut outline = foot.to_vec();
+            for u in us {
+                let q = line.at(u, 0.0).0;
+                let n = nodes.at(q, top(q).max(z0));
+                if !outline.contains(&n) {
+                    outline.push(n);
+                }
+                heads.entry(*i).or_default().push(n);
+            }
+            surfaces.push(Surface {
+                name: p.elements[*i].id().to_string(),
+                element: *i,
+                thickness: p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness),
+                area: ring_area(&outline, &nodes, &line),
+                outline,
+                holes: Vec::new(),
+                inner: Vec::new(),
+            });
+            continue;
+        }
         // a curved wall is as many flat ones as it has chords
         let turns = line.points();
         for (k, q) in turns.windows(2).enumerate() {
@@ -336,6 +377,8 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
             });
         }
     }
+    // the plane of a surface that is part of a roof
+    let mut planes: HashMap<usize, &Face> = HashMap::new();
     for s in &path.slabs {
         let (ElementData::Slab(x), Some(b)) = (&p.elements[s.slab].data, &bodies[s.slab]) else {
             continue;
@@ -344,6 +387,29 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
             continue;
         };
         if s.on.contains(&On::Ground) {
+            continue;
+        }
+        // a roof: one surface for each face, without the eaves
+        if let Some(r) = &g.items[s.slab].pitched {
+            let thickness = p.types.slab.get(&x.slab_type).map_or(0.0, |t| t.thickness);
+            for (k, f) in r.inner.iter().enumerate() {
+                let corners = f.ring.iter().map(|q| nodes.at(*q, f.bottom(*q)));
+                let along = f.climb.x.hypot(f.climb.y).hypot(1.0);
+                let plan = Profile::Polygon {
+                    outer: f.ring.clone(),
+                    holes: Vec::new(),
+                };
+                planes.insert(surfaces.len(), f);
+                surfaces.push(Surface {
+                    name: format!("{}#{}", p.elements[s.slab].id(), k + 1),
+                    element: s.slab,
+                    thickness,
+                    outline: corners.collect(),
+                    holes: Vec::new(),
+                    inner: Vec::new(),
+                    area: plan.area() * along / 1e6,
+                });
+            }
             continue;
         }
         let z = level(b.z1);
@@ -359,7 +425,7 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         });
     }
     // every node that lies in a surface belongs to it
-    for s in &mut surfaces {
+    for (k, s) in surfaces.iter_mut().enumerate() {
         let Some(b) = &bodies[s.element] else {
             continue;
         };
@@ -379,6 +445,12 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
             if z < z0 - TOUCH || z > z1 + TOUCH || own.contains(&n) {
                 continue;
             }
+            if let Some(f) = planes.get(&k) {
+                if (z - f.bottom(q)).abs() < TOUCH && covers(&f.ring, &[q]) {
+                    s.inner.push(n);
+                }
+                continue;
+            }
             let within = match (slab, b.plan.first()) {
                 (true, Some(Profile::Polygon { outer, holes })) => {
                     covers(outer, &[q]) && !holes.iter().any(|h| inside(q, h))
@@ -395,6 +467,16 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
     out.nodes = nodes.list;
     out.loads = loads(&out, &heads, down);
     out
+}
+
+/// Area of an upright ring of nodes over a wall's line, in m².
+fn ring_area(ring: &[usize], nodes: &Nodes, line: &Track) -> f64 {
+    let at = |n: usize| (line.local(nodes.plan(n)).0, nodes.list[n].at[2]);
+    let twice: f64 = (0..ring.len())
+        .map(|i| (at(ring[i]), at(ring[(i + 1) % ring.len()])))
+        .map(|(a, b)| a.0 * b.1 - b.0 * a.1)
+        .sum();
+    (twice / 2.0).abs() / 1e6
 }
 
 fn part(w: Weight, share: f64) -> Weight {

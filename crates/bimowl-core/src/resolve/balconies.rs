@@ -132,6 +132,7 @@ impl B<'_, '_> {
                     at(s.from, edge),
                 ],
                 balcony: true,
+                pitch: None,
             });
             let head = e.head.as_ref().map(|h| h.text.clone());
             let mut parts = vec![(ElemKind::Slab, s.name.clone(), head, slab)];

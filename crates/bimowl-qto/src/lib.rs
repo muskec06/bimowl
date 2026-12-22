@@ -172,6 +172,8 @@ fn vol(ps: &[Prism]) -> Mm {
 fn height(it: &Item) -> Mm {
     let z = |(a, b): (Mm, Mm), s: &Prism| (a.min(s.z0), b.max(s.z1));
     let (z0, z1) = it.solids.iter().fold((Mm::MAX, Mm::MIN), z);
+    // the slices of a gable end half a slice below its tip
+    let z1 = it.pitched.as_ref().map_or(z1, |r| r.highest());
     (z1 - z0).max(0.0)
 }
 
@@ -195,6 +197,28 @@ fn plan(it: &Item) -> (Mm, Mm) {
     // round edges are longer than their chords
     let round: Mm = it.arcs.iter().map(|x| x.length() - x.chords()).sum();
     (a, p + round)
+}
+
+/// Plan area at the foot of an imported wall whose ends lean in evenly, like a gable's: its
+/// layers are cut at half their height, so the lowest is a little too short.
+fn foot(it: &Item) -> Option<Mm> {
+    let mut layers: Vec<(Mm, Mm, Mm)> = Vec::new();
+    for s in &it.solids {
+        match layers.iter_mut().find(|l| (l.0 - s.z0).abs() < 0.01) {
+            Some(l) => l.2 += s.profile.area(),
+            None => layers.push((s.z0, s.z1, s.profile.area())),
+        }
+    }
+    layers.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let [a, b, c, ..] = layers[..] else {
+        return None;
+    };
+    // what a layer loses to the next, by height
+    let mid = |l: (Mm, Mm, Mm)| (l.0 + l.1) / 2.0;
+    let loss = |x: (Mm, Mm, Mm), y: (Mm, Mm, Mm)| (x.2 - y.2) / (mid(y) - mid(x)).max(1e-9);
+    let (first, next) = (loss(a, b), loss(b, c));
+    let even = first > 1e-6 && (first - next).abs() < 0.01 * first;
+    even.then(|| a.2 + first * (mid(a) - a.0))
 }
 
 /// Steps of a stair, if its solids are equal steps on top of each other.
@@ -233,7 +257,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 let th = t.wall.get(&w.wall_type).map_or(0.0, |x| x.thickness);
                 let h = height(it);
                 let (length, gross) = if th > 0.0 {
-                    (plan(it).0 / th, vol(&it.solids) / th)
+                    (foot(it).unwrap_or(plan(it).0) / th, vol(&it.solids) / th)
                 } else {
                     (0.0, 0.0)
                 };

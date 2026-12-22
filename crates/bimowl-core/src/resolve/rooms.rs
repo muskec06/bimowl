@@ -215,6 +215,7 @@ impl B<'_, '_> {
                         end: on_lines.point(ends[1]),
                     },
                     height: r.height,
+                    under: false,
                 });
                 self.push(
                     li,

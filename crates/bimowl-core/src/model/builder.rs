@@ -179,6 +179,7 @@ impl ProjectBuilder {
             slab_type: slab_type.into(),
             boundary,
             balcony: false,
+            pitch: None,
         };
         self.element(level, name, ElementData::Slab(s))
     }
@@ -212,6 +213,7 @@ impl ProjectBuilder {
             wall_type: wall_type.into(),
             path,
             height: None,
+            under: false,
         };
         self.element(level, name, ElementData::Wall(w))
     }

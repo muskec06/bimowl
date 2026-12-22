@@ -168,6 +168,8 @@ and kind and must not contain `/`.
 | `slab S25 within A/1 .. H/6` | `A-1.H-6` |
 | `slab S25 outline A/1 C/1 C/3 A/3 as odd`, `outline A/1 arc 2000 C/1 C/3 A/3 as bow` | needs `as` |
 | `slab S25 circle B/2 radius 9000` (also `space`, `void`) | `B-2` |
+| `slab S20 within A/1 .. D/3 fall 33 north south [eaves 500]` (roof) | as for slabs |
+| `wall W20 along A, D under roof` | as for walls |
 | `beam B50 along * [drop 100]` | one per bay: `1.A-B` |
 | `beam B50 from A/1 to C/3 as diag` | needs `as` |
 | `railing R11 along 1 from A to B [offset -1500]`, `from … to …`, `loop …`, `arc`, `circle` | as for walls |
@@ -183,6 +185,13 @@ and kind and must not contain `/`.
 | `parking along 1 from A to F aisle north [6000] [size 2500x5000] [offset 2500]`, `from … to …` | `1.A-F` |
 
 Meaning of the clauses:
+- `fall 33 north south` (slabs): a roof that falls 33 % to each side named: one for a single pitch,
+  two for a gable, four for a hipped roof. It sits on its level: its underside is there at the
+  outline, and `eaves 500` carries it on past the outline, further down. `thickness` is square to
+  the faces, `area` is that of the faces. The outline has straight sides and no corner that goes
+  in (one slab per wing); voids are not possible yet.
+- `under roof` (straight walls, on the level of the roof): up to the roof, as a gable or a ridge
+  wall. The walls under the eaves are those of the storey below.
 - `lean 1500 south [600 east]` (columns): the head is that far beside the foot. The foot is at the
   point; what the head carries, and the columns above it, go where the head is. The `section` is
   the level cut. `structure` says how hard it pushes its floors sideways; what holds that push is
@@ -285,7 +294,7 @@ walls or columns), W0503 door/window/opening past a joined wall end, W0504 colum
 column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
-W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0515 beam end on nothing, W0516 slab side free for more than
+W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing, W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and

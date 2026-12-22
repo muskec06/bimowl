@@ -125,7 +125,25 @@ impl Ifc<'_> {
             // the plane it lies in: level, or upright along the first edge
             let at = |n: usize| a.nodes[x.outline[n]].at;
             let (kind, name) = type_name(self.p, x.element);
-            let (normal, side) = if kind == Kind::Slab {
+            let flat = (0..x.outline.len()).all(|k| (at(k)[2] - at(0)[2]).abs() < 1e-6);
+            let (normal, side) = if kind == Kind::Slab && !flat {
+                // a roof face: square to its first two sides
+                let d = |i: usize, j: usize| [0, 1, 2].map(|k| at(j)[k] - at(i)[k]);
+                let (a, b) = (d(0, 1), d(1, 2));
+                let unit = |v: [f64; 3]| {
+                    let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-9);
+                    v.map(|c| real(c / l))
+                };
+                let n = [
+                    a[1] * b[2] - a[2] * b[1],
+                    a[2] * b[0] - a[0] * b[2],
+                    a[0] * b[1] - a[1] * b[0],
+                ];
+                (
+                    self.st.add("IFCDIRECTION", &list(unit(n))),
+                    self.st.add("IFCDIRECTION", &list(unit(a))),
+                )
+            } else if kind == Kind::Slab {
                 (up, east)
             } else {
                 let (b, c) = (at(0), at(1));

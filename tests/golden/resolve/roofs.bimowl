@@ -1,0 +1,12 @@
+building "T"
+grid x A..C every 5000
+grid y 1..3 every 4000
+level L00 at 0 use t
+level RF at 3000
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+template t
+  slab S20 within A/1 .. C/3
+override RF
+  slab S20 within A/1 .. C/3 fall 40 north south eaves 500 as lid
+  wall W20 along A, C under roof

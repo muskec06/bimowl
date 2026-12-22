@@ -330,14 +330,47 @@ fn same_section(a: &Section, b: &Section) -> bool {
 }
 
 fn outline(solids: &[Prism]) -> Vec<Anchor> {
+    // a pitched slab comes as layers: the hull of all of them
+    if solids.iter().any(|s| (s.z0 - solids[0].z0).abs() > 1.0) {
+        let all = solids.iter().flat_map(|s| points(&s.profile)).collect();
+        return hull(all).into_iter().map(anchor).collect();
+    }
     let p = solids.first().map(|s| points(&s.profile));
     p.unwrap_or_default().into_iter().map(anchor).collect()
+}
+
+/// Convex outline around points, counter-clockwise.
+fn hull(mut p: Vec<Point2>) -> Vec<Point2> {
+    p.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
+    let mut half = |back: bool| {
+        let mut h: Vec<Point2> = Vec::new();
+        for q in &p {
+            while let [.., a, b] = h[..] {
+                if (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x) > 1.0 {
+                    break;
+                }
+                h.pop();
+            }
+            h.push(*q);
+        }
+        if !back {
+            p.reverse();
+        }
+        h.pop();
+        h
+    };
+    let mut out = half(false);
+    out.extend(half(true));
+    out
 }
 
 /// Height of a flat slab; of a pitched one, its volume over its largest side.
 fn slab_thickness(it: &Item, s: &Said) -> Mm {
     let (z0, z1) = heights(&it.solids);
     let volume: Mm = it.solids.iter().map(Prism::volume).sum();
+    if let (true, Some(t)) = (it.solids.len() > 1, s.layers) {
+        return t;
+    }
     match s.side {
         Some(a) if it.solids.len() > 1 && a > 0.0 => (volume / a).min(z1 - z0),
         _ => z1 - z0,
@@ -409,6 +442,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         |a, b| close(a.thickness, b.thickness),
                     ),
                     path: path_of(bent.map(|x| &x.0), (start, end)),
+                    under: false,
                     height: Some(z1 - z0),
                 })
             }
@@ -424,6 +458,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 ),
                 boundary: outline(&it.solids),
                 balcony: s.balcony,
+                pitch: None,
             }),
             Kind::Column => {
                 // its foot: a raking column is a stack of layers

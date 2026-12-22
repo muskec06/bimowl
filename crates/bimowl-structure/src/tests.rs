@@ -677,3 +677,56 @@ override L02
     let (_, _, w) = read(&model("400", "A..B/1+(0,1000)"));
     assert!(w.iter().any(|d| d.contains("W0515")), "{w:?}");
 }
+
+/// A gable roof rests on the walls under its eaves and on the gable walls; a wall that ends below
+/// it carries nothing.
+#[test]
+fn a_roof_rests_on_what_reaches_it() {
+    let model = |ridge: &str| {
+        format!(
+            "building \"T\"
+grid x A B at 0 9000
+grid y 1..3 every 4000
+level L00 at 0
+level RF at 3000
+type wall W20 thickness 200 material concrete
+type slab S20 thickness 200 material concrete
+load * live 1
+override L00
+  wall W20 along 1, 3
+  wall W20 along A, B
+  wall W20 along 2
+override RF
+  slab S20 within A/1 .. B/3 fall 50 north south eaves 400 as lid
+  wall W20 along A, B under roof
+{ridge}"
+        )
+    };
+    let on = |src: &str| {
+        let (p, path, w) = read(src);
+        let names: Vec<String> = path.slabs[0]
+            .on
+            .iter()
+            .map(|x| match x {
+                On::Element(i) => p.elements[*i].id().to_string(),
+                On::Ground => "ground".into(),
+            })
+            .collect();
+        let (_, a, down) = frame_of(src);
+        same_total(&a, &down);
+        assert_eq!(a.loose(), Vec::<usize>::new());
+        assert!(w.is_empty(), "{w:?}");
+        let g = bimowl_geom::build(&p);
+        let all = check(&p, &g, &path, &down);
+        let span = all.iter().find(|c| c.measure == "span/thickness");
+        (names.join(" "), span.unwrap().from)
+    };
+    let (open, w) = on(&model(""));
+    assert!(!open.contains("L00/wall/2.A-B"), "{open}");
+    assert!(open.contains("L00/wall/1.A-B") && open.contains("RF/wall/A.1-3"));
+    // from wall to wall, and half of that with one under the ridge
+    assert!((w - 7800.0).abs() < 200.0, "{w}");
+    let (held, w) = on(&model("  wall W20 along 2 under roof\n"));
+    assert!(held.contains("RF/wall/2.A-B"), "{held}");
+    assert!((w - 3800.0).abs() < 200.0, "{w}");
+}

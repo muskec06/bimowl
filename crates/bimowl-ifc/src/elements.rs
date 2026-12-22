@@ -8,6 +8,7 @@
 use super::Ifc;
 use super::step::{Ref, list, opt, real, s};
 use bimowl_core::model::{Arc, Edge, ElementData, Kind, OpeningHost, Point2, ifc_global_id};
+use bimowl_geom::roof::{Face, Foot, Pitched};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
 use bimowl_qto::{Measure, Takeoff};
 use std::collections::BTreeMap;
@@ -109,6 +110,88 @@ impl Ifc<'_> {
             &format!("{prof},{pos},{way},{}", real(l)),
         );
         self.swept(&[solid])
+    }
+
+    /// Pieces under planes that fall.
+    fn pitched(&mut self, p: &Pitched, base: f64) -> Ref {
+        let faces = p.faces.iter();
+        let solids: Vec<Ref> = faces.map(|f| self.face(f, base)).collect();
+        self.swept(&solids)
+    }
+
+    /// A roof face: its outline in its own plane, extruded upright. A piece of a wall: its side,
+    /// extruded across.
+    fn face(&mut self, f: &Face, base: f64) -> Ref {
+        let dir = |v: [f64; 3]| list(v.map(real));
+        let g = f.climb.x.hypot(f.climb.y);
+        let (outer, origin, z, x, way, depth) = match f.foot {
+            Foot::Under(t) => {
+                let l = g.hypot(1.0);
+                let z = [-f.climb.x / l, -f.climb.y / l, 1.0 / l];
+                // level, square to the way up
+                let x = [f.climb.y / g.max(1e-9), -f.climb.x / g.max(1e-9), 0.0];
+                let y = [-z[2] * x[1], z[2] * x[0], z[0] * x[1] - z[1] * x[0]];
+                let o = [f.at.x, f.at.y, f.z - t];
+                let local = |q: &Point2| {
+                    let d = [q.x - o[0], q.y - o[1], f.top(*q) - t - o[2]];
+                    let on = |v: [f64; 3]| d[0] * v[0] + d[1] * v[1] + d[2] * v[2];
+                    Point2::new(on(x), on(y))
+                };
+                let ring: Vec<Point2> = f.ring.iter().map(local).collect();
+                (ring, o, z, x, [0.0, y[2], z[2]], t)
+            }
+            Foot::Level(z0) => {
+                // along the wall, and to its right
+                let long = |i: usize| {
+                    let (a, b) = (f.ring[i], f.ring[(i + 1) % f.ring.len()]);
+                    (
+                        (b.x - a.x).hypot(b.y - a.y),
+                        Point2::new(b.x - a.x, b.y - a.y),
+                    )
+                };
+                let (l, d) = match long(0).0 + 1e-6 >= long(1).0 {
+                    true => long(0),
+                    false => long(1),
+                };
+                let u = Point2::new(d.x / l, d.y / l);
+                let r = Point2::new(u.y, -u.x);
+                let on = |q: &Point2, v: Point2| (q.x - f.at.x) * v.x + (q.y - f.at.y) * v.y;
+                let ends = |v: Point2| {
+                    let all = f.ring.iter().map(|q| on(q, v));
+                    all.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)))
+                };
+                let ((u0, u1), (r0, r1)) = (ends(u), ends(r));
+                let top = |s: f64| f.top(Point2::new(f.at.x + u.x * s, f.at.y + u.y * s));
+                let mut side = vec![Point2::new(u0, z0), Point2::new(u1, z0)];
+                for s in [u1, u0] {
+                    if top(s) - z0 > 1e-3 {
+                        side.push(Point2::new(s, top(s)));
+                    }
+                }
+                let o = [f.at.x + r.x * r0, f.at.y + r.y * r0, 0.0];
+                let (z, x) = ([r.x, r.y, 0.0], [u.x, u.y, 0.0]);
+                (side, o, z, x, [0.0, 0.0, 1.0], r1 - r0)
+            }
+        };
+        let lift = |q: &Point2| match f.foot {
+            Foot::Level(_) => Point2::new(q.x, q.y - base),
+            Foot::Under(_) => *q,
+        };
+        let outer = outer.iter().map(lift).collect();
+        let origin = match f.foot {
+            Foot::Level(_) => origin,
+            Foot::Under(_) => [origin[0], origin[1], origin[2] - base],
+        };
+        let holes = Vec::new();
+        let prof = self.profile(&Profile::Polygon { outer, holes }, &[]);
+        let pt = self.st.add("IFCCARTESIANPOINT", &dir(origin));
+        let (z, x) = (dir(z), dir(x));
+        let z = self.st.add("IFCDIRECTION", &z);
+        let x = self.st.add("IFCDIRECTION", &x);
+        let pos = self.st.add("IFCAXIS2PLACEMENT3D", &format!("{pt},{z},{x}"));
+        let way = self.st.add("IFCDIRECTION", &dir(way));
+        let args = format!("{prof},{pos},{way},{}", real(depth));
+        self.st.add("IFCEXTRUDEDAREASOLID", &args)
     }
 
     fn swept(&mut self, solids: &[Ref]) -> Ref {
@@ -218,9 +301,10 @@ impl Ifc<'_> {
                 | ElementData::Ramp(_)
                 | ElementData::Railing(_) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
-                    let shape = match (&it.slope, &it.rake) {
-                        (Some(s), _) => self.leaning(s, base),
-                        (_, Some(r)) => self.raking(r, base),
+                    let shape = match (&it.slope, &it.rake, &it.pitched) {
+                        (Some(s), ..) => self.leaning(s, base),
+                        (_, Some(r), _) => self.raking(r, base),
+                        (.., Some(p)) => self.pitched(p, base),
                         _ => self.detailed(it, base),
                     };
                     let (ent, pt) = match e.kind() {

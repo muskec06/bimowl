@@ -78,7 +78,14 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
                     None => [0.0, 0.0, 1.0],
                 };
                 add(flat(true), n);
-                add(flat(false), n.map(|v| -v));
+                add(
+                    flat(false),
+                    if so.level_foot {
+                        [0.0, 0.0, -1.0]
+                    } else {
+                        n.map(|v| -v)
+                    },
+                );
                 let holes = so.holes.iter().map(|h| (h, -1.0));
                 for (ring, sign) in std::iter::once((&so.outer, 1.0)).chain(holes) {
                     for k in 0..ring.len() {

@@ -27,7 +27,7 @@ evals() {
 
 # IFC validation with IfcOpenShell (CI job ifc-validate is the oracle, D-007)
 ifc() {
-  python3 scripts/ifc-validate.py examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking >/tmp/bimowl-ifc.log 2>&1 \
+  python3 scripts/ifc-validate.py examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs >/tmp/bimowl-ifc.log 2>&1 \
     || { grep error /tmp/bimowl-ifc.log | head -10; return 1; }
   python3 scripts/ifc-validate.py --detail high examples/house >>/tmp/bimowl-ifc.log 2>&1 \
     || { grep error /tmp/bimowl-ifc.log | head -10; return 1; }
@@ -37,7 +37,7 @@ ifc() {
 
 # analytical models: valid, connected, loads of the take-down (D-074)
 analytical() {
-  python3 scripts/analytical-check.py examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking >/tmp/bimowl-analytical.log 2>&1 \
+  python3 scripts/analytical-check.py examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs >/tmp/bimowl-analytical.log 2>&1 \
     || { grep error /tmp/bimowl-analytical.log | head -8; return 1; }
 }
 
@@ -62,13 +62,13 @@ ids() {
 
 # quantities from a model against those from its re-imported IFC (D-049; CI runs every example)
 roundtrip() {
-  python3 scripts/ifc-roundtrip.py examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking >/tmp/bimowl-roundtrip.log 2>&1 \
+  python3 scripts/ifc-roundtrip.py examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs >/tmp/bimowl-roundtrip.log 2>&1 \
     || { grep error /tmp/bimowl-roundtrip.log | head -8; return 1; }
 }
 
 # DXF plans audited by ezdxf (D-043)
 dxf() {
-  python3 scripts/dxf-check.py examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking >/tmp/bimowl-dxf.log 2>&1 \
+  python3 scripts/dxf-check.py examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs >/tmp/bimowl-dxf.log 2>&1 \
     || { grep -v ": ok$" /tmp/bimowl-dxf.log | head -8; return 1; }
 }
 
@@ -76,7 +76,7 @@ dxf() {
 glb() {
   [ -d target/node/node_modules/gltf-validator ] \
     || { echo "glb: skipped (gltf-validator not installed; CI job ifc-validate checks it)"; return 0; }
-  NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking >/tmp/bimowl-glb.log 2>&1 \
+  NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house examples/residential-6 examples/podium-tower tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs >/tmp/bimowl-glb.log 2>&1 \
     || { head -8 /tmp/bimowl-glb.log; return 1; }
 }
 

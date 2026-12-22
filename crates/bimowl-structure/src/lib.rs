@@ -16,7 +16,7 @@
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
-use bimowl_geom::{Geometry, Item, Prism, Profile};
+use bimowl_geom::{Geometry, Item, Pitched, Prism, Profile};
 use std::collections::{BTreeMap, HashSet};
 
 /// Distances under this (mm) count as touching.
@@ -160,6 +160,10 @@ fn body(i: usize, it: &Item) -> Option<Body<'_>> {
         b.foot = Some(&low.profile);
         return Some(b);
     }
+    if let (Some(r), Some(_)) = (&it.pitched, it.solids.first()) {
+        let low = it.solids.iter().map(|s| s.z0).fold(f64::MAX, f64::min);
+        return Some(around(i, it.kind, vec![&r.plan], (low, r.highest())));
+    }
     let of = |v: fn(&Prism) -> Mm| it.solids.iter().map(v);
     let z = (
         of(|s| s.z0).fold(f64::MAX, f64::min),
@@ -203,6 +207,25 @@ fn around<'a>(i: usize, kind: Kind, plan: Vec<&'a Profile>, (z0, z1): (Mm, Mm)) 
                 .all(|q| flat(q.x, b.low.x, b.high.x) && flat(q.y, b.low.y, b.high.y));
     }
     b
+}
+
+/// Whether a body reaches up to a roof somewhere on its plan.
+pub(crate) fn meets_roof(r: &Pitched, b: &Body) -> bool {
+    let mut at = vec![b.mid()];
+    for plan in &b.plan {
+        if let Profile::Polygon { outer, .. } = plan {
+            let n = outer.len();
+            at.extend((0..n).flat_map(|i| [outer[i], at2(outer[i], outer[(i + 1) % n])]));
+        }
+    }
+    let low = at.into_iter().filter(|q| away(*q, &r.plan) < TOUCH);
+    let low = low.filter_map(|q| r.underside(q)).reduce(f64::min);
+    low.is_some_and(|z| b.z1 >= z - TOUCH && b.z0 < b.z1)
+}
+
+/// The middle between two points.
+fn at2(a: Point2, b: Point2) -> Point2 {
+    at(a, b, 0.5)
 }
 
 /// Columns and bearing walls.
@@ -365,13 +388,20 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
         if grounded(b.z1) {
             on.push(On::Ground);
         } else {
+            let roof = g.items[b.i].pitched.as_ref();
+            let reaches = |o: &&Body| match roof {
+                Some(r) => meets_roof(r, o),
+                None => o.z1 >= b.z0 - TOUCH,
+            };
             let carriers: Vec<&Body> = posts
                 .iter()
-                .filter(|o| o.z0 < b.z0 - TOUCH && o.z1 >= b.z0 - TOUCH)
+                .filter(|o| o.z0 < b.z0 - TOUCH || roof.is_some() && o.z0 < b.z1)
+                .filter(reaches)
                 .chain(
                     beams
                         .iter()
-                        .filter(|o| o.z1 >= b.z0 - TOUCH && o.z1 <= b.z1 + TOUCH),
+                        .filter(|o| o.z1 <= b.z1 + TOUCH)
+                        .filter(reaches),
                 )
                 .filter(|o| {
                     o.low.x < b.high.x + BESIDE

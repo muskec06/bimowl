@@ -11,7 +11,7 @@
 
 use bimowl_core::model::{
     Anchor, Arc, ArcEdge, Element, ElementData, ElementId, Frame, Infill, Kind, Mm, Opening,
-    OpeningHost, Point2, Project, RailingType, Section, Track, Worn,
+    OpeningHost, Point2, Project, RailingType, Section, Track, Wall, Worn,
 };
 use std::collections::{BTreeMap, HashMap};
 
@@ -21,12 +21,14 @@ pub mod joins;
 pub mod parking;
 pub mod poly;
 pub mod rake;
+pub mod roof;
 pub mod shots;
 pub mod site;
 pub mod slope;
 pub mod sun;
 
 pub use rake::Rake;
+pub use roof::{Pitched, Roof};
 pub use slope::Slope;
 
 /// Height used for walls, columns and spaces on the top level when none is given.
@@ -111,6 +113,9 @@ pub struct Item {
     pub slope: Option<Slope>,
     /// The exact body of a leaning column; `solids` are then its slices, from the foot up.
     pub rake: Option<Rake>,
+    /// The exact body of a roof slab that falls or of a wall under one; `solids` are then its
+    /// slices.
+    pub pitched: Option<Pitched>,
     /// The true curves behind runs of chords in its outline.
     pub arcs: Vec<Arc>,
 }
@@ -331,6 +336,27 @@ pub fn build(p: &Project) -> Geometry {
     // (level, wall name) → voids to cut; (level, slab name) → holes
     let mut wall_voids: HashMap<(String, String), Vec<Prism>> = HashMap::new();
     let mut slab_holes: HashMap<(String, String), Vec<Vec<Point2>>> = HashMap::new();
+    // (level, roof) of every slab that falls
+    let roofs: Vec<(&str, usize, Roof)> = p
+        .elements
+        .iter()
+        .enumerate()
+        .filter_map(|(i, e)| {
+            let ElementData::Slab(s) = &e.data else {
+                return None;
+            };
+            let th = t.slab.get(&s.slab_type).map_or(0.0, |x| x.thickness);
+            let (ring, z) = (cx.polygon(&s.boundary), cx.elevation(&e.level));
+            let pitch = s.pitch.as_ref().filter(|_| ring.len() > 2)?;
+            Some((e.level.as_str(), i, Roof::new(ring, pitch, th, z)))
+        })
+        .collect();
+    // the one over the middle of a wall that goes up to it
+    let roof_over = |e: &Element, w: &Wall, line: &Track| {
+        let mid = line.at(line.length() / 2.0, 0.0).0;
+        let mut on = roofs.iter().filter(|r| w.under && r.0 == e.level);
+        on.find(|r| r.2.covers(mid)).map(|r| &r.2)
+    };
     let mut walls = BTreeMap::new();
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Wall(w) = &e.data else {
@@ -341,10 +367,12 @@ pub fn build(p: &Project) -> Geometry {
         };
         let th = t.wall.get(&w.wall_type).map_or(0.0, |x| x.thickness);
         let z = cx.elevation(&e.level);
-        walls.insert(
-            i,
-            (line, th, (z, z + w.height.unwrap_or(cx.storey(&e.level)))),
-        );
+        let top = match roof_over(e, w, &line) {
+            Some(r) => r.highest(&line).max(z),
+            None if w.under => z,
+            None => z + w.height.unwrap_or(cx.storey(&e.level)),
+        };
+        walls.insert(i, (line, th, (z, top)));
     }
     let spans = joins::spans(p, &walls);
     for (i, e) in p.elements.iter().enumerate() {
@@ -353,6 +381,7 @@ pub fn build(p: &Project) -> Geometry {
         let (mut material, mut solids) = (String::new(), Vec::new());
         let mut slope = None;
         let mut rake = None;
+        let mut pitched = None;
         let mut parts = Vec::new();
         let mut arcs = cx.arcs(e);
         match &e.data {
@@ -364,7 +393,12 @@ pub fn build(p: &Project) -> Geometry {
                     let pieces = spans
                         .get(&i)
                         .map_or_else(|| vec![(0.0, line.length())], joins::Span::pieces);
-                    for (u0, u1) in pieces {
+                    if w.under {
+                        let r = roof_over(e, w, &line);
+                        pitched = r.and_then(|r| r.wall(&line, th / 2.0, &pieces, z));
+                        solids = pitched.as_ref().map(Pitched::slices).unwrap_or_default();
+                    }
+                    for (u0, u1) in pieces.into_iter().filter(|_| !w.under) {
                         let (ring, round) = line.strip((-th / 2.0, th / 2.0), u0, u1);
                         arcs.extend(round);
                         solids.push(Prism {
@@ -427,12 +461,16 @@ pub fn build(p: &Project) -> Geometry {
             ElementData::Slab(s) => {
                 let st = t.slab.get(&s.slab_type);
                 material = st.map(|x| x.material.clone()).unwrap_or_default();
-                let profile = Profile::poly(cx.polygon(&s.boundary));
-                solids.push(Prism {
-                    profile,
-                    z0: z - st.map_or(0.0, |x| x.thickness),
-                    z1: z,
-                });
+                if let Some(r) = roofs.iter().find(|r| r.1 == i) {
+                    solids = r.2.slab().slices();
+                    pitched = Some(r.2.slab().clone());
+                } else {
+                    solids.push(Prism {
+                        profile: Profile::poly(cx.polygon(&s.boundary)),
+                        z0: z - st.map_or(0.0, |x| x.thickness),
+                        z1: z,
+                    });
+                }
             }
             ElementData::Beam(b) => {
                 let bt = t.beam.get(&b.beam_type);
@@ -572,6 +610,7 @@ pub fn build(p: &Project) -> Geometry {
             sides: None,
             slope,
             rake,
+            pitched,
             arcs,
         });
     }
@@ -621,6 +660,9 @@ pub fn build(p: &Project) -> Geometry {
             worn.outside.is_some() || worn.inside.is_some(),
             walls.get(&i),
         ) {
+            if items[i].pitched.is_some() {
+                continue;
+            }
             let &(line, thickness, z) = w;
             let out = outside(p, &items, e, (&line, thickness));
             let pieces = spans

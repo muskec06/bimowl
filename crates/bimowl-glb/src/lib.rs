@@ -12,6 +12,7 @@ pub mod svg;
 mod view;
 
 use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
+use bimowl_geom::roof::{Face, Foot};
 use bimowl_geom::{Geometry, Item, Part, Prism, Profile};
 use std::collections::HashSet;
 
@@ -32,6 +33,8 @@ pub struct Solid {
     pub lean: Option<(Point2, Point2)>,
     /// How far the upper face is beside the lower one.
     pub shift: Point2,
+    /// Only the upper face leans.
+    pub level_foot: bool,
 }
 
 impl Solid {
@@ -43,7 +46,8 @@ impl Solid {
 
     /// The point of the lower face at the corner `q`.
     pub fn low(&self, q: Point2) -> (Point2, Mm) {
-        (q, self.z0 + self.lift(q))
+        let lift = if self.level_foot { 0.0 } else { self.lift(q) };
+        (q, self.z0 + lift)
     }
 
     /// The point of the upper face over the corner `q`.
@@ -92,6 +96,7 @@ fn solid(p: &Prism) -> Solid {
         z1: p.z1,
         lean: None,
         shift: Point2::default(),
+        level_foot: false,
     }
 }
 
@@ -140,6 +145,7 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
             z1,
             lean: None,
             shift: Point2::default(),
+            level_foot: false,
         }
     };
     let spans: Vec<(f64, f64, f64, f64)> = voids
@@ -190,6 +196,92 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
     out
 }
 
+/// A piece under a plane that falls, less the holes in it.
+fn under_roof(f: &Face, voids: &[Prism]) -> Vec<Solid> {
+    let whole = |ring: Vec<Point2>, foot: Foot| {
+        let (z0, level_foot) = match foot {
+            Foot::Under(t) => (f.z - t, false),
+            Foot::Level(z) => (z, true),
+        };
+        Solid {
+            outer: ring,
+            holes: Vec::new(),
+            z0,
+            z1: f.z,
+            lean: Some((f.at, f.climb)),
+            shift: Point2::default(),
+            level_foot,
+        }
+    };
+    let Foot::Level(z0) = f.foot else {
+        return vec![whole(f.ring.clone(), f.foot)];
+    };
+    // the way along the wall: its longest side
+    let n = f.ring.len();
+    let sides = (0..n).map(|i| (f.ring[i], f.ring[(i + 1) % n]));
+    let long = |s: &(Point2, Point2)| (s.1.x - s.0.x).hypot(s.1.y - s.0.y);
+    let Some((a, b)) = sides.max_by(|x, y| (long(x) + 1e-6).total_cmp(&long(y))) else {
+        return Vec::new();
+    };
+    let l = long(&(a, b)).max(1e-9);
+    let u = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
+    let v = Point2::new(-u.y, u.x);
+    let along = |q: &Point2| dot(Point2::new(q.x - a.x, q.y - a.y), u);
+    let beside = |q: &Point2| dot(Point2::new(q.x - a.x, q.y - a.y), v);
+    let range = |ring: &[Point2], f: &dyn Fn(&Point2) -> f64| {
+        ring.iter()
+            .map(f)
+            .fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)))
+    };
+    let ((u0, u1), (v0, v1)) = (range(&f.ring, &along), range(&f.ring, &beside));
+    let holes: Vec<(f64, f64, f64, f64)> = voids
+        .iter()
+        .filter_map(|x| {
+            let Profile::Polygon { outer, .. } = &x.profile else {
+                return None;
+            };
+            let (s, t) = (range(outer, &along), range(outer, &beside));
+            let (a, b) = (s.0.max(u0), s.1.min(u1));
+            (b - a > 1e-6 && t.1 > v0 && t.0 < v1).then_some((a, b, x.z0.max(z0), x.z1))
+        })
+        .collect();
+    if holes.is_empty() {
+        return vec![whole(f.ring.clone(), f.foot)];
+    }
+    let mut stops: Vec<f64> = holes.iter().flat_map(|h| [h.0, h.1]).collect();
+    stops.extend([u0, u1]);
+    stops.sort_by(f64::total_cmp);
+    stops.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+    let at = |s: f64, t: f64| Point2::new(a.x + u.x * s + v.x * t, a.y + u.y * s + v.y * t);
+    let mut out = Vec::new();
+    for s in stops.windows(2) {
+        let ring = || vec![at(s[0], v0), at(s[1], v0), at(s[1], v1), at(s[0], v1)];
+        let mid = (s[0] + s[1]) / 2.0;
+        let mut gaps: Vec<(f64, f64)> = holes
+            .iter()
+            .filter(|h| h.0 < mid && h.1 > mid)
+            .map(|h| (h.2, h.3))
+            .collect();
+        gaps.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let mut z = z0;
+        for (g0, g1) in gaps {
+            if g0 > z {
+                let foot = whole(ring(), Foot::Level(z));
+                out.push(Solid {
+                    z1: g0,
+                    lean: None,
+                    ..foot
+                });
+            }
+            z = z.max(g1);
+        }
+        if ring().iter().all(|q| f.top(*q) >= z) {
+            out.push(whole(ring(), Foot::Level(z)));
+        }
+    }
+    out
+}
+
 /// A wall pulled in towards its centre line until it is thinner than any pane.
 fn sheet(w: &Prism) -> Prism {
     let mut w = w.clone();
@@ -235,6 +327,14 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
             .collect()
     } else if detail && !item.parts.is_empty() {
         item.parts.iter().map(drawn).collect()
+    } else if let Some(p) = &item.pitched {
+        let look = match item.kind {
+            Kind::Wall => item.worn.outside.clone(),
+            _ => None,
+        };
+        let look = look.unwrap_or_else(|| worn(&item.material));
+        let faces = p.faces.iter().flat_map(|f| under_roof(f, &item.voids));
+        vec![(look, faces.collect())]
     } else if item.kind == Kind::Wall {
         let all = worn(&item.material);
         let side = |look: &Option<String>| look.clone().unwrap_or_else(|| all.clone());
@@ -273,6 +373,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
                 z1: s.za,
                 lean: Some((s.a, s.lean())),
                 shift: Point2::default(),
+                level_foot: false,
             }],
             _ => item.solids.iter().map(solid).collect(),
         };

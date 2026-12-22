@@ -22,6 +22,7 @@
 //! - W0521 too little height above a ramp: a slab without a void, or a beam
 //! - W0522 parking aisle narrower than its row asks for
 //! - W0523 parking row without a bay
+//! - W0525 window or door that the roof over its wall cuts off
 //!
 //! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
@@ -245,7 +246,12 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                                 && (cross(d, q) / n).abs() < reach
                         })
                 });
-                if !on_wall && !on_column && !on_ramp {
+                // under a roof it ends where the roof comes down
+                // (an imported one is a stack of layers)
+                let it = &g.items[w.idx];
+                let layers = it.solids.iter().any(|s| s.z0 > it.solids[0].z0 + TOUCH);
+                let roofed = it.pitched.is_some() || free(p) && layers;
+                if !on_wall && !on_column && !on_ramp && !roofed {
                     warn(
                         w.idx,
                         "W0502",
@@ -298,14 +304,32 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             }
             Profile::Circle { .. } => None,
         };
-        let pieces: Vec<(f64, f64)> = g.items[wi]
-            .solids
-            .iter()
-            .filter_map(|s| span(&s.profile))
-            .collect();
+        let whole = g.items[wi].pitched.as_ref();
+        let pieces: Vec<(f64, f64)> = match whole {
+            Some(r) => span(&r.plan).into_iter().collect(),
+            None => {
+                let all = g.items[wi].solids.iter();
+                all.filter_map(|s| span(&s.profile)).collect()
+            }
+        };
         let Some((lo, hi)) = it.solids.first().and_then(|s| span(&s.profile)) else {
             continue;
         };
+        // W0525: a hole that the roof cuts off
+        if let (Some(r), Some(s)) = (whole, it.solids.first()) {
+            let up = |u: f64| r.top(line.at(u, 0.0).0).unwrap_or(s.z1);
+            let room = up(lo).min(up(hi)) - s.z1;
+            if room < -TOUCH {
+                let msg = format!(
+                    "{} {} reaches {:.0} mm into the roof over wall {host}",
+                    e.kind().as_str(),
+                    e.id(),
+                    -room
+                );
+                let hint = "move it towards the ridge (at), lower its sill or make it smaller";
+                warn(i, "W0525", msg, hint);
+            }
+        }
         if !pieces
             .iter()
             .any(|(p0, p1)| lo >= p0 - TOUCH && hi <= p1 + TOUCH)

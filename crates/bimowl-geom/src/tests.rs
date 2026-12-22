@@ -283,3 +283,34 @@ fn a_leaning_column_is_a_stack_with_its_volume() {
     }
     assert_eq!(n, 9);
 }
+
+/// Roofs of one, two and four falls against sums by hand, and walls that reach up to them.
+#[test]
+fn roofs_have_their_volume() {
+    let p = example("../tests/fixtures/roofs");
+    let g = build(&p);
+    let of = |id: &str| g.items.iter().find(|i| i.id.to_string() == id).unwrap();
+    let near = |a: f64, b: f64| assert!((a / b - 1.0).abs() < 1e-9, "{a} {b}");
+    // plan with eaves × thickness along the slope
+    let steep = |k: f64| 200.0 * k.hypot(1.0);
+    near(of("RF/slab/house").net_volume(), 11e3 * 9e3 * steep(0.6));
+    near(
+        of("RF/slab/pavilion").net_volume(),
+        5.8e3 * 8.8e3 * steep(0.4),
+    );
+    near(of("GR/slab/garage").net_volume(), 4e3 * 4e3 * steep(0.1));
+    assert_eq!(
+        of("RF/slab/pavilion").pitched.as_ref().unwrap().faces.len(),
+        4
+    );
+    // it sits on its level: the ridge is 4 m × 0.6 over that, plus the thickness
+    let top = of("RF/slab/house").pitched.as_ref().unwrap().highest();
+    near(top, 2900.0 + 2400.0 + steep(0.6));
+    // a gable wall is a triangle under it, less its window
+    let gable = 250.0 * 8000.0 * 2400.0 / 2.0;
+    near(of("RF/wall/C.1-3").net_volume(), gable);
+    near(
+        of("RF/wall/A.1-3").net_volume(),
+        gable - 250.0 * 1200.0 * 1200.0,
+    );
+}

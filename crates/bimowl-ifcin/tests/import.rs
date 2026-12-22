@@ -44,7 +44,7 @@ fn check(ex: &str) {
         let (v, w) = (it.net_volume(), b.net_volume());
         assert!((v - w).abs() <= v.abs() * 0.001, "{ex}: {id} {v} → {w}");
         // a ramp and a leaning column come back in other slices
-        if it.slope.is_none() && it.rake.is_none() {
+        if it.slope.is_none() && it.rake.is_none() && it.pitched.is_none() {
             assert_eq!(b.solids.len(), it.solids.len(), "{ex}: {id}");
         }
         assert_eq!(b.voids.len(), it.voids.len(), "{ex}: {id}");
@@ -285,4 +285,11 @@ fn leaning_columns_round_trip() {
         let there = &m.project.types.column[&b.column_type].section;
         assert_eq!(sort(here), sort(there), "{}", e.id());
     }
+}
+
+/// Roof faces and gable walls come back with their areas and volumes.
+#[test]
+fn roofs_round_trip() {
+    check("../tests/fixtures/roofs");
+    same_takeoff("../tests/fixtures/roofs");
 }

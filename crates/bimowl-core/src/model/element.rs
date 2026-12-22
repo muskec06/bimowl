@@ -95,6 +95,20 @@ pub struct Wall {
     pub path: WallPath,
     /// `None`: up to the next level.
     pub height: Option<Mm>,
+    /// Up to the roof slab that falls over it, instead of a height.
+    pub under: bool,
+}
+
+/// How a roof slab falls. It sits on its level: that is where its underside is at the lowest
+/// side of its outline.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pitch {
+    /// Fall by 100 along the plan.
+    pub percent: f64,
+    /// Sides it falls to: one for a single pitch, two for a gable, four for a hipped roof.
+    pub to: Vec<super::Look>,
+    /// How far it goes on past its outline, all round.
+    pub eaves: Mm,
 }
 
 /// Floor slab; its top is at the level elevation. Voids are [`Opening`]s hosted on the slab.
@@ -105,6 +119,7 @@ pub struct Slab {
     pub boundary: Vec<Anchor>,
     /// Outside the facade: not a floor of the building.
     pub balcony: bool,
+    pub pitch: Option<Pitch>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

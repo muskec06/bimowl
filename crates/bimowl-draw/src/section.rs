@@ -10,6 +10,8 @@
 
 use super::{BUBBLE, Drawing, Labels, Shape, TEXT, circle_points};
 use bimowl_core::model::{AxisDir, Kind, Look, Mm, Point2, Project, SectionCut};
+use bimowl_geom::poly::covers as covers_all;
+use bimowl_geom::roof::Face;
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
 
 /// Distance the drawing extends past the section ends (catches walls centred on the end axes).
@@ -56,15 +58,28 @@ impl Plane {
         };
         hull(r.outline().iter().flat_map(ends).collect())
     }
-    /// The exact body of a ramp or a leaning column as it is seen; `None` for upright ones.
-    fn exact(&self, it: &Item) -> Option<Vec<Point2>> {
+    /// The exact body of a ramp, a leaning column or a roof as it is seen; `None` for upright
+    /// ones.
+    fn exact(&self, it: &Item) -> Option<Vec<Vec<Point2>>> {
         if let Some(r) = &it.slope {
-            return Some(self.seen(r));
+            return Some(vec![self.seen(r)]);
+        }
+        if let Some(r) = &it.pitched {
+            let ends = |f: &Face| -> Vec<Point2> {
+                let at = |q: &Point2| [f.bottom(*q), f.top(*q)].map(|z| Point2::new(self.s(*q), z));
+                f.ring.iter().flat_map(at).collect()
+            };
+            let faces = r.faces.iter().map(ends);
+            // the top of a wall under a roof never goes in
+            return Some(match it.kind {
+                Kind::Wall => vec![hull(faces.flatten().collect())],
+                _ => faces.map(hull).filter(|h| h.len() > 2).collect(),
+            });
         }
         let r = it.rake.as_ref()?;
         let ends =
             |(a, b): (Point2, Point2)| [Point2::new(self.s(a), r.z0), Point2::new(self.s(b), r.z1)];
-        Some(hull(r.edges().into_iter().flat_map(ends).collect()))
+        Some(vec![hull(r.edges().into_iter().flat_map(ends).collect())])
     }
     /// Where the plane cuts a leaning column.
     fn through(&self, r: &Rake) -> Vec<Point2> {
@@ -129,7 +144,12 @@ impl Plane {
         let ring = match (&it.slope, &it.rake) {
             (Some(r), _) => r.outline(),
             (_, Some(r)) => r.edges().into_iter().flat_map(|e| [e.0, e.1]).collect(),
-            _ => Vec::new(),
+            _ => it
+                .pitched
+                .iter()
+                .flat_map(|r| rings(&r.plan))
+                .flatten()
+                .collect(),
         };
         self.extent(&Profile::Polygon {
             outer: ring,
@@ -195,6 +215,40 @@ fn rect_pts(r: Rect) -> Vec<Point2> {
         Point2::new(r.2, r.3),
         Point2::new(r.0, r.3),
     ]
+}
+
+/// A piece under a plane that falls, cut between `a` and `b`, less the holes in it.
+fn under_plane(pl: &Plane, f: &Face, (a, b): (f64, f64), holes: &[Rect]) -> Vec<Vec<Point2>> {
+    let mut stops = vec![a, b];
+    let here = holes.iter().filter(|h| h.2 > a && h.0 < b);
+    stops.extend(here.flat_map(|h| [h.0.max(a), h.2.min(b)]));
+    stops.sort_by(f64::total_cmp);
+    stops.dedup_by(|x, y| (*x - *y).abs() < 1e-6);
+    let mut out = Vec::new();
+    for w in stops.windows(2) {
+        let (p, q) = (pl.at(w[0]), pl.at(w[1]));
+        let mid = (w[0] + w[1]) / 2.0;
+        let mut z = (f.bottom(p), f.bottom(q));
+        let mut gaps: Vec<&Rect> = holes.iter().filter(|h| h.0 < mid && h.2 > mid).collect();
+        gaps.sort_by(|x, y| x.1.total_cmp(&y.1));
+        for h in gaps {
+            if h.1 > z.0 {
+                out.push(rect_pts((w[0], z.0, w[1], h.1)));
+            }
+            z = (z.0.max(h.3), z.1.max(h.3));
+        }
+        let (tp, tq) = (f.top(p), f.top(q));
+        if tp >= z.0 && tq >= z.1 {
+            let mut shape = vec![Point2::new(w[0], z.0), Point2::new(w[1], z.1)];
+            shape.extend(
+                [(w[1], tq, z.1), (w[0], tp, z.0)]
+                    .iter()
+                    .filter_map(|c| (c.1 - c.2 > 1e-3).then_some(Point2::new(c.0, c.1))),
+            );
+            out.push(shape);
+        }
+    }
+    out
 }
 
 /// Layers for a cut element: outline and fill.
@@ -285,6 +339,29 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
             }
             continue;
         }
+        if let (Some(r), Some((line, fill))) = (&it.pitched, cut_layers(it.kind)) {
+            for f in &r.faces {
+                let ring = Profile::Polygon {
+                    outer: f.ring.clone(),
+                    holes: Vec::new(),
+                };
+                for (a, b) in pl.cut(&ring) {
+                    let (a, b) = clip(a, b);
+                    if b - a < 1e-6 {
+                        continue;
+                    }
+                    cut[k] = true;
+                    for shape in under_plane(&pl, f, (a, b), &voids) {
+                        zmin = shape.iter().map(|q| q.y).fold(zmin, f64::min);
+                        zmax = shape.iter().map(|q| q.y).fold(zmax, f64::max);
+                        let filled = Shape::Hatch(shape.clone(), it.material.clone());
+                        d.push(fill, Some(&id), filled);
+                        d.push(line, Some(&id), Shape::Polygon(shape));
+                    }
+                }
+            }
+            continue;
+        }
         if let Some(r) = &it.rake {
             let shape = pl.through(r);
             let s = |q: &Point2| q.x > lo - 1e-6 && q.x < hi + 1e-6;
@@ -371,14 +448,16 @@ impl Behind<'_> {
             return;
         };
         let id = it.id.to_string();
-        if let Some(shape) = self.pl.exact(it) {
+        if let Some(shapes) = self.pl.exact(it) {
             let ((d0, d1), s) = self.pl.whole(it);
             if d1 > 0.0 && d0 <= self.depth && s.0 >= self.range.0 && s.1 <= self.range.1 {
-                for q in &shape {
-                    *zmin = zmin.min(q.y);
-                    *zmax = zmax.max(q.y);
+                for shape in shapes {
+                    for q in &shape {
+                        *zmin = zmin.min(q.y);
+                        *zmax = zmax.max(q.y);
+                    }
+                    d.push(layer, Some(&id), Shape::Polygon(shape));
                 }
-                d.push(layer, Some(&id), Shape::Polygon(shape));
             }
             return;
         }
@@ -545,11 +624,22 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
             });
             continue;
         }
-        if let Some(r) = &it.rake {
+        let heights = match (&it.rake, &it.pitched) {
+            (Some(r), _) => Some((r.z0, r.z1)),
+            (_, Some(r)) => {
+                let low = |f: &Face| f.ring.iter().map(|q| f.bottom(*q)).fold(f64::MAX, f64::min);
+                Some((
+                    r.faces.iter().map(low).fold(f64::MAX, f64::min),
+                    r.highest(),
+                ))
+            }
+            _ => None,
+        };
+        if let Some((z0, z1)) = heights {
             let ((near, _), (s0, s1)) = pl.whole(it);
             seen.push(Seen {
                 it,
-                rect: (s0, r.z0, s1, r.z1),
+                rect: (s0, z0, s1, z1),
                 near,
                 // its box is more than what it hides
                 opaque: false,
@@ -601,6 +691,7 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
     let mut order: Vec<usize> = (0..seen.len()).collect();
     order.sort_by(|&a, &b| seen[a].near.total_cmp(&seen[b].near).then(a.cmp(&b)));
     let mut covers: Vec<Rect> = Vec::new();
+    let mut hulls: Vec<Vec<Point2>> = Vec::new();
     let mut shown = vec![false; seen.len()];
     // cover rects grouped by near depth: an element is hidden only by strictly nearer ones
     let mut k = 0;
@@ -614,10 +705,20 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
             shown[i] = !covers.iter().any(|c| {
                 c.0 <= r.0 + 1e-6 && r.2 <= c.2 + 1e-6 && c.1 <= r.1 + 1e-6 && r.3 <= c.3 + 1e-6
             });
+            if shown[i] && !hulls.is_empty() {
+                let corners = match pl.exact(seen[i].it).filter(|_| !seen[i].pane) {
+                    Some(shapes) => shapes.concat(),
+                    None => rect_pts(r),
+                };
+                shown[i] = !hulls.iter().any(|h| covers_all(h, &corners));
+            }
         }
         for &i in &order[k..j] {
             if seen[i].opaque && shown[i] {
                 covers.push(seen[i].rect);
+            }
+            if shown[i] && seen[i].it.pitched.is_some() {
+                hulls.extend(pl.exact(seen[i].it).into_iter().flatten());
             }
         }
         k = j;
@@ -632,17 +733,17 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
             continue;
         }
         let layer = match v.it.kind {
+            Kind::Slab if v.it.pitched.is_some() => "S-SLAB",
             Kind::Slab => "S-SLAB-EDGE",
             Kind::Wall if v.pane => "A-GLAZ",
             Kind::Wall => "A-WALL",
             Kind::Column | Kind::Beam => "S-COLS",
             k => line_layer(k).unwrap_or("A-WALL-PRJ"),
         };
-        d.push(
-            layer,
-            Some(&v.it.id.to_string()),
-            Shape::Polygon(pl.exact(v.it).unwrap_or_else(|| rect_pts(v.rect))),
-        );
+        let exact = pl.exact(v.it).filter(|_| !v.pane);
+        for shape in exact.unwrap_or_else(|| vec![rect_pts(v.rect)]) {
+            d.push(layer, Some(&v.it.id.to_string()), Shape::Polygon(shape));
+        }
     }
     let (zmin, zmax) = with_levels(p, zmin, zmax);
     let n = super::svg::fit_scale(hi - lo + 6000.0, zmax - zmin + 4000.0);

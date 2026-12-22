@@ -52,8 +52,21 @@ def issues(path):
     return [s.get("message", str(s)) for s in log.statements]
 
 
+def upper_area(g):
+    """Area of the faces that look up: the footprint of a flat slab, more for one that falls."""
+    v, area = g.verts, 0.0
+    for i in range(0, len(g.faces), 3):
+        a, b, c = (v[3 * k:3 * k + 3] for k in g.faces[i:i + 3])
+        p, q = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+        n = (p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0])
+        size = sum(x * x for x in n) ** 0.5
+        if size > 0 and n[2] > 1e-6 * size:
+            area += size / 2
+    return area
+
+
 def kernel(f, kinds):
-    """Volume per kind, and slab footprint area, from IfcOpenShell's geometry kernel (m)."""
+    """Volume per kind, and the area slabs have on top, from IfcOpenShell's geometry kernel (m)."""
     import ifcopenshell.geom
     import ifcopenshell.util.shape
     settings = ifcopenshell.geom.settings()
@@ -65,7 +78,7 @@ def kernel(f, kinds):
             g = ifcopenshell.geom.create_shape(settings, e).geometry
             total += ifcopenshell.util.shape.get_volume(g)
             if kind == "slab":
-                area += ifcopenshell.util.shape.get_footprint_area(g)
+                area += upper_area(g)
         out[(kind, "volume")] = total
         if kind == "slab":
             out[(kind, "area")] = area

@@ -20,8 +20,8 @@ pub use types::density;
 pub use arc::{Arc, ArcEdge, Edge, Track};
 pub use builder::ProjectBuilder;
 pub use element::{
-    Beam, Column, Door, Element, ElementData, Kind, Opening, OpeningHost, Parking, Railing, Ramp,
-    Slab, Space, Stair, Wall, WallPath, Window,
+    Beam, Column, Door, Element, ElementData, Kind, Opening, OpeningHost, Parking, Pitch, Railing,
+    Ramp, Slab, Space, Stair, Wall, WallPath, Window,
 };
 pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef};
 pub use id::{ElementId, ifc_global_id, ifc_global_id_path};

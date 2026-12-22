@@ -128,7 +128,11 @@ fn faces(s: &Shape) -> Vec<Face> {
                 let half = Point2::new(mid.x + so.shift.x / 2.0, mid.y + so.shift.y / 2.0);
                 out.push(Face {
                     rings: vec![quad],
-                    depth: depth(half, (so.z0 + so.z1) / 2.0 + so.lift(mid)),
+                    depth: depth(
+                        half,
+                        (so.z0 + so.z1) / 2.0
+                            + so.lift(mid) * if so.level_foot { 0.5 } else { 1.0 },
+                    ),
                     plane: (
                         -1.5 * S2 * (nx - ny) / m,
                         S6 * (((nx + ny) / 2.0 + nz) / m),
@@ -751,6 +755,7 @@ mod tests {
             z1: 4800.0,
             lean: None,
             shift: at(300.0, -1500.0),
+            level_foot: false,
         };
         let s = Shape {
             id: bimowl_core::model::ElementId::new("L00", bimowl_core::model::Kind::Column, "c"),
@@ -786,6 +791,7 @@ mod tests {
             z1: -3000.0,
             lean: Some((at(1e3, 2e3), at(0.15, -0.05))),
             shift: Point2::default(),
+            level_foot: false,
         };
         let (a, b, c) = top(&so);
         for q in &so.outer {

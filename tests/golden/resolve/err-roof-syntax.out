@@ -1,0 +1,7 @@
+err-roof-syntax.bimowl:7:35 error E0011 a fall is 1 to 300 percent, not 500
+  hint: 33 is about 18 degrees, 100 is 45
+err-roof-syntax.bimowl:8:38 error E0011 expected north, south, east or west, found "up"
+  hint: e.g. fall 33 north south (a gable roof)
+err-roof-syntax.bimowl:9:44 error E0011 "south" is there twice
+err-roof-syntax.bimowl:10:34 error E0011 expected how steep it is, in percent, found end of line
+4 errors

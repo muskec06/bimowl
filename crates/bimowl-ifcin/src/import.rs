@@ -405,11 +405,12 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             let host = rels.voids.get(o).and_then(|h| f.get(*h));
             let host = host.and_then(|h| geo.body(h).ok()).unwrap_or_default();
             let part = |o| host.solids.iter().map(move |h| inside(o, h));
-            let cut: Vec<Prism> = v
+            let mut cut: Vec<Prism> = v
                 .iter()
                 .flat_map(part)
                 .filter_map(|r| r.ok().flatten())
                 .collect();
+            join(&mut cut);
             Some(if cut.is_empty() { v.clone() } else { cut })
         });
         let body = match (hole, openings.get(&e.id)) {
@@ -497,6 +498,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                 slab_type: String::new(),
                 boundary: Vec::new(),
                 balcony: false,
+                pitch: None,
             }), // until `recover`
             arcs: Vec::new(),
         };
@@ -507,6 +509,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             sides: None,
             slope: None,
             rake: None,
+            pitched: None,
             arcs: Vec::new(),
             id: ElementId::new(&element.level, kind, &element.name),
             kind,
@@ -532,6 +535,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         };
         let it = &mut geometry.items[host];
         let mut inner = Vec::new();
+        let before = it.voids.len();
         match body {
             Err(why) => notes.add("W0603", &e.name, format!("not cut: {why}"), e),
             Ok(v) if v.is_empty() => notes.add("W0603", &e.name, "not cut: no body geometry", e),
@@ -542,6 +546,11 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                 }
             }
         }
+        // one hole through a body in layers is still one hole
+        let mut cuts = it.voids.split_off(before);
+        join(&mut cuts);
+        it.voids.append(&mut cuts);
+        join(&mut inner);
         if let Some(&o) = index.get(&e.id) {
             said[o].host = Some(host);
             // what sticks out of the host is not part of the hole
@@ -600,6 +609,31 @@ fn whole(f: &StepFile, geo: &mut Solids, rels: &Rels, e: &Entity) -> Result<Body
         }
     }
     Ok(b)
+}
+
+/// Puts prisms of one outline that stand on each other together.
+fn join(all: &mut Vec<Prism>) {
+    let mut out: Vec<Prism> = Vec::new();
+    for p in all.drain(..) {
+        let below = |o: &&mut Prism| (o.z1 - p.z0).abs() < 0.01 && same(&o.profile, &p.profile);
+        match out.iter_mut().find(below) {
+            Some(o) => o.z1 = p.z1,
+            None => out.push(p),
+        }
+    }
+    *all = out;
+}
+
+/// Whether two outlines are the same, corner by corner.
+fn same(a: &Profile, b: &Profile) -> bool {
+    let (Profile::Polygon { outer: a, .. }, Profile::Polygon { outer: b, .. }) = (a, b) else {
+        return a == b;
+    };
+    let near = |p: &Point2| {
+        b.iter()
+            .any(|q| (p.x - q.x).abs() < 0.01 && (p.y - q.y).abs() < 0.01)
+    };
+    a.len() == b.len() && a.iter().all(near)
 }
 
 /// Cuts `void` from an item: through a slab as a hole of its profile, else as a void prism.
