@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01ca-ramp](steps/phase-10/01ca-ramp.md) | done | ac47fff |
 | [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | done | b62c688 |
 | [01d-podium-example](steps/phase-10/01d-podium-example.md) | done | 9bc5df4 |
-| [01e-round-outlines](steps/phase-10/01e-round-outlines.md) | done | PENDING01E |
+| [01e-round-outlines](steps/phase-10/01e-round-outlines.md) | done | 6d50585 |
 | [01f-curved-walls](steps/phase-10/01f-curved-walls.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
@@ -46,7 +46,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01e-round-outlines — done (PENDING01E)
+### phase-10/01e-round-outlines — done (6d50585)
 - What exists: `Arc` (`between`, `edges`, `through`), `ArcEdge` (bimowl-core model/arc.rs); `arc <rise>` in `outline`, `circle … radius …`; `Item::arcs`, `Drawing::arcs`; tests/fixtures/round in check.sh and CI
 - Next step will use: `Arc::new`, `WallPath`, `joins` (bimowl-geom), `Curtain`, `wall_hole`, `Arc::edges` in the IFC and DXF writers
 - Run: `cargo run -q -p bimowl-cli -- qto tests/fixtures/round`

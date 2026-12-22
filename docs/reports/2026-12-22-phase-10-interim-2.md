@@ -11,7 +11,7 @@ part, curved walls follow before the renderer export.
 | phase-10/01ca-ramp | ac47fff | A leaning ramp with slope and headroom checks. |
 | phase-10/01cb-parking-bays | b62c688 | One line per row; bays that fit between the columns are counted. |
 | phase-10/01d-podium-example | 9bc5df4 | Podium and tower as example, eval task podium-new. |
-| phase-10/01e-round-outlines | PENDING01E | Arched edges and circles with exact areas; true arcs in IFC and DXF. |
+| phase-10/01e-round-outlines | 6d50585 | Arched edges and circles with exact areas; true arcs in IFC and DXF. |
 
 ## Metrics
 | Metric | Value | Previous | Target |
