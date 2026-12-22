@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/06-material-library
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/06b-trees
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -39,11 +39,19 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-shots](steps/phase-8/04a-shots.md) | done | b3f5e52 |
 | [04b-shot-previews](steps/phase-8/04b-shot-previews.md) | done | 6606d0c |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | done | 72ab7da |
-| [06-material-library](steps/phase-8/06-material-library.md) | pending | |
+| [06a-material-library](steps/phase-8/06a-material-library.md) | done | PENDING06A |
+| [06b-trees](steps/phase-8/06b-trees.md) | pending | |
 | [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | pending | |
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-8/06a-material-library — done (PENDING06A)
+- What exists: assets/looks.txt; `bimowl_render::assets` (`all`, `Asset::file`, `fetch`), `Scratch`, `blender(program, script, input)`, `untitled` (PNG without dates); render.py `surface`, `picture`; core `Finish.texture`, `TEXTURES`; `bimowl assets [fetch]`
+- Next step will use: `Asset` list and `fetch.py` for the tree's files, `geom::site::site` bodies, `SiteStmt`, `job` patterns
+- Run: `cargo run -q --release -p bimowl-cli -- assets fetch`, then `render examples/residential-6 --shot street --draft`
+- Decision: D-067
+- Open: full 1920x1080 on 4 CPU cores: 138 s outside, 528 s inside (128 samples); draft 15 s and up to 49 s; Plaster001's real size is an estimate; no interior finishes, rooms look like a bare shell
 
 ### phase-8/05-blender-bridge — done (72ab7da)
 - What exists: crate `bimowl-render` (`render(p, g, shot, Quality, blender, out)`, `job`, `find`, src/render.py inside Blender); `bimowl render --shot <name> [--draft]`; scripts/setup-blender.sh (4.5.9, 38 s); workflow `render` (manual)
@@ -58,13 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 --shot plaza -o /tmp/t.svg`
 - Decision: D-065
 - Open: no shadows, glass is opaque in the preview; tower-30 preview takes 2 s (0.7 s before 03b)
-
-### phase-8/04a-shots — done (b3f5e52)
-- What exists: core model/shot.rs `Shot{name, stand, lens}`, `Stand`, `Compass`, `Tour`; geom `shots::camera(p, g, shot) -> Option<Camera>` (`project`, `right`, `aspect`, `shift`), `blocked`, `sees_building`; geom `sun::position`; `bimowl shots`; W0511 to W0513
-- Next step will use: `Camera::project` (x right, y up in picture widths, depth), svg.rs `Face.plane`, `front`, `cut`, `paint_order`, glb `shapes`, `site`
-- Run: `cargo run -q -p bimowl-cli -- shots examples/house`
-- Decision: D-064
-- Open: `Camera.sun` azimuth is from plan north, not true north; pictures of the shots not looked at yet
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

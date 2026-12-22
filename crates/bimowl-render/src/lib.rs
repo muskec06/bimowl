@@ -4,7 +4,9 @@
 //! D-066): it gets the GLB, a small JSON with camera and light, and a script of ours. Nothing of
 //! it is linked or shipped; GLB and SVG preview work without it.
 
-use bimowl_core::model::{Project, Shot, Stand};
+pub mod assets;
+
+use bimowl_core::model::{Finish, Project, Shot, Stand, TEXTURES};
 use bimowl_geom::Geometry;
 use bimowl_geom::shots::{Camera, camera};
 use bimowl_geom::sun::Sun;
@@ -69,25 +71,49 @@ fn list(v: impl IntoIterator<Item = f64>) -> String {
     format!("[{}]", all.join(","))
 }
 
+/// Every look and material word the GLB may name, with its finish.
+fn surfaces(p: &Project) -> Vec<(&str, Finish)> {
+    let words = ["glass", "masonry", "gypsum", "timber"];
+    let words = TEXTURES.into_iter().chain(words);
+    let mut all: Vec<&str> = p
+        .types
+        .looks
+        .keys()
+        .map(String::as_str)
+        .chain(words)
+        .collect();
+    all.sort();
+    all.dedup();
+    all.into_iter().map(|w| (w, p.types.finish(w))).collect()
+}
+
 /// The JSON render.py reads.
 pub fn job(p: &Project, shot: &Shot, c: &Camera, q: Quality, glb: &str, out: &str) -> String {
     let s = sun(c);
     let inside = !matches!(shot.stand, Stand::Around { .. });
-    let used = p.types.looks.keys().map(String::as_str).chain(["glass"]);
-    let mut glass: Vec<String> = used
-        .map(|name| (name, p.types.finish(name)))
-        .filter(|(_, f)| f.opacity < 1.0)
-        .map(|(name, f)| {
-            let linear = f.colour.map(bimowl_glb::glb::linear);
-            format!("{{\"name\":{},\"colour\":{}}}", text(name), list(linear))
-        })
-        .collect();
-    glass.sort();
-    glass.dedup();
+    let (mut glass, mut patterns) = (Vec::new(), Vec::new());
+    let packs: Vec<assets::Asset> = assets::all().into_iter().filter(|a| a.cached()).collect();
+    for (name, f) in surfaces(p) {
+        let colour = list(f.colour.map(bimowl_glb::glb::linear));
+        let head = format!("{{\"name\":{},\"colour\":{colour}", text(name));
+        if f.opacity < 1.0 {
+            glass.push(head + "}");
+        } else if let Some(a) = packs.iter().find(|a| Some(a.texture) == f.texture)
+            && let Some(file) = a.file()
+        {
+            patterns.push(format!(
+                "{head},\"joints\":{},\"rough\":{},\"pack\":{},\"size\":{}}}",
+                a.texture == "brick",
+                f.rough,
+                text(&file.to_string_lossy()),
+                list([a.size.0 / 1000.0, a.size.1 / 1000.0])
+            ));
+        }
+    }
     let (w, h) = size(c, q);
     let (samples, noise) = match q {
         Quality::Draft => (48, 0.1),
-        Quality::Full => (512, 0.015),
+        Quality::Full => (128, 0.03),
     };
     // a room gets its light through the windows only
     let (exposure, white) = if inside { (3.6, 8500) } else { (0.3, 6500) };
@@ -96,7 +122,7 @@ pub fn job(p: &Project, shot: &Shot, c: &Camera, q: Quality, glb: &str, out: &st
          \"exposure\":{exposure},\"white\":{white},\"sky_strength\":0.12,\"sun_strength\":3.2,\
          \"sun\":{{\"altitude\":{:.3},\"azimuth\":{:.3}}},\
          \"camera\":{{\"eye\":{},\"forward\":{},\"up\":{},\"right\":{},\"focal\":{},\"shift\":{:.6}}},\
-         \"glass\":[{}]}}",
+         \"glass\":[{}],\"patterns\":[{}]}}",
         text(glb),
         text(out),
         s.altitude,
@@ -107,7 +133,8 @@ pub fn job(p: &Project, shot: &Shot, c: &Camera, q: Quality, glb: &str, out: &st
         list(c.right()),
         c.focal,
         c.shift,
-        glass.join(",")
+        glass.join(","),
+        patterns.join(",")
     )
 }
 
@@ -121,14 +148,73 @@ pub fn find(asked: Option<&str>) -> Option<PathBuf> {
     if let Some(p) = var("BIMOWL_BLENDER") {
         return Some(p.into());
     }
-    let home = || var("HOME").map(|h| Path::new(&h).join(".cache"));
-    let cache = var("XDG_CACHE_HOME").map(PathBuf::from).or_else(home);
-    let cached = cache.map(|c| c.join("bimowl/blender/blender"));
+    let cached = cache().map(|c| c.join("blender/blender"));
     let path = var("PATH").unwrap_or_default();
     let on_path = std::env::split_paths(&path)
         .flat_map(|d| [d.join("blender"), d.join("blender.exe")])
         .collect::<Vec<_>>();
     cached.into_iter().chain(on_path).find(|p| p.is_file())
+}
+
+/// Where setup-blender.sh and `bimowl assets fetch` put things.
+pub(crate) fn cache() -> Option<PathBuf> {
+    let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty());
+    let home = || var("HOME").or_else(|| var("USERPROFILE"));
+    let cache = var("XDG_CACHE_HOME").map(PathBuf::from);
+    let cache = cache.or_else(|| Some(Path::new(&home()?).join(".cache")));
+    Some(cache?.join("bimowl"))
+}
+
+/// A folder for the files Blender reads and writes, gone afterwards.
+pub(crate) struct Scratch(PathBuf);
+
+impl Scratch {
+    pub fn new(what: &str) -> Result<Scratch, String> {
+        let name = format!("bimowl-{what}-{}", std::process::id());
+        let dir = std::env::temp_dir().join(name);
+        std::fs::create_dir_all(&dir)
+            .map_err(|e| format!("cannot write {}: {e}", dir.display()))?;
+        Ok(Scratch(dir))
+    }
+
+    pub fn name(&self, file: &str) -> String {
+        self.0.join(file).to_string_lossy().into_owned()
+    }
+
+    /// Writes a file and gives its full name.
+    pub fn write(&self, file: &str, bytes: &[u8]) -> Result<String, String> {
+        let name = self.name(file);
+        std::fs::write(&name, bytes).map_err(|e| format!("cannot write {name}: {e}"))?;
+        Ok(name)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Runs a script of ours in Blender; the error is one line.
+pub(crate) fn blender(program: &Path, script: &str, input: &str) -> Result<(), String> {
+    let ran = Command::new(program)
+        .args([
+            "--background",
+            "--factory-startup",
+            "--python-exit-code",
+            "1",
+        ])
+        .args(["--python", script, "--", input])
+        .output()
+        .map_err(|e| format!("cannot run {}: {e}", program.display()))?;
+    if ran.status.success() {
+        return Ok(());
+    }
+    let all = [ran.stdout, ran.stderr].concat();
+    let all = String::from_utf8_lossy(&all);
+    let last = all.lines().rev().find(|l| l.contains("Error"));
+    let last = last.or(all.lines().last()).unwrap_or("no output");
+    Err(format!("Blender failed: {}", last.trim()))
 }
 
 /// Renders `shot` to the PNG `out`; the error is one line for the user.
@@ -137,58 +223,41 @@ pub fn render(
     g: &Geometry,
     shot: &Shot,
     q: Quality,
-    blender: &Path,
+    program: &Path,
     out: &Path,
 ) -> Result<(), String> {
     let c = camera(p, g, shot).ok_or("the model has nothing to look at")?;
-    let dir = std::env::temp_dir().join(format!("bimowl-render-{}", std::process::id()));
-    let fail = |e: std::io::Error| format!("cannot write {}: {e}", dir.display());
-    std::fs::create_dir_all(&dir).map_err(fail)?;
-    let done = run(p, shot, &c, q, blender, out, &dir);
-    let _ = std::fs::remove_dir_all(&dir);
-    done
+    let tmp = Scratch::new("render")?;
+    let glb = tmp.write("model.glb", &bimowl_glb::glb::write(p, None))?;
+    let png = tmp.name("shot.png");
+    let job = tmp.write("job.json", job(p, shot, &c, q, &glb, &png).as_bytes())?;
+    blender(program, &tmp.write("render.py", SCRIPT.as_bytes())?, &job)?;
+    let picture = std::fs::read(&png).map_err(|e| format!("Blender wrote no picture: {e}"))?;
+    std::fs::write(out, untitled(&picture))
+        .map_err(|e| format!("cannot write {}: {e}", out.display()))
 }
 
-fn run(
-    p: &Project,
-    shot: &Shot,
-    c: &Camera,
-    q: Quality,
-    blender: &Path,
-    out: &Path,
-    dir: &Path,
-) -> Result<(), String> {
-    let name = |f: &str| dir.join(f).to_string_lossy().into_owned();
-    let (glb, png) = (name("model.glb"), name("shot.png"));
-    let write = |f: &str, b: &[u8]| {
-        std::fs::write(dir.join(f), b).map_err(|e| format!("cannot write {f}: {e}"))
-    };
-    write("model.glb", &bimowl_glb::glb::write(p, None))?;
-    write("job.json", job(p, shot, c, q, &glb, &png).as_bytes())?;
-    write("render.py", SCRIPT.as_bytes())?;
-    let ran = Command::new(blender)
-        .args([
-            "--background",
-            "--factory-startup",
-            "--python-exit-code",
-            "1",
-        ])
-        .args(["--python", &name("render.py"), "--", &name("job.json")])
-        .output()
-        .map_err(|e| format!("cannot run {}: {e}", blender.display()))?;
-    if !ran.status.success() || !Path::new(&png).is_file() {
-        let all = [ran.stdout, ran.stderr].concat();
-        let all = String::from_utf8_lossy(&all);
-        let error = |l: &&str| l.contains("Error") || l.contains("error");
-        let last = all.lines().rev().find(error).or(all.lines().last());
-        return Err(format!(
-            "Blender failed: {}",
-            last.unwrap_or("no output").trim()
-        ));
+/// A PNG without its text chunks: Blender writes date and render time there, and the same model
+/// shall give the same bytes.
+fn untitled(png: &[u8]) -> Vec<u8> {
+    let (mut out, mut rest) = (Vec::with_capacity(png.len()), png);
+    if let Some((signature, chunks)) = png.split_at_checked(8) {
+        out.extend(signature);
+        rest = chunks;
     }
-    std::fs::copy(&png, out)
-        .map(|_| ())
-        .map_err(|e| format!("cannot write {}: {e}", out.display()))
+    // length, kind, data, checksum
+    while let Some(head) = rest.first_chunk::<8>() {
+        let length = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize;
+        let Some((chunk, after)) = rest.split_at_checked(length.saturating_add(12)) else {
+            break;
+        };
+        if ![b"tEXt", b"zTXt", b"iTXt", b"tIME"].contains(&&[head[4], head[5], head[6], head[7]]) {
+            out.extend(chunk);
+        }
+        rest = after;
+    }
+    out.extend(rest);
+    out
 }
 
 #[cfg(test)]
@@ -220,7 +289,7 @@ mod tests {
             r#""glb":"m \"x\".glb","out":"o.png","size":[640,360],"samples":48"#,
             r#""eye":[3,-10.1,1.7],"forward":[0,1,0],"up":[0,0,1],"right":[1,0,0],"focal":30"#,
             r#""sun":{"altitude":40.000,"azimuth":230.000}"#,
-            r#"{"name":"tint","colour":[1,0,0]}]}"#,
+            r#"{"name":"tint","colour":[1,0,0]}],"patterns":["#,
             r#""exposure":0.3,"white":6500"#,
         ] {
             assert!(j.contains(want), "{want}\n{j}");
@@ -232,6 +301,19 @@ mod tests {
             job(&p, &p.shots[1], &c, Quality::Full, "", "")
                 .contains(r#""exposure":3.6,"white":8500"#)
         );
+    }
+
+    #[test]
+    fn a_picture_says_nothing_about_when_it_was_made() {
+        let chunk = |kind: &[u8], data: &[u8]| {
+            let n = (data.len() as u32).to_be_bytes();
+            [&n[..], kind, data, b"crc!"].concat()
+        };
+        let (head, end) = (chunk(b"IHDR", b"abc"), chunk(b"IEND", b""));
+        let text = chunk(b"tEXt", b"Date 2026");
+        let png = [&b"\x89PNG\r\n\x1a\n"[..], &head, &text, &end].concat();
+        assert_eq!(untitled(&png), [&png[..8], &head, &end].concat());
+        assert_eq!(untitled(b"short"), b"short");
     }
 
     #[test]

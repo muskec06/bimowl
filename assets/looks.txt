@@ -1,0 +1,13 @@
+# Textures for `bimowl render`, downloaded by `bimowl assets fetch`, never committed.
+# All from ambientCG, which puts every asset under CC0 1.0
+# (https://docs.ambientcg.com/license/, read 2026-12-22). Real size in mm: as ambientCG gives it;
+# Plaster001 has none there, its size is our estimate.
+# texture  asset  width height  licence  sha256  source
+brick Bricks085 2400 1200 CC0-1.0 93202c41a65e6932e77c7c42519ee5433b90150427ae726042c616c188e570a0 https://ambientcg.com/get?file=Bricks085_1K-JPG.zip
+concrete Concrete046 2400 2400 CC0-1.0 72bf4321acbb39ddbc3b786f5996813b2a3cede12efefb47955e97ea9668985b https://ambientcg.com/get?file=Concrete046_1K-JPG.zip
+plaster Plaster001 1500 1500 CC0-1.0 944b4831016e42ace4a89422e4e7190912ca2f7fed6f561354c48ec7bb54d3a4 https://ambientcg.com/get?file=Plaster001_1K-JPG.zip
+wood Wood092 800 800 CC0-1.0 a6b843f19ad944b7faff0a939e86ed58c8e8702d9050dc667bea572d42a709f4 https://ambientcg.com/get?file=Wood092_1K-JPG.zip
+grass Grass004 1400 1400 CC0-1.0 4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469 https://ambientcg.com/get?file=Grass004_1K-JPG.zip
+asphalt Asphalt023L 2500 2500 CC0-1.0 4dc278f2beaefee2a86ebbbd8bbe2a44a7bc74f35bd513cab563d5de03390d68 https://ambientcg.com/get?file=Asphalt023L_1K-JPG.zip
+paving PavingStones130 2300 2300 CC0-1.0 94d065307f5389465afd0bbbc0e55ee990838cec24484a892442b027a8dc826c https://ambientcg.com/get?file=PavingStones130_1K-JPG.zip
+earth Asphalt030 2200 2200 CC0-1.0 0cb663e225780a643b1eb5a7526cf5c67150bea3eb482fe335584b2ff09d9d86 https://ambientcg.com/get?file=Asphalt030_1K-JPG.zip

@@ -2,3 +2,4 @@ look a colour red
 look b colour "12345"
 look c colour "123456" rough 2
 look d colour "123456" shine 1
+look patterned colour "aabbcc" texture bricks

@@ -13,8 +13,8 @@ site ground 6000 south 8000 at -150
 site street south width 7000
 site neighbour west gap 4000 size 9000x10000 height 6500
 
-look render   colour "ece6d8" rough 0.9
-look oak      colour "a9784a" rough 0.6
+look render   colour "ece6d8" rough 0.9 texture plaster
+look oak      colour "a9784a" rough 0.6 texture wood
 
 type wall   W30 thickness 300 material masonry outside render inside plaster
 type wall   W20 thickness 200 material masonry outside render inside plaster

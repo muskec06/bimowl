@@ -9,6 +9,7 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
     AxisDir, Compass, Finish, Ground, Infill, Kind, Lens, Look, Neighbour, Place, Street, SunTime,
+    TEXTURES,
 };
 
 /// A parse error before the file name is attached.
@@ -775,7 +776,7 @@ fn string(c: &mut Cursor, what: &str) -> R<String> {
     }
 }
 
-/// `look <name> colour "<rrggbb>" [rough 0..1] [metal 0..1] [opacity 0..1]`
+/// `look <name> colour "<rrggbb>" [rough 0..1] [metal 0..1] [opacity 0..1] [texture brick]`
 fn look(c: &mut Cursor) -> R<StmtKind> {
     let name = c.name("a look name")?;
     let shape = "e.g. look brick colour \"9a4b3c\" rough 0.9";
@@ -797,9 +798,19 @@ fn look(c: &mut Cursor) -> R<StmtKind> {
         rough: 0.9,
         metal: 0.0,
         opacity: 1.0,
+        texture: None,
     };
     while c.peek().is_some() {
-        let (key, at) = c.ident("rough, metal or opacity")?;
+        let (key, at) = c.ident("rough, metal, opacity or texture")?;
+        if key == "texture" {
+            let (w, at) = c.ident("a texture")?;
+            finish.texture = TEXTURES.into_iter().find(|t| *t == w);
+            if finish.texture.is_none() {
+                return Err(err(at, "E0016", format!("unknown texture \"{w}\""))
+                    .hint(format!("textures: {}", TEXTURES.join(", "))));
+            }
+            continue;
+        }
         let v = c.number("a number from 0 to 1")?;
         if !(0.0..=1.0).contains(&v) {
             return Err(err(at, "E0030", format!("{key} {v}: it goes from 0 to 1")));
@@ -810,7 +821,9 @@ fn look(c: &mut Cursor) -> R<StmtKind> {
             "opacity" => finish.opacity = v,
             _ => {
                 let msg = format!("unknown property \"{key}\" for a look");
-                return Err(err(at, "E0016", msg).hint("look properties: rough, metal, opacity"));
+                return Err(
+                    err(at, "E0016", msg).hint("look properties: rough, metal, opacity, texture")
+                );
             }
         }
     }

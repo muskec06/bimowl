@@ -64,6 +64,7 @@ bimowl stats examples/tower-30    # counts per kind and level, resolve time
 bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
 bimowl preview examples/tower-30 -o tower.svg [--level L05 | --site | --shot plaza]
 bimowl render examples/house --shot garden --draft   # picture by Blender (installed separately)
+bimowl assets fetch                              # CC0 textures for render, into ~/.cache/bimowl
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
 bimowl draw examples/house --elevation north    # also --section S1 (declared in the model)
@@ -84,7 +85,7 @@ and `preview` as tools with
 the same short output; paths must stay inside the root. Client config:
 `{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.
 Agents start from [AGENTS.md](AGENTS.md); the system prompt with a tested language card is
-[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,748 estimated tokens, `python3 scripts/prompt-size.py`).
+[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~1,878 estimated tokens, `python3 scripts/prompt-size.py`).
 
 ## Agent evals
 Recorded sessions replayed against the current build (docs/EVALS.md): hand-written

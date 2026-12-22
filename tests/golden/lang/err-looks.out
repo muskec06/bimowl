@@ -5,4 +5,6 @@ err-looks.bimowl:2:15 error E0030 "12345" is not a colour
   hint: six hex digits: red, green, blue
 err-looks.bimowl:3:24 error E0030 rough 2: it goes from 0 to 1
 err-looks.bimowl:4:24 error E0016 unknown property "shine" for a look
-  hint: look properties: rough, metal, opacity
+  hint: look properties: rough, metal, opacity, texture
+err-looks.bimowl:5:40 error E0016 unknown texture "bricks"
+  hint: textures: brick, concrete, plaster, wood, grass, asphalt, paving, earth

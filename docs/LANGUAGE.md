@@ -14,7 +14,7 @@ grid x A B C at 0 7500 16500        # or explicit positions; `every 7500 from 30
 grid y 1..6 every 7200              # y axes are lines y = const
 level L00 at 0 use ground           # elevation = top of the structural floor
 levels L01..L29 from 5400 step 3400 use typical   # names count up, zero padding kept
-look brick-red colour "9a4b3c" rough 0.9          # [metal 0] [opacity 1]; 0 to 1
+look brick-red colour "9a4b3c" rough 0.9          # [metal 0] [opacity 1]; 0 to 1; [texture brick]
 type wall   W30 thickness 300 material concrete   # [look <l>] [outside <l>] [inside <l>]
 type wall   CW thickness 150 material glass mullion 50 every 1500 spandrel 700   # curtain wall
 type slab   S25 thickness 250 material concrete
@@ -194,7 +194,9 @@ Meaning of the clauses:
   like its material word (concrete, masonry, brick, glass, gypsum, plaster, wood, timber, steel,
   aluminium), which is a look too and can be declared anew. `outside` is the side without floor; a
   wall with floor on both sides shows `inside` twice. On windows, doors and curtain walls `look` is
-  for the frame, glass stays `glass`. Looks reach GLB and preview, never takeoff or cost. Errors:
+  for the frame, glass stays `glass`. Looks reach GLB and preview, never takeoff or cost.
+  `texture` (brick, concrete, plaster, wood, grass, asphalt, paving, earth) gives the surface that
+  pattern in `render`, in the mean colour of the look; material words have theirs already. Errors:
   E0030 not a colour or not 0 to 1, E0129 unknown look; W0004 a look nothing uses.
 - `site` lines set the building on a plot; none of it is an element, a quantity or a cost. A
   neighbour's `size` is along the side by away from it, `gap` counts from the plot or from the far

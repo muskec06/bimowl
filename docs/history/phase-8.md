@@ -62,3 +62,10 @@
 - Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 --site -o /tmp/t.svg`
 - Decision: D-063. Preview: small faces go only if they show little of themselves (test: at most 0.1 % of pixels change)
 - Open: plot and neighbours are not in the IFC, and an imported IFC loses its place
+
+### phase-8/04a-shots — done (b3f5e52)
+- What exists: core model/shot.rs `Shot{name, stand, lens}`, `Stand`, `Compass`, `Tour`; geom `shots::camera(p, g, shot) -> Option<Camera>` (`project`, `right`, `aspect`, `shift`), `blocked`, `sees_building`; geom `sun::position`; `bimowl shots`; W0511 to W0513
+- Next step will use: `Camera::project` (x right, y up in picture widths, depth), svg.rs `Face.plane`, `front`, `cut`, `paint_order`, glb `shapes`, `site`
+- Run: `cargo run -q -p bimowl-cli -- shots examples/house`
+- Decision: D-064
+- Open: `Camera.sun` azimuth is from plan north, not true north; pictures of the shots not looked at yet

@@ -642,7 +642,8 @@ impl Display for StmtKind {
                     f,
                     "look {name} colour \"{r:02x}{g:02x}{b:02x}\" rough {} metal {} opacity {}",
                     finish.rough, finish.metal, finish.opacity
-                )
+                )?;
+                finish.texture.map_or(Ok(()), |t| write!(f, " texture {t}"))
             }
             StmtKind::Site(SiteStmt::Place(p)) => {
                 write!(f, "site latitude {} longitude {}", p.latitude, p.longitude)?;

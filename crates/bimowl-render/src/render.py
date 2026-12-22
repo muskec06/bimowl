@@ -5,9 +5,12 @@
 The job is written by crates/bimowl-render/src/lib.rs; lengths are metres, z is up."""
 import json
 import math
+import os
 import sys
+import zipfile
 
 import bpy
+import numpy
 from mathutils import Matrix, Vector
 
 job = json.load(open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8"))
@@ -45,6 +48,107 @@ for look in job["glass"]:
     material = bpy.data.materials.get(look["name"])
     if material:
         pane(material, look["colour"])
+
+def picture(pack, what, colour):
+    """`*_<what>.jpg` of a texture pack as an image, or None."""
+    with zipfile.ZipFile(pack) as z:
+        for entry in z.namelist():
+            if entry.endswith(f"_{what}.jpg"):
+                base = os.path.basename(pack)[:-4]
+                path = os.path.join(os.path.dirname(job["glb"]), f"{base}-{what}.jpg")
+                with open(path, "wb") as f:
+                    f.write(z.read(entry))
+                image = bpy.data.images.load(path, check_existing=True)
+                image.colorspace_settings.name = "sRGB" if colour else "Non-Color"
+                return image
+
+
+def mean(image):
+    """Mean colour in linear light."""
+    values = numpy.empty(len(image.pixels), dtype=numpy.float32)
+    image.pixels.foreach_get(values)
+    values = values.reshape(-1, image.channels)[:, :3]
+    if image.colorspace_settings.name == "sRGB":
+        low = values <= 0.04045
+        values = numpy.where(low, values / 12.92, ((values + 0.055) / 1.055) ** 2.4)
+    return [max(float(v), 0.01) for v in values.mean(axis=0)]
+
+
+def surface(material, look):
+    """The pattern of a pack in real size, on whatever way a face looks; the colour of the look
+    stays the mean colour."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    place, scale = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeVectorMath")
+    width, height = look["size"]
+    scale.operation = "MULTIPLY"
+    scale.inputs[1].default_value = (1 / width, 1 / width, 1 / height)
+    links.new(place.outputs["Position"], scale.inputs[0])
+
+    def sample(what, colour=False):
+        image = picture(look["pack"], what, colour)
+        if image is None:
+            return None, None
+        node = nodes.new("ShaderNodeTexImage")
+        node.image = image
+        node.projection = "BOX"
+        links.new(scale.outputs[0], node.inputs["Vector"])
+        return node, image
+
+    def maths(operation, a, b):
+        node = nodes.new("ShaderNodeVectorMath")
+        node.operation = operation
+        links.new(a, node.inputs[0])
+        if isinstance(b, tuple):
+            node.inputs[1].default_value = b
+        else:
+            links.new(b, node.inputs[1])
+        return node.outputs[0]
+
+    node, image = sample("Color", True)
+    if node:
+        tint = tuple(c / m for c, m in zip(look["colour"], mean(image)))
+        colour = maths("MULTIPLY", node.outputs["Color"], tint)
+        if look["joints"]:
+            # mortar is the grey part of the picture: it keeps its own colour
+            parts, brick = nodes.new("ShaderNodeSeparateColor"), nodes.new("ShaderNodeMapRange")
+            parts.mode = "HSV"
+            links.new(node.outputs["Color"], parts.inputs[0])
+            brick.inputs["From Min"].default_value = 0.4
+            brick.inputs["From Max"].default_value = 0.7
+            links.new(parts.outputs[1], brick.inputs["Value"])
+            mix = nodes.new("ShaderNodeMix")
+            mix.data_type = "VECTOR"
+            links.new(brick.outputs["Result"], mix.inputs[0])
+            vectors = [s for s in mix.inputs if s.type == "VECTOR" and s.enabled]
+            links.new(node.outputs["Color"], vectors[0])
+            links.new(colour, vectors[1])
+            colour = next(s for s in mix.outputs if s.type == "VECTOR" and s.enabled)
+        # slow changes over some metres, so that the repeats of the pattern show less
+        noise, soft = nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeMapRange")
+        noise.inputs["Scale"].default_value = 0.35
+        soft.inputs["To Min"].default_value, soft.inputs["To Max"].default_value = 0.9, 1.1
+        links.new(place.outputs["Position"], noise.inputs["Vector"])
+        links.new(noise.outputs["Fac"], soft.inputs["Value"])
+        colour = maths("MULTIPLY", colour, soft.outputs["Result"])
+        links.new(colour, shader.inputs["Base Color"])
+    node, image = sample("Roughness")
+    if node:
+        rough = maths("MULTIPLY", node.outputs["Color"], (look["rough"] / mean(image)[0],) * 3)
+        links.new(rough, shader.inputs["Roughness"])
+    node, _ = sample("Displacement")
+    if node:
+        bump = nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.5
+        bump.inputs["Distance"].default_value = 0.01
+        links.new(node.outputs["Color"], bump.inputs["Height"])
+        links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+
+for look in job["patterns"]:
+    material = bpy.data.materials.get(look["name"])
+    if material:
+        surface(material, look)
 
 # camera: the picture is shifted, not tilted, to keep verticals vertical
 cam = job["camera"]

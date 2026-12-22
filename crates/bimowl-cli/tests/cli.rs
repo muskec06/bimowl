@@ -28,6 +28,21 @@ fn render_says_what_is_missing() {
 }
 
 #[test]
+fn assets_lists_licences_and_what_is_there() {
+    let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+        .arg("assets")
+        .env("XDG_CACHE_HOME", "/nonexistent")
+        .output()
+        .expect("bimowl binary runs");
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        said.starts_with("brick Bricks085 CC0-1.0 not fetched\n"),
+        "{said}"
+    );
+    assert!(said.lines().all(|l| l.contains(" CC0-1.0 ")), "{said}");
+}
+
+#[test]
 fn version_prints_workspace_version() {
     let out = bimowl(&["--version"]);
     assert!(out.status.success());

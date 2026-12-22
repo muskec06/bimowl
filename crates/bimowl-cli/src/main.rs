@@ -81,6 +81,9 @@ Commands:
   render <file|dir> --shot <name> [-o out.png] [--draft] [--blender <path>]
                      Photorealistic picture of a shot by Blender, which runs as its
                      own process and must be installed; --draft is small and quick.
+  assets [fetch] [--blender <path>]
+                     Texture packs for render: which there are, their licence and
+                     whether they are downloaded; fetch downloads the missing ones.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -290,6 +293,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("assets") => assets(&args),
         Some("shots") => match positional(&args) {
             Some(path) => shots(path),
             None => {
@@ -581,6 +585,42 @@ fn preview(
     ExitCode::SUCCESS
 }
 
+fn assets(args: &[String]) -> ExitCode {
+    use bimowl_render::{assets, find};
+    match args
+        .get(1)
+        .map(String::as_str)
+        .filter(|a| !a.starts_with('-'))
+    {
+        None => {
+            for a in assets::all() {
+                let there = if a.cached() { "there" } else { "not fetched" };
+                println!("{} {} {} {there}", a.texture, a.name, a.licence);
+            }
+            ExitCode::SUCCESS
+        }
+        Some("fetch") => {
+            let done = find(flag(args, "--blender"))
+                .ok_or("no Blender found, whose Python does the download".to_string())
+                .and_then(|b| assets::fetch(&b));
+            match done {
+                Ok(n) => {
+                    println!("assets: {n} fetched, {} there", assets::all().len());
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    println!("bimowl assets: {e}");
+                    ExitCode::from(1)
+                }
+            }
+        }
+        Some(w) => {
+            eprintln!("bimowl assets: unknown word \"{w}\"\n  hint: bimowl assets fetch");
+            ExitCode::from(2)
+        }
+    }
+}
+
 fn render(path: &str, args: &[String]) -> ExitCode {
     use bimowl_render::{Quality, find, render, size};
     let Some((p, g)) = load_ok(path, false) else {
@@ -619,6 +659,14 @@ fn render(path: &str, args: &[String]) -> ExitCode {
         "wrote {out}: {w}x{h}, {:.0} s",
         start.elapsed().as_secs_f64()
     );
+    let all = bimowl_render::assets::all();
+    let missing = all.iter().filter(|a| !a.cached()).count();
+    if missing > 0 {
+        println!(
+            "note: plain colours, {missing} of {} textures are not there\n  hint: bimowl assets fetch",
+            all.len()
+        );
+    }
     ExitCode::SUCCESS
 }
 

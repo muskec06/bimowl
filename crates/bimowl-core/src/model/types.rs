@@ -169,13 +169,20 @@ pub struct RailingType {
     pub material: String,
 }
 
-/// How a surface looks. Colour is sRGB; the rest is 0 to 1.
+/// Patterns a look can have in a rendered picture.
+pub const TEXTURES: [&str; 8] = [
+    "brick", "concrete", "plaster", "wood", "grass", "asphalt", "paving", "earth",
+];
+
+/// How a surface looks. Colour is sRGB; the numbers are 0 to 1.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Finish {
     pub colour: [u8; 3],
     pub rough: f64,
     pub metal: f64,
     pub opacity: f64,
+    /// One of [`TEXTURES`]; it gives the pattern, `colour` stays the mean colour.
+    pub texture: Option<&'static str>,
 }
 
 impl Finish {
@@ -196,11 +203,18 @@ impl Finish {
             "massing" => ([214, 222, 232], 0.9, 0.0, 1.0),
             _ => return None,
         };
+        let pattern = match word {
+            "masonry" => "brick",
+            "gypsum" => "plaster",
+            "timber" => "wood",
+            w => w,
+        };
         Some(Finish {
             colour,
             rough,
             metal,
             opacity,
+            texture: TEXTURES.into_iter().find(|t| *t == pattern),
         })
     }
 }
@@ -238,6 +252,7 @@ impl Types {
             rough: 0.9,
             metal: 0.0,
             opacity: 1.0,
+            texture: None,
         })
     }
 }

@@ -20,6 +20,11 @@ source). Contact the copyright holder through the GitHub profile of the reposito
 installed it. bimowl does not contain, link or distribute Blender. The script it runs there is
 `crates/bimowl-render/src/render.py`, under the AGPL like the rest of this repository.
 
+## Textures
+
+`bimowl assets fetch` downloads the texture packs listed in `assets/looks.txt` from ambientCG,
+which publishes them under CC0 1.0. They are not part of this repository.
+
 ## Trademark
 
 "bimowl" and its logo are not licensed under the AGPL. Forks must use a

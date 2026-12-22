@@ -1,4 +1,4 @@
-look brick-red  colour "9a4b3c" rough 0.9
+look brick-red  colour "9a4b3c" rough 0.9 texture brick
 look anthracite colour "383e42" rough 0.5 metal 0.6
 
 type column C40 section 400x400 material concrete
