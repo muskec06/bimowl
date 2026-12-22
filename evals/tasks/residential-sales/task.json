@@ -1,0 +1,7 @@
+{"start": "evals/start/residential-6", "model": ".", "max_calls": 25,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["shots", "(?m)^  street +from sw: .*, sun [0-9]+ deg high in the (sw|w) "],
+  ["shots", "(?m)^  living +in L03/space/flat\\S* look (s|se|sw): "],
+  ["stats", "1 street, 0 neighbours, [1-9][0-9]* trees?"]
+ ]}

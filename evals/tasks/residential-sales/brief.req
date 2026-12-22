@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Residential 6, for sale"
+prices "sample.prices"
+require levels = 7
+require elements space type flat >= 25
+require level L01..L05 count railing >= 3
+require railing length >= 60 m
+require level L01..L05 count slab >= 4
+require level L01..L05 count door >= 7
+require cost <= 7500000

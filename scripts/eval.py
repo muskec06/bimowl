@@ -9,7 +9,7 @@ For every task in evals/tasks (or the ones named) and every run in evals/runs/<t
 copy the task's start into a fresh workspace (with brief.req and examples/sample.prices),
 send each recorded tool call to `bimowl mcp --root <workspace>` (or, for write_file, write
 the file), then score: success = check, test and clash all clean and no more tool calls
-than the task allows. Tokens come from the run's usage records; without them they are
+than the task allows, and the outputs named in its `expect` match. Tokens come from the run's usage records; without them they are
 estimated as bytes / 4 of prompt, messages, arguments and results, and marked "est".
 The start of every task must fail its brief (else the task tests nothing).
 --readme writes the eval table into README.md, --readme-check fails if it is out of date.
@@ -117,6 +117,14 @@ def cli(ws, argv):
     return (r.stdout + r.stderr).rstrip(), r.returncode != 0
 
 
+def shows(ws, meta):
+    """What the brief cannot see: the output of `bimowl <command> <model>` must match."""
+    def ok(command, pattern):
+        r = subprocess.run([BIMOWL, command, meta["model"]], cwd=ws, capture_output=True, text=True)
+        return r.returncode == 0 and re.search(pattern, r.stdout) is not None
+    return all(ok(*e) for e in meta.get("expect", []))
+
+
 def replay(task, run, tmp):
     meta, ws = workspace(task, tmp)
     started = clean(ws, meta["model"])
@@ -146,7 +154,7 @@ def replay(task, run, tmp):
             stable = re.sub(r"\d+(\.\d+)? ms", "<t> ms", out)
             nbytes += len(json.dumps(args).encode()) + len(stable.encode())
     mcp.close()
-    ok = clean(ws, meta["model"]) and calls <= meta["max_calls"]
+    ok = clean(ws, meta["model"]) and shows(ws, meta) and calls <= meta["max_calls"]
     if usage:
         tokens = sum(u.get("total_tokens", u.get("input_tokens", 0) + u.get("output_tokens", 0))
                      for u in usage)

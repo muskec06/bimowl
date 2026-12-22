@@ -83,3 +83,29 @@
 - Run: `bash scripts/setup-blender.sh && cargo run -q --release -p bimowl-cli -- render examples/house --shot garden --draft`
 - Decision: D-066
 - Open: on 4 CPU cores a draft (640 px) takes 8-12 s outside and 21-33 s inside; full 1920x1080 took 265 s (residential-6 street) and 873 s (tower-30 office); surfaces are plain colours
+
+### phase-8/06a-material-library — done (0783e51)
+- What exists: assets/looks.txt; `bimowl_render::assets` (`all`, `Asset::file`, `fetch`), `Scratch`, `blender(program, script, input)`, `untitled` (PNG without dates); render.py `surface`, `picture`; core `Finish.texture`, `TEXTURES`; `bimowl assets [fetch]`
+- Next step will use: `Asset` list and `fetch.py` for the tree's files, `geom::site::site` bodies, `SiteStmt`, `job` patterns
+- Run: `cargo run -q --release -p bimowl-cli -- assets fetch`, then `render examples/residential-6 --shot street --draft`
+- Decision: D-067
+- Open: full 1920x1080 on 4 CPU cores: 138 s outside, 528 s inside (128 samples); draft 15 s and up to 49 s; Plaster001's real size is an estimate; no interior finishes, rooms look like a bare shell
+
+## Phase 8 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01a-railings](../steps/phase-8/01a-railings.md) | done | 65b34ad |
+| [01b-balconies](../steps/phase-8/01b-balconies.md) | done | 225edcc |
+| [01c-preview-order](../steps/phase-8/01c-preview-order.md) | done | 5a06611 |
+| [02a-frames](../steps/phase-8/02a-frames.md) | done | 80d6aa5 |
+| [02b-curtain-walls](../steps/phase-8/02b-curtain-walls.md) | done | 652fedc |
+| [03a-looks](../steps/phase-8/03a-looks.md) | done | f9c9ff5 |
+| [03b-site](../steps/phase-8/03b-site.md) | done | 88c9a22 |
+| [04a-shots](../steps/phase-8/04a-shots.md) | done | b3f5e52 |
+| [04b-shot-previews](../steps/phase-8/04b-shot-previews.md) | done | 6606d0c |
+| [05-blender-bridge](../steps/phase-8/05-blender-bridge.md) | done | 72ab7da |
+| [06a-material-library](../steps/phase-8/06a-material-library.md) | done | 0783e51 |
+| [06b-trees](../steps/phase-8/06b-trees.md) | done | f0fdd29 |
+| [07-walkthrough-video](../steps/phase-8/07-walkthrough-video.md) | done | 1934434 |
+| [08-phase-9-plan](../steps/phase-8/08-phase-9-plan.md) | done | PENDING08 |

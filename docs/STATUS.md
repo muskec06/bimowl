@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/08-phase-9-plan
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-22-phase-8-interim-2.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
+**Next step:** phase-9/01-load-path
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-22-phase-8-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8
 
 ## Phases
 
@@ -20,31 +20,30 @@ Rules: CLAUDE.md → "Session routine".
 | 5 | Drawings (SVG, DXF) | done |
 | 6 | IFC in (own reader) | done |
 | 7 | Constraints and options | done |
-| 8 | Visualization (photoreal stills and video) | in progress |
-| 9 | Structure | planned |
+| 8 | Visualization (photoreal stills and video) | done |
+| 9 | Structure | in progress |
 | 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | planned |
 | 11 | Productization | planned |
 
-## Phase 8
+## Phase 9
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-railings](steps/phase-8/01a-railings.md) | done | 65b34ad |
-| [01b-balconies](steps/phase-8/01b-balconies.md) | done | 225edcc |
-| [01c-preview-order](steps/phase-8/01c-preview-order.md) | done | 5a06611 |
-| [02a-frames](steps/phase-8/02a-frames.md) | done | 80d6aa5 |
-| [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | done | 652fedc |
-| [03a-looks](steps/phase-8/03a-looks.md) | done | f9c9ff5 |
-| [03b-site](steps/phase-8/03b-site.md) | done | 88c9a22 |
-| [04a-shots](steps/phase-8/04a-shots.md) | done | b3f5e52 |
-| [04b-shot-previews](steps/phase-8/04b-shot-previews.md) | done | 6606d0c |
-| [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | done | 72ab7da |
-| [06a-material-library](steps/phase-8/06a-material-library.md) | done | 0783e51 |
-| [06b-trees](steps/phase-8/06b-trees.md) | done | f0fdd29 |
-| [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | done | 1934434 |
-| [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
+| [01-load-path](steps/phase-9/01-load-path.md) | pending | |
+| [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | pending | |
+| [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | pending | |
+| [04-analytical-model](steps/phase-9/04-analytical-model.md) | pending | |
+| [05-structure-eval](steps/phase-9/05-structure-eval.md) | pending | |
+| [06-phase-10-plan](steps/phase-9/06-phase-10-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-8/08-phase-9-plan — done (PENDING08)
+- What exists: docs/steps/phase-9/01…06; eval task residential-sales (balconies, looks, site, trees, two shots) with `expect` in task.json (scripts/eval.py `shows`), live runs haiku-1 and sonnet-1
+- Next step will use: lint `W0504` (crates/bimowl-lint/src/lib.rs), geom element solids and `Obstacles` as a pattern, crate layout of bimowl-lint
+- Run: `python3 scripts/eval.py residential-sales`
+- Decision: none
+- Open: owner's decisions: a GPU machine for final films, paid AI image enhancement; `bimowl show | head` panics on the closed pipe (phase-9/05)
 
 ### phase-8/07-walkthrough-video — done (1934434)
 - What exists: geom `film::film(p, g, tour, fps) -> (Vec<Frame>, Vec<Piece>)`; render `film::Plan` (`missing`, `render`, `join`), src/join.py; render.py takes `frames`; `render --path tour [--draft] [--frames 1..100] [--estimate]`
@@ -59,13 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q --release -p bimowl-cli -- render examples/residential-6 --shot street`
 - Decision: D-068
 - Open: full 159 s (residential-6 street), 155 s (tower-30 plaza, 1200x1800); no people; `blocked` does not know the trees
-
-### phase-8/06a-material-library — done (0783e51)
-- What exists: assets/looks.txt; `bimowl_render::assets` (`all`, `Asset::file`, `fetch`), `Scratch`, `blender(program, script, input)`, `untitled` (PNG without dates); render.py `surface`, `picture`; core `Finish.texture`, `TEXTURES`; `bimowl assets [fetch]`
-- Next step will use: `Asset` list and `fetch.py` for the tree's files, `geom::site::site` bodies, `SiteStmt`, `job` patterns
-- Run: `cargo run -q --release -p bimowl-cli -- assets fetch`, then `render examples/residential-6 --shot street --draft`
-- Decision: D-067
-- Open: full 1920x1080 on 4 CPU cores: 138 s outside, 528 s inside (128 samples); draft 15 s and up to 49 s; Plaster001's real size is an estimate; no interior finishes, rooms look like a bare shell
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
