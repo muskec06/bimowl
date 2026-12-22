@@ -10,3 +10,4 @@
 *.dxf
 !tests/golden/**
 !tests/fixtures/**
+__pycache__/
