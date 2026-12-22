@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-one-verdict](steps/phase-10/01-one-verdict.md) | done | e1158fb |
 | [01b-transfer-beams](steps/phase-10/01b-transfer-beams.md) | done | 6c2b614 |
 | [01ca-ramp](steps/phase-10/01ca-ramp.md) | done | ac47fff |
-| [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | done | PENDING01CB |
+| [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | done | b62c688 |
 | [01d-podium-example](steps/phase-10/01d-podium-example.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
@@ -44,7 +44,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01cb-parking-bays — done (PENDING01CB)
+### phase-10/01cb-parking-bays — done (b62c688)
 - What exists: `Kind::Parking`, `Parking` (model/element.rs); crates/bimowl-geom/src/parking.rs (`bays`, `aisle`); W0522, W0523; layer A-PRKG; `require parking >= N`; the row in tests/fixtures/ramp
 - Next step will use: `ramp`, `parking`, transfer beams (`rule beam bending`), scripts/eval-live.py, the trial model described in 01b
 - Run: `cargo run -q -p bimowl-cli -- qto tests/fixtures/ramp`
