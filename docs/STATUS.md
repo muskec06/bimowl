@@ -31,7 +31,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [00-autocad-opens-dxf](steps/phase-10/00-autocad-opens-dxf.md) | done | a6d756c |
 | [00b-plan-labels](steps/phase-10/00b-plan-labels.md) | done | f734250 |
-| [01-one-verdict](steps/phase-10/01-one-verdict.md) | done | PENDING101 |
+| [01-one-verdict](steps/phase-10/01-one-verdict.md) | done | e1158fb |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01-one-verdict — done (PENDING101)
+### phase-10/01-one-verdict — done (e1158fb)
 - What exists: `Finish::of`, `Finish::verdict`, `clash_lines`, `lints` in crates/bimowl-cli/src/main.rs; `--final` in CLI, MCP and `--json` (`done`, `left`); live runs haiku-3 (12 calls) and sonnet-3 (9 calls), both pass
 - Next step will use: crates/bimowl-glb, crates/bimowl-render, docs/PROJECT.md renderer part
 - Run: `bimowl test examples/tower-30 --final`; `python3 scripts/eval.py office-frame`
