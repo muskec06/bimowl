@@ -52,12 +52,12 @@ Rules: CLAUDE.md → "Session routine".
 | [05da-wall-layers](steps/phase-10/05da-wall-layers.md) | done | 1ecbca1 |
 | [05db-finishes-in-the-model](steps/phase-10/05db-finishes-in-the-model.md) | done | f654fef |
 | [05ea-panels](steps/phase-10/05ea-panels.md) | done | d6cbd19 |
-| [05eb-ribbon-windows](steps/phase-10/05eb-ribbon-windows.md) | done | RIBBON05EB |
+| [05eb-ribbon-windows](steps/phase-10/05eb-ribbon-windows.md) | done | 02aa5e1 |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-10/05eb-ribbon-windows — done (RIBBON05EB)
+### phase-10/05eb-ribbon-windows — done (02aa5e1)
 - What exists: `type window RB height … every …`, clause `along` (`Target::Along`, `stretch`, `ribbon` in resolve/elements.rs), `Window.corner` with its post (geom), `poly::union` (ground cut to the floors), `Earth` in bimowl-structure (beside a partial basement), parapets and skylights that lie on a floor
 - Next step will use: the open list below and docs/reports/2026-12-22-famous-buildings.md for the owner's choices
 - Run: `bimowl preview tests/fixtures/savoye --shot approach`
