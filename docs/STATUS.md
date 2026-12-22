@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01c-preview-order](steps/phase-8/01c-preview-order.md) | done | 5a06611 |
 | [02a-frames](steps/phase-8/02a-frames.md) | done | 80d6aa5 |
 | [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | done | 652fedc |
-| [03a-looks](steps/phase-8/03a-looks.md) | done | PENDING03A |
+| [03a-looks](steps/phase-8/03a-looks.md) | done | f9c9ff5 |
 | [03b-site](steps/phase-8/03b-site.md) | pending | |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
@@ -44,7 +44,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-8/03a-looks — done (PENDING03A)
+### phase-8/03a-looks — done (f9c9ff5)
 - What exists: core `Finish` (`built_in`), `Worn`, `Types::{looks, worn, finish}`; parser `look`; resolver `check_looks`; geom `Item.{worn, sides}` (`outside`, `sides`); scripts/glb-check.js
 - Next step will use: a `StmtKind` with `declare`, as `look` does; `Types::finish(word)` for ground and streets; `Ifc::new` for location and true north
 - Run: `NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house`
