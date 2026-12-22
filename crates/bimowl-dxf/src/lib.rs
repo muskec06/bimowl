@@ -207,11 +207,12 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
         })
         .collect();
 
-    // fixed handles: tables 1–9, root dictionaries A–C, layouts D–E, styles F–12
+    // fixed handles: tables 1–9, root dictionaries A, C and 13, layouts D–E, styles F–12; B is
+    // that of a table which only a DWG has (D-091)
     let mut w = W::new(0x20);
     let (t_vport, t_ltype, t_layer, t_style, t_view, t_ucs, t_appid, t_dimstyle, t_brec) =
         ("1", "2", "3", "4", "5", "6", "7", "8", "9");
-    let (root, groups, layouts, lay_model, lay_paper) = ("A", "B", "C", "D", "E");
+    let (root, groups, layouts, lay_model, lay_paper) = ("A", "13", "C", "D", "E");
     // AutoCAD demands the plot style names and a plot style on every layer (D-077)
     let (plot_styles, plot_normal, mlines, mline) = ("F", "10", "11", "12");
 

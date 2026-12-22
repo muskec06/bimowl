@@ -50,6 +50,12 @@ jobs:
         run: python3 scripts/foreign-ifc.py
       - name: DXF plans of every example pass the ezdxf audit
         run: python3 scripts/dxf-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/bimowl/libredwg
+          key: libredwg-${{ runner.os }}-${{ hashFiles('scripts/setup-libredwg.sh') }}
+      - name: plans survive the way through DWG and back (LibreDWG)
+        run: bash scripts/setup-libredwg.sh && python3 scripts/dwg-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/
       - name: GLB of every example passes the glTF validator
         run: npm install --silent --no-audit --no-fund --ignore-scripts --prefix target/node gltf-validator@2.0.0-dev.3.10 && NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/
       - name: eval runs replay and pass; README eval table is current

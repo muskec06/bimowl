@@ -77,3 +77,10 @@
 - Run: `cargo run -q -p bimowl-cli -- structure tests/fixtures/raking`
 - Decision: D-087
 - Open: beams meet a leaning column at its head only; what holds the push is not looked at
+
+### phase-10/01i-pitched-roofs — done (d7a9aa5)
+- What exists: `Slab::pitch`, `Wall::under`; bimowl-geom roof.rs (`Roof::new`, `wall`, `Pitched`, `Face`), `Item::pitched`; `Solid::level_foot` in glb; `meets_roof` in structure; W0525; tests/fixtures/roofs (gable with an attic window, single pitch, hip)
+- Next step will use: `Track` for the way, `Slope` for the straight case (geom slope.rs and all its uses)
+- Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/roofs -o /tmp/roofs.svg`
+- Decision: D-088
+- Open: no voids or chimneys in a roof; the sideways push of a gable roof is not looked at; elevations do not cut wall heads off behind eaves

@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Stands in for dxf2dwg: -y -o <dwg> <dxf>. Complains and fails, but writes a file.
+[ "$1 $2" = "-y -o" ] && grep -q SECTION "$4" || exit 2
+printf AC1015 >"$3"
+echo "a small complaint" >&2
+exit 1

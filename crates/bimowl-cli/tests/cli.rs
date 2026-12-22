@@ -63,6 +63,29 @@ fn render_says_what_is_missing() {
 }
 
 #[test]
+fn draw_as_dwg_needs_a_converter() {
+    let house = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/house");
+    let out = bimowl(&[
+        "draw",
+        house,
+        "--level",
+        "L00",
+        "--dwg",
+        "--converter",
+        "/nowhere/x",
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    let said = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(
+        said.starts_with(
+            "bimowl draw: no converter /nowhere/x\n  hint: install ODA File Converter"
+        ),
+        "{said}"
+    );
+    assert_eq!(said.lines().count(), 2, "{said}");
+}
+
+#[test]
 fn assets_lists_licences_and_what_is_there() {
     let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
         .arg("assets")

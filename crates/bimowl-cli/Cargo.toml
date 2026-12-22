@@ -26,6 +26,7 @@ bimowl-lint = { path = "../bimowl-lint" }
 bimowl-structure = { path = "../bimowl-structure" }
 bimowl-mcp = { path = "../bimowl-mcp" }
 bimowl-draw = { path = "../bimowl-draw" }
+bimowl-dwg = { path = "../bimowl-dwg" }
 bimowl-dxf = { path = "../bimowl-dxf" }
 bimowl-ifcin = { path = "../bimowl-ifcin" }
 

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/03-dwg-converter
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/04-autolisp
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-3.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -43,12 +43,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | done | d7a9aa5 |
 | [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | done | f9cfadd |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | done | 3eb7bba |
-| [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
+| [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | done | PENDING03 |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/03-dwg-converter — done (PENDING03)
+- What exists: bimowl-dwg (`Converter::find`, `convert`, `version`), `draw --dwg [--converter program]`; scripts/setup-libredwg.sh, scripts/dwg-check.py (122 drawings there and back: no entity, text, dimension, hatch or element id changed)
+- Next step will use: element ids as XDATA `BIMOWL` in DXF and DWG
+- Run: `bash scripts/setup-libredwg.sh && python3 scripts/dwg-check.py examples/house`
+- Decision: D-091
+- Open: no DWG of ours was opened in AutoCAD; ODA File Converter was not run (its agreement is the owner's to accept), its arguments are from the ezdxf source; dwg2dxf warns about hatch handles in files that dxf2dwg wrote; no `dwg` in the MCP tool
 
 ### phase-10/02-renderer-export — done (3eb7bba)
 - What exists: `Tree` in glb.rs (storey, kind, element), `TEXCOORD_0` in metres, docs/RENDERERS.md; scripts/glb-check.js reads names, counts, volumes and image scale back against `bimowl qto`
@@ -63,13 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/winding`
 - Decision: D-089
 - Open: whether a car can take the bend is not checked; sections along an arc show a slight wave (some 20 mm) from the triangles; one turn at most
-
-### phase-10/01i-pitched-roofs — done (d7a9aa5)
-- What exists: `Slab::pitch`, `Wall::under`; bimowl-geom roof.rs (`Roof::new`, `wall`, `Pitched`, `Face`), `Item::pitched`; `Solid::level_foot` in glb; `meets_roof` in structure; W0525; tests/fixtures/roofs (gable with an attic window, single pitch, hip)
-- Next step will use: `Track` for the way, `Slope` for the straight case (geom slope.rs and all its uses)
-- Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/roofs -o /tmp/roofs.svg`
-- Decision: D-088
-- Open: no voids or chimneys in a roof; the sideways push of a gable roof is not looked at; elevations do not cut wall heads off behind eaves
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

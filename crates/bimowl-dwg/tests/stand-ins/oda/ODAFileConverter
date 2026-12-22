@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Stands in for ODA File Converter: <in> <out> <version> <type> <recurse> <audit> <filter>
+[ "$3 $4 $5 $6 $7" = "ACAD2018 DWG 0 1 *.dxf" ] || exit 2
+for f in "$1"/*.dxf; do printf AC1032 >"$2/$(basename "$f" .dxf).dwg"; done

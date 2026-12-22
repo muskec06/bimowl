@@ -14,6 +14,13 @@ uses that are not compatible with the AGPL (for example, embedding it in a close
 product or offering a modified version as a hosted service without publishing the
 source). Contact the copyright holder through the GitHub profile of the repository owner.
 
+## LibreDWG and ODA File Converter
+
+`bimowl draw --dwg` starts a DWG converter as a separate program if the user has installed one:
+`dxf2dwg` of GNU LibreDWG (GPL-3.0-or-later) or ODA File Converter (free of charge, under the
+agreement of the Open Design Alliance, which the user accepts with them). bimowl does not contain,
+link, download or distribute either. Its own tests build LibreDWG in CI and use it the same way.
+
 ## Blender
 
 `bimowl render` starts Blender (GPL-3.0-or-later) as a separate program if the user has

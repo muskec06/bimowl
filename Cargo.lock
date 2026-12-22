@@ -20,6 +20,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-cost",
  "bimowl-draw",
+ "bimowl-dwg",
  "bimowl-dxf",
  "bimowl-geom",
  "bimowl-glb",
@@ -53,6 +54,10 @@ dependencies = [
  "bimowl-geom",
  "bimowl-qto",
 ]
+
+[[package]]
+name = "bimowl-dwg"
+version = "0.0.1"
 
 [[package]]
 name = "bimowl-dxf"

@@ -71,6 +71,7 @@ bimowl render examples/house --path tour --draft --estimate       # how long its
 bimowl assets fetch                              # CC0 textures and a tree for render, into ~/.cache/bimowl
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
+bimowl draw examples/house --all --dwg          # as DWG, by a converter you have installed
 bimowl draw examples/house --elevation north    # also --section S1 (declared in the model)
 bimowl import other.ifc --stats               # what bimowl understands of a foreign IFC4 file
 bimowl qto other.ifc                          # check, cost, clash, draw, … take an .ifc too

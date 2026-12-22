@@ -37,11 +37,13 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 | --section S1 | --elevation north [-o file]
-                  | --all [-o dir]) [--dxf]
+                  | --all [-o dir]) [--dxf | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
-                     that fits, as SVG (or layered DXF R2000 with --dxf). --all:
+                     that fits, as SVG (or layered DXF R2000 with --dxf, or DWG
+                     with --dwg by a converter you have installed: ODA File
+                     Converter or LibreDWG). --all:
                      every plan, section and elevation.
   qto <file|dir> [--by type|level|element|use] [--json]
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
@@ -204,7 +206,11 @@ fn main() -> ExitCode {
                     path,
                     v,
                     flag(&args, "-o"),
-                    args.iter().any(|a| a == "--dxf"),
+                    (
+                        args.iter().any(|a| a == "--dxf"),
+                        args.iter().any(|a| a == "--dwg"),
+                        flag(&args, "--converter"),
+                    ),
                 ),
                 _ => {
                     eprintln!(
@@ -543,7 +549,7 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 9] = [
+const SWITCHES: [&str; 10] = [
     "--estimate",
     "--loads",
     "--draft",
@@ -551,6 +557,7 @@ const SWITCHES: [&str; 9] = [
     "--no-lint",
     "--all",
     "--dxf",
+    "--dwg",
     "--stats",
     "--final",
 ];
@@ -2042,7 +2049,26 @@ enum View {
     All,
 }
 
-fn draw(path: &str, view: View, out: Option<&str>, dxf: bool) -> ExitCode {
+/// `(dxf, dwg, converter)`: the file wanted, and the program that makes a DWG.
+fn draw(
+    path: &str,
+    view: View,
+    out: Option<&str>,
+    (dxf, dwg, named): (bool, bool, Option<&str>),
+) -> ExitCode {
+    // before any drawing: is there a converter?
+    let converter = if dwg {
+        let dirs = std::env::var_os("PATH").unwrap_or_default();
+        match bimowl_dwg::Converter::find(named, &dirs) {
+            Ok(c) => Some(c),
+            Err(why) => {
+                println!("bimowl draw: {why}\n  hint: {}", bimowl_dwg::HINT);
+                return ExitCode::from(1);
+            }
+        }
+    } else {
+        None
+    };
     let Some((p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
@@ -2060,7 +2086,11 @@ fn draw(path: &str, view: View, out: Option<&str>, dxf: bool) -> ExitCode {
             .chain(Look::ALL.iter().map(|l| (l.name().to_string(), 2)))
             .collect(),
     };
-    let ext = if dxf { "dxf" } else { "svg" };
+    let ext = match (dwg, dxf) {
+        (true, _) => "dwg",
+        (_, true) => "dxf",
+        _ => "svg",
+    };
     let stem = default_out(path, ext);
     let stem = stem.trim_end_matches(&format!(".{ext}"));
     for (name, kind) in &jobs {
@@ -2097,6 +2127,29 @@ fn draw(path: &str, view: View, out: Option<&str>, dxf: bool) -> ExitCode {
             ),
             (None, _) => format!("{stem}-{name}.{ext}"),
         };
+        if let Some(c) = &converter {
+            let bytes = match c.convert(&bimowl_dxf::dxf(&d, &entry(path))) {
+                Ok(b) => b,
+                Err(why) => {
+                    println!(
+                        "bimowl draw: {why}\n  hint: the same drawing with --dxf opens in AutoCAD"
+                    );
+                    return ExitCode::from(1);
+                }
+            };
+            if !write_out(&file, &bytes) {
+                return ExitCode::from(1);
+            }
+            println!(
+                "wrote {file}: DWG {} by {}, {} primitives, 1:{}, {} bytes",
+                bimowl_dwg::version(&bytes).unwrap_or("?"),
+                c.name(),
+                bimowl_core::resolve::thousands(d.prims.len()),
+                bimowl_draw::svg::scale(&d),
+                bimowl_core::resolve::thousands(bytes.len())
+            );
+            continue;
+        }
         let text = if dxf {
             bimowl_dxf::dxf(&d, &entry(path))
         } else {
