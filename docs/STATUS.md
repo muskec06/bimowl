@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-looks](steps/phase-8/03a-looks.md) | done | f9c9ff5 |
 | [03b-site](steps/phase-8/03b-site.md) | done | 88c9a22 |
 | [04a-shots](steps/phase-8/04a-shots.md) | done | b3f5e52 |
-| [04b-shot-previews](steps/phase-8/04b-shot-previews.md) | done | PENDING04B |
+| [04b-shot-previews](steps/phase-8/04b-shot-previews.md) | done | 6606d0c |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
 | [06-material-library](steps/phase-8/06-material-library.md) | pending | |
 | [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | pending | |
@@ -45,7 +45,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-8/04b-shot-previews — done (PENDING04B)
+### phase-8/04b-shot-previews — done (6606d0c)
 - What exists: glb view.rs `seen(shapes, camera)`, `size`; svg.rs `write_shot(p, g, camera)`, `arrange`, `repair`, `paint`; `Face.inverse`; `preview --shot`; site body `around` (500 m of land, not in `preview --site`)
 - Next step will use: `glb::write` (building, site and land, always detailed), `bimowl_geom::shots::camera` (eye, forward, up, focal on 36 mm, `shift` in picture widths as Blender's `shift_y`), `Camera.sun` (altitude, azimuth from plan north), `Types::finish`
 - Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 --shot plaza -o /tmp/t.svg`
