@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | done | b62c688 |
 | [01d-podium-example](steps/phase-10/01d-podium-example.md) | done | 9bc5df4 |
 | [01e-round-outlines](steps/phase-10/01e-round-outlines.md) | done | 6d50585 |
-| [01f-curved-walls](steps/phase-10/01f-curved-walls.md) | done | PENDING01F |
+| [01f-curved-walls](steps/phase-10/01f-curved-walls.md) | done | 6b0dc12 |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
@@ -46,7 +46,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01f-curved-walls — done (PENDING01F)
+### phase-10/01f-curved-walls — done (6b0dc12)
 - What exists: `Track` (`at`, `local`, `strip`, `points`), `WallPath::Arc`, `Project::wall_track` (bimowl-core); `arc` and `circle` for walls and railings; `bows` in ifcin recover.rs; `bends` (true arcs in plan and DXF)
 - Next step will use: bimowl-glb writer, examples/podium-tower and tests/fixtures/round as test models
 - Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/round -o /tmp/round.svg`
