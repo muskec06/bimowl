@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! glTF 2.0 binary (`.glb`) writer: one node per element (node name = element ID), one
-//! mesh per different shape (equal elements share it), one material per material word, metres, Y up. Normals are left out, so viewers use flat
-//! shading (glTF 2.0 §3.7.2.1).
+//! glTF 2.0 binary (`.glb`) writer: a node per level, in it one per kind, in it one per element
+//! (node name = element ID), so that a renderer can pick a storey or all its windows at once. One
+//! mesh per different shape (equal elements share it), one material per material word, metres,
+//! Y up. Normals are left out, so viewers use flat shading (glTF 2.0 §3.7.2.1). Texture
+//! coordinates are metres on the face, upright on sides, so that an image keeps its size.
 
 use super::Shape;
 use bimowl_core::model::{Point2, Project};
@@ -121,11 +123,73 @@ fn gl(p: Point2, z: f64) -> [f32; 3] {
     [r(p.x), r(z), r(-p.y)]
 }
 
+/// Texture coordinates in metres; glTF counts the second one downwards.
+fn metres(u: f64, v: f64) -> [f32; 2] {
+    let r = |v: f64| ((v * 1e3).round() / 1e6) as f32;
+    [r(u), r(-v)]
+}
+
+/// Nodes as a tree: groups by name, in the order in which they appear.
+#[derive(Default)]
+struct Tree {
+    nodes: Vec<Node>,
+    top: Vec<usize>,
+    known: HashMap<String, usize>,
+}
+
+struct Node {
+    name: String,
+    /// Mesh and place, if it has any.
+    rest: String,
+    children: Vec<usize>,
+}
+
+impl Tree {
+    fn add(&mut self, name: &str, rest: String, parent: Option<usize>) {
+        let n = self.nodes.len();
+        self.nodes.push(Node {
+            name: name.replace('"', "'"),
+            rest,
+            children: Vec::new(),
+        });
+        match parent {
+            Some(p) => self.nodes[p].children.push(n),
+            None => self.top.push(n),
+        }
+    }
+
+    fn group(&mut self, name: &str, parent: Option<usize>) -> usize {
+        if let Some(n) = self.known.get(name) {
+            return *n;
+        }
+        self.known.insert(name.into(), self.nodes.len());
+        self.add(name, String::new(), parent);
+        self.nodes.len() - 1
+    }
+
+    fn json(&self) -> String {
+        let list = |v: &[usize]| {
+            let v: Vec<String> = v.iter().map(usize::to_string).collect();
+            v.join(",")
+        };
+        let one = |n: &Node| {
+            let below = match n.children.as_slice() {
+                [] => String::new(),
+                v => format!(",\"children\":[{}]", list(v)),
+            };
+            format!("{{\"name\":\"{}\"{}{below}}}", n.name, n.rest)
+        };
+        let all: Vec<String> = self.nodes.iter().map(one).collect();
+        all.join(",")
+    }
+}
+
 /// Positions from `origin` and triangle indices of one material.
 #[derive(Default)]
 struct Mesh {
     origin: (Point2, f64),
     pos: Vec<[f32; 3]>,
+    uv: Vec<[f32; 2]>,
     idx: Vec<u32>,
 }
 
@@ -148,6 +212,8 @@ impl Mesh {
                 };
                 for p in tri {
                     self.pos.push(at(p, up));
+                    // seen from above north is up; from below too
+                    self.uv.push(metres(p.x - o.x, p.y - o.y));
                 }
                 self.idx.extend([b, b + 1, b + 2]);
             }
@@ -163,6 +229,14 @@ impl Mesh {
                 let b = base(self);
                 self.pos
                     .extend([at(a, false), at(c, false), at(c, true), at(a, true)]);
+                // measured along the way of the side, so that pieces of one wall go on evenly
+                let l = dist2(a, c).sqrt().max(1e-9);
+                let (dx, dy) = ((c.x - a.x) / l, (c.y - a.y) / l);
+                for (p, up) in [(a, false), (c, false), (c, true), (a, true)] {
+                    let z = if up { s.high(p).1 } else { s.low(p).1 };
+                    let u = (p.x - o.x) * dx + (p.y - o.y) * dy;
+                    self.uv.push(metres(u, z - z0));
+                }
                 self.idx.extend([b, b + 1, b + 2, b, b + 2, b + 3]);
             }
         }
@@ -201,8 +275,10 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
     order.sort_by_key(|x| *x.1);
     let mut bin: Vec<u8> = Vec::new();
     let mut idx_bin: Vec<u8> = Vec::new();
-    let (mut nodes, mut meshes, mut accessors) = (String::new(), String::new(), String::new());
-    let (mut n_acc, mut n_nodes) = (0, 0);
+    let mut uv_bin: Vec<u8> = Vec::new();
+    let mut tree = Tree::default();
+    let (mut meshes, mut accessors) = (String::new(), String::new());
+    let mut n_acc = 0;
     // (material, positions, indices) of every part → mesh number
     let mut known: HashMap<Vec<u8>, usize> = HashMap::new();
     let sep = |s: &String| if s.is_empty() { "" } else { "," };
@@ -260,13 +336,17 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
                         bin.extend_from_slice(&p[k].to_le_bytes());
                     }
                 }
+                let toff = uv_bin.len();
+                for v in m.uv.iter().flatten() {
+                    uv_bin.extend_from_slice(&v.to_le_bytes());
+                }
                 let ioff = idx_bin.len();
                 for v in &m.idx {
                     idx_bin.extend_from_slice(&v.to_le_bytes());
                 }
                 let _ = write!(
                     accessors,
-                    "{}{{\"bufferView\":0,\"byteOffset\":{voff},\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"byteOffset\":{ioff},\"componentType\":5125,\"count\":{},\"type\":\"SCALAR\"}}",
+                    "{}{{\"bufferView\":0,\"byteOffset\":{voff},\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"byteOffset\":{ioff},\"componentType\":5125,\"count\":{},\"type\":\"SCALAR\"}},{{\"bufferView\":2,\"byteOffset\":{toff},\"componentType\":5126,\"count\":{},\"type\":\"VEC2\"}}",
                     sep(&accessors),
                     m.pos.len(),
                     num(lo[0]),
@@ -275,35 +355,39 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
                     num(hi[0]),
                     num(hi[1]),
                     num(hi[2]),
-                    m.idx.len()
+                    m.idx.len(),
+                    m.uv.len()
                 );
                 let _ = write!(
                     primitives,
-                    "{}{{\"attributes\":{{\"POSITION\":{n_acc}}},\"indices\":{},\"material\":{mi}}}",
+                    "{}{{\"attributes\":{{\"POSITION\":{n_acc},\"TEXCOORD_0\":{}}},\"indices\":{},\"material\":{mi}}}",
                     sep(&primitives),
+                    n_acc + 2,
                     n_acc + 1
                 );
-                n_acc += 2;
+                n_acc += 3;
             }
             let _ = write!(meshes, "{}{{\"primitives\":[{primitives}]}}", sep(&meshes));
         }
         let [x, y, z] = gl(corner.0, corner.1);
-        let _ = write!(
-            nodes,
-            "{}{{\"name\":\"{}\",\"mesh\":{mesh_no},\"translation\":[{},{},{}]}}",
-            sep(&nodes),
-            s.id.as_str().replace('"', "'"),
-            num(x),
-            num(y),
-            num(z)
-        );
-        n_nodes += 1;
+        let level = tree.group(s.id.level(), None);
+        let parent = match s.id.level() {
+            "site" if s.id.name().starts_with("tree.") => tree.group("site/trees", Some(level)),
+            "site" => level,
+            l => tree.group(&format!("{l}/{}", s.kind.as_str()), Some(level)),
+        };
+        let at = [x, y, z].map(num).join(",");
+        let rest = format!(",\"mesh\":{mesh_no},\"translation\":[{at}]");
+        tree.add(s.id.as_str(), rest, Some(parent));
     }
-    let scene_nodes: Vec<String> = (0..n_nodes).map(|i| i.to_string()).collect();
+    let nodes = tree.json();
+    let scene_nodes: Vec<String> = tree.top.iter().map(usize::to_string).collect();
     let mats: Vec<String> = order
         .iter()
         .map(|(name, _)| {
             let f = p.types.finish(name);
+            // what no type gives a material: stairs and ramps
+            let name = if name.is_empty() { "other" } else { name.as_str() };
             let r3 = |v: f64| num(((v * 1000.0).round() / 1000.0) as f32);
             let [r, g, b] = f.colour.map(|v| r3(linear(v)));
             let alpha = if f.opacity < 1.0 { ",\"alphaMode\":\"BLEND\"" } else { "" };
@@ -317,13 +401,16 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
         .collect();
     let vlen = bin.len();
     bin.extend_from_slice(&idx_bin);
+    let toff = bin.len();
+    bin.extend_from_slice(&uv_bin);
     let json = format!(
-        "{{\"asset\":{{\"version\":\"2.0\",\"generator\":\"bimowl {}\"}},\"scene\":0,\"scenes\":[{{\"name\":\"{}\",\"nodes\":[{}]}}],\"nodes\":[{nodes}],\"meshes\":[{meshes}],\"materials\":[{}],\"accessors\":[{accessors}],\"bufferViews\":[{{\"buffer\":0,\"byteOffset\":0,\"byteLength\":{vlen},\"byteStride\":12,\"target\":34962}},{{\"buffer\":0,\"byteOffset\":{vlen},\"byteLength\":{},\"target\":34963}}],\"buffers\":[{{\"byteLength\":{}}}]}}",
+        "{{\"asset\":{{\"version\":\"2.0\",\"generator\":\"bimowl {}\"}},\"scene\":0,\"scenes\":[{{\"name\":\"{}\",\"nodes\":[{}]}}],\"nodes\":[{nodes}],\"meshes\":[{meshes}],\"materials\":[{}],\"accessors\":[{accessors}],\"bufferViews\":[{{\"buffer\":0,\"byteOffset\":0,\"byteLength\":{vlen},\"byteStride\":12,\"target\":34962}},{{\"buffer\":0,\"byteOffset\":{vlen},\"byteLength\":{},\"target\":34963}},{{\"buffer\":0,\"byteOffset\":{toff},\"byteLength\":{},\"byteStride\":8,\"target\":34962}}],\"buffers\":[{{\"byteLength\":{}}}]}}",
         bimowl_core::VERSION,
         p.name.replace('"', "'"),
         scene_nodes.join(","),
         mats.join(","),
         idx_bin.len(),
+        uv_bin.len(),
         bin.len()
     );
     let mut j = json.into_bytes();
@@ -399,6 +486,11 @@ mod tests {
         let json = String::from_utf8_lossy(&b).into_owned();
         assert_eq!(json.matches("\"primitives\"").count(), 2);
         assert_eq!(json.matches("\"translation\"").count(), 3);
+        // storey, kind, elements
+        assert!(
+            json.contains("\"nodes\":[{\"name\":\"L\",\"children\":[1]},{\"name\":\"L/column\",\"children\":[2,3,4]}"),
+            "{json}"
+        );
         // the second column stands 6 m further: its corner is at 6 - 0.2
         assert!(
             json.contains("\"mesh\":0,\"translation\":[5.8,0,0.2]"),

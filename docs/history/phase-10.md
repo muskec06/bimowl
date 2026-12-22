@@ -70,3 +70,10 @@
 - Run: `cargo run -q -p bimowl-cli -- structure tests/fixtures/round`
 - Decision: D-086
 - Open: twisting of curved beams is not looked at; ring beams are written in pieces
+
+### phase-10/01h-inclined-columns — done (e8ac572)
+- What exists: `Column::lean`, `Item::rake` (bimowl-geom rake.rs: `at(z)`, `edges`, `slices`), `Solid::{low,high,side}` in glb, `Body::footed` in structure, rule `push`; tests/fixtures/raking (leaning colonnade, V columns)
+- Next step will use: `Slope` and `Solid::lean` for faces that fall; `Plane::exact`, `whole` in draw section.rs
+- Run: `cargo run -q -p bimowl-cli -- structure tests/fixtures/raking`
+- Decision: D-087
+- Open: beams meet a leaning column at its head only; what holds the push is not looked at

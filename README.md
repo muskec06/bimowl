@@ -64,6 +64,7 @@ bimowl check examples/tower-30    # diagnostics + one summary line
 bimowl stats examples/tower-30    # counts per kind and level, resolve time
 bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
 bimowl build examples/tower-30 --analytical frame.ifc   # nodes, members, loads for an engineer
+bimowl build examples/tower-30 --glb tower.glb   # for Twinmotion, D5, Lumion, Blender: docs/RENDERERS.md
 bimowl preview examples/tower-30 -o tower.svg [--level L05 | --site | --shot plaza]
 bimowl render examples/house --shot garden --draft   # picture by Blender (installed separately)
 bimowl render examples/house --path tour --draft --estimate       # how long its film would take
