@@ -209,6 +209,8 @@ pub(crate) struct Ctx<'a> {
     /// First line about the plot.
     site_at: Option<Loc>,
     look_refs: Vec<(Option<Loc>, String)>,
+    /// Points outside the grid, with what to say if no floor reaches there either.
+    pub outside: Vec<(Loc, Point2, String)>,
 }
 
 impl<'a> Ctx<'a> {
@@ -224,6 +226,7 @@ impl<'a> Ctx<'a> {
             origins: Vec::new(),
             looks_at: Vec::new(),
             site: Site::default(),
+            outside: Vec::new(),
             site_at: None,
             look_refs: Vec::new(),
         }
@@ -806,11 +809,37 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// W0102, but not where a floor bows or steps out beyond the grid.
+    fn check_outside(&mut self, elements: &[Element]) {
+        let points = std::mem::take(&mut self.outside);
+        if points.is_empty() {
+            return;
+        }
+        let floors: Vec<Vec<Point2>> = elements
+            .iter()
+            .filter_map(|e| match &e.data {
+                ElementData::Slab(s) => s.boundary.iter().map(|a| self.grid.resolve(a)).collect(),
+                _ => None,
+            })
+            .collect();
+        for (loc, q, msg) in points {
+            if !floors.iter().any(|f| elements::contains(f, q)) {
+                self.warning(
+                    loc,
+                    "W0102",
+                    msg,
+                    Some("check the sign of the offset".into()),
+                );
+            }
+        }
+    }
+
     /// Second pass: templates expanded per level, overrides applied, hosts resolved.
     fn build(&mut self, stmts: &'a [FileStmt]) -> Project {
         self.check_looks();
         self.check_site();
         let (elements, loads) = elements::build(self, stmts);
+        self.check_outside(&elements);
         self.check_loads(stmts, &elements, &loads);
         let sections = self.sections(stmts);
         let (shots, tours) = self.shots(stmts, &elements);

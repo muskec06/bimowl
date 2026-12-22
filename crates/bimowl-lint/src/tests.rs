@@ -300,6 +300,7 @@ fn park(more: &str) -> (Vec<usize>, Vec<String>) {
          type slab S20 thickness 200 material concrete\n\
          type wall W20 thickness 200 material concrete\n\
          type column C60 section 600x600 material concrete\n\
+         rule parking aisle min 3000\n\
          template base\n  slab S20 within A/1 .. E/3\n  wall W20 along 1\n  wall W20 along A\n{more}"
     );
     let l = MemLoader([("m.bimowl".to_string(), src)].into());
@@ -331,6 +332,12 @@ fn bays_stand_between_what_is_there() {
     let cross = "  parking along A from 1 to 3 aisle east 3000\n";
     let (n, _) = park(&format!("{row}\n{cross}"));
     assert_eq!(n, [12, 5]);
+    // cars do not turn into a bay from 2.5 m
+    let (_, said) = park("  parking along 1 from A to E aisle north 2500\n");
+    assert_eq!(
+        said,
+        ["W0522 aisle of B1/parking/1.A-E is 2500 mm wide, min 3000"]
+    );
     // no floor beyond axis E, and none south of 1
     let out = "  parking along 3 from A to E aisle north as out\n";
     let (n, said) = park(out);
@@ -379,4 +386,55 @@ fn a_wall_may_end_with_the_ramp_it_guards() {
     assert_eq!(codes(4600), 0);
     // both ends, in one line (×2)
     assert_eq!(codes(5000), 1);
+}
+
+/// A floor whose front bows 2.5 m beyond axis 1, and `more` lines on it.
+fn bowed(more: &str) -> String {
+    format!(
+        "building \"B\"\ngrid x A..E every 8000\ngrid y 1..2 every 8000\n\
+         level L00 at 0 use hall\nlevel L01 at 4500 use top\n\
+         type slab S20 thickness 200 material concrete\n\
+         type wall CW thickness 150 material glass mullion 50 every 1500\n\
+         type wall W20 thickness 200 material masonry\n\
+         type column R45 diameter 450 material concrete\n\
+         type beam B40 section 400x700 material concrete\n\
+         type door D90 size 900x2100\n\
+         template hall\n  slab S20 outline A/1 arc 2500 E/1 E/2 A/2 as floor\n  \
+         wall CW from A/1 arc 2500 to E/1 height 3800 as front\n  \
+         door D90 in front at 15000 as main\n{more}\
+         template top\n  beam B40 from A/1 arc 1200 to E/1 as bow\n  \
+         beam B40 from B/1+(0,-900) to B/2 as rib\n"
+    )
+}
+
+#[test]
+fn what_stands_on_a_bowed_floor_is_not_outside() {
+    let columns = "  column R45 at B/1+(0,600), D/1+(0,600) lean 1500 south as side\n";
+    let src = bowed(columns);
+    let l = MemLoader([("m.bimowl".to_string(), src.clone())].into());
+    let said = load_sources("m.bimowl", &l).diags;
+    assert!(said.iter().all(|d| d.code != "W0102"), "{said:?}");
+    let outside = |src: &str| -> Vec<String> {
+        let v = run(src).into_iter().filter(|d| d.code == "W0507");
+        v.map(|d| d.message).collect()
+    };
+    assert_eq!(outside(&src), Vec::<String>::new());
+    // the bow ends before this one
+    let far = bowed("  column R45 at B/1+(0,-3500) as far\n");
+    assert_eq!(
+        outside(&far),
+        ["L00/column/far lies more than 1 m outside the grid"]
+    );
+    // heads 2 mm off the line of the beam meet it all the same
+    assert_eq!(clash_ids(&src), []);
+}
+
+#[test]
+fn a_wall_into_a_beam_says_how_high_it_may_be() {
+    let src = bowed("  wall W20 from A/1+(0,4000) to C/1+(0,4000) as wall\n");
+    let l = MemLoader([("m.bimowl".to_string(), src)].into());
+    let p = load_sources("m.bimowl", &l).project.expect("resolves");
+    let found = clashes(&p, &bimowl_geom::build(&p));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].under, Some(3800.0));
 }

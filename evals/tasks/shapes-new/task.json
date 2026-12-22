@@ -1,0 +1,7 @@
+{"start": null, "model": ".", "max_calls": 35,
+ "expect": [
+  ["show L00/wall/*", "curved, bows [2-9][0-9]{3} mm south"],
+  ["show L00/wall/*", "(?:curved, bows [\\s\\S]*){3}"],
+  ["show L00/column/*", "leans [1-9][0-9]{3} mm south"],
+  ["show */slab/*", "falls [0-9.]+ % (?:north south|south north|east west|west east)\\n"]
+ ]}

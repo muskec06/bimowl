@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Written by an agent from memory, to see what the language cannot say (docs/reports/2026-12-22-famous-buildings.md).
+building "Villa Savoye"
+grid x A B C D E at 0 4750 9500 14250 19000
+grid y S 1 2 3 4 5 N at -1250 0 4750 9500 14250 19000 20250
+let h = 3300
+let clear = 3050
+level L00 at 0 use ground
+level M0 at 1650 use half
+level L01 at h use first
+level M1 at 4950 use half
+level RF at 6600 use roof
+
+look white colour "f4f1e8" rough 0.85 texture plaster
+look plasterwhite colour "f2eee6" rough 0.9
+look darkgreen colour "3f5a45" rough 0.85 texture plaster
+look blackframe colour "2b2b2b" rough 0.5 metal 0.5
+
+type wall FAC thickness 200 material masonry outside white inside plasterwhite
+type wall GRN thickness 200 material masonry outside darkgreen inside plasterwhite
+type wall PART thickness 100 material masonry look plasterwhite
+type wall SCR thickness 150 material plaster look white
+type wall PAR thickness 200 material plaster look white
+rule ramp slope max 18
+type wall CW thickness 100 material glass mullion 40 every 1180 look blackframe
+type wall CWT thickness 100 material glass mullion 60 every 2400 look blackframe
+type slab S25 thickness 250 material concrete look white
+type slab LAND thickness 200 material concrete look white
+type column P28 diameter 280 material concrete look white
+type door DE size 1800x2500 infill glass
+type door DG size 2400x2500 infill glass frame 60
+type door DI size 800x2100
+type door GD size 2600x2400 material steel
+type window RB1 size 18600x1100 sill 1050 panes 14x1 material steel frame 50
+type window RBS size 5600x1100 sill 1050 panes 4x1 material steel frame 50
+type window RBL size 21100x1100 sill 1050 panes 16x1 material steel frame 50
+
+site ground 12000 south 16000 at -100
+site trees south every 8000 height 7000 gap 2000
+
+region ramp_hole within C/2 .. C/4+(2800,0)
+region stair_hole within C/3+(3300,-2250) .. C/3+(4600,2250)
+region landing within C/4+(100,0) .. C/4+(2700,1300)
+region roofopen within A/2 .. C/4 inset 200
+
+template ground
+  column P28 at */* height clear
+  wall CW from D/3+(2375,1500) arc 7000 to B/3+(-2375,1500) height clear as front
+  door DE in front at 10100 as entry
+  slab S25 outline B/2+(-2375,0) D/2+(2375,0) D/3+(2375,1500) arc 7000 B/3+(-2375,1500) as groundfloor
+  wall GRN from B/2+(-2375,0) to B/3+(-2375,1500) height clear as west
+  wall GRN from D/3+(2375,1500) to D/2+(2375,0) height clear as east
+  wall GRN from B/2+(-2375,0) to D/2+(2375,0) height clear as south
+  door GD in south at 600 as garage
+  wall PART along 3 from B to C height clear
+  door DI on 3 between B and C
+  ramp width 1200 from C/2+(750,0) to C/4+(750,0) up to M0 as up1
+  stair width 1100 from C/3+(3950,-2250) to C/3+(3950,2250) up to L01 as st
+  space hall within B/3 .. D/4 as entrance
+  space garage within B/2 .. C/3 as garage
+
+template half
+  slab LAND within landing
+  ramp width 1200 from C/4+(2050,0) to C/2+(2050,0) as up2
+
+template first
+  slab S25 outline A/S+(-100,-100) E/S+(100,-100) E/N+(100,100) A/N+(-100,100) as deck
+  void within ramp_hole as rampv
+  void within stair_hole as stairv
+  column P28 at */1..5 height clear
+  wall FAC along S, N from A to E height clear
+  wall FAC along A, E from S to N height clear
+  window RB1 on S between A and E
+  window RB1 on N between A and E
+  window RBL on E between S and N
+  window RBS on A between S and 2 at 250
+  opening on A between 2 and 4 size 9100x1100 sill 1050
+  window RBS on A between 4 and N at 150
+  wall CWT along 2 from A to C height clear
+  door DG on 2 between A and C
+  wall CW along C from 2 to 4 height clear
+  door DI on C between 2 and 3 at 300
+  wall PART along 2 from D to E height clear
+  wall PART along D from S to 2 height clear
+  door DI on D between S and 2
+  wall PART along 4 from A to C height clear
+  door DI on 4 between B and C
+  wall PART along D from 3 to N height clear
+  door DI on D between 3 and 4 at 3000
+  wall PART along 4 from D to E height clear
+  door DI on 4 between D and E
+  ramp width 1200 from C/2+(750,0) to C/4+(750,0) up to M1 as up3
+  space living within A/S .. D/2 as salon
+  space kitchen within D/S .. E/2 as kitchen
+  space terrace within A/2 .. C/4 as garden
+  space bedroom within A/4 .. C/N as bed-west
+  space bedroom within D/4 .. E/N as master
+  space bedroom within D/2 .. E/4 as son
+  space hall within C/4 .. D/N as hall
+
+template roof
+  slab S25 outline A/S+(-100,-100) E/S+(100,-100) E/N+(100,100) A/N+(-100,100) as deck
+  void within roofopen as openterrace
+  void within ramp_hole as rampv
+  void within stair_hole as stairv
+  wall PAR along S, N from A to E height 350
+  wall PAR along A, E from S to N height 350
+  wall SCR from B/4+(0,500) to B/4+(0,3500) arc -2200 to D/4+(0,3500) to D/4+(0,500) height 2300 as screen
+  opening in screen.2 at 6000 size 1800x800 sill 1000 as view
+  wall SCR from D/2 arc 1500 to E/2+(-800,0) height 2300 as screen-s
+  space terrace within B/4 .. D/5 as solarium
+override L01
+  remove column at B/3
+
+shot approach from nw eye 1700 lens 30
+shot garden in L01/space/garden look n

@@ -619,3 +619,64 @@ fn final_test_needs_check_and_clash_too() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// What makes an element no plain box is one more line of `show`.
+#[test]
+fn show_names_curves_leans_and_falls() {
+    for (model, glob, want) in [
+        (
+            "round",
+            "L00/wall/front",
+            "  curved, bows 3000 mm south, radius 19875 mm",
+        ),
+        ("raking", "L00/column/front.1", "  leans 1500 mm south"),
+        ("roofs", "RF/slab/house", "  falls 60 % north south"),
+    ] {
+        let model = golden(&format!("../fixtures/{model}"));
+        let out = bimowl(&["show", &model, glob]);
+        let s = String::from_utf8_lossy(&out.stdout).to_string();
+        assert!(s.lines().any(|l| l == want), "{s}");
+    }
+}
+
+/// A brief that asks for more bays than fit is told what stands in the way.
+#[test]
+fn short_of_bays_says_why() {
+    let dir = std::env::temp_dir().join(format!("bimowl-bays-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("main.bimowl"),
+        "building \"P\"\ngrid x A..D every 8000\ngrid y 1..3 every 9000\nlevel B1 at -3000\n\
+         level L00 at 0\ntype slab S20 thickness 200 material concrete\n\
+         type column C60 section 600x600 material concrete\noverride B1\n  \
+         slab S20 within A/1 .. D/3\n  column C60 at */1\n  parking along 1 from A to D aisle north as front\n",
+    )
+    .unwrap();
+    std::fs::write(dir.join("brief.req"), "brief \"P\"\nrequire parking >= 9\n").unwrap();
+    let out = bimowl(&["test", dir.to_str().unwrap()]);
+    let s = String::from_utf8_lossy(&out.stdout).to_string();
+    assert!(s.contains("parking count is 6, required >= 9"), "{s}");
+    assert!(
+        s.contains("B1/parking/front has 6 of 9 bays, the rest taken by column B-1, column C-1"),
+        "{s}"
+    );
+    assert!(s.contains("is 7400 mm, 3 bays need 7500"), "{s}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Two known buildings that agents wrote from memory stay readable (docs/reports).
+#[test]
+fn famous_buildings_still_resolve() {
+    for (model, clashes) in [
+        ("savoye", "124 elements, 0 clashes"),
+        ("guggenheim", "748 elements"),
+    ] {
+        let model = golden(&format!("../fixtures/{model}"));
+        let out = bimowl(&["check", &model]);
+        let s = String::from_utf8_lossy(&out.stdout).to_string();
+        assert!(s.contains("ok with "), "{s}");
+        let out = bimowl(&["clash", &model]);
+        let s = String::from_utf8_lossy(&out.stdout).to_string();
+        assert!(s.contains(clashes), "{s}");
+    }
+}

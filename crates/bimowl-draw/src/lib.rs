@@ -125,7 +125,17 @@ impl Drawing {
                     grow(c, 0.0);
                 }
                 Shape::Polygon(v) | Shape::Hatch(v, _) => v.iter().for_each(|p| grow(p, 0.0)),
-                Shape::Circle(c, r) | Shape::Arc(c, r, ..) => grow(c, *r),
+                Shape::Circle(c, r) => grow(c, *r),
+                Shape::Arc(c, r, from, to) => {
+                    // its ends, and where it runs through north, west, south or east
+                    let end = from + (to - from).rem_euclid(360.0);
+                    let first = (from / 90.0).ceil() as i64;
+                    let turns = (first..).map(|k| k as f64 * 90.0);
+                    for t in turns.take_while(|t| *t < end).chain([*from, end]) {
+                        let (s, k) = t.to_radians().sin_cos();
+                        grow(&Point2::new(c.x + r * k, c.y + r * s), 0.0);
+                    }
+                }
                 Shape::Text(p, h, _) => grow(p, *h),
                 Shape::Dim(a, c, off, _) => {
                     let l = len(sub(*c, *a)).max(1e-9);
@@ -1246,6 +1256,20 @@ fn grid(p: &Project, out: &[Point2], d: &mut Drawing) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_arc_is_as_big_as_what_is_drawn_of_it() {
+        // 53 to 127 degrees of a circle of 10 m: 12 m wide, 2 m high
+        let arc = |from, to| Shape::Arc(Point2::new(0.0, 0.0), 10_000.0, from, to);
+        let of = |shape| {
+            let mut d = Drawing::default();
+            d.push("A-WALL", None, shape);
+            let b = d.bounds();
+            [b.0, b.1, b.2, b.3].map(|v| v.round() as i64)
+        };
+        assert_eq!(of(arc(53.1301, 126.8699)), [-6000, 8000, 6000, 10000]);
+        assert_eq!(of(arc(270.0, 90.0)), [0, -10000, 10000, 10000]);
+    }
 
     #[test]
     fn subtract_intervals() {

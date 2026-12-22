@@ -13,6 +13,8 @@ use std::collections::{BTreeSet, HashMap};
 
 const TOL: Mm = 1.0;
 const CELL: Mm = 4000.0;
+/// Lines that pass each other closer than this meet, as in the load path.
+const BESIDE: Mm = 50.0;
 const CIRCLE: usize = 24;
 
 /// One clash: two element indices (`a` before `b` in model order) and the overlap volume.
@@ -22,6 +24,8 @@ pub struct Clash {
     pub b: usize,
     /// m3
     pub volume: f64,
+    /// A beam crosses over a wall: the height at which the wall would end under it (mm).
+    pub under: Option<Mm>,
 }
 
 fn outline(p: &Profile) -> Vec<Point2> {
@@ -168,10 +172,11 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
     let (si, sj) = (shape(p, i), shape(p, j));
     // How far from a line or point an end still meets it. Our own lines end on grid axes;
     // the lines of an imported file end where the bodies do, up to half a width away (D-049).
+    // An arc through the heads of some columns seldom meets them to the millimetre.
     let meet = if crate::free(p) {
         TOL + (crate::width(p, i) + crate::width(p, j)) / 2.0
     } else {
-        TOL
+        BESIDE
     };
     match (ki, kj) {
         (Wall, Wall)
@@ -256,6 +261,18 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
     }
 }
 
+/// Height from the foot of a wall to the underside of the beam it runs into.
+fn under(g: &Geometry, i: usize, j: usize) -> Option<Mm> {
+    let (wall, beam) = match (g.items[i].kind, g.items[j].kind) {
+        (Kind::Wall, Kind::Beam) => (i, j),
+        (Kind::Beam, Kind::Wall) => (j, i),
+        _ => return None,
+    };
+    let (foot, low) = (heights(&g.items[wall]).0, heights(&g.items[beam]).0);
+    // too low to pass under is another problem
+    (low - foot >= 2000.0).then(|| (low - foot).floor())
+}
+
 /// All clashes of `p` (`g`: `bimowl_geom::build(p)` or an import), in model order.
 pub fn clashes(p: &Project, g: &Geometry) -> Vec<Clash> {
     let solid = |k: Kind| {
@@ -318,6 +335,7 @@ pub fn clashes(p: &Project, g: &Geometry) -> Vec<Clash> {
                 a: i,
                 b: j,
                 volume: vol / 1e9,
+                under: under(g, i, j),
             });
         }
     }

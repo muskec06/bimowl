@@ -38,6 +38,8 @@ use std::collections::HashMap;
 /// says otherwise.
 const MAX_SLOPE: f64 = 15.0;
 const HEADROOM: Mm = 2100.0;
+/// Narrowest aisle a car turns from into a bay square to it, a rule of thumb (`rule parking aisle`).
+const AISLE: Mm = 5000.0;
 
 /// How far beside a railing its floor may end (mm).
 const BESIDE: Mm = 100.0;
@@ -426,10 +428,21 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     // W0522, W0523: parking rows
+    let narrow = p.rules.iter().find(|r| r.kind == Kind::Parking);
+    let narrow = narrow.and_then(|r| r.min).unwrap_or(AISLE);
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Parking(x) = &e.data else {
             continue;
         };
+        if x.aisle_width < narrow {
+            let msg = format!(
+                "aisle of {} is {} mm wide, min {narrow}",
+                e.id(),
+                x.aisle_width
+            );
+            let hint = "cars turn into the bays from it: leave the width out for 6000, or set your own limit: rule parking aisle min …";
+            warn(i, "W0522", msg, hint);
+        }
         if g.items[i].solids.is_empty() {
             warn(
                 i,
@@ -444,8 +457,13 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 g.items[j].id,
                 x.aisle_width
             );
-            let hint = "move the row, shorten it with from/to, or say how wide it may be: aisle north 5500";
-            warn(i, "W0522", msg, hint);
+            let (deep, wide) = (x.bay.1, x.aisle_width);
+            let hint = format!(
+                "the row needs {} mm clear in front of its line; two rows that face each other share the aisle, {} from line to line",
+                deep + wide,
+                2.0 * deep + wide
+            );
+            warn(i, "W0522", msg, &hint);
         }
     }
     // W0520, W0521: ramps
@@ -650,6 +668,18 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     };
     let ((x0, x1), (y0, y1)) = (ext(&p.grid.x), ext(&p.grid.y));
     if x0 <= x1 && y0 <= y1 {
+        // a floor may bow or step out, its own corners are looked at: what stands on it is fine
+        let floors: Vec<&[Point2]> = g
+            .items
+            .iter()
+            .zip(&p.elements)
+            .filter(|(_, e)| matches!(&e.data, ElementData::Slab(s) if !s.balcony))
+            .flat_map(|(it, _)| &it.solids)
+            .filter_map(|s| match &s.profile {
+                Profile::Polygon { outer, .. } => Some(outer.as_slice()),
+                Profile::Circle { .. } => None,
+            })
+            .collect();
         for (i, it) in g.items.iter().enumerate() {
             // these belong outside
             let outside = match &p.elements[i].data {
@@ -671,12 +701,25 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     ],
                 })
                 .collect();
-            if pts.iter().any(|q| {
+            let beyond = |q: &Point2| {
                 q.x < x0 - GRID_MARGIN
                     || q.x > x1 + GRID_MARGIN
                     || q.y < y0 - GRID_MARGIN
                     || q.y > y1 + GRID_MARGIN
-            }) {
+            };
+            let slab = it.kind == Kind::Slab;
+            let on_floor = |q: &Point2| {
+                // half a wall stands beyond the edge of its floor
+                let near = |f: &&[Point2]| {
+                    let c = Point2::new((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+                    let l = (c.x - q.x).hypot(c.y - q.y).max(1.0);
+                    let k = GRID_MARGIN / 2.0 / l;
+                    let back = Point2::new(q.x + (c.x - q.x) * k, q.y + (c.y - q.y) * k);
+                    inside(*q, f) || inside(back, f)
+                };
+                !slab && floors.iter().any(near)
+            };
+            if pts.iter().any(|q| beyond(q) && !on_floor(q)) {
                 warn(
                     i,
                     "W0507",

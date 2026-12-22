@@ -105,3 +105,11 @@
 - Run: `bash scripts/setup-libredwg.sh && python3 scripts/dwg-check.py examples/house`
 - Decision: D-091
 - Open: no DWG of ours was opened in AutoCAD; ODA File Converter was not run (its agreement is the owner's to accept), its arguments are from the ezdxf source; dwg2dxf warns about hatch handles in files that dxf2dwg wrote; no `dwg` in the MCP tool
+
+### phase-10/04-autolisp — done (c14350b)
+- What exists: bimowl-dxf/src/lisp.rs (`lisp(drawing, subtitle, key)`), `draw --lisp`, scripts/lisp-check.py (evaluator, 122 files equal to their DXF), docs/AUTOCAD.md
+- Next step will use: nothing of this; 05 starts from the IFC (stable ids, D-011) and scripts/ids-check.py
+- Run: `python3 scripts/lisp-check.py examples/house`
+- Decision: D-092
+- Open: not run in AutoCAD or LT; every plan lies at the project's zero, so one storey per drawing; no `lisp` in the MCP tool
+- Remind the owner at the end of phase 10 (asked for): open house-L00.dwg, round-L00.dwg and house-L00.lsp in AutoCAD 2024

@@ -90,6 +90,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         Kind::Beam => &["span/depth", "bending"],
         Kind::Slab => &["span/thickness"],
         Kind::Ramp => &["slope", "headroom"],
+        Kind::Parking => &["aisle"],
         _ => &["stress", "push"],
     }
 }
@@ -153,7 +154,9 @@ impl Stage {
             Stage::Empty => "`massing <use> within <region> levels L00..L05`, or templates",
             Stage::Massing => "columns, slabs, cores and stairs in templates",
             Stage::Frame => "lay out one typical floor: spaces or `rooms in`, walls, doors",
-            Stage::Floors => "lay out the open levels",
+            Stage::Floors => {
+                "spaces on the open levels, or take a level without any (a roof) off its `massing` line"
+            }
             Stage::Detail => "",
         }
     }

@@ -1381,6 +1381,9 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
             .chain(&bimowl_brief::eval::diagnostics(&brief_path, &b, &out))
         {
             println!("{d}");
+            if d.message.starts_with("parking count is ") {
+                print!("{}", short_rows(&p, &g));
+            }
         }
         for (r, o) in b.reqs.iter().zip(&out).filter(|(_, o)| o.later) {
             println!("later: {brief_path}:{} {r} (now {})", r.line, o.got);
@@ -1427,8 +1430,11 @@ fn clash_lines(
         .take(CLASH_LIST)
         .map(|c| {
             let (f, l, col) = &origins[c.a];
+            let hint = c.under.map_or(String::new(), |h| {
+                format!("\n  hint: height {h} on the wall ends it under the beam")
+            });
             format!(
-                "{f}:{l}:{col} warning C0001 {} clashes with {} ({} m3)",
+                "{f}:{l}:{col} warning C0001 {} clashes with {} ({} m3){hint}",
                 p.elements[c.a].id(),
                 p.elements[c.b].id(),
                 bimowl_qto::fmt3(c.volume)
@@ -1776,6 +1782,8 @@ fn mcp(root: &str) -> ExitCode {
 }
 
 /// How many elements `show` lists, and `where` (whose ids follow one pattern).
+/// Parking rows a failed requirement speaks about.
+const LIST_ROWS: usize = 4;
 const LIST: usize = 20;
 const WHERE_LIST: usize = 5;
 
@@ -1792,6 +1800,91 @@ fn block_of(file: &str, line: u32) -> Option<String> {
         .rev()
         .find(|l| !l.starts_with(' ') && !l.trim().is_empty() && !l.starts_with('#'))
         .map(|l| l.split('#').next().unwrap_or("").trim().to_string())
+}
+
+/// Why the rows hold fewer bays than they are long, for whoever is short of bays.
+fn short_rows(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> String {
+    let short = bimowl_geom::parking::short(p, g);
+    if short.is_empty() {
+        return "  hint: no row loses a bay; add rows: along other axes, or back to back\n".into();
+    }
+    let mut out = String::new();
+    for s in short.iter().take(LIST_ROWS) {
+        let names: Vec<String> = s.taken_by.iter().take(3).map(|&j| name_on(g, j)).collect();
+        let by = match (names.is_empty(), s.taken_by.len().saturating_sub(3)) {
+            (true, _) => "the end of the floor".to_string(),
+            (_, 0) => names.join(", "),
+            (_, n) => format!("{} and {n} more", names.join(", ")),
+        };
+        out += &format!(
+            "  hint: {} has {} of {} bays, the rest taken by {by}\n",
+            g.items[s.row].id, s.bays, s.room
+        );
+    }
+    // where a little more room would hold one bay more
+    let lack = |s: &&bimowl_geom::parking::Short| s.width - (s.gap + 1.0) % s.width;
+    let near = short.iter().min_by(|a, b| lack(a).total_cmp(&lack(b)));
+    if let Some(s) = near.filter(|s| lack(s) <= s.width / 3.0) {
+        let n = ((s.gap + 1.0) / s.width).floor() + 1.0;
+        out += &format!(
+            "  hint: the widest gap of {} is {:.0} mm, {n} bays need {:.0}; or `offset` the row to stand clear of the columns\n",
+            g.items[s.row].id,
+            s.gap,
+            n * s.width
+        );
+    }
+    out
+}
+
+/// `column A-2`: an item for a reader who knows its level.
+fn name_on(g: &bimowl_geom::Geometry, i: usize) -> String {
+    let id = g.items[i].id.to_string();
+    id.splitn(3, '/').skip(1).collect::<Vec<_>>().join(" ")
+}
+
+/// What makes an element no plain box: a curve, a lean, a fall.
+fn shape_of(p: &bimowl_core::model::Project, i: usize) -> Option<String> {
+    use bimowl_core::model::{ElementData, Mm};
+    let way = |x: Mm, y: Mm| {
+        // a side when it is within 22.5 degrees of it, else the corner between two
+        let (ns, ew) = (
+            if y < 0.0 { "south" } else { "north" },
+            if x < 0.0 { "west" } else { "east" },
+        );
+        match (x.abs() > 0.4142 * y.abs(), y.abs() > 0.4142 * x.abs()) {
+            (true, true) => format!("{ns}-{ew}"),
+            (true, false) => ew.to_string(),
+            _ => ns.to_string(),
+        }
+    };
+    let track = match &p.elements[i].data {
+        ElementData::Wall(w) => p.wall_track(&w.path),
+        ElementData::Railing(r) => p.wall_track(&r.path),
+        ElementData::Beam(b) => p.beam_track(b),
+        ElementData::Ramp(r) => p.ramp_track(r),
+        ElementData::Column(c) => {
+            let l = c.lean.x.hypot(c.lean.y);
+            return (l > 0.0).then(|| format!("leans {l:.0} mm {}", way(c.lean.x, c.lean.y)));
+        }
+        ElementData::Slab(s) => {
+            let x = s.pitch.as_ref()?;
+            let to: Vec<&str> = x.to.iter().map(|t| t.name()).collect();
+            return Some(format!("falls {} % {}", x.percent, to.join(" ")));
+        }
+        _ => None,
+    }?;
+    let arc = track.arc?;
+    let m = track.at(track.length() / 2.0, 0.0).0;
+    let (x, y) = (
+        m.x - (track.a.x + track.b.x) / 2.0,
+        m.y - (track.a.y + track.b.y) / 2.0,
+    );
+    Some(format!(
+        "curved, bows {:.0} mm {}, radius {:.0} mm",
+        x.hypot(y),
+        way(x, y),
+        arc.radius()
+    ))
 }
 
 fn show(path: &str, pat: &str, json: bool) -> ExitCode {
@@ -1820,9 +1913,10 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
         let q = row.map_or(String::new(), |r| {
             bimowl_qto::describe(r.q.iter().map(|(m, v)| (m, v)))
         });
+        let shape = shape_of(p, i).unwrap_or_default();
         if json {
             items.push(format!(
-                "{{\"id\":\"{}\",\"kind\":\"{}\",\"type\":\"{}\",\"at\":\"{}:{l}:{c}\",\"block\":\"{}\",\"quantities\":\"{}\"}}",
+                "{{\"id\":\"{}\",\"kind\":\"{}\",\"type\":\"{}\",\"at\":\"{}:{l}:{c}\",\"block\":\"{}\",\"quantities\":\"{}\",\"shape\":\"{shape}\"}}",
                 esc(&id),
                 p.elements[i].kind().as_str(),
                 esc(ty),
@@ -1838,6 +1932,9 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
             );
             if !q.is_empty() {
                 println!("  {q}");
+            }
+            if !shape.is_empty() {
+                println!("  {shape}");
             }
         }
     }

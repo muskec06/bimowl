@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Visitor centre"
+prices "sample.prices"
+require levels = 3
+require height <= 9 m
+require space type hall area >= 250 m2
+require space type cinema area >= 40 m2
+require space type office area >= 120 m2
+require space type terrace area >= 100 m2
+require elements stair >= 1
+require elements railing >= 1
+require elements door >= 5
+require level L01 count window >= 4
+require structure warnings = 0
+require cost <= 12000000

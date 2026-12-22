@@ -4,7 +4,7 @@
 
 use super::*;
 use bimowl_core::model::{Anchor, ElementData, ElementId, GridRef, ProjectBuilder};
-use bimowl_core::resolve::{FsLoader, load};
+use bimowl_core::resolve::{FsLoader, MemLoader, load};
 
 fn example(name: &str) -> Project {
     let path = format!(
@@ -13,6 +13,13 @@ fn example(name: &str) -> Project {
     );
     let (p, d) = load(&path, &FsLoader);
     p.unwrap_or_else(|| panic!("{name} resolves: {d:?}"))
+}
+
+fn project(src: &str) -> Project {
+    let mut l = MemLoader::default();
+    l.0.insert("t.bimowl".to_string(), src.to_string());
+    let (p, d) = load("t.bimowl", &l);
+    p.unwrap_or_else(|| panic!("resolves: {d:?}"))
 }
 
 fn id(s: &str) -> ElementId {
@@ -338,4 +345,37 @@ fn a_winding_ramp_climbs_evenly() {
             assert!((f.top(*q) - r.top(*q)).abs() < 1e-6);
         }
     }
+}
+
+#[test]
+fn a_wall_to_a_terrace_and_a_free_wall_show_their_outside() {
+    let g = build(&project(
+        "building \"T\"\ngrid x A..B every 8000\ngrid y 1..4 every 5000\n\
+         level L00 at 0 use low\nlevel L01 at 3000 use up\nlevel RF at 6000 use top\n\
+         look render colour \"ffffff\"\nlook paint colour \"eeeeee\"\n\
+         type slab S20 thickness 200 material concrete\n\
+         type wall W thickness 200 material masonry outside render inside paint\n\
+         template low\n  slab S20 within A/1 .. B/3\n  wall W along 2 as room\n  \
+         wall W along 4 as free\n\
+         template up\n  slab S20 within A/1 .. B/3\n  wall W along 2 as front\n\
+         template top\n  slab S20 within A/2 .. B/3\n",
+    ));
+    let sides = |id: &str| {
+        let it = g.items.iter().find(|i| i.id.to_string() == id).unwrap();
+        it.sides.as_ref().map(|s| (s.outside.len(), s.inside.len()))
+    };
+    // rooms on both sides
+    assert_eq!(sides("L00/wall/room"), None);
+    // the roof covers only the north side
+    assert_eq!(sides("L01/wall/front"), Some((1, 1)));
+    let it = g
+        .items
+        .iter()
+        .find(|i| i.id.to_string() == "L01/wall/front")
+        .unwrap();
+    let Profile::Polygon { outer, .. } = &it.sides.as_ref().unwrap().outside[0].profile else {
+        panic!()
+    };
+    assert!(outer.iter().all(|q| q.y <= 5000.0), "{outer:?}");
+    assert_eq!(sides("L00/wall/free"), Some((1, 0)));
 }

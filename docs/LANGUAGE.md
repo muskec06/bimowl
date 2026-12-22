@@ -193,9 +193,9 @@ Meaning of the clauses:
 - `under roof` (straight walls, on the level of the roof): up to the roof, as a gable or a ridge
   wall. The walls under the eaves are those of the storey below.
 - `lean 1500 south [600 east]` (columns): the head is that far beside the foot. The foot is at the
-  point; what the head carries, and the columns above it, go where the head is. The `section` is
-  the level cut. `structure` says how hard it pushes its floors sideways; what holds that push is
-  not looked at.
+  point; put what the head carries, and a column above it, at the head yourself:
+  `at B/1+(0,-1500)`. The `section` is the level cut. `structure` says how hard it pushes its
+  floors sideways; what holds that push is not looked at.
 - `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`
   the element spans the whole axis, split into one element per bay for beams.
 - `offset` moves a wall perpendicular to its axis (+x for x axes, +y for y axes); a wall is
@@ -210,8 +210,9 @@ Meaning of the clauses:
 - A `look` is a surface: sRGB colour in quotes, `rough` (0.9), `metal` (0), `opacity` (1). Every
   type takes `look <name>`, a wall type also `outside` and `inside`; without one the surface looks
   like its material word (concrete, masonry, brick, glass, gypsum, plaster, wood, timber, steel,
-  aluminium), which is a look too and can be declared anew. `outside` is the side without floor; a
-  wall with floor on both sides shows `inside` twice. On windows, doors and curtain walls `look` is
+  aluminium), which is a look too and can be declared anew. `outside` is the side without floor,
+  or with nothing over its floor (a terrace); a wall between rooms shows `inside` twice, one with
+  no floor on either side `outside` twice. On windows, doors and curtain walls `look` is
   for the frame, glass stays `glass`. Looks reach GLB and preview, never takeoff or cost.
   `texture` (brick, concrete, plaster, wood, grass, asphalt, paving, earth) gives the surface that
   pattern in `render`, in the mean colour of the look; material words have theirs already. Errors:
@@ -277,7 +278,8 @@ Meaning of the clauses:
 - `beam B40 from A/1 arc 2000 to D/1 as bow` is one beam over all the columns under it; its spans
   are measured along the arc. Twisting is not looked at.
 - `parking` is a row of bays side by side: the line is their back, `aisle` the side cars come from
-  and how wide it is to be (6000 if not said; W0522 if something stands in it), `size` the width
+  and how wide it is to be (6000 if not said; W0522 if something stands in it, or if you ask for
+  less than 5000, a rule of thumb you change with `rule parking aisle min 4500`), `size` the width
   along the row and the depth of a bay. A line in a wall means the face of the wall. You do not
   count bays: as many as fit stand between the columns, walls, ramps, stairs, voids and rows
   written before; `bimowl qto` and the plan say how many. The sizes are bimowl's own defaults.

@@ -672,7 +672,14 @@ pub fn build(p: &Project) -> Geometry {
             let pieces = spans
                 .get(&i)
                 .map_or_else(|| vec![(0.0, line.length())], joins::Span::pieces);
-            items[i].sides = out.map(|left| sides((&line, thickness), z, &pieces, left));
+            items[i].sides = match out {
+                Faces::Outside(left) => Some(sides((&line, thickness), z, &pieces, left)),
+                Faces::Free => Some(Sides {
+                    outside: items[i].solids.clone(),
+                    inside: Vec::new(),
+                }),
+                Faces::Inside => None,
+            };
         }
     }
     for (i, e) in p.elements.iter().enumerate() {
@@ -693,9 +700,20 @@ pub struct Sides {
 /// How far beside a wall the floor is looked for.
 const BESIDE: Mm = 100.0;
 
-/// Whether the side to the left of a wall (its line, thickness) is outside: with no floor on it while the other has one, at
-/// most of three places along it. A level without a floor is told by the one above.
-fn outside(p: &Project, items: &[Item], e: &Element, w: (&Track, Mm)) -> Option<bool> {
+/// What is on the two sides of a wall.
+enum Faces {
+    /// Outside to the left (or right), a room on the other side.
+    Outside(bool),
+    /// Rooms on both.
+    Inside,
+    /// No floor on either.
+    Free,
+}
+
+/// Which side of a wall (its line, thickness) is outside: the one with no floor while the other has
+/// one, or with nothing over its floor (a terrace) while the other has, at most of three places
+/// along it. A level without a floor is told by the one above.
+fn outside(p: &Project, items: &[Item], e: &Element, w: (&Track, Mm)) -> Faces {
     let floor = |level: &str| -> Vec<&Profile> {
         let on = p
             .elements
@@ -703,31 +721,50 @@ fn outside(p: &Project, items: &[Item], e: &Element, w: (&Track, Mm)) -> Option<
             .zip(items)
             .filter(|(x, _)| x.level == level);
         on.filter(|(x, _)| matches!(&x.data, ElementData::Slab(s) if !s.balcony))
-            .flat_map(|(_, it)| it.solids.iter().map(|s| &s.profile))
+            .flat_map(|(_, it)| {
+                let roof = it.pitched.as_ref().map(|r| &r.plan);
+                let flat = it
+                    .solids
+                    .iter()
+                    .filter(move |_| roof.is_none())
+                    .map(|s| &s.profile);
+                roof.into_iter().chain(flat)
+            })
             .collect()
     };
+    let li = p.levels.iter().position(|l| l.name == e.level);
+    let above = li.and_then(|i| p.levels.get(i + 1));
+    let above = above.map_or_else(Vec::new, |l| floor(&l.name));
     let mut slabs = floor(&e.level);
     if slabs.is_empty() {
-        let li = p.levels.iter().position(|l| l.name == e.level)?;
-        slabs = floor(&p.levels.get(li + 1)?.name);
+        slabs = above.clone();
     }
     let (line, thickness) = w;
-    let over = |q: Point2| {
+    let over = |q: Point2, slabs: &[&Profile]| {
         slabs.iter().any(|s| match s {
             Profile::Polygon { outer, .. } => poly::inside(q, outer),
             Profile::Circle { .. } => false,
         })
     };
-    let mut votes = 0;
-    for k in [0.25, 0.5, 0.75] {
-        let d = thickness / 2.0 + BESIDE;
-        let floor = |v: Mm| i32::from(over(line.at(line.length() * k, v).0));
-        votes += floor(-d) - floor(d);
+    let mut any = false;
+    for slabs in [&slabs, &above] {
+        let mut votes = 0;
+        for k in [0.25, 0.5, 0.75] {
+            let d = thickness / 2.0 + BESIDE;
+            let floor = |v: Mm| i32::from(over(line.at(line.length() * k, v).0, slabs));
+            let (right, left) = (floor(-d), floor(d));
+            votes += right - left;
+            any |= right + left > 0;
+        }
+        match votes {
+            2.. => return Faces::Outside(true),
+            ..=-2 => return Faces::Outside(false),
+            _ => {}
+        }
     }
-    match votes {
-        2.. => Some(true),
-        ..=-2 => Some(false),
-        _ => None,
+    match any {
+        true => Faces::Inside,
+        false => Faces::Free,
     }
 }
 

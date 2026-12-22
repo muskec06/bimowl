@@ -592,12 +592,7 @@ impl B<'_, '_> {
         if pt.x < x0 - EPS || pt.x > x1 + EPS || pt.y < y0 - EPS || pt.y > y1 + EPS {
             let loc = Loc { file, span: p.span };
             let msg = format!("{p} is outside the grid at ({},{})", pt.x, pt.y);
-            self.cx.warning(
-                loc,
-                "W0102",
-                msg,
-                Some("check the sign of the offset".into()),
-            );
+            self.cx.outside.push((loc, pt, msg));
         }
     }
 
@@ -1996,7 +1991,7 @@ impl B<'_, '_> {
 }
 
 /// Even-odd point-in-polygon test.
-fn contains(poly: &[Point2], p: Point2) -> bool {
+pub(super) fn contains(poly: &[Point2], p: Point2) -> bool {
     let mut inside = false;
     let n = poly.len();
     for i in 0..n {

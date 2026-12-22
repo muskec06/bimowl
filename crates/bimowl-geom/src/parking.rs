@@ -5,7 +5,7 @@
 
 use crate::poly::inside;
 use crate::{Geometry, Item, Mm, Point2, Prism, Profile, dist};
-use bimowl_core::model::{Kind, Parking, Project};
+use bimowl_core::model::{ElementData, Kind, Parking, Project};
 
 /// Height of a bay: what stands lower or hangs higher is not in the way.
 const TALL: Mm = 2000.0;
@@ -121,16 +121,10 @@ fn standing(items: &[Item], me: usize, end: usize, z: Mm, l: &Line) -> Vec<(usiz
     out
 }
 
-/// The bays of row `me`, from the start of its line to the end.
-pub(crate) fn bays(p: &Project, items: &[Item], me: usize, x: &Parking, z: Mm) -> Vec<Prism> {
-    let Some(l) = Line::of(p, x) else {
-        return Vec::new();
-    };
-    let (width, depth) = x.bay;
-    let near = standing(items, me, me, z, &l);
-    // a line along a wall means its face
+/// A line along a wall means its face: how far that is from the line.
+fn face(items: &[Item], near: &[(usize, Ring)], l: &Line) -> Mm {
     let mut back = 0.0;
-    for (j, r) in &near {
+    for (j, r) in near {
         if items[*j].kind == Kind::Wall
             && let Some((u, v)) = range(r.iter().map(|q| q.0)).zip(range(r.iter().map(|q| q.1)))
             && u.1 - u.0 > v.1 - v.0
@@ -143,6 +137,78 @@ pub(crate) fn bays(p: &Project, items: &[Item], me: usize, x: &Parking, z: Mm) -
             back = v.1;
         }
     }
+    back
+}
+
+/// A row that could be longer: how many bays its line has room for, how many stand, and the
+/// items that take the rest, those that take most first.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Short {
+    pub row: usize,
+    pub room: usize,
+    pub bays: usize,
+    pub taken_by: Vec<usize>,
+    /// Longest stretch of the line with nothing on it.
+    pub gap: Mm,
+    /// Width of one bay.
+    pub width: Mm,
+}
+
+/// Every row with fewer bays than its line has room for, in model order.
+pub fn short(p: &Project, g: &Geometry) -> Vec<Short> {
+    let mut out = Vec::new();
+    for (row, e) in p.elements.iter().enumerate() {
+        let ElementData::Parking(x) = &e.data else {
+            continue;
+        };
+        let (Some(l), Some(z)) = (Line::of(p, x), p.level(&e.level).map(|v| v.elevation)) else {
+            continue;
+        };
+        let near = standing(&g.items, row, row, z, &l);
+        let back = face(&g.items, &near, &l);
+        let mut wide: Vec<(Mm, usize)> = Vec::new();
+        let mut taken = vec![(l.length, l.length)];
+        for (j, r) in &near {
+            let r = strip(r, back, back + x.bay.1);
+            let r = half(&half(&r, |q| q.0 - TOL), |q| l.length - TOL - q.0);
+            if let Some((a, b)) = range(r.iter().map(|q| q.0)) {
+                taken.push((a, b));
+                match wide.iter_mut().find(|w| w.1 == *j) {
+                    Some(w) => w.0 += b - a,
+                    None => wide.push((b - a, *j)),
+                }
+            }
+        }
+        wide.sort_by(|a, b| b.0.total_cmp(&a.0));
+        taken.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let (mut gap, mut free) = (0.0, 0.0);
+        for (a, b) in taken {
+            gap = f64::max(gap, a - free);
+            free = f64::max(free, b);
+        }
+        let s = Short {
+            row,
+            room: ((l.length + TOL) / x.bay.0).floor().max(0.0) as usize,
+            bays: g.items[row].solids.len(),
+            taken_by: wide.into_iter().map(|w| w.1).collect(),
+            gap,
+            width: x.bay.0,
+        };
+        if s.bays < s.room {
+            out.push(s);
+        }
+    }
+    out
+}
+
+/// The bays of row `me`, from the start of its line to the end.
+pub(crate) fn bays(p: &Project, items: &[Item], me: usize, x: &Parking, z: Mm) -> Vec<Prism> {
+    let Some(l) = Line::of(p, x) else {
+        return Vec::new();
+    };
+    let (width, depth) = x.bay;
+    let near = standing(items, me, me, z, &l);
+    let back = face(items, &near, &l);
     let mut taken: Vec<(Mm, Mm)> = near
         .iter()
         .filter_map(|(_, r)| range(strip(r, back, back + depth).iter().map(|q| q.0)))
@@ -219,4 +285,36 @@ pub fn aisle(p: &Project, g: &Geometry, me: usize, x: &Parking) -> Option<(Mm, u
         }
     }
     worst.map(|(free, j)| (if free < 2.0 * TOL { 0.0 } else { free }, j))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bimowl_core::resolve::{MemLoader, load_sources};
+
+    #[test]
+    fn a_short_row_says_what_takes_its_bays() {
+        let src = "building \"P\"\ngrid x A..D every 8000\ngrid y 1..3 every 9000\n\
+                   level B1 at -3000\nlevel L00 at 0\n\
+                   type slab S20 thickness 200 material concrete\n\
+                   type column C60 section 600x600 material concrete\n\
+                   override B1\n  slab S20 within A/1 .. D/3\n  column C60 at */1\n  \
+                   parking along 1 from A to D aisle north as front\n  \
+                   parking along 3 from A to D aisle south as back\n";
+        let l = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+        let m = load_sources("m.bimowl", &l);
+        let p = m.project.unwrap_or_else(|| panic!("{:?}", m.diags));
+        let g = crate::build(&p);
+        let all = short(&p, &g);
+        // nothing stands along 3
+        assert_eq!(all.len(), 1, "{all:?}");
+        let s = &all[0];
+        assert_eq!((s.bays, s.room, s.gap, s.width), (6, 9, 7400.0, 2500.0));
+        let ids: Vec<String> = s
+            .taken_by
+            .iter()
+            .map(|&j| g.items[j].id.to_string())
+            .collect();
+        assert_eq!(ids[..2], ["B1/column/B-1", "B1/column/C-1"]);
+    }
 }

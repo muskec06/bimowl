@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/05c-live-runs-on-shapes
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/05d-wall-layers
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-4.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -48,10 +48,20 @@ Rules: CLAUDE.md → "Session routine".
 | [04-autolisp](steps/phase-10/04-autolisp.md) | done | c14350b |
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | done | ac4c89a |
 | [05b-review-fixes](steps/phase-10/05b-review-fixes.md) | done | 8a8dc09 |
-| [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | pending | |
+| [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | done | PENDINGC |
+| [05d-wall-layers](steps/phase-10/05d-wall-layers.md) | pending | |
+| [05e-facades](steps/phase-10/05e-facades.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/05c-live-runs-on-shapes — done (PENDINGC)
+- What exists: evals/tasks/shapes-new (sonnet 2/2, haiku 0/2), podium-new round 3 (sonnet pass, haiku fail); `parking::short`, `rule parking aisle`, shape line in `show`; docs/reports/2026-12-22-famous-buildings.md with fixtures `savoye`, `guggenheim`
+- Fixed: windows in curved walls in GLB and preview (`chords`, `band_pieces`); outer face at a terrace or without floors (`Faces`); false W0507/W0102 at a bowed front
+- Next step will use: `Type` in crates/bimowl-core/src/model/project.rs, `Sides` in bimowl-geom, the takeoff in bimowl-qto
+- Run: `python3 scripts/eval.py shapes-new`
+- Decision: D-095 layers and facades before services; hard tasks go to Sonnet or above
+- Open: partial basement, ground cut as a rectangle, W0516 on skylights (all in 05e)
 
 ### phase-10/05b-review-fixes — done (8a8dc09)
 - What exists: `Storeys` (structure/lib.rs) remembers what stands at a height; one `Near` per height and room boxes in loads.rs; `clashes` skips pairs on other storeys; `warnings_on` for callers that have path and measures
@@ -67,14 +77,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-093
 - Open: nothing was run in Revit; rooms arrive as generic models; doors and windows have no material in the IFC; Autodesk's MCP preview has no tool for IFC import, its terms were not found
 - Remind the owner at the end of phase 10 (asked for): open house-L00.dwg, round-L00.dwg and house-L00.lsp in AutoCAD 2024; link tower-30.ifc in Revit if there is one
-
-### phase-10/04-autolisp — done (c14350b)
-- What exists: bimowl-dxf/src/lisp.rs (`lisp(drawing, subtitle, key)`), `draw --lisp`, scripts/lisp-check.py (evaluator, 122 files equal to their DXF), docs/AUTOCAD.md
-- Next step will use: nothing of this; 05 starts from the IFC (stable ids, D-011) and scripts/ids-check.py
-- Run: `python3 scripts/lisp-check.py examples/house`
-- Decision: D-092
-- Open: not run in AutoCAD or LT; every plan lies at the project's zero, so one storey per drawing; no `lisp` in the MCP tool
-- Remind the owner at the end of phase 10 (asked for): open house-L00.dwg, round-L00.dwg and house-L00.lsp in AutoCAD 2024
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

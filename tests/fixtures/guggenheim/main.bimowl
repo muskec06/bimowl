@@ -1,0 +1,268 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Written by an agent from memory, to see what the language cannot say (docs/reports/2026-12-22-famous-buildings.md).
+# Solomon R. Guggenheim Museum, New York (Wright 1959; tower Gwathmey Siegel 1992).
+# Dimensions are from memory, rounded. North = +y, Fifth Avenue is west.
+building "Guggenheim"
+grid x A B C D E at 0 10000 17500 36000 46000
+grid y 1..6 at 0 17500 27000 36000 45000 54000
+let turn = 3600                     # rise of one turn of the ramp
+let ri = 9000                       # radius of the atrium
+let g = 2000                        # half width of the landing at the lifts
+level B1 at -4800 use cellar
+level L00 at 0 use ground
+level L01 at 4800 use low
+levels L02..L03 from 8400 step turn use low
+levels L04..L06 from 15600 step turn use tower
+level RF at 26400 use tower
+levels T08..T10 from 30000 step turn use tower
+level TR at 40800 use towertop
+
+look gunite colour "ece5d6" rough 0.9
+look limestone colour "d3c8b2" rough 0.8
+look white-plaster colour "f7f5f0" rough 0.9
+look terrazzo colour "d9d3c6" rough 0.4
+type wall ROT thickness 250 material concrete look gunite inside white-plaster
+# The turns: a closed gunite band over a strip of glass. Written as a curtain wall, because no wall has bands;
+# so the takeoff calls all of it glass, and it stands upright where the real one leans out.
+type wall SPIRAL thickness 250 material glass mullion 50 every 2400 spandrel 3000 look gunite
+type wall WEB thickness 200 material concrete look white-plaster
+type wall PAR thickness 150 material concrete look gunite
+type wall LIME thickness 300 material limestone outside limestone inside white-plaster
+type wall CORE thickness 250 material concrete look white-plaster
+type wall GYP thickness 125 material gypsum look white-plaster
+type wall CW thickness 150 material glass mullion 50 every 1500
+type slab S25 thickness 250 material concrete look terrazzo
+type slab DOME thickness 100 material glass
+type column C50 diameter 500 material concrete
+type column C80 diameter 800 material concrete
+type beam B50 section 400x700 material concrete
+type window BAND size 1200x600 sill 2700 frame 40 panes 1x1 material steel
+type window SLOT size 1500x2400 sill 600 frame 50 panes 1x1 material aluminium
+type door GD size 1800x2400 infill glass frame 50 material aluminium
+type door D90 size 900x2100 material wood
+site latitude 40.78 longitude -73.96 zone -5
+site ground 4000 west 6000 at -150 look paving
+site street west width 20000
+shot fifth from sw sun 06-21 17:00
+shot over from nw distance 60000 eye 50000
+section S1 along C from 1 to 6
+region core within D/3 .. E/4 inset 300 
+region lifts of core south 3000
+region flight of core north 1600 inset 1200x0
+region skin within D/2 .. E/6 inset -550   # the stone stands in front of the frame
+
+template cellar
+  slab S25 circle C/2 radius 15000
+  wall CORE circle C/2 radius 14375 as aud
+  space auditorium circle C/2 radius 14500
+  slab S25 within D/2 .. E/6
+  wall CORE loop D/2 E/2 E/6 D/6 as tw
+  column C80 at D..E/3..5
+
+template ground
+  slab S25 within A/4 .. D/6 as low
+  slab S25 circle C/2 radius 14625 as rot
+  slab S25 within skin as tower
+  wall LIME loop skin as tw
+  window SLOT in tw.2 count 4 as slot
+  wall CORE loop lifts as lifts
+  void within lifts in tower as lifts
+  void within flight in tower as flight
+  stair width 1300 from flight.w to flight.e as st
+  column C80 at D..E/2..6
+  beam B50 along 2..6 from D to E
+  beam B50 along D, E from 2 to 6
+  wall GYP along 4 from D to E height 2900
+  door D90 on 4 between D and E as gal
+  door D90 in lifts.3 at 2000 as lift
+  space gallery within D/4 .. E/6
+  space office within D/2 .. E/3
+  column C50 at A..C/4..6
+  wall CW along 4 from A to D
+  wall CW along A from 4 to 6
+  wall CW along 6 from A to D
+  door GD on 4 between A and B
+  space lobby circle C/2 radius 14000
+  space shop within A/4 .. D/6
+
+template low
+  slab S25 within skin as tower
+  wall LIME loop skin as tw
+  window SLOT in tw.2 count 4 as slot
+  wall CORE loop lifts as lifts
+  void within lifts in tower as lifts
+  void within flight in tower as flight
+  stair width 1300 from flight.w to flight.e as st
+  column C80 at D..E/2..6
+  beam B50 along 2..6 from D to E
+  beam B50 along D, E from 2 to 6
+  wall GYP along 4 from D to E height 2900
+  door D90 on 4 between D and E as gal
+  door D90 in lifts.3 at 2000 as lift
+  space gallery within D/4 .. E/6
+  space office within D/2 .. E/3
+  slab S25 circle B/5 radius 7500 as monitor
+  wall ROT circle B/5 radius 7400 as mon
+  window BAND in mon.1 count 7 as m1
+  window BAND in mon.2 count 7 as m2
+  window BAND in mon.3 count 7 as m3
+  window BAND in mon.4 count 7 as m4
+  space thannhauser circle B/5 radius 7200
+
+template tower
+  slab S25 within skin as tower
+  wall LIME loop skin as tw
+  window SLOT in tw.2 count 4 as slot
+  wall CORE loop lifts as lifts
+  void within lifts in tower as lifts
+  void within flight in tower as flight
+  stair width 1300 from flight.w to flight.e as st
+  column C80 at D..E/2..6
+  beam B50 along 2..6 from D to E
+  beam B50 along D, E from 2 to 6
+  wall GYP along 4 from D to E height 2900
+  door D90 on 4 between D and E as gal
+  door D90 in lifts.3 at 2000 as lift
+  space gallery within D/4 .. E/6
+  space office within D/2 .. E/3
+
+template towertop
+  slab S25 within skin as tower
+  wall LIME loop skin height 1100 as tw
+  void within flight in tower as flight
+
+override L00                       # turn 1: outer radius 14500, centre line 11750
+  ramp width 5500 from C/2+(11579,g) arc 23329 to C/2+(11579,-g) thickness 200 as spiral
+  wall SPIRAL from C/2+(14361,g) arc 28861 to C/2+(14361,-g) as rot
+  opening in tw.4 at 34250 size 2400x2400 sill 0 as link
+  wall WEB from C/2+(10625,2847) to C/2+(14006,3753) as web1
+  wall WEB from C/2+(7778,7778) to C/2+(10253,10253) as web2
+  wall WEB from C/2+(2847,10625) to C/2+(3753,14006) as web3
+  wall WEB from C/2+(-2847,10625) to C/2+(-3753,14006) as web4
+  wall WEB from C/2+(-7778,7778) to C/2+(-10253,10253) as web5
+  wall WEB from C/2+(-10625,2847) to C/2+(-14006,3753) as web6
+  wall WEB from C/2+(-10625,-2847) to C/2+(-14006,-3753) as web7
+  wall WEB from C/2+(-7778,-7778) to C/2+(-10253,-10253) as web8
+  wall WEB from C/2+(-2847,-10625) to C/2+(-3753,-14006) as web9
+  wall WEB from C/2+(2847,-10625) to C/2+(3753,-14006) as web10
+  wall WEB from C/2+(7778,-7778) to C/2+(10253,-10253) as web11
+  wall WEB from C/2+(10625,-2847) to C/2+(14006,-3753) as web12
+
+override L01                       # turn 2: outer radius 15000, centre line 12000
+  ramp width 6000 from C/2+(11832,g) arc 23832 to C/2+(11832,-g) thickness 200 as spiral
+  wall SPIRAL from C/2+(14866,g) arc 29866 to C/2+(14866,-g) as rot
+  opening in tw.4 at 34250 size 2400x2400 sill 0 as link
+  slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
+  wall WEB from C/2+(11108,2976) to C/2+(14489,3882) as web1
+  wall WEB from C/2+(8132,8132) to C/2+(10607,10607) as web2
+  wall WEB from C/2+(2976,11108) to C/2+(3882,14489) as web3
+  wall WEB from C/2+(-2976,11108) to C/2+(-3882,14489) as web4
+  wall WEB from C/2+(-8132,8132) to C/2+(-10607,10607) as web5
+  wall WEB from C/2+(-11108,2976) to C/2+(-14489,3882) as web6
+  wall WEB from C/2+(-11108,-2976) to C/2+(-14489,-3882) as web7
+  wall WEB from C/2+(-8132,-8132) to C/2+(-10607,-10607) as web8
+  wall WEB from C/2+(-2976,-11108) to C/2+(-3882,-14489) as web9
+  wall WEB from C/2+(2976,-11108) to C/2+(3882,-14489) as web10
+  wall WEB from C/2+(8132,-8132) to C/2+(10607,-10607) as web11
+  wall WEB from C/2+(11108,-2976) to C/2+(14489,-3882) as web12
+
+override L02                       # turn 3: outer radius 15500, centre line 12250
+  ramp width 6500 from C/2+(12086,g) arc 24336 to C/2+(12086,-g) thickness 200 as spiral
+  wall SPIRAL from C/2+(15370,g) arc 30870 to C/2+(15370,-g) as rot
+  opening in tw.4 at 34250 size 2400x2400 sill 0 as link
+  slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
+  wall WEB from C/2+(11591,3106) to C/2+(14972,4012) as web1
+  wall WEB from C/2+(8485,8485) to C/2+(10960,10960) as web2
+  wall WEB from C/2+(3106,11591) to C/2+(4012,14972) as web3
+  wall WEB from C/2+(-3106,11591) to C/2+(-4012,14972) as web4
+  wall WEB from C/2+(-8485,8485) to C/2+(-10960,10960) as web5
+  wall WEB from C/2+(-11591,3106) to C/2+(-14972,4012) as web6
+  wall WEB from C/2+(-11591,-3106) to C/2+(-14972,-4012) as web7
+  wall WEB from C/2+(-8485,-8485) to C/2+(-10960,-10960) as web8
+  wall WEB from C/2+(-3106,-11591) to C/2+(-4012,-14972) as web9
+  wall WEB from C/2+(3106,-11591) to C/2+(4012,-14972) as web10
+  wall WEB from C/2+(8485,-8485) to C/2+(10960,-10960) as web11
+  wall WEB from C/2+(11591,-3106) to C/2+(14972,-4012) as web12
+
+override L03                       # turn 4: outer radius 16000, centre line 12500
+  ramp width 7000 from C/2+(12339,g) arc 24839 to C/2+(12339,-g) thickness 200 as spiral
+  wall SPIRAL from C/2+(15875,g) arc 31875 to C/2+(15875,-g) as rot
+  opening in tw.4 at 34250 size 2400x2400 sill 0 as link
+  slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
+  wall WEB from C/2+(12074,3235) to C/2+(15455,4141) as web1
+  wall WEB from C/2+(8839,8839) to C/2+(11314,11314) as web2
+  wall WEB from C/2+(3235,12074) to C/2+(4141,15455) as web3
+  wall WEB from C/2+(-3235,12074) to C/2+(-4141,15455) as web4
+  wall WEB from C/2+(-8839,8839) to C/2+(-11314,11314) as web5
+  wall WEB from C/2+(-12074,3235) to C/2+(-15455,4141) as web6
+  wall WEB from C/2+(-12074,-3235) to C/2+(-15455,-4141) as web7
+  wall WEB from C/2+(-8839,-8839) to C/2+(-11314,-11314) as web8
+  wall WEB from C/2+(-3235,-12074) to C/2+(-4141,-15455) as web9
+  wall WEB from C/2+(3235,-12074) to C/2+(4141,-15455) as web10
+  wall WEB from C/2+(8839,-8839) to C/2+(11314,-11314) as web11
+  wall WEB from C/2+(12074,-3235) to C/2+(15455,-4141) as web12
+
+override L04                       # turn 5: outer radius 16500, centre line 12750
+  ramp width 7500 from C/2+(12592,g) arc 25342 to C/2+(12592,-g) thickness 200 as spiral
+  wall SPIRAL from C/2+(16378,g) arc 32878 to C/2+(16378,-g) as rot
+  opening in tw.4 at 34250 size 2400x2400 sill 0 as link
+  slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
+  wall WEB from C/2+(12557,3365) to C/2+(15938,4271) as web1
+  wall WEB from C/2+(9192,9192) to C/2+(11667,11667) as web2
+  wall WEB from C/2+(3365,12557) to C/2+(4271,15938) as web3
+  wall WEB from C/2+(-3365,12557) to C/2+(-4271,15938) as web4
+  wall WEB from C/2+(-9192,9192) to C/2+(-11667,11667) as web5
+  wall WEB from C/2+(-12557,3365) to C/2+(-15938,4271) as web6
+  wall WEB from C/2+(-12557,-3365) to C/2+(-15938,-4271) as web7
+  wall WEB from C/2+(-9192,-9192) to C/2+(-11667,-11667) as web8
+  wall WEB from C/2+(-3365,-12557) to C/2+(-4271,-15938) as web9
+  wall WEB from C/2+(3365,-12557) to C/2+(4271,-15938) as web10
+  wall WEB from C/2+(9192,-9192) to C/2+(11667,-11667) as web11
+  wall WEB from C/2+(12557,-3365) to C/2+(15938,-4271) as web12
+
+override L05                       # turn 6: outer radius 17000, centre line 13000
+  ramp width 8000 from C/2+(12845,g) arc 25845 to C/2+(12845,-g) thickness 200 as spiral
+  wall SPIRAL from C/2+(16882,g) arc 33882 to C/2+(16882,-g) as rot
+  opening in tw.4 at 34250 size 2400x2400 sill 0 as link
+  slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
+  wall WEB from C/2+(13040,3494) to C/2+(16421,4400) as web1
+  wall WEB from C/2+(9546,9546) to C/2+(12021,12021) as web2
+  wall WEB from C/2+(3494,13040) to C/2+(4400,16421) as web3
+  wall WEB from C/2+(-3494,13040) to C/2+(-4400,16421) as web4
+  wall WEB from C/2+(-9546,9546) to C/2+(-12021,12021) as web5
+  wall WEB from C/2+(-13040,3494) to C/2+(-16421,4400) as web6
+  wall WEB from C/2+(-13040,-3494) to C/2+(-16421,-4400) as web7
+  wall WEB from C/2+(-9546,-9546) to C/2+(-12021,-12021) as web8
+  wall WEB from C/2+(-3494,-13040) to C/2+(-4400,-16421) as web9
+  wall WEB from C/2+(3494,-13040) to C/2+(4400,-16421) as web10
+  wall WEB from C/2+(9546,-9546) to C/2+(12021,-12021) as web11
+  wall WEB from C/2+(13040,-3494) to C/2+(16421,-4400) as web12
+
+override L01                       # the low bridge along Fifth Avenue
+  slab S25 within A/4 .. D/6 as bridge
+  remove slab monitor
+  wall PAR along A from 4 to 6 height 1500 as band
+override L06
+  slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
+  wall SPIRAL circle C/2 radius 17500 as rot
+  opening in tw.4 at 34250 size 2400x2400 sill 0 as link
+  wall WEB from C/2+(13523,3623) to C/2+(16904,4529) as web1
+  wall WEB from C/2+(9899,9899) to C/2+(12374,12374) as web2
+  wall WEB from C/2+(3623,13523) to C/2+(4529,16904) as web3
+  wall WEB from C/2+(-3623,13523) to C/2+(-4529,16904) as web4
+  wall WEB from C/2+(-9899,9899) to C/2+(-12374,12374) as web5
+  wall WEB from C/2+(-13523,3623) to C/2+(-16904,4529) as web6
+  wall WEB from C/2+(-13523,-3623) to C/2+(-16904,-4529) as web7
+  wall WEB from C/2+(-9899,-9899) to C/2+(-12374,-12374) as web8
+  wall WEB from C/2+(-3623,-13523) to C/2+(-4529,-16904) as web9
+  wall WEB from C/2+(3623,-13523) to C/2+(4529,-16904) as web10
+  wall WEB from C/2+(9899,-9899) to C/2+(12374,-12374) as web11
+  wall WEB from C/2+(13523,-3623) to C/2+(16904,-4529) as web12
+override L04
+  slab S25 circle B/5 radius 7500 as monroof
+override RF
+  slab S25 circle C/2 radius 17750 as rotroof
+  void circle C/2 radius ri in rotroof as oculus
+  slab DOME outline C/2+(9000,0) C/2+(7794,4500) C/2+(4500,7794) C/2+(0,9000) C/2+(-4500,7794) C/2+(-7794,4500) C/2+(-9000,0) C/2+(-7794,-4500) C/2+(-4500,-7794) C/2+(-0,-9000) C/2+(4500,-7794) C/2+(7794,-4500) fall 30 north south east west as dome
+  wall PAR circle C/2 radius 17600 height 900 as rim

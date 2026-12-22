@@ -630,7 +630,13 @@ impl<'a> Cursor<'a> {
             }
         };
         let x = part(self).map_err(|e| e.hint(hint))?;
-        self.tok(&Tok::Slash).map_err(|e| e.hint(hint))?;
+        let some = matches!(self.peek_at(0), Some(Tok::Comma));
+        self.tok(&Tok::Slash).map_err(|e| {
+            e.hint(match some {
+                true => "write every crossing out: A/1, E/1; or a range or all: A..E/1, */1",
+                false => hint,
+            })
+        })?;
         let y = part(self).map_err(|e| e.hint(hint))?;
         Ok(AnchorPat {
             at: PointPat::Grid(x, y),
@@ -1006,15 +1012,16 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
                 rule column stress max 10 [min 1] [for C40], rule ramp slope max 15";
     let (w, span) = c
-        .ident("beam, slab, column or ramp")
+        .ident("beam, slab, column, ramp or parking")
         .map_err(|e| e.hint(form))?;
     let kind = match Kind::parse(&w) {
-        Some(k @ (Kind::Beam | Kind::Slab | Kind::Column | Kind::Ramp)) => k,
+        Some(k @ (Kind::Beam | Kind::Slab | Kind::Column | Kind::Ramp | Kind::Parking)) => k,
         _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
     };
     let form = match kind {
         Kind::Beam => "rule beam span/depth max 14 [min 5] [for B50], rule beam bending max 2.4",
         Kind::Ramp => "rule ramp slope max 15, rule ramp headroom min 2100",
+        Kind::Parking => "rule parking aisle min 5000",
         _ => form,
     };
     let known = rule_measures(kind);
@@ -1027,10 +1034,9 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         }
     }
     // heights are in mm
-    let most = if measure == "headroom" {
-        10_000.0
-    } else {
-        1000.0
+    let most = match measure {
+        "headroom" | "aisle" => 10_000.0,
+        _ => 1000.0,
     };
     let (mut max, mut min, mut types) = (None, None, Vec::new());
     while c.peek().is_some() {
@@ -1038,7 +1044,10 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             max = Some(between(c, "max", 0.0, most)?);
         } else if min.is_none() && c.eat_word("min") {
             min = Some(between(c, "min", 0.0, most)?);
-        } else if types.is_empty() && kind != Kind::Ramp && c.eat_word("for") {
+        } else if types.is_empty()
+            && !matches!(kind, Kind::Ramp | Kind::Parking)
+            && c.eat_word("for")
+        {
             types.push(c.name("a type name")?);
             while c.eat(&Tok::Comma) {
                 types.push(c.name("a type name")?);
@@ -1888,7 +1897,9 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
                 let far = c.number("how far the head is beside the foot")?;
                 if far <= 0.0 {
                     let msg = "a lean is above 0; the side says where to".to_string();
-                    return Err(err(from, "E0011", msg).hint(example(kind)));
+                    let hint =
+                        "column C60 at B/1 lean 1500 south, or two ways: lean 500 north 300 west";
+                    return Err(err(from, "E0011", msg).hint(hint));
                 }
                 let (w, span) = c.ident("the side it leans to: north, south, east or west")?;
                 let Some(side) = Look::parse(&w) else {

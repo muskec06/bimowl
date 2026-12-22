@@ -108,22 +108,50 @@ fn dot(a: Point2, b: Point2) -> f64 {
     a.x * b.x + a.y * b.y
 }
 
-/// Splits a wall (a 4-corner band prism) around its voids into band pieces.
+/// The chords of a curved wall: its ring runs along one side and back along the other, as far apart
+/// everywhere. `None` for any other outline.
+fn chords(p: &[Point2]) -> Option<Vec<[Point2; 4]>> {
+    let n = p.len();
+    if n < 6 || !n.is_multiple_of(2) {
+        return None;
+    }
+    let wide = |i: usize| (p[i].x - p[n - 1 - i].x).hypot(p[i].y - p[n - 1 - i].y);
+    let even = (1..n / 2).all(|i| (wide(i) - wide(0)).abs() < 1.0);
+    let quad = |i: usize| [p[i], p[i + 1], p[n - 2 - i], p[n - 1 - i]];
+    even.then(|| (0..n / 2 - 1).map(quad).collect())
+}
+
+/// Splits a wall around its voids into band pieces: one with 4 corners, or a curved one chord by chord.
 fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
     let Profile::Polygon { outer: p, .. } = &w.profile else {
         return vec![solid(w)];
     };
-    if p.len() != 4 || voids.is_empty() {
+    if voids.is_empty() {
         return vec![solid(w)];
     }
+    if let Some(all) = chords(p) {
+        return all
+            .iter()
+            .flat_map(|q| band_pieces(w, q, true, voids))
+            .collect();
+    }
+    match p[..] {
+        [a, b, c, d] => band_pieces(w, &[a, b, c, d], false, voids),
+        _ => vec![solid(w)],
+    }
+}
+
+/// The part of wall `w` on four corners less its voids; `along`: the first edge runs along the wall.
+fn band_pieces(w: &Prism, p: &[Point2; 4], along: bool, voids: &[Prism]) -> Vec<Solid> {
     // corners from bimowl-geom's band (made counter-clockwise): find the axis from the two
     // short edges, whichever order the corners are in
     let e01 = ((p[1].x - p[0].x).powi(2) + (p[1].y - p[0].y).powi(2)).sqrt();
     let e12 = ((p[2].x - p[1].x).powi(2) + (p[2].y - p[1].y).powi(2)).sqrt();
-    let (a, b, t) = if e01 >= e12 {
-        (mid(p[0], p[3]), mid(p[1], p[2]), e12)
+    let (a, b, t, [r0, r1, l1, l0]) = if along || e01 >= e12 {
+        (mid(p[0], p[3]), mid(p[1], p[2]), e12, *p)
     } else {
-        (mid(p[0], p[1]), mid(p[3], p[2]), e01)
+        let turned = [p[1], p[2], p[3], p[0]];
+        (mid(p[0], p[1]), mid(p[3], p[2]), e01, turned)
     };
     let len = ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
     if len < 1e-9 {
@@ -132,13 +160,17 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
     let u = Point2::new((b.x - a.x) / len, (b.y - a.y) / len);
     let n = Point2::new(-u.y, u.x);
     let band = |u0: f64, u1: f64, z0: f64, z1: f64| {
-        let at = |s: f64, k: f64| Point2::new(a.x + u.x * s + n.x * k, a.y + u.y * s + n.y * k);
+        // on the two sides of the wall, which are not as long as each other in a bend
+        let on = |a: Point2, b: Point2, s: f64| {
+            let k = s / len;
+            Point2::new(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k)
+        };
         Solid {
             outer: vec![
-                at(u0, -t / 2.0),
-                at(u1, -t / 2.0),
-                at(u1, t / 2.0),
-                at(u0, t / 2.0),
+                on(r0, r1, u0),
+                on(r0, r1, u1),
+                on(l0, l1, u1),
+                on(l0, l1, u0),
             ],
             holes: Vec::new(),
             z0,
@@ -340,7 +372,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         let side = |look: &Option<String>| look.clone().unwrap_or_else(|| all.clone());
         let (out, inn) = (side(&item.worn.outside), side(&item.worn.inside));
         match &item.sides {
-            Some(s) if out != inn => vec![
+            Some(s) if out != inn && !s.inside.is_empty() => vec![
                 (out, pieces(s.outside.clone())),
                 (inn, pieces(s.inside.clone())),
             ],
@@ -417,6 +449,40 @@ pub fn shapes(g: &Geometry, level: Option<&str>, detail: bool) -> Vec<Shape> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_curved_wall_is_open_where_its_windows_are() {
+        let p = |r: f64, d: f64| {
+            let (s, c) = d.to_radians().sin_cos();
+            Point2::new(r * c, r * s)
+        };
+        // a quarter in three chords, 200 thick; a window over the bend at 30 degrees
+        let ring = |r0: f64, r1: f64, at: &[f64]| Profile::Polygon {
+            outer: at
+                .iter()
+                .map(|d| p(r1, *d))
+                .chain(at.iter().rev().map(|d| p(r0, *d)))
+                .collect(),
+            holes: Vec::new(),
+        };
+        let prism = |profile, z0, z1| Prism { profile, z0, z1 };
+        let wall = prism(ring(4900.0, 5100.0, &[0.0, 30.0, 60.0, 90.0]), 0.0, 3000.0);
+        let hole = prism(ring(4900.0, 5100.0, &[20.0, 30.0, 40.0]), 1000.0, 2000.0);
+        let all = wall_pieces(&wall, std::slice::from_ref(&hole));
+        let volume = |s: &Solid| {
+            let profile = Profile::Polygon {
+                outer: s.outer.clone(),
+                holes: Vec::new(),
+            };
+            profile.area() * (s.z1 - s.z0)
+        };
+        let left: f64 = all.iter().map(volume).sum();
+        let want = wall.volume() - hole.volume();
+        assert!((left / want - 1.0).abs() < 0.01, "{left} {want}");
+        // nothing of the wall is left in the window
+        let in_it = |s: &&Solid| s.z0 < 1500.0 && s.z1 > 1500.0;
+        assert_eq!(all.iter().filter(in_it).count(), 3);
+    }
 
     #[test]
     fn wall_is_split_around_a_window() {
