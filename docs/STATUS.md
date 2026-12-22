@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-shafts](steps/phase-11/01-shafts.md) | done | HHSH |
+| [01-shafts](steps/phase-11/01-shafts.md) | done | c399c32 |
 | [02-wet-rooms-and-plant](steps/phase-11/02-wet-rooms-and-plant.md) | pending | |
 | [03-main-runs](steps/phase-11/03-main-runs.md) | pending | |
 | [04-ceiling-void](steps/phase-11/04-ceiling-void.md) | pending | |
@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-11/01-shafts — done (HHSH)
+### phase-11/01-shafts — done (c399c32)
 - What exists: `shaft <name> within <region> levels B1..RF [for air, water]` (parser, `B::shafts` in resolve/elements.rs), `Project.shafts` (`Shaft {name, levels, boundary, media}`, `outline(p)`), W0528/W0529 (`shafts` in bimowl-lint), cross and name on plans, a line each in `stats`
 - Next step will use: `Shaft.media` (empty = lift or stair well) and `Shaft.outline(p)` for the distance from a wet room to a drain shaft
 - Run: `bimowl check examples/tower-30`; goldens lang/shaft, resolve/shaft, resolve/err-shaft
