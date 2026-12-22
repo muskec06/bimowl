@@ -123,6 +123,12 @@ fn bbox(it: &Item) -> Option<(f64, f64, f64, f64)> {
     ))
 }
 
+/// Lowest and highest point.
+fn heights(it: &Item) -> (f64, f64) {
+    let ends = it.solids.iter().map(|s| (s.z0, s.z1));
+    ends.fold((f64::MAX, f64::MIN), |z, s| (z.0.min(s.0), z.1.max(s.1)))
+}
+
 /// Distance of `p` from a line, and the way along it (mm).
 fn on_line(p: Point2, line: &Track) -> (f64, f64) {
     let (u, v) = line.local(p);
@@ -273,10 +279,15 @@ pub fn clashes(p: &Project, g: &Geometry) -> Vec<Clash> {
             }
         }
     }
+    let tall: Vec<(f64, f64)> = g.items.iter().map(heights).collect();
     let mut pairs = BTreeSet::new();
     for v in cells.values() {
         for (k, &i) in v.iter().enumerate() {
             for &j in &v[k + 1..] {
+                // most of what shares a square of the plan is on another storey
+                if tall[i].1.min(tall[j].1) - tall[i].0.max(tall[j].0) <= TOL {
+                    continue;
+                }
                 let (a, b) = (boxes[i].unwrap_or_default(), boxes[j].unwrap_or_default());
                 if a.0 < b.2 - TOL && b.0 < a.2 - TOL && a.1 < b.3 - TOL && b.1 < a.3 - TOL {
                     pairs.insert((i.min(j), i.max(j)));

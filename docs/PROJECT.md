@@ -81,7 +81,8 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 8 | Visualization | Photorealistic stills and walkthrough video for marketing: shots (camera, sun, season) declared in the model, facade detail, material library, headless Blender render bridge |
 | 9 | Structure | Column/beam continuity, pre-sizing warnings, analytical model export |
 | 10 | Bridges | Revit MCP bridge, AutoLISP target, DWG via converter, clean export for Twinmotion/D5/Lumion |
-| 11 | Productization | WASM playground with a clean 3D viewer, showcase gallery, docs site, release, regional rule and cost packs |
+| 11 | Building services | Shafts, plant rooms, ceiling void; main ducts, pipes and trays by relation; clash, clear height, takeoff (preliminary design, D-094) |
+| 12 | Productization | WASM playground with a clean 3D viewer, showcase gallery, docs site, release, regional rule and cost packs |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to
@@ -90,7 +91,7 @@ external dependency.
 Visualization (D-017) sits after constraints because photoreal quality is limited by model
 detail, not by the renderer: it needs facade elements (balconies, railings, frames, curtain
 walls), materials and site context first, and it can then also render foreign IFC (phase 6).
-After phase 11 (not scheduled): MEP discipline, foundations and roofs in depth, free-form
+After phase 12 (not scheduled): devices and rough loads of services, foundations and roofs in depth, free-form
 geometry adapter, schedule (4D).
 Each phase must be useful on its own. The last step of a phase writes the next phase's steps.
 
@@ -123,8 +124,8 @@ outputs compared on every upgrade; no GPL code in-process (Bonsai, Sculta: separ
 
 ## 9. Open questions
 - Regional cost packs (Turkey first): source and licence of official cost items; needed for
-  phase 11, not for phase 2 (D-015).
-- Check of Turkish quantity/cost software for AI and IFC support before phase 11 packs.
+  phase 12, not for phase 2 (D-015).
+- Check of Turkish quantity/cost software for AI and IFC support before phase 12 packs.
 - Name availability on crates.io, npm and as a domain before any publish.
 - Visualization: asset packs must be CC0 or similarly free and are downloaded, never committed;
   AI enhancement (external service or local GPU model) is a cost decision for the owner.

@@ -3,11 +3,15 @@
 **BIM as code, built for AI agents.** Describe a building in a short text model; bimowl
 compiles it into IFC, drawings, quantities and a cost estimate.
 
-> Status: phase 5 (drawings) done. The language, the resolver, `bimowl check` (with geometric
-> lint) / `bimowl stats`, IFC4 export with base quantities (validated by IfcOpenShell and IDS
-> checks in CI), GLB, an SVG preview, quantity takeoff, a price-book budget (CSV/XLSX), brief
-> tests (`bimowl test`), clash detection, agent tooling (MCP, evals) and drawings (dimensioned plans,
-> sections, elevations as SVG and DXF) work; reading IFC4 works on our own files and on a test building written by IfcOpenShell, no file from a commercial tool was tried yet (see [docs/STATUS.md](docs/STATUS.md)).
+> Status: phases 0 to 9 are done, 10 (bridges to other programs) is nearly done. From the model come
+> IFC4, GLB, dimensioned plans, sections and elevations (SVG, DXF; DWG through a converter you
+> have), quantities, a budget, checks against a brief, clashes, a load take-down with rules of
+> thumb, and pictures by Blender. Agents drive it through MCP or a shell; how well they do is
+> measured [below](#agent-evals).
+>
+> Not tried yet: our IFC in Revit or Archicad, our DWG in AutoCAD (three DXF plans opened in AutoCAD
+> 2024), our GLB in Twinmotion, D5 or Lumion, and IFC files from commercial programs in our reader.
+> Prices in the examples are made up. No engineering sign-off. Plan: [docs/STATUS.md](docs/STATUS.md).
 
 ## Examples
 
@@ -31,7 +35,7 @@ every build.
   exceptions, placed on a grid — not thousands of coordinates.
 - Drawings, quantities and cost should come from one model, so they cannot disagree.
 
-## Pipeline (planned)
+## Pipeline
 
 ```
 brief → .bimowl text model → semantic model → IFC4 / GLB

@@ -1616,7 +1616,7 @@ fn structure(path: &str, json: bool) -> ExitCode {
     let way = bimowl_structure::path(p, &g);
     let checked =
         bimowl_structure::check(p, &g, &way, &bimowl_structure::take_down_on(p, &g, &way));
-    let gaps = bimowl_structure::warnings(p, &g, &loaded.origins);
+    let gaps = bimowl_structure::warnings_on(p, &way, &checked, &loaded.origins);
     if json {
         let on = |on: &[On]| {
             let names: Vec<String> = on

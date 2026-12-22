@@ -98,3 +98,10 @@
 - Run: `NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house`
 - Decision: D-090
 - Open: not opened in Twinmotion, D5 or Lumion; GLB files are larger by the texture coordinates
+
+### phase-10/03-dwg-converter — done (3f27ed2)
+- What exists: bimowl-dwg (`Converter::find`, `convert`, `version`), `draw --dwg [--converter program]`; scripts/setup-libredwg.sh, scripts/dwg-check.py (122 drawings there and back: no entity, text, dimension, hatch or element id changed)
+- Next step will use: element ids as XDATA `BIMOWL` in DXF and DWG
+- Run: `bash scripts/setup-libredwg.sh && python3 scripts/dwg-check.py examples/house`
+- Decision: D-091
+- Open: no DWG of ours was opened in AutoCAD; ODA File Converter was not run (its agreement is the owner's to accept), its arguments are from the ezdxf source; dwg2dxf warns about hatch handles in files that dxf2dwg wrote; no `dwg` in the MCP tool

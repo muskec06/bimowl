@@ -5,11 +5,12 @@
 //! them, without any factor; no wind, no earthquake, no continuity (D-009).
 
 use crate::transfer::{Beams, OnBeam, Way};
-use crate::{Body, On, Path, SEAT, TOUCH, away, body, posts};
+use crate::{Body, Few, On, Path, SEAT, Storeys, TOUCH, away, body, posts};
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, density};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
 
 /// Largest side of the pieces a floor is cut into (mm).
 const PIECE: Mm = 250.0;
@@ -94,8 +95,43 @@ fn steps(a: Mm, b: Mm) -> Vec<(Mm, Mm)> {
     out
 }
 
-/// Use, outline and area of a space.
-type Room<'a> = (&'a str, &'a [Point2], Mm);
+/// A space, with the box around its outline.
+struct Room<'a> {
+    usage: &'a str,
+    outer: &'a [Point2],
+    area: Mm,
+    low: Point2,
+    high: Point2,
+}
+
+impl<'a> Room<'a> {
+    fn new(usage: &'a str, outer: &'a [Point2], area: Mm) -> Self {
+        let end = |of: fn(Mm, Mm) -> Mm, v: fn(&Point2) -> Mm, from: Mm| {
+            outer.iter().map(v).fold(from, of)
+        };
+        Room {
+            usage,
+            outer,
+            area,
+            low: Point2::new(
+                end(f64::min, |q| q.x, f64::MAX),
+                end(f64::min, |q| q.y, f64::MAX),
+            ),
+            high: Point2::new(
+                end(f64::max, |q| q.x, f64::MIN),
+                end(f64::max, |q| q.y, f64::MIN),
+            ),
+        }
+    }
+
+    fn holds(&self, q: Point2) -> bool {
+        q.x > self.low.x
+            && q.x < self.high.x
+            && q.y > self.low.y
+            && q.y < self.high.y
+            && inside(q, self.outer)
+    }
+}
 
 /// Cuts a plan into pieces: the middle and area of each. The areas add up to that of the plan.
 pub(crate) fn pieces(plan: &Profile) -> Vec<(Point2, Mm)> {
@@ -161,7 +197,9 @@ pub(crate) const TILE: Mm = 2000.0;
 struct Near<'a> {
     posts: &'a [Body<'a>],
     among: Vec<usize>,
-    tiles: HashMap<(i64, i64), Vec<usize>>,
+    tiles: HashMap<(i64, i64), Few>,
+    /// The square asked for last: the next point mostly lies in it too.
+    last: Option<((i64, i64), Few)>,
 }
 
 impl<'a> Near<'a> {
@@ -170,22 +208,28 @@ impl<'a> Near<'a> {
             posts,
             among,
             tiles: HashMap::new(),
+            last: None,
         }
     }
 
     fn find(&mut self, q: Point2) -> Option<usize> {
         let (tx, ty) = ((q.x / TILE).floor(), (q.y / TILE).floor());
         let (posts, among) = (self.posts, &self.among);
-        let few = self.tiles.entry((tx as i64, ty as i64)).or_insert_with(|| {
-            let mid = Point2::new((tx + 0.5) * TILE, (ty + 0.5) * TILE);
-            let d: Vec<Mm> = among.iter().map(|&k| away_from(mid, &posts[k])).collect();
-            // nothing in the square is farther than half its diagonal from the middle
-            let most = d.iter().copied().fold(f64::MAX, f64::min) + TILE * 1.415;
-            let kept = among.iter().zip(&d).filter(|(_, d)| **d <= most);
-            kept.map(|(k, _)| *k).collect()
-        });
+        let tile = (tx as i64, ty as i64);
+        if self.last.as_ref().is_none_or(|(t, _)| *t != tile) {
+            let few = self.tiles.entry(tile).or_insert_with(|| {
+                let mid = Point2::new((tx + 0.5) * TILE, (ty + 0.5) * TILE);
+                let d: Vec<Mm> = among.iter().map(|&k| away_from(mid, &posts[k])).collect();
+                // nothing in the square is farther than half its diagonal from the middle
+                let most = d.iter().copied().fold(f64::MAX, f64::min) + TILE * 1.415;
+                let kept = among.iter().zip(&d).filter(|(_, d)| **d <= most);
+                Rc::new(kept.map(|(k, _)| *k).collect())
+            });
+            self.last = Some((tile, Rc::clone(few)));
+        }
+        let few = self.last.iter().flat_map(|(_, few)| few.iter());
         let mut best: Option<(Mm, usize)> = None;
-        for &k in few.iter() {
+        for &k in few {
             let d = away_from(q, &posts[k]);
             if best.is_none_or(|(o, _)| d < o - 1e-6) {
                 best = Some((d, k));
@@ -208,11 +252,14 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
         return out;
     };
     let grounded = |z: Mm| z <= ground + TOUCH;
-    let below = |z: Mm, seat: Mm| -> Vec<usize> {
-        (0..posts.len())
-            .filter(|&k| posts[k].z0 < z - TOUCH && posts[k].z1 >= z - seat - TOUCH)
-            .collect()
+    let carry = Storeys::default();
+    let below = |z: Mm, seat: Mm| {
+        carry.of(&posts, (z, seat), |b| {
+            b.z0 < z - TOUCH && b.z1 >= z - seat - TOUCH
+        })
     };
+    // one finder for everything that starts at the same height
+    let mut finders: HashMap<(u64, u64), Near> = HashMap::new();
     let mut load = vec![Weight::default(); posts.len()];
     let mut alone = vec![0.0; posts.len()];
     let mut area = vec![(0.0, 0.0); posts.len()];
@@ -227,11 +274,11 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
             spaces
                 .entry(e.level.as_str())
                 .or_default()
-                .push((&s.usage, outer, a));
+                .push(Room::new(&s.usage, outer, a));
         }
     }
     for v in spaces.values_mut() {
-        v.sort_by(|a, b| a.2.total_cmp(&b.2));
+        v.sort_by(|a, b| a.area.total_cmp(&b.area));
     }
     let rate = |usage: Option<&str>, level: &str| {
         let of = |named: bool| {
@@ -270,16 +317,17 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
             });
             Some(on.collect::<Vec<_>>())
         });
-        let mut foot = Near::new(
-            &posts,
-            if let Some(on) = roof {
-                on
-            } else if e.kind() == Kind::Beam || slab {
-                below(b.z0, 0.0)
-            } else {
-                below(b.z0, SEAT)
-            },
-        );
+        let seat = match e.kind() {
+            Kind::Beam | Kind::Slab => 0.0,
+            _ => SEAT,
+        };
+        let mut own_finder = roof.map(|on| Near::new(&posts, on));
+        let foot = match &mut own_finder {
+            Some(f) => f,
+            None => finders
+                .entry((b.z0.to_bits(), seat.to_bits()))
+                .or_insert_with(|| Near::new(&posts, below(b.z0, seat).to_vec())),
+        };
         let whole: f64 = it.solids.iter().map(Prism::volume).sum();
         let mut shares: BTreeMap<Option<usize>, Weight> = BTreeMap::new();
         for s in &it.solids {
@@ -291,7 +339,7 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
                 let m2 = a / 1e6;
                 if slab {
                     let here = spaces.get(e.level.as_str()).map_or(&[][..], Vec::as_slice);
-                    let mut uses = here.iter().filter(|x| within(q, x.1)).map(|x| x.0);
+                    let mut uses = here.iter().filter(|x| x.holds(q)).map(|x| x.usage);
                     let first = uses.next();
                     let l = first
                         .into_iter()
@@ -389,7 +437,13 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
             .copied()
             .filter(|&o| posts[o].kind == b.kind && reaches(b, &posts[o]))
             .collect();
-        let mut foot = Near::new(&posts, if alike.is_empty() { foot } else { alike });
+        let mut own_finder = (!alike.is_empty()).then(|| Near::new(&posts, alike));
+        let foot = match &mut own_finder {
+            Some(f) => f,
+            None => finders
+                .entry((b.z0.to_bits(), SEAT.to_bits()))
+                .or_insert_with(|| Near::new(&posts, foot.to_vec())),
+        };
         let whole: f64 = b.plan.iter().map(|s| s.area()).sum();
         let (l, up) = (load[k], area[k].1);
         for s in &b.plan {
@@ -417,17 +471,6 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
         })
         .collect();
     out
-}
-
-/// [`inside`] with a quick look at the outline's box first.
-fn within(q: Point2, ring: &[Point2]) -> bool {
-    let ends = |v: fn(&Point2) -> Mm| {
-        ring.iter()
-            .map(v)
-            .fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)))
-    };
-    let (x, y) = (ends(|r| r.x), ends(|r| r.y));
-    q.x > x.0 && q.x < x.1 && q.y > y.0 && q.y < y.1 && inside(q, ring)
 }
 
 /// The plans of two bodies have a common box.

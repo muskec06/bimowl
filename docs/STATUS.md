@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/06-phase-11-plan
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/05c-live-runs-on-shapes
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-4.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -23,7 +23,8 @@ Rules: CLAUDE.md → "Session routine".
 | 8 | Visualization (photoreal stills and video) | done |
 | 9 | Structure | done |
 | 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | in progress |
-| 11 | Productization | planned |
+| 11 | Building services (room for them, main runs) | planned |
+| 12 | Productization | planned |
 
 ## Phase 10
 
@@ -46,9 +47,18 @@ Rules: CLAUDE.md → "Session routine".
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | done | 3f27ed2 |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | done | c14350b |
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | done | ac4c89a |
+| [05b-review-fixes](steps/phase-10/05b-review-fixes.md) | done | PENDING5B |
+| [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/05b-review-fixes — done (PENDING5B)
+- What exists: `Storeys` (structure/lib.rs) remembers what stands at a height; one `Near` per height and room boxes in loads.rs; `clashes` skips pairs on other storeys; `warnings_on` for callers that have path and measures
+- Next step will use: scripts/eval-live.py, evals/tasks/podium-new
+- Run: `bimowl clash examples/tower-30`
+- Decision: D-094 (building services are phase 11, productization phase 12)
+- Open: tower of 119 typical storeys (19,866 elements, not in the repo), best of three, before and after: clash 4.2 → 0.4 s, structure 4.1 → 1.4 s, check 3.4 → 2.6 s; tower-30: 271 → 43, 845 → 321, 477 → 365 ms. What is left grows with the floor area; IFC of that tower takes 0.7 s (§7 asks for 2 s)
 
 ### phase-10/05-revit-bridge — done (ac4c89a)
 - What exists: docs/REVIT.md (what arrives as what, recipe beside Autodesk's MCP preview), tests/fixtures/ids/revit.ids, scripts/revit-check.py; bimowl-ifc writes `LoadBearing` for columns (`bearing`), material colours (`colour`), balconies as FLOOR
@@ -65,13 +75,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-092
 - Open: not run in AutoCAD or LT; every plan lies at the project's zero, so one storey per drawing; no `lisp` in the MCP tool
 - Remind the owner at the end of phase 10 (asked for): open house-L00.dwg, round-L00.dwg and house-L00.lsp in AutoCAD 2024
-
-### phase-10/03-dwg-converter — done (3f27ed2)
-- What exists: bimowl-dwg (`Converter::find`, `convert`, `version`), `draw --dwg [--converter program]`; scripts/setup-libredwg.sh, scripts/dwg-check.py (122 drawings there and back: no entity, text, dimension, hatch or element id changed)
-- Next step will use: element ids as XDATA `BIMOWL` in DXF and DWG
-- Run: `bash scripts/setup-libredwg.sh && python3 scripts/dwg-check.py examples/house`
-- Decision: D-091
-- Open: no DWG of ours was opened in AutoCAD; ODA File Converter was not run (its agreement is the owner's to accept), its arguments are from the ezdxf source; dwg2dxf warns about hatch handles in files that dxf2dwg wrote; no `dwg` in the MCP tool
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

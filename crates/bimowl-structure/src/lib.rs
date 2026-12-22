@@ -17,7 +17,9 @@ use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Pitched, Prism, Profile};
-use std::collections::{BTreeMap, HashSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::rc::Rc;
 
 /// Distances under this (mm) count as touching.
 const TOUCH: Mm = 1.0;
@@ -223,6 +225,26 @@ pub(crate) fn meets_roof(r: &Pitched, b: &Body) -> bool {
     low.is_some_and(|z| b.z1 >= z - TOUCH && b.z0 < b.z1)
 }
 
+/// Remembers which bodies pass a test on heights alone: most elements of a storey ask the same.
+#[derive(Default)]
+struct Storeys(RefCell<HashMap<(u64, u64), Few>>);
+
+/// Places in a list of bodies, shared by all who ask for the same.
+type Few = Rc<Vec<usize>>;
+
+impl Storeys {
+    /// Places in `all` of the bodies that pass, in order; `z` is everything the test depends on.
+    fn of(&self, all: &[Body], z: (Mm, Mm), pass: impl Fn(&Body) -> bool) -> Few {
+        let key = (z.0.to_bits(), z.1.to_bits());
+        let mut known = self.0.borrow_mut();
+        let few = known.entry(key).or_insert_with(|| {
+            let all = all.iter().enumerate();
+            Rc::new(all.filter(|(_, b)| pass(b)).map(|(k, _)| k).collect())
+        });
+        Rc::clone(few)
+    }
+}
+
 /// The middle between two points.
 fn at2(a: Point2, b: Point2) -> Point2 {
     at(a, b, 0.5)
@@ -275,10 +297,14 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
     };
     let grounded = |z: Mm| z <= ground + TOUCH;
     // what stands under `q` and reaches up to between `z - seat` and above
+    let (carry, crossing) = (Storeys::default(), Storeys::default());
     let under = |q: Point2, z: Mm, seat: Mm| -> Vec<On> {
-        posts
+        let reach = |b: &Body| b.z0 < z - TOUCH && b.z1 >= z - seat - TOUCH;
+        carry
+            .of(&posts, (z, seat), reach)
             .iter()
-            .filter(|b| b.z0 < z - TOUCH && b.z1 >= z - seat - TOUCH && b.near(q, BESIDE))
+            .map(|&k| &posts[k])
+            .filter(|b| b.near(q, BESIDE))
             .map(|b| On::Element(b.i))
             .collect()
     };
@@ -296,10 +322,13 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
             let mut on = under(q, b.z0, 0.0);
             // another beam it runs into, away from that beam's own ends
             on.extend(
-                beams
+                crossing
+                    .of(&beams, (b.z0, b.z1), |o| {
+                        o.z0 < b.z1 - TOUCH && o.z1 > b.z0 + TOUCH
+                    })
                     .iter()
-                    .filter(|o| o.i != b.i && o.z0 < b.z1 - TOUCH && o.z1 > b.z0 + TOUCH)
-                    .filter(|o| o.near(q, BESIDE))
+                    .map(|&k| &beams[k])
+                    .filter(|o| o.i != b.i && o.near(q, BESIDE))
                     .filter(|o| {
                         line(o.i).is_some_and(|x| {
                             len(sub(q, x.a)) > 2.0 * BESIDE && len(sub(q, x.b)) > 2.0 * BESIDE
@@ -327,15 +356,21 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
         out.beams.push((b.i, ends));
     }
     // beams under the foot of a column or wall that are held themselves: transfer beams
+    let whole: HashSet<usize> = out
+        .beams
+        .iter()
+        .filter(|(_, ends)| ends.iter().all(|on| !on.is_empty()))
+        .map(|x| x.0)
+        .collect();
+    let topped = Storeys::default();
     let atop = |q: Point2, z: Mm| -> Vec<On> {
-        beams
-            .iter()
-            .filter(|b| b.z0 < z - TOUCH && b.z1 >= z - SEAT && b.z1 <= z + TOUCH)
-            .filter(|b| b.near(q, BESIDE))
-            .filter(|b| {
-                let ends = out.beams.iter().find(|x| x.0 == b.i);
-                ends.is_some_and(|(_, e)| e.iter().all(|on| !on.is_empty()))
+        topped
+            .of(&beams, (z, 0.0), |b| {
+                b.z0 < z - TOUCH && b.z1 >= z - SEAT && b.z1 <= z + TOUCH
             })
+            .iter()
+            .map(|&k| &beams[k])
+            .filter(|b| b.near(q, BESIDE) && whole.contains(&b.i))
             .map(|b| On::Element(b.i))
             .collect()
     };
@@ -485,21 +520,26 @@ fn sides(outline: &[Point2], bay: Mm, held: impl Fn(Point2) -> bool) -> Vec<Free
 /// Everything `check` says about the structure: gaps in the load path, then pre-sizing.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let path = path(p, g);
-    let mut out = findings(p, &path, origins);
     let all = check(p, g, &path, &take_down_on(p, g, &path));
+    warnings_on(p, &path, &all, origins)
+}
+
+/// [`warnings`] when load path and measures are known.
+pub fn warnings_on(
+    p: &Project,
+    path: &Path,
+    all: &[Checked],
+    origins: &[(String, u32, u32)],
+) -> Vec<Diagnostic> {
+    let mut out = findings(p, path, origins);
     let gaps = !out.is_empty();
-    out.extend(
-        presize::findings(p, &all, origins)
-            .into_iter()
-            .map(|mut d| {
-                // a missing column changes what the others carry
-                if gaps && let Some(h) = d.hint.as_mut() {
-                    *h =
-                        format!("close the gaps in the load path first, loads will move; then {h}");
-                }
-                d
-            }),
-    );
+    out.extend(presize::findings(p, all, origins).into_iter().map(|mut d| {
+        // a missing column changes what the others carry
+        if gaps && let Some(h) = d.hint.as_mut() {
+            *h = format!("close the gaps in the load path first, loads will move; then {h}");
+        }
+        d
+    }));
     bimowl_core::resolve::finish_diags(out)
 }
 
