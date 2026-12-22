@@ -11,7 +11,7 @@ floors and rooms now say what they are made of, down to quantities, prices, weig
 | phase-10/05-revit-bridge | ac4c89a | What Revit's importer needs, checked by rules. |
 | phase-10/05b-review-fixes | 8a8dc09 | Review of all phases: large models checked up to ten times faster. |
 | phase-10/05c-live-runs-on-shapes | 8ba44f3 | Agents on curved, leaning and pitched shapes; three famous buildings. |
-| phase-10/05da-wall-layers | PENDINGD | Layers of walls and slabs, finishes of rooms, with prices. |
+| phase-10/05da-wall-layers | 1ecbca1 | Layers of walls and slabs, finishes of rooms, with prices. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

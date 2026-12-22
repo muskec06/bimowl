@@ -49,14 +49,14 @@ Rules: CLAUDE.md → "Session routine".
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | done | ac4c89a |
 | [05b-review-fixes](steps/phase-10/05b-review-fixes.md) | done | 8a8dc09 |
 | [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | done | 8ba44f3 |
-| [05da-wall-layers](steps/phase-10/05da-wall-layers.md) | done | PENDINGD |
+| [05da-wall-layers](steps/phase-10/05da-wall-layers.md) | done | 1ecbca1 |
 | [05db-finishes-in-the-model](steps/phase-10/05db-finishes-in-the-model.md) | pending | |
 | [05e-facades](steps/phase-10/05e-facades.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-10/05da-wall-layers — done (PENDINGD)
+### phase-10/05da-wall-layers — done (1ecbca1)
 - What exists: `Layer`, `core()`, `RoomFinish` in crates/bimowl-core/src/model/types.rs; `Takeoff.layers` (`Face`, `by_layer`), crates/bimowl-qto/src/finishes.rs; `map … layer on …` in bimowl-cost; examples/office with its own price book
 - Changed: `Measure::CoreVolume`; prices, briefs and concrete totals use `Row::of_material`, so `volume` of a layered wall priced by material is that of its core
 - Next step will use: `p.types.finishes`, `finishes::clear` (height to the ceiling), `Sides`/`Faces` in bimowl-geom, `types()` in bimowl-ifc/src/elements.rs
