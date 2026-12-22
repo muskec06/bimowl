@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 9 — Structure (load path, take-down, pre-sizing warnings, analytical model; D-009).
+Phase 10 — Bridges (one verdict for agents, renderer export, DWG by converter, AutoLISP, Revit; D-076).

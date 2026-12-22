@@ -13,3 +13,21 @@
 - Run: `cargo run -q --release -p bimowl-cli -- structure examples/residential-6 --loads`
 - Decision: D-071 (no GPU, owner), D-072
 - Open: overlaps of slab, beam and column count twice (a little high); no live load on stairs; tower-30 has no `load` lines (148 of <150 source lines); --loads takes 1.2 s there
+
+### phase-9/03-pre-sizing — done (2e44bb3)
+- What exists: `rule beam span/depth|slab span/thickness|column stress max … [min …] [for …]` (core `Project.rules`); structure presize.rs `check(p, g, path, down) -> Vec<Checked>`, `worst`, `DEFAULTS`; `warnings(p, g, origins)` = gaps + W0518/W0519, in `check`; brief `require structure warnings = 0`
+- Next step will use: `path`, `take_down`, `Path.beams` ends, `Project.loads`; own IFC writer (crates/bimowl-ifc step.rs)
+- Run: `cargo run -q --release -p bimowl-cli -- structure examples/tower-30`
+- Decision: D-073
+- Open: tower-30 got bigger columns (C105/C85, own rule max 24 for C60 concrete, +2.8 % cost, 149 of <150 lines); residential-6 states max 14 (C35); `check` on tower-30 takes 0.7 s (0.1 s before); slab span beside core walls is an estimate
+
+## Phase 9 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-load-path](../steps/phase-9/01-load-path.md) | done | eb7f671 |
+| [02-tributary-areas](../steps/phase-9/02-tributary-areas.md) | done | 046152b |
+| [03-pre-sizing](../steps/phase-9/03-pre-sizing.md) | done | 2e44bb3 |
+| [04-analytical-model](../steps/phase-9/04-analytical-model.md) | done | 944a17c |
+| [05-structure-eval](../steps/phase-9/05-structure-eval.md) | done | 0192eff |
+| [06-phase-10-plan](../steps/phase-9/06-phase-10-plan.md) | done | PENDING906 |
