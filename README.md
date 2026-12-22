@@ -18,8 +18,8 @@ every build.
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 75 (1) | 16 walls, 11 windows, 7 spaces |
-| [residential-6](examples/residential-6) | 7 | 669 | 132 (4) | 127 beams, 102 walls, 90 columns |
-| [tower-30](examples/tower-30) | 32 | 5,016 | 147 (1) | 2,460 beams, 1,488 columns, 518 walls |
+| [residential-6](examples/residential-6) | 7 | 669 | 133 (4) | 127 beams, 102 walls, 90 columns |
+| [tower-30](examples/tower-30) | 32 | 5,016 | 148 (1) | 2,460 beams, 1,488 columns, 518 walls |
 <!-- numbers:end -->
 
 ## Why
@@ -64,7 +64,7 @@ bimowl stats examples/tower-30    # counts per kind and level, resolve time
 bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
 bimowl preview examples/tower-30 -o tower.svg [--level L05 | --site | --shot plaza]
 bimowl render examples/house --shot garden --draft   # picture by Blender (installed separately)
-bimowl assets fetch                              # CC0 textures for render, into ~/.cache/bimowl
+bimowl assets fetch                              # CC0 textures and a tree for render, into ~/.cache/bimowl
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
 bimowl draw examples/house --elevation north    # also --section S1 (declared in the model)

@@ -110,6 +110,21 @@ pub fn job(p: &Project, shot: &Shot, c: &Camera, q: Quality, glb: &str, out: &st
             ));
         }
     }
+    let model = assets::models().into_iter().find(|m| m.what == "tree");
+    let tree = model.and_then(|m| Some((m.file()?, m.height)));
+    let trees = tree.map_or(String::new(), |(file, height)| {
+        let rows = bimowl_geom::site::trees(p);
+        let at = rows.iter().map(|t| {
+            let scale = t.height / height;
+            list([t.at.x / 1000.0, t.at.y / 1000.0, t.z / 1000.0, scale])
+        });
+        let at: Vec<String> = at.collect();
+        let file = text(&file.to_string_lossy());
+        format!(
+            "{{\"gltf\":{file},\"stand_in\":\"site/space/tree.\",\"at\":[{}]}}",
+            at.join(",")
+        )
+    });
     let (w, h) = size(c, q);
     let (samples, noise) = match q {
         Quality::Draft => (48, 0.1),
@@ -122,7 +137,7 @@ pub fn job(p: &Project, shot: &Shot, c: &Camera, q: Quality, glb: &str, out: &st
          \"exposure\":{exposure},\"white\":{white},\"sky_strength\":0.12,\"sun_strength\":3.2,\
          \"sun\":{{\"altitude\":{:.3},\"azimuth\":{:.3}}},\
          \"camera\":{{\"eye\":{},\"forward\":{},\"up\":{},\"right\":{},\"focal\":{},\"shift\":{:.6}}},\
-         \"glass\":[{}],\"patterns\":[{}]}}",
+         \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}]}}",
         text(glb),
         text(out),
         s.altitude,

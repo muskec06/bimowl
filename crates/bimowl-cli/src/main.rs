@@ -447,10 +447,11 @@ fn stats(path: &str, json: bool) -> ExitCode {
     }
     if let Some((a, b)) = p.plot() {
         println!(
-            "  site: ground {} m2, {}, {}",
+            "  site: ground {} m2, {}, {}, {}",
             thousands(((b.x - a.x) * (b.y - a.y) / 1e6).round() as usize),
             count(p.site.streets.len(), "street"),
             count(p.site.neighbours.len(), "neighbour"),
+            count(bimowl_geom::site::trees(&p).len(), "tree"),
         );
     }
     // runs of consecutive levels with identical counts print as one row
@@ -597,6 +598,10 @@ fn assets(args: &[String]) -> ExitCode {
                 let there = if a.cached() { "there" } else { "not fetched" };
                 println!("{} {} {} {there}", a.texture, a.name, a.licence);
             }
+            for m in assets::models() {
+                let there = m.file().map_or("not fetched", |_| "there");
+                println!("{} {} {} {there}", m.what, m.name, m.licence);
+            }
             ExitCode::SUCCESS
         }
         Some("fetch") => {
@@ -605,7 +610,7 @@ fn assets(args: &[String]) -> ExitCode {
                 .and_then(|b| assets::fetch(&b));
             match done {
                 Ok(n) => {
-                    println!("assets: {n} fetched, {} there", assets::all().len());
+                    println!("assets: {n} files fetched, all there");
                     ExitCode::SUCCESS
                 }
                 Err(e) => {
@@ -661,6 +666,10 @@ fn render(path: &str, args: &[String]) -> ExitCode {
     );
     let all = bimowl_render::assets::all();
     let missing = all.iter().filter(|a| !a.cached()).count();
+    let models = bimowl_render::assets::models();
+    if !p.site.trees.is_empty() && models.iter().any(|m| m.file().is_none()) {
+        println!("note: plain trees, the model is not there\n  hint: bimowl assets fetch");
+    }
     if missing > 0 {
         println!(
             "note: plain colours, {missing} of {} textures are not there\n  hint: bimowl assets fetch",

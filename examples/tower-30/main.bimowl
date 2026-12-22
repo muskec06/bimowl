@@ -145,3 +145,4 @@ shot skyline from sw eye 160000 sun 06-21 18:30
 shot plaza from se lens 24 sun 03-21 10:00 size 1200x1800
 shot office in L20/space/open-s look sw sun 03-21 16:00
 path tour through skyline, plaza, office seconds 30
+site trees south every 9000 height 9000 gap 4000

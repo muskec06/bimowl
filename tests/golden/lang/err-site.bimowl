@@ -8,3 +8,5 @@ site street south width 12000
 site neighbour west gap 3000
 site neighbour west gap 3000 size 15000x20000 height 18000 at 2000
 site river north
+site trees south every 100
+site trees south every 9000 wide 3

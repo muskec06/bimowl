@@ -60,7 +60,91 @@ fn hole(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Option<Ve
     outline.iter().all(within).then_some(outline)
 }
 
-/// Ground, streets and neighbours of `p`, whose geometry is `g`; empty without ground.
+/// A tree of a row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tree {
+    /// `tree.1`, counted over all rows.
+    pub name: String,
+    pub at: Point2,
+    /// Ground it stands on.
+    pub z: Mm,
+    pub height: Mm,
+    pub side: Look,
+}
+
+impl Tree {
+    /// Radius of the crown.
+    pub fn crown(&self) -> Mm {
+        0.3 * self.height
+    }
+
+    /// Where the crown starts.
+    pub fn stem(&self) -> Mm {
+        self.z + 0.35 * self.height
+    }
+
+    /// A plain stand-in: a stem and a crown of three slices.
+    fn bodies(&self) -> impl Iterator<Item = Body> + '_ {
+        let ring = move |r: Mm| {
+            let corner = move |i: u32| {
+                let a = f64::from(2 * i + 1) * std::f64::consts::FRAC_PI_8;
+                Point2::new(self.at.x + r * a.cos(), self.at.y + r * a.sin())
+            };
+            Profile::poly((0..8).map(corner).collect())
+        };
+        let (h, r) = (self.height, self.crown());
+        let parts = [
+            ("stem", "wood", 0.015 * h, 0.0, 0.35),
+            ("low", "leaves", 0.75 * r, 0.35, 0.5),
+            ("middle", "leaves", r, 0.5, 0.8),
+            ("top", "leaves", 0.65 * r, 0.8, 1.0),
+        ];
+        parts.into_iter().map(move |(part, look, r, z0, z1)| Body {
+            name: format!("{}.{part}", self.name),
+            look: look.into(),
+            solid: Prism {
+                profile: ring(r),
+                z0: self.z + z0 * h,
+                z1: self.z + z1 * h,
+            },
+        })
+    }
+}
+
+/// The trees of `p`: as many per side as fit, the row in its middle.
+pub fn trees(p: &Project) -> Vec<Tree> {
+    let (Some(ground), Some((a, b))) = (&p.site.ground, p.plot()) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for t in &p.site.trees {
+        let (lo, hi) = match t.side {
+            Look::South | Look::North => (a.x, b.x),
+            Look::West | Look::East => (a.y, b.y),
+        };
+        let n = ((hi - lo) / t.every).floor().max(1.0);
+        let first = (lo + hi - (n - 1.0) * t.every) / 2.0;
+        for i in 0..n as usize {
+            let along = first + i as f64 * t.every;
+            let at = match t.side {
+                Look::South => Point2::new(along, a.y + t.gap),
+                Look::North => Point2::new(along, b.y - t.gap),
+                Look::West => Point2::new(a.x + t.gap, along),
+                Look::East => Point2::new(b.x - t.gap, along),
+            };
+            out.push(Tree {
+                name: format!("tree.{}", out.len() + 1),
+                at,
+                z: ground.elevation,
+                height: t.height,
+                side: t.side,
+            });
+        }
+    }
+    out
+}
+
+/// Ground, streets, neighbours and trees of `p`, whose geometry is `g`; empty without ground.
 pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
     let (Some(ground), Some((a, b))) = (&p.site.ground, p.plot()) else {
         return Vec::new();
@@ -136,6 +220,9 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
         let (z0, z1) = (top - THICK, top + n.height);
         out.push(body(name, &n.look, rect(from, to), z0, z1));
     }
+    for t in trees(p) {
+        out.extend(t.bodies());
+    }
     out
 }
 
@@ -164,6 +251,28 @@ mod tests {
         let y = |f: fn(f64, f64) -> f64| outer.iter().map(|q| q.y).reduce(f).unwrap();
         let (z0, z1) = (b.solid.z0, b.solid.z1);
         [x(f64::min), y(f64::min), x(f64::max), y(f64::max), z0, z1]
+    }
+
+    #[test]
+    fn trees_stand_in_a_row_inside_the_plot() {
+        // the plot goes from -1000 to 7000 and from -4000 to 6000
+        let b = bodies(
+            "site ground 1000 south 4000 at -100\nsite trees south every 3000 height 5000 gap 1500\n\
+             site trees east every 20000\n",
+        );
+        let stems: Vec<[f64; 6]> = (b.iter())
+            .filter(|b| b.name.ends_with(".stem"))
+            .map(bounds)
+            .collect();
+        let middle = |q: &[f64; 6]| ((q[0] + q[2]) / 2.0, (q[1] + q[3]) / 2.0);
+        let got: Vec<(f64, f64)> = stems.iter().map(middle).collect();
+        assert_eq!(
+            got,
+            [(1500.0, -2500.0), (4500.0, -2500.0), (5000.0, 1000.0)]
+        );
+        assert_eq!((stems[0][4], stems[0][5]), (-100.0, 1650.0));
+        assert_eq!(b.last().unwrap().name, "tree.3.top");
+        assert_eq!(bounds(b.last().unwrap())[5], 6900.0);
     }
 
     #[test]

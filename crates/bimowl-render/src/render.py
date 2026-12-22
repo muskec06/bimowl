@@ -150,6 +150,32 @@ for look in job["patterns"]:
     if material:
         surface(material, look)
 
+def plant(tree):
+    """The model of a tree in place of the plain stand-ins, all sharing its meshes."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=tree["gltf"])
+    model = [o for o in bpy.data.objects if o not in before]
+    for o in [o for o in before if o.name.startswith(tree["stand_in"])]:
+        bpy.data.objects.remove(o)
+    for i, (x, y, z, scale) in enumerate(tree["at"]):
+        # turned by the golden angle and a little taller or shorter, so that no two look alike
+        size = scale * (1.0 + 0.08 * math.sin(2.4 * i))
+        put = Matrix.Translation((x, y, z)) @ Matrix.Rotation(2.39996 * i, 4, "Z")
+        put = put @ Matrix.Scale(size, 4)
+        for part in model:
+            if part.type == "MESH":
+                copy = part.copy()
+                copy.parent = None
+                copy.matrix_world = put @ part.matrix_world
+                scene.collection.objects.link(copy)
+    for o in model:
+        bpy.data.objects.remove(o)
+
+
+for tree in job["trees"]:
+    if tree["at"]:
+        plant(tree)
+
 # camera: the picture is shifted, not tilted, to keep verticals vertical
 cam = job["camera"]
 data = bpy.data.cameras.new("shot")

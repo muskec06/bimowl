@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/06b-trees
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-22-phase-8-interim.md
+**Next step:** phase-8/07-walkthrough-video
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-22-phase-8-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
 ## Phases
@@ -40,11 +40,18 @@ Rules: CLAUDE.md → "Session routine".
 | [04b-shot-previews](steps/phase-8/04b-shot-previews.md) | done | 6606d0c |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | done | 72ab7da |
 | [06a-material-library](steps/phase-8/06a-material-library.md) | done | 0783e51 |
-| [06b-trees](steps/phase-8/06b-trees.md) | pending | |
+| [06b-trees](steps/phase-8/06b-trees.md) | done | PENDING06B |
 | [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | pending | |
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-8/06b-trees — done (PENDING06B)
+- What exists: `site trees`; core `Trees`; geom `site::trees(p) -> Vec<Tree{name, at, z, height, side}>`, stand-in bodies `tree.N.stem|low|middle|top`; assets/models.txt, `assets::models()`, `Model::file`; render.py `plant`; W0514
+- Next step will use: `Project` paths (`Tour`), `shots::camera`, `blocked`; `job` for one camera, render.py (scene set-up once, then many cameras); `untitled`
+- Run: `cargo run -q --release -p bimowl-cli -- render examples/residential-6 --shot street`
+- Decision: D-068
+- Open: full 159 s (residential-6 street), 155 s (tower-30 plaza, 1200x1800); no people; `blocked` does not know the trees
 
 ### phase-8/06a-material-library — done (0783e51)
 - What exists: assets/looks.txt; `bimowl_render::assets` (`all`, `Asset::file`, `fetch`), `Scratch`, `blender(program, script, input)`, `untitled` (PNG without dates); render.py `surface`, `picture`; core `Finish.texture`, `TEXTURES`; `bimowl assets [fetch]`
@@ -59,13 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bash scripts/setup-blender.sh && cargo run -q --release -p bimowl-cli -- render examples/house --shot garden --draft`
 - Decision: D-066
 - Open: on 4 CPU cores a draft (640 px) takes 8-12 s outside and 21-33 s inside; full 1920x1080 took 265 s (residential-6 street) and 873 s (tower-30 office); surfaces are plain colours
-
-### phase-8/04b-shot-previews — done (6606d0c)
-- What exists: glb view.rs `seen(shapes, camera)`, `size`; svg.rs `write_shot(p, g, camera)`, `arrange`, `repair`, `paint`; `Face.inverse`; `preview --shot`; site body `around` (500 m of land, not in `preview --site`)
-- Next step will use: `glb::write` (building, site and land, always detailed), `bimowl_geom::shots::camera` (eye, forward, up, focal on 36 mm, `shift` in picture widths as Blender's `shift_y`), `Camera.sun` (altitude, azimuth from plan north), `Types::finish`
-- Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 --shot plaza -o /tmp/t.svg`
-- Decision: D-065
-- Open: no shadows, glass is opaque in the preview; tower-30 preview takes 2 s (0.7 s before 03b)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

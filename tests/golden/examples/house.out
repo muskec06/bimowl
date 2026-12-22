@@ -9,7 +9,7 @@ House: 3 levels, 45 elements, 75 source lines in 1 file, resolved in <t> ms
   window            11
   space              7
   stair              1
-  site: ground 462 m2, 1 street, 1 neighbour
+  site: ground 462 m2, 1 street, 1 neighbour, 0 trees
   L00               20
   L01               20
   RF                 5

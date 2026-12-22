@@ -222,6 +222,21 @@ fn a_plot_smaller_than_the_building_is_reported() {
 }
 
 #[test]
+fn trees_in_the_building_are_reported_once_a_row() {
+    let src = |trees: &str| {
+        format!(
+            "grid x A..C every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nlevel R at 4000\n\
+             site ground 5000\nsite trees south {trees}\ntype wall W thickness 200\n\
+             template t\n  wall W along *\n"
+        )
+    };
+    let codes = |s: &str| run(s).iter().map(|d| (d.line, d.code)).collect::<Vec<_>>();
+    assert_eq!(codes(&src("")), []);
+    assert_eq!(codes(&src("gap 4000")), [(9, "W0514")]);
+    assert_eq!(codes(&src("gap 2700 height 7000")), []);
+}
+
+#[test]
 fn cameras_in_walls_looking_away_or_at_night_are_reported() {
     let src = "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
                site latitude 41 longitude 29 zone 3\n\

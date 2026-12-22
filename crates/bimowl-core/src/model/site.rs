@@ -57,6 +57,17 @@ pub struct Neighbour {
     pub look: String,
 }
 
+/// A row of trees along one side, inside the plot.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Trees {
+    pub side: Look,
+    /// Distance between two trees; the row is centred on the side.
+    pub every: Mm,
+    pub height: Mm,
+    /// From the edge of the plot to the trunks.
+    pub gap: Mm,
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Site {
     pub place: Option<Place>,
@@ -64,6 +75,7 @@ pub struct Site {
     /// At most one per side.
     pub streets: Vec<Street>,
     pub neighbours: Vec<Neighbour>,
+    pub trees: Vec<Trees>,
 }
 
 impl Project {

@@ -17,6 +17,7 @@
 //! - W0511 camera stands inside something or outside its room
 //! - W0512 shot does not show the building
 //! - W0513 sun below the horizon in a shot
+//! - W0514 tree grows into the building
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
@@ -500,6 +501,49 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     "enlarge `site ground` or move the element",
                 );
             }
+        }
+    }
+    // W0514: a crown in the building; once per row
+    let mut rows = Vec::new();
+    for t in bimowl_geom::site::trees(p) {
+        let (r, z0, z1) = (t.crown(), t.stem(), t.z + t.height);
+        let near = |s: &Prism| {
+            let gap = match &s.profile {
+                Profile::Polygon { outer, .. } => {
+                    let end = |f: fn(f64, f64) -> f64, k: fn(&Point2) -> f64| {
+                        outer.iter().map(k).reduce(f).unwrap_or(f64::MAX)
+                    };
+                    let x = (end(f64::min, |q| q.x) - t.at.x).max(t.at.x - end(f64::max, |q| q.x));
+                    let y = (end(f64::min, |q| q.y) - t.at.y).max(t.at.y - end(f64::max, |q| q.y));
+                    x.max(0.0).hypot(y.max(0.0))
+                }
+                Profile::Circle { center, radius } => {
+                    (center.x - t.at.x).hypot(center.y - t.at.y) - radius
+                }
+            };
+            // the stem alone below the crown
+            let reach = if s.z1 > z0 { r } else { 0.0 };
+            s.z0 < z1 && s.z1 > t.z && gap < reach
+        };
+        let hit = |it: &bimowl_geom::Item| it.solids.iter().any(near);
+        if let Some(i) = g
+            .items
+            .iter()
+            .position(hit)
+            .filter(|_| !rows.contains(&t.side))
+        {
+            rows.push(t.side);
+            let msg = format!(
+                "{} grows into the trees on the {} side",
+                g.items[i].id,
+                t.side.name()
+            );
+            warn(
+                i,
+                "W0514",
+                msg,
+                "smaller `gap` or `height`, or a wider plot on this side",
+            );
         }
     }
     // W0507: outside the grid

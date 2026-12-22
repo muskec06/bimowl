@@ -3,7 +3,9 @@
 //! Syntax tree of a `.bimowl` file. `Display` prints the canonical form of each statement,
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
-use crate::model::{AxisDir, Compass, Finish, Ground, Kind, Lens, Look, Neighbour, Place, Street};
+use crate::model::{
+    AxisDir, Compass, Finish, Ground, Kind, Lens, Look, Neighbour, Place, Street, Trees,
+};
 use std::fmt::{self, Display, Formatter};
 
 /// 1-based source location.
@@ -140,6 +142,7 @@ pub enum SiteStmt {
     Ground(Ground),
     Street(Street),
     Neighbour(Neighbour),
+    Trees(Trees),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -703,6 +706,14 @@ impl Display for StmtKind {
                 }
                 write!(f, " look {}", n.look)
             }
+            StmtKind::Site(SiteStmt::Trees(t)) => write!(
+                f,
+                "site trees {} every {} height {} gap {}",
+                t.side.name(),
+                t.every,
+                t.height,
+                t.gap
+            ),
             StmtKind::Grid { dir, axes, spacing } => {
                 let d = match dir {
                     AxisDir::X => "x",

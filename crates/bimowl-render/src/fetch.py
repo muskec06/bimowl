@@ -13,10 +13,11 @@ for line in open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8"):
     sha256, url, path = line.rstrip("\n").split(" ", 2)
     try:
         ask = urllib.request.Request(url, headers={"User-Agent": "bimowl"})
-        with urllib.request.urlopen(ask, timeout=60) as answer:
+        with urllib.request.urlopen(ask, timeout=300) as answer:
             data = answer.read()
         if hashlib.sha256(data).hexdigest() != sha256:
-            raise ValueError("the checksum is not the one in assets/looks.txt")
+            raise ValueError("the checksum is not the listed one")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path + ".part", "wb") as f:
             f.write(data)
         os.replace(path + ".part", path)

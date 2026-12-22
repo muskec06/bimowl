@@ -718,7 +718,7 @@ impl<'a> Ctx<'a> {
     /// One line of the site; what it needs from other lines is checked in `site`.
     fn site_stmt(&mut self, loc: Loc, x: &SiteStmt) {
         let look = match x {
-            SiteStmt::Place(_) => None,
+            SiteStmt::Place(_) | SiteStmt::Trees(_) => None,
             SiteStmt::Ground(g) => Some(&g.look),
             SiteStmt::Street(s) => Some(&s.look),
             SiteStmt::Neighbour(n) => Some(&n.look),
@@ -737,6 +737,11 @@ impl<'a> Ctx<'a> {
                 self.site.streets.push(s.clone());
                 old.then_some("street on this side")
             }
+            SiteStmt::Trees(t) => {
+                let old = self.site.trees.iter().any(|x| x.side == t.side);
+                self.site.trees.push(t.clone());
+                old.then_some("row of trees on this side")
+            }
             SiteStmt::Neighbour(n) => {
                 self.site.neighbours.push(n.clone());
                 None
@@ -754,7 +759,7 @@ impl<'a> Ctx<'a> {
     fn check_site(&mut self) {
         let Some(l) = self.site_at else { return };
         if self.site.ground.is_none() {
-            let msg = "a street or neighbour without `site ground`";
+            let msg = "a street, neighbour or tree without `site ground`";
             let hint = "say how far the plot reaches beyond the outer axes: site ground 8000";
             self.error(l, "E0130", msg, Some(hint.into()));
         } else if self.grid.x.is_empty() || self.grid.y.is_empty() {

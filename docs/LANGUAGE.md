@@ -201,6 +201,8 @@ Meaning of the clauses:
 - `site` lines set the building on a plot; none of it is an element, a quantity or a cost. A
   neighbour's `size` is along the side by away from it, `gap` counts from the plot or from the far
   side of the street there, `at` from the west or south end of the side (default: its middle).
+  `site trees south every 8000 height 7000 gap 2000` (these are the defaults) is a row inside the
+  plot, `gap` from its edge; W0514 when it reaches into the building.
   Ground is cut out where a floor passes through it. `preview --site` and GLB show it, `stats`
   gives its area; location and north go to the IFC. More looks: grass, earth, asphalt, paving. Errors:
   E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.
@@ -249,7 +251,7 @@ walls or columns), W0503 door/window/opening past a joined wall end, W0504 colum
 column below, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
-W0511 to W0513 shots.
+W0511 to W0513 shots, W0514 trees.
 
 `bimowl clash` finds walls, slabs, columns, beams and stairs whose solids overlap by more than
 1 mm (C0001, located on the first element). These contacts are how a building is made and are

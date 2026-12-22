@@ -1,4 +1,4 @@
-err-site.bimowl:5:1 error E0130 a street or neighbour without `site ground`
+err-site.bimowl:5:1 error E0130 a street, neighbour or tree without `site ground`
   hint: say how far the plot reaches beyond the outer axes: site ground 8000
 err-site.bimowl:6:1 error E0130 second street on this side
 err-site.bimowl:6:1 error E0129 unknown look "tar"

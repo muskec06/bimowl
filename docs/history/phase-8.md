@@ -69,3 +69,10 @@
 - Run: `cargo run -q -p bimowl-cli -- shots examples/house`
 - Decision: D-064
 - Open: `Camera.sun` azimuth is from plan north, not true north; pictures of the shots not looked at yet
+
+### phase-8/04b-shot-previews — done (6606d0c)
+- What exists: glb view.rs `seen(shapes, camera)`, `size`; svg.rs `write_shot(p, g, camera)`, `arrange`, `repair`, `paint`; `Face.inverse`; `preview --shot`; site body `around` (500 m of land, not in `preview --site`)
+- Next step will use: `glb::write` (building, site and land, always detailed), `bimowl_geom::shots::camera` (eye, forward, up, focal on 36 mm, `shift` in picture widths as Blender's `shift_y`), `Camera.sun` (altitude, azimuth from plan north), `Types::finish`
+- Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 --shot plaza -o /tmp/t.svg`
+- Decision: D-065
+- Open: no shadows, glass is opaque in the preview; tower-30 preview takes 2 s (0.7 s before 03b)

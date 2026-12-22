@@ -9,7 +9,7 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
     AxisDir, Compass, Finish, Ground, Infill, Kind, Lens, Look, Neighbour, Place, Street, SunTime,
-    TEXTURES,
+    TEXTURES, Trees,
 };
 
 /// A parse error before the file name is attached.
@@ -864,10 +864,11 @@ fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
 /// site ground 8000 [south 12000 …] [at -150] [look grass]
 /// site street south width 12000 [look asphalt]
 /// site neighbour west gap 3000 size 15000x20000 height 18000 [at 2000] [look massing]
+/// site trees south [every 8000] [height 7000] [gap 2000]
 /// ```
 fn site(c: &mut Cursor) -> R<SiteStmt> {
     const MM: f64 = f64::MAX;
-    let (w, span) = c.ident("latitude, ground, street or neighbour")?;
+    let (w, span) = c.ident("latitude, ground, street, neighbour or trees")?;
     let look = |c: &mut Cursor| Ok(c.name("a look or material name")?.text);
     let unknown = |c: &Cursor, clauses: &str| {
         let e = c.expected("a clause of `site`");
@@ -925,6 +926,26 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             };
             Ok(SiteStmt::Street(Street { side, width, look }))
         }
+        "trees" => {
+            let mut t = Trees {
+                side: side(c)?,
+                every: 8000.0,
+                height: 7000.0,
+                gap: 2000.0,
+            };
+            while c.peek().is_some() {
+                if c.eat_word("every") {
+                    t.every = between(c, "every", 1000.0, MM)?;
+                } else if c.eat_word("height") {
+                    t.height = between(c, "height", 1000.0, 40_000.0)?;
+                } else if c.eat_word("gap") {
+                    t.gap = between(c, "gap", 0.0, MM)?;
+                } else {
+                    return Err(unknown(c, "every, height, gap"));
+                }
+            }
+            Ok(SiteStmt::Trees(t))
+        }
         "neighbour" => {
             let mut n = Neighbour {
                 side: side(c)?,
@@ -957,7 +978,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             Ok(SiteStmt::Neighbour(n))
         }
         _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
-            .hint("site latitude …, site ground …, site street …, site neighbour …")),
+            .hint("site latitude …, site ground …, site street …, site neighbour …, site trees …")),
     }
 }
 
