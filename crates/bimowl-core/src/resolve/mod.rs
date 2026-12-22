@@ -13,12 +13,12 @@ mod rooms;
 pub use files::{FsLoader, Loader, MemLoader, join};
 
 use crate::diag::{Diagnostic, Severity};
-use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StmtKind};
+use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandPat, StmtKind};
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Finish, Frame, Grid, Infill, Kind,
-    Level, Look, Mm, Point2, Project, RailingType, Section, SectionCut, Site, SlabType, Types,
-    WallType, WindowType, Worn,
+    Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, Finish, Frame, Grid, Infill,
+    Kind, Level, Look, Mm, Point2, Project, RailingType, Section, SectionCut, Shot, Site, SlabType,
+    Stand, Tour, Types, WallType, WindowType, Worn,
 };
 use std::collections::HashMap;
 
@@ -38,7 +38,7 @@ pub struct Loaded {
     pub files: Vec<(String, usize)>,
     /// Where each element of the project was written (file, line, col), parallel to
     /// `project.elements`: the statement that made it, or the template line for template
-    /// elements. Empty when there is no project.
+    /// elements; after those, where each shot was. Empty when there is no project.
     pub origins: Vec<(String, u32, u32)>,
     /// Names of the model's `option` blocks, in source order.
     pub options: Vec<String>,
@@ -195,7 +195,7 @@ pub(crate) struct Ctx<'a> {
     pub levels: Vec<(Level, Option<Name>, Loc)>,
     pub types: Types,
     pub templates: HashMap<String, (usize, &'a [BodyStmt])>,
-    /// Source location of each built element, parallel to `Project::elements`.
+    /// Source location of each built element, parallel to `Project::elements`, then of each shot.
     pub origins: Vec<Loc>,
     /// `look` statements, and the look and material words types name (materials unlocated).
     looks_at: Vec<(Loc, String)>,
@@ -359,6 +359,8 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Region { .. }
                 | StmtKind::Massing { .. }
                 | StmtKind::Option { .. }
+                | StmtKind::Shot { .. }
+                | StmtKind::Path { .. }
                 | StmtKind::Section { .. } => {}
             }
         }
@@ -794,6 +796,7 @@ impl<'a> Ctx<'a> {
         self.check_site();
         let elements = elements::build(self, stmts);
         let sections = self.sections(stmts);
+        let (shots, tours) = self.shots(stmts, &elements);
         Project {
             name: self.name.clone().unwrap_or_default(),
             levels: self.levels.iter().map(|l| l.0.clone()).collect(),
@@ -802,7 +805,103 @@ impl<'a> Ctx<'a> {
             elements,
             sections,
             site: self.site.clone(),
+            shots,
+            tours,
         }
+    }
+
+    /// `shot` and `path` statements: names must be new, places must exist, a sun needs a site.
+    fn shots(&mut self, stmts: &[FileStmt], elements: &[Element]) -> (Vec<Shot>, Vec<Tour>) {
+        let (mut shots, mut tours): (Vec<Shot>, Vec<Tour>) = (Vec::new(), Vec::new());
+        for s in stmts {
+            let at = |span: Span| Loc { file: s.file, span };
+            let StmtKind::Shot { name, stand, lens } = &s.kind else {
+                continue;
+            };
+            if shots.iter().any(|x| x.name == name.text) {
+                let msg = format!("duplicate shot \"{}\"", name.text);
+                self.error(at(name.span), "E0131", msg, None);
+                continue;
+            }
+            if lens.sun.is_some() && self.site.place.is_none() {
+                let msg = "the sun needs a place on earth";
+                let hint = "e.g. site latitude 41.01 longitude 28.98 zone 3";
+                self.error(at(s.span), "E0131", msg, Some(hint.into()));
+            }
+            let stand = match stand {
+                StandPat::Around { from, distance } => Stand::Around {
+                    from: *from,
+                    distance: *distance,
+                },
+                StandPat::Room { space, look } => {
+                    let spaces = || elements.iter().filter(|e| e.kind() == Kind::Space);
+                    if !spaces().any(|e| e.id().as_str() == space.text) {
+                        let level = space.text.split('/').next().unwrap_or_default();
+                        let on = spaces().filter(|e| e.level == level).take(4);
+                        let ids: Vec<String> = on.map(|e| e.id().to_string()).collect();
+                        let hint = match ids.is_empty() {
+                            true => format!("no spaces on level {level}"),
+                            false => format!("e.g. {}", ids.join(", ")),
+                        };
+                        let msg = format!("unknown space \"{}\"", space.text);
+                        self.error(at(space.span), "E0131", msg, Some(hint));
+                    }
+                    Stand::Room {
+                        space: space.text.clone(),
+                        look: *look,
+                    }
+                }
+                StandPat::Grid { at: a, level, look } => {
+                    if !self.levels.iter().any(|l| l.0.name == level.text) {
+                        let msg = format!("unknown level \"{}\"", level.text);
+                        self.error(at(level.span), "E0131", msg, None);
+                    }
+                    let Some(a) = elements::point(self, stmts, s.file, a) else {
+                        continue;
+                    };
+                    Stand::Grid {
+                        at: a,
+                        level: level.text.clone(),
+                        look: *look,
+                    }
+                }
+            };
+            self.origins.push(at(name.span));
+            shots.push(Shot {
+                name: name.text.clone(),
+                stand,
+                lens: *lens,
+            });
+        }
+        for s in stmts {
+            let StmtKind::Path {
+                name,
+                shots: through,
+                seconds,
+            } = &s.kind
+            else {
+                continue;
+            };
+            let at = |span: Span| Loc { file: s.file, span };
+            if tours.iter().any(|t| t.name == name.text) {
+                let msg = format!("duplicate path \"{}\"", name.text);
+                self.error(at(name.span), "E0131", msg, None);
+            }
+            for n in through {
+                if !shots.iter().any(|x| x.name == n.text) {
+                    let names: Vec<&str> = shots.iter().map(|x| x.name.as_str()).collect();
+                    let msg = format!("unknown shot \"{}\"", n.text);
+                    let hint = format!("shots: {}", names.join(", "));
+                    self.error(at(n.span), "E0131", msg, Some(hint));
+                }
+            }
+            tours.push(Tour {
+                name: name.text.clone(),
+                shots: through.iter().map(|n| n.text.clone()).collect(),
+                seconds: *seconds,
+            });
+        }
+        (shots, tours)
     }
 
     /// `section` statements checked against the grid: the cut axis, two end axes of the other

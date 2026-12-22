@@ -220,3 +220,17 @@ fn a_plot_smaller_than_the_building_is_reported() {
     assert_eq!(codes(&src(100)), [(9, "W0510")]);
     assert_eq!(codes(&src(200)), []);
 }
+
+#[test]
+fn cameras_in_walls_looking_away_or_at_night_are_reported() {
+    let src = "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+               site latitude 41 longitude 29 zone 3\n\
+               shot good from sw sun 06-21 12:00\n\
+               shot wall at A/1 level L look ne\n\
+               shot away at A/1+(-900,0) level L look w\n\
+               shot night from sw sun 06-21 23:00\n\
+               type wall W thickness 200 material concrete\n\
+               template t\n  wall W along *\n";
+    let got: Vec<(u32, &str)> = run(src).iter().map(|d| (d.line, d.code)).collect();
+    assert_eq!(got, [(6, "W0511"), (7, "W0512"), (8, "W0513")]);
+}

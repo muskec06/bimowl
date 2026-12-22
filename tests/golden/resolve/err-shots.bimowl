@@ -1,0 +1,12 @@
+building "Shots"
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use floor
+shot a from sw sun 06-21 17:00
+shot a from s
+shot b in L00/space/hall look s
+shot c at A/9 level L00 look s
+shot d at A/1 level L09 look s
+path p through a, x seconds 5
+template floor
+  space living within A/1 .. B/2

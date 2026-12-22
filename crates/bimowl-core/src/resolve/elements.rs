@@ -6,6 +6,7 @@
 use super::regions::Regions;
 use super::rooms::Rooms;
 use super::{Ctx, FileStmt, Loc};
+use crate::diag::{Diagnostic, Severity};
 use crate::lang::ast::{
     AnchorPat, BodyKind, BodyStmt, Clause, ElemKind, ElemStmt, Endpoint, Name, NameItem, PointPat,
     Selector, StmtKind,
@@ -116,6 +117,31 @@ pub(super) struct B<'c, 'a> {
     pub(super) rooms: Rooms,
     /// Levels on which a `rooms` statement failed.
     pub(super) broken: HashSet<usize>,
+}
+
+/// One grid point outside of any block. Only for a model without errors so far, whose regions
+/// are read a second time here.
+pub(super) fn point(
+    cx: &mut Ctx<'_>,
+    stmts: &[FileStmt],
+    file: usize,
+    p: &AnchorPat,
+) -> Option<Anchor> {
+    let error = |d: &Diagnostic| d.severity == Severity::Error;
+    if cx.diags.iter().any(error) {
+        return None;
+    }
+    let known = cx.diags.len();
+    let mut b = B {
+        cx,
+        drafts: Vec::new(),
+        regions: Regions::new(),
+        rooms: Rooms::new(),
+        broken: HashSet::new(),
+    };
+    b.read_regions(stmts);
+    b.cx.diags.truncate(known);
+    b.anchor(file, p)
 }
 
 pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Vec<Element> {

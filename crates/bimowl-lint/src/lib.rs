@@ -14,11 +14,14 @@
 //! - W0508 railing has no floor under it
 //! - W0509 balcony has no door to it
 //! - W0510 element reaches beyond the plot (`site ground`)
+//! - W0511 camera stands inside something or outside its room
+//! - W0512 shot does not show the building
+//! - W0513 sun below the horizon in a shot
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
 use bimowl_geom::poly::{covers, inside};
-use bimowl_geom::{Geometry, Prism, Profile};
+use bimowl_geom::{Geometry, Prism, Profile, shots};
 use std::collections::HashMap;
 
 /// How far beside a railing its floor may end (mm).
@@ -109,7 +112,7 @@ struct Wall {
     z: (Mm, Mm),
 }
 
-/// Lint warnings for `p`; `g` is `bimowl_geom::build(p)` or that of an import, and `origins` the element source
+/// Lint warnings for `p`; `g` is `bimowl_geom::build(p)` or that of an import, and `origins` the source
 /// locations from `resolve::load_sources` (parallel to `p.elements`).
 pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
@@ -452,6 +455,30 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 format!("balcony {} has no door to it", e.id()),
                 "add a door on the same axis, e.g. door D90 on 1 between A and B at 2000",
             );
+        }
+    }
+    // W0511, W0512, W0513: cameras in the way of things, looking past the building, at night
+    for (i, shot) in p.shots.iter().enumerate() {
+        let i = p.elements.len() + i;
+        let Some(c) = shots::camera(p, g, shot) else {
+            continue;
+        };
+        if let Some(place) = shots::blocked(g, shot, &c) {
+            let msg = format!("the camera of {} stands {place}", shot.name);
+            warn(
+                i,
+                "W0511",
+                msg,
+                "change `eye`, `distance` or where it stands",
+            );
+        }
+        if !shots::sees_building(p, g, &c) {
+            let msg = format!("{} does not show the building", shot.name);
+            warn(i, "W0512", msg, "turn it with `look`");
+        }
+        if c.sun.is_some_and(|s| s.altitude <= 0.0) {
+            let msg = format!("the sun is below the horizon in {}", shot.name);
+            warn(i, "W0513", msg, "pick another time after `sun`");
         }
     }
     // W0510: outside the plot

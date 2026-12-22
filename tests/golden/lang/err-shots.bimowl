@@ -1,0 +1,12 @@
+shot a from sw distance 40000 eye 1700 lens 28 sun 06-21 17:00 size 1200x1600
+shot b in L03/space/flat-1.living look south
+shot c at B/2+(500,0) level L00 look ne
+shot d from up
+shot e from s sun 13-21 17:00
+shot f from s sun 06 21 17:00
+shot g look s
+shot h in L03/space/flat look s distance 100
+shot i from s size 10x10
+path p through a, b seconds 20
+path q a b
+site latitude 41 longitude 29 zone 3 north 10

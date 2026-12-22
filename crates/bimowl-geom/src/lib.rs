@@ -18,7 +18,9 @@ use std::collections::{BTreeMap, HashMap};
 pub mod frames;
 pub mod joins;
 pub mod poly;
+pub mod shots;
 pub mod site;
+pub mod sun;
 
 /// Height used for walls, columns and spaces on the top level when none is given.
 pub const TOP_STOREY: Mm = 3000.0;

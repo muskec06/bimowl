@@ -7,7 +7,7 @@ import "floors/roof.bimowl"
 grid x A..E every 6000
 grid y 1..3 every 6000
 
-site latitude 41.012 longitude 28.976 north -20
+site latitude 41.012 longitude 28.976 zone 3 north -20
 site ground 5000 south 7000 at -150
 site street south width 12000
 site street east width 9000
@@ -39,3 +39,9 @@ override L00
 # No beam across the stair and lift core: the core walls carry the slab there.
 override L01..RF
   remove beam 2.C-D
+
+# pictures: bimowl shots examples/residential-6
+shot street from sw sun 06-21 17:00
+shot balconies from s distance 14000 lens 24 sun 09-21 13:00 size 1200x1600
+shot living in L03/space/flat-1.living look sw sun 06-21 17:00
+path tour through street, balconies, living seconds 20

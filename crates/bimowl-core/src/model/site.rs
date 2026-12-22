@@ -15,6 +15,14 @@ pub struct Place {
     pub longitude: f64,
     /// True north, in degrees clockwise from plan north (+y).
     pub north: f64,
+    /// Hours the clocks are ahead of UTC; `None`: what the longitude suggests.
+    pub ahead: Option<f64>,
+}
+
+impl Place {
+    pub fn zone(&self) -> f64 {
+        self.ahead.unwrap_or((self.longitude / 15.0).round())
+    }
 }
 
 /// The plot: the rectangle of the outer axes plus a margin per side.

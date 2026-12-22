@@ -24,10 +24,14 @@ type door   D90 size 900x2100                     # [infill glass] [frame 50] [p
 type window F15 size 1500x1800 sill 900           # sill: default height above the level
 type window F24 size 2400x1500 sill 900 frame 70 panes 3x2 material wood   # panes across x up
 type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
-site latitude 41.01 longitude 28.98 north 15      # true north, degrees clockwise from +y
+site latitude 41.01 longitude 28.98 zone 3 north 15   # hours ahead of UTC; true north, degrees clockwise from +y
 site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [look grass]
 site street south width 12000                     # along that side of the plot; [look asphalt]
 site neighbour west gap 3000 size 15000x20000 height 18000   # [at 2000] [look massing]
+shot street from sw sun 06-21 17:00               # from outside; [distance 40000] [eye 1700] [lens 28]
+shot living in L03/space/flat-1.living look s     # from the far side of a room; [eye 1500] [lens 18]
+shot hall at C/2 level L00 look ne size 1200x1600 # from a grid point; [size 1920x1080] is pixels
+path tour through street, hall, living seconds 20
 section S1 along B from 1 to 6                    # vertical cut for drawings, seen towards east
 section S2 along 3 offset 600 from A to H look south   # moved 600 mm towards +y
 ```
@@ -198,6 +202,12 @@ Meaning of the clauses:
   Ground is cut out where a floor passes through it. `preview --site` and GLB show it, `stats`
   gives its area; location and north go to the IFC. More looks: grass, asphalt, paving. Errors:
   E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.
+- A `shot` is a camera; directions are n, ne, e, se, s, sw, w, nw in plan. From outside it looks at
+  the building, by default from as near as all of it fits; `distance` counts from its outer faces.
+  Verticals stay vertical, unless `eye` is above the building: then it looks down. `sun` is month-day
+  and clock time at the `site`. `bimowl shots` lists what comes out. Errors: E0032 bad `shot` or
+  `path`, E0131 name given twice, unknown space, level or shot, a sun without `site latitude`;
+  W0511 camera inside something, W0512 building not in the picture, W0513 sun below the horizon.
 - Windows and doors have a frame and panes without being told: 60 mm aluminium and a sash per
   1200 mm for windows, 50 mm wood and two leaves from 1400 mm on for doors. They show in GLB,
   preview, plans and elevations, and in the IFC with `build --detail high`; `glass_area` in the
@@ -234,7 +244,8 @@ that made the element: W0501 collinear walls overlap, W0502 wall end on nothing 
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column without a
 column below, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
-W0509 balcony without a door to it, W0510 element beyond the plot.
+W0509 balcony without a door to it, W0510 element beyond the plot,
+W0511 to W0513 shots.
 
 `bimowl clash` finds walls, slabs, columns, beams and stairs whose solids overlap by more than
 1 mm (C0001, located on the first element). These contacts are how a building is made and are

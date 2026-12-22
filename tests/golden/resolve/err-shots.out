@@ -1,0 +1,9 @@
+err-shots.bimowl:5:1 error E0131 the sun needs a place on earth
+  hint: e.g. site latitude 41.01 longitude 28.98 zone 3
+err-shots.bimowl:6:6 error E0131 duplicate shot "a"
+err-shots.bimowl:7:11 error E0131 unknown space "L00/space/hall"
+  hint: e.g. L00/space/A-1.B-2
+err-shots.bimowl:9:21 error E0131 unknown level "L09"
+err-shots.bimowl:10:19 error E0131 unknown shot "x"
+  hint: shots: a, b
+5 errors

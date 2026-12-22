@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Cameras named by where they stand: around the building, in a room or at a grid point.
+
+use super::{Anchor, Mm, Point2};
+use std::fmt;
+
+/// One of eight directions in plan; north is +y.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Compass(u8);
+
+impl Compass {
+    /// Clockwise from north.
+    pub const NAMES: [&'static str; 8] = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+
+    /// `sw`; the four sides may be written out (`south`).
+    pub fn parse(s: &str) -> Option<Self> {
+        let s = match s {
+            "north" => "n",
+            "east" => "e",
+            "south" => "s",
+            "west" => "w",
+            _ => s,
+        };
+        let i = Self::NAMES.iter().position(|n| *n == s)?;
+        Some(Compass(i as u8))
+    }
+
+    /// Steps east and north, each -1, 0 or 1.
+    pub fn steps(self) -> (f64, f64) {
+        const E: [f64; 8] = [0.0, 1.0, 1.0, 1.0, 0.0, -1.0, -1.0, -1.0];
+        let i = self.0 as usize;
+        (E[i], E[(i + 2) % 8])
+    }
+
+    /// Unit vector in plan.
+    pub fn dir(self) -> Point2 {
+        let (x, y) = self.steps();
+        let l = x.hypot(y);
+        Point2::new(x / l, y / l)
+    }
+}
+
+impl fmt::Display for Compass {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(Self::NAMES[self.0 as usize])
+    }
+}
+
+/// Where a camera stands and what it looks at.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Stand {
+    /// Outside, looking at the building; `None`: as near as the whole building fits.
+    Around { from: Compass, distance: Option<Mm> },
+    /// At the far side of a room (element id of the space).
+    Room { space: String, look: Compass },
+    /// At a grid point on a level.
+    Grid {
+        at: Anchor,
+        level: String,
+        look: Compass,
+    },
+}
+
+/// Date and clock time at the site, without a year.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SunTime {
+    pub month: u32,
+    pub day: u32,
+    pub hour: u32,
+    pub minute: u32,
+}
+
+impl fmt::Display for SunTime {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self {
+            month,
+            day,
+            hour,
+            minute,
+        } = self;
+        write!(f, "{month:02}-{day:02} {hour:02}:{minute:02}")
+    }
+}
+
+/// What every shot has, wherever it stands.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lens {
+    /// Above the ground outside, above the floor inside.
+    pub eye: Mm,
+    /// Focal length for a picture 36 mm wide.
+    pub focal: Mm,
+    pub sun: Option<SunTime>,
+    /// Pixels.
+    pub size: (u32, u32),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shot {
+    pub name: String,
+    pub stand: Stand,
+    pub lens: Lens,
+}
+
+/// A walk from shot to shot.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tour {
+    pub name: String,
+    pub shots: Vec<String>,
+    pub seconds: f64,
+}

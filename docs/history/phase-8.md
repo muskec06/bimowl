@@ -38,3 +38,13 @@
 - Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --elevation south -o /tmp/e.svg`
 - Decision: D-060.
 - Open: IFC detail carries one body without a material per part; doors swing always to one side.
+
+### phase-8/02b-curtain-walls — done (652fedc)
+- What exists: `WallType.curtain: Option<Curtain{mullion, every, spandrel}>`; geom frames.rs
+  `curtain(&Facade, &Curtain, voids)`, `crossings`; qto `MullionLength`; ifc `detailed`; glb
+  `sheet` (from afar), svg.rs `cut` (faces that run into each other), `drawn`.
+- Next step will use: glb `colour`, `Shape.parts` material words, glb.rs materials, type props.
+- Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 -o /tmp/t.svg`
+- Decision: D-061 (tower-30 now 5,016 elements: 2,744 windows became mullions).
+- Open: a curtain wall is `IfcWall`, not `IfcCurtainWall`, and comes back as one glass wall;
+  the glass stands on the column axis, so columns show through the facade.

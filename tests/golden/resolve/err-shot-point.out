@@ -1,0 +1,3 @@
+err-shot-point.bimowl:5:13 error E0101 unknown axis "9"
+  hint: y axes: 1, 2
+1 error

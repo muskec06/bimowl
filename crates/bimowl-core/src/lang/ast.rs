@@ -3,7 +3,7 @@
 //! Syntax tree of a `.bimowl` file. `Display` prints the canonical form of each statement,
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
-use crate::model::{AxisDir, Finish, Ground, Kind, Look, Neighbour, Place, Street};
+use crate::model::{AxisDir, Compass, Finish, Ground, Kind, Lens, Look, Neighbour, Place, Street};
 use std::fmt::{self, Display, Formatter};
 
 /// 1-based source location.
@@ -117,6 +117,22 @@ pub struct Stmt {
     pub kind: StmtKind,
 }
 
+/// Where a shot stands, as written.
+#[derive(Debug, Clone, PartialEq)]
+pub enum StandPat {
+    Around {
+        from: Compass,
+        distance: Option<f64>,
+    },
+    /// Element id of a space.
+    Room { space: Name, look: Compass },
+    Grid {
+        at: AnchorPat,
+        level: Name,
+        look: Compass,
+    },
+}
+
 /// One line about the site.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SiteStmt {
@@ -142,6 +158,18 @@ pub enum StmtKind {
     },
     /// `site ground 8000`, `site street south width 12000`, …
     Site(SiteStmt),
+    /// `shot street from sw sun 06-21 17:00`
+    Shot {
+        name: Name,
+        stand: StandPat,
+        lens: Lens,
+    },
+    /// `path tour through street, living seconds 20`
+    Path {
+        name: Name,
+        shots: Vec<Name>,
+        seconds: f64,
+    },
     Grid {
         dir: AxisDir,
         axes: Vec<NameItem>,
@@ -616,11 +644,42 @@ impl Display for StmtKind {
                     finish.rough, finish.metal, finish.opacity
                 )
             }
-            StmtKind::Site(SiteStmt::Place(p)) => write!(
-                f,
-                "site latitude {} longitude {} north {}",
-                p.latitude, p.longitude, p.north
-            ),
+            StmtKind::Site(SiteStmt::Place(p)) => {
+                write!(f, "site latitude {} longitude {}", p.latitude, p.longitude)?;
+                write!(f, " north {} zone {}", p.north, p.zone())
+            }
+            StmtKind::Shot { name, stand, lens } => {
+                write!(f, "shot {name} ")?;
+                match stand {
+                    StandPat::Around { from, distance } => {
+                        write!(f, "from {from}")?;
+                        if let Some(d) = distance {
+                            write!(f, " distance {d}")?;
+                        }
+                    }
+                    StandPat::Room { space, look } => write!(f, "in {space} look {look}")?,
+                    StandPat::Grid { at, level, look } => {
+                        write!(f, "at {at} level {level} look {look}")?;
+                    }
+                }
+                write!(f, " eye {} lens {}", lens.eye, lens.focal)?;
+                if let Some(t) = lens.sun {
+                    write!(f, " sun {t}")?;
+                }
+                write!(f, " size {}x{}", lens.size.0, lens.size.1)
+            }
+            StmtKind::Path {
+                name,
+                shots,
+                seconds,
+            } => {
+                let names: Vec<&str> = shots.iter().map(|n| n.text.as_str()).collect();
+                write!(
+                    f,
+                    "path {name} through {} seconds {seconds}",
+                    names.join(", ")
+                )
+            }
             StmtKind::Site(SiteStmt::Ground(g)) => {
                 f.write_str("site ground")?;
                 for (side, m) in Look::ALL.iter().zip(g.margins) {

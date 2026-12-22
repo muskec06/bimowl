@@ -193,6 +193,11 @@ const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        name: "shots",
+        about: "The cameras of the model's `shot` lines: place, direction, lens, size and sun.",
+        args: &[model(), SET, OPTION],
+    },
+    Tool {
         name: "stats",
         about: "Element counts per kind and level, source lines and resolve time.",
         args: &[model(), SET, OPTION, JSON],

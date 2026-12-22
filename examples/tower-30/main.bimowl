@@ -5,7 +5,7 @@ let bay = 8100                      # column spacing along x; try: --set bay=870
 grid x A..H every bay
 grid y 1..6 every 7200
 
-site latitude 41.012 longitude 28.976
+site latitude 41.012 longitude 28.976 zone 3
 site ground 15000 south 25000 at -150 look paving
 site street south width 22000
 site street west width 14000
@@ -139,3 +139,9 @@ option low-floors                   # 200 mm less per storey, same areas
   level RF at 98200 use roof
 option slim                         # shorter in plan
   let bay = 7500
+
+# pictures: bimowl shots examples/tower-30
+shot skyline from sw eye 160000 sun 06-21 18:30
+shot plaza from se lens 24 sun 03-21 10:00 size 1200x1800
+shot office in L20/space/open-s look sw sun 03-21 16:00
+path tour through skyline, plaza, office seconds 30

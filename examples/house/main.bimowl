@@ -8,7 +8,7 @@ level L00 at 0 use ground
 level L01 at 2900 use upper
 level RF at 5800 use roof
 
-site latitude 41.012 longitude 28.976 north 12     # Istanbul
+site latitude 41.012 longitude 28.976 zone 3 north 12     # Istanbul
 site ground 6000 south 8000 at -150
 site street south width 7000
 site neighbour west gap 4000 size 9000x10000 height 6500
@@ -68,3 +68,8 @@ template roof
 
 # drawings: a cut through the stair and the bath, seen towards north
 section S1 along 2 offset 1000 from A to C look north
+
+# pictures: bimowl shots examples/house
+shot garden from sw sun 06-21 17:00
+shot living in L00/space/A-1.B-3 look sw sun 06-21 17:00 size 1600x1200
+path tour through garden, living seconds 12

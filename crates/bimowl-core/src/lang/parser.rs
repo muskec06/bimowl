@@ -7,7 +7,9 @@ use super::ast::*;
 use super::lexer::{Line, Tok, Token, lex};
 use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
-use crate::model::{AxisDir, Finish, Ground, Infill, Kind, Look, Neighbour, Place, Street};
+use crate::model::{
+    AxisDir, Compass, Finish, Ground, Infill, Kind, Lens, Look, Neighbour, Place, Street, SunTime,
+};
 
 /// A parse error before the file name is attached.
 pub(super) struct Err {
@@ -35,7 +37,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, site, template, override, section, region, massing, option";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, site, shot, path, template, override, section, region, massing, option";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -689,6 +691,8 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         "type" => type_stmt(c)?,
         "look" => look(c)?,
         "site" => StmtKind::Site(site(c)?),
+        "shot" => shot(c)?,
+        "path" => path(c)?,
         "template" => StmtKind::Template {
             name: c.name("a template name")?,
             body: Vec::new(),
@@ -843,7 +847,7 @@ fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
 }
 
 /// ```text
-/// site latitude 41.01 longitude 28.98 [north 15]
+/// site latitude 41.01 longitude 28.98 [north 15] [zone 3]
 /// site ground 8000 [south 12000 …] [at -150] [look grass]
 /// site street south width 12000 [look asphalt]
 /// site neighbour west gap 3000 size 15000x20000 height 18000 [at 2000] [look massing]
@@ -861,14 +865,21 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             let latitude = between(c, "latitude", -90.0, 90.0)?;
             c.word("longitude")?;
             let longitude = between(c, "longitude", -180.0, 180.0)?;
-            let north = match c.eat_word("north") {
-                true => between(c, "north", -360.0, 360.0)?,
-                false => 0.0,
-            };
+            let (mut north, mut ahead) = (0.0, None);
+            while c.peek().is_some() {
+                if c.eat_word("north") {
+                    north = between(c, "north", -360.0, 360.0)?;
+                } else if c.eat_word("zone") {
+                    ahead = Some(between(c, "zone", -12.0, 14.0)?);
+                } else {
+                    return Err(unknown(c, "longitude, north, zone"));
+                }
+            }
             Ok(SiteStmt::Place(Place {
                 latitude,
                 longitude,
                 north,
+                ahead,
             }))
         }
         "ground" => {
@@ -935,6 +946,150 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
         _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
             .hint("site latitude …, site ground …, site street …, site neighbour …")),
     }
+}
+
+fn compass(c: &mut Cursor) -> R<Compass> {
+    let (w, span) = c.ident("a direction")?;
+    Compass::parse(&w).ok_or_else(|| {
+        err(span, "E0032", format!("\"{w}\" is not a direction"))
+            .hint(format!("directions: {}", Compass::NAMES.join(", ")))
+    })
+}
+
+/// A whole number in `lo..=hi`.
+fn whole(c: &mut Cursor, what: &str, lo: u32, hi: u32) -> R<u32> {
+    let span = c.peek().map_or(c.eol, |t| t.span);
+    let v = c.number(what)?;
+    if v.fract() == 0.0 && (f64::from(lo)..=f64::from(hi)).contains(&v) {
+        Ok(v as u32)
+    } else {
+        Err(err(
+            span,
+            "E0032",
+            format!("{what} {v}: it goes from {lo} to {hi}"),
+        ))
+    }
+}
+
+/// `06-21 17:00`; the lexer reads the day as a negative number.
+fn sun_time(c: &mut Cursor) -> R<SunTime> {
+    let shape = "month-day hour:minute, e.g. sun 06-21 17:00";
+    let month = whole(c, "month", 1, 12).map_err(|e| e.hint(shape))?;
+    let span = c.peek().map_or(c.eol, |t| t.span);
+    let day = match c.peek_at(0) {
+        Some(Tok::Num(v, _)) if (-31.0..=-1.0).contains(v) && v.fract() == 0.0 => -*v as u32,
+        _ => return Err(err(span, "E0032", "expected a day after the month").hint(shape)),
+    };
+    c.pos += 1;
+    let hour = whole(c, "hour", 0, 23).map_err(|e| e.hint(shape))?;
+    c.tok(&Tok::Colon).map_err(|e| e.hint(shape))?;
+    let minute = whole(c, "minute", 0, 59).map_err(|e| e.hint(shape))?;
+    Ok(SunTime {
+        month,
+        day,
+        hour,
+        minute,
+    })
+}
+
+/// ```text
+/// shot street from sw [distance 40000]
+/// shot living in L03/space/flat-1.living look s
+/// shot hall at C/2 level L00 look ne
+///   … [eye 1700] [lens 28] [sun 06-21 17:00] [size 1920x1080]
+/// ```
+fn shot(c: &mut Cursor) -> R<StmtKind> {
+    let name = c.name("a shot name")?;
+    let shape =
+        "shot <name> from sw, or in L03/space/flat-1.living look s, or at C/2 level L00 look e";
+    let (mut eye, mut focal) = (1500.0, 18.0);
+    let mut stand = if c.eat_word("from") {
+        (eye, focal) = (1700.0, 28.0);
+        StandPat::Around {
+            from: compass(c)?,
+            distance: None,
+        }
+    } else if c.eat_word("in") {
+        let mut space = c.name("the id of a space")?;
+        for _ in 0..2 {
+            c.tok(&Tok::Slash)
+                .map_err(|e| e.hint("e.g. L03/space/flat-1.living"))?;
+            let part = c.name("the id of a space")?;
+            space.text = format!("{}/{}", space.text, part.text);
+        }
+        c.word("look")?;
+        StandPat::Room {
+            space,
+            look: compass(c)?,
+        }
+    } else if c.eat_word("at") {
+        let at = c.anchor(false)?;
+        c.word("level")?;
+        let level = c.name("a level")?;
+        c.word("look")?;
+        StandPat::Grid {
+            at,
+            level,
+            look: compass(c)?,
+        }
+    } else {
+        return Err(c.expected("`from`, `in` or `at`").hint(shape));
+    };
+    let mut lens = Lens {
+        eye,
+        focal,
+        sun: None,
+        size: (1920, 1080),
+    };
+    while c.peek().is_some() {
+        if c.is_word("distance")
+            && let StandPat::Around { distance, .. } = &mut stand
+        {
+            c.pos += 1;
+            *distance = Some(between(c, "distance", 100.0, f64::MAX)?);
+        } else if c.eat_word("eye") {
+            lens.eye = between(c, "eye", 1.0, f64::MAX)?;
+        } else if c.eat_word("lens") {
+            lens.focal = between(c, "lens", 8.0, 300.0)?;
+        } else if c.eat_word("sun") {
+            lens.sun = Some(sun_time(c)?);
+        } else if c.eat_word("size") {
+            let span = c.peek().map_or(c.eol, |t| t.span);
+            let (w, h) = c.size()?;
+            let fine = |v: f64| v.fract() == 0.0 && (16.0..=8192.0).contains(&v);
+            if !fine(w) || !fine(h) {
+                let msg = format!("size {w}x{h}: 16 to 8192 pixels each way");
+                return Err(err(span, "E0032", msg));
+            }
+            lens.size = (w as u32, h as u32);
+        } else {
+            let all = match stand {
+                StandPat::Around { .. } => "distance, eye, lens, sun, size",
+                _ => "eye, lens, sun, size",
+            };
+            let e = c.expected("a clause of the shot");
+            return Err(e.hint(format!("clauses: {all}")));
+        }
+    }
+    Ok(StmtKind::Shot { name, stand, lens })
+}
+
+/// `path tour through street, hall, living seconds 20`
+fn path(c: &mut Cursor) -> R<StmtKind> {
+    let name = c.name("a path name")?;
+    let shape = "e.g. path tour through street, hall seconds 20";
+    c.word("through").map_err(|e| e.hint(shape))?;
+    let mut shots = vec![c.name("a shot")?];
+    while c.eat(&Tok::Comma) {
+        shots.push(c.name("a shot")?);
+    }
+    c.word("seconds").map_err(|e| e.hint(shape))?;
+    let seconds = between(c, "seconds", 1.0, 3600.0)?;
+    Ok(StmtKind::Path {
+        name,
+        shots,
+        seconds,
+    })
 }
 
 fn region(c: &mut Cursor) -> R<StmtKind> {

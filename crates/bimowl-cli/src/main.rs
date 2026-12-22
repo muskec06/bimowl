@@ -76,6 +76,8 @@ Commands:
   mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
                      agent tools, paths relative to the root (default: current
                      directory).
+  shots <file|dir>   The cameras of `shot` lines: where each stands, what it looks at,
+                     lens, size and sun; and the paths through them.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
                      resolve time; --json for scripts.
@@ -275,6 +277,13 @@ fn main() -> ExitCode {
             }
         },
         Some("mcp") => mcp(flag(&args, "--root").unwrap_or(".")),
+        Some("shots") => match positional(&args) {
+            Some(path) => shots(path),
+            None => {
+                eprintln!("bimowl shots: missing <file|dir>\n  hint: bimowl shots examples/house");
+                ExitCode::from(2)
+            }
+        },
         Some("stats") => {
             let json = args.iter().any(|a| a == "--json");
             match positional(&args) {
@@ -536,6 +545,58 @@ fn preview(path: &str, out: Option<&str>, level: Option<&str>, site: bool) -> Ex
         thousands(pv.faces),
         thousands(pv.svg.len())
     );
+    ExitCode::SUCCESS
+}
+
+/// One line per camera and per path.
+fn shots(path: &str) -> ExitCode {
+    use bimowl_core::model::Stand;
+    let Some((p, g)) = load_ok(path, false) else {
+        return ExitCode::from(1);
+    };
+    if p.shots.is_empty() {
+        println!("bimowl shots: the model has none\n  hint: shot street from sw");
+        return ExitCode::from(1);
+    }
+    let points = |azimuth: f64| {
+        let i = (azimuth / 45.0).round() as usize % 8;
+        bimowl_core::model::Compass::NAMES[i]
+    };
+    for s in &p.shots {
+        let Some(c) = bimowl_geom::shots::camera(&p, &g, s) else {
+            println!("  {:<12} nothing to look at", s.name);
+            continue;
+        };
+        let stand = match &s.stand {
+            Stand::Around { from, .. } => format!("from {from}"),
+            Stand::Room { space, look } => format!("in {space} look {look}"),
+            Stand::Grid { at, level, look } => format!("at {} level {level} look {look}", at.grid),
+        };
+        let [x, y, z] = c.eye.map(|v| v / 1000.0);
+        let (w, h) = c.size;
+        let sun = match c.sun {
+            None => String::new(),
+            Some(s) if s.altitude <= 0.0 => ", sun below the horizon".into(),
+            Some(s) => format!(
+                ", sun {:.0} deg high in the {} ({:.0} deg from plan north)",
+                s.altitude,
+                points(s.azimuth),
+                s.azimuth
+            ),
+        };
+        println!(
+            "  {:<12} {stand}: eye {x:.1} {y:.1} {z:.1} m, lens {} mm, {w}x{h}{sun}",
+            s.name, c.focal
+        );
+    }
+    for t in &p.tours {
+        println!(
+            "  {:<12} path through {}, {} s",
+            t.name,
+            t.shots.join(", "),
+            t.seconds
+        );
+    }
     ExitCode::SUCCESS
 }
 

@@ -1,0 +1,7 @@
+building "Shots"
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use floor
+shot c at A/9 level L00 look s
+template floor
+  space living within A/1 .. B/2

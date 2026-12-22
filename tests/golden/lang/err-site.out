@@ -1,4 +1,4 @@
-2:1 site latitude 41 longitude 29 north 12
+2:1 site latitude 41 longitude 29 north 12 zone 2
 5:1 site ground north 8000 south 12000 east 8000 west 8000 at -150 look paving
 7:1 site street south width 12000 look asphalt
 9:1 site neighbour west gap 3000 size 15000x20000 height 18000 at 2000 look massing

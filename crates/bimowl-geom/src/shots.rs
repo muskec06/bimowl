@@ -1,0 +1,341 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Cameras of the shots of a model, in model coordinates (mm).
+
+use crate::sun::{self, Sun};
+use crate::{Geometry, Prism, Profile, poly};
+use bimowl_core::model::{Kind, Lens, Mm, Point2, Project, Shot, Stand};
+
+/// Width of the picture behind the lens.
+const FILM: Mm = 36.0;
+/// Share of the picture a building may fill when the distance is not given.
+const FILL: f64 = 0.86;
+/// How far a camera in a room keeps from its walls.
+const OFF_WALL: Mm = 400.0;
+/// The year of sun positions: a shot names none, and the difference is under 0.3 degrees.
+const YEAR: i32 = 2026;
+
+pub type P3 = [f64; 3];
+
+/// A pinhole camera. Verticals stay vertical unless it looks down from above the building.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Camera {
+    pub name: String,
+    pub eye: P3,
+    /// Unit vectors: where it looks, and what is up in the picture.
+    pub forward: P3,
+    pub up: P3,
+    /// Focal length for a picture 36 mm wide.
+    pub focal: Mm,
+    /// How far the middle of the picture lies above the axis, in picture widths.
+    pub shift: f64,
+    /// Pixels.
+    pub size: (u32, u32),
+    /// Its azimuth is turned to the plan: clockwise from +y.
+    pub sun: Option<Sun>,
+}
+
+fn dot3(a: P3, b: P3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+impl Camera {
+    pub fn right(&self) -> P3 {
+        let (f, u) = (self.forward, self.up);
+        [
+            f[1] * u[2] - f[2] * u[1],
+            f[2] * u[0] - f[0] * u[2],
+            f[0] * u[1] - f[1] * u[0],
+        ]
+    }
+
+    /// Right and up from the middle of the picture in picture widths, and the depth, which is
+    /// positive in front of the camera.
+    pub fn project(&self, p: P3) -> (f64, f64, f64) {
+        let v = [p[0] - self.eye[0], p[1] - self.eye[1], p[2] - self.eye[2]];
+        let depth = dot3(v, self.forward);
+        let k = self.focal / FILM / depth;
+        (
+            dot3(v, self.right()) * k,
+            dot3(v, self.up) * k - self.shift,
+            depth,
+        )
+    }
+
+    /// Height of the picture in picture widths.
+    pub fn aspect(&self) -> f64 {
+        f64::from(self.size.1) / f64::from(self.size.0)
+    }
+
+    pub fn sees(&self, p: P3) -> bool {
+        let (x, y, depth) = self.project(p);
+        depth > 0.0 && x.abs() <= 0.5 && y.abs() <= self.aspect() / 2.0
+    }
+}
+
+/// Lowest and highest corner of the building above the ground.
+fn bounds(p: &Project, g: &Geometry) -> Option<(P3, P3)> {
+    let mut b = ([f64::MAX; 3], [f64::MIN; 3]);
+    let kinds = [Kind::Space, Kind::Opening];
+    let massing = |k: Kind, m: &str| k == Kind::Space && m == "massing";
+    let items = g.items.iter();
+    let solids = items
+        .filter(|i| !kinds.contains(&i.kind) || massing(i.kind, &i.material))
+        .flat_map(|i| &i.solids);
+    for s in solids {
+        for q in corners(s) {
+            for (k, v) in [q.x, q.y].into_iter().enumerate() {
+                b.0[k] = b.0[k].min(v);
+                b.1[k] = b.1[k].max(v);
+            }
+        }
+        b.0[2] = b.0[2].min(s.z0);
+        b.1[2] = b.1[2].max(s.z1);
+    }
+    b.0[2] = b.0[2].max(ground(p));
+    (b.0[0] <= b.1[0] && b.0[2] < b.1[2]).then_some(b)
+}
+
+fn corners(s: &Prism) -> Vec<Point2> {
+    match &s.profile {
+        Profile::Polygon { outer, .. } => outer.clone(),
+        Profile::Circle { center: c, radius } => vec![
+            Point2::new(c.x - radius, c.y - radius),
+            Point2::new(c.x + radius, c.y + radius),
+        ],
+    }
+}
+
+fn ground(p: &Project) -> Mm {
+    p.site.ground.as_ref().map_or(0.0, |g| g.elevation)
+}
+
+/// Camera outside at `distance` from the building in the box `b`.
+fn around(shot: &Shot, dir: Point2, distance: Mm, b: &(P3, P3), ground: Mm) -> Camera {
+    let mid = |k: usize| (b.0[k] + b.1[k]) / 2.0;
+    let half = |k: usize| (b.1[k] - b.0[k]) / 2.0;
+    let off = half(0) * dir.x.abs() + half(1) * dir.y.abs() + distance;
+    let eye = [
+        mid(0) + dir.x * off,
+        mid(1) + dir.y * off,
+        ground + shot.lens.eye,
+    ];
+    let mut c = level(shot, eye, Point2::new(-dir.x, -dir.y));
+    if eye[2] > b.1[2] {
+        // from above: look at the middle of the building
+        let down = mid(2) - eye[2];
+        let l = off.hypot(down);
+        let (h, v) = (off / l, down / l);
+        c.forward = [-dir.x * h, -dir.y * h, v];
+        c.up = [-dir.x * -v, -dir.y * -v, h];
+        return c;
+    }
+    let ys = box_corners(b).map(|q| c.project(q).1);
+    let (lo, hi) = ends(&ys);
+    let frame = c.aspect();
+    c.shift = if hi - lo <= frame {
+        (lo + hi) / 2.0
+    } else {
+        // too near for all of it: keep the ground in the picture
+        lo + frame * 0.4
+    };
+    c
+}
+
+fn ends(v: &[f64]) -> (f64, f64) {
+    v.iter()
+        .fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(*x), b.max(*x)))
+}
+
+fn box_corners(b: &(P3, P3)) -> [P3; 8] {
+    std::array::from_fn(|i| {
+        let at = |k: usize| if i >> k & 1 == 0 { b.0[k] } else { b.1[k] };
+        [at(0), at(1), at(2)]
+    })
+}
+
+/// Camera that looks level towards `dir`.
+fn level(shot: &Shot, eye: P3, dir: Point2) -> Camera {
+    let Lens { focal, size, .. } = shot.lens;
+    Camera {
+        name: shot.name.clone(),
+        eye,
+        forward: [dir.x, dir.y, 0.0],
+        up: [0.0, 0.0, 1.0],
+        focal,
+        shift: 0.0,
+        size,
+        sun: None,
+    }
+}
+
+/// The shortest distance from which the whole building is in the picture.
+fn fitting(shot: &Shot, dir: Point2, b: &(P3, P3), ground: Mm) -> Mm {
+    let fits = |d: Mm| {
+        let c = around(shot, dir, d, b, ground);
+        let seen = box_corners(b).map(|q| c.project(q));
+        let wide = FILL / 2.0;
+        let high = c.aspect() * wide;
+        let within = |(x, y, z): (f64, f64, f64)| z > 0.0 && x.abs() <= wide && y.abs() <= high;
+        seen.into_iter().all(within)
+    };
+    let (mut near, mut far) = (0.0, 1000.0);
+    while !fits(far) && far < 1e8 {
+        near = far;
+        far *= 2.0;
+    }
+    while far - near > 100.0 {
+        let m = (near + far) / 2.0;
+        if fits(m) { far = m } else { near = m }
+    }
+    (far / 100.0).ceil() * 100.0
+}
+
+/// The sun of a shot; `None` if it names no time or the model has no place.
+fn sun_of(p: &Project, shot: &Shot) -> Option<Sun> {
+    let (t, at) = (shot.lens.sun?, p.site.place?);
+    let hours = f64::from(t.hour) + f64::from(t.minute) / 60.0;
+    let place = (at.latitude, at.longitude);
+    let date = (YEAR, t.month, t.day);
+    let s = sun::position(date, hours, at.zone(), place);
+    Some(Sun {
+        azimuth: (s.azimuth + at.north).rem_euclid(360.0),
+        ..s
+    })
+}
+
+/// The camera of `shot`; `None` if there is nothing to look at.
+pub fn camera(p: &Project, g: &Geometry, shot: &Shot) -> Option<Camera> {
+    let mut c = match &shot.stand {
+        Stand::Around { from, distance } => {
+            let (b, z, dir) = (bounds(p, g)?, ground(p), from.dir());
+            let d = distance.unwrap_or_else(|| fitting(shot, dir, &b, z));
+            around(shot, dir, d, &b, z)
+        }
+        Stand::Room { space, look } => {
+            let room = g.items.iter().find(|i| i.id.as_str() == space)?;
+            let floor = room.solids.first()?;
+            let q = corners(floor);
+            let (x0, x1) = ends(&q.iter().map(|q| q.x).collect::<Vec<_>>());
+            let (y0, y1) = ends(&q.iter().map(|q| q.y).collect::<Vec<_>>());
+            let (mx, my) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+            let (dx, dy) = ((x1 - x0) / 2.0, (y1 - y0) / 2.0);
+            let (sx, sy) = look.steps();
+            let l = (sx * dx).hypot(sy * dy).max(1e-9);
+            let eye = [
+                mx - sx * (dx - OFF_WALL).max(0.0),
+                my - sy * (dy - OFF_WALL).max(0.0),
+                floor.z0 + shot.lens.eye,
+            ];
+            level(shot, eye, Point2::new(sx * dx / l, sy * dy / l))
+        }
+        Stand::Grid { at, level: l, look } => {
+            let (q, z) = (p.grid.resolve(at)?, p.level(l)?.elevation);
+            level(shot, [q.x, q.y, z + shot.lens.eye], look.dir())
+        }
+    };
+    c.sun = sun_of(p, shot);
+    Some(c)
+}
+
+/// Whether the camera stands where nobody can: inside something solid, or outside its room.
+pub fn blocked(g: &Geometry, shot: &Shot, c: &Camera) -> Option<String> {
+    let q = Point2::new(c.eye[0], c.eye[1]);
+    let within = |s: &Prism| {
+        let plan = match &s.profile {
+            Profile::Polygon { outer, holes } => {
+                poly::inside(q, outer) && !holes.iter().any(|h| poly::inside(q, h))
+            }
+            Profile::Circle { center, radius } => crate::dist(q, *center) < *radius,
+        };
+        plan && s.z0 < c.eye[2] && c.eye[2] < s.z1
+    };
+    if let Stand::Room { space, .. } = &shot.stand {
+        let room = g.items.iter().find(|i| i.id.as_str() == space)?;
+        if !room.solids.iter().any(within) {
+            return Some(format!("outside {space}"));
+        }
+    }
+    let solid = |k: Kind| !matches!(k, Kind::Space | Kind::Opening);
+    let hit = g
+        .items
+        .iter()
+        .find(|i| solid(i.kind) && i.solids.iter().any(within) && !i.voids.iter().any(within))?;
+    Some(format!("inside {}", hit.id))
+}
+
+/// Whether any part of the building is in the picture.
+pub fn sees_building(p: &Project, g: &Geometry, c: &Camera) -> bool {
+    let Some(b) = bounds(p, g) else { return false };
+    if (0..3).all(|k| b.0[k] <= c.eye[k] && c.eye[k] <= b.1[k]) {
+        return true;
+    }
+    const N: usize = 8;
+    let at = |k: usize, i: usize| b.0[k] + (b.1[k] - b.0[k]) * i as f64 / N as f64;
+    (0..=N).any(|i| (0..=N).any(|j| (0..=N).any(|k| c.sees([at(0, i), at(1, j), at(2, k)]))))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bimowl_core::resolve::{MemLoader, load};
+
+    fn cameras(shots: &str) -> (Project, Geometry, Vec<Camera>) {
+        let src = format!(
+            "grid x A..C every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nsite latitude 41 longitude 29 zone 3 north 30\n{shots}\n\
+             type wall W thickness 200 material concrete\ntemplate t\n  \
+             wall W along * height 9000\n  space living within A/1 .. B/2 as living\n"
+        );
+        let l = MemLoader([("t.bimowl".to_string(), src)].into());
+        let (p, d) = load("t.bimowl", &l);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = crate::build(&p);
+        let c = p.shots.iter().map(|s| camera(&p, &g, s).unwrap()).collect();
+        (p, g, c)
+    }
+
+    #[test]
+    fn a_shot_from_outside_fits_the_building_and_keeps_verticals() {
+        let (p, g, cs) =
+            cameras("shot a from s\nshot b from ne eye 40000\nshot c from w distance 20000");
+        for c in &cs[..2] {
+            let b = bounds(&p, &g).unwrap();
+            assert!(box_corners(&b).iter().all(|q| c.sees(*q)), "{c:?}");
+        }
+        let c = &cs[0];
+        assert!(
+            (c.eye[0] - 6000.0).abs() < 1e-6 && c.eye[1] < -5000.0,
+            "{c:?}"
+        );
+        assert_eq!((c.forward, c.up), ([0.0, 1.0, 0.0], [0.0, 0.0, 1.0]));
+        // the foot and the head of a corner are above each other in the picture
+        let (x0, y0, _) = c.project([0.0, 0.0, 0.0]);
+        let (x1, y1, _) = c.project([0.0, 0.0, 9000.0]);
+        assert!((x0 - x1).abs() < 1e-9 && y0 < y1 && x0 < 0.0);
+        // from above it looks down, level across the picture
+        let c = &cs[1];
+        assert!(c.forward[2] < 0.0 && c.up[2] > 0.0 && c.right()[2].abs() < 1e-9);
+        assert!((dot3(c.forward, c.up)).abs() < 1e-9);
+        // true south lies 30 degrees west of the plan's south
+        let (_, _, noon) = cameras("shot a from s sun 06-21 13:06");
+        assert!(
+            (noon[0].sun.unwrap().azimuth - 210.0).abs() < 1.0,
+            "{noon:?}"
+        );
+        // 20 m from the outer face of the wall on A
+        assert!((cs[2].eye[0] - -20100.0).abs() < 1e-6, "{:?}", cs[2].eye);
+    }
+
+    #[test]
+    fn a_shot_in_a_room_stands_at_its_far_side() {
+        let (p, g, cs) = cameras(
+            "shot a in L/space/living look e\nshot b at A/1 level L look n\nshot c at A/1+(-3000,0) level L look w",
+        );
+        assert_eq!(cs[0].eye, [400.0, 2500.0, 1500.0]);
+        assert_eq!(blocked(&g, &p.shots[0], &cs[0]), None);
+        let inside = blocked(&g, &p.shots[1], &cs[1]).unwrap();
+        assert!(inside.starts_with("inside L/wall/"), "{inside}");
+        assert!(sees_building(&p, &g, &cs[0]));
+        assert!(!sees_building(&p, &g, &cs[2]));
+    }
+}

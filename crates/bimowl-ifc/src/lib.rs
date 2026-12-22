@@ -277,6 +277,7 @@ mod tests {
             latitude: 41.5,
             longitude: -0.25,
             north: 90.0,
+            ahead: None,
         });
         let text = write(&p, "t.ifc");
         assert!(text.contains(".ELEMENT.,(41,30,0,0),(0,-15,0,0),$,$,$);"));
