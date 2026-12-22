@@ -18,6 +18,10 @@ look brick-red colour "9a4b3c" rough 0.9          # [metal 0] [opacity 1]; 0 to 
 type wall   W30 thickness 300 material concrete   # [look <l>] [outside <l>] [inside <l>]
 type wall   CW thickness 150 material glass mullion 50 every 1500 spandrel 700   # curtain wall
 type slab   S25 thickness 250 material concrete
+type wall   EXT layers render 20, wool 80, masonry 200, plaster 15   # from outside to inside
+type wall   P15 layers board 12.5 x2, stud 100 wool, board 12.5 x2   # sheets; studs with a fill
+type slab   FL layers tile 10, screed 50, concrete 220   # from the top down
+finish bath, wc floor tile walls tile ceiling board drop 400   # what rooms of a use wear
 type column C60 section 600x600 material concrete # or: diameter 500
 type beam   B50 section 500x700 material concrete # width x depth
 type door   D90 size 900x2100                     # [infill glass] [frame 50] [panes 2x1] [material wood]
@@ -217,6 +221,17 @@ Meaning of the clauses:
   `texture` (brick, concrete, plaster, wood, grass, asphalt, paving, earth) gives the surface that
   pattern in `render`, in the mean colour of the look; material words have theirs already. Errors:
   E0030 not a colour or not 0 to 1, E0129 unknown look; W0004 a look nothing uses.
+- `layers` stand for `thickness` (their sum, centred on the axis; a slab hangs below its level)
+  and `material`. The core is the thickest layer that can carry (concrete, masonry, brick, steel,
+  timber, wood, stud): it is the type's `material`, with `core_volume` in the takeoff, and what prices and structure use. The
+  others are in `bimowl qto --by layer` and priced by `map … layer`. Without `outside`, `inside` or
+  `look` the faces look like the outer layers. A partition's first layer is only the outside where
+  the wall has one. Material words are free; known are also render, screed, stone, tile, board,
+  stud, wool, eps, xps, membrane, carpet, paint, air (nothing to buy).
+- `finish <use>, … [floor <m>] [walls <m>] [ceiling <m> [drop <mm>]]`: areas from the room as drawn;
+  `walls` where a wall that is not a curtain wall stands at its edge, up to the ceiling (`drop`
+  below the slab above), less doors, windows and openings. They are quantities and prices, not
+  bodies or loads yet. W0005 a use no space has.
 - `site` lines set the building on a plot; none of it is an element, a quantity or a cost. A
   neighbour's `size` is along the side by away from it, `gap` counts from the plot or from the far
   side of the street there, `at` from the west or south end of the side (default: its middle).
@@ -304,7 +319,9 @@ a bay, W0517 bearing wall on nothing, W0518 slim and W0519 thick members (pre-si
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
 beam goes to the nearest column or bearing wall below, to about 125 mm; unfactored, in kN. Own
 weights come from the material word (kg/m3: concrete 2500, masonry and brick 1800, gypsum 900,
-plaster 1300, glass 2500, wood 500, steel 7850, aluminium 2700) or `density` on a wall, slab,
+plaster 1300, glass 2500, wood 500, steel 7850, aluminium 2700, render 1800, screed 2000, stone
+2600, tile 2200, board 750, studs 40 over their layer, wool 60, eps 20, xps 35, membrane 1100,
+carpet 300), layer by layer, or `density` on a wall, slab,
 column or beam type; where a slab, beam and column overlap, all count. Floors add
 `load <use>|* live 3.0 dead 1.5 [on L01..L05]` in kN/m2; bimowl has no values of its own. A room
 without a line takes that of the space around it, then `*`; a line with `on` beats one without.

@@ -45,7 +45,9 @@ def check(prices, d, tmp):
         errs.append(f"total formula {f}")
     stats = json.loads(subprocess.run([BIMOWL, "stats", d, "--json"], check=True,
                                       capture_output=True, text=True).stdout)
-    rows = wb["Takeoff"].max_row - 1
+    kinds = [r[1] for r in wb["Takeoff"].iter_rows(min_row=2, values_only=True)]
+    # layers and finishes come after the elements
+    rows = sum(not k.startswith("layer on ") for k in kinds)
     if rows != stats["elements"]:
         errs.append(f"takeoff rows {rows} vs {stats['elements']} elements")
     for e in errs:

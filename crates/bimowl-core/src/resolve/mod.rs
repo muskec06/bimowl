@@ -17,7 +17,7 @@ use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandP
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
-    Grid, Infill, Kind, Level, Load, Look, Mm, Point2, Project, RailingType, Rule, Section,
+    Grid, Infill, Kind, Layer, Level, Load, Look, Mm, Point2, Project, RailingType, Rule, Section,
     SectionCut, Shot, Site, SlabType, Stand, Tour, Types, WallType, WindowType, Worn,
 };
 use std::collections::HashMap;
@@ -209,6 +209,8 @@ pub(crate) struct Ctx<'a> {
     /// First line about the plot.
     site_at: Option<Loc>,
     look_refs: Vec<(Option<Loc>, String)>,
+    /// Usages that `finish` names.
+    finishes_at: Vec<(Loc, String)>,
     /// Points outside the grid, with what to say if no floor reaches there either.
     pub outside: Vec<(Loc, Point2, String)>,
 }
@@ -229,6 +231,7 @@ impl<'a> Ctx<'a> {
             outside: Vec::new(),
             site_at: None,
             look_refs: Vec::new(),
+            finishes_at: Vec::new(),
         }
     }
 
@@ -343,6 +346,23 @@ impl<'a> Ctx<'a> {
                         self.error(l, "E0102", msg, None);
                     }
                     self.looks_at.push((l, name.text.clone()));
+                }
+                StmtKind::Finish { uses, finish } => {
+                    for u in uses {
+                        let l = Loc {
+                            file: s.file,
+                            span: u.span,
+                        };
+                        let f = &mut self.types.finishes;
+                        if f.insert(u.text.clone(), finish.clone()).is_some() {
+                            let msg = format!("duplicate finish for \"{u}\"");
+                            self.error(l, "E0102", msg, None);
+                        }
+                        self.finishes_at.push((l, u.text.clone()));
+                    }
+                    let all = [&finish.floor, &finish.walls, &finish.ceiling];
+                    let all = all.into_iter().flatten();
+                    self.look_refs.extend(all.map(|w| (None, w.clone())));
                 }
                 StmtKind::Site(x) => self.site_stmt(loc, x),
                 StmtKind::Type { kind, name, props } => self.type_stmt(s.file, *kind, name, props),
@@ -522,6 +542,21 @@ impl<'a> Ctx<'a> {
                 _ => None,
             })
             .unwrap_or_default();
+        let layers: Vec<Layer> = props
+            .iter()
+            .find_map(|p| match &p.value {
+                PropValue::Layers(v) => Some(v.clone()),
+                _ => None,
+            })
+            .unwrap_or_default();
+        let heart = crate::model::core(&layers);
+        let material = heart.map_or(material, |i| layers[i].material.clone());
+        let thickness = match heart {
+            Some(_) => layers.iter().map(Layer::total).sum(),
+            None => num("thickness").unwrap_or_default(),
+        };
+        self.look_refs
+            .extend(layers.iter().map(|l| (None, l.material.clone())));
         let section = || match (size("section"), num("diameter")) {
             (Some((width, depth)), _) => Section::Rect { width, depth },
             (None, d) => Section::Circle {
@@ -581,11 +616,21 @@ impl<'a> Ctx<'a> {
                 _ => None,
             })
         };
-        let worn = Worn {
+        let mut worn = Worn {
             look: word("look"),
             outside: word("outside"),
             inside: word("inside"),
         };
+        // what is on the face of a layered type is what one sees
+        if let ([first, .., last], None) = (&layers[..], &worn.look) {
+            let face = |w: &mut Option<String>, l: &Layer| {
+                w.get_or_insert_with(|| l.material.clone());
+            };
+            if kind == Kind::Wall {
+                face(&mut worn.outside, first);
+                face(&mut worn.inside, last);
+            }
+        }
         for p in props {
             if let PropValue::Word(w) = &p.value
                 && ["look", "outside", "inside", "material"].contains(&p.key)
@@ -616,8 +661,9 @@ impl<'a> Ctx<'a> {
                 .insert(
                     n,
                     WallType {
-                        thickness: num("thickness").unwrap_or_default(),
+                        thickness,
                         material,
+                        layers,
                         curtain,
                     },
                 )
@@ -627,8 +673,9 @@ impl<'a> Ctx<'a> {
                 .insert(
                     n,
                     SlabType {
-                        thickness: num("thickness").unwrap_or_default(),
+                        thickness,
                         material,
+                        layers,
                     },
                 )
                 .is_some(),
@@ -809,6 +856,27 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// A finish for rooms there are none of, once there are rooms.
+    fn check_finishes(&mut self, elements: &[Element]) {
+        let mut uses: Vec<&str> = Vec::new();
+        for e in elements {
+            match &e.data {
+                ElementData::Space(s) if !s.massing && !uses.contains(&s.usage.as_str()) => {
+                    uses.push(&s.usage);
+                }
+                _ => {}
+            }
+        }
+        uses.sort_unstable();
+        for (l, u) in std::mem::take(&mut self.finishes_at) {
+            if !uses.is_empty() && !uses.contains(&u.as_str()) {
+                let msg = format!("no space is used as \"{u}\"");
+                let hint = format!("uses: {}", uses.join(", "));
+                self.warning(l, "W0005", msg, Some(hint));
+            }
+        }
+    }
+
     /// W0102, but not where a floor bows or steps out beyond the grid.
     fn check_outside(&mut self, elements: &[Element]) {
         let points = std::mem::take(&mut self.outside);
@@ -840,6 +908,7 @@ impl<'a> Ctx<'a> {
         self.check_site();
         let (elements, loads) = elements::build(self, stmts);
         self.check_outside(&elements);
+        self.check_finishes(&elements);
         self.check_loads(stmts, &elements, &loads);
         let sections = self.sections(stmts);
         let (shots, tours) = self.shots(stmts, &elements);

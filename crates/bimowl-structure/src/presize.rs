@@ -289,7 +289,7 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
         let ElementData::Slab(x) = &p.elements[s.slab].data else {
             continue;
         };
-        let thick = p.types.slab.get(&x.slab_type).map_or(0.0, |t| t.thickness);
+        let thick = p.types.slab.get(&x.slab_type).map_or(0.0, |t| t.core());
         let under: Vec<&Body> =
             s.on.iter()
                 .filter_map(|x| match x {
@@ -398,7 +398,12 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
         false => ((v / by + 1e-6).floor() * by).max(by),
     };
     match &p.elements[c.element].data {
-        ElementData::Slab(_) => format!("thickness {}", step(c.from / limit, 10.0)),
+        ElementData::Slab(x) => {
+            let layered = p.types.slab.get(&x.slab_type);
+            let layered = layered.filter(|t| !t.layers.is_empty());
+            let word = layered.map_or("thickness", |t| t.material.as_str());
+            format!("{word} {}", step(c.from / limit, 10.0))
+        }
         ElementData::Beam(b) if c.measure == "bending" => {
             let depth = p
                 .types

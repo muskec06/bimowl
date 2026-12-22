@@ -80,3 +80,44 @@ fn house_cost_by_hand() {
     // the house has no concrete walls, curtain walls, columns, beams, railings or ramps
     assert_eq!(d.iter().filter(|d| d.code == "W0202").count(), 6);
 }
+
+#[test]
+fn layers_and_finishes_have_prices_of_their_own() {
+    let model = "building \"L\"\ngrid x A..B every 6000\ngrid y 1..2 every 5000\n\
+        level L00 at 0 use t\ntype wall W layers render 20, masonry 200, plaster 15\n\
+        type slab S layers tile 10, concrete 200\n\
+        finish bath walls tile\ntemplate t\n  slab S within A/1 .. B/2\n  wall W along *\n  \
+        space bath within A/1 .. B/2\n";
+    let l = bimowl_core::resolve::MemLoader([("m".to_string(), model.to_string())].into());
+    let p = bimowl_core::resolve::load("m", &l).0.unwrap();
+    let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
+    let (book, d) = mem("currency TRY\n\
+        item FLOOR \"f\" unit m2 price 100\nitem WALL \"w\" unit m2 price 200\n\
+        item CONC \"c\" unit m3 price 10\nitem MAS \"m\" unit m3 price 1\n\
+        item OUT \"o\" unit m2 price 3\n\
+        map FLOOR layer on slab material tile measure area\n\
+        map WALL layer on walls material tile measure area\n\
+        map CONC slab material concrete measure volume\n\
+        map MAS wall measure volume\nmap OUT layer material render measure area\n");
+    assert!(d.is_empty(), "{d:?}");
+    let (c, d) = cost(&book, &t);
+    let amount = |code: &str| c.lines.iter().find(|l| l.code == code).unwrap().amount;
+    // 30 m2 of floor tile at 100, 6 m3 of concrete at 10
+    assert_eq!((amount("FLOOR"), amount("CONC")), (300_000, 6_000));
+    // the room is priced by what it wears; only the plaster is left
+    let said: Vec<String> = d.iter().map(|d| d.message.clone()).collect();
+    assert_eq!(said, ["no price for plaster on wall in 4 elements"]);
+}
+
+#[test]
+fn a_layer_map_says_what_it_takes() {
+    let bad = |map: &str| {
+        let (_, d) = mem(&format!(
+            "currency TRY\nitem A \"a\" unit m2 price 1\n{map}\n"
+        ));
+        format!("{}", d[0])
+    };
+    assert!(bad("map A layer on roof measure area").contains("a layer is not on \"roof\""));
+    assert!(bad("map A layer measure length").contains("measures: area, volume"));
+    assert!(bad("map A wall on slab measure area").contains("unknown map clause \"on\""));
+}

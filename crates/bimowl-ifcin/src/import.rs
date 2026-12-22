@@ -19,7 +19,7 @@ use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
-    Element, ElementData, ElementId, Kind, Level, Look, Point2, Project, Slab,
+    Element, ElementData, ElementId, Kind, Layer, Level, Look, Point2, Project, Slab, core,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -210,6 +210,39 @@ fn material_name(f: &StepFile, id: u64) -> Option<String> {
         "IFCMATERIALCONSTITUENTSET" => material_name(f, first(e.arg(2))?.arg(2).as_id()?),
         "IFCMATERIALLIST" => text(first(e.arg(0))?.arg(0)),
         _ => None,
+    }
+}
+
+/// The layers of a layered material, thickness in file units; empty if there is only one.
+fn built(f: &StepFile, id: u64) -> Vec<Layer> {
+    let Some(e) = f.get(id) else {
+        return Vec::new();
+    };
+    match e.name.as_str() {
+        "IFCMATERIALLAYERSETUSAGE" => e.arg(0).as_id().map_or_else(Vec::new, |x| built(f, x)),
+        "IFCMATERIALLAYERSET" => {
+            let l = e.arg(0).as_list().unwrap_or_default().iter();
+            let mut all: Vec<Layer> = Vec::new();
+            for l in l.filter_map(|l| f.follow(l)) {
+                let material = l.arg(0).as_id().and_then(|m| material_name(f, m));
+                let material = material.unwrap_or_else(|| "air".into());
+                let fill = l.arg(3).as_str().map(str::to_string);
+                let layer = Layer {
+                    fill: fill.filter(|_| material == "stud"),
+                    material,
+                    thickness: l.arg(1).as_f64().unwrap_or(0.0),
+                    count: 1,
+                };
+                match all.last_mut() {
+                    Some(x) if x.material == layer.material && x.thickness == layer.thickness => {
+                        x.count += 1;
+                    }
+                    _ => all.push(layer),
+                }
+            }
+            if all.len() > 1 { all } else { Vec::new() }
+        }
+        _ => Vec::new(),
     }
 }
 
@@ -462,9 +495,14 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             .get(&e.id)
             .or_else(|| rels.material.get(&ty?))
             .copied();
-        let material = made_of
-            .and_then(|m| material_name(&f, m))
-            .unwrap_or_default();
+        let name = made_of.and_then(|m| {
+            let all = built(&f, m);
+            match core(&all) {
+                Some(i) => Some(all[i].material.clone()),
+                None => material_name(&f, m),
+            }
+        });
+        let material = name.unwrap_or_default();
         // OverallHeight and OverallWidth
         let size = match kind {
             Kind::Door | Kind::Window => e.arg(9).as_f64().zip(e.arg(8).as_f64()),
@@ -476,6 +514,11 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                 .filter(|(w, h)| *w > 0.0 && *h > 0.0)
                 .map(|(w, h)| (w * scale, h * scale)),
             layers: made_of.and_then(|m| layer_total(&f, m)).map(|t| t * scale),
+            built: made_of.map_or_else(Vec::new, |m| {
+                let mut all = built(&f, m);
+                all.iter_mut().for_each(|l| l.thickness *= scale);
+                all
+            }),
             side,
             host: None,
             balcony: kind == Kind::Slab

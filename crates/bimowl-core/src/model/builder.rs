@@ -79,6 +79,7 @@ impl ProjectBuilder {
         let t = WallType {
             thickness,
             material: material.into(),
+            layers: Vec::new(),
             curtain: None,
         };
         self.p.types.wall.insert(name.into(), t);
@@ -89,6 +90,7 @@ impl ProjectBuilder {
         let t = SlabType {
             thickness,
             material: material.into(),
+            layers: Vec::new(),
         };
         self.p.types.slab.insert(name.into(), t);
         self

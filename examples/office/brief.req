@@ -1,0 +1,11 @@
+# What the office was designed for; `bimowl test examples/office` checks it (docs/BRIEF.md).
+brief "Office"
+prices "office.prices"
+require levels = 3
+require height <= 8 m
+require space type office area >= 120 m2
+require elements space >= 8
+require structure warnings = 0
+require wall material stud net_side_area >= 100 m2
+require cost <= 3500000
+require grid x spacing <= 6 m

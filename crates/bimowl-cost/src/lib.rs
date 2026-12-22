@@ -9,9 +9,9 @@ pub mod export;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::Kind;
-use bimowl_qto::{Row, Takeoff};
+use bimowl_qto::{Face, Row, Takeoff};
 pub use book::{Book, Item, Map, glob, parse};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// One priced item of the budget.
 #[derive(Debug, Clone, PartialEq)]
@@ -37,14 +37,24 @@ pub struct Cost {
     pub total: i64,
     /// Elements no map matched, per (kind, type): count.
     pub unpriced: Vec<(Kind, String, usize)>,
+    /// Layers and finishes no map matched, per (material, face): count.
+    pub unpriced_layers: Vec<(String, Face, usize)>,
 }
 
 fn matches(m: &Map, r: &Row) -> bool {
     let ok = |pat: &Option<String>, v: &str| pat.as_ref().is_none_or(|p| glob(p, v));
-    m.kind == r.kind
+    m.kind == Some(r.kind)
         && ok(&m.type_pat, &r.type_name)
         && ok(&m.level_pat, &r.level)
         && ok(&m.material_pat, &r.material)
+}
+
+fn matches_layer(m: &Map, face: Face, r: &Row) -> bool {
+    let same = Map {
+        kind: Some(r.kind),
+        ..m.clone()
+    };
+    m.kind.is_none() && m.face.is_none_or(|f| f == face) && matches(&same, r)
 }
 
 /// `a * b / d` rounded half away from zero.
@@ -63,6 +73,12 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
     let mut qty: BTreeMap<&str, (i64, usize)> = BTreeMap::new();
     let mut used = vec![false; book.maps.len()];
     let mut unpriced: BTreeMap<(usize, String), usize> = BTreeMap::new();
+    let dressed: BTreeSet<&str> = t
+        .layers
+        .iter()
+        .filter(|(face, r)| book.maps.iter().any(|m| matches_layer(m, *face, r)))
+        .map(|(_, r)| r.id.as_str())
+        .collect();
     for r in &t.rows {
         let mut priced = false;
         for (i, m) in book.maps.iter().enumerate() {
@@ -73,6 +89,27 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
                 priced = true; // a room of a flat that this map prices already
                 continue;
             }
+            let v = r.of_material(m.measure).unwrap_or(0.0);
+            let e = qty.entry(m.code.as_str()).or_insert((0, 0));
+            e.0 += (v * 1000.0).round() as i64;
+            e.1 += 1;
+            used[i] = true;
+            priced = true;
+        }
+        // a room is priced by what it wears
+        priced |= r.kind == Kind::Space && dressed.contains(r.id.as_str());
+        if !priced && r.kind != Kind::Opening {
+            let k = Kind::ALL.iter().position(|k| *k == r.kind).unwrap_or(0);
+            *unpriced.entry((k, r.type_name.clone())).or_insert(0) += 1;
+        }
+    }
+    let mut bare: BTreeMap<(String, Face), usize> = BTreeMap::new();
+    for (face, r) in &t.layers {
+        let mut priced = false;
+        for (i, m) in book.maps.iter().enumerate() {
+            if !matches_layer(m, *face, r) {
+                continue;
+            }
             let v = r.get(m.measure).unwrap_or(0.0);
             let e = qty.entry(m.code.as_str()).or_insert((0, 0));
             e.0 += (v * 1000.0).round() as i64;
@@ -80,9 +117,8 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
             used[i] = true;
             priced = true;
         }
-        if !priced && r.kind != Kind::Opening {
-            let k = Kind::ALL.iter().position(|k| *k == r.kind).unwrap_or(0);
-            *unpriced.entry((k, r.type_name.clone())).or_insert(0) += 1;
+        if !priced {
+            *bare.entry((r.material.clone(), *face)).or_insert(0) += 1;
         }
     }
     let mut lines = Vec::new();
@@ -131,6 +167,14 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
             .with_hint(format!("map <item> {}{filter} measure <...>", k.as_str())),
         );
     }
+    let unpriced_layers: Vec<(String, Face, usize)> =
+        bare.into_iter().map(|((m, f), n)| (m, f, n)).collect();
+    for (m, f, n) in &unpriced_layers {
+        let on = f.name();
+        let msg = format!("no price for {m} on {on} in {n} elements");
+        let hint = format!("map <item> layer on {on} material {m} measure area");
+        diags.push(Diagnostic::warning(&book.file, 1, 1, "W0201", msg).with_hint(hint));
+    }
     for (m, u) in book.maps.iter().zip(&used) {
         if !u {
             diags.push(Diagnostic::warning(
@@ -138,7 +182,11 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
                 m.line,
                 1,
                 "W0202",
-                format!("map {} {} matches no element", m.code, m.kind.as_str()),
+                format!(
+                    "map {} {} matches no element",
+                    m.code,
+                    m.kind.map_or("layer", Kind::as_str)
+                ),
             ));
         }
     }
@@ -149,6 +197,7 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
             lines,
             total,
             unpriced,
+            unpriced_layers,
         },
         diags,
     )

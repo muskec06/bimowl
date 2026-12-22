@@ -168,3 +168,83 @@ fn a_curtain_wall_counts_its_glass_and_mullions() {
     close(w.get(Measure::MullionLength), 9.0 * 3.0 + 3.0 * clear);
     close(w.get(Measure::GrossSideArea), 12.0 * 3.0);
 }
+
+/// A room of 6 x 5 m between centre lines, walls of 315 mm, slab of 260 mm above.
+const LAYERED: &str = "building \"L\"\ngrid x A..B every 6000\ngrid y 1..2 every 5000\n\
+    level L00 at 0 use t\nlevel RF at 3260 use r\n\
+    type wall W layers render 20, wool 80, masonry 200, plaster 15\n\
+    type slab S layers tile 10, screed 50, concrete 200\n\
+    type door D size 1000x2100\n\
+    finish bath floor stone walls tile ceiling board drop 500\n\
+    template t\n  slab S within A/1 .. B/2\n  wall W along *\n  door D on 1 between A and B\n  \
+    space bath within A/1 .. B/2\n\
+    template r\n  slab S within A/1 .. B/2\n";
+
+#[test]
+fn layers_and_finishes_by_hand() {
+    let l = MemLoader([("t.bimowl".to_string(), LAYERED.to_string())].into());
+    let (p, d) = load("t.bimowl", &l);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let t = takeoff(&p, &bimowl_geom::build(&p));
+    // the core is what the wall and the slab are made of
+    let w = row(&t, "L00/wall/1.A-B");
+    let net = w.get(Measure::NetSideArea).unwrap();
+    assert_eq!(w.material, "masonry");
+    close(w.get(Measure::Volume), net * 0.315);
+    close(w.get(Measure::CoreVolume), net * 0.2);
+    close(
+        row(&t, "L00/slab/A-1.B-2").of_material(Measure::Volume),
+        30.0 * 0.2,
+    );
+    let on = |id: &str, face: Face, material: &str| {
+        let hit =
+            |r: &&(Face, Row)| r.0 == face && r.1.id.as_str() == id && r.1.material == material;
+        t.layers.iter().find(hit).map(|r| r.1.clone())
+    };
+    let wool = on("L00/wall/1.A-B", Face::Wall, "wool").unwrap();
+    close(wool.get(Measure::Area), net);
+    close(wool.get(Measure::Volume), net * 0.08);
+    assert_eq!(on("L00/wall/1.A-B", Face::Wall, "masonry"), None);
+    let screed = on("L00/slab/A-1.B-2", Face::Slab, "screed").unwrap();
+    close(screed.get(Measure::Volume), 30.0 * 0.05);
+    let room = "L00/space/A-1.B-2";
+    close(
+        on(room, Face::Floor, "stone").unwrap().get(Measure::Area),
+        30.0,
+    );
+    close(
+        on(room, Face::Ceiling, "board").unwrap().get(Measure::Area),
+        30.0,
+    );
+    // 3260 less the slab above and the drop; the four faces inside less the door
+    let high = 3.26 - 0.26 - 0.5;
+    let tile = on(room, Face::Walls, "tile").unwrap();
+    close(tile.get(Measure::Area), 2.0 * (5.685 + 4.685) * high - 2.1);
+}
+
+#[test]
+fn studs_carry_their_fill_and_sheets_add_up() {
+    let src = LAYERED.replace(
+        "render 20, wool 80, masonry 200, plaster 15",
+        "board 12.5 x2, stud 75 wool, board 12.5",
+    );
+    let l = MemLoader([("t.bimowl".to_string(), src)].into());
+    let (p, d) = load("t.bimowl", &l);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let t = takeoff(&p, &bimowl_geom::build(&p));
+    let w = row(&t, "L00/wall/A.1-2");
+    let net = w.get(Measure::NetSideArea).unwrap();
+    let mine: Vec<&Row> = t
+        .layers
+        .iter()
+        .map(|x| &x.1)
+        .filter(|r| r.id == w.id)
+        .collect();
+    assert_eq!(w.material, "stud");
+    let [board, wool] = mine[..] else {
+        panic!("{mine:?}")
+    };
+    close(board.get(Measure::Area), net * 3.0);
+    close(board.get(Measure::Volume), net * 0.0375);
+    close(wool.get(Measure::Volume), net * 0.075);
+}

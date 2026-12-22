@@ -1,0 +1,74 @@
+# Small two-storey office that says what its walls, floors and rooms are made of.
+building "Office"
+
+grid x A..D every 6000
+grid y 1..3 every 5400
+
+level L00 at 0 use ground
+level L01 at 3600 use upper
+level RF at 7200 use roof
+
+# walls from outside to inside, floors from the top down
+type wall EXT layers render 15, wool 100, masonry 200, plaster 15 outside render inside paint
+type wall P15 layers board 12.5 x2, stud 100 wool, board 12.5 x2 outside paint inside paint
+type wall P10 layers board 12.5, stud 75 wool, board 12.5 outside paint inside paint
+type wall CW thickness 150 material glass mullion 50 every 1500 spandrel 500
+type slab FL layers tile 10, screed 50, concrete 220
+type slab RT layers membrane 5, xps 120, screed 50, concrete 200, plaster 10
+type column C35 section 350x350 material concrete
+type beam B30 section 300x500 material concrete
+type door D90 size 900x2100
+type door E18 size 1800x2300 infill glass
+type window F18 size 1800x1500 sill 900
+type railing R11 height 1100 infill glass material steel
+
+load * live 3.0 dead 0.5            # kN/m2, example values
+
+finish office, meeting walls paint ceiling board drop 400
+finish lobby floor stone ceiling board drop 400
+finish wc walls tile ceiling board drop 700
+
+template ground
+  slab FL within A/1 .. D/3
+  wall CW along 1 from A to B
+  wall EXT along 1 from B to D
+  wall EXT along 3, A, D
+  column C35 at */*
+  beam B30 along *
+  wall P15 along 2 from B to D
+  wall P15 along B from 1 to 3
+  wall P10 along C from 2 to 3
+  door E18 on 1 between A and B as entrance
+  door D90 on B between 1 and 2 as to-office
+  door D90 on 2 between B and C as to-meeting
+  door D90 on 2 between C and D as to-wc
+  window F18 on 1 between B and D each bay
+  window F18 on 3 between B and C as meeting-window
+  stair width 1200 from A/2+(900,900) to A/2+(5000,900) as stair
+  space lobby within A/1 .. B/3
+  space office within B/1 .. D/2
+  space meeting within B/2 .. C/3
+  space wc within C/2 .. D/3
+
+template upper
+  slab FL within A/1 .. D/3
+  void within A/2+(300,250) .. A/2+(5500,1550) as stair-well
+  wall EXT along 1, 3, A, D
+  column C35 at */*
+  beam B30 along *
+  wall P15 along B from 1 to 3
+  wall P10 along C from 2 to 3
+  door D90 on B between 1 and 2 as to-office
+  railing R11 from A/2+(300,1550) to A/2+(5500,1550) as stair-rail
+  window F18 on 1 between A and D each bay
+  window F18 on 3 between A and D each bay
+  space lobby within A/1 .. B/3
+  space office within B/1 .. D/2
+  space meeting within B/2 .. C/3
+  space meeting within C/2 .. D/3 as meeting-2
+
+template roof
+  slab RT within A/1 .. D/3
+  beam B30 along *
+
+section S1 along B offset 1500 from 1 to 3 look east

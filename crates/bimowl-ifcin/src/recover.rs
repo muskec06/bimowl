@@ -6,9 +6,9 @@
 
 use bimowl_core::model::{
     Anchor, Arc, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame, GridRef,
-    Infill, Kind, Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing, RailingType,
-    Ramp, Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath, WallType, Window,
-    WindowType,
+    Infill, Kind, Layer, Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing,
+    RailingType, Ramp, Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath, WallType,
+    Window, WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -22,6 +22,8 @@ pub(crate) struct Said {
     pub size: Option<(Mm, Mm)>,
     /// Total thickness of the material layers.
     pub layers: Option<Mm>,
+    /// The material layers, if there is more than one.
+    pub built: Vec<Layer>,
     /// Area of the largest flat side, if the body went through a mesh.
     pub side: Option<f64>,
     /// Index of the element this one is cut into.
@@ -539,6 +541,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         WallType {
                             thickness,
                             material,
+                            layers: s.built.clone(),
                             curtain: None,
                         },
                         |a, b| close(a.thickness, b.thickness),
@@ -555,6 +558,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     SlabType {
                         thickness: slab_thickness(it, s),
                         material,
+                        layers: s.built.clone(),
                     },
                     |a, b| close(a.thickness, b.thickness),
                 ),

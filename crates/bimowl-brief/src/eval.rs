@@ -116,7 +116,7 @@ pub fn evaluate(
                 ),
                 Subject::Sum(k, f, m) => {
                     let rows: Vec<&Row> = t.outer(|x| x.kind == *k && row_matches(f, x)).collect();
-                    let v = rows.iter().filter_map(|x| x.get(*m)).sum();
+                    let v = rows.iter().filter_map(|x| x.of_material(*m)).sum();
                     // massing says how large a use is
                     if *k == Kind::Space && !rows.is_empty() {
                         single(v)

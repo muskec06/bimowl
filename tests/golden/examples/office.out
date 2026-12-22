@@ -1,0 +1,83 @@
+$ bimowl check
+ok: 3 levels, 14 walls, 3 slabs, 24 columns, 51 beams, 1 opening, 5 doors, 9 windows, 8 spaces, 1 stair, 1 railing
+$ bimowl stats
+Office: 3 levels, 117 elements, 74 source lines in 1 file, resolved in <t> ms
+  wall              14
+  slab               3
+  column            24
+  beam              51
+  opening            1
+  door               5
+  window             9
+  space              8
+  stair              1
+  railing            1
+  L00               50
+  L01               49
+  RF                18
+$ bimowl qto
+Office: quantities by type, 117 elements (18 lines)
+wall CW x1: length 6.165 m, gross_side_area 22.194 m2, net_side_area 18.054 m2, glass_area 13.807 m2, mullion_length 31.695 m, volume 2.708 m3
+wall EXT x8: length 109.125 m, gross_side_area 392.850 m2, net_side_area 368.550 m2, volume 121.621 m3, core_volume 73.710 m3
+wall P10 x2: length 10.395 m, gross_side_area 37.422 m2, net_side_area 37.422 m2, volume 3.742 m3, core_volume 2.807 m3
+wall P15 x3: length 32.700 m, gross_side_area 117.720 m2, net_side_area 110.160 m2, volume 16.524 m3, core_volume 11.016 m3
+slab FL x2: area 382.040 m2, perimeter 115.200 m, volume 106.971 m3, core_volume 84.049 m3
+slab RT x1: area 194.400 m2, perimeter 57.600 m, volume 74.844 m3, core_volume 38.880 m3
+column C35 x24: count 24, length 86.400 m, volume 10.584 m3
+beam B30 x51: count 51, length 291.600 m, volume 43.740 m3
+opening - x1: count 1, area 6.760 m2
+door D90 x4: count 4, area 7.560 m2
+door E18 x1: count 1, area 4.140 m2, glass_area 3.381 m2
+window F18 x9: count 9, area 24.300 m2, glass_area 20.120 m2
+space lobby x2: area 129.600 m2, perimeter 67.200 m, volume 466.560 m3
+space meeting x3: area 97.200 m2, perimeter 68.400 m, volume 349.920 m3
+space office x2: area 129.600 m2, perimeter 69.600 m, volume 466.560 m3
+space wc x1: area 32.400 m2, perimeter 22.800 m, volume 116.640 m3
+stair - x1: count 1, length 4.100 m, risers 21
+railing R11 x1: length 5.200 m
+$ bimowl cost --prices examples/sample.prices
+Office: cost from sample.prices, 10 items, total TRY 1,610,986.00
+MAS-WALL          368.550 m2  x       900.00 =       331,695.00  Masonry walls (one face area)
+CURTAIN            22.194 m2  x     6,000.00 =       133,164.00  Curtain wall, glazed
+CONC-SLAB         122.929 m3  x     3,800.00 =       467,130.20  Reinforced concrete slabs
+CONC-COL           10.584 m3  x     4,200.00 =        44,452.80  Reinforced concrete columns
+CONC-BEAM          43.740 m3  x     4,100.00 =       179,334.00  Reinforced concrete beams
+DOOR                5.000 pcs x     5,000.00 =        25,000.00  Doors, supply and fit
+WINDOW             24.300 m2  x     3,500.00 =        85,050.00  Windows, supply and fit
+STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
+SCREED            388.800 m2  x       700.00 =       272,160.00  Floor screed and finish
+RAILING             5.200 m   x     2,500.00 =        13,000.00  Steel railings
+examples/sample.prices:1:1 warning W0201 no price for 2 walls of type P10
+  hint: map <item> wall type P10 measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 3 walls of type P15
+  hint: map <item> wall type P15 measure <...>
+examples/sample.prices:1:1 warning W0201 no price for board on wall in 5 elements
+  hint: map <item> layer on wall material board measure area
+examples/sample.prices:1:1 warning W0201 no price for board on ceiling in 8 elements
+  hint: map <item> layer on ceiling material board measure area
+examples/sample.prices:1:1 warning W0201 no price for membrane on slab in 1 elements
+  hint: map <item> layer on slab material membrane measure area
+examples/sample.prices:1:1 warning W0201 no price for paint on walls in 5 elements
+  hint: map <item> layer on walls material paint measure area
+examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 8 elements
+  hint: map <item> layer on wall material plaster measure area
+examples/sample.prices:1:1 warning W0201 no price for plaster on slab in 1 elements
+  hint: map <item> layer on slab material plaster measure area
+examples/sample.prices:1:1 warning W0201 no price for render on wall in 8 elements
+  hint: map <item> layer on wall material render measure area
+examples/sample.prices:1:1 warning W0201 no price for screed on slab in 3 elements
+  hint: map <item> layer on slab material screed measure area
+examples/sample.prices:1:1 warning W0201 no price for stone on floor in 2 elements
+  hint: map <item> layer on floor material stone measure area
+examples/sample.prices:1:1 warning W0201 no price for tile on slab in 2 elements
+  hint: map <item> layer on slab material tile measure area
+examples/sample.prices:1:1 warning W0201 no price for tile on walls in 1 elements
+  hint: map <item> layer on walls material tile measure area
+examples/sample.prices:1:1 warning W0201 no price for wool on wall in 13 elements
+  hint: map <item> layer on wall material wool measure area
+examples/sample.prices:1:1 warning W0201 no price for xps on slab in 1 elements
+  hint: map <item> layer on slab material xps measure area
+examples/sample.prices:19:1 warning W0202 map CONC-WALL wall matches no element
+examples/sample.prices:21:1 warning W0202 map GYP-WALL wall matches no element
+examples/sample.prices:28:1 warning W0202 map RAMP ramp matches no element
+18 warnings

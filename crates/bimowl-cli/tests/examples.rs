@@ -42,7 +42,13 @@ fn examples_check_stats_and_qto_match_golden() {
     names.sort();
     assert_eq!(
         names,
-        ["house", "podium-tower", "residential-6", "tower-30"]
+        [
+            "house",
+            "office",
+            "podium-tower",
+            "residential-6",
+            "tower-30"
+        ]
     );
     let mut failed = Vec::new();
     for name in &names {

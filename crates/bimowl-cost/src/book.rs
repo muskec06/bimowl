@@ -13,7 +13,7 @@
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::Kind;
 use bimowl_core::resolve::Loader;
-use bimowl_qto::Measure;
+use bimowl_qto::{Face, Measure};
 use std::collections::BTreeSet;
 
 /// A cost item: what a unit of work costs.
@@ -32,7 +32,10 @@ pub struct Item {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Map {
     pub code: String,
-    pub kind: Kind,
+    /// `None` for layers and finishes.
+    pub kind: Option<Kind>,
+    /// What the layer or finish is on.
+    pub face: Option<Face>,
     pub type_pat: Option<String>,
     pub level_pat: Option<String>,
     pub material_pat: Option<String>,
@@ -282,17 +285,21 @@ impl Parser<'_> {
                 .push(err(w[0].0, "E0201", "malformed map".into()).with_hint(hint));
             return;
         }
-        let Some(kind) = Kind::parse(&w[2].1) else {
+        let layer = w[2].1 == "layer";
+        let kind = Kind::parse(&w[2].1);
+        if kind.is_none() && !layer {
             self.diags.push(
                 err(w[2].0, "E0204", format!("unknown kind \"{}\"", w[2].1)).with_hint(
-                    "kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp, parking",
+                    "kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp, parking, layer",
                 ),
             );
             return;
-        };
+        }
+        let measures = kind.map_or(&[Measure::Area, Measure::Volume][..], Measure::of);
         let mut m = Map {
             code: w[1].1.clone(),
             kind,
+            face: None,
             type_pat: None,
             level_pat: None,
             material_pat: None,
@@ -311,27 +318,38 @@ impl Parser<'_> {
             };
             match key {
                 "type" => m.type_pat = Some(val),
+                "on" if layer => match Face::ALL.iter().find(|f| f.name() == val) {
+                    Some(f) => m.face = Some(*f),
+                    None => {
+                        let names: Vec<_> = Face::ALL.iter().map(|f| f.name()).collect();
+                        self.diags.push(
+                            err(vc, "E0201", format!("a layer is not on \"{val}\""))
+                                .with_hint(format!("on: {}", names.join(", "))),
+                        );
+                        return;
+                    }
+                },
                 "level" => m.level_pat = Some(val),
                 "material" => m.material_pat = Some(val),
                 "measure" => match Measure::parse(&val) {
-                    Some(x) if Measure::of(kind).contains(&x) => measure = Some(x),
+                    Some(x) if measures.contains(&x) => measure = Some(x),
                     _ => {
-                        let names: Vec<_> = Measure::of(kind).iter().map(|x| x.name()).collect();
+                        let names: Vec<_> = measures.iter().map(|x| x.name()).collect();
                         self.diags.push(
-                            err(
-                                vc,
-                                "E0205",
-                                format!("{} has no measure \"{val}\"", kind.as_str()),
-                            )
-                            .with_hint(format!("measures: {}", names.join(", "))),
+                            err(vc, "E0205", format!("{} has no measure \"{val}\"", w[2].1))
+                                .with_hint(format!("measures: {}", names.join(", "))),
                         );
                         return;
                     }
                 },
                 _ => {
                     self.diags.push(
-                        err(c, "E0201", format!("unknown map clause \"{key}\""))
-                            .with_hint("clauses: type, level, material, measure"),
+                        err(c, "E0201", format!("unknown map clause \"{key}\"")).with_hint(
+                            match layer {
+                                true => "clauses: on, type, level, material, measure",
+                                false => "clauses: type, level, material, measure",
+                            },
+                        ),
                     );
                     return;
                 }

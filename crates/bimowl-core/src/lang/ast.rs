@@ -4,7 +4,8 @@
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
 use crate::model::{
-    AxisDir, Compass, Finish, Ground, Kind, Lens, Look, Neighbour, Place, Street, Trees,
+    AxisDir, Compass, Finish, Ground, Kind, Layer, Lens, Look, Neighbour, Place, RoomFinish,
+    Street, Trees,
 };
 use std::fmt::{self, Display, Formatter};
 
@@ -159,6 +160,11 @@ pub enum StmtKind {
         name: Name,
         finish: Finish,
     },
+    /// `finish bath, kitchen floor tile walls tile ceiling board drop 400`
+    Finish {
+        uses: Vec<Name>,
+        finish: RoomFinish,
+    },
     /// `site ground 8000`, `site street south width 12000`, …
     Site(SiteStmt),
     /// `rule beam span/depth max 14 min 5 for B50`
@@ -262,6 +268,7 @@ pub enum PropValue {
     Number(f64),
     Size(f64, f64),
     Word(String),
+    Layers(Vec<Layer>),
 }
 
 /// A statement inside a `template` or `override` block.
@@ -685,6 +692,19 @@ impl Display for PropValue {
             PropValue::Number(v) => write!(f, "{v}"),
             PropValue::Size(w, h) => write!(f, "{w}x{h}"),
             PropValue::Word(w) => f.write_str(w),
+            PropValue::Layers(all) => {
+                for (i, l) in all.iter().enumerate() {
+                    let sep = if i > 0 { ", " } else { "" };
+                    write!(f, "{sep}{} {}", l.material, l.thickness)?;
+                    if l.count > 1 {
+                        write!(f, " x{}", l.count)?;
+                    }
+                    if let Some(w) = &l.fill {
+                        write!(f, " {w}")?;
+                    }
+                }
+                Ok(())
+            }
         }
     }
 }
@@ -711,6 +731,23 @@ impl Display for StmtKind {
                     finish.rough, finish.metal, finish.opacity
                 )?;
                 finish.texture.map_or(Ok(()), |t| write!(f, " texture {t}"))
+            }
+            StmtKind::Finish { uses, finish: x } => {
+                let uses: Vec<String> = uses.iter().map(ToString::to_string).collect();
+                write!(f, "finish {}", uses.join(", "))?;
+                for (on, w) in [
+                    ("floor", &x.floor),
+                    ("walls", &x.walls),
+                    ("ceiling", &x.ceiling),
+                ] {
+                    if let Some(w) = w {
+                        write!(f, " {on} {w}")?;
+                    }
+                }
+                match x.drop > 0.0 {
+                    true => write!(f, " drop {}", x.drop),
+                    false => Ok(()),
+                }
             }
             StmtKind::Site(SiteStmt::Place(p)) => {
                 write!(f, "site latitude {} longitude {}", p.latitude, p.longitude)?;

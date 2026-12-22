@@ -106,7 +106,7 @@ pub fn summary(p: &Project, g: &Geometry, t: &Takeoff) -> Summary {
         .rows
         .iter()
         .filter(|r| r.material == "concrete")
-        .filter_map(|r| r.get(Measure::Volume))
+        .filter_map(|r| r.of_material(Measure::Volume))
         .sum();
     for (i, e) in p.elements.iter().enumerate() {
         let top = g.items[i]

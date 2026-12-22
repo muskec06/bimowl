@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/05d-wall-layers
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-22-phase-10-interim-4.md
+**Next step:** phase-10/05db-finishes-in-the-model
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-22-phase-10-interim-5.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
 ## Phases
@@ -49,11 +49,20 @@ Rules: CLAUDE.md → "Session routine".
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | done | ac4c89a |
 | [05b-review-fixes](steps/phase-10/05b-review-fixes.md) | done | 8a8dc09 |
 | [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | done | 8ba44f3 |
-| [05d-wall-layers](steps/phase-10/05d-wall-layers.md) | pending | |
+| [05da-wall-layers](steps/phase-10/05da-wall-layers.md) | done | PENDINGD |
+| [05db-finishes-in-the-model](steps/phase-10/05db-finishes-in-the-model.md) | pending | |
 | [05e-facades](steps/phase-10/05e-facades.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/05da-wall-layers — done (PENDINGD)
+- What exists: `Layer`, `core()`, `RoomFinish` in crates/bimowl-core/src/model/types.rs; `Takeoff.layers` (`Face`, `by_layer`), crates/bimowl-qto/src/finishes.rs; `map … layer on …` in bimowl-cost; examples/office with its own price book
+- Changed: `Measure::CoreVolume`; prices, briefs and concrete totals use `Row::of_material`, so `volume` of a layered wall priced by material is that of its core
+- Next step will use: `p.types.finishes`, `finishes::clear` (height to the ceiling), `Sides`/`Faces` in bimowl-geom, `types()` in bimowl-ifc/src/elements.rs
+- Run: `cargo run -q -p bimowl-cli -- qto examples/office --by layer`
+- Decision: D-096
+- Open: finishes have no body and no weight; the order of layers in IFC does not follow the outside yet
 
 ### phase-10/05c-live-runs-on-shapes — done (8ba44f3)
 - What exists: evals/tasks/shapes-new (sonnet 2/2, haiku 0/2), podium-new round 3 (sonnet pass, haiku fail); `parking::short`, `rule parking aisle`, shape line in `show`; docs/reports/2026-12-22-famous-buildings.md with fixtures `savoye`, `guggenheim`
@@ -69,14 +78,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl clash examples/tower-30`
 - Decision: D-094 (building services are phase 11, productization phase 12)
 - Open: tower of 119 typical storeys (19,866 elements, not in the repo), best of three, before and after: clash 4.2 → 0.4 s, structure 4.1 → 1.4 s, check 3.4 → 2.6 s; tower-30: 271 → 43, 845 → 321, 477 → 365 ms. What is left grows with the floor area; IFC of that tower takes 0.7 s (§7 asks for 2 s)
-
-### phase-10/05-revit-bridge — done (ac4c89a)
-- What exists: docs/REVIT.md (what arrives as what, recipe beside Autodesk's MCP preview), tests/fixtures/ids/revit.ids, scripts/revit-check.py; bimowl-ifc writes `LoadBearing` for columns (`bearing`), material colours (`colour`), balconies as FLOOR
-- Next step will use: open points of all phase-10 handoffs (docs/history/phase-10.md) for the phase-11 plan
-- Run: `python3 scripts/revit-check.py examples/house && python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/house`
-- Decision: D-093
-- Open: nothing was run in Revit; rooms arrive as generic models; doors and windows have no material in the IFC; Autodesk's MCP preview has no tool for IFC import, its terms were not found
-- Remind the owner at the end of phase 10 (asked for): open house-L00.dwg, round-L00.dwg and house-L00.lsp in AutoCAD 2024; link tower-30.ifc in Revit if there is one
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

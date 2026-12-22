@@ -14,10 +14,14 @@
 //! - stair: count, risers, length (plan length of the flight)
 //! - parking: count of bays, area without the aisle
 //! - ramp: count, length and area in plan, volume
+//!
+//! A wall or slab of layers also has `core_volume`: its other layers and the finishes of rooms
+//! are rows of their own, with area and volume.
 
+pub mod finishes;
 pub mod summary;
 
-use bimowl_core::model::{ElementData, ElementId, Kind, Mm, Point2, Project};
+use bimowl_core::model::{ElementData, ElementId, Kind, Layer, Mm, Point2, Project, core};
 use bimowl_geom::frames::GLASS;
 use bimowl_geom::poly::covers;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
@@ -39,6 +43,8 @@ pub enum Measure {
     MullionLength,
     Perimeter,
     Volume,
+    /// Of the layer that carries, in a wall or slab of layers.
+    CoreVolume,
     Risers,
 }
 
@@ -55,6 +61,7 @@ impl Measure {
             Measure::MullionLength => "mullion_length",
             Measure::Perimeter => "perimeter",
             Measure::Volume => "volume",
+            Measure::CoreVolume => "core_volume",
             Measure::Risers => "risers",
         }
     }
@@ -66,7 +73,7 @@ impl Measure {
             Measure::GrossSideArea | Measure::NetSideArea | Measure::Area | Measure::GlassArea => {
                 "m2"
             }
-            Measure::Volume => "m3",
+            Measure::Volume | Measure::CoreVolume => "m3",
         }
     }
 
@@ -89,10 +96,12 @@ impl Measure {
                 GrossSideArea,
                 NetSideArea,
                 Volume,
+                CoreVolume,
                 GlassArea,
                 MullionLength,
             ],
-            Kind::Slab | Kind::Space => &[Area, Perimeter, Volume],
+            Kind::Slab => &[Area, Perimeter, Volume, CoreVolume],
+            Kind::Space => &[Area, Perimeter, Volume],
             Kind::Column | Kind::Beam => &[Count, Length, Volume],
             Kind::Door | Kind::Window => &[Count, Area, GlassArea],
             Kind::Opening => &[Count, Area],
@@ -104,7 +113,7 @@ impl Measure {
     }
 }
 
-pub const ALL: [Measure; 11] = [
+pub const ALL: [Measure; 12] = [
     Measure::Count,
     Measure::Length,
     Measure::Height,
@@ -115,6 +124,7 @@ pub const ALL: [Measure; 11] = [
     Measure::MullionLength,
     Measure::Perimeter,
     Measure::Volume,
+    Measure::CoreVolume,
     Measure::Risers,
 ];
 
@@ -137,6 +147,12 @@ impl Row {
     pub fn get(&self, m: Measure) -> Option<f64> {
         self.q.iter().find(|x| x.0 == m).map(|x| x.1)
     }
+
+    /// As [`Row::get`], but of what `material` names: the volume of a layered wall is its core's.
+    pub fn of_material(&self, m: Measure) -> Option<f64> {
+        let core = (m == Measure::Volume).then(|| self.get(Measure::CoreVolume));
+        core.flatten().or_else(|| self.get(m))
+    }
 }
 
 /// Sums of the additive measures of a group of rows.
@@ -155,10 +171,73 @@ impl Total {
     }
 }
 
+/// What a layer or finish is on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Face {
+    Wall,
+    Slab,
+    Floor,
+    Walls,
+    Ceiling,
+}
+
+impl Face {
+    pub const ALL: [Face; 5] = [
+        Face::Wall,
+        Face::Slab,
+        Face::Floor,
+        Face::Walls,
+        Face::Ceiling,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Face::Wall => "wall",
+            Face::Slab => "slab",
+            Face::Floor => "floor",
+            Face::Walls => "walls",
+            Face::Ceiling => "ceiling",
+        }
+    }
+}
+
 /// The takeoff of a project.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Takeoff {
     pub rows: Vec<Row>,
+    /// Layers of walls and slabs beside the core, and finishes of rooms: one row per element,
+    /// face and material, with the id, type and level of the wall, slab or space.
+    pub layers: Vec<(Face, Row)>,
+}
+
+/// The layers of an element beside its core. `area` is one face of it, both in m.
+fn layer_rows(layers: &[Layer], face: Face, host: &Row, area: f64, out: &mut Vec<(Face, Row)>) {
+    let heart = core(layers);
+    let mut add = |material: &str, area: f64, volume: f64| {
+        let same = |r: &&mut (Face, Row)| r.1.id == host.id && r.1.material == material;
+        let q = [(Measure::Area, area), (Measure::Volume, volume)];
+        match out.iter_mut().rev().take(layers.len() * 2).find(same) {
+            Some(r) => r.1.q.iter_mut().zip(q).for_each(|(a, b)| a.1 += b.1),
+            None => {
+                let row = Row {
+                    material: material.to_string(),
+                    q: q.to_vec(),
+                    within: None,
+                    ..host.clone()
+                };
+                out.push((face, row));
+            }
+        }
+    };
+    for (i, l) in layers.iter().enumerate() {
+        let volume = area * l.total() * M;
+        if heart != Some(i) && l.material != "air" {
+            add(&l.material, area * f64::from(l.count), volume);
+        }
+        if let Some(w) = &l.fill {
+            add(w, area, volume);
+        }
+    }
 }
 
 const M: f64 = 1e-3;
@@ -248,13 +327,15 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
     let flat = |a: bimowl_core::model::Point2, b: bimowl_core::model::Point2| {
         ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt()
     };
-    let mut rows = Vec::with_capacity(p.elements.len());
+    let mut rows: Vec<Row> = Vec::with_capacity(p.elements.len());
+    let mut layers = Vec::new();
     for (e, it) in p.elements.iter().zip(&g.items) {
         use Measure::*;
         let mut type_name = e.type_name().unwrap_or("-").to_string();
         let q: Vec<(Measure, f64)> = match &e.data {
             ElementData::Wall(w) => {
-                let th = t.wall.get(&w.wall_type).map_or(0.0, |x| x.thickness);
+                let wt = t.wall.get(&w.wall_type);
+                let th = wt.map_or(0.0, |x| x.thickness);
                 let h = height(it);
                 let (length, gross) = if th > 0.0 {
                     (foot(it).unwrap_or(plan(it).0) / th, vol(&it.solids) / th)
@@ -282,7 +363,8 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 q
             }
             ElementData::Slab(x) => {
-                let th = t.slab.get(&x.slab_type).map_or(0.0, |x| x.thickness);
+                let st = t.slab.get(&x.slab_type);
+                let th = st.map_or(0.0, |x| x.thickness);
                 if stacked(it) && th > 0.0 {
                     // a pitched slab: its area along the slope; its outline is not known here
                     vec![
@@ -382,9 +464,33 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             q,
             within: None,
         });
+        let row = &rows[rows.len() - 1];
+        let of = |m| row.get(m).unwrap_or(0.0);
+        match &e.data {
+            ElementData::Wall(w) => {
+                let all = t.wall.get(&w.wall_type).map_or(&[][..], |x| &x.layers);
+                layer_rows(all, Face::Wall, row, of(Measure::NetSideArea), &mut layers);
+            }
+            ElementData::Slab(x) => {
+                let all = t.slab.get(&x.slab_type).map_or(&[][..], |x| &x.layers);
+                layer_rows(all, Face::Slab, row, of(Measure::Area), &mut layers);
+            }
+            _ => {}
+        }
+        let share = match &e.data {
+            ElementData::Wall(w) => t.wall.get(&w.wall_type).map(|x| (x.core(), x.thickness)),
+            ElementData::Slab(x) => t.slab.get(&x.slab_type).map(|x| (x.core(), x.thickness)),
+            _ => None,
+        };
+        if let Some((core, all)) = share.filter(|s| s.0 < s.1) {
+            let v = of(Measure::Volume) * core / all;
+            let i = rows.len() - 1;
+            rows[i].q.push((Measure::CoreVolume, v));
+        }
     }
+    finishes::rows(p, g, &rows, &mut layers);
     nest(g, &mut rows);
-    Takeoff { rows }
+    Takeoff { rows, layers }
 }
 
 /// A space on a level: its row, outline and area.
@@ -471,6 +577,19 @@ impl Takeoff {
         m.into_iter()
             .map(|((k, t), v)| ((Kind::ALL[k], t), v))
             .collect()
+    }
+
+    /// Totals per (material, face), with the types that have it.
+    pub fn by_layer(&self) -> Vec<((String, Face), Total, Vec<String>)> {
+        let mut m: BTreeMap<(String, Face), (Total, Vec<String>)> = BTreeMap::new();
+        for (face, r) in &self.layers {
+            let e = m.entry((r.material.clone(), *face)).or_default();
+            e.0.add(r);
+            if !e.1.contains(&r.type_name) {
+                e.1.push(r.type_name.clone());
+            }
+        }
+        m.into_iter().map(|(k, (t, v))| (k, t, v)).collect()
     }
 
     /// Totals per (level, kind), in level order of `p`.

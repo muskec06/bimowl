@@ -189,7 +189,7 @@ const QTY: u8 = 3;
 const MONEY_BOLD: u8 = 4;
 
 /// XLSX with a "Budget" sheet (items, total as a SUM formula with its value) and a
-/// "Takeoff" sheet (one row per element, one column per measure).
+/// "Takeoff" sheet (one row per element, then one per layer; one column per measure).
 pub fn xlsx(c: &Cost, t: &Takeoff) -> Vec<u8> {
     let head = |h: &[&str]| {
         h.iter()
@@ -226,10 +226,15 @@ pub fn xlsx(c: &Cost, t: &Takeoff) -> Vec<u8> {
     let mut names = vec!["Element", "Kind", "Type", "Level", "Material"];
     names.extend(ALL.iter().map(|m| m.name()));
     let mut takeoff = vec![head(&names)];
-    for r in &t.rows {
+    let elements = t.rows.iter().map(|r| (None, r));
+    for (face, r) in elements.chain(t.layers.iter().map(|x| (Some(x.0), &x.1))) {
+        let kind = match face {
+            Some(f) => format!("layer on {}", f.name()),
+            None => r.kind.as_str().to_string(),
+        };
         let mut row = vec![
             Cell::Text(r.id.as_str().to_string()),
-            Cell::Text(r.kind.as_str().to_string()),
+            Cell::Text(kind),
             Cell::Text(r.type_name.clone()),
             Cell::Text(r.level.clone()),
             Cell::Text(r.material.clone()),

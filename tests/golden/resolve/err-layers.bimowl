@@ -1,0 +1,16 @@
+building "Layers"
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0
+type wall W1 thickness 200 layers render 20, masonry 200
+type wall W2 layers render 20, masonry
+type wall W3 layers board 12.5 x40, stud 75
+type wall W4 layers masonry 200 material concrete
+type wall W5 layers glass 10, air 20 every 1500
+type wall W6 layers thickness 200
+type slab S1 layers screed 0, concrete 200
+type slab S2 material concrete
+finish bath
+finish bath floor tile floor stone
+finish bath paint white
+finish bath floor tile drop 300

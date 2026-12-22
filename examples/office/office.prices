@@ -1,0 +1,46 @@
+# Made-up prices for the example; not market values.
+currency TRY
+
+item MAS-WALL   "Masonry, core of outside walls"   unit m2  price 900
+item STUD       "Steel studs and tracks"           unit m2  price 260
+item BOARD      "Plasterboard, one sheet"          unit m2  price 150
+item WOOL       "Mineral wool"                     unit m2  price 180
+item RENDER     "Outside render"                   unit m2  price 320
+item PLASTER    "Inside plaster"                   unit m2  price 240
+item PAINT      "Paint on walls"                   unit m2  price 90
+item WALL-TILE  "Wall tiles"                       unit m2  price 750
+item FLOOR      "Floor tiles"                      unit m2  price 700
+item STONE      "Stone floor over the tile price"  unit m2  price 900
+item SCREED     "Screed"                           unit m3  price 3000
+item XPS        "Roof insulation"                  unit m3  price 4500
+item MEMBRANE   "Roof membrane"                    unit m2  price 420
+item CEILING    "Suspended plasterboard ceiling"   unit m2  price 480
+item CONC       "Reinforced concrete"              unit m3  price 4000
+item CURTAIN    "Curtain wall, glazed"             unit m2  price 6000
+item DOOR       "Doors, supply and fit"            unit pcs price 5000
+item WINDOW     "Windows, supply and fit"          unit m2  price 3500
+item STAIR      "Stair flight, concrete"           unit pcs price 60000
+item RAILING    "Glass railings"                   unit m   price 4000
+
+map MAS-WALL   wall   material masonry  measure net_side_area
+map STUD       wall   material stud     measure net_side_area
+map CURTAIN    wall   material glass    measure gross_side_area
+map CONC       slab   material concrete measure volume
+map CONC       column measure volume
+map CONC       beam   measure volume
+map DOOR       door   measure count
+map WINDOW     window measure area
+map STAIR      stair  measure count
+map RAILING    railing measure length
+map BOARD      layer on wall    material board    measure area
+map WOOL       layer on wall    material wool     measure area
+map RENDER     layer on wall    material render   measure area
+map PLASTER    layer            material plaster  measure area
+map PAINT      layer on walls   material paint    measure area
+map WALL-TILE  layer on walls   material tile     measure area
+map FLOOR      layer on slab    material tile     measure area
+map STONE      layer on floor   material stone    measure area
+map SCREED     layer            material screed   measure volume
+map XPS        layer            material xps      measure volume
+map MEMBRANE   layer            material membrane measure area
+map CEILING    layer on ceiling material board    measure area

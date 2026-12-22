@@ -201,7 +201,7 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
             surfaces.push(Surface {
                 name: p.elements[*i].id().to_string(),
                 element: *i,
-                thickness: p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness),
+                thickness: p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.core()),
                 area: ring_area(&outline, &nodes, &line),
                 outline,
                 holes: Vec::new(),
@@ -227,7 +227,7 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
                     id.to_string()
                 },
                 element: *i,
-                thickness: p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness),
+                thickness: p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.core()),
                 outline: [foot, head].concat(),
                 holes: Vec::new(),
                 inner: Vec::new(),
@@ -391,7 +391,7 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         }
         // a roof: one surface for each face, without the eaves
         if let Some(r) = &g.items[s.slab].pitched {
-            let thickness = p.types.slab.get(&x.slab_type).map_or(0.0, |t| t.thickness);
+            let thickness = p.types.slab.get(&x.slab_type).map_or(0.0, |t| t.core());
             for (k, f) in r.inner.iter().enumerate() {
                 let corners = f.ring.iter().map(|q| nodes.at(*q, f.bottom(*q)));
                 let along = f.climb.x.hypot(f.climb.y).hypot(1.0);
@@ -417,7 +417,7 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         surfaces.push(Surface {
             name: p.elements[s.slab].id().to_string(),
             element: s.slab,
-            thickness: p.types.slab.get(&x.slab_type).map_or(0.0, |t| t.thickness),
+            thickness: p.types.slab.get(&x.slab_type).map_or(0.0, |t| t.core()),
             outline: ring(outer),
             holes: holes.iter().map(ring).collect(),
             inner: Vec::new(),

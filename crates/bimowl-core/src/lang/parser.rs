@@ -8,8 +8,8 @@ use super::lexer::{Line, Tok, Token, lex};
 use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
-    AxisDir, Compass, Finish, Ground, Infill, Kind, Lens, Look, Neighbour, Place, Street, SunTime,
-    TEXTURES, Trees, rule_measures,
+    AxisDir, Compass, Finish, Ground, Infill, Kind, Layer, Lens, Look, Neighbour, Place,
+    RoomFinish, Street, SunTime, TEXTURES, Trees, rule_measures,
 };
 
 /// A parse error before the file name is attached.
@@ -38,7 +38,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, load, rule, site, shot, path, template, override, section, region, massing, option";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, finish, load, rule, site, shot, path, template, override, section, region, massing, option";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -714,6 +714,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         }
         "type" => type_stmt(c)?,
         "look" => look(c)?,
+        "finish" => finish(c)?,
         "load" => load(c)?,
         "rule" => rule(c)?,
         "site" => StmtKind::Site(site(c)?),
@@ -798,6 +799,88 @@ fn string(c: &mut Cursor, what: &str) -> R<String> {
             Ok(s.clone())
         }
         _ => Err(c.expected(&format!("{what} in quotes"))),
+    }
+}
+
+/// `finish <use>[, <use>] [floor <material>] [walls <material>] [ceiling <material> [drop <mm>]]`
+fn finish(c: &mut Cursor) -> R<StmtKind> {
+    let shape = "e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400";
+    let mut uses = vec![c.name("the use of a space")?];
+    while c.eat(&Tok::Comma) {
+        uses.push(c.name("the use of a space")?);
+    }
+    let mut finish = RoomFinish::default();
+    if c.peek().is_none() {
+        let msg = "expected floor, walls or ceiling";
+        return Err(err(c.eol, "E0011", msg).hint(shape));
+    }
+    while c.peek().is_some() {
+        let (key, at) = c.ident("floor, walls or ceiling")?;
+        if key == "drop" && finish.ceiling.is_some() {
+            finish.drop = between(c, "drop", 0.0, 3000.0)?;
+            continue;
+        }
+        let on = match key.as_str() {
+            "floor" => &mut finish.floor,
+            "walls" => &mut finish.walls,
+            "ceiling" => &mut finish.ceiling,
+            _ => {
+                let msg = format!("unknown property \"{key}\" for a finish");
+                return Err(err(at, "E0016", msg).hint(shape));
+            }
+        };
+        if on.is_some() {
+            return Err(err(at, "E0018", format!("`{key}` given twice")));
+        }
+        *on = Some(c.ident("a material")?.0);
+    }
+    Ok(StmtKind::Finish { uses, finish })
+}
+
+/// `render 20, wool 80, masonry 200, board 12.5 x2, stud 75 wool`: what follows `layers`.
+fn layers(c: &mut Cursor, kind: Kind) -> R<Vec<Layer>> {
+    let shape = match kind {
+        Kind::Slab => "from the top down: layers tile 15, screed 50, concrete 200, plaster 10",
+        _ => "from outside to inside: layers render 20, wool 80, masonry 200, plaster 15",
+    };
+    let mut all: Vec<Layer> = Vec::new();
+    loop {
+        let (material, at) = c.ident("a material").map_err(|e| e.hint(shape))?;
+        if type_props(kind).iter().any(|p| p.0 == material) {
+            let msg = format!("expected a material, found `{material}`");
+            return Err(err(at, "E0011", msg).hint(shape));
+        }
+        let what = format!("the thickness of the {material}");
+        let from = c.span();
+        let thickness = c.number(&what).map_err(|e| e.hint(shape))?;
+        if thickness <= 0.0 {
+            return Err(err(from, "E0011", "a layer is thicker than 0").hint(shape));
+        }
+        let word = |c: &Cursor| match c.peek_at(0) {
+            Some(Tok::Ident(w)) => Some(w.clone()),
+            _ => None,
+        };
+        let sheets = |w: String| w.strip_prefix('x')?.parse::<u32>().ok();
+        let mut count = 1;
+        if let Some(n) = word(c).and_then(sheets) {
+            if !(1..=20).contains(&n) {
+                return Err(err(c.span(), "E0011", "1 to 20 sheets of a layer").hint(shape));
+            }
+            count = n;
+            c.pos += 1;
+        }
+        let other = |w: &String| type_props(kind).iter().all(|p| p.0 != w);
+        let fill = word(c).filter(|w| material == "stud" && other(w));
+        c.pos += usize::from(fill.is_some());
+        all.push(Layer {
+            material,
+            thickness,
+            count,
+            fill,
+        });
+        if !c.eat(&Tok::Comma) {
+            return Ok(all);
+        }
     }
 }
 
@@ -1365,6 +1448,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
     match kind {
         Kind::Wall => &[
             ("thickness", false),
+            ("layers", false),
             ("material", false),
             ("look", false),
             ("mullion", false),
@@ -1376,6 +1460,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
         ],
         Kind::Slab => &[
             ("thickness", false),
+            ("layers", false),
             ("material", false),
             ("look", false),
             ("density", false),
@@ -1473,6 +1558,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Word(c.name("a look or material name")?.text)
         } else if key == "material" {
             PropValue::Word(c.ident("a material name")?.0)
+        } else if key == "layers" {
+            PropValue::Layers(layers(c, kind)?)
         } else if key == "density" {
             PropValue::Number(between(c, "density", 1.0, 25_000.0)?)
         } else {
@@ -1486,7 +1573,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
     }
     let has = |k: &str| props.iter().any(|p| p.key == k);
     let required: &[&str] = match kind {
-        Kind::Wall | Kind::Slab => &["thickness"],
+        Kind::Wall | Kind::Slab => &["thickness", "layers"],
         Kind::Column => &["section", "diameter"],
         Kind::Beam => &["section"],
         Kind::Railing => &["height"],
@@ -1499,11 +1586,23 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             format!("type {kind} {name} needs `{}`", required.join("` or `")),
         )
         .hint(match kind {
-            Kind::Wall | Kind::Slab => "e.g. thickness 200",
+            Kind::Wall => "e.g. thickness 200, or layers render 20, masonry 200, plaster 15",
+            Kind::Slab => "e.g. thickness 200, or layers screed 50, concrete 200, plaster 10",
             Kind::Column | Kind::Beam => "e.g. section 600x600",
             Kind::Railing => "e.g. height 1100 infill bars material steel",
             _ => "e.g. size 900x2100",
         }));
+    }
+    // the layers say it already
+    for key in ["thickness", "material", "mullion", "every", "spandrel"] {
+        if let (true, Some(p)) = (has("layers"), props.iter().find(|p| p.key == key)) {
+            let (msg, hint) = match key {
+                "thickness" => ("the thickness is the sum of the layers", "leave it out"),
+                "material" => ("the layers have the materials", "leave it out"),
+                _ => ("a curtain wall has no layers", "give it a type of its own"),
+            };
+            return Err(err(p.span, "E0018", msg).hint(hint));
+        }
     }
     if has("section") && has("diameter") {
         return Err(err(
@@ -1631,7 +1730,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             BodyKind::Element(elem_stmt(c)?)
         }
         "building" | "import" | "let" | "grid" | "level" | "levels" | "type" | "template"
-        | "load" | "rule" | "override" | "section" | "region" | "massing" | "option" => {
+        | "load" | "rule" | "finish" | "override" | "section" | "region" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

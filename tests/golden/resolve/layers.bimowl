@@ -1,0 +1,13 @@
+# layers, finishes and what is said about rooms there are none of
+building "Layers"
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use t
+type wall W1 layers render 20, wool 80, masonry 200, plaster 15
+type wall W2 layers board 12.5 x2, stud 75 wool, board 12.5 x2 look paint
+type slab S1 layers tile 10, screed 50, concrete 200
+finish bath, wc walls tile ceiling board drop 400
+template t
+  slab S1 within A/1 .. B/2
+  wall W1 along *
+  space bath within A/1 .. B/2

@@ -47,10 +47,11 @@ Commands:
                      command BIMOWL draws it into the open AutoCAD drawing and
                      replaces it on the next run. --all:
                      every plan, section and elevation.
-  qto <file|dir> [--by type|level|element|use] [--json]
+  qto <file|dir> [--by type|level|element|use|layer] [--json]
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
-                     --by use: area of every space usage, level by level.
+                     --by use: area of every space usage, level by level;
+                     --by layer: layers of walls and slabs beside the core, finishes.
   cost <file|dir> --prices <book> [--json] [--csv out.csv] [--xlsx out.xlsx]
                      Budget from a price book (docs/PRICEBOOK.md): quantity,
                      unit price and amount per item, total, unpriced elements;
@@ -985,8 +986,10 @@ fn analytical(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry, out: &
 fn qto(path: &str, by: &str, json: bool) -> ExitCode {
     use bimowl_core::resolve::count;
     use bimowl_qto::{describe, fmt3};
-    if !["type", "level", "element", "use"].contains(&by) {
-        println!("bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level, element or use");
+    if !["type", "level", "element", "use", "layer"].contains(&by) {
+        println!(
+            "bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level, element, use or layer"
+        );
         return ExitCode::from(2);
     }
     let Some((p, g)) = load_ok(path, json) else {
@@ -1034,6 +1037,22 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
                         .map(|(a, l)| format!("{} {a}", p.level_ranges(l)))
                         .collect();
                     format!("{usage}: area {} m2 ({})", fmt3(sum), each.join("; "))
+                });
+            }
+        }
+        "layer" => {
+            for ((material, face), tot, types) in t.by_layer() {
+                let on = face.name();
+                lines.push(if json {
+                    let q = q_json(&mut tot.q.iter());
+                    let types = types.join("\",\"");
+                    format!(
+                        "{{\"material\":\"{material}\",\"on\":\"{on}\",\"elements\":{},\"types\":[\"{types}\"],\"q\":{{{q}}}}}",
+                        tot.elements
+                    )
+                } else {
+                    let (n, types) = (tot.elements, types.join(", "));
+                    format!("{material} on {on} x{n}: {} ({types})", describe(&tot.q))
                 });
             }
         }
@@ -1161,6 +1180,10 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
                     k.as_str()
                 )
             })
+            .chain(c.unpriced_layers.iter().map(|(m, f, n)| {
+                let on = f.name();
+                format!("{{\"layer\":\"{m}\",\"on\":\"{on}\",\"elements\":{n}}}")
+            }))
             .collect();
         println!(
             "{{\"building\":\"{}\",\"currency\":\"{}\",\"total\":{},\"lines\":[\n{}\n],\"unpriced\":[{}]}}",

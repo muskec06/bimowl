@@ -29,7 +29,12 @@ def run(*args):
 def takeoff(path):
     """{(kind, type): {measure: value}} of `bimowl qto --json`."""
     out = run("qto", path, "--json")
-    return {(r["kind"], r["type"]): r["q"] for r in json.loads(out)["rows"]}
+    rows = {(r["kind"], r["type"]): r["q"] for r in json.loads(out)["rows"]}
+    # layers of walls and slabs; what rooms wear is not in the import yet
+    for r in json.loads(run("qto", path, "--by", "layer", "--json"))["rows"]:
+        if r["on"] in ("wall", "slab"):
+            rows["layer", f"{r['material']} on {r['on']}"] = r["q"]
+    return rows
 
 
 def main():

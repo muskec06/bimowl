@@ -2,9 +2,9 @@
 err-types.bimowl:1:6 error E0015 unknown type kind "roof"
   hint: type kinds: wall, slab, column, beam, door, window, railing
 err-types.bimowl:2:15 error E0016 unknown property "thick" for type wall
-  hint: wall properties: thickness, material, look, mullion, every, spandrel, density, outside, inside
-err-types.bimowl:3:32 error E0017 type wall W30 needs `thickness`
-  hint: e.g. thickness 200
+  hint: wall properties: thickness, layers, material, look, mullion, every, spandrel, density, outside, inside
+err-types.bimowl:3:32 error E0017 type wall W30 needs `thickness` or `layers`
+  hint: e.g. thickness 200, or layers render 20, masonry 200, plaster 15
 err-types.bimowl:4:24 error E0011 expected `x`, found number 2100
   hint: write sizes as <width>x<height>, e.g. 900x2100
 err-types.bimowl:5:6 error E0018 a column has `section` or `diameter`, not both

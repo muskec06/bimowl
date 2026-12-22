@@ -52,6 +52,7 @@ level RF at 10000 use roof
 look render colour "ece6d8" rough 0.9          # optional surface; types take look, walls also outside, inside
 type wall   W25 thickness 250 material masonry outside render
 type wall   W10 thickness 100 material gypsum   # curtain wall: thickness 150 material glass mullion 50 every 1500 spandrel 700
+type wall   EXT layers render 20, wool 80, masonry 200, plaster 15   # or say what it is made of, from outside in; studs: stud 75 wool
 type slab   S20 thickness 200 material concrete
 type column C40 section 400x400 material concrete    # or: diameter 400
 type column C50 section 500x500 material concrete

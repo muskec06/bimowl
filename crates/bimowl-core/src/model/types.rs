@@ -5,10 +5,53 @@
 use super::{Kind, Mm};
 use std::collections::BTreeMap;
 
+/// One layer of a wall, from outside to inside, or of a slab, from the top down.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Layer {
+    pub material: String,
+    /// Of one sheet.
+    pub thickness: Mm,
+    /// Sheets of it, one on the other.
+    pub count: u32,
+    /// What is between the studs.
+    pub fill: Option<String>,
+}
+
+impl Layer {
+    pub fn total(&self) -> Mm {
+        self.thickness * f64::from(self.count)
+    }
+}
+
+/// Materials that can carry; the thickest layer of one of them is the core.
+const BEARING: [&str; 7] = [
+    "concrete", "masonry", "brick", "steel", "timber", "wood", "stud",
+];
+
+/// The layer that carries the others: the thickest of a material that can, else the thickest.
+pub fn core(layers: &[Layer]) -> Option<usize> {
+    let rank = |l: &Layer| (BEARING.contains(&l.material.as_str()), l.total());
+    let mut best = 0;
+    for (i, l) in layers.iter().enumerate() {
+        if rank(l) > rank(&layers[best]) {
+            best = i;
+        }
+    }
+    (!layers.is_empty()).then_some(best)
+}
+
+fn core_thickness(layers: &[Layer], all: Mm) -> Mm {
+    core(layers).map_or(all, |i| layers[i].total())
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct WallType {
+    /// Of all layers.
     pub thickness: Mm,
+    /// Of the core.
     pub material: String,
+    /// From outside to inside; empty for a wall of one material.
+    pub layers: Vec<Layer>,
     /// Set for a curtain wall.
     pub curtain: Option<Curtain>,
 }
@@ -24,10 +67,38 @@ pub struct Curtain {
     pub spandrel: Mm,
 }
 
+impl WallType {
+    /// Thickness of the layer that carries.
+    pub fn core(&self) -> Mm {
+        core_thickness(&self.layers, self.thickness)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct SlabType {
+    /// Of all layers.
     pub thickness: Mm,
+    /// Of the core.
     pub material: String,
+    /// From the top down; empty for a slab of one material.
+    pub layers: Vec<Layer>,
+}
+
+impl SlabType {
+    /// Thickness of the layer that carries.
+    pub fn core(&self) -> Mm {
+        core_thickness(&self.layers, self.thickness)
+    }
+}
+
+/// What the rooms of one usage wear.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct RoomFinish {
+    pub floor: Option<String>,
+    pub walls: Option<String>,
+    pub ceiling: Option<String>,
+    /// How far the ceiling hangs below the slab.
+    pub drop: Mm,
 }
 
 /// Cross-section of a column or beam.
@@ -202,11 +273,21 @@ impl Finish {
             "paving" => ([190, 184, 172], 0.9, 0.0, 1.0),
             "leaves" => ([104, 128, 74], 1.0, 0.0, 1.0),
             "massing" => ([214, 222, 232], 0.9, 0.0, 1.0),
+            "render" => ([226, 220, 206], 0.95, 0.0, 1.0),
+            "paint" | "board" => ([242, 242, 240], 0.7, 0.0, 1.0),
+            "stone" => ([206, 196, 176], 0.8, 0.0, 1.0),
+            "tile" => ([214, 210, 202], 0.35, 0.0, 1.0),
+            "screed" => ([168, 166, 160], 0.9, 0.0, 1.0),
+            "carpet" => ([120, 124, 132], 1.0, 0.0, 1.0),
+            "stud" => ([150, 156, 162], 0.5, 1.0, 1.0),
+            "wool" => ([222, 206, 140], 1.0, 0.0, 1.0),
+            "eps" | "xps" => ([232, 236, 240], 0.9, 0.0, 1.0),
+            "membrane" => ([60, 62, 66], 0.8, 0.0, 1.0),
             _ => return None,
         };
         let pattern = match word {
             "masonry" => "brick",
-            "gypsum" => "plaster",
+            "gypsum" | "render" => "plaster",
             "timber" => "wood",
             w => w,
         };
@@ -242,6 +323,8 @@ pub struct Types {
     pub looks: BTreeMap<String, Finish>,
     /// Types that ask for a look.
     pub worn: BTreeMap<(Kind, String), Worn>,
+    /// `finish` statements by the usage of the space.
+    pub finishes: BTreeMap<String, RoomFinish>,
     /// `density` of types that give one, in kg/m³; the others weigh what their material does.
     pub density: BTreeMap<(Kind, String), f64>,
 }
@@ -257,6 +340,19 @@ pub fn density(material: &str) -> Option<f64> {
         "wood" | "timber" => 500.0,
         "steel" => 7850.0,
         "aluminium" | "aluminum" => 2700.0,
+        "render" => 1800.0,
+        "screed" => 2000.0,
+        "stone" => 2600.0,
+        "tile" => 2200.0,
+        "board" => 750.0,
+        // steel studs and tracks spread over the whole layer
+        "stud" => 40.0,
+        "wool" => 60.0,
+        "eps" => 20.0,
+        "xps" => 35.0,
+        "membrane" => 1100.0,
+        "carpet" => 300.0,
+        "air" => 0.0,
         _ => return None,
     })
 }

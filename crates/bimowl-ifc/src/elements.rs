@@ -7,7 +7,9 @@
 
 use super::Ifc;
 use super::step::{Ref, list, opt, real, s};
-use bimowl_core::model::{Arc, Edge, ElementData, Kind, OpeningHost, Point2, ifc_global_id};
+use bimowl_core::model::{
+    Arc, Edge, ElementData, Kind, Layer, OpeningHost, Point2, core, ifc_global_id,
+};
 use bimowl_geom::roof::{Face, Foot, Pitched};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
 use bimowl_qto::{Measure, Takeoff};
@@ -727,16 +729,45 @@ impl Ifc<'_> {
             if mat.is_empty() {
                 continue;
             }
-            let m = match materials.get(&mat) {
+            let mut named = |w: &mut Self, mat: &str| match materials.get(mat) {
                 Some(&m) => m,
                 None => {
-                    let m = self.st.add("IFCMATERIAL", &format!("{},$,$", s(&mat)));
-                    self.colour(m, &mat);
-                    materials.insert(mat.clone(), m);
+                    let m = w.st.add("IFCMATERIAL", &format!("{},$,$", s(mat)));
+                    w.colour(m, mat);
+                    materials.insert(mat.to_string(), m);
                     m
                 }
             };
+            let m = named(self, &mat);
+            let layers: &[Layer] = match kind {
+                Kind::Wall => t.wall.get(&name).map_or(&[], |x| &x.layers),
+                Kind::Slab => t.slab.get(&name).map_or(&[], |x| &x.layers),
+                _ => &[],
+            };
             let assoc = match layer {
+                Some(_) if !layers.is_empty() => {
+                    let heart = core(layers);
+                    let mut all = Vec::new();
+                    for (i, l) in layers.iter().enumerate() {
+                        let m = match l.material.as_str() {
+                            "air" => "$".to_string(),
+                            w => named(self, w).to_string(),
+                        };
+                        let fill = l.fill.as_ref().map_or("$".to_string(), |w| s(w));
+                        let role = match heart == Some(i) {
+                            true => "'LoadBearing'",
+                            false => "$",
+                        };
+                        let args = format!("{m},{},$,{fill},$,{role},$", real(l.thickness));
+                        for _ in 0..l.count {
+                            all.push(self.st.add("IFCMATERIALLAYER", &args));
+                        }
+                    }
+                    self.st.add(
+                        "IFCMATERIALLAYERSET",
+                        &format!("{},{},$", list(&all), s(&name)),
+                    )
+                }
                 Some(th) => {
                     let l = self
                         .st

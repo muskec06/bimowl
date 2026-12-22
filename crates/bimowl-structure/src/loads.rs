@@ -506,7 +506,19 @@ fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<String>) -> f
         mm3 / 1e9 * d * G
     };
     // curtain walls, windows and doors are mostly air: count their bars and panes
-    if it.parts.is_empty() {
+    let layers = match it.kind {
+        Kind::Wall => p.types.wall.get(name).map(|t| (&t.layers, t.thickness)),
+        Kind::Slab => p.types.slab.get(name).map(|t| (&t.layers, t.thickness)),
+        _ => None,
+    };
+    if let Some((layers, all)) = layers.filter(|l| !l.0.is_empty()) {
+        let each = layers.iter().map(|l| {
+            let mm3 = it.net_volume() * l.total() / all;
+            let fill = l.fill.as_ref().map_or(0.0, |w| of(w, mm3));
+            of(&l.material, mm3) + fill
+        });
+        each.sum()
+    } else if it.parts.is_empty() {
         of(word, it.net_volume())
     } else {
         it.parts

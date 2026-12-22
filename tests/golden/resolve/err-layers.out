@@ -1,0 +1,24 @@
+err-layers.bimowl:5:14 error E0018 the thickness is the sum of the layers
+  hint: leave it out
+err-layers.bimowl:6:39 error E0011 expected the thickness of the masonry, found end of line
+  hint: from outside to inside: layers render 20, wool 80, masonry 200, plaster 15
+err-layers.bimowl:7:32 error E0011 1 to 20 sheets of a layer
+  hint: from outside to inside: layers render 20, wool 80, masonry 200, plaster 15
+err-layers.bimowl:8:33 error E0018 the layers have the materials
+  hint: leave it out
+err-layers.bimowl:9:38 error E0018 a curtain wall has no layers
+  hint: give it a type of its own
+err-layers.bimowl:10:21 error E0011 expected a material, found `thickness`
+  hint: from outside to inside: layers render 20, wool 80, masonry 200, plaster 15
+err-layers.bimowl:11:28 error E0011 a layer is thicker than 0
+  hint: from the top down: layers tile 15, screed 50, concrete 200, plaster 10
+err-layers.bimowl:12:31 error E0017 type slab S2 needs `thickness` or `layers`
+  hint: e.g. thickness 200, or layers screed 50, concrete 200, plaster 10
+err-layers.bimowl:13:12 error E0011 expected floor, walls or ceiling
+  hint: e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400
+err-layers.bimowl:14:24 error E0018 `floor` given twice
+err-layers.bimowl:15:13 error E0016 unknown property "paint" for a finish
+  hint: e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400
+err-layers.bimowl:16:24 error E0016 unknown property "drop" for a finish
+  hint: e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400
+12 errors
