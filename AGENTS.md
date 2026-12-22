@@ -33,6 +33,7 @@ prices/local.prices  # a price book (docs/PRICEBOOK.md); prices are the user's o
 | --- | --- | --- | --- |
 | Model valid | `check` | `bimowl check my-building` | `ok: …` with no errors (fix W05xx too) |
 | Brief met | `test` | `bimowl test my-building` | `N passed, 0 failed` |
+| Load path | `structure` | `bimowl structure my-building` | `no gaps` |
 | No clashes | `clash` | `bimowl clash my-building` | `0 clashes` |
 | Budget | `cost` | `bimowl cost my-building --prices p.prices` | total within the brief |
 | Look at it | `preview` | `bimowl preview my-building --level L01` | — |

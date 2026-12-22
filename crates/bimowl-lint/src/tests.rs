@@ -48,7 +48,6 @@ fn every_rule_fires_on_its_line() {
         "16 W0505", // big overlaps small
         "17 W0506", // no slab opening on L01
         "18 W0507", // 3 m east of axis C
-        "21 W0504", // nothing below B/2
     ] {
         assert!(got.iter().any(|g| g == want), "{want} missing in {got:?}");
     }

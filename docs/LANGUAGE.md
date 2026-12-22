@@ -250,11 +250,19 @@ ending in `(×N)` comes from a template line and occurs on N levels.
 one summary line such as `ok: 32 levels, 1,464 columns, …`; exit code 1 on errors.
 After resolving, `check` lints the geometry (skip with `--no-lint`); warnings sit on the line
 that made the element: W0501 collinear walls overlap, W0502 wall end on nothing (end walls on
-walls or columns), W0503 door/window/opening past a joined wall end, W0504 column without a
-column below, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
+walls or columns), W0503 door/window/opening past a joined wall end, W0504 column on no
+column or bearing wall, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
-W0511 to W0513 shots, W0514 trees.
+W0511 to W0513 shots, W0514 trees, W0515 beam end on nothing, W0516 slab side free for more than
+a bay, W0517 bearing wall on nothing.
+
+`bimowl structure` shows the load path behind W0504 and W0515 to W0517: what columns, bearing
+walls, beam ends and slabs rest on. It says what touches what, not whether it is strong enough.
+Bearing walls are concrete ones, and masonry in storeys without columns (elsewhere it is infill).
+A beam end needs a column, a bearing wall or another beam's span, or the beam goes on past a
+support; a slab may reach 1.5 m beyond what carries it. One missing column is one finding. The
+lowest level with columns or bearing walls stands on the ground; foundations are not looked at.
 
 `bimowl clash` finds walls, slabs, columns, beams and stairs whose solids overlap by more than
 1 mm (C0001, located on the first element). These contacts are how a building is made and are

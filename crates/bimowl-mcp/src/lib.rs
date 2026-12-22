@@ -126,6 +126,12 @@ const TOOLS: &[Tool] = &[
         args: &[model(), SET, OPTION, JSON],
     },
     Tool {
+        name: "structure",
+        about: "Load path: what columns, bearing walls, beam ends and slabs rest on, and the \
+                gaps, located on the model. Geometry only, not a structural check.",
+        args: &[model(), SET, OPTION, JSON],
+    },
+    Tool {
         name: "qto",
         about: "Quantity takeoff (m, m2, m3, pcs), net of openings, after wall joins.",
         args: &[

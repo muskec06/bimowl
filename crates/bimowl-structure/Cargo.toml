@@ -1,0 +1,17 @@
+[package]
+name = "bimowl-structure"
+description = "Load path of bimowl models: what every column, beam, wall and slab rests on. Geometry only, no structural analysis. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true

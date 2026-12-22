@@ -7,7 +7,6 @@
 //! - W0501 collinear walls overlap
 //! - W0502 wall end touches no wall and no column
 //! - W0503 door, window or opening reaches past the end of its (joined) wall
-//! - W0504 column has no column below it
 //! - W0505 spaces overlap (a room inside a flat, a space of another usage, is fine)
 //! - W0506 stair has no slab opening on the level it climbs to
 //! - W0507 element lies outside the grid (more than 1 m beyond its outer axes)
@@ -18,6 +17,8 @@
 //! - W0512 shot does not show the building
 //! - W0513 sun below the horizon in a shot
 //! - W0514 tree grows into the building
+//!
+//! W0504 and W0515 to W0517, the load path, are in bimowl-structure.
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
@@ -280,32 +281,6 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 ),
                 "move it along the wall (at) away from the corner",
             );
-        }
-    }
-    // W0504: columns without a column below
-    let order: Vec<&str> = p.levels.iter().map(|l| l.name.as_str()).collect();
-    let lowest = order
-        .iter()
-        .position(|l| columns.contains_key(l))
-        .unwrap_or(order.len());
-    for (li, l) in order.iter().enumerate() {
-        if li <= lowest {
-            continue;
-        }
-        let below = columns.get(order[li - 1]).map(Vec::as_slice).unwrap_or(&[]);
-        for (i, c) in columns.get(l).map(Vec::as_slice).unwrap_or(&[]) {
-            if !below.iter().any(|(_, b)| len(sub(*b, *c)) < TOUCH) {
-                warn(
-                    *i,
-                    "W0504",
-                    format!(
-                        "column {} has no column below it on {} (load path; pre-sizing only)",
-                        p.elements[*i].id(),
-                        order[li - 1]
-                    ),
-                    "add the column below, or carry it on a transfer beam on purpose",
-                );
-            }
         }
     }
     // W0505: overlapping spaces

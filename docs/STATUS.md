@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-9/01-load-path
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-9/02-tributary-areas
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-8-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8
 
@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-load-path](steps/phase-9/01-load-path.md) | pending | |
+| [01-load-path](steps/phase-9/01-load-path.md) | done | PENDING901 |
 | [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | pending | |
 | [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | pending | |
 | [04-analytical-model](steps/phase-9/04-analytical-model.md) | pending | |
@@ -37,6 +37,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-10-plan](steps/phase-9/06-phase-10-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-9/01-load-path — done (PENDING901)
+- What exists: crate `bimowl-structure` (`path(p, g) -> Path{columns, walls, beams, slabs}` with `On::Ground|Element(i)`, `findings`); W0504, W0515, W0516, W0517 in `check`; `bimowl structure [--json]` and the MCP tool
+- Next step will use: `Path.slabs[].on`, `Path.columns`, geometry prisms with holes; new language line for loads and `density` on types (core lang + LANGUAGE.md)
+- Run: `cargo run -q -p bimowl-cli -- structure examples/tower-30`
+- Decision: D-070
+- Open: doors under a beam end, slab voids' edges and foundations are not looked at; a bearing wall that touches one column counts as carried
 
 ### phase-8/08-phase-9-plan — done (f55fd07)
 - What exists: docs/steps/phase-9/01…06; eval task residential-sales (balconies, looks, site, trees, two shots) with `expect` in task.json (scripts/eval.py `shows`), live runs haiku-1 and sonnet-1
@@ -51,13 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q --release -p bimowl-cli -- render examples/house --path tour --draft --estimate`
 - Decision: D-069
 - Open: draft of the house (12 s, 144 pictures of 480x270) took 17 min 47 s on 4 CPU cores; final quality is about 25 pictures a second at minutes each, so it needs a GPU or many machines (owner's decision); no way through doors
-
-### phase-8/06b-trees — done (f0fdd29)
-- What exists: `site trees`; core `Trees`; geom `site::trees(p) -> Vec<Tree{name, at, z, height, side}>`, stand-in bodies `tree.N.stem|low|middle|top`; assets/models.txt, `assets::models()`, `Model::file`; render.py `plant`; W0514
-- Next step will use: `Project` paths (`Tour`), `shots::camera`, `blocked`; `job` for one camera, render.py (scene set-up once, then many cameras); `untitled`
-- Run: `cargo run -q --release -p bimowl-cli -- render examples/residential-6 --shot street`
-- Decision: D-068
-- Open: full 159 s (residential-6 street), 155 s (tower-30 plaza, 1200x1800); no people; `blocked` does not know the trees
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -371,6 +371,10 @@ fn reading_commands_accept_ifc() {
         assert_eq!(with(&ifc), with(&house), "{args:?}");
     }
     assert!(run(&["clash", &ifc]).contains("45 elements, 0 clashes"));
+    assert_eq!(run(&["structure", &ifc]), run(&["structure", &house]));
+    assert!(
+        run(&["structure", &ifc]).contains("bearing walls     14: 5 on the ground, 9 on walls")
+    );
     assert!(run(&["stats", &ifc]).contains("wall"));
     assert!(run(&["show", &ifc, "L00/wall/1.*"]).contains("house.IFC:"));
     let svg = dir.join("p.svg");

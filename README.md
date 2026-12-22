@@ -72,6 +72,7 @@ bimowl draw examples/house --elevation north    # also --section S1 (declared in
 bimowl import other.ifc --stats               # what bimowl understands of a foreign IFC4 file
 bimowl qto other.ifc                          # check, cost, clash, draw, … take an .ifc too
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
+bimowl structure examples/tower-30   # what everything rests on, and gaps in the load path
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities
 bimowl where examples/tower-30 main.bimowl:50   # what one source line makes
@@ -81,7 +82,7 @@ bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx
 ```
 
 Agents can drive the same commands through MCP (stdio): `bimowl mcp --root <project dir>`
-serves `check`, `test`, `clash`, `qto`, `cost`, `compare`, `stats`, `show`, `where`, `edit`, `draw`, `build`
+serves `check`, `test`, `clash`, `structure`, `qto`, `cost`, `compare`, `stats`, `show`, `where`, `edit`, `draw`, `build`
 and `preview` as tools with
 the same short output; paths must stay inside the root. Client config:
 `{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.

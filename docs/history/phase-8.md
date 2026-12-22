@@ -91,6 +91,13 @@
 - Decision: D-067
 - Open: full 1920x1080 on 4 CPU cores: 138 s outside, 528 s inside (128 samples); draft 15 s and up to 49 s; Plaster001's real size is an estimate; no interior finishes, rooms look like a bare shell
 
+### phase-8/06b-trees — done (f0fdd29)
+- What exists: `site trees`; core `Trees`; geom `site::trees(p) -> Vec<Tree{name, at, z, height, side}>`, stand-in bodies `tree.N.stem|low|middle|top`; assets/models.txt, `assets::models()`, `Model::file`; render.py `plant`; W0514
+- Next step will use: `Project` paths (`Tour`), `shots::camera`, `blocked`; `job` for one camera, render.py (scene set-up once, then many cameras); `untitled`
+- Run: `cargo run -q --release -p bimowl-cli -- render examples/residential-6 --shot street`
+- Decision: D-068
+- Open: full 159 s (residential-6 street), 155 s (tower-30 plaza, 1200x1800); no people; `blocked` does not know the trees
+
 ## Phase 8 steps
 
 | Step | Status | Commit |

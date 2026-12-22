@@ -6,7 +6,7 @@
 - New crate `bimowl-structure` (no external crates). From the geometry: which column stands on
   which column or wall, what each beam end rests on, which beams and walls carry each slab edge.
 - Warnings, located at the source line: beam end on nothing, slab side on nothing for more than a
-  bay, column that ends below a slab with nothing under it. W0504 moves here; one finding per cause.
+  bay, column that ends below a slab with nothing under it. W0504 moves here (still shown by `check`); one finding per cause.
 - `bimowl structure` prints a summary by default, `--json` for scripts; same as an MCP tool.
 - State in the output and docs that this is geometry, not a structural check (D-009).
 

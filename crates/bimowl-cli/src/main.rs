@@ -59,6 +59,10 @@ Commands:
                      beyond wall joins and normal bearing; a count per kind pair,
                      then the first 20 clashes located on the model. Exit code 1
                      on any clash.
+  structure <file|dir> [--json]
+                     Load path: what columns, bearing walls, beam ends and slabs rest
+                     on, and the gaps (also in `check`). Geometry only, not a
+                     structural check. --json lists every element.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
           [--brief brief.req] [--json]
                      One column per variant: the model as it is, then its `option`
@@ -297,6 +301,15 @@ fn main() -> ExitCode {
             }
         },
         Some("assets") => assets(&args),
+        Some("structure") => match positional(&args) {
+            Some(path) => structure(path, args.iter().any(|a| a == "--json")),
+            None => {
+                eprintln!(
+                    "bimowl structure: missing <file|dir>\n  hint: bimowl structure examples/tower-30"
+                );
+                ExitCode::from(2)
+            }
+        },
         Some("shots") => match positional(&args) {
             Some(path) => shots(path),
             None => {
@@ -331,6 +344,8 @@ fn check(path: &str, lint: bool) -> ExitCode {
     if lint && let Some(p) = &project {
         let g = loaded.geometry(p);
         diags.extend(bimowl_lint::lint(p, &g, &loaded.origins));
+        let path = bimowl_structure::path(p, &g);
+        diags.extend(bimowl_structure::findings(p, &path, &loaded.origins));
         diags.sort_by(|a, b| (&a.file, a.line, a.col).cmp(&(&b.file, b.line, b.col)));
     }
     for d in &diags {
@@ -1255,6 +1270,110 @@ fn clash(path: &str, json: bool) -> ExitCode {
         );
     }
     if found.is_empty() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    }
+}
+
+/// What everything rests on: counts, then the gaps; `--json` has every element.
+fn structure(path: &str, json: bool) -> ExitCode {
+    use bimowl_core::model::Kind;
+    use bimowl_structure::On;
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    let g = loaded.geometry(p);
+    let way = bimowl_structure::path(p, &g);
+    let gaps = bimowl_structure::findings(p, &way, &loaded.origins);
+    if json {
+        let on = |on: &[On]| {
+            let names: Vec<String> = on
+                .iter()
+                .map(|x| match x {
+                    On::Ground => "\"ground\"".to_string(),
+                    On::Element(i) => format!("\"{}\"", p.elements[*i].id()),
+                })
+                .collect();
+            format!("[{}]", names.join(","))
+        };
+        let one = |(i, x): &(usize, Vec<On>)| {
+            format!("{{\"id\":\"{}\",\"on\":{}}}", p.elements[*i].id(), on(x))
+        };
+        let columns: Vec<String> = way.columns.iter().map(one).collect();
+        let walls: Vec<String> = way.walls.iter().map(one).collect();
+        let slabs: Vec<String> = way
+            .slabs
+            .iter()
+            .map(|s| one(&(s.slab, s.on.clone())))
+            .collect();
+        let beams: Vec<String> = way
+            .beams
+            .iter()
+            .map(|(i, [a, b])| {
+                format!(
+                    "{{\"id\":\"{}\",\"start\":{},\"end\":{}}}",
+                    p.elements[*i].id(),
+                    on(a),
+                    on(b)
+                )
+            })
+            .collect();
+        println!(
+            "{{\"columns\":[{}],\"walls\":[{}],\"beams\":[{}],\"slabs\":[{}],\"findings\":{}}}",
+            columns.join(","),
+            walls.join(","),
+            beams.join(","),
+            slabs.join(","),
+            gaps.len()
+        );
+    } else {
+        // counted by the first thing something rests on
+        let count = |name: &str, all: &mut dyn Iterator<Item = &Vec<On>>| {
+            let (mut n, mut by) = (0, std::collections::BTreeMap::<&str, usize>::new());
+            for on in all {
+                n += 1;
+                let what = match on.first() {
+                    None => "nothing",
+                    Some(On::Ground) => "the ground",
+                    Some(On::Element(i)) => match p.elements[*i].kind() {
+                        Kind::Column => "columns",
+                        Kind::Wall => "walls",
+                        _ => "beams",
+                    },
+                };
+                *by.entry(what).or_default() += 1;
+            }
+            if n > 0 {
+                let by: Vec<String> = by.iter().map(|(k, v)| format!("{v} on {k}")).collect();
+                println!("  {name:<14} {n:>5}: {}", by.join(", "));
+            }
+        };
+        println!("load path (geometry only, not a structural check)");
+        count("columns", &mut way.columns.iter().map(|x| &x.1));
+        count("bearing walls", &mut way.walls.iter().map(|x| &x.1));
+        count("beam ends", &mut way.beams.iter().flat_map(|x| &x.1));
+        let on_ground = |s: &&bimowl_structure::SlabPath| s.on.first() == Some(&On::Ground);
+        let grounded = way.slabs.iter().filter(on_ground).count();
+        let held = |s: &&bimowl_structure::SlabPath| !on_ground(s) && !s.on.is_empty();
+        println!(
+            "  {:<14} {:>5}: {grounded} on the ground, {} carried, {} on nothing",
+            "slabs",
+            way.slabs.len(),
+            way.slabs.iter().filter(held).count(),
+            way.slabs.iter().filter(|s| s.on.is_empty()).count()
+        );
+        for d in &gaps {
+            println!("{d}");
+        }
+        match (way.columns.is_empty() && way.walls.is_empty(), gaps.len()) {
+            (true, _) => println!("structure: no columns or bearing walls yet"),
+            (_, 0) => println!("structure: no gaps"),
+            (_, n) => println!("structure: {n} findings"),
+        }
+    }
+    if gaps.is_empty() {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)

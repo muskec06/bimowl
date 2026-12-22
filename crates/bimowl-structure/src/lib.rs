@@ -1,0 +1,471 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Load path: what every column, bearing wall, beam and slab rests on, read from the geometry.
+//! It says what touches what, not whether it is strong enough; no engineering (D-009).
+//!
+//! - W0504 column stands on no column and no bearing wall
+//! - W0515 beam end rests on nothing
+//! - W0516 slab side is free for more than a bay
+//! - W0517 bearing wall stands on nothing
+//!
+//! Bearing walls are concrete ones, and masonry in storeys without columns; elsewhere masonry is
+//! infill. Curtain walls and other materials never bear.
+
+use bimowl_core::diag::Diagnostic;
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_geom::poly::inside;
+use bimowl_geom::{Geometry, Prism, Profile};
+use std::collections::{BTreeMap, HashSet};
+
+/// Distances under this (mm) count as touching.
+const TOUCH: Mm = 1.0;
+/// A beam end or a column foot may lie this far beside what carries it.
+const BESIDE: Mm = 50.0;
+/// Room for the slab and beam between the head of a column and the foot of the next.
+const SEAT: Mm = 1000.0;
+/// A slab may reach this far beyond what carries it.
+const OVERHANG: Mm = 1500.0;
+/// Distance of the points looked at along a slab side.
+const STEP: Mm = 250.0;
+/// Longest free slab side without a grid to compare with.
+const NO_GRID: Mm = 8000.0;
+
+/// What something rests on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum On {
+    Ground,
+    /// Index in `Project::elements`.
+    Element(usize),
+}
+
+/// A stretch of a slab's outline with nothing under it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Free {
+    pub from: Point2,
+    pub to: Point2,
+    pub length: Mm,
+}
+
+/// What a slab rests on, and where its outline is free for more than a bay.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlabPath {
+    pub slab: usize,
+    pub on: Vec<On>,
+    pub free: Vec<Free>,
+}
+
+/// What every carrying element rests on; indices point into `Project::elements`. An empty list
+/// means nothing is there.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Path {
+    pub columns: Vec<(usize, Vec<On>)>,
+    pub walls: Vec<(usize, Vec<On>)>,
+    /// Start and end of each beam.
+    pub beams: Vec<(usize, [Vec<On>; 2])>,
+    /// Balconies hang on their floor and are left out.
+    pub slabs: Vec<SlabPath>,
+}
+
+struct Body<'a> {
+    i: usize,
+    kind: Kind,
+    plan: Vec<&'a Profile>,
+    low: Point2,
+    high: Point2,
+    z0: Mm,
+    z1: Mm,
+}
+
+fn sub(a: Point2, b: Point2) -> Point2 {
+    Point2::new(a.x - b.x, a.y - b.y)
+}
+
+fn len(a: Point2) -> Mm {
+    a.x.hypot(a.y)
+}
+
+fn at(a: Point2, b: Point2, t: f64) -> Point2 {
+    Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+}
+
+/// Distance from `q` to the segment `a`–`b`.
+fn to_segment(q: Point2, a: Point2, b: Point2) -> Mm {
+    let (d, e) = (sub(b, a), sub(q, a));
+    let l2 = d.x * d.x + d.y * d.y;
+    let t = if l2 > 0.0 {
+        ((e.x * d.x + e.y * d.y) / l2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    len(sub(q, at(a, b, t)))
+}
+
+/// Distance from `q` to an area; 0 inside it.
+fn away(q: Point2, plan: &Profile) -> Mm {
+    match plan {
+        Profile::Circle { center, radius } => (len(sub(q, *center)) - radius).max(0.0),
+        Profile::Polygon { outer, .. } if inside(q, outer) => 0.0,
+        Profile::Polygon { outer, .. } => (0..outer.len())
+            .map(|i| to_segment(q, outer[i], outer[(i + 1) % outer.len()]))
+            .fold(f64::MAX, f64::min),
+    }
+}
+
+impl Body<'_> {
+    fn near(&self, q: Point2, reach: Mm) -> bool {
+        q.x > self.low.x - reach
+            && q.x < self.high.x + reach
+            && q.y > self.low.y - reach
+            && q.y < self.high.y + reach
+            && self.plan.iter().any(|s| away(q, s) <= reach)
+    }
+}
+
+fn body<'a>(i: usize, kind: Kind, solids: &'a [Prism]) -> Option<Body<'a>> {
+    let mut b = Body {
+        i,
+        kind,
+        plan: Vec::new(),
+        low: Point2::new(f64::MAX, f64::MAX),
+        high: Point2::new(f64::MIN, f64::MIN),
+        z0: f64::MAX,
+        z1: f64::MIN,
+    };
+    for s in solids {
+        let mut grow = |x: Mm, y: Mm| {
+            b.low = Point2::new(b.low.x.min(x), b.low.y.min(y));
+            b.high = Point2::new(b.high.x.max(x), b.high.y.max(y));
+        };
+        match &s.profile {
+            Profile::Polygon { outer, .. } => outer.iter().for_each(|q| grow(q.x, q.y)),
+            Profile::Circle { center: c, radius } => {
+                grow(c.x - radius, c.y - radius);
+                grow(c.x + radius, c.y + radius);
+            }
+        }
+        b.plan.push(&s.profile);
+        (b.z0, b.z1) = (b.z0.min(s.z0), b.z1.max(s.z1));
+    }
+    (!solids.is_empty()).then_some(b)
+}
+
+/// Reads the load path; `g` is `bimowl_geom::build(p)` or that of an import.
+pub fn path(p: &Project, g: &Geometry) -> Path {
+    let framed: HashSet<&str> = p
+        .elements
+        .iter()
+        .filter(|e| e.kind() == Kind::Column)
+        .map(|e| e.level.as_str())
+        .collect();
+    let bears = |i: usize| match &p.elements[i].data {
+        ElementData::Column(_) => true,
+        ElementData::Wall(w) => p.types.wall.get(&w.wall_type).is_some_and(|t| {
+            t.curtain.is_none()
+                && (t.material == "concrete"
+                    || t.material == "masonry" && !framed.contains(p.elements[i].level.as_str()))
+        }),
+        _ => false,
+    };
+    let (mut posts, mut beams, mut slabs) = (Vec::new(), Vec::new(), Vec::new());
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
+        let Some(b) = body(i, e.kind(), &it.solids) else {
+            continue;
+        };
+        match &e.data {
+            ElementData::Slab(s) if !s.balcony => slabs.push(b),
+            ElementData::Beam(_) => beams.push(b),
+            _ if bears(i) => posts.push(b),
+            _ => {}
+        }
+    }
+    let mut out = Path::default();
+    // nothing stands yet: an early stage, not a mistake
+    let Some(ground) = posts.iter().map(|b| b.z0).reduce(f64::min) else {
+        return out;
+    };
+    let grounded = |z: Mm| z <= ground + TOUCH;
+    // what stands under `q` and reaches up to between `z - seat` and above
+    let under = |q: Point2, z: Mm, seat: Mm| -> Vec<On> {
+        posts
+            .iter()
+            .filter(|b| b.z0 < z - TOUCH && b.z1 >= z - seat - TOUCH && b.near(q, BESIDE))
+            .map(|b| On::Element(b.i))
+            .collect()
+    };
+    for b in &posts {
+        if grounded(b.z0) {
+            let on = vec![On::Ground];
+            match b.kind {
+                Kind::Column => out.columns.push((b.i, on)),
+                _ => out.walls.push((b.i, on)),
+            }
+        } else if b.kind == Kind::Column {
+            let mid = at(b.low, b.high, 0.5);
+            out.columns.push((b.i, under(mid, b.z0, SEAT)));
+        } else if let ElementData::Wall(w) = &p.elements[b.i].data
+            && let Some((s, e)) = p.wall_endpoints(&w.path)
+        {
+            let mut on: Vec<On> = Vec::new();
+            for t in [0.0, 0.25, 0.5, 0.75, 1.0] {
+                for x in under(at(s, e, t), b.z0, SEAT) {
+                    if !on.contains(&x) {
+                        on.push(x);
+                    }
+                }
+            }
+            out.walls.push((b.i, on));
+        }
+    }
+    let line = |i: usize| match &p.elements[i].data {
+        ElementData::Beam(b) => Some((p.grid.resolve(&b.start)?, p.grid.resolve(&b.end)?)),
+        _ => None,
+    };
+    for b in &beams {
+        let Some((s, e)) = line(b.i) else { continue };
+        let carried = |q: Point2| -> Vec<On> {
+            if grounded(b.z1) {
+                return vec![On::Ground];
+            }
+            let mut on = under(q, b.z0, 0.0);
+            // another beam it runs into, away from that beam's own ends
+            on.extend(
+                beams
+                    .iter()
+                    .filter(|o| o.i != b.i && o.z0 < b.z1 - TOUCH && o.z1 > b.z0 + TOUCH)
+                    .filter(|o| o.near(q, BESIDE))
+                    .filter(|o| {
+                        line(o.i).is_some_and(|(x, y)| {
+                            len(sub(q, x)) > 2.0 * BESIDE && len(sub(q, y)) > 2.0 * BESIDE
+                        })
+                    })
+                    .map(|o| On::Element(o.i)),
+            );
+            on
+        };
+        let mut ends = [carried(s), carried(e)];
+        // an overhang: the beam goes on past something that carries it
+        for k in 0..2 {
+            if ends[k].is_empty() && !ends[1 - k].is_empty() {
+                let n = (len(sub(e, s)) / STEP).ceil() as usize;
+                let far = if k == 0 { e } else { s };
+                ends[k] = (1..n)
+                    .map(|j| at(s, e, j as f64 / n as f64))
+                    .filter(|q| len(sub(*q, far)) > SEAT)
+                    .map(|q| under(q, b.z0, 0.0))
+                    .find(|on| !on.is_empty() && on.iter().all(|x| !ends[1 - k].contains(x)))
+                    .unwrap_or_default();
+            }
+        }
+        out.beams.push((b.i, ends));
+    }
+    let bay = [&p.grid.x, &p.grid.y]
+        .iter()
+        .flat_map(|axes| axes.windows(2))
+        .map(|w| (w[1].position - w[0].position).abs())
+        .reduce(f64::max)
+        .unwrap_or(NO_GRID);
+    for b in &slabs {
+        let (mut on, mut free) = (Vec::new(), Vec::new());
+        if grounded(b.z1) {
+            on.push(On::Ground);
+        } else {
+            let carriers: Vec<&Body> = posts
+                .iter()
+                .filter(|o| o.z0 < b.z0 - TOUCH && o.z1 >= b.z0 - TOUCH)
+                .chain(
+                    beams
+                        .iter()
+                        .filter(|o| o.z1 >= b.z0 - TOUCH && o.z1 <= b.z1 + TOUCH),
+                )
+                .filter(|o| {
+                    o.low.x < b.high.x + BESIDE
+                        && o.high.x > b.low.x - BESIDE
+                        && o.low.y < b.high.y + BESIDE
+                        && o.high.y > b.low.y - BESIDE
+                })
+                .collect();
+            on.extend(carriers.iter().map(|o| On::Element(o.i)));
+            let beside: Vec<&Body> = slabs
+                .iter()
+                .filter(|o| o.i != b.i && o.z1 > b.z0 && o.z0 < b.z1)
+                .collect();
+            if let Some(Profile::Polygon { outer, .. }) = b.plan.first() {
+                free = sides(outer, bay, |q| {
+                    carriers.iter().any(|o| o.near(q, OVERHANG))
+                        || beside.iter().any(|o| o.near(q, BESIDE))
+                });
+            }
+        }
+        out.slabs.push(SlabPath {
+            slab: b.i,
+            on,
+            free,
+        });
+    }
+    out
+}
+
+/// Stretches of the closed outline longer than `bay` where `held` is false.
+fn sides(outline: &[Point2], bay: Mm, held: impl Fn(Point2) -> bool) -> Vec<Free> {
+    let mut marks: Vec<(Point2, Mm, bool)> = Vec::new();
+    let mut run = 0.0;
+    for (i, a) in outline.iter().enumerate() {
+        let b = outline[(i + 1) % outline.len()];
+        let l = len(sub(b, *a));
+        let n = (l / STEP).ceil().max(1.0);
+        for j in 0..n as usize {
+            let q = at(*a, b, j as f64 / n);
+            marks.push((q, run + l * j as f64 / n, held(q)));
+        }
+        run += l;
+    }
+    // start behind something that holds, so that no stretch is torn at the first corner
+    let Some(first) = marks.iter().position(|m| m.2) else {
+        let start = marks.first().map(|m| m.0);
+        return start
+            .filter(|_| run > bay)
+            .map(|q| Free {
+                from: q,
+                to: q,
+                length: run,
+            })
+            .into_iter()
+            .collect();
+    };
+    let n = marks.len();
+    let mut out = Vec::new();
+    let mut begin: Option<usize> = None;
+    for k in 1..=n {
+        let j = (first + k) % n;
+        match (marks[j].2, begin) {
+            (false, None) => begin = Some(j),
+            (true, Some(b)) => {
+                let length = (marks[j].1 - marks[b].1).rem_euclid(run);
+                if length > bay {
+                    out.push(Free {
+                        from: marks[b].0,
+                        to: marks[(j + n - 1) % n].0,
+                        length,
+                    });
+                }
+                begin = None;
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The grid crossing next to `q`, or its coordinates in metres without a grid.
+fn place(p: &Project, q: Point2) -> String {
+    let near = |axes: &[bimowl_core::model::Axis], v: Mm| {
+        axes.iter()
+            .min_by(|a, b| (a.position - v).abs().total_cmp(&(b.position - v).abs()))
+            .map(|a| a.name.clone())
+    };
+    match (near(&p.grid.x, q.x), near(&p.grid.y, q.y)) {
+        (Some(x), Some(y)) => format!("{x}/{y}"),
+        _ => format!("{:.1} {:.1} m", q.x / 1000.0, q.y / 1000.0),
+    }
+}
+
+/// Warnings for gaps in the load path, one per cause: beam ends that miss the same column are one
+/// finding, and so are the column and the beams above it. `origins` as for `bimowl_lint::lint`.
+pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    let mut warn = |i: usize, code: &'static str, msg: String, hint: &str| {
+        let (f, l, c) = origins.get(i).cloned().unwrap_or_default();
+        out.push(Diagnostic::warning(f, l, c, code, msg).with_hint(hint));
+    };
+    let id = |i: usize| p.elements[i].id();
+    let spot = |i: usize, q: Point2| {
+        let mm = |v: Mm| v.round() as i64;
+        (p.elements[i].level.as_str(), mm(q.x), mm(q.y))
+    };
+    let mut loose: BTreeMap<(&str, i64, i64), (Point2, Vec<usize>)> = BTreeMap::new();
+    for (i, ends) in &path.beams {
+        if let ElementData::Beam(b) = &p.elements[*i].data {
+            for (a, on) in [&b.start, &b.end].into_iter().zip(ends) {
+                if let (true, Some(q)) = (on.is_empty(), p.grid.resolve(a)) {
+                    let e = loose.entry(spot(*i, q)).or_insert((q, Vec::new()));
+                    e.1.push(*i);
+                }
+            }
+        }
+    }
+    for (i, on) in &path.columns {
+        if let (true, ElementData::Column(c)) = (on.is_empty(), &p.elements[*i].data) {
+            let ends = p
+                .grid
+                .resolve(&c.at)
+                .and_then(|q| loose.remove(&spot(*i, q)))
+                .map_or(0, |x| x.1.len());
+            let also = match ends {
+                0 => String::new(),
+                1 => "; a beam ends there too".to_string(),
+                n => format!("; {n} beams end there too"),
+            };
+            warn(
+                *i,
+                "W0504",
+                format!(
+                    "column {} stands on no column or bearing wall{also}",
+                    id(*i)
+                ),
+                "add the column below, or carry it on a transfer beam on purpose",
+            );
+        }
+    }
+    for (q, beams) in loose.values() {
+        let also = match beams.len() {
+            1 => String::new(),
+            n => format!(" (and {} more there)", n - 1),
+        };
+        warn(
+            beams[0],
+            "W0515",
+            format!(
+                "beam {} ends on nothing at {}{also}",
+                id(beams[0]),
+                place(p, *q)
+            ),
+            "add a column on the level below, or end it on a beam or bearing wall",
+        );
+    }
+    for (i, on) in &path.walls {
+        if on.is_empty() {
+            warn(
+                *i,
+                "W0517",
+                format!("bearing wall {} stands on no wall or column", id(*i)),
+                "add the wall below; a wall that carries nothing can be gypsum",
+            );
+        }
+    }
+    for s in &path.slabs {
+        // one per slab, with its longest free stretch
+        let Some(f) = s.free.iter().max_by(|a, b| a.length.total_cmp(&b.length)) else {
+            continue;
+        };
+        let more = match s.free.len() {
+            1 => String::new(),
+            n => format!(" (and {} more stretches)", n - 1),
+        };
+        warn(
+            s.slab,
+            "W0516",
+            format!(
+                "slab {} is free along {:.1} m from {} to {}{more}",
+                id(s.slab),
+                f.length / 1000.0,
+                place(p, f.from),
+                place(p, f.to)
+            ),
+            "carry the edge with columns, a beam or a bearing wall on the level below",
+        );
+    }
+    bimowl_core::resolve::finish_diags(out)
+}
+
+#[cfg(test)]
+mod tests;
