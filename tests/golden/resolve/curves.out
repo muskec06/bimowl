@@ -24,6 +24,5 @@ L00/door/main D90 in front at 4000
 L00/window/f.1 F12 in front at 3746.715
 L00/window/f.2 F12 in front at 8693.43
 L00/window/f.3 F12 in front at 13640.145
-curves.bimowl:5:7 warning W0101 level L01 has no template and no override
-  hint: add `use <template>` to the level
-ok with 1 warning: 2 levels, 16 walls, 1 door, 3 windows, 1 railing
+L01/beam/bow W5 (0,0)-(18000,0) arc 2000 top -100
+ok: 2 levels, 16 walls, 1 beam, 1 door, 3 windows, 1 railing

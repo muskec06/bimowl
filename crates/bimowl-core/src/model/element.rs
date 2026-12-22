@@ -125,6 +125,8 @@ pub struct Beam {
     pub start: Anchor,
     pub end: Anchor,
     pub top_offset: Mm,
+    /// How far its middle is to the right of the straight way, on an arc; 0: straight.
+    pub rise: Mm,
 }
 
 /// What an opening cuts.

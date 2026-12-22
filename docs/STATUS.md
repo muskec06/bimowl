@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/02-renderer-export
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/01h-inclined-columns
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -38,6 +38,10 @@ Rules: CLAUDE.md → "Session routine".
 | [01d-podium-example](steps/phase-10/01d-podium-example.md) | done | 9bc5df4 |
 | [01e-round-outlines](steps/phase-10/01e-round-outlines.md) | done | 6d50585 |
 | [01f-curved-walls](steps/phase-10/01f-curved-walls.md) | done | 6b0dc12 |
+| [01g-curved-beams](steps/phase-10/01g-curved-beams.md) | done | PENDING01G |
+| [01h-inclined-columns](steps/phase-10/01h-inclined-columns.md) | pending | |
+| [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | pending | |
+| [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
@@ -45,6 +49,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/01g-curved-beams — done (PENDING01G)
+- What exists: `Beam::rise`, `Project::beam_track`; structure works on `Track` (spans, levers, analytical pieces); `R <mm>` labels in draw `annotate`; tests/fixtures/round with an arched edge beam
+- Next step will use: `Slope` (bimowl-geom slope.rs) and its uses in IFC, GLB, section; `posts`, `take_down_on` (bimowl-structure)
+- Run: `cargo run -q -p bimowl-cli -- structure tests/fixtures/round`
+- Decision: D-086
+- Open: twisting of curved beams is not looked at; ring beams are written in pieces
 
 ### phase-10/01f-curved-walls — done (6b0dc12)
 - What exists: `Track` (`at`, `local`, `strip`, `points`), `WallPath::Arc`, `Project::wall_track` (bimowl-core); `arc` and `circle` for walls and railings; `bows` in ifcin recover.rs; `bends` (true arcs in plan and DXF)
@@ -59,14 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- qto tests/fixtures/round`
 - Decision: D-084
 - Open: a round floor has no round façade or edge beam yet (01f); shading in the GLB is faceted; an imported IFC keeps chords, not arcs
-
-### phase-10/01d-podium-example — done (9bc5df4)
-- What exists: examples/podium-tower (16 levels, ramps, bays, cut corner, transfer beams) in check.sh, CI and the tests over examples; evals/tasks/podium-new; `seen_file` in scripts/eval-live.py; W0502 knows ramps; `Drawing::bounds` and section bubbles fixed
-- Next step will use: bimowl-glb writer, examples/podium-tower as test model
-- Run: `cargo run -q -p bimowl-cli -- test examples/podium-tower --final`
-- Decision: D-083
-- Open: live runs on podium-new: Sonnet 1 of 2 (the failure is a lost record, not the design), Haiku 0 of 2 (parking layout; first run also the transfer beams, before the W0504 hint named the level); `check` does not see whether a car can turn into a ramp; tower-30 reaches its stairs through the lift shaft
-- Open: what such buildings still need, with estimates, is in docs/steps/phase-10/06-phase-11-plan.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

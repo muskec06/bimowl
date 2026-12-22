@@ -3,8 +3,8 @@
 //! Transfer beams: a column or bearing wall that starts on a beam. Its load goes to what holds
 //! the beam on both sides of it, by the lever rule, each span as simply supported (D-080).
 
-use crate::{BESIDE, Body, On, Path, TOUCH, Weight, at, body, len, sub};
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use crate::{BESIDE, Body, On, Path, TOUCH, Weight, at, body};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
 use bimowl_geom::Geometry;
 use std::collections::{BTreeMap, HashMap};
 
@@ -60,23 +60,19 @@ impl<'a> Beams<'a> {
         }
     }
 
-    fn line(&self, i: usize) -> Option<(Point2, Point2, Mm)> {
+    fn line(&self, i: usize) -> Option<Track> {
         let ElementData::Beam(b) = &self.p.elements[i].data else {
             return None;
         };
-        let (s, e) = (self.p.grid.resolve(&b.start)?, self.p.grid.resolve(&b.end)?);
-        Some((s, e, len(sub(e, s))))
+        self.p.beam_track(b)
     }
 
     /// What holds beam `i`, with the distance from its start.
     pub fn holds(&self, i: usize) -> Vec<(Mm, usize)> {
-        let (Some((s, e, l)), Some(me)) = (self.line(i), &self.bodies[i]) else {
+        let (Some(line), Some(me)) = (self.line(i), &self.bodies[i]) else {
             return Vec::new();
         };
-        let x = |q: Point2| {
-            let (d, v) = (sub(e, s), sub(q, s));
-            (d.x * v.x + d.y * v.y) / l.max(1e-9)
-        };
+        let l = line.length();
         let mut out: Vec<(Mm, usize)> = Vec::new();
         let mut hold = |v: Mm, o: usize| {
             if !out.iter().any(|h| (h.0 - v).abs() < 2.0 * BESIDE) {
@@ -90,15 +86,15 @@ impl<'a> Beams<'a> {
             }
             match b.kind {
                 Kind::Column => {
-                    let v = x(at(b.low, b.high, 0.5)).clamp(0.0, l);
-                    if b.near(at(s, e, v / l), BESIDE) {
+                    let v = line.local(at(b.low, b.high, 0.5)).0.clamp(0.0, l);
+                    if b.near(line.at(v, 0.0).0, BESIDE) {
                         hold(v, o);
                     }
                 }
                 // along the beam it holds from its first to its last point there
                 _ => {
                     let n = (l / 100.0).ceil().max(1.0) as usize;
-                    let on = |k: &usize| b.near(at(s, e, *k as f64 / n as f64), 0.0);
+                    let on = |k: &usize| b.near(line.at(l * *k as f64 / n as f64, 0.0).0, 0.0);
                     let (a, c) = ((0..=n).find(on), (0..=n).rev().find(on));
                     if let Some((a, c)) = a.zip(c) {
                         let (a, c) = (a as f64 / n as f64 * l, c as f64 / n as f64 * l);
@@ -132,21 +128,19 @@ impl<'a> Beams<'a> {
     }
 
     fn step(&self, i: usize, q: Point2, share: f64, way: &mut Way, deep: usize) {
-        let Some((s, e, l)) = self.line(i) else {
+        let Some(line) = self.line(i) else {
             return;
         };
         let holds = self.holds(i);
         if holds.is_empty() || deep > DEEP {
             return;
         }
-        let d = sub(e, s);
-        let v = sub(q, s);
-        let x = ((d.x * v.x + d.y * v.y) / l.max(1e-9)).clamp(0.0, l);
+        let x = line.local(q).0.clamp(0.0, line.length());
         way.on.push((i, x, share));
         for (k, part) in levers(&holds, x) {
             let (at_x, o) = holds[k];
             if self.ends.contains_key(&o) {
-                self.step(o, at(s, e, at_x / l), share * part, way, deep + 1);
+                self.step(o, line.at(at_x, 0.0).0, share * part, way, deep + 1);
             } else {
                 way.feet.push((o, share * part));
             }

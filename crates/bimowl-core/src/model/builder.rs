@@ -221,6 +221,7 @@ impl ProjectBuilder {
             start: Anchor::at(gref(start)),
             end: Anchor::at(gref(end)),
             top_offset: 0.0,
+            rise: 0.0,
         };
         self.element(level, name, ElementData::Beam(b))
     }

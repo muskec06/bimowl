@@ -253,12 +253,14 @@ Meaning of the clauses:
 - `arc 2000` after a corner of an `outline` bows the edge to the next corner: its middle is 2000 mm
   outside the straight edge (`arc -500`: inside). `circle <point> radius <n>` is a whole circle.
   IFC and DXF get true arcs. Everything else works with chords at most 10 mm off that enclose the
-  true area, so areas and volumes are those of the arc. Beams are straight.
+  true area, so areas and volumes are those of the arc. Plans tell each radius once.
 - Walls and railings bow the same way: `arc 2000` before a `to` puts the middle of that stretch
   2000 mm to the right of the straight way (`arc -500`: to the left), in a `loop` outside of it.
   Doors and windows go `in <name>` with `at` or `count`, measured along the arc; `on <axis>` finds
   straight walls only. A curtain wall has flat panes between its mullions, all alike. The radius is
   at least 500 mm.
+- `beam B40 from A/1 arc 2000 to D/1 as bow` is one beam over all the columns under it; its spans
+  are measured along the arc. Twisting is not looked at.
 - `parking` is a row of bays side by side: the line is their back, `aisle` the side cars come from
   and how wide it is to be (6000 if not said; W0522 if something stands in it), `size` the width
   along the row and the depth of a bay. A line in a wall means the face of the wall. You do not

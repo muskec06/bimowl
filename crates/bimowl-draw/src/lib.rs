@@ -9,7 +9,7 @@
 //! lines, the level's slab edges, slab voids and stair steps below the cut are drawn in
 //! projection, plus grid lines with bubbles and space labels.
 
-use bimowl_core::model::{Arc, ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{Arc, ElementData, Kind, Mm, OpeningHost, Point2, Project, Track};
 use bimowl_core::resolve::count;
 use bimowl_geom::poly::covers;
 use bimowl_geom::{Geometry, Item, Profile};
@@ -949,6 +949,47 @@ fn annotate(
             .collect();
         let c = at[field.take(&places, 0.0)];
         d.push("A-STAIR", Some(id), Shape::Text(c, TEXT, text.into()));
+    }
+    // the radius of each circle that walls, floors or holes follow, once
+    let mut told: Vec<(Point2, f64)> = Vec::new();
+    for (i, it) in on {
+        let arcs = match &p.elements[*i].data {
+            ElementData::Wall(w) => p
+                .wall_track(&w.path)
+                .and_then(|x| x.arc)
+                .into_iter()
+                .collect(),
+            ElementData::Slab(_) | ElementData::Space(_) => it.arcs.clone(),
+            ElementData::Opening(o) if matches!(o.host, OpeningHost::Slab { .. }) => {
+                it.arcs.clone()
+            }
+            _ => Vec::new(),
+        };
+        for arc in arcs {
+            let (o, r) = (arc.center(), arc.radius());
+            if told
+                .iter()
+                .any(|t| len(sub(t.0, o)) < 10.0 && (t.1 - r).abs() < 10.0)
+            {
+                continue;
+            }
+            told.push((o, r));
+            let (h, text) = (TEXT * 0.7, format!("R {r:.0}"));
+            let line = Track::bow(arc.a, arc.b, arc.rise());
+            let mut at = Vec::new();
+            for (k, share) in [0.5, 0.35, 0.65, 0.2, 0.8].into_iter().enumerate() {
+                for off in [1.5, -1.5, 2.5, -2.5, 4.0, -4.0] {
+                    let q = line.at(line.length() * share, off * size(h)).0;
+                    at.push((q, k as f64 + f64::abs(off)));
+                }
+            }
+            let places: Vec<_> = at
+                .iter()
+                .map(|(c, own)| (vec![labels::text_box(*c, h, &text, n)], *own))
+                .collect();
+            let at = at[field.take(&places, margin)].0;
+            d.push("A-ANNO", Some(&it.id.to_string()), Shape::Text(at, h, text));
+        }
     }
     // door and window tags: the type name beside the opening
     let mid = {

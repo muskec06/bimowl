@@ -14,9 +14,6 @@
 | What | Now | Work | Sessions |
 | --- | --- | --- | ---: |
 | Rotated grid | walls, beams and slabs at an angle by points only | a second `grid` with origin and angle, axis names of its own, bubbles and dimensions along it | 3 |
-| Inclined columns | not possible | `column … to <point>` through a level, leaning body (as `Slope`), section cut, thrust noted but not calculated | 2 |
-| Sloped slabs, pitched roofs | ramps only | slab with a height per corner or a fall, walls and columns cut under it, volumes | 3 |
-| Curved ramps | straight ramps | helical body, slope on the centre line, headroom | 2 |
 | Split levels | whole storeys | a slab at an offset from its level; what then rests on what | 2 |
 
 **Done when:** phase-11 step files exist, STATUS points at phase-11/01, report pushed.

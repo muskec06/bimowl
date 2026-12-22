@@ -418,8 +418,10 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             }
             Kind::Beam => {
                 let b = long_band(&it.solids).eastward();
-                let (start, end) = b.ends();
-                let (width, depth) = (b.width(), z1 - z0);
+                let bent = bow(&it.solids);
+                let (start, end) = bent.map_or(b.ends(), |(x, _)| (x.a, x.b));
+                let (width, depth) = (bent.map_or(b.width(), |x| x.1), z1 - z0);
+                let rise = bent.and_then(|x| x.0.arc).map_or(0.0, |a| a.rise());
                 ElementData::Beam(Beam {
                     beam_type: file_type(
                         &mut t.beam,
@@ -433,6 +435,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     start: anchor(start),
                     end: anchor(end),
                     top_offset: z1 - elevation,
+                    rise,
                 })
             }
             Kind::Door => ElementData::Door(Door {

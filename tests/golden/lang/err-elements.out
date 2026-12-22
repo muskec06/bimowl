@@ -20,4 +20,4 @@ err-elements.bimowl:11:26 error E0011 expected `,`, found number 200
 err-elements.bimowl:12:9 error E0020 space needs a usage such as office
   hint: e.g. space office within A/1 .. C/2
 err-elements.bimowl:13:20 error E0019 `extra` is not allowed on beam
-  hint: beam takes: along, from, to, drop, as
+  hint: beam takes: along, from, to, arc, drop, as

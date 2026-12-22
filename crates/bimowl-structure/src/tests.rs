@@ -594,3 +594,39 @@ override L01
     assert!(a.surfaces.iter().filter(bent).count() > 5);
     assert_eq!(a.loose(), Vec::<usize>::new());
 }
+
+/// A curved beam spans along its arc from post to post and hands over all it carries.
+#[test]
+fn a_curved_beam_rests_on_its_columns() {
+    let src = "building \"T\"
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use t
+level L01 at 3000
+type column C40 section 400x400 material concrete
+type beam B40 section 400x600 material concrete
+type slab S20 thickness 200 material concrete
+load * live 2
+template t
+  column C40 at */*
+  column C40 at B/1+(0,-2000) as tip
+override L01
+  slab S20 outline A/1 arc 2000 C/1 C/2 A/2 as top
+  beam B40 from A/1 arc 2000 to C/1 as bow
+  beam B40 along 2, A, C
+";
+    let (p, path, _) = read(src);
+    let of = |name: &str| p.elements.iter().position(|e| e.name == name).unwrap();
+    let ends = &path.beams.iter().find(|b| b.0 == of("bow")).unwrap().1;
+    assert!(ends.iter().all(|on| !on.is_empty()));
+    let g = bimowl_geom::build(&p);
+    let all = check(&p, &g, &path, &take_down(&p, &g));
+    let bow = all.iter().find(|c| c.element == of("bow")).unwrap();
+    // r = 10 m, half the arc is 6435 mm, less half a column at each end
+    assert!((bow.from - 6035.0).abs() < 80.0, "{}", bow.from);
+    let (_, a, down) = frame_of(src);
+    same_total(&a, &down);
+    assert_eq!(a.loose(), Vec::<usize>::new());
+    let bent = a.members.iter().filter(|m| m.name.contains("/bow#"));
+    assert!(bent.count() > 5);
+}

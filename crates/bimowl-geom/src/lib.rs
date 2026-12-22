@@ -429,10 +429,12 @@ pub fn build(p: &Project) -> Geometry {
                     Some(Section::Circle { diameter }) => (diameter, diameter),
                     None => (0.0, 0.0),
                 };
-                let (a, e2) = (cx.pt(&b.start), cx.pt(&b.end));
+                let line = Track::bow(cx.pt(&b.start), cx.pt(&b.end), b.rise);
                 let top = z + b.top_offset;
+                let (ring, round) = line.strip((-w / 2.0, w / 2.0), 0.0, line.length());
+                arcs.extend(round);
                 solids.push(Prism {
-                    profile: Profile::poly(band(a, e2, w, 0.0, dist(a, e2))),
+                    profile: Profile::poly(ring),
                     z0: top - d,
                     z1: top,
                 });

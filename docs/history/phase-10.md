@@ -41,3 +41,11 @@
 - Run: `cargo run -q -p bimowl-cli -- qto tests/fixtures/ramp`
 - Decision: D-082
 - Open: docs/AGENT-PROMPT.md does not mention `ramp` and `parking` yet (01d); headroom above bays is not checked; bay sizes are our defaults, the regulation text was only read on secondary pages
+
+### phase-10/01d-podium-example — done (9bc5df4)
+- What exists: examples/podium-tower (16 levels, ramps, bays, cut corner, transfer beams) in check.sh, CI and the tests over examples; evals/tasks/podium-new; `seen_file` in scripts/eval-live.py; W0502 knows ramps; `Drawing::bounds` and section bubbles fixed
+- Next step will use: bimowl-glb writer, examples/podium-tower as test model
+- Run: `cargo run -q -p bimowl-cli -- test examples/podium-tower --final`
+- Decision: D-083
+- Open: live runs on podium-new: Sonnet 1 of 2 (the failure is a lost record, not the design), Haiku 0 of 2 (parking layout; first run also the transfer beams, before the W0504 hint named the level); `check` does not see whether a car can turn into a ramp; tower-30 reaches its stairs through the lift shaft
+- Open: what such buildings still need, with estimates, is in docs/steps/phase-10/06-phase-11-plan.md

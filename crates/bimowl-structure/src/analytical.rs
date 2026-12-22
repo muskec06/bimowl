@@ -9,7 +9,7 @@
 //! of the column or wall that carries it. Holes in walls are not cut.
 
 use crate::{BESIDE, Body, On, Path, SEAT, TOUCH, TakeDown, Weight, at, body, len, sub};
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section, Track};
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Profile};
 use std::collections::{BTreeMap, HashMap};
@@ -95,10 +95,9 @@ impl Nodes {
     }
 }
 
-/// How far along `a`–`b` the point nearest to `q` lies, 0 to 1.
-fn along(q: Point2, a: Point2, b: Point2) -> f64 {
-    let (d, e) = (sub(b, a), sub(q, a));
-    ((e.x * d.x + e.y * d.y) / (d.x * d.x + d.y * d.y).max(1e-9)).clamp(0.0, 1.0)
+/// How far along a line the point nearest to `q` lies, 0 to 1.
+fn along(q: Point2, line: &Track) -> f64 {
+    (line.local(q).0 / line.length().max(1e-9)).clamp(0.0, 1.0)
 }
 
 /// Where the lines `a`–`b` and `c`–`d` cross, as a share of `a`–`b`; both within their ends.
@@ -191,20 +190,21 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         }
     }
     let ends = |i: usize| match &p.elements[i].data {
-        ElementData::Beam(b) => Some((p.grid.resolve(&b.start)?, p.grid.resolve(&b.end)?)),
+        ElementData::Beam(b) => p.beam_track(b),
         _ => None,
     };
     let mut guests: Vec<(usize, usize)> = Vec::new();
     for (i, on) in &path.beams {
-        let (Some((s, e)), Some(b)) = (ends(*i), &bodies[*i]) else {
+        let (Some(way), Some(b)) = (ends(*i), &bodies[*i]) else {
             continue;
         };
         if on.iter().all(|x| x.contains(&On::Ground)) {
             continue;
         }
         let z = level(b.z1);
+        let l = way.length();
         let mut line = Vec::new();
-        for (t, q, on) in [(0.0, s, &on[0]), (1.0, e, &on[1])] {
+        for (t, q, on) in [(0.0, way.a, &on[0]), (1.0, way.b, &on[1])] {
             // only what is right there: an overhang rests farther in
             let here: Vec<usize> = on
                 .iter()
@@ -218,8 +218,8 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
             let n = if let Some(c) = here.iter().find_map(|o| axis(*o)) {
                 nodes.at(c, z)
             } else if let (Some(h), true) = (host, here.iter().all(|o| ends(*o).is_some())) {
-                let (a, c) = ends(*h).unwrap_or((q, q));
-                let n = nodes.at(at(a, c, along(q, a, c)), z);
+                let h_way = ends(*h).unwrap_or(way);
+                let n = nodes.at(h_way.at(along(q, &h_way) * h_way.length(), 0.0).0, z);
                 guests.push((*h, n));
                 n
             } else {
@@ -228,7 +228,6 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
             line.push((t, n));
         }
         // columns and walls it runs over
-        let l = len(sub(e, s));
         let inner = |t: f64| t * l > SEAT / 2.0 && (1.0 - t) * l > SEAT / 2.0;
         for (o, _) in path.columns.iter().chain(&path.walls) {
             let Some(o) = bodies[*o].as_ref() else {
@@ -238,18 +237,33 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
                 continue;
             }
             if let Some(c) = axis(o.i) {
-                let t = along(c, s, e);
+                let t = along(c, &way);
                 if inner(t) && b.near(c, BESIDE) {
                     line.push((t, nodes.at(c, z)));
                 }
             } else if let ElementData::Wall(w) = &p.elements[o.i].data
-                && let Some(way) = p.wall_track(&w.path)
-                && let Some(t) = way
-                    .points()
-                    .windows(2)
-                    .find_map(|q| crossing(s, e, q[0], q[1]).filter(|t| inner(*t)))
+                && let Some(wall) = p.wall_track(&w.path)
             {
-                line.push((t, nodes.at(at(s, e, t), z)));
+                let (ps, qs) = (way.points(), wall.points());
+                let meet = ps.windows(2).find_map(|p| {
+                    qs.windows(2).find_map(|q| {
+                        let t = crossing(p[0], p[1], q[0], q[1])?;
+                        Some(along(at(p[0], p[1], t), &way)).filter(|t| inner(*t))
+                    })
+                });
+                if let Some(t) = meet {
+                    line.push((t, nodes.at(way.at(t * l, 0.0).0, z)));
+                }
+            }
+        }
+        // a curved beam is as many straight ones as it has chords, less where something is near
+        let near =
+            |t: f64, line: &[(f64, usize)]| line.iter().any(|x| (x.0 - t).abs() * l < SEAT / 2.0);
+        let turns = way.points();
+        for k in 1..turns.len() - 1 {
+            let t = k as f64 / (turns.len() - 1) as f64;
+            if !near(t, &line) {
+                line.push((t, nodes.at(way.at(t * l, 0.0).0, z)));
             }
         }
         lines.insert(*i, line);
@@ -273,8 +287,8 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         }
     }
     for (host, n) in guests {
-        if let (Some(line), Some((s, e))) = (lines.get_mut(&host), ends(host)) {
-            line.push((along(nodes.plan(n), s, e), n));
+        if let (Some(line), Some(way)) = (lines.get_mut(&host), ends(host)) {
+            line.push((along(nodes.plan(n), &way), n));
         }
     }
     // beams that end on a column between its foot and its head
@@ -390,12 +404,10 @@ fn loads(a: &Analytical, heads: &HashMap<usize, Vec<usize>>, down: &TakeDown) ->
     for (k, m) in a.members.iter().enumerate() {
         lines.entry(m.element).or_default().push((k, a.length(m)));
     }
-    let areas: HashMap<usize, usize> = a
-        .surfaces
-        .iter()
-        .enumerate()
-        .map(|(k, s)| (s.element, k))
-        .collect();
+    let mut areas: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (k, s) in a.surfaces.iter().enumerate() {
+        areas.entry(s.element).or_default().push(k);
+    }
     let mut points: BTreeMap<usize, Weight> = BTreeMap::new();
     let mut out: Vec<Load> = Vec::new();
     // on the element itself if it is a member, otherwise on the heads of what carries it
@@ -414,11 +426,15 @@ fn loads(a: &Analytical, heads: &HashMap<usize, Vec<usize>>, down: &TakeDown) ->
         }
     }
     for (e, w) in whole {
-        if let Some(k) = areas.get(&e) {
-            out.push(Load {
+        if let Some(pieces) = areas.get(&e) {
+            let whole: f64 = pieces.iter().map(|k| a.surfaces[*k].area).sum();
+            out.extend(pieces.iter().map(|k| Load {
                 on: On3::Surface(*k),
-                total: w,
-            });
+                total: match pieces.len() {
+                    1 => w,
+                    _ => part(w, a.surfaces[*k].area / whole),
+                },
+            }));
         } else if let Some(pieces) = lines.get(&e) {
             let l: Mm = pieces.iter().map(|x| x.1).sum();
             out.extend(pieces.iter().map(|(k, x)| Load {

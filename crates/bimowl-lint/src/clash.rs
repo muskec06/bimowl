@@ -141,10 +141,7 @@ fn shape(p: &Project, i: usize) -> Shape {
     let r = |a| p.grid.resolve(a);
     match &e.data {
         ElementData::Wall(w) => p.wall_track(&w.path).map_or(Shape::Other, Shape::Line),
-        ElementData::Beam(b) => match (r(&b.start), r(&b.end)) {
-            (Some(a), Some(c)) => Shape::Line(Track::line(a, c)),
-            _ => Shape::Other,
-        },
+        ElementData::Beam(b) => p.beam_track(b).map_or(Shape::Other, Shape::Line),
         ElementData::Ramp(x) => match (r(&x.start), r(&x.end)) {
             (Some(a), Some(c)) => Shape::Line(Track::line(a, c)),
             _ => Shape::Other,
@@ -207,8 +204,10 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         (Wall, Beam) => match (si, sj) {
             // bearing along the wall, or framing into it at an end
             (Shape::Line(w), Shape::Line(b)) => {
-                let bends = w.arc.is_some();
-                let along = !bends && [b.a, b.b].iter().all(|q| on_line(*q, &w).0 < TOL);
+                let along = w.arc.is_some() == b.arc.is_some()
+                    && [b.a, b.at(b.length() / 2.0, 0.0).0, b.b]
+                        .iter()
+                        .all(|q| on_line(*q, &w).0 < TOL);
                 let on = |q: Point2, line: &Track| {
                     let (dq, s) = on_line(q, line);
                     dq < meet && s > -meet && s < line.length() + meet

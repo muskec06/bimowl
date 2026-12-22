@@ -8,7 +8,7 @@
 
 use crate::loads::{TILE, away_from, pieces};
 use crate::transfer::{Beams, moments};
-use crate::{Body, On, Path, STEP, TakeDown, at, body, len, sub};
+use crate::{Body, On, Path, STEP, TakeDown, body};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section};
 use bimowl_geom::Geometry;
@@ -205,7 +205,7 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
         let (ElementData::Beam(b), Some(me)) = (&p.elements[*i].data, &bodies[*i]) else {
             continue;
         };
-        let (Some(s), Some(e)) = (p.grid.resolve(&b.start), p.grid.resolve(&b.end)) else {
+        let Some(line) = p.beam_track(b) else {
             continue;
         };
         let depth = match p.types.beam.get(&b.beam_type).map(|t| t.section) {
@@ -222,10 +222,10 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             .filter(|o| o.z0 < me.z0 - 1.0 && o.z1 >= me.z0 - 1.0)
             .filter(|o| o.meets(me))
             .collect();
-        let length = len(sub(e, s));
+        let length = line.length();
         let n = (length / (STEP / 2.0)).ceil().max(1.0) as usize;
         let held = |v: Mm| {
-            let q = at(s, e, v / length);
+            let q = line.at(v, 0.0).0;
             // the ends may rest on another beam
             let end = match () {
                 _ if v < 1.0 => Some(&ends[0]),

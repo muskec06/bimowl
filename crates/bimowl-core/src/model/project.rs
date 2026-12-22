@@ -3,8 +3,8 @@
 //! The project: levels, grid, types and elements, plus the queries later steps need.
 
 use super::{
-    AxisDir, Element, ElementData, ElementId, Grid, Kind, Mm, Point2, Shot, Site, Tour, Track,
-    Types, WallPath,
+    AxisDir, Beam, Element, ElementData, ElementId, Grid, Kind, Mm, Point2, Shot, Site, Tour,
+    Track, Types, WallPath,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -258,6 +258,12 @@ impl Project {
             WallPath::Arc { rise, .. } => Track::bow(a, b, *rise),
             _ => Track::line(a, b),
         })
+    }
+
+    /// The line of a beam; `None` if an axis is unknown.
+    pub fn beam_track(&self, b: &Beam) -> Option<Track> {
+        let (s, e) = (self.grid.resolve(&b.start)?, self.grid.resolve(&b.end)?);
+        Some(Track::bow(s, e, b.rise))
     }
 
     /// Plan start and end of a wall path, or `None` if an axis is unknown or an `Along` path

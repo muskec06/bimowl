@@ -1531,7 +1531,7 @@ fn elem_rules(
         ),
         Beam => (
             true,
-            &["along", "from", "to", "drop", "as"],
+            &["along", "from", "to", "arc", "drop", "as"],
             &[&["along", "from"]],
         ),
         Door => (

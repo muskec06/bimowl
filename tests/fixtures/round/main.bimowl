@@ -20,6 +20,7 @@ template hall
   slab S25 outline A/2 arc 3000 D/2 D/4 A/4 as plate
   column C50 at A..D/2..4
   column R45 at B..C/1
+  beam B40 from A/2 arc 2461 to D/2 as bow      # over the columns in 1
   beam B40 along 2..4
   beam B40 along A, D from 2 to 4
   beam B40 along B, C
@@ -29,6 +30,7 @@ template hall
   space hall outline A/2 arc 3000 D/2 D/4 A/4 as hall
 template drum
   slab S25 outline A/2 arc 3000 D/2 D/4 A/4 as plate
+  beam B40 from A/2 arc 2461 to D/2 as bow      # over the columns in 1
   beam B40 along 2..4
   beam B40 along A, D from 2 to 4
   beam B40 along B, C

@@ -231,11 +231,12 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
             .collect()
     };
     let line = |i: usize| match &p.elements[i].data {
-        ElementData::Beam(b) => Some((p.grid.resolve(&b.start)?, p.grid.resolve(&b.end)?)),
+        ElementData::Beam(b) => p.beam_track(b),
         _ => None,
     };
     for b in &beams {
-        let Some((s, e)) = line(b.i) else { continue };
+        let Some(way) = line(b.i) else { continue };
+        let (s, e) = (way.a, way.b);
         let carried = |q: Point2| -> Vec<On> {
             if grounded(b.z1) {
                 return vec![On::Ground];
@@ -248,8 +249,8 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
                     .filter(|o| o.i != b.i && o.z0 < b.z1 - TOUCH && o.z1 > b.z0 + TOUCH)
                     .filter(|o| o.near(q, BESIDE))
                     .filter(|o| {
-                        line(o.i).is_some_and(|(x, y)| {
-                            len(sub(q, x)) > 2.0 * BESIDE && len(sub(q, y)) > 2.0 * BESIDE
+                        line(o.i).is_some_and(|x| {
+                            len(sub(q, x.a)) > 2.0 * BESIDE && len(sub(q, x.b)) > 2.0 * BESIDE
                         })
                     })
                     .map(|o| On::Element(o.i)),
@@ -260,10 +261,11 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
         // an overhang: the beam goes on past something that carries it
         for k in 0..2 {
             if ends[k].is_empty() && !ends[1 - k].is_empty() {
-                let n = (len(sub(e, s)) / STEP).ceil() as usize;
+                let l = way.length();
+                let n = (l / STEP).ceil() as usize;
                 let far = if k == 0 { e } else { s };
                 ends[k] = (1..n)
-                    .map(|j| at(s, e, j as f64 / n as f64))
+                    .map(|j| way.at(l * j as f64 / n as f64, 0.0).0)
                     .filter(|q| len(sub(*q, far)) > SEAT)
                     .map(|q| under(q, b.z0, 0.0))
                     .find(|on| !on.is_empty() && on.iter().all(|x| !ends[1 - k].contains(x)))

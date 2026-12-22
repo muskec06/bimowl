@@ -813,6 +813,13 @@ impl B<'_, '_> {
                         "e.g. from A/1 arc 2000 to D/1; in a loop it follows a corner",
                     );
                 }
+                if e.kind == ElemKind::Beam && along.is_some() && !bows.is_empty() {
+                    return combo(
+                        self,
+                        "a beam along an axis is straight",
+                        "e.g. beam B40 from A/1 arc 2000 to D/1 as front",
+                    );
+                }
                 if from.is_some() != !tos.is_empty() {
                     return combo(
                         self,
@@ -873,6 +880,10 @@ impl B<'_, '_> {
                             start: start.clone(),
                             end: end.clone(),
                             top_offset: 0.0 - num("drop").unwrap_or(0.0),
+                            rise: match path {
+                                WallPath::Arc { rise, .. } => rise,
+                                _ => 0.0,
+                            },
                         })
                     }
                 };
@@ -1925,8 +1936,12 @@ pub(super) fn dump(p: &Project) -> String {
         );
     }
     let g = &p.grid;
+    let arc = |rise: Mm| match rise {
+        0.0 => String::new(),
+        _ => format!(" arc {}", mm(rise)),
+    };
     let bow = |path: &WallPath| match path {
-        WallPath::Arc { rise, .. } => format!(" arc {}", mm(*rise)),
+        WallPath::Arc { rise, .. } => arc(*rise),
         _ => String::new(),
     };
     for e in &p.elements {
@@ -1962,10 +1977,11 @@ pub(super) fn dump(p: &Project) -> String {
                 format!("{} {}-{}{}", r.railing_type, pt(a), pt(b), bow(&r.path))
             }
             ElementData::Beam(b) => format!(
-                "{} {}-{} top {}",
+                "{} {}-{}{} top {}",
                 b.beam_type,
                 pt(g.resolve(&b.start)),
                 pt(g.resolve(&b.end)),
+                arc(b.rise),
                 b.top_offset
             ),
             ElementData::Door(d) => format!("{} in {} at {}", d.door_type, d.wall, mm(d.at)),

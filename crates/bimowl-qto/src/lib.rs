@@ -283,7 +283,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             }
             ElementData::Beam(b) => vec![
                 (Count, 1.0),
-                (Length, flat(pt(&b.start), pt(&b.end)) * M),
+                (Length, p.beam_track(b).map_or(0.0, |x| x.length()) * M),
                 (Volume, it.net_volume() * M3),
             ],
             ElementData::Door(d) => {
