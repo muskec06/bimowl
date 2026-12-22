@@ -6,8 +6,10 @@
 //! Consecutive faces of one element share a `<g data-id="<element id>">` (an element can
 //! appear in several groups, so `data-id`, not `id`). Coordinates are whole pixels.
 
-use super::Shape;
+use super::{Shape, view};
 use bimowl_core::model::{Point2, Project};
+use bimowl_geom::shots::Camera;
+use bimowl_geom::site::AROUND;
 use std::fmt::Write;
 
 /// Width of the drawing in pixels (height follows the model).
@@ -18,12 +20,16 @@ const MIN_PIXELS: usize = 10;
 /// A face that shows this share of itself is drawn however small it is: a row of small panes
 /// makes a facade.
 const MOST: f64 = 0.5;
-/// How often dropping small faces may bring up others.
-const PASSES: usize = 4;
+/// How often to look again after dropping small faces, and after cutting.
+const PASSES: usize = 2;
 /// Frames of windows and doors are drawn when this many millimetres make two pixels.
 const FRAME: f64 = 60.0;
+/// One wrong pixel in this many is not worth another look.
+const FEW: usize = 10_000;
 /// Faces closer than this in depth (mm) lie in one plane.
 const SAME: f64 = 1.0;
+/// Behind the building in a shot.
+const SKY: &str = "#dfe9f2";
 
 /// Result of [`write`].
 pub struct Preview {
@@ -32,16 +38,18 @@ pub struct Preview {
     pub faces: usize,
 }
 
-struct Face {
+pub(crate) struct Face {
     /// Rings in screen units before scaling (outer first).
-    rings: Vec<Vec<(f64, f64)>>,
+    pub rings: Vec<Vec<(f64, f64)>>,
     /// Depth of its middle.
-    depth: f64,
+    pub depth: f64,
     /// Depth over the screen: `a·x + b·y + c`.
-    plane: (f64, f64, f64),
-    shade: f64,
+    pub plane: (f64, f64, f64),
+    /// `plane` gives minus one over the depth, as in a perspective.
+    pub inverse: bool,
+    pub shade: f64,
     /// Index of its material among the parts of the shape.
-    part: usize,
+    pub part: usize,
 }
 
 impl Face {
@@ -77,6 +85,7 @@ fn faces(s: &Shape) -> Vec<Face> {
             rings: cap,
             depth: depth(c, so.z1),
             plane: (0.0, -S6, -3.0 * so.z1),
+            inverse: false,
             shade: 1.0,
             part,
         });
@@ -114,6 +123,7 @@ fn faces(s: &Shape) -> Vec<Face> {
                         S6 / 2.0,
                         3.0 * (nx * a.x + ny * a.y) / (nx + ny),
                     ),
+                    inverse: false,
                     shade: 0.72 * nx * nx + 0.86 * ny * ny,
                     part,
                 });
@@ -174,7 +184,8 @@ fn front(faces: &[(usize, Face)], size: (usize, usize)) -> Vec<u32> {
         let f = &faces[i].1;
         cover(&f.rings, size, &mut |px, x, y| {
             let d = f.at(x, y);
-            if d < best[px].0 - SAME {
+            let same = if f.inverse { SAME * d * d } else { SAME };
+            if d < best[px].0 - same {
                 best[px] = (d, i as u32);
             }
         });
@@ -216,7 +227,7 @@ fn part(hides: &[Vec<(u32, usize)>], i: usize, t: usize) -> usize {
 /// cut along the line in which they meet, so that each piece is wholly in front or behind.
 fn cut(faces: &mut Vec<(usize, Face)>, size: (usize, usize)) {
     let hides = hidden(faces, &front(faces, size), size);
-    let mut lines: Vec<Vec<(f64, f64, f64)>> = vec![Vec::new(); faces.len()];
+    let mut lines: Vec<Vec<Line>> = vec![Vec::new(); faces.len()];
     for (i, v) in hides.iter().enumerate() {
         for &(t, k) in v {
             let t = t as usize;
@@ -224,42 +235,104 @@ fn cut(faces: &mut Vec<(usize, Face)>, size: (usize, usize)) {
                 continue;
             }
             let (a, b) = (&faces[i].1, &faces[t].1);
-            let line = (
-                a.plane.0 - b.plane.0,
-                a.plane.1 - b.plane.1,
-                a.plane.2 - b.plane.2,
-            );
+            let line = meet(a, b);
             let small = if area(a) <= area(b) { i } else { t };
-            // rings with holes stay whole
-            if faces[small].1.rings.len() == 1 {
-                lines[small].push(line);
-            }
+            lines[small].push(line);
         }
     }
+    split(faces, lines);
+}
+
+/// A line `a·x + b·y + c = 0` on the picture.
+type Line = (f64, f64, f64);
+
+/// Cuts every face along its lines.
+fn split(faces: &mut Vec<(usize, Face)>, lines: Vec<Vec<Line>>) {
     let whole = std::mem::take(faces);
     for ((shape, f), lines) in whole.into_iter().zip(lines) {
-        let mut rings = vec![f.rings[0].clone()];
+        let mut pieces = vec![f.rings.clone()];
         for l in lines {
-            rings = rings.iter().flat_map(|r| sides(r, l)).collect();
+            pieces = pieces.iter().flat_map(|r| halves(r, l)).collect();
         }
-        if rings.len() == 1 {
+        if pieces.len() == 1 {
             faces.push((shape, f));
             continue;
         }
-        for ring in rings {
-            faces.push((
-                shape,
-                Face {
-                    rings: vec![ring],
-                    ..f
-                },
-            ));
-        }
+        faces.extend(pieces.into_iter().map(|rings| (shape, Face { rings, ..f })));
     }
 }
 
-/// The parts of a ring on either side of the line `a·x + b·y + c = 0`.
-fn sides(ring: &[(f64, f64)], (a, b, c): (f64, f64, f64)) -> Vec<Vec<(f64, f64)>> {
+/// Where the picture is still wrong the painted face goes through the one that should be seen,
+/// or is part of a circle of faces: cuts it there. Whether there was anything to cut.
+fn repair(all: &mut Vec<(usize, Face)>, order: &[usize], size: (usize, usize)) -> bool {
+    let mut painted = vec![NONE; size.0 * size.1];
+    for i in order {
+        cover(&all[*i].1.rings, size, &mut |px, _, _| {
+            painted[px] = *i as u32
+        });
+    }
+    let mut wrong: std::collections::BTreeMap<(u32, u32), usize> = Default::default();
+    for (want, got) in front(all, size).into_iter().zip(painted) {
+        if want != got && want != NONE && got != NONE {
+            *wrong.entry((got, want)).or_default() += 1;
+        }
+    }
+    wrong.retain(|_, n| *n >= MIN_PIXELS);
+    if wrong.values().sum::<usize>() * FEW < size.0 * size.1 {
+        return false;
+    }
+    let mut lines: Vec<Vec<Line>> = vec![Vec::new(); all.len()];
+    for (got, want) in wrong.into_keys() {
+        let line = meet(&all[got as usize].1, &all[want as usize].1);
+        // cut whichever the line goes through
+        for i in [got as usize, want as usize] {
+            if halves(&all[i].1.rings, line).len() > 1 {
+                lines[i].push(line);
+                break;
+            }
+        }
+    }
+    let any = lines.iter().any(|l| !l.is_empty());
+    split(all, lines);
+    any
+}
+
+/// Where the planes of two faces meet.
+fn meet(a: &Face, b: &Face) -> Line {
+    (
+        a.plane.0 - b.plane.0,
+        a.plane.1 - b.plane.1,
+        a.plane.2 - b.plane.2,
+    )
+}
+
+/// The parts of a face on either side of a line, holes included; slivers are left out.
+fn halves(rings: &[Vec<(f64, f64)>], line: Line) -> Vec<Vec<Vec<(f64, f64)>>> {
+    let mut out: Vec<Vec<Vec<(f64, f64)>>> = vec![Vec::new(), Vec::new()];
+    for (k, r) in rings.iter().enumerate() {
+        for (half, part) in out.iter_mut().zip(sides(r, line)) {
+            // the outer ring comes first; without it there is no half
+            if part.len() > 2 && (k == 0 || !half.is_empty()) {
+                half.push(part);
+            }
+        }
+    }
+    let far = |half: &Vec<Vec<(f64, f64)>>| {
+        let l = line.0.hypot(line.1).max(1e-300);
+        let off = |q: &(f64, f64)| (line.0 * q.0 + line.1 * q.1 + line.2).abs() / l;
+        half.first()
+            .is_some_and(|r| r.iter().any(|q| off(q) > 0.25))
+    };
+    out.retain(far);
+    if out.len() == 2 {
+        out
+    } else {
+        vec![rings.to_vec()]
+    }
+}
+
+/// The parts of a ring on either side of the line, either of which may be empty.
+fn sides(ring: &[(f64, f64)], (a, b, c): Line) -> [Vec<(f64, f64)>; 2] {
     let at = |q: (f64, f64)| a * q.0 + b * q.1 + c;
     let half = |sign: f64| {
         let mut out = Vec::new();
@@ -276,9 +349,7 @@ fn sides(ring: &[(f64, f64)], (a, b, c): (f64, f64, f64)) -> Vec<Vec<(f64, f64)>
         }
         out
     };
-    let mut out = vec![half(1.0), half(-1.0)];
-    out.retain(|r| r.len() > 2);
-    out
+    [half(1.0), half(-1.0)]
 }
 
 /// Painting order: a face comes before every face that hides a part of it, the farther one
@@ -390,7 +461,11 @@ fn projected(shapes: &[Shape]) -> (Vec<(usize, Face)>, (usize, usize)) {
 }
 
 fn scene(shapes: &[Shape]) -> Scene {
-    let (mut all, size) = projected(shapes);
+    arrange(projected(shapes))
+}
+
+/// Leaves out what does not show, cuts what runs into each other and finds the painting order.
+fn arrange((mut all, size): (Vec<(usize, Face)>, (usize, usize))) -> Scene {
     let count = |all: &[(usize, Face)]| {
         let mut shown = vec![0; all.len()];
         for t in front(all, size).iter().filter(|t| **t != NONE) {
@@ -417,7 +492,13 @@ fn scene(shapes: &[Shape]) -> Scene {
     let shown = count(&all);
     let mut k = shown.iter();
     all.retain(|_| k.next().is_some_and(|n| *n > 0));
-    let order = paint_order(&all, &front(&all, size), size);
+    let mut order = paint_order(&all, &front(&all, size), size);
+    for _ in 0..PASSES {
+        if !repair(&mut all, &order, size) {
+            break;
+        }
+        order = paint_order(&all, &front(&all, size), size);
+    }
     Scene { all, order, size }
 }
 
@@ -450,10 +531,25 @@ pub fn write_geometry(
     level: Option<&str>,
     site: bool,
 ) -> Preview {
-    let around = if site { super::site(p, g) } else { Vec::new() };
+    let mut around = if site { super::site(p, g) } else { Vec::new() };
+    around.retain(|s| s.id.name() != AROUND);
     let shapes = drawn(g, level, around);
-    let Scene { all, order, size } = scene(&shapes);
-    let height = size.1;
+    let part = level.map_or(String::new(), |l| format!(" {l}"));
+    paint(p, &shapes, scene(&shapes), &part, "#ffffff")
+}
+
+/// Preview of a shot: the building on its site as its camera sees it, without shadows.
+pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview {
+    let mut shapes = super::shapes(g, None, true);
+    shapes.extend(super::site(p, g));
+    let faces = view::seen(&shapes, c);
+    let scene = arrange((faces, view::size(c)));
+    paint(p, &shapes, scene, &format!(" {}", c.name), SKY)
+}
+
+fn paint(p: &Project, shapes: &[Shape], scene: Scene, part: &str, paper: &str) -> Preview {
+    let Scene { all, order, size } = scene;
+    let (width, height) = size;
     let mut fills: Vec<String> = Vec::new();
     let mut body = String::new();
     let mut drawn = std::collections::BTreeSet::new();
@@ -507,9 +603,9 @@ pub fn write_geometry(
     }
     let title = p.name.replace(['<', '>', '&'], "");
     let svg = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {height}\" width=\"{w}\" height=\"{height}\">\n<title>{title}{}</title>\n<style>{style}</style>\n<rect width=\"100%\" height=\"100%\" fill=\"#ffffff\"/>\n<g stroke=\"#3a3a3a\" stroke-width=\"0.4\" stroke-linejoin=\"round\" fill-rule=\"evenodd\">\n{body}</g>\n</svg>\n",
-        level.map_or(String::new(), |l| format!(" {l}")),
-        w = WIDTH,
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {height}\" width=\"{w}\" height=\"{height}\">\n<title>{title}{}</title>\n<style>{style}</style>\n<rect width=\"100%\" height=\"100%\" fill=\"{paper}\"/>\n<g stroke=\"#3a3a3a\" stroke-width=\"0.4\" stroke-linejoin=\"round\" fill-rule=\"evenodd\">\n{body}</g>\n</svg>\n",
+        part,
+        w = width,
     );
     Preview {
         svg,
@@ -532,12 +628,34 @@ mod tests {
         );
         let p = load(&path, &FsLoader).0.unwrap();
         let g = bimowl_geom::build(&p);
-        let site = if around {
-            crate::site(&p, &g)
-        } else {
-            Vec::new()
-        };
-        let Scene { all, order, size } = scene(&drawn(&g, None, site));
+        let site = if around { nearby(&p, &g) } else { Vec::new() };
+        check(scene(&drawn(&g, None, site)))
+    }
+
+    fn nearby(p: &Project, g: &bimowl_geom::Geometry) -> Vec<Shape> {
+        let mut site = crate::site(p, g);
+        site.retain(|s| s.id.name() != AROUND);
+        site
+    }
+
+    /// The same for every shot of an example.
+    fn wrong_shots(example: &str) -> Vec<[usize; 3]> {
+        let dir = format!("{}/../../examples/{example}", env!("CARGO_MANIFEST_DIR"));
+        let p = load(&format!("{dir}/main.bimowl"), &FsLoader).0.unwrap();
+        let g = bimowl_geom::build(&p);
+        let mut shapes = crate::shapes(&g, None, true);
+        shapes.extend(crate::site(&p, &g));
+        let shots = p.shots.iter();
+        shots
+            .map(|s| {
+                let c = bimowl_geom::shots::camera(&p, &g, s).unwrap();
+                check(arrange((view::seen(&shapes, &c), view::size(&c))))
+            })
+            .collect()
+    }
+
+    fn check(scene: Scene) -> [usize; 3] {
+        let Scene { all, order, size } = scene;
         let mut painted = vec![NONE; size.0 * size.1];
         for i in order {
             cover(&all[i].1.rings, size, &mut |px, _, _| {
@@ -563,7 +681,7 @@ mod tests {
         let dir = format!("{}/../../examples/{example}", env!("CARGO_MANIFEST_DIR"));
         let p = load(&format!("{dir}/main.bimowl"), &FsLoader).0.unwrap();
         let g = bimowl_geom::build(&p);
-        let shapes = drawn(&g, None, crate::site(&p, &g));
+        let shapes = drawn(&g, None, nearby(&p, &g));
         let colours = |all: &[(usize, Face)], front: Vec<u32>| -> Vec<Option<String>> {
             let look = |f: &(usize, Face)| {
                 let finish = p.types.finish(&shapes[f.0].parts[f.1.part].0);
@@ -582,6 +700,17 @@ mod tests {
     }
 
     const STRIP: usize = 4;
+
+    #[test]
+    fn shots_are_painted_as_the_camera_sees_them() {
+        let seen = ["house", "residential-6", "tower-30"].map(wrong_shots);
+        // hundreds of thin mullions one behind the other leave more edges than the axonometry
+        let fine = |[bad, wide, all]: &[usize; 3]| bad * 400 <= *all && wide * 100_000 <= *all;
+        assert!(
+            seen.iter().flatten().all(fine),
+            "wrong, wide, all: {seen:?}"
+        );
+    }
 
     /// Small faces are left out, but never a piece of the building.
     #[test]

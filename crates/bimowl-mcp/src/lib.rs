@@ -349,6 +349,12 @@ const TOOLS: &[Tool] = &[
             ),
             opt("level", "--level", "Only this level, e.g. L03", false),
             switch("site", "--site", "With ground, streets and neighbours"),
+            opt(
+                "shot",
+                "--shot",
+                "What the camera of this `shot` line sees",
+                false,
+            ),
         ],
     },
 ];

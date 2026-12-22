@@ -17,7 +17,7 @@ look render   colour "ece6d8" rough 0.9
 look oak      colour "a9784a" rough 0.6
 
 type wall   W30 thickness 300 material masonry outside render inside plaster
-type wall   W20 thickness 200 material masonry outside render
+type wall   W20 thickness 200 material masonry outside render inside plaster
 type wall   W10 thickness 100 material gypsum
 type slab   S20 thickness 200 material concrete
 type door   D100 size 1000x2200 look oak

@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! The faces of render shapes as the camera of a shot sees them, for the SVG preview.
+
+use super::Shape;
+use super::svg::Face;
+use bimowl_geom::shots::{Camera, P3};
+
+/// Nothing nearer to the camera than this is drawn (mm).
+const NEAR: f64 = 100.0;
+/// How far faces go on beyond the picture, in pixels, so that their edges do not show.
+const BLEED: f64 = 4.0;
+/// Longest side of the preview in pixels, whatever the size of the shot.
+const LONGEST: f64 = 1200.0;
+
+fn dot(a: P3, b: P3) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+/// The part of a ring where `side` is not negative; `mix(p, q, k)` is the point between.
+fn clip<T: Copy>(ring: &[T], side: impl Fn(T) -> f64, mix: impl Fn(T, T, f64) -> T) -> Vec<T> {
+    let mut out = Vec::with_capacity(ring.len() + 2);
+    for i in 0..ring.len() {
+        let (p, q) = (ring[i], ring[(i + 1) % ring.len()]);
+        let (a, b) = (side(p), side(q));
+        if a >= 0.0 {
+            out.push(p);
+        }
+        if (a > 0.0 && b < 0.0) || (a < 0.0 && b > 0.0) {
+            out.push(mix(p, q, a / (a - b)));
+        }
+    }
+    out
+}
+
+/// Picture size of the preview of a shot.
+pub fn size(c: &Camera) -> (usize, usize) {
+    let (w, h) = (f64::from(c.size.0), f64::from(c.size.1));
+    let k = (LONGEST / w.max(h)).min(1.0);
+    ((w * k).round() as usize, (h * k).round() as usize)
+}
+
+/// How bright a face with normal `n` is: by the sun if there is one, else as in the axonometry.
+fn shade(c: &Camera, n: P3) -> f64 {
+    let sun = c.sun.filter(|s| s.altitude > 0.0);
+    let Some(s) = sun else {
+        let top = if n[2] > 0.0 { 1.0 } else { 0.6 };
+        return 0.72 * n[0] * n[0] + 0.86 * n[1] * n[1] + top * n[2] * n[2];
+    };
+    let (alt, az) = (s.altitude.to_radians(), s.azimuth.to_radians());
+    let to_sun = [alt.cos() * az.sin(), alt.cos() * az.cos(), alt.sin()];
+    let sky = 0.6 + 0.06 * n[2];
+    // two walls in the shade still differ a little
+    sky + 0.03 * n[1].abs() + 0.34 * dot(n, to_sun).max(0.0)
+}
+
+/// Every face of `shapes` turned to the camera, in pixels of the picture, with its shape.
+pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
+    let mut out = Vec::new();
+    for (i, s) in shapes.iter().enumerate() {
+        for (part, (_, solids)) in s.parts.iter().enumerate() {
+            for so in solids {
+                let flat = |z: f64| -> Vec<Vec<P3>> {
+                    let rings = std::iter::once(&so.outer).chain(&so.holes);
+                    rings
+                        .map(|r| r.iter().map(|q| [q.x, q.y, z]).collect())
+                        .collect()
+                };
+                let mut add = |rings: Vec<Vec<P3>>, n: P3| {
+                    out.extend(face(rings, n, part, c).map(|f| (i, f)));
+                };
+                add(flat(so.z1), [0.0, 0.0, 1.0]);
+                add(flat(so.z0), [0.0, 0.0, -1.0]);
+                let holes = so.holes.iter().map(|h| (h, -1.0));
+                for (ring, sign) in std::iter::once((&so.outer, 1.0)).chain(holes) {
+                    for k in 0..ring.len() {
+                        let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
+                        let len = (b.x - a.x).hypot(b.y - a.y);
+                        if len < 1e-9 {
+                            continue;
+                        }
+                        let n = [sign * (b.y - a.y) / len, -sign * (b.x - a.x) / len, 0.0];
+                        let quad = vec![
+                            [a.x, a.y, so.z0],
+                            [b.x, b.y, so.z0],
+                            [b.x, b.y, so.z1],
+                            [a.x, a.y, so.z1],
+                        ];
+                        add(vec![quad], n);
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// One plane face with normal `n`; `None` if it is turned away or outside the picture.
+fn face(rings: Vec<Vec<P3>>, n: P3, part: usize, c: &Camera) -> Option<Face> {
+    // distance of the camera from the plane, on the side the face looks to
+    let off = dot(n, c.eye) - dot(n, *rings[0].first()?);
+    if off <= 1e-6 {
+        return None;
+    }
+    let (w, h) = size(c);
+    let (w, h) = (w as f64, h as f64);
+    let depth = |p: P3| c.project(p).2;
+    let mut flat: Vec<Vec<(f64, f64)>> = Vec::new();
+    for ring in &rings {
+        let near = clip(
+            ring,
+            |p| depth(p) - NEAR,
+            |p, q, k| std::array::from_fn(|j| p[j] + (q[j] - p[j]) * k),
+        );
+        let mut r: Vec<(f64, f64)> = near
+            .iter()
+            .map(|p| {
+                let (x, y, _) = c.project(*p);
+                (w / 2.0 + x * w, h / 2.0 - y * w)
+            })
+            .collect();
+        let mix =
+            |p: (f64, f64), q: (f64, f64), k: f64| (p.0 + (q.0 - p.0) * k, p.1 + (q.1 - p.1) * k);
+        r = clip(&r, |q| q.0 + BLEED, mix);
+        r = clip(&r, |q| w + BLEED - q.0, mix);
+        r = clip(&r, |q| q.1 + BLEED, mix);
+        r = clip(&r, |q| h + BLEED - q.1, mix);
+        r.dedup();
+        if r.len() > 2 {
+            flat.push(r);
+        } else if flat.is_empty() {
+            return None;
+        }
+    }
+    // minus one over depth is linear on the picture: n · (forward + x·right + y·up) / off
+    let k = c.focal / 36.0;
+    let (f, r, u) = (dot(n, c.forward), dot(n, c.right()) / k, dot(n, c.up) / k);
+    let plane = (
+        r / w / off,
+        -u / w / off,
+        (f - r / 2.0 + u * (h / w / 2.0 + c.shift)) / off,
+    );
+    let k = flat[0].len() as f64;
+    let mid = flat[0]
+        .iter()
+        .fold((0.0, 0.0), |m, q| (m.0 + q.0 / k, m.1 + q.1 / k));
+    Some(Face {
+        rings: flat,
+        depth: plane.0 * mid.0 + plane.1 * mid.1 + plane.2,
+        plane,
+        inverse: true,
+        shade: shade(c, n),
+        part,
+    })
+}

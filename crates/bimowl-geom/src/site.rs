@@ -12,10 +12,15 @@ const KERB: Mm = 100.0;
 /// How far a street runs on past the plot.
 const RUN: Mm = 20_000.0;
 
+/// How far the land around the plot reaches: from eye height its edge looks like the horizon.
+const LAND: Mm = 500_000.0;
+/// Name of that land; a picture of the whole site leaves it out.
+pub const AROUND: &str = "around";
+
 /// One body of the site and its look.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Body {
-    /// `ground`, `street.south`, `neighbour.1`
+    /// `ground`, `around`, `street.south`, `neighbour.1`
     pub name: String,
     pub look: String,
     pub solid: Prism,
@@ -80,7 +85,17 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
     {
         holes.push(h);
     }
-    let mut out = vec![plot];
+    // just under the streets, with a hole for the plot
+    let (far, z) = (Point2::new(LAND, LAND), top - KERB - 10.0);
+    let edge = rect(
+        Point2::new(a.x - far.x, a.y - far.y),
+        Point2::new(b.x + far.x, b.y + far.y),
+    );
+    let mut land = body(AROUND.into(), "earth", edge, z - THICK, z);
+    if let Profile::Polygon { holes, .. } = &mut land.solid.profile {
+        holes.push(rect(a, b));
+    }
+    let mut out = vec![plot, land];
     for s in &p.site.streets {
         // streets along x run through the crossings, those along y stop at them
         let past = |side: Look| match street(side) {
@@ -162,13 +177,15 @@ mod tests {
         let names: Vec<&str> = b.iter().map(|x| x.name.as_str()).collect();
         let want = [
             "ground",
+            "around",
             "street.south",
             "street.west",
             "neighbour.1",
             "neighbour.2",
         ];
         assert_eq!(names, want);
-        let got: Vec<[f64; 6]> = b.iter().map(bounds).collect();
+        let got = b.iter().filter(|b| b.name != AROUND).map(bounds);
+        let got: Vec<[f64; 6]> = got.collect();
         assert_eq!(got[0], [-1000.0, -4000.0, 7000.0, 6000.0, -400.0, -100.0]);
         assert_eq!(
             got[1],

@@ -9,6 +9,7 @@
 
 pub mod glb;
 pub mod svg;
+mod view;
 
 use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
 use bimowl_geom::{Geometry, Item, Part, Prism, Profile};

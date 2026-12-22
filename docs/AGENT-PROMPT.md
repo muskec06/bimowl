@@ -60,7 +60,7 @@ type railing R11 height 1100 infill bars material steel    # or: infill glass, i
 site ground 6000 south 8000 at -150         # optional plot: mm beyond the outer axes, top at -150
 site latitude 41.0 longitude 29.0 zone 3    # for the sun
 site street south width 10000               # also: site neighbour west gap 3000 size 12000x15000 height 9000
-shot street from sw sun 06-21 17:00         # optional picture; or: in L03/space/living look s
+shot street from sw sun 06-21 17:00         # optional picture; or: in L03/space/living look s; see it: preview --shot street
 region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of core [without b]
 region flight of core west 2400 inset 0x700 #   [west|east|south|north mm] [inset mm]
 massing office within A/1 .. D/3 levels L00..L02   # early areas; gone where a level has spaces

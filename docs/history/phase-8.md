@@ -48,3 +48,10 @@
 - Decision: D-061 (tower-30 now 5,016 elements: 2,744 windows became mullions).
 - Open: a curtain wall is `IfcWall`, not `IfcCurtainWall`, and comes back as one glass wall;
   the glass stands on the column axis, so columns show through the facade.
+
+### phase-8/03a-looks — done (f9c9ff5)
+- What exists: core `Finish` (`built_in`), `Worn`, `Types::{looks, worn, finish}`; parser `look`; resolver `check_looks`; geom `Item.{worn, sides}` (`outside`, `sides`); scripts/glb-check.js
+- Next step will use: a `StmtKind` with `declare`, as `look` does; `Types::finish(word)` for ground and streets; `Ifc::new` for location and true north
+- Run: `NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house`
+- Decision: D-062 (looks; glTF validator in CI)
+- Open: a look does not reach the IFC; steel and aluminium are metal in GLB and need an environment light in viewers

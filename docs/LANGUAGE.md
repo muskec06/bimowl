@@ -200,12 +200,13 @@ Meaning of the clauses:
   neighbour's `size` is along the side by away from it, `gap` counts from the plot or from the far
   side of the street there, `at` from the west or south end of the side (default: its middle).
   Ground is cut out where a floor passes through it. `preview --site` and GLB show it, `stats`
-  gives its area; location and north go to the IFC. More looks: grass, asphalt, paving. Errors:
+  gives its area; location and north go to the IFC. More looks: grass, earth, asphalt, paving. Errors:
   E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.
 - A `shot` is a camera; directions are n, ne, e, se, s, sw, w, nw in plan. From outside it looks at
   the building, by default from as near as all of it fits; `distance` counts from its outer faces.
   Verticals stay vertical, unless `eye` is above the building: then it looks down. `sun` is month-day
-  and clock time at the `site`. `bimowl shots` lists what comes out. Errors: E0032 bad `shot` or
+  and clock time at the `site`. `bimowl shots` lists what comes out and
+  `preview --shot street` draws it in perspective (no shadows). Errors: E0032 bad `shot` or
   `path`, E0131 name given twice, unknown space, level or shot, a sun without `site latitude`;
   W0511 camera inside something, W0512 building not in the picture, W0513 sun below the horizon.
 - Windows and doors have a frame and panes without being told: 60 mm aluminium and a sash per

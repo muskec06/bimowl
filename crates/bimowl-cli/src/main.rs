@@ -24,9 +24,9 @@ Commands:
                      Write IFC4 (default: <name>.ifc in the current directory),
                      and glTF binary with --glb. Windows and doors are one block
                      each in the IFC; --detail high gives them frames and panes.
-  preview <file|dir> [-o out.svg] [--level L03 | --site]
+  preview <file|dir> [-o out.svg] [--level L03 | --site | --shot street]
                      Axonometric SVG picture of the model, one level, or the
-                     model on its site.
+                     model on its site; or what the camera of a shot sees.
   import <file.ifc> [--stats]
                      Read an IFC4 file from another tool: levels, elements by
                      kind, and what was skipped and why. --stats: elements per
@@ -130,7 +130,8 @@ fn main() -> ExitCode {
         Some("preview") => match positional(&args) {
             Some(path) => {
                 let site = args.iter().any(|a| a == "--site");
-                preview(path, flag(&args, "-o"), flag(&args, "--level"), site)
+                let shot = flag(&args, "--shot");
+                preview(path, flag(&args, "-o"), flag(&args, "--level"), site, shot)
             }
             None => {
                 eprintln!(
@@ -519,7 +520,13 @@ fn write_out(out: &str, bytes: &[u8]) -> bool {
     }
 }
 
-fn preview(path: &str, out: Option<&str>, level: Option<&str>, site: bool) -> ExitCode {
+fn preview(
+    path: &str,
+    out: Option<&str>,
+    level: Option<&str>,
+    site: bool,
+    shot: Option<&str>,
+) -> ExitCode {
     use bimowl_core::resolve::thousands;
     let Some((p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
@@ -535,7 +542,20 @@ fn preview(path: &str, out: Option<&str>, level: Option<&str>, site: bool) -> Ex
         return ExitCode::from(1);
     }
     let out = out.map_or_else(|| default_out(path, "svg"), str::to_string);
-    let pv = bimowl_glb::svg::write_geometry(&p, &g, level, site && level.is_none());
+    let pv = if let Some(name) = shot {
+        let found = p.shots.iter().find(|s| s.name == name);
+        let Some(c) = found.and_then(|s| bimowl_geom::shots::camera(&p, &g, s)) else {
+            let names: Vec<&str> = p.shots.iter().map(|s| s.name.as_str()).collect();
+            println!(
+                "bimowl preview: unknown shot \"{name}\"\n  hint: shots: {}",
+                names.join(", ")
+            );
+            return ExitCode::from(1);
+        };
+        bimowl_glb::svg::write_shot(&p, &g, &c)
+    } else {
+        bimowl_glb::svg::write_geometry(&p, &g, level, site && level.is_none())
+    };
     if !write_out(&out, pv.svg.as_bytes()) {
         return ExitCode::from(1);
     }

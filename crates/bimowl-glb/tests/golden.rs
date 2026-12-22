@@ -56,6 +56,16 @@ fn house_svg_matches_golden() {
 }
 
 #[test]
+fn shot_of_the_house_matches_golden() {
+    let p = house();
+    let g = bimowl_geom::build(&p);
+    let c = bimowl_geom::shots::camera(&p, &g, &p.shots[0]).unwrap();
+    let a = bimowl_glb::svg::write_shot(&p, &g, &c);
+    assert!(a.svg.contains("viewBox=\"0 0 1200 675\""));
+    golden("house-garden.svg", &a.svg);
+}
+
+#[test]
 fn house_glb_is_valid_and_stable() {
     let p = house();
     let b = bimowl_glb::glb::write(&p, None);

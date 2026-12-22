@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+<title>House garden</title>
+<style>.f0{fill:#8a8875}.f1{fill:#959188}.f2{fill:#cbc6ba}.f3{fill:#969693}.f4{fill:#989b9e}.f5{fill:#6f7174}.f6{fill:#5f6163}.f7{fill:#647f8e}.f8{fill:#cec8bc}.f9{fill:#7f7c75}.f10{fill:#88adc3}.f11{fill:#677c4d}.f12{fill:#74746f}.f13{fill:#9e9e98}.f14{fill:#926740}.f15{fill:#6a4c2f}</style>
+<rect width="100%" height="100%" fill="#dfe9f2"/>
+<g stroke="#3a3a3a" stroke-width="0.4" stroke-linejoin="round" fill-rule="evenodd">
+<g data-id="site/space/around"><path class="f0" d="M1204 480l-604-2-604 2 0 199 1208 0zM1204 564l-593-34-615 36 0 113 1208 0z"/></g>
+<g data-id="L00/wall/3.A-C"><path class="f1" d="M398 554l127-8 0-130-127-8z"/></g>
+<g data-id="L00/wall/C.1-3"><path class="f2" d="M687 544l232 16 0-157-232 14z"/></g>
+<g data-id="L00/wall/2.B-C"><path class="f3" d="M606 562l140-13 0-136-140-12z"/></g>
+<g data-id="L01/wall/3.A-C"><path class="f3" d="M271 400l77 4 0-154-77-15z"/></g>
+<g data-id="L00/wall/3.A-C"><path class="f1" d="M251 565l93-7 0-153-93-6z"/></g>
+<g data-id="RF/wall/3.A-C"><path class="f2" d="M251 235l3-1 0-34-3 1z"/></g>
+<g data-id="L01/wall/3.A-C"><path class="f2" d="M247 400l4-1 0-165-4 1z"/></g>
+<g data-id="RF/wall/3.A-C"><path class="f2" d="M254 234l2-1 0-34-2 1z"/></g>
+<g data-id="L01/wall/3.A-C"><path class="f2" d="M251 399l4 0 0-167-4 2z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f2" d="M882 397l8 0 0-170-8 1z"/></g>
+<g data-id="L01/window/1.B-C"><path class="f4" d="M879 345l4-1 0-82-4 1z"/><path class="f5" d="M883 344l2 1 0-82-2-1z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f2" d="M882 567l8 0 0-170-8 0z"/></g>
+<g data-id="L00/window/1.B-C"><path class="f4" d="M879 514l4 0 0-82-4 0z"/><path class="f5" d="M883 514l2 0 0-82-2 0z"/></g>
+<g data-id="L01/window/1.B-C"><path class="f6" d="M850 255l33 11-4 1-33-11z"/><path class="f7" d="M849 334l32 7 0-75-32-10z"/></g>
+<g data-id="L00/window/1.B-C"><path class="f7" d="M849 512l32-1 0-75-32-2z"/></g>
+<g data-id="L01/window/1.B-C"><path class="f5" d="M850 338l33 6 0-3-33-7z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f8" d="M854 516l36-2-8 0-36 2z"/></g>
+<g data-id="L00/window/1.B-C"><path class="f5" d="M850 516l33-2 0-3-33 1z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f9" d="M854 250l36 12-8 1-36-12z"/></g>
+<g data-id="L01/window/1.B-C"><path class="f5" d="M850 255l33 11 0-4-33-10z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f9" d="M854 430l36 2-8 0-36-2z"/></g>
+<g data-id="L00/window/1.B-C"><path class="f5" d="M850 434l33 2 0-4-33-2z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f1" d="M854 392l36 5 0-53-36-7z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f1" d="M854 430l36 2 0-35-36-5z"/></g>
+<g data-id="L00/window/A.2-3"><path class="f5" d="M297 516l4-1 0-84-4 0z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f1" d="M289 570l8 0 0-175-8-1z"/></g>
+<g data-id="L01/window/stair-window"><path class="f5" d="M306 301l4 1 0-37-4-1z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f1" d="M297 393l9 1 0-178-9-1z"/></g>
+<g data-id="L00/wall/B.1-3"><path class="f3" d="M701 442l8 0 0-49-8-1z"/></g>
+<g data-id="L01/window/stair-window"><path class="f10" d="M307 298l15-4 0-31-15 5z"/></g>
+<g data-id="L00/window/A.2-3"><path class="f10" d="M298 512l33 2 0-82-33 2z"/></g>
+<g data-id="L01/window/stair-window"><path class="f4" d="M306 301l14-4 0-4-14 4z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f9" d="M324 259l-18 6-9-1 19-6z"/></g>
+<g data-id="L01/window/stair-window"><path class="f4" d="M304 302l2-1 0-37-2 1z"/><path class="f4" d="M306 268l14-5 0-4-14 5z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f9" d="M334 428l-37 3-8 0 36-3z"/></g>
+<g data-id="L00/window/A.2-3"><path class="f4" d="M297 434l33-2 0-4-33 3z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f8" d="M334 518l-37-3-8 1 36 2z"/></g>
+<g data-id="L00/window/A.2-3"><path class="f4" d="M295 515l2 1 0-85-2 0z"/><path class="f4" d="M297 516l33 2 0-4-33-2z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f2" d="M297 393l19-2 0-95-19 5z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f2" d="M289 431l36-3 0-39-36 5z"/></g>
+<g data-id="RF/wall/1.A-C"><path class="f1" d="M569 104l365 141 0-32-365-161z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f1" d="M890 397l48 6 0-158-48-18z"/><path class="f1" d="M854 250l36 12 0-35-36-14z"/><path class="f1" d="M730 377l124 15 0-179-124-49z"/></g>
+<g data-id="RF/wall/A.1-3"><path class="f2" d="M256 233l301-124 0-51-301 141z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f2" d="M255 399l42-6 0-178-42 17z"/><path class="f2" d="M297 264l19-6 0-51-19 8z"/></g>
+<g data-id="L01/window/1.A-B"><path class="f4" d="M716 312l5 0 0-103-5 1z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f2" d="M721 378l9-1 0-213-9 3z"/></g>
+<g data-id="site/space/ground"><path class="f11" d="M1204 559l-593-32-615 34 0 118 1208 0zM569 623l358-54-313-23-355 27z"/></g>
+<g data-id="L00/wall/3.A-C"><path class="f2" d="M247 564l4 1 0-166-4 1z"/><path class="f2" d="M251 565l4 0 0-166-4 0z"/></g>
+<g data-id="L00/slab/A-1.C-3"><path class="f12" d="M927 569l0-9-358 50 0 13z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f1" d="M890 567l48-7 0-157-48-6z"/><path class="f1" d="M854 572l36-5 0-53-36 2z"/><path class="f1" d="M725 591l129-19 0-180-129-15z"/></g>
+<g data-id="L00/slab/A-1.C-3"><path class="f13" d="M569 623l0-13-310-46 0 9z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f2" d="M255 565l34 5 0-176-34 5z"/><path class="f2" d="M289 570l36 6 0-58-36-2z"/><path class="f2" d="M325 576l104 16 0-216-104 13z"/></g>
+<g data-id="L00/door/entrance"><path class="f14" d="M712 590l4 0 0-162-4 1z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f2" d="M716 590l9 1 0-214-9 0z"/></g>
+<g data-id="L00/window/A.1-2"><path class="f5" d="M438 524l5 0 0-103-5 0z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f1" d="M429 592l9-1 0-214-9-1z"/></g>
+<g data-id="L00/window/A.1-2"><path class="f4" d="M436 524l2 0 0-103-2 0z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f2" d="M316 391l235-31 0-251-235 98z"/></g>
+<g data-id="L01/window/1.A-B"><path class="f6" d="M669 197l52 17-5 1-52-17z"/><path class="f7" d="M667 297l52 10 0-93-52-17z"/></g>
+<g data-id="L00/door/entrance"><path class="f15" d="M672 596l43-6 0-158-43-2z"/></g>
+<g data-id="L01/window/1.A-B"><path class="f5" d="M669 301l52 11 0-5-52-11z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f9" d="M677 425l48 3-9 1-48-3z"/></g>
+<g data-id="L00/door/entrance"><path class="f15" d="M716 590l3 0 0-161-3-1z"/><path class="f15" d="M673 430l43 2 0-4-43-2z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f9" d="M672 189l58 19-9 3-58-19z"/></g>
+<g data-id="L01/window/1.A-B"><path class="f5" d="M721 312l2 0 0-102-2-1z"/><path class="f5" d="M669 197l52 17 0-5-52-17z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f1" d="M677 425l48 3 0-51-48-6z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f1" d="M672 370l58 7 0-66-58-12z"/><path class="f1" d="M672 189l58 19 0-44-58-22z"/></g>
+<g data-id="L00/window/A.1-2"><path class="f10" d="M440 520l50 3 0-101-50 3z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f9" d="M494 417l-56 4-9-1 55-4z"/></g>
+<g data-id="L00/window/A.1-2"><path class="f4" d="M438 425l50-3 0-5-50 4z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f8" d="M494 528l-56-4-9 1 55 3z"/></g>
+<g data-id="L00/window/A.1-2"><path class="f4" d="M438 524l50 4 0-5-50-3z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f2" d="M429 592l55 8 0-72-55-3z"/><path class="f2" d="M429 420l55-4 0-48-55 8z"/><path class="f2" d="M484 600l67 10 0-250-67 8z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f1" d="M569 613l108-16 0-226-108-14z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f1" d="M569 357l103 13 0-228-103-40z"/></g>
+<g data-id="RF/wall/1.A-C"><path class="f2" d="M557 109l6-2 0-52-6 3z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f2" d="M551 360l9-2 0-252-9 3z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f2" d="M551 610l9 1 0-253-9 2z"/></g>
+<g data-id="RF/wall/1.A-C"><path class="f2" d="M563 107l6-3 0-52-6 3z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f2" d="M560 358l9-1 0-255-9 4z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f2" d="M560 611l9 2 0-256-9 1z"/></g>
+</g>
+</svg>
