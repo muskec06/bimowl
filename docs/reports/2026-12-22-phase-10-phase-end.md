@@ -10,7 +10,7 @@ made of. The bridges are tested by our own checks, not yet in the programs they 
 | phase-10/05db-finishes-in-the-model | f654fef | Layers and ceilings are drawn, exported and checked. |
 | phase-10/05ea-panels | d6cbd19 | Glass and panels in a row, `bimowl facade`. |
 | phase-10/05eb-ribbon-windows | 02aa5e1 | Ribbon windows round corners; partial basement, ground by plan. |
-| phase-10/06-phase-11-plan | PENDING1006 | New eval task, phase 11 in seven steps, this report. |
+| phase-10/06-phase-11-plan | 158fba9 | New eval task, phase 11 in seven steps, this report. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

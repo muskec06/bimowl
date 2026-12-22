@@ -181,4 +181,4 @@
 | [05db-finishes-in-the-model](../steps/phase-10/05db-finishes-in-the-model.md) | done | f654fef |
 | [05ea-panels](../steps/phase-10/05ea-panels.md) | done | d6cbd19 |
 | [05eb-ribbon-windows](../steps/phase-10/05eb-ribbon-windows.md) | done | 02aa5e1 |
-| [06-phase-11-plan](../steps/phase-10/06-phase-11-plan.md) | done | PENDING1006 |
+| [06-phase-11-plan](../steps/phase-10/06-phase-11-plan.md) | done | 158fba9 |

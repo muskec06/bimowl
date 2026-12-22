@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/06-phase-11-plan — done (PENDING1006)
+### phase-10/06-phase-11-plan — done (158fba9)
 - What exists: docs/steps/phase-11/01 to 07; eval task facade-new (reference, sonnet, haiku: all pass); facade forms in docs/AGENT-PROMPT.md; phase-end report with what the owner may choose
 - Next step will use: slab holes in bimowl-geom, `region`, `Project`, the lint crate
 - Run: `python3 scripts/eval.py facade-new`
