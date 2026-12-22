@@ -387,6 +387,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Override { .. }
                 | StmtKind::Region { .. }
                 | StmtKind::Massing { .. }
+                | StmtKind::Shaft { .. }
                 | StmtKind::Load { .. }
                 | StmtKind::Rule { .. }
                 | StmtKind::Option { .. }
@@ -942,7 +943,7 @@ impl<'a> Ctx<'a> {
     fn build(&mut self, stmts: &'a [FileStmt]) -> Project {
         self.check_looks();
         self.check_site();
-        let (elements, loads) = elements::build(self, stmts);
+        let (elements, loads, shafts) = elements::build(self, stmts);
         self.check_outside(&elements);
         self.check_finishes(&elements);
         self.check_loads(stmts, &elements, &loads);
@@ -960,6 +961,7 @@ impl<'a> Ctx<'a> {
             tours,
             loads,
             rules: self.rules(stmts),
+            shafts,
         }
     }
 

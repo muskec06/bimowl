@@ -1107,6 +1107,49 @@ fn annotate(
             );
         }
     }
+    // shafts by name; at its foot the floor is closed, so the cross is drawn here
+    let level = on.first().map(|(i, _)| p.elements[*i].level.as_str());
+    for s in p.shafts.iter().filter(|s| {
+        let here = |l: &String| Some(l.as_str()) == level;
+        s.levels.iter().any(here)
+    }) {
+        let ring = s.outline(p);
+        let [a, _, c, _] = ring[..] else { continue };
+        if s.levels.first().map(String::as_str) == level {
+            d.push("S-SLAB-EDGE", None, Shape::Polygon(ring.clone()));
+            d.push("S-SLAB-EDGE", None, Shape::Line(ring[0], ring[2]));
+            d.push("S-SLAB-EDGE", None, Shape::Line(ring[1], ring[3]));
+        }
+        let (h, mid) = (
+            TEXT * 0.7,
+            Point2::new((a.x + c.x) / 2.0, (a.y + c.y) / 2.0),
+        );
+        let text = match s.media.is_empty() {
+            true => s.name.clone(),
+            false => format!("{}: {}", s.name, s.media.join(", ")),
+        };
+        let mut at = Vec::new();
+        for y in [0.0, 1.5, -1.5, 3.0, -3.0, 5.0, -5.0] {
+            for x in [0.0, 3.0, -3.0, 6.0, -6.0] {
+                at.push(Point2::new(mid.x + x * size(h), mid.y + y * size(h)));
+            }
+        }
+        // or beside it
+        let b = labels::text_box(mid, h, &text, n);
+        let half = ((b.2 - b.0) + (c.x - a.x).abs()) / 2.0 + 2.0 * size(h);
+        for x in [-half, half] {
+            for y in [0.0, 1.5, -1.5] {
+                at.push(Point2::new(mid.x + x, mid.y + y * size(h)));
+            }
+        }
+        let places: Vec<_> = at
+            .iter()
+            .enumerate()
+            .map(|(i, q)| (vec![labels::text_box(*q, h, &text, n)], i as f64 * 0.3))
+            .collect();
+        let at = at[field.take(&places, margin)];
+        d.push("A-ANNO", None, Shape::Text(at, h, text));
+    }
     // the radius of each circle that walls, floors or holes follow, once
     let mut told: Vec<(Point2, f64)> = Vec::new();
     for (i, it) in on {

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The project: levels, grid, types and elements, plus the queries later steps need.
 
+use super::Anchor;
 use super::{
     AxisDir, Beam, Element, ElementData, ElementId, Grid, Kind, Mm, Point2, Shot, Site, Tour,
     Track, Types, WallPath,
@@ -82,6 +83,27 @@ pub struct Project {
     pub loads: Vec<Load>,
     /// `rule` lines, in source order.
     pub rules: Vec<Rule>,
+    /// `shaft` lines, in source order.
+    pub shafts: Vec<Shaft>,
+}
+
+/// A shaft through several storeys. The slabs above its foot have an opening for it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shaft {
+    pub name: String,
+    /// From its foot, which stands on that floor, to the last slab it opens; two or more.
+    pub levels: Vec<String>,
+    /// A rectangle along the axes.
+    pub boundary: Vec<Anchor>,
+    /// What it is for (air, water, power, …); empty for lifts and stair wells.
+    pub media: Vec<String>,
+}
+
+impl Shaft {
+    pub fn outline(&self, p: &Project) -> Vec<Point2> {
+        let at = self.boundary.iter();
+        at.filter_map(|a| p.grid.resolve(a)).collect()
+    }
 }
 
 /// What a `rule` can limit, by the kind of member.

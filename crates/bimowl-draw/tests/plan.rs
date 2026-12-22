@@ -308,3 +308,26 @@ fn office_shows_layers_and_ceilings() {
     }
     assert!(n >= 2, "{n} ceilings cut");
 }
+
+#[test]
+fn shafts_are_crossed_and_named_on_every_level() {
+    let (p, g) = load("residential-6");
+    for l in ["L00", "L03", "RF"] {
+        let d = plan(&p, &g, l, CUT).unwrap();
+        let named = d
+            .prims
+            .iter()
+            .any(|x| matches!(&x.shape, Shape::Text(_, _, t) if t == "core"));
+        assert!(named, "{l}");
+        let ring = p.shafts[0].outline(&p);
+        let cross = |x: &bimowl_draw::Prim| {
+            matches!(&x.shape, Shape::Line(a, b)
+                if ring.iter().any(|q| near(q, a)) && ring.iter().any(|q| near(q, b)))
+        };
+        assert_eq!(d.prims.iter().filter(|x| cross(x)).count(), 2, "{l}");
+    }
+}
+
+fn near(a: &bimowl_core::model::Point2, b: &bimowl_core::model::Point2) -> bool {
+    (a.x - b.x).abs() < 1.0 && (a.y - b.y).abs() < 1.0
+}

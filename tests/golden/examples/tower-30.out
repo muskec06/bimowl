@@ -2,7 +2,7 @@ $ bimowl check
 ok: 32 levels, 518 walls, 32 slabs, 1,488 columns, 2,460 beams, 141 openings, 145 doors, 171 spaces, 61 stairs
 options: wide-bay, low-floors, slim
 $ bimowl stats
-Tower 30: 32 levels, 5,016 elements, 149 source lines in 1 file, resolved in <t> ms
+Tower 30: 32 levels, 5,016 elements, 145 source lines in 1 file, resolved in <t> ms
   wall             518
   slab              32
   column         1,488
@@ -11,6 +11,10 @@ Tower 30: 32 levels, 5,016 elements, 149 source lines in 1 file, resolved in <t>
   door             145
   space            171
   stair             61
+  shaft lift-w B01..L29
+  shaft lift-e B01..L29
+  shaft stair-well-w B01..RF
+  shaft stair-well-e L00..RF
   site: ground 6,589 m2, 2 streets, 3 neighbours, 9 trees
   B01               63
   L00              150

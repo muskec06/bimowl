@@ -15,7 +15,6 @@ template typical
   wall W25 along 1, 3
   wall W25 along A, E
   wall W20 loop core
-  void within core as core-void
   stair width 1100 from flight.w to flight.e as stair
   wall W12 from corridor.sw to corridor.se height 2400 as corr-s
   wall W12 from corridor.nw to corridor.ne height 2400 as corr-n

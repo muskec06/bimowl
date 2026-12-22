@@ -1,0 +1,17 @@
+building "Shaft"
+grid x A..C every 6000
+grid y 1..3 every 6000
+type slab S20 thickness 200 material concrete
+levels L00..L02 from 0 step 3000 use typical
+level RF at 9000 use roof
+region bay within A/1 .. B/2 east 1200 inset 0x2000
+shaft one within bay levels L00
+shaft two within bay levels L00..R9
+shaft two within Z/1 .. B/2 levels L00..RF
+shaft two within bay levels L00..RF
+shaft two within bay levels L00..L01
+template typical
+  slab S20 within A/1 .. C/3
+template roof
+  slab S20 within A/1 .. B/3 as west
+  slab S20 within B/1 .. C/3 as east

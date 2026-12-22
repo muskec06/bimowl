@@ -38,7 +38,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, finish, load, rule, site, shot, path, template, override, section, region, massing, option";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, finish, load, rule, site, shot, path, template, override, section, region, shaft, massing, option";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -733,6 +733,29 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
             name: c.name("an option name")?,
             body: Vec::new(),
         },
+        "shaft" => {
+            let form = "shaft air within A/1 .. B/2 levels L00..RF for air, water";
+            let name = c.name("a name for the shaft")?;
+            c.word("within").map_err(|e| e.hint(form))?;
+            let within = Box::new(c.rectangle()?);
+            if !c.eat_word("levels") {
+                return Err(c.expected("`levels`").hint(form));
+            }
+            let levels = c.name_items("a level range")?;
+            let mut media = Vec::new();
+            if c.eat_word("for") {
+                media.push(c.name("what it is for, such as air")?);
+                while c.eat(&Tok::Comma) {
+                    media.push(c.name("what it is for, such as water")?);
+                }
+            }
+            StmtKind::Shaft {
+                name,
+                within,
+                levels,
+                media,
+            }
+        }
         "massing" => {
             let form = "massing office within A/1 .. D/3 levels L00..L05";
             let usage = c.name("a use such as office")?;
@@ -1810,7 +1833,8 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             BodyKind::Element(elem_stmt(c)?)
         }
         "building" | "import" | "let" | "grid" | "level" | "levels" | "type" | "template"
-        | "load" | "rule" | "finish" | "override" | "section" | "region" | "massing" | "option" => {
+        | "load" | "rule" | "finish" | "override" | "section" | "region" | "shaft" | "massing"
+        | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

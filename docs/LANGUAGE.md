@@ -90,6 +90,18 @@ corners `core.sw .se .ne .nw`, side middles `core.s .e .n .w`, centre `core.c`, 
 offset. Errors: E0121 unknown region or point, E0122 empty region, E0123 a strip wider than its
 region or a `without` that leaves no rectangle, E0124 depends on itself.
 
+## Shafts
+```
+shaft riser within bay levels B1..RF for air, water      # start of line; a region name or A/1 .. B/2
+shaft lift within lift levels B1..L12                    # lifts, stair well: without `for`
+```
+A shaft stands on the first level and opens every slab above it up to the last one
+(`L03/opening/riser`), so write no `void` there. Its walls stay yours: `wall W10 loop bay as r`.
+Plans show it with a cross and its name. `for` takes any words; air, water, power, drain, gas and
+fire are the usual ones. `check` warns of what stands in it or opens the floor twice (W0528), and
+with `for` of storeys without a door or opening into it (W0529). E0132: one level only, or named
+twice.
+
 ## Massing and stages
 ```
 massing retail within A/1 .. F/4 level L00       # start of line; or a region name
@@ -328,7 +340,7 @@ column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a s
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
-W0527 outer glass wall that stops short of the slab above, W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
+W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and

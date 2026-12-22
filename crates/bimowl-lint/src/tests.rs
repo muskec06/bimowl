@@ -494,3 +494,75 @@ fn glass_reaches_the_slab() {
         assert_eq!(said(high), None, "{high}");
     }
 }
+
+const SHAFT: &str = r#"building "Shaft"
+grid x A B C at 0 6000 12000
+grid y 1 2 3 at 0 6000 12000
+type wall W20 thickness 200 material concrete
+type slab S20 thickness 200 material concrete
+type column C40 section 400x400 material concrete
+type beam B30 section 300x500 material concrete
+type door D80 size 800x2100
+levels L00..L02 from 0 step 3000 use typical
+level RF at 9000 use roof
+region bay within A/1 .. B/2 east 1200 inset 0x2000
+shaft riser within bay levels L00..RF for air, water
+template typical
+  slab S20 within A/1 .. C/3
+  wall W20 loop bay as r
+  door D80 in r.4 at 600 as hatch
+template roof
+  slab S20 within A/1 .. C/3
+override L01
+"#;
+
+#[test]
+fn a_blocked_shaft_gives_one_warning() {
+    let of = |line: &str| -> Vec<String> {
+        let d = run(&format!("{SHAFT}  {line}\n")).into_iter();
+        d.map(|d| format!("{} {}", d.code, d.message)).collect()
+    };
+    assert_eq!(of("space office within A/1 .. C/3"), Vec::<String>::new());
+    // on its edge, or beside it
+    assert_eq!(of("beam B30 along B from 1 to 3"), Vec::<String>::new());
+    let in_it = |line: &str| {
+        let shaft = of(line).into_iter();
+        shaft.filter(|m| m.contains("shaft")).collect::<Vec<_>>()
+    };
+    for (line, want) in [
+        (
+            "beam B30 from A/1+(0,3000) to C/1+(0,3000) as low",
+            "W0528 L01/beam/low stands in shaft riser",
+        ),
+        (
+            "wall W20 from A/1+(0,3000) to C/1+(0,3000) as low",
+            "W0528 L01/wall/low stands in shaft riser",
+        ),
+        (
+            "column C40 at B/1+(-600,3000) as mid",
+            "W0528 L01/column/mid stands in shaft riser",
+        ),
+        (
+            "stair width 900 from B/1+(-600,2100) to B/1+(-600,3900) as st",
+            "W0528 L01/stair/st stands in shaft riser",
+        ),
+        (
+            "slab S20 within B/1+(-500,0) .. C/3 as two",
+            "W0528 L01/slab/two covers a part of shaft riser",
+        ),
+        (
+            "void within bay as again",
+            "W0528 L01/opening/again opens the floor again in shaft riser",
+        ),
+        (
+            "remove door hatch",
+            "W0529 shaft riser has no door or opening into it on L01",
+        ),
+    ] {
+        assert_eq!(in_it(line), [want], "{line}");
+    }
+    // a stair well has no media: its stair stands in it and nobody reaches into it
+    let well = SHAFT.replace(" for air, water", "");
+    let d = run(&format!("{well}  remove door hatch\n"));
+    assert_eq!(d.len(), 0, "{d:?}");
+}

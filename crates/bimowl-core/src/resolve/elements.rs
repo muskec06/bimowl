@@ -13,8 +13,8 @@ use crate::lang::ast::{
 };
 use crate::model::{
     Anchor, Arc, ArcEdge, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Load,
-    Look, Mm, Opening, OpeningHost, Parking, Pitch, Point2, Project, Railing, Ramp, Slab, Space,
-    Stair, Wall, WallPath, Window,
+    Look, Mm, Opening, OpeningHost, Parking, Pitch, Point2, Project, Railing, Ramp, Shaft, Slab,
+    Space, Stair, Wall, WallPath, Window,
 };
 use std::collections::HashSet;
 
@@ -166,7 +166,7 @@ pub(super) fn point(
     b.anchor(file, p)
 }
 
-pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<Load>) {
+pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<Load>, Vec<Shaft>) {
     let mut b = B {
         cx,
         drafts: Vec::new(),
@@ -318,10 +318,101 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<
         }
     }
     let loads = b.loads(stmts);
-    (b.finish(), loads)
+    let shafts = b.shafts(stmts);
+    (b.finish(), loads, shafts)
 }
 
 impl B<'_, '_> {
+    /// `shaft` lines: an opening in every floor above the foot of each.
+    fn shafts(&mut self, stmts: &[FileStmt]) -> Vec<Shaft> {
+        let mut out: Vec<Shaft> = Vec::new();
+        for s in stmts {
+            let StmtKind::Shaft {
+                name,
+                within,
+                levels,
+                media,
+            } = &s.kind
+            else {
+                continue;
+            };
+            let loc = Loc {
+                file: s.file,
+                span: s.span,
+            };
+            let known = self.cx.diags.len();
+            let lis = self.level_items(s.file, levels);
+            let Some((boundary, _)) = self.rectangle(s.file, loc, &within.0, &within.1) else {
+                continue;
+            };
+            let (Some(&foot), Some(&top)) = (lis.first(), lis.last()) else {
+                continue;
+            };
+            if self.cx.diags.len() > known {
+                continue;
+            }
+            let hint = "e.g. shaft air within A/1 .. B/2 levels L00..RF for air".to_string();
+            if foot == top {
+                let msg = format!("shaft {} needs two levels or more", name.text);
+                self.cx.error(loc, "E0132", msg, Some(hint));
+                continue;
+            }
+            if out.iter().any(|x| x.name == name.text) {
+                let msg = format!("duplicate shaft \"{}\"", name.text);
+                self.cx
+                    .error(loc, "E0132", msg, Some("one line per shaft".into()));
+                continue;
+            }
+            let pts: Vec<Point2> = boundary
+                .iter()
+                .filter_map(|a| self.cx.grid.resolve(a))
+                .collect();
+            let mid = Point2::new(
+                pts.iter().map(|q| q.x).sum::<Mm>() / pts.len() as Mm,
+                pts.iter().map(|q| q.y).sum::<Mm>() / pts.len() as Mm,
+            );
+            for li in foot + 1..=top {
+                let slabs: Vec<Name> = self
+                    .drafts
+                    .iter()
+                    .filter(|d| d.level == li && !d.removed)
+                    .filter(|d| {
+                        let Body::Ready(ElementData::Slab(sl)) = &d.body else {
+                            return false;
+                        };
+                        let at = sl.boundary.iter();
+                        let ring: Vec<Point2> =
+                            at.filter_map(|a| self.cx.grid.resolve(a)).collect();
+                        !sl.balcony && contains(&ring, mid)
+                    })
+                    .map(|d| Name {
+                        text: d.name.clone(),
+                        span: s.span,
+                    })
+                    .collect();
+                for (k, slab) in slabs.into_iter().enumerate() {
+                    let own = match k {
+                        0 => name.text.clone(),
+                        _ => format!("{}.{}", name.text, slab.text),
+                    };
+                    let body = Body::Void {
+                        boundary: boundary.clone(),
+                        slab: Some(slab),
+                    };
+                    self.push(li, ElemKind::Void, own, loc, None, Vec::new(), body);
+                }
+            }
+            let named = |li: usize| self.cx.levels[li].0.name.clone();
+            out.push(Shaft {
+                name: name.text.clone(),
+                levels: (foot..=top).map(named).collect(),
+                boundary,
+                media: media.iter().map(|m| m.text.clone()).collect(),
+            });
+        }
+        out
+    }
+
     /// `load` lines with their level ranges written out.
     fn loads(&mut self, stmts: &[FileStmt]) -> Vec<Load> {
         let mut out = Vec::new();

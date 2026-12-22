@@ -1,0 +1,11 @@
+1:1 shaft riser within A/1 .. B/2 levels L00..RF for air, water
+2:1 shaft lift within core.sw .. core.ne levels B1, L00..L05
+6:1 template t
+--- diagnostics
+shaft.bimowl:3:24 error E0011 expected `levels`, found end of line
+  hint: shaft air within A/1 .. B/2 levels L00..RF for air, water
+shaft.bimowl:4:14 error E0011 expected `within`, found "core"
+  hint: shaft air within A/1 .. B/2 levels L00..RF for air, water
+shaft.bimowl:5:43 error E0011 expected what it is for, such as air, found end of line
+shaft.bimowl:7:3 error E0022 `shaft` inside a block
+  hint: write it at the start of the line, not indented

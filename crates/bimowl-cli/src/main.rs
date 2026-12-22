@@ -527,6 +527,14 @@ fn stats(path: &str, json: bool) -> ExitCode {
     for (k, n) in &kinds {
         println!("  {:<12} {:>7}", k.as_str(), thousands(*n));
     }
+    for s in &p.shafts {
+        let ends = [s.levels.first(), s.levels.last()].map(|l| l.map_or("", String::as_str));
+        let what = match s.media.is_empty() {
+            true => String::new(),
+            false => format!(" for {}", s.media.join(", ")),
+        };
+        println!("  shaft {} {}..{}{what}", s.name, ends[0], ends[1]);
+    }
     if let Some((a, b)) = p.plot() {
         println!(
             "  site: ground {} m2, {}, {}, {}",

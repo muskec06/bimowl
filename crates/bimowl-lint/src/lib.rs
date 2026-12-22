@@ -8,6 +8,7 @@
 //! - W0502 wall end touches no wall and no column
 //! - W0503 door, window or opening reaches past the end of its (joined) wall
 //! - W0505 spaces overlap (a room inside a flat, a space of another usage, is fine)
+//! - W0528 something stands in a shaft, W0529 no way into it on a storey
 //! - W0506 stair has no slab opening on the level it climbs to
 //! - W0507 element lies outside the grid (more than 1 m beyond its outer axes)
 //! - W0508 railing has no floor under it
@@ -30,11 +31,11 @@
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
-    Arc, Edge, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
+    Arc, Edge, ElementData, Kind, Mm, Opening, OpeningHost, Point2, Project, Section, Track,
 };
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Prism, Profile, Slope, outward, parking, shots};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// A ramp is steep above this (per cent), and low under less than this (mm), unless a `rule`
 /// says otherwise.
@@ -396,6 +397,15 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     }
     // W0527: glass that leaves a gap under the slab
     let faces = outward(p, g);
+    let mut carried: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (j, x) in g.items.iter().enumerate() {
+        if matches!(x.kind, Kind::Slab | Kind::Beam) && x.pitched.is_none() {
+            carried
+                .entry(p.elements[j].level.as_str())
+                .or_default()
+                .push(j);
+        }
+    }
     for (i, it) in g.items.iter().enumerate() {
         let e = &p.elements[i];
         let (ElementData::Wall(w), Some(left), None) = (&e.data, faces[i], &it.pitched) else {
@@ -429,10 +439,8 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         let (on, beside) = (at(0.0), at(v));
         let mut slab: Option<(Mm, usize)> = None;
         let mut beam: Option<(Mm, usize)> = None;
-        for (j, x) in g.items.iter().enumerate() {
-            if p.elements[j].level != above.name || x.pitched.is_some() {
-                continue;
-            }
+        for &j in carried.get(above.name.as_str()).into_iter().flatten() {
+            let x = &g.items[j];
             let (at, best) = match x.kind {
                 Kind::Slab => (beside, &mut slab),
                 Kind::Beam => (on, &mut beam),
@@ -807,6 +815,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             );
         }
     }
+    shafts(p, g, &mut warn);
     // W0507: outside the grid
     let ext = |v: &[bimowl_core::model::Axis]| {
         v.iter().fold((f64::MAX, f64::MIN), |(a, b), x| {
@@ -891,6 +900,137 @@ fn middle(s: &Prism) -> Option<Point2> {
 
 pub mod clash;
 pub use clash::{Clash, clashes};
+
+/// W0528: something stands in a shaft; W0529: a storey from which one cannot reach into it.
+fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, String, &str)) {
+    for s in &p.shafts {
+        let ring = s.outline(p);
+        let level = |l: Option<&String>| p.level(l?).map(|x| x.elevation);
+        let (Some(foot), Some(top)) = (level(s.levels.first()), level(s.levels.last())) else {
+            continue;
+        };
+        let end = |f: fn(f64, f64) -> f64, k: fn(&Point2) -> f64| {
+            ring.iter().map(k).reduce(f).unwrap_or(0.0)
+        };
+        let (x0, x1) = (end(f64::min, |q| q.x), end(f64::max, |q| q.x));
+        let (y0, y1) = (end(f64::min, |q| q.y), end(f64::max, |q| q.y));
+        for (i, it) in g.items.iter().enumerate() {
+            let stands = match it.kind {
+                Kind::Wall | Kind::Beam | Kind::Column | Kind::Slab => true,
+                // one without a medium is a stair well or for lifts
+                Kind::Stair | Kind::Ramp => !s.media.is_empty(),
+                // a void by hand where the shaft has opened the floor already
+                Kind::Opening => {
+                    let name = p.elements[i].name.strip_prefix(s.name.as_str());
+                    matches!(&p.elements[i].data, ElementData::Opening(o)
+                        if matches!(o.host, OpeningHost::Slab { .. }))
+                        && !name.is_some_and(|r| r.is_empty() || r.starts_with('.'))
+                }
+                _ => false,
+            };
+            if !stands {
+                continue;
+            }
+            // walls and beams may stand on its edge
+            let d = width(p, i) / 2.0 + 2.0 * TOUCH;
+            if x1 - x0 <= 2.0 * d || y1 - y0 <= 2.0 * d {
+                continue;
+            }
+            let clear = [
+                Point2::new(x0 + d, y0 + d),
+                Point2::new(x1 - d, y0 + d),
+                Point2::new(x1 - d, y1 - d),
+                Point2::new(x0 + d, y1 - d),
+            ];
+            let within = |v: &Prism| {
+                v.z1 > foot + TOUCH
+                    && v.z0 < top - TOUCH
+                    && match &v.profile {
+                        Profile::Polygon { outer, holes } => {
+                            overlap(outer, &clear) && !holes.iter().any(|h| covers(h, &clear))
+                        }
+                        Profile::Circle { center: c, radius } => {
+                            (c.x.clamp(x0 + d, x1 - d) - c.x).hypot(c.y.clamp(y0 + d, y1 - d) - c.y)
+                                < *radius - d
+                        }
+                    }
+            };
+            if it.solids.iter().any(within) {
+                let (what, hint) = match it.kind {
+                    Kind::Slab => (
+                        "covers a part of",
+                        "keep the shaft inside one slab, or end the slab beside it",
+                    ),
+                    Kind::Opening => (
+                        "opens the floor again in",
+                        "remove the void: the shaft makes it",
+                    ),
+                    _ => (
+                        "stands in",
+                        "move one of them; beside the shaft or on its edge is fine",
+                    ),
+                };
+                warn(
+                    i,
+                    "W0528",
+                    format!("{} {what} shaft {}", it.id, s.name),
+                    hint,
+                );
+            }
+        }
+        // where the line of the shaft is known from: the openings it makes
+        let own = p.elements.iter().position(|e| {
+            e.name == s.name
+                && s.levels.contains(&e.level)
+                && matches!(&e.data, ElementData::Opening(o)
+                    if matches!(o.host, OpeningHost::Slab { .. }))
+        });
+        let Some(own) = own.filter(|_| !s.media.is_empty()) else {
+            continue;
+        };
+        let into = |i: usize| {
+            let host = match &p.elements[i].data {
+                ElementData::Door(d) => &d.wall,
+                ElementData::Opening(Opening {
+                    host: OpeningHost::Wall { wall, .. },
+                }) => wall,
+                _ => return false,
+            };
+            let at = g.items[i].solids.first().and_then(middle);
+            let wall = p
+                .elements_on(&p.elements[i].level)
+                .find_map(|w| match &w.data {
+                    ElementData::Wall(x) if w.name == *host => p.types.wall.get(&x.wall_type),
+                    _ => None,
+                });
+            let reach = wall.map_or(0.0, |t| t.thickness) + 2.0 * TOUCH;
+            at.is_some_and(|q| {
+                let out = |v: Mm, lo: Mm, hi: Mm| (lo - v).max(v - hi);
+                let (dx, dy) = (out(q.x, x0, x1), out(q.y, y0, y1));
+                // beside one of its sides, not off a corner
+                dx.max(dy).abs() <= reach && dx.min(dy) < 0.0
+            })
+        };
+        let storeys = &s.levels[..s.levels.len() - 1];
+        let mut open: HashSet<&str> = HashSet::new();
+        for (i, e) in p.elements.iter().enumerate() {
+            if storeys.contains(&e.level) && !open.contains(e.level.as_str()) && into(i) {
+                open.insert(e.level.as_str());
+            }
+        }
+        let shut: Vec<&str> = storeys.iter().map(String::as_str).collect();
+        let shut: Vec<&str> = shut.into_iter().filter(|l| !open.contains(l)).collect();
+        if !shut.is_empty() {
+            let msg = format!(
+                "shaft {} has no door or opening into it on {}",
+                s.name,
+                p.level_ranges(&shut)
+            );
+            let hint = "add a door in the wall beside it, or a panel: opening in <wall> at 500 size 600x600 sill 900 as panel";
+            warn(own, "W0529", msg, hint);
+        }
+    }
+}
 
 /// The least height between a ramp and a slab or beam above it, and that element.
 fn headroom(g: &Geometry, r: &Slope) -> Option<(Mm, usize)> {

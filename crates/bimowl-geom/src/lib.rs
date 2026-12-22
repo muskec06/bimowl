@@ -689,6 +689,7 @@ pub fn build(p: &Project) -> Geometry {
             _ => {}
         }
     }
+    let floors = Floors::of(p, &items);
     for (i, e) in p.elements.iter().enumerate() {
         let (all, th) = match &e.data {
             ElementData::Wall(w) => match t.wall.get(&w.wall_type) {
@@ -711,7 +712,7 @@ pub fn build(p: &Project) -> Geometry {
             continue;
         };
         // the first layer is outside; between rooms it is on the left
-        let way = match outside(p, &items, e, (line, th)) {
+        let way = match outside(p, &floors, e, (line, th)) {
             Faces::Outside(false) => 1.0,
             _ => -1.0,
         };
@@ -734,7 +735,7 @@ pub fn build(p: &Project) -> Geometry {
                 continue;
             }
             let &(line, thickness, z) = w;
-            let out = outside(p, &items, e, (&line, thickness));
+            let out = outside(p, &floors, e, (&line, thickness));
             let pieces = spans
                 .get(&i)
                 .map_or_else(|| vec![(0.0, line.length())], joins::Span::pieces);
@@ -776,44 +777,50 @@ enum Faces {
     Free,
 }
 
+/// Plans of the floors by level, balconies left out.
+struct Floors(HashMap<String, Vec<Profile>>);
+
+impl Floors {
+    fn of(p: &Project, items: &[Item]) -> Self {
+        let mut by: HashMap<String, Vec<Profile>> = HashMap::new();
+        for (x, it) in p.elements.iter().zip(items) {
+            if !matches!(&x.data, ElementData::Slab(s) if !s.balcony) {
+                continue;
+            }
+            let on = by.entry(x.level.clone()).or_default();
+            match &it.pitched {
+                Some(r) => on.push(r.plan.clone()),
+                None => on.extend(it.solids.iter().map(|s| s.profile.clone())),
+            }
+        }
+        Floors(by)
+    }
+
+    fn on(&self, level: &str) -> &[Profile] {
+        self.0.get(level).map_or(&[], Vec::as_slice)
+    }
+}
+
 /// Which side of a wall (its line, thickness) is outside: the one with no floor while the other has
 /// one, or with nothing over its floor (a terrace) while the other has, at most of three places
 /// along it. A level without a floor is told by the one above.
-fn outside(p: &Project, items: &[Item], e: &Element, w: (&Track, Mm)) -> Faces {
-    let floor = |level: &str| -> Vec<&Profile> {
-        let on = p
-            .elements
-            .iter()
-            .zip(items)
-            .filter(|(x, _)| x.level == level);
-        on.filter(|(x, _)| matches!(&x.data, ElementData::Slab(s) if !s.balcony))
-            .flat_map(|(_, it)| {
-                let roof = it.pitched.as_ref().map(|r| &r.plan);
-                let flat = it
-                    .solids
-                    .iter()
-                    .filter(move |_| roof.is_none())
-                    .map(|s| &s.profile);
-                roof.into_iter().chain(flat)
-            })
-            .collect()
-    };
+fn outside(p: &Project, floors: &Floors, e: &Element, w: (&Track, Mm)) -> Faces {
     let li = p.levels.iter().position(|l| l.name == e.level);
     let above = li.and_then(|i| p.levels.get(i + 1));
-    let above = above.map_or_else(Vec::new, |l| floor(&l.name));
-    let mut slabs = floor(&e.level);
+    let above = above.map_or(&[][..], |l| floors.on(&l.name));
+    let mut slabs = floors.on(&e.level);
     if slabs.is_empty() {
-        slabs = above.clone();
+        slabs = above;
     }
     let (line, thickness) = w;
-    let over = |q: Point2, slabs: &[&Profile]| {
+    let over = |q: Point2, slabs: &[Profile]| {
         slabs.iter().any(|s| match s {
             Profile::Polygon { outer, .. } => poly::inside(q, outer),
             Profile::Circle { .. } => false,
         })
     };
     let mut any = false;
-    for slabs in [&slabs, &above] {
+    for slabs in [slabs, above] {
         let mut votes = 0;
         for k in [0.25, 0.5, 0.75] {
             let d = thickness / 2.0 + BESIDE;
@@ -836,12 +843,13 @@ fn outside(p: &Project, items: &[Item], e: &Element, w: (&Track, Mm)) -> Faces {
 
 /// For every element that is a wall with one side outside: whether that is its left.
 pub fn outward(p: &Project, g: &Geometry) -> Vec<Option<bool>> {
+    let floors = Floors::of(p, &g.items);
     let each = p.elements.iter().map(|e| {
         let ElementData::Wall(w) = &e.data else {
             return None;
         };
         let thickness = p.types.wall.get(&w.wall_type)?.thickness;
-        match outside(p, &g.items, e, (&p.wall_track(&w.path)?, thickness)) {
+        match outside(p, &floors, e, (&p.wall_track(&w.path)?, thickness)) {
             Faces::Outside(left) => Some(left),
             _ => None,
         }

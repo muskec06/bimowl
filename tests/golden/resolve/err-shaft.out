@@ -1,0 +1,9 @@
+err-shaft.bimowl:8:1 error E0132 shaft one needs two levels or more
+  hint: e.g. shaft air within A/1 .. B/2 levels L00..RF for air
+err-shaft.bimowl:9:34 error E0103 unknown level "R9"
+  hint: levels: L00 … RF (4)
+err-shaft.bimowl:10:18 error E0101 unknown axis "Z"
+  hint: x axes: A, B, C
+err-shaft.bimowl:12:1 error E0132 duplicate shaft "two"
+  hint: one line per shaft
+4 errors

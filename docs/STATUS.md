@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-11/01-shafts
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-11/02-wet-rooms-and-plant
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 
@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-shafts](steps/phase-11/01-shafts.md) | pending | |
+| [01-shafts](steps/phase-11/01-shafts.md) | done | HHSH |
 | [02-wet-rooms-and-plant](steps/phase-11/02-wet-rooms-and-plant.md) | pending | |
 | [03-main-runs](steps/phase-11/03-main-runs.md) | pending | |
 | [04-ceiling-void](steps/phase-11/04-ceiling-void.md) | pending | |
@@ -39,6 +39,15 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-11/01-shafts — done (HHSH)
+- What exists: `shaft <name> within <region> levels B1..RF [for air, water]` (parser, `B::shafts` in resolve/elements.rs), `Project.shafts` (`Shaft {name, levels, boundary, media}`, `outline(p)`), W0528/W0529 (`shafts` in bimowl-lint), cross and name on plans, a line each in `stats`
+- Next step will use: `Shaft.media` (empty = lift or stair well) and `Shaft.outline(p)` for the distance from a wet room to a drain shaft
+- Run: `bimowl check examples/tower-30`; goldens lang/shaft, resolve/shaft, resolve/err-shaft
+- Decision: D-100 a shaft makes ordinary slab openings
+- Speed: `check` on 19,866 elements 3.4 s -> 2.6 s; `outward` and W0527 went through all elements for every wall, now by level (`Floors` in bimowl-geom)
+- Quantities: tower-30 and podium-tower unchanged; residential-6 has 12.7 m2 more slab, its ground slab had a hole under the stair with nothing below
+- Open: shafts are rectangles along the axes; `within` cannot follow a round or cut core
 
 ### phase-10/06-phase-11-plan — done (158fba9)
 - What exists: docs/steps/phase-11/01 to 07; eval task facade-new (reference, sonnet, haiku: all pass); facade forms in docs/AGENT-PROMPT.md; phase-end report with what the owner may choose
@@ -53,14 +62,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl preview tests/fixtures/savoye --shot approach`
 - Decision: D-099
 - Open: ribbons go round right-angled corners of straight walls only; a courtyard is cut out of the ground; ifc-validate on savoye reads its 28 cm round columns 0.56 % small (kernel facets, limit 0.5 %; so before this step too)
-
-### phase-10/05ea-panels — done (d6cbd19)
-- What exists: `Curtain.{panels,shift,head}` and `Types::glass()` in bimowl-core; `Part.{glass,own}` and `outward()` in bimowl-geom; `Face::{Glass,Panel}` and crates/bimowl-qto/src/facade.rs (`Skin`, `facade`); `bimowl facade` and the MCP tool; W0527 in bimowl-lint
-- Prices: named glass is in the wall's `glass_area` and never reported as unpriced; solid panels are (`map … layer on panel`)
-- Next step will use: `wall_hole`, `Hole` and `parts` in bimowl-geom (windows), W0503 in bimowl-lint
-- Run: `cargo run -q -p bimowl-cli -- facade examples/tower-30`
-- Decision: D-098; step 05e is split into 05ea and 05eb
-- Open: IFC still gives a curtain wall one material and one style; floor edges are not in the facade
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

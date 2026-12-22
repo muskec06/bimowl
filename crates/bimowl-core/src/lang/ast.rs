@@ -246,6 +246,13 @@ pub enum StmtKind {
         levels: Vec<NameItem>,
         name: Option<Name>,
     },
+    /// `shaft air within A/1 .. B/2 levels L00..RF [for air, water]`
+    Shaft {
+        name: Name,
+        within: Box<(AnchorPat, AnchorPat)>,
+        levels: Vec<NameItem>,
+        media: Vec<Name>,
+    },
     /// `region lift of core [without hall, ...] [west 3400] [inset 200 | 200x0]`
     Region {
         name: Name,
@@ -927,6 +934,20 @@ impl Display for StmtKind {
                     Some(n) => write!(f, " as {n}"),
                     None => Ok(()),
                 }
+            }
+            StmtKind::Shaft {
+                name,
+                within: r,
+                levels,
+                media,
+            } => {
+                write!(f, "shaft {name} within {} .. {} levels ", r.0, r.1)?;
+                list(f, levels, ", ")?;
+                if !media.is_empty() {
+                    f.write_str(" for ")?;
+                    list(f, media, ", ")?;
+                }
+                Ok(())
             }
             StmtKind::Region {
                 name,

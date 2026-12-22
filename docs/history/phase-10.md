@@ -154,6 +154,14 @@
 - Decision: D-097
 - Open: curved layered walls have the order in their type only; finishes have no weight; our IFC import does not read coverings
 
+### phase-10/05ea-panels — done (d6cbd19)
+- What exists: `Curtain.{panels,shift,head}` and `Types::glass()` in bimowl-core; `Part.{glass,own}` and `outward()` in bimowl-geom; `Face::{Glass,Panel}` and crates/bimowl-qto/src/facade.rs (`Skin`, `facade`); `bimowl facade` and the MCP tool; W0527 in bimowl-lint
+- Prices: named glass is in the wall's `glass_area` and never reported as unpriced; solid panels are (`map … layer on panel`)
+- Next step will use: `wall_hole`, `Hole` and `parts` in bimowl-geom (windows), W0503 in bimowl-lint
+- Run: `cargo run -q -p bimowl-cli -- facade examples/tower-30`
+- Decision: D-098; step 05e is split into 05ea and 05eb
+- Open: IFC still gives a curtain wall one material and one style; floor edges are not in the facade
+
 ## Phase 10 steps
 
 | Step | Status | Commit |
