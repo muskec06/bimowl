@@ -1,13 +1,15 @@
-# One basement with a car ramp: the way up, the void over it and what it passes under.
+# One basement with a car ramp and parking: the way up, the void over it, what it passes under,
+# and the rows of bays between the columns.
 building "Ramp"
 grid x A..F at 0 8000 16000 24000 32000 40000
-grid y 1..3 every 8000
+grid y 1..3 at 0 11500 19500
 level B1 at -3200 use base
 level L00 at 0 use ground
 level L01 at 4000 use roof
 type column C60 section 600x600 material concrete
-type beam B50 section 500x700 material concrete
+type beam B50 section 500x900 material concrete
 type slab S25 thickness 250 material concrete
+type slab S32 thickness 320 material concrete
 type wall W25 thickness 250 material concrete
 template base
   slab S25 within A/1 .. F/3
@@ -15,6 +17,7 @@ template base
   wall W25 along 1, 3
   wall W25 along A, F
   ramp width 3500 from E/2+(0,2500) to B/2+(0,2500) as car
+  parking along 1 from A to F aisle north
 template ground
   slab S25 within A/1 .. F/3
   void within B/2+(0,750) .. E/2+(-2000,4250) as car
@@ -23,6 +26,6 @@ template ground
 override L00
   remove beam C.2-3, D.2-3
 template roof
-  slab S25 within A/1 .. F/3
+  slab S32 within A/1 .. F/3
 section S along 2 offset 2500 from A to F look north
 section T along C offset 100 from 1 to 3 look east

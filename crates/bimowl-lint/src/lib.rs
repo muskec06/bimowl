@@ -20,13 +20,15 @@
 //!
 //! - W0520 ramp steeper than its rule
 //! - W0521 too little height above a ramp: a slab without a void, or a beam
+//! - W0522 parking aisle narrower than its row asks for
+//! - W0523 parking row without a bay
 //!
 //! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
 use bimowl_geom::poly::{covers, inside};
-use bimowl_geom::{Geometry, Prism, Profile, Slope, shots};
+use bimowl_geom::{Geometry, Prism, Profile, Slope, parking, shots};
 use std::collections::HashMap;
 
 /// A ramp is steep above this (per cent), and low under less than this (mm), unless a `rule`
@@ -369,6 +371,29 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 ),
                 "add `void in <slab> within …` over the stair on that level",
             );
+        }
+    }
+    // W0522, W0523: parking rows
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Parking(x) = &e.data else {
+            continue;
+        };
+        if g.items[i].solids.is_empty() {
+            warn(
+                i,
+                "W0523",
+                format!("no parking bay fits in {}", e.id()),
+                "move the row off what stands there (`offset`), or turn the aisle to the other side",
+            );
+        } else if let Some((free, j)) = parking::aisle(p, g, i, x) {
+            let msg = format!(
+                "aisle of {} is {free:.0} mm wide at {}, asked {}",
+                e.id(),
+                g.items[j].id,
+                x.aisle_width
+            );
+            let hint = "move the row, shorten it with from/to, or say how wide it may be: aisle north 5500";
+            warn(i, "W0522", msg, hint);
         }
     }
     // W0520, W0521: ramps

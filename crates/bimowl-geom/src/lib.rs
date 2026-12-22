@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, HashMap};
 pub mod film;
 pub mod frames;
 pub mod joins;
+pub mod parking;
 pub mod poly;
 pub mod shots;
 pub mod site;
@@ -500,6 +501,8 @@ pub fn build(p: &Project) -> Geometry {
                     z1: z + storey,
                 });
             }
+            // after everything it has to keep clear of
+            ElementData::Parking(_) => {}
             ElementData::Ramp(r) => {
                 let body = Slope {
                     a: cx.pt(&r.start),
@@ -594,6 +597,11 @@ pub fn build(p: &Project) -> Geometry {
                 .get(&i)
                 .map_or_else(|| vec![(0.0, dist(a, b))], joins::Span::pieces);
             items[i].sides = out.map(|n| sides((a, b, thickness), z, &pieces, n));
+        }
+    }
+    for (i, e) in p.elements.iter().enumerate() {
+        if let ElementData::Parking(x) = &e.data {
+            items[i].solids = parking::bays(p, &items, i, x, cx.elevation(&e.level));
         }
     }
     Geometry { items }

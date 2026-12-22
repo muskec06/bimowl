@@ -431,7 +431,7 @@ fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<String>) -> f
         ElementData::Slab(x) => &x.slab_type,
         ElementData::Column(x) => &x.column_type,
         ElementData::Beam(x) => &x.beam_type,
-        ElementData::Space(_) | ElementData::Opening(_) => return 0.0,
+        ElementData::Space(_) | ElementData::Opening(_) | ElementData::Parking(_) => return 0.0,
         _ => "",
     };
     // a stair or ramp has no type and no material word: it is cast with the floors

@@ -12,8 +12,9 @@ use crate::lang::ast::{
     Selector, StmtKind,
 };
 use crate::model::{
-    Anchor, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Load, Mm, Opening,
-    OpeningHost, Point2, Project, Railing, Ramp, Slab, Space, Stair, Wall, WallPath, Window,
+    Anchor, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Load, Look, Mm,
+    Opening, OpeningHost, Parking, Point2, Project, Railing, Ramp, Slab, Space, Stair, Wall,
+    WallPath, Window,
 };
 use std::collections::HashSet;
 
@@ -74,6 +75,7 @@ fn kind_of(ek: ElemKind) -> Kind {
         ElemKind::Space => Kind::Space,
         ElemKind::Stair => Kind::Stair,
         ElemKind::Ramp => Kind::Ramp,
+        ElemKind::Parking => Kind::Parking,
         ElemKind::Railing => Kind::Railing,
     }
 }
@@ -239,7 +241,10 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<
                 }
                 BodyKind::Replace { kind, sel, with } => {
                     let k = kind_of(*kind);
-                    if matches!(k, Kind::Opening | Kind::Space | Kind::Stair | Kind::Ramp) {
+                    if matches!(
+                        k,
+                        Kind::Opening | Kind::Space | Kind::Stair | Kind::Ramp | Kind::Parking
+                    ) {
                         b.cx.error(
                             loc,
                             "E0110",
@@ -735,7 +740,7 @@ impl B<'_, '_> {
                     self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
                 }
             }
-            ElemKind::Wall | ElemKind::Beam | ElemKind::Railing => {
+            ElemKind::Wall | ElemKind::Beam | ElemKind::Railing | ElemKind::Parking => {
                 let from = e.clauses.iter().find_map(|c| match c {
                     Clause::From(x) => Some(x),
                     _ => None,
@@ -770,8 +775,36 @@ impl B<'_, '_> {
                         "offset moves a wall off its axis: wall W20 along 1 offset 300",
                     );
                 }
+                let aisle = e.clauses.iter().find_map(|c| match c {
+                    Clause::Aisle(l, w) => Some((*l, w.unwrap_or(6000.0))),
+                    _ => None,
+                });
+                let bay = e.clauses.iter().find_map(|c| match c {
+                    Clause::Size(w, d) => Some((*w, *d)),
+                    _ => None,
+                });
+                let (aisle, bay) = (
+                    aisle.unwrap_or((Look::North, 0.0)),
+                    bay.unwrap_or((2500.0, 5000.0)),
+                );
+                if e.kind == ElemKind::Parking
+                    && (bay.0 < 1000.0 || bay.1 < 1000.0 || aisle.1 < 0.0)
+                {
+                    return combo(
+                        self,
+                        "a parking bay is at least a metre wide and deep",
+                        "e.g. size 2500x5000: width along the row, then depth",
+                    );
+                }
                 let mk = |path: WallPath, start: &Anchor, end: &Anchor| -> ElementData {
-                    if e.kind == ElemKind::Railing {
+                    if e.kind == ElemKind::Parking {
+                        ElementData::Parking(Parking {
+                            path,
+                            aisle: aisle.0,
+                            aisle_width: aisle.1,
+                            bay,
+                        })
+                    } else if e.kind == ElemKind::Railing {
                         ElementData::Railing(Railing {
                             railing_type: String::new(),
                             path,
@@ -1698,7 +1731,8 @@ fn set_type(data: &mut ElementData, t: &str) {
         ElementData::Opening(_)
         | ElementData::Space(_)
         | ElementData::Stair(_)
-        | ElementData::Ramp(_) => return,
+        | ElementData::Ramp(_)
+        | ElementData::Parking(_) => return,
     };
     *slot = t.to_string();
 }
@@ -1787,6 +1821,20 @@ pub(super) fn dump(p: &Project) -> String {
                 OpeningHost::Slab { slab, boundary } => format!("in {slab} [{}]", poly(boundary)),
             },
             ElementData::Space(sp) => format!("{} [{}]", sp.usage, poly(&sp.boundary)),
+            ElementData::Parking(x) => {
+                let (a, b) = p
+                    .wall_endpoints(&x.path)
+                    .map_or((None, None), |(a, b)| (Some(a), Some(b)));
+                format!(
+                    "{}-{} bays {}x{} aisle {} {}",
+                    pt(a),
+                    pt(b),
+                    x.bay.0,
+                    x.bay.1,
+                    x.aisle.name(),
+                    x.aisle_width
+                )
+            }
             ElementData::Ramp(r) => format!(
                 "{}-{} width {} thickness {} to {}",
                 pt(g.resolve(&r.start)),

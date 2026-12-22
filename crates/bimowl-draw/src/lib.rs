@@ -10,6 +10,7 @@
 //! projection, plus grid lines with bubbles and space labels.
 
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::resolve::count;
 use bimowl_geom::poly::covers;
 use bimowl_geom::{Geometry, Item, Profile};
 use std::collections::BTreeMap;
@@ -30,7 +31,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 17] = [
+pub const LAYERS: [&str; 18] = [
     "S-GRID",
     "S-SLAB-EDGE",
     "A-WALL",
@@ -44,6 +45,7 @@ pub const LAYERS: [&str; 17] = [
     "A-GLAZ",
     "A-STAIR",
     "A-HRAL",
+    "A-PRKG",
     "A-AREA",
     "A-LEVEL",
     "A-ANNO",
@@ -676,6 +678,14 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         ups.push((id, r.a, r.b, Some((r.width, text))));
     }
 
+    // parking bays
+    for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Parking) {
+        let id = it.id.to_string();
+        for o in it.solids.iter().filter_map(|s| outline(&s.profile)) {
+            d.push("A-PRKG", Some(&id), Shape::Polygon(o.to_vec()));
+        }
+    }
+
     // railings from above: the hand rail
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Railing) {
         let id = it.id.to_string();
@@ -789,6 +799,29 @@ fn annotate(
         for (k, (t, h)) in lines.iter().enumerate() {
             d.push("A-AREA", Some(&id), Shape::Text(line(at, k), *h, t.clone()));
         }
+    }
+    // how many bays a row has, near its middle
+    for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Parking) {
+        let mids: Vec<Point2> = it
+            .solids
+            .iter()
+            .filter_map(|s| outline(&s.profile))
+            .map(|o| Point2::new((o[0].x + o[2].x) / 2.0, (o[0].y + o[2].y) / 2.0))
+            .collect();
+        let k = mids.len();
+        if k == 0 {
+            continue;
+        }
+        let text = count(k, "bay");
+        let far = |i: usize| (2 * i + 1).abs_diff(k) as f64;
+        let places: Vec<_> = mids
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (vec![labels::text_box(*c, TEXT * 0.8, &text, n)], far(i)))
+            .collect();
+        let c = mids[field.take(&places, margin)];
+        let id = it.id.to_string();
+        d.push("A-PRKG", Some(&id), Shape::Text(c, TEXT * 0.8, text));
     }
     // the foot of each flight, on the side it starts from
     for (id, a, b, ramp) in ups {

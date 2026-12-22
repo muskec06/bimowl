@@ -228,7 +228,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         let pane = item.parts.iter().find(|p| p.pane);
         let material = match item.kind {
             Kind::Space if item.material == "massing" => item.material.clone(),
-            Kind::Opening | Kind::Space => return None,
+            Kind::Opening | Kind::Space | Kind::Parking => return None,
             Kind::Door => pane.map_or_else(|| "wood".to_string(), |p| framed(&p.material)),
             Kind::Window => "glass".to_string(),
             _ => worn(&item.material),

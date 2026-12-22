@@ -205,6 +205,27 @@ impl Ifc<'_> {
                         typed.entry((e.kind(), t.to_string())).or_default().push(r);
                     }
                 }
+                ElementData::Parking(x) => {
+                    let pl = self.placement(Some(pl_storey), 0.0);
+                    let shape = self.shape(&it.solids, base);
+                    // read back by our own import
+                    let what = s(&format!(
+                        "bays {}x{} aisle {} {}",
+                        x.bay.0,
+                        x.bay.1,
+                        x.aisle.name(),
+                        x.aisle_width
+                    ));
+                    let bays = s(&format!("{} parking bays", it.solids.len()));
+                    let r = self.st.add(
+                        "IFCSPACE",
+                        &format!(
+                            "{gid},$,{name},{what},$,{pl},{shape},{bays},.ELEMENT.,.PARKING.,$"
+                        ),
+                    );
+                    products.insert(id.to_string(), r);
+                    spaces[li].push(r);
+                }
                 ElementData::Space(sp) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
                     let shape = self.shape(&it.solids, base);
@@ -362,6 +383,7 @@ impl Ifc<'_> {
                 ),
                 Kind::Door => ("Qto_DoorBaseQuantities", &[(Area, "Area")]),
                 Kind::Window => ("Qto_WindowBaseQuantities", &[(Area, "Area")]),
+                Kind::Parking => ("Qto_SpaceBaseQuantities", &[(Area, "GrossFloorArea")]),
                 Kind::Space => (
                     "Qto_SpaceBaseQuantities",
                     &[

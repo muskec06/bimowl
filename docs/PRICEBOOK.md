@@ -29,6 +29,7 @@ Measures per kind (from `bimowl qto`):
 | column, beam | count (pcs), length (m), volume (m3) |
 | door, window, opening | count (pcs), area (m2) |
 | stair | count, risers (pcs), length (m) |
+| parking | count (bays), area (m2, without the aisle) |
 | ramp | count, length (m, in plan), area (m2, in plan), volume (m3) |
 | railing | length, height (m) |
 

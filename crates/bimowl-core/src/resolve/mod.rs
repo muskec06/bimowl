@@ -143,7 +143,13 @@ pub fn summary(project: Option<&Project>, diags: &[Diagnostic]) -> String {
     let Some(p) = project else { return base };
     let mut parts = vec![count(p.levels.len(), "level")];
     for (k, n) in p.count_by_kind() {
-        parts.push(count(n, k.as_str()));
+        // a row, not a bay: how many bays fit is geometry
+        let word = if k == Kind::Parking {
+            "parking row"
+        } else {
+            k.as_str()
+        };
+        parts.push(count(n, word));
     }
     let head = if diags.is_empty() {
         "ok".to_string()

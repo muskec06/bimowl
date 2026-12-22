@@ -39,7 +39,7 @@ impl Err {
 }
 
 const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, load, rule, site, shot, path, template, override, section, region, massing, option";
-const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, railing, balcony, rooms, remove, replace";
+const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
 pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
@@ -1564,6 +1564,11 @@ fn elem_rules(
             &["from", "to", "width", "thickness", "up", "as"],
             &[&["from"], &["to"], &["width"]],
         ),
+        Parking => (
+            false,
+            &["along", "from", "to", "offset", "aisle", "size", "as"],
+            &[&["along", "from"], &["aisle"]],
+        ),
     }
 }
 
@@ -1677,7 +1682,7 @@ fn elem_kind(c: &mut Cursor) -> R<ElemKind> {
     let (w, span) = c.ident("an element kind")?;
     ElemKind::parse(&w).ok_or_else(|| {
         err(span, "E0010", format!("unknown element \"{w}\"")).hint(
-            "elements: column, wall, slab, beam, door, window, opening, void, space, stair, ramp",
+            "elements: column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking",
         )
     })
 }
@@ -1772,6 +1777,7 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Space => "e.g. space office within A/1 .. C/2",
         ElemKind::Balcony => "e.g. balcony S15 on 1 between A and B depth 1500 railing R11",
         ElemKind::Railing => "e.g. railing R11 along 1 from A to B offset -1500",
+        ElemKind::Parking => "e.g. parking along 1 from A to F aisle north 6000 size 2500x5000",
         ElemKind::Ramp => "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
         ElemKind::Stair => "e.g. stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000)",
     }
@@ -1806,6 +1812,15 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "railing" => Clause::Railing(c.name("a railing type")?),
         "width" => Clause::Width(c.number("a width")?),
         "thickness" => Clause::Thickness(c.number("a thickness")?),
+        "aisle" => {
+            let (w, span) = c.ident("the side of the aisle: north, south, east or west")?;
+            let Some(side) = Look::parse(&w) else {
+                let msg = format!("expected north, south, east or west, found \"{w}\"");
+                return Err(err(span, "E0011", msg).hint(example(kind)));
+            };
+            let wide = matches!(c.peek_at(0), Some(Tok::Num(..)));
+            Clause::Aisle(side, wide.then(|| c.number("a width")).transpose()?)
+        }
         "size" => {
             let (a, b) = c.size()?;
             Clause::Size(a, b)

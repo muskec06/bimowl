@@ -40,6 +40,7 @@ QTO_NAMES = {
     "door": {"area": "Area"}, "window": {"area": "Area"},
     "space": {"area": "GrossFloorArea", "perimeter": "GrossPerimeter", "volume": "GrossVolume"},
     "stair": {"length": "Length", "risers": "NumberOfRiser"}, "railing": {"length": "Length"},
+    "parking": {"area": "GrossFloorArea"},
     "ramp": {"length": "Length", "area": "NetArea", "volume": "NetVolume"},
 }
 LENGTHS = {"length", "height", "perimeter"}
@@ -76,7 +77,8 @@ def products(f):
     out = {e.Tag: e for e in f.by_type("IfcElement") if getattr(e, "Tag", None)}
     for sp in f.by_type("IfcSpace"):
         storey = sp.Decomposes[0].RelatingObject.Name if sp.Decomposes else ""
-        out[f"{storey}/space/{sp.Name}"] = sp
+        kind = "parking" if sp.PredefinedType == "PARKING" else "space"
+        out[f"{storey}/{kind}/{sp.Name}"] = sp
     return out
 
 
@@ -125,6 +127,7 @@ def check_example(d, tmp):
     want = {"IfcBuildingStorey": stats["levels"]}
     for k, cls in CLASSES.items():
         want[cls] = kinds.get(k, 0)
+    want["IfcSpace"] += kinds.get("parking", 0)  # rows of bays: predefined type PARKING
     want["IfcOpeningElement"] = sum(kinds.get(k, 0) for k in ("opening", "door", "window"))
     for cls, n in sorted(want.items()):
         got = len(f.by_type(cls, include_subtypes=False))

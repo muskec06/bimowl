@@ -290,3 +290,70 @@ fn a_ramp_needs_height_and_a_gentle_slope() {
     let got = ramp(open, "rule ramp slope max 12");
     assert_eq!(got, ["11 W0520 ramp B1/ramp/car climbs 12.5 %, max 12"]);
 }
+
+/// A 32 x 18 m floor with walls on 1 and A, columns 600x600 every 8 m, and `more` lines.
+/// Bays of every row, and what the lint says about them.
+fn park(more: &str) -> (Vec<usize>, Vec<String>) {
+    let src = format!(
+        "building \"P\"\ngrid x A..E every 8000\ngrid y 1..3 at 0 9000 18000\n\
+         level B1 at -3000 use base\nlevel L00 at 0\n\
+         type slab S20 thickness 200 material concrete\n\
+         type wall W20 thickness 200 material concrete\n\
+         type column C60 section 600x600 material concrete\n\
+         template base\n  slab S20 within A/1 .. E/3\n  wall W20 along 1\n  wall W20 along A\n{more}"
+    );
+    let l = MemLoader([("m.bimowl".to_string(), src)].into());
+    let m = load_sources("m.bimowl", &l);
+    let p = m.project.unwrap_or_else(|| panic!("{:?}", m.diags));
+    let g = bimowl_geom::build(&p);
+    let rows = g.items.iter().filter(|i| i.kind == Kind::Parking);
+    let said = lint(&p, &g, &m.origins);
+    let said = said.iter().filter(|d| d.message.contains("parking"));
+    (
+        rows.map(|i| i.solids.len()).collect(),
+        said.map(|d| format!("{} {}", d.code, d.message)).collect(),
+    )
+}
+
+#[test]
+fn bays_stand_between_what_is_there() {
+    // 31.9 m from the face of the wall on A: 12 bays of 2.5 m
+    let (n, said) = park("  parking along 1 from A to E aisle north\n");
+    assert_eq!((n, said), (vec![12], vec![]));
+    // columns on the line leave 7.4 m in every field: 2 bays, or 3 narrow ones
+    let columns = "  column C60 at */1..2\n";
+    let row = "  parking along 1 from A to E aisle north 3000";
+    assert_eq!(park(&format!("{columns}{row}\n")).0, [8]);
+    assert_eq!(park(&format!("{columns}{row} size 2400x5000\n")).0, [12]);
+    // a void takes bays away, and so does the row that was there first
+    let void = "  void within B/1 .. C/2 as lift\n";
+    assert_eq!(park(&format!("{void}{row}\n")).0, [3 + 6]);
+    let cross = "  parking along A from 1 to 3 aisle east 3000\n";
+    let (n, _) = park(&format!("{row}\n{cross}"));
+    assert_eq!(n, [12, 5]);
+    // no floor beyond axis E, and none south of 1
+    let out = "  parking along 3 from A to E aisle north as out\n";
+    let (n, said) = park(out);
+    assert_eq!(n, [0]);
+    assert_eq!(said, ["W0523 no parking bay fits in B1/parking/out"]);
+}
+
+#[test]
+fn an_aisle_keeps_its_width() {
+    // 5.1 m of wall and bay, columns from 8.7 m: 3.6 m
+    let columns = "  column C60 at */1..2\n";
+    let (_, said) = park(&format!(
+        "{columns}  parking along 1 from A to E aisle north\n"
+    ));
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].starts_with("W0522 aisle of B1/parking/1.A-E is 3600 mm wide at B1/column/"));
+    assert!(said[0].ends_with("asked 6000"));
+    let (_, said) = park(&format!(
+        "{columns}  parking along 1 from A to E aisle north 3600\n"
+    ));
+    assert_eq!(said, Vec::<String>::new());
+    // two rows share the aisle between them
+    let rows = "  parking along 1 from A to E aisle north\n  \
+                parking along 3 from A to E aisle south\n";
+    assert_eq!(park(rows), (vec![12, 12], vec![]));
+}

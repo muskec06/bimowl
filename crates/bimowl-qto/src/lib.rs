@@ -12,6 +12,7 @@
 //! - door, window, opening: count, area (wall openings: width x height; slab: plan area)
 //! - space: area, perimeter, volume
 //! - stair: count, risers, length (plan length of the flight)
+//! - parking: count of bays, area without the aisle
 //! - ramp: count, length and area in plan, volume
 
 pub mod summary;
@@ -97,6 +98,7 @@ impl Measure {
             Kind::Opening => &[Count, Area],
             Kind::Stair => &[Count, Risers, Length],
             Kind::Railing => &[Length, Height],
+            Kind::Parking => &[Count, Area],
             Kind::Ramp => &[Count, Length, Area, Volume],
         }
     }
@@ -320,6 +322,9 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             ElementData::Railing(r) => {
                 let length = p.wall_endpoints(&r.path).map_or(0.0, |(a, b)| flat(a, b));
                 vec![(Length, length * M), (Height, height(it) * M)]
+            }
+            ElementData::Parking(_) => {
+                vec![(Count, it.solids.len() as f64), (Area, plan(it).0 * M2)]
             }
             ElementData::Ramp(r) => {
                 let length = flat(pt(&r.start), pt(&r.end));

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/01cb-parking-bays
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/01d-podium-example
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-one-verdict](steps/phase-10/01-one-verdict.md) | done | e1158fb |
 | [01b-transfer-beams](steps/phase-10/01b-transfer-beams.md) | done | 6c2b614 |
 | [01ca-ramp](steps/phase-10/01ca-ramp.md) | done | ac47fff |
-| [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | pending | |
+| [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | done | PENDING01CB |
 | [01d-podium-example](steps/phase-10/01d-podium-example.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
@@ -43,6 +43,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/01cb-parking-bays — done (PENDING01CB)
+- What exists: `Kind::Parking`, `Parking` (model/element.rs); crates/bimowl-geom/src/parking.rs (`bays`, `aisle`); W0522, W0523; layer A-PRKG; `require parking >= N`; the row in tests/fixtures/ramp
+- Next step will use: `ramp`, `parking`, transfer beams (`rule beam bending`), scripts/eval-live.py, the trial model described in 01b
+- Run: `cargo run -q -p bimowl-cli -- qto tests/fixtures/ramp`
+- Decision: D-082
+- Open: docs/AGENT-PROMPT.md does not mention `ramp` and `parking` yet (01d); headroom above bays is not checked; bay sizes are our defaults, the regulation text was only read on secondary pages
 
 ### phase-10/01ca-ramp — done (ac47fff)
 - What exists: `Kind::Ramp`, `Ramp` (model/element.rs); crates/bimowl-geom/src/slope.rs (`Slope`, `Item::slope`); `Solid::lean` (bimowl-glb); `headroom`, W0520, W0521 (bimowl-lint); tests/fixtures/ramp in check.sh and CI
@@ -57,13 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -q -p bimowl-structure`
 - Decision: D-080
 - Open: shear and the floor on a transfer beam are not looked at; live agents have not used one yet (01d)
-
-### phase-10/01-one-verdict — done (e1158fb)
-- What exists: `Finish::of`, `Finish::verdict`, `clash_lines`, `lints` in crates/bimowl-cli/src/main.rs; `--final` in CLI, MCP and `--json` (`done`, `left`); live runs haiku-3 (12 calls) and sonnet-3 (9 calls), both pass
-- Next step will use: crates/bimowl-glb, crates/bimowl-render, docs/PROJECT.md renderer part
-- Run: `bimowl test examples/tower-30 --final`; `python3 scripts/eval.py office-frame`
-- Decision: D-079; rust-version is now 1.88 (the code already needed it)
-- Open: one run per model shows the direction, not a rate; office-frame live runs now pass 3 of 6
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

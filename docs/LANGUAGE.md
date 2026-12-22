@@ -177,6 +177,7 @@ and kind and must not contain `/`.
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
 | `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [up to L02] as st` | needs `as` |
 | `ramp width 3500 from E/2+(0,2500) to B/2+(0,2500) [thickness 200] [up to L02] as car` | needs `as` |
+| `parking along 1 from A to F aisle north [6000] [size 2500x5000] [offset 2500]`, `from … to …` | `1.A-F` |
 
 Meaning of the clauses:
 - `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`
@@ -246,6 +247,11 @@ Meaning of the clauses:
   `rule ramp slope max 15` (per cent, W0520; the Turkish parking regulation, as changed in 2021,
   allows 15 in public car parks and 20 in a building's own) and `rule ramp headroom min 2100` (mm
   above the ramp, W0521; bimowl's own value). Look up your local rule.
+- `parking` is a row of bays side by side: the line is their back, `aisle` the side cars come from
+  and how wide it is to be (6000 if not said; W0522 if something stands in it), `size` the width
+  along the row and the depth of a bay. A line in a wall means the face of the wall. You do not
+  count bays: as many as fit stand between the columns, walls, ramps, stairs, voids and rows
+  written before; `bimowl qto` and the plan say how many. The sizes are bimowl's own defaults.
 
 ## Diagnostics
 Every error is `file:line:col severity CODE message`, often with a `hint:` line. Syntax codes
@@ -261,7 +267,7 @@ walls or columns), W0503 door/window/opening past a joined wall end, W0504 colum
 column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
-W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0515 beam end on nothing, W0516 slab side free for more than
+W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing, W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and

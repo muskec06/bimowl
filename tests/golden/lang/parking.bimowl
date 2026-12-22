@@ -1,0 +1,7 @@
+template base
+  parking along 1 from A to F aisle north
+  parking along 2, 3 aisle south 5500 size 2400x4900 offset 2500
+  parking from A/1+(0,200) to D/1+(0,200) aisle north as p
+  parking along 1 from A to F
+  parking along 1 aisle up
+  parking aisle north

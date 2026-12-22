@@ -236,7 +236,7 @@ fn ramp_round_trip() {
         (at(&r.start), at(&r.end), size, r.to_level.clone())
     };
     assert_eq!(ramp(&m.project), ramp(&p));
-    assert_eq!(ramp(&p).0, [32000.0, 10500.0]);
+    assert_eq!(ramp(&p).0, [32000.0, 14000.0]);
 }
 
 #[test]

@@ -1,0 +1,11 @@
+1:1 template base
+  2:3 parking along 1 from A to F aisle north
+  3:3 parking along 2, 3 aisle south 5500 size 2400x4900 offset 2500
+  4:3 parking from A/1+(0,200) to D/1+(0,200) aisle north as p
+--- diagnostics
+parking.bimowl:5:3 error E0020 parking needs `aisle`
+  hint: e.g. parking along 1 from A to F aisle north 6000 size 2500x5000
+parking.bimowl:6:25 error E0011 expected north, south, east or west, found "up"
+  hint: e.g. parking along 1 from A to F aisle north 6000 size 2500x5000
+parking.bimowl:7:3 error E0020 parking needs `along` or `from`
+  hint: e.g. parking along 1 from A to F aisle north 6000 size 2500x5000

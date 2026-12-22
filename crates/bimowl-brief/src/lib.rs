@@ -260,7 +260,7 @@ impl P<'_> {
         let w = self.next().unwrap_or_default();
         Kind::parse(&w).ok_or_else(|| {
             self.err(col, "E0305", format!("unknown kind \"{w}\""))
-                .with_hint("kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp")
+                .with_hint("kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp, parking")
         })
     }
 
@@ -337,6 +337,10 @@ impl P<'_> {
                         .with_hint(HINT));
                 };
                 let f = self.filter()?;
+                // `require parking >= 60` means bays
+                if k == Kind::Parking && self.peek().is_some_and(|w| Op::parse(w).is_some()) {
+                    return Ok(Subject::Sum(k, f, Measure::Count));
+                }
                 let mcol = self.col();
                 let m = self.next().unwrap_or_default();
                 match Measure::parse(&m).filter(|x| Measure::of(k).contains(x)) {

@@ -6,8 +6,8 @@
 
 use bimowl_core::model::{
     Anchor, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame, GridRef,
-    Infill, Kind, Mm, Opening, OpeningHost, Point2, Project, Railing, RailingType, Ramp, Section,
-    Slab, SlabType, Space, Stair, Wall, WallPath, WallType, Window, WindowType,
+    Infill, Kind, Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing, RailingType,
+    Ramp, Section, Slab, SlabType, Space, Stair, Wall, WallPath, WallType, Window, WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -27,6 +27,8 @@ pub(crate) struct Said {
     pub host: Option<usize>,
     /// A slab whose object type is `BALCONY`.
     pub balcony: bool,
+    /// Side and width of the aisle of a parking row.
+    pub aisle: Option<(Look, Mm)>,
     /// Share of glass in a window or door, if its type tells.
     pub glazing: Option<f64>,
 }
@@ -397,6 +399,41 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         start: anchor(start),
                         end: anchor(end),
                     },
+                })
+            }
+            Kind::Parking => {
+                let (aisle, aisle_width) = s.aisle.unwrap_or((Look::North, 0.0));
+                let first = it.solids.first().map(|s| points(&s.profile));
+                let q = first.unwrap_or_default();
+                let to = |i: usize| {
+                    let (a, b) = (q[i], q[(i + 1) % q.len()]);
+                    let l = (b.x - a.x).hypot(b.y - a.y).max(1e-9);
+                    // outward normal of a counter-clockwise ring
+                    Point2::new((b.y - a.y) / l, (a.x - b.x) / l)
+                };
+                let v = (0..q.len())
+                    .map(to)
+                    .max_by(|a, b| dot(*a, aisle.dir()).total_cmp(&dot(*b, aisle.dir())))
+                    .unwrap_or(aisle.dir());
+                let u = Point2::new(v.y, -v.x);
+                let wide = |ps: &[Point2], d: Point2| {
+                    let it = ps.iter().map(|q| dot(*q, d));
+                    it.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)))
+                };
+                let all: Vec<Point2> = it.solids.iter().flat_map(|s| points(&s.profile)).collect();
+                let (along, across, one) = (wide(&all, u), wide(&all, v), wide(&q, u));
+                let at = |s: Mm| {
+                    let back = across.0;
+                    anchor(Point2::new(u.x * s + v.x * back, u.y * s + v.y * back))
+                };
+                ElementData::Parking(Parking {
+                    path: WallPath::Between {
+                        start: at(along.0),
+                        end: at(along.1),
+                    },
+                    aisle,
+                    aisle_width,
+                    bay: (one.1 - one.0, across.1 - across.0),
                 })
             }
             Kind::Stair | Kind::Ramp => {

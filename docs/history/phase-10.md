@@ -13,3 +13,10 @@
 - Run: `cargo test -q -p bimowl-draw`
 - Decision: D-078
 - Open: thin lines (grid, slab edge) may still pass under a text; sections and elevations keep the old placement; the text width in AutoCAD was estimated from one screenshot
+
+### phase-10/01-one-verdict — done (e1158fb)
+- What exists: `Finish::of`, `Finish::verdict`, `clash_lines`, `lints` in crates/bimowl-cli/src/main.rs; `--final` in CLI, MCP and `--json` (`done`, `left`); live runs haiku-3 (12 calls) and sonnet-3 (9 calls), both pass
+- Next step will use: crates/bimowl-glb, crates/bimowl-render, docs/PROJECT.md renderer part
+- Run: `bimowl test examples/tower-30 --final`; `python3 scripts/eval.py office-frame`
+- Decision: D-079; rust-version is now 1.88 (the code already needed it)
+- Open: one run per model shows the direction, not a rate; office-frame live runs now pass 3 of 6

@@ -20,10 +20,11 @@ pub enum Kind {
     Stair,
     Railing,
     Ramp,
+    Parking,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 11] = [
+    pub const ALL: [Kind; 12] = [
         Kind::Wall,
         Kind::Slab,
         Kind::Column,
@@ -35,6 +36,7 @@ impl Kind {
         Kind::Stair,
         Kind::Railing,
         Kind::Ramp,
+        Kind::Parking,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -50,6 +52,7 @@ impl Kind {
             Kind::Stair => "stair",
             Kind::Railing => "railing",
             Kind::Ramp => "ramp",
+            Kind::Parking => "parking",
         }
     }
 
@@ -187,6 +190,19 @@ pub struct Ramp {
     pub to_level: String,
 }
 
+/// A row of parking bays side by side along a line, open to an aisle on one side. How many
+/// there are follows from what stands in the way.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Parking {
+    /// The back of the bays.
+    pub path: WallPath,
+    /// Where the aisle is, seen from the bays.
+    pub aisle: super::Look,
+    pub aisle_width: Mm,
+    /// Width and depth of a bay.
+    pub bay: (Mm, Mm),
+}
+
 /// Guard rail standing on the floor of its level; its height comes from the type.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Railing {
@@ -207,6 +223,7 @@ pub enum ElementData {
     Stair(Stair),
     Railing(Railing),
     Ramp(Ramp),
+    Parking(Parking),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -231,6 +248,7 @@ impl Element {
             ElementData::Stair(_) => Kind::Stair,
             ElementData::Railing(_) => Kind::Railing,
             ElementData::Ramp(_) => Kind::Ramp,
+            ElementData::Parking(_) => Kind::Parking,
         }
     }
 
@@ -252,7 +270,8 @@ impl Element {
             ElementData::Opening(_)
             | ElementData::Space(_)
             | ElementData::Stair(_)
-            | ElementData::Ramp(_) => None,
+            | ElementData::Ramp(_)
+            | ElementData::Parking(_) => None,
         }
     }
 }

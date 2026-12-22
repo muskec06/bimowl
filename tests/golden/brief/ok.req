@@ -13,3 +13,4 @@ require grid y spacing != 7.2 m
 require beam length > 10 m
 require stair risers < 20
 require cost <= 320000000
+require parking level B* >= 60

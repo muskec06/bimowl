@@ -18,7 +18,7 @@ use crate::recover::{Said, recover};
 use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{Element, ElementData, ElementId, Kind, Level, Project, Slab};
+use bimowl_core::model::{Element, ElementData, ElementId, Kind, Level, Look, Project, Slab};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -60,6 +60,16 @@ fn kind_of(class: &str) -> Option<Kind> {
         "IFCOPENINGELEMENT" | "IFCOPENINGSTANDARDCASE" => Kind::Opening,
         _ => return None,
     })
+}
+
+/// A row of parking bays as our own export writes it: side and width of the aisle.
+fn parking(e: &Entity) -> Option<(Look, f64)> {
+    if e.arg(9).as_enum() != Some("PARKING") {
+        return None;
+    }
+    let said = e.arg(3).as_str()?;
+    let (side, wide) = said.split_once(" aisle ")?.1.split_once(' ')?;
+    Some((Look::parse(side)?, wide.parse().ok()?))
 }
 
 /// Millimetres per length unit of the project.
@@ -379,6 +389,10 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             }
             continue;
         };
+        let kind = match kind {
+            Kind::Space if parking(e).is_some() => Kind::Parking,
+            k => k,
+        };
         if kind == Kind::Opening && rels.filled.contains(&e.id) {
             continue; // the door or window stands for it
         }
@@ -465,6 +479,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                 && e.arg(4)
                     .as_str()
                     .is_some_and(|t| t.eq_ignore_ascii_case("balcony")),
+            aisle: parking(e),
             glazing: ty.and_then(|t| glazing(&f, t)),
         });
         let base = e
