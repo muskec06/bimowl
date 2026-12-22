@@ -11,7 +11,7 @@ from one short line and through every output. Curved ramps are the last of these
 | phase-10/01f-curved-walls | 6b0dc12 | Walls and railings along arcs, with doors and windows. |
 | phase-10/01g-curved-beams | 7379e9e | Arched beams, and radius labels in plans. |
 | phase-10/01h-inclined-columns | e8ac572 | Leaning columns, V pairs, and what they push sideways. |
-| phase-10/01i-pitched-roofs | PENDING01I | Single pitch, gable and hipped roofs; walls that reach up to them. |
+| phase-10/01i-pitched-roofs | d7a9aa5 | Single pitch, gable and hipped roofs; walls that reach up to them. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

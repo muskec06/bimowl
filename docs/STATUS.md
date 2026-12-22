@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01f-curved-walls](steps/phase-10/01f-curved-walls.md) | done | 6b0dc12 |
 | [01g-curved-beams](steps/phase-10/01g-curved-beams.md) | done | 7379e9e |
 | [01h-inclined-columns](steps/phase-10/01h-inclined-columns.md) | done | e8ac572 |
-| [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | done | PENDING01I |
+| [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | done | d7a9aa5 |
 | [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01i-pitched-roofs — done (PENDING01I)
+### phase-10/01i-pitched-roofs — done (d7a9aa5)
 - What exists: `Slab::pitch`, `Wall::under`; bimowl-geom roof.rs (`Roof::new`, `wall`, `Pitched`, `Face`), `Item::pitched`; `Solid::level_foot` in glb; `meets_roof` in structure; W0525; tests/fixtures/roofs (gable with an attic window, single pitch, hip)
 - Next step will use: `Track` for the way, `Slope` for the straight case (geom slope.rs and all its uses)
 - Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/roofs -o /tmp/roofs.svg`
