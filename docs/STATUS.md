@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01b-transfer-beams](steps/phase-10/01b-transfer-beams.md) | done | 6c2b614 |
 | [01ca-ramp](steps/phase-10/01ca-ramp.md) | done | ac47fff |
 | [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | done | b62c688 |
-| [01d-podium-example](steps/phase-10/01d-podium-example.md) | done | PENDING01D |
+| [01d-podium-example](steps/phase-10/01d-podium-example.md) | done | 9bc5df4 |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
@@ -44,7 +44,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01d-podium-example — done (PENDING01D)
+### phase-10/01d-podium-example — done (9bc5df4)
 - What exists: examples/podium-tower (16 levels, ramps, bays, cut corner, transfer beams) in check.sh, CI and the tests over examples; evals/tasks/podium-new; `seen_file` in scripts/eval-live.py; W0502 knows ramps; `Drawing::bounds` and section bubbles fixed
 - Next step will use: bimowl-glb writer, examples/podium-tower as test model
 - Run: `cargo run -q -p bimowl-cli -- test examples/podium-tower --final`
