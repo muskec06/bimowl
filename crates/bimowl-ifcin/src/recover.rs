@@ -243,6 +243,108 @@ fn bow(solids: &[Prism]) -> Option<(Track, Mm)> {
     })
 }
 
+/// Centre line and width of a ramp that goes up along an arc: its corners lie on two circles
+/// around one centre. `plan` is its area in plan.
+fn winding(solids: &[Prism], plan: f64) -> Option<(Track, Mm)> {
+    let dist = |a: Point2, b: Point2| (a.x - b.x).hypot(a.y - b.y);
+    let mut by_top: Vec<&Prism> = solids.iter().collect();
+    by_top.sort_by(|a, b| a.z1.total_cmp(&b.z1));
+    let middle = |s: &&Prism| {
+        let q = points(&s.profile);
+        let n = q.len().max(1) as f64;
+        let (x, y) = q.iter().fold((0.0, 0.0), |s, q| (s.0 + q.x, s.1 + q.y));
+        Point2::new(x / n, y / n)
+    };
+    let mids: Vec<Point2> = by_top.iter().map(middle).collect();
+    if mids.len() < 6 {
+        return None;
+    }
+    let first = Arc::through(mids[0], mids[mids.len() / 2], mids[mids.len() - 1]);
+    // a straight ramp has no centre near by
+    if !first.radius().is_finite() || first.turn().abs() < 0.05 {
+        return None;
+    }
+    let all: Vec<Point2> = solids.iter().flat_map(|s| points(&s.profile)).collect();
+    let mut o = first.center();
+    let radii = |o: Point2| {
+        let r = all.iter().map(|q| dist(*q, o));
+        r.fold((Mm::MAX, 0.0), |(a, b): (Mm, Mm), r| (a.min(r), b.max(r)))
+    };
+    // from the outer half to the rim itself
+    for part in [
+        0.5, 0.5, 0.5, 0.2, 0.2, 0.2, 0.05, 0.05, 0.05, 0.02, 0.02, 0.02,
+    ] {
+        let (r0, r1) = radii(o);
+        let rim: Vec<Point2> = all
+            .iter()
+            .copied()
+            .filter(|q| dist(*q, o) > r1 - (r1 - r0) * part)
+            .collect();
+        o = center(&rim)?;
+    }
+    let (r0, r1) = radii(o);
+    // everything lies on one of the two sides, but for the chords
+    let on = |q: &Point2| {
+        let r = dist(*q, o);
+        (r - r0).min(r1 - r) < 0.05 * (r1 - r0)
+    };
+    let edge = all.iter().filter(|q| on(q)).count();
+    if edge * 10 < all.len() * 6 {
+        return None;
+    }
+    // the turn from the middle, where the ends are far from the jump
+    let m = mids[mids.len() / 2];
+    let turn = |q: &Point2| {
+        let (a, b) = (
+            Point2::new(m.x - o.x, m.y - o.y),
+            Point2::new(q.x - o.x, q.y - o.y),
+        );
+        (a.x * b.y - a.y * b.x).atan2(a.x * b.x + a.y * b.y)
+    };
+    let (t0, t1) = all
+        .iter()
+        .map(turn)
+        .fold((0.0, 0.0), |(a, b): (f64, f64), t| (a.min(t), b.max(t)));
+    // the inner side as deep as the area says: its chords reach further in
+    let r0 = (r1 * r1 - 2.0 * plan / (t1 - t0)).max(0.0).sqrt();
+    let r = (r0 + r1) / 2.0;
+    let from = (m.y - o.y).atan2(m.x - o.x);
+    let at = |t: f64| Point2::new(o.x + r * (from + t).cos(), o.y + r * (from + t).sin());
+    let (low, high) = if first.turn() > 0.0 {
+        (t0, t1)
+    } else {
+        (t1, t0)
+    };
+    let (a, b) = (at(low), at(high));
+    let rise = Arc::through(a, at((t0 + t1) / 2.0), b).rise();
+    Some((Track::bow(a, b, rise), r1 - r0))
+}
+
+/// The centre of the circle that points lie on, by least squares.
+fn center(q: &[Point2]) -> Option<Point2> {
+    let n = q.len().max(1) as f64;
+    let (mx, my) = q
+        .iter()
+        .fold((0.0, 0.0), |s, q| (s.0 + q.x / n, s.1 + q.y / n));
+    let (mut xx, mut xy, mut yy, mut xz, mut yz) = (0.0, 0.0, 0.0, 0.0, 0.0);
+    for p in q {
+        let (x, y) = (p.x - mx, p.y - my);
+        let z = x * x + y * y;
+        xx += x * x;
+        xy += x * y;
+        yy += y * y;
+        xz += x * z;
+        yz += y * z;
+    }
+    let den = 2.0 * (xx * yy - xy * xy);
+    (den.abs() > 1e-6).then(|| {
+        Point2::new(
+            mx + (xz * yy - yz * xy) / den,
+            my + (yz * xx - xz * xy) / den,
+        )
+    })
+}
+
 /// The way of a wall or railing: its arc if it has one.
 fn path_of(bent: Option<&Track>, (start, end): (Point2, Point2)) -> WallPath {
     match bent {
@@ -650,7 +752,6 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 if high < low {
                     b = b.turned().turned();
                 }
-                let (start, end) = b.ends();
                 let to = p
                     .levels
                     .iter()
@@ -661,14 +762,20 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                             .total_cmp(&(b.elevation - z1).abs())
                     });
                 let to_level = to.map_or(String::new(), |l| l.name.clone());
+                let (start, end) = b.ends();
                 if it.kind == Kind::Ramp {
                     let z0 = it.solids.iter().map(|s| s.z0).fold(f64::MAX, f64::min);
                     let up = to.map_or(0.0, |l| l.elevation - elevation);
+                    let thickness = (z1 - z0 - up).max(0.0);
+                    let area = it.net_volume() / thickness.max(1.0);
+                    let wound = winding(&it.solids, area);
+                    let (start, end) = wound.map_or((start, end), |(t, _)| (t.a, t.b));
                     ElementData::Ramp(Ramp {
                         start: anchor(start),
                         end: anchor(end),
-                        width: b.width(),
-                        thickness: (z1 - z0 - up).max(0.0),
+                        rise: wound.and_then(|(t, _)| t.arc).map_or(0.0, |x| x.rise()),
+                        width: wound.map_or(b.width(), |w| w.1),
+                        thickness,
                         to_level,
                     })
                 } else {

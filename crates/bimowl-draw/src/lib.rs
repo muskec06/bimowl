@@ -784,17 +784,20 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
         let Some(r) = &it.slope else { continue };
         let id = it.id.to_string();
         d.push("A-STAIR", Some(&id), Shape::Polygon(r.outline()));
-        d.push("A-STAIR", Some(&id), Shape::Line(r.a, r.b));
+        for w in r.line.points().windows(2) {
+            d.push("A-STAIR", Some(&id), Shape::Line(w[0], w[1]));
+        }
         let l = r.length().max(1e-9);
-        let u = Point2::new((r.b.x - r.a.x) / l, (r.b.y - r.a.y) / l);
+        let (tip, u) = r.line.at(l, 0.0);
         let head = (r.width / 4.0).min(l / 4.0);
         for side in [1.0, -1.0] {
-            let q = add(r.b, u, -head);
+            let q = add(tip, u, -head);
             let q = add(q, Point2::new(-u.y, u.x), side * head / 2.0);
-            d.push("A-STAIR", Some(&id), Shape::Line(q, r.b));
+            d.push("A-STAIR", Some(&id), Shape::Line(q, tip));
         }
         let text = format!("UP {}%", r1(r.percent()).trim_end_matches(".0"));
-        ups.push((id, r.a, r.b, Some((r.width, text))));
+        let (a, u) = r.line.at(0.0, 0.0);
+        ups.push((id, a, add(a, u, l), Some((r.width, text))));
     }
 
     // parking bays
@@ -1072,7 +1075,7 @@ fn annotate(
                 .and_then(|x| x.arc)
                 .into_iter()
                 .collect(),
-            ElementData::Slab(_) | ElementData::Space(_) => it.arcs.clone(),
+            ElementData::Slab(_) | ElementData::Space(_) | ElementData::Ramp(_) => it.arcs.clone(),
             ElementData::Opening(o) if matches!(o.host, OpeningHost::Slab { .. }) => {
                 it.arcs.clone()
             }

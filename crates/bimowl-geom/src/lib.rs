@@ -109,7 +109,7 @@ pub struct Item {
     pub worn: Worn,
     /// The body of a wall that is outside on one side, if its type looks different there.
     pub sides: Option<Sides>,
-    /// The exact body of a ramp; `solids` are then its slices.
+    /// The exact body of a ramp; `solids` are then its slices. A curved one is `pitched` too.
     pub slope: Option<Slope>,
     /// The exact body of a leaning column; `solids` are then its slices, from the foot up.
     pub rake: Option<Rake>,
@@ -571,15 +571,19 @@ pub fn build(p: &Project) -> Geometry {
             // after everything it has to keep clear of
             ElementData::Parking(_) => {}
             ElementData::Ramp(r) => {
+                let line = p
+                    .ramp_track(r)
+                    .unwrap_or(Track::line(cx.pt(&r.start), cx.pt(&r.end)));
                 let body = Slope {
-                    a: cx.pt(&r.start),
-                    b: cx.pt(&r.end),
+                    line,
                     width: r.width,
                     za: z,
                     zb: cx.elevation(&r.to_level),
                     thickness: r.thickness,
                 };
                 solids = body.slices();
+                arcs = body.arcs();
+                pitched = body.winding();
                 slope = Some(body);
             }
             ElementData::Stair(s) => {

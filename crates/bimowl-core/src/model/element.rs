@@ -204,12 +204,14 @@ pub struct Stair {
     pub to_level: String,
 }
 
-/// One straight slope for cars or people from this level up to `to_level`; `start`→`end` is its
-/// centre line, on the finished floor at both ends.
+/// One slope for cars or people from this level up to `to_level`; `start`→`end` is its centre
+/// line, straight or an arc, on the finished floor at both ends.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ramp {
     pub start: Anchor,
     pub end: Anchor,
+    /// How far the middle of an arc is to the right of the straight way; 0 for a straight ramp.
+    pub rise: Mm,
     pub width: Mm,
     /// Of the leaning slab, measured upright.
     pub thickness: Mm,

@@ -63,3 +63,10 @@
 - Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/round -o /tmp/round.svg`
 - Decision: D-085
 - Open: no live agent has built a curved wall yet; no dimensions on arcs; `rooms` between curved walls see the straight way; a slab's arcs are chords after an import; elevations show slab edges dashed (D-045), also where they overhang
+
+### phase-10/01g-curved-beams — done (7379e9e)
+- What exists: `Beam::rise`, `Project::beam_track`; structure works on `Track` (spans, levers, analytical pieces); `R <mm>` labels in draw `annotate`; tests/fixtures/round with an arched edge beam
+- Next step will use: `Slope` (bimowl-geom slope.rs) and its uses in IFC, GLB, section; `posts`, `take_down_on` (bimowl-structure)
+- Run: `cargo run -q -p bimowl-cli -- structure tests/fixtures/round`
+- Decision: D-086
+- Open: twisting of curved beams is not looked at; ring beams are written in pieces

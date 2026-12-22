@@ -181,7 +181,7 @@ and kind and must not contain `/`.
 | `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
 | `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [up to L02] as st` | needs `as` |
-| `ramp width 3500 from E/2+(0,2500) to B/2+(0,2500) [thickness 200] [up to L02] as car` | needs `as` |
+| `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [up to L02] as car` | needs `as` |
 | `parking along 1 from A to F aisle north [6000] [size 2500x5000] [offset 2500]`, `from … to …` | `1.A-F` |
 
 Meaning of the clauses:
@@ -257,7 +257,9 @@ Meaning of the clauses:
 - A stair climbs from its level to the next one unless `up to <level>`; `from`→`to` is its
   walking line; its width defaults to 1200. A stair on the top level is an error, so a roof
   level usually has only a slab and parapet walls (`height 1100`).
-- A ramp is a straight sloping slab along its centre line, on the finished floor at both ends; it
+- A ramp is a sloping slab along its centre line, on the finished floor at both ends; `arc 7000`
+  bends it as in walls, up to one turn. The slope is that of the centre line; the inner side of an
+  arc is steeper. Whether a car can take the bend is not checked. It
   goes up like a stair, so a ramp into a basement is written on the basement. It needs a `void`
   above it until a car fits under the slab, and no beam across that is too low. Limits:
   `rule ramp slope max 15` (per cent, W0520; the Turkish parking regulation, as changed in 2021,

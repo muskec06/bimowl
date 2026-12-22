@@ -266,6 +266,12 @@ impl Project {
         Some(Track::bow(s, e, b.rise))
     }
 
+    /// The centre line of a ramp, or `None` if an axis is unknown.
+    pub fn ramp_track(&self, r: &super::Ramp) -> Option<Track> {
+        let (s, e) = (self.grid.resolve(&r.start)?, self.grid.resolve(&r.end)?);
+        Some(Track::bow(s, e, r.rise))
+    }
+
     /// Plan start and end of a wall path, or `None` if an axis is unknown or an `Along` path
     /// names axes of the wrong set.
     pub fn wall_endpoints(&self, path: &WallPath) -> Option<(Point2, Point2)> {

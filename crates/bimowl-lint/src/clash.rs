@@ -142,10 +142,7 @@ fn shape(p: &Project, i: usize) -> Shape {
     match &e.data {
         ElementData::Wall(w) => p.wall_track(&w.path).map_or(Shape::Other, Shape::Line),
         ElementData::Beam(b) => p.beam_track(b).map_or(Shape::Other, Shape::Line),
-        ElementData::Ramp(x) => match (r(&x.start), r(&x.end)) {
-            (Some(a), Some(c)) => Shape::Line(Track::line(a, c)),
-            _ => Shape::Other,
-        },
+        ElementData::Ramp(x) => p.ramp_track(x).map_or(Shape::Other, Shape::Line),
         ElementData::Column(c) => r(&c.at).map_or(Shape::Other, |q| {
             Shape::Post([q, Point2::new(q.x + c.lean.x, q.y + c.lean.y)])
         }),

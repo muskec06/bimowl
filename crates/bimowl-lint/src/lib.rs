@@ -239,11 +239,9 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 let on_ramp = p.elements.iter().zip(&g.items).any(|(e, it)| {
                     e.level == **l
                         && it.slope.as_ref().is_some_and(|r| {
-                            let (d, q) = (sub(r.b, r.a), sub(end, r.a));
-                            let n = len(d);
+                            let (u, v) = r.line.local(end);
                             let reach = (r.width + width(p, w.idx)) / 2.0 + TOUCH;
-                            (-TOUCH..=n + TOUCH).contains(&(dot(q, d) / n))
-                                && (cross(d, q) / n).abs() < reach
+                            (-TOUCH..=r.length() + TOUCH).contains(&u) && v.abs() < reach
                         })
                 });
                 // under a roof it ends where the roof comes down
@@ -707,17 +705,14 @@ pub use clash::{Clash, clashes};
 /// The least height between a ramp and a slab or beam above it, and that element.
 fn headroom(g: &Geometry, r: &Slope) -> Option<(Mm, usize)> {
     let l = r.length().max(1.0);
-    let (u, half) = (sub(r.b, r.a), r.width / 2.0 - 10.0);
+    let half = r.width / 2.0 - 10.0;
     let n = (l / 250.0).ceil() as usize;
     let mut points = Vec::new();
     for k in 0..=n {
         // a little inside, where the head of the ramp meets the floor
         let x = (k as f64 / n as f64).clamp(10.0 / l, 1.0 - 10.0 / l);
         for side in [-half, 0.0, half] {
-            let q = Point2::new(
-                r.a.x + u.x * x - u.y / l * side,
-                r.a.y + u.y * x + u.x / l * side,
-            );
+            let q = r.line.at(x * l, side).0;
             points.push((q, r.top(q)));
         }
     }

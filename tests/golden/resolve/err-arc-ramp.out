@@ -1,0 +1,5 @@
+err-arc-ramp.bimowl:5:7 warning W0101 level L01 has no template and no override
+  hint: add `use <template>` to the level
+err-arc-ramp.bimowl:7:3 error E0110 the inner side of a ramp needs a radius of at least 500 mm
+  hint: a car needs far more; put the ends further apart or make it flatter
+1 error, 1 warning

@@ -114,7 +114,7 @@ More forms: `grid x A B C at 0 7500 16500`, `column C60 at B..G/2..5 rotate 45`,
 `wall CW from A/1 arc 2000 to D/1 as front` (bows to the right of the way), `wall W20 circle B/2 radius 6000 as drum`
 (4 quarters `drum.1` ..), doors there: `door D90 in front at 4000`; `beam B50 from A/1 to C/3 as diag` (`drop 100`),
 `stair ... up to L02`,
-`ramp width 3500 from B/1+(0,2200) to E/1+(0,2200) as car` (up to the next level, at most 15 %, 2100 mm
+`ramp width 3500 from B/1+(0,2200) to E/1+(0,2200) as car` (up to the next level, `arc 7000` before `to` bends it, at most 15 %, 2100 mm
 clear above it: give it a void and keep beams away), `parking along 2 from B to G aisle north [6000]
 [offset -4000]` (a row of 2500x5000 bays; those that fit between columns are counted for you), `void within ... in A-1.H-6 as lift`, `import "types.bimowl"`,
 `remove column at B..G/2..5`, `remove space off` (names: `core` matches `core.1`, `1` matches

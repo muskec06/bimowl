@@ -293,3 +293,10 @@ fn roofs_round_trip() {
     check("../tests/fixtures/roofs");
     same_takeoff("../tests/fixtures/roofs");
 }
+
+/// A ramp along an arc comes back as one.
+#[test]
+fn a_winding_ramp_round_trips() {
+    check("../tests/fixtures/winding");
+    same_takeoff("../tests/fixtures/winding");
+}

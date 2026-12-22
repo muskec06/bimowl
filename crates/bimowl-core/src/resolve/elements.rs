@@ -1251,9 +1251,28 @@ impl B<'_, '_> {
                             "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
                         );
                     }
+                    let bent = e.clauses.iter().find_map(|c| match c {
+                        Clause::Arc(rise) => Some(*rise),
+                        _ => None,
+                    });
+                    let rise = bent.unwrap_or(0.0);
+                    let tight = rise != 0.0
+                        && apart.is_some_and(|(a, b)| {
+                            Arc::new(a, b, rise).radius() - width / 2.0 < TIGHT
+                        });
+                    if tight {
+                        return combo(
+                            self,
+                            &format!(
+                                "the inner side of a ramp needs a radius of at least {TIGHT} mm"
+                            ),
+                            "a car needs far more; put the ends further apart or make it flatter",
+                        );
+                    }
                     ElementData::Ramp(Ramp {
                         start,
                         end,
+                        rise,
                         width,
                         thickness,
                         to_level,
@@ -2140,9 +2159,10 @@ pub(super) fn dump(p: &Project) -> String {
                 )
             }
             ElementData::Ramp(r) => format!(
-                "{}-{} width {} thickness {} to {}",
+                "{}-{}{} width {} thickness {} to {}",
                 pt(g.resolve(&r.start)),
                 pt(g.resolve(&r.end)),
+                arc(r.rise),
                 r.width,
                 r.thickness,
                 r.to_level

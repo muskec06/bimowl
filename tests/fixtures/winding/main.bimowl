@@ -1,0 +1,31 @@
+# A car park with a ramp that winds up half a turn: 7 m from its centre to the middle of the lane.
+building "Winding"
+grid x A..E at 0 11000 16000 22000 31500
+grid y 1..4 at 0 8000 16000 24000
+level B1 at -3200
+level L00 at 0
+level L01 at 3500
+type column C50 section 500x500 material concrete
+type beam B40 section 400x800 material concrete
+type slab S25 thickness 250 material concrete
+type slab S32 thickness 320 material concrete
+type wall W25 thickness 250 material concrete
+override B1
+  slab S25 within A/1 .. E/4
+  column C50 at */*
+  wall W25 along 1, 4
+  wall W25 along A, E
+  ramp width 3500 from D/1+(0,5000) arc 7000 to D/4+(0,-5000) as car
+  parking along A from 1 to 4 aisle east 5500
+override L00
+  slab S32 within A/1 .. E/4
+  void outline D/1+(0,3200) arc 8800 D/4+(0,-3200) D/2 as car
+  column C50 at */*
+  beam B40 along 1, 4
+  beam B40 along 2, 3 from A to D
+  beam B40 along A..E
+override L01
+  slab S32 within A/1 .. E/4
+  beam B40 along *
+section S along D offset 5000 from 1 to 4 look east
+section T along 3 offset -3000 from C to E look north

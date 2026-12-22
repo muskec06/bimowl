@@ -371,7 +371,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
                 holes: Vec::new(),
                 z0: s.za - s.thickness,
                 z1: s.za,
-                lean: Some((s.a, s.lean())),
+                lean: Some((s.line.a, s.lean())),
                 shift: Point2::default(),
                 level_foot: false,
             }],

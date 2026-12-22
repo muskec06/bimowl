@@ -1582,7 +1582,7 @@ fn elem_rules(
         ),
         Ramp => (
             false,
-            &["from", "to", "width", "thickness", "up", "as"],
+            &["from", "to", "arc", "width", "thickness", "up", "as"],
             &[&["from"], &["to"], &["width"]],
         ),
         Parking => (

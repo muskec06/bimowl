@@ -220,7 +220,7 @@ impl Ifc<'_> {
     /// A ramp: its long side, extruded across.
     fn leaning(&mut self, s: &Slope, base: f64) -> Ref {
         let l = s.length().max(1e-9);
-        let u = Point2::new((s.b.x - s.a.x) / l, (s.b.y - s.a.y) / l);
+        let u = s.line.at(0.0, 0.0).1;
         // to the right of the way up
         let r = Point2::new(u.y, -u.x);
         let (lo, hi, t) = (s.za - base, s.zb - base, s.thickness);
@@ -235,7 +235,7 @@ impl Ifc<'_> {
         };
         let prof = self.profile(&side, &[]);
         let half = s.width / 2.0;
-        let corner = [s.a.x - r.x * half, s.a.y - r.y * half, 0.0].map(real);
+        let corner = [s.line.a.x - r.x * half, s.line.a.y - r.y * half, 0.0].map(real);
         let pt = self.st.add("IFCCARTESIANPOINT", &list(corner));
         let across = self
             .st
@@ -302,9 +302,9 @@ impl Ifc<'_> {
                 | ElementData::Railing(_) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
                     let shape = match (&it.slope, &it.rake, &it.pitched) {
+                        (.., Some(p)) => self.pitched(p, base),
                         (Some(s), ..) => self.leaning(s, base),
                         (_, Some(r), _) => self.raking(r, base),
-                        (.., Some(p)) => self.pitched(p, base),
                         _ => self.detailed(it, base),
                     };
                     let (ent, pt) = match e.kind() {
@@ -315,6 +315,7 @@ impl Ifc<'_> {
                         Kind::Column => ("IFCCOLUMN", ".COLUMN."),
                         Kind::Beam => ("IFCBEAM", ".BEAM."),
                         Kind::Railing => ("IFCRAILING", ".GUARDRAIL."),
+                        Kind::Ramp if it.pitched.is_some() => ("IFCRAMP", ".SPIRAL_RAMP."),
                         Kind::Ramp => ("IFCRAMP", ".STRAIGHT_RUN_RAMP."),
                         _ => ("IFCSTAIR", ".STRAIGHT_RUN_STAIR."),
                     };

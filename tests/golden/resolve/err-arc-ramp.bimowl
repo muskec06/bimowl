@@ -1,0 +1,7 @@
+building "T"
+grid x A B at 0 2000
+grid y 1 2 at 0 20000
+level L00 at 0
+level L01 at 3000
+override L00
+  ramp width 3500 from A/1 arc 1000 to B/1 as car

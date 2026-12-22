@@ -215,8 +215,10 @@ fn frame_and_panes_fill_the_hole_of_a_window() {
 #[test]
 fn a_ramp_leans_and_its_slices_weigh_the_same() {
     let s = Slope {
-        a: Point2::new(1000.0, 2000.0),
-        b: Point2::new(1000.0, 22000.0),
+        line: bimowl_core::model::Track::line(
+            Point2::new(1000.0, 2000.0),
+            Point2::new(1000.0, 22000.0),
+        ),
         width: 3500.0,
         za: -3000.0,
         zb: 0.0,
@@ -313,4 +315,27 @@ fn roofs_have_their_volume() {
         of("RF/wall/A.1-3").net_volume(),
         gable - 250.0 * 1200.0 * 1200.0,
     );
+}
+
+/// A ramp that winds: its length and volume are those of the true arc, it is level across, and
+/// its steps meet.
+#[test]
+fn a_winding_ramp_climbs_evenly() {
+    let p = example("../tests/fixtures/winding");
+    let g = build(&p);
+    let it = g.items.iter().find(|i| i.slope.is_some()).unwrap();
+    let (r, body) = (it.slope.as_ref().unwrap(), it.pitched.as_ref().unwrap());
+    let length = 7000.0 * std::f64::consts::PI;
+    assert!((r.length() - length).abs() < 1e-6);
+    let want = length * 3500.0 * 200.0;
+    assert!((it.net_volume() / want - 1.0).abs() < 1e-9);
+    // half way round it is half way up, on both sides
+    for v in [-1750.0, 0.0, 1750.0] {
+        assert!((r.top(r.line.at(length / 2.0, v).0) + 1600.0).abs() < 1e-6);
+    }
+    for f in &body.faces {
+        for q in &f.ring {
+            assert!((f.top(*q) - r.top(*q)).abs() < 1e-6);
+        }
+    }
 }

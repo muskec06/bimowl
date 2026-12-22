@@ -354,7 +354,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 vec![(Count, it.solids.len() as f64), (Area, plan(it).0 * M2)]
             }
             ElementData::Ramp(r) => {
-                let length = flat(pt(&r.start), pt(&r.end));
+                let length = p.ramp_track(r).map_or(0.0, |t| t.length());
                 vec![
                     (Count, 1.0),
                     (Length, length * M),

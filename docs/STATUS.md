@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/01j-curved-ramps
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/02-renderer-export
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-3.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01g-curved-beams](steps/phase-10/01g-curved-beams.md) | done | 7379e9e |
 | [01h-inclined-columns](steps/phase-10/01h-inclined-columns.md) | done | e8ac572 |
 | [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | done | d7a9aa5 |
-| [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | pending | |
+| [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | done | PENDING01J |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
@@ -49,6 +49,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/01j-curved-ramps — done (PENDING01J)
+- What exists: `Ramp::rise`, `Project::ramp_track`; `Slope::{line, sides, arcs, winding}` in bimowl-geom; `chain` puts cut pieces together in sections; `winding` in ifcin recover.rs finds the arc again; tests/fixtures/winding
+- Next step will use: `Item::worn` and the material looks (glb lib.rs `Solid`, `worn`), shots and tours, for a GLB a renderer can take
+- Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/winding`
+- Decision: D-089
+- Open: whether a car can take the bend is not checked; sections along an arc show a slight wave (some 20 mm) from the triangles; one turn at most
 
 ### phase-10/01i-pitched-roofs — done (d7a9aa5)
 - What exists: `Slab::pitch`, `Wall::under`; bimowl-geom roof.rs (`Roof::new`, `wall`, `Pitched`, `Face`), `Item::pitched`; `Solid::level_foot` in glb; `meets_roof` in structure; W0525; tests/fixtures/roofs (gable with an attic window, single pitch, hip)
@@ -63,13 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- structure tests/fixtures/raking`
 - Decision: D-087
 - Open: beams meet a leaning column at its head only; what holds the push is not looked at
-
-### phase-10/01g-curved-beams — done (7379e9e)
-- What exists: `Beam::rise`, `Project::beam_track`; structure works on `Track` (spans, levers, analytical pieces); `R <mm>` labels in draw `annotate`; tests/fixtures/round with an arched edge beam
-- Next step will use: `Slope` (bimowl-geom slope.rs) and its uses in IFC, GLB, section; `posts`, `take_down_on` (bimowl-structure)
-- Run: `cargo run -q -p bimowl-cli -- structure tests/fixtures/round`
-- Decision: D-086
-- Open: twisting of curved beams is not looked at; ring beams are written in pieces
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

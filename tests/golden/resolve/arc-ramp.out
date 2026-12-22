@@ -1,0 +1,10 @@
+building "T"
+grid x A=0 B=20000
+grid y 1=0 2=20000
+level L00 0
+level L01 3000
+L00/ramp/car (0,0)-(0,20000) arc 6000 width 3500 thickness 200 to L01
+L00/ramp/straight (20000,0)-(20000,20000) width 3500 thickness 200 to L01
+arc-ramp.bimowl:5:7 warning W0101 level L01 has no template and no override
+  hint: add `use <template>` to the level
+ok with 1 warning: 2 levels, 2 ramps
