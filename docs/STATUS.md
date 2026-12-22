@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 | [00b-plan-labels](steps/phase-10/00b-plan-labels.md) | done | f734250 |
 | [01-one-verdict](steps/phase-10/01-one-verdict.md) | done | e1158fb |
 | [01b-transfer-beams](steps/phase-10/01b-transfer-beams.md) | done | 6c2b614 |
-| [01ca-ramp](steps/phase-10/01ca-ramp.md) | done | PENDING01CA |
+| [01ca-ramp](steps/phase-10/01ca-ramp.md) | done | ac47fff |
 | [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | pending | |
 | [01d-podium-example](steps/phase-10/01d-podium-example.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
@@ -44,7 +44,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01ca-ramp — done (PENDING01CA)
+### phase-10/01ca-ramp — done (ac47fff)
 - What exists: `Kind::Ramp`, `Ramp` (model/element.rs); crates/bimowl-geom/src/slope.rs (`Slope`, `Item::slope`); `Solid::lean` (bimowl-glb); `headroom`, W0520, W0521 (bimowl-lint); tests/fixtures/ramp in check.sh and CI
 - Next step will use: `ElementData::Space` and `region` as models for a row of bays, `Kind::ALL`, bimowl-brief subjects, `annotate` in bimowl-draw
 - Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/ramp`
