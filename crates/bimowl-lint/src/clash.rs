@@ -7,7 +7,7 @@
 //! into columns, walls and other beams at their ends or bearing on a wall along their line.
 //! Doors, windows, openings and spaces are never clashes (they live in voids or are air).
 
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeSet, HashMap};
 
@@ -123,18 +123,15 @@ fn bbox(it: &Item) -> Option<(f64, f64, f64, f64)> {
     ))
 }
 
-/// Distance of `p` from the line through `a`–`b`, and its parameter along it (mm).
-fn on_line(p: Point2, a: Point2, b: Point2) -> (f64, f64) {
-    let (dx, dy) = (b.x - a.x, b.y - a.y);
-    let l = dx.hypot(dy).max(1e-9);
-    let s = ((p.x - a.x) * dx + (p.y - a.y) * dy) / l;
-    let d = ((p.x - a.x) * dy - (p.y - a.y) * dx).abs() / l;
-    (d, s)
+/// Distance of `p` from a line, and the way along it (mm).
+fn on_line(p: Point2, line: &Track) -> (f64, f64) {
+    let (u, v) = line.local(p);
+    (v.abs(), u)
 }
 
 /// Centre line of a wall or beam, or the point of a column.
 enum Shape {
-    Line(Point2, Point2),
+    Line(Track),
     Point(Point2),
     Other,
 }
@@ -143,15 +140,13 @@ fn shape(p: &Project, i: usize) -> Shape {
     let e = &p.elements[i];
     let r = |a| p.grid.resolve(a);
     match &e.data {
-        ElementData::Wall(w) => p
-            .wall_endpoints(&w.path)
-            .map_or(Shape::Other, |(a, b)| Shape::Line(a, b)),
+        ElementData::Wall(w) => p.wall_track(&w.path).map_or(Shape::Other, Shape::Line),
         ElementData::Beam(b) => match (r(&b.start), r(&b.end)) {
-            (Some(a), Some(c)) => Shape::Line(a, c),
+            (Some(a), Some(c)) => Shape::Line(Track::line(a, c)),
             _ => Shape::Other,
         },
         ElementData::Ramp(x) => match (r(&x.start), r(&x.end)) {
-            (Some(a), Some(c)) => Shape::Line(a, c),
+            (Some(a), Some(c)) => Shape::Line(Track::line(a, c)),
             _ => Shape::Other,
         },
         ElementData::Column(c) => r(&c.at).map_or(Shape::Other, Shape::Point),
@@ -185,12 +180,11 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         | (Slab, Ramp) => true,
         // a ramp rests on what runs across its foot or head
         (Wall | Beam, Ramp) => match (si, sj) {
-            (Shape::Line(a, b), Shape::Line(c, d)) => {
-                let l = (b.x - a.x).hypot(b.y - a.y);
+            (Shape::Line(w), Shape::Line(r)) => {
                 let reach = crate::width(p, i) / 2.0 + TOL;
-                [c, d].into_iter().any(|q| {
-                    let (dq, s) = on_line(q, a, b);
-                    dq < reach && s > -reach && s < l + reach
+                [r.a, r.b].into_iter().any(|q| {
+                    let (dq, s) = on_line(q, &w);
+                    dq < reach && s > -reach && s < w.length() + reach
                 })
             }
             _ => false,
@@ -198,58 +192,47 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         (Wall, Column) => match (si, sj) {
             // a column on the wall's line is built into it
             // or a wall ending in (or at the corner of) the column
-            (Shape::Line(a, b), Shape::Point(c)) => {
-                let (d, s) = on_line(c, a, b);
+            (Shape::Line(w), Shape::Point(c)) => {
+                let (d, s) = on_line(c, &w);
                 let reach = crate::width(p, i) / 2.0 + TOL;
                 let ends_in = |q: Point2| {
                     bbox(&g.items[j]).is_some_and(|(x0, y0, x1, y1)| {
                         q.x > x0 - reach && q.x < x1 + reach && q.y > y0 - reach && q.y < y1 + reach
                     })
                 };
-                (d < TOL && s > -TOL && s < (b.x - a.x).hypot(b.y - a.y) + TOL)
-                    || ends_in(a)
-                    || ends_in(b)
+                (d < TOL && s > -TOL && s < w.length() + TOL) || ends_in(w.a) || ends_in(w.b)
             }
             _ => false,
         },
         (Wall, Beam) => match (si, sj) {
             // bearing along the wall, or framing into it at an end
-            (Shape::Line(a, b), Shape::Line(c, d)) => {
-                let (d1, _) = on_line(c, a, b);
-                let (d2, _) = on_line(d, a, b);
-                let along = d1 < TOL && d2 < TOL;
-                // a wall that ends under the beam
-                let bl = (d.x - c.x).hypot(d.y - c.y);
-                let under = |q: Point2| {
-                    let (dq, s) = on_line(q, c, d);
-                    dq < meet && s > -meet && s < bl + meet
+            (Shape::Line(w), Shape::Line(b)) => {
+                let bends = w.arc.is_some();
+                let along = !bends && [b.a, b.b].iter().all(|q| on_line(*q, &w).0 < TOL);
+                let on = |q: Point2, line: &Track| {
+                    let (dq, s) = on_line(q, line);
+                    dq < meet && s > -meet && s < line.length() + meet
                 };
-                let wl = (b.x - a.x).hypot(b.y - a.y);
-                let end_on = |q: Point2| {
-                    let (dq, s) = on_line(q, a, b);
-                    dq < meet && s > -meet && s < wl + meet
-                };
-                along || end_on(c) || end_on(d) || under(a) || under(b)
+                // or a wall that ends under the beam
+                along || on(b.a, &w) || on(b.b, &w) || on(w.a, &b) || on(w.b, &b)
             }
             _ => false,
         },
         (Column, Beam) => match (si, sj) {
             // at its ends, or cast together where the beam runs through or carries the column
-            (Shape::Point(c), Shape::Line(a, b)) => {
-                let (d, s) = on_line(c, a, b);
-                d < meet && s > -meet && s < (b.x - a.x).hypot(b.y - a.y) + meet
+            (Shape::Point(c), Shape::Line(b)) => {
+                let (d, s) = on_line(c, &b);
+                d < meet && s > -meet && s < b.length() + meet
             }
             _ => false,
         },
         (Beam, Beam) => match (si, sj) {
-            (Shape::Line(a, b), Shape::Line(c, d)) => {
-                let wl = (b.x - a.x).hypot(b.y - a.y);
-                let ol = (d.x - c.x).hypot(d.y - c.y);
-                let on = |q: Point2, a: Point2, b: Point2, l: f64| {
-                    let (dq, s) = on_line(q, a, b);
-                    dq < meet && s > -meet && s < l + meet
+            (Shape::Line(x), Shape::Line(y)) => {
+                let on = |q: Point2, line: &Track| {
+                    let (dq, s) = on_line(q, line);
+                    dq < meet && s > -meet && s < line.length() + meet
                 };
-                on(c, a, b, wl) || on(d, a, b, wl) || on(a, c, d, ol) || on(b, c, d, ol)
+                on(y.a, &x) || on(y.b, &x) || on(x.a, &y) || on(x.b, &y)
             }
             _ => false,
         },

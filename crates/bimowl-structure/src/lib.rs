@@ -300,11 +300,11 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
             }
             out.columns.push((b.i, on));
         } else if let ElementData::Wall(w) = &p.elements[b.i].data
-            && let Some((s, e)) = p.wall_endpoints(&w.path)
+            && let Some(line) = p.wall_track(&w.path)
         {
             let mut on: Vec<On> = Vec::new();
             for t in [0.0, 0.25, 0.5, 0.75, 1.0] {
-                for x in under(at(s, e, t), b.z0, SEAT) {
+                for x in under(line.at(line.length() * t, 0.0).0, b.z0, SEAT) {
                     if !on.contains(&x) {
                         on.push(x);
                     }
@@ -312,7 +312,8 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
             }
             // on beams it needs more than one that crosses it somewhere
             if on.is_empty() {
-                let at_all = (0..=4).map(|k| atop(at(s, e, f64::from(k) / 4.0), b.z0));
+                let at_all =
+                    (0..=4).map(|k| atop(line.at(line.length() * f64::from(k) / 4.0, 0.0).0, b.z0));
                 let held: Vec<Vec<On>> = at_all.filter(|x| !x.is_empty()).collect();
                 if held.len() > 1 {
                     on = held.concat();

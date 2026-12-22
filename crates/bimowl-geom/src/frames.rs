@@ -3,18 +3,17 @@
 //! What stands in the hole of a window or door: the frame around and between the panes, and
 //! the panes (glass, or the leaves of a door); and what a curtain wall is made of.
 
-use super::{Part, Prism, Profile, band};
-use bimowl_core::model::{Curtain, Frame, Grid, Mm, Point2};
+use super::{Part, Prism, Profile, dist};
+use bimowl_core::model::{Curtain, Frame, Grid, Mm, Point2, Track};
 
 /// Depth of a frame, and thickness of a glass pane and of a door leaf.
 const DEPTH: Mm = 80.0;
 pub const GLASS: Mm = 24.0;
 const LEAF: Mm = 45.0;
 
-/// A hole in the wall from `a` to `b`: its start on that line, size, wall thickness, underside.
+/// A hole in the wall along `line`: its start on it, size, wall thickness, underside.
 pub(super) struct Hole {
-    pub a: Point2,
-    pub b: Point2,
+    pub line: Track,
     pub at: Mm,
     pub width: Mm,
     pub height: Mm,
@@ -22,10 +21,25 @@ pub(super) struct Hole {
     pub z: Mm,
 }
 
+/// A flat piece between two places of a wall: panes and leaves do not bend. On an arc it touches
+/// the line in its middle from outside, so that the edge of a floor stays behind it.
+fn flat(line: &Track, width: Mm, u0: Mm, u1: Mm) -> Profile {
+    let out = line.arc.map_or(0.0, |arc| {
+        let half = (u1 - u0) / 2.0 / arc.radius();
+        arc.turn().signum() * arc.radius() * (1.0 - 1.0 / half.cos().max(0.1))
+    });
+    let (a, b) = (line.at(u0, out).0, line.at(u1, out).0);
+    Profile::poly(
+        Track::line(a, b)
+            .strip((-width / 2.0, width / 2.0), 0.0, dist(a, b))
+            .0,
+    )
+}
+
 /// Frame first, then the panes. `sill`: whether the frame also runs along the bottom.
 pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
     let part = |depth: Mm, (u0, u1): (Mm, Mm), (z0, z1): (Mm, Mm)| Prism {
-        profile: Profile::poly(band(h.a, h.b, depth.min(h.thickness), h.at + u0, h.at + u1)),
+        profile: flat(&h.line, depth.min(h.thickness), h.at + u0, h.at + u1),
         z0: h.z + z0,
         z1: h.z + z1,
     };
@@ -75,19 +89,23 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
 /// Thickness of a spandrel panel.
 const SPANDREL: Mm = 60.0;
 
-/// A curtain wall from `a` to `b`: thickness, underside and top, the pieces of it that stand
+/// A curtain wall along `line`: thickness, underside and top, the pieces of it that stand
 /// (along the line) and the axes that cross it.
 pub(super) struct Facade {
-    pub a: Point2,
-    pub b: Point2,
+    pub line: Track,
     pub thickness: Mm,
     pub z: (Mm, Mm),
     pub pieces: Vec<(Mm, Mm)>,
     pub axes: Vec<Mm>,
 }
 
-/// Where axes parallel to the wall's normal cross the line from `a` to `b`.
-pub(super) fn crossings(grid: &Grid, a: Point2, b: Point2) -> Vec<Mm> {
+/// Where axes parallel to the wall's normal cross its line. On an arc no axis is: its panels are
+/// all alike.
+pub(super) fn crossings(grid: &Grid, line: &Track) -> Vec<Mm> {
+    if line.arc.is_some() {
+        return Vec::new();
+    }
+    let (a, b) = (line.a, line.b);
     let (dx, dy) = (b.x - a.x, b.y - a.y);
     let len = dx.hypot(dy);
     let (axes, from, d) = if dx.abs() > dy.abs() {
@@ -123,10 +141,8 @@ fn without(r: Rect, hole: Rect) -> Vec<Rect> {
 /// spandrel panels at the head. `voids` are the holes of doors, windows and openings.
 pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism]) -> Vec<Part> {
     let m = c.mullion;
-    let len = (w.b.x - w.a.x).hypot(w.b.y - w.a.y);
-    let along = |p: &Point2| {
-        ((p.x - w.a.x) * (w.b.x - w.a.x) + (p.y - w.a.y) * (w.b.y - w.a.y)) / len.max(1e-9)
-    };
+    let len = w.line.length();
+    let along = |p: &Point2| w.line.local(*p).0;
     let holes: Vec<Rect> = voids
         .iter()
         .filter_map(|v| match &v.profile {
@@ -188,7 +204,7 @@ pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism]) -> Vec<Part> {
             material: material.to_string(),
             solids: solids
                 .map(|[u, z]| Prism {
-                    profile: Profile::poly(band(w.a, w.b, depth.min(w.thickness), u.0, u.1)),
+                    profile: flat(&w.line, depth.min(w.thickness), u.0, u.1),
                     z0: z.0,
                     z1: z.1,
                 })

@@ -3,8 +3,8 @@
 //! The project: levels, grid, types and elements, plus the queries later steps need.
 
 use super::{
-    AxisDir, Element, ElementData, ElementId, Grid, Kind, Mm, Point2, Shot, Site, Tour, Types,
-    WallPath,
+    AxisDir, Element, ElementData, ElementId, Grid, Kind, Mm, Point2, Shot, Site, Tour, Track,
+    Types, WallPath,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -251,11 +251,20 @@ impl Project {
             .collect()
     }
 
+    /// The line a wall path follows; `None` as for [`Self::wall_endpoints`].
+    pub fn wall_track(&self, path: &WallPath) -> Option<Track> {
+        let (a, b) = self.wall_endpoints(path)?;
+        Some(match path {
+            WallPath::Arc { rise, .. } => Track::bow(a, b, *rise),
+            _ => Track::line(a, b),
+        })
+    }
+
     /// Plan start and end of a wall path, or `None` if an axis is unknown or an `Along` path
     /// names axes of the wrong set.
     pub fn wall_endpoints(&self, path: &WallPath) -> Option<(Point2, Point2)> {
         match path {
-            WallPath::Between { start, end } => {
+            WallPath::Between { start, end } | WallPath::Arc { start, end, .. } => {
                 Some((self.grid.resolve(start)?, self.grid.resolve(end)?))
             }
             WallPath::Along {

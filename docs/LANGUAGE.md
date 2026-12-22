@@ -163,12 +163,14 @@ and kind and must not contain `/`.
 | `wall W30 along 1, 6 from A to H [offset -150] [height 1100]` | `1.A-H` per axis |
 | `wall W20 from B/1+(0,1000) to B/2 [to C/2 …] as hall` | needs `as` |
 | `wall W30 loop C/3 D/3 D/4 C/4 as core` (closed) | segments `core.1`, `core.2`, … |
+| `wall W20 from A/1 arc 2000 to D/1 as front`, `loop A/1 arc 2000 D/1 D/3 A/3` | needs `as` |
+| `wall W20 circle C/2 radius 6000` | quarters `C-2.1` … `C-2.4` |
 | `slab S25 within A/1 .. H/6` | `A-1.H-6` |
 | `slab S25 outline A/1 C/1 C/3 A/3 as odd`, `outline A/1 arc 2000 C/1 C/3 A/3 as bow` | needs `as` |
 | `slab S25 circle B/2 radius 9000` (also `space`, `void`) | `B-2` |
 | `beam B50 along * [drop 100]` | one per bay: `1.A-B` |
 | `beam B50 from A/1 to C/3 as diag` | needs `as` |
-| `railing R11 along 1 from A to B [offset -1500]`, `from … to …`, `loop …` | as for walls |
+| `railing R11 along 1 from A to B [offset -1500]`, `from … to …`, `loop …`, `arc`, `circle` | as for walls |
 | `balcony S15 on 1 between A and B depth 1500 [railing R11] [at 2800 width 3000] [each bay]` | `balcony.1.A-B` |
 | `door D90 on 1 between A and B [at 1200] [each bay]` | `1.A-B` |
 | `door D90 in hall at 500` | needs `as` |
@@ -251,7 +253,12 @@ Meaning of the clauses:
 - `arc 2000` after a corner of an `outline` bows the edge to the next corner: its middle is 2000 mm
   outside the straight edge (`arc -500`: inside). `circle <point> radius <n>` is a whole circle.
   IFC and DXF get true arcs. Everything else works with chords at most 10 mm off that enclose the
-  true area, so areas and volumes are those of the arc. Walls and beams are straight for now.
+  true area, so areas and volumes are those of the arc. Beams are straight.
+- Walls and railings bow the same way: `arc 2000` before a `to` puts the middle of that stretch
+  2000 mm to the right of the straight way (`arc -500`: to the left), in a `loop` outside of it.
+  Doors and windows go `in <name>` with `at` or `count`, measured along the arc; `on <axis>` finds
+  straight walls only. A curtain wall has flat panes between its mullions, all alike. The radius is
+  at least 500 mm.
 - `parking` is a row of bays side by side: the line is their back, `aisle` the side cars come from
   and how wide it is to be (6000 if not said; W0522 if something stands in it), `size` the width
   along the row and the depth of a bay. A line in a wall means the face of the wall. You do not

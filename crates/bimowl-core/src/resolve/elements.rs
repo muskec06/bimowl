@@ -106,6 +106,15 @@ pub(super) fn gref(d: AxisDir, axis: &str, cross: &str) -> GridRef {
     }
 }
 
+/// Smallest radius of a wall on its centre line.
+const TIGHT: Mm = 500.0;
+
+fn turns_left(ring: &[Point2]) -> bool {
+    let next = |i: usize| ring[(i + 1) % ring.len()];
+    let twice = (0..ring.len()).map(|i| ring[i].x * next(i).y - next(i).x * ring[i].y);
+    twice.sum::<Mm>() >= 0.0
+}
+
 /// The region that gives all these points (`within core`, `loop core`), if one does.
 fn whole_region(pats: &[&AnchorPat]) -> Option<String> {
     let name = |p: &AnchorPat| match &p.at {
@@ -763,9 +772,47 @@ impl B<'_, '_> {
                     _ => None,
                 });
                 let lp = e.clauses.iter().find_map(|c| match c {
-                    Clause::Loop(x) => Some(x),
+                    Clause::Loop(x, arcs) => Some((x, arcs)),
                     _ => None,
                 });
+                let circle = e.clauses.iter().find_map(|c| match c {
+                    Clause::Circle(at, r) => Some((at, *r)),
+                    _ => None,
+                });
+                // edges of the way that are arcs: each counts the `to` it comes before
+                let mut bows: Vec<(usize, Mm)> = Vec::new();
+                let mut legs = 0;
+                for c in &e.clauses {
+                    match c {
+                        Clause::To(_) => legs += 1,
+                        Clause::Arc(rise) => bows.push((legs, *rise)),
+                        _ => {}
+                    }
+                }
+                // with a single leg it does not matter where the arc is written
+                if let ([bow], 1) = (&mut bows[..], legs) {
+                    bow.0 = 0;
+                }
+                let twice = bows.windows(2).any(|w| w[0].0 == w[1].0);
+                let ways = [
+                    along.is_some() || from.is_some(),
+                    lp.is_some(),
+                    circle.is_some(),
+                ];
+                if ways.iter().filter(|x| **x).count() > 1 {
+                    return combo(
+                        self,
+                        "give one of `along`, `from`, `loop` and `circle`",
+                        "write one line per way",
+                    );
+                }
+                if twice || bows.iter().any(|b| b.0 >= legs.max(along.map_or(0, |_| 1))) {
+                    return combo(
+                        self,
+                        "`arc` bows the way to the next `to`",
+                        "e.g. from A/1 arc 2000 to D/1; in a loop it follows a corner",
+                    );
+                }
                 if from.is_some() != !tos.is_empty() {
                     return combo(
                         self,
@@ -830,13 +877,6 @@ impl B<'_, '_> {
                     }
                 };
                 if let Some(items) = along {
-                    if lp.is_some() {
-                        return combo(
-                            self,
-                            "`along` and `loop` cannot be combined",
-                            "use one of them",
-                        );
-                    }
                     let ends = match (from, tos.first()) {
                         (Some(Endpoint::Axis(a)), Some(Endpoint::Axis(b))) if tos.len() == 1 => {
                             Some((a, b))
@@ -894,16 +934,29 @@ impl B<'_, '_> {
                             },
                         };
                         if e.kind != ElemKind::Beam {
-                            let path = WallPath::Along {
-                                axis: ax.clone(),
-                                from: f.0.clone(),
-                                to: t.0.clone(),
-                                offset: num("offset").unwrap_or(0.0),
-                            };
+                            let offset = num("offset").unwrap_or(0.0);
                             let (s, en) = (
                                 Anchor::at(gref(d, &ax, &f.0)),
                                 Anchor::at(gref(d, &ax, &t.0)),
                             );
+                            let path = if let Some((_, rise)) = bows.first() {
+                                let (dx, dy) = match d {
+                                    AxisDir::X => (offset, 0.0),
+                                    AxisDir::Y => (0.0, offset),
+                                };
+                                let ends = [&s, &en].map(|a| a.clone().offset(dx, dy));
+                                let Some(path) = self.bowed(loc, &ends[0], &ends[1], *rise) else {
+                                    return;
+                                };
+                                path
+                            } else {
+                                WallPath::Along {
+                                    axis: ax.clone(),
+                                    from: f.0.clone(),
+                                    to: t.0.clone(),
+                                    offset,
+                                }
+                            };
                             let refs = vec![s.grid.clone(), en.grid.clone()];
                             made.push((format!("{ax}.{}-{}", f.0, t.0), refs, mk(path, &s, &en)));
                         } else {
@@ -939,15 +992,17 @@ impl B<'_, '_> {
                 }
                 // anchor paths: from/to (polyline) or loop (closed)
                 let mut pts: Vec<Anchor> = Vec::new();
-                let closed = lp.is_some();
-                if let Some(l) = lp {
-                    if from.is_some() {
-                        return combo(
-                            self,
-                            "`loop` and `from` cannot be combined",
-                            "a loop lists its corners: loop C/3 D/3 D/4 C/4",
-                        );
-                    }
+                let closed = lp.is_some() || circle.is_some();
+                let mut round = None;
+                if let Some((at, radius)) = circle {
+                    let Some((corners, quarter, name)) = self.quarters(file, loc, at, radius)
+                    else {
+                        return;
+                    };
+                    pts.extend(corners);
+                    bows = [0, 1, 2, 3].map(|i| (i, quarter)).to_vec();
+                    round = Some(name);
+                } else if let Some((l, arcs)) = lp {
                     if l.len() < 3 {
                         return combo(
                             self,
@@ -961,6 +1016,11 @@ impl B<'_, '_> {
                             None => return,
                         }
                     }
+                    // outside is to the right of a way round to the left
+                    let g = &self.cx.grid;
+                    let q: Vec<Point2> = pts.iter().filter_map(|a| g.resolve(a)).collect();
+                    let k = if turns_left(&q) { 1.0 } else { -1.0 };
+                    bows = arcs.iter().map(|(i, rise)| (*i, rise * k)).collect();
                 } else {
                     for ep in from.into_iter().chain(tos) {
                         match ep {
@@ -985,7 +1045,9 @@ impl B<'_, '_> {
                         "e.g. beam B40 from A/1 to C/3 as diag",
                     );
                 }
-                let region = lp.and_then(|l| whole_region(&l.iter().collect::<Vec<_>>()));
+                let region = lp
+                    .and_then(|(l, _)| whole_region(&l.iter().collect::<Vec<_>>()))
+                    .or(round);
                 let base = match (as_name, region) {
                     (None, Some(r)) => r,
                     _ => match self.need_as(loc, as_name, kw) {
@@ -1002,9 +1064,9 @@ impl B<'_, '_> {
                         format!("{base}.{}", i + 1)
                     };
                     let refs = vec![s.grid.clone(), en.grid.clone()];
-                    let path = WallPath::Between {
-                        start: s.clone(),
-                        end: en.clone(),
+                    let rise = bows.iter().find(|b| b.0 == i).map_or(0.0, |b| b.1);
+                    let Some(path) = self.bowed(loc, s, en, rise) else {
+                        return;
                     };
                     let data = mk(path, s, en);
                     self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
@@ -1205,23 +1267,9 @@ impl B<'_, '_> {
                     return Some((v, Vec::new(), name));
                 }
                 Clause::Circle(at, radius) => {
-                    if *radius <= 0.0 {
-                        let hint = "e.g. circle C/2 radius 9000";
-                        self.cx.error(
-                            loc,
-                            "E0110",
-                            "a circle needs a radius above 0",
-                            Some(hint.into()),
-                        );
-                        return None;
-                    }
-                    let at = self.anchor(file, at)?;
-                    let r = *radius;
-                    let corners = [(r, 0.0), (0.0, r), (-r, 0.0), (0.0, -r)]
-                        .map(|(x, y)| at.clone().offset(at.dx + x, at.dy + y));
-                    let quarter = r * (1.0 - std::f64::consts::FRAC_1_SQRT_2);
+                    let (corners, quarter, name) = self.quarters(file, loc, at, *radius)?;
                     let (v, arcs) = self.arched(&corners, &[0, 1, 2, 3].map(|i| (i, quarter)))?;
-                    return Some((v, arcs, Some(at.grid.id_name())));
+                    return Some((v, arcs, Some(name)));
                 }
                 Clause::Outline(pats, arcs) => {
                     if pats.len() < 3 {
@@ -1247,15 +1295,51 @@ impl B<'_, '_> {
         None
     }
 
+    /// A circle as four points round to the left, the rise of each quarter, and its name.
+    fn quarters(
+        &mut self,
+        file: usize,
+        loc: Loc,
+        at: &AnchorPat,
+        r: Mm,
+    ) -> Option<([Anchor; 4], Mm, String)> {
+        if r <= 0.0 {
+            let hint = "e.g. circle C/2 radius 9000";
+            let msg = "a circle needs a radius above 0";
+            self.cx.error(loc, "E0110", msg, Some(hint.into()));
+            return None;
+        }
+        let at = self.anchor(file, at)?;
+        let corners = [(r, 0.0), (0.0, r), (-r, 0.0), (0.0, -r)]
+            .map(|(x, y)| at.clone().offset(at.dx + x, at.dy + y));
+        let rise = r * (1.0 - std::f64::consts::FRAC_1_SQRT_2);
+        Some((corners, rise, at.grid.id_name()))
+    }
+
+    /// The way from one anchor to another, an arc if it rises.
+    fn bowed(&mut self, loc: Loc, s: &Anchor, e: &Anchor, rise: Mm) -> Option<WallPath> {
+        let (start, end) = (s.clone(), e.clone());
+        if rise == 0.0 {
+            return Some(WallPath::Between { start, end });
+        }
+        let g = &self.cx.grid;
+        let ends = g.resolve(s).zip(g.resolve(e));
+        if ends.is_some_and(|(a, b)| Arc::new(a, b, rise).radius() < TIGHT) {
+            let msg = format!("an arc needs a radius of at least {TIGHT} mm");
+            let hint = "a small round corner is a column or a chamfer";
+            self.cx.error(loc, "E0110", msg, Some(hint.into()));
+            return None;
+        }
+        Some(WallPath::Arc { start, end, rise })
+    }
+
     /// The outline with the chords of its arcs; `arcs` are edges and how far they reach outwards.
     fn arched(&self, v: &[Anchor], arcs: &[(usize, Mm)]) -> Option<(Vec<Anchor>, Vec<ArcEdge>)> {
         let g = &self.cx.grid;
         let pts: Vec<Point2> = v.iter().map(|a| g.resolve(a)).collect::<Option<_>>()?;
         let n = pts.len();
         let next = |i: usize| pts[(i + 1) % n];
-        let twice: Mm = (0..n)
-            .map(|i| pts[i].x * next(i).y - next(i).x * pts[i].y)
-            .sum();
+        let left = turns_left(&pts);
         let (mut out, mut edges) = (Vec::new(), Vec::new());
         for (i, a) in v.iter().enumerate() {
             let from = out.len();
@@ -1264,7 +1348,7 @@ impl B<'_, '_> {
                 continue;
             };
             // outside is to the right of a way round to the left
-            let arc = Arc::new(pts[i], next(i), if twice < 0.0 { -rise } else { *rise });
+            let arc = Arc::new(pts[i], next(i), if left { *rise } else { -rise });
             for q in arc.between() {
                 let (dx, dy) = (a.dx + q.x - pts[i].x, a.dy + q.y - pts[i].y);
                 out.push(a.clone().offset(dx, dy));
@@ -1641,12 +1725,8 @@ impl B<'_, '_> {
                 let Body::Ready(ElementData::Wall(wall)) = &w.body else {
                     return None;
                 };
-                let (a, b) = grid.wall_endpoints(&wall.path)?;
-                Some((
-                    w.name.clone(),
-                    0.0,
-                    ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt(),
-                ))
+                let t = grid.wall_track(&wall.path)?;
+                Some((w.name.clone(), 0.0, t.length()))
             }),
         };
         let kw = d.ek.as_str();
@@ -1845,6 +1925,10 @@ pub(super) fn dump(p: &Project) -> String {
         );
     }
     let g = &p.grid;
+    let bow = |path: &WallPath| match path {
+        WallPath::Arc { rise, .. } => format!(" arc {}", mm(*rise)),
+        _ => String::new(),
+    };
     for e in &p.elements {
         // an arc is said by its ends and its rise, not by its chords
         let poly = |b: &[Anchor]| {
@@ -1868,14 +1952,14 @@ pub(super) fn dump(p: &Project) -> String {
                 let (a, b) = p
                     .wall_endpoints(&w.path)
                     .map_or((None, None), |(a, b)| (Some(a), Some(b)));
-                format!("{} {}-{}", w.wall_type, pt(a), pt(b))
+                format!("{} {}-{}{}", w.wall_type, pt(a), pt(b), bow(&w.path))
             }
             ElementData::Slab(sl) => format!("{} [{}]", sl.slab_type, poly(&sl.boundary)),
             ElementData::Railing(r) => {
                 let (a, b) = p
                     .wall_endpoints(&r.path)
                     .map_or((None, None), |(a, b)| (Some(a), Some(b)));
-                format!("{} {}-{}", r.railing_type, pt(a), pt(b))
+                format!("{} {}-{}{}", r.railing_type, pt(a), pt(b), bow(&r.path))
             }
             ElementData::Beam(b) => format!(
                 "{} {}-{} top {}",

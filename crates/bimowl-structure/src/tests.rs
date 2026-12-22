@@ -567,3 +567,30 @@ fn analytical_column_on_a_beam() {
     assert_eq!(cut.count(), 2);
     same_total(&a, &down);
 }
+
+/// A curved bearing wall carries as a straight one, in flat pieces.
+#[test]
+fn a_curved_wall_carries_its_floor() {
+    let src = "building \"T\"
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use t
+level L01 at 3000
+type wall W20 thickness 200 material concrete
+type slab S20 thickness 200 material concrete
+load * live 2
+template t
+  wall W20 loop A/1 arc 2000 C/1 C/2 A/2 as w
+override L01
+  slab S20 outline A/1 arc 2000 C/1 C/2 A/2 as top
+";
+    let (p, path, _) = read(src);
+    let of = |name: &str| p.elements.iter().position(|e| e.name == name).unwrap();
+    let slab = path.slabs.iter().find(|s| s.slab == of("top")).unwrap();
+    assert!(slab.on.contains(&On::Element(of("w.1"))));
+    let (_, a, down) = frame_of(src);
+    same_total(&a, &down);
+    let bent = |s: &&Surface| s.name.starts_with("L00/wall/w.1#");
+    assert!(a.surfaces.iter().filter(bent).count() > 5);
+    assert_eq!(a.loose(), Vec::<usize>::new());
+}

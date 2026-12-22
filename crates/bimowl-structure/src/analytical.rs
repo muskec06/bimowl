@@ -158,27 +158,37 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         let (ElementData::Wall(w), Some(b)) = (&p.elements[*i].data, &bodies[*i]) else {
             continue;
         };
-        let Some((s, e)) = p.wall_endpoints(&w.path) else {
+        let Some(line) = p.wall_track(&w.path) else {
             continue;
         };
         // a parapet ends below any level: its top stays where it is
         let (z0, z1) = (level(b.z0), level(b.z1));
         let z1 = if z1 > z0 { z1 } else { b.z1 };
-        let foot = [nodes.at(s, z0), nodes.at(e, z0)];
-        for n in foot {
-            nodes.list[n].fixed |= on.contains(&On::Ground);
+        // a curved wall is as many flat ones as it has chords
+        let turns = line.points();
+        for (k, q) in turns.windows(2).enumerate() {
+            let (s, e) = (q[0], q[1]);
+            let foot = [nodes.at(s, z0), nodes.at(e, z0)];
+            for n in foot {
+                nodes.list[n].fixed |= on.contains(&On::Ground);
+            }
+            let head = [nodes.at(e, z1), nodes.at(s, z1)];
+            heads.entry(*i).or_default().extend(head);
+            let id = p.elements[*i].id();
+            surfaces.push(Surface {
+                name: if turns.len() > 2 {
+                    format!("{id}#{}", k + 1)
+                } else {
+                    id.to_string()
+                },
+                element: *i,
+                thickness: p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness),
+                outline: [foot, head].concat(),
+                holes: Vec::new(),
+                inner: Vec::new(),
+                area: len(sub(e, s)) * (z1 - z0) / 1e6,
+            });
         }
-        let head = [nodes.at(e, z1), nodes.at(s, z1)];
-        heads.insert(*i, head.to_vec());
-        surfaces.push(Surface {
-            name: p.elements[*i].id().to_string(),
-            element: *i,
-            thickness: p.types.wall.get(&w.wall_type).map_or(0.0, |t| t.thickness),
-            outline: [foot, head].concat(),
-            holes: Vec::new(),
-            inner: Vec::new(),
-            area: len(sub(e, s)) * (z1 - z0) / 1e6,
-        });
     }
     let ends = |i: usize| match &p.elements[i].data {
         ElementData::Beam(b) => Some((p.grid.resolve(&b.start)?, p.grid.resolve(&b.end)?)),
@@ -233,8 +243,11 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
                     line.push((t, nodes.at(c, z)));
                 }
             } else if let ElementData::Wall(w) = &p.elements[o.i].data
-                && let Some((c, d)) = p.wall_endpoints(&w.path)
-                && let Some(t) = crossing(s, e, c, d).filter(|t| inner(*t))
+                && let Some(way) = p.wall_track(&w.path)
+                && let Some(t) = way
+                    .points()
+                    .windows(2)
+                    .find_map(|q| crossing(s, e, q[0], q[1]).filter(|t| inner(*t)))
             {
                 line.push((t, nodes.at(at(s, e, t), z)));
             }

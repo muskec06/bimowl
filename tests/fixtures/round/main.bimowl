@@ -1,7 +1,7 @@
-# Round outlines: floors with an arched front, a round hole in them, a round room and roof on top.
+# Round shapes: floors with an arched glass front and a round hole, a glazed drum and a round roof on top.
 building "Round"
 grid x A..D every 7000
-grid y 1..4 at 0 2400 9400 16400      # 1: the columns under the arch
+grid y 1..4 at 0 2200 9200 16200      # 1: the columns under the arch
 level L00 at 0 use hall
 level L01 at 4500 use hall
 level L02 at 8500 use drum
@@ -10,6 +10,12 @@ type slab S25 thickness 250 material concrete
 type column C50 section 500x500 material concrete
 type column R45 diameter 450 material concrete
 type beam B40 section 400x600 material concrete
+type wall W20 thickness 200 material concrete
+type wall CW thickness 150 material glass mullion 50 every 1500
+type door D180 size 1800x2400 panes 2x1
+type door D90 size 900x2100
+type window F12 size 1200x1500 sill 900
+type railing R11 height 1100 post 50 every 1200 infill bars material steel
 template hall
   slab S25 outline A/2 arc 3000 D/2 D/4 A/4 as plate
   column C50 at A..D/2..4
@@ -17,6 +23,9 @@ template hall
   beam B40 along 2..4
   beam B40 along A, D from 2 to 4
   beam B40 along B, C
+  wall CW from A/2 arc 3000 to D/2 as front
+  wall W20 from D/2 to D/4 to A/4 to A/2 as back
+  window F12 in back.2 count 4 as f
   space hall outline A/2 arc 3000 D/2 D/4 A/4 as hall
 template drum
   slab S25 outline A/2 arc 3000 D/2 D/4 A/4 as plate
@@ -26,6 +35,9 @@ template drum
   column R45 at B..C/2..4
   column R45 at B/3+(-3500,0) as side-w      # on a beam
   column R45 at C/3+(3500,0) as side-e
+  wall CW circle B/3+(3500,0) radius 6500 height 2900 as drum
+  door D90 in drum.3 at 3000 as out
+  railing R11 from A/2 arc 3000 to D/2 to D/4 to A/4 to A/2 as rail
   space gallery circle B/3+(3500,0) radius 6500
 template roof
   slab S25 circle B/3+(3500,0) radius 8200 as lid
@@ -33,6 +45,9 @@ template roof
   beam B40 along 2..4 from B to C
   beam B40 from B/3+(-3500,0) to B/3 as side-w
   beam B40 from C/3 to C/3+(3500,0) as side-e
+override L00
+  door D180 in front at 10800 as main
 override L01..L02
   void circle B/3+(3500,0) radius 2000 as eye
+  railing R11 circle B/3+(3500,0) radius 2100 as eye
 section S along 3 offset 500 from A to D

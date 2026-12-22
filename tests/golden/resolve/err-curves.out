@@ -1,0 +1,11 @@
+err-curves.bimowl:7:3 error E0110 `arc` bows the way to the next `to`
+  hint: e.g. from A/1 arc 2000 to D/1; in a loop it follows a corner
+err-curves.bimowl:8:3 error E0110 `arc` bows the way to the next `to`
+  hint: e.g. from A/1 arc 2000 to D/1; in a loop it follows a corner
+err-curves.bimowl:9:3 error E0110 give one of `along`, `from`, `loop` and `circle`
+  hint: write one line per way
+err-curves.bimowl:10:3 error E0110 a circle needs a radius above 0
+  hint: e.g. circle C/2 radius 9000
+err-curves.bimowl:11:3 error E0110 an arc needs a radius of at least 500 mm
+  hint: a small round corner is a column or a chamfer
+5 errors

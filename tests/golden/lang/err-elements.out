@@ -6,7 +6,7 @@ err-elements.bimowl:3:19 error E0011 expected `/`, found end of line
   hint: grid references are written <x-axis>/<y-axis>, e.g. A/1, or as a point of a region, e.g. core.sw
 err-elements.bimowl:4:27 error E0011 expected an angle in degrees, found end of line
 err-elements.bimowl:5:32 error E0019 `sill` is not allowed on wall
-  hint: wall takes: along, from, to, loop, offset, height, as
+  hint: wall takes: along, from, to, arc, loop, circle, offset, height, as
 err-elements.bimowl:6:23 error E0011 expected `..`, found "F"
   hint: write a rectangle as A/1 .. F/4
 err-elements.bimowl:7:17 error E0018 `on` given twice

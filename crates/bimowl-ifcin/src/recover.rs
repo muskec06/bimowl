@@ -5,9 +5,10 @@
 //! are anchors without a grid axis: plain offsets from the world origin.
 
 use bimowl_core::model::{
-    Anchor, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame, GridRef,
+    Anchor, Arc, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame, GridRef,
     Infill, Kind, Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing, RailingType,
-    Ramp, Section, Slab, SlabType, Space, Stair, Wall, WallPath, WallType, Window, WindowType,
+    Ramp, Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath, WallType, Window,
+    WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -143,6 +144,108 @@ fn wall_band(solids: &[Prism], layers: Option<Mm>) -> (Band, Mm) {
     (b.eastward(), t)
 }
 
+/// Line and thickness of a wall that is a strip along an arc: two rows of points, as many in
+/// each, all across from each other at the same distance from one centre.
+fn bow(solids: &[Prism]) -> Option<(Track, Mm)> {
+    let [one] = solids else { return None };
+    let q = points(&one.profile);
+    let n = q.len() / 2;
+    if !q.len().is_multiple_of(2) || n < 3 {
+        return None;
+    }
+    let dist = |a: Point2, b: Point2| (a.x - b.x).hypot(a.y - b.y);
+    let mid = |a: Point2, b: Point2| Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+    (0..n).find_map(|r| {
+        let pair = |i: usize| (q[(r + i) % (2 * n)], q[(r + 2 * n - 1 - i) % (2 * n)]);
+        let (a, z) = (pair(0), pair(n - 1));
+        let width = dist(a.0, a.1);
+        let even = (0..n).all(|i| (dist(pair(i).0, pair(i).1) - width).abs() < 0.02 * width);
+        let long: Mm = (1..n).map(|i| dist(pair(i - 1).0, pair(i).0)).sum();
+        if !even || (dist(z.0, z.1) - width).abs() > 1.0 || long < width {
+            return None;
+        }
+        // the lines across the first two meet in the centre
+        let (b0, b1) = pair(1);
+        let (d, e) = (
+            Point2::new(a.1.x - a.0.x, a.1.y - a.0.y),
+            Point2::new(b1.x - b0.x, b1.y - b0.y),
+        );
+        let den = d.x * e.y - d.y * e.x;
+        if den.abs() < 1e-6 * width * width {
+            return None;
+        }
+        let k = ((b0.x - a.0.x) * e.y - (b0.y - a.0.y) * e.x) / den;
+        let o = Point2::new(a.0.x + d.x * k, a.0.y + d.y * k);
+        let (start, end) = (mid(a.0, a.1), mid(z.0, z.1));
+        let radius = dist(o, start);
+        let round = (0..n).all(|i| {
+            let (x, y) = pair(i);
+            (dist(o, mid(x, y)) - radius).abs() < 0.01 * radius
+        });
+        if !round || (dist(o, end) - radius).abs() > 1.0 {
+            return None;
+        }
+        // the middle: half the turn of all steps from the start
+        let angle = |p: Point2| (p.y - o.y).atan2(p.x - o.x);
+        let step = |i: usize| {
+            let (p, q) = (mid(pair(i - 1).0, pair(i - 1).1), mid(pair(i).0, pair(i).1));
+            let t = angle(q) - angle(p);
+            t - (t / std::f64::consts::TAU).round() * std::f64::consts::TAU
+        };
+        let half = (1..n).map(step).sum::<f64>() / 2.0;
+        let (s, c) = half.sin_cos();
+        let v = Point2::new(start.x - o.x, start.y - o.y);
+        let m = Point2::new(o.x + v.x * c - v.y * s, o.y + v.x * s + v.y * c);
+        let rise = Arc::through(start, m, end).rise();
+        Some((Track::bow(start, end, rise), width))
+    })
+}
+
+/// The way of a wall or railing: its arc if it has one.
+fn path_of(bent: Option<&Track>, (start, end): (Point2, Point2)) -> WallPath {
+    match bent {
+        Some(x) => WallPath::Arc {
+            start: anchor(x.a),
+            end: anchor(x.b),
+            rise: x.arc.map_or(0.0, |a| a.rise()),
+        },
+        None => WallPath::Between {
+            start: anchor(start),
+            end: anchor(end),
+        },
+    }
+}
+
+/// A prism that is a strip along an arc, as one of four sides for each chord.
+pub(crate) fn slices(s: &Prism) -> Option<Vec<Prism>> {
+    bow(std::slice::from_ref(s))?;
+    let q = points(&s.profile);
+    let (n, m) = (q.len() / 2, q.len());
+    // the strip starts where its own way across is shortest and the way on is not across
+    let across = |r: usize| -> Mm {
+        let far = |i: usize| (q[(r + i) % m], q[(r + m - 1 - i) % m]);
+        let one = |(a, b): (Point2, Point2)| (a.x - b.x).hypot(a.y - b.y);
+        (0..n).map(|i| one(far(i))).sum()
+    };
+    let r = (0..n).min_by(|a, b| across(*a).total_cmp(&across(*b)))?;
+    let quad = |i: usize| {
+        vec![
+            q[(r + i) % m],
+            q[(r + i + 1) % m],
+            q[(r + m - 2 - i) % m],
+            q[(r + m - 1 - i) % m],
+        ]
+    };
+    let one = |i: usize| Prism {
+        profile: Profile::Polygon {
+            outer: quad(i),
+            holes: Vec::new(),
+        },
+        ..s.clone()
+    };
+    Some((0..n - 1).map(one).collect())
+}
+
 fn heights(solids: &[Prism]) -> (Mm, Mm) {
     solids
         .iter()
@@ -203,9 +306,11 @@ fn slab_thickness(it: &Item, s: &Said) -> Mm {
 pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
     // walls first: doors and openings are measured along them
     let mut walls: BTreeMap<usize, Band> = BTreeMap::new();
+    let mut bows: BTreeMap<usize, (Track, Mm)> = BTreeMap::new();
     for (i, it) in g.items.iter().enumerate() {
         if it.kind == Kind::Wall {
             walls.insert(i, wall_band(&it.solids, said[i].layers).0);
+            bows.extend(bow(&it.solids).map(|b| (i, b)));
         }
     }
     for (i, it) in g.items.iter().enumerate() {
@@ -223,7 +328,15 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             } else {
                 ""
             };
-            (name.to_string(), own.along.0 - w.along.0, own.length())
+            // along a curved wall by its line
+            let us = bows.get(&h).map(|(line, _)| {
+                let q = it.solids.iter().flat_map(|s| points(&s.profile));
+                let us = q.map(|q| line.local(q).0);
+                us.fold((f64::MAX, f64::MIN), |(a, b), u| (a.min(u), b.max(u)))
+            });
+            let (at, long) =
+                us.map_or((own.along.0 - w.along.0, own.length()), |(a, b)| (a, b - a));
+            (name.to_string(), at, long)
         });
         let size = s.size.unwrap_or_else(|| {
             let along = hosted.as_ref().map(|h| h.2);
@@ -240,6 +353,8 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             Kind::Wall => {
                 let (b, thickness) = wall_band(&it.solids, s.layers);
                 let (start, end) = b.ends();
+                let bent = bows.get(&i);
+                let thickness = bent.map_or(thickness, |x| x.1);
                 ElementData::Wall(Wall {
                     wall_type: file_type(
                         &mut t.wall,
@@ -251,10 +366,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         },
                         |a, b| close(a.thickness, b.thickness),
                     ),
-                    path: WallPath::Between {
-                        start: anchor(start),
-                        end: anchor(end),
-                    },
+                    path: path_of(bent.map(|x| &x.0), (start, end)),
                     height: Some(z1 - z0),
                 })
             }
@@ -380,6 +492,12 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             Kind::Railing => {
                 let b = long_band(&it.solids);
                 let (start, end) = b.ends();
+                // the hand rail tells the arc
+                let one = it.solids.iter().map(std::slice::from_ref);
+                let bent = one
+                    .filter_map(bow)
+                    .map(|x| x.0)
+                    .max_by(|a, b| a.length().total_cmp(&b.length()));
                 let height = z1 - z0;
                 ElementData::Railing(Railing {
                     railing_type: file_type(
@@ -395,10 +513,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         },
                         |a, b| close(a.height, b.height),
                     ),
-                    path: WallPath::Between {
-                        start: anchor(start),
-                        end: anchor(end),
-                    },
+                    path: path_of(bent.as_ref(), (start, end)),
                 })
             }
             Kind::Parking => {

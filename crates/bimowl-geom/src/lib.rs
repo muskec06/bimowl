@@ -11,7 +11,7 @@
 
 use bimowl_core::model::{
     Anchor, Arc, ArcEdge, Element, ElementData, ElementId, Frame, Infill, Kind, Mm, Opening,
-    OpeningHost, Point2, Project, RailingType, Section, Worn,
+    OpeningHost, Point2, Project, RailingType, Section, Track, Worn,
 };
 use std::collections::{BTreeMap, HashMap};
 
@@ -158,23 +158,12 @@ fn ccw(mut p: Vec<Point2>) -> Vec<Point2> {
     p
 }
 
-fn add(a: Point2, b: Point2, s: Mm) -> Point2 {
-    Point2::new(a.x + b.x * s, a.y + b.y * s)
-}
-
 /// Rectangle around the segment `a`→`b`, `width` across it, between distances `u0..u1`
 /// along it.
 fn band(a: Point2, b: Point2, width: Mm, u0: Mm, u1: Mm) -> Vec<Point2> {
-    let len = ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt().max(1e-9);
-    let u = Point2::new((b.x - a.x) / len, (b.y - a.y) / len);
-    let n = Point2::new(-u.y, u.x);
-    let (s, e) = (add(a, u, u0), add(a, u, u1));
-    vec![
-        add(s, n, -width / 2.0),
-        add(e, n, -width / 2.0),
-        add(e, n, width / 2.0),
-        add(s, n, width / 2.0),
-    ]
+    Track::line(a, b)
+        .strip((-width / 2.0, width / 2.0), u0, u1)
+        .0
 }
 
 fn dist(a: Point2, b: Point2) -> Mm {
@@ -198,8 +187,8 @@ impl Ctx<'_> {
         self.p.storey_height(level).unwrap_or(TOP_STOREY)
     }
 
-    /// Start, end, thickness and base of a wall on `level` named `name`.
-    fn wall(&self, level: &str, name: &str) -> Option<(Point2, Point2, Mm, Mm)> {
+    /// Line, thickness and base of a wall on `level` named `name`.
+    fn wall(&self, level: &str, name: &str) -> Option<(Track, Mm, Mm)> {
         let e = self
             .p
             .elements_on(level)
@@ -207,17 +196,17 @@ impl Ctx<'_> {
         let ElementData::Wall(w) = &e.data else {
             return None;
         };
-        let (a, b) = self.p.wall_endpoints(&w.path)?;
+        let line = self.p.wall_track(&w.path)?;
         let t = self
             .p
             .types
             .wall
             .get(&w.wall_type)
             .map_or(0.0, |t| t.thickness);
-        Some((a, b, t, self.elevation(level)))
+        Some((line, t, self.elevation(level)))
     }
 
-    /// Void prism of a rectangular hole in a wall.
+    /// Void prism of a rectangular hole in a wall, and the arcs in its plan.
     fn wall_hole(
         &self,
         level: &str,
@@ -226,9 +215,10 @@ impl Ctx<'_> {
         width: Mm,
         sill: Mm,
         height: Mm,
-    ) -> Option<(String, Prism)> {
-        let (a, b, t, z) = self.wall(level, wall)?;
-        let profile = Profile::poly(band(a, b, t, at, at + width));
+    ) -> Option<(String, Prism, Vec<Arc>)> {
+        let (line, t, z) = self.wall(level, wall)?;
+        let (ring, arcs) = line.strip((-t / 2.0, t / 2.0), at, at + width);
+        let profile = Profile::poly(ring);
         Some((
             wall.to_string(),
             Prism {
@@ -236,6 +226,7 @@ impl Ctx<'_> {
                 z0: z + sill,
                 z1: z + sill + height,
             },
+            arcs,
         ))
     }
 
@@ -247,12 +238,11 @@ impl Ctx<'_> {
         frame: Option<&Frame>,
         sill: bool,
     ) -> Vec<Part> {
-        let (Some((a, b, thickness, _)), Some(f)) = (self.wall(level, wall), frame) else {
+        let (Some((line, thickness, _)), Some(f)) = (self.wall(level, wall), frame) else {
             return Vec::new();
         };
         let h = frames::Hole {
-            a,
-            b,
+            line,
             at,
             width,
             height,
@@ -290,11 +280,11 @@ const BAR: Mm = 12.0;
 /// Largest distance between bar centres: no gap wider than 100 mm.
 const BAR_STEP: Mm = 110.0;
 
-/// Posts, hand rail and infill of a railing from `a` to `b` on a floor at `z`.
-fn railing(t: &RailingType, a: Point2, b: Point2, z: Mm) -> Vec<Prism> {
-    let len = dist(a, b);
+/// Posts, hand rail and infill of a railing on a floor at `z`.
+fn railing(t: &RailingType, line: &Track, z: Mm) -> Vec<Prism> {
+    let len = line.length();
     let part = |w: Mm, (u0, u1): (Mm, Mm), (z0, z1): (Mm, Mm)| Prism {
-        profile: Profile::poly(band(a, b, w, u0, u1)),
+        profile: Profile::poly(line.strip((-w / 2.0, w / 2.0), u0, u1).0),
         z0: z + z0,
         z1: z + z1,
     };
@@ -342,14 +332,14 @@ pub fn build(p: &Project) -> Geometry {
         let ElementData::Wall(w) = &e.data else {
             continue;
         };
-        let Some((a, b)) = p.wall_endpoints(&w.path) else {
+        let Some(line) = p.wall_track(&w.path) else {
             continue;
         };
         let th = t.wall.get(&w.wall_type).map_or(0.0, |x| x.thickness);
         let z = cx.elevation(&e.level);
         walls.insert(
             i,
-            (a, b, th, (z, z + w.height.unwrap_or(cx.storey(&e.level)))),
+            (line, th, (z, z + w.height.unwrap_or(cx.storey(&e.level)))),
         );
     }
     let spans = joins::spans(p, &walls);
@@ -359,18 +349,21 @@ pub fn build(p: &Project) -> Geometry {
         let (mut material, mut solids) = (String::new(), Vec::new());
         let mut slope = None;
         let mut parts = Vec::new();
+        let mut arcs = cx.arcs(e);
         match &e.data {
             ElementData::Wall(w) => {
                 let wt = t.wall.get(&w.wall_type);
                 material = wt.map(|x| x.material.clone()).unwrap_or_default();
-                if let Some((a, b)) = p.wall_endpoints(&w.path) {
+                if let Some(line) = p.wall_track(&w.path) {
                     let th = wt.map_or(0.0, |x| x.thickness);
                     let pieces = spans
                         .get(&i)
-                        .map_or_else(|| vec![(0.0, dist(a, b))], joins::Span::pieces);
+                        .map_or_else(|| vec![(0.0, line.length())], joins::Span::pieces);
                     for (u0, u1) in pieces {
+                        let (ring, round) = line.strip((-th / 2.0, th / 2.0), u0, u1);
+                        arcs.extend(round);
                         solids.push(Prism {
-                            profile: Profile::poly(band(a, b, th, u0, u1)),
+                            profile: Profile::poly(ring),
                             z0: z,
                             z1: z + w.height.unwrap_or(storey),
                         });
@@ -409,11 +402,13 @@ pub fn build(p: &Project) -> Geometry {
                 });
             }
             ElementData::Railing(r) => {
-                if let (Some(rt), Some((a, b))) =
-                    (t.railing.get(&r.railing_type), p.wall_endpoints(&r.path))
+                if let (Some(rt), Some(line)) =
+                    (t.railing.get(&r.railing_type), p.wall_track(&r.path))
                 {
                     material = rt.material.clone();
-                    solids = railing(rt, a, b, z);
+                    solids = railing(rt, &line, z);
+                    let half = rt.post / 2.0;
+                    arcs.extend(line.strip((-half, half), 0.0, line.length()).1);
                 }
             }
             ElementData::Slab(s) => {
@@ -445,9 +440,10 @@ pub fn build(p: &Project) -> Geometry {
             ElementData::Door(d) => {
                 let dt = t.door.get(&d.door_type);
                 let (w, h) = dt.map_or((0.0, 0.0), |x| (x.width, x.height));
-                if let Some((wall, v)) = cx.wall_hole(&e.level, &d.wall, d.at, w, 0.0, h) {
+                if let Some((wall, v, round)) = cx.wall_hole(&e.level, &d.wall, d.at, w, 0.0, h) {
                     let place = (&*e.level, &*d.wall, d.at);
                     parts = cx.in_hole(place, (w, h, v.z0), dt.map(|x| &x.frame), false);
+                    arcs.extend(round);
                     solids.push(v.clone());
                     wall_voids
                         .entry((e.level.clone(), wall))
@@ -458,11 +454,12 @@ pub fn build(p: &Project) -> Geometry {
             ElementData::Window(win) => {
                 let wt = t.window.get(&win.window_type);
                 let (w, h, s) = wt.map_or((0.0, 0.0, 0.0), |x| (x.width, x.height, x.sill));
-                if let Some((wall, v)) =
+                if let Some((wall, v, round)) =
                     cx.wall_hole(&e.level, &win.wall, win.at, w, win.sill.unwrap_or(s), h)
                 {
                     let place = (&*e.level, &*win.wall, win.at);
                     parts = cx.in_hole(place, (w, h, v.z0), wt.map(|x| &x.frame), true);
+                    arcs.extend(round);
                     solids.push(v.clone());
                     wall_voids
                         .entry((e.level.clone(), wall))
@@ -478,9 +475,10 @@ pub fn build(p: &Project) -> Geometry {
                     height,
                     sill,
                 } => {
-                    if let Some((wall, v)) =
+                    if let Some((wall, v, round)) =
                         cx.wall_hole(&e.level, wall, *at, *width, *sill, *height)
                     {
+                        arcs.extend(round);
                         solids.push(v.clone());
                         wall_voids
                             .entry((e.level.clone(), wall))
@@ -558,7 +556,7 @@ pub fn build(p: &Project) -> Geometry {
             worn: Worn::default(),
             sides: None,
             slope,
-            arcs: cx.arcs(e),
+            arcs,
         });
     }
     for (i, (it, e)) in items.iter_mut().zip(&p.elements).enumerate() {
@@ -570,15 +568,14 @@ pub fn build(p: &Project) -> Geometry {
                     continue;
                 };
                 let curtain = t.wall.get(&w.wall_type).and_then(|x| x.curtain.as_ref());
-                if let (Some(c), Some(&(a, b, thickness, z))) = (curtain, walls.get(&i)) {
-                    let whole = || vec![(0.0, dist(a, b))];
+                if let (Some(c), Some(&(line, thickness, z))) = (curtain, walls.get(&i)) {
+                    let whole = || vec![(0.0, line.length())];
                     let facade = frames::Facade {
-                        a,
-                        b,
+                        line,
                         thickness,
                         z,
                         pieces: spans.get(&i).map_or_else(whole, joins::Span::pieces),
-                        axes: frames::crossings(&p.grid, a, b),
+                        axes: frames::crossings(&p.grid, &line),
                     };
                     it.parts = frames::curtain(&facade, c, &it.voids);
                 }
@@ -608,12 +605,12 @@ pub fn build(p: &Project) -> Geometry {
             worn.outside.is_some() || worn.inside.is_some(),
             walls.get(&i),
         ) {
-            let &(a, b, thickness, z) = w;
-            let out = outside(p, &items, e, (a, b, thickness));
+            let &(line, thickness, z) = w;
+            let out = outside(p, &items, e, (&line, thickness));
             let pieces = spans
                 .get(&i)
-                .map_or_else(|| vec![(0.0, dist(a, b))], joins::Span::pieces);
-            items[i].sides = out.map(|n| sides((a, b, thickness), z, &pieces, n));
+                .map_or_else(|| vec![(0.0, line.length())], joins::Span::pieces);
+            items[i].sides = out.map(|left| sides((&line, thickness), z, &pieces, left));
         }
     }
     for (i, e) in p.elements.iter().enumerate() {
@@ -634,9 +631,9 @@ pub struct Sides {
 /// How far beside a wall the floor is looked for.
 const BESIDE: Mm = 100.0;
 
-/// The side of a wall (`a` to `b`, thickness) with no floor on it while the other has one, at
+/// Whether the side to the left of a wall (its line, thickness) is outside: with no floor on it while the other has one, at
 /// most of three places along it. A level without a floor is told by the one above.
-fn outside(p: &Project, items: &[Item], e: &Element, w: (Point2, Point2, Mm)) -> Option<Point2> {
+fn outside(p: &Project, items: &[Item], e: &Element, w: (&Track, Mm)) -> Option<bool> {
     let floor = |level: &str| -> Vec<&Profile> {
         let on = p
             .elements
@@ -652,9 +649,7 @@ fn outside(p: &Project, items: &[Item], e: &Element, w: (Point2, Point2, Mm)) ->
         let li = p.levels.iter().position(|l| l.name == e.level)?;
         slabs = floor(&p.levels.get(li + 1)?.name);
     }
-    let (a, b, thickness) = w;
-    let len = dist(a, b).max(1e-9);
-    let n = Point2::new(-(b.y - a.y) / len, (b.x - a.x) / len);
+    let (line, thickness) = w;
     let over = |q: Point2| {
         slabs.iter().any(|s| match s {
             Profile::Polygon { outer, .. } => poly::inside(q, outer),
@@ -663,27 +658,31 @@ fn outside(p: &Project, items: &[Item], e: &Element, w: (Point2, Point2, Mm)) ->
     };
     let mut votes = 0;
     for k in [0.25, 0.5, 0.75] {
-        let m = Point2::new(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k);
         let d = thickness / 2.0 + BESIDE;
-        votes += i32::from(over(add(m, n, -d))) - i32::from(over(add(m, n, d)));
+        let floor = |v: Mm| i32::from(over(line.at(line.length() * k, v).0));
+        votes += floor(-d) - floor(d);
     }
     match votes {
-        2.. => Some(n),
-        ..=-2 => Some(Point2::new(-n.x, -n.y)),
+        2.. => Some(true),
+        ..=-2 => Some(false),
         _ => None,
     }
 }
 
-/// The two halves of a wall whose outside is towards `n`. Where it runs past its end point to
+/// The two halves of a wall whose outside is to the `left` or right. Where it runs past its end point to
 /// close a corner, the end is outside too: the wall it meets covers it from the room.
-fn sides(w: (Point2, Point2, Mm), z: (Mm, Mm), pieces: &[(Mm, Mm)], n: Point2) -> Sides {
-    let (a, b, thickness) = w;
-    let len = dist(a, b);
+fn sides(w: (&Track, Mm), z: (Mm, Mm), pieces: &[(Mm, Mm)], left: bool) -> Sides {
+    let (line, thickness) = w;
+    let len = line.length();
     let half = |k: f64, u0: Mm, u1: Mm| {
-        let d = k * thickness / 4.0;
-        let poly = band(add(a, n, d), add(b, n, d), thickness / 2.0, u0, u1);
+        let to_left = (k > 0.0) == left;
+        let strip = if to_left {
+            (0.0, thickness / 2.0)
+        } else {
+            (-thickness / 2.0, 0.0)
+        };
         Prism {
-            profile: Profile::poly(poly),
+            profile: Profile::poly(line.strip(strip, u0, u1).0),
             z0: z.0,
             z1: z.1,
         }

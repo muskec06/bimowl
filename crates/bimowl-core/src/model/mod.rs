@@ -17,7 +17,7 @@ mod types;
 pub use project::{Load, Rule, rule_measures};
 pub use types::density;
 
-pub use arc::{Arc, ArcEdge, Edge};
+pub use arc::{Arc, ArcEdge, Edge, Track};
 pub use builder::ProjectBuilder;
 pub use element::{
     Beam, Column, Door, Element, ElementData, Kind, Opening, OpeningHost, Parking, Railing, Ramp,

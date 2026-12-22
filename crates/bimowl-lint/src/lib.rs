@@ -26,7 +26,9 @@
 //! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{Arc, Edge, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
+use bimowl_core::model::{
+    Arc, Edge, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
+};
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Prism, Profile, Slope, parking, shots};
 use std::collections::HashMap;
@@ -119,6 +121,7 @@ pub(crate) fn width(p: &Project, i: usize) -> Mm {
 
 struct Wall {
     idx: usize,
+    line: Track,
     a: Point2,
     b: Point2,
     z: (Mm, Mm),
@@ -151,14 +154,17 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     let mut walls: HashMap<&str, Vec<Wall>> = HashMap::new();
     for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
         if let ElementData::Wall(w) = &e.data
-            && let Some((a, b)) = p.wall_endpoints(&w.path)
-            && len(sub(b, a)) > TOUCH
+            && let Some(line) = p.wall_track(&w.path)
+            && line.length() > TOUCH
         {
             let z = it.solids.first().map_or((0.0, 0.0), |s| (s.z0, s.z1));
-            walls
-                .entry(e.level.as_str())
-                .or_default()
-                .push(Wall { idx: i, a, b, z });
+            walls.entry(e.level.as_str()).or_default().push(Wall {
+                idx: i,
+                line,
+                a: line.a,
+                b: line.b,
+                z,
+            });
         }
     }
     // column points per level
@@ -180,6 +186,9 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             let u = Point2::new(d.x / lw, d.y / lw);
             // W0501: a later collinear wall on the same line overlapping this one
             for o in &ws[k + 1..] {
+                if o.line.arc.is_some() || w.line.arc.is_some() {
+                    continue;
+                }
                 if o.z != w.z || cross(u, sub(o.b, o.a)).abs() > 1e-6 * len(sub(o.b, o.a)) {
                     continue;
                 }
@@ -215,13 +224,11 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 let near = |q: Point2, m: Mm| len(sub(q, end)) < m;
                 let on_wall = ws.iter().any(|o| {
                     o.idx != w.idx && {
-                        let (od, m) = (sub(o.b, o.a), meet(o.idx));
-                        let lo = len(od);
-                        let s = dot(sub(end, o.a), od) / lo;
+                        let m = meet(o.idx);
+                        let (u, v) = o.line.local(end);
                         near(o.a, m)
                             || near(o.b, m)
-                            || ((-m..=lo + m).contains(&s)
-                                && (cross(od, sub(end, o.a)) / lo).abs() < m)
+                            || ((-m..=o.line.length() + m).contains(&u) && v.abs() < m)
                     }
                 });
                 let on_column = columns
@@ -278,14 +285,12 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         let ElementData::Wall(w) = &p.elements[wi].data else {
             continue;
         };
-        let Some((a, b)) = p.wall_endpoints(&w.path) else {
+        let Some(line) = p.wall_track(&w.path) else {
             continue;
         };
-        let d = sub(b, a);
-        let u = Point2::new(d.x / len(d), d.y / len(d));
         let span = |pr: &Profile| match pr {
             Profile::Polygon { outer, .. } => {
-                let s: Vec<f64> = outer.iter().map(|q| dot(sub(*q, a), u)).collect();
+                let s: Vec<f64> = outer.iter().map(|q| line.local(*q).0).collect();
                 Some((
                     s.iter().copied().fold(f64::MAX, f64::min),
                     s.iter().copied().fold(f64::MIN, f64::max),
@@ -479,21 +484,14 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 _ => None,
             })
             .collect();
-        let Some((a, b)) = p.wall_endpoints(&r.path) else {
+        let Some(line) = p.wall_track(&r.path) else {
             continue;
         };
-        let l = (b.x - a.x).hypot(b.y - a.y);
-        if floors.is_empty() || l < 1.0 {
+        if floors.is_empty() || line.length() < 1.0 {
             continue;
         }
-        let (nx, ny) = ((a.y - b.y) / l * BESIDE, (b.x - a.x) / l * BESIDE);
         let on = |t: f64| {
-            let (x, y) = (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-            let near = [
-                Point2::new(x, y),
-                Point2::new(x + nx, y + ny),
-                Point2::new(x - nx, y - ny),
-            ];
+            let near = [0.0, BESIDE, -BESIDE].map(|v| line.at(line.length() * t, v).0);
             floors.iter().any(|f| near.iter().any(|q| inside(*q, f)))
         };
         if (0..10).any(|k| !on((k as f64 + 0.5) / 10.0)) {

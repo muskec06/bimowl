@@ -72,7 +72,7 @@ fn arcs_are_bulges() {
         v.map(|x| x.1.parse::<f64>().unwrap()).collect::<Vec<_>>()
     };
     let bulges = of(42);
-    // the plate: tan(t/4) = 2 * rise / chord; the hole: four quarters
+    // the plate: tan(t/4) = 2 * rise / chord; quarters: four of the hole, eight of the rail around it
     let near = |want: f64| {
         bulges
             .iter()
@@ -80,5 +80,5 @@ fn arcs_are_bulges() {
             .count()
     };
     assert_eq!(near(6000.0 / 21000.0), 1, "{bulges:?}");
-    assert_eq!(near((std::f64::consts::PI / 8.0).tan()), 4, "{bulges:?}");
+    assert_eq!(near((std::f64::consts::PI / 8.0).tan()), 12, "{bulges:?}");
 }

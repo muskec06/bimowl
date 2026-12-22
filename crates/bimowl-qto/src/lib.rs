@@ -323,7 +323,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 ]
             }
             ElementData::Railing(r) => {
-                let length = p.wall_endpoints(&r.path).map_or(0.0, |(a, b)| flat(a, b));
+                let length = p.wall_track(&r.path).map_or(0.0, |x| x.length());
                 vec![(Length, length * M), (Height, height(it) * M)]
             }
             ElementData::Parking(_) => {

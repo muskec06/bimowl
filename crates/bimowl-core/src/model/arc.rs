@@ -166,6 +166,112 @@ impl Arc {
     }
 }
 
+/// The line a wall or railing follows: straight or one arc. Places on it are told by `u`, the way
+/// from `a`, and `v`, the distance to the left of it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Track {
+    pub a: Point2,
+    pub b: Point2,
+    pub arc: Option<Arc>,
+}
+
+impl Track {
+    pub fn line(a: Point2, b: Point2) -> Self {
+        Self { a, b, arc: None }
+    }
+
+    /// From `a` to `b`, its middle `rise` to the right of the straight way.
+    pub fn bow(a: Point2, b: Point2, rise: Mm) -> Self {
+        let arc = Arc::new(a, b, rise);
+        Self {
+            a,
+            b,
+            arc: (arc.steps > 1).then_some(arc),
+        }
+    }
+
+    pub fn length(&self) -> Mm {
+        self.arc.map_or(dist(self.a, self.b), |x| x.length())
+    }
+
+    /// The place `u` along and `v` to the left, and the direction there.
+    pub fn at(&self, u: Mm, v: Mm) -> (Point2, Point2) {
+        let Some(arc) = self.arc else {
+            let l = dist(self.a, self.b).max(1e-9);
+            let d = Point2::new((self.b.x - self.a.x) / l, (self.b.y - self.a.y) / l);
+            let q = Point2::new(self.a.x + d.x * u - d.y * v, self.a.y + d.y * u + d.x * v);
+            return (q, d);
+        };
+        let (o, r, way) = (arc.center(), arc.radius(), arc.turn().signum());
+        let (s, c) = (way * u / r).sin_cos();
+        let out = Point2::new((self.a.x - o.x) / r, (self.a.y - o.y) / r);
+        let out = Point2::new(out.x * c - out.y * s, out.x * s + out.y * c);
+        // left of a way round to the left is inwards
+        let r = r - way * v;
+        let q = Point2::new(o.x + out.x * r, o.y + out.y * r);
+        (q, Point2::new(-out.y * way, out.x * way))
+    }
+
+    /// `u` and `v` of a point.
+    pub fn local(&self, p: Point2) -> (Mm, Mm) {
+        let Some(arc) = self.arc else {
+            let (o, d) = self.at(0.0, 0.0);
+            let q = Point2::new(p.x - o.x, p.y - o.y);
+            return (q.x * d.x + q.y * d.y, q.y * d.x - q.x * d.y);
+        };
+        let (o, r, way) = (arc.center(), arc.radius(), arc.turn().signum());
+        let (m, q) = (
+            Point2::new(arc.mid.x - o.x, arc.mid.y - o.y),
+            Point2::new(p.x - o.x, p.y - o.y),
+        );
+        // from the middle, so that the ends are far from the jump
+        let turn = (m.x * q.y - m.y * q.x).atan2(m.x * q.x + m.y * q.y);
+        let u = arc.length() / 2.0 + way * turn * r;
+        (u, way * (r - q.x.hypot(q.y)))
+    }
+
+    /// The stretch `u0..u1` moved `v` to the left; chords even for all `v`.
+    fn side(&self, v: Mm, u0: Mm, u1: Mm) -> Option<Arc> {
+        self.arc?;
+        let of = |v: Mm| {
+            let q = [u0, (u0 + u1) / 2.0, u1].map(|u| self.at(u, v).0);
+            Arc::through(q[0], q[1], q[2])
+        };
+        Some(Arc {
+            steps: of(0.0).steps,
+            ..of(v)
+        })
+    }
+
+    /// The strip `u0..u1` between `right` and `left` of the line, as a ring round to the left,
+    /// and the true arcs in it.
+    pub fn strip(&self, (right, left): (Mm, Mm), u0: Mm, u1: Mm) -> (Vec<Point2>, Vec<Arc>) {
+        let mut ring = Vec::new();
+        let mut arcs = Vec::new();
+        for (v, back) in [(right, false), (left, true)] {
+            let mut side = vec![self.at(u0, v).0];
+            if let Some(arc) = self.side(v, u0, u1) {
+                side.extend(arc.between());
+                arcs.push(arc);
+            }
+            side.push(self.at(u1, v).0);
+            if back {
+                side.reverse();
+            }
+            ring.extend(side);
+        }
+        (ring, arcs)
+    }
+
+    /// The line itself as points: its ends and those of its chords.
+    pub fn points(&self) -> Vec<Point2> {
+        let mut v = vec![self.a];
+        v.extend(self.arc.iter().flat_map(Arc::between));
+        v.push(self.b);
+        v
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -210,5 +316,33 @@ mod tests {
             assert_eq!(e.iter().filter(round).count(), 1);
             ring.reverse();
         }
+    }
+
+    #[test]
+    fn a_track_measures_along_the_arc() {
+        let (a, b) = (Point2::new(0.0, 0.0), Point2::new(8000.0, 0.0));
+        for rise in [4000.0, 900.0, -900.0, 6000.0, 0.0] {
+            let t = Track::bow(a, b, rise);
+            let l = t.length();
+            assert!(dist(t.at(0.0, 0.0).0, a) < 1e-6 && dist(t.at(l, 0.0).0, b) < 1e-6);
+            for (u, v) in [
+                (100.0, 50.0),
+                (l - 10.0, -80.0),
+                (-60.0, 0.0),
+                (l + 60.0, 9.0),
+            ] {
+                let (x, y) = t.local(t.at(u, v).0);
+                assert!(
+                    (x - u).abs() < 1e-6 && (y - v).abs() < 1e-6,
+                    "{rise} {u} {v}"
+                );
+            }
+            let (ring, arcs) = t.strip((-100.0, 100.0), 0.0, l);
+            assert!((area(&ring) - 200.0 * l).abs() < 1.0, "{rise}");
+            assert_eq!(arcs.len(), if rise == 0.0 { 0 } else { 2 });
+        }
+        // the middle is to the right of the way
+        let (mid, d) = Track::bow(a, b, 1000.0).at(Track::bow(a, b, 1000.0).length() / 2.0, 0.0);
+        assert!((mid.y + 1000.0).abs() < 1e-6 && d.x > 0.999);
     }
 }

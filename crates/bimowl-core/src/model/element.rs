@@ -80,6 +80,13 @@ pub enum WallPath {
     },
     /// Straight from one anchor to another (core walls, partitions off the grid).
     Between { start: Anchor, end: Anchor },
+    /// From one anchor to another on an arc; its middle is `rise` to the right of the straight
+    /// way, to the left if negative.
+    Arc {
+        start: Anchor,
+        end: Anchor,
+        rise: Mm,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]

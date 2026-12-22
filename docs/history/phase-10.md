@@ -34,3 +34,10 @@
 - Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/ramp`
 - Decision: D-081; 01c split into 01ca and 01cb
 - Open: no "down" mark on the upper plan; walls and columns seen through a ramp in section are not hidden; not opened in Revit or AutoCAD yet
+
+### phase-10/01cb-parking-bays — done (b62c688)
+- What exists: `Kind::Parking`, `Parking` (model/element.rs); crates/bimowl-geom/src/parking.rs (`bays`, `aisle`); W0522, W0523; layer A-PRKG; `require parking >= N`; the row in tests/fixtures/ramp
+- Next step will use: `ramp`, `parking`, transfer beams (`rule beam bending`), scripts/eval-live.py, the trial model described in 01b
+- Run: `cargo run -q -p bimowl-cli -- qto tests/fixtures/ramp`
+- Decision: D-082
+- Open: docs/AGENT-PROMPT.md does not mention `ramp` and `parking` yet (01d); headroom above bays is not checked; bay sizes are our defaults, the regulation text was only read on secondary pages

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/01f-curved-walls
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/02-renderer-export
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | done | b62c688 |
 | [01d-podium-example](steps/phase-10/01d-podium-example.md) | done | 9bc5df4 |
 | [01e-round-outlines](steps/phase-10/01e-round-outlines.md) | done | 6d50585 |
-| [01f-curved-walls](steps/phase-10/01f-curved-walls.md) | pending | |
+| [01f-curved-walls](steps/phase-10/01f-curved-walls.md) | done | PENDING01F |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
@@ -45,6 +45,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/01f-curved-walls — done (PENDING01F)
+- What exists: `Track` (`at`, `local`, `strip`, `points`), `WallPath::Arc`, `Project::wall_track` (bimowl-core); `arc` and `circle` for walls and railings; `bows` in ifcin recover.rs; `bends` (true arcs in plan and DXF)
+- Next step will use: bimowl-glb writer, examples/podium-tower and tests/fixtures/round as test models
+- Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/round -o /tmp/round.svg`
+- Decision: D-085
+- Open: no live agent has built a curved wall yet; no dimensions on arcs; `rooms` between curved walls see the straight way; a slab's arcs are chords after an import; elevations show slab edges dashed (D-045), also where they overhang
 
 ### phase-10/01e-round-outlines — done (6d50585)
 - What exists: `Arc` (`between`, `edges`, `through`), `ArcEdge` (bimowl-core model/arc.rs); `arc <rise>` in `outline`, `circle … radius …`; `Item::arcs`, `Drawing::arcs`; tests/fixtures/round in check.sh and CI
@@ -60,13 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-083
 - Open: live runs on podium-new: Sonnet 1 of 2 (the failure is a lost record, not the design), Haiku 0 of 2 (parking layout; first run also the transfer beams, before the W0504 hint named the level); `check` does not see whether a car can turn into a ramp; tower-30 reaches its stairs through the lift shaft
 - Open: what such buildings still need, with estimates, is in docs/steps/phase-10/06-phase-11-plan.md
-
-### phase-10/01cb-parking-bays — done (b62c688)
-- What exists: `Kind::Parking`, `Parking` (model/element.rs); crates/bimowl-geom/src/parking.rs (`bays`, `aisle`); W0522, W0523; layer A-PRKG; `require parking >= N`; the row in tests/fixtures/ramp
-- Next step will use: `ramp`, `parking`, transfer beams (`rule beam bending`), scripts/eval-live.py, the trial model described in 01b
-- Run: `cargo run -q -p bimowl-cli -- qto tests/fixtures/ramp`
-- Decision: D-082
-- Open: docs/AGENT-PROMPT.md does not mention `ramp` and `parking` yet (01d); headroom above bays is not checked; bay sizes are our defaults, the regulation text was only read on secondary pages
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

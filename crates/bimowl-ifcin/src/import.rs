@@ -14,7 +14,7 @@
 //!
 //! A door or window has the shape of the opening it fills, as in our own models.
 
-use crate::recover::{Said, recover};
+use crate::recover::{Said, recover, slices};
 use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
@@ -587,7 +587,22 @@ fn cut(it: &mut Item, void: &Prism, inner: &mut Vec<Prism>) -> bool {
     let mut ok = true;
     for s in &mut it.solids {
         match inside(void, s) {
-            Err(()) => ok = false,
+            // a hole in a curved wall: piece by piece
+            Err(()) => match slices(void) {
+                Some(v) => {
+                    let cut = v.iter().map(|v| inside(v, s));
+                    let mut cut: Vec<_> = cut.filter_map(|x| x.unwrap_or_default()).collect();
+                    // what the chords of the wall leave out is not less of a hole
+                    let area: f64 = cut.iter().map(|v| v.profile.area()).sum();
+                    if area > 0.8 * void.profile.area() {
+                        cut.truncate(1);
+                        cut[0].profile = void.profile.clone();
+                    }
+                    inner.extend(cut.iter().cloned());
+                    it.voids.extend(cut);
+                }
+                None => ok = false,
+            },
             Ok(None) => {}
             Ok(Some(v)) => {
                 inner.push(v.clone());

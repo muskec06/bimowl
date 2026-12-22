@@ -1,0 +1,12 @@
+building "Curves"
+grid x A..D every 6000
+grid y 1..3 every 8000
+level L00 at 0 use t
+type wall W20 thickness 200 material concrete
+template t
+  wall W20 from A/1 to B/1 to C/1 arc 900 as late
+  wall W20 from A/1 arc 900 arc 800 to B/1 as twice
+  wall W20 circle C/2 radius 3000 loop A/1 B/1 B/2 as both
+  wall W20 circle C/2 radius 0 as dot
+  wall W20 from A/1 to A/1+(800,0) arc 400 as tight
+  wall W20 loop A/1 B/1 B/2 arc 900 A/2 as fine

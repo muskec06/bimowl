@@ -126,9 +126,14 @@ pub fn summary(p: &Project, g: &Geometry, t: &Takeoff) -> Summary {
                     .get(e.level.as_str())
                     .or_else(|| slabs.get(above?.name.as_str()));
                 let th = p.types.wall.get(&w.wall_type).map_or(0.0, |x| x.thickness);
-                if let (Some(floor), Some((a, b))) = (floor, p.wall_endpoints(&w.path)) {
+                if let (Some(floor), Some(way)) = (floor, p.wall_track(&w.path)) {
                     let side = t.rows[i].get(Measure::GrossSideArea).unwrap_or(0.0);
-                    s.facade += side * exposed(a, b, th / 2.0 + BESIDE, floor);
+                    let turns = way.points();
+                    let each = turns.windows(2);
+                    let out: f64 = each
+                        .map(|q| exposed(q[0], q[1], th / 2.0 + BESIDE, floor))
+                        .sum();
+                    s.facade += side * out / (turns.len() - 1) as f64;
                 }
             }
             ElementData::Space(_) if massing(i) => {

@@ -107,7 +107,9 @@ override L00
 
 More forms: `grid x A B C at 0 7500 16500`, `column C60 at B..G/2..5 rotate 45`,
 `slab S25 outline A/1 C/1 C/3 A/3 as odd`, `outline A/1 arc 2000 C/1 C/3 A/3` (the edge after A/1 bows
-2000 mm outwards; `arc -500` inwards), `circle B/2 radius 9000`, `beam B50 from A/1 to C/3 as diag` (`drop 100`),
+2000 mm outwards; `arc -500` inwards), `circle B/2 radius 9000`; walls and railings too:
+`wall CW from A/1 arc 2000 to D/1 as front` (bows to the right of the way), `wall W20 circle B/2 radius 6000 as drum`
+(4 quarters `drum.1` ..), doors there: `door D90 in front at 4000`; `beam B50 from A/1 to C/3 as diag` (`drop 100`),
 `stair ... up to L02`,
 `ramp width 3500 from B/1+(0,2200) to E/1+(0,2200) as car` (up to the next level, at most 15 %, 2100 mm
 clear above it: give it a void and keep beams away), `parking along 2 from B to G aisle north [6000]

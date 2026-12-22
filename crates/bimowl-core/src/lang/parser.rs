@@ -1519,8 +1519,10 @@ fn elem_rules(
         Column => (true, &["at", "rotate", "height", "as"], &[&["at"]]),
         Wall => (
             true,
-            &["along", "from", "to", "loop", "offset", "height", "as"],
-            &[&["along", "from", "loop"]],
+            &[
+                "along", "from", "to", "arc", "loop", "circle", "offset", "height", "as",
+            ],
+            &[&["along", "from", "loop", "circle"]],
         ),
         Slab => (
             true,
@@ -1568,8 +1570,10 @@ fn elem_rules(
         ),
         Railing => (
             true,
-            &["along", "from", "to", "loop", "offset", "as"],
-            &[&["along", "from", "loop"]],
+            &[
+                "along", "from", "to", "arc", "loop", "circle", "offset", "as",
+            ],
+            &[&["along", "from", "loop", "circle"]],
         ),
         Stair => (
             false,
@@ -1758,7 +1762,8 @@ fn elem_stmt(c: &mut Cursor) -> R<ElemStmt> {
             return Err(err(wspan, "E0019", format!("`{w}` is not allowed on {kw}"))
                 .hint(format!("{kw} takes: {}", allowed.join(", "))));
         }
-        let repeat_ok = matches!(kind, ElemKind::Wall | ElemKind::Railing) && w == "to";
+        let repeat_ok = matches!(kind, ElemKind::Wall | ElemKind::Railing)
+            && matches!(w.as_str(), "to" | "arc");
         if !repeat_ok && clauses.iter().any(|cl| cl.keyword() == w) {
             return Err(err(t.span, "E0018", format!("`{w}` given twice")));
         }
@@ -1821,7 +1826,14 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             c.word("radius").map_err(|e| e.hint(hint))?;
             Clause::Circle(at, c.number("a radius").map_err(|e| e.hint(hint))?)
         }
-        "loop" => Clause::Loop(c.corners()?),
+        "loop" => {
+            let (corners, arcs) = c.outline()?;
+            Clause::Loop(corners, arcs)
+        }
+        "arc" => {
+            let hint = "how far the middle is to the right of the straight way, e.g. from A/1 arc 2000 to D/1";
+            Clause::Arc(c.number("a rise").map_err(|e| e.hint(hint))?)
+        }
         "on" => Clause::On(c.name("an axis")?),
         "between" => {
             let a = c.name("an axis")?;

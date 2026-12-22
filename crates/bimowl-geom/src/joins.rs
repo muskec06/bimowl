@@ -17,7 +17,7 @@
 //! Joins at a shallow angle (under 30°) and points where three or more walls end without a
 //! collinear pair are left as they are. Openings keep their positions on the original line.
 
-use bimowl_core::model::{Mm, Point2, Project};
+use bimowl_core::model::{Mm, Point2, Project, Track};
 use std::collections::BTreeMap;
 
 /// Ends closer than this (mm) meet; a point closer than this to a centre line is on it.
@@ -52,14 +52,12 @@ impl Span {
     }
 }
 
-/// A wall's centre line start and end, thickness, and (base, top) heights.
-pub type WallLine = (Point2, Point2, Mm, (Mm, Mm));
+/// A wall's centre line, thickness, and (base, top) heights.
+pub type WallLine = (Track, Mm, (Mm, Mm));
 
 struct W {
     idx: usize,
-    a: Point2,
-    b: Point2,
-    dir: Point2,
+    line: Track,
     len: Mm,
     t: Mm,
     z: (Mm, Mm),
@@ -82,11 +80,19 @@ fn neg(a: Point2) -> Point2 {
 }
 
 impl W {
-    /// Parameter of `p` along this wall's centre line if `p` lies on it strictly inside.
-    fn inside(&self, p: Point2) -> Option<Mm> {
-        let d = sub(p, self.a);
-        let s = dot(d, self.dir);
-        (s > TOUCH && s < self.len - TOUCH && cross(self.dir, d).abs() < TOUCH).then_some(s)
+    /// Direction of this wall's centre line at `p` if `p` lies on it strictly inside.
+    fn inside(&self, p: Point2) -> Option<Point2> {
+        let (u, v) = self.line.local(p);
+        let on = u > TOUCH && u < self.len - TOUCH && v.abs() < TOUCH;
+        on.then(|| self.line.at(u, 0.0).1)
+    }
+
+    /// Directions into the wall from its start and from its end.
+    fn into(&self) -> [Point2; 2] {
+        [0.0, self.len].map(|u| {
+            let d = self.line.at(u, 0.0).1;
+            if u > 0.0 { neg(d) } else { d }
+        })
     }
 
     /// The other walls' ends at `p`, as (wall, direction pointing away from `p`).
@@ -94,10 +100,11 @@ impl W {
         let near = |q: Point2| sub(q, p).x.hypot(sub(q, p).y) < TOUCH;
         let mut out = Vec::new();
         for w in ws.iter().filter(|w| w.idx != self.idx && w.z == self.z) {
-            if near(w.a) {
-                out.push((w, w.dir));
-            } else if near(w.b) {
-                out.push((w, neg(w.dir)));
+            let [a, b] = w.into();
+            if near(w.line.a) {
+                out.push((w, a));
+            } else if near(w.line.b) {
+                out.push((w, b));
             }
         }
         out
@@ -108,11 +115,9 @@ impl W {
 /// `out`: positive extends, negative trims.
 fn end_shift(w: &W, p: Point2, out: Point2, ws: &[W]) -> Mm {
     // T: the end lies on another wall's centre line
-    if let Some(o) = ws
-        .iter()
-        .find(|o| o.idx != w.idx && o.z == w.z && o.inside(p).is_some())
-    {
-        let sin = cross(out, o.dir).abs();
+    let others = ws.iter().filter(|o| o.idx != w.idx && o.z == w.z);
+    if let Some((o, d)) = others.filter_map(|o| Some((o, o.inside(p)?))).next() {
+        let sin = cross(out, d).abs();
         return if sin < MIN_SIN { 0.0 } else { -o.t / 2.0 / sin };
     }
     let ends = w.ends_at(p, ws);
@@ -147,22 +152,48 @@ fn end_shift(w: &W, p: Point2, out: Point2, ws: &[W]) -> Mm {
     0.0
 }
 
+/// Where `o` crosses `w` away from the ends of both: the way along `w`, and |sin| of the angle.
+fn crossings(w: &W, o: &W) -> Vec<(Mm, f64)> {
+    let mut out: Vec<(Mm, f64)> = Vec::new();
+    let (ps, qs) = (w.line.points(), o.line.points());
+    for p in ps.windows(2) {
+        for q in qs.windows(2) {
+            let (r, d) = (sub(p[1], p[0]), sub(q[1], q[0]));
+            let den = cross(r, d);
+            if den.abs() < 1e-9 {
+                continue;
+            }
+            let k = cross(sub(q[0], p[0]), d) / den;
+            let m = cross(sub(q[0], p[0]), r) / den;
+            if !(0.0..=1.0).contains(&k) || !(0.0..=1.0).contains(&m) {
+                continue;
+            }
+            let at = Point2::new(p[0].x + r.x * k, p[0].y + r.y * k);
+            let (s, t) = (w.line.local(at).0, o.line.local(at).0);
+            let inside = |u: Mm, len: Mm| u > TOUCH && u < len - TOUCH;
+            // chords meet at a point of both
+            let new = out.iter().all(|x| (x.0 - s).abs() > TOUCH);
+            if inside(s, w.len) && inside(t, o.len) && new {
+                out.push((s, cross(w.line.at(s, 0.0).1, o.line.at(t, 0.0).1).abs()));
+            }
+        }
+    }
+    out
+}
+
 /// Join spans of every wall of `p`, by element index. `walls` holds, per element index,
 /// the wall's centre line, thickness and base/top heights.
 pub fn spans(p: &Project, walls: &BTreeMap<usize, WallLine>) -> BTreeMap<usize, Span> {
     let mut by_level: BTreeMap<&str, Vec<W>> = BTreeMap::new();
-    for (&idx, &(a, b, t, z)) in walls {
-        let len = sub(b, a).x.hypot(sub(b, a).y);
+    for (&idx, &(line, t, z)) in walls {
+        let len = line.length();
         if len < TOUCH {
             continue;
         }
-        let dir = Point2::new((b.x - a.x) / len, (b.y - a.y) / len);
         let level = p.elements[idx].level.as_str();
         by_level.entry(level).or_default().push(W {
             idx,
-            a,
-            b,
-            dir,
+            line,
             len,
             t,
             z,
@@ -174,21 +205,17 @@ pub fn spans(p: &Project, walls: &BTreeMap<usize, WallLine>) -> BTreeMap<usize, 
             let mut gaps = Vec::new();
             // X: an earlier wall crossing this one away from both walls' ends
             for o in ws.iter().filter(|o| o.idx < w.idx && o.z == w.z) {
-                let den = cross(w.dir, o.dir);
-                if den.abs() < MIN_SIN {
-                    continue;
-                }
-                let d = sub(o.a, w.a);
-                let s = cross(d, o.dir) / den; // along w
-                let r = cross(d, w.dir) / den; // along o
-                if s > TOUCH && s < w.len - TOUCH && r > TOUCH && r < o.len - TOUCH {
-                    let half = o.t / 2.0 / den.abs();
-                    gaps.push((s - half, s + half));
+                for (s, sin) in crossings(w, o) {
+                    if sin >= MIN_SIN {
+                        let half = o.t / 2.0 / sin;
+                        gaps.push((s - half, s + half));
+                    }
                 }
             }
             gaps.sort_by(|x, y| x.0.total_cmp(&y.0));
-            let u0 = -end_shift(w, w.a, w.dir, ws);
-            let u1 = w.len + end_shift(w, w.b, neg(w.dir), ws);
+            let [a, b] = w.into();
+            let u0 = -end_shift(w, w.line.a, a, ws);
+            let u1 = w.len + end_shift(w, w.line.b, b, ws);
             out.insert(w.idx, Span { u0, u1, gaps });
         }
     }

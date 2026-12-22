@@ -2,6 +2,4 @@ err-round.bimowl:7:32 error E0011 expected a rise, found "C"
   hint: how far the middle of the arc is outside the straight edge, e.g. outline A/1 C/1 arc 2000 C/3 A/3
 err-round.bimowl:8:23 error E0011 expected `radius`, found "as"
   hint: e.g. circle C/2 radius 9000
-err-round.bimowl:9:21 error E0019 `arc` is not allowed on wall
-  hint: wall takes: along, from, to, loop, offset, height, as
-3 errors
+2 errors

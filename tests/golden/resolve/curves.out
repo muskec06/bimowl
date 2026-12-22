@@ -1,0 +1,29 @@
+building "Curves"
+grid x A=0 B=6000 C=12000 D=18000
+grid y 1=0 2=8000 3=16000
+level L00 0
+level L01 3500
+L00/wall/front W20 (0,0)-(18000,0) arc 2000
+L00/wall/side.1 W20 (0,0)-(0,8000)
+L00/wall/side.2 W20 (0,8000)-(18000,8000) arc -900
+L00/wall/back W20 (0,16300)-(12000,16300) arc 1200
+L00/wall/ring.1 W20 (0,0)-(12000,0)
+L00/wall/ring.2 W20 (12000,0)-(12000,8000) arc 700
+L00/wall/ring.3 W20 (12000,8000)-(0,8000)
+L00/wall/ring.4 W20 (0,8000)-(0,0)
+L00/wall/clockwise.1 W20 (0,0)-(0,8000)
+L00/wall/clockwise.2 W20 (0,8000)-(12000,8000) arc -700
+L00/wall/clockwise.3 W20 (12000,8000)-(12000,0)
+L00/wall/clockwise.4 W20 (12000,0)-(0,0)
+L00/wall/C-2.1 W20 (15000,8000)-(12000,11000) arc 878.68
+L00/wall/C-2.2 W20 (12000,11000)-(9000,8000) arc 878.68
+L00/wall/C-2.3 W20 (9000,8000)-(12000,5000) arc 878.68
+L00/wall/C-2.4 W20 (12000,5000)-(15000,8000) arc 878.68
+L00/railing/rail R11 (6000,0)-(12000,0) arc 500
+L00/door/main D90 in front at 4000
+L00/window/f.1 F12 in front at 3746.715
+L00/window/f.2 F12 in front at 8693.43
+L00/window/f.3 F12 in front at 13640.145
+curves.bimowl:5:7 warning W0101 level L01 has no template and no override
+  hint: add `use <template>` to the level
+ok with 1 warning: 2 levels, 16 walls, 1 door, 3 windows, 1 railing

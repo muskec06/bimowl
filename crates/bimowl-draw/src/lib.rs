@@ -250,6 +250,9 @@ fn dimensions(
     d: &mut Drawing,
 ) {
     let pts: Vec<Point2> = walls.iter().flatten().copied().collect();
+    // the chords of a curved wall are not dimensions
+    let walls: Vec<&Vec<Point2>> = walls.iter().filter(|r| r.len() == 4).collect();
+    let flat: Vec<Point2> = walls.iter().flat_map(|r| r.iter().copied()).collect();
     let gx: Vec<Mm> = p.grid.x.iter().map(|a| a.position).collect();
     let gy: Vec<Mm> = p.grid.y.iter().map(|a| a.position).collect();
     let ext = |v: &mut dyn Iterator<Item = f64>| {
@@ -281,9 +284,9 @@ fn dimensions(
         }
     };
     // facade chains: rectangle ends along each side of the cut walls' extent
-    let (wx0, wx1) = ext(&mut pts.iter().map(|q| q.x));
-    let (wy0, wy1) = ext(&mut pts.iter().map(|q| q.y));
-    if !pts.is_empty() {
+    let (wx0, wx1) = ext(&mut flat.iter().map(|q| q.x));
+    let (wy0, wy1) = ext(&mut flat.iter().map(|q| q.y));
+    if !flat.is_empty() {
         let on = |f: &dyn Fn(&Point2) -> bool, g: &dyn Fn(&Point2) -> f64| -> Vec<f64> {
             walls
                 .iter()
@@ -377,6 +380,12 @@ struct Frame {
 }
 
 impl Frame {
+    /// Of a band whose long edges are arcs: on the straight way between their ends.
+    fn round(band: &[Point2], arcs: &[Arc]) -> Option<Frame> {
+        let ends: Vec<Point2> = Arc::edges(band, arcs).into_iter().map(|e| e.0).collect();
+        Frame::of(&ends)
+    }
+
     fn of(band: &[Point2]) -> Option<Frame> {
         let k = (0..band.len()).max_by(|&i, &j| {
             let li = len(sub(band[(i + 1) % band.len()], band[i]));
@@ -447,6 +456,48 @@ fn subtract(a: f64, b: f64, cuts: &mut [(f64, f64)]) -> Vec<(f64, f64)> {
     }
     out.retain(|(x, y)| y - x > TOL);
     out
+}
+
+/// A segment, and an arc by centre, radius and the angles it runs between, to the left.
+type Segment = (Point2, Point2);
+type Bend = (Point2, f64, f64, f64);
+
+/// Takes the chords of each of `arcs` out of `lines` if all are there, and gives the arc instead.
+fn bends(mut lines: Vec<Segment>, arcs: &[Arc]) -> (Vec<Segment>, Vec<Bend>) {
+    let mut out = Vec::new();
+    for arc in arcs {
+        let mut run = vec![arc.a];
+        run.extend(arc.between());
+        run.push(arc.b);
+        let near = |a: Point2, b: Point2| len(sub(a, b)) < 2.0 * TOL;
+        let of = |w: &[Point2]| {
+            lines.iter().position(|(a, b)| {
+                near(*a, w[0]) && near(*b, w[1]) || near(*a, w[1]) && near(*b, w[0])
+            })
+        };
+        let Some(mut found) = run.windows(2).map(of).collect::<Option<Vec<usize>>>() else {
+            continue;
+        };
+        found.sort_unstable();
+        found.dedup();
+        for i in found.into_iter().rev() {
+            lines.remove(i);
+        }
+        let o = arc.center();
+        let (from, to) = if arc.turn() > 0.0 {
+            (arc.a, arc.b)
+        } else {
+            (arc.b, arc.a)
+        };
+        let (from, to) = (deg(sub(from, o)), deg(sub(to, o)));
+        out.push((
+            o,
+            arc.radius(),
+            from,
+            if to < from { to + 360.0 } else { to },
+        ));
+    }
+    (lines, out)
 }
 
 /// Boundary of the union of abutting polygons: every edge split at the end points of the
@@ -544,7 +595,8 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
 
     // walls: cut pieces minus the openings at the cut height; low walls in projection
     let mut cut_walls = Vec::new();
-    for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Wall) {
+    let slab_arcs = d.arcs.len();
+    for (i, it) in on.iter().filter(|(_, it)| it.kind == Kind::Wall) {
         let id = it.id.to_string();
         for s in &it.solids {
             let Some(band) = outline(&s.profile) else {
@@ -555,6 +607,30 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
                 continue;
             }
             if s.z0 > z {
+                continue;
+            }
+            // a curved wall is cut along its own line, which only a model of ours knows
+            let line = match &p.elements[*i].data {
+                ElementData::Wall(w) => p.wall_track(&w.path).filter(|l| l.arc.is_some()),
+                _ => None,
+            };
+            if let Some(line) = line {
+                let us = |ring: &[Point2]| {
+                    let u = ring.iter().map(|q| line.local(*q).0);
+                    u.fold((f64::MAX, f64::MIN), |(a, b), u| (a.min(u), b.max(u)))
+                };
+                let vs = band.iter().map(|q| line.local(*q).1);
+                let (right, left) = vs.fold((f64::MAX, f64::MIN), |(a, b), v| (a.min(v), b.max(v)));
+                let holes = it.voids.iter().filter(|v| v.z0 <= z && v.z1 > z);
+                let mut cuts: Vec<_> = holes.filter_map(|v| outline(&v.profile)).map(us).collect();
+                let (u0, u1) = us(band);
+                for (u0, u1) in subtract(u0, u1, &mut cuts) {
+                    let (ring, arcs) = line.strip((right, left), u0, u1);
+                    d.arcs.extend(arcs);
+                    let hatch = Shape::Hatch(ring.clone(), it.material.clone());
+                    d.push("A-WALL-HATCH", Some(&id), hatch);
+                    cut_walls.push(ring);
+                }
                 continue;
             }
             let Some(f) = Frame::of(band) else { continue };
@@ -580,8 +656,12 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
             }
         }
     }
-    for (a, b) in merged_outline(&cut_walls) {
+    let (lines, bends) = bends(merged_outline(&cut_walls), &d.arcs[slab_arcs..]);
+    for (a, b) in lines {
         d.push("A-WALL", None, Shape::Line(a, b));
+    }
+    for (o, r, from, to) in bends {
+        d.push("A-WALL", None, Shape::Arc(o, r, from, to));
     }
 
     // columns crossing the cut
@@ -614,7 +694,7 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
     for (i, it) in &on {
         let id = it.id.to_string();
         let Some(s) = it.solids.first() else { continue };
-        let Some(f) = outline(&s.profile).and_then(Frame::of) else {
+        let Some(f) = outline(&s.profile).and_then(|o| Frame::round(o, &it.arcs)) else {
             continue;
         };
         match &p.elements[*i].data {
@@ -889,7 +969,7 @@ fn annotate(
             .solids
             .first()
             .and_then(|s| outline(&s.profile))
-            .and_then(Frame::of)
+            .and_then(|o| Frame::round(o, &it.arcs))
         else {
             continue;
         };

@@ -150,7 +150,11 @@ fn railing_bars_are_close_enough() {
         infill: Infill::Bars,
         material: "steel".into(),
     };
-    let parts = railing(&t, Point2::new(0.0, 0.0), Point2::new(5000.0, 0.0), 3000.0);
+    let parts = railing(
+        &t,
+        &Track::line(Point2::new(0.0, 0.0), Point2::new(5000.0, 0.0)),
+        3000.0,
+    );
     let x = |p: &Prism| match &p.profile {
         Profile::Polygon { outer, .. } => outer
             .iter()
@@ -241,4 +245,23 @@ fn round_floors_have_the_area_of_the_true_curve() {
     assert!((area("RF/slab/lid") - round * 8200.0 * 8200.0).abs() < 10.0);
     assert!((area("L01/slab/plate") - plate + round * 4e6).abs() < 10.0);
     assert_eq!(of("RF/slab/lid").arcs.len(), 4);
+}
+
+/// Curved walls: a ring by hand, holes cut along the arc, and joins with straight walls.
+#[test]
+fn curved_walls_have_the_volume_of_a_ring() {
+    let p = example("../tests/fixtures/round");
+    let g = build(&p);
+    let of = |id: &str| g.items.iter().find(|i| i.id.to_string() == id).unwrap();
+    let quarter = std::f64::consts::FRAC_PI_2 * 6500.0 * 150.0 * 2900.0;
+    let drum = of("L02/wall/drum.1");
+    assert!((drum.net_volume() / quarter - 1.0).abs() < 1e-6);
+    // the door takes its width along the line
+    let with_door = of("L02/wall/drum.3").net_volume();
+    let door = 900.0 * 2100.0 * 150.0;
+    assert!(((quarter - with_door) / door - 1.0).abs() < 1e-4);
+    // quarters go on into each other; the arched front meets the straight walls at a corner
+    assert_eq!(drum.solids.len(), 1);
+    let panes = |it: &Item| it.parts.iter().filter(|x| x.pane).count();
+    assert!(panes(drum) == 1 && panes(of("L00/wall/front")) == 1);
 }
