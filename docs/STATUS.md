@@ -31,14 +31,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-load-path](steps/phase-9/01-load-path.md) | done | eb7f671 |
 | [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | done | 046152b |
-| [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | done | PENDING903 |
+| [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | done | 2e44bb3 |
 | [04-analytical-model](steps/phase-9/04-analytical-model.md) | pending | |
 | [05-structure-eval](steps/phase-9/05-structure-eval.md) | pending | |
 | [06-phase-10-plan](steps/phase-9/06-phase-10-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-9/03-pre-sizing — done (PENDING903)
+### phase-9/03-pre-sizing — done (2e44bb3)
 - What exists: `rule beam span/depth|slab span/thickness|column stress max … [min …] [for …]` (core `Project.rules`); structure presize.rs `check(p, g, path, down) -> Vec<Checked>`, `worst`, `DEFAULTS`; `warnings(p, g, origins)` = gaps + W0518/W0519, in `check`; brief `require structure warnings = 0`
 - Next step will use: `path`, `take_down`, `Path.beams` ends, `Project.loads`; own IFC writer (crates/bimowl-ifc step.rs)
 - Run: `cargo run -q --release -p bimowl-cli -- structure examples/tower-30`
