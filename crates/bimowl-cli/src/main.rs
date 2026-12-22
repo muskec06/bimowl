@@ -1597,7 +1597,6 @@ fn loads(path: &str, json: bool) -> ExitCode {
 /// What everything rests on: counts, then the gaps; `--json` has every element.
 fn structure(path: &str, json: bool) -> ExitCode {
     use bimowl_core::model::Kind;
-    use bimowl_core::model::rule_measure;
     use bimowl_structure::{On, type_name};
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
@@ -1605,7 +1604,8 @@ fn structure(path: &str, json: bool) -> ExitCode {
     };
     let g = loaded.geometry(p);
     let way = bimowl_structure::path(p, &g);
-    let checked = bimowl_structure::check(p, &g, &way, &bimowl_structure::take_down(p, &g));
+    let checked =
+        bimowl_structure::check(p, &g, &way, &bimowl_structure::take_down_on(p, &g, &way));
     let gaps = bimowl_structure::warnings(p, &g, &loaded.origins);
     if json {
         let on = |on: &[On]| {
@@ -1644,8 +1644,9 @@ fn structure(path: &str, json: bool) -> ExitCode {
             .iter()
             .map(|c| {
                 format!(
-                    "{{\"id\":\"{}\",\"value\":{:.2},\"min\":{},\"max\":{}}}",
+                    "{{\"id\":\"{}\",\"measure\":\"{}\",\"value\":{:.2},\"min\":{},\"max\":{}}}",
                     p.elements[c.element].id(),
+                    c.measure,
                     c.value,
                     c.min,
                     c.max
@@ -1701,15 +1702,15 @@ fn structure(path: &str, json: bool) -> ExitCode {
         if !worst.is_empty() {
             println!("pre-sizing, the hardest-worked member of each type (rules of thumb)");
         }
-        for ((kind, name), c) in &worst {
+        for ((kind, name, measure), c) in &worst {
             println!(
                 "  {:<14} {:>5}: {} {:.1}, rule {}..{}",
                 format!("{kind} {name}"),
                 checked
                     .iter()
-                    .filter(|x| x.max == c.max && type_name(p, x.element) == (*kind, *name))
+                    .filter(|x| x.measure == *measure && type_name(p, x.element) == (*kind, *name))
                     .count(),
-                rule_measure(*kind),
+                measure,
                 c.value,
                 c.min,
                 c.max

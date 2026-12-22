@@ -829,6 +829,7 @@ impl<'a> Ctx<'a> {
         for s in stmts {
             let StmtKind::Rule {
                 kind,
+                measure,
                 max,
                 min,
                 types,
@@ -853,12 +854,14 @@ impl<'a> Ctx<'a> {
             }
             let rule = Rule {
                 kind: *kind,
+                measure,
                 max: *max,
                 min: *min,
                 types: types.iter().map(|n| n.text.clone()).collect(),
             };
             let meets = |o: &&Rule| {
                 o.kind == rule.kind
+                    && o.measure == rule.measure
                     && (o.types.iter().any(|x| rule.types.contains(x))
                         || o.types.is_empty() && rule.types.is_empty())
             };

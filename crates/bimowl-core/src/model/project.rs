@@ -84,20 +84,22 @@ pub struct Project {
     pub rules: Vec<Rule>,
 }
 
-/// What a `rule` limits, by the kind of member.
-pub fn rule_measure(kind: Kind) -> &'static str {
+/// What a `rule` can limit, by the kind of member.
+pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
     match kind {
-        Kind::Beam => "span/depth",
-        Kind::Slab => "span/thickness",
-        _ => "stress",
+        Kind::Beam => &["span/depth", "bending"],
+        Kind::Slab => &["span/thickness"],
+        _ => &["stress"],
     }
 }
 
 /// Pre-sizing limits that replace bimowl's own for a kind of member.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rule {
-    /// Beam and slab: span by depth or thickness. Column: stress in N/mm².
     pub kind: Kind,
+    /// One of [`rule_measures`]: span by depth or thickness; N/mm² for `stress` (load by
+    /// section) and `bending` (moment by width x depth²).
+    pub measure: &'static str,
     /// More than this is slim.
     pub max: Option<f64>,
     /// Less than this in every member of a type is thick.

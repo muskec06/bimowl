@@ -241,9 +241,12 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         }
         lines.insert(*i, line);
     }
-    // beams that carry beams, and beams that carry a column with nothing below it
+    // beams that carry beams, and beams that carry a column with no other below it
     for (i, on) in &path.columns {
-        if let (true, Some(q), Some(b)) = (on.is_empty(), axis(*i), &bodies[*i]) {
+        let no_post = on
+            .iter()
+            .all(|x| matches!(x, On::Element(o) if ends(*o).is_some()));
+        if let (true, Some(q), Some(b)) = (no_post, axis(*i), &bodies[*i]) {
             let n = nodes.at(q, level(b.z0));
             for (o, _) in &path.beams {
                 if lines.contains_key(o)

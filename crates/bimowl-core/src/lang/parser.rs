@@ -9,7 +9,7 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
     AxisDir, Compass, Finish, Ground, Infill, Kind, Lens, Look, Neighbour, Place, Street, SunTime,
-    TEXTURES, Trees, rule_measure,
+    TEXTURES, Trees, rule_measures,
 };
 
 /// A parse error before the file name is attached.
@@ -986,17 +986,20 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
 
 /// `rule beam span/depth max 14 [min 5] [for B50, B60]`
 fn rule(c: &mut Cursor) -> R<StmtKind> {
-    let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
+    let form = "rule beam span/depth max 14, rule beam bending max 2.4, rule slab span/thickness max 30, \
                 rule column stress max 10 [min 1] [for C40]";
     let (w, span) = c.ident("beam, slab or column").map_err(|e| e.hint(form))?;
     let kind = match Kind::parse(&w) {
         Some(k @ (Kind::Beam | Kind::Slab | Kind::Column)) => k,
         _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
     };
-    let what = rule_measure(kind);
-    for (i, part) in what.split('/').enumerate() {
+    let known = rule_measures(kind);
+    let first = |m: &&&str| c.is_word(m.split('/').next().unwrap_or(m));
+    let measure = *known.iter().find(first).unwrap_or(&known[0]);
+    for (i, part) in measure.split('/').enumerate() {
         if (i > 0 && !c.eat(&Tok::Slash)) || !c.eat_word(part) {
-            return Err(c.expected(&format!("`{what}`")).hint(form));
+            let what = format!("`{}`", known.join("` or `"));
+            return Err(c.expected(&what).hint(form));
         }
     }
     let (mut max, mut min, mut types) = (None, None, Vec::new());
@@ -1020,6 +1023,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     }
     Ok(StmtKind::Rule {
         kind,
+        measure,
         max,
         min,
         types,

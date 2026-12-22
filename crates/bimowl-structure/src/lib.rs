@@ -3,7 +3,7 @@
 //! Load path: what every column, bearing wall, beam and slab rests on, read from the geometry.
 //! It says what touches what, not whether it is strong enough; no engineering (D-009).
 //!
-//! - W0504 column stands on no column and no bearing wall
+//! - W0504 column stands on no column, bearing wall or beam that is held
 //! - W0515 beam end rests on nothing
 //! - W0516 slab side is free for more than a bay
 //! - W0517 bearing wall stands on nothing
@@ -230,30 +230,6 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
             .map(|b| On::Element(b.i))
             .collect()
     };
-    for b in &posts {
-        if grounded(b.z0) {
-            let on = vec![On::Ground];
-            match b.kind {
-                Kind::Column => out.columns.push((b.i, on)),
-                _ => out.walls.push((b.i, on)),
-            }
-        } else if b.kind == Kind::Column {
-            let mid = at(b.low, b.high, 0.5);
-            out.columns.push((b.i, under(mid, b.z0, SEAT)));
-        } else if let ElementData::Wall(w) = &p.elements[b.i].data
-            && let Some((s, e)) = p.wall_endpoints(&w.path)
-        {
-            let mut on: Vec<On> = Vec::new();
-            for t in [0.0, 0.25, 0.5, 0.75, 1.0] {
-                for x in under(at(s, e, t), b.z0, SEAT) {
-                    if !on.contains(&x) {
-                        on.push(x);
-                    }
-                }
-            }
-            out.walls.push((b.i, on));
-        }
-    }
     let line = |i: usize| match &p.elements[i].data {
         ElementData::Beam(b) => Some((p.grid.resolve(&b.start)?, p.grid.resolve(&b.end)?)),
         _ => None,
@@ -295,6 +271,56 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
             }
         }
         out.beams.push((b.i, ends));
+    }
+    // beams under the foot of a column or wall that are held themselves: transfer beams
+    let atop = |q: Point2, z: Mm| -> Vec<On> {
+        beams
+            .iter()
+            .filter(|b| b.z0 < z - TOUCH && b.z1 >= z - SEAT && b.z1 <= z + TOUCH)
+            .filter(|b| b.near(q, BESIDE))
+            .filter(|b| {
+                let ends = out.beams.iter().find(|x| x.0 == b.i);
+                ends.is_some_and(|(_, e)| e.iter().all(|on| !on.is_empty()))
+            })
+            .map(|b| On::Element(b.i))
+            .collect()
+    };
+    for b in &posts {
+        if grounded(b.z0) {
+            let on = vec![On::Ground];
+            match b.kind {
+                Kind::Column => out.columns.push((b.i, on)),
+                _ => out.walls.push((b.i, on)),
+            }
+        } else if b.kind == Kind::Column {
+            let mid = at(b.low, b.high, 0.5);
+            let mut on = under(mid, b.z0, SEAT);
+            if on.is_empty() {
+                on = atop(mid, b.z0);
+            }
+            out.columns.push((b.i, on));
+        } else if let ElementData::Wall(w) = &p.elements[b.i].data
+            && let Some((s, e)) = p.wall_endpoints(&w.path)
+        {
+            let mut on: Vec<On> = Vec::new();
+            for t in [0.0, 0.25, 0.5, 0.75, 1.0] {
+                for x in under(at(s, e, t), b.z0, SEAT) {
+                    if !on.contains(&x) {
+                        on.push(x);
+                    }
+                }
+            }
+            // on beams it needs more than one that crosses it somewhere
+            if on.is_empty() {
+                let at_all = (0..=4).map(|k| atop(at(s, e, f64::from(k) / 4.0), b.z0));
+                let held: Vec<Vec<On>> = at_all.filter(|x| !x.is_empty()).collect();
+                if held.len() > 1 {
+                    on = held.concat();
+                    on.dedup();
+                }
+            }
+            out.walls.push((b.i, on));
+        }
     }
     let bay = [&p.grid.x, &p.grid.y]
         .iter()
@@ -398,7 +424,7 @@ fn sides(outline: &[Point2], bay: Mm, held: impl Fn(Point2) -> bool) -> Vec<Free
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let path = path(p, g);
     let mut out = findings(p, &path, origins);
-    let all = check(p, g, &path, &take_down(p, g));
+    let all = check(p, g, &path, &take_down_on(p, g, &path));
     let gaps = !out.is_empty();
     out.extend(
         presize::findings(p, &all, origins)
@@ -471,7 +497,7 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
                     "column {} stands on no column or bearing wall{also}",
                     id(*i)
                 ),
-                "add the column below, or carry it on a transfer beam on purpose",
+                "add the column below, or carry it on a transfer beam under this floor",
             );
         }
     }
@@ -530,8 +556,10 @@ mod analytical;
 mod loads;
 pub use analytical::{Analytical, CASES, Load, Member, Node, On3, Surface, analytical};
 mod presize;
-pub use loads::{Foot, Given, TakeDown, Weight, take_down};
+mod transfer;
+pub use loads::{Foot, Given, TakeDown, Weight, take_down, take_down_on};
 pub use presize::{Checked, DEFAULTS, check, material, type_name, worst};
+pub use transfer::OnBeam;
 
 #[cfg(test)]
 mod tests;

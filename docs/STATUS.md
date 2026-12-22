@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/02-renderer-export
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-22-phase-9-phase-end.md
+**Next step:** phase-10/01c-parking
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-22-phase-10-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
 ## Phases
@@ -32,6 +32,9 @@ Rules: CLAUDE.md → "Session routine".
 | [00-autocad-opens-dxf](steps/phase-10/00-autocad-opens-dxf.md) | done | a6d756c |
 | [00b-plan-labels](steps/phase-10/00b-plan-labels.md) | done | f734250 |
 | [01-one-verdict](steps/phase-10/01-one-verdict.md) | done | e1158fb |
+| [01b-transfer-beams](steps/phase-10/01b-transfer-beams.md) | done | PENDING101B |
+| [01c-parking](steps/phase-10/01c-parking.md) | pending | |
+| [01d-podium-example](steps/phase-10/01d-podium-example.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
@@ -39,6 +42,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/01b-transfer-beams — done (PENDING101B)
+- What exists: crates/bimowl-structure/src/transfer.rs (`Beams::follow`, `moments`, `OnBeam`), `take_down_on`, `TakeDown::on_beams`; `Rule::measure`, `rule_measures`; clash rule for a column on a beam's line
+- Next step will use: `Stair` in crates/bimowl-core/src/model/element.rs, lang/parser.rs and resolve/elements.rs, bimowl-geom, bimowl-draw `ups`, bimowl-ifc stairs, `region`
+- Run: `cargo test -q -p bimowl-structure`
+- Decision: D-080
+- Open: shear and the floor on a transfer beam are not looked at; live agents have not used one yet (01d)
 
 ### phase-10/01-one-verdict — done (e1158fb)
 - What exists: `Finish::of`, `Finish::verdict`, `clash_lines`, `lints` in crates/bimowl-cli/src/main.rs; `--final` in CLI, MCP and `--json` (`done`, `left`); live runs haiku-3 (12 calls) and sonnet-3 (9 calls), both pass
@@ -53,13 +63,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -q -p bimowl-draw`
 - Decision: D-078
 - Open: thin lines (grid, slab edge) may still pass under a text; sections and elevations keep the old placement; the text width in AutoCAD was estimated from one screenshot
-
-### phase-10/00-autocad-opens-dxf — done (a6d756c)
-- What exists: bimowl-dxf `plain` (`\U+XXXX`), plot styles, multiline style, CLASSES, more header variables; scripts/dxf-check.py `raw` (handles, plot styles, classes, ASCII)
-- Next step will use: crates/bimowl-draw (`Shape::Text`, `Shape::Dim`, `text_size`), bimowl-dxf `dim_geom`
-- Run: `python3 scripts/dxf-check.py examples/residential-6`
-- Decision: D-077
-- Open: confirmed 2026-12-22: the owner's AutoCAD 2024 opens the new residential-6 L01; the other drawings and other CAD programs are untried; labels collide (00b)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

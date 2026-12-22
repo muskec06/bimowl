@@ -3,14 +3,14 @@
 8:1 template t
 --- diagnostics
 err-rules.bimowl:3:6 error E0033 no rule for "wall"
-  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40]
-err-rules.bimowl:4:16 error E0011 expected `span/depth`, found "thickness"
-  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40]
+  hint: rule beam span/depth max 14, rule beam bending max 2.4, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40]
+err-rules.bimowl:4:16 error E0011 expected `span/depth` or `bending`, found "thickness"
+  hint: rule beam span/depth max 14, rule beam bending max 2.4, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40]
 err-rules.bimowl:5:19 error E0033 a rule needs `max` or `min`, and max above min
-  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40]
+  hint: rule beam span/depth max 14, rule beam bending max 2.4, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40]
 err-rules.bimowl:6:31 error E0033 a rule needs `max` or `min`, and max above min
-  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40]
+  hint: rule beam span/depth max 14, rule beam bending max 2.4, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40]
 err-rules.bimowl:7:26 error E0011 expected `max`, `min` or `for`, once each, found "max"
-  hint: rule beam span/depth max 14, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40]
+  hint: rule beam span/depth max 14, rule beam bending max 2.4, rule slab span/thickness max 30, rule column stress max 10 [min 1] [for C40]
 err-rules.bimowl:9:3 error E0022 `rule` inside a block
   hint: write it at the start of the line, not indented

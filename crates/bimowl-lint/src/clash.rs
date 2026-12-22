@@ -123,10 +123,6 @@ fn bbox(it: &Item) -> Option<(f64, f64, f64, f64)> {
     ))
 }
 
-fn near(a: Point2, b: Point2, reach: Mm) -> bool {
-    (a.x - b.x).hypot(a.y - b.y) < reach
-}
-
 /// Distance of `p` from the line through `a`–`b`, and its parameter along it (mm).
 fn on_line(p: Point2, a: Point2, b: Point2) -> (f64, f64) {
     let (dx, dy) = (b.x - a.x, b.y - a.y);
@@ -217,7 +213,11 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
             _ => false,
         },
         (Column, Beam) => match (si, sj) {
-            (Shape::Point(c), Shape::Line(a, b)) => near(c, a, meet) || near(c, b, meet),
+            // at its ends, or cast together where the beam runs through or carries the column
+            (Shape::Point(c), Shape::Line(a, b)) => {
+                let (d, s) = on_line(c, a, b);
+                d < meet && s > -meet && s < (b.x - a.x).hypot(b.y - a.y) + meet
+            }
             _ => false,
         },
         (Beam, Beam) => match (si, sj) {

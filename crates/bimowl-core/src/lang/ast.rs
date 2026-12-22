@@ -5,7 +5,6 @@
 
 use crate::model::{
     AxisDir, Compass, Finish, Ground, Kind, Lens, Look, Neighbour, Place, Street, Trees,
-    rule_measure,
 };
 use std::fmt::{self, Display, Formatter};
 
@@ -165,6 +164,7 @@ pub enum StmtKind {
     /// `rule beam span/depth max 14 min 5 for B50`
     Rule {
         kind: Kind,
+        measure: &'static str,
         max: Option<f64>,
         min: Option<f64>,
         types: Vec<Name>,
@@ -701,11 +701,12 @@ impl Display for StmtKind {
             }
             StmtKind::Rule {
                 kind,
+                measure,
                 max,
                 min,
                 types,
             } => {
-                write!(f, "rule {kind} {}", rule_measure(*kind))?;
+                write!(f, "rule {kind} {measure}")?;
                 for (word, v) in [("max", max), ("min", min)] {
                     if let Some(v) = v {
                         write!(f, " {word} {v}")?;

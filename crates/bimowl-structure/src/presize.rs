@@ -7,40 +7,53 @@
 //! - W0519 every member of a type thicker than its rule needs
 
 use crate::loads::{TILE, away_from, pieces};
+use crate::transfer::{Beams, moments};
 use crate::{Body, On, Path, STEP, TakeDown, at, body, len, sub};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section, rule_measure};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section};
 use bimowl_geom::Geometry;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// A limit bimowl starts from; a `rule` line in the model replaces it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Default {
     pub kind: Kind,
+    pub measure: &'static str,
     pub max: f64,
     pub min: f64,
     pub source: &'static str,
 }
 
 /// Rules of thumb for concrete members. The lower limits are bimowl's own guess at waste.
-pub const DEFAULTS: [Default; 3] = [
+pub const DEFAULTS: [Default; 4] = [
     Default {
         kind: Kind::Beam,
+        measure: "span/depth",
         max: 14.0,
         min: 5.0,
         source: "EN 1992-1-1 table 7.4N, highly stressed, simply supported; whole depth taken",
     },
     Default {
         kind: Kind::Slab,
+        measure: "span/thickness",
         max: 30.0,
         min: 12.0,
         source: "EN 1992-1-1 table 7.4N, lightly stressed, interior span; whole thickness taken",
     },
     Default {
         kind: Kind::Column,
+        measure: "stress",
         max: 10.0,
         min: 1.0,
         source: "0.4 of 25 N/mm2 concrete, unfactored load",
+    },
+    // only for beams that carry a column or bearing wall
+    Default {
+        kind: Kind::Beam,
+        measure: "bending",
+        max: 2.4,
+        min: 0.0,
+        source: "0.167 of 25 N/mm2 concrete (tension steel only) at 0.9 of the depth, by 1.4 for the loads",
     },
 ];
 
@@ -56,9 +69,11 @@ const CANTILEVER: f64 = 2.0;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Checked {
     pub element: usize,
+    /// What the rule limits: `span/depth`, `stress`, …
+    pub measure: &'static str,
     /// Span by depth or thickness, or stress in N/mm².
     pub value: f64,
-    /// Clear span in mm, or load in kN.
+    /// Clear span in mm, load in kN, or moment in kNm.
     pub from: f64,
     pub max: f64,
     pub min: f64,
@@ -92,11 +107,20 @@ pub fn material<'a>(p: &'a Project, kind: Kind, name: &str) -> &'a str {
 }
 
 /// Limits for a type; `None`: no rule speaks about it. The defaults are for concrete.
-fn limits(p: &Project, kind: Kind, name: &str, material: &str) -> Option<(f64, f64)> {
-    let d = DEFAULTS.iter().find(|d| d.kind == kind)?;
+fn limits(
+    p: &Project,
+    kind: Kind,
+    measure: &str,
+    name: &str,
+    material: &str,
+) -> Option<(f64, f64)> {
+    let d = DEFAULTS
+        .iter()
+        .find(|d| d.kind == kind && d.measure == measure)?;
     let of = |own: bool| {
         p.rules.iter().find(|r| {
             r.kind == kind
+                && r.measure == measure
                 && match own {
                     true => r.types.iter().any(|t| t == name),
                     false => r.types.is_empty(),
@@ -153,11 +177,17 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
         .enumerate()
         .map(|(i, (e, it))| body(i, e.kind(), &it.solids))
         .collect();
-    let mut add = |i: usize, from: f64, value: f64| {
+    // a type that carries columns is deep for that, not for its span
+    let carries: HashSet<&str> = down.on_beams.iter().map(|o| type_of(p, o.beam)).collect();
+    let mut add = |i: usize, measure: &'static str, from: f64, value: f64| {
         let it = &g.items[i];
-        if let Some((max, min)) = limits(p, it.kind, type_of(p, i), &it.material) {
+        let name = type_of(p, i);
+        if let Some((max, min)) = limits(p, it.kind, measure, name, &it.material) {
+            let deep = measure == "span/depth" && carries.contains(name);
+            let min = if deep { 0.0 } else { min };
             out.push(Checked {
                 element: i,
+                measure,
                 value,
                 from,
                 max,
@@ -243,7 +273,7 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
         }
         // whole mm: equal beams get equal values
         let span = span.round();
-        add(*i, span, span / depth);
+        add(*i, "span/depth", span, span / depth);
     }
     // most storeys repeat: a slab over the same supports has the same span
     let mut known: HashMap<Vec<u64>, Mm> = HashMap::new();
@@ -304,7 +334,7 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
                 })
                 .fold(0.0, f64::max)
         });
-        add(s.slab, span, span / thick);
+        add(s.slab, "span/thickness", span, span / thick);
     }
     for f in &down.feet {
         if let ElementData::Column(c) = &p.elements[f.element].data
@@ -312,10 +342,28 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             && area(t.section) > 0.0
         {
             let kn = f.load.sum();
-            add(f.element, kn, kn * 1000.0 / area(t.section));
+            add(f.element, "stress", kn, kn * 1000.0 / area(t.section));
+        }
+    }
+    if !down.on_beams.is_empty() {
+        for (i, knm) in moments(&Beams::new(p, g, path), &down.on_beams) {
+            if let ElementData::Beam(b) = &p.elements[i].data
+                && let Some(t) = p.types.beam.get(&b.beam_type)
+            {
+                let (w, h) = sides(t.section);
+                add(i, "bending", knm, knm * 1e6 / (w * h * h).max(1.0));
+            }
         }
     }
     out
+}
+
+/// Width and depth.
+fn sides(s: Section) -> (Mm, Mm) {
+    match s {
+        Section::Rect { width, depth } => (width, depth),
+        Section::Circle { diameter } => (diameter, diameter),
+    }
 }
 
 /// The next size up that keeps `limit`, or the next one down (`up` false).
@@ -326,6 +374,14 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
     };
     match &p.elements[c.element].data {
         ElementData::Slab(_) => format!("thickness {}", step(c.from / limit, 10.0)),
+        ElementData::Beam(b) if c.measure == "bending" => {
+            let depth = p
+                .types
+                .beam
+                .get(&b.beam_type)
+                .map_or(0.0, |t| sides(t.section).1);
+            format!("depth {}", step(depth * (c.value / limit).sqrt(), SIZE))
+        }
         ElementData::Beam(_) => format!("depth {}", step(c.from / limit, SIZE)),
         ElementData::Column(x) => {
             let k = (c.value / limit).sqrt();
@@ -347,11 +403,15 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
     }
 }
 
-/// The hardest-worked member of each type.
-pub fn worst<'a>(p: &'a Project, all: &'a [Checked]) -> BTreeMap<(Kind, &'a str), &'a Checked> {
-    let mut out: BTreeMap<(Kind, &str), &Checked> = BTreeMap::new();
+/// The hardest-worked member of each type, by kind, type and measure.
+pub fn worst<'a>(
+    p: &'a Project,
+    all: &'a [Checked],
+) -> BTreeMap<(Kind, &'a str, &'static str), &'a Checked> {
+    let mut out: BTreeMap<(Kind, &str, &'static str), &Checked> = BTreeMap::new();
     for c in all {
-        let e = out.entry(type_name(p, c.element)).or_insert(c);
+        let (kind, name) = type_name(p, c.element);
+        let e = out.entry((kind, name, c.measure)).or_insert(c);
         if c.value > e.value {
             *e = c;
         }
@@ -373,10 +433,13 @@ pub(crate) fn findings(
                 format!("{:.0} kN of own weight only, no `load` lines", c.from)
             }
             Kind::Column => format!("{:.0} kN", c.from),
+            _ if c.measure == "bending" => {
+                format!("{:.0} kNm from the columns or walls it carries", c.from)
+            }
             _ => format!("clear span {:.1} m", c.from / 1000.0),
         };
-        let what = rule_measure(kind);
-        let unit = if kind == Kind::Column { " N/mm2" } else { "" };
+        let what = c.measure;
+        let unit = if what.contains('/') { "" } else { " N/mm2" };
         let word = if up { "max" } else { "min" };
         let msg = format!(
             "pre-sizing: {} {name} is {how}: {what} {:.1}{unit}, {word} {limit} ({from})",
@@ -391,7 +454,7 @@ pub(crate) fn findings(
     };
     // the worst first: lines of several members keep the first message
     let mut slim: Vec<&Checked> = all.iter().filter(|c| c.value > c.max * 1.0001).collect();
-    slim.sort_by(|a, b| b.value.total_cmp(&a.value));
+    slim.sort_by(|a, b| (b.value / b.max).total_cmp(&(a.value / a.max)));
     for c in slim {
         warn(c, "W0518", "slim", c.max, true);
     }

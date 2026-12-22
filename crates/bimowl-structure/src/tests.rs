@@ -323,7 +323,7 @@ fn slab_on_columns_spans_the_diagonal() {
     let (p, path, _) = read(&flat);
     let g = bimowl_geom::build(&p);
     let all = check(&p, &g, &path, &take_down(&p, &g));
-    let slab = worst(&p, &all)[&(Kind::Slab, "S20")];
+    let slab = worst(&p, &all)[&(Kind::Slab, "S20", "span/thickness")];
     // half the diagonal of the clear 5.6 m square, times the root of two
     assert!((slab.from - 5600.0).abs() < 260.0, "{}", slab.from);
 }
@@ -404,4 +404,166 @@ fn gaps_come_before_sizes() {
     };
     assert!(hint("").starts_with("try section"));
     assert!(hint("override L01\n  remove column at B/2\n").starts_with("close the gaps"));
+}
+
+/// A 12 m bay with a beam that carries what stands on it; loads by hand (the beams
+/// weigh next to nothing).
+fn transfer(beam: &str, more: &str) -> String {
+    format!(
+        "building \"T\"\ngrid x A..C at 0 12000 16000\ngrid y 1..2 every 6000\n\
+         level L00 at 0 use low\nlevel L01 at 4000 use up\nlevel L02 at 7000\n\
+         type column C60 section 600x600 material concrete\n\
+         type beam T {beam} material concrete density 1\n\
+         type wall W20 thickness 200 material concrete\n\
+         template low\n  column C60 at A..B/1..2\n\
+         template up\n  beam T along 1 from A to B\n  beam T along 2 from A to B\n{more}"
+    )
+}
+
+#[test]
+fn a_column_may_start_on_a_beam() {
+    // 3 m from A on a 12 m beam: three quarters go to A, one to B
+    let post = "  column C60 at A/1+(3000,0) as up\n";
+    let (p, path, found) = read(&transfer("section 500x1000", post));
+    assert_eq!(found, Vec::<String>::new());
+    let i = p.elements.iter().position(|e| e.name == "up").unwrap();
+    let on = &path.columns.iter().find(|c| c.0 == i).unwrap().1;
+    let On::Element(beam) = on[0] else {
+        panic!("on the ground");
+    };
+    assert_eq!(p.elements[beam].kind(), Kind::Beam);
+
+    let g = bimowl_geom::build(&p);
+    let t = take_down(&p, &g);
+    let up = foot(&p, &t, "L01/column/up").load.sum();
+    let got = |id: &str| {
+        let f = foot(&p, &t, id);
+        f.load.sum() - f.own
+    };
+    assert!((got("L00/column/A-1") - 0.75 * up).abs() < 0.01 * up);
+    assert!((got("L00/column/B-1") - 0.25 * up).abs() < 0.01 * up);
+    assert!(got("L00/column/A-2") < 0.1);
+    assert!(t.lost.sum().abs() < 1e-9);
+    // P a b / l
+    let all = check(&p, &g, &path, &t);
+    let bend = worst(&p, &all)[&(Kind::Beam, "T", "bending")];
+    assert!((bend.from - up * 3.0 * 9.0 / 12.0).abs() < 0.01 * up);
+    // a transfer beam is not told that it is thick for its span
+    assert!(!all.iter().any(|c| c.measure == "span/depth" && c.min > 0.0));
+}
+
+#[test]
+fn a_beam_that_nothing_holds_carries_nothing() {
+    let post = "  column C60 at A/1+(3000,0) as up\n";
+    let src = transfer("section 500x1000", post).replace("A..B/1..2", "A/1..2, B/2");
+    let found = read(&src).2;
+    assert!(
+        found
+            .iter()
+            .any(|f| f.starts_with("W0504 column L01/column/up")),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn transfer_through_a_second_beam_and_over_an_end() {
+    // the cross beam lies in the middle of both long ones, the column in the middle of it
+    let cross = "  beam T from A/1+(6000,0) to A/2+(6000,0) as cross\n  \
+                 column C60 at A/1+(6000,3000) as up\n";
+    let (p, _, found) = read(&transfer("section 500x1000", cross));
+    assert_eq!(found, Vec::<String>::new());
+    let t = take_down(&p, &bimowl_geom::build(&p));
+    let up = foot(&p, &t, "L01/column/up").load.sum();
+    for id in ["A-1", "A-2", "B-1", "B-2"] {
+        let f = foot(&p, &t, &format!("L00/column/{id}"));
+        assert!((f.load.sum() - f.own - up / 4.0).abs() < 0.01 * up, "{id}");
+    }
+    assert_eq!(t.on_beams.len(), 3);
+
+    // 3 m past B: a quarter of the load pulls on A
+    let end = "  column C60 at B/1+(3000,0) as up\n";
+    let src = transfer("section 500x1000", end)
+        .replace("along 1 from A to B", "from A/1 to B/1+(3000,0) as out");
+    let (p, _, found) = read(&src);
+    assert_eq!(found, Vec::<String>::new());
+    let g = bimowl_geom::build(&p);
+    let (path, t) = (path(&p, &g), take_down(&p, &g));
+    let up = foot(&p, &t, "L01/column/up").load.sum();
+    let f = foot(&p, &t, "L00/column/B-1");
+    assert!((f.load.sum() - f.own - 1.25 * up).abs() < 0.01 * up);
+    let all = check(&p, &g, &path, &t);
+    assert!((worst(&p, &all)[&(Kind::Beam, "T", "bending")].from - 3.0 * up).abs() < 0.01 * up);
+}
+
+#[test]
+fn a_bearing_wall_may_stand_along_a_beam() {
+    let wall = "  wall W20 from A/1+(3000,0) to A/1+(9000,0) as w\n";
+    let (p, _, found) = read(&transfer("section 500x1000", wall));
+    assert_eq!(found, Vec::<String>::new());
+    let t = take_down(&p, &bimowl_geom::build(&p));
+    let w = foot(&p, &t, "L01/wall/w").load.sum();
+    let a = foot(&p, &t, "L00/column/A-1");
+    assert!((a.load.sum() - a.own - w / 2.0).abs() < 0.01 * w);
+}
+
+#[test]
+fn bending_rule_and_its_own_limit() {
+    let src = |beam: &str, more: &str| {
+        format!(
+            "{}{more}\nload * dead 4 live 6\n",
+            transfer(
+                beam,
+                "  column C60 at A/1+(6000,0) as up\nlevel L03 at 10000 use roof\n\
+                 type slab S20 thickness 200 material concrete\ntemplate roof\n  slab S20 within A/1 .. B/2\n"
+            )
+            .replace("level L02 at 7000\n", "")
+        )
+    };
+    let said = |s: String| {
+        let l = MemLoader([("m.bimowl".to_string(), s)].into());
+        let m = load_sources("m.bimowl", &l);
+        let p = m.project.unwrap_or_else(|| panic!("{:?}", m.diags));
+        let v = warnings(&p, &bimowl_geom::build(&p), &m.origins);
+        let v: Vec<String> = v
+            .iter()
+            .filter(|d| d.message.contains("bending"))
+            .map(|d| {
+                format!(
+                    "{} {} | {}",
+                    d.code,
+                    d.message,
+                    d.hint.as_deref().unwrap_or("")
+                )
+            })
+            .collect();
+        v
+    };
+    let slim = said(src("section 400x800", ""));
+    assert_eq!(slim.len(), 1, "{slim:?}");
+    assert!(
+        slim[0].starts_with("W0518")
+            && slim[0].contains("kNm from the columns")
+            && slim[0].contains("rule beam bending max … for T"),
+        "{slim:?}"
+    );
+    assert_eq!(said(src("section 1000x2000", "")), Vec::<String>::new());
+    assert_eq!(
+        said(src("section 400x800", "rule beam bending max 900")),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn analytical_column_on_a_beam() {
+    let (_, a, down) = frame_of(&transfer(
+        "section 500x1000",
+        "  column C60 at A/1+(3000,0) as up\n",
+    ));
+    assert_eq!(a.loose(), Vec::<usize>::new());
+    let cut = a
+        .members
+        .iter()
+        .filter(|m| m.name.starts_with("L01/beam/1"));
+    assert_eq!(cut.count(), 2);
+    same_total(&a, &down);
 }

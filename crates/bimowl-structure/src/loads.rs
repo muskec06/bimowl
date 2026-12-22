@@ -4,7 +4,8 @@
 //! or bearing wall below it, and from there down to the ground. Loads are as the model states
 //! them, without any factor; no wind, no earthquake, no continuity (D-009).
 
-use crate::{Body, SEAT, TOUCH, away, body, posts};
+use crate::transfer::{Beams, OnBeam, Way};
+use crate::{Body, On, Path, SEAT, TOUCH, at, away, body, posts};
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, density};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
@@ -67,6 +68,8 @@ pub struct TakeDown {
     pub feet: Vec<Foot>,
     /// What everything else hands to the feet, in model order.
     pub given: Vec<Given>,
+    /// What columns and bearing walls put on transfer beams, from the top down.
+    pub on_beams: Vec<OnBeam>,
     /// Everything that is not on the ground itself; it equals the load of the feet on the ground
     /// plus `lost`.
     pub total: Weight,
@@ -194,6 +197,11 @@ impl<'a> Near<'a> {
 
 /// Follows the loads down; `g` as for [`crate::path`].
 pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
+    take_down_on(p, g, &crate::path(p, g))
+}
+
+/// [`take_down`] when the load path is known.
+pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
     let posts = posts(p, g);
     let mut out = TakeDown::default();
     let Some(ground) = posts.iter().map(|b| b.z0).reduce(f64::min) else {
@@ -305,6 +313,21 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
             load,
         }));
     }
+    let is_beam = |i: &usize| p.elements[*i].kind() == Kind::Beam;
+    let held: HashMap<usize, Vec<usize>> = path
+        .columns
+        .iter()
+        .chain(&path.walls)
+        .map(|(i, on)| {
+            let on = on.iter().filter_map(|x| match x {
+                On::Element(o) => Some(*o),
+                On::Ground => None,
+            });
+            (*i, on.filter(is_beam).collect::<Vec<_>>())
+        })
+        .filter(|x| !x.1.is_empty())
+        .collect();
+    let beams = (!held.is_empty()).then(|| Beams::new(p, g, path));
     // from the top down: what stands on others hands everything on
     let mut order: Vec<usize> = (0..posts.len()).collect();
     order.sort_by(|a, b| posts[*b].z0.total_cmp(&posts[*a].z0));
@@ -312,6 +335,41 @@ pub fn take_down(p: &Project, g: &Geometry) -> TakeDown {
         let b = &posts[k];
         if grounded(b.z0) {
             continue;
+        }
+        if let (Some(on), Some(beams)) = (held.get(&b.i), &beams) {
+            let mut way = Way::default();
+            if b.kind == Kind::Column {
+                beams.stand(on, at(b.low, b.high, 0.5), 1.0, &mut way);
+            } else {
+                let whole: f64 = b.plan.iter().map(|s| s.area()).sum();
+                for (q, a) in b.plan.iter().flat_map(|s| pieces(s)) {
+                    let far = |i: &usize| beams.body(*i).map_or(f64::MAX, |b| away_from(q, b));
+                    let near = on.iter().min_by(|x, y| far(x).total_cmp(&far(y)));
+                    if let Some(i) = near {
+                        beams.follow(*i, q, a / whole, &mut way);
+                    }
+                }
+            }
+            if !way.feet.is_empty() {
+                let (l, up) = (load[k], area[k].1);
+                for (i, share) in way.feet {
+                    if let Some(&o) = rank.get(&i) {
+                        load[o].add(l, share);
+                        area[o].1 += up * share;
+                    }
+                }
+                for (beam, x, share) in way.on {
+                    let mut part = Weight::default();
+                    part.add(l, share);
+                    out.on_beams.push(OnBeam {
+                        beam,
+                        x,
+                        from: b.i,
+                        load: part,
+                    });
+                }
+                continue;
+            }
         }
         let foot = below(b.z0, SEAT);
         // a column goes to the column under it before any wall beside it
