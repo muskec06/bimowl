@@ -50,13 +50,13 @@ Rules: CLAUDE.md → "Session routine".
 | [05b-review-fixes](steps/phase-10/05b-review-fixes.md) | done | 8a8dc09 |
 | [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | done | 8ba44f3 |
 | [05da-wall-layers](steps/phase-10/05da-wall-layers.md) | done | 1ecbca1 |
-| [05db-finishes-in-the-model](steps/phase-10/05db-finishes-in-the-model.md) | done | PLACE05DB |
+| [05db-finishes-in-the-model](steps/phase-10/05db-finishes-in-the-model.md) | done | f654fef |
 | [05e-facades](steps/phase-10/05e-facades.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-10/05db-finishes-in-the-model — done (PLACE05DB)
+### phase-10/05db-finishes-in-the-model — done (f654fef)
 - What exists: crates/bimowl-geom/src/layers.rs (`Strip`, `Item.layers`, `layer_bodies`, `Slabs::headroom`, ceilings as `parts` of the space); `fill_wall` in bimowl-draw, layers A-WALL-LAYR and A-CLNG; `coverings`, `laid` (IfcMaterialLayerSetUsage) in bimowl-ifc; W0526 in bimowl-lint
 - Changed: straight layered walls have a placement along their centre line in IFC; floor and ceiling finishes leave out slab openings
 - Checked: scripts/ifc-validate.py compares ceilings in the IfcOpenShell kernel with `qto --by layer`, and body and layer usage of each wall and slab
