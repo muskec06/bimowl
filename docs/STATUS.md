@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-load-path](steps/phase-9/01-load-path.md) | done | eb7f671 |
-| [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | done | PENDING902 |
+| [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | done | 046152b |
 | [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | pending | |
 | [04-analytical-model](steps/phase-9/04-analytical-model.md) | pending | |
 | [05-structure-eval](steps/phase-9/05-structure-eval.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-9/02-tributary-areas — done (PENDING902)
+### phase-9/02-tributary-areas — done (046152b)
 - What exists: `load <use>|* live … dead … [on <levels>]` (core `Project.loads`), `density` on types (`Types.density`, `model::density(word)`); structure loads.rs `take_down(p, g) -> TakeDown{feet: Vec<Foot{element, area, area_above, load: Weight, on_ground}>, total, lost, bare, unknown}`; `bimowl structure --loads [--json]`, MCP `loads`
 - Next step will use: `Foot.load.sum()` over the column's section, `Path.beams` ends for spans, `Path.slabs[].on` and `away` for slab spans, brief `Subject`
 - Run: `cargo run -q --release -p bimowl-cli -- structure examples/residential-6 --loads`
