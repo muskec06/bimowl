@@ -11,7 +11,7 @@ format (`byteStride` missing); that is fixed and every example is checked in CI.
 | phase-8/02b-curtain-walls | 652fedc | Curtain wall as a wall type; tower-30 has them instead of 2,744 windows. |
 | phase-8/03a-looks | f9c9ff5 | `look` lines for types and wall sides; PBR materials; GLB validated in CI. |
 | phase-8/03b-site | 88c9a22 | Plot, streets, neighbours and location; IFC has latitude, longitude, true north. |
-| phase-8/04a-shots | PENDING04A | Cameras by side, room or grid point, with our own sun position. |
+| phase-8/04a-shots | b3f5e52 | Cameras by side, room or grid point, with our own sun position. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

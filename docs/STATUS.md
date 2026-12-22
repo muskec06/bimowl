@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | done | 652fedc |
 | [03a-looks](steps/phase-8/03a-looks.md) | done | f9c9ff5 |
 | [03b-site](steps/phase-8/03b-site.md) | done | 88c9a22 |
-| [04a-shots](steps/phase-8/04a-shots.md) | done | PENDING04A |
+| [04a-shots](steps/phase-8/04a-shots.md) | done | b3f5e52 |
 | [04b-shot-previews](steps/phase-8/04b-shot-previews.md) | pending | |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
 | [06-material-library](steps/phase-8/06-material-library.md) | pending | |
@@ -45,7 +45,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-8/04a-shots — done (PENDING04A)
+### phase-8/04a-shots — done (b3f5e52)
 - What exists: core model/shot.rs `Shot{name, stand, lens}`, `Stand`, `Compass`, `Tour`; geom `shots::camera(p, g, shot) -> Option<Camera>` (`project`, `right`, `aspect`, `shift`), `blocked`, `sees_building`; geom `sun::position`; `bimowl shots`; W0511 to W0513
 - Next step will use: `Camera::project` (x right, y up in picture widths, depth), svg.rs `Face.plane`, `front`, `cut`, `paint_order`, glb `shapes`, `site`
 - Run: `cargo run -q -p bimowl-cli -- shots examples/house`
