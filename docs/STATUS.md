@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01g-curved-beams](steps/phase-10/01g-curved-beams.md) | done | 7379e9e |
 | [01h-inclined-columns](steps/phase-10/01h-inclined-columns.md) | done | e8ac572 |
 | [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | done | d7a9aa5 |
-| [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | done | PENDING01J |
+| [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | done | f9cfadd |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01j-curved-ramps — done (PENDING01J)
+### phase-10/01j-curved-ramps — done (f9cfadd)
 - What exists: `Ramp::rise`, `Project::ramp_track`; `Slope::{line, sides, arcs, winding}` in bimowl-geom; `chain` puts cut pieces together in sections; `winding` in ifcin recover.rs finds the arc again; tests/fixtures/winding
 - Next step will use: `Item::worn` and the material looks (glb lib.rs `Solid`, `worn`), shots and tours, for a GLB a renderer can take
 - Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/winding`
