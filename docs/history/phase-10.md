@@ -144,3 +144,41 @@
 - Run: `cargo run -q -p bimowl-cli -- qto examples/office --by layer`
 - Decision: D-096
 - Open: finishes have no body and no weight; the order of layers in IFC does not follow the outside yet
+
+### phase-10/05db-finishes-in-the-model — done (f654fef)
+- What exists: crates/bimowl-geom/src/layers.rs (`Strip`, `Item.layers`, `layer_bodies`, `Slabs::headroom`, ceilings as `parts` of the space); `fill_wall` in bimowl-draw, layers A-WALL-LAYR and A-CLNG; `coverings`, `laid` (IfcMaterialLayerSetUsage) in bimowl-ifc; W0526 in bimowl-lint
+- Changed: straight layered walls have a placement along their centre line in IFC; floor and ceiling finishes leave out slab openings
+- Checked: scripts/ifc-validate.py compares ceilings in the IfcOpenShell kernel with `qto --by layer`, and body and layer usage of each wall and slab
+- Next step will use: `Item.layers`, `outside()`/`Faces`, `Curtain` in bimowl-core
+- Run: `cargo run -q -p bimowl-cli -- draw examples/office --section S1 -o /tmp/s.svg`
+- Decision: D-097
+- Open: curved layered walls have the order in their type only; finishes have no weight; our IFC import does not read coverings
+
+## Phase 10 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [00-autocad-opens-dxf](../steps/phase-10/00-autocad-opens-dxf.md) | done | a6d756c |
+| [00b-plan-labels](../steps/phase-10/00b-plan-labels.md) | done | f734250 |
+| [01-one-verdict](../steps/phase-10/01-one-verdict.md) | done | e1158fb |
+| [01b-transfer-beams](../steps/phase-10/01b-transfer-beams.md) | done | 6c2b614 |
+| [01ca-ramp](../steps/phase-10/01ca-ramp.md) | done | ac47fff |
+| [01cb-parking-bays](../steps/phase-10/01cb-parking-bays.md) | done | b62c688 |
+| [01d-podium-example](../steps/phase-10/01d-podium-example.md) | done | 9bc5df4 |
+| [01e-round-outlines](../steps/phase-10/01e-round-outlines.md) | done | 6d50585 |
+| [01f-curved-walls](../steps/phase-10/01f-curved-walls.md) | done | 6b0dc12 |
+| [01g-curved-beams](../steps/phase-10/01g-curved-beams.md) | done | 7379e9e |
+| [01h-inclined-columns](../steps/phase-10/01h-inclined-columns.md) | done | e8ac572 |
+| [01i-pitched-roofs](../steps/phase-10/01i-pitched-roofs.md) | done | d7a9aa5 |
+| [01j-curved-ramps](../steps/phase-10/01j-curved-ramps.md) | done | f9cfadd |
+| [02-renderer-export](../steps/phase-10/02-renderer-export.md) | done | 3eb7bba |
+| [03-dwg-converter](../steps/phase-10/03-dwg-converter.md) | done | 3f27ed2 |
+| [04-autolisp](../steps/phase-10/04-autolisp.md) | done | c14350b |
+| [05-revit-bridge](../steps/phase-10/05-revit-bridge.md) | done | ac4c89a |
+| [05b-review-fixes](../steps/phase-10/05b-review-fixes.md) | done | 8a8dc09 |
+| [05c-live-runs-on-shapes](../steps/phase-10/05c-live-runs-on-shapes.md) | done | 8ba44f3 |
+| [05da-wall-layers](../steps/phase-10/05da-wall-layers.md) | done | 1ecbca1 |
+| [05db-finishes-in-the-model](../steps/phase-10/05db-finishes-in-the-model.md) | done | f654fef |
+| [05ea-panels](../steps/phase-10/05ea-panels.md) | done | d6cbd19 |
+| [05eb-ribbon-windows](../steps/phase-10/05eb-ribbon-windows.md) | done | 02aa5e1 |
+| [06-phase-11-plan](../steps/phase-10/06-phase-11-plan.md) | done | PENDING1006 |

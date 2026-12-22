@@ -108,6 +108,9 @@ override L00
 
 Roofs, on the top level: `slab S20 within A/1 .. D/3 fall 33 north south eaves 500 as roof` (sides it falls to: one, two
 or four), gable walls `wall W20 along A, D under roof`.
+Faces: `type wall CW thickness 150 material glass every 1500 panels clear x3, dark spandrel 500 dark` (your own looks in a
+row, declared first: `look clear colour "9ec9e2" opacity 0.4` is glass), ribbon `type window RB height 1500 every 1500 sill 900`, then `window RB along 1, D` (whole walls, round the corner);
+rooms `finish wc floor tile walls tile`, `finish office ceiling board drop 400`. `facade` and `qto --by layer` list them.
 More forms: `grid x A B C at 0 7500 16500`, `column C60 at B..G/2..5 rotate 45`,
 `column C60 at B/1+(0,1500) lean 1500 south` (foot at the point, head 1500 further south; two of them make a V),
 `slab S25 outline A/1 C/1 C/3 A/3 as odd`, `outline A/1 arc 2000 C/1 C/3 A/3` (the edge after A/1 bows

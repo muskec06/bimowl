@@ -1,0 +1,11 @@
+{"start": null, "model": ".", "max_calls": 30,
+ "expect": [
+  ["qto --by layer", "(?m)^render\\S* on wall"],
+  ["qto --by layer", "(?mi)^\\S*(wool|eps|xps|insul)\\S* on wall"],
+  ["qto --by layer", "(?m)^\\S*(board|gypsum)\\S* on wall"],
+  ["qto --by layer", "(?m)^\\S*(board|gypsum)\\S* on ceiling"],
+  ["qto --by layer", "(?mi)^\\S*(tile|ceramic)\\S* on floor"],
+  ["qto --by layer", "(?mi)^\\S*(tile|ceramic)\\S* on walls"],
+  ["facade", "(?mi)^type .*glass (?!0).*dark"],
+  ["show */window/*", "(?:window \\S+-\\d{4,5} at[\\s\\S]*){3}"]
+ ]}
