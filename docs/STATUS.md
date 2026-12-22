@@ -33,12 +33,12 @@ Rules: CLAUDE.md → "Session routine".
 | [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | done | 046152b |
 | [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | done | 2e44bb3 |
 | [04-analytical-model](steps/phase-9/04-analytical-model.md) | done | 944a17c |
-| [05-structure-eval](steps/phase-9/05-structure-eval.md) | done | PENDING905 |
+| [05-structure-eval](steps/phase-9/05-structure-eval.md) | done | 0192eff |
 | [06-phase-10-plan](steps/phase-9/06-phase-10-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-9/05-structure-eval — done (PENDING905)
+### phase-9/05-structure-eval — done (0192eff)
 - What exists: eval task office-frame (own start, `expect` with flags such as `structure --loads`), 1 reference and 4 live runs; `outcome` lines (`eval-live.py failed`); `edit --new` with several lines; `test` ends with the cost against its limit; size hints say to close gaps first; closed pipe ends quietly (exit 141)
 - Next step will use: docs/PROJECT.md §5 phase 10 row, docs/reports/TEMPLATE.md (phase-end report)
 - Run: `python3 scripts/eval.py office-frame --verbose`
