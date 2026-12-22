@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Corner tower"
+prices "sample.prices"
+require levels = 10
+require height <= 36 m
+require grid x spacing >= 8 m
+require parking >= 28
+require elements ramp >= 1
+require space type retail area >= 750 m2
+require space type office area >= 3400 m2
+require elements stair >= 9
+require structure warnings = 0
+require cost <= 55000000

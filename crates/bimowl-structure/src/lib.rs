@@ -497,7 +497,10 @@ pub fn findings(p: &Project, path: &Path, origins: &[(String, u32, u32)]) -> Vec
                     "column {} stands on no column or bearing wall{also}",
                     id(*i)
                 ),
-                "add the column below, or carry it on a transfer beam under this floor",
+                &format!(
+                    "add the column below, or on {} a beam under it that runs from column to column",
+                    p.elements[*i].level
+                ),
             );
         }
     }

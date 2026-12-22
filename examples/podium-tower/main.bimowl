@@ -1,0 +1,183 @@
+# Two parking levels under a wide podium, a set-back tower with a cut corner, and two
+# floors set back once more: their south columns start on transfer beams.
+building "Podium and tower"
+let bay = 8400                      # three cars of 2500 between two columns
+grid x A..H every bay
+grid y 1..6 every 8200
+
+level B2 at -6600 use parking
+level B1 at -3300 use parking
+level L00 at 0 use podium
+level L01 at 5000 use podium
+level L02 at 9500 use tower
+levels L03..L10 from 13100 step 3400 use tower
+levels L11..L12 from 40300 step 3400 use top
+level RF at 47100 use roof
+
+type wall   W30 thickness 300 material concrete
+type wall   W20 thickness 200 material concrete
+type wall   CW  thickness 150 material glass mullion 50 every 1400 spandrel 600
+type slab   S30 thickness 300 material concrete
+type column C90 section 900x900 material concrete
+type column C70 section 700x700 material concrete
+type column C60 section 600x600 material concrete
+type column C50 section 500x500 material concrete
+type beam   B50 section 500x650 material concrete
+type beam   B60 section 500x800 material concrete
+type beam   T70 section 700x1000 material concrete      # carries the columns of the top floors
+type door   D90 size 900x2100
+type railing R11 height 1100 infill glass material steel
+rule column stress max 16           # C40 concrete: 0.4 x 40, a rule of thumb
+load * live 3.0 dead 1.5            # kN/m2, example values
+load parking live 2.5 dead 0.5
+
+region core within D/3 .. E/4 inset 600
+region lift of core west 3400
+region stair-well of core without lift north 2000
+region flight of stair-well south 800 inset 600x0
+region drive within A/1 .. H/2 south 4100
+region service within A/1 .. H/2 north 4100
+
+# A ramp along the south wall goes up from B to E on both levels; cars go round in between.
+template parking
+  slab S30 within A/1 .. H/6
+  column C60 at */*
+  wall W30 along 1, 6
+  wall W30 along A, H
+  ramp width 3400 from B/1+(0,2250) to E/1+(0,2250) as car
+  wall W20 from B/1+(0,4050) to E/1+(0,4050) as ramp-side
+  parking along 2 from B to G offset -4000 aisle north
+  parking along 3 from B to G offset 4100 aisle south
+  parking along 4 from B to G offset -4100 aisle north
+  parking along 5 from B to G offset 4100 aisle south
+  space parking within A/1 .. H/6
+
+template podium
+  slab S30 within A/1 .. H/6
+  column C60 at */*
+  beam B50 along *
+  wall CW along 1, 6
+  wall CW along A, H
+
+template tower
+  slab S30 outline C/2 F/2 F/4 E/5 C/5 as plate
+  column C70 at C..E/2..5
+  column C70 at F/2..4
+  beam B50 along 2, 3, 4 from C to F
+  beam B50 along 5 from C to E
+  beam B50 along C, D, E from 2 to 5
+  beam B50 along F from 2 to 4
+  beam B60 from F/4 to E/5 as cut
+  wall CW along 2 from C to F
+  wall CW along F from 2 to 4
+  wall CW from F/4 to E/5 as cut
+  wall CW along 5 from C to E
+  wall CW along C from 2 to 5
+  space office within C/2 .. F/3
+  space office within C/3 .. D/4
+  space office within E/3 .. F/4
+  space office outline C/4 F/4 E/5 C/5 as north
+
+# The top two floors stand half a bay back from the south.
+template top
+  column C50 at C..F/2+(0,4100) as south
+  column C50 at C..E/3..5
+  column C50 at F/3..4
+  beam B50 from C/2+(0,4100) to F/2+(0,4100) as south
+  beam B50 along 3, 4 from C to F
+  beam B50 along 5 from C to E
+  beam B50 along C, D, E from 3 to 5
+  beam B50 along F from 3 to 4
+  beam B60 from F/4 to E/5 as cut
+  wall CW from C/2+(0,4100) to F/2+(0,4100) as south
+  wall CW from F/2+(0,4100) to F/4 as east
+  wall CW from F/4 to E/5 as cut
+  wall CW along 5 from C to E
+  wall CW from C/5 to C/2+(0,4100) as west
+  space office within C/2+(0,4100) .. F/3 as south
+  space office within C/3 .. D/4
+  space office within E/3 .. F/4
+  space office outline C/4 F/4 E/5 C/5 as north
+
+template roof
+  slab S30 outline C/2+(0,4100) F/2+(0,4100) F/4 E/5 C/5 as plate
+  beam B50 from C/2+(0,4100) to F/2+(0,4100) as south
+  beam B50 along 3, 4 from C to F
+  beam B50 along 5 from C to E
+  beam B50 along F from 3 to 4
+  beam B60 from F/4 to E/5 as cut
+  void within lift
+  void within stair-well
+
+override B2..L12                    # the core goes all the way up
+  wall W30 loop core
+  wall W20 from lift.se to lift.ne as core-mid
+  stair width 1100 from flight.w to flight.e as st
+  door D90 in core.1 at 1400 as lift
+  door D90 in core.1 at 5000 as st
+  space service within D/3 .. E/4
+override B1..L12
+  void within lift
+  void within stair-well
+
+override B2..B1                     # thicker columns where the tower stands
+  replace column at C..F/2..5 with C90
+override B1..L00                    # the ramp needs its height
+  void within B/1+(6500,550) .. E/1+(0,3950) as car
+override B1
+  beam B50 along *
+  remove beam C.1-2, D.1-2
+
+override L00
+  replace column at C..F/2..5 with C90
+  remove beam C.1-2, D.1-2
+  wall W20 along 2
+  opening on H between 1 and 2 at 600 size 3500x2800 as gate
+  door D90 on 2 between A and B as service
+  door D90 on 6 between D and E as entrance
+  space drive within drive
+  space service within service as back
+  space retail within A/2 .. C/6 as west
+  space retail within F/2 .. H/6 as east
+  space lobby within C/4 .. F/6
+  space retail within C/2 .. F/3 as south
+  space lobby within C/3 .. D/4 as passage-w
+  space lobby within E/3 .. F/4 as passage-e
+override L01
+  replace column at C..F/2..5 with C90
+  space office within A/1 .. H/3 as south
+  space office within A/3 .. D/4 as west
+  space office within E/3 .. H/4 as east
+  space office within A/4 .. H/6 as north
+
+override L02                        # the podium roof is a terrace around the tower
+  remove slab plate
+  slab S30 within A/1 .. H/6
+  beam B50 along 1, 6
+  beam B50 along A, B, G, H
+  beam B50 along 2, 3, 4, 5 from A to C
+  beam B50 along 2, 3, 4, 5 from F to H
+  beam B50 along C, D, E, F from 1 to 2
+  beam B50 along C, D, E, F from 5 to 6
+  beam B50 along 5 from E to F
+  beam B50 along F from 4 to 5
+  railing R11 along 1, 6 offset 0
+  railing R11 along A, H
+  door D90 on C between 3 and 4 as terrace
+override L11                        # the full plate of the tower; its south columns stand on beams
+  slab S30 outline C/2 F/2 F/4 E/5 C/5 as plate
+  beam B50 along 2 from C to F
+  beam T70 along C, D, E, F from 2 to 3 as set
+  remove beam south
+  railing R11 along 2 from C to F
+  railing R11 from C/2+(0,4100) to C/2 as west
+  railing R11 from F/2 to F/2+(0,4100) as east
+  door D90 in south at 2000 as terrace
+override L12
+  slab S30 outline C/2+(0,4100) F/2+(0,4100) F/4 E/5 C/5 as plate
+
+section S1 along D offset 3000 from 1 to 6
+section S2 along 1 offset 2250 from A to H
+site latitude 41.01 longitude 28.98 zone 3
+site ground 12000 at -150 look paving
+shot corner from ne sun 06-21 17:00

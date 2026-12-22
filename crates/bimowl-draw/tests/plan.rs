@@ -51,7 +51,7 @@ fn tower_floor_counts() {
 
 #[test]
 fn every_cut_wall_once() {
-    for ex in ["house", "residential-6", "tower-30"] {
+    for ex in ["house", "podium-tower", "residential-6", "tower-30"] {
         let (p, g) = load(ex);
         for lv in &p.levels {
             let z = lv.elevation + CUT;
@@ -210,6 +210,7 @@ fn labels_do_not_collide() {
     for ex in [
         "house",
         "residential-6",
+        "podium-tower",
         "tower-30",
         "../tests/fixtures/ramp",
     ] {
@@ -255,4 +256,11 @@ fn a_ramp_leans_in_section_and_says_its_slope_in_plan() {
             .iter()
             .all(|s| matches!(s, Shape::Polygon(q) if q.len() == 4))
     );
+}
+
+#[test]
+fn a_set_back_floor_keeps_the_scale_of_the_floors_below() {
+    let (p, g) = load("podium-tower");
+    let n = |l: &str| bimowl_draw::svg::scale(&plan(&p, &g, l, CUT).unwrap());
+    assert_eq!([n("B1"), n("L00"), n("L02"), n("L11")], [250.0; 4]);
 }

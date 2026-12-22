@@ -715,7 +715,7 @@ mod tests {
 
     #[test]
     fn shots_are_painted_as_the_camera_sees_them() {
-        let seen = ["house", "residential-6", "tower-30"].map(wrong_shots);
+        let seen = ["house", "podium-tower", "residential-6", "tower-30"].map(wrong_shots);
         // hundreds of thin mullions one behind the other leave more edges than the axonometry
         let fine = |[bad, wide, all]: &[usize; 3]| bad * 400 <= *all && wide * 100_000 <= *all;
         assert!(
@@ -727,7 +727,7 @@ mod tests {
     /// Small faces are left out, but never a piece of the building.
     #[test]
     fn leaving_out_small_faces_does_not_show() {
-        let seen = ["house", "residential-6", "tower-30"].map(lost);
+        let seen = ["house", "podium-tower", "residential-6", "tower-30"].map(lost);
         assert!(
             seen.iter().all(|[bad, all]| bad * 1000 <= *all),
             "differ, all: {seen:?}"
@@ -755,8 +755,8 @@ mod tests {
 
     #[test]
     fn the_painted_picture_is_what_the_viewer_sees() {
-        let seen =
-            [false, true].map(|s| ["house", "residential-6", "tower-30"].map(|m| wrong(m, s)));
+        let seen = [false, true]
+            .map(|s| ["house", "podium-tower", "residential-6", "tower-30"].map(|m| wrong(m, s)));
         let fine = |[bad, wide, all]: &[usize; 3]| bad * 1000 <= *all && *wide == 0;
         assert!(
             seen.iter().flatten().all(fine),

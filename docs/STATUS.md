@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/01d-podium-example
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/02-renderer-export
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01b-transfer-beams](steps/phase-10/01b-transfer-beams.md) | done | 6c2b614 |
 | [01ca-ramp](steps/phase-10/01ca-ramp.md) | done | ac47fff |
 | [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | done | b62c688 |
-| [01d-podium-example](steps/phase-10/01d-podium-example.md) | pending | |
+| [01d-podium-example](steps/phase-10/01d-podium-example.md) | done | PENDING01D |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
@@ -43,6 +43,14 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/01d-podium-example — done (PENDING01D)
+- What exists: examples/podium-tower (16 levels, ramps, bays, cut corner, transfer beams) in check.sh, CI and the tests over examples; evals/tasks/podium-new; `seen_file` in scripts/eval-live.py; W0502 knows ramps; `Drawing::bounds` and section bubbles fixed
+- Next step will use: bimowl-glb writer, examples/podium-tower as test model
+- Run: `cargo run -q -p bimowl-cli -- test examples/podium-tower --final`
+- Decision: D-083
+- Open: live runs on podium-new: Sonnet 1 of 2 (the failure is a lost record, not the design), Haiku 0 of 2 (parking layout; first run also the transfer beams, before the W0504 hint named the level); `check` does not see whether a car can turn into a ramp; tower-30 reaches its stairs through the lift shaft
+- Open: what such buildings still need, with estimates, is in docs/steps/phase-10/06-phase-11-plan.md
 
 ### phase-10/01cb-parking-bays — done (b62c688)
 - What exists: `Kind::Parking`, `Parking` (model/element.rs); crates/bimowl-geom/src/parking.rs (`bays`, `aisle`); W0522, W0523; layer A-PRKG; `require parking >= N`; the row in tests/fixtures/ramp
@@ -57,13 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/ramp`
 - Decision: D-081; 01c split into 01ca and 01cb
 - Open: no "down" mark on the upper plan; walls and columns seen through a ramp in section are not hidden; not opened in Revit or AutoCAD yet
-
-### phase-10/01b-transfer-beams — done (6c2b614)
-- What exists: crates/bimowl-structure/src/transfer.rs (`Beams::follow`, `moments`, `OnBeam`), `take_down_on`, `TakeDown::on_beams`; `Rule::measure`, `rule_measures`; clash rule for a column on a beam's line
-- Next step will use: `Stair` in crates/bimowl-core/src/model/element.rs, lang/parser.rs and resolve/elements.rs, bimowl-geom, bimowl-draw `ups`, bimowl-ifc stairs, `region`
-- Run: `cargo test -q -p bimowl-structure`
-- Decision: D-080
-- Open: shear and the floor on a transfer beam are not looked at; live agents have not used one yet (01d)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

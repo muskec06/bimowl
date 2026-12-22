@@ -107,9 +107,14 @@ override L00
 
 More forms: `grid x A B C at 0 7500 16500`, `column C60 at B..G/2..5 rotate 45`,
 `slab S25 outline A/1 C/1 C/3 A/3 as odd`, `beam B50 from A/1 to C/3 as diag` (`drop 100`),
-`stair ... up to L02`, `void within ... in A-1.H-6 as lift`, `import "types.bimowl"`,
+`stair ... up to L02`,
+`ramp width 3500 from B/1+(0,2200) to E/1+(0,2200) as car` (up to the next level, at most 15 %, 2100 mm
+clear above it: give it a void and keep beams away), `parking along 2 from B to G aisle north [6000]
+[offset -4000]` (a row of 2500x5000 bays; those that fit between columns are counted for you), `void within ... in A-1.H-6 as lift`, `import "types.bimowl"`,
 `remove column at B..G/2..5`, `remove space off` (names: `core` matches `core.1`, `1` matches
 `1.A-D`). A stair needs a slab void above it. Doors and windows need a wall on their axis.
+A column may start on a beam where a floor is set back: give that beam a deeper type, on the level
+the column stands on.
 
 ## Brief and price book
 
@@ -122,6 +127,7 @@ require space type bedroom area >= 50 m2
 require elements door >= 6
 require level L00..L01 count window >= 4
 require wall material masonry net_side_area >= 200 m2
+require parking >= 60                 # bays that fit, not rows
 require structure warnings = 0        # load path and pre-sizing
 require cost <= 700000
 ```

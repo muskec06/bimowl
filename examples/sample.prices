@@ -11,6 +11,7 @@ item CONC-COL   "Reinforced concrete columns"      unit m3  price 4200
 item CONC-BEAM  "Reinforced concrete beams"        unit m3  price 4100
 item DOOR       "Doors, supply and fit"            unit pcs price 5000
 item WINDOW     "Windows, supply and fit"          unit m2  price 3500
+item RAMP       "Car ramp, concrete slab"          unit m3  price 5000
 item STAIR      "Stair flight, concrete"           unit pcs price 60000
 item SCREED     "Floor screed and finish"          unit m2  price 700
 item RAILING    "Steel railings"                   unit m   price 2500
@@ -24,6 +25,7 @@ map CONC-COL   column material concrete measure volume
 map CONC-BEAM  beam   material concrete measure volume
 map DOOR       door   measure count
 map WINDOW     window measure area
+map RAMP       ramp   measure volume
 map STAIR      stair  measure count
 map RAILING    railing measure length
 map SCREED     space  measure area

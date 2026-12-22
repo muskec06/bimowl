@@ -55,6 +55,7 @@ def prepare(task, run, agent, ws):
         shutil.copytree(ROOT / meta["start"], ws)
     shutil.copy(TASKS / task / "brief.req", ws / "brief.req")
     shutil.copy(ROOT / "examples" / "sample.prices", ws / "sample.prices")
+    seen_file(ws).write_text(json.dumps(models(ws)))
     log = RUNS / task / f"{run}.jsonl"
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(json.dumps({"type": "meta", "task": task, "agent": agent}) + "\n")
@@ -75,7 +76,32 @@ Paths are relative to that directory. Use as few calls as you can.
 {(TASKS / task / "task.md").read_text(encoding="utf-8")}""")
 
 
+def seen_file(ws):
+    """Where the last known text of the workspace's models is kept (beside it, not in it)."""
+    return ws.parent / f".{ws.name}.seen"
+
+
+def models(ws):
+    return {str(f.relative_to(ws)): f.read_text(encoding="utf-8", errors="replace")
+            for f in sorted(ws.rglob("*.bimowl"))}
+
+
 def shim(log, argv):
+    """One recorded call. A model changed by other means (sed, an editor) since the last one is
+    recorded first, as the write it was, so that the replay has the same model."""
+    ws = Path.cwd()
+    seen = seen_file(ws)
+    before = json.loads(seen.read_text()) if seen.exists() else models(ws)
+    for path, text in models(ws).items():
+        if before.get(path) != text:
+            append(log, {"type": "call", "tool": "write_file", "outside": True,
+                         "arguments": {"path": path, "content": text}})
+    code = call(log, argv)
+    seen.write_text(json.dumps(models(ws)))
+    return code
+
+
+def call(log, argv):
     if not argv:
         print("bw: give a command (read, write, check, test, clash, ...)")
         return 2

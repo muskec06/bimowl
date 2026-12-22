@@ -44,7 +44,8 @@ Commands: `python3 scripts/eval.py [task ...]`, `--verbose` prints every tool re
 `python3 scripts/eval-live.py prepare <task> <run> <agent> <dir>` builds a workspace with a
 `./bw` command and prints the agent's prompt (docs/AGENT-PROMPT.md prompt + tool notes +
 task). The agent may only call `./bw read|write|<bimowl command>`; every call is recorded in
-evals/runs/<task>/<run>.jsonl. `eval-live.py finish <task> <run> <total_tokens>` adds the
+evals/runs/<task>/<run>.jsonl. A model edited by other means (`sed`) is recorded as a write marked
+`outside` at the next `./bw` call and counts as a call. `eval-live.py finish <task> <run> <total_tokens>` adds the
 token total the runner reported. Current live runs use Claude Code subagents (Haiku,
 Sonnet) on the owner's plan, not a paid API; their token totals include the subagent's own
 system prompt and tool overhead, so they are higher than the prompt alone.

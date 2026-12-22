@@ -40,7 +40,10 @@ fn examples_check_stats_and_qto_match_golden() {
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
     names.sort();
-    assert_eq!(names, ["house", "residential-6", "tower-30"]);
+    assert_eq!(
+        names,
+        ["house", "podium-tower", "residential-6", "tower-30"]
+    );
     let mut failed = Vec::new();
     for name in &names {
         let dir = format!("examples/{name}");

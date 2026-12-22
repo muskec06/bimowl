@@ -69,7 +69,7 @@ fn a_room_may_lie_in_a_flat() {
 
 #[test]
 fn examples_lint_clean() {
-    for ex in ["house", "residential-6", "tower-30"] {
+    for ex in ["house", "podium-tower", "residential-6", "tower-30"] {
         let path = format!(
             "{}/../../examples/{ex}/main.bimowl",
             env!("CARGO_MANIFEST_DIR")
@@ -149,7 +149,7 @@ fn clashes_found_and_contacts_skipped() {
 
 #[test]
 fn examples_are_clash_free() {
-    for ex in ["house", "residential-6", "tower-30"] {
+    for ex in ["house", "podium-tower", "residential-6", "tower-30"] {
         let path = format!(
             "{}/../../examples/{ex}/main.bimowl",
             env!("CARGO_MANIFEST_DIR")
@@ -356,4 +356,27 @@ fn an_aisle_keeps_its_width() {
     let rows = "  parking along 1 from A to E aisle north\n  \
                 parking along 3 from A to E aisle south\n";
     assert_eq!(park(rows), (vec![12, 12], vec![]));
+}
+
+#[test]
+fn a_wall_may_end_with_the_ramp_it_guards() {
+    let codes = |y: u32| {
+        let src = format!(
+            "building \"P\"\ngrid x A..E every 8000\ngrid y 1..2 every 9000\n\
+             level B1 at -3000 use base\nlevel L00 at 0\n\
+             type slab S20 thickness 200 material concrete\n\
+             type wall W20 thickness 200 material concrete\n\
+             template base\n  slab S20 within A/1 .. E/2\n\
+             \x20 ramp width 3000 from A/1+(500,3000) to D/1+(0,3000) as car\n\
+             \x20 wall W20 from A/1+(500,{y}) to D/1+(0,{y}) as side\n"
+        );
+        let l = MemLoader([("m.bimowl".to_string(), src)].into());
+        let m = load_sources("m.bimowl", &l);
+        let p = m.project.unwrap_or_else(|| panic!("{:?}", m.diags));
+        let said = lint(&p, &bimowl_geom::build(&p), &m.origins);
+        said.iter().filter(|d| d.code == "W0502").count()
+    };
+    assert_eq!(codes(4600), 0);
+    // both ends, in one line (×2)
+    assert_eq!(codes(5000), 1);
 }

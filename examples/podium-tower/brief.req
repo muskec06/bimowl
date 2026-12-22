@@ -1,0 +1,12 @@
+# What the podium and tower was designed for; `bimowl test examples/podium-tower`.
+brief "Podium and tower"
+prices "../sample.prices"
+require levels >= 14
+require height <= 50 m
+require parking >= 100
+require space type retail area >= 1200 m2
+require space type office area >= 7500 m2
+require level B1..L12 count stair >= 1
+require grid x spacing >= 8 m
+require structure warnings = 0        # load path and pre-sizing
+require cost <= 85000000

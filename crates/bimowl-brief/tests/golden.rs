@@ -40,7 +40,7 @@ fn briefs_match_golden() {
 #[test]
 fn example_briefs_parse_clean() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
-    for ex in ["house", "residential-6", "tower-30"] {
+    for ex in ["house", "podium-tower", "residential-6", "tower-30"] {
         let src = fs::read_to_string(root.join(ex).join("brief.req")).unwrap();
         let (b, d) = bimowl_brief::parse("brief.req", &src);
         assert!(d.is_empty(), "{ex}: {d:?}");

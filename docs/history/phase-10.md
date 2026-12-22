@@ -20,3 +20,10 @@
 - Run: `bimowl test examples/tower-30 --final`; `python3 scripts/eval.py office-frame`
 - Decision: D-079; rust-version is now 1.88 (the code already needed it)
 - Open: one run per model shows the direction, not a rate; office-frame live runs now pass 3 of 6
+
+### phase-10/01b-transfer-beams — done (6c2b614)
+- What exists: crates/bimowl-structure/src/transfer.rs (`Beams::follow`, `moments`, `OnBeam`), `take_down_on`, `TakeDown::on_beams`; `Rule::measure`, `rule_measures`; clash rule for a column on a beam's line
+- Next step will use: `Stair` in crates/bimowl-core/src/model/element.rs, lang/parser.rs and resolve/elements.rs, bimowl-geom, bimowl-draw `ups`, bimowl-ifc stairs, `region`
+- Run: `cargo test -q -p bimowl-structure`
+- Decision: D-080
+- Open: shear and the floor on a transfer beam are not looked at; live agents have not used one yet (01d)

@@ -16,7 +16,7 @@ fn example_ifc(ex: &str) -> (String, usize) {
 
 #[test]
 fn reads_our_examples() {
-    for ex in ["house", "residential-6", "tower-30"] {
+    for ex in ["house", "podium-tower", "residential-6", "tower-30"] {
         let (text, n) = example_ifc(ex);
         let t = std::time::Instant::now();
         let f = parse(ex, &text).unwrap_or_else(|d| panic!("{d}"));

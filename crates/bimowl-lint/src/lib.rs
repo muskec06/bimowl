@@ -213,7 +213,18 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 let on_column = columns
                     .get(l)
                     .is_some_and(|cs| cs.iter().any(|(j, c)| near(*c, meet(*j))));
-                if !on_wall && !on_column {
+                // a guard wall stops where the ramp beside it does
+                let on_ramp = p.elements.iter().zip(&g.items).any(|(e, it)| {
+                    e.level == **l
+                        && it.slope.as_ref().is_some_and(|r| {
+                            let (d, q) = (sub(r.b, r.a), sub(end, r.a));
+                            let n = len(d);
+                            let reach = (r.width + width(p, w.idx)) / 2.0 + TOUCH;
+                            (-TOUCH..=n + TOUCH).contains(&(dot(q, d) / n))
+                                && (cross(d, q) / n).abs() < reach
+                        })
+                });
+                if !on_wall && !on_column && !on_ramp {
                     warn(
                         w.idx,
                         "W0502",

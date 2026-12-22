@@ -18,6 +18,7 @@ every build.
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 75 (1) | 16 walls, 11 windows, 7 spaces |
+| [podium-tower](examples/podium-tower) | 16 | 1,254 | 183 (1) | 560 beams, 357 columns, 149 walls |
 | [residential-6](examples/residential-6) | 7 | 669 | 140 (4) | 127 beams, 102 walls, 90 columns |
 | [tower-30](examples/tower-30) | 32 | 5,016 | 149 (1) | 2,460 beams, 1,488 columns, 518 walls |
 <!-- numbers:end -->
@@ -100,32 +101,35 @@ only call `./bw` (bimowl commands plus read/write). Table written by `python3 sc
 | --- | --- | ---: | ---: | ---: | ---: |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 65,771 |
-| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 2,275 (est.) |
+| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 2,397 (est.) |
 | house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 68,084 |
 | house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 64,581 |
-| house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,315 (est.) |
+| house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,436 (est.) |
 | office-frame | claude haiku (subagent) | 3 | 2/3 | 14 | 83,109 |
 | office-frame | claude sonnet (subagent) | 3 | 1/3 | 19 | 77,884 |
-| office-frame | reference (hand-written) | 1 | 1/1 | 6 | 3,728 (est.) |
+| office-frame | reference (hand-written) | 1 | 1/1 | 6 | 3,849 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,827 (est.) |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,965 (est.) |
+| podium-new | claude haiku (subagent) | 2 | 0/2 | 34.5 | 149,954 |
+| podium-new | claude sonnet (subagent) | 2 | 1/2 | 18.5 | 92,278 |
+| podium-new | reference (hand-written) | 1 | 1/1 | 4 | 4,035 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,638 (est.) |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,775 (est.) |
 | residential-sales | claude haiku (subagent) | 1 | 1/1 | 15 | 83,235 |
 | residential-sales | claude sonnet (subagent) | 1 | 1/1 | 21 | 74,750 |
-| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,346 (est.) |
+| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,468 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
-| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 2,383 (est.) |
+| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 2,504 (est.) |
 | tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | 69,116 |
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
-| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 2,412 (est.) |
+| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 2,533 (est.) |
 
-- claude haiku (subagent): 9/10 runs pass, median 10.5 tool calls, median 74,830 tokens per task.
-- claude sonnet (subagent): 8/10 runs pass, median 9.5 tool calls, median 67,706 tokens per task.
-- reference (hand-written): 8/8 runs pass, median 5.5 tool calls, median 2,525 tokens per task.
+- claude haiku (subagent): 9/12 runs pass, median 13 tool calls, median 81,102 tokens per task.
+- claude sonnet (subagent): 9/12 runs pass, median 11 tool calls, median 71,310 tokens per task.
+- reference (hand-written): 9/9 runs pass, median 5 tool calls, median 2,775 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->

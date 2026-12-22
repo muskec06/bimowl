@@ -282,6 +282,7 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
     }
     // sheet scale estimate (same extents the sheet will see), so annotations keep their
     // paper size
+    let (zmin, zmax) = with_levels(p, zmin, zmax);
     let n = super::svg::fit_scale(hi - lo + 6000.0, zmax - zmin + 4000.0);
     levels(p, (lo, hi), n, &mut d);
     let family = match p.grid.axis(&c.axis) {
@@ -365,6 +366,13 @@ fn depth_limit(p: &Project, c: &SectionCut) -> f64 {
         .filter(|&t| t > 1.0)
         .fold(None, |m: Option<f64>, t| Some(m.map_or(t, |m| m.min(t))))
         .unwrap_or(DEFAULT_DEPTH)
+}
+
+/// The height range with every level line in it: a cut may miss the top floors.
+fn with_levels(p: &Project, zmin: f64, zmax: f64) -> (f64, f64) {
+    p.levels.iter().fold((zmin, zmax), |(a, b), l| {
+        (a.min(l.elevation), b.max(l.elevation))
+    })
 }
 
 /// Level lines across the section with name and elevation, and a level dimension chain.
@@ -572,6 +580,7 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
             }),
         );
     }
+    let (zmin, zmax) = with_levels(p, zmin, zmax);
     let n = super::svg::fit_scale(hi - lo + 6000.0, zmax - zmin + 4000.0);
     levels(p, (lo, hi), n, &mut d);
     let ground = p.level("L00").map_or(zmin, |l| l.elevation);

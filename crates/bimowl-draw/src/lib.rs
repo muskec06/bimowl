@@ -107,7 +107,7 @@ impl Drawing {
     /// Bounding box of every point (min x, min y, max x, max y).
     pub fn bounds(&self) -> (Mm, Mm, Mm, Mm) {
         let mut b = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
-        let mut add = |p: &Point2, r: Mm| {
+        let mut grow = |p: &Point2, r: Mm| {
             b = (
                 b.0.min(p.x - r),
                 b.1.min(p.y - r),
@@ -118,15 +118,19 @@ impl Drawing {
         for pr in &self.prims {
             match &pr.shape {
                 Shape::Line(a, c) => {
-                    add(a, 0.0);
-                    add(c, 0.0);
+                    grow(a, 0.0);
+                    grow(c, 0.0);
                 }
-                Shape::Polygon(v) | Shape::Hatch(v, _) => v.iter().for_each(|p| add(p, 0.0)),
-                Shape::Circle(c, r) | Shape::Arc(c, r, ..) => add(c, *r),
-                Shape::Text(p, h, _) => add(p, *h),
+                Shape::Polygon(v) | Shape::Hatch(v, _) => v.iter().for_each(|p| grow(p, 0.0)),
+                Shape::Circle(c, r) | Shape::Arc(c, r, ..) => grow(c, *r),
+                Shape::Text(p, h, _) => grow(p, *h),
                 Shape::Dim(a, c, off, _) => {
-                    add(a, off.abs() + TEXT);
-                    add(c, off.abs() + TEXT);
+                    let l = len(sub(*c, *a)).max(1e-9);
+                    let left = Point2::new((a.y - c.y) / l, (c.x - a.x) / l);
+                    for q in [a, c] {
+                        grow(q, 0.0);
+                        grow(&add(*q, left, *off), TEXT);
+                    }
                 }
             }
         }
@@ -841,8 +845,8 @@ fn annotate(
                 }
             }
         }
-        for back in [1.2, 2.0, 3.0, 0.0, -1.0, -2.0] {
-            for x in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0] {
+        for back in [1.2, 2.0, 3.0, 0.0, -1.0, -2.0, -3.0, -4.0, -5.0, -6.0] {
+            for x in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0, 5.0, -5.0] {
                 at.push(add(add(*a, along, -back * s), side, x * s));
             }
         }

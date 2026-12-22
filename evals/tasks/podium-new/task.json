@@ -1,0 +1,5 @@
+{"start": null, "model": ".", "max_calls": 35,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["structure", "(?m)^  columns +[0-9]+: [1-9][0-9]* on beams"]
+ ]}
