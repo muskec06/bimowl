@@ -14,7 +14,8 @@ grid x A B C at 0 7500 16500        # or explicit positions; `every 7500 from 30
 grid y 1..6 every 7200              # y axes are lines y = const
 level L00 at 0 use ground           # elevation = top of the structural floor
 levels L01..L29 from 5400 step 3400 use typical   # names count up, zero padding kept
-type wall   W30 thickness 300 material concrete
+look brick-red colour "9a4b3c" rough 0.9          # [metal 0] [opacity 1]; 0 to 1
+type wall   W30 thickness 300 material concrete   # [look <l>] [outside <l>] [inside <l>]
 type wall   CW thickness 150 material glass mullion 50 every 1500 spandrel 700   # curtain wall
 type slab   S25 thickness 250 material concrete
 type column C60 section 600x600 material concrete # or: diameter 500
@@ -180,6 +181,13 @@ Meaning of the clauses:
   cross it and between them at most `every` (1500) apart, transoms, glass, and an opaque panel of
   height `spandrel` (0) at the head, in front of the beams. Doors and openings cut it; it needs no
   windows. The takeoff gives `glass_area` and `mullion_length`.
+- A `look` is a surface: sRGB colour in quotes, `rough` (0.9), `metal` (0), `opacity` (1). Every
+  type takes `look <name>`, a wall type also `outside` and `inside`; without one the surface looks
+  like its material word (concrete, masonry, brick, glass, gypsum, plaster, wood, timber, steel,
+  aluminium), which is a look too and can be declared anew. `outside` is the side without floor; a
+  wall with floor on both sides shows `inside` twice. On windows, doors and curtain walls `look` is
+  for the frame, glass stays `glass`. Looks reach GLB and preview, never takeoff or cost. Errors:
+  E0030 not a colour or not 0 to 1, E0129 unknown look; W0004 a look no type uses.
 - Windows and doors have a frame and panes without being told: 60 mm aluminium and a sash per
   1200 mm for windows, 50 mm wood and two leaves from 1400 mm on for doors. They show in GLB,
   preview, plans and elevations, and in the IFC with `build --detail high`; `glass_area` in the

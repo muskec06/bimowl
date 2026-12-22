@@ -1,0 +1,8 @@
+--- diagnostics
+err-looks.bimowl:1:15 error E0011 expected a colour in quotes, found "red"
+  hint: e.g. look brick colour "9a4b3c" rough 0.9
+err-looks.bimowl:2:15 error E0030 "12345" is not a colour
+  hint: six hex digits: red, green, blue
+err-looks.bimowl:3:24 error E0030 rough 2: it goes from 0 to 1
+err-looks.bimowl:4:24 error E0016 unknown property "shine" for a look
+  hint: look properties: rough, metal, opacity

@@ -10,8 +10,8 @@
 //! crossings ([`joins`]).
 
 use bimowl_core::model::{
-    Anchor, ElementData, ElementId, Frame, Infill, Kind, Mm, OpeningHost, Point2, Project,
-    RailingType, Section,
+    Anchor, Element, ElementData, ElementId, Frame, Infill, Kind, Mm, OpeningHost, Point2, Project,
+    RailingType, Section, Worn,
 };
 use std::collections::{BTreeMap, HashMap};
 
@@ -93,6 +93,10 @@ pub struct Item {
     pub voids: Vec<Prism>,
     /// A window, door or curtain wall in detail (`solids` is the whole of it); else empty.
     pub parts: Vec<Part>,
+    /// Looks its type asks for.
+    pub worn: Worn,
+    /// The body of a wall that is outside on one side, if its type looks different there.
+    pub sides: Option<Sides>,
 }
 
 /// Prisms of one material inside an element.
@@ -510,6 +514,8 @@ pub fn build(p: &Project) -> Geometry {
             solids,
             voids: Vec::new(),
             parts,
+            worn: Worn::default(),
+            sides: None,
         });
     }
     for (i, (it, e)) in items.iter_mut().zip(&p.elements).enumerate() {
@@ -549,7 +555,110 @@ pub fn build(p: &Project) -> Geometry {
             _ => {}
         }
     }
+    for (i, e) in p.elements.iter().enumerate() {
+        let ty = e.type_name().unwrap_or_default().to_string();
+        let Some(worn) = t.worn.get(&(e.kind(), ty)) else {
+            continue;
+        };
+        items[i].worn = worn.clone();
+        if let (true, Some(w)) = (
+            worn.outside.is_some() || worn.inside.is_some(),
+            walls.get(&i),
+        ) {
+            let &(a, b, thickness, z) = w;
+            let out = outside(p, &items, e, (a, b, thickness));
+            let pieces = spans
+                .get(&i)
+                .map_or_else(|| vec![(0.0, dist(a, b))], joins::Span::pieces);
+            items[i].sides = out.map(|n| sides((a, b, thickness), z, &pieces, n));
+        }
+    }
     Geometry { items }
+}
+
+/// A wall split along its centre line into what is seen from outside and from inside.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sides {
+    pub outside: Vec<Prism>,
+    pub inside: Vec<Prism>,
+}
+
+/// How far beside a wall the floor is looked for.
+const BESIDE: Mm = 100.0;
+
+/// The side of a wall (`a` to `b`, thickness) with no floor on it while the other has one, at
+/// most of three places along it. A level without a floor is told by the one above.
+fn outside(p: &Project, items: &[Item], e: &Element, w: (Point2, Point2, Mm)) -> Option<Point2> {
+    let floor = |level: &str| -> Vec<&Profile> {
+        let on = p
+            .elements
+            .iter()
+            .zip(items)
+            .filter(|(x, _)| x.level == level);
+        on.filter(|(x, _)| matches!(&x.data, ElementData::Slab(s) if !s.balcony))
+            .flat_map(|(_, it)| it.solids.iter().map(|s| &s.profile))
+            .collect()
+    };
+    let mut slabs = floor(&e.level);
+    if slabs.is_empty() {
+        let li = p.levels.iter().position(|l| l.name == e.level)?;
+        slabs = floor(&p.levels.get(li + 1)?.name);
+    }
+    let (a, b, thickness) = w;
+    let len = dist(a, b).max(1e-9);
+    let n = Point2::new(-(b.y - a.y) / len, (b.x - a.x) / len);
+    let over = |q: Point2| {
+        slabs.iter().any(|s| match s {
+            Profile::Polygon { outer, .. } => poly::inside(q, outer),
+            Profile::Circle { .. } => false,
+        })
+    };
+    let mut votes = 0;
+    for k in [0.25, 0.5, 0.75] {
+        let m = Point2::new(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k);
+        let d = thickness / 2.0 + BESIDE;
+        votes += i32::from(over(add(m, n, -d))) - i32::from(over(add(m, n, d)));
+    }
+    match votes {
+        2.. => Some(n),
+        ..=-2 => Some(Point2::new(-n.x, -n.y)),
+        _ => None,
+    }
+}
+
+/// The two halves of a wall whose outside is towards `n`. Where it runs past its end point to
+/// close a corner, the end is outside too: the wall it meets covers it from the room.
+fn sides(w: (Point2, Point2, Mm), z: (Mm, Mm), pieces: &[(Mm, Mm)], n: Point2) -> Sides {
+    let (a, b, thickness) = w;
+    let len = dist(a, b);
+    let half = |k: f64, u0: Mm, u1: Mm| {
+        let d = k * thickness / 4.0;
+        let poly = band(add(a, n, d), add(b, n, d), thickness / 2.0, u0, u1);
+        Prism {
+            profile: Profile::poly(poly),
+            z0: z.0,
+            z1: z.1,
+        }
+    };
+    let mut s = Sides {
+        outside: Vec::new(),
+        inside: Vec::new(),
+    };
+    for &(u0, u1) in pieces {
+        s.outside.push(half(1.0, u0, u1));
+        let (from, to) = (u0.max(-u0), u1.min(2.0 * len - u1));
+        if from >= to {
+            s.outside.push(half(-1.0, u0, u1));
+            continue;
+        }
+        s.inside.push(half(-1.0, from, to));
+        for (e0, e1) in [(u0, from), (to, u1)] {
+            if e1 > e0 {
+                s.outside.push(half(-1.0, e0, e1));
+            }
+        }
+    }
+    s
 }
 
 #[cfg(test)]

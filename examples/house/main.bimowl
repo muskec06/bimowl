@@ -8,11 +8,14 @@ level L00 at 0 use ground
 level L01 at 2900 use upper
 level RF at 5800 use roof
 
-type wall   W30 thickness 300 material masonry
-type wall   W20 thickness 200 material masonry
+look render   colour "ece6d8" rough 0.9
+look oak      colour "a9784a" rough 0.6
+
+type wall   W30 thickness 300 material masonry outside render inside plaster
+type wall   W20 thickness 200 material masonry outside render
 type wall   W10 thickness 100 material gypsum
 type slab   S20 thickness 200 material concrete
-type door   D100 size 1000x2200
+type door   D100 size 1000x2200 look oak
 type door   D80 size 800x2100
 type window F12 size 1200x1400 sill 900
 type window F06 size 600x600 sill 1500

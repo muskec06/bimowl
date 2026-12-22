@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/03-looks-and-site
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/03b-site
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -34,7 +34,8 @@ Rules: CLAUDE.md → "Session routine".
 | [01c-preview-order](steps/phase-8/01c-preview-order.md) | done | 5a06611 |
 | [02a-frames](steps/phase-8/02a-frames.md) | done | 80d6aa5 |
 | [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | done | 652fedc |
-| [03-looks-and-site](steps/phase-8/03-looks-and-site.md) | pending | |
+| [03a-looks](steps/phase-8/03a-looks.md) | done | PENDING03A |
+| [03b-site](steps/phase-8/03b-site.md) | pending | |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
 | [06-material-library](steps/phase-8/06-material-library.md) | pending | |
@@ -42,6 +43,13 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-8/03a-looks — done (PENDING03A)
+- What exists: core `Finish` (`built_in`), `Worn`, `Types::{looks, worn, finish}`; parser `look`; resolver `check_looks`; geom `Item.{worn, sides}` (`outside`, `sides`); scripts/glb-check.js
+- Next step will use: a `StmtKind` with `declare`, as `look` does; `Types::finish(word)` for ground and streets; `Ifc::new` for location and true north
+- Run: `NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house`
+- Decision: D-062 (looks; glTF validator in CI)
+- Open: a look does not reach the IFC; steel and aluminium are metal in GLB and need an environment light in viewers
 
 ### phase-8/02b-curtain-walls — done (652fedc)
 - What exists: `WallType.curtain: Option<Curtain{mullion, every, spandrel}>`; geom frames.rs
@@ -61,15 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --elevation south -o /tmp/e.svg`
 - Decision: D-060.
 - Open: IFC detail carries one body without a material per part; doors swing always to one side.
-
-### phase-8/01c-preview-order — done (5a06611)
-- What exists: bimowl-glb/src/svg.rs `scene(&[Shape]) -> Scene{all, order, size}`, `front` (depth
-  buffer), `paint_order` (cheapest face first when solids run into each other).
-- Next step will use: geom `openings`/window solids, `WindowType`, ifc window and door writers.
-- Run: `cargo run -q -p bimowl-cli -- preview examples/residential-6 -o /tmp/r.svg`
-- Decision: D-059.
-- Open: thin strips of columns are lost where a wall runs through them (under 2 % of pixels);
-  wide doors are drawn as one leaf.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

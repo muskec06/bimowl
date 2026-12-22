@@ -47,7 +47,8 @@ grid y 1..3 every bay                       # y axes are lines y = const
 level L00 at 0 use typ                      # elevation (mm) = top of the floor; elements from typ
 levels L01..L02 from 4000 step 3000 use typ
 level RF at 10000 use roof
-type wall   W25 thickness 250 material masonry
+look render colour "ece6d8" rough 0.9          # optional surface; types take look, walls also outside, inside
+type wall   W25 thickness 250 material masonry outside render
 type wall   W10 thickness 100 material gypsum   # curtain wall: thickness 150 material glass mullion 50 every 1500 spandrel 700
 type slab   S20 thickness 200 material concrete
 type column C40 section 400x400 material concrete    # or: diameter 400

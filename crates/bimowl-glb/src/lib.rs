@@ -11,7 +11,7 @@ pub mod glb;
 pub mod svg;
 
 use bimowl_core::model::{ElementId, Kind, Mm, Point2};
-use bimowl_geom::{Geometry, Item, Prism, Profile};
+use bimowl_geom::{Geometry, Item, Part, Prism, Profile};
 use std::collections::HashSet;
 
 /// Half the thickness of the sheet behind the panes of a curtain wall seen from afar.
@@ -33,7 +33,7 @@ pub struct Solid {
 pub struct Shape {
     pub id: ElementId,
     pub kind: Kind,
-    /// Solids by material word (used for colour): the type's; for windows and doors those of
+    /// Solids by look name or material word: the type's; for windows and doors those of
     /// the frame and the panes, or `glass`/`wood` for the whole.
     pub parts: Vec<(String, Vec<Solid>)>,
 }
@@ -110,6 +110,13 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
             let Profile::Polygon { outer: q, .. } = &v.profile else {
                 return None;
             };
+            // a void beside this prism, in another part of the same wall
+            let off = |c: &Point2| dot(Point2::new(c.x - a.x, c.y - a.y), n);
+            let near = q.iter().map(off).fold(f64::MAX, f64::min);
+            let far = q.iter().map(off).fold(f64::MIN, f64::max);
+            if near >= t / 2.0 || far <= -t / 2.0 {
+                return None;
+            }
             let us: Vec<f64> = q
                 .iter()
                 .map(|c| dot(Point2::new(c.x - a.x, c.y - a.y), u))
@@ -171,48 +178,53 @@ fn sheet(w: &Prism) -> Prism {
 }
 
 fn shape(item: &Item, detail: bool) -> Option<Shape> {
-    if item.kind == Kind::Wall && !detail && !item.parts.is_empty() {
+    // what the type asks for instead of the material; glass in a frame stays glass
+    let worn = |material: &str| {
+        let look = item.worn.look.as_deref();
+        look.unwrap_or(material).to_string()
+    };
+    let framed = |m: &str| if m == "glass" { m.to_string() } else { worn(m) };
+    let drawn = |p: &Part| (framed(&p.material), p.solids.iter().map(solid).collect());
+    let pieces = |w: Vec<Prism>| w.iter().flat_map(|w| wall_pieces(w, &item.voids)).collect();
+    let curtain = item.kind == Kind::Wall && !item.parts.is_empty();
+    let parts: Vec<(String, Vec<Solid>)> = if curtain && !detail {
         // a curtain wall from afar: its panes in front of a thin sheet, which shows between
         // them as mullions
-        let sheets: Vec<Prism> = item.solids.iter().map(sheet).collect();
-        let behind = sheets.iter().flat_map(|w| wall_pieces(w, &item.voids));
-        let mut parts = vec![("aluminium".to_string(), behind.collect())];
-        for p in item.parts.iter().filter(|p| p.pane) {
-            parts.push((p.material.clone(), p.solids.iter().map(solid).collect()));
+        let sheets = item.solids.iter().map(sheet).collect();
+        let panes = item.parts.iter().filter(|p| p.pane).map(drawn);
+        std::iter::once((framed("aluminium"), pieces(sheets)))
+            .chain(panes)
+            .collect()
+    } else if detail && !item.parts.is_empty() {
+        item.parts.iter().map(drawn).collect()
+    } else if item.kind == Kind::Wall {
+        let all = worn(&item.material);
+        let side = |look: &Option<String>| look.clone().unwrap_or_else(|| all.clone());
+        let (out, inn) = (side(&item.worn.outside), side(&item.worn.inside));
+        match &item.sides {
+            Some(s) if out != inn => vec![
+                (out, pieces(s.outside.clone())),
+                (inn, pieces(s.inside.clone())),
+            ],
+            Some(_) => vec![(out, pieces(item.solids.clone()))],
+            // a wall between rooms has two insides
+            None => vec![(inn, pieces(item.solids.clone()))],
         }
-        return Some(Shape {
-            id: item.id.clone(),
-            kind: item.kind,
-            parts,
-        });
-    }
-    if detail && !item.parts.is_empty() {
-        let parts = item.parts.iter();
-        return Some(Shape {
-            id: item.id.clone(),
-            kind: item.kind,
-            parts: parts
-                .map(|p| (p.material.clone(), p.solids.iter().map(solid).collect()))
-                .collect(),
-        });
-    }
-    let material = match item.kind {
-        Kind::Space if item.material == "massing" => item.material.clone(),
-        Kind::Opening | Kind::Space => return None,
-        Kind::Door => "wood".to_string(),
-        Kind::Window => "glass".to_string(),
-        _ => item.material.clone(),
-    };
-    let solids = if item.kind == Kind::Wall {
-        let s = &item.solids;
-        s.iter().flat_map(|w| wall_pieces(w, &item.voids)).collect()
     } else {
-        item.solids.iter().map(solid).collect()
+        let pane = item.parts.iter().find(|p| p.pane);
+        let material = match item.kind {
+            Kind::Space if item.material == "massing" => item.material.clone(),
+            Kind::Opening | Kind::Space => return None,
+            Kind::Door => pane.map_or_else(|| "wood".to_string(), |p| framed(&p.material)),
+            Kind::Window => "glass".to_string(),
+            _ => worn(&item.material),
+        };
+        vec![(material, item.solids.iter().map(solid).collect())]
     };
     Some(Shape {
         id: item.id.clone(),
         kind: item.kind,
-        parts: vec![(material, solids)],
+        parts,
     })
 }
 
@@ -231,21 +243,6 @@ pub fn shapes(g: &Geometry, level: Option<&str>, detail: bool) -> Vec<Shape> {
         .filter(|i| i.kind != Kind::Space || !built.contains(i.id.level()))
         .filter_map(|i| shape(i, detail))
         .collect()
-}
-
-/// sRGB colour (0–255) for a material word; unknown words are light grey.
-pub fn colour(material: &str) -> [u8; 3] {
-    match material {
-        "concrete" => [184, 184, 176],
-        "masonry" | "brick" => [201, 127, 93],
-        "glass" => [158, 201, 226],
-        "gypsum" | "plaster" => [238, 238, 234],
-        "wood" | "timber" => [139, 90, 43],
-        "steel" => [120, 130, 140],
-        "aluminium" | "aluminum" => [176, 180, 184],
-        "massing" => [214, 222, 232],
-        _ => [200, 200, 200],
-    }
 }
 
 #[cfg(test)]

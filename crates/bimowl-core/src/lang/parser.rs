@@ -7,7 +7,7 @@ use super::ast::*;
 use super::lexer::{Line, Tok, Token, lex};
 use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
-use crate::model::{AxisDir, Infill, Kind};
+use crate::model::{AxisDir, Finish, Infill, Kind};
 
 /// A parse error before the file name is attached.
 pub(super) struct Err {
@@ -35,7 +35,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, template, override, section, region, massing, option";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, template, override, section, region, massing, option";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -687,6 +687,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
             }
         }
         "type" => type_stmt(c)?,
+        "look" => look(c)?,
         "template" => StmtKind::Template {
             name: c.name("a template name")?,
             body: Vec::new(),
@@ -767,6 +768,48 @@ fn string(c: &mut Cursor, what: &str) -> R<String> {
         }
         _ => Err(c.expected(&format!("{what} in quotes"))),
     }
+}
+
+/// `look <name> colour "<rrggbb>" [rough 0..1] [metal 0..1] [opacity 0..1]`
+fn look(c: &mut Cursor) -> R<StmtKind> {
+    let name = c.name("a look name")?;
+    let shape = "e.g. look brick colour \"9a4b3c\" rough 0.9";
+    c.word("colour").map_err(|e| e.hint(shape))?;
+    let span = c.peek().map_or(c.eol, |t| t.span);
+    let text = string(c, "a colour").map_err(|e| e.hint(shape))?;
+    let hex = text.strip_prefix('#').unwrap_or(&text);
+    let byte = |i: usize| {
+        let two = hex.get(i..i + 2).filter(|_| hex.len() == 6)?;
+        let digits = two.bytes().all(|b| b.is_ascii_hexdigit());
+        digits.then(|| u8::from_str_radix(two, 16).ok()).flatten()
+    };
+    let (Some(r), Some(g), Some(b)) = (byte(0), byte(2), byte(4)) else {
+        let msg = format!("\"{text}\" is not a colour");
+        return Err(err(span, "E0030", msg).hint("six hex digits: red, green, blue"));
+    };
+    let mut finish = Finish {
+        colour: [r, g, b],
+        rough: 0.9,
+        metal: 0.0,
+        opacity: 1.0,
+    };
+    while c.peek().is_some() {
+        let (key, at) = c.ident("rough, metal or opacity")?;
+        let v = c.number("a number from 0 to 1")?;
+        if !(0.0..=1.0).contains(&v) {
+            return Err(err(at, "E0030", format!("{key} {v}: it goes from 0 to 1")));
+        }
+        match key.as_str() {
+            "rough" => finish.rough = v,
+            "metal" => finish.metal = v,
+            "opacity" => finish.opacity = v,
+            _ => {
+                let msg = format!("unknown property \"{key}\" for a look");
+                return Err(err(at, "E0016", msg).hint("look properties: rough, metal, opacity"));
+            }
+        }
+    }
+    Ok(StmtKind::Look { name, finish })
 }
 
 fn region(c: &mut Cursor) -> R<StmtKind> {
@@ -889,19 +932,28 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
         Kind::Wall => &[
             ("thickness", false),
             ("material", false),
+            ("look", false),
             ("mullion", false),
             ("every", false),
             ("spandrel", false),
+            ("outside", false),
+            ("inside", false),
         ],
-        Kind::Slab => &[("thickness", false), ("material", false)],
-        Kind::Column => &[("section", true), ("diameter", false), ("material", false)],
-        Kind::Beam => &[("section", true), ("material", false)],
+        Kind::Slab => &[("thickness", false), ("material", false), ("look", false)],
+        Kind::Column => &[
+            ("section", true),
+            ("diameter", false),
+            ("material", false),
+            ("look", false),
+        ],
+        Kind::Beam => &[("section", true), ("material", false), ("look", false)],
         Kind::Door => &[
             ("size", true),
             ("frame", false),
             ("panes", true),
             ("infill", false),
             ("material", false),
+            ("look", false),
         ],
         Kind::Window => &[
             ("size", true),
@@ -909,6 +961,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("frame", false),
             ("panes", true),
             ("material", false),
+            ("look", false),
         ],
         Kind::Railing => &[
             ("height", false),
@@ -916,6 +969,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("every", false),
             ("infill", false),
             ("material", false),
+            ("look", false),
         ],
         _ => &[],
     }
@@ -969,6 +1023,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
                     .hint("infill: bars, glass, open"));
             }
             PropValue::Word(w)
+        } else if ["look", "outside", "inside"].contains(&key) {
+            PropValue::Word(c.name("a look or material name")?.text)
         } else if key == "material" {
             PropValue::Word(c.ident("a material name")?.0)
         } else {

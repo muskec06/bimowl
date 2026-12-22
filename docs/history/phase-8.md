@@ -20,3 +20,12 @@
 - Decision: D-058.
 - Open: preview paints some hidden walls over roofs (older than this step) → 01c; wide doors are
   drawn as one leaf; balconies only on the outermost axes.
+
+### phase-8/01c-preview-order — done (5a06611)
+- What exists: bimowl-glb/src/svg.rs `scene(&[Shape]) -> Scene{all, order, size}`, `front` (depth
+  buffer), `paint_order` (cheapest face first when solids run into each other).
+- Next step will use: geom `openings`/window solids, `WindowType`, ifc window and door writers.
+- Run: `cargo run -q -p bimowl-cli -- preview examples/residential-6 -o /tmp/r.svg`
+- Decision: D-059.
+- Open: thin strips of columns are lost where a wall runs through them (under 2 % of pixels);
+  wide doors are drawn as one leaf.

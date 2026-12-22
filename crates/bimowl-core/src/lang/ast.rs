@@ -3,7 +3,7 @@
 //! Syntax tree of a `.bimowl` file. `Display` prints the canonical form of each statement,
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
-use crate::model::{AxisDir, Kind};
+use crate::model::{AxisDir, Finish, Kind};
 use std::fmt::{self, Display, Formatter};
 
 /// 1-based source location.
@@ -125,6 +125,11 @@ pub enum StmtKind {
     Let {
         name: Name,
         value: f64,
+    },
+    /// `look brick colour "9a4b3c" rough 0.9 metal 0 opacity 1`
+    Look {
+        name: Name,
+        finish: Finish,
     },
     Grid {
         dir: AxisDir,
@@ -592,6 +597,14 @@ impl Display for StmtKind {
             StmtKind::Building(n) => write!(f, "building \"{n}\""),
             StmtKind::Import(p) => write!(f, "import \"{p}\""),
             StmtKind::Let { name, value } => write!(f, "let {name} = {value}"),
+            StmtKind::Look { name, finish } => {
+                let [r, g, b] = finish.colour;
+                write!(
+                    f,
+                    "look {name} colour \"{r:02x}{g:02x}{b:02x}\" rough {} metal {} opacity {}",
+                    finish.rough, finish.metal, finish.opacity
+                )
+            }
             StmtKind::Grid { dir, axes, spacing } => {
                 let d = match dir {
                     AxisDir::X => "x",

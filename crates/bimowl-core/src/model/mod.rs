@@ -21,8 +21,8 @@ pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef};
 pub use id::{ElementId, ifc_global_id, ifc_global_id_path};
 pub use project::{Level, Look, Project, SectionCut, Stage};
 pub use types::{
-    BeamType, ColumnType, Curtain, DoorType, Frame, Infill, RailingType, Section, SlabType, Types,
-    WallType, WindowType,
+    BeamType, ColumnType, Curtain, DoorType, Finish, Frame, Infill, RailingType, Section, SlabType,
+    Types, WallType, WindowType, Worn,
 };
 
 /// A length in millimetres (D-005, D-018).

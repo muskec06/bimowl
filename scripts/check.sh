@@ -66,11 +66,19 @@ dxf() {
     || { grep -v ": ok$" /tmp/bimowl-dxf.log | head -8; return 1; }
 }
 
+# GLB through the Khronos glTF validator (D-062); target/node is filled by setup.sh
+glb() {
+  [ -d target/node/node_modules/gltf-validator ] \
+    || { echo "glb: skipped (gltf-validator not installed; CI job ifc-validate checks it)"; return 0; }
+  NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house examples/residential-6 >/tmp/bimowl-glb.log 2>&1 \
+    || { head -8 /tmp/bimowl-glb.log; return 1; }
+}
+
 # The oracles do not depend on each other: they run side by side. `<check>:<python module>`;
 # one whose module is not installed is skipped here and runs in the CI job ifc-validate.
 export BIMOWL=target/debug/bimowl
 out=$(mktemp -d); names=""
-for c in readme: evals: roundtrip: ifc:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester dxf:ezdxf; do
+for c in readme: evals: roundtrip: ifc:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester dxf:ezdxf glb:; do
   n=${c%%:*}; m=${c#*:}; names="$names $n"
   if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
     echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"

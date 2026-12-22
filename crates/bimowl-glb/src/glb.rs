@@ -4,7 +4,7 @@
 //! mesh per different shape (equal elements share it), one material per material word, metres, Y up. Normals are left out, so viewers use flat
 //! shading (glTF 2.0 §3.7.2.1).
 
-use super::{Shape, colour};
+use super::Shape;
 use bimowl_core::model::{Point2, Project};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
@@ -166,6 +166,16 @@ impl Mesh {
     }
 }
 
+/// An sRGB channel as the linear light glTF wants (IEC 61966-2-1).
+fn linear(v: u8) -> f64 {
+    let c = f64::from(v) / 255.0;
+    if c <= 0.04045 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
+}
+
 fn num(v: f32) -> String {
     let v = if v == 0.0 { 0.0 } else { v };
     format!("{v}")
@@ -286,20 +296,22 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
     let mats: Vec<String> = order
         .iter()
         .map(|(name, _)| {
-            let c = colour(name);
-            let f = |v: u8| num((f32::from(v) / 255.0 * 1000.0).round() / 1000.0);
-            let alpha = if name.as_str() == "glass" { ",\"alphaMode\":\"BLEND\"" } else { "" };
-            let a = if name.as_str() == "glass" { "0.45" } else { "1" };
+            let f = p.types.finish(name);
+            let r3 = |v: f64| num(((v * 1000.0).round() / 1000.0) as f32);
+            let [r, g, b] = f.colour.map(|v| r3(linear(v)));
+            let alpha = if f.opacity < 1.0 { ",\"alphaMode\":\"BLEND\"" } else { "" };
             format!(
-                "{{\"name\":\"{name}\",\"doubleSided\":true,\"pbrMetallicRoughness\":{{\"baseColorFactor\":[{},{},{},{a}],\"metallicFactor\":0,\"roughnessFactor\":0.9}}{alpha}}}",
-                f(c[0]), f(c[1]), f(c[2])
+                "{{\"name\":\"{name}\",\"doubleSided\":true,\"pbrMetallicRoughness\":{{\"baseColorFactor\":[{r},{g},{b},{}],\"metallicFactor\":{},\"roughnessFactor\":{}}}{alpha}}}",
+                r3(f.opacity),
+                r3(f.metal),
+                r3(f.rough)
             )
         })
         .collect();
     let vlen = bin.len();
     bin.extend_from_slice(&idx_bin);
     let json = format!(
-        "{{\"asset\":{{\"version\":\"2.0\",\"generator\":\"bimowl {}\"}},\"scene\":0,\"scenes\":[{{\"name\":\"{}\",\"nodes\":[{}]}}],\"nodes\":[{nodes}],\"meshes\":[{meshes}],\"materials\":[{}],\"accessors\":[{accessors}],\"bufferViews\":[{{\"buffer\":0,\"byteOffset\":0,\"byteLength\":{vlen},\"target\":34962}},{{\"buffer\":0,\"byteOffset\":{vlen},\"byteLength\":{},\"target\":34963}}],\"buffers\":[{{\"byteLength\":{}}}]}}",
+        "{{\"asset\":{{\"version\":\"2.0\",\"generator\":\"bimowl {}\"}},\"scene\":0,\"scenes\":[{{\"name\":\"{}\",\"nodes\":[{}]}}],\"nodes\":[{nodes}],\"meshes\":[{meshes}],\"materials\":[{}],\"accessors\":[{accessors}],\"bufferViews\":[{{\"buffer\":0,\"byteOffset\":0,\"byteLength\":{vlen},\"byteStride\":12,\"target\":34962}},{{\"buffer\":0,\"byteOffset\":{vlen},\"byteLength\":{},\"target\":34963}}],\"buffers\":[{{\"byteLength\":{}}}]}}",
         bimowl_core::VERSION,
         p.name.replace('"', "'"),
         scene_nodes.join(","),
@@ -385,5 +397,76 @@ mod tests {
             json.contains("\"mesh\":0,\"translation\":[5.8,0,0.2]"),
             "{json}"
         );
+    }
+
+    #[test]
+    fn looks_become_materials_and_walls_have_two_sides() {
+        let src = "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+                   look red colour \"ff0000\" rough 0.5 metal 0.25 opacity 0.5\n\
+                   type wall W thickness 200 material masonry outside red inside plaster\n\
+                   type slab S thickness 200 material concrete\n\
+                   template t\n  slab S within A/1 .. B/2\n  wall W along 1\n  wall W along 2\n";
+        let l = MemLoader([("t.bimowl".to_string(), src.to_string())].into());
+        let (p, d) = load("t.bimowl", &l);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let b = write(&p, None);
+        let json = String::from_utf8_lossy(&b).into_owned();
+        assert!(json.contains(
+            "{\"name\":\"red\",\"doubleSided\":true,\"pbrMetallicRoughness\":{\"baseColorFactor\":[1,0,0,0.5],\"metallicFactor\":0.25,\"roughnessFactor\":0.5},\"alphaMode\":\"BLEND\"}"
+        ), "{json}");
+        // red is on the far side from the floor on both walls: south of 1, north of 2
+        let g = bimowl_geom::build(&p);
+        let reds: Vec<(f64, f64)> = crate::shapes(&g, None, false)
+            .iter()
+            .flat_map(|s| s.parts.iter().filter(|x| x.0 == "red"))
+            .map(|(_, solids)| {
+                let ys = solids.iter().flat_map(|s| s.outer.iter().map(|q| q.y));
+                ys.fold((f64::MAX, f64::MIN), |(a, b), y| (a.min(y), b.max(y)))
+            })
+            .collect();
+        assert_eq!(reds, [(-100.0, 0.0), (5000.0, 5100.0)]);
+    }
+
+    #[test]
+    fn plaster_does_not_show_at_outer_corners() {
+        let src = "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+                   type wall W thickness 200 material masonry outside brick inside plaster\n\
+                   type slab S thickness 200 material concrete\n\
+                   template t\n  slab S within A/1 .. B/2\n  wall W along 1..2\n  wall W along A..B\n";
+        let l = MemLoader([("t.bimowl".to_string(), src.to_string())].into());
+        let (p, d) = load("t.bimowl", &l);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = bimowl_geom::build(&p);
+        let area = |v: &[bimowl_geom::Prism]| {
+            let one = |x: &bimowl_geom::Prism| match &x.profile {
+                bimowl_geom::Profile::Polygon { outer, .. } => {
+                    let q = |i: usize| outer[i % outer.len()];
+                    let n = 0..outer.len();
+                    n.map(|i| q(i).x * q(i + 1).y - q(i + 1).x * q(i).y)
+                        .sum::<f64>()
+                        .abs()
+                        / 2.0
+                }
+                bimowl_geom::Profile::Circle { .. } => 0.0,
+            };
+            v.iter().map(one).sum::<f64>()
+        };
+        let mut walls = 0;
+        for (i, sides) in g.items.iter().filter_map(|i| Some((i, i.sides.as_ref()?))) {
+            walls += 1;
+            let both = area(&sides.outside) + area(&sides.inside);
+            assert!((both - area(&i.solids)).abs() < 1.0, "{}", i.id);
+        }
+        assert_eq!(walls, 4);
+        let shapes = crate::shapes(&g, None, false);
+        let parts = shapes.iter().flat_map(|s| &s.parts);
+        for (_, solids) in parts.filter(|x| x.0 == "plaster") {
+            for q in solids.iter().flat_map(|s| &s.outer) {
+                assert!(
+                    (0.0..=6000.0).contains(&q.x) && (0.0..=5000.0).contains(&q.y),
+                    "{q:?}"
+                );
+            }
+        }
     }
 }

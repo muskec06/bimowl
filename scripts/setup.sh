@@ -22,4 +22,8 @@ cargo build --workspace --quiet 2>/tmp/bimowl-build.log || { tail -20 /tmp/bimow
 python3 -c "import ifcopenshell" 2>/dev/null \
   || pip install -q -r scripts/requirements-ci.txt >/tmp/bimowl-pip.log 2>&1 \
   || echo "setup: ifcopenshell not installed (check.sh will skip IFC validation)"
+# glTF validator (Apache-2.0, D-062); optional here too
+[ -d target/node/node_modules/gltf-validator ] \
+  || npm install --silent --no-audit --no-fund --ignore-scripts --prefix target/node gltf-validator@2.0.0-dev.3.10 >/tmp/bimowl-npm.log 2>&1 \
+  || echo "setup: gltf-validator not installed (check.sh will skip the GLB check)"
 echo "setup: ok ($(rustc --version | cut -d' ' -f1-2))"

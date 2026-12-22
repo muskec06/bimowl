@@ -6,7 +6,7 @@
 //! Consecutive faces of one element share a `<g data-id="<element id>">` (an element can
 //! appear in several groups, so `data-id`, not `id`). Coordinates are whole pixels.
 
-use super::{Shape, colour};
+use super::Shape;
 use bimowl_core::model::{Point2, Project};
 use std::fmt::Write;
 
@@ -434,7 +434,7 @@ pub fn write_geometry(p: &Project, g: &bimowl_geom::Geometry, level: Option<&str
             open = Some(*i);
             drawn.insert(*i);
         }
-        let fill = hex(colour(&s.parts[f.part].0), f.shade);
+        let fill = hex(p.types.finish(&s.parts[f.part].0).colour, f.shade);
         let c = fills.iter().position(|x| *x == fill).unwrap_or_else(|| {
             fills.push(fill);
             fills.len() - 1

@@ -16,8 +16,9 @@ use crate::diag::{Diagnostic, Severity};
 use crate::lang::ast::{BodyStmt, Name, NameItem, Spacing, Span, StmtKind};
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Frame, Grid, Infill, Kind, Level, Look,
-    Mm, Point2, Project, RailingType, Section, SectionCut, SlabType, Types, WallType, WindowType,
+    Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Finish, Frame, Grid, Infill, Kind,
+    Level, Look, Mm, Point2, Project, RailingType, Section, SectionCut, SlabType, Types, WallType,
+    WindowType, Worn,
 };
 use std::collections::HashMap;
 
@@ -196,6 +197,9 @@ pub(crate) struct Ctx<'a> {
     pub templates: HashMap<String, (usize, &'a [BodyStmt])>,
     /// Source location of each built element, parallel to `Project::elements`.
     pub origins: Vec<Loc>,
+    /// `look` statements, and the look and material words types name (materials unlocated).
+    looks_at: Vec<(Loc, String)>,
+    look_refs: Vec<(Option<Loc>, String)>,
 }
 
 impl<'a> Ctx<'a> {
@@ -209,6 +213,8 @@ impl<'a> Ctx<'a> {
             types: Types::default(),
             templates: HashMap::new(),
             origins: Vec::new(),
+            looks_at: Vec::new(),
+            look_refs: Vec::new(),
         }
     }
 
@@ -307,6 +313,22 @@ impl<'a> Ctx<'a> {
                             template.clone(),
                         );
                     }
+                }
+                StmtKind::Look { name, finish } => {
+                    let l = Loc {
+                        file: s.file,
+                        span: name.span,
+                    };
+                    if self
+                        .types
+                        .looks
+                        .insert(name.text.clone(), *finish)
+                        .is_some()
+                    {
+                        let msg = format!("duplicate look \"{}\"", name.text);
+                        self.error(l, "E0102", msg, None);
+                    }
+                    self.looks_at.push((l, name.text.clone()));
                 }
                 StmtKind::Type { kind, name, props } => self.type_stmt(s.file, *kind, name, props),
                 StmtKind::Template { name, body } => {
@@ -534,6 +556,37 @@ impl<'a> Ctx<'a> {
             }
             f
         };
+        let word = |k: &str| {
+            props.iter().find_map(|p| match &p.value {
+                PropValue::Word(w) if p.key == k => Some(w.clone()),
+                _ => None,
+            })
+        };
+        let worn = Worn {
+            look: word("look"),
+            outside: word("outside"),
+            inside: word("inside"),
+        };
+        for p in props {
+            if let PropValue::Word(w) = &p.value
+                && ["look", "outside", "inside", "material"].contains(&p.key)
+            {
+                let at = (p.key != "material").then_some(Loc { file, span: p.span });
+                self.look_refs.push((at, w.clone()));
+            }
+        }
+        let sided = props
+            .iter()
+            .find(|p| ["outside", "inside"].contains(&p.key));
+        if let (Some(p), Some(_)) = (sided, &curtain) {
+            let l = Loc { file, span: p.span };
+            let hint = "`look` is for its mullions; `look glass …` changes the glass";
+            let msg = format!("a curtain wall has no {} look", p.key);
+            self.error(l, "E0129", msg, Some(hint.into()));
+        }
+        if worn != Worn::default() {
+            self.types.worn.insert((kind, n.clone()), worn);
+        }
         let t = &mut self.types;
         let dup = match kind {
             Kind::Wall => t
@@ -654,8 +707,36 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// Looks a type asks for must exist; looks nothing asks for are pointed out.
+    fn check_looks(&mut self) {
+        let refs = std::mem::take(&mut self.look_refs);
+        for (at, w) in &refs {
+            let known = self.types.looks.contains_key(w) || Finish::built_in(w).is_some();
+            if let (Some(l), false) = (at, known) {
+                let msg = format!("unknown look \"{w}\"");
+                let hint = match self.types.looks.is_empty() {
+                    true => format!("declare it: look {w} colour \"9a4b3c\" rough 0.9"),
+                    false => {
+                        let names: Vec<&str> =
+                            self.types.looks.keys().map(String::as_str).collect();
+                        format!("looks: {}; or a material word", names.join(", "))
+                    }
+                };
+                self.error(*l, "E0129", msg, Some(hint));
+            }
+        }
+        for (l, name) in std::mem::take(&mut self.looks_at) {
+            if !refs.iter().any(|r| r.1 == name) && Finish::built_in(&name).is_none() {
+                let msg = format!("no type uses look \"{name}\"");
+                let hint = format!("e.g. type wall … look {name}, or outside {name}");
+                self.warning(l, "W0004", msg, Some(hint));
+            }
+        }
+    }
+
     /// Second pass: templates expanded per level, overrides applied, hosts resolved.
     fn build(&mut self, stmts: &'a [FileStmt]) -> Project {
+        self.check_looks();
         let elements = elements::build(self, stmts);
         let sections = self.sections(stmts);
         Project {

@@ -1,0 +1,11 @@
+building "Looks"
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use floor
+look red colour "ff0000"
+look red colour "ee0000"
+look spare colour "#00ff00" rough 0.2
+type wall W thickness 200 material concrete outside rad
+type wall X thickness 150 material glass mullion 50 outside red
+template floor
+  wall W along 1

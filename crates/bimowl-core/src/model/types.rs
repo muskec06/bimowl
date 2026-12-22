@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Element types: named, reusable definitions that elements refer to by name.
 
-use super::Mm;
+use super::{Kind, Mm};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -169,6 +169,46 @@ pub struct RailingType {
     pub material: String,
 }
 
+/// How a surface looks. Colour is sRGB; the rest is 0 to 1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Finish {
+    pub colour: [u8; 3],
+    pub rough: f64,
+    pub metal: f64,
+    pub opacity: f64,
+}
+
+impl Finish {
+    /// The look of a material word nobody described.
+    pub fn built_in(word: &str) -> Option<Finish> {
+        let (colour, rough, metal, opacity) = match word {
+            "concrete" => ([184, 184, 176], 0.9, 0.0, 1.0),
+            "masonry" | "brick" => ([201, 127, 93], 0.9, 0.0, 1.0),
+            "glass" => ([158, 201, 226], 0.05, 0.0, 0.45),
+            "gypsum" | "plaster" => ([238, 238, 234], 0.8, 0.0, 1.0),
+            "wood" | "timber" => ([139, 90, 43], 0.6, 0.0, 1.0),
+            "steel" => ([120, 130, 140], 0.4, 1.0, 1.0),
+            "aluminium" | "aluminum" => ([176, 180, 184], 0.35, 1.0, 1.0),
+            "massing" => ([214, 222, 232], 0.9, 0.0, 1.0),
+            _ => return None,
+        };
+        Some(Finish {
+            colour,
+            rough,
+            metal,
+            opacity,
+        })
+    }
+}
+
+/// The looks a type asks for, by name: all over, and on the sides of a wall.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Worn {
+    pub look: Option<String>,
+    pub outside: Option<String>,
+    pub inside: Option<String>,
+}
+
 /// All types of a project, by name. Sorted maps keep iteration deterministic (D-011).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Types {
@@ -179,4 +219,21 @@ pub struct Types {
     pub door: BTreeMap<String, DoorType>,
     pub window: BTreeMap<String, WindowType>,
     pub railing: BTreeMap<String, RailingType>,
+    /// `look` statements; a material word or a type refers to them.
+    pub looks: BTreeMap<String, Finish>,
+    /// Types that ask for a look.
+    pub worn: BTreeMap<(Kind, String), Worn>,
+}
+
+impl Types {
+    /// The look of a look name or material word; unknown words are light grey.
+    pub fn finish(&self, word: &str) -> Finish {
+        let known = self.looks.get(word).copied();
+        known.or_else(|| Finish::built_in(word)).unwrap_or(Finish {
+            colour: [200, 200, 200],
+            rough: 0.9,
+            metal: 0.0,
+            opacity: 1.0,
+        })
+    }
 }

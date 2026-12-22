@@ -10,10 +10,13 @@ level L00 at 0 use ground
 levels L01..L29 from 5400 step 3400 use typical
 level RF at 104000 use roof
 
+look anthracite colour "383e42" rough 0.4 metal 0.8
+look glass      colour "7fa3b5" rough 0.05 opacity 0.5     # tinted, wherever glass is
+
 type wall   W30 thickness 300 material concrete
 type wall   W20 thickness 200 material concrete
 type wall   W10 thickness 100 material gypsum
-type wall   CW  thickness 150 material glass mullion 50 every 1350 spandrel 700
+type wall   CW  thickness 150 material glass mullion 50 every 1350 spandrel 700 look anthracite
 type slab   S30 thickness 300 material concrete
 type slab   S25 thickness 250 material concrete
 type column C90 section 900x900 material concrete
