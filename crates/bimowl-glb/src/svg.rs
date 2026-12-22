@@ -15,6 +15,11 @@ pub const WIDTH: f64 = 1200.0;
 const MARGIN: f64 = 20.0;
 /// Fewest pixels a face must show to be drawn.
 const MIN_PIXELS: usize = 10;
+/// A face that shows this share of itself is drawn however small it is: a row of small panes
+/// makes a facade.
+const MOST: f64 = 0.5;
+/// How often dropping small faces may bring up others.
+const PASSES: usize = 4;
 /// Frames of windows and doors are drawn when this many millimetres make two pixels.
 const FRAME: f64 = 60.0;
 /// Faces closer than this in depth (mm) lie in one plane.
@@ -353,7 +358,8 @@ fn scale(b: &[f64; 4]) -> f64 {
     (WIDTH - 2.0 * MARGIN) / (b[2] - b[0]).max(1e-9)
 }
 
-fn scene(shapes: &[Shape]) -> Scene {
+/// Every face turned to the viewer, in pixels, and the size of the picture.
+fn projected(shapes: &[Shape]) -> (Vec<(usize, Face)>, (usize, usize)) {
     // (shape index, face)
     let mut all: Vec<(usize, Face)> = shapes
         .iter()
@@ -380,25 +386,45 @@ fn scene(shapes: &[Shape]) -> Scene {
         );
     }
     let size = (WIDTH as usize, height as usize);
-    let count = |front: &[u32], n: usize| {
-        let mut shown = vec![0; n];
-        for t in front.iter().filter(|t| **t != NONE) {
+    (all, size)
+}
+
+fn scene(shapes: &[Shape]) -> Scene {
+    let (mut all, size) = projected(shapes);
+    let count = |all: &[(usize, Face)]| {
+        let mut shown = vec![0; all.len()];
+        for t in front(all, size).iter().filter(|t| **t != NONE) {
             shown[*t as usize] += 1;
         }
         shown
     };
     cut(&mut all, size);
-    // a face that shows fewer than MIN_PIXELS pixels is noise at this size
-    let shown = count(&front(&all, size), all.len());
+    // a face that shows fewer than MIN_PIXELS pixels, and little of itself, is noise at this
+    // size; without it others show, so look again before dropping what is hidden
+    for _ in 0..PASSES {
+        let shown = count(&all);
+        let noise = |i: usize| {
+            let n = shown[i];
+            n > 0 && n < MIN_PIXELS && (n as f64) < area(&all[i].1) / 2.0 * MOST
+        };
+        let keep: Vec<bool> = (0..all.len()).map(|i| !noise(i)).collect();
+        if keep.iter().all(|k| *k) {
+            break;
+        }
+        let mut k = keep.iter();
+        all.retain(|_| k.next().is_some_and(|k| *k));
+    }
+    let shown = count(&all);
     let mut k = shown.iter();
-    all.retain(|_| k.next().is_some_and(|n| *n >= MIN_PIXELS));
+    all.retain(|_| k.next().is_some_and(|n| *n > 0));
     let order = paint_order(&all, &front(&all, size), size);
     Scene { all, order, size }
 }
 
 /// The shapes as they are drawn: with frames if those are wide enough on paper.
-fn drawn(g: &bimowl_geom::Geometry, level: Option<&str>) -> Vec<Shape> {
+fn drawn(g: &bimowl_geom::Geometry, level: Option<&str>, site: Vec<Shape>) -> Vec<Shape> {
     let mut shapes = super::shapes(g, level, false);
+    shapes.extend(site.iter().cloned());
     if FRAME
         * scale(&bounds(
             shapes.iter().flat_map(faces).collect::<Vec<_>>().iter(),
@@ -406,18 +432,26 @@ fn drawn(g: &bimowl_geom::Geometry, level: Option<&str>) -> Vec<Shape> {
         >= 2.0
     {
         shapes = super::shapes(g, level, true);
+        shapes.extend(site);
     }
     shapes
 }
 
 /// Preview of `p` (or one level of it).
 pub fn write(p: &Project, level: Option<&str>) -> Preview {
-    write_geometry(p, &bimowl_geom::build(p), level)
+    write_geometry(p, &bimowl_geom::build(p), level, false)
 }
 
-/// Like [`write`], with the geometry given (an imported file brings its own).
-pub fn write_geometry(p: &Project, g: &bimowl_geom::Geometry, level: Option<&str>) -> Preview {
-    let shapes = drawn(g, level);
+/// Like [`write`], with the geometry given (an imported file brings its own); `site` adds
+/// ground, streets and neighbours.
+pub fn write_geometry(
+    p: &Project,
+    g: &bimowl_geom::Geometry,
+    level: Option<&str>,
+    site: bool,
+) -> Preview {
+    let around = if site { super::site(p, g) } else { Vec::new() };
+    let shapes = drawn(g, level, around);
     let Scene { all, order, size } = scene(&shapes);
     let height = size.1;
     let mut fills: Vec<String> = Vec::new();
@@ -491,13 +525,19 @@ mod tests {
 
     /// Pixels whose painted face is not the one in front; those of them with no right pixel
     /// `STRIP` or less to the left or right; and all painted pixels.
-    fn wrong(example: &str) -> [usize; 3] {
+    fn wrong(example: &str, around: bool) -> [usize; 3] {
         let path = format!(
             "{}/../../examples/{example}/main.bimowl",
             env!("CARGO_MANIFEST_DIR")
         );
         let p = load(&path, &FsLoader).0.unwrap();
-        let Scene { all, order, size } = scene(&drawn(&bimowl_geom::build(&p), None));
+        let g = bimowl_geom::build(&p);
+        let site = if around {
+            crate::site(&p, &g)
+        } else {
+            Vec::new()
+        };
+        let Scene { all, order, size } = scene(&drawn(&g, None, site));
         let mut painted = vec![NONE; size.0 * size.1];
         for i in order {
             cover(&all[i].1.rings, size, &mut |px, _, _| {
@@ -517,13 +557,51 @@ mod tests {
         ]
     }
 
+    /// Pixels whose colour is not that of the full picture, without anything left out, and all
+    /// pixels of it.
+    fn lost(example: &str) -> [usize; 2] {
+        let dir = format!("{}/../../examples/{example}", env!("CARGO_MANIFEST_DIR"));
+        let p = load(&format!("{dir}/main.bimowl"), &FsLoader).0.unwrap();
+        let g = bimowl_geom::build(&p);
+        let shapes = drawn(&g, None, crate::site(&p, &g));
+        let colours = |all: &[(usize, Face)], front: Vec<u32>| -> Vec<Option<String>> {
+            let look = |f: &(usize, Face)| {
+                let finish = p.types.finish(&shapes[f.0].parts[f.1.part].0);
+                hex(finish.colour, f.1.shade)
+            };
+            let looks: Vec<String> = all.iter().map(look).collect();
+            let at = |t: &u32| looks.get(*t as usize).cloned();
+            front.iter().map(at).collect()
+        };
+        let (every, size) = projected(&shapes);
+        let want = colours(&every, front(&every, size));
+        let kept = scene(&shapes).all;
+        let got = colours(&kept, front(&kept, size));
+        let differ = want.iter().zip(&got).filter(|(a, b)| a != b).count();
+        [differ, want.iter().flatten().count()]
+    }
+
     const STRIP: usize = 4;
+
+    /// Small faces are left out, but never a piece of the building.
+    #[test]
+    fn leaving_out_small_faces_does_not_show() {
+        let seen = ["house", "residential-6", "tower-30"].map(lost);
+        assert!(
+            seen.iter().all(|[bad, all]| bad * 1000 <= *all),
+            "differ, all: {seen:?}"
+        );
+    }
 
     /// What is left are edges, where a pixel can belong to either face.
     #[test]
     fn the_painted_picture_is_what_the_viewer_sees() {
-        let seen = ["house", "residential-6", "tower-30"].map(wrong);
+        let seen =
+            [false, true].map(|s| ["house", "residential-6", "tower-30"].map(|m| wrong(m, s)));
         let fine = |[bad, wide, all]: &[usize; 3]| bad * 1000 <= *all && *wide == 0;
-        assert!(seen.iter().all(fine), "wrong, wide, all: {seen:?}");
+        assert!(
+            seen.iter().flatten().all(fine),
+            "wrong, wide, all: {seen:?}"
+        );
     }
 }

@@ -160,8 +160,8 @@ fn show_and_where_on_the_tower() {
     for args in [
         vec!["show", &tower, "L05/column/B-2"],
         vec!["show", &tower, "RF/wall/*"],
-        vec!["where", &tower, "main.bimowl:42"],
-        vec!["where", &tower, "main.bimowl:49"],
+        vec!["where", &tower, "main.bimowl:50"],
+        vec!["where", &tower, "main.bimowl:57"],
     ] {
         let out = bimowl(&args);
         assert!(out.status.success(), "{out:?}");
@@ -192,7 +192,7 @@ fn edit_replaces_one_line_and_checks() {
         "edit",
         f,
         "--line",
-        "25",
+        "30",
         "--old",
         "  wall W30 along 1, 3",
         "--new",
@@ -206,14 +206,14 @@ fn edit_replaces_one_line_and_checks() {
         "{text}"
     );
     let after = std::fs::read_to_string(&file).unwrap();
-    assert_eq!(after.lines().nth(24), Some("  wall W20 along 1, 3"));
+    assert_eq!(after.lines().nth(29), Some("  wall W20 along 1, 3"));
     assert_eq!(after.lines().count(), src.lines().count());
     // a stale edit changes nothing
     let stale = bimowl(&[
         "edit",
         f,
         "--line",
-        "25",
+        "30",
         "--old",
         "  wall W30 along 1, 3",
         "--new",

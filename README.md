@@ -17,9 +17,9 @@ every build.
 <!-- numbers:start -->
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
-| [house](examples/house) | 3 | 45 | 65 (1) | 16 walls, 11 windows, 7 spaces |
-| [residential-6](examples/residential-6) | 7 | 669 | 119 (4) | 127 beams, 102 walls, 90 columns |
-| [tower-30](examples/tower-30) | 32 | 5,016 | 133 (1) | 2,460 beams, 1,488 columns, 518 walls |
+| [house](examples/house) | 3 | 45 | 70 (1) | 16 walls, 11 windows, 7 spaces |
+| [residential-6](examples/residential-6) | 7 | 669 | 126 (4) | 127 beams, 102 walls, 90 columns |
+| [tower-30](examples/tower-30) | 32 | 5,016 | 141 (1) | 2,460 beams, 1,488 columns, 518 walls |
 <!-- numbers:end -->
 
 ## Why
@@ -62,7 +62,7 @@ override L01..L10
 bimowl check examples/tower-30    # diagnostics + one summary line
 bimowl stats examples/tower-30    # counts per kind and level, resolve time
 bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
-bimowl preview examples/tower-30 -o tower.svg [--level L05]
+bimowl preview examples/tower-30 -o tower.svg [--level L05 | --site]
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
 bimowl draw examples/house --elevation north    # also --section S1 (declared in the model)
@@ -71,7 +71,7 @@ bimowl qto other.ifc                          # check, cost, clash, draw, … ta
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities
-bimowl where examples/tower-30 main.bimowl:42   # what one source line makes
+bimowl where examples/tower-30 main.bimowl:50   # what one source line makes
 bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
 bimowl compare examples/tower-30  # the model and its `option` blocks side by side
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
@@ -94,26 +94,26 @@ only call `./bw` (bimowl commands plus read/write). Table written by `python3 sc
 | --- | --- | ---: | ---: | ---: | ---: |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 65,771 |
-| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 2,037 (est.) |
+| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 2,089 (est.) |
 | house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 68,084 |
 | house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 64,581 |
-| house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,076 (est.) |
+| house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,129 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,347 (est.) |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | 3,399 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,390 (est.) |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 2,443 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
-| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 1,958 (est.) |
+| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 2,011 (est.) |
 | tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | 69,116 |
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
-| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 1,988 (est.) |
+| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 2,040 (est.) |
 
 - claude haiku (subagent): 6/6 runs pass, median 7 tool calls, median 68,600 tokens per task.
 - claude sonnet (subagent): 6/6 runs pass, median 6.5 tool calls, median 66,548 tokens per task.
-- reference (hand-written): 6/6 runs pass, median 4.5 tool calls, median 2,056 tokens per task.
+- reference (hand-written): 6/6 runs pass, median 4.5 tool calls, median 2,109 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->

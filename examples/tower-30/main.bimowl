@@ -5,6 +5,14 @@ let bay = 8100                      # column spacing along x; try: --set bay=870
 grid x A..H every bay
 grid y 1..6 every 7200
 
+site latitude 41.012 longitude 28.976
+site ground 15000 south 25000 at -150 look paving
+site street south width 22000
+site street west width 14000
+site neighbour east gap 12000 size 30000x40000 height 42000
+site neighbour west gap 8000 size 40000x25000 height 60000
+site neighbour south gap 10000 size 50000x30000 height 24000
+
 level B01 at -4000 use basement
 level L00 at 0 use ground
 levels L01..L29 from 5400 step 3400 use typical

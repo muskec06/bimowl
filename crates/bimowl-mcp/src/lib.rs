@@ -343,6 +343,7 @@ const TOOLS: &[Tool] = &[
                 true,
             ),
             opt("level", "--level", "Only this level, e.g. L03", false),
+            switch("site", "--site", "With ground, streets and neighbours"),
         ],
     },
 ];

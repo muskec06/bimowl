@@ -29,3 +29,12 @@
 - Decision: D-059.
 - Open: thin strips of columns are lost where a wall runs through them (under 2 % of pixels);
   wide doors are drawn as one leaf.
+
+### phase-8/02a-frames — done (80d6aa5)
+- What exists: model `Frame{width, panes, material, glass}` (`window`, `door`, `glazed`,
+  `glass_area`) on both types; geom frames.rs → `Item.parts: Vec<Part{pane, material, solids}>`;
+  glb `Shape.parts`, shared meshes; `write_detailed`, `--detail`; qto `GlassArea`; E0128.
+- Next step will use: `Item.parts`, `Part`, `WallType`, glb `shape(item, detail)`, `glazing`.
+- Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --elevation south -o /tmp/e.svg`
+- Decision: D-060.
+- Open: IFC detail carries one body without a material per part; doors swing always to one side.

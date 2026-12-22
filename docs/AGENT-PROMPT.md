@@ -57,6 +57,8 @@ type beam   B30 section 300x500 material concrete    # width x depth
 type door   D90 size 900x2100                  # glass door: infill glass
 type window F15 size 1500x1500 sill 900
 type railing R11 height 1100 infill bars material steel    # or: infill glass, infill open
+site ground 6000 south 8000 at -150         # optional plot: mm beyond the outer axes, top at -150
+site street south width 10000               # also: site neighbour west gap 3000 size 12000x15000 height 9000
 region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of core [without b]
 region flight of core west 2400 inset 0x700 #   [west|east|south|north mm] [inset mm]
 massing office within A/1 .. D/3 levels L00..L02   # early areas; gone where a level has spaces

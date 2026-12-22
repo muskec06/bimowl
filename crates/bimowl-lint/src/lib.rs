@@ -13,6 +13,7 @@
 //! - W0507 element lies outside the grid (more than 1 m beyond its outer axes)
 //! - W0508 railing has no floor under it
 //! - W0509 balcony has no door to it
+//! - W0510 element reaches beyond the plot (`site ground`)
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
@@ -451,6 +452,27 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 format!("balcony {} has no door to it", e.id()),
                 "add a door on the same axis, e.g. door D90 on 1 between A and B at 2000",
             );
+        }
+    }
+    // W0510: outside the plot
+    if let Some((a, b)) = p.plot() {
+        for (i, it) in g.items.iter().enumerate() {
+            let out = |q: &Point2, r: f64| {
+                let (x, y) = ((a.x - q.x).max(q.x - b.x), (a.y - q.y).max(q.y - b.y));
+                x.max(y) + r > 1.0
+            };
+            let over = it.solids.iter().any(|s| match &s.profile {
+                Profile::Polygon { outer, .. } => outer.iter().any(|q| out(q, 0.0)),
+                Profile::Circle { center, radius } => out(center, *radius),
+            });
+            if over {
+                warn(
+                    i,
+                    "W0510",
+                    format!("{} reaches beyond the plot", it.id),
+                    "enlarge `site ground` or move the element",
+                );
+            }
         }
     }
     // W0507: outside the grid

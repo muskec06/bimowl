@@ -1,0 +1,11 @@
+building "Site"
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use floor
+site street south width 12000
+site street south width 9000 look tar
+site latitude 41 longitude 29
+site latitude 42 longitude 29
+template floor
+  column C at A/1
+type column C section 400x400

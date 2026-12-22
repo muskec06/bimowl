@@ -1,0 +1,10 @@
+site latitude 91 longitude 29
+site latitude 41 longitude 29 north 12
+site ground -5
+site ground 8000 up 3
+site ground 8000 south 12000 at -150 look paving
+site street up width 5000
+site street south width 12000
+site neighbour west gap 3000
+site neighbour west gap 3000 size 15000x20000 height 18000 at 2000
+site river north

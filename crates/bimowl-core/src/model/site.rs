@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! What the building stands on: the plot, streets, neighbours and the place on earth. Everything
+//! is measured from the outer axes or from the edge of the plot, never by coordinates, and none
+//! of it is a building element (no takeoff, no cost).
+
+use super::{Look, Mm, Point2, Project};
+
+/// Place on earth in degrees, and where true north is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Place {
+    /// North is positive.
+    pub latitude: f64,
+    /// East is positive.
+    pub longitude: f64,
+    /// True north, in degrees clockwise from plan north (+y).
+    pub north: f64,
+}
+
+/// The plot: the rectangle of the outer axes plus a margin per side.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ground {
+    /// In the order of [`Look::ALL`].
+    pub margins: [Mm; 4],
+    /// Top of the ground above project zero.
+    pub elevation: Mm,
+    pub look: String,
+}
+
+/// A street along one side of the plot.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Street {
+    pub side: Look,
+    pub width: Mm,
+    pub look: String,
+}
+
+/// A building next door as a plain mass.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Neighbour {
+    pub side: Look,
+    /// Distance from the plot, or from the far side of the street there.
+    pub gap: Mm,
+    /// Along the side and away from it.
+    pub size: (Mm, Mm),
+    pub height: Mm,
+    /// From the west or south end of the plot's side; `None`: in its middle.
+    pub at: Option<Mm>,
+    pub look: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Site {
+    pub place: Option<Place>,
+    pub ground: Option<Ground>,
+    /// At most one per side.
+    pub streets: Vec<Street>,
+    pub neighbours: Vec<Neighbour>,
+}
+
+impl Project {
+    /// South-west and north-east corner of the plot; `None` without ground or grid.
+    pub fn plot(&self) -> Option<(Point2, Point2)> {
+        let g = self.site.ground.as_ref()?;
+        let ends = |v: &[super::Axis]| {
+            let p = v.iter().map(|a| a.position);
+            let ends = p.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)));
+            (ends.0 <= ends.1).then_some(ends)
+        };
+        let ((x0, x1), (y0, y1)) = (ends(&self.grid.x)?, ends(&self.grid.y)?);
+        let m = |l: Look| g.margins[l as usize];
+        Some((
+            Point2::new(x0 - m(Look::West), y0 - m(Look::South)),
+            Point2::new(x1 + m(Look::East), y1 + m(Look::North)),
+        ))
+    }
+}

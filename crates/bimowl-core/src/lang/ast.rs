@@ -3,7 +3,7 @@
 //! Syntax tree of a `.bimowl` file. `Display` prints the canonical form of each statement,
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
-use crate::model::{AxisDir, Finish, Kind};
+use crate::model::{AxisDir, Finish, Ground, Kind, Look, Neighbour, Place, Street};
 use std::fmt::{self, Display, Formatter};
 
 /// 1-based source location.
@@ -117,6 +117,15 @@ pub struct Stmt {
     pub kind: StmtKind,
 }
 
+/// One line about the site.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SiteStmt {
+    Place(Place),
+    Ground(Ground),
+    Street(Street),
+    Neighbour(Neighbour),
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum StmtKind {
     Building(String),
@@ -131,6 +140,8 @@ pub enum StmtKind {
         name: Name,
         finish: Finish,
     },
+    /// `site ground 8000`, `site street south width 12000`, …
+    Site(SiteStmt),
     Grid {
         dir: AxisDir,
         axes: Vec<NameItem>,
@@ -604,6 +615,33 @@ impl Display for StmtKind {
                     "look {name} colour \"{r:02x}{g:02x}{b:02x}\" rough {} metal {} opacity {}",
                     finish.rough, finish.metal, finish.opacity
                 )
+            }
+            StmtKind::Site(SiteStmt::Place(p)) => write!(
+                f,
+                "site latitude {} longitude {} north {}",
+                p.latitude, p.longitude, p.north
+            ),
+            StmtKind::Site(SiteStmt::Ground(g)) => {
+                f.write_str("site ground")?;
+                for (side, m) in Look::ALL.iter().zip(g.margins) {
+                    write!(f, " {} {m}", side.name())?;
+                }
+                write!(f, " at {} look {}", g.elevation, g.look)
+            }
+            StmtKind::Site(SiteStmt::Street(s)) => write!(
+                f,
+                "site street {} width {} look {}",
+                s.side.name(),
+                s.width,
+                s.look
+            ),
+            StmtKind::Site(SiteStmt::Neighbour(n)) => {
+                write!(f, "site neighbour {} gap {}", n.side.name(), n.gap)?;
+                write!(f, " size {}x{} height {}", n.size.0, n.size.1, n.height)?;
+                if let Some(at) = n.at {
+                    write!(f, " at {at}")?;
+                }
+                write!(f, " look {}", n.look)
             }
             StmtKind::Grid { dir, axes, spacing } => {
                 let d = match dir {

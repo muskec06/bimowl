@@ -13,12 +13,12 @@ mod rooms;
 pub use files::{FsLoader, Loader, MemLoader, join};
 
 use crate::diag::{Diagnostic, Severity};
-use crate::lang::ast::{BodyStmt, Name, NameItem, Spacing, Span, StmtKind};
+use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StmtKind};
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Finish, Frame, Grid, Infill, Kind,
-    Level, Look, Mm, Point2, Project, RailingType, Section, SectionCut, SlabType, Types, WallType,
-    WindowType, Worn,
+    Level, Look, Mm, Point2, Project, RailingType, Section, SectionCut, Site, SlabType, Types,
+    WallType, WindowType, Worn,
 };
 use std::collections::HashMap;
 
@@ -199,6 +199,9 @@ pub(crate) struct Ctx<'a> {
     pub origins: Vec<Loc>,
     /// `look` statements, and the look and material words types name (materials unlocated).
     looks_at: Vec<(Loc, String)>,
+    pub site: Site,
+    /// First line about the plot.
+    site_at: Option<Loc>,
     look_refs: Vec<(Option<Loc>, String)>,
 }
 
@@ -214,6 +217,8 @@ impl<'a> Ctx<'a> {
             templates: HashMap::new(),
             origins: Vec::new(),
             looks_at: Vec::new(),
+            site: Site::default(),
+            site_at: None,
             look_refs: Vec::new(),
         }
     }
@@ -330,6 +335,7 @@ impl<'a> Ctx<'a> {
                     }
                     self.looks_at.push((l, name.text.clone()));
                 }
+                StmtKind::Site(x) => self.site_stmt(loc, x),
                 StmtKind::Type { kind, name, props } => self.type_stmt(s.file, *kind, name, props),
                 StmtKind::Template { name, body } => {
                     if self.templates.contains_key(&name.text) {
@@ -707,6 +713,54 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// One line of the site; what it needs from other lines is checked in `site`.
+    fn site_stmt(&mut self, loc: Loc, x: &SiteStmt) {
+        let look = match x {
+            SiteStmt::Place(_) => None,
+            SiteStmt::Ground(g) => Some(&g.look),
+            SiteStmt::Street(s) => Some(&s.look),
+            SiteStmt::Neighbour(n) => Some(&n.look),
+        };
+        if let Some(w) = look {
+            self.look_refs.push((Some(loc), w.clone()));
+        }
+        let twice = match x {
+            SiteStmt::Place(p) => self.site.place.replace(*p).map(|_| "`site latitude`"),
+            SiteStmt::Ground(g) => {
+                let old = self.site.ground.replace(g.clone());
+                old.map(|_| "`site ground`")
+            }
+            SiteStmt::Street(s) => {
+                let old = self.site.streets.iter().any(|x| x.side == s.side);
+                self.site.streets.push(s.clone());
+                old.then_some("street on this side")
+            }
+            SiteStmt::Neighbour(n) => {
+                self.site.neighbours.push(n.clone());
+                None
+            }
+        };
+        if let Some(what) = twice {
+            self.error(loc, "E0130", format!("second {what}"), None);
+        }
+        if !matches!(x, SiteStmt::Place(_)) {
+            self.site_at.get_or_insert(loc);
+        }
+    }
+
+    /// Streets and neighbours lie along the plot, and the plot around the grid.
+    fn check_site(&mut self) {
+        let Some(l) = self.site_at else { return };
+        if self.site.ground.is_none() {
+            let msg = "a street or neighbour without `site ground`";
+            let hint = "say how far the plot reaches beyond the outer axes: site ground 8000";
+            self.error(l, "E0130", msg, Some(hint.into()));
+        } else if self.grid.x.is_empty() || self.grid.y.is_empty() {
+            let msg = "the plot is measured from the outer axes, and there is no grid";
+            self.error(l, "E0130", msg, None);
+        }
+    }
+
     /// Looks a type asks for must exist; looks nothing asks for are pointed out.
     fn check_looks(&mut self) {
         let refs = std::mem::take(&mut self.look_refs);
@@ -727,7 +781,7 @@ impl<'a> Ctx<'a> {
         }
         for (l, name) in std::mem::take(&mut self.looks_at) {
             if !refs.iter().any(|r| r.1 == name) && Finish::built_in(&name).is_none() {
-                let msg = format!("no type uses look \"{name}\"");
+                let msg = format!("nothing uses look \"{name}\"");
                 let hint = format!("e.g. type wall … look {name}, or outside {name}");
                 self.warning(l, "W0004", msg, Some(hint));
             }
@@ -737,6 +791,7 @@ impl<'a> Ctx<'a> {
     /// Second pass: templates expanded per level, overrides applied, hosts resolved.
     fn build(&mut self, stmts: &'a [FileStmt]) -> Project {
         self.check_looks();
+        self.check_site();
         let elements = elements::build(self, stmts);
         let sections = self.sections(stmts);
         Project {
@@ -746,6 +801,7 @@ impl<'a> Ctx<'a> {
             types: self.types.clone(),
             elements,
             sections,
+            site: self.site.clone(),
         }
     }
 

@@ -24,8 +24,9 @@ Commands:
                      Write IFC4 (default: <name>.ifc in the current directory),
                      and glTF binary with --glb. Windows and doors are one block
                      each in the IFC; --detail high gives them frames and panes.
-  preview <file|dir> [-o out.svg] [--level L03]
-                     Axonometric SVG picture of the model or one level.
+  preview <file|dir> [-o out.svg] [--level L03 | --site]
+                     Axonometric SVG picture of the model, one level, or the
+                     model on its site.
   import <file.ifc> [--stats]
                      Read an IFC4 file from another tool: levels, elements by
                      kind, and what was skipped and why. --stats: elements per
@@ -125,7 +126,10 @@ fn main() -> ExitCode {
             }
         },
         Some("preview") => match positional(&args) {
-            Some(path) => preview(path, flag(&args, "-o"), flag(&args, "--level")),
+            Some(path) => {
+                let site = args.iter().any(|a| a == "--site");
+                preview(path, flag(&args, "-o"), flag(&args, "--level"), site)
+            }
             None => {
                 eprintln!(
                     "bimowl preview: missing <file|dir>\n  hint: bimowl preview tower.bimowl --level L03"
@@ -415,6 +419,14 @@ fn stats(path: &str, json: bool) -> ExitCode {
     for (k, n) in &kinds {
         println!("  {:<12} {:>7}", k.as_str(), thousands(*n));
     }
+    if let Some((a, b)) = p.plot() {
+        println!(
+            "  site: ground {} m2, {}, {}",
+            thousands(((b.x - a.x) * (b.y - a.y) / 1e6).round() as usize),
+            count(p.site.streets.len(), "street"),
+            count(p.site.neighbours.len(), "neighbour"),
+        );
+    }
     // runs of consecutive levels with identical counts print as one row
     let mut i = 0;
     while i < per_level.len() {
@@ -498,7 +510,7 @@ fn write_out(out: &str, bytes: &[u8]) -> bool {
     }
 }
 
-fn preview(path: &str, out: Option<&str>, level: Option<&str>) -> ExitCode {
+fn preview(path: &str, out: Option<&str>, level: Option<&str>, site: bool) -> ExitCode {
     use bimowl_core::resolve::thousands;
     let Some((p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
@@ -509,8 +521,12 @@ fn preview(path: &str, out: Option<&str>, level: Option<&str>) -> ExitCode {
         println!("bimowl preview: unknown level \"{l}\"");
         return ExitCode::from(1);
     }
+    if site && p.site.ground.is_none() {
+        println!("bimowl preview: the model has no site\n  hint: site ground 8000");
+        return ExitCode::from(1);
+    }
     let out = out.map_or_else(|| default_out(path, "svg"), str::to_string);
-    let pv = bimowl_glb::svg::write_geometry(&p, &g, level);
+    let pv = bimowl_glb::svg::write_geometry(&p, &g, level, site && level.is_none());
     if !write_out(&out, pv.svg.as_bytes()) {
         return ExitCode::from(1);
     }

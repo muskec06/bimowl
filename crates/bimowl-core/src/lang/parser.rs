@@ -7,7 +7,7 @@ use super::ast::*;
 use super::lexer::{Line, Tok, Token, lex};
 use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
-use crate::model::{AxisDir, Finish, Infill, Kind};
+use crate::model::{AxisDir, Finish, Ground, Infill, Kind, Look, Neighbour, Place, Street};
 
 /// A parse error before the file name is attached.
 pub(super) struct Err {
@@ -35,7 +35,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, template, override, section, region, massing, option";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, site, template, override, section, region, massing, option";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -688,6 +688,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         }
         "type" => type_stmt(c)?,
         "look" => look(c)?,
+        "site" => StmtKind::Site(site(c)?),
         "template" => StmtKind::Template {
             name: c.name("a template name")?,
             body: Vec::new(),
@@ -810,6 +811,130 @@ fn look(c: &mut Cursor) -> R<StmtKind> {
         }
     }
     Ok(StmtKind::Look { name, finish })
+}
+
+/// A side of the plot: north, south, east or west.
+fn side(c: &mut Cursor) -> R<Look> {
+    let (w, span) = c.ident("north, south, east or west")?;
+    Look::parse(&w).ok_or_else(|| {
+        err(span, "E0031", format!("\"{w}\" is not a side")).hint("sides: north, south, east, west")
+    })
+}
+
+/// A number between `lo` and `hi`.
+fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
+    let span = c.peek().map_or(c.eol, |t| t.span);
+    let v = c.number(&format!("a number for `{what}`"))?;
+    if (lo..=hi).contains(&v) {
+        Ok(v)
+    } else if hi == f64::MAX {
+        Err(err(
+            span,
+            "E0031",
+            format!("{what} {v}: it cannot be less than {lo}"),
+        ))
+    } else {
+        Err(err(
+            span,
+            "E0031",
+            format!("{what} {v}: it goes from {lo} to {hi}"),
+        ))
+    }
+}
+
+/// ```text
+/// site latitude 41.01 longitude 28.98 [north 15]
+/// site ground 8000 [south 12000 …] [at -150] [look grass]
+/// site street south width 12000 [look asphalt]
+/// site neighbour west gap 3000 size 15000x20000 height 18000 [at 2000] [look massing]
+/// ```
+fn site(c: &mut Cursor) -> R<SiteStmt> {
+    const MM: f64 = f64::MAX;
+    let (w, span) = c.ident("latitude, ground, street or neighbour")?;
+    let look = |c: &mut Cursor| Ok(c.name("a look or material name")?.text);
+    let unknown = |c: &Cursor, clauses: &str| {
+        let e = c.expected("a clause of `site`");
+        e.hint(format!("{w} takes {clauses}"))
+    };
+    match w.as_str() {
+        "latitude" => {
+            let latitude = between(c, "latitude", -90.0, 90.0)?;
+            c.word("longitude")?;
+            let longitude = between(c, "longitude", -180.0, 180.0)?;
+            let north = match c.eat_word("north") {
+                true => between(c, "north", -360.0, 360.0)?,
+                false => 0.0,
+            };
+            Ok(SiteStmt::Place(Place {
+                latitude,
+                longitude,
+                north,
+            }))
+        }
+        "ground" => {
+            let mut g = Ground {
+                margins: [between(c, "ground", 0.0, MM)?; 4],
+                elevation: 0.0,
+                look: "grass".into(),
+            };
+            while c.peek().is_some() {
+                if c.eat_word("at") {
+                    g.elevation = c.number("the height of the ground")?;
+                } else if c.eat_word("look") {
+                    g.look = look(c)?;
+                } else if Look::ALL.iter().any(|l| c.is_word(l.name())) {
+                    let s = side(c)?;
+                    g.margins[s as usize] = between(c, s.name(), 0.0, MM)?;
+                } else {
+                    return Err(unknown(c, "north, south, east, west, at, look"));
+                }
+            }
+            Ok(SiteStmt::Ground(g))
+        }
+        "street" => {
+            let side = side(c)?;
+            c.word("width")?;
+            let width = between(c, "width", 1.0, MM)?;
+            let look = match c.eat_word("look") {
+                true => look(c)?,
+                false => "asphalt".into(),
+            };
+            Ok(SiteStmt::Street(Street { side, width, look }))
+        }
+        "neighbour" => {
+            let mut n = Neighbour {
+                side: side(c)?,
+                gap: 0.0,
+                size: (0.0, 0.0),
+                height: 0.0,
+                at: None,
+                look: "massing".into(),
+            };
+            while c.peek().is_some() {
+                if c.eat_word("gap") {
+                    n.gap = between(c, "gap", 0.0, MM)?;
+                } else if c.eat_word("size") {
+                    n.size = c.size()?;
+                } else if c.eat_word("height") {
+                    n.height = between(c, "height", 1.0, MM)?;
+                } else if c.eat_word("at") {
+                    n.at = Some(c.number("a distance from the end of the plot")?);
+                } else if c.eat_word("look") {
+                    n.look = look(c)?;
+                } else {
+                    return Err(unknown(c, "gap, size, height, at, look"));
+                }
+            }
+            if n.size.0 <= 0.0 || n.size.1 <= 0.0 || n.height <= 0.0 {
+                let msg = "a neighbour needs `size` and `height`";
+                return Err(err(c.eol, "E0031", msg)
+                    .hint("e.g. site neighbour west gap 3000 size 15000x20000 height 18000"));
+            }
+            Ok(SiteStmt::Neighbour(n))
+        }
+        _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
+            .hint("site latitude …, site ground …, site street …, site neighbour …")),
+    }
 }
 
 fn region(c: &mut Cursor) -> R<StmtKind> {

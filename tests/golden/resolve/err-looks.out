@@ -1,5 +1,5 @@
 err-looks.bimowl:6:6 error E0102 duplicate look "red"
-err-looks.bimowl:7:6 warning W0004 no type uses look "spare"
+err-looks.bimowl:7:6 warning W0004 nothing uses look "spare"
   hint: e.g. type wall … look spare, or outside spare
 err-looks.bimowl:8:45 error E0129 unknown look "rad"
   hint: looks: red, spare; or a material word

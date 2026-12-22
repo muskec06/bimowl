@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 3 levels, 16 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair
 $ bimowl stats
-House: 3 levels, 45 elements, 65 source lines in 1 file, resolved in <t> ms
+House: 3 levels, 45 elements, 70 source lines in 1 file, resolved in <t> ms
   wall              16
   slab               3
   opening            1
@@ -9,6 +9,7 @@ House: 3 levels, 45 elements, 65 source lines in 1 file, resolved in <t> ms
   window            11
   space              7
   stair              1
+  site: ground 462 m2, 1 street, 1 neighbour
   L00               20
   L01               20
   RF                 5

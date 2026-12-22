@@ -24,6 +24,10 @@ type door   D90 size 900x2100                     # [infill glass] [frame 50] [p
 type window F15 size 1500x1800 sill 900           # sill: default height above the level
 type window F24 size 2400x1500 sill 900 frame 70 panes 3x2 material wood   # panes across x up
 type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
+site latitude 41.01 longitude 28.98 north 15      # true north, degrees clockwise from +y
+site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [look grass]
+site street south width 12000                     # along that side of the plot; [look asphalt]
+site neighbour west gap 3000 size 15000x20000 height 18000   # [at 2000] [look massing]
 section S1 along B from 1 to 6                    # vertical cut for drawings, seen towards east
 section S2 along 3 offset 600 from A to H look south   # moved 600 mm towards +y
 ```
@@ -187,7 +191,13 @@ Meaning of the clauses:
   aluminium), which is a look too and can be declared anew. `outside` is the side without floor; a
   wall with floor on both sides shows `inside` twice. On windows, doors and curtain walls `look` is
   for the frame, glass stays `glass`. Looks reach GLB and preview, never takeoff or cost. Errors:
-  E0030 not a colour or not 0 to 1, E0129 unknown look; W0004 a look no type uses.
+  E0030 not a colour or not 0 to 1, E0129 unknown look; W0004 a look nothing uses.
+- `site` lines set the building on a plot; none of it is an element, a quantity or a cost. A
+  neighbour's `size` is along the side by away from it, `gap` counts from the plot or from the far
+  side of the street there, `at` from the west or south end of the side (default: its middle).
+  Ground is cut out where a floor passes through it. `preview --site` and GLB show it, `stats`
+  gives its area; location and north go to the IFC. More looks: grass, asphalt, paving. Errors:
+  E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.
 - Windows and doors have a frame and panes without being told: 60 mm aluminium and a sash per
   1200 mm for windows, 50 mm wood and two leaves from 1400 mm on for doors. They show in GLB,
   preview, plans and elevations, and in the IFC with `build --detail high`; `glass_area` in the
@@ -224,7 +234,7 @@ that made the element: W0501 collinear walls overlap, W0502 wall end on nothing 
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column without a
 column below, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
-W0509 balcony without a door to it.
+W0509 balcony without a door to it, W0510 element beyond the plot.
 
 `bimowl clash` finds walls, slabs, columns, beams and stairs whose solids overlap by more than
 1 mm (C0001, located on the first element). These contacts are how a building is made and are

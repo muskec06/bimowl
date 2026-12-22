@@ -181,9 +181,13 @@ fn num(v: f32) -> String {
     format!("{v}")
 }
 
-/// GLB bytes of `p` (or one level of it).
+/// GLB bytes of `p` with its site, or of one level.
 pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
-    let shapes: Vec<Shape> = super::shapes(&bimowl_geom::build(p), level, true);
+    let g = bimowl_geom::build(p);
+    let mut shapes: Vec<Shape> = super::shapes(&g, level, true);
+    if level.is_none() {
+        shapes.extend(super::site(p, &g));
+    }
     let mut materials: BTreeMap<String, usize> = BTreeMap::new();
     for (material, _) in shapes.iter().flat_map(|s| &s.parts) {
         let n = materials.len();

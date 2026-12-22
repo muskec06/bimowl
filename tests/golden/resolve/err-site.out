@@ -1,0 +1,7 @@
+err-site.bimowl:5:1 error E0130 a street or neighbour without `site ground`
+  hint: say how far the plot reaches beyond the outer axes: site ground 8000
+err-site.bimowl:6:1 error E0130 second street on this side
+err-site.bimowl:6:1 error E0129 unknown look "tar"
+  hint: declare it: look tar colour "9a4b3c" rough 0.9
+err-site.bimowl:8:1 error E0130 second `site latitude`
+4 errors

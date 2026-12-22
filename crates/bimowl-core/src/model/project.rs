@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The project: levels, grid, types and elements, plus the queries later steps need.
 
-use super::{AxisDir, Element, ElementData, ElementId, Grid, Kind, Mm, Point2, Types, WallPath};
+use super::{
+    AxisDir, Element, ElementData, ElementId, Grid, Kind, Mm, Point2, Site, Types, WallPath,
+};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Level {
@@ -72,6 +74,7 @@ pub struct Project {
     pub elements: Vec<Element>,
     /// Declared section cuts, in source order.
     pub sections: Vec<SectionCut>,
+    pub site: Site,
 }
 
 /// How far a design has come. Only a model with `massing` lines is ever short of `Detail`.

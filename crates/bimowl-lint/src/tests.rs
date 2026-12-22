@@ -205,3 +205,18 @@ fn a_balcony_needs_a_door() {
     );
     assert!(codes(&model("  door D on 1 between A and B at 1500\n")).is_empty());
 }
+
+#[test]
+fn a_plot_smaller_than_the_building_is_reported() {
+    let src = |margin: u32| {
+        format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nsite ground {margin}\n\
+             type slab S thickness 200\ntype column C section 400x400\n\
+             template t\n  slab S within A/1 .. B/2\n  column C at A/1\n"
+        )
+    };
+    let codes = |s: &str| run(s).iter().map(|d| (d.line, d.code)).collect::<Vec<_>>();
+    // the column stands half outside the slab
+    assert_eq!(codes(&src(100)), [(9, "W0510")]);
+    assert_eq!(codes(&src(200)), []);
+}

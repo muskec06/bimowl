@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/03b-site
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/04-shots
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-21-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-frames](steps/phase-8/02a-frames.md) | done | 80d6aa5 |
 | [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | done | 652fedc |
 | [03a-looks](steps/phase-8/03a-looks.md) | done | f9c9ff5 |
-| [03b-site](steps/phase-8/03b-site.md) | pending | |
+| [03b-site](steps/phase-8/03b-site.md) | done | PENDING03B |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
 | [06-material-library](steps/phase-8/06-material-library.md) | pending | |
@@ -43,6 +43,13 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-8/03b-site — done (PENDING03B)
+- What exists: core model/site.rs `Site{place, ground, streets, neighbours}`, `Project::plot()`; parser `site`; `bimowl_geom::site::site(p, g) -> Vec<Body{name, look, solid}>`; glb `site`, `preview --site`; W0510; svg `projected`
+- Next step will use: `Place{latitude, longitude, north}` for the sun, `Project::plot`, svg `scene`/`projected` (fixed axonometric view)
+- Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 --site -o /tmp/t.svg`
+- Decision: D-063. Preview: small faces go only if they show little of themselves (test: at most 0.1 % of pixels change)
+- Open: plot and neighbours are not in the IFC, and an imported IFC loses its place
 
 ### phase-8/03a-looks — done (f9c9ff5)
 - What exists: core `Finish` (`built_in`), `Worn`, `Types::{looks, worn, finish}`; parser `look`; resolver `check_looks`; geom `Item.{worn, sides}` (`outside`, `sides`); scripts/glb-check.js
@@ -60,15 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-061 (tower-30 now 5,016 elements: 2,744 windows became mullions).
 - Open: a curtain wall is `IfcWall`, not `IfcCurtainWall`, and comes back as one glass wall;
   the glass stands on the column axis, so columns show through the facade.
-
-### phase-8/02a-frames — done (80d6aa5)
-- What exists: model `Frame{width, panes, material, glass}` (`window`, `door`, `glazed`,
-  `glass_area`) on both types; geom frames.rs → `Item.parts: Vec<Part{pane, material, solids}>`;
-  glb `Shape.parts`, shared meshes; `write_detailed`, `--detail`; qto `GlassArea`; E0128.
-- Next step will use: `Item.parts`, `Part`, `WallType`, glb `shape(item, detail)`, `glazing`.
-- Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --elevation south -o /tmp/e.svg`
-- Decision: D-060.
-- Open: IFC detail carries one body without a material per part; doors swing always to one side.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -10,7 +10,7 @@
 pub mod glb;
 pub mod svg;
 
-use bimowl_core::model::{ElementId, Kind, Mm, Point2};
+use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
 use bimowl_geom::{Geometry, Item, Part, Prism, Profile};
 use std::collections::HashSet;
 
@@ -226,6 +226,17 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         kind: item.kind,
         parts,
     })
+}
+
+/// Render shapes of the site: ground, streets and neighbours.
+pub fn site(p: &Project, g: &Geometry) -> Vec<Shape> {
+    let bodies = bimowl_geom::site::site(p, g).into_iter();
+    let shape = |b: bimowl_geom::site::Body| Shape {
+        id: ElementId::new("site", Kind::Space, &b.name),
+        kind: Kind::Space,
+        parts: vec![(b.look, vec![solid(&b.solid)])],
+    };
+    bodies.map(shape).collect()
 }
 
 /// Render shapes of every visible element, in model order; `level` keeps one level only,

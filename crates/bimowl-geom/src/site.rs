@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Bodies of the site: ground with a hole for the building, streets and neighbours.
+
+use crate::{Geometry, Prism, Profile};
+use bimowl_core::model::{ElementData, Look, Mm, Point2, Project};
+
+/// Thickness of ground and streets.
+const THICK: Mm = 300.0;
+/// How far a street lies below the ground beside it.
+const KERB: Mm = 100.0;
+/// How far a street runs on past the plot.
+const RUN: Mm = 20_000.0;
+
+/// One body of the site and its look.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Body {
+    /// `ground`, `street.south`, `neighbour.1`
+    pub name: String,
+    pub look: String,
+    pub solid: Prism,
+}
+
+fn rect(a: Point2, b: Point2) -> Vec<Point2> {
+    vec![a, Point2::new(b.x, a.y), b, Point2::new(a.x, b.y)]
+}
+
+/// Where floors pass through the ground, as one hole; none if it would reach the plot's edge.
+fn hole(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Option<Vec<Point2>> {
+    let mut through: Vec<&Vec<Point2>> = Vec::new();
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        if !matches!(&e.data, ElementData::Slab(s) if !s.balcony) {
+            continue;
+        }
+        through.extend(it.solids.iter().filter_map(|s| match &s.profile {
+            Profile::Polygon { outer, .. } if s.z0 < top && s.z1 > top - THICK => Some(outer),
+            _ => None,
+        }));
+    }
+    let outline = match through.as_slice() {
+        [] => return None,
+        [one] => (*one).clone(),
+        many => {
+            let q = || many.iter().flat_map(|o| o.iter());
+            let lo = |f: fn(&Point2) -> f64| q().map(f).fold(f64::MAX, f64::min);
+            let hi = |f: fn(&Point2) -> f64| q().map(f).fold(f64::MIN, f64::max);
+            rect(
+                Point2::new(lo(|q| q.x), lo(|q| q.y)),
+                Point2::new(hi(|q| q.x), hi(|q| q.y)),
+            )
+        }
+    };
+    let (a, b) = plot;
+    let within = |q: &Point2| q.x > a.x && q.x < b.x && q.y > a.y && q.y < b.y;
+    outline.iter().all(within).then_some(outline)
+}
+
+/// Ground, streets and neighbours of `p`, whose geometry is `g`; empty without ground.
+pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
+    let (Some(ground), Some((a, b))) = (&p.site.ground, p.plot()) else {
+        return Vec::new();
+    };
+    let top = ground.elevation;
+    let street = |side: Look| {
+        let on = p.site.streets.iter().find(|s| s.side == side);
+        on.map_or(0.0, |s| s.width)
+    };
+    let body = |name: String, look: &str, q: Vec<Point2>, z0: Mm, z1: Mm| Body {
+        name,
+        look: look.to_string(),
+        solid: Prism {
+            profile: Profile::poly(q),
+            z0,
+            z1,
+        },
+    };
+    let mut plot = body("ground".into(), &ground.look, rect(a, b), top - THICK, top);
+    if let (Profile::Polygon { holes, .. }, Some(h)) =
+        (&mut plot.solid.profile, hole(p, g, (a, b), top))
+    {
+        holes.push(h);
+    }
+    let mut out = vec![plot];
+    for s in &p.site.streets {
+        // streets along x run through the crossings, those along y stop at them
+        let past = |side: Look| match street(side) {
+            w if w > 0.0 => 0.0,
+            _ => RUN,
+        };
+        let (x0, x1) = (
+            a.x - street(Look::West) - RUN,
+            b.x + street(Look::East) + RUN,
+        );
+        let (y0, y1) = (a.y - past(Look::South), b.y + past(Look::North));
+        let (from, to) = match s.side {
+            Look::South => (Point2::new(x0, a.y - s.width), Point2::new(x1, a.y)),
+            Look::North => (Point2::new(x0, b.y), Point2::new(x1, b.y + s.width)),
+            Look::West => (Point2::new(a.x - s.width, y0), Point2::new(a.x, y1)),
+            Look::East => (Point2::new(b.x, y0), Point2::new(b.x + s.width, y1)),
+        };
+        let name = format!("street.{}", s.side.name());
+        let z = top - KERB;
+        out.push(body(name, &s.look, rect(from, to), z - THICK, z));
+    }
+    for (i, n) in p.site.neighbours.iter().enumerate() {
+        let (along, deep) = n.size;
+        let start = |lo: Mm, hi: Mm| match n.at {
+            Some(at) => lo + at,
+            None => (lo + hi - along) / 2.0,
+        };
+        let off = street(n.side) + n.gap;
+        let (x, y) = (start(a.x, b.x), start(a.y, b.y));
+        let (from, size) = match n.side {
+            Look::South => (Point2::new(x, a.y - off - deep), (along, deep)),
+            Look::North => (Point2::new(x, b.y + off), (along, deep)),
+            Look::West => (Point2::new(a.x - off - deep, y), (deep, along)),
+            Look::East => (Point2::new(b.x + off, y), (deep, along)),
+        };
+        let to = Point2::new(from.x + size.0, from.y + size.1);
+        let name = format!("neighbour.{}", i + 1);
+        let (z0, z1) = (top - THICK, top + n.height);
+        out.push(body(name, &n.look, rect(from, to), z0, z1));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bimowl_core::resolve::{MemLoader, load};
+
+    fn bodies(lines: &str) -> Vec<Body> {
+        let src = format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n{lines}\
+             type slab S thickness 200 material concrete\ntemplate t\n  slab S within A/1 .. B/2\n"
+        );
+        let l = MemLoader([("t.bimowl".to_string(), src)].into());
+        let (p, d) = load("t.bimowl", &l);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        site(&p, &crate::build(&p))
+    }
+
+    /// West, south, east, north, bottom, top.
+    fn bounds(b: &Body) -> [f64; 6] {
+        let Profile::Polygon { outer, .. } = &b.solid.profile else {
+            panic!("{b:?}")
+        };
+        let x = |f: fn(f64, f64) -> f64| outer.iter().map(|q| q.x).reduce(f).unwrap();
+        let y = |f: fn(f64, f64) -> f64| outer.iter().map(|q| q.y).reduce(f).unwrap();
+        let (z0, z1) = (b.solid.z0, b.solid.z1);
+        [x(f64::min), y(f64::min), x(f64::max), y(f64::max), z0, z1]
+    }
+
+    #[test]
+    fn the_plot_has_streets_and_neighbours_around_it() {
+        let b = bodies(
+            "site ground 1000 south 4000 at -100\nsite street south width 5000\n\
+             site street west width 3000\n\
+             site neighbour west gap 500 size 2000x4000 height 9000 at 0\n\
+             site neighbour north size 2000x4000 height 6000\n",
+        );
+        let names: Vec<&str> = b.iter().map(|x| x.name.as_str()).collect();
+        let want = [
+            "ground",
+            "street.south",
+            "street.west",
+            "neighbour.1",
+            "neighbour.2",
+        ];
+        assert_eq!(names, want);
+        let got: Vec<[f64; 6]> = b.iter().map(bounds).collect();
+        assert_eq!(got[0], [-1000.0, -4000.0, 7000.0, 6000.0, -400.0, -100.0]);
+        assert_eq!(
+            got[1],
+            [-24000.0, -9000.0, 27000.0, -4000.0, -500.0, -200.0]
+        );
+        // the street in the west stops at the one in the south
+        assert_eq!(got[2], [-4000.0, -4000.0, -1000.0, 26000.0, -500.0, -200.0]);
+        // beyond that street, 2 m wide along it and 4 m deep, from the south end of the plot
+        assert_eq!(got[3], [-8500.0, -4000.0, -4500.0, -2000.0, -400.0, 8900.0]);
+        assert_eq!(got[4], [2000.0, 6000.0, 4000.0, 10000.0, -400.0, 5900.0]);
+    }
+
+    #[test]
+    fn the_ground_leaves_room_for_the_floor() {
+        let holes = |b: &[Body]| match &b[0].solid.profile {
+            Profile::Polygon { holes, .. } => holes.len(),
+            Profile::Circle { .. } => 0,
+        };
+        assert_eq!(
+            holes(&bodies("site ground 1000\n")),
+            1,
+            "flush with the floor"
+        );
+        assert_eq!(
+            holes(&bodies("site ground 1000 at -200\n")),
+            0,
+            "floor lies on it"
+        );
+        assert_eq!(holes(&bodies("site ground 1000 at -100\n")), 1);
+        assert_eq!(
+            holes(&bodies("site ground 0 at -100\n")),
+            0,
+            "no ground beside it"
+        );
+        assert!(bodies("").is_empty());
+    }
+}

@@ -31,6 +31,15 @@ pub struct Ifc<'a> {
     pub detail: bool,
 }
 
+/// Degrees as an `IfcCompoundPlaneAngleMeasure`: degrees, minutes, seconds, millionths of a
+/// second, all with the sign of the angle.
+fn angle(deg: f64) -> String {
+    let all = (deg * 3600.0 * 1e6).round() as i64;
+    let sec = all / 1_000_000;
+    let parts = [sec / 3600, sec / 60 % 60, sec % 60, all % 1_000_000];
+    format!("({})", parts.map(|v| v.to_string()).join(","))
+}
+
 impl<'a> Ifc<'a> {
     /// GlobalId for a path in the project namespace.
     pub fn gid(&self, path: &str) -> String {
@@ -73,9 +82,15 @@ impl<'a> Ifc<'a> {
         let z = st.add("IFCDIRECTION", "(0.,0.,1.)");
         let x = st.add("IFCDIRECTION", "(1.,0.,0.)");
         let origin = st.add("IFCAXIS2PLACEMENT3D", &format!("{o},{z},{x}"));
+        let place = p.site.place;
+        let north = place.filter(|x| x.north != 0.0).map_or("$".into(), |x| {
+            let (sin, cos) = x.north.to_radians().sin_cos();
+            st.add("IFCDIRECTION", &format!("({},{})", real(sin), real(cos)))
+                .to_string()
+        });
         let ctx = st.add(
             "IFCGEOMETRICREPRESENTATIONCONTEXT",
-            &format!("$,'Model',3,{},{origin},$", real(1e-5)),
+            &format!("$,'Model',3,{},{origin},{north}", real(1e-5)),
         );
         let body = st.add(
             "IFCGEOMETRICREPRESENTATIONSUBCONTEXT",
@@ -112,7 +127,11 @@ impl<'a> Ifc<'a> {
         let g = w.gid("site");
         let site = w.st.add(
             "IFCSITE",
-            &format!("{g},$,'Site',$,$,{site_pl},$,$,.ELEMENT.,$,$,$,$,$"),
+            &format!(
+                "{g},$,'Site',$,$,{site_pl},$,$,.ELEMENT.,{},{},$,$,$",
+                place.map_or("$".into(), |x| angle(x.latitude)),
+                place.map_or("$".into(), |x| angle(x.longitude)),
+            ),
         );
         let bpl = w.placement(Some(site_pl), 0.0);
         w.building_placement = bpl;
@@ -240,4 +259,28 @@ pub fn write_detailed(p: &Project, file_name: &str, detail: bool) -> (String, us
     w.quantities(&t, &products);
     let n = w.st.len();
     (w.finish(file_name), n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bimowl_core::model::Place;
+
+    #[test]
+    fn the_site_knows_where_it_is() {
+        assert_eq!(angle(41.5), "(41,30,0,0)");
+        assert_eq!(angle(-33.856789), "(-33,-51,-24,-440400)");
+        let mut p = Project::default();
+        let text = write(&p, "t.ifc");
+        assert!(text.contains(",.ELEMENT.,$,$,$,$,$);"), "{text}");
+        p.site.place = Some(Place {
+            latitude: 41.5,
+            longitude: -0.25,
+            north: 90.0,
+        });
+        let text = write(&p, "t.ifc");
+        assert!(text.contains(".ELEMENT.,(41,30,0,0),(0,-15,0,0),$,$,$);"));
+        // 90 degrees clockwise from plan north is plan east
+        assert!(text.contains("=IFCDIRECTION((1.,0.));"), "{text}");
+    }
 }
