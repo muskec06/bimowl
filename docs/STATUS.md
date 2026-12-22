@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [00-autocad-opens-dxf](steps/phase-10/00-autocad-opens-dxf.md) | done | PENDING100 |
+| [00-autocad-opens-dxf](steps/phase-10/00-autocad-opens-dxf.md) | done | a6d756c |
 | [01-one-verdict](steps/phase-10/01-one-verdict.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/00-autocad-opens-dxf — done (PENDING100)
+### phase-10/00-autocad-opens-dxf — done (a6d756c)
 - What exists: bimowl-dxf `plain` (`\U+XXXX`), plot styles, multiline style, CLASSES, more header variables; scripts/dxf-check.py `raw` (handles, plot styles, classes, ASCII)
 - Next step will use: `fn test` and `fn clash` in crates/bimowl-cli/src/main.rs, `test` in crates/bimowl-mcp/src/lib.rs, docs/AGENT-PROMPT.md, scripts/eval-live.py
 - Run: `python3 scripts/dxf-check.py examples/residential-6`
