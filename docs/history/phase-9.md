@@ -21,6 +21,13 @@
 - Decision: D-073
 - Open: tower-30 got bigger columns (C105/C85, own rule max 24 for C60 concrete, +2.8 % cost, 149 of <150 lines); residential-6 states max 14 (C35); `check` on tower-30 takes 0.7 s (0.1 s before); slab span beside core walls is an estimate
 
+### phase-9/04-analytical-model — done (944a17c)
+- What exists: structure analytical.rs `analytical(p, g, path, down) -> Analytical` (nodes, members, surfaces, loads; `loose`, `csv`); ifc analytical.rs `write_analytical`; `build --analytical out.ifc` (CLI, MCP); `TakeDown.given`, `Foot.own`; oracle scripts/analytical-check.py (check.sh and CI)
+- Next step will use: `structure`, `rule`, `require structure warnings = 0`; evals/tasks + `expect` in task.json, scripts/eval.py, eval-live.py
+- Run: `python3 scripts/analytical-check.py examples/tower-30`
+- Decision: D-074
+- Open: no engineer's program has opened the IFC; openings in walls are not cut; PyNite only by hand (matplotlib licence)
+
 ## Phase 9 steps
 
 | Step | Status | Commit |

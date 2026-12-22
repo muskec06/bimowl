@@ -4,7 +4,7 @@ Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
 **Next step:** phase-10/01-one-verdict
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-9-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -29,6 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
+| [00-autocad-opens-dxf](steps/phase-10/00-autocad-opens-dxf.md) | done | PENDING100 |
 | [01-one-verdict](steps/phase-10/01-one-verdict.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
@@ -37,6 +38,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/00-autocad-opens-dxf — done (PENDING100)
+- What exists: bimowl-dxf `plain` (`\U+XXXX`), plot styles, multiline style, CLASSES, more header variables; scripts/dxf-check.py `raw` (handles, plot styles, classes, ASCII)
+- Next step will use: `fn test` and `fn clash` in crates/bimowl-cli/src/main.rs, `test` in crates/bimowl-mcp/src/lib.rs, docs/AGENT-PROMPT.md, scripts/eval-live.py
+- Run: `python3 scripts/dxf-check.py examples/residential-6`
+- Decision: D-077
+- Open: likely cause only, not proven: the owner's AutoCAD 2024 has not opened the new file yet
 
 ### phase-9/06-phase-10-plan — done (a67f370)
 - What exists: docs/steps/phase-10/01…06, docs/reports/2026-12-22-phase-9-phase-end.md
@@ -51,13 +59,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py office-frame --verbose`
 - Decision: D-075
 - Open: live runs pass 1 of 4 (Haiku 1/2, Sonnet 0/2). Every recorded or left model was right; three runs took 19 to 21 calls of 15, and sonnet-2 also edited outside `./bw`. The agents repeat check, test and clash after they are clean
-
-### phase-9/04-analytical-model — done (944a17c)
-- What exists: structure analytical.rs `analytical(p, g, path, down) -> Analytical` (nodes, members, surfaces, loads; `loose`, `csv`); ifc analytical.rs `write_analytical`; `build --analytical out.ifc` (CLI, MCP); `TakeDown.given`, `Foot.own`; oracle scripts/analytical-check.py (check.sh and CI)
-- Next step will use: `structure`, `rule`, `require structure warnings = 0`; evals/tasks + `expect` in task.json, scripts/eval.py, eval-live.py
-- Run: `python3 scripts/analytical-check.py examples/tower-30`
-- Decision: D-074
-- Open: no engineer's program has opened the IFC; openings in walls are not cut; PyNite only by hand (matplotlib licence)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

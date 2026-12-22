@@ -7,7 +7,8 @@ Usage: dxf-check.py <example dir> ...
 
 Draws every level of each example with target/release/bimowl (or $BIMOWL) `draw --all --dxf`
 into a temporary directory.  For every file: ezdxf reads it, recover reports no errors and no
-fixes, the auditor reports none either, the version is AC1015, the layer table is exactly the
+fixes, the auditor reports none either; the raw file, before ezdxf completes it, has the plot
+styles, classes and handles AutoCAD asks for; the version is AC1015, the layer table is exactly the
 drawing layers, and the model space holds one entity per primitive (the count `bimowl draw`
 printed).  One summary line per example.
 """
@@ -26,8 +27,51 @@ LAYERS = {
 }
 
 
+def raw(path):
+    """What AutoCAD needs and ezdxf quietly adds when it reads a file (D-077)."""
+    data = open(path, "rb").read()
+    problems = [] if data.isascii() else ["not ASCII: R2000 text is not Unicode"]
+    lines = data.decode("utf-8", "replace").split("\n")
+    records, seed = [], None
+    for code, value in zip(lines[0::2], lines[1::2]):
+        code, value = int(code), value.strip()
+        if code == 0:
+            records.append((value, []))
+        elif records:
+            records[-1][1].append((code, value))
+    handles = {}
+    for kind, tags in records:
+        own = 105 if kind == "DIMSTYLE" else 5
+        if kind == "SECTION" and (2, "HEADER") in tags:
+            seed = next(v for (c, v), (_, n) in zip(tags[1:], tags) if n == "$HANDSEED")
+            continue
+        for h in [v for c, v in tags if c == own]:
+            if h in handles:
+                problems.append(f"handle {h} twice")
+            handles[h] = (kind, tags)
+    if max(int(h, 16) for h in handles) >= int(seed, 16):
+        problems.append("$HANDSEED is not above every handle")
+    for kind, tags in records:
+        for c, v in tags:
+            if c in (330, 340, 350, 360, 390) and v != "0" and v not in handles:
+                problems.append(f"{kind}: {c} points to {v}, which does not exist")
+    root = next(t for k, t in records if k == "DICTIONARY")
+    named = {root[i][1]: root[i + 1][1] for i in range(len(root) - 1) if root[i][0] == 3}
+    kind, tags = handles.get(named.get("ACAD_PLOTSTYLENAME"), (None, []))
+    normal = dict(tags).get(340)
+    if kind != "ACDBDICTIONARYWDFLT" or handles.get(normal, ("",))[0] != "ACDBPLACEHOLDER":
+        problems.append("no plot style names (ACAD_PLOTSTYLENAME)")
+    for kind, tags in records:
+        if kind == "LAYER" and (normal is None or dict(tags).get(390) != normal):
+            problems.append(f"layer {dict(tags)[2]} without plot style (390)")
+    classes = {dict(t).get(1) for k, t in records if k == "CLASS"}
+    for k in {"ACDBDICTIONARYWDFLT", "ACDBPLACEHOLDER", "LAYOUT"} - classes:
+        problems.append(f"no CLASS {k}")
+    return problems
+
+
 def check(path, expected):
-    problems = []
+    problems = raw(path)
     try:
         doc = ezdxf.readfile(path)
     except Exception as e:  # noqa: BLE001 - any read failure is a finding

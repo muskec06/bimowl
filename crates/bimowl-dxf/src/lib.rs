@@ -57,6 +57,10 @@ impl W {
     fn p(&mut self, code: i32, v: impl std::fmt::Display) {
         let _ = write!(self.s, "{code:>3}\n{v}\n");
     }
+    /// Text of a user. R2000 files are not Unicode: other characters are written as `\U+0131`.
+    fn t(&mut self, code: i32, v: &str) {
+        self.p(code, plain(v));
+    }
     fn f(&mut self, code: i32, v: f64) {
         self.p(code, num(v));
     }
@@ -77,9 +81,26 @@ impl W {
     fn xdata(&mut self, id: Option<&str>) {
         if let Some(id) = id {
             self.p(1001, "BIMOWL");
-            self.p(1000, id);
+            self.t(1000, id);
         }
     }
+}
+
+/// ASCII form of a text: `\U+XXXX` for the rest, a space for what would break the line.
+fn plain(v: &str) -> String {
+    let mut out = String::with_capacity(v.len());
+    for c in v.chars() {
+        if c.is_control() {
+            out.push(' ');
+        } else if c.is_ascii() {
+            out.push(c);
+        } else {
+            for u in c.encode_utf16(&mut [0; 2]) {
+                let _ = write!(out, "\\U+{u:04X}");
+            }
+        }
+    }
+    out
 }
 
 /// Shortest exact-enough decimal: 0.001 mm, no trailing zeros, never "-0".
@@ -163,7 +184,7 @@ fn text(w: &mut W, owner: &str, layer: &str, at: Point2, h: f64, angle: f64, t: 
     w.p(100, "AcDbText");
     w.xy(10, at);
     w.f(40, h);
-    w.p(1, t);
+    w.t(1, t);
     if angle != 0.0 {
         w.f(50, angle);
     }
@@ -194,11 +215,13 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
         })
         .collect();
 
-    // fixed handles: tables 1–9, root dictionaries A–C, layouts D–E
+    // fixed handles: tables 1–9, root dictionaries A–C, layouts D–E, styles F–12
     let mut w = W::new(0x20);
     let (t_vport, t_ltype, t_layer, t_style, t_view, t_ucs, t_appid, t_dimstyle, t_brec) =
         ("1", "2", "3", "4", "5", "6", "7", "8", "9");
     let (root, groups, layouts, lay_model, lay_paper) = ("A", "B", "C", "D", "E");
+    // AutoCAD demands the plot style names and a plot style on every layer (D-077)
+    let (plot_styles, plot_normal, mlines, mline) = ("F", "10", "11", "12");
 
     // TABLES
     let table = |w: &mut W, name: &str, h: &str, count: usize| {
@@ -267,9 +290,12 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
         (76, 0),
         (77, 0),
         (78, 0),
+        (281, 0),
+        (65, 0),
     ] {
         t.p(c, v);
     }
+    t.f(146, 0.0);
     t.p(0, "ENDTAB");
     // LTYPE
     table(&mut t, "LTYPE", t_ltype, LTYPES.len() + 2);
@@ -313,6 +339,7 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
             t.p(290, 0);
         }
         t.p(370, lw);
+        t.p(390, plot_normal);
     }
     t.p(0, "ENDTAB");
     // STYLE
@@ -526,7 +553,12 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
         &mut w,
         root,
         "0",
-        &[("ACAD_GROUP", groups), ("ACAD_LAYOUT", layouts)],
+        &[
+            ("ACAD_GROUP", groups),
+            ("ACAD_LAYOUT", layouts),
+            ("ACAD_MLINESTYLE", mlines),
+            ("ACAD_PLOTSTYLENAME", plot_styles),
+        ],
     );
     dict(&mut w, groups, root, &[]);
     dict(
@@ -535,6 +567,35 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
         root,
         &[("Model", lay_model), ("Layout1", lay_paper)],
     );
+    dict(&mut w, mlines, root, &[("Standard", mline)]);
+    w.p(0, "ACDBDICTIONARYWDFLT");
+    w.p(5, plot_styles);
+    w.p(330, root);
+    w.p(100, "AcDbDictionary");
+    w.p(281, 1);
+    w.p(3, "Normal");
+    w.p(350, plot_normal);
+    w.p(100, "AcDbDictionaryWithDefault");
+    w.p(340, plot_normal);
+    w.p(0, "ACDBPLACEHOLDER");
+    w.p(5, plot_normal);
+    w.p(330, plot_styles);
+    w.p(0, "MLINESTYLE");
+    w.p(5, mline);
+    w.p(330, mlines);
+    w.p(100, "AcDbMlineStyle");
+    w.p(2, "Standard");
+    w.p(70, 0);
+    w.p(3, "");
+    w.p(62, 256);
+    w.f(51, 90.0);
+    w.f(52, 90.0);
+    w.p(71, 2);
+    for off in [0.5, -0.5] {
+        w.f(49, off);
+        w.p(62, 256);
+        w.p(6, "BYLAYER");
+    }
     for (h, name, tab, rec) in [
         (lay_model, "Model", 0, brecs[0].1.clone()),
         (lay_paper, "Layout1", 1, brecs[1].1.clone()),
@@ -566,7 +627,9 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
             w.p(c, v);
         }
         w.p(7, "");
-        w.p(75, 16);
+        for (c, v) in [(75, 16), (76, 0), (77, 2), (78, 300)] {
+            w.p(c, v);
+        }
         w.f(147, 1.0);
         w.f(148, 0.0);
         w.f(149, 0.0);
@@ -596,11 +659,13 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
 
     // HEADER last: it needs the next free handle
     let mut hd = W::new(0);
-    hd.p(999, format!("bimowl {} - {}", d.title, subtitle));
+    hd.t(999, &format!("bimowl {} - {}", d.title, subtitle));
     hd.p(0, "SECTION");
     hd.p(2, "HEADER");
     hd.p(9, "$ACADVER");
     hd.p(1, "AC1015");
+    hd.p(9, "$DWGCODEPAGE");
+    hd.p(3, "ANSI_1252");
     hd.p(9, "$HANDSEED");
     hd.p(5, format!("{:X}", w.next));
     hd.p(9, "$INSUNITS");
@@ -613,6 +678,17 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
     hd.f(40, n);
     hd.p(9, "$DIMSTYLE");
     hd.p(2, "bimowl");
+    hd.p(9, "$CLAYER");
+    hd.p(8, "0");
+    hd.p(9, "$TEXTSTYLE");
+    hd.p(7, "Standard");
+    hd.p(9, "$CMLSTYLE");
+    hd.p(2, "Standard");
+    for (name, v) in [("$ATTMODE", 1), ("$PSTYLEMODE", 1), ("$TILEMODE", 1)] {
+        hd.p(9, name);
+        // PSTYLEMODE is the one flag among them
+        hd.p(if name == "$PSTYLEMODE" { 290 } else { 70 }, v);
+    }
     hd.p(9, "$EXTMIN");
     hd.xy(10, Point2::new(x0, y0));
     hd.p(9, "$EXTMAX");
@@ -620,6 +696,34 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
     hd.p(0, "ENDSEC");
     hd.p(0, "SECTION");
     hd.p(2, "CLASSES");
+    for (name, class) in [
+        ("ACDBDICTIONARYWDFLT", "AcDbDictionaryWithDefault"),
+        ("ACDBPLACEHOLDER", "AcDbPlaceHolder"),
+        ("LAYOUT", "AcDbLayout"),
+    ] {
+        hd.p(0, "CLASS");
+        hd.p(1, name);
+        hd.p(2, class);
+        hd.p(3, "ObjectDBX Classes");
+        for c in [90, 280, 281] {
+            hd.p(c, 0);
+        }
+    }
     hd.p(0, "ENDSEC");
     hd.s + &w.s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn texts_are_plain_ascii() {
+        assert_eq!(
+            plain("Yatak Odası 12 m²"),
+            "Yatak Odas\\U+0131 12 m\\U+00B2"
+        );
+        assert_eq!(plain("a\nb"), "a b");
+        assert_eq!(plain("\u{1F3E0}"), "\\U+D83C\\U+DFE0");
+    }
 }
