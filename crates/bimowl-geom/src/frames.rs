@@ -4,7 +4,7 @@
 //! the panes (glass, or the leaves of a door); and what a curtain wall is made of.
 
 use super::{Part, Prism, Profile, dist};
-use bimowl_core::model::{Curtain, Frame, Grid, Mm, Point2, Track};
+use bimowl_core::model::{Curtain, Frame, Grid, Mm, Point2, Track, Types};
 
 /// Depth of a frame, and thickness of a glass pane and of a door leaf.
 const DEPTH: Mm = 80.0;
@@ -78,6 +78,8 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
         if !solids.is_empty() {
             out.push(Part {
                 pane,
+                glass: pane && f.glass,
+                own: false,
                 material: material.to_string(),
                 solids,
             });
@@ -87,7 +89,7 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
 }
 
 /// Thickness of a spandrel panel.
-const SPANDREL: Mm = 60.0;
+pub const SPANDREL: Mm = 60.0;
 
 /// A curtain wall along `line`: thickness, underside and top, the pieces of it that stand
 /// (along the line) and the axes that cross it.
@@ -97,6 +99,8 @@ pub(super) struct Facade {
     pub z: (Mm, Mm),
     pub pieces: Vec<(Mm, Mm)>,
     pub axes: Vec<Mm>,
+    /// Storeys below, which move the row of panels on.
+    pub storey: usize,
 }
 
 /// Where axes parallel to the wall's normal cross its line. On an arc no axis is: its panels are
@@ -139,7 +143,7 @@ fn without(r: Rect, hole: Rect) -> Vec<Rect> {
 
 /// Mullions on the axes and between them, transoms at foot, head and spandrel; glass, and
 /// spandrel panels at the head. `voids` are the holes of doors, windows and openings.
-pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism]) -> Vec<Part> {
+pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism], types: &Types) -> Vec<Part> {
     let m = c.mullion;
     let len = w.line.length();
     let along = |p: &Point2| w.line.local(*p).0;
@@ -161,7 +165,10 @@ pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism]) -> Vec<Part> {
     } else {
         z1
     };
-    let (mut frame, mut glass, mut panel): (Vec<Rect>, Vec<Rect>, Vec<Rect>) = Default::default();
+    let (mut frame, mut head): (Vec<Rect>, Vec<Rect>) = Default::default();
+    // the panels by what they are of, in the order they come
+    let mut row: Vec<(&str, Vec<Rect>)> = Vec::new();
+    let mut at = c.shift * w.storey;
     for &(from, to) in &w.pieces {
         // no axis closer to an end than half a panel is a mullion of its own
         let near = c.every / 4.0;
@@ -187,12 +194,27 @@ pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism]) -> Vec<Part> {
             frame.push([u, (z1 - m, z1)]);
             if split < z1 {
                 frame.push([u, (split - m, split)]);
-                panel.push([u, (split, z1 - m)]);
+                head.push([u, (split, z1 - m)]);
             }
-            glass.push([u, (z0 + m, split - m)]);
+            let word = match c.panels.len() {
+                0 => "glass",
+                n => &c.panels[at % n],
+            };
+            at += 1;
+            let rect = [u, (z0 + m, split - m)];
+            match row.iter_mut().find(|r| r.0 == word) {
+                Some(r) => r.1.push(rect),
+                None => row.push((word, vec![rect])),
+            }
         }
     }
-    let part = |pane: bool, rects: Vec<Rect>, depth: Mm, material: &str| {
+    let part = |(pane, own): (bool, bool), rects: Vec<Rect>, material: &str| {
+        let glass = pane && types.glass(material);
+        let depth = match (pane, glass) {
+            (false, _) => w.thickness,
+            (_, true) => GLASS,
+            _ => SPANDREL,
+        };
         let cut = holes.iter().fold(rects, |rs, h| {
             rs.into_iter().flat_map(|r| without(r, *h)).collect()
         });
@@ -201,6 +223,8 @@ pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism]) -> Vec<Part> {
             .filter(|r| r[0].1 > r[0].0 && r[1].1 > r[1].0);
         Part {
             pane,
+            glass,
+            own,
             material: material.to_string(),
             solids: solids
                 .map(|[u, z]| Prism {
@@ -211,11 +235,12 @@ pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism]) -> Vec<Part> {
                 .collect(),
         }
     };
-    let mut out = vec![
-        part(false, frame, w.thickness, "aluminium"),
-        part(true, glass, GLASS, "glass"),
-        part(true, panel, SPANDREL, "aluminium"),
-    ];
+    let mut out = vec![part((false, false), frame, "aluminium")];
+    out.extend(row.into_iter().map(|(w, r)| part((true, true), r, w)));
+    out.push(match &c.head {
+        Some(word) => part((true, true), head, word),
+        None => part((true, false), head, "aluminium"),
+    });
     out.retain(|p| !p.solids.is_empty());
     out
 }

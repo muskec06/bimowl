@@ -48,6 +48,7 @@ Commands:
                      replaces it on the next run. --all:
                      every plan, section and elevation.
   qto <file|dir> [--by type|level|element|use|layer] [--json]
+  facade <file|dir> [--json]            outer walls by side and type: area, share of glass, cladding
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
                      --by use: area of every space usage, level by level;
@@ -232,6 +233,15 @@ fn main() -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl qto: missing <file|dir>\n  hint: bimowl qto tower.bimowl --by level"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("facade") => match positional(&args) {
+            Some(path) => facade(path, args.iter().any(|a| a == "--json")),
+            None => {
+                eprintln!(
+                    "bimowl facade: missing <file|dir>\n  hint: bimowl facade examples/office"
                 );
                 ExitCode::from(2)
             }
@@ -979,6 +989,56 @@ fn analytical(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry, out: &
     let lost = down.total.sum() - a.total().sum();
     if lost > 0.5 {
         println!("  {lost:.0} kN with nothing below are left out: see `bimowl structure`");
+    }
+    ExitCode::SUCCESS
+}
+
+/// Area, glass and cladding of the outer walls, by side and by wall type.
+fn facade(path: &str, json: bool) -> ExitCode {
+    use bimowl_core::model::Look;
+    use bimowl_qto::facade::Skin;
+    use bimowl_qto::fmt3;
+    let Some((p, g)) = load_ok(path, json) else {
+        return ExitCode::from(1);
+    };
+    let t = bimowl_qto::takeoff(&p, &g);
+    let all = bimowl_qto::facade::facade(&p, &g, &t.rows);
+    if json {
+        let row = |(side, ty, s): &(Look, String, Skin)| {
+            let solid = s.solid.iter().map(|(w, a)| format!("\"{w}\":{}", fmt3(*a)));
+            format!(
+                "{{\"side\":\"{}\",\"type\":\"{ty}\",\"area\":{},\"glass\":{},\"solid\":{{{}}}}}",
+                side.name(),
+                fmt3(s.area),
+                fmt3(s.glass),
+                solid.collect::<Vec<_>>().join(",")
+            )
+        };
+        let rows: Vec<String> = all.rows.iter().map(row).collect();
+        println!("{{\"rows\":[{}]}}", rows.join(","));
+        return ExitCode::SUCCESS;
+    }
+    let line = |name: &str, s: &Skin| {
+        let mut solid: Vec<_> = s.solid.iter().collect();
+        solid.sort_by(|a, b| b.1.total_cmp(a.1));
+        let solid = solid.iter().map(|(w, a)| format!(", {w} {a:.1}"));
+        let (area, glass, share) = (s.area, s.glass, s.share() * 100.0);
+        let solid: String = solid.collect();
+        println!("{name}: {area:.1} m2, glass {glass:.1} ({share:.0} %){solid}");
+    };
+    if all.rows.is_empty() {
+        println!("no outer walls: walls with a floor on one side only");
+        return ExitCode::SUCCESS;
+    }
+    line("facade", &all.total());
+    for side in Look::ALL {
+        let s = all.side(side);
+        if s.area > 0.0 {
+            line(side.name(), &s);
+        }
+    }
+    for (ty, s) in all.types() {
+        line(&format!("type {ty}"), &s);
     }
     ExitCode::SUCCESS
 }

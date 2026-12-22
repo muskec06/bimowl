@@ -57,7 +57,7 @@ pub struct WallType {
 }
 
 /// How a curtain wall is divided. Mullions stand on the axes that cross it.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Curtain {
     /// Width of mullions and transoms as seen from the front; they are as deep as the wall.
     pub mullion: Mm,
@@ -65,6 +65,12 @@ pub struct Curtain {
     pub every: Mm,
     /// Height of the opaque panel at the head, in front of beams and ceiling; 0 for none.
     pub spandrel: Mm,
+    /// Look or material of the panel at the head, if the type names one.
+    pub head: Option<String>,
+    /// Looks or materials of the panels along the wall, over and over; empty for glass.
+    pub panels: Vec<String>,
+    /// By how many panels the row moves on with every storey.
+    pub shift: usize,
 }
 
 impl WallType {
@@ -327,6 +333,17 @@ pub struct Types {
     pub finishes: BTreeMap<String, RoomFinish>,
     /// `density` of types that give one, in kg/m³; the others weigh what their material does.
     pub density: BTreeMap<(Kind, String), f64>,
+}
+
+impl Types {
+    /// Whether a panel of this look or material is glass: one sees through.
+    pub fn glass(&self, word: &str) -> bool {
+        match self.looks.get(word) {
+            _ if word == "glass" => true,
+            Some(look) => look.opacity < 1.0,
+            None => Finish::built_in(word).is_some_and(|look| look.opacity < 1.0),
+        }
+    }
 }
 
 /// What a material word weighs, in kg/m³: usual values, a type's `density` says better.

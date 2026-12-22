@@ -211,6 +211,10 @@ Meaning of the clauses:
   cross it and between them at most `every` (1500) apart, transoms, glass, and an opaque panel of
   height `spandrel` (0) at the head, in front of the beams. Doors and openings cut it; it needs no
   windows. The takeoff gives `glass_area` and `mullion_length`.
+  `panels clear x3, dark, stone shift 1` names the panels along the wall, over and over from its
+  start, looks or materials; `shift` moves the row on by so many panels per storey. `spandrel 700
+  dark` names the panel at the head. A look with `opacity` under 1 is glass, all else a solid
+  panel; `qto --by layer` lists them (`dark on glass`, `stone on panel`), `bimowl facade` sums up.
 - A `look` is a surface: sRGB colour in quotes, `rough` (0.9), `metal` (0), `opacity` (1). Every
   type takes `look <name>`, a wall type also `outside` and `inside`; without one the surface looks
   like its material word (concrete, masonry, brick, glass, gypsum, plaster, wood, timber, steel,
@@ -317,7 +321,7 @@ column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a s
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
-W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
+W0527 outer glass wall that stops short of the slab above, W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing, W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and

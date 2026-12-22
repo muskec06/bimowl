@@ -522,7 +522,7 @@ impl<'a> Ctx<'a> {
                 .iter()
                 .find(|p| p.key == k)
                 .and_then(|p| match p.value {
-                    PropValue::Number(v) => Some(v),
+                    PropValue::Number(v) | PropValue::Of(v, _) => Some(v),
                     _ => None,
                 })
         };
@@ -571,15 +571,31 @@ impl<'a> Ctx<'a> {
         // the frame of a window or door: what the type says over the defaults
         let mut tight = None;
         let curtain = ["mullion", "every", "spandrel"].map(num);
-        let curtain = (kind == Kind::Wall && curtain.iter().any(Option::is_some)).then(|| {
+        let head = props.iter().find_map(|p| match &p.value {
+            PropValue::Of(_, w) => Some(w.clone()),
+            _ => None,
+        });
+        let row = props.iter().find_map(|p| match &p.value {
+            PropValue::Panels(all, shift) => Some((all, *shift)),
+            _ => None,
+        });
+        let is = curtain.iter().any(Option::is_some) || row.is_some();
+        let curtain = (kind == Kind::Wall && is).then(|| {
             let [mullion, every, spandrel] = curtain;
             Curtain {
                 mullion: mullion.unwrap_or(50.0),
                 every: every.unwrap_or(1500.0),
                 spandrel: spandrel.unwrap_or(0.0),
+                head,
+                panels: row.map_or_else(Vec::new, |(all, _)| {
+                    let each = all.iter();
+                    each.flat_map(|(w, n)| vec![w.clone(); *n as usize])
+                        .collect()
+                }),
+                shift: row.map_or(0, |r| r.1 as usize),
             }
         });
-        if let Some(c) = curtain
+        if let Some(c) = &curtain
             && (c.mullion <= 0.0 || c.every < 3.0 * c.mullion)
         {
             tight = Some(format!(
@@ -632,6 +648,15 @@ impl<'a> Ctx<'a> {
             }
         }
         for p in props {
+            let at = Loc { file, span: p.span };
+            match &p.value {
+                PropValue::Of(_, w) => self.look_refs.push((Some(at), w.clone())),
+                PropValue::Panels(all, _) => {
+                    let all = all.iter().map(|x| (Some(at), x.0.clone()));
+                    self.look_refs.extend(all);
+                }
+                _ => {}
+            }
             if let PropValue::Word(w) = &p.value
                 && ["look", "outside", "inside", "material"].contains(&p.key)
             {
@@ -644,7 +669,7 @@ impl<'a> Ctx<'a> {
             .find(|p| ["outside", "inside"].contains(&p.key));
         if let (Some(p), Some(_)) = (sided, &curtain) {
             let l = Loc { file, span: p.span };
-            let hint = "`look` is for its mullions; `look glass …` changes the glass";
+            let hint = "`look` is for its mullions; `panels` names the glass";
             let msg = format!("a curtain wall has no {} look", p.key);
             self.error(l, "E0129", msg, Some(hint.into()));
         }

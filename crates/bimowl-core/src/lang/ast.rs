@@ -269,6 +269,10 @@ pub enum PropValue {
     Size(f64, f64),
     Word(String),
     Layers(Vec<Layer>),
+    /// A size and what it is of: `spandrel 700 stone`.
+    Of(f64, String),
+    /// Panels of a curtain wall in a row, how many of each, and `shift`.
+    Panels(Vec<(String, u32)>, u32),
 }
 
 /// A statement inside a `template` or `override` block.
@@ -692,6 +696,20 @@ impl Display for PropValue {
             PropValue::Number(v) => write!(f, "{v}"),
             PropValue::Size(w, h) => write!(f, "{w}x{h}"),
             PropValue::Word(w) => f.write_str(w),
+            PropValue::Of(v, w) => write!(f, "{v} {w}"),
+            PropValue::Panels(all, shift) => {
+                for (i, (w, n)) in all.iter().enumerate() {
+                    let sep = if i > 0 { ", " } else { "" };
+                    write!(f, "{sep}{w}")?;
+                    if *n > 1 {
+                        write!(f, " x{n}")?;
+                    }
+                }
+                match shift {
+                    0 => Ok(()),
+                    n => write!(f, " shift {n}"),
+                }
+            }
             PropValue::Layers(all) => {
                 for (i, l) in all.iter().enumerate() {
                     let sep = if i > 0 { ", " } else { "" };

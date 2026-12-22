@@ -158,6 +158,11 @@ const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        name: "facade",
+        about: "Outer walls by side and wall type: area, share of glass, cladding by material.",
+        args: &[model(), SET, OPTION, JSON],
+    },
+    Tool {
         name: "cost",
         about: "Budget from a price book: quantity, unit price and amount per item, total, \
                 unpriced elements; optional CSV/XLSX files.",

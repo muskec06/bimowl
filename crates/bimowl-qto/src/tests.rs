@@ -248,3 +248,89 @@ fn studs_carry_their_fill_and_sheets_add_up() {
     close(board.get(Measure::Volume), net * 0.0375);
     close(wool.get(Measure::Volume), net * 0.075);
 }
+
+#[test]
+fn panels_in_a_row_move_on_with_every_storey() {
+    let src = "building \"P\"\ngrid x A..C every 6000\ngrid y 1..2 every 5000\n\
+               look clear colour \"9ec9e2\" opacity 0.4\nlook dark colour \"2a3a44\" opacity 0.8\n\
+               type wall W thickness 150 material glass mullion 50 every 1500 \
+               spandrel 600 aluminium panels clear x2, stone, dark x2 shift 1\n\
+               level L00 at 0 use t\nlevel L01 at 3000 use t\nlevel RF at 6000 use r\n\
+               template r\ntemplate t\n  wall W along 1\n";
+    let l = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let p = load("m.bimowl", &l).0.unwrap();
+    let t = takeoff(&p, &bimowl_geom::build(&p));
+    // eight panels a storey, as long as in the test above
+    let one = (12.0 - 9.0 * 0.05) / 8.0 * (3.0 - 0.6 - 2.0 * 0.05);
+    let area = |level: &str, word: &str| {
+        let mut rows = t.layers.iter().filter(|(_, r)| r.level == level);
+        let (face, r) = rows.find(|(_, r)| r.material == word).unwrap();
+        (*face, r.get(Measure::Area).unwrap() / one)
+    };
+    // c c s d d c c s, then c s d d c c s d
+    for (level, word, face, n) in [
+        ("L00", "clear", Face::Glass, 4.0),
+        ("L00", "stone", Face::Panel, 2.0),
+        ("L00", "dark", Face::Glass, 2.0),
+        ("L01", "clear", Face::Glass, 3.0),
+        ("L01", "stone", Face::Panel, 2.0),
+        ("L01", "dark", Face::Glass, 3.0),
+    ] {
+        let (f, k) = area(level, word);
+        assert_eq!(f, face, "{level} {word}");
+        assert!((k - n).abs() < 0.01, "{level} {word}: {k}");
+    }
+    // the ends of the row are not wider than the rest by more than the bars
+    close(t.rows[0].get(Measure::GlassArea), 6.0 * one);
+}
+
+#[test]
+fn the_facade_by_side() {
+    use bimowl_core::model::Look;
+    let l = MemLoader([("t.bimowl".to_string(), LAYERED.to_string())].into());
+    let p = load("t.bimowl", &l).0.unwrap();
+    let g = bimowl_geom::build(&p);
+    let t = takeoff(&p, &g);
+    let f = facade::facade(&p, &g, &t.rows);
+    let gross: f64 = t
+        .rows
+        .iter()
+        .filter_map(|r| r.get(Measure::GrossSideArea))
+        .sum();
+    let all = f.total();
+    close(Some(all.area), gross);
+    // axis 1 is south, and has the door
+    let south = f.side(Look::South);
+    close(south.solid.get("doors").copied(), 2.1);
+    assert!(!f.side(Look::North).solid.contains_key("doors"));
+    close(all.solid.get("render").copied(), gross - 2.1);
+    close(Some(all.glass), 0.0);
+}
+
+/// A round tower shows the same to each side, whole panels or not.
+#[test]
+fn a_round_facade_turns_to_all_sides() {
+    use bimowl_core::model::Look;
+    let src = "building \"R\"\ngrid x A..C every 9000\ngrid y 1..3 every 9000\n\
+               type wall W thickness 150 material glass every 1500\n\
+               type slab S thickness 250 material concrete\n\
+               level L00 at 0 use t\nlevel RF at 3500 use r\n\
+               template t\n  slab S circle B/2 radius 8925\n  wall W circle B/2 radius 9000\n\
+               template r\n  slab S circle B/2 radius 8925\n";
+    let l = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let p = load("m.bimowl", &l).0.unwrap();
+    let g = bimowl_geom::build(&p);
+    let t = takeoff(&p, &g);
+    let f = facade::facade(&p, &g, &t.rows);
+    let quarter = std::f64::consts::TAU * 9.0 * 3.5 / 4.0;
+    let glass: f64 = t
+        .rows
+        .iter()
+        .filter_map(|r| r.get(Measure::GlassArea))
+        .sum();
+    for side in Look::ALL {
+        let s = f.side(side);
+        assert!((s.area - quarter).abs() < 0.01, "{side:?} {}", s.area);
+        assert!((s.glass - glass / 4.0).abs() < 0.01, "{side:?} {}", s.glass);
+    }
+}

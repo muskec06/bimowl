@@ -88,6 +88,7 @@ bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities
 bimowl where examples/tower-30 main.bimowl:54   # what one source line makes
 bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
+bimowl facade examples/tower-30   # outer walls by side: area, share of glass, cladding
 bimowl compare examples/tower-30  # the model and its `option` blocks side by side
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
 ```

@@ -1,0 +1,5 @@
+err-panels.bimowl:9:43 error E0129 unknown look "drak"
+  hint: looks: clear; or a material word
+err-panels.bimowl:10:43 error E0129 unknown look "marbel"
+  hint: looks: clear; or a material word
+2 errors

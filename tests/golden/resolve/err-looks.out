@@ -4,5 +4,5 @@ err-looks.bimowl:7:6 warning W0004 nothing uses look "spare"
 err-looks.bimowl:8:45 error E0129 unknown look "rad"
   hint: looks: red, spare; or a material word
 err-looks.bimowl:9:53 error E0129 a curtain wall has no outside look
-  hint: `look` is for its mullions; `look glass …` changes the glass
+  hint: `look` is for its mullions; `panels` names the glass
 3 errors, 1 warning

@@ -18,11 +18,12 @@
 //! A wall or slab of layers also has `core_volume`: its other layers and the finishes of rooms
 //! are rows of their own, with area and volume.
 
-pub mod finishes;
+pub mod facade;
+mod finishes;
 pub mod summary;
 
 use bimowl_core::model::{ElementData, ElementId, Kind, Layer, Mm, Point2, Project, core};
-use bimowl_geom::frames::GLASS;
+use bimowl_geom::frames::{GLASS, SPANDREL};
 use bimowl_geom::poly::covers;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -179,15 +180,20 @@ pub enum Face {
     Floor,
     Walls,
     Ceiling,
+    /// Named glass and other panels of curtain walls.
+    Glass,
+    Panel,
 }
 
 impl Face {
-    pub const ALL: [Face; 5] = [
+    pub const ALL: [Face; 7] = [
         Face::Wall,
         Face::Slab,
         Face::Floor,
         Face::Walls,
         Face::Ceiling,
+        Face::Glass,
+        Face::Panel,
     ];
 
     pub fn name(self) -> &'static str {
@@ -197,6 +203,8 @@ impl Face {
             Face::Floor => "floor",
             Face::Walls => "walls",
             Face::Ceiling => "ceiling",
+            Face::Glass => "glass",
+            Face::Panel => "panel",
         }
     }
 }
@@ -238,6 +246,23 @@ fn layer_rows(layers: &[Layer], face: Face, host: &Row, area: f64, out: &mut Vec
             add(w, area, volume);
         }
     }
+}
+
+/// Area of the panes of a curtain wall by what they are of (mm²).
+fn panes<'a>(parts: impl Iterator<Item = &'a bimowl_geom::Part>) -> Vec<(Face, &'a str, f64)> {
+    let mut all: Vec<(Face, &str, f64)> = Vec::new();
+    for p in parts.filter(|p| p.pane) {
+        let (face, thick) = match p.glass {
+            true => (Face::Glass, GLASS),
+            false => (Face::Panel, SPANDREL),
+        };
+        let area = vol(&p.solids) / thick;
+        match all.iter_mut().find(|x| x.1 == p.material) {
+            Some(x) => x.2 += area,
+            None => all.push((face, &p.material, area)),
+        }
+    }
+    all
 }
 
 const M: f64 = 1e-3;
@@ -356,7 +381,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                         let parts = it.parts.iter().filter(|p| f(p));
                         parts.map(|p| vol(&p.solids)).sum()
                     };
-                    let glass = sum(&|p| p.pane && p.material == "glass") / GLASS;
+                    let glass = sum(&|p| p.glass) / GLASS;
                     let bars = sum(&|p| !p.pane) / (c.mullion * th);
                     q.extend([(GlassArea, glass * M2), (MullionLength, bars * M)]);
                 }
@@ -470,6 +495,28 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             ElementData::Wall(w) => {
                 let all = t.wall.get(&w.wall_type).map_or(&[][..], |x| &x.layers);
                 layer_rows(all, Face::Wall, row, of(Measure::NetSideArea), &mut layers);
+                let curtain = t.wall.get(&w.wall_type).and_then(|x| x.curtain.as_ref());
+                if let Some(c) = curtain {
+                    let named = |p: &&bimowl_geom::Part| {
+                        p.own
+                            && (c.panels.contains(&p.material)
+                                || c.head.as_ref() == Some(&p.material))
+                    };
+                    for (face, material, area) in panes(it.parts.iter().filter(named)) {
+                        let thick = if face == Face::Glass { GLASS } else { SPANDREL };
+                        let q = vec![
+                            (Measure::Area, area * M2),
+                            (Measure::Volume, area * thick * M3),
+                        ];
+                        let row = Row {
+                            material: material.to_string(),
+                            q,
+                            within: None,
+                            ..row.clone()
+                        };
+                        layers.push((face, row));
+                    }
+                }
             }
             ElementData::Slab(x) => {
                 let all = t.slab.get(&x.slab_type).map_or(&[][..], |x| &x.layers);

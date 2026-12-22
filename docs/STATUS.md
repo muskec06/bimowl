@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/05e-facades
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/05eb-ribbon-windows
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim-5.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -51,10 +51,19 @@ Rules: CLAUDE.md → "Session routine".
 | [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | done | 8ba44f3 |
 | [05da-wall-layers](steps/phase-10/05da-wall-layers.md) | done | 1ecbca1 |
 | [05db-finishes-in-the-model](steps/phase-10/05db-finishes-in-the-model.md) | done | f654fef |
-| [05e-facades](steps/phase-10/05e-facades.md) | pending | |
+| [05ea-panels](steps/phase-10/05ea-panels.md) | done | PLACE05EA |
+| [05eb-ribbon-windows](steps/phase-10/05eb-ribbon-windows.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/05ea-panels — done (PLACE05EA)
+- What exists: `Curtain.{panels,shift,head}` and `Types::glass()` in bimowl-core; `Part.{glass,own}` and `outward()` in bimowl-geom; `Face::{Glass,Panel}` and crates/bimowl-qto/src/facade.rs (`Skin`, `facade`); `bimowl facade` and the MCP tool; W0527 in bimowl-lint
+- Prices: named glass is in the wall's `glass_area` and never reported as unpriced; solid panels are (`map … layer on panel`)
+- Next step will use: `wall_hole`, `Hole` and `parts` in bimowl-geom (windows), W0503 in bimowl-lint
+- Run: `cargo run -q -p bimowl-cli -- facade examples/tower-30`
+- Decision: D-098; step 05e is split into 05ea and 05eb
+- Open: IFC still gives a curtain wall one material and one style; floor edges are not in the facade
 
 ### phase-10/05db-finishes-in-the-model — done (f654fef)
 - What exists: crates/bimowl-geom/src/layers.rs (`Strip`, `Item.layers`, `layer_bodies`, `Slabs::headroom`, ceilings as `parts` of the space); `fill_wall` in bimowl-draw, layers A-WALL-LAYR and A-CLNG; `coverings`, `laid` (IfcMaterialLayerSetUsage) in bimowl-ifc; W0526 in bimowl-lint
@@ -72,14 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- qto examples/office --by layer`
 - Decision: D-096
 - Open: finishes have no body and no weight; the order of layers in IFC does not follow the outside yet
-
-### phase-10/05c-live-runs-on-shapes — done (8ba44f3)
-- What exists: evals/tasks/shapes-new (sonnet 2/2, haiku 0/2), podium-new round 3 (sonnet pass, haiku fail); `parking::short`, `rule parking aisle`, shape line in `show`; docs/reports/2026-12-22-famous-buildings.md with fixtures `savoye`, `guggenheim`
-- Fixed: windows in curved walls in GLB and preview (`chords`, `band_pieces`); outer face at a terrace or without floors (`Faces`); false W0507/W0102 at a bowed front
-- Next step will use: `Type` in crates/bimowl-core/src/model/project.rs, `Sides` in bimowl-geom, the takeoff in bimowl-qto
-- Run: `python3 scripts/eval.py shapes-new`
-- Decision: D-095 layers and facades before services; hard tasks go to Sonnet or above
-- Open: partial basement, ground cut as a rectangle, W0516 on skylights (all in 05e)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

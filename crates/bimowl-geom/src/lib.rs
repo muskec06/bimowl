@@ -130,6 +130,11 @@ pub struct Item {
 pub struct Part {
     /// A pane or leaf, not the frame.
     pub pane: bool,
+    /// One sees through it.
+    pub glass: bool,
+    /// Its look is its own, not that of the type.
+    pub own: bool,
+    /// Material or look.
     pub material: String,
     pub solids: Vec<Prism>,
 }
@@ -641,8 +646,9 @@ pub fn build(p: &Project) -> Geometry {
                         z,
                         pieces: spans.get(&i).map_or_else(whole, joins::Span::pieces),
                         axes: frames::crossings(&p.grid, &line),
+                        storey: p.levels.iter().position(|l| l.name == e.level).unwrap_or(0),
                     };
-                    it.parts = frames::curtain(&facade, c, &it.voids);
+                    it.parts = frames::curtain(&facade, c, &it.voids, t);
                 }
             }
             Kind::Slab => {
@@ -803,6 +809,21 @@ fn outside(p: &Project, items: &[Item], e: &Element, w: (&Track, Mm)) -> Faces {
         true => Faces::Inside,
         false => Faces::Free,
     }
+}
+
+/// For every element that is a wall with one side outside: whether that is its left.
+pub fn outward(p: &Project, g: &Geometry) -> Vec<Option<bool>> {
+    let each = p.elements.iter().map(|e| {
+        let ElementData::Wall(w) = &e.data else {
+            return None;
+        };
+        let thickness = p.types.wall.get(&w.wall_type)?.thickness;
+        match outside(p, &g.items, e, (&p.wall_track(&w.path)?, thickness)) {
+            Faces::Outside(left) => Some(left),
+            _ => None,
+        }
+    });
+    each.collect()
 }
 
 /// The two halves of a wall whose outside is to the `left` or right. Where it runs past its end point to

@@ -884,6 +884,44 @@ fn layers(c: &mut Cursor, kind: Kind) -> R<Vec<Layer>> {
     }
 }
 
+/// `panels clear x3, dark shift 1`
+fn panels(c: &mut Cursor) -> R<PropValue> {
+    let shape = "looks or materials in a row, e.g. panels clear x3, dark";
+    let mut all = Vec::new();
+    let number = |c: &mut Cursor, least: u32, what: &str| -> R<u32> {
+        let at = c.span();
+        let v = c.number(what)?;
+        match v.fract() == 0.0 && (f64::from(least)..=100.0).contains(&v) {
+            true => Ok(v as u32),
+            false => Err(err(at, "E0011", format!("{what} is {least} to 100"))),
+        }
+    };
+    loop {
+        let word = c
+            .name("a look or material name")
+            .map_err(|e| e.hint(shape))?;
+        let times = match c.peek_at(0) {
+            Some(Tok::Ident(w)) => w.strip_prefix('x').and_then(|n| n.parse::<u32>().ok()),
+            _ => None,
+        };
+        if let Some(n) = times {
+            if !(1..=100).contains(&n) {
+                return Err(err(c.span(), "E0011", "1 to 100 panels in a row").hint(shape));
+            }
+            c.pos += 1;
+        }
+        all.push((word.text, times.unwrap_or(1)));
+        if !c.eat(&Tok::Comma) {
+            break;
+        }
+    }
+    let shift = match c.eat_word("shift") {
+        true => number(c, 1, "the shift per storey")?,
+        false => 0,
+    };
+    Ok(PropValue::Panels(all, shift))
+}
+
 /// `look <name> colour "<rrggbb>" [rough 0..1] [metal 0..1] [opacity 0..1] [texture brick]`
 fn look(c: &mut Cursor) -> R<StmtKind> {
     let name = c.name("a look name")?;
@@ -1454,6 +1492,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("mullion", false),
             ("every", false),
             ("spandrel", false),
+            ("panels", false),
             ("density", false),
             ("outside", false),
             ("inside", false),
@@ -1560,6 +1599,16 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Word(c.ident("a material name")?.0)
         } else if key == "layers" {
             PropValue::Layers(layers(c, kind)?)
+        } else if key == "panels" {
+            panels(c)?
+        } else if key == "spandrel" {
+            let height = c.number("a number for `spandrel`")?;
+            match c.peek_at(0) {
+                Some(Tok::Ident(w)) if allowed.iter().all(|a| a.0 != w) => {
+                    PropValue::Of(height, c.name("a look or material name")?.text)
+                }
+                _ => PropValue::Number(height),
+            }
         } else if key == "density" {
             PropValue::Number(between(c, "density", 1.0, 25_000.0)?)
         } else {
@@ -1594,7 +1643,14 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         }));
     }
     // the layers say it already
-    for key in ["thickness", "material", "mullion", "every", "spandrel"] {
+    for key in [
+        "thickness",
+        "material",
+        "mullion",
+        "every",
+        "spandrel",
+        "panels",
+    ] {
         if let (true, Some(p)) = (has("layers"), props.iter().find(|p| p.key == key)) {
             let (msg, hint) = match key {
                 "thickness" => ("the thickness is the sum of the layers", "leave it out"),

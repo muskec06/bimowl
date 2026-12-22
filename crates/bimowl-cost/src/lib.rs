@@ -117,7 +117,8 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
             used[i] = true;
             priced = true;
         }
-        if !priced {
+        // plain glass is in the `glass_area` of its wall
+        if !priced && *face != Face::Glass {
             *bare.entry((r.material.clone(), *face)).or_insert(0) += 1;
         }
     }

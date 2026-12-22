@@ -128,3 +128,11 @@
 - Run: `bimowl clash examples/tower-30`
 - Decision: D-094 (building services are phase 11, productization phase 12)
 - Open: tower of 119 typical storeys (19,866 elements, not in the repo), best of three, before and after: clash 4.2 → 0.4 s, structure 4.1 → 1.4 s, check 3.4 → 2.6 s; tower-30: 271 → 43, 845 → 321, 477 → 365 ms. What is left grows with the floor area; IFC of that tower takes 0.7 s (§7 asks for 2 s)
+
+### phase-10/05c-live-runs-on-shapes — done (8ba44f3)
+- What exists: evals/tasks/shapes-new (sonnet 2/2, haiku 0/2), podium-new round 3 (sonnet pass, haiku fail); `parking::short`, `rule parking aisle`, shape line in `show`; docs/reports/2026-12-22-famous-buildings.md with fixtures `savoye`, `guggenheim`
+- Fixed: windows in curved walls in GLB and preview (`chords`, `band_pieces`); outer face at a terrace or without floors (`Faces`); false W0507/W0102 at a bowed front
+- Next step will use: `Type` in crates/bimowl-core/src/model/project.rs, `Sides` in bimowl-geom, the takeoff in bimowl-qto
+- Run: `python3 scripts/eval.py shapes-new`
+- Decision: D-095 layers and facades before services; hard tasks go to Sonnet or above
+- Open: partial basement, ground cut as a rectangle, W0516 on skylights (all in 05eb)

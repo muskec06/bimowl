@@ -469,3 +469,28 @@ fn a_ceiling_hides_beams_and_clears_doors() {
         ["ceiling of L00/space/A-1.C-2 at 2300 is below the head of L00/door/1.A-B at 2400"]
     );
 }
+
+#[test]
+fn glass_reaches_the_slab() {
+    let src = |high: &str| {
+        format!(
+            "building \"G\"\ngrid x A..B every 6000\ngrid y 1..2 every 6000\n\
+             level L00 at 0 use t\nlevel RF at 3500 use r\n\
+             type wall CW thickness 150 material glass every 1500\n\
+             type slab S thickness 250 material concrete\n\
+             template t\n  slab S within A/1 .. B/2\n  wall CW along * {high}\n\
+             template r\n  slab S within A/1 .. B/2\n"
+        )
+    };
+    let said = |high: &str| {
+        let mut all = run(&src(high)).into_iter().filter(|d| d.code == "W0527");
+        all.next().map(|d| (d.message, d.hint.unwrap_or_default()))
+    };
+    let (msg, hint) = said("height 3000").unwrap();
+    assert!(msg.contains("stops 250 mm below RF/slab/"), "{msg}");
+    assert_eq!(hint, "leave `height` out, or height 3250");
+    // up to the slab, past it, and a parapet
+    for high in ["height 3250", "", "height 1100"] {
+        assert_eq!(said(high), None, "{high}");
+    }
+}

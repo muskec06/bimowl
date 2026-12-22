@@ -24,6 +24,7 @@
 //! - W0523 parking row without a bay
 //! - W0525 window or door that the roof over its wall cuts off
 //! - W0526 ceiling below the head of a door or window, or above the underside of a beam
+//! - W0527 outer glass wall that stops short of the slab or beam above it
 //!
 //! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
@@ -32,7 +33,7 @@ use bimowl_core::model::{
     Arc, Edge, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
 };
 use bimowl_geom::poly::{covers, inside};
-use bimowl_geom::{Geometry, Prism, Profile, Slope, parking, shots};
+use bimowl_geom::{Geometry, Prism, Profile, Slope, outward, parking, shots};
 use std::collections::HashMap;
 
 /// A ramp is steep above this (per cent), and low under less than this (mm), unless a `rule`
@@ -44,6 +45,11 @@ const AISLE: Mm = 5000.0;
 
 /// How far beside a railing its floor may end (mm).
 const BESIDE: Mm = 100.0;
+
+/// Glass lower than this (mm) is a parapet or a screen, not a wall up to the slab.
+const SCREEN: Mm = 1800.0;
+/// A joint, not a gap (mm).
+const GAP: Mm = 30.0;
 
 /// Distances under this (mm) count as touching.
 const TOUCH: Mm = 1.0;
@@ -386,6 +392,72 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     );
                 }
             }
+        }
+    }
+    // W0527: glass that leaves a gap under the slab
+    let faces = outward(p, g);
+    for (i, it) in g.items.iter().enumerate() {
+        let e = &p.elements[i];
+        let (ElementData::Wall(w), Some(left), None) = (&e.data, faces[i], &it.pitched) else {
+            continue;
+        };
+        let (Some(ty), Some(line)) = (p.types.wall.get(&w.wall_type), p.wall_track(&w.path)) else {
+            continue;
+        };
+        let Some(above) = p.level_above(&e.level) else {
+            continue;
+        };
+        if ty.curtain.is_none() && !p.types.glass(&ty.material) {
+            continue;
+        }
+        let ends = |s: &Prism| (s.z0, s.z1);
+        let Some((foot, top)) = it
+            .solids
+            .iter()
+            .map(ends)
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+        else {
+            continue;
+        };
+        // a glass parapet or screen is meant to end
+        if top - foot < SCREEN {
+            continue;
+        }
+        let v = (ty.thickness / 2.0 + BESIDE) * if left { -1.0 } else { 1.0 };
+        // not where beams of two bays meet
+        let at = |v: Mm| [0.27, 0.45, 0.73].map(|k| line.at(line.length() * k, v).0);
+        let (on, beside) = (at(0.0), at(v));
+        let mut slab: Option<(Mm, usize)> = None;
+        let mut beam: Option<(Mm, usize)> = None;
+        for (j, x) in g.items.iter().enumerate() {
+            if p.elements[j].level != above.name || x.pitched.is_some() {
+                continue;
+            }
+            let (at, best) = match x.kind {
+                Kind::Slab => (beside, &mut slab),
+                Kind::Beam => (on, &mut beam),
+                _ => continue,
+            };
+            for s in &x.solids {
+                let Profile::Polygon { outer, .. } = &s.profile else {
+                    continue;
+                };
+                if at.iter().any(|q| inside(*q, outer)) && best.is_none_or(|b| s.z0 < b.0) {
+                    *best = Some((s.z0, j));
+                }
+            }
+        }
+        let Some(under) = slab else { continue };
+        let (z, j) = beam.filter(|b| b.0 < under.0).unwrap_or(under);
+        if z - top > GAP {
+            let msg = format!(
+                "glass wall {} stops {:.0} mm below {}",
+                e.id(),
+                z - top,
+                p.elements[j].id()
+            );
+            let hint = format!("leave `height` out, or height {:.0}", z - foot);
+            warn(i, "W0527", msg, &hint);
         }
     }
     // W0526: ceilings that cut a door or window, or do not hide a beam

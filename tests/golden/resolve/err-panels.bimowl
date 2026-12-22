@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Panels"
+grid x A..C every 6000
+grid y 1..2 every 5000
+level L00 at 0 use t
+level RF at 3000 use t
+look clear colour "9ec9e2" opacity 0.4
+type wall W1 thickness 150 material glass panels clear x3, drak
+type wall W2 thickness 150 material glass spandrel 600 marbel
+template t
+  wall W1 along 1

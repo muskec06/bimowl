@@ -345,8 +345,11 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         let look = item.worn.look.as_deref();
         look.unwrap_or(material).to_string()
     };
-    let framed = |m: &str| if m == "glass" { m.to_string() } else { worn(m) };
-    let drawn = |p: &Part| (framed(&p.material), p.solids.iter().map(solid).collect());
+    let framed = |p: &Part| match p.glass || p.own {
+        true => p.material.clone(),
+        false => worn(&p.material),
+    };
+    let drawn = |p: &Part| (framed(p), p.solids.iter().map(solid).collect());
     let pieces = |w: Vec<Prism>| w.iter().flat_map(|w| wall_pieces(w, &item.voids)).collect();
     let curtain = item.kind == Kind::Wall && !item.parts.is_empty();
     let parts: Vec<(String, Vec<Solid>)> = if curtain && !detail {
@@ -354,7 +357,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         // them as mullions
         let sheets = item.solids.iter().map(sheet).collect();
         let panes = item.parts.iter().filter(|p| p.pane).map(drawn);
-        std::iter::once((framed("aluminium"), pieces(sheets)))
+        std::iter::once((worn("aluminium"), pieces(sheets)))
             .chain(panes)
             .collect()
     } else if detail && !item.parts.is_empty() {
@@ -406,7 +409,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         let material = match item.kind {
             Kind::Space if item.material == "massing" => item.material.clone(),
             Kind::Opening | Kind::Space | Kind::Parking => return None,
-            Kind::Door => pane.map_or_else(|| "wood".to_string(), |p| framed(&p.material)),
+            Kind::Door => pane.map_or_else(|| "wood".to_string(), framed),
             Kind::Window => "glass".to_string(),
             _ => worn(&item.material),
         };
