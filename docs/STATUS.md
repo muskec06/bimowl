@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-frames](steps/phase-8/02a-frames.md) | done | 80d6aa5 |
 | [02b-curtain-walls](steps/phase-8/02b-curtain-walls.md) | done | 652fedc |
 | [03a-looks](steps/phase-8/03a-looks.md) | done | f9c9ff5 |
-| [03b-site](steps/phase-8/03b-site.md) | done | PENDING03B |
+| [03b-site](steps/phase-8/03b-site.md) | done | 88c9a22 |
 | [04-shots](steps/phase-8/04-shots.md) | pending | |
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | pending | |
 | [06-material-library](steps/phase-8/06-material-library.md) | pending | |
@@ -44,7 +44,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-8/03b-site — done (PENDING03B)
+### phase-8/03b-site — done (88c9a22)
 - What exists: core model/site.rs `Site{place, ground, streets, neighbours}`, `Project::plot()`; parser `site`; `bimowl_geom::site::site(p, g) -> Vec<Body{name, look, solid}>`; glb `site`, `preview --site`; W0510; svg `projected`
 - Next step will use: `Place{latitude, longitude, north}` for the sun, `Project::plot`, svg `scene`/`projected` (fixed axonometric view)
 - Run: `cargo run -q -p bimowl-cli -- preview examples/tower-30 --site -o /tmp/t.svg`
