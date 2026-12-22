@@ -11,7 +11,7 @@ came from our own example: the lower columns of tower-30 carried 32 N/mm2 from o
 | phase-9/01-load-path | eb7f671 | `structure`: columns, walls, beam ends and slabs, one finding per missing support. |
 | phase-9/02-tributary-areas | 046152b | `load` lines and own weight, summed down to every foot. |
 | phase-9/03-pre-sizing | 2e44bb3 | `rule` lines with defaults, W0518 slim and W0519 thick, briefs can ask for none. |
-| phase-9/04-analytical-model | PENDING904 | `build --analytical`: IFC4 structural model and CSV tables. |
+| phase-9/04-analytical-model | 944a17c | `build --analytical`: IFC4 structural model and CSV tables. |
 
 ## Metrics
 | Metric | Value | Previous | Target |
