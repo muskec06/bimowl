@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-load-path](steps/phase-9/01-load-path.md) | done | PENDING901 |
+| [01-load-path](steps/phase-9/01-load-path.md) | done | eb7f671 |
 | [02-tributary-areas](steps/phase-9/02-tributary-areas.md) | pending | |
 | [03-pre-sizing](steps/phase-9/03-pre-sizing.md) | pending | |
 | [04-analytical-model](steps/phase-9/04-analytical-model.md) | pending | |
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-9/01-load-path — done (PENDING901)
+### phase-9/01-load-path — done (eb7f671)
 - What exists: crate `bimowl-structure` (`path(p, g) -> Path{columns, walls, beams, slabs}` with `On::Ground|Element(i)`, `findings`); W0504, W0515, W0516, W0517 in `check`; `bimowl structure [--json]` and the MCP tool
 - Next step will use: `Path.slabs[].on`, `Path.columns`, geometry prisms with holes; new language line for loads and `density` on types (core lang + LANGUAGE.md)
 - Run: `cargo run -q -p bimowl-cli -- structure examples/tower-30`
