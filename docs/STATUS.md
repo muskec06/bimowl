@@ -47,13 +47,13 @@ Rules: CLAUDE.md → "Session routine".
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | done | 3f27ed2 |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | done | c14350b |
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | done | ac4c89a |
-| [05b-review-fixes](steps/phase-10/05b-review-fixes.md) | done | PENDING5B |
+| [05b-review-fixes](steps/phase-10/05b-review-fixes.md) | done | 8a8dc09 |
 | [05c-live-runs-on-shapes](steps/phase-10/05c-live-runs-on-shapes.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-10/05b-review-fixes — done (PENDING5B)
+### phase-10/05b-review-fixes — done (8a8dc09)
 - What exists: `Storeys` (structure/lib.rs) remembers what stands at a height; one `Near` per height and room boxes in loads.rs; `clashes` skips pairs on other storeys; `warnings_on` for callers that have path and measures
 - Next step will use: scripts/eval-live.py, evals/tasks/podium-new
 - Run: `bimowl clash examples/tower-30`
