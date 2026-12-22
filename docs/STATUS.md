@@ -43,14 +43,14 @@ Rules: CLAUDE.md → "Session routine".
 | [01i-pitched-roofs](steps/phase-10/01i-pitched-roofs.md) | done | d7a9aa5 |
 | [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | done | f9cfadd |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | done | 3eb7bba |
-| [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | done | PENDING03 |
+| [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | done | 3f27ed2 |
 | [04-autolisp](steps/phase-10/04-autolisp.md) | pending | |
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-10/03-dwg-converter — done (PENDING03)
+### phase-10/03-dwg-converter — done (3f27ed2)
 - What exists: bimowl-dwg (`Converter::find`, `convert`, `version`), `draw --dwg [--converter program]`; scripts/setup-libredwg.sh, scripts/dwg-check.py (122 drawings there and back: no entity, text, dimension, hatch or element id changed)
 - Next step will use: element ids as XDATA `BIMOWL` in DXF and DWG
 - Run: `bash scripts/setup-libredwg.sh && python3 scripts/dwg-check.py examples/house`
