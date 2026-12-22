@@ -11,7 +11,7 @@ All three are checked by scripts here; none of them was tried in the program it 
 | phase-10/01j-curved-ramps | f9cfadd | Ramps that climb along an arc. |
 | phase-10/02-renderer-export | 3eb7bba | GLB as a tree of storeys, kinds and elements, textures in metres. |
 | phase-10/03-dwg-converter | 3f27ed2 | `draw --dwg` through ODA File Converter or LibreDWG. |
-| phase-10/04-autolisp | PENDING04 | `draw --lisp`: a command that draws a plan and replaces it later. |
+| phase-10/04-autolisp | c14350b | `draw --lisp`: a command that draws a plan and replaces it later. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

@@ -44,13 +44,13 @@ Rules: CLAUDE.md → "Session routine".
 | [01j-curved-ramps](steps/phase-10/01j-curved-ramps.md) | done | f9cfadd |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | done | 3eb7bba |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | done | 3f27ed2 |
-| [04-autolisp](steps/phase-10/04-autolisp.md) | done | PENDING04 |
+| [04-autolisp](steps/phase-10/04-autolisp.md) | done | c14350b |
 | [05-revit-bridge](steps/phase-10/05-revit-bridge.md) | pending | |
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-10/04-autolisp — done (PENDING04)
+### phase-10/04-autolisp — done (c14350b)
 - What exists: bimowl-dxf/src/lisp.rs (`lisp(drawing, subtitle, key)`), `draw --lisp`, scripts/lisp-check.py (evaluator, 122 files equal to their DXF), docs/AUTOCAD.md
 - Next step will use: nothing of this; 05 starts from the IFC (stable ids, D-011) and scripts/ids-check.py
 - Run: `python3 scripts/lisp-check.py examples/house`
