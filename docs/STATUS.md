@@ -41,12 +41,12 @@ Rules: CLAUDE.md → "Session routine".
 | [05-blender-bridge](steps/phase-8/05-blender-bridge.md) | done | 72ab7da |
 | [06a-material-library](steps/phase-8/06a-material-library.md) | done | 0783e51 |
 | [06b-trees](steps/phase-8/06b-trees.md) | done | f0fdd29 |
-| [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | done | PENDING07 |
+| [07-walkthrough-video](steps/phase-8/07-walkthrough-video.md) | done | 1934434 |
 | [08-phase-9-plan](steps/phase-8/08-phase-9-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-8/07-walkthrough-video — done (PENDING07)
+### phase-8/07-walkthrough-video — done (1934434)
 - What exists: geom `film::film(p, g, tour, fps) -> (Vec<Frame>, Vec<Piece>)`; render `film::Plan` (`missing`, `render`, `join`), src/join.py; render.py takes `frames`; `render --path tour [--draft] [--frames 1..100] [--estimate]`
 - Next step will use: docs/PROJECT.md §5 and §7, D-009, scripts/eval.py
 - Run: `cargo run -q --release -p bimowl-cli -- render examples/house --path tour --draft --estimate`
