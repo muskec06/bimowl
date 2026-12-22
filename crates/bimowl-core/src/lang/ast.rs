@@ -322,13 +322,14 @@ pub enum ElemKind {
     Void,
     Space,
     Stair,
+    Ramp,
     Railing,
     /// A slab and railings outside the facade.
     Balcony,
 }
 
 impl ElemKind {
-    pub const ALL: [ElemKind; 12] = [
+    pub const ALL: [ElemKind; 13] = [
         ElemKind::Column,
         ElemKind::Wall,
         ElemKind::Slab,
@@ -339,6 +340,7 @@ impl ElemKind {
         ElemKind::Void,
         ElemKind::Space,
         ElemKind::Stair,
+        ElemKind::Ramp,
         ElemKind::Railing,
         ElemKind::Balcony,
     ];
@@ -355,6 +357,7 @@ impl ElemKind {
             ElemKind::Void => "void",
             ElemKind::Space => "space",
             ElemKind::Stair => "stair",
+            ElemKind::Ramp => "ramp",
             ElemKind::Railing => "railing",
             ElemKind::Balcony => "balcony",
         }
@@ -395,6 +398,7 @@ pub enum Clause {
     Drop(f64),
     Size(f64, f64),
     Width(f64),
+    Thickness(f64),
     /// `depth 1500`: how far a balcony reaches out
     Depth(f64),
     /// `railing R11` (balconies)
@@ -426,6 +430,7 @@ impl Clause {
             Clause::Drop(_) => "drop",
             Clause::Size(..) => "size",
             Clause::Width(_) => "width",
+            Clause::Thickness(_) => "thickness",
             Clause::Depth(_) => "depth",
             Clause::Railing(_) => "railing",
             Clause::Count(_) => "count",
@@ -557,6 +562,7 @@ impl Display for Clause {
             Clause::Drop(v) => write!(f, "drop {v}"),
             Clause::Size(w, h) => write!(f, "size {w}x{h}"),
             Clause::Width(v) => write!(f, "width {v}"),
+            Clause::Thickness(v) => write!(f, "thickness {v}"),
             Clause::Depth(v) => write!(f, "depth {v}"),
             Clause::Railing(n) => write!(f, "railing {n}"),
             Clause::Count(n) => write!(f, "count {n}"),

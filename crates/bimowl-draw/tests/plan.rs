@@ -3,8 +3,9 @@
 //! Plan cuts of the examples: a golden dump of the house ground floor, primitive counts of a
 //! tower floor, and every wall crossing the cut drawn exactly once. `BLESS=1` regenerates.
 
-use bimowl_core::model::{Kind, Project};
+use bimowl_core::model::{Kind, Look, Project};
 use bimowl_core::resolve::{FsLoader, load_sources};
+use bimowl_draw::section::{elevation, section};
 use bimowl_draw::{CUT, Shape, dump, plan};
 use std::collections::BTreeSet;
 
@@ -206,7 +207,12 @@ fn tower_elevation_shows_every_level_and_the_curtain_wall() {
 /// Texts that lie on another text, a wall, a column, a door, a window or a stair.
 #[test]
 fn labels_do_not_collide() {
-    for ex in ["house", "residential-6", "tower-30"] {
+    for ex in [
+        "house",
+        "residential-6",
+        "tower-30",
+        "../tests/fixtures/ramp",
+    ] {
         let (p, g) = load(ex);
         let mut all = Vec::new();
         for lv in &p.levels {
@@ -217,4 +223,36 @@ fn labels_do_not_collide() {
         }
         assert!(all.is_empty(), "{ex}: {} of\n{}", all.len(), all.join("\n"));
     }
+}
+
+#[test]
+fn a_ramp_leans_in_section_and_says_its_slope_in_plan() {
+    let (p, g) = load("../tests/fixtures/ramp");
+    let on = |d: &bimowl_draw::Drawing, layer: &str| {
+        let mine =
+            |x: &&bimowl_draw::Prim| x.layer == layer && x.id.as_deref() == Some("B1/ramp/car");
+        let v: Vec<Shape> = d
+            .prims
+            .iter()
+            .filter(mine)
+            .map(|x| x.shape.clone())
+            .collect();
+        v
+    };
+    let cut = section(&p, &g, "S").unwrap();
+    let [Shape::Polygon(q)] = &on(&cut, "S-SLAB")[..] else {
+        panic!("one outline");
+    };
+    let q: Vec<(i64, i64)> = q.iter().map(|q| (q.x as i64, q.y as i64)).collect();
+    assert_eq!(q, [(8000, -200), (32000, -3400), (32000, -3200), (8000, 0)]);
+    let pl = plan(&p, &g, "B1", CUT).unwrap();
+    let says = |s: &Shape| matches!(s, Shape::Text(_, _, t) if t == "UP 13.3%");
+    assert!(on(&pl, "A-STAIR").iter().any(says));
+    // from the side it is seen as it is
+    let side = elevation(&p, &g, Look::South).unwrap();
+    assert!(
+        on(&side, "A-WALL-PRJ")
+            .iter()
+            .all(|s| matches!(s, Shape::Polygon(q) if q.len() == 4))
+    );
 }

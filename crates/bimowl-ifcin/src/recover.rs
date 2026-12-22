@@ -6,8 +6,8 @@
 
 use bimowl_core::model::{
     Anchor, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame, GridRef,
-    Infill, Kind, Mm, Opening, OpeningHost, Point2, Project, Railing, RailingType, Section, Slab,
-    SlabType, Space, Stair, Wall, WallPath, WallType, Window, WindowType,
+    Infill, Kind, Mm, Opening, OpeningHost, Point2, Project, Railing, RailingType, Ramp, Section,
+    Slab, SlabType, Space, Stair, Wall, WallPath, WallType, Window, WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -399,7 +399,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     },
                 })
             }
-            Kind::Stair => {
+            Kind::Stair | Kind::Ramp => {
                 // it climbs from its lowest step to its highest
                 let mut b = long_band(&it.solids);
                 let mid = |s: &Prism| {
@@ -423,12 +423,25 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                             .abs()
                             .total_cmp(&(b.elevation - z1).abs())
                     });
-                ElementData::Stair(Stair {
-                    start: anchor(start),
-                    end: anchor(end),
-                    width: b.width(),
-                    to_level: to.map_or(String::new(), |l| l.name.clone()),
-                })
+                let to_level = to.map_or(String::new(), |l| l.name.clone());
+                if it.kind == Kind::Ramp {
+                    let z0 = it.solids.iter().map(|s| s.z0).fold(f64::MAX, f64::min);
+                    let up = to.map_or(0.0, |l| l.elevation - elevation);
+                    ElementData::Ramp(Ramp {
+                        start: anchor(start),
+                        end: anchor(end),
+                        width: b.width(),
+                        thickness: (z1 - z0 - up).max(0.0),
+                        to_level,
+                    })
+                } else {
+                    ElementData::Stair(Stair {
+                        start: anchor(start),
+                        end: anchor(end),
+                        width: b.width(),
+                        to_level,
+                    })
+                }
             }
         };
         p.elements[i].data = data;

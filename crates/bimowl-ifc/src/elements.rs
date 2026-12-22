@@ -7,8 +7,8 @@
 
 use super::Ifc;
 use super::step::{Ref, list, opt, real, s};
-use bimowl_core::model::{ElementData, Kind, OpeningHost, ifc_global_id};
-use bimowl_geom::{Geometry, Item, Prism, Profile};
+use bimowl_core::model::{ElementData, Kind, OpeningHost, Point2, ifc_global_id};
+use bimowl_geom::{Geometry, Item, Prism, Profile, Slope};
 use bimowl_qto::{Measure, Takeoff};
 use std::collections::BTreeMap;
 
@@ -86,6 +86,48 @@ impl Ifc<'_> {
             .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"))
     }
 
+    /// A ramp: its long side, extruded across.
+    fn leaning(&mut self, s: &Slope, base: f64) -> Ref {
+        let l = s.length().max(1e-9);
+        let u = Point2::new((s.b.x - s.a.x) / l, (s.b.y - s.a.y) / l);
+        // to the right of the way up
+        let r = Point2::new(u.y, -u.x);
+        let (lo, hi, t) = (s.za - base, s.zb - base, s.thickness);
+        let side = Profile::Polygon {
+            outer: vec![
+                Point2::new(0.0, lo - t),
+                Point2::new(l, hi - t),
+                Point2::new(l, hi),
+                Point2::new(0.0, lo),
+            ],
+            holes: Vec::new(),
+        };
+        let prof = self.profile(&side);
+        let half = s.width / 2.0;
+        let corner = [s.a.x - r.x * half, s.a.y - r.y * half, 0.0].map(real);
+        let pt = self.st.add("IFCCARTESIANPOINT", &list(corner));
+        let across = self
+            .st
+            .add("IFCDIRECTION", &list([r.x, r.y, 0.0].map(real)));
+        let along = self
+            .st
+            .add("IFCDIRECTION", &list([u.x, u.y, 0.0].map(real)));
+        let pos = self
+            .st
+            .add("IFCAXIS2PLACEMENT3D", &format!("{pt},{across},{along}"));
+        let up = self.up();
+        let solid = self.st.add(
+            "IFCEXTRUDEDAREASOLID",
+            &format!("{prof},{pos},{up},{}", real(s.width)),
+        );
+        let rep = self.st.add(
+            "IFCSHAPEREPRESENTATION",
+            &format!("{},'Body','SweptSolid',({solid})", self.body),
+        );
+        self.st
+            .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"))
+    }
+
     /// Shape of an element: its parts if they are wanted and there are any.
     fn detailed(&mut self, it: &Item, base: f64) -> Ref {
         if self.detail && !it.parts.is_empty() {
@@ -130,9 +172,13 @@ impl Ifc<'_> {
                 | ElementData::Column(_)
                 | ElementData::Beam(_)
                 | ElementData::Stair(_)
+                | ElementData::Ramp(_)
                 | ElementData::Railing(_) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
-                    let shape = self.detailed(it, base);
+                    let shape = match &it.slope {
+                        Some(s) => self.leaning(s, base),
+                        None => self.detailed(it, base),
+                    };
                     let (ent, pt) = match e.kind() {
                         Kind::Wall => ("IFCWALL", ".NOTDEFINED."),
                         Kind::Slab if balcony => ("IFCSLAB", ".USERDEFINED."),
@@ -141,6 +187,7 @@ impl Ifc<'_> {
                         Kind::Column => ("IFCCOLUMN", ".COLUMN."),
                         Kind::Beam => ("IFCBEAM", ".BEAM."),
                         Kind::Railing => ("IFCRAILING", ".GUARDRAIL."),
+                        Kind::Ramp => ("IFCRAMP", ".STRAIGHT_RUN_RAMP."),
                         _ => ("IFCSTAIR", ".STRAIGHT_RUN_STAIR."),
                     };
                     // ObjectType says what a USERDEFINED slab is
@@ -326,6 +373,11 @@ impl Ifc<'_> {
                 Kind::Stair => (
                     "Qto_StairBaseQuantities",
                     &[(Length, "Length"), (Risers, "NumberOfRiser")],
+                ),
+                // the standard has a set for ramp flights only
+                Kind::Ramp => (
+                    "Bimowl_RampQuantities",
+                    &[(Length, "Length"), (Area, "NetArea"), (Volume, "NetVolume")],
                 ),
                 Kind::Railing => ("Qto_RailingBaseQuantities", &[(Length, "Length")]),
                 Kind::Opening => continue,

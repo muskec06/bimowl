@@ -21,7 +21,10 @@ pub mod joins;
 pub mod poly;
 pub mod shots;
 pub mod site;
+pub mod slope;
 pub mod sun;
+
+pub use slope::Slope;
 
 /// Height used for walls, columns and spaces on the top level when none is given.
 pub const TOP_STOREY: Mm = 3000.0;
@@ -101,6 +104,8 @@ pub struct Item {
     pub worn: Worn,
     /// The body of a wall that is outside on one side, if its type looks different there.
     pub sides: Option<Sides>,
+    /// The exact body of a ramp; `solids` are then its slices.
+    pub slope: Option<Slope>,
 }
 
 /// Prisms of one material inside an element.
@@ -335,6 +340,7 @@ pub fn build(p: &Project) -> Geometry {
         let z = cx.elevation(&e.level);
         let storey = cx.storey(&e.level);
         let (mut material, mut solids) = (String::new(), Vec::new());
+        let mut slope = None;
         let mut parts = Vec::new();
         match &e.data {
             ElementData::Wall(w) => {
@@ -494,6 +500,18 @@ pub fn build(p: &Project) -> Geometry {
                     z1: z + storey,
                 });
             }
+            ElementData::Ramp(r) => {
+                let body = Slope {
+                    a: cx.pt(&r.start),
+                    b: cx.pt(&r.end),
+                    width: r.width,
+                    za: z,
+                    zb: cx.elevation(&r.to_level),
+                    thickness: r.thickness,
+                };
+                solids = body.slices();
+                slope = Some(body);
+            }
             ElementData::Stair(s) => {
                 let rise = cx.elevation(&s.to_level) - z;
                 let n = (rise / MAX_RISER).ceil().max(1.0);
@@ -520,6 +538,7 @@ pub fn build(p: &Project) -> Geometry {
             parts,
             worn: Worn::default(),
             sides: None,
+            slope,
         });
     }
     for (i, (it, e)) in items.iter_mut().zip(&p.elements).enumerate() {

@@ -434,9 +434,9 @@ fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<String>) -> f
         ElementData::Space(_) | ElementData::Opening(_) => return 0.0,
         _ => "",
     };
-    // a stair has no type and no material word: it is cast with the floors
+    // a stair or ramp has no type and no material word: it is cast with the floors
     let word = match p.elements[i].kind() {
-        Kind::Stair if it.material.is_empty() => "concrete",
+        Kind::Stair | Kind::Ramp if it.material.is_empty() => "concrete",
         _ => &it.material,
     };
     if let Some(d) = p.types.density.get(&(it.kind, name.to_string())) {

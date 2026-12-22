@@ -133,7 +133,10 @@ impl Mesh {
     fn add_solid(&mut self, s: &super::Solid) {
         let base = |m: &Mesh| m.pos.len() as u32;
         let (o, z0) = self.origin;
-        let at = |p: Point2, z: f64| gl(Point2::new(p.x - o.x, p.y - o.y), z - z0);
+        let at = |p: Point2, z: f64| {
+            let z = z + s.lift(p) - z0;
+            gl(Point2::new(p.x - o.x, p.y - o.y), z)
+        };
         // caps
         for (z, up) in [(s.z1, true), (s.z0, false)] {
             for t in triangulate(&s.outer, &s.holes) {

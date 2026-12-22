@@ -27,6 +27,17 @@ pub struct Solid {
     pub holes: Vec<Vec<Point2>>,
     pub z0: Mm,
     pub z1: Mm,
+    /// `z0` and `z1` are the heights at this point; from there both faces rise by so much per
+    /// millimetre to the east and to the north.
+    pub lean: Option<(Point2, Point2)>,
+}
+
+impl Solid {
+    /// What to add to a height at `q`.
+    pub fn lift(&self, q: Point2) -> Mm {
+        let up = |(o, g): (Point2, Point2)| g.x * (q.x - o.x) + g.y * (q.y - o.y);
+        self.lean.map_or(0.0, up)
+    }
 }
 
 /// Render geometry of one element.
@@ -57,6 +68,7 @@ fn solid(p: &Prism) -> Solid {
         holes,
         z0: p.z0,
         z1: p.z1,
+        lean: None,
     }
 }
 
@@ -103,6 +115,7 @@ fn wall_pieces(w: &Prism, voids: &[Prism]) -> Vec<Solid> {
             holes: Vec::new(),
             z0,
             z1,
+            lean: None,
         }
     };
     let spans: Vec<(f64, f64, f64, f64)> = voids
@@ -220,7 +233,17 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
             Kind::Window => "glass".to_string(),
             _ => worn(&item.material),
         };
-        vec![(material, item.solids.iter().map(solid).collect())]
+        let solids = match &item.slope {
+            Some(s) => vec![Solid {
+                outer: s.outline(),
+                holes: Vec::new(),
+                z0: s.za - s.thickness,
+                z1: s.za,
+                lean: Some((s.a, s.lean())),
+            }],
+            None => item.solids.iter().map(solid).collect(),
+        };
+        vec![(material, solids)]
     };
     Some(Shape {
         id: item.id.clone(),

@@ -1,0 +1,10 @@
+1:1 template base
+--- diagnostics
+err-ramp.bimowl:2:3 error E0020 ramp needs `width`
+  hint: e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down
+err-ramp.bimowl:3:3 error E0020 ramp needs `to`
+  hint: e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down
+err-ramp.bimowl:4:24 error E0011 expected `max`, `min` or `for`, once each, found "for"
+  hint: rule ramp slope max 15, rule ramp headroom min 2100
+err-ramp.bimowl:5:11 error E0011 expected `slope` or `headroom`, found "stress"
+  hint: rule ramp slope max 15, rule ramp headroom min 2100

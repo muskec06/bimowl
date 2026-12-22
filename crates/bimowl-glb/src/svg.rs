@@ -6,7 +6,7 @@
 //! Consecutive faces of one element share a `<g data-id="<element id>">` (an element can
 //! appear in several groups, so `data-id`, not `id`). Coordinates are whole pixels.
 
-use super::{Shape, view};
+use super::{Shape, Solid, view};
 use bimowl_core::model::{Point2, Project};
 use bimowl_geom::shots::Camera;
 use bimowl_geom::site::AROUND;
@@ -69,13 +69,25 @@ fn depth(p: Point2, z: f64) -> f64 {
     p.x + p.y - z
 }
 
+/// Depth over the screen of the upper face, which may lean.
+fn top(so: &Solid) -> (f64, f64, f64) {
+    let Some((_, g)) = so.lean else {
+        return (0.0, -S6, -3.0 * so.z1);
+    };
+    // its height is z + s (x + y) + d (x - y)
+    let z = so.z1 + so.lift(Point2::default());
+    let (s, d) = ((g.x + g.y) / 2.0, (g.x - g.y) / 2.0);
+    let k = (1.0 - s) / (1.0 + 2.0 * s);
+    (-S2 * d * (2.0 * k + 1.0), -S6 * k, -z * (2.0 * k + 1.0))
+}
+
 fn faces(s: &Shape) -> Vec<Face> {
     let mut out = Vec::new();
     let parts = s.parts.iter().enumerate();
     for (part, so) in parts.flat_map(|(i, p)| p.1.iter().map(move |so| (i, so))) {
         let cap: Vec<Vec<(f64, f64)>> = std::iter::once(&so.outer)
             .chain(&so.holes)
-            .map(|r| r.iter().map(|&p| screen(p, so.z1)).collect())
+            .map(|r| r.iter().map(|&p| screen(p, so.z1 + so.lift(p))).collect())
             .collect();
         let n = so.outer.len().max(1) as f64;
         let c = so.outer.iter().fold(Point2::default(), |a, p| {
@@ -83,8 +95,8 @@ fn faces(s: &Shape) -> Vec<Face> {
         });
         out.push(Face {
             rings: cap,
-            depth: depth(c, so.z1),
-            plane: (0.0, -S6, -3.0 * so.z1),
+            depth: depth(c, so.z1 + so.lift(c)),
+            plane: top(so),
             inverse: false,
             shade: 1.0,
             part,
@@ -109,15 +121,15 @@ fn faces(s: &Shape) -> Vec<Face> {
                     continue; // faces away from the viewer
                 }
                 let quad = vec![
-                    screen(a, so.z0),
-                    screen(b, so.z0),
-                    screen(b, so.z1),
-                    screen(a, so.z1),
+                    screen(a, so.z0 + so.lift(a)),
+                    screen(b, so.z0 + so.lift(b)),
+                    screen(b, so.z1 + so.lift(b)),
+                    screen(a, so.z1 + so.lift(a)),
                 ];
                 let m = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
                 out.push(Face {
                     rings: vec![quad],
-                    depth: depth(m, (so.z0 + so.z1) / 2.0),
+                    depth: depth(m, (so.z0 + so.z1) / 2.0 + so.lift(m)),
                     plane: (
                         -1.5 * S2 * (nx - ny) / (nx + ny),
                         S6 / 2.0,
@@ -723,6 +735,24 @@ mod tests {
     }
 
     /// What is left are edges, where a pixel can belong to either face.
+    #[test]
+    fn a_leaning_face_is_as_deep_as_its_corners() {
+        let at = |x: f64, y: f64| Point2::new(x, y);
+        let so = Solid {
+            outer: vec![at(1e3, 2e3), at(9e3, 2e3), at(9e3, 5e3), at(1e3, 5e3)],
+            holes: Vec::new(),
+            z0: -3200.0,
+            z1: -3000.0,
+            lean: Some((at(1e3, 2e3), at(0.15, -0.05))),
+        };
+        let (a, b, c) = top(&so);
+        for q in &so.outer {
+            let z = so.z1 + so.lift(*q);
+            let (x, y) = screen(*q, z);
+            assert!((a * x + b * y + c - depth(*q, z)).abs() < 1e-6);
+        }
+    }
+
     #[test]
     fn the_painted_picture_is_what_the_viewer_sees() {
         let seen =

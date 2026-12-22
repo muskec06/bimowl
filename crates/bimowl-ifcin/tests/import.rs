@@ -3,7 +3,7 @@
 //! Import: our own IFC comes back as the same elements and volumes; a hand-made file in the
 //! style of other tools comes back with the volumes worked out by hand.
 
-use bimowl_core::model::{Kind, Project};
+use bimowl_core::model::{ElementData, Kind, Project};
 use bimowl_core::resolve::{FsLoader, load_sources};
 use bimowl_geom::{Geometry, Item, Profile};
 use bimowl_ifcin::{Import, import};
@@ -43,7 +43,10 @@ fn check(ex: &str) {
             .unwrap_or_else(|| panic!("{ex}: {id} is lost"));
         let (v, w) = (it.net_volume(), b.net_volume());
         assert!((v - w).abs() <= v.abs() * 0.001, "{ex}: {id} {v} → {w}");
-        assert_eq!(b.solids.len(), it.solids.len(), "{ex}: {id}");
+        // a ramp comes back in other slices
+        if it.slope.is_none() {
+            assert_eq!(b.solids.len(), it.solids.len(), "{ex}: {id}");
+        }
         assert_eq!(b.voids.len(), it.voids.len(), "{ex}: {id}");
         assert_eq!(b.material, it.material, "{ex}: {id}");
         let el = m.project.element(&it.id);
@@ -211,6 +214,29 @@ fn same_takeoff(ex: &str) {
         codes(bimowl_lint::lint(&p, &g, &[])),
         "{ex} lint"
     );
+}
+
+/// The leaning body of a ramp is one extrusion across; reading it back finds its two ends.
+#[test]
+fn ramp_round_trip() {
+    check("../tests/fixtures/ramp");
+    same_takeoff("../tests/fixtures/ramp");
+    let (p, _, m) = round_trip("../tests/fixtures/ramp");
+    let ramp = |p: &Project| {
+        let of = |e: &bimowl_core::model::Element| match &e.data {
+            ElementData::Ramp(r) => Some(r.clone()),
+            _ => None,
+        };
+        let r = p.elements.iter().find_map(of).expect("a ramp");
+        let at = |a| {
+            let q = p.grid.resolve(a).unwrap();
+            [q.x.round(), q.y.round()]
+        };
+        let size = [r.width, r.thickness].map(f64::round);
+        (at(&r.start), at(&r.end), size, r.to_level.clone())
+    };
+    assert_eq!(ramp(&m.project), ramp(&p));
+    assert_eq!(ramp(&p).0, [32000.0, 10500.0]);
 }
 
 #[test]

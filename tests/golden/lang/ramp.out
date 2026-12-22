@@ -1,0 +1,5 @@
+1:1 template base
+  2:3 ramp width 3500 from E/2+(0,2500) to B/2+(0,2500) as car
+  3:3 ramp width 3000 thickness 250 from E/1 to B/1 up to L02 as far
+4:1 rule ramp slope max 20
+5:1 rule ramp headroom min 2300

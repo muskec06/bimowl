@@ -1,0 +1,9 @@
+building "R"
+grid x A..C every 9000
+grid y 1..2 every 8000
+level L00 at 0 use t
+level L01 at 3000 use t
+template t
+  ramp width 3000 from A/1 to C/1 as a
+  ramp width 3000 from A/1 to A/1 as b
+  ramp width 3000 from A/1 to C/1

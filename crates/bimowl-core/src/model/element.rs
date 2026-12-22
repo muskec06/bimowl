@@ -19,10 +19,11 @@ pub enum Kind {
     Space,
     Stair,
     Railing,
+    Ramp,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 10] = [
+    pub const ALL: [Kind; 11] = [
         Kind::Wall,
         Kind::Slab,
         Kind::Column,
@@ -33,6 +34,7 @@ impl Kind {
         Kind::Space,
         Kind::Stair,
         Kind::Railing,
+        Kind::Ramp,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -47,6 +49,7 @@ impl Kind {
             Kind::Space => "space",
             Kind::Stair => "stair",
             Kind::Railing => "railing",
+            Kind::Ramp => "ramp",
         }
     }
 
@@ -172,6 +175,18 @@ pub struct Stair {
     pub to_level: String,
 }
 
+/// One straight slope for cars or people from this level up to `to_level`; `start`→`end` is its
+/// centre line, on the finished floor at both ends.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ramp {
+    pub start: Anchor,
+    pub end: Anchor,
+    pub width: Mm,
+    /// Of the leaning slab, measured upright.
+    pub thickness: Mm,
+    pub to_level: String,
+}
+
 /// Guard rail standing on the floor of its level; its height comes from the type.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Railing {
@@ -191,6 +206,7 @@ pub enum ElementData {
     Space(Space),
     Stair(Stair),
     Railing(Railing),
+    Ramp(Ramp),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -214,6 +230,7 @@ impl Element {
             ElementData::Space(_) => Kind::Space,
             ElementData::Stair(_) => Kind::Stair,
             ElementData::Railing(_) => Kind::Railing,
+            ElementData::Ramp(_) => Kind::Ramp,
         }
     }
 
@@ -232,7 +249,10 @@ impl Element {
             ElementData::Door(d) => Some(&d.door_type),
             ElementData::Window(w) => Some(&w.window_type),
             ElementData::Railing(r) => Some(&r.railing_type),
-            ElementData::Opening(_) | ElementData::Space(_) | ElementData::Stair(_) => None,
+            ElementData::Opening(_)
+            | ElementData::Space(_)
+            | ElementData::Stair(_)
+            | ElementData::Ramp(_) => None,
         }
     }
 }

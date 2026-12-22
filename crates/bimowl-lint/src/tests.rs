@@ -248,3 +248,45 @@ fn cameras_in_walls_looking_away_or_at_night_are_reported() {
     let got: Vec<(u32, &str)> = run(src).iter().map(|d| (d.line, d.code)).collect();
     assert_eq!(got, [(6, "W0511"), (7, "W0512"), (8, "W0513")]);
 }
+
+/// One basement with a ramp of 24 m up 3 m, `void` over it and `more` lines.
+fn ramp(void: &str, more: &str) -> Vec<String> {
+    let src = format!(
+        "building \"R\"\ngrid x A..D every 8000\ngrid y 1..2 every 8000\n\
+         level B1 at -3000 use base\nlevel L00 at 0 use up\n\
+         type slab S20 thickness 200 material concrete\n\
+         type beam B50 section 300x500 material concrete\n{more}\n\
+         template base\n  slab S20 within A/1 .. D/2\n  \
+         ramp width 3500 from A/1+(0,4000) to D/1+(0,4000) as car\n\
+         template up\n  slab S20 within A/1 .. D/2\n{void}"
+    );
+    let d = run(&src);
+    d.iter()
+        .filter(|d| d.message.contains("ramp"))
+        .map(|d| format!("{} {} {}", d.line, d.code, d.message))
+        .collect()
+}
+
+#[test]
+fn a_ramp_needs_height_and_a_gentle_slope() {
+    let open = "  void within A/1+(5000,2000) .. D/1+(0,6000) as car\n";
+    assert_eq!(ramp(open, ""), Vec::<String>::new());
+    // 2800 clear at the foot, 2100 after 5.6 m, 1300 after 12 m
+    let short = "  void within A/1+(12000,2000) .. D/1+(0,6000) as car\n";
+    let got = ramp(short, "");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("W0521 ramp B1/ramp/car has 1") && got[0].contains("L00/slab"));
+    assert_eq!(
+        ramp(short, "rule ramp headroom min 1200"),
+        Vec::<String>::new()
+    );
+    // a beam across the void
+    let beam = format!("{open}  beam B50 along B from 1 to 2\n");
+    let got = ramp(&beam, "");
+    assert!(
+        got.len() == 1 && got[0].contains("under L00/beam"),
+        "{got:?}"
+    );
+    let got = ramp(open, "rule ramp slope max 12");
+    assert_eq!(got, ["11 W0520 ramp B1/ramp/car climbs 12.5 %, max 12"]);
+}

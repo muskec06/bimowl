@@ -1,0 +1,5 @@
+template base
+  ramp from E/2 to B/2 as car
+  ramp width 3500 from E/2 as car
+rule ramp slope max 20 for car
+rule ramp stress max 2

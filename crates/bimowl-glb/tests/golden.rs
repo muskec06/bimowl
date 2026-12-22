@@ -87,3 +87,11 @@ fn house_glb_is_valid_and_stable() {
         &format!("bytes {}\nfnv64 {:016x}\n", b.len(), fnv64(&b)),
     );
 }
+
+#[test]
+fn a_ramp_is_seen_above_its_floor() {
+    let path = root().join("tests/fixtures/ramp/main.bimowl");
+    let (p, d) = load(path.to_str().unwrap(), &FsLoader);
+    let v = bimowl_glb::svg::write(&p.unwrap_or_else(|| panic!("{d:?}")), Some("B1"));
+    assert!(v.svg.contains("B1/ramp/car"));
+}

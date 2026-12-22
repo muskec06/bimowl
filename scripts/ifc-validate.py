@@ -25,7 +25,7 @@ BIMOWL = os.environ.get("BIMOWL", "target/release/bimowl")
 CLASSES = {
     "wall": "IfcWall", "slab": "IfcSlab", "column": "IfcColumn", "beam": "IfcBeam",
     "door": "IfcDoor", "window": "IfcWindow", "space": "IfcSpace", "stair": "IfcStair",
-    "railing": "IfcRailing",
+    "railing": "IfcRailing", "ramp": "IfcRamp",
 }
 VOLUME_MAX_ELEMENTS = 1000  # geometry kernel volumes only on small models (time)
 VOLUME_TOLERANCE = 0.005  # 0.5 %, PROJECT.md §7
@@ -40,6 +40,7 @@ QTO_NAMES = {
     "door": {"area": "Area"}, "window": {"area": "Area"},
     "space": {"area": "GrossFloorArea", "perimeter": "GrossPerimeter", "volume": "GrossVolume"},
     "stair": {"length": "Length", "risers": "NumberOfRiser"}, "railing": {"length": "Length"},
+    "ramp": {"length": "Length", "area": "NetArea", "volume": "NetVolume"},
 }
 LENGTHS = {"length", "height", "perimeter"}
 
@@ -141,7 +142,7 @@ def check_example(d, tmp):
             for m in ("volume", "area"):
                 if m in r["q"]:
                     totals[(kind, m)] = totals.get((kind, m), 0.0) + r["q"][m]
-        kinds_here = [k for k in ("wall", "slab", "column", "beam", "space") if kinds.get(k)]
+        kinds_here = [k for k in ("wall", "slab", "column", "beam", "space", "ramp") if kinds.get(k)]
         got = kernel(f, kinds_here)
         for key, v in sorted(got.items()):
             ref = totals.get(key, 0.0)

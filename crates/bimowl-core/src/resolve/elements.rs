@@ -13,7 +13,7 @@ use crate::lang::ast::{
 };
 use crate::model::{
     Anchor, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Load, Mm, Opening,
-    OpeningHost, Point2, Project, Railing, Slab, Space, Stair, Wall, WallPath, Window,
+    OpeningHost, Point2, Project, Railing, Ramp, Slab, Space, Stair, Wall, WallPath, Window,
 };
 use std::collections::HashSet;
 
@@ -73,6 +73,7 @@ fn kind_of(ek: ElemKind) -> Kind {
         ElemKind::Opening | ElemKind::Void => Kind::Opening,
         ElemKind::Space => Kind::Space,
         ElemKind::Stair => Kind::Stair,
+        ElemKind::Ramp => Kind::Ramp,
         ElemKind::Railing => Kind::Railing,
     }
 }
@@ -238,7 +239,7 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<
                 }
                 BodyKind::Replace { kind, sel, with } => {
                     let k = kind_of(*kind);
-                    if matches!(k, Kind::Opening | Kind::Space | Kind::Stair) {
+                    if matches!(k, Kind::Opening | Kind::Space | Kind::Stair | Kind::Ramp) {
                         b.cx.error(
                             loc,
                             "E0110",
@@ -692,6 +693,7 @@ impl B<'_, '_> {
                 | ("sill", Clause::Sill(v))
                 | ("drop", Clause::Drop(v))
                 | ("width", Clause::Width(v))
+                | ("thickness", Clause::Thickness(v))
                 | ("at", Clause::AtDist(v)) => Some(*v),
                 _ => None,
             })
@@ -1012,7 +1014,7 @@ impl B<'_, '_> {
             ElemKind::Door | ElemKind::Window | ElemKind::Opening => {
                 self.hosted(li, file, loc, e, as_name)
             }
-            ElemKind::Stair => {
+            ElemKind::Stair | ElemKind::Ramp => {
                 let mut ends = Vec::new();
                 for c in &e.clauses {
                     if let Clause::From(ep) | Clause::To(ep) = c {
@@ -1024,7 +1026,7 @@ impl B<'_, '_> {
                             Endpoint::Axis(_) => {
                                 return combo(
                                     self,
-                                    "a stair runs between grid references",
+                                    &format!("a {kw} runs between grid references"),
                                     "e.g. from C/4+(400,-2000) to D/4+(-400,-2000)",
                                 );
                             }
@@ -1046,7 +1048,7 @@ impl B<'_, '_> {
                                     "`up to {}` is not above {}",
                                     n.text, self.cx.levels[li].0.name
                                 ),
-                                "a stair climbs to a higher level",
+                                &format!("a {kw} climbs to a higher level"),
                             );
                         }
                         n.text.clone()
@@ -1055,7 +1057,7 @@ impl B<'_, '_> {
                         Some(l) => l.0.name.clone(),
                         None => {
                             let msg = format!(
-                                "stair on the top level {} has no level to climb to",
+                                "{kw} on the top level {} has no level to climb to",
                                 self.cx.levels[li].0.name
                             );
                             self.cx.error(
@@ -1073,12 +1075,34 @@ impl B<'_, '_> {
                 };
                 let (start, end) = (ends[0].clone(), ends[1].clone());
                 let refs = vec![start.grid.clone(), end.grid.clone()];
-                let data = ElementData::Stair(Stair {
-                    start,
-                    end,
-                    width: num("width").unwrap_or(1200.0),
-                    to_level,
-                });
+                let data = if e.kind == ElemKind::Ramp {
+                    let width = num("width").unwrap_or(0.0);
+                    let thickness = num("thickness").unwrap_or(200.0);
+                    let g = &self.cx.grid;
+                    let apart = g.resolve(&start).zip(g.resolve(&end));
+                    let short = apart.is_none_or(|(a, b)| (a.x - b.x).hypot(a.y - b.y) < 1.0);
+                    if short || width < 1.0 || thickness < 1.0 {
+                        return combo(
+                            self,
+                            "a ramp needs a length, a width and a thickness",
+                            "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
+                        );
+                    }
+                    ElementData::Ramp(Ramp {
+                        start,
+                        end,
+                        width,
+                        thickness,
+                        to_level,
+                    })
+                } else {
+                    ElementData::Stair(Stair {
+                        start,
+                        end,
+                        width: num("width").unwrap_or(1200.0),
+                        to_level,
+                    })
+                };
                 self.push(li, e.kind, name, loc, None, refs, Body::Ready(data));
             }
         }
@@ -1671,7 +1695,10 @@ fn set_type(data: &mut ElementData, t: &str) {
         ElementData::Door(d) => &mut d.door_type,
         ElementData::Window(w) => &mut w.window_type,
         ElementData::Railing(r) => &mut r.railing_type,
-        ElementData::Opening(_) | ElementData::Space(_) | ElementData::Stair(_) => return,
+        ElementData::Opening(_)
+        | ElementData::Space(_)
+        | ElementData::Stair(_)
+        | ElementData::Ramp(_) => return,
     };
     *slot = t.to_string();
 }
@@ -1760,6 +1787,14 @@ pub(super) fn dump(p: &Project) -> String {
                 OpeningHost::Slab { slab, boundary } => format!("in {slab} [{}]", poly(boundary)),
             },
             ElementData::Space(sp) => format!("{} [{}]", sp.usage, poly(&sp.boundary)),
+            ElementData::Ramp(r) => format!(
+                "{}-{} width {} thickness {} to {}",
+                pt(g.resolve(&r.start)),
+                pt(g.resolve(&r.end)),
+                r.width,
+                r.thickness,
+                r.to_level
+            ),
             ElementData::Stair(st) => format!(
                 "{}-{} width {} to {}",
                 pt(g.resolve(&st.start)),

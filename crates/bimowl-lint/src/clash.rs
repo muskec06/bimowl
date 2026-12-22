@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! Clash detection: structural elements (walls, slabs, columns, beams, stairs) whose prisms
+//! Clash detection: structural elements (walls, slabs, columns, beams, stairs, ramps) whose prisms
 //! overlap by more than 1 mm in every direction, after removing the contacts a building is
 //! made of: wall joins (D-027) and wall overlaps (lint W0501), slabs bearing on walls and
 //! columns and resting on beams, columns built into the wall on their line, beams framing
@@ -150,6 +150,10 @@ fn shape(p: &Project, i: usize) -> Shape {
             (Some(a), Some(c)) => Shape::Line(a, c),
             _ => Shape::Other,
         },
+        ElementData::Ramp(x) => match (r(&x.start), r(&x.end)) {
+            (Some(a), Some(c)) => Shape::Line(a, c),
+            _ => Shape::Other,
+        },
         ElementData::Column(c) => r(&c.at).map_or(Shape::Other, Shape::Point),
         _ => Shape::Other,
     }
@@ -173,7 +177,24 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         TOL
     };
     match (ki, kj) {
-        (Wall, Wall) | (Wall, Slab) | (Slab, Column) | (Slab, Beam) | (Slab, Stair) => true,
+        (Wall, Wall)
+        | (Wall, Slab)
+        | (Slab, Column)
+        | (Slab, Beam)
+        | (Slab, Stair)
+        | (Slab, Ramp) => true,
+        // a ramp rests on what runs across its foot or head
+        (Wall | Beam, Ramp) => match (si, sj) {
+            (Shape::Line(a, b), Shape::Line(c, d)) => {
+                let l = (b.x - a.x).hypot(b.y - a.y);
+                let reach = crate::width(p, i) / 2.0 + TOL;
+                [c, d].into_iter().any(|q| {
+                    let (dq, s) = on_line(q, a, b);
+                    dq < reach && s > -reach && s < l + reach
+                })
+            }
+            _ => false,
+        },
         (Wall, Column) => match (si, sj) {
             // a column on the wall's line is built into it
             // or a wall ending in (or at the corner of) the column
@@ -241,7 +262,7 @@ pub fn clashes(p: &Project, g: &Geometry) -> Vec<Clash> {
     let solid = |k: Kind| {
         matches!(
             k,
-            Kind::Wall | Kind::Slab | Kind::Column | Kind::Beam | Kind::Stair
+            Kind::Wall | Kind::Slab | Kind::Column | Kind::Beam | Kind::Stair | Kind::Ramp
         )
     };
     let mut cells: HashMap<(i64, i64), Vec<usize>> = HashMap::new();

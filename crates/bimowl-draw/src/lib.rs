@@ -655,8 +655,25 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
             && let (Some(a), Some(b)) = (p.grid.resolve(&st.start), p.grid.resolve(&st.end))
         {
             d.push("A-STAIR", Some(&id), Shape::Line(a, b));
-            ups.push((id, a, b));
+            ups.push((id, a, b, None));
         }
+    }
+    // ramps: whole, with an arrow up the slope
+    for (_, it) in on.iter() {
+        let Some(r) = &it.slope else { continue };
+        let id = it.id.to_string();
+        d.push("A-STAIR", Some(&id), Shape::Polygon(r.outline()));
+        d.push("A-STAIR", Some(&id), Shape::Line(r.a, r.b));
+        let l = r.length().max(1e-9);
+        let u = Point2::new((r.b.x - r.a.x) / l, (r.b.y - r.a.y) / l);
+        let head = (r.width / 4.0).min(l / 4.0);
+        for side in [1.0, -1.0] {
+            let q = add(r.b, u, -head);
+            let q = add(q, Point2::new(-u.y, u.x), side * head / 2.0);
+            d.push("A-STAIR", Some(&id), Shape::Line(q, r.b));
+        }
+        let text = format!("UP {}%", r1(r.percent()).trim_end_matches(".0"));
+        ups.push((id, r.a, r.b, Some((r.width, text))));
     }
 
     // railings from above: the hand rail
@@ -687,12 +704,15 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
     Some(d)
 }
 
+/// A stair or ramp from its foot to its head; width and text of a ramp.
+type Way = (String, Point2, Point2, Option<(Mm, String)>);
+
 /// Space labels, "UP" marks and door and window tags, each where it covers least (D-078).
 fn annotate(
     p: &Project,
     on: &[(usize, &Item)],
     cut_walls: &[Vec<Point2>],
-    ups: &[(String, Point2, Point2)],
+    ups: &[Way],
     n: f64,
     d: &mut Drawing,
 ) {
@@ -771,12 +791,23 @@ fn annotate(
         }
     }
     // the foot of each flight, on the side it starts from
-    for (id, a, b) in ups {
+    for (id, a, b, ramp) in ups {
+        let text = ramp.as_ref().map_or("UP", |r| r.1.as_str());
         let l = len(sub(*b, *a)).max(1e-9);
         let along = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
         let side = Point2::new(-along.y, along.x);
         let s = size(TEXT);
         let mut at = Vec::new();
+        // a ramp has room beside its arrow
+        if let Some((width, _)) = ramp {
+            let b = labels::text_box(*a, TEXT, text, n);
+            let foot = (b.2 - b.0) / 2.0 + s;
+            for back in [0.0, 2.0 * s, 4.0 * s] {
+                for x in [-0.25, 0.25] {
+                    at.push(add(add(*a, along, foot + back), side, x * width));
+                }
+            }
+        }
         for back in [1.2, 2.0, 3.0, 0.0, -1.0, -2.0] {
             for x in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0] {
                 at.push(add(add(*a, along, -back * s), side, x * s));
@@ -786,14 +817,14 @@ fn annotate(
             .iter()
             .enumerate()
             .map(|(i, c)| {
-                let b = vec![labels::text_box(*c, TEXT, "UP", n)];
+                let b = vec![labels::text_box(*c, TEXT, text, n)];
                 // in the stairwell, not behind its wall
                 let out = if field.parted(*a, *c) { 200.0 } else { 0.0 };
                 (b, i as f64 * 0.5 + out)
             })
             .collect();
         let c = at[field.take(&places, 0.0)];
-        d.push("A-STAIR", Some(id), Shape::Text(c, TEXT, "UP".into()));
+        d.push("A-STAIR", Some(id), Shape::Text(c, TEXT, text.into()));
     }
     // door and window tags: the type name beside the opening
     let mid = {

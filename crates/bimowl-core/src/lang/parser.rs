@@ -39,7 +39,7 @@ impl Err {
 }
 
 const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, load, rule, site, shot, path, template, override, section, region, massing, option";
-const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, railing, balcony, rooms, remove, replace";
+const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
 pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
@@ -986,12 +986,19 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
 
 /// `rule beam span/depth max 14 [min 5] [for B50, B60]`
 fn rule(c: &mut Cursor) -> R<StmtKind> {
-    let form = "rule beam span/depth max 14, rule beam bending max 2.4, rule slab span/thickness max 30, \
-                rule column stress max 10 [min 1] [for C40]";
-    let (w, span) = c.ident("beam, slab or column").map_err(|e| e.hint(form))?;
+    let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
+                rule column stress max 10 [min 1] [for C40], rule ramp slope max 15";
+    let (w, span) = c
+        .ident("beam, slab, column or ramp")
+        .map_err(|e| e.hint(form))?;
     let kind = match Kind::parse(&w) {
-        Some(k @ (Kind::Beam | Kind::Slab | Kind::Column)) => k,
+        Some(k @ (Kind::Beam | Kind::Slab | Kind::Column | Kind::Ramp)) => k,
         _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
+    };
+    let form = match kind {
+        Kind::Beam => "rule beam span/depth max 14 [min 5] [for B50], rule beam bending max 2.4",
+        Kind::Ramp => "rule ramp slope max 15, rule ramp headroom min 2100",
+        _ => form,
     };
     let known = rule_measures(kind);
     let first = |m: &&&str| c.is_word(m.split('/').next().unwrap_or(m));
@@ -1002,13 +1009,19 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             return Err(c.expected(&what).hint(form));
         }
     }
+    // heights are in mm
+    let most = if measure == "headroom" {
+        10_000.0
+    } else {
+        1000.0
+    };
     let (mut max, mut min, mut types) = (None, None, Vec::new());
     while c.peek().is_some() {
         if max.is_none() && c.eat_word("max") {
-            max = Some(between(c, "max", 0.0, 1000.0)?);
+            max = Some(between(c, "max", 0.0, most)?);
         } else if min.is_none() && c.eat_word("min") {
-            min = Some(between(c, "min", 0.0, 1000.0)?);
-        } else if types.is_empty() && c.eat_word("for") {
+            min = Some(between(c, "min", 0.0, most)?);
+        } else if types.is_empty() && kind != Kind::Ramp && c.eat_word("for") {
             types.push(c.name("a type name")?);
             while c.eat(&Tok::Comma) {
                 types.push(c.name("a type name")?);
@@ -1546,6 +1559,11 @@ fn elem_rules(
             &["from", "to", "width", "up", "as"],
             &[&["from"], &["to"]],
         ),
+        Ramp => (
+            false,
+            &["from", "to", "width", "thickness", "up", "as"],
+            &[&["from"], &["to"], &["width"]],
+        ),
     }
 }
 
@@ -1658,8 +1676,9 @@ fn rooms(c: &mut Cursor) -> R<RoomsStmt> {
 fn elem_kind(c: &mut Cursor) -> R<ElemKind> {
     let (w, span) = c.ident("an element kind")?;
     ElemKind::parse(&w).ok_or_else(|| {
-        err(span, "E0010", format!("unknown element \"{w}\""))
-            .hint("elements: column, wall, slab, beam, door, window, opening, void, space, stair")
+        err(span, "E0010", format!("unknown element \"{w}\"")).hint(
+            "elements: column, wall, slab, beam, door, window, opening, void, space, stair, ramp",
+        )
     })
 }
 
@@ -1753,6 +1772,7 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Space => "e.g. space office within A/1 .. C/2",
         ElemKind::Balcony => "e.g. balcony S15 on 1 between A and B depth 1500 railing R11",
         ElemKind::Railing => "e.g. railing R11 along 1 from A to B offset -1500",
+        ElemKind::Ramp => "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
         ElemKind::Stair => "e.g. stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000)",
     }
 }
@@ -1785,6 +1805,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "depth" => Clause::Depth(c.number("a depth")?),
         "railing" => Clause::Railing(c.name("a railing type")?),
         "width" => Clause::Width(c.number("a width")?),
+        "thickness" => Clause::Thickness(c.number("a thickness")?),
         "size" => {
             let (a, b) = c.size()?;
             Clause::Size(a, b)

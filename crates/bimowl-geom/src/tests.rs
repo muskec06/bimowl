@@ -207,3 +207,21 @@ fn frame_and_panes_fill_the_hole_of_a_window() {
     let doors = g.items.iter().filter(|i| i.kind == Kind::Door);
     assert!(doors.clone().count() > 0 && doors.clone().all(|d| d.parts.len() == 2));
 }
+
+#[test]
+fn a_ramp_leans_and_its_slices_weigh_the_same() {
+    let s = Slope {
+        a: Point2::new(1000.0, 2000.0),
+        b: Point2::new(1000.0, 22000.0),
+        width: 3500.0,
+        za: -3000.0,
+        zb: 0.0,
+        thickness: 200.0,
+    };
+    assert_eq!(s.percent(), 15.0);
+    assert_eq!(s.top(Point2::new(9000.0, 12000.0)), -1500.0);
+    let slices = s.slices();
+    assert_eq!(slices.len(), 60);
+    let v: Mm = slices.iter().map(Prism::volume).sum();
+    assert!((v - 20000.0 * 3500.0 * 200.0).abs() < 1.0);
+}

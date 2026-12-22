@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/01c-parking
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/01cb-parking-bays
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 
@@ -33,7 +33,8 @@ Rules: CLAUDE.md → "Session routine".
 | [00b-plan-labels](steps/phase-10/00b-plan-labels.md) | done | f734250 |
 | [01-one-verdict](steps/phase-10/01-one-verdict.md) | done | e1158fb |
 | [01b-transfer-beams](steps/phase-10/01b-transfer-beams.md) | done | 6c2b614 |
-| [01c-parking](steps/phase-10/01c-parking.md) | pending | |
+| [01ca-ramp](steps/phase-10/01ca-ramp.md) | done | PENDING01CA |
+| [01cb-parking-bays](steps/phase-10/01cb-parking-bays.md) | pending | |
 | [01d-podium-example](steps/phase-10/01d-podium-example.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
 | [03-dwg-converter](steps/phase-10/03-dwg-converter.md) | pending | |
@@ -42,6 +43,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-11-plan](steps/phase-10/06-phase-11-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-10/01ca-ramp — done (PENDING01CA)
+- What exists: `Kind::Ramp`, `Ramp` (model/element.rs); crates/bimowl-geom/src/slope.rs (`Slope`, `Item::slope`); `Solid::lean` (bimowl-glb); `headroom`, W0520, W0521 (bimowl-lint); tests/fixtures/ramp in check.sh and CI
+- Next step will use: `ElementData::Space` and `region` as models for a row of bays, `Kind::ALL`, bimowl-brief subjects, `annotate` in bimowl-draw
+- Run: `cargo run -q -p bimowl-cli -- check tests/fixtures/ramp`
+- Decision: D-081; 01c split into 01ca and 01cb
+- Open: no "down" mark on the upper plan; walls and columns seen through a ramp in section are not hidden; not opened in Revit or AutoCAD yet
 
 ### phase-10/01b-transfer-beams — done (6c2b614)
 - What exists: crates/bimowl-structure/src/transfer.rs (`Beams::follow`, `moments`, `OnBeam`), `take_down_on`, `TakeDown::on_beams`; `Rule::measure`, `rule_measures`; clash rule for a column on a beam's line
@@ -56,13 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl test examples/tower-30 --final`; `python3 scripts/eval.py office-frame`
 - Decision: D-079; rust-version is now 1.88 (the code already needed it)
 - Open: one run per model shows the direction, not a rate; office-frame live runs now pass 3 of 6
-
-### phase-10/00b-plan-labels — done (f734250)
-- What exists: crates/bimowl-draw/src/labels.rs (`Field::take`, `settle_dims`, `collisions`, `dim_text_at`), `annotate` and `spots` in lib.rs; test `labels_do_not_collide` (0 on every level of the three examples)
-- Next step will use: `fn test` and `fn clash` in crates/bimowl-cli/src/main.rs, `test` in crates/bimowl-mcp/src/lib.rs, docs/AGENT-PROMPT.md, scripts/eval-live.py
-- Run: `cargo test -q -p bimowl-draw`
-- Decision: D-078
-- Open: thin lines (grid, slab edge) may still pass under a text; sections and elevations keep the old placement; the text width in AutoCAD was estimated from one screenshot
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

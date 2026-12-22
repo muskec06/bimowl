@@ -89,6 +89,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
     match kind {
         Kind::Beam => &["span/depth", "bending"],
         Kind::Slab => &["span/thickness"],
+        Kind::Ramp => &["slope", "headroom"],
         _ => &["stress"],
     }
 }

@@ -18,13 +18,21 @@
 //! - W0513 sun below the horizon in a shot
 //! - W0514 tree grows into the building
 //!
-//! W0504 and W0515 to W0517, the load path, are in bimowl-structure.
+//! - W0520 ramp steeper than its rule
+//! - W0521 too little height above a ramp: a slab without a void, or a beam
+//!
+//! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Section};
 use bimowl_geom::poly::{covers, inside};
-use bimowl_geom::{Geometry, Prism, Profile, shots};
+use bimowl_geom::{Geometry, Prism, Profile, Slope, shots};
 use std::collections::HashMap;
+
+/// A ramp is steep above this (per cent), and low under less than this (mm), unless a `rule`
+/// says otherwise.
+const MAX_SLOPE: f64 = 15.0;
+const HEADROOM: Mm = 2100.0;
 
 /// How far beside a railing its floor may end (mm).
 const BESIDE: Mm = 100.0;
@@ -363,6 +371,49 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             );
         }
     }
+    // W0520, W0521: ramps
+    let rule = |measure: &str| {
+        p.rules
+            .iter()
+            .find(|r| r.kind == Kind::Ramp && r.measure == measure)
+    };
+    for (i, it) in g.items.iter().enumerate() {
+        let Some(r) = &it.slope else { continue };
+        let (max, min) = rule("slope").map_or((MAX_SLOPE, 0.0), |r| {
+            (r.max.unwrap_or(f64::MAX), r.min.unwrap_or(0.0))
+        });
+        let slope = r.percent();
+        if slope > max + 0.01 || slope < min - 0.01 {
+            let (word, limit) = if slope > max {
+                ("max", max)
+            } else {
+                ("min", min)
+            };
+            let msg = format!("ramp {} climbs {slope:.1} %, {word} {limit}", it.id);
+            let long = (r.zb - r.za) / limit.max(1e-9) * 100.0;
+            let hint = format!(
+                "{} m long in plan is {limit} %; or set your own limit: rule ramp slope {word} …",
+                (long / 100.0).ceil() / 10.0
+            );
+            warn(i, "W0520", msg, &hint);
+        }
+        let need = rule("headroom").map_or(HEADROOM, |r| r.min.unwrap_or(0.0));
+        if let Some((free, j)) = headroom(g, r).filter(|f| f.0 < need - 1.0) {
+            let over = &g.items[j];
+            let msg = format!(
+                "ramp {} has {free:.0} mm under {}, min {need:.0}",
+                it.id, over.id
+            );
+            let hint = match over.kind {
+                Kind::Slab => format!(
+                    "add `void within …` over the ramp on {}, as far as the height is needed",
+                    over.id.level()
+                ),
+                _ => "move the ramp or the beam; or set: rule ramp headroom min …".to_string(),
+            };
+            warn(i, "W0521", msg, &hint);
+        }
+    }
     // W0508: railings without floor on either side
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Railing(r) = &e.data else {
@@ -580,6 +631,52 @@ fn middle(s: &Prism) -> Option<Point2> {
 
 pub mod clash;
 pub use clash::{Clash, clashes};
+
+/// The least height between a ramp and a slab or beam above it, and that element.
+fn headroom(g: &Geometry, r: &Slope) -> Option<(Mm, usize)> {
+    let l = r.length().max(1.0);
+    let (u, half) = (sub(r.b, r.a), r.width / 2.0 - 10.0);
+    let n = (l / 250.0).ceil() as usize;
+    let mut points = Vec::new();
+    for k in 0..=n {
+        // a little inside, where the head of the ramp meets the floor
+        let x = (k as f64 / n as f64).clamp(10.0 / l, 1.0 - 10.0 / l);
+        for side in [-half, 0.0, half] {
+            let q = Point2::new(
+                r.a.x + u.x * x - u.y / l * side,
+                r.a.y + u.y * x + u.x / l * side,
+            );
+            points.push((q, r.top(q)));
+        }
+    }
+    let mut best: Option<(Mm, usize)> = None;
+    for (j, it) in g.items.iter().enumerate() {
+        if !matches!(it.kind, Kind::Slab | Kind::Beam) {
+            continue;
+        }
+        for s in it
+            .solids
+            .iter()
+            .filter(|s| s.z0 > r.za && s.z0 < r.zb + 10_000.0)
+        {
+            let Profile::Polygon { outer, holes } = &s.profile else {
+                continue;
+            };
+            for (q, top) in &points {
+                // what it runs into is a clash or its own support
+                let free = s.z0 - top;
+                if free >= 0.0
+                    && best.is_none_or(|b| free < b.0)
+                    && inside(*q, outer)
+                    && !holes.iter().any(|h| inside(*q, h))
+                {
+                    best = Some((free, j));
+                }
+            }
+        }
+    }
+    best
+}
 
 #[cfg(test)]
 mod tests;

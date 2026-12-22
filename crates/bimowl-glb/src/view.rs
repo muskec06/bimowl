@@ -63,14 +63,21 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
                 let flat = |z: f64| -> Vec<Vec<P3>> {
                     let rings = std::iter::once(&so.outer).chain(&so.holes);
                     rings
-                        .map(|r| r.iter().map(|q| [q.x, q.y, z]).collect())
+                        .map(|r| r.iter().map(|q| [q.x, q.y, z + so.lift(*q)]).collect())
                         .collect()
                 };
                 let mut add = |rings: Vec<Vec<P3>>, n: P3| {
                     out.extend(face(rings, n, part, c).map(|f| (i, f)));
                 };
-                add(flat(so.z1), [0.0, 0.0, 1.0]);
-                add(flat(so.z0), [0.0, 0.0, -1.0]);
+                let n = match so.lean {
+                    Some((_, g)) => {
+                        let l = (g.x * g.x + g.y * g.y + 1.0).sqrt();
+                        [-g.x / l, -g.y / l, 1.0 / l]
+                    }
+                    None => [0.0, 0.0, 1.0],
+                };
+                add(flat(so.z1), n);
+                add(flat(so.z0), n.map(|v| -v));
                 let holes = so.holes.iter().map(|h| (h, -1.0));
                 for (ring, sign) in std::iter::once((&so.outer, 1.0)).chain(holes) {
                     for k in 0..ring.len() {
@@ -81,10 +88,10 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
                         }
                         let n = [sign * (b.y - a.y) / len, -sign * (b.x - a.x) / len, 0.0];
                         let quad = vec![
-                            [a.x, a.y, so.z0],
-                            [b.x, b.y, so.z0],
-                            [b.x, b.y, so.z1],
-                            [a.x, a.y, so.z1],
+                            [a.x, a.y, so.z0 + so.lift(a)],
+                            [b.x, b.y, so.z0 + so.lift(b)],
+                            [b.x, b.y, so.z1 + so.lift(b)],
+                            [a.x, a.y, so.z1 + so.lift(a)],
                         ];
                         add(vec![quad], n);
                     }

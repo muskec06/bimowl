@@ -1,0 +1,11 @@
+err-ramp.bimowl:7:3 error E0103 ramp on the top level L01 has no level to climb to
+  hint: add a level above, or `up to <level>`
+err-ramp.bimowl:8:3 error E0110 a ramp needs a length, a width and a thickness
+  hint: e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down
+err-ramp.bimowl:8:3 error E0103 ramp on the top level L01 has no level to climb to
+  hint: add a level above, or `up to <level>`
+err-ramp.bimowl:9:3 error E0107 this ramp needs a name
+  hint: add `as <name>`
+err-ramp.bimowl:9:3 error E0103 ramp on the top level L01 has no level to climb to
+  hint: add a level above, or `up to <level>`
+5 errors

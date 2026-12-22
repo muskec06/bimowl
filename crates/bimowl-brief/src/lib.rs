@@ -260,7 +260,7 @@ impl P<'_> {
         let w = self.next().unwrap_or_default();
         Kind::parse(&w).ok_or_else(|| {
             self.err(col, "E0305", format!("unknown kind \"{w}\""))
-                .with_hint("kinds: wall, slab, column, beam, opening, door, window, space, stair")
+                .with_hint("kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp")
         })
     }
 

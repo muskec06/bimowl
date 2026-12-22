@@ -176,6 +176,7 @@ and kind and must not contain `/`.
 | `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
 | `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [up to L02] as st` | needs `as` |
+| `ramp width 3500 from E/2+(0,2500) to B/2+(0,2500) [thickness 200] [up to L02] as car` | needs `as` |
 
 Meaning of the clauses:
 - `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`
@@ -239,6 +240,12 @@ Meaning of the clauses:
 - A stair climbs from its level to the next one unless `up to <level>`; `from`→`to` is its
   walking line; its width defaults to 1200. A stair on the top level is an error, so a roof
   level usually has only a slab and parapet walls (`height 1100`).
+- A ramp is a straight sloping slab along its centre line, on the finished floor at both ends; it
+  goes up like a stair, so a ramp into a basement is written on the basement. It needs a `void`
+  above it until a car fits under the slab, and no beam across that is too low. Limits:
+  `rule ramp slope max 15` (per cent, W0520; the Turkish parking regulation, as changed in 2021,
+  allows 15 in public car parks and 20 in a building's own) and `rule ramp headroom min 2100` (mm
+  above the ramp, W0521; bimowl's own value). Look up your local rule.
 
 ## Diagnostics
 Every error is `file:line:col severity CODE message`, often with a `hint:` line. Syntax codes
@@ -254,7 +261,7 @@ walls or columns), W0503 door/window/opening past a joined wall end, W0504 colum
 column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
-W0511 to W0513 shots, W0514 trees, W0515 beam end on nothing, W0516 slab side free for more than
+W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing, W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
@@ -264,7 +271,7 @@ plaster 1300, glass 2500, wood 500, steel 7850, aluminium 2700) or `density` on 
 column or beam type; where a slab, beam and column overlap, all count. Floors add
 `load <use>|* live 3.0 dead 1.5 [on L01..L05]` in kN/m2; bimowl has no values of its own. A room
 without a line takes that of the space around it, then `*`; a line with `on` beats one without.
-Balconies and roofs take `*`. Not in it: live load on stairs, wind, earthquake, anything on the
+Balconies and roofs take `*`. Not in it: live load on stairs and ramps, wind, earthquake, anything on the
 lowest level's ground. W0005 a use no space has.
 
 Pre-sizing (W0518 slim, W0519 all of a type thick) compares concrete beams, slabs and columns with
@@ -306,7 +313,7 @@ lowest level with columns or bearing walls stands on the ground; foundations are
   loads: do not add it again. What is no member (infill, balconies, stairs) loads the head of the
   column or wall that carries it. Openings in walls are not cut out; slabs on the ground are left out.
 
-`bimowl clash` finds walls, slabs, columns, beams and stairs whose solids overlap by more than
+`bimowl clash` finds walls, slabs, columns, beams, stairs and ramps whose solids overlap by more than
 1 mm (C0001, located on the first element). These contacts are how a building is made and are
 not clashes: wall joins and wall overlaps (W0501), slabs on walls, columns, beams and stairs,
 a column on a beam's line, on a wall's line or holding a wall's end, a beam along a wall or with an end on it,

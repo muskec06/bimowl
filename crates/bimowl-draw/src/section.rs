@@ -10,7 +10,7 @@
 
 use super::{BUBBLE, Drawing, Labels, Shape, TEXT, circle_points};
 use bimowl_core::model::{AxisDir, Kind, Look, Mm, Point2, Project, SectionCut};
-use bimowl_geom::{Geometry, Item, Prism, Profile};
+use bimowl_geom::{Geometry, Item, Prism, Profile, Slope};
 
 /// Distance the drawing extends past the section ends (catches walls centred on the end axes).
 const END_MARGIN: Mm = 1000.0;
@@ -43,6 +43,19 @@ impl Plane {
     fn s(&self, q: Point2) -> f64 {
         q.x * self.right.x + q.y * self.right.y
     }
+    /// The point of the plane at `s`, in plan.
+    fn at(&self, s: f64) -> Point2 {
+        let s = s - self.s(self.o);
+        Point2::new(self.o.x + self.right.x * s, self.o.y + self.right.y * s)
+    }
+    /// A ramp as it is seen: the hull of its corners.
+    fn seen(&self, r: &Slope) -> Vec<Point2> {
+        let ends = |q: &Point2| {
+            let z = r.top(*q);
+            [z - r.thickness, z].map(|z| Point2::new(self.s(*q), z))
+        };
+        hull(r.outline().iter().flat_map(ends).collect())
+    }
     /// Intervals of `s` where the plane crosses the profile (even-odd over all rings).
     fn cut(&self, p: &Profile) -> Vec<(f64, f64)> {
         let mut xs = Vec::new();
@@ -74,6 +87,28 @@ impl Plane {
         }
         (d, s)
     }
+}
+
+/// Convex outline around points, counter-clockwise (monotone chain).
+fn hull(mut p: Vec<Point2>) -> Vec<Point2> {
+    p.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
+    let half = |it: &mut dyn Iterator<Item = &Point2>| {
+        let mut h: Vec<Point2> = Vec::new();
+        for &q in it {
+            while let [.., a, b] = h[..] {
+                if (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x) > 1e-3 {
+                    break;
+                }
+                h.pop();
+            }
+            h.push(q);
+        }
+        h.pop();
+        h
+    };
+    let mut out = half(&mut p.iter());
+    out.extend(half(&mut p.iter().rev()));
+    out
 }
 
 /// `r` minus every rectangle in `holes`, as disjoint rectangles.
@@ -120,6 +155,7 @@ fn cut_layers(kind: Kind) -> Option<(&'static str, &'static str)> {
         Kind::Column | Kind::Beam => Some(("S-COLS", "S-COLS-HATCH")),
         Kind::Slab => Some(("S-SLAB", "S-SLAB-HATCH")),
         Kind::Stair => Some(("A-STAIR", "A-STAIR")),
+        Kind::Ramp => Some(("S-SLAB", "S-SLAB-HATCH")),
         _ => None,
     }
 }
@@ -130,7 +166,7 @@ fn line_layer(kind: Kind) -> Option<&'static str> {
         Kind::Door => Some("A-DOOR"),
         Kind::Window => Some("A-GLAZ"),
         Kind::Railing => Some("A-HRAL"),
-        Kind::Wall | Kind::Column | Kind::Beam | Kind::Stair => Some("A-WALL-PRJ"),
+        Kind::Wall | Kind::Column | Kind::Beam | Kind::Stair | Kind::Ramp => Some("A-WALL-PRJ"),
         _ => None,
     }
 }
@@ -173,6 +209,32 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
                     .map(|(a, b)| (a, v.z0, b, v.z1))
             })
             .collect();
+        if let Some(ramp) = &it.slope {
+            for (a, b) in pl.cut(&Profile::Polygon {
+                outer: ramp.outline(),
+                holes: Vec::new(),
+            }) {
+                let (a, b) = clip(a, b);
+                if b - a < 1e-6 {
+                    continue;
+                }
+                cut[k] = true;
+                let top = |s: f64| ramp.top(pl.at(s));
+                let (ta, tb, t) = (top(a), top(b), ramp.thickness);
+                zmin = zmin.min(ta.min(tb) - t);
+                zmax = zmax.max(ta.max(tb));
+                let shape = vec![
+                    Point2::new(a, ta - t),
+                    Point2::new(b, tb - t),
+                    Point2::new(b, tb),
+                    Point2::new(a, ta),
+                ];
+                let fill = Shape::Hatch(shape.clone(), "concrete".into());
+                d.push("S-SLAB-HATCH", Some(&id), fill);
+                d.push("S-SLAB", Some(&id), Shape::Polygon(shape));
+            }
+            continue;
+        }
         for s in &it.solids {
             for (a, b) in pl.cut(&s.profile) {
                 let (a, b) = clip(a, b);
@@ -245,6 +307,22 @@ impl Behind<'_> {
             return;
         };
         let id = it.id.to_string();
+        if let Some(ramp) = &it.slope {
+            let outer = ramp.outline();
+            let ((d0, d1), s) = self.pl.extent(&Profile::Polygon {
+                outer,
+                holes: Vec::new(),
+            });
+            if d1 > 0.0 && d0 <= self.depth && s.0 >= self.range.0 && s.1 <= self.range.1 {
+                let shape = self.pl.seen(ramp);
+                for q in &shape {
+                    *zmin = zmin.min(q.y);
+                    *zmax = zmax.max(q.y);
+                }
+                d.push(layer, Some(&id), Shape::Polygon(shape));
+            }
+            return;
+        }
         for Prism { profile, z0, z1 } in &it.solids {
             let ((d0, d1), (s0, s1)) = self.pl.extent(profile);
             if d1 <= 0.0 || d0 > self.depth {
@@ -389,6 +467,22 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
         if line_layer(it.kind).is_none() && it.kind != Kind::Slab {
             continue;
         }
+        if let Some(ramp) = &it.slope {
+            let profile = Profile::Polygon {
+                outer: ramp.outline(),
+                holes: Vec::new(),
+            };
+            let ((near, _), (s0, s1)) = pl.extent(&profile);
+            let (z0, z1) = (ramp.za - ramp.thickness, ramp.zb);
+            seen.push(Seen {
+                it,
+                rect: (s0, z0, s1, z1),
+                near,
+                opaque,
+                pane: false,
+            });
+            continue;
+        }
         for Prism { profile, z0, z1 } in &it.solids {
             let ((d0, _), (s0, s1)) = pl.extent(profile);
             if s1 - s0 < 1e-6 || z1 - z0 < 1e-6 {
@@ -472,7 +566,10 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
         d.push(
             layer,
             Some(&v.it.id.to_string()),
-            Shape::Polygon(rect_pts(v.rect)),
+            Shape::Polygon(match &v.it.slope {
+                Some(ramp) => pl.seen(ramp),
+                None => rect_pts(v.rect),
+            }),
         );
     }
     let n = super::svg::fit_scale(hi - lo + 6000.0, zmax - zmin + 4000.0);
