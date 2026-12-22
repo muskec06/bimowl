@@ -11,7 +11,7 @@ that are no plain prisms: a trial podium and tower worked, except for transfer b
 | phase-10/00-autocad-opens-dxf | a6d756c | Plot styles, classes and ASCII text; the check reads the raw file. |
 | phase-10/00b-plan-labels | f734250 | Every text takes the place where it covers least; a test counts collisions. |
 | phase-10/01-one-verdict | e1158fb | `test --final` is check, brief and clash in one call. |
-| phase-10/01b-transfer-beams | PENDING101B | Columns and walls on beams: load path, take-down, bending rule, clash. |
+| phase-10/01b-transfer-beams | 6c2b614 | Columns and walls on beams: load path, take-down, bending rule, clash. |
 
 ## Metrics
 | Metric | Value | Previous | Target |

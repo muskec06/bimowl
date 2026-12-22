@@ -32,7 +32,7 @@ Rules: CLAUDE.md → "Session routine".
 | [00-autocad-opens-dxf](steps/phase-10/00-autocad-opens-dxf.md) | done | a6d756c |
 | [00b-plan-labels](steps/phase-10/00b-plan-labels.md) | done | f734250 |
 | [01-one-verdict](steps/phase-10/01-one-verdict.md) | done | e1158fb |
-| [01b-transfer-beams](steps/phase-10/01b-transfer-beams.md) | done | PENDING101B |
+| [01b-transfer-beams](steps/phase-10/01b-transfer-beams.md) | done | 6c2b614 |
 | [01c-parking](steps/phase-10/01c-parking.md) | pending | |
 | [01d-podium-example](steps/phase-10/01d-podium-example.md) | pending | |
 | [02-renderer-export](steps/phase-10/02-renderer-export.md) | pending | |
@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-10/01b-transfer-beams — done (PENDING101B)
+### phase-10/01b-transfer-beams — done (6c2b614)
 - What exists: crates/bimowl-structure/src/transfer.rs (`Beams::follow`, `moments`, `OnBeam`), `take_down_on`, `TakeDown::on_beams`; `Rule::measure`, `rule_measures`; clash rule for a column on a beam's line
 - Next step will use: `Stair` in crates/bimowl-core/src/model/element.rs, lang/parser.rs and resolve/elements.rs, bimowl-geom, bimowl-draw `ups`, bimowl-ifc stairs, `region`
 - Run: `cargo test -q -p bimowl-structure`
