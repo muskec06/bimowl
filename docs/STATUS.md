@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | done | 8dad489 |
 | [02h-styles](steps/phase-12/02h-styles.md) | done | a8f5b2d |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | done | 19e4754 |
-| [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | done | QQJ |
+| [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | done | 7bdf54d |
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | pending | |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | pending | |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | pending | |
@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02j-ai-finish — done (QQJ)
+### phase-12/02j-ai-finish — done (7bdf54d)
 - What exists: `render --shot x --finish fast|fine [--from x.png]` and `render --plan L00 --finish …`; new crate `bimowl-finish` (`finish`, `ready`, `model`, `marked`, `guard::changes`, finish.py: the one call); render `take`, `plan::take`, `plan::again`, `Things` (element and material at every point of a picture, render.py `things`)
 - Next step will use: `Things` tells what a picture shows, free of charge; `--finish` and `--style` are no MCP arguments yet
 - Run: `GEMINI_API_KEY=… bimowl render examples/house --shot living --finish fast` (costs $0.05; here any value works, the network adds the key)

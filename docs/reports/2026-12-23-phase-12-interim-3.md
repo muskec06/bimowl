@@ -12,7 +12,7 @@ answer must be checked, and the check needs no second model.
 | 02gb-interior-light | 8dad489 | rooms dressed in Blender: soft upholstery, folds, leaves, boards, measured exposure |
 | 02h-styles | a8f5b2d | `style japandi`: six styles for floors, walls and furniture |
 | 02i-own-catalogue | 19e4754 | products with maker, code, price and glTF file, checked against their size |
-| 02j-ai-finish | QQJ | `render --finish`: Google Gemini with a guard, off by default |
+| 02j-ai-finish | 7bdf54d | `render --finish`: Google Gemini with a guard, off by default |
 
 ## Metrics
 | Metric | Value | Previous | Target |
