@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02d-use-checks](steps/phase-12/02d-use-checks.md) | done | 684b5ea |
 | [02ea-coloured-plan-drawing](steps/phase-12/02ea-coloured-plan-drawing.md) | done | 19090f2 |
 | [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | done | 59227ba |
-| [02f-room-sets](steps/phase-12/02f-room-sets.md) | done | HHHH12F |
+| [02f-room-sets](steps/phase-12/02f-room-sets.md) | done | 2c6b514 |
 | [02g-interior-pictures](steps/phase-12/02g-interior-pictures.md) | pending | |
 | [02h-styles](steps/phase-12/02h-styles.md) | pending | |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | pending | |
@@ -54,7 +54,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02f-room-sets — done (HHHH12F)
+### phase-12/02f-room-sets — done (2c6b514)
 - What exists: `bimowl furnish <model> [<room>…] [--for n] [--as living,dining] [--level L01] [--write]` (cli furnish.rs); crate bimowl-layout: `layout`, `holds`, `set_of`, sets.rs (what and where), search.rs (`Room::solve`); lint `Trial` (one room: `put`, `sound`)
 - Next step will use: furnished copies made by one command: `cp -r examples/office /tmp/o && bimowl furnish /tmp/o --write`; `Trial::gaps` and `clear` for cameras from a door or a corner
 - Run: `cargo test -q -p bimowl-layout` (12 sets in 7 rooms each, no W0541 to W0544)
