@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+type piece TOGO shape sofa size 1740x1020 height 700 model "togo.glb" maker "Ligne Roset" code "T-2" price 98000 licence "this project only" turn 90 scale 0.01
+type piece A shape sofa model "togo.skp"
+type piece B shape sofa maker ""
+type piece C shape sofa maker Roset
+type piece D shape sofa turn 45
+type piece E shape sofa price -3
+type wall W thickness 200 price 3

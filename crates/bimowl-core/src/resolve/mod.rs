@@ -19,9 +19,9 @@ use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandP
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
-    Grid, Infill, Kind, Layer, Level, Load, Look, Mm, OWN, PieceType, Point2, Project, RailingType,
-    Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Types,
-    WallType, WindowType, Worn, styles,
+    Grid, Infill, Kind, Layer, Level, Load, Look, Mm, OWN, PieceType, Point2, Product, Project,
+    RailingType, Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType, Stand, Style,
+    Tour, Types, WallType, WindowType, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -817,6 +817,27 @@ impl<'a> Ctx<'a> {
                 t.run.insert((kind, n), run).is_some()
             }
             Kind::Piece => {
+                let said = |k: &str| {
+                    props.iter().find_map(|p| match &p.value {
+                        PropValue::Text(t) if p.key == k => Some(t.clone()),
+                        _ => None,
+                    })
+                };
+                let here = &self.files[file];
+                let product = Product {
+                    model: said("model").map(|m| join(here, &m)),
+                    maker: said("maker"),
+                    code: said("code"),
+                    licence: said("licence"),
+                    price: num("price"),
+                    turn: num("turn").unwrap_or(0.0) as u32,
+                    scale: num("scale").unwrap_or(1.0),
+                    at: (here.clone(), name.span.line, name.span.col),
+                };
+                let own = ["model", "maker", "code", "licence", "price"];
+                if props.iter().any(|p| own.contains(&p.key)) {
+                    t.products.insert(n.clone(), product);
+                }
                 let usual = word("shape").or(Some(n.clone()));
                 let mut made = usual.and_then(|w| PieceType::built_in(&w));
                 if let Some(x) = &mut made {

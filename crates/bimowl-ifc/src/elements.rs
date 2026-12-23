@@ -887,15 +887,41 @@ impl Ifc<'_> {
         format!("({set})")
     }
 
+    /// Who makes a piece, and what they call it.
+    fn product(&mut self, name: &str) -> String {
+        let Some(x) = self.p.types.products.get(name) else {
+            return "$".into();
+        };
+        let said = [
+            ("ArticleNumber", "IFCIDENTIFIER", x.code.as_deref()),
+            ("ModelLabel", "IFCLABEL", Some(name)),
+            ("Manufacturer", "IFCLABEL", x.maker.as_deref()),
+        ];
+        if x.code.is_none() && x.maker.is_none() {
+            return "$".into();
+        }
+        let mut all = Vec::new();
+        for (what, class, v) in said {
+            if let Some(v) = v {
+                let v = format!("'{what}',$,{class}({}),$", s(v));
+                all.push(self.st.add("IFCPROPERTYSINGLEVALUE", &v));
+            }
+        }
+        let g = self.gid(&format!("type/piece/{name}/pset"));
+        let set = format!("{g},$,'Pset_ManufacturerTypeInformation',$,{}", list(&all));
+        format!("({})", self.st.add("IFCPROPERTYSET", &set))
+    }
+
     fn types(&mut self, typed: BTreeMap<(Kind, String), Vec<Ref>>) {
         let t = &self.p.types;
         let mut materials: BTreeMap<String, Ref> = BTreeMap::new();
         for ((kind, name), occ) in typed {
             let path = format!("type/{kind}/{name}");
             let g = self.gid(&path);
-            let sets = match kind.is_run() {
-                true => self.section(kind, &name),
-                false => self.glazing(kind, &name),
+            let sets = match kind {
+                Kind::Piece => self.product(&name),
+                k if k.is_run() => self.section(kind, &name),
+                _ => self.glazing(kind, &name),
             };
             let head = format!("{g},$,{},$,$,{sets},$,$,$", s(&name));
             let place;

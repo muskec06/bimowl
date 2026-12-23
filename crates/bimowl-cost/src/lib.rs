@@ -8,7 +8,7 @@ pub mod book;
 pub mod export;
 
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::Kind;
+use bimowl_core::model::{Kind, Project};
 use bimowl_qto::{Face, Measure, Row, Takeoff};
 pub use book::{Book, Item, Map, glob, parse};
 use std::collections::{BTreeMap, BTreeSet};
@@ -65,6 +65,46 @@ fn mul_div(a: i64, b: i64, d: i64) -> i64 {
     let d = i128::from(d);
     let q = (n.abs() + d / 2) / d;
     (if n < 0 { -q } else { q }) as i64
+}
+
+/// The book with what the products of the model say they cost (`type piece … price`), for those no
+/// map of the book prices.
+pub fn with_products(book: &Book, p: &Project, t: &Takeoff) -> Book {
+    let mut out = book.clone();
+    for (name, x) in &p.types.products {
+        let Some(price) = x.price else { continue };
+        let of = |r: &&Row| r.kind == Kind::Piece && r.type_name == *name;
+        let mut rows = t.rows.iter().filter(of).peekable();
+        if rows.peek().is_none() || rows.any(|r| book.maps.iter().any(|m| matches(m, r))) {
+            continue;
+        }
+        let taken = |c: &str| out.items.iter().any(|i| i.code == c);
+        let mut code = x.code.as_deref().unwrap_or(name).replace(' ', "-");
+        while taken(&code) {
+            code = format!("{code}+");
+        }
+        let maker = x.maker.iter().map(|m| format!(", {m}"));
+        out.items.push(Item {
+            code: code.clone(),
+            description: format!("{name}{}", maker.collect::<String>()),
+            unit: "pcs",
+            price: (price * 100.0).round() as i64,
+            file: x.at.0.clone(),
+            line: x.at.1,
+        });
+        out.maps.push(Map {
+            code,
+            kind: Some(Kind::Piece),
+            face: None,
+            type_pat: Some(name.clone()),
+            level_pat: None,
+            material_pat: None,
+            measure: Measure::Count,
+            file: x.at.0.clone(),
+            line: x.at.1,
+        });
+    }
+    out
 }
 
 /// Prices `t` with `book`. Every map adds its measure of every matching element to its

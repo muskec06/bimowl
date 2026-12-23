@@ -314,6 +314,8 @@ pub enum PropValue {
     Number(f64),
     Size(f64, f64),
     Word(String),
+    /// In quotes.
+    Text(String),
     Layers(Vec<Layer>),
     /// A size and what it is of: `spandrel 700 stone`.
     Of(f64, String),
@@ -853,6 +855,7 @@ impl Display for PropValue {
             PropValue::Number(v) => write!(f, "{v}"),
             PropValue::Size(w, h) => write!(f, "{w}x{h}"),
             PropValue::Word(w) => f.write_str(w),
+            PropValue::Text(t) => write!(f, "\"{t}\""),
             PropValue::Of(v, w) => write!(f, "{v} {w}"),
             PropValue::Panels(all, shift) => {
                 for (i, (w, n)) in all.iter().enumerate() {

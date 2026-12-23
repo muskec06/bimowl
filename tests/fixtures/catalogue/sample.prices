@@ -1,0 +1,3 @@
+currency TRY
+item SIDE "Sideboards, delivered" unit pcs price 1000
+map SIDE piece type SIDE* measure count

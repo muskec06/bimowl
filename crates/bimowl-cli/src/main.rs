@@ -60,6 +60,7 @@ Commands:
                      wall joins; totals per kind and type by default.
                      --by use: area of every space usage, level by level;
                      --by layer: layers of walls and slabs beside the core, finishes.
+                     --by product: pieces with a maker, code, price or model file.
   cost <file|dir> --prices <book> [--json] [--csv out.csv] [--xlsx out.xlsx]
                      Budget from a price book (docs/PRICEBOOK.md): quantity,
                      unit price and amount per item, total, unpriced elements;
@@ -510,6 +511,7 @@ fn lints(
     let mut v = bimowl_lint::lint(p, g, origins);
     v.extend(bimowl_structure::warnings(p, g, origins));
     v.extend(bimowl_services::warnings(p, g, origins));
+    v.extend(bimowl_product::warnings(p));
     // whether the runs fit is asked here; `clash` tells about everything else
     if p.elements.iter().any(|e| e.kind().is_run()) {
         let run = |i: usize| p.elements[i].kind().is_run();
@@ -903,6 +905,9 @@ fn render(path: &str, args: &[String]) -> ExitCode {
             }
         };
     }
+    for w in bimowl_product::warnings(&p) {
+        println!("{w}");
+    }
     if let Some(level) = flag(args, "--plan") {
         return match rendered_plan(&p, &g, level, args) {
             Ok(()) => ExitCode::SUCCESS,
@@ -1202,11 +1207,13 @@ fn facade(path: &str, json: bool) -> ExitCode {
 }
 
 fn qto(path: &str, by: &str, json: bool) -> ExitCode {
+    use bimowl_core::json::Json;
+    use bimowl_core::model::Kind;
     use bimowl_core::resolve::count;
     use bimowl_qto::{describe, fmt3};
-    if !["type", "level", "element", "use", "layer"].contains(&by) {
+    if !["type", "level", "element", "use", "layer", "product"].contains(&by) {
         println!(
-            "bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level, element, use or layer"
+            "bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level, element, use, layer or product"
         );
         return ExitCode::from(2);
     }
@@ -1271,6 +1278,39 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
                 } else {
                     let (n, types) = (tot.elements, types.join(", "));
                     format!("{material} on {on} x{n}: {} ({types})", describe(&tot.q))
+                });
+            }
+        }
+        "product" => {
+            let pieces = t.rows.iter().filter(|r| r.kind == Kind::Piece);
+            let pieces: Vec<&str> = pieces.map(|r| r.type_name.as_str()).collect();
+            for (name, x) in &p.types.products {
+                let n = pieces.iter().filter(|w| *w == name).count();
+                let size = p.types.piece(name);
+                let size = size.map_or([0.0; 3], |t| [t.width, t.depth, t.height]);
+                let [w, d, h] = size;
+                let price = x.price.map(|v| format!("{v}"));
+                let said = [
+                    ("maker", &x.maker),
+                    ("code", &x.code),
+                    ("price", &price),
+                    ("model", &x.model),
+                    ("licence", &x.licence),
+                ];
+                let said = said
+                    .into_iter()
+                    .filter_map(|(k, v)| Some((k, v.as_deref()?)));
+                lines.push(if json {
+                    let said: String = said
+                        .map(|(k, v)| match k {
+                            "price" => format!(",\"{k}\":{v}"),
+                            _ => format!(",\"{k}\":{}", Json::str(v)),
+                        })
+                        .collect();
+                    format!("{{\"type\":\"{name}\",\"elements\":{n},\"size\":[{w},{d},{h}]{said}}}")
+                } else {
+                    let said: String = said.map(|(k, v)| format!(", {k} {v}")).collect();
+                    format!("{name} x{n}: {w}x{d}x{h}{said}")
                 });
             }
         }
@@ -1358,6 +1398,7 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
         return ExitCode::from(1);
     };
     let t = bimowl_qto::takeoff(&p, &g);
+    let book = bimowl_cost::with_products(&book, &p, &t);
     let (c, more) = bimowl_cost::cost(&book, &t);
     diags.extend(more);
     if let Some(out) = files.0 {
@@ -1446,6 +1487,7 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
 fn brief_total(
     b: &bimowl_brief::Brief,
     brief_path: &str,
+    p: &bimowl_core::model::Project,
     t: &bimowl_qto::Takeoff,
 ) -> (Option<f64>, Vec<Diagnostic>) {
     use bimowl_core::diag::Severity;
@@ -1459,6 +1501,7 @@ fn brief_total(
         d.push(Diagnostic::error(brief_path, *line, 1, "E0309", why));
         return (None, d);
     }
+    let book = bimowl_cost::with_products(&book, p, t);
     let total = bimowl_cost::cost(&book, t).0.total as f64 / 100.0;
     (Some(total), Vec::new())
 }
@@ -1553,7 +1596,7 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
         return ExitCode::from(1);
     };
     let t = bimowl_qto::takeoff(&p, &g);
-    let (total, d) = brief_total(&b, &brief_path, &t);
+    let (total, d) = brief_total(&b, &brief_path, &p, &t);
     diags.extend(d);
     if diags.iter().any(|d| d.severity == Severity::Error) {
         for d in &diags {

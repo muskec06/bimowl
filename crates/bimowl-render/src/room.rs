@@ -29,6 +29,12 @@ pub(crate) fn room(p: &Project, g: &Geometry, c: &Camera, bare: bool) -> String 
             continue;
         };
         let z = p.level(&e.level).map_or(0.0, |l| l.elevation);
+        // a product is shown as it is
+        if e.type_name()
+            .is_some_and(|n| crate::products::file(p, n).is_some())
+        {
+            continue;
+        }
         let far = (f.back.x - c.eye[0]).hypot(f.back.y - c.eye[1]) > NEAR;
         if far || c.eye[2] < z || c.eye[2] > z + 10_000.0 {
             continue;

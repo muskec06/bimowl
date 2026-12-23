@@ -337,6 +337,39 @@ def plant(tree):
         bpy.data.objects.remove(o)
 
 
+def product(thing):
+    """A file of the user's own in place of the plain pieces, all sharing its meshes: its back to the
+    wall, in the middle, on the floor. Its size stays that of the file."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=thing["file"])
+    model = [o for o in bpy.data.objects if o not in before]
+    # its front is +z in the file, which Blender turns to -y; pieces look to +y
+    turn = Matrix.Rotation(math.radians(180 + thing["turn"]), 4, "Z") @ Matrix.Scale(thing["scale"], 4)
+    bpy.context.view_layer.update()
+    parts = [(o, turn @ o.matrix_world) for o in model if o.type == "MESH"]
+    corners = [m @ Vector(c) for o, m in parts for c in o.bound_box]
+    if not corners:
+        return
+    low, high = ([f(c[i] for c in corners) for i in range(3)] for f in (min, max))
+    up = thing["top"] - high[2] if thing["top"] else -low[2]
+    back = (low[0] + high[0]) / -2, -low[1], up
+    for piece in thing["pieces"]:
+        put = place(piece) @ Matrix.Translation(back)
+        plain = bpy.data.objects.get(piece["name"])
+        if plain:
+            bpy.data.objects.remove(plain)
+        for part, m in parts:
+            copy = part.copy()
+            copy.name = piece["name"]
+            copy.parent = None
+            copy.matrix_world = put @ m
+            scene.collection.objects.link(copy)
+    for o in model:
+        bpy.data.objects.remove(o)
+
+
+for thing in job["products"]:
+    product(thing)
 for tree in job["trees"]:
     if tree["at"]:
         plant(tree)

@@ -5,6 +5,7 @@
 //! This crate has no external dependencies (docs/DECISIONS.md, D-003).
 
 pub mod diag;
+pub mod json;
 pub mod lang;
 pub mod model;
 pub mod resolve;

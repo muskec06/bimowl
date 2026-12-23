@@ -6,7 +6,7 @@
 //! through a caller-supplied runner and returns its output as text, so an agent reads the
 //! same short, located summary a person reads in a terminal (D-035).
 
-pub mod json;
+pub use bimowl_core::json;
 
 use json::Json;
 use std::io::{BufRead, Write};

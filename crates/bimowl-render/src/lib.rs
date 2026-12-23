@@ -8,6 +8,7 @@ pub mod assets;
 pub mod film;
 pub mod lamps;
 pub mod plan;
+mod products;
 mod room;
 
 use bimowl_core::model::{Finish, Mood, Project, Shot, Stand, TEXTURES};
@@ -257,13 +258,14 @@ fn job(
     format!(
         "{{\"glb\":{},\"size\":[{w},{h}],\"samples\":{samples},\"noise\":{noise},\
          \"sky_strength\":0.12,\"skies\":{{{}}},\"lamps\":[{}],\"edges\":[{}],\
-         \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}],\"room\":{room},\"frames\":[{}]}}",
+         \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}],\"products\":[{}],\"room\":{room},\"frames\":[{}]}}",
         text(glb),
         skies.collect::<Vec<_>>().join(","),
         lamps.collect::<Vec<_>>().join(","),
         edges.join(","),
         glass.join(","),
         patterns.join(","),
+        products::products(p),
         frames.join(",")
     )
 }

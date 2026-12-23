@@ -47,7 +47,7 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
     let foreign = load::is_ifc(path);
     let brief = rules.brief.as_ref().filter(|_| !foreign).map(|(file, b)| {
         let structure = || bimowl_structure::warnings(&p, &g, &m.origins).len();
-        let total = crate::brief_total(b, file, &t).0;
+        let total = crate::brief_total(b, file, &p, &t).0;
         let gross = || summary(&p, &g, &t).gross;
         let out = evaluate(b, &p, &t, total, &structure, &gross);
         let bad = |o: &&bimowl_brief::eval::Outcome| !o.pass && !o.later;
@@ -66,7 +66,10 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
         name: name.to_string(),
         s: summary(&p, &g, &t),
         open: p.level_ranges(&p.open_levels()),
-        cost: book.map(|b| bimowl_cost::cost(b, &t).0.total),
+        cost: book.map(|b| {
+            let b = bimowl_cost::with_products(b, &p, &t);
+            bimowl_cost::cost(&b, &t).0.total
+        }),
         brief,
         clashes: (!foreign).then(|| bimowl_lint::clashes(&p, &g).len()),
     })

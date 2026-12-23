@@ -25,6 +25,9 @@ map  PLASTER   wall type W2* level L0* measure net_side_area
   needs no price of its own when one of its finishes has one. Example: examples/office.
 - The measure's unit must equal the item's unit.
 
+A piece whose type says its own `price` (docs/LANGUAGE.md, Products) needs no lines here: it counts under
+its `code`, unless a map of the book matches it.
+
 Measures per kind (from `bimowl qto`):
 
 | Kind | Measures |

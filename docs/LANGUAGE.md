@@ -299,6 +299,26 @@ Rooms that have furniture are left alone, and what stands in the next room beyon
 `--dressed` adds what makes a room look lived in, if the checks have nothing against it: a panel behind
 the sofa, curtains, a lamp, a plant, a picture, a pendant over a dining table.
 
+## Products
+```
+type piece TOGO shape sofa size 1740x1020 height 700 model "files/togo.glb" maker "Ligne Roset" code "TOGO-2" price 98000 licence "this project only"
+```
+A real product is a `type piece` with any of these words; a catalogue is a file of such lines that a model
+imports. bimowl brings no maker's model and fetches none: the files are yours.
+
+| Word | What it is |
+| --- | --- |
+| `model "…"` | a .glb or .gltf file, from where the line is written. Pictures, films and `render --plan` show it in place of the plain piece, as large as it is; drawings, IFC and GLB keep the plain piece of `shape` and `size`, so the file is never passed on |
+| `turn 90` | the file does not look to its front (+z, as the format wants): turned that far to the left, seen from above; 90, 180 or 270 |
+| `scale 0.01` | metres to a unit of the file: 0.01 for one in centimetres |
+| `maker`, `code` | in the takeoff and in IFC (Pset_ManufacturerTypeInformation) |
+| `price` | of one, in the currency of the price book; `cost` takes it where no `map piece` of the book does |
+| `licence` | your note on what the file may be used for |
+
+`bimowl qto --by product` lists them all with their number. `check` compares the file with the model: W0545
+it is more than 10 mm and 2 % larger or smaller (the hint says what to write), W0546 it cannot be read; a picture
+then shows the plain piece. A style does not change a file. A basin's file hangs from the top, all else stands on the floor.
+
 ## Styles
 ```
 style japandi                                 # one line for the whole model

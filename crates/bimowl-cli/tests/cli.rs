@@ -947,3 +947,57 @@ fn a_furnished_flat_reaches_every_output() {
     assert_eq!(ifc.matches("=IFCSANITARYTERMINAL(").count(), 3);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A product of a catalogue is compared with its file, counted, priced and named in the IFC.
+#[test]
+fn products_are_checked_counted_priced_and_exported() {
+    let model = golden("../fixtures/catalogue");
+    let run = |args: &[&str]| String::from_utf8_lossy(&bimowl(args).stdout).to_string();
+    let s = run(&["check", &model]);
+    assert!(s.starts_with("ok: 2 levels"), "{s}");
+    let s = run(&["qto", &model, "--by", "product"]);
+    for want in [
+        "\nLOUNGE x1: 800x900x650, maker Test Works, code LG-1, price 1250.5, model ",
+        "/sideboard.gltf, licence CC0 1.0",
+        "\nUNUSED x0: ",
+    ] {
+        assert!(s.contains(want), "{want}\n{s}");
+    }
+    // the price of the book before that of the product; what nobody bought costs nothing
+    let book = format!("{model}/sample.prices");
+    let s = run(&["cost", &model, "--prices", &book]);
+    assert!(s.contains("2 items, total TRY 2,250.50"), "{s}");
+    assert!(
+        s.contains("LOUNGE, Test Works") && !s.contains("CH-9"),
+        "{s}"
+    );
+
+    let dir = std::env::temp_dir().join(format!("bimowl-product-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let ifc = dir.join("c.ifc");
+    run(&["build", &model, "-o", ifc.to_str().unwrap()]);
+    let s = std::fs::read_to_string(&ifc).unwrap();
+    assert_eq!(s.matches("'Pset_ManufacturerTypeInformation'").count(), 2);
+    assert!(s.contains("'ArticleNumber',$,IFCIDENTIFIER('LG-1'),$"));
+
+    // a file that is not there, one of another size and one in other units
+    let list = std::fs::read_to_string(format!("{model}/products.bimowl")).unwrap();
+    let list = list
+        .replace("lounge.gltf", "gone.glb")
+        .replace(" scale 0.01", "");
+    std::fs::write(dir.join("products.bimowl"), list).unwrap();
+    for f in ["main.bimowl", "sideboard.gltf"] {
+        std::fs::copy(format!("{model}/{f}"), dir.join(f)).unwrap();
+    }
+    let s = run(&["check", dir.to_str().unwrap()]);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(
+        s.contains("products.bimowl:4:12 warning W0546 cannot read"),
+        "{s}"
+    );
+    assert!(
+        s.contains("products.bimowl:5:12 warning W0545 SIDEBOARD is"),
+        "{s}"
+    );
+    assert!(s.contains("drawn in centimetres: scale 0.01"), "{s}");
+}

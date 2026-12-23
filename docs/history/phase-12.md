@@ -51,3 +51,11 @@
 - Run: `cargo test -q -p bimowl-layout` (12 sets in 7 rooms each, no W0541 to W0544)
 - Decision: D-120 (a command that writes lines, not a statement laid out at build)
 - Open: not an MCP tool yet (02k decides); toilets have no cubicles; furniture of a neighbour beyond an open side is not seen while placing (check does); examples stay bare, so README numbers did not move
+
+### phase-12/02ga-room-things — done (cb37645)
+- What exists: shapes `panel`, `curtain`, `floor-lamp`, `pendant`, `plant`, `art`, `round-table`, place `over <piece>`; `PieceType::{flat,lining}`; geom furniture.rs `Rooms`/`Around` (floor, ceiling, windows), `before` (moves pieces off a lining); geom finishes.rs `coats` (floor and walls, for GLB and pictures only); render.py `sheer`, `shining`
+- Next step will use: `coats` for skirting; `shining` and `light(frame)` for the light words
+- Run: `cargo test -q -p bimowl-geom dressed`
+- Decision: D-121; step 02g split into 02ga (things) and 02gb (light, camera, cloth)
+- Fixed: pictures showed bare masonry and concrete where `finish` names floor and walls
+- Open: `furnish` does not use the new shapes yet (02h); art and pendants are not checked against columns or doors that open; wall coats only on straight room edges with a wall behind

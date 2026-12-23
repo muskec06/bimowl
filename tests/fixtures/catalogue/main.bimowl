@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Catalogue"
+import "products.bimowl"
+grid x A B at 0 6000
+grid y 1 2 at 0 5000
+level L00 at 0 use flat
+level RF at 3000 use roof
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+type window F18 size 1800x1500 sill 900
+shot living in L00/space/living look ne
+template flat
+  slab S20 within A/1 .. B/2
+  wall W20 along 1, 2
+  wall W20 along A, B
+  door D90 on 1 between A and B at 400
+  window F18 on 2 between A and B
+  space living within A/1 .. B/2 as living
+  furnish living: sofa on west, coffee-table before sofa, LOUNGE beside coffee-table south, SIDEBOARD on north
+template roof
+  slab S20 within A/1 .. B/2

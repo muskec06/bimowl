@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A catalogue is a file of `type piece` lines. The two glTF files are bimowl's own, CC0 1.0.
+type piece LOUNGE shape armchair size 800x900 height 650 maker "Test Works" code "LG-1" price 1250.50 model "lounge.gltf" licence "CC0 1.0"
+type piece SIDEBOARD shape lowboard size 1800x400 height 600 maker "Test Works" code "SB 180" price 900 model "sideboard.gltf" licence "CC0 1.0" turn 270 scale 0.01
+type piece UNUSED shape chair maker "Test Works" code "CH-9" price 80

@@ -1694,6 +1694,13 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("size", true),
             ("height", false),
             ("look", false),
+            ("maker", false),
+            ("code", false),
+            ("price", false),
+            ("model", false),
+            ("licence", false),
+            ("turn", false),
+            ("scale", false),
         ],
         _ => &[],
     }
@@ -1779,6 +1786,33 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
                 }
                 _ => PropValue::Number(height),
             }
+        } else if ["maker", "code", "model", "licence"].contains(&key) {
+            let what = match key {
+                "model" => "a glTF or GLB file",
+                "licence" => "what the file may be used for",
+                k => k,
+            };
+            let text = string(c, what)?;
+            let low = text.to_ascii_lowercase();
+            if text.trim().is_empty() {
+                return Err(err(kspan, "E0011", format!("`{key}` is empty")));
+            }
+            if key == "model" && ![".glb", ".gltf"].iter().any(|e| low.ends_with(e)) {
+                let hint = "bimowl reads .glb and .gltf; Blender saves others as one of them";
+                return Err(err(kspan, "E0016", format!("\"{text}\" is no glTF file")).hint(hint));
+            }
+            PropValue::Text(text)
+        } else if key == "price" {
+            PropValue::Number(between(c, "price", 0.0, 1e9)?)
+        } else if key == "scale" {
+            PropValue::Number(between(c, "scale", 1e-5, 1000.0)?)
+        } else if key == "turn" {
+            let v = c.number("90, 180 or 270")?;
+            if ![0.0, 90.0, 180.0, 270.0].contains(&v) {
+                let hint = "turn 90, 180 or 270: how far to the left, seen from above";
+                return Err(err(kspan, "E0011", format!("turn {v}")).hint(hint));
+            }
+            PropValue::Number(v)
         } else if key == "sleeve" {
             PropValue::Number(between(c, "sleeve", 0.0, 500.0)?)
         } else if key == "density" {

@@ -80,6 +80,7 @@ bimowl assets fetch                              # CC0 textures, skies and a tre
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
 bimowl draw examples/office --level L00 --services  # ducts, pipes and trays over the plan in grey
 bimowl furnish examples/house             # a first furniture layout for every room; --write puts it in
+bimowl qto tests/fixtures/catalogue --by product  # real products: maker, code, price, your own glTF file
 bimowl render examples/house --shot living --style japandi  # six styles for floors, walls and furniture
 bimowl draw examples/house --level L00 --colour warm  # coloured plan for a brochure; also fresh, grey
 bimowl render examples/house --plan L00 -o plan.png  # the same as a picture, by Blender

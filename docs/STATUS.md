@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02i-own-catalogue
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/02j-ai-finish
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-12-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02ga-room-things](steps/phase-12/02ga-room-things.md) | done | cb37645 |
 | [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | done | 8dad489 |
 | [02h-styles](steps/phase-12/02h-styles.md) | done | a8f5b2d |
-| [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | pending | |
+| [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | done | QQI |
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | pending | |
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | pending | |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | pending | |
@@ -54,6 +54,13 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/02i-own-catalogue — done (QQI)
+- What exists: `type piece … model "f.glb" maker code price licence turn scale` (core `Product`, `Types.products`); new crate `bimowl-product` (`extent`, `size`, `warnings`: W0545 size, W0546 not readable); `qto --by product`; cost `with_products`; IFC Pset_ManufacturerTypeInformation; render `products.rs` and `product()` in render.py; core `json` (moved from mcp)
+- Next step will use: the finished PNG of `render`; core `json::parse` for the answer of the service; the key goes in the header `x-goog-api-key`
+- Run: `bimowl qto tests/fixtures/catalogue --by product`
+- Decision: D-124 (a catalogue is an imported file of `type piece` lines; only pictures show the maker's file)
+- Open: plans draw the plain symbol, not the outline of the file; a film kept half done does not notice a changed product file; a file cannot be recoloured by a style; tried with four CC0 files of Poly Haven, not with files of makers
 
 ### phase-12/02h-styles — done (a8f5b2d)
 - What exists: `assets/styles.bimowl` (6 styles in the language); core `model/style.rs` (`styles`, `styled`, `Types::wear`, `stuff`, `wear_room`), `style <name>[: <word> <look>, …]` (E0143), `Variant.style` (`--style`); geom `Part.look`, `Item::shown` (every output asks it for the look of a part); layout `dress` (`furnish --dressed`)
@@ -69,14 +76,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-122 (dressing is only in stills; no new light words)
 - Fixed: a wall finish looked stained inside; the exposure of rooms was one fixed number per mood
 - Open: films keep the plain blocks; the ceiling edge (cove) is not made; the mirror and screens are not in the model; a camera corner may be full of furniture (W0511 tells); doors and desks are still plain
-
-### phase-12/02ga-room-things — done (cb37645)
-- What exists: shapes `panel`, `curtain`, `floor-lamp`, `pendant`, `plant`, `art`, `round-table`, place `over <piece>`; `PieceType::{flat,lining}`; geom furniture.rs `Rooms`/`Around` (floor, ceiling, windows), `before` (moves pieces off a lining); geom finishes.rs `coats` (floor and walls, for GLB and pictures only); render.py `sheer`, `shining`
-- Next step will use: `coats` for skirting; `shining` and `light(frame)` for the light words
-- Run: `cargo test -q -p bimowl-geom dressed`
-- Decision: D-121; step 02g split into 02ga (things) and 02gb (light, camera, cloth)
-- Fixed: pictures showed bare masonry and concrete where `finish` names floor and walls
-- Open: `furnish` does not use the new shapes yet (02h); art and pendants are not checked against columns or doors that open; wall coats only on straight room edges with a wall behind
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

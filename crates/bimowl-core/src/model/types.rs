@@ -329,6 +329,26 @@ impl PieceType {
     }
 }
 
+/// What `type piece … model "togo.glb" maker "…"` says about a product one can buy. The file is
+/// the user's own; it is read where it lies and goes into no output but pictures.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Product {
+    /// A glTF or GLB file, from where the model was started.
+    pub model: Option<String>,
+    pub maker: Option<String>,
+    pub code: Option<String>,
+    /// What its files may be used for, in the words of the author.
+    pub licence: Option<String>,
+    /// Of one, in the currency of the price book.
+    pub price: Option<f64>,
+    /// How far the file is turned to the left, in degrees, so that its front is in front.
+    pub turn: u32,
+    /// Metres to a unit of the file.
+    pub scale: f64,
+    /// Where the type is written: file, line and column.
+    pub at: (String, u32, u32),
+}
+
 /// A duct, pipe or cable tray in section: `Rect` is width by height.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RunType {
@@ -458,6 +478,8 @@ pub struct Types {
     pub run: BTreeMap<(Kind, String), RunType>,
     /// Declared ones; see [`Types::piece`].
     pub pieces: BTreeMap<String, PieceType>,
+    /// Pieces that are products, by the name of the type.
+    pub products: BTreeMap<String, Product>,
     /// `look` statements; a material word or a type refers to them.
     pub looks: BTreeMap<String, Finish>,
     /// Types that ask for a look.

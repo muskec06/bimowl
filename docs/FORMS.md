@@ -75,6 +75,7 @@ type slab S20 thickness 200 material concrete
 type door D90 size 900x2100
 style japandi   # looks of floors, walls, doors, furniture; also warm-minimal, stone-bronze, light-nordic, office-calm, office-club
 type piece SOFA3 shape sofa size 2400x950 look fabric   # own size; sofa, bed, … are known without a type
+type piece TOGO shape sofa size 1740x1020 height 700 maker "Ligne Roset" code "TOGO-2" price 98000   # a product; model "togo.glb": its file
 template flat
   slab S20 within A/1 .. B/3
   wall W20 along 1, 2, 3 from A to B
