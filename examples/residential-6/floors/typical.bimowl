@@ -22,11 +22,16 @@ template typical
   stair width 1100 from flight.w to flight.e as stair
   wall W12 from corridor.sw to corridor.se height 2400 as corr-s
   wall W12 from corridor.nw to corridor.ne height 2400 as corr-n
-  wall W12 along B, D as party
+  wall W12 along D as party.D
+  wall W12 from flat-1.se to flat-1.ne as party.B1   # the corridor runs on between them
+  wall W12 from flat-3.se to flat-3.ne as party.B3
   door D90 in corr-s at 2500 as flat.1
   door D90 in corr-s at 8500 as flat.2
   door D90 in corr-n at 2500 as flat.3
   door D90 in corr-n at 8500 as flat.4
+  door D90 in core.4 at 360 as core
+  opening in core.2 at 1400 size 900x2100 sill 0 as flat.5   # through the core to the door on D
+  door D90 on D between 2 and 3 at 200 as flat.5
   # one window and one balcony door per flat bay, plain windows elsewhere
   window F15 on 1 between A and C each bay at 750
   window F15 on 1 between C and D each bay count 2

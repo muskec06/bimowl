@@ -10,11 +10,16 @@ template typical
   stair width 1100 from C/2+(800,-500) to C/2+(4200,-500) as stair
   wall W12 from A/2+(0,-900) to C/2+(350,-900) height 2400 as corr-s
   wall W12 from A/2+(0,900) to C/2+(350,900) height 2400 as corr-n
-  wall W12 along B, D as party
+  wall W12 along D as party.D
+  wall W12 from B/1 to B/2+(0,-900) as party.B1    # the corridor runs on between them
+  wall W12 from B/2+(0,900) to B/3 as party.B3
   door D90 in corr-s at 2500 as flat.1
   door D90 in corr-s at 8500 as flat.2
   door D90 in corr-n at 2500 as flat.3
   door D90 in corr-n at 8500 as flat.4
+  door D90 in core.4 at 360 as core
+  door D90 in core.2 at 1400 as flat.5.core        # and on through the wall on D
+  door D90 on D between 2 and 3 at 200 as flat.5
   window F15 on 1 between A and E each bay count 2
   window F15 on 3 between A and E each bay count 2
   window F15 on A between 1 and 3 each bay

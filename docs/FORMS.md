@@ -38,6 +38,9 @@ template typ
   wall W10 from riser.sw to riser.nw as hatch-wall
   wall W10 along A, B, C
   door D90 in hatch-wall as hatch                   # each storey needs a way into the shaft
+  door D90 on 2 between A and C each bay at 500      # and a way into every room (W0539)
+  door D90 on B between 1 and 2
+  door D90 on A between 2 and 3
   space office within A/1 .. B/2 as west
   space office within B/1 .. C/2 as east
   space corridor within A/2 .. riser.nw as hall
@@ -72,12 +75,14 @@ shot street from sw sun 06-21 17:00         # [eye 1600] [lens 28] [size 1920x10
 shot room in L00/space/living look s        # inside, from the far side of the room
 type slab S20 thickness 200 material concrete
 type wall W20 thickness 200 material masonry
+type door D90 size 900x2100
 level L00 at 0 use t
 level RF at 3000 use r
 template t
   slab S20 within A/1 .. B/2
   wall W20 along 1, 2
   wall W20 along A, B
+  door D90 on 2 between A and B
   space living within A/1 .. B/2 as living
 template r
   slab S20 within A/1 .. B/2

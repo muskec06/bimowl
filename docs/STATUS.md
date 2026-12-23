@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/01-rooms-with-doors
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/02a-mood-light
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-11-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-rooms-with-doors](steps/phase-12/01-rooms-with-doors.md) | pending | |
+| [01-rooms-with-doors](steps/phase-12/01-rooms-with-doors.md) | done | HHHHHHH |
 | [02a-mood-light](steps/phase-12/02a-mood-light.md) | pending | |
 | [02c-furniture](steps/phase-12/02c-furniture.md) | pending | |
 | [02d-use-checks](steps/phase-12/02d-use-checks.md) | pending | |
@@ -53,6 +53,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
+### phase-12/01-rooms-with-doors — done (HHHHHHH)
+- What exists: crates/bimowl-lint/src/access.rs (`access`, W0539, raster walk per level); doors in residential-6, tower-30, the start of the residential evals, docs/AGENT-PROMPT.md and docs/FORMS.md; 38 of 48 recorded runs pass as before
+- Next step will use: bimowl-render render.py and `shot` lines; nothing of this step
+- Run: `cargo test -q -p bimowl-lint rooms_can_be_entered`
+- Decision: D-114; interiors D-112, D-113 (planned between steps)
+- Finding: every finding looked at was real, no false alarm; the prompt card itself had shown rooms without doors
+- Open: residential-6 has columns in the middle of its corridor and no landing in its core (now in 02d); fixture guggenheim keeps one shut room; whether a stair core itself can be left is judged only through the rooms
+
 ### phase-11/07-phase-12-plan — done (fe6af2d)
 - What exists: docs/steps/phase-12/01 to 08 (twelve steps), docs/reports/2026-12-23-phase-11-phase-end.md, README status up to date and office in its table
 - Next step will use: `lints` in the CLI, bimowl-lint, `bimowl_core` rooms and doors; recorded runs in evals/runs to measure false alarms
@@ -67,13 +75,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-109 topics outside the card, D-110 branches beside columns
 - Finding: agents can plan services: Haiku 2 of 2, Sonnet 1 of 2 (the other needed 28 calls, 25 allowed; its model is sound). Most calls went on runs that cross; the `gap` hint came after these runs and is not measured yet. No case for more depth (sizing, devices) so far
 - Open: a room without a door is not reported (one passing run shut its plant room and stores); a `through` room that holds the shaft can lead a run along the shaft wall
-
-### phase-11/05b-services-drawings — done (b2d2b1b)
-- What exists: bimowl-draw `services(p, g, level)` and `has_runs`, layer A-BGND, `draw --level L --services` (also in `--all` and the MCP tool); bimowl-geom `Item.tubes` (`Tube` with a mitre), bimowl-glb `Solid.laid` (a prism on its side); medium words are built-in looks
-- Next step will use: `services` command, `draw --services`, evals/tasks format, docs/AGENT-PROMPT.md (full: trim first)
-- Run: `bimowl draw examples/office --level L00 --services`
-- Decision: D-108 services on a sheet of their own, colour by medium
-- Open: holes in walls are not marked on the sheet; round runs of an imported IFC show as boxes; bends of rectangular ducts are square corners; tees of round ducts are not cut to each other
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

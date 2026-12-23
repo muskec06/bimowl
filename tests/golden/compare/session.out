@@ -5,8 +5,8 @@ levels                32                    32                    32            
 gross m2          61,511      68,436 (+11.3 %)                61,511       56,895 (-7.5 %)
 net m2            51,846      57,607 (+11.1 %)                51,846       48,006 (-7.4 %)
 facade m2         19,486       20,810 (+6.8 %)       18,410 (-5.5 %)       18,603 (-4.5 %)
-concrete m3       29,061       31,413 (+8.1 %)       28,745 (-1.1 %)       27,493 (-5.4 %)
-cost TRY     272,133,657  293,235,111 (+7.8 %)  264,375,228 (-2.9 %)  258,066,021 (-5.2 %)
+concrete m3       29,059       31,411 (+8.1 %)       28,743 (-1.1 %)       27,491 (-5.4 %)
+cost TRY     272,144,585  293,246,039 (+7.8 %)  264,386,156 (-2.9 %)  258,076,949 (-5.2 %)
 brief              12/12                 10/12                 11/12                  9/12
 clashes                0                     0                    54                     0
 wide-bay fails: require grid x spacing <= 8.1 m (now 9 m)
@@ -18,12 +18,16 @@ slim fails: require wall type CW gross_side_area >= 19000 m2 (now 18,408 m2)
 exit 0
 
 $ check examples/tower-30
-ok: 32 levels, 518 walls, 32 slabs, 1,488 columns, 2,460 beams, 141 openings, 145 doors, 171 spaces, 61 stairs
+ok: 32 levels, 518 walls, 32 slabs, 1,488 columns, 2,460 beams, 141 openings, 149 doors, 171 spaces, 61 stairs
 options: wide-bay, low-floors, slim
 exit 0
 
 $ check compare/options.bimowl
-ok: 2 levels, 5 walls, 2 slabs, 2 spaces
+compare/options.bimowl:26:3 warning W0539 L00/space/west cannot be entered from a stair, a ramp or outside
+  hint: `door <type> in <wall> at 500` between it and the way there; the walls round a stair or lift need one too
+compare/options.bimowl:27:3 warning W0539 L00/space/east cannot be entered from a stair, a ramp or outside
+  hint: `door <type> in <wall> at 500` between it and the way there; the walls round a stair or lift need one too
+ok with 2 warnings: 2 levels, 5 walls, 2 slabs, 2 spaces
 compare/options.bimowl:15:8 warning W0003 option "same" changes nothing
   hint: give a parameter or a level another value
 compare/options.bimowl:18:7 error E0027 the option sets `bya`, but the model has no `let bya`
@@ -36,7 +40,11 @@ exit 1
 $ check compare/options.bimowl --option same
 compare/options.bimowl:15:8 warning W0003 option "same" changes nothing
   hint: give a parameter or a level another value
-ok with 1 warning: 2 levels, 5 walls, 2 slabs, 2 spaces
+compare/options.bimowl:26:3 warning W0539 L00/space/west cannot be entered from a stair, a ramp or outside
+  hint: `door <type> in <wall> at 500` between it and the way there; the walls round a stair or lift need one too
+compare/options.bimowl:27:3 warning W0539 L00/space/east cannot be entered from a stair, a ramp or outside
+  hint: `door <type> in <wall> at 500` between it and the way there; the walls round a stair or lift need one too
+ok with 3 warnings: 2 levels, 5 walls, 2 slabs, 2 spaces
 exit 0
 
 $ check compare/options.bimowl --option slim

@@ -61,6 +61,13 @@
 - Decision: D-107 under 50 mm proud is a mistake, more is meant
 - Open: cladding cannot pass in front of columns (thermal bridge in office); no rule for slender walls; no foundations; W0538 looks at straight beams and upright columns
 
+### phase-11/05b-services-drawings — done (b2d2b1b)
+- What exists: bimowl-draw `services(p, g, level)` and `has_runs`, layer A-BGND, `draw --level L --services` (also in `--all` and the MCP tool); bimowl-geom `Item.tubes` (`Tube` with a mitre), bimowl-glb `Solid.laid` (a prism on its side); medium words are built-in looks
+- Next step will use: `services` command, `draw --services`, evals/tasks format, docs/AGENT-PROMPT.md (full: trim first)
+- Run: `bimowl draw examples/office --level L00 --services`
+- Decision: D-108 services on a sheet of their own, colour by medium
+- Open: holes in walls are not marked on the sheet; round runs of an imported IFC show as boxes; bends of rectangular ducts are square corners; tees of round ducts are not cut to each other
+
 ## Phase 11 steps
 
 | Step | Status | Commit |

@@ -636,3 +636,48 @@ fn members_fit_each_other_and_the_ground() {
     }
     assert_eq!(of("mid"), None);
 }
+
+/// Rooms nobody can enter (W0539).
+#[test]
+fn rooms_can_be_entered() {
+    let src = |level: &str, more: &str| {
+        format!(
+            "building \"T\"\ngrid x A..D every 5000\ngrid y 1..2 every 5000\nlevel L00 at 0\n{level}\n\
+             type wall W20 thickness 200 material concrete\ntype slab S20 thickness 200 material concrete\n\
+             type door D90 size 900x2100\ntype window F size 900x2100 sill 0\ntemplate t\n  slab S20 within A/1 .. D/2\n  \
+             wall W20 along 1, 2\n  wall W20 along A..D\n  space office within A/1 .. B/2 as west\n  \
+             space store within B/1 .. C/2 as mid\n  space office within C/1 .. D/2 as east\n{more}"
+        )
+    };
+    let w = |s: String| -> Vec<String> {
+        run(&s)
+            .iter()
+            .filter(|d| d.code == "W0539")
+            .map(|d| d.message.clone())
+            .collect()
+    };
+    let shut = |s: &str| format!("L00/space/{s} cannot be entered from a stair, a ramp or outside");
+    let low = |more: &str| src("", more).replace("level L00 at 0\n", "level L00 at 0 use t\n");
+    // one door outside, one between: the third room is shut; a window is no way in
+    let two = "  door D90 on 1 between A and B\n  door D90 on B between 1 and 2\n  window F on 1 between C and D\n";
+    assert_eq!(w(low(two)), [shut("east")]);
+    // an opening to the floor will do, a hatch will not
+    let hole =
+        |sill: u32| format!("{two}  opening on C between 1 and 2 size 900x2100 sill {sill}\n");
+    assert_eq!(w(low(&hole(0))), [""; 0]);
+    assert_eq!(w(low(&hole(900))), [shut("east")]);
+    // an open plan is one room
+    let open = |s: String| s.replace("along A..D", "along A, B, D");
+    assert_eq!(w(open(low(two))), [""; 0]);
+    // upstairs a door to the air is no way out, a stair is
+    let up = |core: &str| {
+        let s = src("level L01 at 3000 use t\nlevel L02 at 6000", two);
+        s.replace("level L00 at 0\n", "level L00 at 0 use t\n")
+            + &format!("  stair width 1000 from {core} as st\n")
+    };
+    let west = w(up("A/1+(1000,2500) to A/1+(4000,2500)"));
+    assert_eq!(west, [shut("east") + " (×2)"]);
+    let east = w(up("C/1+(1000,2500) to C/1+(4000,2500)"));
+    let both = "L01/space/west and 1 more cannot be entered from a stair, a ramp or outside";
+    assert_eq!(east, [both]);
+}

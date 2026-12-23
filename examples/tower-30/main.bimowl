@@ -96,6 +96,8 @@ template ground                     # lobby, double-height entrance, bigger colu
   wall W30 loop core-e
   stair width 1200 from flight-w.w to flight-w.e as stair-w
   stair width 1200 from flight-e.w to flight-e.e as stair-e
+  door D90 in core-w.1 at 2000 as dw1
+  door D90 in core-e.1 at 2000 as de1
   space lobby within A/1 .. H/6 as lobby
 
 template basement                   # parking, retaining walls, no facade
@@ -106,6 +108,8 @@ template basement                   # parking, retaining walls, no facade
   wall W30 loop core-w
   wall W30 loop core-e
   stair width 1200 from flight-w.w to flight-w.e as stair-w
+  door D90 in core-w.1 at 2000 as dw1
+  door D90 in core-e.1 at 2000 as de1
   space parking within A/1 .. H/6 as parking
 
 template roof

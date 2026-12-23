@@ -37,13 +37,14 @@ override L00
   door D200 on 1 between A and B as shop-1
   door D200 on 1 between D and E as shop-2
   door D100 on 3 between C and D as lobby
+  door D90 in core.4 at 360 as core
   window SF on 1 between B and D each bay
   window SF on 3 between A and C each bay
   space shop within A/1 .. B/3 as shop-1
   space shop within D/1 .. E/3 as shop-2
   space lobby within B/1 .. D/3 as lobby
   # the risers stand in shop 1, with their panels on its side
-  remove opening panel-1, panel-3
+  remove opening panel-1, panel-3, flat
   wall W10 from riser-1.nw to riser-1.ne as r1.n
   wall W10 from riser-3.sw to riser-3.se as r3.s
   opening in r1.n at 100 size 400x900 sill 900 as hatch-1

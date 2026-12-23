@@ -81,6 +81,8 @@ template typ
   stair width 1100 from flight.s to flight.n as st
   door D90 on 1 between A and B at (bay / 5)     # at = near edge from A; without it centred
   door D90 in hall at 500 as hd
+  door D90 in core.4 at 500 as core         # every room and stair needs a way in (W0539)
+  door D90 on B between 2 and 3 at 500
   window F15 on 3 between A and C each bay count 2
   balcony S20 on 1 between A and B depth 1500 railing R11   # [at 500 width 3000] [each bay]; needs a door
   opening on 1 between C and D size 1200x600 sill 900
@@ -89,6 +91,7 @@ template typ
   rooms in west along y wall W10: office rest min 2500, service 1700     # clear widths, S to N / W to E
   rooms in west.service along x wall W10: hall 3500, bath rest           # split a room again
   door D90 between west.hall and west.bath  # on the wall two rooms share
+  door D90 between west.office and west.hall
 template roof
   slab S20 within A/1 .. D/3
   wall W25 along 1, 3 height 1100           # parapets
