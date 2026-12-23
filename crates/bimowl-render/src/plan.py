@@ -281,8 +281,11 @@ def sheet():
     image.save()
 
 
-cut()
-lay()
-seen()
+if not plan["again"]:
+    cut()
+    lay()
+    seen()
+    if "things" in job:
+        things(job["things"])
 if plan["sheet"]:
     sheet()

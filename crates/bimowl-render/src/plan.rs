@@ -3,7 +3,7 @@
 //! A coloured plan as a picture: one level cut at the height of the plan, seen from straight above,
 //! under the names, doors and legend of the drawn sheet (bimowl-draw).
 
-use crate::{Quality, SCRIPT, Scratch, blender, job, list, text, untitled};
+use crate::{Quality, SCRIPT, Scratch, Things, blender, job, list, text, things, untitled};
 use bimowl_core::model::{Point2, Project};
 use bimowl_draw::colour::{Mark, Picture};
 use std::path::Path;
@@ -91,7 +91,7 @@ fn mark(m: &Mark) -> String {
 }
 
 /// What plan.py reads beside the job of render.py.
-fn plan(x: &Picture, q: Quality, png: &str, sheet: Option<&str>) -> String {
+fn plan(x: &Picture, q: Quality, png: &str, sheet: Option<&str>, again: bool) -> String {
     let floors = x.floors.iter().map(|f| {
         let stuff = f.stuff.as_deref().map_or("null".into(), text);
         format!(
@@ -106,7 +106,7 @@ fn plan(x: &Picture, q: Quality, png: &str, sheet: Option<&str>) -> String {
         (x.tops.iter()).map(|(r, c)| format!("{{\"ring\":{},\"colour\":{}}}", ring(r), colour(c)));
     let (a, b) = x.corners;
     format!(
-        "{{\"out\":{},\"sheet\":{},\"paper\":{},\"sharp\":{},\"size\":[{},{}],\"place\":{},\
+        "{{\"again\":{again},\"out\":{},\"sheet\":{},\"paper\":{},\"sharp\":{},\"size\":[{},{}],\"place\":{},\
          \"corners\":{},\"floor\":{},\"cut\":{},\"floors\":{},\"tops\":{},\"marks\":{}}}",
         text(png),
         sheet.map_or("null".into(), text),
@@ -124,6 +124,12 @@ fn plan(x: &Picture, q: Quality, png: &str, sheet: Option<&str>) -> String {
     )
 }
 
+/// The level itself, without the names, and what stands where in it.
+pub struct Seen {
+    pub picture: Vec<u8>,
+    pub things: Things,
+}
+
 /// Renders a level to `out`: the sheet as a PNG, or as an SVG with the picture in it when the name
 /// ends in `.svg`. The error is one line for the user.
 pub fn render(
@@ -134,26 +140,86 @@ pub fn render(
     program: &Path,
     out: &Path,
 ) -> Result<(), String> {
+    make(p, level, x, q, program, out, None, false).map(|_| ())
+}
+
+/// The same, and gives what [`again`] needs.
+pub fn take(
+    p: &Project,
+    level: &str,
+    x: &Picture,
+    q: Quality,
+    program: &Path,
+    out: &Path,
+) -> Result<Seen, String> {
+    make(p, level, x, q, program, out, None, true)?.ok_or("Blender wrote no picture".into())
+}
+
+/// The sheet with another picture of the level under its names.
+pub fn again(
+    p: &Project,
+    level: &str,
+    x: &Picture,
+    q: Quality,
+    program: &Path,
+    out: &Path,
+    picture: &[u8],
+) -> Result<(), String> {
+    make(p, level, x, q, program, out, Some(picture), false).map(|_| ())
+}
+
+#[expect(clippy::too_many_arguments, reason = "the three above in one")]
+fn make(
+    p: &Project,
+    level: &str,
+    x: &Picture,
+    q: Quality,
+    program: &Path,
+    out: &Path,
+    given: Option<&[u8]>,
+    keep: bool,
+) -> Result<Option<Seen>, String> {
     let vector = out
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("svg"));
+    let write = |b: &[u8]| {
+        std::fs::write(out, b).map_err(|e| format!("cannot write {}: {e}", out.display()))
+    };
+    if let (true, Some(b)) = (vector, given) {
+        write(x.svg(b).as_bytes())?;
+        return Ok(None);
+    }
     let tmp = Scratch::new("plan")?;
     let glb = tmp.write("model.glb", &bimowl_glb::glb::write(p, Some(level)))?;
     let (seen, whole) = (tmp.name("seen.png"), tmp.name("sheet.png"));
+    if let Some(b) = given {
+        tmp.write("seen.png", b)?;
+    }
     let sheet = (!vector).then_some(whole.as_str());
     let base = job(p, &[], (1, 1), q, &glb, "null", &[]);
     let base = base.strip_suffix('}').unwrap_or(&base);
-    let job = format!("{base},\"plan\":{}}}", plan(x, q, &seen, sheet));
+    let mut job = format!(
+        "{base},\"plan\":{}}}",
+        plan(x, q, &seen, sheet, given.is_some())
+    );
+    let map = tmp.name("things");
+    if keep {
+        job = things::ask(&job, &map, false);
+    }
     let job = tmp.write("job.json", job.as_bytes())?;
     let script = format!("{SCRIPT}\n{PLAN}");
     blender(program, &tmp.write("plan.py", script.as_bytes())?, &job)?;
-    let made = sheet.unwrap_or(&seen);
-    let made = std::fs::read(made).map_err(|e| format!("Blender wrote no picture: {e}"))?;
-    let made = untitled(&made);
-    let made = if vector {
-        x.svg(&made).into_bytes()
-    } else {
-        made
-    };
-    std::fs::write(out, made).map_err(|e| format!("cannot write {}: {e}", out.display()))
+    let read = |f: &str| std::fs::read(f).map_err(|e| format!("Blender wrote no picture: {e}"));
+    let picture = untitled(&read(&seen)?);
+    match vector {
+        true => write(x.svg(&picture).as_bytes())?,
+        false => write(&untitled(&read(&whole)?))?,
+    }
+    Ok(match keep {
+        true => Some(Seen {
+            picture,
+            things: Things::read(&read(&map)?)?,
+        }),
+        false => None,
+    })
 }

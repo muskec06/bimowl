@@ -10,6 +10,9 @@ pub mod lamps;
 pub mod plan;
 mod products;
 mod room;
+mod things;
+
+pub use things::{Things, Want};
 
 use bimowl_core::model::{Finish, Mood, Project, Shot, Stand, TEXTURES};
 use bimowl_geom::Geometry;
@@ -66,7 +69,8 @@ fn sun(c: &Camera) -> Sun {
     })
 }
 
-fn text(s: &str) -> String {
+/// A text of the job, as JSON.
+pub fn text(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
         match c {
@@ -298,7 +302,7 @@ pub(crate) fn cache() -> Option<PathBuf> {
 }
 
 /// A folder for the files Blender reads and writes, gone afterwards.
-pub(crate) struct Scratch(PathBuf);
+pub struct Scratch(PathBuf);
 
 impl Scratch {
     pub fn new(what: &str) -> Result<Scratch, String> {
@@ -328,7 +332,7 @@ impl Drop for Scratch {
 }
 
 /// Runs a script of ours in Blender and gives what it said; the error is one line.
-pub(crate) fn blender(program: &Path, script: &str, input: &str) -> Result<String, String> {
+pub fn blender(program: &Path, script: &str, input: &str) -> Result<String, String> {
     let ran = Command::new(program)
         .args([
             "--background",
@@ -344,7 +348,10 @@ pub(crate) fn blender(program: &Path, script: &str, input: &str) -> Result<Strin
     }
     let all = [ran.stdout, ran.stderr].concat();
     let all = String::from_utf8_lossy(&all);
-    let last = all.lines().rev().find(|l| l.contains("Error"));
+    let last = all.lines().rev();
+    let last = last.filter(|l| !l.contains("script failed"));
+    let mut last = last;
+    let last = last.find(|l| l.contains("Error"));
     let last = last.or(all.lines().last()).unwrap_or("no output");
     Err(format!("Blender failed: {}", last.trim()))
 }
@@ -367,6 +374,22 @@ pub fn render(
     program: &Path,
     out: &Path,
 ) -> Result<(), String> {
+    let (picture, _) = take(p, g, shot, q, bare, program, None)?;
+    let picture = picture.ok_or("Blender wrote no picture")?;
+    std::fs::write(out, picture).map_err(|e| format!("cannot write {}: {e}", out.display()))
+}
+
+/// The picture of `shot` and what stands where in it; the things alone when the picture is there
+/// already.
+pub fn take(
+    p: &Project,
+    g: &Geometry,
+    shot: &Shot,
+    q: Quality,
+    bare: bool,
+    program: &Path,
+    things: Option<Want>,
+) -> Result<(Option<Vec<u8>>, Option<Things>), String> {
     let c = camera(p, g, shot).ok_or("the model has nothing to look at")?;
     let tmp = Scratch::new("render")?;
     let glb = tmp.write("model.glb", &bimowl_glb::glb::write(p, None))?;
@@ -378,12 +401,20 @@ pub fn render(
         false => "null".to_string(),
     };
     let frame = frame(&c, inside, true, &png);
-    let job = job(p, &lamps, size(&c, q), q, &glb, &room, &[frame]);
+    let mut job = job(p, &lamps, size(&c, q), q, &glb, &room, &[frame]);
+    let map = tmp.name("things");
+    if let Some(want) = things {
+        job = things::ask(&job, &map, want == Want::Only);
+    }
     let job = tmp.write("job.json", job.as_bytes())?;
     blender(program, &tmp.write("render.py", SCRIPT.as_bytes())?, &job)?;
-    let picture = std::fs::read(&png).map_err(|e| format!("Blender wrote no picture: {e}"))?;
-    std::fs::write(out, untitled(&picture))
-        .map_err(|e| format!("cannot write {}: {e}", out.display()))
+    let read = |f: &str| std::fs::read(f).map_err(|e| format!("Blender wrote no picture: {e}"));
+    let picture = match things {
+        Some(Want::Only) => None,
+        _ => Some(untitled(&read(&png)?)),
+    };
+    let things = things.map(|_| Things::read(&read(&map)?)).transpose()?;
+    Ok((picture, things))
 }
 
 /// A PNG without its text chunks: Blender writes date and render time there, and the same model

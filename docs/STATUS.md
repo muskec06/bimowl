@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02j-ai-finish
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-23-phase-12-interim-2.md
+**Next step:** phase-12/02k-interiors-eval
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-23-phase-12-interim-3.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
 ## Phases
@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | done | 8dad489 |
 | [02h-styles](steps/phase-12/02h-styles.md) | done | a8f5b2d |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | done | 19e4754 |
-| [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | pending | |
+| [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | done | QQJ |
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | pending | |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | pending | |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | pending | |
@@ -54,6 +54,13 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/02j-ai-finish — done (QQJ)
+- What exists: `render --shot x --finish fast|fine [--from x.png]` and `render --plan L00 --finish …`; new crate `bimowl-finish` (`finish`, `ready`, `model`, `marked`, `guard::changes`, finish.py: the one call); render `take`, `plan::take`, `plan::again`, `Things` (element and material at every point of a picture, render.py `things`)
+- Next step will use: `Things` tells what a picture shows, free of charge; `--finish` and `--style` are no MCP arguments yet
+- Run: `GEMINI_API_KEY=… bimowl render examples/house --shot living --finish fast` (costs $0.05; here any value works, the network adds the key)
+- Decision: D-125 (off by default, guarded, no call in CI, our picture stays); docs/FINISH.md
+- Open: limits of the guard set on ten answers; moves under 2 % of the width and small additions are not seen; no picture from outside was tried
 
 ### phase-12/02i-own-catalogue — done (19e4754)
 - What exists: `type piece … model "f.glb" maker code price licence turn scale` (core `Product`, `Types.products`); new crate `bimowl-product` (`extent`, `size`, `warnings`: W0545 size, W0546 not readable); `qto --by product`; cost `with_products`; IFC Pset_ManufacturerTypeInformation; render `products.rs` and `product()` in render.py; core `json` (moved from mcp)
@@ -68,14 +75,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl render examples/house --shot living --style japandi --draft -o j.png`
 - Decision: D-123 (one line, the author wins, its floors and walls are real finishes)
 - Open: one style for the whole model, single rooms by `finish`; `--style` and `furnish` are not MCP arguments (02k); IFC shows pieces in the colour of their material; walls in GLB colour only
-
-### phase-12/02gb-interior-light — done (8dad489)
-- What exists: render `room.py` (`dress`, `soft`, `curtain`, `leaves`, `laid`, `portals`; joined before render.py) and `room.rs` (`room`: pieces as blocks, boards, tiles); render.py `metered`, `spots`; `render --bare`; `finish … skirting <m>` (coat, takeoff in m, `map … on skirting`, IFC SKIRTINGBOARD); `shot … in <room> from <door>`, lens by the depth of the room, eye 1200
-- Next step will use: colours of `stuff(…)` in room.py (cushions, throw, books, clay) and the looks of pieces: a style sets both
-- Run: `bimowl render examples/house --shot living --draft -o living.png` (drafts of 8 rooms: 18 to 36 s each on 4 cores)
-- Decision: D-122 (dressing is only in stills; no new light words)
-- Fixed: a wall finish looked stained inside; the exposure of rooms was one fixed number per mood
-- Open: films keep the plain blocks; the ceiling edge (cove) is not made; the mirror and screens are not in the model; a camera corner may be full of furniture (W0511 tells); doors and desks are still plain
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

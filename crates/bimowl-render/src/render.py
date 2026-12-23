@@ -6,6 +6,7 @@ The job is written by crates/bimowl-render/src/lib.rs; lengths are metres, z is 
 import json
 import math
 import os
+import re
 import sys
 import time
 import zipfile
@@ -377,7 +378,10 @@ for tree in job["trees"]:
 if room:
     lay(set(room["boards"]), set(room["tiles"]))
     for piece in room["pieces"]:
+        before = set(bpy.data.objects)
         dress(piece, room["bare"])
+        for made in set(bpy.data.objects) - before:
+            made.name = piece["name"]
     portals()
     for at in bulbs:
         light = bpy.data.lights.new("bulb", "POINT")
@@ -514,10 +518,53 @@ def metered(target):
     return round(math.log2(target / bright), 1)
 
 
+def things(ask):
+    """Writes what the camera sees at every point of a small picture: a line with its size and the
+    names, then a number of two bytes for each point, 0 for the sky."""
+    longest = max(render.resolution_x, render.resolution_y)
+    w, h = (max(1, round(v * ask["long"] / longest)) for v in (render.resolution_x, render.resolution_y))
+    for thing in scene.objects:
+        thing.hide_set(thing.hide_render)
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    a, b, c, d = (camera.matrix_world @ v for v in camera.data.view_frame(scene=scene))
+    eye = camera.matrix_world.translation
+    # all rays of a plan go the same way
+    ahead = camera.matrix_world.to_quaternion() @ Vector((0, 0, -1)) if camera.data.type == "ORTHO" else None
+    names, ids, told = {"": 0}, numpy.zeros((h, w), dtype="<u2"), {}
+
+    def called(thing, face):
+        """The element and what this face of it is made of: a cushion is not its sofa."""
+        mesh = thing.evaluated_get(graph).data
+        # a curve has one material and no faces
+        which = mesh.polygons[face].material_index if thing.type == "MESH" else 0
+        of = mesh.materials[which] if len(mesh.materials) else None
+        # Blender numbers what has the same name
+        parts = [re.sub(r"(\.\d{3})+$", "", n) for n in (thing.name, of.name if of else "")]
+        return f"{parts[0]} ({parts[1]})" if parts[1] else parts[0]
+
+    for y in range(h):
+        left, right = d.lerp(c, (y + 0.5) / h), a.lerp(b, (y + 0.5) / h)
+        for x in range(w):
+            to = left.lerp(right, (x + 0.5) / w)
+            hit, _, _, face, thing, _ = scene.ray_cast(graph, ahead and to or eye, ahead or to - eye)
+            if hit:
+                key = thing.name, face
+                if key not in told:
+                    told[key] = names.setdefault(called(thing, face), len(names))
+                ids[y, x] = told[key]
+    with open(ask["out"], "wb") as f:
+        f.write(json.dumps({"size": [w, h], "names": list(names)}).encode() + b"\n" + ids.tobytes())
+
+
 lit = None
 for frame in job["frames"]:
     start = time.monotonic()
     aim(frame["camera"])
+    if "things" in job:
+        things(job["things"])
+        if job["things"]["only"]:
+            break
     now = [frame[k] for k in ("mood", "sun", "lamps")]
     if now != lit:
         lit = now

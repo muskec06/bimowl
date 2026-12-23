@@ -84,6 +84,7 @@ bimowl qto tests/fixtures/catalogue --by product  # real products: maker, code, 
 bimowl render examples/house --shot living --style japandi  # six styles for floors, walls and furniture
 bimowl draw examples/house --level L00 --colour warm  # coloured plan for a brochure; also fresh, grey
 bimowl render examples/house --plan L00 -o plan.png  # the same as a picture, by Blender
+bimowl render examples/house --shot living --finish fast     # optional: through your own Google Gemini, paid by you (docs/FINISH.md)
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
 bimowl draw examples/house --all --dwg          # as DWG, by a converter you have installed: docs/AUTOCAD.md
 bimowl draw examples/house --level L00 --lisp   # AutoLISP: draws and updates it in an open drawing

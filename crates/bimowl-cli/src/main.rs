@@ -122,6 +122,8 @@ Commands:
                      Photorealistic picture of a shot by Blender, which runs as its
                      own process and must be installed; --draft is small and quick.
                      Rooms get books, cushions, a mirror: --bare shows the model only.
+                     --finish fast|fine: also through your own Google Gemini, paid by you ($0.05 or
+                     $0.13), refused when it changes the design; --from <png>: of a picture made before.
   render <file|dir> --plan L01 [--by finish|use] [--colour <palette>] [-o out.png|out.svg]
                      The coloured plan of draw --colour with the level itself in it:
                      cut, furnished, in daylight. As .svg names and lines stay sharp.
@@ -941,6 +943,15 @@ fn render(path: &str, args: &[String]) -> ExitCode {
     };
     let bare = args.iter().any(|a| a == "--bare");
     let out = flag(args, "-o").map_or_else(|| format!("{}.png", shot.name), str::to_string);
+    if args.iter().any(|a| a == "--finish") {
+        return match finished_shot(&p, &g, shot, (q, bare), &blender, &out, args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                println!("bimowl render: {e}");
+                ExitCode::from(1)
+            }
+        };
+    }
     let start = std::time::Instant::now();
     if let Err(e) = render(&p, &g, shot, q, bare, &blender, std::path::Path::new(&out)) {
         println!("bimowl render: {e}");
@@ -997,14 +1008,148 @@ fn rendered_plan(
     };
     let out = flag(args, "-o").map_or_else(|| format!("{level}-plan.png"), str::to_string);
     let start = std::time::Instant::now();
-    plan::render(p, level, &picture, q, &blender, std::path::Path::new(&out))?;
+    let m = finisher(args)?;
+    let file = std::path::Path::new(&out);
+    if flag(args, "--from").is_some() {
+        return Err("--from is for a shot; a plan is rendered in seconds".into());
+    }
+    let seen = match m {
+        Some(_) => Some(plan::take(p, level, &picture, q, &blender, file)?),
+        None => {
+            plan::render(p, level, &picture, q, &blender, file)?;
+            None
+        }
+    };
     let (w, h) = plan::size(q);
     let took = start.elapsed().as_secs_f64();
     println!(
         "wrote {out}: A3 sheet, {w}x{h}, 1:{}, {took:.0} s",
         picture.scale
     );
+    let (Some(m), Some(seen)) = (m, seen) else {
+        return Ok(());
+    };
+    let paper = [0, 2, 4].map(|i| {
+        let part = picture.paper.get(i..i + 2);
+        part.and_then(|h| u8::from_str_radix(h, 16).ok())
+            .unwrap_or(255)
+    });
+    finished(m, (&out, false), |file| {
+        let kind = bimowl_finish::Kind::Plan;
+        let f = bimowl_finish::finish(&seen.picture, &seen.things, kind, paper, m, &blender)?;
+        let to = file(&f);
+        // the names are ours again, over the new picture
+        let path = std::path::Path::new(&to);
+        plan::again(p, level, &picture, q, &blender, path, &f.picture)?;
+        if !to.ends_with(".svg") {
+            let sheet = std::fs::read(&to).map_err(|e| format!("cannot read {to}: {e}"))?;
+            write_file(&to, &bimowl_finish::marked(&sheet, m))?;
+        }
+        Ok(f)
+    })
+}
+
+fn write_file(to: &str, bytes: &[u8]) -> Result<(), String> {
+    std::fs::write(to, bytes).map_err(|e| format!("cannot write {to}: {e}"))
+}
+
+/// The image model `--finish` names, asked for before anything is rendered.
+fn finisher(args: &[String]) -> Result<Option<&'static bimowl_finish::Model>, String> {
+    if !args.iter().any(|a| a == "--finish") {
+        return match flag(args, "--from") {
+            Some(_) => Err("--from is for --finish".into()),
+            None => Ok(None),
+        };
+    }
+    let m = bimowl_finish::model(flag(args, "--finish").unwrap_or(""))?;
+    bimowl_finish::ready(|k| std::env::var(k).ok())?;
+    Ok(Some(m))
+}
+
+/// Says what the call costs, makes it and says what came back. The picture lies beside ours, and
+/// under another name when something in it changed.
+fn finished(
+    m: &bimowl_finish::Model,
+    (ours, from): (&str, bool),
+    call: impl FnOnce(
+        &dyn Fn(&bimowl_finish::Finished) -> String,
+    ) -> Result<bimowl_finish::Finished, String>,
+) -> Result<(), String> {
+    println!("{}", bimowl_finish::notice(m));
+    let (stem, end) = ours.rsplit_once('.').unwrap_or((ours, "png"));
+    let name = |f: &bimowl_finish::Finished| match f.changed.is_empty() {
+        true => format!("{stem}-finished.{end}"),
+        false => format!("{stem}-refused.{end}"),
+    };
+    let start = std::time::Instant::now();
+    let f = call(&name).map_err(|e| format!("{e}\n  hint: {ours} is as it was"))?;
+    let took = start.elapsed().as_secs_f64();
+    let to = name(&f);
+    if f.changed.is_empty() {
+        println!(
+            "wrote {to}: finished by an image model, {took:.0} s; nothing seen to move or change"
+        );
+        return Ok(());
+    }
+    println!("refused, use {ours}: the image model changed the design ({to}, {took:.0} s)");
+    for c in f.changed.iter().take(3) {
+        println!("  {c}");
+    }
+    if f.changed.len() > 3 {
+        println!("  and {} more", f.changed.len() - 3);
+    }
+    let other = match m.name {
+        "fast" => "fine",
+        _ => "fast",
+    };
+    let from = match from {
+        true => format!(" --from {ours}"),
+        false => String::new(),
+    };
+    println!("  hint: look at both; another call: --finish {other}{from}");
     Ok(())
+}
+
+/// `render --shot … --finish fast`: our picture, or one rendered before, and then the finish.
+fn finished_shot(
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+    shot: &bimowl_core::model::Shot,
+    (q, bare): (bimowl_render::Quality, bool),
+    blender: &std::path::Path,
+    out: &str,
+    args: &[String],
+) -> Result<(), String> {
+    use bimowl_finish::Kind;
+    use bimowl_render::{Want, take};
+    let Some(m) = finisher(args)? else {
+        return Ok(());
+    };
+    let start = std::time::Instant::now();
+    let there = flag(args, "--from");
+    let given = there.map(|f| std::fs::read(f).map_err(|e| format!("cannot read {f}: {e}")));
+    let given = given.transpose()?;
+    let want = match given {
+        Some(_) => Want::Only,
+        None => Want::Too,
+    };
+    let (made, things) = take(p, g, shot, q, bare, blender, Some(want))?;
+    if let Some(b) = &made {
+        write_file(out, b)?;
+        println!("wrote {out}: {:.0} s", start.elapsed().as_secs_f64());
+    }
+    let (Some(picture), Some(things)) = (given.or(made), things) else {
+        return Err("Blender wrote no picture".into());
+    };
+    let kind = match shot.stand {
+        bimowl_core::model::Stand::Around { .. } => Kind::Outside,
+        _ => Kind::Room,
+    };
+    finished(m, (there.unwrap_or(out), true), |file| {
+        let f = bimowl_finish::finish(&picture, &things, kind, [255; 3], m, blender)?;
+        write_file(&file(&f), &f.picture)?;
+        Ok(f)
+    })
 }
 
 /// One line per camera and per path.

@@ -59,3 +59,11 @@
 - Decision: D-121; step 02g split into 02ga (things) and 02gb (light, camera, cloth)
 - Fixed: pictures showed bare masonry and concrete where `finish` names floor and walls
 - Open: `furnish` does not use the new shapes yet (02h); art and pendants are not checked against columns or doors that open; wall coats only on straight room edges with a wall behind
+
+### phase-12/02gb-interior-light — done (8dad489)
+- What exists: render `room.py` (`dress`, `soft`, `curtain`, `leaves`, `laid`, `portals`; joined before render.py) and `room.rs` (`room`: pieces as blocks, boards, tiles); render.py `metered`, `spots`; `render --bare`; `finish … skirting <m>` (coat, takeoff in m, `map … on skirting`, IFC SKIRTINGBOARD); `shot … in <room> from <door>`, lens by the depth of the room, eye 1200
+- Next step will use: colours of `stuff(…)` in room.py (cushions, throw, books, clay) and the looks of pieces: a style sets both
+- Run: `bimowl render examples/house --shot living --draft -o living.png` (drafts of 8 rooms: 18 to 36 s each on 4 cores)
+- Decision: D-122 (dressing is only in stills; no new light words)
+- Fixed: a wall finish looked stained inside; the exposure of rooms was one fixed number per mood
+- Open: films keep the plain blocks; the ceiling edge (cove) is not made; the mirror and screens are not in the model; a camera corner may be full of furniture (W0511 tells); doors and desks are still plain

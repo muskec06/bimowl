@@ -27,6 +27,11 @@ link, download or distribute either. Its own tests build LibreDWG in CI and use 
 installed it. bimowl does not contain, link or distribute Blender. The script it runs there is
 `crates/bimowl-render/src/render.py`, under the AGPL like the rest of this repository.
 
+## Google Gemini
+
+`bimowl render --finish` sends a finished picture to Google Gemini with the user's own key, under the agreement the user
+has with Google. bimowl does nothing of the kind unless asked for by that word (docs/FINISH.md).
+
 ## Textures, trees and skies
 
 `bimowl assets fetch` downloads the texture packs listed in `assets/looks.txt` from ambientCG,

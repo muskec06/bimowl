@@ -475,6 +475,7 @@ Meaning of the clauses:
   exposure itself and shows furniture softer than the blocks of the model, boards and tiles with joints
   (floors with `texture wood`, materials with `tile` in the name), and small things that are only in the
   picture: cushions, books, a mirror over a basin, a screen on a desk. `render --bare` leaves these out.
+  `render --finish` may send the result to an image model of yours: docs/FINISH.md.
   In a room `look nw` stands in the opposite corner and `from <door>` in a door, looking across; a
   shot that names no `lens` gets 18 to 32 mm by the depth of the room. Films keep the plain blocks.
   Verticals stay vertical, unless `eye` is above the building: then it looks down. `sun` is month-day
