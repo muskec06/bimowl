@@ -85,6 +85,7 @@ template flat
   # by a wall (`on`, `along`), by a piece written before it, or `centre`; never coordinates
   # a first layout by itself: bimowl furnish <model> living --for 4 --write
   furnish living: SOFA3 on west as sofa, coffee-table before sofa, armchair x2 beside coffee-table
+  furnish living: panel along west, curtain along east, floor-lamp beside sofa north
   furnish bath: bath on north from west 0, toilet on east from south 300, basin on west
 template roof
   slab S20 within A/1 .. B/3

@@ -546,6 +546,23 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
     })
 }
 
+/// What rooms wear on floor and walls, added to the shapes of their spaces.
+pub fn finishes(p: &Project, g: &Geometry, shapes: &mut Vec<Shape>) {
+    for (i, coats) in bimowl_geom::finishes::coats(p, g) {
+        let coats = coats.into_iter();
+        let coats = coats.map(|c| (c.material, c.solids.iter().map(solid).collect::<Vec<_>>()));
+        let id = &g.items[i].id;
+        match shapes.iter_mut().find(|s| s.id == *id) {
+            Some(s) => s.parts.extend(coats),
+            None => shapes.push(Shape {
+                id: id.clone(),
+                kind: Kind::Space,
+                parts: coats.collect(),
+            }),
+        }
+    }
+}
+
 /// Render shapes of the site: ground, streets and neighbours.
 pub fn site(p: &Project, g: &Geometry) -> Vec<Shape> {
     let bodies = bimowl_geom::site::site(p, g).into_iter();

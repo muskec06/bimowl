@@ -3,6 +3,7 @@
 //! Where the pieces of `furnish` stand and what they are made of. A room is what its walls leave
 //! free; a piece goes by a wall of it or by another piece, and has a back and a front.
 
+use crate::layers::Slabs;
 use crate::{Item, Mm, Part, Point2, Prism, Profile, dist};
 use bimowl_core::model::{ElementData, Kind, Look, Piece, PiecePlace, PieceType, Project, Types};
 use std::collections::HashMap;
@@ -12,6 +13,16 @@ const TOL: Mm = 1.0;
 const LOW: Mm = 300.0;
 /// Table a seat takes, with the elbows.
 const ELBOWS: Mm = 600.0;
+/// Middle of a picture, and the least under one (mm).
+const EYES: Mm = 1500.0;
+const OVER_SOFA: Mm = 900.0;
+/// Under a lamp that hangs over a table (mm).
+const HANGS: Mm = 1600.0;
+/// Open curtain beside a window, and how much of it covers the glass (mm).
+const CLOTH: Mm = 420.0;
+const LAP: Mm = 80.0;
+/// A window belongs to the curtain if its wall is this near (mm).
+const WALL: Mm = 600.0;
 
 /// The floor under a piece.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -146,7 +157,13 @@ pub fn wall(room: &[Point2], side: Look) -> Option<(Point2, Point2, Mm)> {
 
 /// How far a piece usually keeps from the one it goes by.
 fn usual(piece: PieceType, by: PieceType) -> Mm {
-    match (piece.shape, by.shape) {
+    // a low round table is a coffee table
+    let shape = |t: PieceType| match t.shape {
+        "round-table" if t.height < 600.0 => "coffee-table",
+        "round-table" => "table",
+        s => s,
+    };
+    match (shape(piece), shape(by)) {
         ("chair", _) if by.table() => 50.0,
         ("coffee-table", _) => 400.0,
         (_, "coffee-table") => 400.0,
@@ -246,6 +263,15 @@ fn stand(
                 depth,
             })
         }
+        PiecePlace::Over { .. } => {
+            let (f, _) = by.ok_or_else(gone)?;
+            Ok(Frame {
+                back: f.at(0.0, (f.depth - depth) / 2.0),
+                front: f.front,
+                width,
+                depth,
+            })
+        }
         PiecePlace::Beside { side, nth, .. } => {
             let (f, of) = by.ok_or_else(gone)?;
             let gap = x.gap.unwrap_or_else(|| usual(t, of));
@@ -333,10 +359,46 @@ fn middle(p: &[Point2]) -> Option<Point2> {
     (a.abs() > TOL).then(|| Point2::new(o.x + x / (3.0 * a), o.y + y / (3.0 * a)))
 }
 
+fn ring_of(p: &Project, items: &[Item], level: &str, room: &str) -> Vec<Point2> {
+    let here = |j: &(usize, &bimowl_core::model::Element)| {
+        j.1.kind() == Kind::Space && j.1.level == level && j.1.name == room
+    };
+    let space = p.elements.iter().enumerate().find(here);
+    space.map_or_else(Vec::new, |(j, _)| clear(items, &items[j]))
+}
+
+/// Moves a piece at a wall off what lines the wall behind it.
+fn before<'a>(f: &mut Frame, x: &Piece, linings: impl Iterator<Item = &'a Frame>) {
+    if !matches!(x.place, PiecePlace::On { .. } | PiecePlace::Along { .. }) {
+        return;
+    }
+    let mut off: Mm = 0.0;
+    for l in linings.filter(|l| dot(l.front, f.front) > 0.99) {
+        let d = Point2::new(f.back.x - l.back.x, f.back.y - l.back.y);
+        let (along, out) = (dot(d, l.right()).abs(), dot(d, l.front));
+        if along < (l.width + f.width) / 2.0 - TOL && (-TOL..l.depth).contains(&out) {
+            off = off.max(l.depth - out);
+        }
+    }
+    f.back = go(f.back, f.front, off);
+}
+
 /// The place of every piece, by the number of its element, or why it has none.
 pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)> {
     let mut rooms: HashMap<(&str, &str), Vec<Point2>> = HashMap::new();
     let mut done: HashMap<(&str, &str), (Frame, PieceType)> = HashMap::new();
+    // what lines a wall counts wherever it is written
+    let mut linings: Vec<((&str, &str), Frame)> = Vec::new();
+    for e in &p.elements {
+        if let ElementData::Piece(x) = &e.data
+            && let Some(t) = p.types.piece(&x.piece_type).filter(PieceType::lining)
+        {
+            let key = (e.level.as_str(), x.room.as_str());
+            let room = rooms.entry(key);
+            let room = room.or_insert_with(|| ring_of(p, items, key.0, key.1));
+            linings.extend(stand(x, t, room, None).ok().map(|f| (key, f)));
+        }
+    }
     let mut out = Vec::new();
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Piece(x) = &e.data else {
@@ -346,15 +408,14 @@ pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)
             continue;
         };
         let level = e.level.as_str();
-        let room = rooms.entry((level, &x.room)).or_insert_with(|| {
-            let here = |j: &(usize, &bimowl_core::model::Element)| {
-                j.1.kind() == Kind::Space && j.1.level == level && j.1.name == x.room
-            };
-            let space = p.elements.iter().enumerate().find(here);
-            space.map_or_else(Vec::new, |(j, _)| clear(items, &items[j]))
-        });
+        let room = rooms.entry((level, &x.room));
+        let room = room.or_insert_with(|| ring_of(p, items, level, &x.room));
         let by = x.place.of().and_then(|of| done.get(&(level, of)).copied());
-        let at = stand(x, t, room, by);
+        let mut at = stand(x, t, room, by);
+        if let (Ok(f), false) = (&mut at, t.lining()) {
+            let mine = linings.iter().filter(|l| l.0 == (level, x.room.as_str()));
+            before(f, x, mine.map(|l| &l.1));
+        }
         if let Ok(f) = &at {
             done.insert((level, &e.name), (*f, t));
         }
@@ -406,6 +467,23 @@ impl Maker<'_> {
         self.add(material, true, Profile::poly(self.f.rect(x, y)), z);
     }
 
+    /// A strip of cloth in folds between `x`, none quite like the next.
+    fn cloth(&mut self, x: Span, z: Span) {
+        let depth = self.f.depth;
+        let n = ((x.1 - x.0) / 8.0).round().max(4.0) as usize;
+        let fold = |i: usize| {
+            let at = x.0 + (x.1 - x.0) * i as f64 / n as f64;
+            let turn = at * std::f64::consts::TAU / 82.0 + 0.9 * (at / 130.0).sin();
+            let wide = depth * (0.27 + 0.07 * (at / 97.0).sin());
+            (at, depth / 2.0 + wide * turn.sin())
+        };
+        let there = (0..=n).map(|i| (fold(i), 0.0));
+        let back = (0..=n).rev().map(|i| (fold(i), 6.0));
+        let ring = there.chain(back).map(|((x, y), d)| self.f.at(x, y + d));
+        let ring = Profile::poly(ring.collect());
+        self.add("sheer", false, ring, z);
+    }
+
     fn disc(&mut self, material: &str, at: (Mm, Mm), radius: Mm, z: Span) {
         let center = self.f.at(at.0, at.1);
         self.add(material, true, Profile::Circle { center, radius }, z);
@@ -418,6 +496,12 @@ impl Maker<'_> {
                 self.extra(material, x, y, (0.0, z1));
             }
         }
+    }
+
+    /// A cylinder of the stuff the type's `look` may change.
+    fn round(&mut self, material: &str, at: (Mm, Mm), radius: Mm, z: Span) {
+        let center = self.f.at(at.0, at.1);
+        self.add(material, false, Profile::Circle { center, radius }, z);
     }
 
     /// Cushions side by side, a finger apart.
@@ -444,8 +528,91 @@ impl Maker<'_> {
     }
 }
 
-/// The parts of a piece on the floor at `z`.
-pub fn parts(t: &PieceType, f: &Frame, z: Mm) -> Vec<Part> {
+/// What a room does to the pieces in it.
+#[derive(Debug, Clone)]
+pub struct Around {
+    /// Height of the floor.
+    pub floor: Mm,
+    /// From there to the ceiling.
+    pub height: Mm,
+    /// Outlines of the windows of the level.
+    pub windows: Vec<Vec<Point2>>,
+}
+
+/// What the rooms with furniture are like, each looked at once.
+#[derive(Default)]
+pub struct Rooms(HashMap<(String, String), Around>);
+
+impl Rooms {
+    pub fn of(&mut self, p: &Project, items: &[Item], level: &str, room: &str) -> &Around {
+        let key = (level.to_string(), room.to_string());
+        self.0.entry(key).or_insert_with(|| {
+            let on = |e: &&(usize, &bimowl_core::model::Element)| e.1.level == level;
+            let all: Vec<_> = p.elements.iter().enumerate().collect();
+            let space = all.iter().filter(on);
+            let mut space = space.filter(|e| e.1.kind() == Kind::Space && e.1.name == room);
+            let space = space.next().map(|e| &items[e.0]);
+            let floor = p.level(level).map_or(0.0, |l| l.elevation);
+            let ceiling = space.and_then(|s| {
+                let low = s.parts.iter().flat_map(|x| &x.solids).map(|s| s.z0 - floor);
+                low.reduce(Mm::min)
+            });
+            let slab = || space.map(|s| Slabs::new(p, items).headroom(level, s));
+            let windows = all.iter().filter(on);
+            let windows = windows.filter(|e| e.1.kind() == Kind::Window);
+            let windows = windows.filter_map(|e| match &items[e.0].solids.first()?.profile {
+                Profile::Polygon { outer, .. } => Some(outer.clone()),
+                Profile::Circle { .. } => None,
+            });
+            Around {
+                floor,
+                height: ceiling.or_else(slab).unwrap_or(0.0),
+                windows: windows.collect(),
+            }
+        })
+    }
+}
+
+impl Around {
+    /// The windows behind a piece at a wall, along its back.
+    fn behind(&self, f: &Frame) -> Vec<Span> {
+        let local = |q: &Point2| {
+            let d = Point2::new(q.x - f.back.x, q.y - f.back.y);
+            (dot(d, f.right()), dot(d, f.front))
+        };
+        let mut out = Vec::new();
+        for w in &self.windows {
+            let (mut x, mut y) = ((Mm::MAX, Mm::MIN), (Mm::MAX, Mm::MIN));
+            for (u, v) in w.iter().map(local) {
+                x = (x.0.min(u), x.1.max(u));
+                y = (y.0.min(v), y.1.max(v));
+            }
+            let at_wall = y.0 > -WALL && y.1 < f.depth && x.1 - x.0 > y.1 - y.0;
+            if at_wall && x.0 < f.width / 2.0 && x.1 > -f.width / 2.0 {
+                out.push(x);
+            }
+        }
+        out.sort_by(|a, b| a.0.total_cmp(&b.0));
+        out
+    }
+}
+
+/// From where to where a piece reaches over the floor.
+fn heights(t: &PieceType, room: Mm) -> Span {
+    match t.shape {
+        "art" => {
+            let z = (EYES - t.height / 2.0).max(OVER_SOFA);
+            (z, z + t.height)
+        }
+        "pendant" => (HANGS, HANGS + t.height),
+        _ if t.lining() => (0.0, t.height.min(room)),
+        _ => (0.0, t.height),
+    }
+}
+
+/// The parts of a piece.
+pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
+    let z = room.floor;
     let mut m = Maker {
         f,
         z,
@@ -581,18 +748,139 @@ pub fn parts(t: &PieceType, f: &Frame, z: Mm) -> Vec<Part> {
             m.disc("steel", (0.0, d / 2.0), 45.0, (40.0, 43.0));
             m.extra("glass", all, (d - 10.0, d), (40.0, h));
         }
+        "round-table" => {
+            let r = w.min(d / 2.0);
+            let mid = (0.0, d / 2.0);
+            if h < 600.0 {
+                m.round("stone", mid, r, (20.0, h));
+                m.disc("membrane", mid, r - 30.0, (0.0, 20.0));
+            } else {
+                m.round("wood", mid, r, (h - 35.0, h));
+                m.disc("steel", mid, (r * 0.12).max(40.0), (20.0, h - 35.0));
+                m.disc("steel", mid, r * 0.55, (0.0, 20.0));
+            }
+        }
+        "floor-lamp" => {
+            let (r, mid) = (w.min(d / 2.0), (0.0, d / 2.0));
+            let shade = (h * 0.18).max(200.0).min(h / 2.0);
+            m.disc("steel", mid, r * 0.8, (0.0, 20.0));
+            m.disc("steel", mid, 11.0, (20.0, h - shade + 20.0));
+            m.round("shade", mid, r, (h - shade, h));
+        }
+        "pendant" => {
+            let (r, mid) = (w.min(d / 2.0), (0.0, d / 2.0));
+            let (a, b) = heights(t, room.height);
+            m.disc("steel", mid, 5.0, (b, room.height.max(b)));
+            m.round("shade", mid, r, (a, b));
+        }
+        "plant" => {
+            let (r, mid) = (w.min(d / 2.0), d / 2.0);
+            let pot = (h * 0.32).min(420.0);
+            m.disc("clay", (0.0, mid), r * 0.62, (0.0, pot));
+            m.disc("earth", (0.0, mid), r * 0.56, (pot, pot + 4.0));
+            // upright leaves, the inner ones taller
+            for i in 0..22 {
+                let k = f64::from(i) / 22.0;
+                let (s, c) = (2.4 * f64::from(i)).sin_cos();
+                let (x, y) = (r * 0.5 * k.sqrt() * c, mid + r * 0.5 * k.sqrt() * s);
+                let half = 26.0 + 9.0 * (1.7 * f64::from(i)).sin();
+                let leaf = [(1.0, 0.0), (0.0, 0.13), (-1.0, 0.0), (0.0, -0.13)];
+                let leaf = leaf.map(|(u, v)| {
+                    let (u, v) = (u * half, v * half);
+                    m.f.at(x - u * s - v * c, y + u * c - v * s)
+                });
+                let top = h - (h - pot) * (0.1 + 0.55 * k) + 60.0 * (3.1 * f64::from(i)).sin();
+                let top = top.clamp(pot + 100.0, h);
+                m.add("leaf", true, Profile::poly(leaf.to_vec()), (pot, top));
+            }
+        }
+        "art" => {
+            let (a, b) = heights(t, room.height);
+            for (x, z) in [
+                (all, (a, a + 18.0)),
+                (all, (b - 18.0, b)),
+                ((-w, 18.0 - w), (a + 18.0, b - 18.0)),
+                ((w - 18.0, w), (a + 18.0, b - 18.0)),
+            ] {
+                m.main("wood", x, (0.0, d), z);
+            }
+            let (inner, tall) = ((18.0 - w, w - 18.0), b - a);
+            m.extra("paper", inner, (0.0, 12.0), (a + 18.0, b - 18.0));
+            // two plain fields of colour
+            let field = |k: (f64, f64)| (a + tall * k.0, a + tall * k.1);
+            m.extra(
+                "clay",
+                (-w * 0.5, w * 0.15),
+                (12.0, 13.0),
+                field((0.3, 0.72)),
+            );
+            m.extra(
+                "leaf",
+                (-w * 0.1, w * 0.5),
+                (12.0, 14.0),
+                field((0.22, 0.46)),
+            );
+        }
+        "panel" => {
+            let h = heights(t, room.height).1;
+            m.extra("membrane", all, (0.0, 12.0), (0.0, h));
+            // slats 32 wide, a little more or less apart so that they end with the wall
+            let n = ((2.0 * w - 32.0) / 52.0).round().max(1.0);
+            let step = (2.0 * w - 32.0) / n;
+            for i in 0..=n as usize {
+                let x = -w + step * i as f64;
+                m.main("wood", (x, x + 32.0), (12.0, d), (0.0, h - 60.0));
+            }
+            m.extra(
+                "light",
+                (20.0 - w, w - 20.0),
+                (12.0, 20.0),
+                (h - 45.0, h - 25.0),
+            );
+        }
+        "curtain" => {
+            let h = heights(t, room.height).1;
+            let mut cloth: Vec<Span> = Vec::new();
+            let mut add = |a: Mm, b: Mm| {
+                let (a, b) = (a.max(-w), b.min(w));
+                match cloth.last_mut() {
+                    // two that meet are one
+                    Some(last) if a < last.1 => last.1 = last.1.max(b),
+                    _ if b - a > 60.0 => cloth.push((a, b)),
+                    _ => {}
+                }
+            };
+            let windows = room.behind(f);
+            for (a, b) in &windows {
+                add(a - CLOTH, a + LAP);
+                add(b - LAP, b + CLOTH);
+            }
+            if windows.is_empty() {
+                add(-w, w);
+            }
+            for x in cloth {
+                m.cloth(x, (12.0, h - 25.0));
+            }
+            m.extra(
+                "steel",
+                all,
+                (d / 2.0 - 12.0, d / 2.0 + 12.0),
+                (h - 25.0, h),
+            );
+        }
         _ => m.main("carpet", all, (0.0, d), (0.0, h)),
     }
     m.parts
 }
 
 /// The whole of a piece as a box, for whatever keeps clear of it.
-pub fn body(t: &PieceType, f: &Frame, z: Mm) -> Prism {
+pub fn body(t: &PieceType, f: &Frame, floor: Mm, height: Mm) -> Prism {
     let w = f.width / 2.0;
+    let (z0, z1) = heights(t, height);
     Prism {
         profile: Profile::poly(f.rect((-w, w), (0.0, f.depth))),
-        z0: z,
-        z1: z + t.height,
+        z0: floor + z0,
+        z1: floor + z1,
     }
 }
 
@@ -602,6 +890,10 @@ pub fn material(types: &Types, name: &str) -> &'static str {
         "sofa" | "armchair" | "chair" | "bed" => "fabric",
         "toilet" | "basin" | "bath" | "shower" => "ceramic",
         "rug" => "carpet",
+        "curtain" => "sheer",
+        "round-table" => "stone",
+        "floor-lamp" | "pendant" => "shade",
+        "plant" => "leaf",
         _ => "wood",
     }
 }

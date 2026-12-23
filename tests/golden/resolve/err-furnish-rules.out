@@ -3,5 +3,5 @@ err-furnish-rules.bimowl:6:1 error E0102 a second rule for the same passage
 err-furnish-rules.bimowl:7:31 warning W0005 no space is a cellar
   hint: uses: corridor
 err-furnish-rules.bimowl:9:30 error E0104 unknown piece type "pantry"
-  hint: piece types: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug
+  hint: piece types: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain
 2 errors, 1 warning

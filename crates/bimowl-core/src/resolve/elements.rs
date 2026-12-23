@@ -2639,6 +2639,7 @@ pub(super) fn dump(p: &Project) -> String {
                     PiecePlace::Along { side } => format!("along {}", side.name()),
                     PiecePlace::Centre { look } => format!("centre look {}", look.name()),
                     PiecePlace::Before { of } => format!("before {of}"),
+                    PiecePlace::Over { of } => format!("over {of}"),
                     PiecePlace::Beside { of, side, nth } => {
                         let side = side.map_or(["left", "right"][*nth as usize & 1], |s| s.name());
                         format!("beside {of} {side}")

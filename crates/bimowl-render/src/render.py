@@ -172,6 +172,30 @@ for name in job["edges"]:
     if material:
         edge(material)
 
+def sheer(material):
+    """Thin cloth: half of the light goes through and spreads."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = principled(material)
+    through, mix = nodes.new("ShaderNodeBsdfTranslucent"), nodes.new("ShaderNodeMixShader")
+    through.inputs["Color"].default_value = shader.inputs["Base Color"].default_value
+    links.new(shader.outputs[0], mix.inputs[1])
+    links.new(through.outputs[0], mix.inputs[2])
+    out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
+    links.new(mix.outputs[0], out.inputs["Surface"])
+
+
+if bpy.data.materials.get("sheer"):
+    sheer(bpy.data.materials["sheer"])
+
+shining = []
+# a strip of light is small and bright, a shade large and mild
+for name, power in (("light", 1.2), ("shade", 0.22)):
+    material = bpy.data.materials.get(name)
+    if material:
+        socket = principled(material).inputs
+        socket["Emission Color"].default_value = (1.0, 0.62, 0.32, 1.0)
+        shining.append((socket["Emission Strength"], power))
+
 rain = []
 
 
@@ -353,6 +377,8 @@ def light(frame):
     at = frame["sun"]
     for put, strength, power in lamps:
         put.hide_render = not frame["lamps"]
+        strength.default_value = frame["lamps"] * power
+    for strength, power in shining:
         strength.default_value = frame["lamps"] * power
     for wet in rain:
         wet.default_value = frame["wet"]

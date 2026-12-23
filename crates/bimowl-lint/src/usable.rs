@@ -16,7 +16,9 @@ mod trial;
 pub use trial::{Gap, Trial};
 
 use crate::{free, overlap};
-use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, PiecePlace, Point2, Project};
+use bimowl_core::model::{
+    ElementData, Kind, Mm, OpeningHost, PiecePlace, PieceType, Point2, Project,
+};
 use bimowl_geom::doors::leaves;
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::poly::inside;
@@ -55,6 +57,11 @@ fn front(shape: &str) -> Mm {
         "wardrobe" => 500.0,
         _ => 0.0,
     }
+}
+
+/// Takes no floor, so nothing stands in it and one walks by.
+fn flat(shape: &str) -> bool {
+    PieceType::built_in(shape).is_some_and(|t| t.flat())
 }
 
 /// Something that stands on the floor.
@@ -337,10 +344,39 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
                 "`from <side> <mm>` moves it along its wall, `gap <mm>` off it; or a smaller type";
             warn(x.at, "W0541", msg, hint);
         }
-        if x.shape == "rug" {
+        if matches!(x.shape, "panel" | "art") {
+            // what is fixed to a wall must leave its doors and windows free
+            let strip = |h: &Hole| {
+                let c = Point2::new(-h.across.y, h.across.x);
+                let half = h
+                    .ring
+                    .iter()
+                    .map(|q| ((q.x - h.middle.x) * c.x + (q.y - h.middle.y) * c.y).abs());
+                let half = half.fold(0.0, Mm::max);
+                let at = |u: Mm, v: Mm| go(go(h.middle, c, u), h.across, v);
+                let out = h.half + 60.0;
+                vec![
+                    at(-half, -out),
+                    at(half, -out),
+                    at(half, out),
+                    at(-half, out),
+                ]
+            };
+            let behind = |h: &&Hole| {
+                let s = &g.items[h.of].solids[0];
+                s.z0 < body.z1 - SKIN && s.z1 > body.z0 + SKIN && overlap(&x.ring, &strip(h))
+            };
+            if let Some(h) = on.holes.iter().find(behind) {
+                let msg = format!("{} covers {}", id(x.at), id(h.of));
+                let hint =
+                    "another wall, or `on <side> from <end> <mm>` with a type of its own size";
+                warn(x.at, "W0541", msg, hint);
+            }
+        }
+        if flat(x.shape) {
             continue;
         }
-        for y in on.pieces[..k].iter().filter(|y| y.shape != "rug") {
+        for y in on.pieces[..k].iter().filter(|y| !flat(y.shape)) {
             if hits(&y.ring) {
                 wrong.extend([x.at, y.at]);
                 let msg = format!("{} stands in {}", id(x.at), id(y.at));
@@ -385,7 +421,7 @@ fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
                 .iter()
                 .filter(|b| p.elements[b.of].kind() == Kind::Column);
             let columns = columns.map(|b| (b.of, &b.ring));
-            let pieces = on.pieces.iter().filter(|x| x.shape != "rug");
+            let pieces = on.pieces.iter().filter(|x| !flat(x.shape));
             let mut all = columns.chain(pieces.map(|x| (x.at, &x.ring)));
             let hit = all.find(|(_, r)| near(&me, &extent(r)) && overlap(&sweep, r));
             if let Some((of, _)) = hit {
@@ -447,7 +483,7 @@ fn fronts(p: &Project, on: &Level, wrong: &[usize], warn: &mut Warn) {
         };
         let me = extent(&[strip(0, need), strip(n, need)].concat());
         let built = on.built.iter().map(|b| (b.of, &b.ring));
-        let loose = |y: &&Stands| y.at != x.at && y.shape != "rug" && (chair || y.shape != "chair");
+        let loose = |y: &&Stands| y.at != x.at && !flat(y.shape) && (chair || y.shape != "chair");
         let pieces = on.pieces.iter().filter(loose).map(|y| (y.at, &y.ring));
         let close: Vec<_> = built
             .chain(pieces)
@@ -649,7 +685,8 @@ fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, tel
         let d = x.frame.depth;
         // one opens these from the front; to the others one may come from any side
         let ring = match x.shape {
-            "rug" | "coffee-table" | "nightstand" => continue,
+            "coffee-table" | "nightstand" | "round-table" | "floor-lamp" | "plant" => continue,
+            s if flat(s) => continue,
             "kitchen" | "wardrobe" | "shelf" | "lowboard" | "toilet" | "basin" | "shower" => {
                 vec![x.frame.at(-w, d), x.frame.at(w, d)]
             }
@@ -677,7 +714,7 @@ fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, tel
     let pieces = on
         .pieces
         .iter()
-        .filter(|x| x.shape != "rug" && close(&x.ring));
+        .filter(|x| !flat(x.shape) && close(&x.ring));
     let bodies: Vec<(usize, &[Point2])> = built
         .map(|b| (b.of, b.ring.as_slice()))
         .chain(pieces.map(|x| (x.at, x.ring.as_slice())))

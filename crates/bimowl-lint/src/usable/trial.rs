@@ -141,7 +141,7 @@ impl Trial {
             });
             let id = self.p.elements[at].id();
             let mut item = Item::empty(id, Kind::Piece);
-            item.solids = vec![furniture::body(&t, &frame, self.on.z)];
+            item.solids = vec![furniture::body(&t, &frame, self.on.z, Mm::MAX)];
             self.g.items.push(item);
             out.push((frame, t));
         }

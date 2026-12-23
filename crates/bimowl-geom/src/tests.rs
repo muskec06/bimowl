@@ -462,6 +462,85 @@ fn furnished(line: &str) -> (Project, Geometry) {
     (p, g)
 }
 
+/// What hangs or lines a wall: a curtain opens at the windows, a sofa stands before a panel, a
+/// lamp hangs over its table; and the coats of `finish` leave doors and windows free.
+#[test]
+fn a_room_is_dressed() {
+    let p = project(
+        "building \"F\"\ngrid x A B at 0 5000\ngrid y 1 2 at 0 5000\nlevel L0 at 0 use t\n\
+         level L1 at 3000 use r\ntype wall W20 thickness 200 material masonry\n\
+         type slab S20 thickness 200 material concrete\ntype door D90 size 900x2100\n\
+         type window F18 size 1800x1500 sill 900\n\
+         finish living floor wood walls plaster ceiling board drop 300\n\
+         template r\n  slab S20 within A/1 .. B/2\ntemplate t\n  slab S20 within A/1 .. B/2\n  \
+         wall W20 along 1, 2 from A to B\n  wall W20 along A, B from 1 to 2\n  \
+         door D90 on 1 between A and B\n  window F18 on B between 1 and 2\n  \
+         space living within A/1 .. B/2 as living\n  \
+         furnish living: curtain along east, sofa on west, panel along west, \
+         table centre, pendant over table, art on north, floor-lamp on north from west 300, \
+         plant on north from east 300, round-table before sofa\n",
+    );
+    let g = build(&p);
+    let it = |n: &str| g.get(&id(&format!("L0/piece/living.{n}"))).unwrap();
+    let bx = |n: &str| corners(&it(n).solids[0]);
+    // open: cloth on both sides of the glass, which lies from 1600 to 3400
+    let cloth = it("curtain").parts.iter().find(|x| x.material == "sheer");
+    let cloth: Vec<_> = cloth.unwrap().solids.iter().map(corners).collect();
+    assert_eq!(cloth.len(), 2);
+    let ys = |b: &(Point2, Point2)| (b.0.y.round(), b.1.y.round());
+    let mut at: Vec<_> = cloth.iter().map(ys).collect();
+    at.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert_eq!(at, [(1180.0, 1680.0), (3320.0, 3820.0)]);
+    // it ends under the ceiling: 3000 less the slab, 300 and the board
+    let top = it("curtain").solids[0].z1;
+    assert!((2480.0..=2500.0).contains(&top), "{top}");
+    assert_eq!(bx("sofa").0.x, 150.0);
+    assert_eq!(bx("panel").0.x, 100.0);
+    let mid = |n: &str| (bx(n).0.x + bx(n).1.x, bx(n).0.y + bx(n).1.y);
+    assert_eq!(mid("pendant"), mid("table"));
+    assert!(it("pendant").solids[0].z0 >= 1600.0);
+    assert_eq!(it("art").solids[0].z0, 1050.0);
+    for n in [
+        "floor-lamp",
+        "plant",
+        "round-table",
+        "art",
+        "panel",
+        "pendant",
+    ] {
+        assert!(!it(n).parts.is_empty(), "{n}");
+        for s in it(n).parts.iter().flat_map(|x| &x.solids) {
+            assert!(s.z0 < s.z1 && s.profile.area() > 0.0, "{n}");
+        }
+    }
+
+    let coats = finishes::coats(&p, &g);
+    let (_, parts) = &coats[0];
+    let volume = |m: &str| {
+        let of = parts.iter().filter(|x| x.material == m);
+        of.flat_map(|x| &x.solids).map(Prism::volume).sum::<f64>() / 3e6
+    };
+    assert!((volume("wood") - 25.0).abs() < 0.01, "{}", volume("wood"));
+    // 4 x 4.8 m of wall, less the door and the window, and the 60 mm deep sides of these
+    let faces = 4.0 * 4.8 * (top / 1000.0) - 0.9 * 2.1 - 1.8 * 1.5;
+    let sides = 0.06 * (2.0 * 2.1 + 0.9 + 2.0 * (1.8 + 1.5));
+    let all = volume("plaster");
+    assert!((all - faces - sides).abs() < 0.1, "{all} {faces} {sides}");
+}
+
+/// Lowest and highest corner in plan.
+fn corners(s: &Prism) -> (Point2, Point2) {
+    let Profile::Polygon { outer, .. } = &s.profile else {
+        panic!("a circle");
+    };
+    let low = |f: fn(&Point2) -> f64| outer.iter().map(f).fold(f64::MAX, f64::min);
+    let high = |f: fn(&Point2) -> f64| outer.iter().map(f).fold(f64::MIN, f64::max);
+    (
+        Point2::new(low(|q| q.x), low(|q| q.y)),
+        Point2::new(high(|q| q.x), high(|q| q.y)),
+    )
+}
+
 #[test]
 fn furniture_stands_by_walls_and_by_pieces() {
     let (p, g) = furnished(

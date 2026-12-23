@@ -748,6 +748,11 @@ fn rooms_can_be_used() {
             "furnish bath: basin on south from east 300",
         ),
         (
+            "furnish living: panel along east",
+            "W0541 L0/piece/living.panel covers L0/door/",
+            "furnish living: panel along west, sofa on west, curtain along north",
+        ),
+        (
             "column C40 at A/1+(2500,2500) as mid\n  furnish living: table centre",
             "W0541 L0/piece/living.table stands in L0/column/mid",
             "column C40 at A/1+(4600,2500) as mid\n  furnish living: table centre",

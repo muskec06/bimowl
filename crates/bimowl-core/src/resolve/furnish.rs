@@ -13,7 +13,10 @@ impl PlacePat {
     /// The piece it goes by.
     fn of(&self) -> Option<&Name> {
         match self {
-            PlacePat::Before(n) | PlacePat::Beside(n, _) | PlacePat::Around(n) => Some(n),
+            PlacePat::Before(n)
+            | PlacePat::Beside(n, _)
+            | PlacePat::Around(n)
+            | PlacePat::Over(n) => Some(n),
             PlacePat::On(..) | PlacePat::Along(_) | PlacePat::Centre(_) => None,
         }
     }
@@ -34,6 +37,7 @@ impl PieceItem {
                 PlacePat::Along(side) => PiecePlace::Along { side: *side },
                 PlacePat::Centre(look) => PiecePlace::Centre { look: *look },
                 PlacePat::Before(n) => PiecePlace::Before { of: full(n) },
+                PlacePat::Over(n) => PiecePlace::Over { of: full(n) },
                 PlacePat::Beside(n, side) => PiecePlace::Beside {
                     of: full(n),
                     side: *side,

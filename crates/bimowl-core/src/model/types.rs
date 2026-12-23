@@ -250,7 +250,7 @@ pub struct RailingType {
 }
 
 /// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
-pub const PIECES: [(&str, [Mm; 3]); 17] = [
+pub const PIECES: [(&str, [Mm; 3]); 24] = [
     ("sofa", [2200.0, 950.0, 800.0]),
     ("armchair", [850.0, 850.0, 800.0]),
     ("coffee-table", [1100.0, 600.0, 400.0]),
@@ -268,6 +268,13 @@ pub const PIECES: [(&str, [Mm; 3]); 17] = [
     ("bath", [1700.0, 750.0, 580.0]),
     ("shower", [900.0, 900.0, 2000.0]),
     ("rug", [2400.0, 1700.0, 10.0]),
+    ("round-table", [900.0, 900.0, 350.0]),
+    ("floor-lamp", [360.0, 360.0, 1600.0]),
+    ("pendant", [450.0, 450.0, 260.0]),
+    ("plant", [500.0, 500.0, 1300.0]),
+    ("art", [700.0, 30.0, 900.0]),
+    ("panel", [2400.0, 50.0, 2700.0]),
+    ("curtain", [2400.0, 150.0, 2700.0]),
 ];
 
 /// A piece of furniture or sanitary ware.
@@ -301,7 +308,17 @@ impl PieceType {
 
     /// Whether seats turn to it.
     pub fn table(&self) -> bool {
-        ["table", "coffee-table", "desk"].contains(&self.shape)
+        ["table", "coffee-table", "desk", "round-table"].contains(&self.shape)
+    }
+
+    /// Takes no floor: a rug, or what is on a wall or hangs from the ceiling.
+    pub fn flat(&self) -> bool {
+        ["rug", "art", "panel", "curtain", "pendant"].contains(&self.shape)
+    }
+
+    /// Lines a wall, so that whatever stands there stands before it.
+    pub fn lining(&self) -> bool {
+        ["panel", "curtain"].contains(&self.shape)
     }
 
     /// Joined to water or drain.
@@ -380,6 +397,12 @@ impl Finish {
             "carpet" => ([120, 124, 132], 1.0, 0.0, 1.0),
             "fabric" => ([150, 148, 142], 1.0, 0.0, 1.0),
             "linen" => ([236, 233, 226], 1.0, 0.0, 1.0),
+            "sheer" => ([232, 226, 214], 1.0, 0.0, 1.0),
+            "leaf" => ([62, 88, 52], 0.5, 0.0, 1.0),
+            "paper" => ([240, 236, 226], 0.9, 0.0, 1.0),
+            "clay" => ([172, 96, 66], 0.9, 0.0, 1.0),
+            // both shine in pictures with lamps on
+            "light" | "shade" => ([255, 222, 178], 0.8, 0.0, 1.0),
             "ceramic" => ([246, 246, 244], 0.15, 0.0, 1.0),
             "stud" => ([150, 156, 162], 0.5, 1.0, 1.0),
             "wool" => ([222, 206, 140], 1.0, 0.0, 1.0),

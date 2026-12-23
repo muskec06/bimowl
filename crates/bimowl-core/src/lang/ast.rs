@@ -366,6 +366,7 @@ pub enum PlacePat {
     Before(Name),
     Beside(Name, Option<Look>),
     Around(Name),
+    Over(Name),
 }
 
 /// `rooms in flat along x [wall W10 [height 2400]]: bath 2400, hall rest min 1200`
@@ -793,6 +794,7 @@ impl Display for PieceItem {
             PlacePat::Beside(of, None) => write!(f, " beside {of}")?,
             PlacePat::Beside(of, Some(side)) => write!(f, " beside {of} {}", side.name())?,
             PlacePat::Around(of) => write!(f, " around {of}")?,
+            PlacePat::Over(of) => write!(f, " over {of}")?,
         }
         if let Some(g) = self.gap {
             write!(f, " gap {g}")?;

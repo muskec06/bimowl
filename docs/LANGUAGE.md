@@ -239,12 +239,18 @@ into rooms: into the space of that name, or the only one that ends in it (`livin
 | `before sofa` | in front of it; a seat turns round to face it (`chair before desk`) |
 | `beside bed [north]` | next to it, `x2` one on each side; seats beside a table turn to it |
 | `x6 around table` | the long sides first, then the ends |
+| `over table` | above its middle: `pendant over table` |
 
 `gap` is the distance to the wall or piece; the usual one is taken without it (400 before a sofa, 50 at
 a table). Pieces are called `<room>.<piece>` (`.1`, `.2` with `x2`, or the `as` name). Known pieces:
 sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk,
-toilet, basin, bath, shower, rug. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
+toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
 is one of your own: `size` is width x depth; `type piece sofa size 2600x950` changes the known one.
+A `panel` (upright slats with a line of light above) and a `curtain` line a wall up to the ceiling at
+most; what stands `on` or `along` that wall stands before them. A curtain hangs open beside each
+window of its wall, or closed where there is none. `art` hangs with its middle at 1500, a `pendant`
+1600 above the floor on a cord. `floor-lamp`, `pendant` and the line of a panel shine in pictures
+with `mood dusk` or `overcast`. A `round-table` under 600 high is a coffee table.
 They are in plans (layers A-FURN, P-FIXT), GLB, pictures, IFC and the takeoff (count), and bear and
 weigh nothing. IFC import leaves them out. Errors: E0111 no such room, E0142 no such piece before it
 in the room, or one removed that others go by; W0540 no place (no wall to that side, too many chairs):
@@ -254,7 +260,7 @@ such a piece is counted, but not drawn or exported.
 
 | Code | When | Default, and where it is from |
 | --- | --- | --- |
-| W0541 | a piece stands in a wall, a column, a stair or another piece, or reaches out of its room | pieces may touch; rugs lie under others |
+| W0541 | a piece stands in a wall, a column, a stair or another piece, or reaches out of its room | pieces may touch; rugs, art, panels, curtains and pendants take no floor, but a panel or art may not cover a door or window |
 | W0542 | a door leaf opens against a piece or a column | the leaf as the plan draws it |
 | W0543 | the way through a room, between its doors and to its pieces and windows, is too narrow | corridors 900 (NKBA kitchen guidelines: walkway 36 in), else 600 (bimowl's own guess) |
 | W0544 | too little free before a piece, or behind a chair that stands at a table or desk | kitchen 900 (the same 36 in); toilet, basin, bath, shower 530 (IRC R307.1: 21 in before a toilet or lavatory); wardrobe 500 (own guess); chair 240 (NKBA: 32 in from the table edge) |
@@ -390,7 +396,7 @@ Meaning of the clauses:
 - `finish <use>, … [floor <m>] [walls <m>] [ceiling <m> [drop <mm>]]`: areas from the room as drawn;
   `walls` where a wall that is not a curtain wall stands at its edge, up to the ceiling (`drop`
   below the slab above), less doors, windows and openings; floor and ceiling less slab openings. A
-  ceiling is also a body (12.5 mm) in GLB, preview and sections; all are IfcCovering of the room.
+  ceiling is also a body (12.5 mm) in GLB, preview and sections, and GLB and pictures show floor and walls as 3 mm coats; all are IfcCovering of the room.
   They have no load. W0005 a use no space has, W0526 a ceiling below a door or window head, or
   above the underside of a beam.
 - `site` lines set the building on a plot; none of it is an element, a quantity or a cost. A

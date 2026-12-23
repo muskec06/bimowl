@@ -2037,8 +2037,10 @@ fn piece(c: &mut Cursor) -> R<PieceItem> {
         PlacePat::Beside(of, to)
     } else if c.eat_word("around") {
         PlacePat::Around(c.name("a table of the room")?)
+    } else if c.eat_word("over") {
+        PlacePat::Over(c.name("a piece of the room")?)
     } else {
-        let e = c.expected("`on`, `along`, `centre`, `before`, `beside` or `around`");
+        let e = c.expected("`on`, `along`, `centre`, `before`, `beside`, `around` or `over`");
         return Err(e.hint(FURNISH));
     };
     let most = match place {

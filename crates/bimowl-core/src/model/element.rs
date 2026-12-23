@@ -307,13 +307,18 @@ pub enum Place {
     },
     /// One of `count` round a table.
     Around { of: String, nth: u32, count: u32 },
+    /// Over the middle of another piece, such as a lamp over a table.
+    Over { of: String },
 }
 
 impl Place {
     /// The piece it goes by.
     pub fn of(&self) -> Option<&str> {
         match self {
-            Place::Before { of } | Place::Beside { of, .. } | Place::Around { of, .. } => Some(of),
+            Place::Before { of }
+            | Place::Beside { of, .. }
+            | Place::Around { of, .. }
+            | Place::Over { of } => Some(of),
             _ => None,
         }
     }

@@ -29,3 +29,10 @@
 - Decision: D-117 (warnings of `check`, sources of the lengths)
 - Finding: 2 findings on 5 examples and 10 fixtures, both real (columns in the corridor of residential-6, a door against a column in savoye); recorded runs 38 of 48 as before, the start of the residential evals says its narrow corridor is meant
 - Open: a door over a stair well, and doors that hit each other, are not looked at; few furnished models to measure on until 02f
+
+### phase-12/02ea-coloured-plan-drawing — done (19090f2)
+- What exists: draw `colour.rs` (`plan_svg(p, g, level, palette, by)`, `palettes()`, `By`), assets/palettes.txt and rooms.txt; core `Project.language`, `Project.labels` (`language tr`, `label living "Lounge"`)
+- Next step will use: `Sheet` (model to paper) and the groups of the SVG (`floor`, `piece`, `wall`, `name`): the picture replaces what lies under `thin` and `name`
+- Run: `bimowl draw tests/fixtures/flat --level L00 --colour warm -o plan.svg`
+- Decision: D-118; step 02e split into 02ea (drawing) and 02eb (picture)
+- Open: SVG only, no DXF or PDF; the MCP tool `draw` does not offer it; text widths are estimated (0.56 of the height per letter)

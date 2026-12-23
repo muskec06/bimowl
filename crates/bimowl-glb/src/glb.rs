@@ -279,6 +279,7 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
     let g = bimowl_geom::build(p);
     let mut shapes: Vec<Shape> = super::shapes(&g, level, true);
     if level.is_none() {
+        super::finishes(p, &g, &mut shapes);
         shapes.extend(super::site(p, &g));
     }
     let mut materials: BTreeMap<String, usize> = BTreeMap::new();

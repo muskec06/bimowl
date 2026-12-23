@@ -1,10 +1,10 @@
-# Phase 12 / 02g — Interiors: pictures that sell
+# Phase 12 / 02gb — Interiors: light and camera
 
 **Goal:** A room picture that an architect would put in a presentation.
 
 **To do**
-- What made the difference in the trial (2026-12-23), as parts of the model: slatted wall panel, light line, ceiling
-  edge, skirting, downlights, floor lamp, open sheer curtains, stone and wood tables, full cushions, a sky picture outside.
+- What of the trial (2026-12-23) is still missing after 02ga: skirting (a word of `finish`), ceiling edge, small
+  downlights, full cushions, a sky picture outside.
 - Light words for rooms on a shot: evening (lamps warm, blue outside), day, soft; exposure found from the picture itself.
 - Camera by relation: from the door, from a corner, at sitting height; verticals stay vertical.
 - Also from the critique: longer lens (28 to 35 mm) where the room allows, cloth with visible weave, uneven curtain

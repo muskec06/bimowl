@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, HashMap};
 
 pub mod doors;
 pub mod film;
+pub mod finishes;
 pub mod frames;
 pub mod furniture;
 pub mod joins;
@@ -821,12 +822,15 @@ pub fn build(p: &Project) -> Geometry {
             }
         }
     }
+    let mut rooms = furniture::Rooms::default();
     for (i, at) in furniture::frames(p, &items) {
         let e = &p.elements[i];
-        if let (Ok(f), Some(of)) = (at, e.type_name().and_then(|n| t.piece(n))) {
-            let z = cx.elevation(&e.level);
-            items[i].solids = vec![furniture::body(&of, &f, z)];
-            items[i].parts = furniture::parts(&of, &f, z);
+        if let (Ok(f), Some(of), ElementData::Piece(x)) =
+            (at, e.type_name().and_then(|n| t.piece(n)), &e.data)
+        {
+            let room = rooms.of(p, &items, &e.level, &x.room);
+            items[i].solids = vec![furniture::body(&of, &f, room.floor, room.height)];
+            items[i].parts = furniture::parts(&of, &f, room);
         }
     }
     let passes = passes::passes(p, &items, &walls);

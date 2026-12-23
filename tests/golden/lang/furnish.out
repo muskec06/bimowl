@@ -9,14 +9,14 @@
 21:1 rule piece front min 1070 for kitchen, HOCKER
 --- diagnostics
 furnish.bimowl:3:31 error E0017 type piece HOCKER needs `shape`
-  hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug
+  hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain
 furnish.bimowl:4:20 error E0016 unknown shape "pouffe"
-  hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug
+  hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain
 furnish.bimowl:9:3 error E0010 a piece is written with `furnish`
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
 furnish.bimowl:10:17 error E0011 expected `:`, found end of line
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
-furnish.bimowl:11:23 error E0011 expected `on`, `along`, `centre`, `before`, `beside` or `around`, found end of line
+furnish.bimowl:11:23 error E0011 expected `on`, `along`, `centre`, `before`, `beside`, `around` or `over`, found end of line
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
 furnish.bimowl:12:27 error E0031 "up" is not a side
   hint: sides: north, south, east, west
