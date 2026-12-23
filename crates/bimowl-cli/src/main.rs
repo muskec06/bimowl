@@ -3,6 +3,7 @@
 //! The `bimowl` command. Commands are added phase by phase (docs/PROJECT.md §5).
 
 mod compare;
+mod furnish;
 mod load;
 
 use bimowl_core::diag::Diagnostic;
@@ -103,6 +104,13 @@ Commands:
   edit <file> --line N --old <text> --new <text> [--check <file|dir>]
                      Replace one line, by one or several, if it still reads <text>,
                      then run check.
+  furnish <file|dir> [<room> ...] [--for <n>] [--as living[,dining]] [--level L01] [--write]
+                     A first layout for rooms, by name or usage (none: all that
+                     have a set and no furniture), as `furnish` lines to change;
+                     --write puts them into the model, then runs check. --for:
+                     people, or desks of an office. What does not fit is said.
+                     Sets: living, dining, kitchen, bedroom, child, study, bath,
+                     wc, office, meeting, waiting, reception.
   mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
                      agent tools, paths relative to the root (default: current
                      directory).
@@ -352,6 +360,22 @@ fn main() -> ExitCode {
             _ => {
                 eprintln!(
                     "bimowl where: needs <file|dir> and <file:line>\n  hint: bimowl where examples/tower-30 main.bimowl:29"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("furnish") => match positionals(&args).split_first() {
+            Some((path, rooms)) => furnish::run(&furnish::Ask {
+                path,
+                rooms,
+                sets: flag(&args, "--as"),
+                count: flag(&args, "--for"),
+                level: flag(&args, "--level"),
+                write: args.iter().any(|a| a == "--write"),
+            }),
+            None => {
+                eprintln!(
+                    "bimowl furnish: missing <file|dir>\n  hint: bimowl furnish house.bimowl living --for 4"
                 );
                 ExitCode::from(2)
             }
@@ -628,7 +652,8 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 11] = [
+const SWITCHES: [&str; 12] = [
+    "--write",
     "--estimate",
     "--loads",
     "--draft",

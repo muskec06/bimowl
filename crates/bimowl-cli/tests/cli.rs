@@ -830,6 +830,52 @@ fn check_says_whether_runs_fit() {
     assert_eq!(run("apart", &cross(" gap 270")).0, Vec::<String>::new());
 }
 
+/// `furnish` writes lines after their block, and only once; what it writes is clean.
+#[test]
+fn rooms_are_furnished_by_a_command() {
+    let bare = std::fs::read_to_string(format!("{}/main.bimowl", golden("../fixtures/flat")));
+    let bare = bare.unwrap();
+    let keep = |l: &&str| !l.trim_start().starts_with("furnish");
+    let bare: Vec<&str> = bare.lines().filter(keep).collect();
+    let dir = std::env::temp_dir().join(format!("bimowl-furnish-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("flat.bimowl").to_str().unwrap().to_string();
+    // no line end after the last line
+    std::fs::write(&file, bare.join("\n")).unwrap();
+    let run = |args: &[&str], code: i32| {
+        let o = bimowl(&[&["furnish", &file], args].concat());
+        let out = String::from_utf8_lossy(&o.stdout) + String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(code), "{args:?}: {out}");
+        out.to_string()
+    };
+    let s = run(&["living", "--for", "2"], 0);
+    assert!(
+        s.contains("(living for 2): SOFA2") && s.contains("not written"),
+        "{s}"
+    );
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), bare.join("\n"));
+    assert!(run(&["hall"], 2).contains("no room \"hall\"; rooms include bath"));
+    assert!(run(&["living", "--as", "pool"], 2).contains("no set \"pool\""));
+    assert!(run(&["--for", "3"], 2).contains("need the name of a room"));
+    let s = run(&["living", "--for", "2", "--write"], 0);
+    assert!(s.contains("ok: 2 levels"), "{s}");
+    let text = std::fs::read_to_string(&file).unwrap();
+    let at = |w: &str| text.find(w).unwrap_or_else(|| panic!("no {w}: {text}"));
+    assert!(at("type piece SOFA2") < at("template flat"));
+    assert!(
+        at("template flat") < at("  furnish living: ") && at("  furnish") < at("template roof")
+    );
+    assert!(run(&["living"], 2).contains("is furnished"));
+    let s = run(&["--write"], 0);
+    assert!(
+        s.contains("L00/space/bed ") && !s.contains("L00/space/living "),
+        "{s}"
+    );
+    assert!(s.contains("ok: 2 levels"), "{s}");
+    assert!(run(&[], 0).contains("nothing to do"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Furniture is counted, priced, drawn on its own layers and written to the IFC.
 #[test]
 fn a_furnished_flat_reaches_every_output() {

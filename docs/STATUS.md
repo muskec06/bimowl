@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02f-room-sets
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/02g-interior-pictures
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-12-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02d-use-checks](steps/phase-12/02d-use-checks.md) | done | 684b5ea |
 | [02ea-coloured-plan-drawing](steps/phase-12/02ea-coloured-plan-drawing.md) | done | 19090f2 |
 | [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | done | 59227ba |
-| [02f-room-sets](steps/phase-12/02f-room-sets.md) | pending | |
+| [02f-room-sets](steps/phase-12/02f-room-sets.md) | done | HHHH12F |
 | [02g-interior-pictures](steps/phase-12/02g-interior-pictures.md) | pending | |
 | [02h-styles](steps/phase-12/02h-styles.md) | pending | |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | pending | |
@@ -54,6 +54,13 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
+### phase-12/02f-room-sets — done (HHHH12F)
+- What exists: `bimowl furnish <model> [<room>…] [--for n] [--as living,dining] [--level L01] [--write]` (cli furnish.rs); crate bimowl-layout: `layout`, `holds`, `set_of`, sets.rs (what and where), search.rs (`Room::solve`); lint `Trial` (one room: `put`, `sound`)
+- Next step will use: furnished copies made by one command: `cp -r examples/office /tmp/o && bimowl furnish /tmp/o --write`; `Trial::gaps` and `clear` for cameras from a door or a corner
+- Run: `cargo test -q -p bimowl-layout` (12 sets in 7 rooms each, no W0541 to W0544)
+- Decision: D-120 (a command that writes lines, not a statement laid out at build)
+- Open: not an MCP tool yet (02k decides); toilets have no cubicles; furniture of a neighbour beyond an open side is not seen while placing (check does); examples stay bare, so README numbers did not move
+
 ### phase-12/02eb-coloured-plan-picture — done (59227ba)
 - What exists: `render --plan L00 [--by finish|use] [--colour <palette>] [-o x.png|x.svg]`; render `plan.rs` + `plan.py` (runs after render.py), draw `colour::picture` -> `Picture{place, corners, floors, tops, marks}`, `Mark`
 - Next step will use: `furnish` of 02c (`PiecePlace`) and the checks of 02d; the coloured plan shows a layout at a glance
@@ -68,14 +75,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw tests/fixtures/flat --level L00 --colour warm -o plan.svg`
 - Decision: D-118; step 02e split into 02ea (drawing) and 02eb (picture)
 - Open: SVG only, no DXF or PDF; the MCP tool `draw` does not offer it; text widths are estimated (0.56 of the height per letter)
-
-### phase-12/02d-use-checks — done (684b5ea)
-- What exists: bimowl-lint/src/usable.rs (`usable`, W0541 to W0544); bimowl-geom doors.rs `leaves(types, door, item)` with `Leaf::sweep`, used by plans too; `rule room passage min`, `rule piece front min`; examples/residential-6 with its corridor beside axis 2 and a landing in the core
-- Next step will use: `furniture::frames`, plan layers A-FURN and P-FIXT, spaces and their `finish`; nothing of the checks
-- Run: `cargo test -q -p bimowl-lint rooms_can_be_used`
-- Decision: D-117 (warnings of `check`, sources of the lengths)
-- Finding: 2 findings on 5 examples and 10 fixtures, both real (columns in the corridor of residential-6, a door against a column in savoye); recorded runs 38 of 48 as before, the start of the residential evals says its narrow corridor is meant
-- Open: a door over a stair well, and doors that hit each other, are not looked at; few furnished models to measure on until 02f
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

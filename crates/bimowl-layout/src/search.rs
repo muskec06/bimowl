@@ -1,0 +1,419 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! The room as the search sees it, and the search.
+
+use crate::Line;
+use bimowl_core::lang::ast::{Name, PieceItem, PlacePat, Span};
+use bimowl_core::model::{Look, Mm, Piece, PieceType, Point2, Project};
+use bimowl_geom::Geometry;
+use bimowl_geom::furniture::{self, Frame};
+use bimowl_geom::poly::inside;
+use bimowl_lint::{Gap, Trial, overlap};
+
+/// From here on (mm) a piece takes the light of a window it stands before.
+const TALL: Mm = 1200.0;
+/// Free beside a toilet (mm): IRC R307.1 wants 15 in from its middle.
+const BESIDE: Mm = 190.0;
+/// Good places tried for one group before the next, by its turn.
+const TRIES: [usize; 4] = [10, 5, 3, 2];
+
+/// Where one piece is and what it is.
+pub type Stand = (Frame, PieceType);
+
+pub struct Room {
+    trial: Trial,
+    name: String,
+    pub ring: Vec<Point2>,
+    /// m² between the walls.
+    pub area: f64,
+    gaps: Vec<Gap>,
+    /// Types of the sets that the model has not declared.
+    own: Vec<(String, PieceType)>,
+}
+
+/// One way to furnish a part of a room, with what speaks against it; smaller is better.
+pub struct Try {
+    pub line: Line,
+    pub cost: f64,
+}
+
+/// Pieces that belong together: from what one would like to what will do.
+pub struct Group {
+    pub weight: f64,
+    pub forms: Vec<Form>,
+    /// Said if not even the last form has a place.
+    pub what: String,
+}
+
+pub struct Form {
+    /// What is missing from the first form, in words.
+    pub less: Option<String>,
+    pub places: Vec<Line>,
+    /// What speaks against new pieces beside those that stand; `None`: not there.
+    pub judge: fn(&Room, &[Stand], &[Stand]) -> Option<f64>,
+}
+
+pub fn item(piece: &str, place: PlacePat) -> PieceItem {
+    PieceItem {
+        piece: name(piece),
+        count: None,
+        place,
+        gap: None,
+        name: None,
+    }
+}
+
+pub fn name(text: &str) -> Name {
+    Name {
+        text: text.to_string(),
+        span: Span::default(),
+    }
+}
+
+/// The two ends of a wall: `from west 300`.
+fn ends(side: Look) -> [Look; 2] {
+    match side {
+        Look::North | Look::South => [Look::West, Look::East],
+        Look::East | Look::West => [Look::South, Look::North],
+    }
+}
+
+fn dot(a: Point2, b: Point2) -> f64 {
+    a.x * b.x + a.y * b.y
+}
+
+fn rect(f: &Frame, wider: Mm, y: (Mm, Mm)) -> Vec<Point2> {
+    let w = f.width / 2.0 + wider;
+    vec![f.at(-w, y.0), f.at(w, y.0), f.at(w, y.1), f.at(-w, y.1)]
+}
+
+impl Room {
+    pub fn new(p: &Project, g: &Geometry, room: usize) -> Room {
+        let trial = Trial::new(p, g, room);
+        let ring = trial.clear();
+        Room {
+            name: p.elements[room].name.clone(),
+            area: crate::area(&ring),
+            gaps: trial.gaps(),
+            trial,
+            ring,
+            own: Vec::new(),
+        }
+    }
+
+    /// A type of the sets, unless the model has one of that name.
+    pub fn declare(&mut self, name: &str, shape: &str, size: [Mm; 3]) {
+        if self.trial.piece_type(name).is_some() {
+            return;
+        }
+        let Some(base) = PieceType::built_in(shape) else {
+            return;
+        };
+        let [width, depth, height] = size;
+        let t = PieceType {
+            width,
+            depth,
+            height,
+            ..base
+        };
+        self.trial.declare(name, t);
+        self.own.push((name.to_string(), t));
+    }
+
+    /// Those of them that a layout needs.
+    pub fn types_used(&self, lines: &[Line]) -> Vec<(String, PieceType)> {
+        let used = |n: &str| lines.iter().flatten().any(|x| x.piece.text == n);
+        self.own.iter().filter(|t| used(&t.0)).cloned().collect()
+    }
+
+    pub fn size(&self, piece: &str) -> [Mm; 2] {
+        let t = self.trial.piece_type(piece);
+        t.map_or([0.0; 2], |t| [t.width, t.depth])
+    }
+
+    /// The length of the wall to that side.
+    pub fn length(&self, side: Look) -> Mm {
+        furniture::wall(&self.ring, side).map_or(0.0, |w| w.2)
+    }
+
+    /// How far it is from the wall on that side to the one across.
+    pub fn across(&self, side: Look) -> Mm {
+        let at = |s: Look| furniture::wall(&self.ring, s).map(|w| dot(w.0, side.dir()));
+        at(side).zip(at(opposite(side))).map_or(0.0, |(a, b)| a - b)
+    }
+
+    /// Whether one walks through that wall.
+    pub fn has_door(&self, side: Look) -> bool {
+        self.has(side, true)
+    }
+
+    pub fn has_window(&self, side: Look) -> bool {
+        self.has(side, false)
+    }
+
+    fn has(&self, side: Look, way: bool) -> bool {
+        let Some((mid, u, l)) = furniture::wall(&self.ring, side) else {
+            return false;
+        };
+        let f = Frame {
+            back: mid,
+            front: Point2::new(-u.y, u.x),
+            width: l,
+            depth: 0.0,
+        };
+        let strip = rect(&f, 0.0, (-150.0, 0.0));
+        let mut ways = self.gaps.iter().filter(|g| g.way == way);
+        ways.any(|g| overlap(&strip, &g.ring))
+    }
+
+    /// Whether there is a window in the wall behind a piece, and whether it covers it.
+    pub fn window(&self, s: &Stand) -> (bool, bool) {
+        let strip = rect(&s.0, 0.0, (-150.0, 0.0));
+        let seen = self.gaps.iter().filter(|g| !g.way);
+        let mut seen = seen.filter(|g| overlap(&strip, &g.ring)).peekable();
+        let any = seen.peek().is_some();
+        (any, any && seen.any(|g| g.bottom < s.1.height - 1.0))
+    }
+
+    /// The places of a piece along that wall, from its corners inwards `step` apart, and in the
+    /// middle.
+    pub fn along(&self, piece: &str, side: Look, first: Mm, step: Mm) -> Vec<PlacePat> {
+        let most = (self.length(side) - self.size(piece)[0]) / 2.0;
+        let mut out = vec![PlacePat::On(side, None)];
+        let mut d = first;
+        while d <= most {
+            out.extend(ends(side).map(|e| PlacePat::On(side, Some((e, d)))));
+            d += step;
+        }
+        out
+    }
+
+    /// The same from its western or southern end only, over the whole wall.
+    pub fn row(side: Look, d: Mm) -> PlacePat {
+        PlacePat::On(side, Some((ends(side)[0], d)))
+    }
+
+    fn put(&mut self, lines: &[&Line]) -> Option<Vec<Stand>> {
+        let all = lines.iter().flat_map(|l| l.iter());
+        let all: Vec<(String, Piece)> = all.flat_map(|x| x.pieces(&self.name)).collect();
+        self.trial.put(&all)
+    }
+
+    /// Whether these lines alone do.
+    pub fn sound(&mut self, lines: &[&Line]) -> bool {
+        self.put(lines).is_some() && self.trial.sound(false) && self.trial.sound(true)
+    }
+
+    /// Whether these pieces are in the room and clear of the others, without a closer look.
+    pub fn loose(&mut self, line: &Line, stand: &[Stand]) -> Option<Vec<Stand>> {
+        let new = self.put(&[line])?;
+        let ok = new.iter().all(|s| {
+            let r = rect(&s.0, -5.0, (5.0, s.0.depth - 5.0));
+            r.iter().all(|q| inside(*q, &self.ring))
+                && !stand
+                    .iter()
+                    .any(|o| overlap(&r, &rect(&o.0, 0.0, (0.0, o.0.depth))))
+        });
+        ok.then_some(new)
+    }
+
+    /// What speaks against a place whatever it is: a tall piece before a window, a toilet
+    /// against a wall or a basin.
+    fn plain(&self, all: &[Stand], new: usize) -> Option<f64> {
+        let mut cost = 0.0;
+        for (k, s) in all.iter().enumerate() {
+            if k >= new && s.1.shape != "rug" && self.window(s).1 {
+                if s.1.height >= TALL {
+                    return None;
+                }
+                cost += 3.0;
+            }
+            if s.1.shape == "toilet" {
+                let r = rect(&s.0, BESIDE, (5.0, s.0.depth));
+                let hit = |o: &Stand| overlap(&r, &rect(&o.0, 0.0, (0.0, o.0.depth)));
+                let others = all.iter().enumerate().filter(|o| o.0 != k);
+                if r.iter().any(|q| !inside(*q, &self.ring)) || others.clone().any(|o| hit(o.1)) {
+                    return None;
+                }
+            }
+        }
+        Some(cost)
+    }
+
+    /// The middle of the room, by the box around it.
+    pub fn middle(&self) -> Point2 {
+        let by = |f: fn(&Point2) -> Mm| {
+            let each = self.ring.iter().map(f);
+            let (a, b) = each.fold((Mm::MAX, Mm::MIN), |(a, b), v| (a.min(v), b.max(v)));
+            (a + b) / 2.0
+        };
+        Point2::new(by(|q| q.x), by(|q| q.y))
+    }
+
+    /// All places of a form that could do, the best first. Those as good stay in their order.
+    fn tries(&mut self, form: &Form, done: &[Line]) -> Vec<Try> {
+        let done: Vec<&Line> = done.iter().collect();
+        let mut out = Vec::new();
+        for line in &form.places {
+            let mut all = done.clone();
+            all.push(line);
+            let Some(stand) = self.put(&all) else {
+                continue;
+            };
+            let count = |l: &Line| {
+                l.iter()
+                    .map(|x| x.count.unwrap_or(1) as usize)
+                    .sum::<usize>()
+            };
+            let new = done.iter().map(|l| count(l)).sum::<usize>();
+            let Some(cost) = self.plain(&stand, new) else {
+                continue;
+            };
+            let Some(more) = (form.judge)(self, &stand[..new], &stand[new..]) else {
+                continue;
+            };
+            if self.trial.sound(false) {
+                out.push(Try {
+                    line: line.clone(),
+                    cost: cost + more,
+                });
+            }
+        }
+        out.sort_by(|a, b| a.cost.total_cmp(&b.cost));
+        out
+    }
+
+    /// Places every group if it can, else the most of them, big ones first.
+    pub fn solve(&mut self, groups: &[Group]) -> (Vec<Line>, Vec<String>) {
+        let mut best = Best {
+            worth: -1.0,
+            lines: Vec::new(),
+            left: Vec::new(),
+        };
+        let whole = groups.iter().map(|g| g.weight).sum();
+        self.next(
+            groups,
+            whole,
+            0,
+            &mut Vec::new(),
+            &mut Vec::new(),
+            0.0,
+            &mut best,
+        );
+        (best.lines, best.left)
+    }
+
+    #[expect(clippy::too_many_arguments, reason = "one step of a recursion")]
+    fn next(
+        &mut self,
+        groups: &[Group],
+        whole: f64,
+        k: usize,
+        lines: &mut Vec<Line>,
+        left: &mut Vec<String>,
+        worth: f64,
+        best: &mut Best,
+    ) {
+        let Some(g) = groups.get(k) else {
+            if worth > best.worth + 1e-9 {
+                *best = Best {
+                    worth,
+                    lines: lines.clone(),
+                    left: left.clone(),
+                };
+            }
+            return;
+        };
+        let to_come: f64 = groups[k + 1..].iter().map(|g| g.weight).sum();
+        let mut tried = 0;
+        for (n, f) in g.forms.iter().enumerate() {
+            let own = g.weight * (1.0 - 0.15 * n as f64).max(0.2);
+            if worth + own + to_come <= best.worth + 1e-9 {
+                break;
+            }
+            // two on a wall are enough to see whether the rest fits
+            let mut on: Vec<Option<Look>> = Vec::new();
+            for t in self.tries(f, lines) {
+                if tried == TRIES[k.min(TRIES.len() - 1)] {
+                    break;
+                }
+                let side = match t.line[0].place {
+                    PlacePat::On(s, _) | PlacePat::Along(s) => Some(s),
+                    _ => None,
+                };
+                if on.iter().filter(|s| **s == side).count() == 2 {
+                    continue;
+                }
+                let mut all: Vec<&Line> = lines.iter().collect();
+                all.push(&t.line);
+                if self.put(&all).is_none() || !self.trial.sound(true) {
+                    continue;
+                }
+                on.push(side);
+                tried += 1;
+                lines.push(t.line);
+                let more = f.less.is_some();
+                left.extend(f.less.clone());
+                self.next(groups, whole, k + 1, lines, left, worth + own, best);
+                lines.pop();
+                if more {
+                    left.pop();
+                }
+                if best.worth >= whole - 1e-9 {
+                    return;
+                }
+            }
+        }
+        if worth + to_come > best.worth + 1e-9 {
+            left.push(g.what.clone());
+            self.next(groups, whole, k + 1, lines, left, worth, best);
+            left.pop();
+        }
+    }
+}
+
+struct Best {
+    worth: f64,
+    lines: Vec<Line>,
+    left: Vec<String>,
+}
+
+pub fn opposite(side: Look) -> Look {
+    match side {
+        Look::North => Look::South,
+        Look::South => Look::North,
+        Look::East => Look::West,
+        Look::West => Look::East,
+    }
+}
+
+/// Whether two look at each other.
+pub fn faces(a: &Frame, b: &Frame) -> bool {
+    dot(a.front, b.front) < -0.9
+}
+
+/// How far the middle of `b` is from the line on which `a` looks.
+pub fn beside_line(a: &Frame, b: &Frame) -> Mm {
+    let d = Point2::new(b.back.x - a.back.x, b.back.y - a.back.y);
+    dot(d, a.right()).abs()
+}
+
+/// The wall a room's piece has its back to.
+pub fn side_of(f: &Frame) -> Look {
+    let far = |s: &Look| -dot(s.dir(), f.front);
+    let each = Look::ALL.into_iter();
+    each.max_by(|a, b| far(a).total_cmp(&far(b)))
+        .unwrap_or(Look::South)
+}
+
+/// How far the middle of a piece is from the middle of its wall.
+pub fn off_middle(r: &Room, f: &Frame) -> Mm {
+    let wall = furniture::wall(&r.ring, side_of(f));
+    wall.map_or(0.0, |(mid, u, _)| {
+        dot(Point2::new(f.back.x - mid.x, f.back.y - mid.y), u).abs()
+    })
+}
+
+pub fn far(a: Point2, b: Point2) -> Mm {
+    (a.x - b.x).hypot(a.y - b.y)
+}

@@ -9,6 +9,58 @@ use crate::lang::ast::{ElemKind, FurnishStmt, Name, PieceItem, PlacePat, Span};
 use crate::lang::near;
 use crate::model::{ElementData, Piece, PiecePlace};
 
+impl PlacePat {
+    /// The piece it goes by.
+    fn of(&self) -> Option<&Name> {
+        match self {
+            PlacePat::Before(n) | PlacePat::Beside(n, _) | PlacePat::Around(n) => Some(n),
+            PlacePat::On(..) | PlacePat::Along(_) | PlacePat::Centre(_) => None,
+        }
+    }
+}
+
+impl PieceItem {
+    /// The pieces it puts into a room, with their names.
+    pub fn pieces(&self, room: &str) -> Vec<(String, Piece)> {
+        let base = &self.name.as_ref().unwrap_or(&self.piece).text;
+        let count = self.count.unwrap_or(1);
+        let one = |nth: u32| {
+            let full = |n: &Name| format!("{room}.{}", n.text);
+            let place = match &self.place {
+                PlacePat::On(side, from) => PiecePlace::On {
+                    side: *side,
+                    from: *from,
+                },
+                PlacePat::Along(side) => PiecePlace::Along { side: *side },
+                PlacePat::Centre(look) => PiecePlace::Centre { look: *look },
+                PlacePat::Before(n) => PiecePlace::Before { of: full(n) },
+                PlacePat::Beside(n, side) => PiecePlace::Beside {
+                    of: full(n),
+                    side: *side,
+                    nth,
+                },
+                PlacePat::Around(n) => PiecePlace::Around {
+                    of: full(n),
+                    nth,
+                    count,
+                },
+            };
+            let name = match count {
+                1 => format!("{room}.{base}"),
+                _ => format!("{room}.{base}.{}", nth + 1),
+            };
+            let piece = Piece {
+                piece_type: self.piece.text.clone(),
+                room: room.to_string(),
+                place,
+                gap: self.gap,
+            };
+            (name, piece)
+        };
+        (0..count).map(one).collect()
+    }
+}
+
 impl B<'_, '_> {
     pub(super) fn furnish(&mut self, li: usize, file: usize, f: &FurnishStmt) {
         for room in &f.rooms {
@@ -58,44 +110,12 @@ impl B<'_, '_> {
 
     fn piece(&mut self, li: usize, file: usize, room: &str, x: &PieceItem) {
         let loc = at(file, x.piece.span);
-        let base = x.name.as_ref().unwrap_or(&x.piece).text.clone();
-        let of = match &x.place {
-            PlacePat::Before(n) | PlacePat::Beside(n, _) | PlacePat::Around(n) => {
-                let Some(name) = self.neighbour(li, file, room, n) else {
-                    return;
-                };
-                name
-            }
-            _ => String::new(),
-        };
-        let count = x.count.unwrap_or(1);
-        for nth in 0..count {
-            let of = of.clone();
-            let place = match &x.place {
-                PlacePat::On(side, from) => PiecePlace::On {
-                    side: *side,
-                    from: *from,
-                },
-                PlacePat::Along(side) => PiecePlace::Along { side: *side },
-                PlacePat::Centre(look) => PiecePlace::Centre { look: *look },
-                PlacePat::Before(_) => PiecePlace::Before { of },
-                PlacePat::Beside(_, side) => PiecePlace::Beside {
-                    of,
-                    side: *side,
-                    nth,
-                },
-                PlacePat::Around(_) => PiecePlace::Around { of, nth, count },
-            };
-            let name = match count {
-                1 => format!("{room}.{base}"),
-                _ => format!("{room}.{base}.{}", nth + 1),
-            };
-            let data = ElementData::Piece(Piece {
-                piece_type: String::new(),
-                room: room.to_string(),
-                place,
-                gap: x.gap,
-            });
+        if let Some(n) = x.place.of()
+            && !self.neighbour(li, file, room, n)
+        {
+            return;
+        }
+        for (name, piece) in x.pieces(room) {
             self.push(
                 li,
                 ElemKind::Piece,
@@ -103,19 +123,19 @@ impl B<'_, '_> {
                 loc,
                 Some(x.piece.text.clone()),
                 Vec::new(),
-                Body::Ready(data),
+                Body::Ready(ElementData::Piece(piece)),
             );
         }
     }
 
-    /// Full name of a piece of the same room, written before.
-    fn neighbour(&mut self, li: usize, file: usize, room: &str, n: &Name) -> Option<String> {
+    /// Whether a piece of the same room has that name, written before.
+    fn neighbour(&mut self, li: usize, file: usize, room: &str, n: &Name) -> bool {
         let start = format!("{room}.");
         let here = self.drafts.iter();
         let here = here.filter(|d| d.level == li && d.ek == ElemKind::Piece && !d.removed);
         let all: Vec<&str> = here.filter_map(|d| d.name.strip_prefix(&start)).collect();
         if all.contains(&n.text.as_str()) {
-            return Some(format!("{start}{}", n.text));
+            return true;
         }
         let hint = match all.is_empty() {
             true => "write it before the pieces that go by it".to_string(),
@@ -123,7 +143,7 @@ impl B<'_, '_> {
         };
         let msg = format!("no piece \"{}\" in {room}", n.text);
         self.cx.error(at(file, n.span), "E0142", msg, Some(hint));
-        None
+        false
     }
 
     /// Pieces go with their room, and nothing may go by a piece that is gone.

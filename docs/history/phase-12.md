@@ -21,3 +21,11 @@
 - Run: `bimowl draw tests/fixtures/flat --level L00 -o plan.svg`
 - Decision: D-116 (relation in the model, place in geometry, own shapes from sizes)
 - Open: pieces may overlap each other, columns or door swings unseen until 02d; IFC import leaves furniture out; the examples have none until 02f
+
+### phase-12/02d-use-checks — done (684b5ea)
+- What exists: bimowl-lint/src/usable.rs (`usable`, W0541 to W0544); bimowl-geom doors.rs `leaves(types, door, item)` with `Leaf::sweep`, used by plans too; `rule room passage min`, `rule piece front min`; examples/residential-6 with its corridor beside axis 2 and a landing in the core
+- Next step will use: `furniture::frames`, plan layers A-FURN and P-FIXT, spaces and their `finish`; nothing of the checks
+- Run: `cargo test -q -p bimowl-lint rooms_can_be_used`
+- Decision: D-117 (warnings of `check`, sources of the lengths)
+- Finding: 2 findings on 5 examples and 10 fixtures, both real (columns in the corridor of residential-6, a door against a column in savoye); recorded runs 38 of 48 as before, the start of the residential evals says its narrow corridor is meant
+- Open: a door over a stair well, and doors that hit each other, are not looked at; few furnished models to measure on until 02f

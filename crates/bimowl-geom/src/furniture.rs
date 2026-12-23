@@ -122,7 +122,7 @@ pub fn clear(items: &[Item], space: &Item) -> Vec<Point2> {
 }
 
 /// The longest side of the room to that quarter: its middle, its way and its length.
-fn wall(room: &[Point2], side: Look) -> Option<(Point2, Point2, Mm)> {
+pub fn wall(room: &[Point2], side: Look) -> Option<(Point2, Point2, Mm)> {
     let each = (0..room.len()).filter_map(|i| {
         let (a, b) = (room[i], room[(i + 1) % room.len()]);
         let l = dist(a, b);
@@ -587,7 +587,7 @@ pub fn parts(t: &PieceType, f: &Frame, z: Mm) -> Vec<Part> {
 }
 
 /// The whole of a piece as a box, for whatever keeps clear of it.
-pub(crate) fn body(t: &PieceType, f: &Frame, z: Mm) -> Prism {
+pub fn body(t: &PieceType, f: &Frame, z: Mm) -> Prism {
     let w = f.width / 2.0;
     Prism {
         profile: Profile::poly(f.rect((-w, w), (0.0, f.depth))),

@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+
+use crate::{Layout, SETS, holds, layout};
+use bimowl_core::model::{Kind, Project};
+use bimowl_core::resolve::{MemLoader, load_sources};
+use bimowl_geom::Geometry;
+
+/// One room with a door in the south, a window in the north and `more`.
+fn text(w: u32, d: u32, more: &[String]) -> String {
+    let mut s = format!(
+        "grid x A B at 0 {w}\ngrid y 1 2 at 0 {d}\nlevel L00 at 0 use t\nlevel L01 at 3000 use t\n\
+         level RF at 6000\ntype wall W20 thickness 200 material masonry\n\
+         type slab S20 thickness 200 material concrete\ntype door D80 size 800x2100\n\
+         type window F12 size 1000x1400 sill 900\n"
+    );
+    let (types, lines): (Vec<_>, Vec<_>) = more.iter().partition(|l| l.starts_with("type"));
+    for l in types {
+        s += &format!("{l}\n");
+    }
+    s += "template t\n  slab S20 within A/1 .. B/2\n  wall W20 along 1, 2\n  wall W20 along A, B\n\
+          \x20 door D80 on 1 between A and B as door\n  window F12 on 2 between A and B as window\n\
+          \x20 space living within A/1 .. B/2 as room\n";
+    for l in lines {
+        s += &format!("  {l}\n");
+    }
+    s
+}
+
+fn load(text: &str) -> (Project, Geometry, Vec<String>) {
+    let l = MemLoader([("t.bimowl".to_string(), text.to_string())].into());
+    let r = load_sources("t.bimowl", &l);
+    let errors: Vec<String> = r.diags.iter().map(ToString::to_string).collect();
+    let p = r.project.unwrap_or_else(|| panic!("{errors:?}\n{text}"));
+    let g = bimowl_geom::build(&p);
+    let bad = bimowl_lint::lint(&p, &g, &r.origins);
+    let bad = bad.iter().map(ToString::to_string);
+    let bad = bad.filter(|d| d.contains("W054")).collect();
+    (p, g, bad)
+}
+
+fn make(w: u32, d: u32, sets: &[&'static str], n: Option<u32>) -> (Layout, u32) {
+    let (p, g, _) = load(&text(w, d, &[]));
+    let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
+    layout(&p, &g, room.unwrap(), sets, n).unwrap()
+}
+
+/// Whatever a set does in a room, small or large, the checks have nothing against it, and what
+/// is written reads the same.
+#[test]
+fn every_set_is_sound_in_every_room() {
+    let full: u32 = std::thread::scope(|s| {
+        let each = SETS.map(|set| s.spawn(move || in_every_room(set)));
+        each.map(|t| t.join().unwrap()).iter().sum()
+    });
+    assert!(full >= 50, "only {full} rooms of 84 got all");
+}
+
+/// In how many rooms nothing is left out.
+fn in_every_room(set: &'static str) -> u32 {
+    let mut full = 0;
+    for (w, d) in [
+        (1500, 2000),
+        (2000, 2600),
+        (2600, 3800),
+        (3400, 3400),
+        (4200, 5200),
+        (7000, 3200),
+        (9000, 8000),
+    ] {
+        let (l, n) = make(w, d, &[set], None);
+        if w == 3400 {
+            assert_eq!((l.clone(), n), make(w, d, &[set], None), "{set} {w}x{d}");
+        }
+        let lines = [l.declarations(), l.text("room")].concat();
+        let (p, g, bad) = load(&text(w, d, &lines));
+        assert!(bad.is_empty(), "{set} {w}x{d}: {bad:?}\n{lines:#?}");
+        let each = l.lines.iter().flatten().map(|x| x.count.unwrap_or(1));
+        let made = p.elements_on("L00").filter(|e| e.kind() == Kind::Piece);
+        assert_eq!(made.count(), each.sum::<u32>() as usize);
+        assert!(!l.left.is_empty() || !l.lines.is_empty());
+        full += u32::from(l.left.is_empty());
+        // the storey above is the same
+        let up = p.elements.iter().rposition(|e| e.kind() == Kind::Space);
+        assert!(holds(&p, &g, up.unwrap(), &l), "{set} {w}x{d}");
+    }
+    full
+}
+
+/// How many it is for changes what one gets, and what is missing is said.
+#[test]
+fn a_set_is_for_so_many() {
+    let seats = |n| make(9000, 8000, &["living"], Some(n)).0.summary();
+    assert_eq!(seats(2), "SOFA2, rug, coffee-table, lowboard");
+    assert_eq!(seats(3), "sofa, rug, coffee-table, lowboard");
+    assert_eq!(seats(5), "sofa, rug, coffee-table, armchair x2, lowboard");
+    assert_eq!(
+        seats(8),
+        "sofa x2, rug, coffee-table, armchair x2, lowboard"
+    );
+    let (l, _) = make(4200, 5200, &["office"], Some(12));
+    let desks = l.lines.iter().flatten().filter(|x| x.piece.text == "desk");
+    let k = desks.count();
+    assert!((3..12).contains(&k), "{}", l.summary());
+    assert_eq!(l.left, [format!("{} of 12 desks left out", 12 - k)]);
+    let (l, _) = make(9000, 8000, &["living", "dining"], Some(6));
+    assert!(l.left.is_empty(), "{:?}", l.left);
+    assert!(l.summary().contains("chair x6"), "{}", l.summary());
+    let (l, _) = make(1500, 2000, &["bedroom"], Some(2));
+    assert!(l.lines.is_empty() || !l.left.is_empty(), "{}", l.summary());
+}

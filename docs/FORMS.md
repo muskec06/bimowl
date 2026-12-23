@@ -83,6 +83,7 @@ template flat
   door D90 on 1 between A and B at 400
   door D90 on 2 between A and B at 400
   # by a wall (`on`, `along`), by a piece written before it, or `centre`; never coordinates
+  # a first layout by itself: bimowl furnish <model> living --for 4 --write
   furnish living: SOFA3 on west as sofa, coffee-table before sofa, armchair x2 beside coffee-table
   furnish bath: bath on north from west 0, toilet on east from south 300, basin on west
 template roof

@@ -165,6 +165,28 @@ impl Item {
     }
 }
 
+impl Item {
+    /// An element without a body.
+    pub fn empty(id: ElementId, kind: Kind) -> Item {
+        Item {
+            id,
+            kind,
+            material: String::new(),
+            solids: Vec::new(),
+            voids: Vec::new(),
+            parts: Vec::new(),
+            layers: Vec::new(),
+            worn: Worn::default(),
+            sides: None,
+            slope: None,
+            rake: None,
+            pitched: None,
+            tubes: Vec::new(),
+            arcs: Vec::new(),
+        }
+    }
+}
+
 /// Geometry of a whole project, in model element order.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Geometry {

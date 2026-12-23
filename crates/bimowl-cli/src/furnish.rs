@@ -1,0 +1,278 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! `bimowl furnish`: a first layout for rooms, as lines for the model or written into it.
+
+use crate::load;
+use bimowl_core::model::{ElementData, Project};
+use bimowl_layout::{Layout, SETS};
+use std::collections::BTreeMap;
+use std::process::ExitCode;
+
+pub struct Ask<'a> {
+    pub path: &'a str,
+    /// Names or usages; none: every room that has a set and no furniture.
+    pub rooms: &'a [&'a str],
+    pub sets: Option<&'a str>,
+    pub count: Option<&'a str>,
+    pub level: Option<&'a str>,
+    pub write: bool,
+}
+
+/// Lines to go into a file after one of its lines (from 1; 0: before the first).
+type Inserts = BTreeMap<String, BTreeMap<usize, Vec<String>>>;
+
+pub fn run(ask: &Ask) -> ExitCode {
+    if load::refuse_ifc("furnish", ask.path) {
+        return ExitCode::from(1);
+    }
+    let usage = |msg: String| {
+        eprintln!("bimowl furnish: {msg}\n  hint: bimowl furnish house.bimowl living --for 4");
+        ExitCode::from(2)
+    };
+    let mut sets = Vec::new();
+    for word in ask.sets.map_or(Vec::new(), |s| s.split(',').collect()) {
+        let Some(s) = bimowl_layout::known(word.trim()) else {
+            let all = SETS.join(", ");
+            return usage(format!("no set \"{word}\"; there are {all}"));
+        };
+        if !sets.contains(&s) {
+            sets.push(s);
+        }
+    }
+    let count = match ask.count.map(str::parse::<u32>) {
+        None => None,
+        Some(Ok(n)) if (1..=200).contains(&n) => Some(n),
+        Some(_) => return usage("--for takes a number from 1 to 200".into()),
+    };
+    if ask.rooms.is_empty() && (count.is_some() || !sets.is_empty()) {
+        return usage("--as and --for need the name of a room".into());
+    }
+    let mut m = load::model(ask.path);
+    let Some(p) = m.project.take() else {
+        return m.fail();
+    };
+    if let Some(l) = ask.level.filter(|l| p.level(l).is_none()) {
+        return usage(format!("no level \"{l}\""));
+    }
+    let g = m.geometry(&p);
+    let rooms = match pick(&p, ask) {
+        Ok(r) => r,
+        Err(e) => return usage(e),
+    };
+    // one line of a template makes a room on many levels
+    let mut same: Vec<(usize, Vec<usize>)> = Vec::new();
+    for i in rooms {
+        let key = |j: usize| (&m.origins[j].0, m.origins[j].1, &p.elements[j].name);
+        match same.iter_mut().find(|s| key(s.0) == key(i)) {
+            Some(s) => s.1.push(i),
+            None => same.push((i, Vec::new())),
+        }
+    }
+    if same.is_empty() {
+        println!("furnish: nothing to do, every room that has a set is furnished");
+        return ExitCode::SUCCESS;
+    }
+    let mut into = Inserts::new();
+    let mut declared: Vec<String> = Vec::new();
+    let mut count_lines = 0;
+    for (i, others) in same {
+        let e = &p.elements[i];
+        let of: Vec<&'static str> = match sets.is_empty() {
+            false => sets.clone(),
+            true => bimowl_layout::set_of(&p, i).into_iter().collect(),
+        };
+        let Some((l, n)) = bimowl_layout::layout(&p, &g, i, &of, count) else {
+            println!("{}: no floor between walls, left out", e.id());
+            continue;
+        };
+        report(&p, i, &of, n, &l, others.len());
+        let not: Vec<&str> = (others.iter())
+            .filter(|j| !bimowl_layout::holds(&p, &g, **j, &l))
+            .map(|j| p.elements[*j].level.as_str())
+            .collect();
+        if !not.is_empty() {
+            let on = not.join(", ");
+            println!("  does not do as it is on {on}; write that level's own in `override`");
+        }
+        let (file, line, _) = &m.origins[i];
+        let Ok(text) = std::fs::read_to_string(file) else {
+            continue;
+        };
+        let (after, indent) = end_of_block(&text, *line as usize);
+        let new: Vec<String> = (l.text(&e.name).into_iter())
+            .map(|t| format!("{indent}{t}"))
+            .collect();
+        for t in &new {
+            println!("{t}");
+        }
+        count_lines += new.len();
+        let at = into.entry(file.clone()).or_default();
+        at.entry(after).or_default().extend(new);
+        for t in l.declarations() {
+            if !declared.contains(&t) {
+                println!("{t}");
+                count_lines += 1;
+                let top = types_end(&text, *line as usize);
+                at.entry(top).or_default().push(t.clone());
+                declared.push(t);
+            }
+        }
+    }
+    if !ask.write {
+        println!("furnish: {count_lines} lines, not written; --write puts them into the model");
+        return ExitCode::SUCCESS;
+    }
+    for (file, at) in &into {
+        let Ok(text) = std::fs::read_to_string(file) else {
+            return ExitCode::from(1);
+        };
+        if !crate::write_out(file, with(&text, at).as_bytes()) {
+            return ExitCode::from(1);
+        }
+        let n: usize = at.values().map(Vec::len).sum();
+        println!("furnish: wrote {n} lines into {file}");
+    }
+    crate::check(ask.path, true)
+}
+
+fn report(p: &Project, i: usize, sets: &[&str], n: u32, l: &Layout, more: usize) {
+    let e = &p.elements[i];
+    let also = match more {
+        0 => String::new(),
+        n => format!(" and {n} more like it"),
+    };
+    let what = match l.lines.is_empty() {
+        true => "nothing fits".to_string(),
+        false => l.summary(),
+    };
+    println!("{}{also} ({} for {n}): {what}", e.id(), sets.join(", "));
+    if !l.left.is_empty() {
+        println!("  no room: {}", l.left.join("; "));
+    }
+}
+
+/// The rooms asked for, in the order of the model.
+fn pick(p: &Project, ask: &Ask) -> Result<Vec<usize>, String> {
+    let on = |level: &str| ask.level.is_none_or(|l| l == level);
+    let spaces = p.elements.iter().enumerate().filter_map(|(i, e)| {
+        let ElementData::Space(s) = &e.data else {
+            return None;
+        };
+        (!s.massing && on(&e.level)).then_some((i, e, s))
+    });
+    let spaces: Vec<_> = spaces.collect();
+    let furnished = |level: &str, room: &str| {
+        let mut all = p.elements.iter();
+        all.any(|e| e.level == level && matches!(&e.data, ElementData::Piece(x) if x.room == room))
+    };
+    if ask.rooms.is_empty() {
+        let open = spaces.iter().filter(|(i, e, _)| {
+            bimowl_layout::set_of(p, *i).is_some() && !furnished(&e.level, &e.name)
+        });
+        return Ok(open.map(|x| x.0).collect());
+    }
+    let mut out = Vec::new();
+    for word in ask.rooms {
+        let end = format!(".{word}");
+        let by = |f: &dyn Fn(
+            &(
+                usize,
+                &bimowl_core::model::Element,
+                &bimowl_core::model::Space,
+            ),
+        ) -> bool| {
+            let hits = spaces.iter().filter(|x| f(x)).map(|x| x.0);
+            hits.collect::<Vec<usize>>()
+        };
+        let mut hits = by(&|x| x.1.name == **word);
+        if hits.is_empty() {
+            hits = by(&|x| x.1.name.ends_with(&end));
+        }
+        if hits.is_empty() {
+            hits = by(&|x| x.2.usage == **word);
+        }
+        if hits.is_empty() {
+            let mut all: Vec<&str> = spaces.iter().map(|x| x.1.name.as_str()).collect();
+            all.sort_unstable();
+            all.dedup();
+            all.truncate(8);
+            return Err(format!(
+                "no room \"{word}\"; rooms include {}",
+                all.join(", ")
+            ));
+        }
+        for i in hits {
+            let e = &p.elements[i];
+            if furnished(&e.level, &e.name) {
+                return Err(format!("{} is furnished; take out its lines first", e.id()));
+            }
+            let ElementData::Space(s) = &e.data else {
+                continue;
+            };
+            if ask.sets.is_none() && bimowl_layout::set_of(p, i).is_none() {
+                let all = SETS.join(", ");
+                return Err(format!(
+                    "no set for a {}; say one with --as: {all}",
+                    s.usage
+                ));
+            }
+            if !out.contains(&i) {
+                out.push(i);
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The last line of the block that line `n` is in, and how far its lines are indented.
+fn end_of_block(text: &str, n: usize) -> (usize, String) {
+    let lines: Vec<&str> = text.lines().collect();
+    let first = lines.get(n.wrapping_sub(1)).copied().unwrap_or("");
+    let deep = |l: &str| l.len() - l.trim_start().len();
+    let own = deep(first);
+    let mut last = n;
+    for (i, l) in lines.iter().enumerate().skip(n) {
+        if l.trim().is_empty() {
+            continue;
+        }
+        if deep(l) < own {
+            break;
+        }
+        last = i + 1;
+    }
+    (last, first[..own].to_string())
+}
+
+/// After the last `type` line of the file, or before the block that line `n` is in.
+fn types_end(text: &str, n: usize) -> usize {
+    let lines: Vec<&str> = text.lines().collect();
+    if let Some(i) = lines.iter().rposition(|l| l.starts_with("type ")) {
+        return i + 1;
+    }
+    let top = lines[..n.min(lines.len())].iter();
+    let top = top
+        .rev()
+        .position(|l| !l.starts_with([' ', '\t', '#']) && !l.trim().is_empty());
+    top.map_or(0, |back| n - back - 1)
+}
+
+/// The text with the new lines in it.
+fn with(text: &str, at: &BTreeMap<usize, Vec<String>>) -> String {
+    let end = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut out = String::new();
+    let add = |out: &mut String, i: usize| {
+        for l in at.get(&i).into_iter().flatten() {
+            *out += l;
+            *out += end;
+        }
+    };
+    add(&mut out, 0);
+    for (i, l) in text.split_inclusive('\n').enumerate() {
+        out += l;
+        if !l.ends_with('\n') {
+            out += end;
+        }
+        add(&mut out, i + 1);
+    }
+    out
+}

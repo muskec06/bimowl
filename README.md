@@ -78,6 +78,7 @@ bimowl render examples/house --path tour --draft --estimate       # how long its
 bimowl assets fetch                              # CC0 textures, skies and a tree for render, into ~/.cache/bimowl
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
 bimowl draw examples/office --level L00 --services  # ducts, pipes and trays over the plan in grey
+bimowl furnish examples/house             # a first furniture layout for every room; --write puts it in
 bimowl draw examples/house --level L00 --colour warm  # coloured plan for a brochure; also fresh, grey
 bimowl render examples/house --plan L00 -o plan.png  # the same as a picture, by Blender
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)

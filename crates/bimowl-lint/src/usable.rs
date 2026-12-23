@@ -11,6 +11,10 @@
 //! doors no way connects at all are left to W0539, and widths count to about half a cell.
 //! The lengths are habits of planning, not the law of any place; a `rule` replaces them.
 
+mod trial;
+
+pub use trial::{Gap, Trial};
+
 use crate::{free, overlap};
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, PiecePlace, Point2, Project};
 use bimowl_geom::doors::leaves;
@@ -187,7 +191,7 @@ pub(crate) fn usable(p: &Project, g: &Geometry, warn: &mut Warn) {
             };
             // a flat with rooms in it is looked at room by room
             let whole = rooms.iter().find(parts).is_none();
-            ways(p, &on, *i, &floor, whole, warn);
+            ways(p, &on, *i, &floor, whole, Tell::All(warn));
         }
     }
 }
@@ -603,8 +607,15 @@ impl Goal {
     }
 }
 
+/// How much to say about a room with narrow ways.
+enum Tell<'a, 'b> {
+    All(&'a mut Warn<'b>),
+    /// Only what one cannot get to, which is quick.
+    Lost(&'a mut Vec<usize>),
+}
+
 /// W0543: ways in a room between its doors, its pieces and its windows.
-fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, warn: &mut Warn) {
+fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, tell: Tell) {
     let e = &p.elements[room];
     let ElementData::Space(space) = &e.data else {
         return;
@@ -673,10 +684,24 @@ fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, war
         .collect();
     let ways = on.holes.iter().filter(|h| h.way && close(&h.ring));
     let shut: Vec<&[Point2]> = ways.map(|h| h.ring.as_slice()).collect();
+    // a layout must not count on what a neighbour leaves free beyond an open side
+    let own_floor = matches!(tell, Tell::Lost(_));
     let plan = |without: Option<usize>| {
         let left = bodies.iter().filter(|b| Some(b.0) != without);
         let left: Vec<&[Point2]> = left.map(|b| b.1).collect();
-        Plan::of(floor, &left, &shut, need / 2.0)
+        let mut plan = Plan::of(floor, &left, &shut, need / 2.0);
+        if own_floor {
+            for c in 0..plan.free.len() {
+                let q = plan.at(c);
+                let edge = (0..floor.len()).map(|i| off(q, floor[i], floor[(i + 1) % floor.len()]));
+                let own = match inside(q, floor) {
+                    true => edge.fold(Mm::MAX, Mm::min),
+                    false => 0.0,
+                };
+                plan.free[c] = plan.free[c].min(own);
+            }
+        }
+        plan
     };
     let full = plan(None);
     let reached = |plan: &Plan, w: Mm| {
@@ -703,6 +728,13 @@ fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, war
     if lost.is_empty() {
         return;
     }
+    let warn = match tell {
+        Tell::All(warn) => warn,
+        Tell::Lost(out) => {
+            out.extend(lost.iter().map(|i| goals[*i].of));
+            return;
+        }
+    };
     let meets = |r: &[Vec<u32>], i: usize| match home {
         Some(h) => r[i].iter().any(|k| r[h].contains(k)),
         None => !r[i].is_empty(),

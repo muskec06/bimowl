@@ -264,6 +264,30 @@ type) replace these. They are habits of planning, not your code: look up what ho
 Rooms without furniture are looked at only for the way between their doors. Not looked at: doors that hit
 each other or a wall, a door over a stair well, how comfortable a room is.
 
+A first layout comes from a command, which writes the lines above:
+```
+bimowl furnish house                                  # what it would write for every bare room
+bimowl furnish house living --for 6 --write           # seats for six, written into the model
+bimowl furnish house living --as living,dining --for 4 --write
+```
+Rooms go by name or usage; `--level L01` picks one level. A room made by a template gets its lines there,
+so all its levels have the same furniture, and a level where that does not do is named.
+
+| Set (`--as`; else by the usage) | What is in it | `--for`, and what counts without it (bimowl's own guess) |
+| --- | --- | --- |
+| living, waiting | sofa, rug, coffee table, armchairs or a second sofa; living: a lowboard across | seats: 1 per 5 m2, 2 to 5 (at most 8) |
+| dining, meeting | a table, chairs round it; meeting: a lowboard | seats: 1 per 2.5 m2, up to 6 and 12 (at most 16) |
+| kitchen | a run along a wall without a door, a table with chairs | seats: 1 per 3 m2, up to 6; none under 6 m2 |
+| bedroom (bed), child, study | bed, nightstands, wardrobe; BED-90, desk, wardrobe; desk, shelves | people: 1 under 9 m2, else 2; others 1 |
+| bath, wc | bath or shower, toilet, basin; toilets, a basin for two | toilets: 1 per 5 m2, 1 to 4 |
+| office | desks with chairs: by the windows, by the other walls, then in double rows | desks: 1 per 6 m2, up to 40 |
+| reception (lobby on the ground floor) | a counter that looks at the entrance, seats to wait | seats, as living |
+
+A place is taken only if W0541 to W0544 have nothing against it, no tall piece stands before a window and
+190 mm are free on both sides of a toilet. A set gets smaller, or leaves pieces out, before it is squeezed
+in, and the command says so (`no room: 3 of 24 desks left out`). The same room always gets the same layout.
+Rooms that have furniture are left alone, and what stands in the next room beyond an open side is not seen.
+
 ## Templates and overrides
 ```
 template typical                    # elements of every level that uses it

@@ -1,0 +1,18 @@
+[package]
+name = "bimowl-layout"
+description = "First furniture layouts for bimowl rooms: sets of pieces, placed where the checks of bimowl-lint pass. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-lint = { path = "../bimowl-lint" }
+
+[lints]
+workspace = true

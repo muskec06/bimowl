@@ -26,6 +26,7 @@ dependencies = [
  "bimowl-glb",
  "bimowl-ifc",
  "bimowl-ifcin",
+ "bimowl-layout",
  "bimowl-lint",
  "bimowl-mcp",
  "bimowl-qto",
@@ -103,6 +104,15 @@ dependencies = [
  "bimowl-ifc",
  "bimowl-lint",
  "bimowl-qto",
+]
+
+[[package]]
+name = "bimowl-layout"
+version = "0.0.1"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-lint",
 ]
 
 [[package]]

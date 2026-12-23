@@ -91,7 +91,7 @@ fn proper_cross(a: Point2, b: Point2, c: Point2, d: Point2) -> bool {
 }
 
 /// Interiors of two simple polygons overlap (touching edges do not count).
-fn overlap(a: &[Point2], b: &[Point2]) -> bool {
+pub fn overlap(a: &[Point2], b: &[Point2]) -> bool {
     if a.iter().any(|p| inside(*p, b)) || b.iter().any(|p| inside(*p, a)) {
         return true;
     }
@@ -922,6 +922,7 @@ mod usable;
 
 pub mod clash;
 pub use clash::{Clash, clashes};
+pub use usable::{Gap, Trial};
 
 /// W0528: something stands in a shaft; W0529: a storey from which one cannot reach into it.
 fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, String, &str)) {

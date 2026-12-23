@@ -1,0 +1,601 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! What belongs in a room and where one would first look for a place for it. The habits here are
+//! bimowl's own; the checks they have to pass name their sources.
+
+use crate::search::{
+    Form, Group, Room, Stand, beside_line, faces, far, item, name, off_middle, opposite, side_of,
+};
+use crate::{Layout, Line};
+use bimowl_core::lang::ast::{PieceItem, PlacePat};
+use bimowl_core::model::{Look, Mm};
+
+const ALL: [Look; 4] = [Look::North, Look::East, Look::South, Look::West];
+/// Steps along a wall (mm).
+const STEP: Mm = 200.0;
+/// From the wall to a desk one sits at with one's back to it (mm).
+const BEHIND: Mm = 1500.0;
+
+pub fn furnish(r: &mut Room, sets: &[&'static str], n: u32, out: &mut Layout) {
+    let mut groups = Vec::new();
+    for set in sets {
+        match *set {
+            "living" => {
+                groups.push(seats(r, n));
+                groups.push(lowboard(r));
+            }
+            "dining" => groups.push(table(r, n, "table", true)),
+            "kitchen" => {
+                groups.push(kitchen(r));
+                if n > 0 {
+                    groups.push(table(r, n, "table", true));
+                }
+            }
+            "bedroom" => {
+                groups.push(beds(r, n));
+                groups.push(wardrobe(r));
+            }
+            "child" => {
+                r.declare("BED-90", "bed", [900.0, 2000.0, 800.0]);
+                groups.extend((1..=n).map(|k| child_bed(r, k, n)));
+                groups.push(wardrobe(r));
+                groups.push(desk(r, 1, 1));
+            }
+            "study" => {
+                groups.extend((1..=n).map(|k| desk(r, k, n)));
+                groups.extend((1..=2).map(|k| shelf(r, k)));
+            }
+            "bath" => {
+                groups.push(tub(r));
+                groups.push(toilet(r, 1, 1));
+                groups.push(basin(r, 1, 1));
+            }
+            "wc" => {
+                let basins = n.div_ceil(2);
+                groups.extend((1..=n).map(|k| toilet(r, k, n)));
+                groups.extend((1..=basins).map(|k| basin(r, k, basins)));
+            }
+            "meeting" => {
+                groups.push(table(r, n, "table", false));
+                groups.push(lowboard(r));
+            }
+            "waiting" => groups.push(seats(r, n)),
+            "reception" => {
+                groups.push(counter(r));
+                groups.push(seats(r, n));
+            }
+            "office" => desks(r, n, out),
+            _ => {}
+        }
+    }
+    let (lines, left) = r.solve(&groups);
+    out.lines.extend(lines);
+    out.left.extend(left);
+}
+
+fn gap(mut x: PieceItem, d: Mm) -> PieceItem {
+    x.gap = Some(d);
+    x
+}
+
+fn times(mut x: PieceItem, n: u32) -> PieceItem {
+    x.count = Some(n);
+    x
+}
+
+fn named(mut x: PieceItem, n: &str) -> PieceItem {
+    if x.piece.text != n {
+        x.name = Some(name(n));
+    }
+    x
+}
+
+/// `desk`, or `desk-2` if there are several.
+fn nth(base: &str, k: u32, n: u32) -> String {
+    match n {
+        1 => base.to_string(),
+        _ => format!("{base}-{k}"),
+    }
+}
+
+/// A piece by every wall, each place a line of its own.
+fn by_walls(r: &Room, piece: &str, called: &str, first: Mm) -> Vec<Line> {
+    let each = ALL.into_iter().flat_map(|s| r.along(piece, s, first, STEP));
+    each.map(|p| vec![named(item(piece, p), called)]).collect()
+}
+
+fn one(places: Vec<Line>, judge: fn(&Room, &[Stand], &[Stand]) -> Option<f64>) -> Vec<Form> {
+    vec![Form {
+        less: None,
+        places,
+        judge,
+    }]
+}
+
+fn door(r: &Room, s: &Stand) -> f64 {
+    f64::from(u8::from(r.has_door(side_of(&s.0))))
+}
+
+/// Nothing speaks for a place that is neither in the middle of a wall nor in a corner.
+fn neat(r: &Room, s: &Stand) -> (f64, f64) {
+    let off = off_middle(r, &s.0);
+    let corner = (r.length(side_of(&s.0)) - s.0.width) / 2.0 - off;
+    (off / 1000.0, corner / 1000.0)
+}
+
+/// A sofa with its table, and seats to face it.
+fn seats(r: &mut Room, n: u32) -> Group {
+    r.declare("SOFA2", "sofa", [1600.0, 900.0, 800.0]);
+    let judge = |r: &Room, _: &[Stand], new: &[Stand]| {
+        let s = &new[0];
+        let open = r.across(side_of(&s.0)) / 1000.0;
+        // away from the door, with room before it
+        Some(2.0 * door(r, s) + neat(r, s).0 + (4.0 - open).max(0.0))
+    };
+    let before = |p: &str, of: &str| item(p, PlacePat::Before(name(of)));
+    let arms = || {
+        times(
+            item("armchair", PlacePat::Beside(name("coffee-table"), None)),
+            2,
+        )
+    };
+    let arm = |s: Look| item("armchair", PlacePat::Beside(name("coffee-table"), Some(s)));
+    let second = || named(before("sofa", "coffee-table"), "sofa-2");
+    let mut forms = Vec::new();
+    let all = [
+        (8, "sofa"),
+        (6, "sofa"),
+        (5, "sofa"),
+        (4, "sofa"),
+        (3, "sofa"),
+        (2, "SOFA2"),
+    ];
+    // from the smallest that is enough down
+    let first = all.iter().rposition(|x| x.0 >= n).unwrap_or(0);
+    for (k, sofa) in &all[first..] {
+        for rug in [true, false] {
+            let mut places = Vec::new();
+            for s in ALL {
+                for p in r.along(sofa, s, 0.0, STEP) {
+                    let mut line = vec![named(item(sofa, p), "sofa")];
+                    if rug {
+                        line.push(gap(before("rug", "sofa"), 100.0));
+                    }
+                    line.push(before("coffee-table", "sofa"));
+                    match k {
+                        8 => line.extend([second(), arms()]),
+                        6 => line.push(second()),
+                        5 => line.push(arms()),
+                        4 => {
+                            let sides = match s {
+                                Look::North | Look::South => [Look::West, Look::East],
+                                _ => [Look::South, Look::North],
+                            };
+                            for side in sides {
+                                let mut l = line.clone();
+                                l.push(arm(side));
+                                places.push(l);
+                            }
+                            continue;
+                        }
+                        _ => {}
+                    }
+                    places.push(line);
+                }
+            }
+            let mut less = Vec::new();
+            if *k < n {
+                less.push(format!("seats for {k} of {n}"));
+            }
+            if !rug {
+                less.push("no rug".to_string());
+            }
+            forms.push(Form {
+                less: (!less.is_empty()).then(|| less.join(", ")),
+                places,
+                judge,
+            });
+        }
+    }
+    Group {
+        weight: 3.0,
+        forms,
+        what: "sofa and coffee-table left out".into(),
+    }
+}
+
+/// Across from the sofa or before a wall one looks at.
+fn lowboard(r: &Room) -> Group {
+    let judge = |r: &Room, old: &[Stand], new: &[Stand]| {
+        let s = &new[0];
+        let sofa = old.iter().find(|o| o.1.shape == "sofa");
+        let Some(sofa) = sofa else {
+            return Some(2.0 * door(r, s) + neat(r, s).0);
+        };
+        let line = beside_line(&sofa.0, &s.0) / 300.0;
+        faces(&sofa.0, &s.0).then_some(line)
+    };
+    let mut places = Vec::new();
+    for s in ALL {
+        let each = r.along("lowboard", s, 0.0, STEP / 2.0).into_iter();
+        places.extend(each.map(|p| vec![item("lowboard", p)]));
+    }
+    Group {
+        weight: 1.5,
+        forms: one(places, judge),
+        what: "lowboard left out".into(),
+    }
+}
+
+/// A table with its chairs, in the middle of the free floor.
+fn table(r: &mut Room, n: u32, called: &str, dining: bool) -> Group {
+    // seats, width and depth: 600 a seat, and more for a long one
+    let sizes = [
+        (6, "table", [0.0; 2]),
+        (8, "TABLE-8", [2100.0, 1000.0]),
+        (10, "TABLE-10", [2700.0, 1100.0]),
+        (12, "TABLE-12", [3300.0, 1200.0]),
+        (14, "TABLE-14", [3900.0, 1200.0]),
+        (16, "TABLE-16", [4500.0, 1300.0]),
+    ];
+    for (_, t, [w, d]) in &sizes[1..] {
+        r.declare(t, "table", [*w, *d, 750.0]);
+    }
+    let judge = |r: &Room, _: &[Stand], new: &[Stand]| {
+        let t = &new[0].0;
+        Some(far(t.at(0.0, t.depth / 2.0), r.middle()) / 500.0)
+    };
+    let mut forms = Vec::new();
+    let less = |k: u32| (k < n).then(|| format!("table for {k} of {n}"));
+    let long = r.across(Look::East) >= r.across(Look::North);
+    // its long side along the long side of the room
+    let looks = match long {
+        true => [Look::South, Look::East],
+        false => [Look::East, Look::South],
+    };
+    let mut k = n.min(16);
+    while k > 0 {
+        let size = sizes.iter().find(|s| s.0 >= k).map_or("table", |s| s.1);
+        let round = || times(item("chair", PlacePat::Around(name(called))), k);
+        let mut places: Vec<Line> = Vec::new();
+        for l in looks {
+            places.push(vec![
+                named(item(size, PlacePat::Centre(l)), called),
+                round(),
+            ]);
+        }
+        for l in looks {
+            let depth = r.size(size)[1];
+            let deep = r.across(l) - depth;
+            let mut g = 800.0;
+            while g <= deep - 800.0 {
+                for p in r.along(size, opposite(l), 300.0, 2.0 * STEP) {
+                    places.push(vec![named(gap(item(size, p), g), called), round()]);
+                }
+                g += 300.0;
+            }
+        }
+        forms.push(Form {
+            less: less(k),
+            places,
+            judge,
+        });
+        if k <= 2 {
+            break;
+        }
+        k = if k % 2 == 1 { k - 1 } else { k - 2 };
+    }
+    // two at a table by the wall
+    let mut places = Vec::new();
+    for s in ALL {
+        for p in r.along("table", s, 0.0, STEP) {
+            let two = times(item("chair", PlacePat::Beside(name(called), None)), 2);
+            places.push(vec![named(item("table", p), called), two]);
+        }
+    }
+    forms.push(Form {
+        less: less(2),
+        places,
+        judge: |r, _, new| Some(2.0 * door(r, &new[0]) + neat(r, &new[0]).0),
+    });
+    Group {
+        weight: if dining { 2.0 } else { 3.0 },
+        forms,
+        what: "table left out".into(),
+    }
+}
+
+/// A run along a wall without a door.
+fn kitchen(r: &Room) -> Group {
+    let mut places = Vec::new();
+    for s in ALL {
+        if (1800.0..=4800.0).contains(&r.length(s)) {
+            places.push(vec![item("kitchen", PlacePat::Along(s))]);
+        }
+        places.extend(
+            r.along("kitchen", s, 0.0, STEP)
+                .into_iter()
+                .map(|p| vec![item("kitchen", p)]),
+        );
+    }
+    Group {
+        weight: 3.0,
+        forms: one(places, |r, _, new| {
+            let whole = new[0].0.width / r.length(side_of(&new[0].0));
+            Some(2.0 * door(r, &new[0]) + 2.0 * (1.0 - whole) + neat(r, &new[0]).1)
+        }),
+        what: "kitchen left out".into(),
+    }
+}
+
+/// One sees the door from a bed, and it stands clear on both sides.
+fn beds(r: &mut Room, n: u32) -> Group {
+    r.declare("BED-90", "bed", [900.0, 2000.0, 800.0]);
+    let bed = if n == 1 { "BED-90" } else { "bed" };
+    let judge =
+        |r: &Room, _: &[Stand], new: &[Stand]| Some(2.0 * door(r, &new[0]) + neat(r, &new[0]).0);
+    let mut forms = Vec::new();
+    let night = |p: Option<Look>| item("nightstand", PlacePat::Beside(name("bed"), p));
+    let mut form = |bed: &str, less: Option<String>, tables: u32| {
+        let mut places = Vec::new();
+        for s in ALL {
+            for p in r.along(bed, s, 0.0, STEP) {
+                let line = vec![named(item(bed, p), "bed")];
+                let with = |x: PieceItem| [line.clone(), vec![x]].concat();
+                match tables {
+                    2 => places.push(with(times(night(None), 2))),
+                    1 => {
+                        let sides = match s {
+                            Look::North | Look::South => [Look::West, Look::East],
+                            _ => [Look::South, Look::North],
+                        };
+                        places.extend(sides.map(|s| with(night(Some(s)))));
+                    }
+                    _ => places.push(line),
+                }
+            }
+        }
+        forms.push(Form {
+            less,
+            places,
+            judge,
+        });
+    };
+    if n > 1 {
+        form(bed, None, 2);
+        form(bed, Some("1 of 2 nightstands".into()), 1);
+        form(bed, Some("no nightstands".into()), 0);
+        form("BED-90", Some("a single bed for a double one".into()), 1);
+    } else {
+        form(bed, None, 1);
+        form(bed, Some("no nightstand".into()), 0);
+    }
+    Group {
+        weight: 3.0,
+        forms,
+        what: "bed left out".into(),
+    }
+}
+
+fn child_bed(r: &Room, k: u32, n: u32) -> Group {
+    let called = nth("bed", k, n);
+    Group {
+        weight: 3.0,
+        // in a corner there is more floor to play on
+        forms: one(by_walls(r, "BED-90", &called, 0.0), |r, _, new| {
+            Some(2.0 * door(r, &new[0]) + 2.0 * neat(r, &new[0]).1)
+        }),
+        what: format!("bed {k} of {n} left out"),
+    }
+}
+
+fn wardrobe(r: &Room) -> Group {
+    let mut places = Vec::new();
+    for s in ALL {
+        if (1200.0..=4500.0).contains(&r.length(s)) {
+            places.push(vec![item("wardrobe", PlacePat::Along(s))]);
+        }
+    }
+    places.extend(by_walls(r, "wardrobe", "wardrobe", 0.0));
+    Group {
+        weight: 2.0,
+        forms: one(places, |r, _, new| {
+            let whole = new[0].0.width / r.length(side_of(&new[0].0));
+            Some((1.0 - whole) + 2.0 * neat(r, &new[0]).1)
+        }),
+        what: "wardrobe left out".into(),
+    }
+}
+
+fn desk(r: &Room, k: u32, n: u32) -> Group {
+    let (called, chair) = (nth("desk", k, n), nth("desk-chair", k, n));
+    let mut places = by_walls(r, "desk", &called, 0.0);
+    for l in &mut places {
+        l.push(named(
+            item("chair", PlacePat::Before(name(&called))),
+            &chair,
+        ));
+    }
+    Group {
+        weight: 2.0,
+        // light on the desk, best from the side
+        forms: one(places, |r, _, new| {
+            let s = &new[0];
+            let light = if r.window(s).0 { 0.5 } else { 1.0 };
+            Some(light + door(r, s) + neat(r, s).0.min(neat(r, s).1))
+        }),
+        what: format!("desk {k} of {n} left out"),
+    }
+}
+
+fn shelf(r: &Room, k: u32) -> Group {
+    Group {
+        weight: 0.5,
+        forms: one(
+            by_walls(r, "shelf", &nth("shelf", k, 2), 0.0),
+            |r, old, new| {
+                // side by side with the first
+                let mut same = old.iter().filter(|o| o.1.shape == "shelf");
+                let next = same
+                    .next()
+                    .map_or(0.0, |o| far(o.0.back, new[0].0.back) / 1000.0);
+                Some(next + neat(r, &new[0]).1)
+            },
+        ),
+        what: format!("shelf {k} of 2 left out"),
+    }
+}
+
+/// A bath in a corner, or a shower.
+fn tub(r: &Room) -> Group {
+    let judge =
+        |r: &Room, _: &[Stand], new: &[Stand]| Some(door(r, &new[0]) + 3.0 * neat(r, &new[0]).1);
+    let form = |piece: &str, less: Option<&str>| Form {
+        less: less.map(str::to_string),
+        places: by_walls(r, piece, piece, 0.0),
+        judge,
+    };
+    Group {
+        weight: 3.0,
+        forms: vec![
+            form("bath", None),
+            form("shower", Some("a shower for a bath")),
+        ],
+        what: "bath left out".into(),
+    }
+}
+
+/// Pipes stay short: by the wall of what stands already, and near it.
+fn wet(old: &[Stand], new: &Stand) -> f64 {
+    let sanitary = old.iter().filter(|o| o.1.sanitary());
+    let near = sanitary.map(|o| {
+        let same = side_of(&o.0) == side_of(&new.0);
+        far(o.0.back, new.0.back) / 1000.0 + if same { 0.0 } else { 1.0 }
+    });
+    near.reduce(f64::min).unwrap_or(0.0)
+}
+
+fn toilet(r: &Room, k: u32, n: u32) -> Group {
+    Group {
+        weight: 3.0,
+        forms: one(
+            by_walls(r, "toilet", &nth("toilet", k, n), 200.0),
+            |r, old, new| Some(wet(old, &new[0]) + 2.0 * door(r, &new[0])),
+        ),
+        what: format!("toilet {k} of {n} left out"),
+    }
+}
+
+fn basin(r: &Room, k: u32, n: u32) -> Group {
+    Group {
+        weight: 3.0,
+        forms: one(
+            by_walls(r, "basin", &nth("basin", k, n), 100.0),
+            |_, old, new| Some(wet(old, &new[0])),
+        ),
+        what: format!("basin {k} of {n} left out"),
+    }
+}
+
+/// Whoever sits at it has the wall behind and sees who comes in.
+fn counter(r: &mut Room) -> Group {
+    r.declare("COUNTER", "desk", [1800.0, 800.0, 1100.0]);
+    let mut places = Vec::new();
+    for s in ALL {
+        // its front, where one sits, is to the wall across
+        let g = r.across(s) - r.size("COUNTER")[1] - BEHIND;
+        if g < 1200.0 {
+            continue;
+        }
+        let g = (g / 100.0).floor() * 100.0;
+        for p in r.along("COUNTER", s, 0.0, STEP) {
+            places.push(vec![
+                named(gap(item("COUNTER", p), g), "counter"),
+                named(
+                    item("chair", PlacePat::Before(name("counter"))),
+                    "counter-chair",
+                ),
+            ]);
+        }
+    }
+    Group {
+        weight: 3.0,
+        forms: one(places, |r, _, new| {
+            let behind = opposite(side_of(&new[0].0));
+            let facing = f64::from(u8::from(!r.has_door(opposite(behind))));
+            let at_back = f64::from(u8::from(r.has_door(behind)));
+            Some(3.0 * at_back + facing + neat(r, &new[0]).0)
+        }),
+        what: "counter left out".into(),
+    }
+}
+
+/// Desks for an open office: rows by the walls, windows and long ones first, then double rows
+/// between.
+fn desks(r: &mut Room, n: u32, out: &mut Layout) {
+    let [w, depth] = r.size("desk");
+    let mut lines: Vec<Line> = Vec::new();
+    let mut stand: Vec<Stand> = Vec::new();
+    let mut k = 0;
+    // `k` counts what stands; a place is one desk, or two back to back
+    let mut put = |r: &mut Room, places: &[(PlacePat, Mm)], k: &mut u32| {
+        let mut line = Vec::new();
+        for (i, (p, g)) in places.iter().enumerate() {
+            let at = *k + 1 + i as u32;
+            let d = format!("desk-{at}");
+            let mut x = named(item("desk", p.clone()), &d);
+            x.gap = (*g > 0.0).then_some(*g);
+            line.push(x);
+            let c = item("chair", PlacePat::Before(name(&d)));
+            line.push(named(c, &format!("chair-{at}")));
+        }
+        let Some(new) = r.loose(&line, &stand) else {
+            return false;
+        };
+        let mut all: Vec<&Line> = lines.iter().collect();
+        all.push(&line);
+        if !r.sound(&all) {
+            return false;
+        }
+        stand.extend(new);
+        lines.push(line);
+        *k += places.len() as u32;
+        true
+    };
+    let mut sides = ALL.to_vec();
+    sides.sort_by(|a, b| r.length(*b).total_cmp(&r.length(*a)));
+    let long = [sides[0], opposite(sides[0]), sides[2], sides[3]];
+    sides.sort_by_key(|s| std::cmp::Reverse(r.has_window(*s)));
+    for s in &sides {
+        let mut d = 0.0;
+        while k < n && d + w <= r.length(*s) {
+            let ok = put(r, &[(Room::row(*s, d), 0.0)], &mut k);
+            d += if ok { w } else { 100.0 };
+        }
+    }
+    for s in long {
+        let deep = r.across(s);
+        let mut g = BEHIND + depth;
+        while k < n && g + 2.0 * depth + BEHIND <= deep {
+            let mut d = 900.0;
+            let mut any = false;
+            while k < n && d + w <= r.length(s) {
+                let back = deep - g;
+                let two = [
+                    (Room::row(s, d), g),
+                    (Room::row(opposite(s), d), (back / 10.0).floor() * 10.0),
+                ];
+                let ok = put(r, &two[..(n - k).min(2) as usize], &mut k);
+                any |= ok;
+                d += if ok { w } else { 100.0 };
+            }
+            g += if any { 2.0 * (BEHIND + depth) } else { 100.0 };
+        }
+    }
+    if k < n {
+        out.left.push(format!("{} of {n} desks left out", n - k));
+    }
+    // four desks to a line, not one endless line
+    let all: Vec<PieceItem> = lines.concat();
+    out.lines.extend(all.chunks(8).map(<[PieceItem]>::to_vec));
+}

@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! bimowl-layout: a first furniture layout for a room, as `furnish` lines its author then changes.
+//!
+//! A set is a few groups of pieces, such as a sofa with its table. Every group has a list of
+//! places, best first; the search keeps the first combination that the checks of bimowl-lint
+//! pass (W0541 to W0544). Nothing is squeezed in: a group becomes smaller or is left out, and
+//! that is said. No chance and no clock are involved, so the same room gets the same layout.
+
+mod search;
+mod sets;
+
+use bimowl_core::lang::ast::PieceItem;
+use bimowl_core::model::{ElementData, Mm, PieceType, Project};
+use bimowl_geom::Geometry;
+use bimowl_lint::Trial;
+
+/// The sets, by the word `--as` takes.
+pub const SETS: [&str; 12] = [
+    "living",
+    "dining",
+    "kitchen",
+    "bedroom",
+    "child",
+    "study",
+    "bath",
+    "wc",
+    "office",
+    "meeting",
+    "waiting",
+    "reception",
+];
+
+/// Pieces that belong together, one `furnish` line.
+pub type Line = Vec<PieceItem>;
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Layout {
+    pub lines: Vec<Line>,
+    /// Types the pieces need that the model does not have.
+    pub types: Vec<(String, PieceType)>,
+    /// What there is no room for, in words.
+    pub left: Vec<String>,
+}
+
+impl Layout {
+    /// `furnish living: sofa on west, …`, one text for every line.
+    pub fn text(&self, room: &str) -> Vec<String> {
+        let line = |l: &Line| {
+            let all: Vec<String> = l.iter().map(PieceItem::to_string).collect();
+            format!("furnish {room}: {}", all.join(", "))
+        };
+        self.lines.iter().map(line).collect()
+    }
+
+    /// The `type piece` lines.
+    pub fn declarations(&self) -> Vec<String> {
+        let line = |(n, t): &(String, PieceType)| {
+            let (w, d, h) = (t.width, t.depth, t.height);
+            format!("type piece {n} shape {} size {w}x{d} height {h}", t.shape)
+        };
+        self.types.iter().map(line).collect()
+    }
+
+    /// How many pieces there are of each kind, in the order they came.
+    pub fn summary(&self) -> String {
+        let mut all: Vec<(&str, u32)> = Vec::new();
+        for x in self.lines.iter().flatten() {
+            let n = x.count.unwrap_or(1);
+            match all.iter_mut().find(|a| a.0 == x.piece.text) {
+                Some(a) => a.1 += n,
+                None => all.push((&x.piece.text, n)),
+            }
+        }
+        let one = |(name, n): (&str, u32)| match n {
+            1 => name.to_string(),
+            _ => format!("{name} x{n}"),
+        };
+        let all: Vec<String> = all.into_iter().map(one).collect();
+        all.join(", ")
+    }
+}
+
+/// The set a room gets by itself, by its usage.
+pub fn set_of(p: &Project, room: usize) -> Option<&'static str> {
+    let e = &p.elements[room];
+    let ElementData::Space(space) = &e.data else {
+        return None;
+    };
+    // who comes in is received on the ground floor only
+    let ground = |l: &bimowl_core::model::Level| (-1500.0..2000.0).contains(&l.elevation);
+    let ground = p.level(&e.level).is_some_and(ground);
+    Some(match space.usage.as_str() {
+        "bedroom" | "bed" => "bedroom",
+        "child" | "children" | "nursery" => "child",
+        "bath" | "bathroom" | "shower" => "bath",
+        "wc" | "toilet" => "wc",
+        "study" => "study",
+        "lobby" if ground => "reception",
+        "lobby" => "waiting",
+        usage => return known(usage),
+    })
+}
+
+/// A set by its name.
+pub fn known(word: &str) -> Option<&'static str> {
+    SETS.into_iter().find(|s| *s == word)
+}
+
+/// How many the set is for if nobody says: people, or desks in an office. Rules of thumb of
+/// bimowl's own, by the area between the walls in m².
+fn usual(set: &str, area: f64) -> u32 {
+    let per = |m2: f64, lo: u32, hi: u32| ((area / m2).floor() as u32).clamp(lo, hi);
+    match set {
+        "living" | "waiting" | "reception" => per(5.0, 2, 5),
+        "dining" => per(2.5, 2, 6) / 2 * 2,
+        "kitchen" => per(3.0, 0, 6) / 2 * 2,
+        "bedroom" => 1 + u32::from(area >= 9.0),
+        "office" => per(6.0, 1, 40),
+        "meeting" => per(2.5, 2, 12) / 2 * 2,
+        "wc" => per(5.0, 1, 4),
+        _ => 1,
+    }
+}
+
+/// Furnishes the room of element `room`; `None` if it has no floor between walls.
+pub fn layout(
+    p: &Project,
+    g: &Geometry,
+    room: usize,
+    sets: &[&'static str],
+    count: Option<u32>,
+) -> Option<(Layout, u32)> {
+    let ElementData::Space(_) = &p.elements[room].data else {
+        return None;
+    };
+    g.items[room].solids.first()?;
+    let mut r = search::Room::new(p, g, room);
+    if r.ring.len() < 3 {
+        return None;
+    }
+    let n = count.unwrap_or_else(|| usual(sets.first().copied().unwrap_or(""), r.area));
+    let mut out = Layout::default();
+    sets::furnish(&mut r, sets, n, &mut out);
+    out.types = r.types_used(&out.lines);
+    Some((out, n))
+}
+
+/// Whether a layout made for one room also does in another, such as the same one a storey up.
+pub fn holds(p: &Project, g: &Geometry, room: usize, l: &Layout) -> bool {
+    if g.items[room].solids.is_empty() {
+        return false;
+    }
+    let mut t = Trial::new(p, g, room);
+    for (n, x) in &l.types {
+        t.declare(n, *x);
+    }
+    let name = &p.elements[room].name;
+    let all = l.lines.iter().flatten().flat_map(|x| x.pieces(name));
+    let all: Vec<_> = all.collect();
+    t.put(&all).is_some() && t.sound(true)
+}
+
+pub(crate) fn area(ring: &[bimowl_core::model::Point2]) -> Mm {
+    let twice: Mm = (0..ring.len())
+        .map(|i| (ring[i], ring[(i + 1) % ring.len()]))
+        .map(|(a, b)| a.x * b.y - b.x * a.y)
+        .sum();
+    twice / 2e6
+}
+
+#[cfg(test)]
+mod tests;
