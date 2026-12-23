@@ -36,14 +36,14 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-routes](steps/phase-11/03b-routes.md) | done | dcc4d6f |
 | [04a-ceiling-void](steps/phase-11/04a-ceiling-void.md) | done | fb43871 |
 | [04b-wall-openings](steps/phase-11/04b-wall-openings.md) | done | d648758 |
-| [05a-services-ifc](steps/phase-11/05a-services-ifc.md) | done | PENDINGHASH |
+| [05a-services-ifc](steps/phase-11/05a-services-ifc.md) | done | 3bc401b |
 | [05b-services-drawings](steps/phase-11/05b-services-drawings.md) | pending | |
 | [06-services-eval](steps/phase-11/06-services-eval.md) | pending | |
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-11/05a-services-ifc — done (PENDINGHASH)
+### phase-11/05a-services-ifc — done (3bc401b)
 - What exists: bimowl-ifc `runs` (segment with axis and body, `section` property set of the type, `systems`), quantities; bimowl-ifcin `run` (axis + section → `Run`, solids by `runs::plans`); fixture tests/fixtures/runs in every check script; prices for ducts, pipes, trays
 - Next step will use: `runs::lines`, `Item.solids` of runs, `plan()` in bimowl-draw, layers M-DUCT, P-PIPE, E-TRAY, `Types.finish(word)`
 - Run: `python3 scripts/ifc-validate.py tests/fixtures/runs`
