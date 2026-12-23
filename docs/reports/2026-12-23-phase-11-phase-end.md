@@ -10,7 +10,7 @@ passed. The most important finding: the runs that cross cost agents the most cal
 | --- | --- | --- |
 | 11/05b services drawings | b2d2b1b | Ducts, pipes and trays over a grey plan; colours by medium in pictures |
 | 11/06 services eval | 9d56af4 | Eval task office-services, `bimowl forms`, branches beside columns |
-| 11/07 phase 12 plan | PLACE07 | Twelve steps of phase 12, this report |
+| 11/07 phase 12 plan | fe6af2d | Twelve steps of phase 12, this report |
 
 ## Metrics
 | Metric | Value | Previous | Target |

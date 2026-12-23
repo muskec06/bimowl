@@ -45,7 +45,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-11/07-phase-12-plan — done (PLACE07)
+### phase-11/07-phase-12-plan — done (fe6af2d)
 - What exists: docs/steps/phase-12/01 to 08 (twelve steps), docs/reports/2026-12-23-phase-11-phase-end.md, README status up to date and office in its table
 - Next step will use: `lints` in the CLI, bimowl-lint, `bimowl_core` rooms and doors; recorded runs in evals/runs to measure false alarms
 - Run: `python3 scripts/progress.py`

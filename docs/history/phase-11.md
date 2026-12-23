@@ -75,4 +75,4 @@
 | [05c-members-that-fit](../steps/phase-11/05c-members-that-fit.md) | done | 64b4c49 |
 | [05b-services-drawings](../steps/phase-11/05b-services-drawings.md) | done | b2d2b1b |
 | [06-services-eval](../steps/phase-11/06-services-eval.md) | done | 9d56af4 |
-| [07-phase-12-plan](../steps/phase-11/07-phase-12-plan.md) | done | PLACE07 |
+| [07-phase-12-plan](../steps/phase-11/07-phase-12-plan.md) | done | fe6af2d |
