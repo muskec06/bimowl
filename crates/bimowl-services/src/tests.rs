@@ -271,3 +271,64 @@ fn a_run_with_nothing_over_it() {
         ["W0532 L01/duct/top has no slab over its way"]
     );
 }
+
+fn of_run<'a>(p: &'a Project, g: &'a Geometry, name: &str) -> (&'a bimowl_geom::Item, f64) {
+    let i = p.elements.iter().position(|e| e.id().as_str() == name);
+    let i = i.unwrap_or_else(|| panic!("{name}"));
+    let ElementData::Run(r) = &p.elements[i].data else {
+        panic!("{name}");
+    };
+    let long: f64 = runs::lines(p, r).iter().map(|l| l.length()).sum();
+    (&g.items[i], long)
+}
+
+#[test]
+fn routes_of_the_office_by_hand() {
+    let (p, g, o) = load(include_str!("../../../examples/office/main.bimowl"));
+    // x: the riser ends at 17.0, the corridor at 6.0; its middle line is y 6.15. From the left
+    // (south) lie the tray, supply and extract, 50 apart: y 5.75, 6.10 and 6.50. The branches
+    // stand at x 11.45 (office), 8.825 and 9.225 (meeting) and 14.45 (wc)
+    let supply = (17.0 - 8.825) + (6.10 - 2.7) + (8.85 - 6.10);
+    let extract = (17.0 - 9.225) + 2.0 * (8.85 - 6.50);
+    for (name, metres) in [
+        ("L00/duct/supply", supply),
+        ("L00/duct/extract", extract),
+        ("L00/tray/power", 17.0 - 6.0),
+    ] {
+        let (_, long) = of_run(&p, &g, name);
+        assert!((long / 1000.0 - metres).abs() < 1e-9, "{name}: {long}");
+    }
+    assert!(loose_runs(&p, &g, &o).is_empty());
+    // nothing runs through anything else over the ceilings, nor twice through itself
+    let names = ["L00/duct/supply", "L00/duct/extract", "L00/tray/power"];
+    let all: Vec<_> = names
+        .iter()
+        .flat_map(|n| of_run(&p, &g, n).0.solids.iter())
+        .collect();
+    for (k, a) in all.iter().enumerate() {
+        for b in &all[k + 1..] {
+            let (Profile::Polygon { outer: u, .. }, Profile::Polygon { outer: v, .. }) =
+                (&a.profile, &b.profile)
+            else {
+                panic!();
+            };
+            let high = a.z1.min(b.z1) - a.z0.max(b.z0);
+            assert!(high <= 1e-6 || shared(u, v) < 1.0, "{a:?} {b:?}");
+        }
+    }
+}
+
+#[test]
+fn routes_round_a_corner_do_not_cross() {
+    let (p, g, _) = load(include_str!("../../../tests/golden/resolve/routes.bimowl"));
+    // the shaft ends at x 1.2; hall-1 has its middle at y 7.0, hall-2 at x 13.0. Supply on the
+    // left, 400 and 300 wide, 50 apart: 0.175 to the left of the middle, extract 0.225 right
+    let (_, sup) = of_run(&p, &g, "L00/duct/sup");
+    // hall-1, hall-2, then the branches: south, west, east
+    let want = (12.825 - 1.2) + (13.325 - 7.175);
+    let want = want + (7.175 - 3.0) + (12.825 - 9.0) + (16.0 - 12.825);
+    assert!((sup / 1000.0 - want).abs() < 1e-9, "{sup} {want}");
+    let (_, ext) = of_run(&p, &g, "L00/duct/ext");
+    let want = (13.225 - 1.2) + (13.725 - 6.775) + (13.225 - 9.0);
+    assert!((ext / 1000.0 - want).abs() < 1e-9, "{ext} {want}");
+}

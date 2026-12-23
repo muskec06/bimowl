@@ -1,0 +1,27 @@
+err-routes.bimowl:24:23 error E0133 no shaft "gas" on L00
+  hint: shafts there: air, wet, lift
+err-routes.bimowl:25:23 error E0133 duct SUP is for air, shaft wet is for water, drain
+  hint: name another shaft, or add air to its `for`
+err-routes.bimowl:26:23 error E0133 duct SUP is for air, shaft lift is for nothing: a lift or stair
+  hint: name another shaft, or add air to its `for`
+err-routes.bimowl:27:30 error E0133 bath is not beside shaft air
+  hint: name the rooms on the way: from shaft X through corridor to Y
+err-routes.bimowl:28:35 error E0133 hall-2 is not beside shaft air
+  hint: `through` starts with the room beside the shaft
+err-routes.bimowl:29:45 error E0133 bath is not beside hall-1
+  hint: name the room before it in `through` as well
+err-routes.bimowl:30:43 error E0133 bath is not beside hall-1
+  hint: name the rooms in the order the run passes them
+err-routes.bimowl:31:43 error E0133 odd is no rectangle along the axes: it has no middle line
+  hint: write it as rectangles and name them in turn: through hall-1, hall-2
+err-routes.bimowl:32:35 error E0111 no room "hal-1" on L00
+  hint: did you mean hall-1?
+err-routes.bimowl:33:3 error E0107 this duct needs a name
+  hint: add `as <name>`
+err-routes.bimowl:34:3 error E0110 from a shaft a run goes `through` rooms, `to` rooms or both
+  hint: e.g. duct X from shaft riser through corridor to office as x
+err-routes.bimowl:35:3 error E0110 `through` needs `from shaft <name>`
+  hint: e.g. duct X from shaft riser through corridor to office as x
+err-routes.bimowl:36:3 error E0110 from a shaft a run goes `through` rooms, `to` rooms or both
+  hint: e.g. duct X from shaft riser through corridor to office as x
+13 errors

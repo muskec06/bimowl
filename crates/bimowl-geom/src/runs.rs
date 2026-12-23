@@ -15,21 +15,33 @@ pub fn lines(p: &Project, r: &Run) -> Vec<Track> {
     r.pieces.iter().filter_map(|w| p.wall_track(w)).collect()
 }
 
-/// The plan of each piece. Where it turns, a piece goes on to the far side of the next, which
-/// starts beside it: at a right angle they fill the corner and do not overlap.
+/// The plan of each piece. Where two that turn meet end to end, the first goes on to the far side
+/// of the other, which starts beside it; one that meets another on its way starts beside it. At
+/// right angles they fill the corner and do not overlap.
 pub fn plans(lines: &[Track], width: Mm) -> Vec<Vec<Point2>> {
     let half = width / 2.0;
-    let turns = |a: &Track, b: &Track| {
-        let (u, v) = (dir(a), dir(b));
-        let joined = (a.b.x - b.a.x).hypot(a.b.y - b.a.y) < 1.0;
-        joined && (u.x * v.y - u.y * v.x).abs() > 0.02
+    // what to add to an end of piece `i`
+    let end = |i: usize, at: Point2| {
+        let u = dir(&lines[i]);
+        let mut add: Mm = 0.0;
+        for (k, l) in lines.iter().enumerate() {
+            let v = dir(l);
+            let (s, off) = l.local(at);
+            let on = off.abs() < 1.0 && s > -1.0 && s < l.length() + 1.0;
+            if k == i || !on || (u.x * v.y - u.y * v.x).abs() < 0.02 {
+                continue;
+            }
+            let inside = s > 1.0 && s < l.length() - 1.0;
+            if k < i || inside {
+                return -half;
+            }
+            add = half;
+        }
+        add
     };
     let mut out = Vec::new();
     for (i, l) in lines.iter().enumerate() {
-        let before = i > 0 && turns(&lines[i - 1], l);
-        let after = lines.get(i + 1).is_some_and(|n| turns(l, n));
-        let from = if before { half } else { 0.0 };
-        let to = l.length() + if after { half } else { 0.0 };
+        let (from, to) = (-end(i, l.a), l.length() + end(i, l.b));
         if to - from > 1.0 {
             out.push(l.strip((-half, half), from, to).0);
         }

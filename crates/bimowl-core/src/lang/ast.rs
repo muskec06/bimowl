@@ -463,6 +463,12 @@ pub enum Clause {
     Railing(Name),
     /// `under slab`, `under beams`, `above ceiling`
     Hang(Hang),
+    /// `from shaft riser`, for a run
+    FromShaft(Name),
+    /// `through corridor`
+    Through(Vec<Name>),
+    /// `to office-1, office-2`, after `from shaft`
+    ToRooms(Vec<Name>),
     /// `gap 50`
     Gap(f64),
     Count(u32),
@@ -503,6 +509,9 @@ impl Clause {
             Clause::Hang(Hang::AboveCeiling) => "above",
             Clause::Hang(_) => "under",
             Clause::Gap(_) => "gap",
+            Clause::FromShaft(_) => "from",
+            Clause::Through(_) => "through",
+            Clause::ToRooms(_) => "to",
             Clause::Depth(_) => "depth",
             Clause::Railing(_) => "railing",
             Clause::Count(_) => "count",
@@ -662,6 +671,11 @@ impl Display for Clause {
                 Hang::AboveCeiling => "above ceiling",
             }),
             Clause::Gap(v) => write!(f, "gap {v}"),
+            Clause::FromShaft(n) => write!(f, "from shaft {n}"),
+            Clause::Through(v) | Clause::ToRooms(v) => {
+                let all: Vec<String> = v.iter().map(Name::to_string).collect();
+                write!(f, "{} {}", self.keyword(), all.join(", "))
+            }
             Clause::Count(n) => write!(f, "count {n}"),
             Clause::EachBay => f.write_str("each bay"),
             Clause::UpTo(n) => write!(f, "up to {n}"),

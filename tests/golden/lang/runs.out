@@ -2,9 +2,11 @@
 2:1 type pipe WW diameter 110 medium drain
 3:1 type tray T30 section 300x60 medium power look steel
 8:1 template t
-  9:3 duct SUP along B, C from 1 to 3 offset 1500 under beams gap 100
-  10:3 pipe WW from A/1 to B/1 to B/3 under slab as waste
-  11:3 tray T30 along 1 above ceiling
+  9:3 duct SUP from shaft air through hall-1, hall-2 to a, 2.bath under beams as r
+  10:3 tray T30 through hall from shaft p above ceiling as q
+  13:3 duct SUP along B, C from 1 to 3 offset 1500 under beams gap 100
+  14:3 pipe WW from A/1 to B/1 to B/3 under slab as waste
+  15:3 tray T30 along 1 above ceiling
 --- diagnostics
 runs.bimowl:4:28 error E0017 type duct X needs `medium`
   hint: what is in it, as in `shaft … for`: air, water, power, drain, gas, fire
@@ -13,15 +15,19 @@ runs.bimowl:5:23 error E0017 type duct X needs `section` or `diameter`
 runs.bimowl:6:6 error E0018 a pipe has `section` or `diameter`, not both
 runs.bimowl:7:39 error E0016 unknown property "thickness" for type pipe
   hint: pipe properties: section, diameter, medium, material, look
-runs.bimowl:12:3 error E0020 duct needs `under` or `above`
+runs.bimowl:11:36 error E0019 `beams` is not allowed on duct
+  hint: duct takes: along, from, through, to, offset, under, above, gap, as
+runs.bimowl:12:21 error E0019 `air` is not allowed on wall
+  hint: wall takes: along, from, to, arc, loop, circle, offset, height, under, as
+runs.bimowl:16:3 error E0020 duct needs `under` or `above`
   hint: e.g. duct SUP along B from 1 to 3 offset 1500 under beams
-runs.bimowl:13:3 error E0020 duct needs `along` or `from`
+runs.bimowl:17:3 error E0020 duct needs `along` or `from`
   hint: e.g. duct SUP along B from 1 to 3 offset 1500 under beams
-runs.bimowl:14:8 error E0020 duct needs a type name
+runs.bimowl:18:8 error E0020 duct needs a type name
   hint: e.g. duct SUP along B from 1 to 3 offset 1500 under beams
-runs.bimowl:15:26 error E0011 expected `slab` or `beams`, found "roof"
-runs.bimowl:16:26 error E0011 expected `ceiling`, found "slab"
-runs.bimowl:17:3 error E0018 duct has one of `under` and `above`
+runs.bimowl:19:26 error E0011 expected `slab` or `beams`, found "roof"
+runs.bimowl:20:26 error E0011 expected `ceiling`, found "slab"
+runs.bimowl:21:3 error E0018 duct has one of `under` and `above`
   hint: e.g. duct SUP along B from 1 to 3 offset 1500 under beams
-runs.bimowl:18:32 error E0019 `height` is not allowed on duct
-  hint: duct takes: along, from, to, offset, under, above, gap, as
+runs.bimowl:22:32 error E0019 `height` is not allowed on duct
+  hint: duct takes: along, from, through, to, offset, under, above, gap, as

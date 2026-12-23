@@ -6,6 +6,10 @@ type duct X medium air
 type pipe X section 100x100 diameter 100 medium water
 type pipe X diameter 100 medium water thickness 3
 template t
+  duct SUP from shaft air through hall-1, hall-2 to a, 2.bath under beams as r
+  tray T30 through hall from shaft p above ceiling as q
+  duct SUP from shaft air to under beams
+  wall W from shaft air
   duct SUP along B, C from 1 to 3 offset 1500 under beams gap 100
   pipe WW from A/1 to B/1 to B/3 under slab as waste
   tray T30 along 1 above ceiling

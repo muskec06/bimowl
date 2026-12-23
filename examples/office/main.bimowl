@@ -21,12 +21,17 @@ type door D90 size 900x2100
 type door E18 size 1800x2300 infill glass
 type window F18 size 1800x1500 sill 900
 type railing R11 height 1100 infill glass material steel
+type duct SUP section 400x150 medium air material steel
+type duct EXT section 300x150 medium air material steel
+type tray T20 section 200x60 medium power material steel
 
 load * live 3.0 dead 0.5            # kN/m2, example values
 
-finish office, meeting walls paint ceiling board drop 400
+finish office, meeting, corridor walls paint ceiling board drop 600   # room for the ducts
 finish lobby floor stone ceiling board drop 400
 finish wc walls tile ceiling board drop 700
+
+shaft riser within D/2+(-1000,200) .. D/2+(-200,1300) levels L00..RF for air, power
 
 template ground
   slab FL within A/1 .. D/3
@@ -36,19 +41,29 @@ template ground
   column C35 at */*
   beam B30 along *
   wall P15 along 2 from B to D
+  wall P10 along 2 from B to D offset 1500 as corridor-wall
   wall P15 along B from 1 to 3
-  wall P10 along C from 2 to 3
+  wall P10 from C/2+(0,1500) to C/3 as wc-wall
+  wall P10 from D/2+(-1100,0) to D/2+(-1100,1500) as riser-wall
   door E18 on 1 between A and B as entrance
   door D90 on B between 1 and 2 as to-office
-  door D90 on 2 between B and C as to-meeting
-  door D90 on 2 between C and D as to-wc
+  door D90 on 2 between B and C as to-corridor
+  door D90 between lobby and corridor as from-lobby
+  door D90 between corridor and meeting as to-meeting
+  door D90 between corridor and wc as to-wc
+  door D90 in riser-wall as riser-door
   window F18 on 1 between B and D each bay
   window F18 on 3 between B and C as meeting-window
   stair width 1200 from A/2+(900,900) to A/2+(5000,900) as stair
-  space lobby within A/1 .. B/3
-  space office within B/1 .. D/2
-  space meeting within B/2 .. C/3
-  space wc within C/2 .. D/3
+  space lobby within A/1 .. B/3 as lobby
+  space office within B/1 .. D/2 as office
+  space corridor within B/2 .. D/2+(-1100,1500) as corridor
+  space meeting within B/2+(0,1500) .. C/3 as meeting
+  space wc within C/2+(0,1500) .. D/3 as wc
+  # over the ceilings, from the riser along the corridor
+  tray T20 from shaft riser through corridor above ceiling as power
+  duct SUP from shaft riser through corridor to office, meeting under beams gap 20 as supply
+  duct EXT from shaft riser through corridor to wc, meeting under beams gap 190 as extract
 
 template upper
   slab FL within A/1 .. D/3
@@ -58,7 +73,9 @@ template upper
   beam B30 along *
   wall P15 along B from 1 to 3
   wall P10 along C from 2 to 3
+  wall P10 from D/2 to D/2+(-1100,0) to D/2+(-1100,1500) to D/2+(0,1500) as riser-wall
   door D90 on B between 1 and 2 as to-office
+  door D90 in riser-wall.2 as riser-door
   railing R11 from A/2+(300,1550) to A/2+(5500,1550) as stair-rail
   window F18 on 1 between A and D each bay
   window F18 on 3 between A and D each bay

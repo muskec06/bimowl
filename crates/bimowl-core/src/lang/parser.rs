@@ -1852,7 +1852,7 @@ fn elem_rules(
         Duct | Pipe | Tray => (
             true,
             &[
-                "along", "from", "to", "offset", "under", "above", "gap", "as",
+                "along", "from", "through", "to", "offset", "under", "above", "gap", "as",
             ],
             &[&["along", "from"], &["under", "above"]],
         ),
@@ -2042,7 +2042,11 @@ fn elem_stmt(c: &mut Cursor) -> R<ElemStmt> {
         if !repeat_ok && clauses.iter().any(|cl| cl.keyword() == w) {
             return Err(err(t.span, "E0018", format!("`{w}` given twice")));
         }
-        clauses.push(clause(c, kind, &w)?);
+        let routed = clauses.iter().any(|x| matches!(x, Clause::FromShaft(_)));
+        clauses.push(match w.as_str() {
+            "to" if routed => Clause::ToRooms(c.names("a room name")?),
+            _ => clause(c, kind, &w)?,
+        });
     }
     for group in required {
         if !clauses.iter().any(|cl| group.contains(&cl.keyword())) {
@@ -2097,6 +2101,13 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "at" if kind == ElemKind::Column => Clause::At(c.anchors(true)?),
         "at" => Clause::AtDist(c.number("a distance along the wall")?),
         "along" => Clause::Along(c.name_items("an axis, axis range or `*`")?),
+        "from"
+            if matches!(kind, ElemKind::Duct | ElemKind::Pipe | ElemKind::Tray)
+                && c.eat_word("shaft") =>
+        {
+            Clause::FromShaft(c.name("a shaft name")?)
+        }
+        "through" => Clause::Through(c.names("a room name")?),
         "from" => Clause::From(c.endpoint()?),
         "to" => Clause::To(c.endpoint()?),
         "within" => {

@@ -5,6 +5,7 @@
 
 use super::regions::Regions;
 use super::rooms::Rooms;
+use super::routes::Route;
 use super::{Ctx, FileStmt, Loc};
 use crate::diag::{Diagnostic, Severity};
 use crate::lang::ast::{
@@ -52,6 +53,8 @@ pub(super) enum Body {
         boundary: Vec<Anchor>,
         slab: Option<Name>,
     },
+    /// A run through rooms.
+    Route(Route),
 }
 
 pub(super) enum Target {
@@ -73,9 +76,9 @@ pub(super) enum Target {
 type Stretch = (usize, Mm, Mm);
 
 /// Between a run and the slab, beam or ceiling it keeps close to, unless the line says.
-const RUN_GAP: Mm = 50.0;
+pub(super) const RUN_GAP: Mm = 50.0;
 
-fn kind_of(ek: ElemKind) -> Kind {
+pub(super) fn kind_of(ek: ElemKind) -> Kind {
     match ek {
         ElemKind::Column => Kind::Column,
         ElemKind::Wall => Kind::Wall,
@@ -325,7 +328,7 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<
     }
     let loads = b.loads(stmts);
     let shafts = b.shafts(stmts);
-    (b.finish(), loads, shafts)
+    (b.finish(&shafts), loads, shafts)
 }
 
 impl B<'_, '_> {
@@ -975,15 +978,51 @@ impl B<'_, '_> {
                 }
             }
             ElemKind::Duct | ElemKind::Pipe | ElemKind::Tray => {
+                let hang = e.clauses.iter().find_map(|c| match c {
+                    Clause::Hang(h) => Some(*h),
+                    _ => None,
+                });
+                let gap = e.clauses.iter().find_map(|c| match c {
+                    Clause::Gap(v) => Some(*v),
+                    _ => None,
+                });
+                let (hang, gap) = (hang.unwrap_or(Hang::UnderBeams), gap.unwrap_or(RUN_GAP));
+                let shaft = e.clauses.iter().find_map(|c| match c {
+                    Clause::FromShaft(n) => Some(n.clone()),
+                    _ => None,
+                });
+                let rooms = |k: &str| -> Vec<Name> {
+                    let of = e.clauses.iter().filter(|c| c.keyword() == k);
+                    of.flat_map(|c| match c {
+                        Clause::Through(v) | Clause::ToRooms(v) => v.clone(),
+                        _ => Vec::new(),
+                    })
+                    .collect()
+                };
+                let (through, to) = (rooms("through"), rooms("to"));
+                let hint = format!("e.g. {kw} X from shaft riser through corridor to office as x");
+                if let Some(shaft) = shaft {
+                    if has("along") || has("offset") || through.is_empty() && to.is_empty() {
+                        let msg = "from a shaft a run goes `through` rooms, `to` rooms or both";
+                        return combo(self, msg, &hint);
+                    }
+                    let Some(name) = self.need_as(loc, as_name, kw) else {
+                        return;
+                    };
+                    let body = Body::Route(Route {
+                        shaft,
+                        through,
+                        to,
+                        hang,
+                        gap,
+                    });
+                    self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
+                    return;
+                }
+                if has("through") {
+                    return combo(self, "`through` needs `from shaft <name>`", &hint);
+                }
                 for (derived, refs, pieces) in self.run_ways(file, loc, e) {
-                    let hang = e.clauses.iter().find_map(|c| match c {
-                        Clause::Hang(h) => Some(*h),
-                        _ => None,
-                    });
-                    let gap = e.clauses.iter().find_map(|c| match c {
-                        Clause::Gap(v) => Some(*v),
-                        _ => None,
-                    });
                     let many = derived.1;
                     let name = match (as_name, many) {
                         (Some(n), None) => n.text.clone(),
@@ -998,8 +1037,8 @@ impl B<'_, '_> {
                         kind: kind_of(e.kind),
                         run_type: String::new(),
                         pieces,
-                        hang: hang.unwrap_or(Hang::UnderBeams),
-                        gap: gap.unwrap_or(RUN_GAP),
+                        hang,
+                        gap,
                     });
                     self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
                 }
@@ -1969,7 +2008,7 @@ impl B<'_, '_> {
         out
     }
 
-    fn finish(mut self) -> Vec<Element> {
+    fn finish(mut self, shafts: &[Shaft]) -> Vec<Element> {
         let grid = Project {
             grid: self.cx.grid.clone(),
             ..Project::default()
@@ -1977,6 +2016,7 @@ impl B<'_, '_> {
         let mut drafts = std::mem::take(&mut self.drafts);
         drafts.retain(|d| !d.removed);
         drafts.sort_by_key(|d| d.level);
+        let placed = self.places(&grid, &drafts, shafts);
         let mut out = Vec::new();
         let mut ids = HashSet::new();
         for i in 0..drafts.len() {
@@ -2014,12 +2054,13 @@ impl B<'_, '_> {
                     *slot,
                     &level_name,
                 ),
+                Body::Route(_) => self.route(&grid, &drafts, &placed, i),
                 Body::Void { boundary, slab } => {
                     self.void_host(&grid, &drafts, d, boundary, slab.as_ref(), &level_name)
                 }
             };
             let Some(mut data) = data else { continue };
-            if let (Some(t), Body::Ready(_)) = (&d.type_name, &d.body) {
+            if let (Some(t), Body::Ready(_) | Body::Route(_)) = (&d.type_name, &d.body) {
                 set_type(&mut data, t);
             }
             let el = Element {

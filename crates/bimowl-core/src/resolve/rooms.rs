@@ -357,7 +357,7 @@ impl B<'_, '_> {
         best
     }
 
-    /// The extent of the space called `n`, or ending in `.n` if only one does.
+    /// The extent of the space called `n`.
     fn room(
         &mut self,
         grid: &Project,
@@ -366,6 +366,25 @@ impl B<'_, '_> {
         n: &Name,
         level: &str,
     ) -> Option<(Point2, Point2)> {
+        let ring = self.room_ring(grid, drafts, d, n, level)?;
+        ring.into_iter().fold(None, |r, p| {
+            let (lo, hi) = r.unwrap_or((p, p));
+            Some((
+                Point2::new(lo.x.min(p.x), lo.y.min(p.y)),
+                Point2::new(hi.x.max(p.x), hi.y.max(p.y)),
+            ))
+        })
+    }
+
+    /// The outline of the space called `n`, or ending in `.n` if only one does.
+    pub(super) fn room_ring(
+        &mut self,
+        grid: &Project,
+        drafts: &[Draft],
+        d: &Draft,
+        n: &Name,
+        level: &str,
+    ) -> Option<Vec<Point2>> {
         let here: Vec<&Draft> = drafts
             .iter()
             .filter(|s| s.level == d.level && s.ek == ElemKind::Space)
@@ -379,13 +398,7 @@ impl B<'_, '_> {
             && let Body::Ready(ElementData::Space(s)) = &one.body
         {
             let pts = s.boundary.iter().filter_map(|a| grid.grid.resolve(a));
-            return pts.fold(None, |r: Option<(Point2, Point2)>, p| {
-                let (lo, hi) = r.unwrap_or((p, p));
-                Some((
-                    Point2::new(lo.x.min(p.x), lo.y.min(p.y)),
-                    Point2::new(hi.x.max(p.x), hi.y.max(p.y)),
-                ))
-            });
+            return Some(pts.collect());
         }
         if self.broken.contains(&d.level) {
             return None;
