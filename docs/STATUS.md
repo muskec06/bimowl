@@ -31,7 +31,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-shafts](steps/phase-11/01-shafts.md) | done | c399c32 |
-| [02-wet-rooms-and-plant](steps/phase-11/02-wet-rooms-and-plant.md) | done | HHSH |
+| [02-wet-rooms-and-plant](steps/phase-11/02-wet-rooms-and-plant.md) | done | c4d1c6b |
 | [03-main-runs](steps/phase-11/03-main-runs.md) | pending | |
 | [04-ceiling-void](steps/phase-11/04-ceiling-void.md) | pending | |
 | [05-services-out](steps/phase-11/05-services-out.md) | pending | |
@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-11/02-wet-rooms-and-plant — done (HHSH)
+### phase-11/02-wet-rooms-and-plant — done (c4d1c6b)
 - What exists: crate `bimowl-services` (`rooms(p, g) -> Vec<Room>`, `warnings`, `distance`, `shared`), `Project.services` (`needs`, `reach`, `dry`), `needs`, `rule room shaft max [for]`, `rule wet over not`, W0530/W0531, command and MCP tool `services [--json]`, brief `>= 2 % of gross` (`Req.of_gross`)
 - Next step will use: `Room.links[].shaft` (index in `Project.shafts`, distance) as the start of a run
 - Run: `bimowl services examples/residential-6`
