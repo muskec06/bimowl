@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | done | 2c6b514 |
 | [02ga-room-things](steps/phase-12/02ga-room-things.md) | done | cb37645 |
 | [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | done | 8dad489 |
-| [02h-styles](steps/phase-12/02h-styles.md) | done | QQH |
+| [02h-styles](steps/phase-12/02h-styles.md) | done | a8f5b2d |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | pending | |
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | pending | |
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | pending | |
@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02h-styles — done (QQH)
+### phase-12/02h-styles — done (a8f5b2d)
 - What exists: `assets/styles.bimowl` (6 styles in the language); core `model/style.rs` (`styles`, `styled`, `Types::wear`, `stuff`, `wear_room`), `style <name>[: <word> <look>, …]` (E0143), `Variant.style` (`--style`); geom `Part.look`, `Item::shown` (every output asks it for the look of a part); layout `dress` (`furnish --dressed`)
 - Next step will use: `Types::piece` and `Item::shown`; a piece from a file has its own looks, so the style must leave it alone
 - Run: `bimowl render examples/house --shot living --style japandi --draft -o j.png`
