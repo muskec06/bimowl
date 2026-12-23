@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02eb-coloured-plan-picture
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/02f-room-sets
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-12-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02c-furniture](steps/phase-12/02c-furniture.md) | done | 40aa3f6 |
 | [02d-use-checks](steps/phase-12/02d-use-checks.md) | done | 684b5ea |
 | [02ea-coloured-plan-drawing](steps/phase-12/02ea-coloured-plan-drawing.md) | done | 19090f2 |
-| [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | pending | |
+| [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | done | PLAN02EB |
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | pending | |
 | [02g-interior-pictures](steps/phase-12/02g-interior-pictures.md) | pending | |
 | [02h-styles](steps/phase-12/02h-styles.md) | pending | |
@@ -54,6 +54,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
+### phase-12/02eb-coloured-plan-picture — done (PLAN02EB)
+- What exists: `render --plan L00 [--by finish|use] [--colour <palette>] [-o x.png|x.svg]`; render `plan.rs` + `plan.py` (runs after render.py), draw `colour::picture` -> `Picture{place, corners, floors, tops, marks}`, `Mark`
+- Next step will use: `furnish` of 02c (`PiecePlace`) and the checks of 02d; the coloured plan shows a layout at a glance
+- Run: `bimowl render tests/fixtures/flat --plan L00 --draft -o plan.png` (about 15 s; full about 75 s on 4 cores)
+- Decision: D-119; `label` also names floor finishes
+- Fixed: the hole of a bath ran the wrong way round, so its top was closed in GLB and pictures
+- Open: outside of the building is bare paper until 02b; tiles have no joints in the picture (no texture pack for them)
+
 ### phase-12/02ea-coloured-plan-drawing — done (19090f2)
 - What exists: draw `colour.rs` (`plan_svg(p, g, level, palette, by)`, `palettes()`, `By`), assets/palettes.txt and rooms.txt; core `Project.language`, `Project.labels` (`language tr`, `label living "Lounge"`)
 - Next step will use: `Sheet` (model to paper) and the groups of the SVG (`floor`, `piece`, `wall`, `name`): the picture replaces what lies under `thin` and `name`
@@ -68,13 +76,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-117 (warnings of `check`, sources of the lengths)
 - Finding: 2 findings on 5 examples and 10 fixtures, both real (columns in the corridor of residential-6, a door against a column in savoye); recorded runs 38 of 48 as before, the start of the residential evals says its narrow corridor is meant
 - Open: a door over a stair well, and doors that hit each other, are not looked at; few furnished models to measure on until 02f
-
-### phase-12/02c-furniture — done (40aa3f6)
-- What exists: `furnish <room>: <piece> <place>` and `type piece` (core resolve/furnish.rs, `Piece`, `PiecePlace`, `PIECES`); bimowl-geom furniture.rs; plan layers A-FURN and P-FIXT; IFC furniture and sanitary terminals; count and price; `bimowl forms furniture`; tests/fixtures/flat
-- Next step will use: `furniture::frames(p, items)` gives every piece its `Frame{back,front,width,depth}` or the reason it has none; `furniture::clear(items, space)` is the room between its walls
-- Run: `bimowl draw tests/fixtures/flat --level L00 -o plan.svg`
-- Decision: D-116 (relation in the model, place in geometry, own shapes from sizes)
-- Open: pieces may overlap each other, columns or door swings unseen until 02d; IFC import leaves furniture out; the examples have none until 02f
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

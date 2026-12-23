@@ -14,3 +14,10 @@
 - Run: `bimowl assets fetch && bimowl render examples/podium-tower --shot evening --draft`
 - Decision: D-115 (skies from Poly Haven, lamps only in the picture, no random seed)
 - Open: puddles only within 35 m of the camera (farther they look like a sea); all lamps are plain squares or bars until 02f; the ground is empty until 02b
+
+### phase-12/02c-furniture — done (40aa3f6)
+- What exists: `furnish <room>: <piece> <place>` and `type piece` (core resolve/furnish.rs, `Piece`, `PiecePlace`, `PIECES`); bimowl-geom furniture.rs; plan layers A-FURN and P-FIXT; IFC furniture and sanitary terminals; count and price; `bimowl forms furniture`; tests/fixtures/flat
+- Next step will use: `furniture::frames(p, items)` gives every piece its `Frame{back,front,width,depth}` or the reason it has none; `furniture::clear(items, space)` is the room between its walls
+- Run: `bimowl draw tests/fixtures/flat --level L00 -o plan.svg`
+- Decision: D-116 (relation in the model, place in geometry, own shapes from sizes)
+- Open: pieces may overlap each other, columns or door swings unseen until 02d; IFC import leaves furniture out; the examples have none until 02f

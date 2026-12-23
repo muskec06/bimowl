@@ -130,6 +130,7 @@ name = "bimowl-render"
 version = "0.0.1"
 dependencies = [
  "bimowl-core",
+ "bimowl-draw",
  "bimowl-geom",
  "bimowl-glb",
 ]

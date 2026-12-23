@@ -1100,7 +1100,10 @@ impl<'a> Ctx<'a> {
                         let msg = format!("label {} given twice", usage.text);
                         self.error(loc, "E0102", msg, None);
                     }
-                    if !uses.is_empty() && !uses.contains(usage.text.as_str()) {
+                    let floor =
+                        |f: &crate::model::RoomFinish| f.floor.as_deref() == Some(&usage.text);
+                    let floor = self.types.finishes.values().any(floor);
+                    if !uses.is_empty() && !uses.contains(usage.text.as_str()) && !floor {
                         let uses: Vec<&str> = uses.iter().copied().collect();
                         let hint = format!("uses: {}", uses.join(", "));
                         let msg = format!("no space is a {}", usage.text);

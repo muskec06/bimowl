@@ -111,6 +111,9 @@ Commands:
   render <file|dir> --shot <name> [-o out.png] [--draft] [--blender <path>]
                      Photorealistic picture of a shot by Blender, which runs as its
                      own process and must be installed; --draft is small and quick.
+  render <file|dir> --plan L01 [--by finish|use] [--colour <palette>] [-o out.png|out.svg]
+                     The coloured plan of draw --colour with the level itself in it:
+                     cut, furnished, in daylight. As .svg names and lines stay sharp.
   render <file|dir> --path <name> [-o out.mp4] [--draft] [--frames 1..100] [--estimate]
                      Film along a `path`. It cuts where a wall is in the way. Pictures
                      stay in a folder beside it: run again to go on where it stopped.
@@ -869,6 +872,15 @@ fn render(path: &str, args: &[String]) -> ExitCode {
             }
         };
     }
+    if let Some(level) = flag(args, "--plan") {
+        return match rendered_plan(&p, &g, level, args) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                println!("bimowl render: {e}");
+                ExitCode::from(1)
+            }
+        };
+    }
     let names: Vec<&str> = p.shots.iter().map(|s| s.name.as_str()).collect();
     let asked = flag(args, "--shot");
     let Some(shot) = p.shots.iter().find(|s| Some(s.name.as_str()) == asked) else {
@@ -920,6 +932,42 @@ fn render(path: &str, args: &[String]) -> ExitCode {
         );
     }
     ExitCode::SUCCESS
+}
+
+/// `render --plan L03`: the coloured plan with the level itself in it.
+fn rendered_plan(
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+    level: &str,
+    args: &[String],
+) -> Result<(), String> {
+    use bimowl_render::{Quality, find, plan};
+    let pal = palette(flag(args, "--colour"))?;
+    let by = colours_by(flag(args, "--by").or(Some("finish")))?;
+    if p.level(level).is_none() {
+        let names: Vec<&str> = p.levels.iter().map(|l| l.name.as_str()).collect();
+        let names = names.join(", ");
+        return Err(format!("no level \"{level}\"\n  hint: levels: {names}"));
+    }
+    let picture = bimowl_draw::colour::picture(p, g, level, &pal, by)
+        .ok_or_else(|| format!("nothing to show on {level}"))?;
+    let blender = find(flag(args, "--blender")).ok_or(
+        "no Blender found\n  hint: install it and use --blender <path>; `bimowl draw --colour warm` works without",
+    )?;
+    let q = match args.iter().any(|a| a == "--draft") {
+        true => Quality::Draft,
+        false => Quality::Full,
+    };
+    let out = flag(args, "-o").map_or_else(|| format!("{level}-plan.png"), str::to_string);
+    let start = std::time::Instant::now();
+    plan::render(p, level, &picture, q, &blender, std::path::Path::new(&out))?;
+    let (w, h) = plan::size(q);
+    let took = start.elapsed().as_secs_f64();
+    println!(
+        "wrote {out}: A3 sheet, {w}x{h}, 1:{}, {took:.0} s",
+        picture.scale
+    );
+    Ok(())
 }
 
 /// One line per camera and per path.
@@ -2688,6 +2736,33 @@ impl Format {
 }
 
 /// Writes drawings; `named` is the converter the user wants for DWG.
+/// The palette asked for, or the usual one.
+fn palette(asked: Option<&str>) -> Result<bimowl_draw::colour::Palette, String> {
+    let all = bimowl_draw::colour::palettes();
+    let names: Vec<&str> = all.iter().map(|p| p.name).collect();
+    let names = names.join(", ");
+    let asked = asked.filter(|w| !w.starts_with('-'));
+    let mut all = all.into_iter();
+    let found = match asked {
+        None => all.next(),
+        Some(w) => all.find(|p| p.name == w),
+    };
+    let asked = asked.unwrap_or_default();
+    found.ok_or_else(|| format!("no palette \"{asked}\"\n  hint: palettes: {names}"))
+}
+
+/// What colours the floors of a plan.
+fn colours_by(asked: Option<&str>) -> Result<bimowl_draw::colour::By, String> {
+    use bimowl_draw::colour::By;
+    match asked {
+        None | Some("use") => Ok(By::Use),
+        Some("finish") => Ok(By::Finish),
+        Some(w) => Err(format!(
+            "colours by \"{w}\"?\n  hint: --by use or --by finish"
+        )),
+    }
+}
+
 /// `draw --colour`: plans for a brochure, of one level or of all.
 fn coloured(
     path: &str,
@@ -2696,24 +2771,12 @@ fn coloured(
     by: Option<&str>,
     out: Option<&str>,
 ) -> ExitCode {
-    use bimowl_draw::colour::{By, palettes, plan_svg};
-    let all = palettes();
-    let wanted = palette.filter(|w| !w.starts_with('-'));
-    let Some(pal) = wanted.map_or(all.first(), |w| all.iter().find(|p| p.name == w)) else {
-        let names: Vec<&str> = all.iter().map(|p| p.name).collect();
-        println!(
-            "bimowl draw: no palette \"{}\"\n  hint: palettes: {}",
-            wanted.unwrap_or_default(),
-            names.join(", ")
-        );
-        return ExitCode::from(1);
-    };
-    let by = match by {
-        None | Some("use") => By::Use,
-        Some("finish") => By::Finish,
-        Some(w) => {
-            println!("bimowl draw: colours by \"{w}\"?\n  hint: --by use or --by finish");
-            return ExitCode::from(2);
+    use bimowl_draw::colour::plan_svg;
+    let (pal, by) = match (self::palette(palette), colours_by(by)) {
+        (Ok(pal), Ok(by)) => (pal, by),
+        (Err(e), _) | (_, Err(e)) => {
+            println!("bimowl draw: {e}");
+            return ExitCode::from(1);
         }
     };
     let Some((p, g)) = load_ok(path, false) else {
@@ -2730,7 +2793,7 @@ fn coloured(
     let stem = default_out(path, "svg");
     let stem = stem.trim_end_matches(".svg");
     for name in names.iter().filter(|n| level.is_none_or(|l| l == **n)) {
-        let Some(svg) = plan_svg(&p, &g, name, pal, by) else {
+        let Some(svg) = plan_svg(&p, &g, name, &pal, by) else {
             println!("note: {name} left out, it has nothing to colour");
             continue;
         };

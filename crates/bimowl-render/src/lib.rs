@@ -7,6 +7,7 @@
 pub mod assets;
 pub mod film;
 pub mod lamps;
+pub mod plan;
 
 use bimowl_core::model::{Finish, Mood, Project, Shot, Stand, TEXTURES};
 use bimowl_geom::Geometry;

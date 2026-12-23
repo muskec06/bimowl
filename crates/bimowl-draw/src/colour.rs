@@ -295,9 +295,164 @@ fn place(
     None
 }
 
+/// What stands on the paper beside and over the plan; lengths in paper mm, y down.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Mark {
+    Area {
+        ring: Vec<(f64, f64)>,
+        colour: String,
+        /// How much of it covers what lies below.
+        cover: f64,
+        edge: Option<(String, f64)>,
+    },
+    Line {
+        points: Vec<(f64, f64)>,
+        colour: String,
+        width: f64,
+    },
+    /// `at` is the middle of its height, and its left end, middle (0.5) or right end (1).
+    Text {
+        text: String,
+        at: (f64, f64),
+        side: f64,
+        height: f64,
+        bold: bool,
+        /// Degrees clockwise about `at`.
+        turn: f64,
+        colour: String,
+    },
+}
+
+impl Mark {
+    fn svg(&self) -> String {
+        let trace = |v: &[(f64, f64)]| {
+            let mut d = String::new();
+            for (i, (x, y)) in v.iter().enumerate() {
+                let _ = write!(d, "{}{},{}", if i == 0 { "M" } else { "L" }, f(*x), f(*y));
+            }
+            d
+        };
+        match self {
+            Mark::Area {
+                ring,
+                colour,
+                cover,
+                edge,
+            } => {
+                let mut more = String::new();
+                if *cover < 1.0 {
+                    let _ = write!(more, " fill-opacity=\"{cover}\"");
+                }
+                if let Some((c, w)) = edge {
+                    let _ = write!(more, " stroke=\"#{c}\" stroke-width=\"{w}\"");
+                }
+                format!("<path d=\"{}Z\" fill=\"#{colour}\"{more}/>\n", trace(ring))
+            }
+            Mark::Line {
+                points,
+                colour,
+                width,
+            } => format!(
+                "<path d=\"{}\" fill=\"none\" stroke=\"#{colour}\" stroke-width=\"{width}\"/>\n",
+                trace(points)
+            ),
+            Mark::Text {
+                text,
+                at: (x, y),
+                side,
+                height,
+                bold,
+                turn,
+                colour: _,
+            } => {
+                let class = match (*side, *bold) {
+                    (0.0, false) => "",
+                    (0.0, true) => " class=\"b\"",
+                    (1.0, false) => " class=\"end\"",
+                    (1.0, true) => " class=\"end b\"",
+                    (_, false) => " class=\"mid\"",
+                    (_, true) => " class=\"mid b\"",
+                };
+                let (x, y) = (f(*x), f(*y));
+                let turn = match *turn == 0.0 {
+                    true => String::new(),
+                    false => format!(" transform=\"rotate({} {x} {y})\"", f(*turn)),
+                };
+                format!(
+                    "<text x=\"{x}\" y=\"{y}\" font-size=\"{}\"{class}{turn}>{}</text>\n",
+                    f(*height),
+                    esc(text)
+                )
+            }
+        }
+    }
+}
+
+/// A floor to render: a colour or a material of the model, above (or below) the level.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Floor {
+    pub ring: Vec<Point2>,
+    pub holes: Vec<Vec<Point2>>,
+    pub colour: String,
+    pub stuff: Option<String>,
+    pub above: Mm,
+}
+
+/// What a rendered plan needs beside the model: floors, the tops of what is cut, and the marks of
+/// the sheet round and over the picture.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Picture {
+    /// Scale of the sheet, 1 to this.
+    pub scale: f64,
+    /// The part of the paper the picture fills, in whole mm: left, top, width, height.
+    pub place: [u32; 4],
+    /// South-west and north-east corner of the same in the model.
+    pub corners: (Point2, Point2),
+    /// Heights of the level and of the cut.
+    pub floor: Mm,
+    pub cut: Mm,
+    pub floors: Vec<Floor>,
+    /// Outlines of walls and columns at the cut and their colours.
+    pub tops: Vec<(Vec<Point2>, String)>,
+    pub paper: String,
+    pub marks: Vec<Mark>,
+    head: String,
+}
+
+impl Picture {
+    /// The sheet with the picture (a PNG) in it; lines and texts stay sharp at any size.
+    pub fn svg(&self, png: &[u8]) -> String {
+        let [x, y, w, h] = self.place;
+        let mut s = self.head.clone();
+        let _ = writeln!(
+            s,
+            "<image x=\"{x}\" y=\"{y}\" width=\"{w}\" height=\"{h}\" href=\"data:image/png;base64,{}\"/>",
+            base64(png)
+        );
+        s.extend(self.marks.iter().map(Mark::svg));
+        s + "</svg>\n"
+    }
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for c in bytes.chunks(3) {
+        let at = |i: usize| u32::from(c.get(i).copied().unwrap_or(0));
+        let v = at(0) << 16 | at(1) << 8 | at(2);
+        for i in 0..4 {
+            let letter = LETTERS[(v >> (18 - 6 * i) & 63) as usize];
+            out.push(if i > c.len() { '=' } else { char::from(letter) });
+        }
+    }
+    out
+}
+
 /// The sheet of a plan.
 struct Sheet<'a> {
     s: String,
+    marks: Vec<Mark>,
+    floors: Vec<Floor>,
     pal: &'a Palette,
     /// Model to paper.
     n: f64,
@@ -327,15 +482,41 @@ impl Sheet<'_> {
         let _ = writeln!(self.s, "<path d=\"{d}\"{more}/>");
     }
 
-    fn text(&mut self, (x, y): (f64, f64), h: f64, more: &str, t: &str) {
-        let _ = writeln!(
-            self.s,
-            "<text x=\"{}\" y=\"{}\" font-size=\"{}\"{more}>{}</text>",
-            f(x),
-            f(y),
-            f(h),
-            esc(t)
-        );
+    fn mark(&mut self, m: Mark) {
+        self.s += &m.svg();
+        self.marks.push(m);
+    }
+
+    fn text(&mut self, at: (f64, f64), height: f64, (side, bold): (f64, bool), t: &str) {
+        self.mark(Mark::Text {
+            text: t.to_string(),
+            at,
+            side,
+            height,
+            bold,
+            turn: 0.0,
+            colour: self.pal.sheet("text").to_string(),
+        });
+    }
+
+    fn area(&mut self, ring: Vec<(f64, f64)>, colour: &str, edge: Option<(&str, f64)>) {
+        self.mark(Mark::Area {
+            ring,
+            colour: colour.to_string(),
+            cover: 1.0,
+            edge: edge.map(|(c, w)| (c.to_string(), w)),
+        });
+    }
+
+    /// A floor of the drawing, which the picture shows too.
+    fn floor(&mut self, rings: &[Vec<Point2>], colour: &str, stuff: Option<&str>, above: Mm) {
+        self.floors.push(Floor {
+            ring: rings[0].clone(),
+            holes: rings[1..].to_vec(),
+            colour: colour.to_string(),
+            stuff: stuff.map(str::to_string),
+            above,
+        });
     }
 
     fn open(&mut self, class: &str) {
@@ -421,6 +602,23 @@ fn pattern(stuff: Option<&str>) -> Option<&'static str> {
 
 /// The coloured plan of a level; `None` if there is no such level or nothing on it.
 pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -> Option<String> {
+    sheet(p, g, level, pal, by, false).map(|x| x.0)
+}
+
+/// The same plan for a renderer: names, doors and legend apart from what is seen.
+pub fn picture(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -> Option<Picture> {
+    sheet(p, g, level, pal, by, true).map(|x| x.1)
+}
+
+/// The drawing, and what a picture needs; with `seen` the marks are those over a picture.
+fn sheet(
+    p: &Project,
+    g: &Geometry,
+    level: &str,
+    pal: &Palette,
+    by: By,
+    seen: bool,
+) -> Option<(String, Picture)> {
     let lv = p.levels.iter().find(|l| l.name == level)?;
     let d = plan(p, g, level, CUT)?;
     let on: Vec<(usize, &Item)> = (g.items.iter().enumerate())
@@ -456,6 +654,8 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
     let n = *steps.iter().find(fits).unwrap_or(&steps[steps.len() - 1]);
     let mut o = Sheet {
         s: String::new(),
+        marks: Vec::new(),
+        floors: Vec::new(),
         pal,
         n,
         ox: EDGE + w / 2.0 - (b[0] + b[2]) / 2.0 / n,
@@ -468,6 +668,7 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
     let say = |w: &'static str| word(w, &p.language).map_or(w, |x| x.1);
     let title = format!("{} · {} {level}", p.name, say("@level"));
     head(&mut o, &title, language);
+    let front = o.s.clone();
 
     // floors: the slab, flats, rooms
     o.open("floor");
@@ -480,6 +681,7 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
             let r: Vec<&[Point2]> = r.iter().map(Vec::as_slice).collect();
             let out = it.id.name().starts_with("balcony");
             let c = o.pal.sheet(if out { "outside" } else { "floor" });
+            o.floor(&rings(&s.profile), c, None, 2.0);
             o.fill(
                 &r,
                 &format!(
@@ -499,6 +701,9 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
         for s in it.solids.iter().filter(|s| s.z0 < below(it)) {
             let c = o.pal.sheet("floor");
             if let Some(r) = outline(&s.profile) {
+                if it.kind == Kind::Wall {
+                    o.floor(&[r.to_vec()], c, None, 1.0);
+                }
                 o.fill(
                     &[r],
                     &format!(" fill=\"#{c}\" stroke=\"#{c}\" stroke-width=\".05\""),
@@ -512,6 +717,7 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
     };
     let colour = |r: &Room| match (by, stuff(r)) {
         (By::Use, _) => shade(p, pal, r.usage),
+        (By::Finish, Some(m)) if seen => hex(p.types.finish(m).colour),
         (By::Finish, Some(m)) => light(p.types.finish(m)),
         (By::Finish, None) => pal.sheet("floor").to_string(),
     };
@@ -525,6 +731,13 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
         } else {
             colour(r)
         };
+        let shown = stuff(r).filter(|_| by == By::Finish && !r.whole);
+        o.floor(
+            &[r.ring.to_vec()],
+            &c,
+            shown,
+            if r.whole { 3.0 } else { 4.0 },
+        );
         o.fill(
             &[r.ring],
             &format!(" fill=\"#{c}\" data-id=\"{}\"", esc(&r.id)),
@@ -538,6 +751,7 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
         for hole in rings(&s.profile).iter().skip(1) {
             let c = o.pal.sheet("outside");
             o.fill(&[hole], &format!(" fill=\"#{c}\""));
+            o.floor(std::slice::from_ref(hole), c, None, -900.0);
         }
     }
     o.close();
@@ -612,6 +826,9 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
     o.open("thin");
     o.lines(&d, &["A-DOOR"]);
     o.close();
+    if seen {
+        swings(&mut o, &d);
+    }
 
     // names and areas
     let mut rugs: Vec<Vec<Point2>> = Vec::new();
@@ -639,9 +856,19 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
         let total = paper(&l.lines).1;
         let mut top = y - total / 2.0;
         let _ = writeln!(o.s, "<g data-id=\"{}\">", esc(&r.id));
+        if seen {
+            // a name must be read on wood and stone too
+            let (w, h) = paper(&l.lines);
+            let (w, h) = (w / 2.0 + CLEAR, h / 2.0 + 0.3);
+            o.mark(Mark::Area {
+                ring: round((x - w, y - h, 2.0 * w, 2.0 * h), 1.2),
+                colour: pal.sheet("paper").to_string(),
+                cover: 0.82,
+                edge: None,
+            });
+        }
         for (k, (t, h)) in l.lines.iter().enumerate() {
-            let more = if k == 0 { " class=\"b\"" } else { "" };
-            o.text((x, top + line_height(*h) / 2.0), *h, more, t);
+            o.text((x, top + line_height(*h) / 2.0), *h, (0.5, k == 0), t);
             top += line_height(*h);
         }
         o.s.push_str("</g>\n");
@@ -654,13 +881,17 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
         let t = match by {
             By::Use => called(p, r.usage),
             By::Finish => match stuff(r) {
-                Some(m) => word(&format!("={m}"), &p.language).map_or(plain(m), |w| w.1.into()),
+                Some(m) => {
+                    let own = p.labels.iter().find(|l| l.0 == m).map(|l| l.1.clone());
+                    let known = || word(&format!("={m}"), &p.language).map(|w| w.1.to_string());
+                    own.or_else(known).unwrap_or_else(|| plain(m))
+                }
                 None => say("@none").to_string(),
             },
         };
         match sums.iter_mut().find(|s| s.0 == t) {
             Some(s) => s.3 += r.area(),
-            None => sums.push((t, colour(r), stuff(r), r.area())),
+            None => sums.push((t, colour(r), stuff(r).filter(|_| !seen), r.area())),
         }
     }
     sums.sort_by(|a, b| b.3.total_cmp(&a.3).then_with(|| a.0.cmp(&b.0)));
@@ -669,7 +900,70 @@ pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -
         let _ = writeln!(o.s, "<!-- {left_out} rooms too small for a name -->");
     }
     o.s.push_str("</svg>\n");
-    Some(o.s)
+    // whole mm of paper round the building, so that its pixels are those of the sheet
+    let (x0, y0) = o.xy(&Point2::new(b[0], b[3]));
+    let (x1, y1) = o.xy(&Point2::new(b[2], b[1]));
+    let (x0, y0) = ((x0 - 3.0).floor().max(0.0), (y0 - 3.0).floor().max(0.0));
+    let (x1, y1) = ((x1 + 4.0).ceil(), (y1 + 4.0).ceil().min(SHEET.1));
+    let model = |x: f64, y: f64| Point2::new((x - o.ox) * n, (o.oy - y) * n);
+    let picture = Picture {
+        scale: n,
+        place: [x0, y0, x1 - x0, y1 - y0].map(|v| v as u32),
+        corners: (model(x0, y1), model(x1, y0)),
+        floor: lv.elevation,
+        cut: lv.elevation + CUT,
+        floors: o.floors,
+        tops: (cut.iter())
+            .map(|(r, m)| {
+                let c = if *m == "glass" { "glass" } else { "wall" };
+                ((*r).clone(), pal.sheet(c).to_string())
+            })
+            .collect(),
+        paper: pal.sheet("paper").to_string(),
+        marks: o.marks,
+        head: front,
+    };
+    Some((o.s, picture))
+}
+
+/// Doors as marks: leaves and the way they swing.
+fn swings(o: &mut Sheet, d: &Drawing) {
+    for x in d.prims.iter().filter(|x| x.layer == "A-DOOR") {
+        let points: Vec<Point2> = match &x.shape {
+            Shape::Line(a, b) => vec![*a, *b],
+            Shape::Polygon(r) => r.iter().chain(r.first()).copied().collect(),
+            Shape::Arc(c, r, a, b) => (0..=16)
+                .map(|i| {
+                    let t = (a + (b - a) * f64::from(i) / 16.0).to_radians();
+                    Point2::new(c.x + r * t.cos(), c.y + r * t.sin())
+                })
+                .collect(),
+            _ => continue,
+        };
+        o.mark(Mark::Line {
+            points: points.iter().map(|q| o.xy(q)).collect(),
+            colour: o.pal.sheet("wall").to_string(),
+            width: 0.2,
+        });
+    }
+}
+
+/// A box (left, top, width, height) with round corners.
+fn round((x, y, w, h): (f64, f64, f64, f64), r: f64) -> Vec<(f64, f64)> {
+    let r = r.min(w / 2.0).min(h / 2.0);
+    let corners = [
+        (x + w - r, y + r, -90.0),
+        (x + w - r, y + h - r, 0.0),
+        (x + r, y + h - r, 90.0),
+        (x + r, y + r, 180.0),
+    ];
+    let bend = |(cx, cy, from): (f64, f64, f64)| {
+        (0..=6).map(move |i| {
+            let t: f64 = (from + 15.0 * f64::from(i)).to_radians();
+            (cx + r * t.cos(), cy + r * t.sin())
+        })
+    };
+    corners.into_iter().flat_map(bend).collect()
 }
 
 /// Styles, the filter of the shadows and the marks of floors.
@@ -706,7 +1000,7 @@ fn head(o: &mut Sheet, title: &str, language: &str) {
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\" xml:lang=\"{language}\">\n\
          <title>{}</title>\n<style>\n\
          text{{font-family:Inter,'Segoe UI',Helvetica,Arial,sans-serif;fill:#{text};dominant-baseline:central}}\n\
-         .name text{{text-anchor:middle}}.b{{font-weight:600}}.end{{text-anchor:end}}\n\
+         .mid{{text-anchor:middle}}.b{{font-weight:600}}.end{{text-anchor:end}}\n\
          .thin path{{fill:none;stroke:#{line};stroke-width:.13;stroke-linejoin:round}}\n\
          .low path{{fill:#{wall};fill-opacity:.35}}\n\
          .wall path{{fill:#{wall};stroke:#{wall};stroke-width:.12}}\n\
@@ -767,7 +1061,7 @@ fn side(
     let mut y = EDGE + 5.0;
     // a long name gets smaller
     let fit = |t: &str, h: f64| h.min((end - x) / (t.chars().count().max(1) as f64 * LETTER));
-    o.text((x, y), fit(&p.name, 7.0), " class=\"b\"", &p.name);
+    o.text((x, y), fit(&p.name, 7.0), (0.0, true), &p.name);
     y += 8.0;
     let up = match lv.elevation.abs() < 5.0 {
         true => "±0.00 m".to_string(),
@@ -778,42 +1072,41 @@ fn side(
         _ => up,
     };
     let t = format!("{} {}   {up}", say("@level"), lv.name);
-    o.text((x, y), fit(&t, 4.0), "", &t);
+    o.text((x, y), fit(&t, 4.0), (0.0, false), &t);
     y += 12.0;
     let row = (7.0_f64).min((SHEET.1 - EDGE - 40.0 - y) / (sums.len() as f64 + 1.0));
     let h = (row * 0.5).min(3.2);
     for (t, c, stuff, a) in sums {
         let sw = row * 0.62;
-        let at = format!(
-            "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\".6\" stroke=\"#{line}\" stroke-width=\".1\"",
-            f(x),
-            f(y - sw / 2.0),
-            f(sw * 1.4),
-            f(sw)
-        );
-        let _ = writeln!(o.s, "{at} fill=\"#{c}\"/>");
+        let swatch = round((x, y - sw / 2.0, sw * 1.4, sw), 0.6);
+        o.area(swatch.clone(), c, Some((line, 0.1)));
         if let Some(m) = pattern(*stuff) {
-            let _ = writeln!(o.s, "{at} fill=\"url(#{m})\"/>");
+            // the marks of a floor are a pattern, which only the drawing has
+            let d = Mark::Area {
+                ring: swatch,
+                colour: String::new(),
+                cover: 1.0,
+                edge: None,
+            };
+            o.s += &d.svg().replace("\"#\"", &format!("\"url(#{m})\""));
         }
         let from = x + sw * 1.4 + 2.5;
         let size = square(p, *a);
         let room = end - from - size.chars().count() as f64 * h * LETTER - 2.0;
         let small = h.min(room / (t.chars().count().max(1) as f64 * LETTER));
-        o.text((from, y), small, "", t);
-        o.text((end, y), h, " class=\"end\"", &size);
+        o.text((from, y), small, (0.0, false), t);
+        o.text((end, y), h, (1.0, false), &size);
         y += row;
     }
     if !sums.is_empty() {
-        let rule = f(y - row / 2.0);
-        let _ = writeln!(
-            o.s,
-            "<path d=\"M{},{rule}H{}\" stroke=\"#{line}\" stroke-width=\".15\"/>",
-            f(x),
-            f(end)
-        );
-        o.text((x, y), h, " class=\"b\"", say("@total"));
+        o.mark(Mark::Line {
+            points: vec![(x, y - row / 2.0), (end, y - row / 2.0)],
+            colour: line.to_string(),
+            width: 0.15,
+        });
+        o.text((x, y), h, (0.0, true), say("@total"));
         let total: f64 = sums.iter().map(|s| s.3).sum();
-        o.text((end, y), h, " class=\"end b\"", &square(p, total));
+        o.text((end, y), h, (1.0, true), &square(p, total));
     }
     // scale bar: whole metres, about a third of the column long
     let step = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0];
@@ -822,32 +1115,31 @@ fn side(
     let l = m * 1000.0 / o.n;
     let y = SHEET.1 - EDGE - 6.0;
     let wall = o.pal.sheet("wall");
-    let _ = writeln!(
-        o.s,
-        "<path d=\"M{x0},{y0}h{l}v1.2h-{l}z\" fill=\"#{wall}\"/><path d=\"M{x1},{y0}h{l}v1.2h-{l}z\" fill=\"none\" stroke=\"#{wall}\" stroke-width=\".15\"/>",
-        x0 = f(x),
-        x1 = f(x + l),
-        y0 = f(y),
-        l = f(l)
-    );
+    let bar = |x: f64| vec![(x, y), (x + l, y), (x + l, y + 1.2), (x, y + 1.2)];
+    o.area(bar(x), wall, Some((wall, 0.15)));
+    o.area(bar(x + l), o.pal.sheet("paper"), Some((wall, 0.15)));
     o.text(
         (x + 2.0 * l + 2.0, y + 0.6),
         2.6,
-        "",
+        (0.0, false),
         &format!("{} m", 2.0 * m),
     );
-    o.text((x, y + 5.0), 2.6, "", &format!("1:{} (A3)", o.n));
+    o.text((x, y + 5.0), 2.6, (0.0, false), &format!("1:{} (A3)", o.n));
     if let Some(place) = &p.site.place {
         let (cx, cy) = (end - 6.0, y - 2.0);
-        let _ = writeln!(
-            o.s,
-            "<g transform=\"rotate({} {cx} {cy})\"><path d=\"M{cx},{}l3,8l-3,-1.8l-3,1.8z\" fill=\"#{wall}\"/><text x=\"{cx}\" y=\"{}\" font-size=\"3\" text-anchor=\"middle\" class=\"b\">N</text></g>",
-            f(place.north),
-            f(cy - 5.0),
-            f(cy - 7.0),
-            cx = f(cx),
-            cy = f(cy)
-        );
+        let (sin, cos) = place.north.to_radians().sin_cos();
+        let turned = |(x, y): (f64, f64)| (cx + x * cos - y * sin, cy + x * sin + y * cos);
+        let arrow = [(0.0, -5.0), (3.0, 3.0), (0.0, 1.2), (-3.0, 3.0)];
+        o.area(arrow.map(turned).to_vec(), wall, None);
+        o.mark(Mark::Text {
+            text: "N".to_string(),
+            at: turned((0.0, -7.0)),
+            side: 0.5,
+            height: 3.0,
+            bold: true,
+            turn: place.north,
+            colour: o.pal.sheet("text").to_string(),
+        });
     }
 }
 
@@ -905,5 +1197,40 @@ mod tests {
         assert!(apart(&boxed(l.at, w * 50.0, h * 50.0), &table, 0.0));
         // a full room has no name on the plan, the legend counts it
         assert!(at(std::slice::from_ref(&ring)).is_none());
+    }
+
+    #[test]
+    fn a_picture_fits_the_paper_it_leaves_free() {
+        use bimowl_core::resolve::{MemLoader, load};
+        let src = "building \"T\"\ngrid x A B at 0 4000\ngrid y 1 2 at 0 3000\nlevel L at 500 use t\n\
+            type wall W thickness 200 material concrete\ntype slab S thickness 200 material concrete\n\
+            type door D size 900x2100\nfinish bath floor tile\ntemplate t\n  slab S within A/1 .. B/2\n\
+            \x20 wall W along *\n  door D on 1 between A and B\n  space bath within A/1 .. B/2 as bath\n";
+        let (p, d) = load(
+            "t.bimowl",
+            &MemLoader([("t.bimowl".into(), src.into())].into()),
+        );
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = bimowl_geom::build(&p);
+        let x = picture(&p, &g, "L", &palettes()[0], By::Finish).unwrap();
+        let [_, _, w, h] = x.place;
+        let (a, b) = x.corners;
+        assert!((b.x - a.x - f64::from(w) * x.scale).abs() < 1e-6);
+        assert!((b.y - a.y - f64::from(h) * x.scale).abs() < 1e-6);
+        assert!(a.x < -100.0 && b.x > 4100.0 && a.y < -100.0 && b.y > 3100.0);
+        assert_eq!((x.floor, x.cut), (500.0, 500.0 + CUT));
+        assert!(x.floors.iter().any(|f| f.stuff.as_deref() == Some("tile")));
+        assert!(!x.tops.is_empty());
+        let named = |t: &str| {
+            let is = |m: &Mark| matches!(m, Mark::Text { text, .. } if text == t);
+            x.marks.iter().any(is)
+        };
+        assert!(named("Bathroom") && named("Tiles") && named("Total"));
+        let svg = x.svg(b"Man");
+        assert!(svg.contains("base64,TWFu\"") && svg.ends_with("</svg>\n"));
+        assert_eq!(
+            (base64(b"Ma"), base64(b"M")),
+            ("TWE=".into(), "TQ==".into())
+        );
     }
 }

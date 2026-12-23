@@ -621,4 +621,33 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn a_bath_is_open_at_the_top() {
+        let src = include_str!("../../../tests/fixtures/flat/main.bimowl");
+        let (p, d) = load(
+            "t.bimowl",
+            &MemLoader([("t.bimowl".into(), src.into())].into()),
+        );
+        let g = bimowl_geom::build(&p.unwrap_or_else(|| panic!("{d:?}")));
+        let size = |r: &[Point2]| {
+            let next = r.iter().cycle().skip(1);
+            r.iter()
+                .zip(next)
+                .map(|(a, b)| a.x * b.y - b.x * a.y)
+                .sum::<f64>()
+                / 2.0
+        };
+        let parts = g.items.iter().flat_map(|i| &i.parts);
+        let mut open = 0;
+        for s in parts.flat_map(|x| &x.solids) {
+            if let bimowl_geom::Profile::Polygon { outer, holes } = &s.profile {
+                let left = size(outer) - holes.iter().map(|h| size(h)).sum::<f64>();
+                let made: f64 = triangulate(outer, holes).iter().map(|t| size(t)).sum();
+                assert!((left - made).abs() < 1.0, "{outer:?} {holes:?}");
+                open += holes.len();
+            }
+        }
+        assert!(open > 0);
+    }
 }

@@ -572,7 +572,7 @@ pub fn parts(t: &PieceType, f: &Frame, z: Mm) -> Vec<Part> {
             m.main("ceramic", all, (0.0, d), (0.0, 120.0));
             let rim = Profile::Polygon {
                 outer: f.rect(all, (0.0, d)),
-                holes: vec![hole(70.0).into_iter().rev().collect()],
+                holes: vec![hole(70.0)],
             };
             m.add("ceramic", false, rim, (120.0, h));
         }

@@ -859,7 +859,7 @@ fn a_furnished_flat_reaches_every_output() {
     // a plan for a brochure: colours, furniture, names in the language of the project
     let tr = out("tr.bimowl");
     let text = std::fs::read_to_string(format!("{flat}/main.bimowl")).unwrap();
-    let more = "\nlanguage tr\nlabel bed \"Uyku\"\n";
+    let more = "\nlanguage tr\nlabel bed \"Uyku\"\nfinish kitchen floor oak\nlook oak colour \"c49a6c\"\nlabel oak \"Parke\"\n";
     std::fs::write(&tr, format!("{}{more}", text.trim_end())).unwrap();
     for by in ["use", "finish"] {
         let file = out("c.svg");
@@ -880,7 +880,14 @@ fn a_furnished_flat_reaches_every_output() {
         ] {
             assert!(svg.contains(w), "{by}: {w}");
         }
+        assert_eq!(svg.contains("Parke"), by == "finish");
     }
+    let o = bimowl(&["render", &flat, "--plan", "L09"]);
+    let said = String::from_utf8_lossy(&o.stdout).to_string();
+    assert!(
+        said.contains("no level \"L09\"\n  hint: levels: L00, RF"),
+        "{said}"
+    );
     let o = bimowl(&["draw", &flat, "--level", "L00", "--colour", "pink"]);
     let said = String::from_utf8_lossy(&o.stdout).to_string();
     assert!(said.contains("palettes: warm, fresh, grey"), "{said}");
