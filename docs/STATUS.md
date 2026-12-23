@@ -4,8 +4,8 @@ Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
 **Next step:** phase-11/05b-services-drawings
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-23-phase-11-interim.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-23-phase-11-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 
 ## Phases
@@ -37,11 +37,19 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-ceiling-void](steps/phase-11/04a-ceiling-void.md) | done | fb43871 |
 | [04b-wall-openings](steps/phase-11/04b-wall-openings.md) | done | d648758 |
 | [05a-services-ifc](steps/phase-11/05a-services-ifc.md) | done | 3bc401b |
+| [05c-members-that-fit](steps/phase-11/05c-members-that-fit.md) | done | PENDINGHASH |
 | [05b-services-drawings](steps/phase-11/05b-services-drawings.md) | pending | |
 | [06-services-eval](steps/phase-11/06-services-eval.md) | pending | |
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-11/05c-members-that-fit — done (PENDINGHASH)
+- What exists: bimowl-lint `fit` (W0536 to W0538), `Floors::open` in bimowl-geom (sees out past the walls) for the outside of walls over a terrace; savoye fixture on one slab, office outer wall 350 (wool 120) flush with its columns
+- Next step will use: nothing new; 05b goes on with `plan()` in bimowl-draw
+- Run: `bimowl check tests/fixtures/savoye`
+- Decision: D-107 under 50 mm proud is a mistake, more is meant
+- Open: cladding cannot pass in front of columns (thermal bridge in office); no rule for slender walls; no foundations; W0538 looks at straight beams and upright columns
 
 ### phase-11/05a-services-ifc — done (3bc401b)
 - What exists: bimowl-ifc `runs` (segment with axis and body, `section` property set of the type, `systems`), quantities; bimowl-ifcin `run` (axis + section → `Run`, solids by `runs::plans`); fixture tests/fixtures/runs in every check script; prices for ducts, pipes, trays
@@ -56,13 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl services examples/office`
 - Decision: D-105 holes are derived, size is the run plus the author's `sleeve`
 - Open: no hole in glass walls, in walls `under roof`, or where a run ends inside a wall; the hole of a round pipe is square
-
-### phase-11/04a-ceiling-void — done (fb43871)
-- What exists: runs in `clashes` (bimowl-lint), `check` reports those with a run in them (`clash_warning` in the CLI); bimowl-services `heights` (`clear(p, g) -> Vec<Clear {room, height, top}>`, W0533 to W0535), `rule room height min`, `Services.height(usage)`, `bearing_walls` in bimowl-structure, clear heights in `services [--json]`, runs cut and named in sections (layers M-DUCT, P-PIPE, E-TRAY)
-- Next step will use: `Item.voids` of walls, `opened` in heights.rs (its test for a hole that takes a run), `runs::plans`
-- Run: `bimowl services examples/office`
-- Decision: D-104 beams do not count for the clear height; `check` itself tells about runs
-- Open: runs do not cut the walls they pass until 04b; plans show no runs until 05; a round run is judged as the box around it
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -566,3 +566,73 @@ fn a_blocked_shaft_gives_one_warning() {
     let d = run(&format!("{well}  remove door hatch\n"));
     assert_eq!(d.len(), 0, "{d:?}");
 }
+
+/// Columns, beams, walls and the ground (W0536 to W0538), and which side of a wall is outside.
+#[test]
+fn members_fit_each_other_and_the_ground() {
+    let base = "grid x A B at 0 6000\ngrid y 1 2 at 0 6000\n\
+        type slab S20 thickness 200 material concrete\n\
+        type wall W20 thickness 200 material masonry\ntype wall W30 thickness 300 material masonry\n\
+        type column C30 section 300x300 material concrete\n\
+        type beam N30 section 300x500 material concrete\n\
+        type beam W50 section 500x500 material concrete\n\
+        type beam W90 section 900x400 material concrete\n\
+        level L00 at 0 use low\nlevel L01 at 3500 use up\nsite ground 5000 at -100\n";
+    let src = |low: &str, beam: &str, more: &str| {
+        format!(
+            "{base}template low\n  {low}\n  column C30 at */*\n{more}\
+             template up\n  slab S20 within A/1 .. B/2\n  beam {beam} along 1, 2\n"
+        )
+    };
+    let floor = "slab S20 within A/1 .. B/2 as s";
+    let codes = |s: &str| -> Vec<String> {
+        let all = run(s).into_iter().filter(|d| d.code >= "W0536");
+        all.map(|d| format!("{} {}", d.code, d.message)).collect()
+    };
+    assert!(codes(&src(floor, "N30", "")).is_empty());
+    let small = "slab S20 outline A/1 B/1 B/2+(0,-2000) B/2+(-2000,-2000) B/2+(-2000,0) A/2 as s";
+    let loose = "W0536 1 column on L00 end 100 mm above the ground with no floor under them: B-2";
+    assert_eq!(codes(&src(small, "N30", "")), [loose]);
+    // without a word about the ground nobody knows
+    let quiet = src(small, "N30", "").replace("site ground 5000 at -100\n", "");
+    assert!(codes(&quiet).is_empty());
+    let wide = "W0538 2 beams of type W90 are far wider than column C30 under them: 1.A-B, 2.A-B";
+    assert_eq!(codes(&src(floor, "W90", "")), [wide]);
+    assert!(
+        codes(&src(floor, "W50", "")).is_empty(),
+        "a little wider is built"
+    );
+    let ring =
+        |w: &str| format!("  wall {w} along 1, 2 from A to B\n  wall {w} along A, B from 1 to 2\n");
+    let proud = codes(&src(floor, "N30", &ring("W20")));
+    assert_eq!(proud.len(), 0, "50 mm is meant: {proud:?}");
+    let mid =
+        src(floor, "N30", &ring("W20")).replace("wall W20 thickness 200", "wall W20 thickness 240");
+    let proud = codes(&mid);
+    assert!(
+        proud.len() == 1
+            && proud[0].starts_with(
+                "W0537 4 columns of type C30 stand 30 mm proud of the outside of wall W20"
+            ),
+        "{proud:?}"
+    );
+    assert!(codes(&src(floor, "N30", &ring("W30"))).is_empty());
+
+    // a room under a floor that reaches out over a terrace on all sides
+    let room = "  wall W20 from A/1+(1500,1500) to B/1+(-1500,1500) as s1\n  \
+        wall W20 from B/1+(-1500,1500) to B/2+(-1500,-1500) as e1\n  \
+        wall W20 from B/2+(-1500,-1500) to A/2+(1500,-1500) as n1\n  \
+        wall W20 from A/2+(1500,-1500) to A/1+(1500,1500) as w1\n  \
+        wall W20 from A/1+(3000,1500) to A/2+(3000,-1500) as mid\n";
+    let text = src(floor, "N30", room);
+    let l = MemLoader([("m.bimowl".to_string(), text)].into());
+    let p = load_sources("m.bimowl", &l).project.unwrap();
+    let g = bimowl_geom::build(&p);
+    let faces = outward(&p, &g);
+    let of = |n: &str| faces[p.elements.iter().position(|e| e.name == n).unwrap()];
+    // drawn counter-clockwise: outside is on the right
+    for n in ["s1", "e1", "n1", "w1"] {
+        assert_eq!(of(n), Some(false), "{n}");
+    }
+    assert_eq!(of("mid"), None);
+}

@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! How columns, beams, walls and the ground meet (D-107). One warning per cause, on its first
+//! element:
+//!
+//! - W0536 columns or walls end above the ground with no floor, beam or wall under them
+//! - W0537 columns stand proud of the outside of a wall by less than anybody would build
+//! - W0538 beams wider than their column and their own depth together: a little wider is built
+
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
+use bimowl_geom::poly::inside;
+use bimowl_geom::{Geometry, Item, Prism, Profile, outward};
+use std::collections::BTreeMap;
+
+const TOUCH: Mm = 5.0;
+/// Higher over the ground than this a foot is not meant to stand on it.
+const NEAR: Mm = 1000.0;
+/// A column further out than this is meant to be seen.
+const PROUD: Mm = 50.0;
+
+type Warn<'a> = dyn FnMut(usize, &'static str, String, &str) + 'a;
+
+/// Corners in plan; of a circle eight points.
+fn ring(s: &Prism) -> Vec<Point2> {
+    match &s.profile {
+        Profile::Polygon { outer, .. } => outer.clone(),
+        Profile::Circle { center, radius } => (0..8)
+            .map(|i| f64::from(i) * std::f64::consts::FRAC_PI_4)
+            .map(|t| Point2::new(center.x + radius * t.cos(), center.y + radius * t.sin()))
+            .collect(),
+    }
+}
+
+fn middle(v: &[Point2]) -> Point2 {
+    let n = v.len().max(1) as f64;
+    let sum = |f: fn(&Point2) -> f64| v.iter().map(f).sum::<f64>() / n;
+    Point2::new(sum(|q| q.x), sum(|q| q.y))
+}
+
+/// Whether a part of `foot` is over the body, half a wall on the edge of a slab for example, or
+/// the body's middle is under it.
+fn over(foot: &[Point2], s: &Prism) -> bool {
+    let plan = ring(s);
+    let hit = |q: &Point2| inside(*q, &plan);
+    let m = middle(foot);
+    // some way in from each corner: the corners may lie on the edge
+    let near = |q: &Point2| {
+        hit(&Point2::new(
+            q.x + (m.x - q.x) * 0.3,
+            q.y + (m.y - q.y) * 0.3,
+        ))
+    };
+    hit(&m) || foot.iter().any(near) || inside(middle(&plan), foot)
+}
+
+/// Extent of a body along (0) and across (1) a line.
+fn extent(s: &Prism, line: &Track) -> [(Mm, Mm); 2] {
+    let v: Vec<(Mm, Mm)> = ring(s).iter().map(|q| line.local(*q)).collect();
+    let of = |f: fn(&(Mm, Mm)) -> Mm| {
+        let all = v.iter().map(f);
+        all.fold((Mm::MAX, Mm::MIN), |a, x| (a.0.min(x), a.1.max(x)))
+    };
+    [of(|x| x.0), of(|x| x.1)]
+}
+
+fn named(p: &Project, all: &[usize]) -> String {
+    let some = all.iter().take(4).map(|&i| p.elements[i].name.as_str());
+    let some: Vec<&str> = some.collect();
+    match all.len() - some.len() {
+        0 => some.join(", "),
+        n => format!("{} and {n} more", some.join(", ")),
+    }
+}
+
+fn many(n: usize, kind: Kind) -> String {
+    match n {
+        1 => format!("1 {kind}"),
+        _ => format!("{n} {kind}s"),
+    }
+}
+
+pub(crate) fn fit(p: &Project, g: &Geometry, warn: &mut Warn) {
+    ground(p, g, warn);
+    proud(p, g, warn);
+    beams(p, g, warn);
+}
+
+fn ground(p: &Project, g: &Geometry, warn: &mut Warn) {
+    let Some(ground) = p.site.ground.as_ref().map(|x| x.elevation) else {
+        return;
+    };
+    let mut loose: BTreeMap<(usize, Kind, i64), Vec<usize>> = BTreeMap::new();
+    let holds = |x: &Item| matches!(x.kind, Kind::Slab | Kind::Beam | Kind::Column | Kind::Wall);
+    for (i, it) in g.items.iter().enumerate() {
+        if !matches!(it.kind, Kind::Column | Kind::Wall) {
+            continue;
+        }
+        let Some(foot) = it.solids.iter().min_by(|a, b| a.z0.total_cmp(&b.z0)) else {
+            continue;
+        };
+        let above = foot.z0 - ground;
+        if above <= TOUCH || above > NEAR {
+            continue;
+        }
+        let plan = ring(foot);
+        let under = |x: &Item| {
+            let mut all = x.solids.iter();
+            all.any(|s| s.z0 < foot.z0 - TOUCH && s.z1 > foot.z0 - TOUCH && over(&plan, s))
+        };
+        let mut rest = g.items.iter().enumerate();
+        if rest.any(|(k, x)| k != i && holds(x) && under(x)) {
+            continue;
+        }
+        let level = p.levels.iter().position(|l| l.name == p.elements[i].level);
+        let key = (level.unwrap_or(0), it.kind, above.round() as i64);
+        loose.entry(key).or_default().push(i);
+    }
+    for ((level, kind, above), all) in loose {
+        let msg = format!(
+            "{} on {} end {above} mm above the ground with no floor under them: {}",
+            many(all.len(), kind),
+            p.levels[level].name,
+            named(p, &all)
+        );
+        let hint = "put a slab under them, a terrace for example, or `site ground … at` their foot";
+        warn(all[0], "W0536", msg, hint);
+    }
+}
+
+fn proud(p: &Project, g: &Geometry, warn: &mut Warn) {
+    let faces = outward(p, g);
+    let mut found: BTreeMap<(&str, &str, i64), Vec<usize>> = BTreeMap::new();
+    let columns: Vec<usize> = (0..g.items.len())
+        .filter(|&i| g.items[i].kind == Kind::Column && g.items[i].rake.is_none())
+        .collect();
+    for (i, e) in p.elements.iter().enumerate() {
+        let (ElementData::Wall(w), Some(left)) = (&e.data, faces[i]) else {
+            continue;
+        };
+        let (Some(t), Some(line)) = (p.types.wall.get(&w.wall_type), p.wall_track(&w.path)) else {
+            continue;
+        };
+        if t.curtain.is_some() || p.types.glass(&t.material) {
+            continue;
+        }
+        let half = t.thickness / 2.0;
+        let Some(body) = g.items[i].solids.first() else {
+            continue;
+        };
+        for &c in columns.iter().filter(|&&c| p.elements[c].level == e.level) {
+            let Some(s) = g.items[c].solids.first() else {
+                continue;
+            };
+            let [along, across] = extent(s, &line);
+            let (out, in_) = match left {
+                true => (across.1, across.0),
+                false => (-across.0, -across.1),
+            };
+            // in the wall, not beside it, and somewhere on its way
+            let there = in_ < half && along.1 > TOUCH && along.0 < line.length() - TOUCH;
+            let both = s.z1.min(body.z1) - s.z0.max(body.z0) > NEAR / 2.0;
+            let by = out - half;
+            if there && both && by > 1.0 && by < PROUD {
+                let ty = p.elements[c].type_name().unwrap_or_default();
+                let all = found
+                    .entry((ty, w.wall_type.as_str(), by.round() as i64))
+                    .or_default();
+                if !all.contains(&c) {
+                    all.push(c);
+                }
+            }
+        }
+    }
+    for ((column, wall, by), all) in found {
+        let msg = format!(
+            "{} of type {column} stand {by} mm proud of the outside of wall {wall}: {}",
+            many(all.len(), Kind::Column),
+            named(p, &all)
+        );
+        let now = p.types.wall.get(wall).map_or(0.0, |t| t.thickness);
+        let hint = format!(
+            "wall {:.0} thick or a column as much slimmer is flush; {PROUD:.0} mm and more is taken as meant",
+            now + 2.0 * by as f64
+        );
+        warn(all[0], "W0537", msg, &hint);
+    }
+}
+
+fn beams(p: &Project, g: &Geometry, warn: &mut Warn) {
+    // columns under the beams of a level: those whose head is in the beam
+    let mut found: BTreeMap<(&str, &str), Vec<usize>> = BTreeMap::new();
+    let columns: Vec<(usize, &Prism)> = (g.items.iter().enumerate())
+        .filter(|(_, it)| it.kind == Kind::Column && it.rake.is_none())
+        .filter_map(|(i, it)| Some((i, it.solids.first()?)))
+        .collect();
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Beam(b) = &e.data else {
+            continue;
+        };
+        let (Some(line), Some(s)) = (p.beam_track(b), g.items[i].solids.first()) else {
+            continue;
+        };
+        if line.arc.is_some() {
+            continue;
+        }
+        let half = crate::width(p, i) / 2.0;
+        for (c, post) in &columns {
+            if post.z1 < s.z0 - TOUCH || post.z0 > s.z0 - TOUCH {
+                continue;
+            }
+            let [along, across] = extent(post, &line);
+            let mid = (along.0 + along.1) / 2.0;
+            let on = across.0 < 0.0 && across.1 > 0.0;
+            if on && mid > -TOUCH && mid < line.length() + TOUCH {
+                let wide = across.1 - across.0;
+                if 2.0 * half > wide + (s.z1 - s.z0) + TOUCH {
+                    let of = |i: usize| p.elements[i].type_name().unwrap_or_default();
+                    let all = found.entry((of(i), of(*c))).or_default();
+                    if !all.contains(&i) {
+                        all.push(i);
+                    }
+                }
+            }
+        }
+    }
+    for ((beam, column), all) in found {
+        let msg = format!(
+            "{} of type {beam} are far wider than column {column} under them: {}",
+            many(all.len(), Kind::Beam),
+            named(p, &all)
+        );
+        let hint = "make the beam narrower or the column wider: most of the beam misses it";
+        warn(all[0], "W0538", msg, hint);
+    }
+}

@@ -17,15 +17,16 @@ look plasterwhite colour "f2eee6" rough 0.9
 look darkgreen colour "3f5a45" rough 0.85 texture plaster
 look blackframe colour "2b2b2b" rough 0.5 metal 0.5
 
-type wall FAC thickness 200 material masonry outside white inside plasterwhite
-type wall GRN thickness 200 material masonry outside darkgreen inside plasterwhite
+type wall FAC thickness 300 material masonry outside white inside plasterwhite
+type wall GRN thickness 300 material masonry outside darkgreen inside plasterwhite
 type wall PART thickness 100 material masonry look plasterwhite
 type wall SCR thickness 150 material plaster look white
-type wall PAR thickness 200 material plaster look white
+type wall PAR thickness 300 material plaster look white
 rule ramp slope max 18
 type wall CW thickness 100 material glass mullion 40 every 1180 look blackframe
 type wall CWT thickness 100 material glass mullion 60 every 2400 look blackframe
 type slab S25 thickness 250 material concrete look white
+type slab TER thickness 250 material concrete
 type slab LAND thickness 200 material concrete look white
 type column P28 diameter 280 material concrete look white
 type door DE size 1800x2500 infill glass
@@ -46,7 +47,8 @@ template ground
   column P28 at */* height clear
   wall CW from D/3+(2375,1500) arc 7000 to B/3+(-2375,1500) height clear as front
   door DE in front at 10100 as entry
-  slab S25 outline B/2+(-2375,0) D/2+(2375,0) D/3+(2375,1500) arc 7000 B/3+(-2375,1500) as groundfloor
+  # one slab for the ground floor and the terrace that all columns stand on
+  slab TER outline A/S+(-900,-900) E/S+(900,-900) E/N+(900,900) A/N+(-900,900) as groundfloor
   wall GRN from B/2+(-2375,0) to B/3+(-2375,1500) height clear as west
   wall GRN from D/3+(2375,1500) to D/2+(2375,0) height clear as east
   wall GRN from B/2+(-2375,0) to D/2+(2375,0) height clear as south
@@ -63,7 +65,7 @@ template half
   ramp width 1200 from C/4+(2050,0) to C/2+(2050,0) as up2
 
 template first
-  slab S25 outline A/S+(-100,-100) E/S+(100,-100) E/N+(100,100) A/N+(-100,100) as deck
+  slab S25 outline A/S+(-150,-150) E/S+(150,-150) E/N+(150,150) A/N+(-150,150) as deck
   void within ramp_hole as rampv
   void within stair_hole as stairv
   column P28 at */1..5 height clear
@@ -96,7 +98,7 @@ template first
   space hall within C/4 .. D/N as hall
 
 template roof
-  slab S25 outline A/S+(-100,-100) E/S+(100,-100) E/N+(100,100) A/N+(-100,100) as deck
+  slab S25 outline A/S+(-150,-150) E/S+(150,-150) E/N+(150,150) A/N+(-150,150) as deck
   void within roofopen as openterrace
   void within ramp_hole as rampv
   void within stair_hole as stairv

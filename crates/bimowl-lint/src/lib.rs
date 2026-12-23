@@ -26,6 +26,7 @@
 //! - W0525 window or door that the roof over its wall cuts off
 //! - W0526 ceiling below the head of a door or window, or above the underside of a beam
 //! - W0527 outer glass wall that stops short of the slab or beam above it
+//! - W0536 to W0538 columns, beams, walls and the ground that do not fit (`fit`)
 //!
 //! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
@@ -816,6 +817,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     shafts(p, g, &mut warn);
+    fit::fit(p, g, &mut warn);
     // W0507: outside the grid
     let ext = |v: &[bimowl_core::model::Axis]| {
         v.iter().fold((f64::MAX, f64::MIN), |(a, b), x| {
@@ -897,6 +899,8 @@ fn middle(s: &Prism) -> Option<Point2> {
     let sum = |f: fn(&Point2) -> f64| outer.iter().map(f).sum::<f64>() / n;
     Some(Point2::new(sum(|q| q.x), sum(|q| q.y)))
 }
+
+mod fit;
 
 pub mod clash;
 pub use clash::{Clash, clashes};

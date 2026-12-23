@@ -798,12 +798,25 @@ enum Faces {
 }
 
 /// Plans of the floors by level, balconies left out.
-struct Floors(HashMap<String, Vec<Profile>>);
+struct Floors {
+    slabs: HashMap<String, Vec<Profile>>,
+    /// Walls that shut a room, by level.
+    walls: HashMap<String, Vec<Vec<Point2>>>,
+}
 
 impl Floors {
     fn of(p: &Project, items: &[Item]) -> Self {
         let mut by: HashMap<String, Vec<Profile>> = HashMap::new();
+        let mut walls: HashMap<String, Vec<Vec<Point2>>> = HashMap::new();
         for (x, it) in p.elements.iter().zip(items) {
+            if x.kind() == Kind::Wall {
+                let tall = it.solids.iter().filter(|s| s.z1 - s.z0 > 1500.0);
+                let rings = tall.filter_map(|s| match &s.profile {
+                    Profile::Polygon { outer, .. } => Some(outer.clone()),
+                    Profile::Circle { .. } => None,
+                });
+                walls.entry(x.level.clone()).or_default().extend(rings);
+            }
             if !matches!(&x.data, ElementData::Slab(s) if !s.balcony) {
                 continue;
             }
@@ -813,17 +826,40 @@ impl Floors {
                 None => on.extend(it.solids.iter().map(|s| s.profile.clone())),
             }
         }
-        Floors(by)
+        Floors { slabs: by, walls }
+    }
+
+    /// Whether one sees out of the building from `q`: some way of 16 meets no wall.
+    fn open(&self, level: &str, q: Point2) -> bool {
+        let walls = self.walls.get(level).map_or(&[][..], Vec::as_slice);
+        let cross = |a: Point2, b: Point2| a.x * b.y - a.y * b.x;
+        let sub = |a: Point2, b: Point2| Point2::new(a.x - b.x, a.y - b.y);
+        (0..16).any(|k| {
+            // not along the axes, where rays run in the joints of walls
+            let t = (f64::from(k) + 0.37) * std::f64::consts::PI / 8.0;
+            let d = Point2::new(t.cos(), t.sin());
+            !walls.iter().any(|w| {
+                (0..w.len()).any(|i| {
+                    let (a, b) = (sub(w[i], q), sub(w[(i + 1) % w.len()], q));
+                    let (s, e) = (cross(d, a), cross(d, b));
+                    // where the edge crosses the line of sight: ahead?
+                    (s > 0.0) != (e > 0.0)
+                        && (a.x * d.x + a.y * d.y) * e.abs() + (b.x * d.x + b.y * d.y) * s.abs()
+                            > 0.0
+                })
+            })
+        })
     }
 
     fn on(&self, level: &str) -> &[Profile] {
-        self.0.get(level).map_or(&[], Vec::as_slice)
+        self.slabs.get(level).map_or(&[], Vec::as_slice)
     }
 }
 
 /// Which side of a wall (its line, thickness) is outside: the one with no floor while the other has
 /// one, or with nothing over its floor (a terrace) while the other has, at most of three places
-/// along it. A level without a floor is told by the one above.
+/// along it. A level without a floor is told by the one above. Under a floor that reaches out over
+/// a terrace, the side from which one sees out while the walls shut in the other.
 fn outside(p: &Project, floors: &Floors, e: &Element, w: (&Track, Mm)) -> Faces {
     let li = p.levels.iter().position(|l| l.name == e.level);
     let above = li.and_then(|i| p.levels.get(i + 1));
@@ -853,6 +889,17 @@ fn outside(p: &Project, floors: &Floors, e: &Element, w: (&Track, Mm)) -> Faces 
             2.. => return Faces::Outside(true),
             ..=-2 => return Faces::Outside(false),
             _ => {}
+        }
+    }
+    if any {
+        let mut votes = 0;
+        for k in [0.25, 0.5, 0.75] {
+            let d = thickness / 2.0 + BESIDE;
+            let sees = |v: Mm| i32::from(floors.open(&e.level, line.at(line.length() * k, v).0));
+            votes += sees(d) - sees(-d);
+        }
+        if votes.abs() > 1 {
+            return Faces::Outside(votes > 0);
         }
     }
     match any {

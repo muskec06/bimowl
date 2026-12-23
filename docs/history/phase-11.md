@@ -32,3 +32,10 @@
 - Decision: D-103 file order from the left as one walks from the shaft, no search
 - The office's ceilings hang 600 below the slab, not 400: beams reach 220 below it and the ducts need the rest
 - Open: a room of `through` must be a rectangle along the axes; a room beside several halls is served from the first named; branches cross other runs unless `gap` parts them, which nothing checks before 04; upper floor of the office has no runs
+
+### phase-11/04a-ceiling-void — done (fb43871)
+- What exists: runs in `clashes` (bimowl-lint), `check` reports those with a run in them (`clash_warning` in the CLI); bimowl-services `heights` (`clear(p, g) -> Vec<Clear {room, height, top}>`, W0533 to W0535), `rule room height min`, `Services.height(usage)`, `bearing_walls` in bimowl-structure, clear heights in `services [--json]`, runs cut and named in sections (layers M-DUCT, P-PIPE, E-TRAY)
+- Next step will use: `Item.voids` of walls, `opened` in heights.rs (its test for a hole that takes a run), `runs::plans`
+- Run: `bimowl services examples/office`
+- Decision: D-104 beams do not count for the clear height; `check` itself tells about runs
+- Open: runs do not cut the walls they pass until 04b; plans show no runs until 05; a round run is judged as the box around it

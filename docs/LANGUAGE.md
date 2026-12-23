@@ -398,7 +398,7 @@ column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a s
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
-W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
+W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
@@ -445,6 +445,12 @@ lowest level with columns or bearing walls stands on the ground; foundations are
 a basement under only a part of the building, what lies beside its floor at ground level (`site
 ground`, else zero, within 1 m) stands on the ground too. A wall that carries nothing may stand on a
 floor, and a skylight or pad lie on one.
+
+`check` also looks at how members fit (geometry only): W0536 columns and walls that end up to 1 m above
+`site ground` with no floor, beam or wall under them (a terrace slab is enough); W0537 columns that
+stand proud of the outside of a wall by less than 50 mm, more is taken as meant; W0538 beams wider than
+the column under them and their own depth together (our own sanity limit, no code's). Outside is the side of a wall without a floor, or without one over it; where
+both have them, the side from which one sees out past all walls of the level.
 
 `bimowl build --analytical frame.ifc` writes a starting point for an engineer's own program: an
 `IfcStructuralAnalysisModel` and the same as `frame-nodes.csv`, `-members`, `-surfaces` and

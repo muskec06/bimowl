@@ -9,7 +9,7 @@ level L01 at 3600 use upper
 level RF at 7200 use roof
 
 # walls from outside to inside, floors from the top down
-type wall EXT layers render 15, wool 100, masonry 200, plaster 15 outside render inside paint
+type wall EXT layers render 15, wool 120, masonry 200, plaster 15 outside render inside paint
 type wall P15 layers board 12.5 x2, stud 100 wool, board 12.5 x2 outside paint inside paint
 type wall P10 layers board 12.5, stud 75 wool, board 12.5 outside paint inside paint
 type wall CW thickness 150 material glass mullion 50 every 1500 spandrel 500
