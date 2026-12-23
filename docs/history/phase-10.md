@@ -169,6 +169,13 @@
 - Decision: D-099
 - Open: ribbons go round right-angled corners of straight walls only; a courtyard is cut out of the ground; ifc-validate on savoye reads its 28 cm round columns 0.56 % small (kernel facets, limit 0.5 %; so before this step too)
 
+### phase-10/06-phase-11-plan — done (158fba9)
+- What exists: docs/steps/phase-11/01 to 07; eval task facade-new (reference, sonnet, haiku: all pass); facade forms in docs/AGENT-PROMPT.md; phase-end report with what the owner may choose
+- Next step will use: slab holes in bimowl-geom, `region`, `Project`, the lint crate
+- Run: `python3 scripts/eval.py facade-new`
+- Decision: none
+- Open: `check` on 19,866 elements takes 3.4 s (2.6 s in 05b); AutoCAD and Revit trials by the owner; both live runs first forgot to declare the looks of the panels, the card now says so
+
 ## Phase 10 steps
 
 | Step | Status | Commit |

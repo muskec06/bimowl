@@ -4,7 +4,7 @@
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
 use crate::model::{
-    AxisDir, Compass, Finish, Ground, Kind, Layer, Lens, Look, Neighbour, Place, RoomFinish,
+    AxisDir, Compass, Finish, Ground, Hang, Kind, Layer, Lens, Look, Neighbour, Place, RoomFinish,
     Street, Trees,
 };
 use std::fmt::{self, Display, Formatter};
@@ -357,12 +357,15 @@ pub enum ElemKind {
     Ramp,
     Parking,
     Railing,
+    Duct,
+    Pipe,
+    Tray,
     /// A slab and railings outside the facade.
     Balcony,
 }
 
 impl ElemKind {
-    pub const ALL: [ElemKind; 14] = [
+    pub const ALL: [ElemKind; 17] = [
         ElemKind::Column,
         ElemKind::Wall,
         ElemKind::Slab,
@@ -377,6 +380,9 @@ impl ElemKind {
         ElemKind::Parking,
         ElemKind::Railing,
         ElemKind::Balcony,
+        ElemKind::Duct,
+        ElemKind::Pipe,
+        ElemKind::Tray,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -394,6 +400,9 @@ impl ElemKind {
             ElemKind::Ramp => "ramp",
             ElemKind::Parking => "parking",
             ElemKind::Railing => "railing",
+            ElemKind::Duct => "duct",
+            ElemKind::Pipe => "pipe",
+            ElemKind::Tray => "tray",
             ElemKind::Balcony => "balcony",
         }
     }
@@ -452,6 +461,10 @@ pub enum Clause {
     Depth(f64),
     /// `railing R11` (balconies)
     Railing(Name),
+    /// `under slab`, `under beams`, `above ceiling`
+    Hang(Hang),
+    /// `gap 50`
+    Gap(f64),
     Count(u32),
     EachBay,
     UpTo(Name),
@@ -487,6 +500,9 @@ impl Clause {
             Clause::Fall(..) => "fall",
             Clause::Eaves(_) => "eaves",
             Clause::UnderRoof => "under",
+            Clause::Hang(Hang::AboveCeiling) => "above",
+            Clause::Hang(_) => "under",
+            Clause::Gap(_) => "gap",
             Clause::Depth(_) => "depth",
             Clause::Railing(_) => "railing",
             Clause::Count(_) => "count",
@@ -640,6 +656,12 @@ impl Display for Clause {
             }
             Clause::Depth(v) => write!(f, "depth {v}"),
             Clause::Railing(n) => write!(f, "railing {n}"),
+            Clause::Hang(h) => f.write_str(match h {
+                Hang::UnderSlab => "under slab",
+                Hang::UnderBeams => "under beams",
+                Hang::AboveCeiling => "above ceiling",
+            }),
+            Clause::Gap(v) => write!(f, "gap {v}"),
             Clause::Count(n) => write!(f, "count {n}"),
             Clause::EachBay => f.write_str("each bay"),
             Clause::UpTo(n) => write!(f, "up to {n}"),

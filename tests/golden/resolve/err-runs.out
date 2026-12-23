@@ -1,0 +1,17 @@
+err-runs.bimowl:14:3 error E0104 unknown duct type "FOO"
+  hint: duct types: EXT, SUP
+err-runs.bimowl:15:3 error E0104 unknown duct type "T30"
+  hint: duct types: EXT, SUP
+err-runs.bimowl:16:25 error E0108 "A" is an x axis, expected a y axis
+  hint: `from`/`to` name y axes that cross A
+err-runs.bimowl:17:3 error E0107 this duct needs a name
+  hint: add `as <name>`
+err-runs.bimowl:18:3 error E0110 axis names in `from`/`to` need `along`
+  hint: e.g. duct X along B from 1 to 3 offset 1500, or from A/1 to B/1 to B/3 as x
+err-runs.bimowl:19:3 error E0110 with `along`, `from` and `to` name crossing axes
+  hint: e.g. duct X along B from 1 to 3 offset 1500, or from A/1 to B/1 to B/3 as x
+err-runs.bimowl:20:3 error E0110 `offset` needs `along`
+  hint: e.g. duct X along B from 1 to 3 offset 1500, or from A/1 to B/1 to B/3 as x
+err-runs.bimowl:21:3 error E0110 duct needs both `from` and `to`
+  hint: e.g. duct X along B from 1 to 3 offset 1500, or from A/1 to B/1 to B/3 as x
+8 errors

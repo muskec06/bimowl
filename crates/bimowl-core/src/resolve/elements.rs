@@ -12,9 +12,9 @@ use crate::lang::ast::{
     Selector, StmtKind,
 };
 use crate::model::{
-    Anchor, Arc, ArcEdge, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Kind, Load,
-    Look, Mm, Opening, OpeningHost, Parking, Pitch, Point2, Project, Railing, Ramp, Shaft, Slab,
-    Space, Stair, Wall, WallPath, Window,
+    Anchor, Arc, ArcEdge, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Hang, Kind,
+    Load, Look, Mm, Opening, OpeningHost, Parking, Pitch, Point2, Project, Railing, Ramp, Run,
+    Shaft, Slab, Space, Stair, Wall, WallPath, Window,
 };
 use std::collections::HashSet;
 
@@ -72,6 +72,9 @@ pub(super) enum Target {
 /// the length.
 type Stretch = (usize, Mm, Mm);
 
+/// Between a run and the slab, beam or ceiling it keeps close to, unless the line says.
+const RUN_GAP: Mm = 50.0;
+
 fn kind_of(ek: ElemKind) -> Kind {
     match ek {
         ElemKind::Column => Kind::Column,
@@ -87,6 +90,9 @@ fn kind_of(ek: ElemKind) -> Kind {
         ElemKind::Ramp => Kind::Ramp,
         ElemKind::Parking => Kind::Parking,
         ElemKind::Railing => Kind::Railing,
+        ElemKind::Duct => Kind::Duct,
+        ElemKind::Pipe => Kind::Pipe,
+        ElemKind::Tray => Kind::Tray,
     }
 }
 
@@ -703,6 +709,7 @@ impl B<'_, '_> {
             Kind::Door => t.door.contains_key(name),
             Kind::Window => t.window.contains_key(name),
             Kind::Railing => t.railing.contains_key(name),
+            k if k.is_run() => t.run.contains_key(&(k, name.to_string())),
             _ => true,
         }
     }
@@ -717,6 +724,10 @@ impl B<'_, '_> {
             Kind::Door => t.door.keys().collect(),
             Kind::Window => t.window.keys().collect(),
             Kind::Railing => t.railing.keys().collect(),
+            k if k.is_run() => {
+                let own = t.run.keys().filter(|x| x.0 == k);
+                own.map(|x| &x.1).collect()
+            }
             _ => Vec::new(),
         };
         if names.is_empty() {
@@ -724,6 +735,7 @@ impl B<'_, '_> {
                 Kind::Wall | Kind::Slab => "thickness 200",
                 Kind::Column | Kind::Beam => "section 600x600",
                 Kind::Railing => "height 1100",
+                k if k.is_run() => "section 500x300 medium air",
                 _ => "size 900x2100",
             };
             format!("declare one: type {k} <name> {ex}")
@@ -769,6 +781,112 @@ impl B<'_, '_> {
                 .collect(),
             None => derived,
         }
+    }
+
+    /// The ways of a duct, pipe or tray line: along each axis named, or one from point to point.
+    /// With each its own name (empty: it needs `as`), its number among several, and its ends.
+    #[allow(clippy::type_complexity)]
+    fn run_ways(
+        &mut self,
+        file: usize,
+        loc: Loc,
+        e: &ElemStmt,
+    ) -> Vec<((String, Option<usize>), Vec<GridRef>, Vec<WallPath>)> {
+        let kw = e.kind.as_str();
+        let hint =
+            format!("e.g. {kw} X along B from 1 to 3 offset 1500, or from A/1 to B/1 to B/3 as x");
+        let fail = |b: &mut Self, msg: String| {
+            b.cx.error(loc, "E0110", msg, Some(hint.clone()));
+            Vec::new()
+        };
+        let (mut along, mut offset) = (None, None);
+        let mut ends: Vec<&Endpoint> = Vec::new();
+        for c in &e.clauses {
+            match c {
+                Clause::Along(x) => along = Some(x),
+                Clause::Offset(v) => offset = Some(*v),
+                Clause::From(x) => ends.insert(0, x),
+                Clause::To(x) => ends.push(x),
+                _ => {}
+            }
+        }
+        let froms = e.clauses.iter().filter(|c| matches!(c, Clause::From(_)));
+        if froms.count() == 0 && !ends.is_empty() || ends.len() == 1 {
+            return fail(self, format!("{kw} needs both `from` and `to`"));
+        }
+        let Some(items) = along else {
+            if offset.is_some() {
+                return fail(self, "`offset` needs `along`".into());
+            }
+            let mut at = Vec::new();
+            for x in ends {
+                let Endpoint::Anchor(p) = x else {
+                    return fail(self, "axis names in `from`/`to` need `along`".into());
+                };
+                match self.anchor(file, p) {
+                    Some(a) => at.push(a),
+                    None => return Vec::new(),
+                }
+            }
+            let refs = at.iter().map(|a| a.grid.clone()).collect();
+            let legs = at.windows(2).map(|w| WallPath::Between {
+                start: w[0].clone(),
+                end: w[1].clone(),
+            });
+            return vec![((String::new(), None), refs, legs.collect())];
+        };
+        let ends = match ends[..] {
+            [Endpoint::Axis(a), Endpoint::Axis(b)] => Some((a, b)),
+            [] => None,
+            _ => {
+                return fail(
+                    self,
+                    "with `along`, `from` and `to` name crossing axes".into(),
+                );
+            }
+        };
+        let mut axes = Vec::new();
+        for it in items {
+            match self.axis_item(file, it, None, "") {
+                Some((d, v)) => axes.extend(v.into_iter().map(|n| (d, n))),
+                None => return Vec::new(),
+            }
+        }
+        let many = axes.len() > 1;
+        let mut out = Vec::new();
+        for (k, (d, ax)) in axes.into_iter().enumerate() {
+            let cd = other(d);
+            let hint = format!("`from`/`to` name {} axes that cross {ax}", dir_name(cd));
+            let (from, to) = match ends {
+                Some((a, b)) => {
+                    let known = |b_: &mut Self, n| b_.axis(file, n, Some(cd), &hint).is_some();
+                    if !known(self, a) || !known(self, b) {
+                        return Vec::new();
+                    }
+                    (a.text.clone(), b.text.clone())
+                }
+                None => {
+                    let crossing = match cd {
+                        AxisDir::X => &self.cx.grid.x,
+                        AxisDir::Y => &self.cx.grid.y,
+                    };
+                    match (crossing.first(), crossing.last()) {
+                        (Some(a), Some(b)) => (a.name.clone(), b.name.clone()),
+                        _ => return Vec::new(),
+                    }
+                }
+            };
+            let refs = vec![gref(d, &ax, &from), gref(d, &ax, &to)];
+            let name = format!("{ax}.{from}-{to}");
+            let path = WallPath::Along {
+                axis: ax,
+                from,
+                to,
+                offset: offset.unwrap_or(0.0),
+            };
+            out.push(((name, many.then_some(k + 1)), refs, vec![path]));
+        }
+        out
     }
 
     fn need_as(&mut self, loc: Loc, as_name: Option<&Name>, kw: &str) -> Option<String> {
@@ -852,6 +970,36 @@ impl B<'_, '_> {
                         at: a,
                         rotation: num("rotate").unwrap_or(0.0),
                         height: num("height"),
+                    });
+                    self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
+                }
+            }
+            ElemKind::Duct | ElemKind::Pipe | ElemKind::Tray => {
+                for (derived, refs, pieces) in self.run_ways(file, loc, e) {
+                    let hang = e.clauses.iter().find_map(|c| match c {
+                        Clause::Hang(h) => Some(*h),
+                        _ => None,
+                    });
+                    let gap = e.clauses.iter().find_map(|c| match c {
+                        Clause::Gap(v) => Some(*v),
+                        _ => None,
+                    });
+                    let many = derived.1;
+                    let name = match (as_name, many) {
+                        (Some(n), None) => n.text.clone(),
+                        (Some(n), Some(k)) => format!("{}.{k}", n.text),
+                        (None, _) if derived.0.is_empty() => {
+                            self.need_as(loc, None, kw);
+                            return;
+                        }
+                        (None, _) => derived.0,
+                    };
+                    let data = ElementData::Run(Run {
+                        kind: kind_of(e.kind),
+                        run_type: String::new(),
+                        pieces,
+                        hang: hang.unwrap_or(Hang::UnderBeams),
+                        gap: gap.unwrap_or(RUN_GAP),
                     });
                     self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
                 }
@@ -2283,6 +2431,7 @@ fn set_type(data: &mut ElementData, t: &str) {
         ElementData::Door(d) => &mut d.door_type,
         ElementData::Window(w) => &mut w.window_type,
         ElementData::Railing(r) => &mut r.railing_type,
+        ElementData::Run(r) => &mut r.run_type,
         ElementData::Opening(_)
         | ElementData::Space(_)
         | ElementData::Stair(_)
@@ -2382,6 +2531,15 @@ pub(super) fn dump(p: &Project) -> String {
                     .wall_endpoints(&r.path)
                     .map_or((None, None), |(a, b)| (Some(a), Some(b)));
                 format!("{} {}-{}{}", r.railing_type, pt(a), pt(b), bow(&r.path))
+            }
+            ElementData::Run(r) => {
+                let hang = Clause::Hang(r.hang);
+                let ways = r.pieces.iter().map(|w| {
+                    let (a, b) = p.wall_endpoints(w).unzip();
+                    format!(" {}-{}", pt(a), pt(b))
+                });
+                let ways: String = ways.collect();
+                format!("{}{ways} {hang} gap {}", r.run_type, mm(r.gap))
             }
             ElementData::Beam(b) => format!(
                 "{} {}-{}{} top {}",

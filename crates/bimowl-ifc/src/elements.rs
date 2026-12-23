@@ -412,6 +412,8 @@ impl Ifc<'_> {
                         typed.entry(key).or_default().push(r);
                     }
                 }
+                // phase-11/05
+                ElementData::Run(_) => {}
                 ElementData::Parking(x) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
                     let shape = self.shape(&it.solids, &it.arcs, base);
@@ -684,7 +686,7 @@ impl Ifc<'_> {
                     &[(Length, "Length"), (Area, "NetArea"), (Volume, "NetVolume")],
                 ),
                 Kind::Railing => ("Qto_RailingBaseQuantities", &[(Length, "Length")]),
-                Kind::Opening => continue,
+                Kind::Opening | Kind::Duct | Kind::Pipe | Kind::Tray => continue,
             };
             let mut qs = Vec::new();
             for &(m, name) in names {

@@ -58,6 +58,62 @@ pub fn inside(p: Point2, poly: &[Point2]) -> bool {
     c
 }
 
+/// Area (mm²) two outlines have in common: the signed triangles from a corner of each, clipped
+/// in pairs. Right for any simple polygon.
+pub fn shared(a: &[Point2], b: &[Point2]) -> f64 {
+    let fan = |v: &[Point2]| -> Vec<([Point2; 3], f64)> {
+        let v = v.to_vec();
+        (1..v.len().saturating_sub(1))
+            .map(|i| {
+                let (o, p, q) = (v[0], v[i], v[i + 1]);
+                match signed(&[o, p, q]) {
+                    s if s < 0.0 => ([o, q, p], -1.0),
+                    _ => ([o, p, q], 1.0),
+                }
+            })
+            .collect()
+    };
+    let others = fan(b);
+    let mut sum = 0.0;
+    for (t, s) in fan(a) {
+        for (u, r) in &others {
+            let mut poly = t.to_vec();
+            for k in 0..3 {
+                poly = left_of(&poly, u[k], u[(k + 1) % 3]);
+            }
+            sum += s * r * signed(&poly);
+        }
+    }
+    sum.abs()
+}
+
+fn signed(v: &[Point2]) -> f64 {
+    let n = v.len();
+    let two: f64 = (0..n)
+        .map(|i| (v[i], v[(i + 1) % n]))
+        .map(|(p, q)| p.x * q.y - q.x * p.y)
+        .sum();
+    two / 2.0
+}
+
+/// The part of a convex polygon on the left of the line from `a` to `b`.
+fn left_of(v: &[Point2], a: Point2, b: Point2) -> Vec<Point2> {
+    let side = |p: Point2| (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    let mut out = Vec::new();
+    for i in 0..v.len() {
+        let (p, q) = (v[i], v[(i + 1) % v.len()]);
+        let (s, t) = (side(p), side(q));
+        if s >= 0.0 {
+            out.push(p);
+        }
+        if (s > 0.0 && t < 0.0) || (s < 0.0 && t > 0.0) {
+            let k = s / (s - t);
+            out.push(Point2::new(p.x + k * (q.x - p.x), p.y + k * (q.y - p.y)));
+        }
+    }
+    out
+}
+
 /// Outer outlines of what the polygons cover together, counter-clockwise; courts inside are left
 /// out. `None` if their edges run too close to each other to say.
 pub fn union(polys: &[&[Point2]]) -> Option<Vec<Vec<Point2>>> {

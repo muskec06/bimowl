@@ -2,6 +2,8 @@
 
 **Goal:** Ducts, pipes and trays are elements placed by relation, never by coordinates.
 
+**Split:** 03a (done) types, `along`/`from … to`, heights, takeoff. 03b routes through rooms.
+
 **To do**
 - Types: `type duct SUP section 500x300 medium air`, `type pipe`, `type tray` (`diameter` for round).
 - Placement: `duct SUP from shaft.air through corridor to office-1 under beams` — from a shaft along

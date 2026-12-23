@@ -37,6 +37,8 @@ Measures per kind (from `bimowl qto`):
 | parking | count (bays), area (m2, without the aisle) |
 | ramp | count, length (m, in plan), area (m2, in plan), volume (m3) |
 | railing | length, height (m) |
+| duct, pipe | length (m), surface (m2) |
+| tray | length (m) |
 
 Arithmetic: each element's quantity is rounded to 0.001 of its unit; an item's amount is
 quantity × price, rounded to 0.01 once per item. Openings are already deducted from their

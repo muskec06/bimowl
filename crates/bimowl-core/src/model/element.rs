@@ -21,10 +21,13 @@ pub enum Kind {
     Railing,
     Ramp,
     Parking,
+    Duct,
+    Pipe,
+    Tray,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 12] = [
+    pub const ALL: [Kind; 15] = [
         Kind::Wall,
         Kind::Slab,
         Kind::Column,
@@ -37,6 +40,9 @@ impl Kind {
         Kind::Railing,
         Kind::Ramp,
         Kind::Parking,
+        Kind::Duct,
+        Kind::Pipe,
+        Kind::Tray,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -53,7 +59,15 @@ impl Kind {
             Kind::Railing => "railing",
             Kind::Ramp => "ramp",
             Kind::Parking => "parking",
+            Kind::Duct => "duct",
+            Kind::Pipe => "pipe",
+            Kind::Tray => "tray",
         }
+    }
+
+    /// A duct, pipe or cable tray.
+    pub fn is_run(self) -> bool {
+        matches!(self, Kind::Duct | Kind::Pipe | Kind::Tray)
     }
 
     pub fn parse(s: &str) -> Option<Self> {
@@ -241,6 +255,30 @@ pub struct Railing {
     pub path: WallPath,
 }
 
+/// What a run keeps close to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hang {
+    /// Its top under the lowest slab over its way.
+    UnderSlab,
+    /// Its top under the lowest beam or slab over its way.
+    UnderBeams,
+    /// Its foot over the highest ceiling of the rooms it passes.
+    AboveCeiling,
+}
+
+/// A duct, pipe or cable tray: one level piece of a system, on the level whose rooms it serves.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Run {
+    /// Duct, pipe or tray.
+    pub kind: Kind,
+    pub run_type: String,
+    /// Centre lines of its straight pieces, each from the end of another.
+    pub pieces: Vec<WallPath>,
+    pub hang: Hang,
+    /// Between the run and what it keeps close to.
+    pub gap: Mm,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ElementData {
     Wall(Wall),
@@ -255,6 +293,7 @@ pub enum ElementData {
     Railing(Railing),
     Ramp(Ramp),
     Parking(Parking),
+    Run(Run),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -269,7 +308,7 @@ pub struct Element {
 
 impl Element {
     pub fn kind(&self) -> Kind {
-        match self.data {
+        match &self.data {
             ElementData::Wall(_) => Kind::Wall,
             ElementData::Slab(_) => Kind::Slab,
             ElementData::Column(_) => Kind::Column,
@@ -282,6 +321,7 @@ impl Element {
             ElementData::Railing(_) => Kind::Railing,
             ElementData::Ramp(_) => Kind::Ramp,
             ElementData::Parking(_) => Kind::Parking,
+            ElementData::Run(r) => r.kind,
         }
     }
 
@@ -300,6 +340,7 @@ impl Element {
             ElementData::Door(d) => Some(&d.door_type),
             ElementData::Window(w) => Some(&w.window_type),
             ElementData::Railing(r) => Some(&r.railing_type),
+            ElementData::Run(r) => Some(&r.run_type),
             ElementData::Opening(_)
             | ElementData::Space(_)
             | ElementData::Stair(_)

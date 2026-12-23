@@ -117,6 +117,26 @@ shafts per medium with their rooms, and wet rooms with nothing wet under them. N
 Plant rooms are spaces: `space plant within …`, with their share in the brief (docs/BRIEF.md).
 E0102 said twice, W0005 a use no space has.
 
+### Ducts, pipes and trays
+```
+type duct SUP section 500x300 medium air          # width x height; or diameter 200
+type pipe WW diameter 110 medium drain material plastic
+type tray T30 section 300x60 medium power
+```
+In a template or override, on the level whose rooms they serve:
+
+| Line | Name |
+| --- | --- |
+| `duct SUP along B from 1 to 3 offset 1500 under beams [gap 50]` | `B.1-3` |
+| `tray T30 along B, C above ceiling as tray` | `tray.1`, `tray.2` |
+| `pipe WW from A/1 to B/1 to B/3 under slab as waste` (one run with its bends) | needs `as` |
+
+`under slab` hangs the top of the run under the lowest slab over its way, `under beams` under the
+lowest beam or slab over it, `above ceiling` lays its foot on the highest `finish … ceiling` of the
+rooms it passes; `gap` (50 mm if not given) lies between. One run has one height. W0532: nothing
+there to keep close to. `qto` gives length along the centre line and `surface` (outside, without
+ends) by type. Bends are straight pieces that meet; nothing is sized.
+
 ## Massing and stages
 ```
 massing retail within A/1 .. F/4 level L00       # start of line; or a region name
@@ -355,7 +375,7 @@ column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a s
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
-W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
+W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and

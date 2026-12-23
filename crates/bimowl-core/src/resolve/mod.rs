@@ -17,8 +17,9 @@ use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandP
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
-    Grid, Infill, Kind, Layer, Level, Load, Look, Mm, Point2, Project, RailingType, Rule, Section,
-    SectionCut, Services, Shot, Site, SlabType, Stand, Tour, Types, WallType, WindowType, Worn,
+    Grid, Infill, Kind, Layer, Level, Load, Look, Mm, Point2, Project, RailingType, Rule, RunType,
+    Section, SectionCut, Services, Shot, Site, SlabType, Stand, Tour, Types, WallType, WindowType,
+    Worn,
 };
 use std::collections::HashMap;
 
@@ -685,6 +686,7 @@ impl<'a> Ctx<'a> {
         if worn != Worn::default() {
             self.types.worn.insert((kind, n.clone()), worn);
         }
+        let medium = word("medium");
         let t = &mut self.types;
         let dup = match kind {
             Kind::Wall => t
@@ -784,6 +786,19 @@ impl<'a> Ctx<'a> {
                         },
                     )
                     .is_some()
+            }
+            Kind::Duct | Kind::Pipe | Kind::Tray => {
+                let (width, depth) = size("section").unwrap_or_default();
+                let section = match num("diameter") {
+                    Some(diameter) => Section::Circle { diameter },
+                    None => Section::Rect { width, depth },
+                };
+                let run = RunType {
+                    section,
+                    medium: medium.unwrap_or_default(),
+                    material,
+                };
+                t.run.insert((kind, n), run).is_some()
             }
             _ => false,
         };

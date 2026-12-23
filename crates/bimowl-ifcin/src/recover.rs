@@ -744,6 +744,8 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     bay: (one.1 - one.0, across.1 - across.0),
                 })
             }
+            // not read yet
+            Kind::Duct | Kind::Pipe | Kind::Tray => continue,
             Kind::Stair | Kind::Ramp => {
                 // it climbs from its lowest step to its highest
                 let mut b = long_band(&it.solids);

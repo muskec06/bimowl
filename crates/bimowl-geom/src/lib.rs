@@ -23,6 +23,7 @@ pub mod parking;
 pub mod poly;
 pub mod rake;
 pub mod roof;
+pub mod runs;
 pub mod shots;
 pub mod site;
 pub mod slope;
@@ -602,7 +603,12 @@ pub fn build(p: &Project) -> Geometry {
                 });
             }
             // after everything it has to keep clear of
+            // their place depends on what is above
             ElementData::Parking(_) => {}
+            ElementData::Run(r) => {
+                let of = t.run.get(&(r.kind, r.run_type.clone()));
+                material = of.map(|x| x.material.clone()).unwrap_or_default();
+            }
             ElementData::Ramp(r) => {
                 let line = p
                     .ramp_track(r)
@@ -752,6 +758,13 @@ pub fn build(p: &Project) -> Geometry {
     for (i, e) in p.elements.iter().enumerate() {
         if let ElementData::Parking(x) = &e.data {
             items[i].solids = parking::bays(p, &items, i, x, cx.elevation(&e.level));
+        }
+    }
+    for (i, e) in p.elements.iter().enumerate() {
+        if let ElementData::Run(r) = &e.data {
+            let next = p.level_above(&e.level).map(|l| l.elevation);
+            let next = next.unwrap_or(cx.elevation(&e.level) + 3000.0);
+            items[i].solids = runs::solids(p, &items, &e.level, r, next);
         }
     }
     Geometry { items }

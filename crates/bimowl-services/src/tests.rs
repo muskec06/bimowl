@@ -150,3 +150,124 @@ fn wet_over_dry_and_beside_wet() {
     assert_eq!(of("space wc within A/1 .. B/2 as w"), [false, false]);
     assert_eq!(of("space wc within B/1 .. C/2 as w"), [false, true]);
 }
+
+/// Floor to floor 3 m, a slab of 200 with a beam 500 deep across the middle.
+const RUNS: &str = r#"building "Runs"
+grid x A B at 0 10000
+grid y 1 2 3 at 0 4000 8000
+type slab S20 thickness 200 material concrete
+type beam B30 section 300x500 material concrete
+type duct SUP section 500x300 medium air
+type pipe CW diameter 100 medium water
+type tray T30 section 300x60 medium power
+finish office ceiling board drop 400
+level L00 at 0 use low
+level L01 at 3000 use up
+template low
+  slab S20 within A/1 .. B/3
+  space office within A/1 .. B/2
+template up
+  slab S20 within A/1 .. B/3
+  beam B30 along 2
+override L00
+"#;
+
+#[test]
+fn heights_and_lengths_of_runs_by_hand() {
+    // foot and top, length and surface
+    for (line, z, length, surface) in [
+        (
+            "duct SUP along A offset 5000 under beams",
+            (2150.0, 2450.0),
+            8.0,
+            12.8,
+        ),
+        (
+            "duct SUP along A offset 5000 under slab",
+            (2450.0, 2750.0),
+            8.0,
+            12.8,
+        ),
+        // short of the beam, and beside it
+        (
+            "duct SUP along A from 1 to 2 offset 5000 under slab gap 0",
+            (2500.0, 2800.0),
+            4.0,
+            6.4,
+        ),
+        (
+            "duct SUP along 2 offset 400 under beams",
+            (2450.0, 2750.0),
+            10.0,
+            16.0,
+        ),
+        (
+            "duct SUP along 2 offset 399 under beams",
+            (2150.0, 2450.0),
+            10.0,
+            16.0,
+        ),
+        // the ceiling hangs 400 below the slab and is 12.5 thick
+        (
+            "tray T30 along A offset 5000 above ceiling",
+            (2462.5, 2522.5),
+            8.0,
+            0.0,
+        ),
+        (
+            "pipe CW along A offset 5000 under slab",
+            (2650.0, 2750.0),
+            8.0,
+            2.513_274,
+        ),
+        (
+            "duct SUP from A/1 to B/1 to B/3 under beams as bend",
+            (2150.0, 2450.0),
+            18.0,
+            28.8,
+        ),
+    ] {
+        let (p, g, o) = load(&format!("{RUNS}  {line}\n"));
+        let i = p.elements.iter().position(|e| e.kind().is_run()).unwrap();
+        for s in &g.items[i].solids {
+            assert!(
+                (s.z0 - z.0).abs() < 1e-6 && (s.z1 - z.1).abs() < 1e-6,
+                "{line}: {s:?}"
+            );
+        }
+        let ElementData::Run(r) = &p.elements[i].data else {
+            panic!("{line}");
+        };
+        let of = &p.types.run[&(r.kind, r.run_type.clone())];
+        let long: f64 = runs::lines(&p, r).iter().map(|l| l.length()).sum();
+        assert!((long / 1000.0 - length).abs() < 1e-9, "{line}");
+        if surface > 0.0 {
+            assert!((long * of.girth() / 1e6 - surface).abs() < 1e-5, "{line}");
+        }
+        assert_eq!(warnings(&p, &g, &o).len(), 0, "{line}");
+    }
+    // the bend is filled once: 18 m by 0.5 m
+    let (p, g, _) = load(&format!(
+        "{RUNS}  duct SUP from A/1 to B/1 to B/3 under beams as bend\n"
+    ));
+    let i = p.elements.iter().position(|e| e.kind().is_run()).unwrap();
+    assert!((g.items[i].net_volume() / 1e9 - 18.0 * 0.5 * 0.3).abs() < 1e-9);
+}
+
+#[test]
+fn a_run_with_nothing_over_it() {
+    let of = |l: &str| {
+        let (p, g, o) = load(&format!("{RUNS}{l}\n"));
+        let all = warnings(&p, &g, &o).into_iter();
+        all.map(|d| format!("{} {}", d.code, d.message))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        of("  tray T30 along B from 2 to 3 offset -1000 above ceiling as t"),
+        ["W0532 L00/tray/t has no ceiling over its way"]
+    );
+    assert_eq!(
+        of("override L01\n  duct SUP along A offset 5000 under beams as top"),
+        ["W0532 L01/duct/top has no slab over its way"]
+    );
+}

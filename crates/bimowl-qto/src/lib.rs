@@ -43,6 +43,8 @@ pub enum Measure {
     /// Mullions and transoms of a curtain wall.
     MullionLength,
     Perimeter,
+    /// Outside of a duct or pipe along its length.
+    Surface,
     Volume,
     /// Of the layer that carries, in a wall or slab of layers.
     CoreVolume,
@@ -61,6 +63,7 @@ impl Measure {
             Measure::GlassArea => "glass_area",
             Measure::MullionLength => "mullion_length",
             Measure::Perimeter => "perimeter",
+            Measure::Surface => "surface",
             Measure::Volume => "volume",
             Measure::CoreVolume => "core_volume",
             Measure::Risers => "risers",
@@ -71,9 +74,11 @@ impl Measure {
         match self {
             Measure::Count | Measure::Risers => "pcs",
             Measure::Length | Measure::Height | Measure::Perimeter | Measure::MullionLength => "m",
-            Measure::GrossSideArea | Measure::NetSideArea | Measure::Area | Measure::GlassArea => {
-                "m2"
-            }
+            Measure::GrossSideArea
+            | Measure::NetSideArea
+            | Measure::Area
+            | Measure::GlassArea
+            | Measure::Surface => "m2",
             Measure::Volume | Measure::CoreVolume => "m3",
         }
     }
@@ -109,12 +114,14 @@ impl Measure {
             Kind::Stair => &[Count, Risers, Length],
             Kind::Railing => &[Length, Height],
             Kind::Parking => &[Count, Area],
+            Kind::Duct | Kind::Pipe => &[Length, Surface],
+            Kind::Tray => &[Length],
             Kind::Ramp => &[Count, Length, Area, Volume],
         }
     }
 }
 
-pub const ALL: [Measure; 12] = [
+pub const ALL: [Measure; 13] = [
     Measure::Count,
     Measure::Length,
     Measure::Height,
@@ -124,6 +131,7 @@ pub const ALL: [Measure; 12] = [
     Measure::GlassArea,
     Measure::MullionLength,
     Measure::Perimeter,
+    Measure::Surface,
     Measure::Volume,
     Measure::CoreVolume,
     Measure::Risers,
@@ -456,6 +464,19 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             ElementData::Railing(r) => {
                 let length = p.wall_track(&r.path).map_or(0.0, |x| x.length());
                 vec![(Length, length * M), (Height, height(it) * M)]
+            }
+            ElementData::Run(r) => {
+                let length: Mm = bimowl_geom::runs::lines(p, r)
+                    .iter()
+                    .map(|l| l.length())
+                    .sum();
+                let of = t.run.get(&(r.kind, r.run_type.clone()));
+                let girth = of.map_or(0.0, |x| x.girth());
+                let mut q = vec![(Length, length * M)];
+                if r.kind != Kind::Tray {
+                    q.push((Surface, length * girth * M2));
+                }
+                q
             }
             ElementData::Parking(_) => {
                 vec![(Count, it.solids.len() as f64), (Area, plan(it).0 * M2)]

@@ -4,15 +4,16 @@
 //! lie over. Geometry only: no pipe is drawn or sized here, and no limit is bimowl's own (D-094).
 //!
 //! - W0530 no shaft with a medium on the level of a room, or one farther than `rule room shaft max`
+//! - W0532 a run with nothing over it (or no ceiling) to keep close to
 //! - W0531 wet room over a room of a use that `rule wet over not` names
 //!
 //! The distance is the shortest one in plan between the edges of room and shaft, so no pipe can
 //! be shorter.
 
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{ElementData, Mm, Point2, Project};
-use bimowl_geom::poly::inside;
-use bimowl_geom::{Geometry, Profile};
+use bimowl_core::model::{ElementData, Hang, Mm, Point2, Project};
+use bimowl_geom::poly::{inside, shared};
+use bimowl_geom::{Geometry, Profile, runs};
 
 /// Two rooms that share less than this in plan (mm²) do not lie over each other.
 const SHARED: f64 = 50_000.0;
@@ -123,7 +124,40 @@ pub fn rooms(p: &Project, g: &Geometry) -> Vec<Room> {
 
 /// What `check` says about services; `origins` is the source position of each element.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
-    warnings_on(p, &rooms(p, g), origins)
+    let mut out = warnings_on(p, &rooms(p, g), origins);
+    out.extend(loose_runs(p, g, origins));
+    out
+}
+
+/// Runs with nothing to keep close to.
+pub fn loose_runs(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Run(r) = &e.data else {
+            continue;
+        };
+        let Some(t) = p.types.run.get(&(r.kind, r.run_type.clone())) else {
+            continue;
+        };
+        let plans = runs::plans(&runs::lines(p, r), t.size().0);
+        if runs::datum(p, &g.items, &e.level, r, &plans).is_some() {
+            continue;
+        }
+        let (what, hint) = match r.hang {
+            Hang::AboveCeiling => (
+                "no ceiling",
+                "give its rooms one: finish <use> ceiling board drop 400, or hang it `under beams`",
+            ),
+            _ => (
+                "no slab",
+                "draw the slab above, or put the run on another level",
+            ),
+        };
+        let msg = format!("{} has {what} over its way", e.id());
+        let (f, l, c) = origins.get(i).cloned().unwrap_or_default();
+        out.push(Diagnostic::warning(f, l, c, "W0532", msg).with_hint(hint));
+    }
+    out
 }
 
 /// [`warnings`] on rooms already looked at.
@@ -248,62 +282,6 @@ fn to(q: Point2, a: Point2, b: Point2) -> Mm {
         false => 0.0,
     };
     (a.x + t * dx - q.x).hypot(a.y + t * dy - q.y)
-}
-
-/// Area (mm²) two outlines have in common: the signed triangles from a corner of each, clipped
-/// in pairs. Right for any simple polygon.
-pub fn shared(a: &[Point2], b: &[Point2]) -> f64 {
-    let fan = |v: &[Point2]| -> Vec<([Point2; 3], f64)> {
-        let v = v.to_vec();
-        (1..v.len().saturating_sub(1))
-            .map(|i| {
-                let (o, p, q) = (v[0], v[i], v[i + 1]);
-                match area(&[o, p, q]) {
-                    s if s < 0.0 => ([o, q, p], -1.0),
-                    _ => ([o, p, q], 1.0),
-                }
-            })
-            .collect()
-    };
-    let others = fan(b);
-    let mut sum = 0.0;
-    for (t, s) in fan(a) {
-        for (u, r) in &others {
-            let mut poly = t.to_vec();
-            for k in 0..3 {
-                poly = left_of(&poly, u[k], u[(k + 1) % 3]);
-            }
-            sum += s * r * area(&poly);
-        }
-    }
-    sum.abs()
-}
-
-fn area(v: &[Point2]) -> f64 {
-    let n = v.len();
-    let two: f64 = (0..n)
-        .map(|i| (v[i], v[(i + 1) % n]))
-        .map(|(p, q)| p.x * q.y - q.x * p.y)
-        .sum();
-    two / 2.0
-}
-
-/// The part of a convex polygon on the left of the line from `a` to `b`.
-fn left_of(v: &[Point2], a: Point2, b: Point2) -> Vec<Point2> {
-    let side = |p: Point2| (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-    let mut out = Vec::new();
-    for i in 0..v.len() {
-        let (p, q) = (v[i], v[(i + 1) % v.len()]);
-        let (s, t) = (side(p), side(q));
-        if s >= 0.0 {
-            out.push(p);
-        }
-        if (s > 0.0 && t < 0.0) || (s < 0.0 && t > 0.0) {
-            let k = s / (s - t);
-            out.push(Point2::new(p.x + k * (q.x - p.x), p.y + k * (q.y - p.y)));
-        }
-    }
-    out
 }
 
 #[cfg(test)]

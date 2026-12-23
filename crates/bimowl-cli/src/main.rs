@@ -956,6 +956,10 @@ fn build(
         resolve::thousands(p.elements.len()),
         resolve::thousands(text.len())
     );
+    let runs = p.elements.iter().filter(|e| e.kind().is_run()).count();
+    if runs > 0 {
+        println!("{runs} ducts, pipes and trays are not in the IFC yet");
+    }
     if let Some(g) = glb {
         let bytes = bimowl_glb::glb::write(&p, None);
         if !write_out(g, &bytes) {
@@ -1862,7 +1866,8 @@ fn services(path: &str, json: bool) -> ExitCode {
     };
     let g = loaded.geometry(p);
     let rooms = bimowl_services::rooms(p, &g);
-    let found = bimowl_services::warnings_on(p, &rooms, &loaded.origins);
+    let mut found = bimowl_services::warnings_on(p, &rooms, &loaded.origins);
+    found.extend(bimowl_services::loose_runs(p, &g, &loaded.origins));
     let id = |i: usize| p.elements[i].id().to_string();
     let done = match found.is_empty() {
         true => ExitCode::SUCCESS,
@@ -1914,6 +1919,9 @@ fn services(path: &str, json: bool) -> ExitCode {
     }
     if p.services.needs.is_empty() {
         println!("services: no `needs` line yet, e.g. needs bath, wc water, drain");
+        for d in &found {
+            println!("{d}");
+        }
         return done;
     }
     // `12 rooms on L01..L06`

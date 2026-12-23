@@ -249,6 +249,33 @@ pub struct RailingType {
     pub material: String,
 }
 
+/// A duct, pipe or cable tray in section: `Rect` is width by height.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RunType {
+    pub section: Section,
+    /// What is in it: air, water, power, …
+    pub medium: String,
+    pub material: String,
+}
+
+impl RunType {
+    /// Width and height of the box around it.
+    pub fn size(&self) -> (Mm, Mm) {
+        match self.section {
+            Section::Rect { width, depth } => (width, depth),
+            Section::Circle { diameter } => (diameter, diameter),
+        }
+    }
+
+    /// Length of its outline in section.
+    pub fn girth(&self) -> Mm {
+        match self.section {
+            Section::Rect { width, depth } => 2.0 * (width + depth),
+            Section::Circle { diameter } => std::f64::consts::PI * diameter,
+        }
+    }
+}
+
 /// Patterns a look can have in a rendered picture.
 pub const TEXTURES: [&str; 8] = [
     "brick", "concrete", "plaster", "wood", "grass", "asphalt", "paving", "earth",
@@ -328,6 +355,8 @@ pub struct Types {
     pub door: BTreeMap<String, DoorType>,
     pub window: BTreeMap<String, WindowType>,
     pub railing: BTreeMap<String, RailingType>,
+    /// Ducts, pipes and trays.
+    pub run: BTreeMap<(Kind, String), RunType>,
     /// `look` statements; a material word or a type refers to them.
     pub looks: BTreeMap<String, Finish>,
     /// Types that ask for a look.

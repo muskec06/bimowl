@@ -13,7 +13,7 @@ err.req:6:18 error E0304 needs no unit, got a length (mm, cm, m)
 err.req:7:14 error E0306 wall has no measure "area"
   hint: measures: length, height, gross_side_area, net_side_area, volume, core_volume, glass_area, mullion_length
 err.req:8:18 error E0305 unknown kind "roof"
-  hint: kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp, parking
+  hint: kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp, parking, duct, pipe, tray
 err.req:9:19 error E0301 expected count after the level
   hint: require level L01..L09 count door >= 4
 err.req:10:14 error E0301 grid needs x or y

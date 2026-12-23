@@ -1,0 +1,18 @@
+type duct SUP section 500x300 medium air material steel
+type pipe WW diameter 110 medium drain
+type tray T30 section 300x60 medium power look steel
+type duct X section 500x300
+type duct X medium air
+type pipe X section 100x100 diameter 100 medium water
+type pipe X diameter 100 medium water thickness 3
+template t
+  duct SUP along B, C from 1 to 3 offset 1500 under beams gap 100
+  pipe WW from A/1 to B/1 to B/3 under slab as waste
+  tray T30 along 1 above ceiling
+  duct SUP along B
+  duct SUP under beams
+  duct along B under beams
+  duct SUP along B under roof
+  duct SUP along B above slab
+  duct SUP along B under beams above ceiling
+  duct SUP along B under beams height 300

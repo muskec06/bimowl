@@ -1,0 +1,12 @@
+building "Runs"
+grid x A=0 B=6000 C=12000
+grid y 1=0 2=6000 3=12000
+level L00 0
+level L01 3000
+L00/slab/A-1.C-3 S20 [(0,0) (12000,0) (12000,12000) (0,12000)]
+L00/duct/sup.1 SUP (1500,0)-(1500,12000) under beams gap 50
+L00/duct/sup.2 EXT (7500,0)-(7500,12000) under beams gap 50
+L00/duct/2.A-C SUP (0,6000)-(12000,6000) under slab gap 0
+L00/tray/power T30 (0,0)-(12000,0) (12000,0)-(12000,12000) under slab gap 50
+L01/slab/A-1.C-3 S20 [(0,0) (12000,0) (12000,12000) (0,12000)]
+ok: 2 levels, 2 slabs, 3 ducts, 1 tray
