@@ -32,7 +32,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-rooms-with-doors](steps/phase-12/01-rooms-with-doors.md) | done | be0cae9 |
 | [02a-mood-light](steps/phase-12/02a-mood-light.md) | done | 8d70c8b |
-| [02c-furniture](steps/phase-12/02c-furniture.md) | done | HASHPENDING |
+| [02c-furniture](steps/phase-12/02c-furniture.md) | done | 40aa3f6 |
 | [02d-use-checks](steps/phase-12/02d-use-checks.md) | pending | |
 | [02e-coloured-plans](steps/phase-12/02e-coloured-plans.md) | pending | |
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | pending | |
@@ -53,7 +53,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02c-furniture — done (HASHPENDING)
+### phase-12/02c-furniture — done (40aa3f6)
 - What exists: `furnish <room>: <piece> <place>` and `type piece` (core resolve/furnish.rs, `Piece`, `PiecePlace`, `PIECES`); bimowl-geom furniture.rs; plan layers A-FURN and P-FIXT; IFC furniture and sanitary terminals; count and price; `bimowl forms furniture`; tests/fixtures/flat
 - Next step will use: `furniture::frames(p, items)` gives every piece its `Frame{back,front,width,depth}` or the reason it has none; `furniture::clear(items, space)` is the room between its walls
 - Run: `bimowl draw tests/fixtures/flat --level L00 -o plan.svg`
