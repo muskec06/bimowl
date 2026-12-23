@@ -3,10 +3,10 @@
 **BIM as code, built for AI agents.** Describe a building in a short text model; bimowl
 compiles it into IFC, drawings, quantities and a cost estimate.
 
-> Status: phases 0 to 9 are done, 10 (bridges to other programs) is nearly done. From the model come
+> Status: phases 0 to 11 are done, 12 (making it presentable) has begun. From the model come
 > IFC4, GLB, dimensioned plans, sections and elevations (SVG, DXF; DWG through a converter you
 > have), quantities, a budget, checks against a brief, clashes, a load take-down with rules of
-> thumb, and pictures by Blender. Agents drive it through MCP or a shell; how well they do is
+> thumb, main ducts, pipes and trays, and pictures by Blender. Agents drive it through MCP or a shell; how well they do is
 > measured [below](#agent-evals).
 >
 > Not tried yet: our IFC in Revit or Archicad, our DWG in AutoCAD (three DXF plans opened in AutoCAD
@@ -22,6 +22,7 @@ every build.
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 75 (1) | 16 walls, 11 windows, 7 spaces |
+| [office](examples/office) | 3 | 135 | 98 (1) | 51 beams, 24 columns, 19 walls |
 | [podium-tower](examples/podium-tower) | 16 | 1,254 | 180 (1) | 560 beams, 357 columns, 149 walls |
 | [residential-6](examples/residential-6) | 7 | 730 | 164 (4) | 140 walls, 127 beams, 90 columns |
 | [tower-30](examples/tower-30) | 32 | 5,016 | 145 (1) | 2,460 beams, 1,488 columns, 518 walls |
@@ -101,7 +102,7 @@ and `preview` as tools with
 the same short output; paths must stay inside the root. Client config:
 `{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.
 Agents start from [AGENTS.md](AGENTS.md); the system prompt with a tested language card is
-[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~2,449 estimated tokens, `python3 scripts/prompt-size.py`).
+[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~2,395 estimated tokens, `python3 scripts/prompt-size.py`).
 
 ## Agent evals
 Recorded sessions replayed against the current build (docs/EVALS.md): hand-written

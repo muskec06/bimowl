@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 11 — Building services (shafts, wet and plant rooms, main runs, ceiling void; no sizing; D-094).
+Phase 12 — Productization (doors check, staged pictures, bimowl in the browser, gallery, documents, release; D-111).

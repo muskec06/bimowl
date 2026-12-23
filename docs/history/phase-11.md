@@ -53,3 +53,26 @@
 - Run: `python3 scripts/ifc-validate.py tests/fixtures/runs`
 - Decision: D-106 one segment per run, systems per medium and shaft; staged pictures ("mood") are in the phase 12 plan step
 - Open: segments of foreign files stay W0602; no ports or fittings; not opened in Revit
+
+### phase-11/05c-members-that-fit — done (64b4c49)
+- What exists: bimowl-lint `fit` (W0536 to W0538), `Floors::open` in bimowl-geom (sees out past the walls) for the outside of walls over a terrace; savoye fixture on one slab, office outer wall 350 (wool 120) flush with its columns
+- Next step will use: nothing new; 05b goes on with `plan()` in bimowl-draw
+- Run: `bimowl check tests/fixtures/savoye`
+- Decision: D-107 under 50 mm proud is a mistake, more is meant
+- Open: cladding cannot pass in front of columns (thermal bridge in office); no rule for slender walls; no foundations; W0538 looks at straight beams and upright columns
+
+## Phase 11 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-shafts](../steps/phase-11/01-shafts.md) | done | c399c32 |
+| [02-wet-rooms-and-plant](../steps/phase-11/02-wet-rooms-and-plant.md) | done | c4d1c6b |
+| [03a-runs](../steps/phase-11/03a-runs.md) | done | 7628212 |
+| [03b-routes](../steps/phase-11/03b-routes.md) | done | dcc4d6f |
+| [04a-ceiling-void](../steps/phase-11/04a-ceiling-void.md) | done | fb43871 |
+| [04b-wall-openings](../steps/phase-11/04b-wall-openings.md) | done | d648758 |
+| [05a-services-ifc](../steps/phase-11/05a-services-ifc.md) | done | 3bc401b |
+| [05c-members-that-fit](../steps/phase-11/05c-members-that-fit.md) | done | 64b4c49 |
+| [05b-services-drawings](../steps/phase-11/05b-services-drawings.md) | done | b2d2b1b |
+| [06-services-eval](../steps/phase-11/06-services-eval.md) | done | 9d56af4 |
+| [07-phase-12-plan](../steps/phase-11/07-phase-12-plan.md) | done | PLACE07 |
