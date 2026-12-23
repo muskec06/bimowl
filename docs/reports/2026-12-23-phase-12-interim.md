@@ -11,7 +11,7 @@ checks found faults in our own examples and prompt card before they found any in
 | 01-rooms-with-doors | be0cae9 | W0539 tells which rooms nobody can enter |
 | 02a-mood-light | 8d70c8b | `mood day/dusk/overcast` on a shot: photographed skies and lamps |
 | 02c-furniture | 40aa3f6 | `furnish living: sofa on south, …` in plan, IFC, takeoff, price and picture |
-| 02d-use-checks | HASHPENDING | W0541 to W0544: pieces in something, door leaves, ways, room before a piece |
+| 02d-use-checks | 684b5ea | W0541 to W0544: pieces in something, door leaves, ways, room before a piece |
 
 ## Metrics
 | Metric | Value | Previous | Target |

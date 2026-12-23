@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-rooms-with-doors](steps/phase-12/01-rooms-with-doors.md) | done | be0cae9 |
 | [02a-mood-light](steps/phase-12/02a-mood-light.md) | done | 8d70c8b |
 | [02c-furniture](steps/phase-12/02c-furniture.md) | done | 40aa3f6 |
-| [02d-use-checks](steps/phase-12/02d-use-checks.md) | done | HASHPENDING |
+| [02d-use-checks](steps/phase-12/02d-use-checks.md) | done | 684b5ea |
 | [02e-coloured-plans](steps/phase-12/02e-coloured-plans.md) | pending | |
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | pending | |
 | [02g-interior-pictures](steps/phase-12/02g-interior-pictures.md) | pending | |
@@ -53,7 +53,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02d-use-checks — done (HASHPENDING)
+### phase-12/02d-use-checks — done (684b5ea)
 - What exists: bimowl-lint/src/usable.rs (`usable`, W0541 to W0544); bimowl-geom doors.rs `leaves(types, door, item)` with `Leaf::sweep`, used by plans too; `rule room passage min`, `rule piece front min`; examples/residential-6 with its corridor beside axis 2 and a landing in the core
 - Next step will use: `furniture::frames`, plan layers A-FURN and P-FIXT, spaces and their `finish`; nothing of the checks
 - Run: `cargo test -q -p bimowl-lint rooms_can_be_used`
