@@ -501,7 +501,13 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                     .iter()
                     .all(|p| f.get(*p).is_some_and(|p| kind_of(&p.name).is_some()));
             if in_storey && !read && !matches!(e.name.as_str(), "IFCGRID" | "IFCANNOTATION") {
-                notes.add("W0602", &e.name, "ignored: no such element in bimowl", e);
+                let why = match e.name.as_str() {
+                    "IFCFURNITURE" | "IFCFURNISHINGELEMENT" | "IFCSANITARYTERMINAL" => {
+                        "ignored: furniture is not read, write it with `furnish`"
+                    }
+                    _ => "ignored: no such element in bimowl",
+                };
+                notes.add("W0602", &e.name, why, e);
             }
             continue;
         };

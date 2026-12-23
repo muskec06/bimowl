@@ -40,6 +40,10 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 .f-concrete{fill:#bdbdbd}.f-masonry{fill:url(#masonry)}.f-soft{fill:#f0e2a8}.f-other{fill:#d8d8d8}
 .frame{stroke-width:.5}.tb text{text-anchor:start}";
 
+/// The same for furniture, in drawings that have some.
+const FURNITURE: &str =
+    "\n.A-FURN *{stroke:#555;stroke-width:.13}.P-FIXT *{stroke:#1c5fae;stroke-width:.13}";
+
 /// The first scale 1:N in [`SCALES`] at which a `w` × `h` mm drawing fits the sheet.
 pub fn fit_scale(w: f64, h: f64) -> f64 {
     let area_w = SHEET.0 - 2.0 * MARGIN - 10.0;
@@ -161,10 +165,15 @@ fn dim(
 pub fn svg(d: &Drawing, subtitle: &str) -> String {
     let pl = place(d);
     let mut s = String::new();
+    let furnished = |x: &crate::Prim| ["A-FURN", "P-FIXT"].contains(&x.layer);
+    let more = match d.prims.iter().any(furnished) {
+        true => FURNITURE,
+        false => "",
+    };
     let _ = write!(
         s,
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\">\n\
-         <title>{t}</title>\n<style>\n{STYLE}\n</style>\n\
+         <title>{t}</title>\n<style>\n{STYLE}{more}\n</style>\n\
          <defs><pattern id=\"masonry\" width=\"1.2\" height=\"1.2\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\">\
          <rect width=\"1.2\" height=\"1.2\" fill=\"#efe3d8\"/><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1.2\" stroke=\"#8a5a3c\" stroke-width=\".15\"/></pattern></defs>\n\
          <rect width=\"{w}\" height=\"{h}\" fill=\"#fff\"/>\n",

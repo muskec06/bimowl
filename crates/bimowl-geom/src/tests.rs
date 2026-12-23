@@ -449,3 +449,88 @@ fn a_ribbon_goes_round_the_corner() {
     assert_eq!((lo, hi), (150.0, 12040.0));
     assert_eq!(round, alone + 1);
 }
+
+/// A room of 4.8 x 4.8 m between walls of 200, with `line` in it.
+fn furnished(line: &str) -> (Project, Geometry) {
+    let p = project(&format!(
+        "building \"F\"\ngrid x A B at 0 5000\ngrid y 1 2 at 0 5000\nlevel L0 at 0 use t\n\
+         level L1 at 3000\ntype wall W20 thickness 200 material masonry\ntemplate t\n  \
+         wall W20 along 1, 2 from A to B\n  wall W20 along A, B from 1 to 2\n  \
+         space living within A/1 .. B/2 as living\n  furnish living: {line}\n"
+    ));
+    let g = build(&p);
+    (p, g)
+}
+
+#[test]
+fn furniture_stands_by_walls_and_by_pieces() {
+    let (p, g) = furnished(
+        "sofa on south, coffee-table before sofa gap 500, armchair x2 beside coffee-table gap 300, \
+         wardrobe along north, shelf on east from north 700, table centre look east, desk beside sofa east",
+    );
+    let bx = |name: &str| {
+        let i = p
+            .elements
+            .iter()
+            .position(|e| e.id() == id(&format!("L0/piece/living.{name}")));
+        let i = i.unwrap();
+        let Profile::Polygon { outer, .. } = &g.items[i].solids[0].profile else {
+            panic!("a box");
+        };
+        let xs = outer.iter().map(|q| q.x);
+        let ys = outer.iter().map(|q| q.y);
+        let r = [
+            xs.clone().fold(Mm::MAX, Mm::min),
+            ys.clone().fold(Mm::MAX, Mm::min),
+            xs.fold(Mm::MIN, Mm::max),
+            ys.fold(Mm::MIN, Mm::max),
+        ];
+        r.map(|v| v.round() as i64)
+    };
+    assert_eq!(bx("sofa"), [1400, 100, 3600, 1050]);
+    assert_eq!(bx("coffee-table"), [1950, 1550, 3050, 2150]);
+    assert_eq!(bx("armchair.1"), [800, 1425, 1650, 2275]);
+    assert_eq!(bx("armchair.2"), [3350, 1425, 4200, 2275]);
+    assert_eq!(bx("wardrobe"), [100, 4300, 4900, 4900]);
+    assert_eq!(bx("shelf"), [4550, 3300, 4900, 4200]);
+    assert_eq!(bx("table"), [2050, 1700, 2950, 3300]);
+    assert_eq!(bx("desk"), [3700, 100, 5100, 800]);
+}
+
+#[test]
+fn chairs_go_round_a_table_as_far_as_it_reaches() {
+    let why = |line: &str| -> Vec<String> {
+        let (p, g) = furnished(line);
+        let all = furniture::frames(&p, &g.items).into_iter();
+        all.filter_map(|(_, f)| f.err()).collect()
+    };
+    for n in 1..=6 {
+        let line = format!("table centre, chair x{n} around table");
+        assert_eq!(why(&line), [""; 0], "{n}");
+        let (p, g) = furnished(&line);
+        let at = furniture::frames(&p, &g.items);
+        for (i, a) in at.iter().enumerate().skip(1) {
+            for (_, b) in &at[..i] {
+                let (a, b) = (a.1.as_ref().unwrap(), b.as_ref().unwrap());
+                assert!(
+                    dist(a.at(0.0, a.depth / 2.0), b.at(0.0, b.depth / 2.0)) > 550.0,
+                    "{n}"
+                );
+            }
+        }
+    }
+    let many = why("table centre, chair x8 around table");
+    assert_eq!(many.len(), 8);
+    assert_eq!(many[0], "a table of 1600x900 has room for 6 of them");
+    assert_eq!(
+        why("sofa on south, desk beside sofa north, chair before desk"),
+        [
+            "north is not beside it but east and west are",
+            "the piece it goes by has no place either"
+        ]
+    );
+    assert_eq!(
+        why("sofa on south from north 300"),
+        ["the south wall has no north end"]
+    );
+}

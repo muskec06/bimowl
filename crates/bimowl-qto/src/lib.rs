@@ -13,6 +13,7 @@
 //! - space: area, perimeter, volume
 //! - stair: count, risers, length (plan length of the flight)
 //! - parking: count of bays, area without the aisle
+//! - piece: count
 //! - ramp: count, length and area in plan, volume
 //!
 //! A wall or slab of layers also has `core_volume`: its other layers and the finishes of rooms
@@ -114,6 +115,7 @@ impl Measure {
             Kind::Stair => &[Count, Risers, Length],
             Kind::Railing => &[Length, Height],
             Kind::Parking => &[Count, Area],
+            Kind::Piece => &[Count],
             Kind::Duct | Kind::Pipe => &[Length, Surface],
             Kind::Tray => &[Length],
             Kind::Ramp => &[Count, Length, Area, Volume],
@@ -478,6 +480,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 }
                 q
             }
+            ElementData::Piece(_) => vec![(Count, 1.0)],
             ElementData::Parking(_) => {
                 vec![(Count, it.solids.len() as f64), (Area, plan(it).0 * M2)]
             }

@@ -213,6 +213,35 @@ A space may lie inside a larger one of another usage (rooms of a flat): areas in
 budgets then count it once. Errors: E0125 rooms too long or short for the region, E0126 a room
 under its `min` or over its `max`, E0111 no such room or no wall between two rooms.
 
+## Furniture
+```
+furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table, rug centre
+furnish bed-1, bed-2: bed on west, nightstand x2 beside bed, wardrobe along east
+furnish bath: bath on north, toilet on east from south 300, basin on west
+```
+`furnish <room>[, <room>]: <piece> [x<n>] <place> [gap <mm>] [as <name>], …` (in a block) puts pieces
+into rooms: into the space of that name, or the only one that ends in it (`living` finds
+`flat-1.living`). No coordinates: a piece goes by a wall of the room or by a piece written before it.
+
+| Place | Where it stands |
+| --- | --- |
+| `on south [from west 300]` | its back to the longest wall there, in the middle or that far from an end |
+| `along east` | the same, as long as the wall (wardrobe, kitchen) |
+| `centre [look south]` | in the middle of the room |
+| `before sofa` | in front of it; a seat turns round to face it (`chair before desk`) |
+| `beside bed [north]` | next to it, `x2` one on each side; seats beside a table turn to it |
+| `x6 around table` | the long sides first, then the ends |
+
+`gap` is the distance to the wall or piece; the usual one is taken without it (400 before a sofa, 50 at
+a table). Pieces are called `<room>.<piece>` (`.1`, `.2` with `x2`, or the `as` name). Known pieces:
+sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk,
+toilet, basin, bath, shower, rug. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
+is one of your own: `size` is width x depth; `type piece sofa size 2600x950` changes the known one.
+They are in plans (layers A-FURN, P-FIXT), GLB, pictures, IFC and the takeoff (count), and bear and
+weigh nothing. IFC import leaves them out. Errors: E0111 no such room, E0142 no such piece before it
+in the room, or one removed that others go by; W0540 no place (no wall to that side, too many chairs):
+such a piece is counted, but not drawn or exported. Whether pieces overlap or block a door is not looked at yet.
+
 ## Templates and overrides
 ```
 template typical                    # elements of every level that uses it
@@ -264,6 +293,7 @@ and kind and must not contain `/`.
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
 | `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [up to L02] as st` | needs `as` |
 | `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [up to L02] as car` | needs `as` |
+| `furnish living: sofa on south, armchair x2 beside sofa` (see Furniture) | `living.sofa`, `living.armchair.1` |
 | `parking along 1 from A to F aisle north [6000] [size 2500x5000] [offset 2500]`, `from … to …` | `1.A-F` |
 
 Meaning of the clauses:
@@ -407,7 +437,7 @@ column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a s
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
-W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
+W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and

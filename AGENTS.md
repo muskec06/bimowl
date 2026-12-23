@@ -45,7 +45,7 @@ prices/local.prices  # a price book (docs/PRICEBOOK.md); prices are the user's o
 To weigh variants, write `option` blocks and run `compare` instead of editing back and forth.
 Also: `qto` (quantities, `by` type/level/element), `stats` (counts, resolve time).
 
-`forms` (`bimowl forms services`, `site`) prints the statement forms the language card leaves out.
+`forms` (`bimowl forms services`, `furniture`, `site`) prints the statement forms the language card leaves out.
 
 Find and change things without reading whole files:
 - `show` (`bimowl show my-building 'L05/column/*'`): kind, type, source `file:line:col`, its

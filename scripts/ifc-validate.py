@@ -232,6 +232,9 @@ def check_example(d, tmp):
     want = {"IfcBuildingStorey": stats["levels"]}
     for k, cls in CLASSES.items():
         want[cls] = kinds.get(k, 0)
+    placed = [f.by_type(c, include_subtypes=False) for c in ("IfcFurniture", "IfcSanitaryTerminal")]
+    if (got := sum(map(len, placed))) != kinds.get("piece", 0):
+        errs.append(f"furniture: {got} in IFC, {kinds.get('piece', 0)} in model")
     want["IfcSpace"] += kinds.get("parking", 0)  # rows of bays: predefined type PARKING
     want["IfcOpeningElement"] = sum(kinds.get(k, 0) for k in ("opening", "door", "window"))
     # and the holes that ducts, pipes and trays cut for themselves

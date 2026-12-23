@@ -718,6 +718,8 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     path: path_of(bent.as_ref(), (start, end)),
                 })
             }
+            // the reader leaves furniture out
+            Kind::Piece => continue,
             Kind::Parking => {
                 let (aisle, aisle_width) = s.aisle.unwrap_or((Look::North, 0.0));
                 let first = it.solids.first().map(|s| points(&s.profile));

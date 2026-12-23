@@ -30,6 +30,8 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "A-WALL-LAYR" => (8, "Continuous", 9),
         "A-GLAZ" => (4, "Continuous", 13),
         "A-HRAL" => (6, "Continuous", 18),
+        "A-FURN" => (8, "Continuous", 13),
+        "P-FIXT" => (4, "Continuous", 13),
         "M-DUCT" => (5, "Continuous", 25),
         "P-PIPE" => (3, "Continuous", 25),
         "E-TRAY" => (30, "Continuous", 25),

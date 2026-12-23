@@ -323,6 +323,37 @@ pub enum BodyKind {
         with: Name,
     },
     Rooms(RoomsStmt),
+    Furnish(FurnishStmt),
+}
+
+/// `furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table`
+#[derive(Debug, Clone, PartialEq)]
+pub struct FurnishStmt {
+    /// Each gets the same pieces.
+    pub rooms: Vec<Name>,
+    pub pieces: Vec<PieceItem>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PieceItem {
+    /// A type, or a word of [`crate::model::PIECES`].
+    pub piece: Name,
+    /// `x2`; `None` is one.
+    pub count: Option<u32>,
+    pub place: PlacePat,
+    pub gap: Option<f64>,
+    pub name: Option<Name>,
+}
+
+/// Where a piece stands; see [`crate::model::PiecePlace`].
+#[derive(Debug, Clone, PartialEq)]
+pub enum PlacePat {
+    On(Look, Option<(Look, f64)>),
+    Along(Look),
+    Centre(Look),
+    Before(Name),
+    Beside(Name, Option<Look>),
+    Around(Name),
 }
 
 /// `rooms in flat along x [wall W10 [height 2400]]: bath 2400, hall rest min 1200`
@@ -365,12 +396,14 @@ pub enum ElemKind {
     Duct,
     Pipe,
     Tray,
+    /// Written by `furnish`.
+    Piece,
     /// A slab and railings outside the facade.
     Balcony,
 }
 
 impl ElemKind {
-    pub const ALL: [ElemKind; 17] = [
+    pub const ALL: [ElemKind; 18] = [
         ElemKind::Column,
         ElemKind::Wall,
         ElemKind::Slab,
@@ -388,6 +421,7 @@ impl ElemKind {
         ElemKind::Duct,
         ElemKind::Pipe,
         ElemKind::Tray,
+        ElemKind::Piece,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -408,6 +442,7 @@ impl ElemKind {
             ElemKind::Duct => "duct",
             ElemKind::Pipe => "pipe",
             ElemKind::Tray => "tray",
+            ElemKind::Piece => "piece",
             ElemKind::Balcony => "balcony",
         }
     }
@@ -720,6 +755,43 @@ impl Display for RoomsStmt {
     }
 }
 
+impl Display for FurnishStmt {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.write_str("furnish ")?;
+        list(f, &self.rooms, ", ")?;
+        f.write_str(": ")?;
+        list(f, &self.pieces, ", ")
+    }
+}
+
+impl Display for PieceItem {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.piece)?;
+        if let Some(n) = self.count {
+            write!(f, " x{n}")?;
+        }
+        match &self.place {
+            PlacePat::On(side, None) => write!(f, " on {}", side.name())?,
+            PlacePat::On(side, Some((end, d))) => {
+                write!(f, " on {} from {} {d}", side.name(), end.name())?;
+            }
+            PlacePat::Along(side) => write!(f, " along {}", side.name())?,
+            PlacePat::Centre(look) => write!(f, " centre look {}", look.name())?,
+            PlacePat::Before(of) => write!(f, " before {of}")?,
+            PlacePat::Beside(of, None) => write!(f, " beside {of}")?,
+            PlacePat::Beside(of, Some(side)) => write!(f, " beside {of} {}", side.name())?,
+            PlacePat::Around(of) => write!(f, " around {of}")?,
+        }
+        if let Some(g) = self.gap {
+            write!(f, " gap {g}")?;
+        }
+        match &self.name {
+            Some(n) => write!(f, " as {n}"),
+            None => Ok(()),
+        }
+    }
+}
+
 impl Display for Room {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.usage)?;
@@ -744,6 +816,7 @@ impl Display for BodyKind {
         match self {
             BodyKind::Element(e) => write!(f, "{e}"),
             BodyKind::Rooms(r) => write!(f, "{r}"),
+            BodyKind::Furnish(r) => write!(f, "{r}"),
             BodyKind::Remove { kind, sel } => write!(f, "remove {} {sel}", kind.as_str()),
             BodyKind::Replace { kind, sel, with } => {
                 write!(f, "replace {} {sel} with {with}", kind.as_str())

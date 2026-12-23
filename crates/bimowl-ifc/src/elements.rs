@@ -425,6 +425,28 @@ impl Ifc<'_> {
                     let ty = e.type_name().unwrap_or_default().to_string();
                     typed.entry((e.kind(), ty)).or_default().push(r);
                 }
+                ElementData::Piece(x) => {
+                    // one without a place has no body to write
+                    let Some(t) = p
+                        .types
+                        .piece(&x.piece_type)
+                        .filter(|_| !it.parts.is_empty())
+                    else {
+                        continue;
+                    };
+                    let pl = self.placement(Some(pl_storey), 0.0);
+                    let shape = self.detailed(it, base);
+                    let (ent, sort) = super::runs::piece(t.shape);
+                    let what = s(t.shape);
+                    let r = self.st.add(
+                        ent,
+                        &format!("{gid},$,{name},$,{what},{pl},{shape},{tag},{sort}"),
+                    );
+                    products.insert(id.to_string(), r);
+                    contained[li].push(r);
+                    let key = (Kind::Piece, x.piece_type.clone());
+                    typed.entry(key).or_default().push(r);
+                }
                 ElementData::Parking(x) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
                     let shape = self.shape(&it.solids, &it.arcs, base);
@@ -708,6 +730,7 @@ impl Ifc<'_> {
                 ),
                 Kind::Door => ("Qto_DoorBaseQuantities", &[(Area, "Area")]),
                 Kind::Window => ("Qto_WindowBaseQuantities", &[(Area, "Area")]),
+                Kind::Piece => continue,
                 Kind::Parking => ("Qto_SpaceBaseQuantities", &[(Area, "GrossFloorArea")]),
                 Kind::Space => (
                     "Qto_SpaceBaseQuantities",
@@ -874,6 +897,7 @@ impl Ifc<'_> {
                 false => self.glazing(kind, &name),
             };
             let head = format!("{g},$,{},$,$,{sets},$,$,$", s(&name));
+            let place;
             let (ent, rest, mat, layer): (&str, &str, String, Option<f64>) = match kind {
                 Kind::Wall => (
                     "IFCWALLTYPE",
@@ -945,6 +969,18 @@ impl Ifc<'_> {
                         .unwrap_or_default(),
                     None,
                 ),
+                Kind::Piece => {
+                    let shape = t.piece(&name).map_or("", |x| x.shape);
+                    let (ent, sort) = match super::runs::piece(shape) {
+                        ("IFCFURNITURE", sort) => ("IFCFURNITURETYPE", {
+                            place = format!(".NOTDEFINED.,{sort}");
+                            place.as_str()
+                        }),
+                        (_, sort) => ("IFCSANITARYTERMINALTYPE", sort),
+                    };
+                    let of = bimowl_geom::furniture::material(t, &name);
+                    (ent, sort, of.to_string(), None)
+                }
                 _ => continue,
             };
             let ty = self.st.add(ent, &format!("{head},{rest}"));

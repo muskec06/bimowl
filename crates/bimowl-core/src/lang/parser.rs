@@ -9,7 +9,7 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
     AxisDir, Compass, Finish, Ground, Hang, Infill, Kind, Layer, Lens, Look, Mood, Neighbour,
-    Place, RoomFinish, Street, SunTime, TEXTURES, Trees, rule_measures,
+    PIECES, PieceType, Place, RoomFinish, Street, SunTime, TEXTURES, Trees, rule_measures,
 };
 
 /// A parse error before the file name is attached.
@@ -39,7 +39,7 @@ impl Err {
 }
 
 const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, massing, option";
-const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, remove, replace";
+const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
 pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
@@ -1625,8 +1625,18 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("material", false),
             ("look", false),
         ],
+        Kind::Piece => &[
+            ("shape", false),
+            ("size", true),
+            ("height", false),
+            ("look", false),
+        ],
         _ => &[],
     }
+}
+
+fn shapes() -> String {
+    format!("shapes: {}", PIECES.map(|x| x.0).join(", "))
 }
 
 fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
@@ -1636,7 +1646,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         _ => {
             return Err(
                 err(span, "E0015", format!("unknown type kind \"{k}\"")).hint(
-                    "type kinds: wall, slab, column, beam, door, window, railing, duct, pipe, tray",
+                    "type kinds: wall, slab, column, beam, door, window, railing, duct, pipe, tray, piece",
                 ),
             );
         }
@@ -1684,6 +1694,13 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Word(c.name("a look or material name")?.text)
         } else if key == "material" {
             PropValue::Word(c.ident("a material name")?.0)
+        } else if key == "shape" {
+            let (w, wspan) = c.ident("a shape such as sofa")?;
+            if PieceType::built_in(&w).is_none() {
+                let msg = format!("unknown shape \"{w}\"");
+                return Err(err(wspan, "E0016", msg).hint(shapes()));
+            }
+            PropValue::Word(w)
         } else if key == "medium" {
             PropValue::Word(c.name("a medium such as air")?.text)
         } else if key == "layers" {
@@ -1720,7 +1737,11 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         Kind::Window => &["size", "height"],
         _ => &["size"],
     };
-    if !required.iter().any(|k| has(k)) {
+    if kind == Kind::Piece && !has("shape") && PieceType::built_in(&name.text).is_none() {
+        let msg = format!("type piece {name} needs `shape`");
+        return Err(err(c.eol, "E0017", msg).hint(shapes()));
+    }
+    if kind != Kind::Piece && !required.iter().any(|k| has(k)) {
         return Err(err(
             c.eol,
             "E0017",
@@ -1875,6 +1896,8 @@ fn elem_rules(
             ],
             &[&["along", "from"], &["under", "above"]],
         ),
+        // `furnish` writes them
+        Piece => (true, &["as"], &[]),
         Parking => (
             false,
             &["along", "from", "to", "offset", "aisle", "size", "as"],
@@ -1907,6 +1930,11 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             }
         }
         "rooms" => BodyKind::Rooms(rooms(c)?),
+        "furnish" => BodyKind::Furnish(furnish(c)?),
+        "piece" => {
+            let e = err(kspan, "E0010", "a piece is written with `furnish`");
+            return Err(e.hint(FURNISH));
+        }
         w if ElemKind::parse(w).is_some() => {
             c.pos -= 1;
             BodyKind::Element(elem_stmt(c)?)
@@ -1924,6 +1952,98 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
     };
     c.end()?;
     Ok(BodyStmt { span, kind })
+}
+
+const FURNISH: &str =
+    "e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table";
+
+fn furnish(c: &mut Cursor) -> R<FurnishStmt> {
+    let rooms = c.names("a room name").map_err(|e| e.hint(FURNISH))?;
+    c.tok(&Tok::Colon).map_err(|e| e.hint(FURNISH))?;
+    let mut pieces = Vec::new();
+    loop {
+        pieces.push(piece(c)?);
+        if !c.eat(&Tok::Comma) {
+            break;
+        }
+    }
+    if c.peek().is_some() {
+        let e = c.expected("`,`, `gap`, `as` or the end of the line");
+        return Err(e.hint(FURNISH));
+    }
+    Ok(FurnishStmt { rooms, pieces })
+}
+
+/// `armchair x2 beside coffee-table gap 300 as seat`
+fn piece(c: &mut Cursor) -> R<PieceItem> {
+    let piece = c
+        .name("a piece such as sofa")
+        .map_err(|e| e.hint(FURNISH))?;
+    let at = c.span();
+    let count = match c.peek_at(0) {
+        Some(Tok::Ident(w)) => w.strip_prefix('x').and_then(|n| n.parse::<u32>().ok()),
+        _ => None,
+    };
+    c.pos += usize::from(count.is_some());
+    let place = if c.eat_word("on") {
+        let wall = side(c)?;
+        let from = match c.eat_word("from") {
+            true => Some((side(c)?, c.number("the distance from that end")?)),
+            false => None,
+        };
+        PlacePat::On(wall, from)
+    } else if c.eat_word("along") {
+        PlacePat::Along(side(c)?)
+    } else if c.eat_word("centre") {
+        PlacePat::Centre(match c.eat_word("look") {
+            true => side(c)?,
+            false => Look::South,
+        })
+    } else if c.eat_word("before") {
+        PlacePat::Before(c.name("a piece of the room")?)
+    } else if c.eat_word("beside") {
+        let of = c.name("a piece of the room")?;
+        let to = match c.peek_at(0) {
+            Some(Tok::Ident(w)) => Look::parse(w),
+            _ => None,
+        };
+        c.pos += usize::from(to.is_some());
+        if to.is_none() && count != Some(2) {
+            let e = c.expected("the side of it: north, south, east or west");
+            return Err(e.hint("x2 without a side puts one on each: nightstand x2 beside bed"));
+        }
+        PlacePat::Beside(of, to)
+    } else if c.eat_word("around") {
+        PlacePat::Around(c.name("a table of the room")?)
+    } else {
+        let e = c.expected("`on`, `along`, `centre`, `before`, `beside` or `around`");
+        return Err(e.hint(FURNISH));
+    };
+    let most = match place {
+        PlacePat::Beside(_, None) => 2,
+        PlacePat::Around(_) => 20,
+        _ => 1,
+    };
+    if !(1..=most).contains(&count.unwrap_or(1)) {
+        let msg = format!("x{} does not go with this place", count.unwrap_or(1));
+        let hint = "several: x2 beside bed, x6 around table; others one by one with `as` names";
+        return Err(err(at, "E0011", msg).hint(hint));
+    }
+    let gap = match c.eat_word("gap") {
+        true => Some(c.number("a distance")?),
+        false => None,
+    };
+    let name = match c.eat_word("as") {
+        true => Some(c.name("a name")?),
+        false => None,
+    };
+    Ok(PieceItem {
+        piece,
+        count,
+        place,
+        gap,
+        name,
+    })
 }
 
 fn rooms(c: &mut Cursor) -> R<RoomsStmt> {
@@ -2109,6 +2229,7 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Duct => "e.g. duct SUP along B from 1 to 3 offset 1500 under beams",
         ElemKind::Pipe => "e.g. pipe CW along B from 1 to 3 offset 1500 under slab",
         ElemKind::Tray => "e.g. tray T30 along B from 1 to 3 offset 1500 above ceiling",
+        ElemKind::Piece => FURNISH,
         ElemKind::Parking => "e.g. parking along 1 from A to F aisle north 6000 size 2500x5000",
         ElemKind::Ramp => "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
         ElemKind::Stair => "e.g. stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000)",

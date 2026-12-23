@@ -14,8 +14,8 @@ use crate::lang::ast::{
 };
 use crate::model::{
     Anchor, Arc, ArcEdge, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Hang, Kind,
-    Load, Look, Mm, Opening, OpeningHost, Parking, Pitch, Point2, Project, Railing, Ramp, Run,
-    Shaft, Slab, Space, Stair, Wall, WallPath, Window,
+    Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch, Point2, Project, Railing,
+    Ramp, Run, Shaft, Slab, Space, Stair, Wall, WallPath, Window,
 };
 use std::collections::HashSet;
 
@@ -96,6 +96,7 @@ pub(super) fn kind_of(ek: ElemKind) -> Kind {
         ElemKind::Duct => Kind::Duct,
         ElemKind::Pipe => Kind::Pipe,
         ElemKind::Tray => Kind::Tray,
+        ElemKind::Piece => Kind::Piece,
     }
 }
 
@@ -213,6 +214,11 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<
                         b.rooms(li, file, bs.span, r);
                     }
                 }
+                for bs in body {
+                    if let BodyKind::Furnish(f) = &bs.kind {
+                        b.furnish(li, file, f);
+                    }
+                }
             }
             None => {
                 let loc = Loc {
@@ -258,6 +264,11 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<
                 BodyKind::Rooms(r) => {
                     for &li in &lis {
                         b.rooms(li, s.file, bs.span, r);
+                    }
+                }
+                BodyKind::Furnish(f) => {
+                    for &li in &lis {
+                        b.furnish(li, s.file, f);
                     }
                 }
                 BodyKind::Remove { kind, sel } => {
@@ -307,6 +318,7 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<
             }
         }
     }
+    b.settle_pieces();
     b.massing(stmts, &mut touched);
     // while others are massing, an empty level is an open one, not a mistake
     let early = b
@@ -712,6 +724,7 @@ impl B<'_, '_> {
             Kind::Door => t.door.contains_key(name),
             Kind::Window => t.window.contains_key(name),
             Kind::Railing => t.railing.contains_key(name),
+            Kind::Piece => t.piece(name).is_some(),
             k if k.is_run() => t.run.contains_key(&(k, name.to_string())),
             _ => true,
         }
@@ -719,6 +732,9 @@ impl B<'_, '_> {
 
     pub(super) fn type_hint(&self, k: Kind) -> String {
         let t = &self.cx.types;
+        if k == Kind::Piece {
+            return super::furnish::known(t.pieces.keys().collect());
+        }
         let names: Vec<&String> = match k {
             Kind::Wall => t.wall.keys().collect(),
             Kind::Slab => t.slab.keys().collect(),
@@ -1453,6 +1469,8 @@ impl B<'_, '_> {
                     d.arcs = arcs;
                 }
             }
+            // the parser takes it from `furnish` only
+            ElemKind::Piece => {}
             ElemKind::Balcony => self.balcony(li, file, loc, e),
             ElemKind::Door | ElemKind::Window | ElemKind::Opening => {
                 self.hosted(li, file, loc, e, as_name)
@@ -2474,6 +2492,7 @@ fn set_type(data: &mut ElementData, t: &str) {
         ElementData::Window(w) => &mut w.window_type,
         ElementData::Railing(r) => &mut r.railing_type,
         ElementData::Run(r) => &mut r.run_type,
+        ElementData::Piece(x) => &mut x.piece_type,
         ElementData::Opening(_)
         | ElementData::Space(_)
         | ElementData::Stair(_)
@@ -2610,6 +2629,27 @@ pub(super) fn dump(p: &Project) -> String {
                 OpeningHost::Slab { slab, boundary } => format!("in {slab} [{}]", poly(boundary)),
             },
             ElementData::Space(sp) => format!("{} [{}]", sp.usage, poly(&sp.boundary)),
+            ElementData::Piece(x) => {
+                let place = match &x.place {
+                    PiecePlace::On { side, from: None } => format!("on {}", side.name()),
+                    PiecePlace::On {
+                        side,
+                        from: Some((end, d)),
+                    } => format!("on {} from {} {d}", side.name(), end.name()),
+                    PiecePlace::Along { side } => format!("along {}", side.name()),
+                    PiecePlace::Centre { look } => format!("centre look {}", look.name()),
+                    PiecePlace::Before { of } => format!("before {of}"),
+                    PiecePlace::Beside { of, side, nth } => {
+                        let side = side.map_or(["left", "right"][*nth as usize & 1], |s| s.name());
+                        format!("beside {of} {side}")
+                    }
+                    PiecePlace::Around { of, nth, count } => {
+                        format!("around {of} {} of {count}", nth + 1)
+                    }
+                };
+                let gap = x.gap.map_or(String::new(), |g| format!(" gap {g}"));
+                format!("{} in {} {place}{gap}", x.piece_type, x.room)
+            }
             ElementData::Parking(x) => {
                 let (a, b) = p
                     .wall_endpoints(&x.path)

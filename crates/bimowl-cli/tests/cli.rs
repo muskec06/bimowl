@@ -829,3 +829,36 @@ fn check_says_whether_runs_fit() {
     assert!(text.contains(hint), "{text}");
     assert_eq!(run("apart", &cross(" gap 270")).0, Vec::<String>::new());
 }
+
+/// Furniture is counted, priced, drawn on its own layers and written to the IFC.
+#[test]
+fn a_furnished_flat_reaches_every_output() {
+    let flat = golden("../fixtures/flat");
+    let dir = std::env::temp_dir().join(format!("bimowl-flat-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let out = |name: &str| dir.join(name).to_str().unwrap().to_string();
+    let run = |args: &[&str]| {
+        let o = bimowl(args);
+        assert!(
+            o.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&o.stderr)
+        );
+        String::from_utf8_lossy(&o.stdout).to_string()
+    };
+    let s = run(&["qto", &flat, "--by", "type"]);
+    assert!(s.contains("piece chair x6: count 6"), "{s}");
+    let prices = out("p.prices");
+    let book = "currency TRY\nitem CHAIR \"Chairs\" unit pcs price 1000\nmap CHAIR piece type chair measure count\n";
+    std::fs::write(&prices, book).unwrap();
+    let s = run(&["cost", &flat, "--prices", &prices]);
+    assert!(s.contains("6,000"), "{s}");
+    run(&["draw", &flat, "--level", "L00", "-o", &out("p.svg")]);
+    let svg = std::fs::read_to_string(out("p.svg")).unwrap();
+    assert!(svg.contains("A-FURN") && svg.contains("P-FIXT"));
+    run(&["build", &flat, "-o", &out("f.ifc")]);
+    let ifc = std::fs::read_to_string(out("f.ifc")).unwrap();
+    assert_eq!(ifc.matches("=IFCFURNITURE(").count(), 18);
+    assert_eq!(ifc.matches("=IFCSANITARYTERMINAL(").count(), 3);
+    let _ = std::fs::remove_dir_all(&dir);
+}

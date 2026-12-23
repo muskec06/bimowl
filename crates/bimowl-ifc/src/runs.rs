@@ -18,6 +18,25 @@ pub(crate) fn class(kind: Kind) -> (&'static str, &'static str) {
     }
 }
 
+/// Class and predefined type of a piece of furniture or sanitary ware.
+pub(crate) fn piece(shape: &str) -> (&'static str, &'static str) {
+    const F: &str = "IFCFURNITURE";
+    const S: &str = "IFCSANITARYTERMINAL";
+    match shape {
+        "sofa" => (F, ".SOFA."),
+        "armchair" | "chair" => (F, ".CHAIR."),
+        "coffee-table" | "table" => (F, ".TABLE."),
+        "desk" => (F, ".DESK."),
+        "bed" => (F, ".BED."),
+        "shelf" => (F, ".SHELF."),
+        "toilet" => (S, ".TOILETPAN."),
+        "basin" => (S, ".WASHHANDBASIN."),
+        "bath" => (S, ".BATH."),
+        "shower" => (S, ".SHOWER."),
+        _ => (F, ".NOTDEFINED."),
+    }
+}
+
 /// Predefined type of the system of a medium; our own import reads the word in ObjectType.
 fn system(medium: &str) -> &'static str {
     match medium {

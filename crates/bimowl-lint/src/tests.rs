@@ -681,3 +681,30 @@ fn rooms_can_be_entered() {
     let both = "L01/space/west and 1 more cannot be entered from a stair, a ramp or outside";
     assert_eq!(east, [both]);
 }
+
+/// The furnished flat is clean; a piece without a place is reported.
+#[test]
+fn furniture_without_a_place() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/flat/main.bimowl"
+    );
+    let text = std::fs::read_to_string(path).unwrap();
+    let said = |text: String| {
+        let mut l = MemLoader::default();
+        l.0.insert("t.bimowl".to_string(), text);
+        let p = load_sources("t.bimowl", &l).project.expect("resolves");
+        let found = lint(&p, &bimowl_geom::build(&p), &[]).into_iter();
+        found
+            .map(|d| format!("{} {}", d.code, d.message))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(said(text.clone()), [""; 0]);
+    let many = text.replace("chair x6 around table", "chair x7 around table");
+    let many = said(many);
+    assert_eq!(many.len(), 1, "{many:?}");
+    assert!(
+        many[0].starts_with("W0540 L00/piece/kitchen.chair.1 has no place: a table of 1600x900 has room for 6 of them"),
+        "{many:?}"
+    );
+}

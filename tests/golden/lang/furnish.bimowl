@@ -1,0 +1,17 @@
+type piece SOFA3 shape sofa size 2400x950 height 780 look linen
+type piece desk size 1600x800
+type piece HOCKER size 500x500
+type piece X shape pouffe
+template t
+  furnish living: SOFA3 on west as sofa, coffee-table before sofa gap 500, armchair x2 beside coffee-table
+  furnish flat-1.bath, flat-2.bath: bath along north, basin on west from south 300, toilet on east
+  furnish kitchen: table centre look east, chair x6 around table, shelf beside table north
+  piece sofa on south
+  furnish living
+  furnish living: sofa
+  furnish living: sofa on up
+  furnish living: chair beside desk
+  furnish living: chair x3 beside desk
+  furnish living: sofa x2 on west
+  furnish living: sofa on west from north
+  furnish living: sofa on west big

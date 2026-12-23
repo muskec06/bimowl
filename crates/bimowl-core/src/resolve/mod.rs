@@ -7,6 +7,7 @@
 mod balconies;
 mod elements;
 mod files;
+mod furnish;
 mod regions;
 mod rooms;
 mod routes;
@@ -18,9 +19,9 @@ use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandP
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
-    Grid, Infill, Kind, Layer, Level, Load, Look, Mm, Point2, Project, RailingType, Rule, RunType,
-    Section, SectionCut, Services, Shot, Site, SlabType, Stand, Tour, Types, WallType, WindowType,
-    Worn,
+    Grid, Infill, Kind, Layer, Level, Load, Look, Mm, PieceType, Point2, Project, RailingType,
+    Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType, Stand, Tour, Types,
+    WallType, WindowType, Worn,
 };
 use std::collections::HashMap;
 
@@ -803,6 +804,24 @@ impl<'a> Ctx<'a> {
                 };
                 t.run.insert((kind, n), run).is_some()
             }
+            Kind::Piece => {
+                let usual = word("shape").or(Some(n.clone()));
+                let mut made = usual.and_then(|w| PieceType::built_in(&w));
+                if let Some(x) = &mut made {
+                    (x.width, x.depth) = size("size").unwrap_or((x.width, x.depth));
+                    x.height = num("height").unwrap_or(x.height);
+                    if [x.width, x.depth, x.height]
+                        .iter()
+                        .any(|v| !(5.0..=20_000.0).contains(v))
+                    {
+                        tight = Some(format!(
+                            "a piece of {}x{} and height {}",
+                            x.width, x.depth, x.height
+                        ));
+                    }
+                }
+                made.is_some_and(|x| t.pieces.insert(n, x).is_some())
+            }
             _ => false,
         };
         if let Some(msg) = tight {
@@ -815,6 +834,8 @@ impl<'a> Ctx<'a> {
                 msg,
                 Some(if kind == Kind::Wall {
                     "e.g. mullion 50 every 1500 spandrel 700".into()
+                } else if kind == Kind::Piece {
+                    "millimetres: size width x depth, e.g. size 2200x950 height 800".into()
                 } else {
                     "use a smaller `frame` or fewer `panes`".into()
                 }),

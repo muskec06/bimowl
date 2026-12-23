@@ -249,6 +249,67 @@ pub struct RailingType {
     pub material: String,
 }
 
+/// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
+pub const PIECES: [(&str, [Mm; 3]); 17] = [
+    ("sofa", [2200.0, 950.0, 800.0]),
+    ("armchair", [850.0, 850.0, 800.0]),
+    ("coffee-table", [1100.0, 600.0, 400.0]),
+    ("table", [1600.0, 900.0, 750.0]),
+    ("chair", [450.0, 520.0, 850.0]),
+    ("bed", [1600.0, 2100.0, 950.0]),
+    ("nightstand", [450.0, 400.0, 500.0]),
+    ("wardrobe", [1800.0, 600.0, 2200.0]),
+    ("shelf", [900.0, 350.0, 2000.0]),
+    ("lowboard", [1800.0, 400.0, 500.0]),
+    ("kitchen", [2400.0, 600.0, 900.0]),
+    ("desk", [1400.0, 700.0, 740.0]),
+    ("toilet", [380.0, 680.0, 800.0]),
+    ("basin", [600.0, 480.0, 850.0]),
+    ("bath", [1700.0, 750.0, 580.0]),
+    ("shower", [900.0, 900.0, 2000.0]),
+    ("rug", [2400.0, 1700.0, 10.0]),
+];
+
+/// A piece of furniture or sanitary ware.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PieceType {
+    /// One of the words of [`PIECES`].
+    pub shape: &'static str,
+    /// Along its back.
+    pub width: Mm,
+    /// From back to front.
+    pub depth: Mm,
+    pub height: Mm,
+}
+
+impl PieceType {
+    /// The usual one of a word.
+    pub fn built_in(word: &str) -> Option<PieceType> {
+        let (shape, [width, depth, height]) = PIECES.into_iter().find(|x| x.0 == word)?;
+        Some(PieceType {
+            shape,
+            width,
+            depth,
+            height,
+        })
+    }
+
+    /// Whether one sits on it.
+    pub fn seat(&self) -> bool {
+        ["sofa", "armchair", "chair"].contains(&self.shape)
+    }
+
+    /// Whether seats turn to it.
+    pub fn table(&self) -> bool {
+        ["table", "coffee-table", "desk"].contains(&self.shape)
+    }
+
+    /// Joined to water or drain.
+    pub fn sanitary(&self) -> bool {
+        ["toilet", "basin", "bath", "shower"].contains(&self.shape)
+    }
+}
+
 /// A duct, pipe or cable tray in section: `Rect` is width by height.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RunType {
@@ -317,6 +378,9 @@ impl Finish {
             "tile" => ([214, 210, 202], 0.35, 0.0, 1.0),
             "screed" => ([168, 166, 160], 0.9, 0.0, 1.0),
             "carpet" => ([120, 124, 132], 1.0, 0.0, 1.0),
+            "fabric" => ([150, 148, 142], 1.0, 0.0, 1.0),
+            "linen" => ([236, 233, 226], 1.0, 0.0, 1.0),
+            "ceramic" => ([246, 246, 244], 0.15, 0.0, 1.0),
             "stud" => ([150, 156, 162], 0.5, 1.0, 1.0),
             "wool" => ([222, 206, 140], 1.0, 0.0, 1.0),
             "eps" | "xps" => ([232, 236, 240], 0.9, 0.0, 1.0),
@@ -367,6 +431,8 @@ pub struct Types {
     pub railing: BTreeMap<String, RailingType>,
     /// Ducts, pipes and trays.
     pub run: BTreeMap<(Kind, String), RunType>,
+    /// Declared ones; see [`Types::piece`].
+    pub pieces: BTreeMap<String, PieceType>,
     /// `look` statements; a material word or a type refers to them.
     pub looks: BTreeMap<String, Finish>,
     /// Types that ask for a look.
@@ -378,6 +444,12 @@ pub struct Types {
 }
 
 impl Types {
+    /// A declared piece, or the usual one of its word.
+    pub fn piece(&self, name: &str) -> Option<PieceType> {
+        let own = self.pieces.get(name).copied();
+        own.or_else(|| PieceType::built_in(name))
+    }
+
     /// Whether a word has a look: declared or built in.
     pub fn shows(&self, word: &str) -> bool {
         self.looks.contains_key(word) || Finish::built_in(word).is_some()

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Flat"
+grid x A B C at 0 4200 9000
+grid y 1 2 3 at 0 5200 9400
+level L00 at 0 use flat
+level RF at 3000 use roof
+type wall W25 thickness 250 material masonry
+type wall W10 thickness 100 material gypsum
+type slab S32 thickness 320 material concrete
+type door D90 size 900x2100
+type window F18 size 1800x1500 sill 900
+type piece SOFA3 shape sofa size 2400x950 look fabric
+shot living in L00/space/living look nw size 1200x900
+
+template flat
+  slab S32 within A/1 .. C/3
+  wall W25 along 1 from A to C
+  wall W25 along 3 from A to C
+  wall W25 along A from 1 to 3
+  wall W25 along C from 1 to 3
+  wall W10 along B from 1 to 3
+  wall W10 along 2 from A to C
+  space bed within A/1 .. B/2 as bed
+  space bath within A/2 .. B/3 as bath
+  space living within B/1 .. C/2 as living
+  space kitchen within B/2 .. C/3 as kitchen
+  door D90 between living and bed at 600
+  door D90 between bath and kitchen at 600
+  door D90 between living and kitchen at 600
+  door D90 on 1 between B and C at 2700 as entry
+  window F18 on C between 1 and 2
+  window F18 on C between 2 and 3
+  window F18 on A between 1 and 2
+  furnish living: SOFA3 on west as sofa, rug before sofa gap 100, coffee-table before sofa, armchair x2 beside coffee-table, lowboard on east from south 300
+  furnish bed: bed on west, nightstand x2 beside bed, wardrobe along north
+  furnish bath: bath on north from west 0, basin on west from south 300, toilet on east from north 1000
+  furnish kitchen: kitchen along north, table centre gap 0, chair x6 around table
+
+template roof
+  slab S32 within A/1 .. C/3

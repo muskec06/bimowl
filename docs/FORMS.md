@@ -60,6 +60,34 @@ or ceiling is in the way (C0001, W0533), change the `gap` of one or the `drop`. 
 `services` lists shafts with their rooms, the lowest clear height per level and the holes; `draw --level
 L00 --services` draws them. Plant rooms are spaces: `space plant within …`.
 
+## furniture
+Pieces of furniture and sanitary ware, by room and relation. A piece is counted, drawn, exported and
+rendered; nothing checks yet that pieces keep clear of each other and of doors: look at the plan.
+```bimowl
+building "Flat"
+grid x A B at 0 4200
+grid y 1 2 3 at 0 5200 8000
+level L00 at 0 use flat
+level RF at 3000 use roof
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+type piece SOFA3 shape sofa size 2400x950 look fabric   # own size; sofa, bed, … are known without a type
+template flat
+  slab S20 within A/1 .. B/3
+  wall W20 along 1, 2, 3 from A to B
+  wall W20 along A, B from 1 to 3
+  space living within A/1 .. B/2 as living
+  space bath within A/2 .. B/3 as bath
+  door D90 on 1 between A and B at 400
+  door D90 on 2 between A and B at 400
+  # by a wall (`on`, `along`), by a piece written before it, or `centre`; never coordinates
+  furnish living: SOFA3 on west as sofa, coffee-table before sofa, armchair x2 beside coffee-table
+  furnish bath: bath on north from west 0, toilet on east from south 300, basin on west
+template roof
+  slab S20 within A/1 .. B/3
+```
+
 ## site
 The plot, what stands around it, the sun and pictures.
 ```bimowl

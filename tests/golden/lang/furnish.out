@@ -1,0 +1,28 @@
+1:1 type piece SOFA3 shape sofa size 2400x950 height 780 look linen
+2:1 type piece desk size 1600x800
+5:1 template t
+  6:3 furnish living: SOFA3 on west as sofa, coffee-table before sofa gap 500, armchair x2 beside coffee-table
+  7:3 furnish flat-1.bath, flat-2.bath: bath along north, basin on west from south 300, toilet on east
+  8:3 furnish kitchen: table centre look east, chair x6 around table, shelf beside table north
+--- diagnostics
+furnish.bimowl:3:31 error E0017 type piece HOCKER needs `shape`
+  hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug
+furnish.bimowl:4:20 error E0016 unknown shape "pouffe"
+  hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug
+furnish.bimowl:9:3 error E0010 a piece is written with `furnish`
+  hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
+furnish.bimowl:10:17 error E0011 expected `:`, found end of line
+  hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
+furnish.bimowl:11:23 error E0011 expected `on`, `along`, `centre`, `before`, `beside` or `around`, found end of line
+  hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
+furnish.bimowl:12:27 error E0031 "up" is not a side
+  hint: sides: north, south, east, west
+furnish.bimowl:13:36 error E0011 expected the side of it: north, south, east or west, found end of line
+  hint: x2 without a side puts one on each: nightstand x2 beside bed
+furnish.bimowl:14:39 error E0011 expected the side of it: north, south, east or west, found end of line
+  hint: x2 without a side puts one on each: nightstand x2 beside bed
+furnish.bimowl:15:24 error E0011 x2 does not go with this place
+  hint: several: x2 beside bed, x6 around table; others one by one with `as` names
+furnish.bimowl:16:42 error E0011 expected the distance from that end, found end of line
+furnish.bimowl:17:32 error E0011 expected `,`, `gap`, `as` or the end of the line, found "big"
+  hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table

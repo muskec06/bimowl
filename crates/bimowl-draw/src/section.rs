@@ -322,6 +322,7 @@ pub(crate) fn line_layer(kind: Kind) -> Option<&'static str> {
         Kind::Duct => Some("M-DUCT"),
         Kind::Pipe => Some("P-PIPE"),
         Kind::Tray => Some("E-TRAY"),
+        Kind::Piece => Some("A-FURN"),
         Kind::Wall | Kind::Column | Kind::Beam | Kind::Stair | Kind::Ramp => Some("A-WALL-PRJ"),
         _ => None,
     }

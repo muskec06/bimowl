@@ -1,4 +1,4 @@
-foreign.ifc:124:1 warning W0602 1 IFCFURNITURE ignored: no such element in bimowl (#116)
+foreign.ifc:124:1 warning W0602 1 IFCFURNITURE ignored: furniture is not read, write it with `furnish` (#116)
 Foreign: IFC4, 125 entities
   Ground          +0.000 m       4
   First           +3.000 m       3

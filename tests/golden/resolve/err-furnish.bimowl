@@ -1,0 +1,14 @@
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use t
+level L01 at 3000 use t
+type slab S20 thickness 200 material concrete
+type piece STOOL shape chair size 400x400
+template t
+  slab S20 within A/1 .. B/2
+  space a.living within A/1 .. B/2 as a.living
+  furnish living: sofa on south, armchair x2 beside sofa, divan on north, chair before table
+  furnish bedroom: bed on north
+  furnish living: sofa on north
+override L01
+  remove piece a.living.sofa

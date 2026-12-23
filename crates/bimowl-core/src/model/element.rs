@@ -24,10 +24,12 @@ pub enum Kind {
     Duct,
     Pipe,
     Tray,
+    /// Furniture and sanitary ware.
+    Piece,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 15] = [
+    pub const ALL: [Kind; 16] = [
         Kind::Wall,
         Kind::Slab,
         Kind::Column,
@@ -43,6 +45,7 @@ impl Kind {
         Kind::Duct,
         Kind::Pipe,
         Kind::Tray,
+        Kind::Piece,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -62,6 +65,7 @@ impl Kind {
             Kind::Duct => "duct",
             Kind::Pipe => "pipe",
             Kind::Tray => "tray",
+            Kind::Piece => "piece",
         }
     }
 
@@ -281,6 +285,51 @@ pub struct Run {
     pub gap: Mm,
 }
 
+/// Where a piece stands in its room; other pieces go by the name of the element.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Place {
+    /// Its back to the wall on that side, in the middle or this far from an end.
+    On {
+        side: super::Look,
+        from: Option<(super::Look, Mm)>,
+    },
+    /// The same, as long as the wall.
+    Along { side: super::Look },
+    /// In the middle of the room, its front to that side.
+    Centre { look: super::Look },
+    /// In front of another piece; a seat looks at it.
+    Before { of: String },
+    /// Next to another piece: on that side, or one of a pair to its left (0) and right (1).
+    Beside {
+        of: String,
+        side: Option<super::Look>,
+        nth: u32,
+    },
+    /// One of `count` round a table.
+    Around { of: String, nth: u32, count: u32 },
+}
+
+impl Place {
+    /// The piece it goes by.
+    pub fn of(&self) -> Option<&str> {
+        match self {
+            Place::Before { of } | Place::Beside { of, .. } | Place::Around { of, .. } => Some(of),
+            _ => None,
+        }
+    }
+}
+
+/// A piece of furniture or sanitary ware on the floor of a room.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Piece {
+    pub piece_type: String,
+    /// Name of the space on its level.
+    pub room: String,
+    pub place: Place,
+    /// To the wall or the piece it goes by; else what is usual.
+    pub gap: Option<Mm>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ElementData {
     Wall(Wall),
@@ -296,6 +345,7 @@ pub enum ElementData {
     Ramp(Ramp),
     Parking(Parking),
     Run(Run),
+    Piece(Piece),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -324,6 +374,7 @@ impl Element {
             ElementData::Ramp(_) => Kind::Ramp,
             ElementData::Parking(_) => Kind::Parking,
             ElementData::Run(r) => r.kind,
+            ElementData::Piece(_) => Kind::Piece,
         }
     }
 
@@ -343,6 +394,7 @@ impl Element {
             ElementData::Window(w) => Some(&w.window_type),
             ElementData::Railing(r) => Some(&r.railing_type),
             ElementData::Run(r) => Some(&r.run_type),
+            ElementData::Piece(x) => Some(&x.piece_type),
             ElementData::Opening(_)
             | ElementData::Space(_)
             | ElementData::Stair(_)

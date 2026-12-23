@@ -76,6 +76,13 @@
 - Finding: agents can plan services: Haiku 2 of 2, Sonnet 1 of 2 (the other needed 28 calls, 25 allowed; its model is sound). Most calls went on runs that cross; the `gap` hint came after these runs and is not measured yet. No case for more depth (sizing, devices) so far
 - Open: a room without a door is not reported (one passing run shut its plant room and stores); a `through` room that holds the shaft can lead a run along the shaft wall
 
+### phase-11/07-phase-12-plan — done (fe6af2d)
+- What exists: docs/steps/phase-12/01 to 08 (twelve steps), docs/reports/2026-12-23-phase-11-phase-end.md, README status up to date and office in its table
+- Next step will use: `lints` in the CLI, bimowl-lint, `bimowl_core` rooms and doors; recorded runs in evals/runs to measure false alarms
+- Run: `python3 scripts/progress.py`
+- Decision: D-111 order of phase 12
+- Open: ten library crates compile for wasm32-unknown-unknown unchanged (tried, not in CI)
+
 ## Phase 11 steps
 
 | Step | Status | Commit |

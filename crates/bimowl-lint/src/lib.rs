@@ -28,6 +28,7 @@
 //! - W0527 outer glass wall that stops short of the slab or beam above it
 //! - W0536 to W0538 columns, beams, walls and the ground that do not fit (`fit`)
 //! - W0539 room that cannot be entered (`access`)
+//! - W0540 piece of furniture that has no place in its room
 //!
 //! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
@@ -36,7 +37,7 @@ use bimowl_core::model::{
     Arc, Edge, ElementData, Kind, Mm, Mood, Opening, OpeningHost, Point2, Project, Section, Track,
 };
 use bimowl_geom::poly::{covers, inside};
-use bimowl_geom::{Geometry, Prism, Profile, Slope, outward, parking, shots};
+use bimowl_geom::{Geometry, Prism, Profile, Slope, furniture, outward, parking, shots};
 use std::collections::{HashMap, HashSet};
 
 /// A ramp is steep above this (per cent), and low under less than this (mm), unless a `rule`
@@ -622,6 +623,17 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             );
             warn(i, "W0522", msg, &hint);
         }
+    }
+    // W0540: furniture without a place
+    for (i, at) in furniture::frames(p, &g.items) {
+        let Err(why) = at else { continue };
+        let msg = format!("{} has no place: {why}", p.elements[i].id());
+        warn(
+            i,
+            "W0540",
+            msg,
+            "name another side or piece, or leave it out; it is counted, but not drawn or exported",
+        );
     }
     // W0520, W0521: ramps
     let rule = |measure: &str| {

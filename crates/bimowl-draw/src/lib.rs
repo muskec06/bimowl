@@ -34,7 +34,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 24] = [
+pub const LAYERS: [&str; 26] = [
     "A-BGND",
     "S-GRID",
     "S-SLAB-EDGE",
@@ -52,6 +52,8 @@ pub const LAYERS: [&str; 24] = [
     "A-STAIR",
     "A-HRAL",
     "A-PRKG",
+    "A-FURN",
+    "P-FIXT",
     "M-DUCT",
     "P-PIPE",
     "E-TRAY",
@@ -879,6 +881,42 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
         let id = it.id.to_string();
         for o in it.solids.iter().filter_map(|s| outline(&s.profile)) {
             d.push("A-PRKG", Some(&id), Shape::Polygon(o.to_vec()));
+        }
+    }
+
+    // furniture and sanitary ware: what one sees of it from above
+    for (i, it) in on.iter().filter(|(_, it)| it.kind == Kind::Piece) {
+        let ty = p.elements[*i].type_name().and_then(|n| p.types.piece(n));
+        let layer = match ty.is_some_and(|t| t.sanitary()) {
+            true => "P-FIXT",
+            false => "A-FURN",
+        };
+        let id = it.id.to_string();
+        let solids: Vec<&bimowl_geom::Prism> = it.parts.iter().flat_map(|x| &x.solids).collect();
+        let hidden = |s: &bimowl_geom::Prism| {
+            let over = |t: &&bimowl_geom::Prism| {
+                let round = |s: &bimowl_geom::Prism| match &s.profile {
+                    Profile::Polygon { outer, holes } if holes.is_empty() => Some(outer.clone()),
+                    _ => None,
+                };
+                let (a, b) = (round(t), round(s));
+                t.z1 > s.z1 + 1.0
+                    && a.zip(b)
+                        .is_some_and(|(a, b)| bimowl_geom::poly::covers(&a, &b))
+            };
+            solids.iter().any(over)
+        };
+        for s in solids.iter().filter(|s| !hidden(s)) {
+            match &s.profile {
+                Profile::Polygon { outer, holes } => {
+                    for ring in std::iter::once(outer).chain(holes) {
+                        d.push(layer, Some(&id), Shape::Polygon(ring.clone()));
+                    }
+                }
+                Profile::Circle { center, radius } => {
+                    d.push(layer, Some(&id), Shape::Circle(*center, *radius));
+                }
+            }
         }
     }
 

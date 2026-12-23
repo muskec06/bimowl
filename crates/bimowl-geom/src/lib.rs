@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, HashMap};
 
 pub mod film;
 pub mod frames;
+pub mod furniture;
 pub mod joins;
 pub mod layers;
 pub mod parking;
@@ -622,6 +623,9 @@ pub fn build(p: &Project) -> Geometry {
             // after everything it has to keep clear of
             // their place depends on what is above
             ElementData::Parking(_) => {}
+            ElementData::Piece(x) => {
+                material = furniture::material(t, &x.piece_type).to_string();
+            }
             ElementData::Run(r) => {
                 let of = t.run.get(&(r.kind, r.run_type.clone()));
                 material = of.map(|x| x.material.clone()).unwrap_or_default();
@@ -792,6 +796,14 @@ pub fn build(p: &Project) -> Geometry {
             {
                 items[i].worn.look = Some(t.medium.clone());
             }
+        }
+    }
+    for (i, at) in furniture::frames(p, &items) {
+        let e = &p.elements[i];
+        if let (Ok(f), Some(of)) = (at, e.type_name().and_then(|n| t.piece(n))) {
+            let z = cx.elevation(&e.level);
+            items[i].solids = vec![furniture::body(&of, &f, z)];
+            items[i].parts = furniture::parts(&of, &f, z);
         }
     }
     let passes = passes::passes(p, &items, &walls);

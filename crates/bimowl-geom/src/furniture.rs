@@ -1,0 +1,607 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Where the pieces of `furnish` stand and what they are made of. A room is what its walls leave
+//! free; a piece goes by a wall of it or by another piece, and has a back and a front.
+
+use crate::{Item, Mm, Part, Point2, Prism, Profile, dist};
+use bimowl_core::model::{ElementData, Kind, Look, Piece, PiecePlace, PieceType, Project, Types};
+use std::collections::HashMap;
+
+const TOL: Mm = 1.0;
+/// Walls lower than this are no wall to stand at.
+const LOW: Mm = 300.0;
+/// Table a seat takes, with the elbows.
+const ELBOWS: Mm = 600.0;
+
+/// The floor under a piece.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Frame {
+    /// Middle of its back.
+    pub back: Point2,
+    /// The way it looks.
+    pub front: Point2,
+    pub width: Mm,
+    pub depth: Mm,
+}
+
+impl Frame {
+    /// To its right hand if one stood at its back: along `front` turned clockwise.
+    pub fn right(&self) -> Point2 {
+        Point2::new(self.front.y, -self.front.x)
+    }
+
+    /// `x` to the right of its middle, `y` before its back.
+    pub fn at(&self, x: Mm, y: Mm) -> Point2 {
+        go(go(self.back, self.right(), x), self.front, y)
+    }
+
+    fn rect(&self, x: (Mm, Mm), y: (Mm, Mm)) -> Vec<Point2> {
+        vec![
+            self.at(x.0, y.0),
+            self.at(x.1, y.0),
+            self.at(x.1, y.1),
+            self.at(x.0, y.1),
+        ]
+    }
+}
+
+fn go(p: Point2, d: Point2, l: Mm) -> Point2 {
+    Point2::new(p.x + d.x * l, p.y + d.y * l)
+}
+
+fn dot(a: Point2, b: Point2) -> f64 {
+    a.x * b.x + a.y * b.y
+}
+
+fn neg(a: Point2) -> Point2 {
+    Point2::new(-a.x, -a.y)
+}
+
+/// The room between the faces of its walls: corners counter-clockwise.
+pub fn clear(items: &[Item], space: &Item) -> Vec<Point2> {
+    let Some(floor) = space.solids.first() else {
+        return Vec::new();
+    };
+    let Profile::Polygon { outer, .. } = &floor.profile else {
+        return Vec::new();
+    };
+    let walls: Vec<&Prism> = items
+        .iter()
+        .filter(|i| i.kind == Kind::Wall && i.id.level() == space.id.level())
+        .flat_map(|i| &i.solids)
+        .filter(|s| s.z0 < floor.z0 + LOW && s.z1 > floor.z0 + LOW)
+        .collect();
+    // its sides: a point, a direction and how far the wall reaches in; two in one line are one
+    let mut sides: Vec<(Point2, Point2, Mm)> = Vec::new();
+    for i in 0..outer.len() {
+        let (a, b) = (outer[i], outer[(i + 1) % outer.len()]);
+        let l = dist(a, b);
+        if l < TOL {
+            continue;
+        }
+        let u = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
+        let mut depth: Mm = 0.0;
+        for w in &walls {
+            let Profile::Polygon { outer: ring, .. } = &w.profile else {
+                continue;
+            };
+            let to = |d: Point2| {
+                let each = ring
+                    .iter()
+                    .map(|q| dot(Point2::new(q.x - a.x, q.y - a.y), d));
+                each.fold((Mm::MAX, Mm::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)))
+            };
+            let (s, t) = (to(u), to(Point2::new(-u.y, u.x)));
+            let beside = s.1.min(l) - s.0.max(0.0) > 100.0 && s.1 - s.0 > t.1 - t.0;
+            if beside && t.0 <= TOL && t.1 > 0.0 && t.1 - t.0 < 1000.0 {
+                depth = depth.max(t.1);
+            }
+        }
+        match sides.last_mut() {
+            Some(last) if dot(last.1, u) > 1.0 - 1e-9 => last.2 = last.2.max(depth),
+            _ => sides.push((a, u, depth)),
+        }
+    }
+    if sides.len() > 1 && dot(sides[sides.len() - 1].1, sides[0].1) > 1.0 - 1e-9 {
+        let last = sides.pop().expect("more than one");
+        sides[0].2 = sides[0].2.max(last.2);
+    }
+    let line = |s: &(Point2, Point2, Mm)| go(s.0, Point2::new(-s.1.y, s.1.x), s.2);
+    let n = sides.len();
+    let corner = |i: usize| {
+        let (p, q) = (&sides[(i + n - 1) % n], &sides[i]);
+        let (a, b) = (line(p), line(q));
+        let cross = p.1.x * q.1.y - p.1.y * q.1.x;
+        let t = ((b.x - a.x) * q.1.y - (b.y - a.y) * q.1.x) / cross;
+        go(a, p.1, t)
+    };
+    match n < 3 {
+        true => Vec::new(),
+        false => (0..n).map(corner).collect(),
+    }
+}
+
+/// The longest side of the room to that quarter: its middle, its way and its length.
+fn wall(room: &[Point2], side: Look) -> Option<(Point2, Point2, Mm)> {
+    let each = (0..room.len()).filter_map(|i| {
+        let (a, b) = (room[i], room[(i + 1) % room.len()]);
+        let l = dist(a, b);
+        let u = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
+        let out = Point2::new(u.y, -u.x);
+        let faces = l > TOL && dot(out, side.dir()) > 0.8;
+        faces.then(|| (go(a, u, l / 2.0), u, l))
+    });
+    // of two as long as each other the outer one
+    each.max_by(|a, b| {
+        let far = |x: &(Point2, Point2, Mm)| dot(x.0, side.dir());
+        let same = (a.2 - b.2).abs() < TOL;
+        let by_length = a.2.total_cmp(&b.2);
+        if same {
+            far(a).total_cmp(&far(b))
+        } else {
+            by_length
+        }
+    })
+}
+
+/// How far a piece usually keeps from the one it goes by.
+fn usual(piece: PieceType, by: PieceType) -> Mm {
+    match (piece.shape, by.shape) {
+        ("chair", _) if by.table() => 50.0,
+        ("coffee-table", _) => 400.0,
+        (_, "coffee-table") => 400.0,
+        (_, "lowboard") if piece.seat() => 2000.0,
+        ("lowboard", _) => 2000.0,
+        ("nightstand", _) | (_, "nightstand") => 50.0,
+        _ if piece.seat() && by.seat() => 300.0,
+        _ => 100.0,
+    }
+}
+
+/// Places round a table of `n` seats as wide as `w`: side (0 back, 1 front, 2 left, 3 right) and
+/// how far from its middle. The long sides fill first, then the ends. `None`: no room for so many.
+fn seats(table: &Frame, w: Mm, n: u32) -> Option<Vec<(u8, Mm)>> {
+    let one = w.max(ELBOWS);
+    let long = ((table.width / one + 1e-6).floor() as u32).max(1);
+    let ends = 2 * u32::from(table.depth >= one);
+    let pairs = long.min(n / 2);
+    let mut rest = n - 2 * pairs;
+    let mut out = Vec::new();
+    // an odd one sits at an end, or at the front if there is place
+    let front = pairs + u32::from(rest == 1 && ends == 0 && pairs < long);
+    rest -= front - pairs;
+    if rest > ends {
+        return None;
+    }
+    for (side, k) in [(0, pairs), (1, front)] {
+        let step = table.width / f64::from(k.max(1));
+        out.extend((0..k).map(|i| (side, (f64::from(i) + 0.5) * step - table.width / 2.0)));
+    }
+    out.extend([(2, 0.0), (3, 0.0)].into_iter().take(rest as usize));
+    Some(out)
+}
+
+/// Where a piece stands, or why it cannot.
+fn stand(
+    x: &Piece,
+    t: PieceType,
+    room: &[Point2],
+    by: Option<(Frame, PieceType)>,
+) -> Result<Frame, String> {
+    let (width, depth) = (t.width, t.depth);
+    let at_wall = |side: Look| {
+        let none = || format!("{} has no wall to the {}", x.room, side.name());
+        wall(room, side).ok_or_else(none)
+    };
+    // its back to a wall whose way is `u`; the room is to the left of that
+    let facing = |mid: Point2, u: Point2, width: Mm| Frame {
+        back: go(mid, Point2::new(-u.y, u.x), x.gap.unwrap_or(0.0)),
+        front: Point2::new(-u.y, u.x),
+        width,
+        depth,
+    };
+    let gone = || "the piece it goes by has no place either".to_string();
+    match &x.place {
+        PiecePlace::Along { side } => {
+            let (mid, u, l) = at_wall(*side)?;
+            Ok(facing(mid, u, l))
+        }
+        PiecePlace::On { side, from } => {
+            let (mid, u, l) = at_wall(*side)?;
+            let Some((end, d)) = from else {
+                return Ok(facing(mid, u, width));
+            };
+            let way = dot(u, end.dir());
+            if way.abs() < 0.5 {
+                let msg = "the {side} wall has no {end} end";
+                let msg = msg.replace("{side}", side.name());
+                return Err(msg.replace("{end}", end.name()));
+            }
+            let k = way.signum() * (l / 2.0 - d - width / 2.0);
+            Ok(facing(go(mid, u, k), u, width))
+        }
+        PiecePlace::Centre { look } => {
+            let front = look.dir();
+            let mid = middle(room).ok_or_else(|| format!("{} has no floor", x.room))?;
+            Ok(Frame {
+                back: go(mid, front, -depth / 2.0),
+                front,
+                width,
+                depth,
+            })
+        }
+        PiecePlace::Before { .. } => {
+            let (f, of) = by.ok_or_else(gone)?;
+            let gap = x.gap.unwrap_or_else(|| usual(t, of));
+            let near = f.at(0.0, f.depth + gap);
+            let turned = t.seat();
+            Ok(Frame {
+                back: if turned {
+                    go(near, f.front, depth)
+                } else {
+                    near
+                },
+                front: if turned { neg(f.front) } else { f.front },
+                width,
+                depth,
+            })
+        }
+        PiecePlace::Beside { side, nth, .. } => {
+            let (f, of) = by.ok_or_else(gone)?;
+            let gap = x.gap.unwrap_or_else(|| usual(t, of));
+            let k = match side {
+                None => [-1.0, 1.0][*nth as usize & 1],
+                Some(s) => {
+                    let way = dot(f.right(), s.dir());
+                    if way.abs() < 0.5 {
+                        let (a, b) = sides_of(&f);
+                        let msg = format!("{} is not beside it but {a} and {b} are", s.name());
+                        return Err(msg);
+                    }
+                    way.signum()
+                }
+            };
+            Ok(if t.seat() && of.table() {
+                Frame {
+                    back: f.at(k * (f.width / 2.0 + gap + depth), f.depth / 2.0),
+                    front: go(Point2::default(), f.right(), -k),
+                    width,
+                    depth,
+                }
+            } else {
+                Frame {
+                    back: f.at(k * (f.width / 2.0 + gap + width / 2.0), 0.0),
+                    front: f.front,
+                    width,
+                    depth,
+                }
+            })
+        }
+        PiecePlace::Around { nth, count, .. } => {
+            let (f, of) = by.ok_or_else(gone)?;
+            let gap = x.gap.unwrap_or_else(|| usual(t, of));
+            let all = seats(&f, width, *count);
+            let all = all.ok_or_else(|| {
+                let most = (1..*count).rev().find(|n| seats(&f, width, *n).is_some());
+                let (w, d) = (f.width, f.depth);
+                format!(
+                    "a table of {w}x{d} has room for {} of them",
+                    most.unwrap_or(0)
+                )
+            })?;
+            let (side, off) = all[*nth as usize];
+            let out = gap + depth;
+            let (back, front) = match side {
+                0 => (f.at(off, -out), f.front),
+                1 => (f.at(off, f.depth + out), neg(f.front)),
+                2 => (f.at(-f.width / 2.0 - out, f.depth / 2.0), f.right()),
+                _ => (f.at(f.width / 2.0 + out, f.depth / 2.0), neg(f.right())),
+            };
+            Ok(Frame {
+                back,
+                front,
+                width,
+                depth,
+            })
+        }
+    }
+}
+
+/// The two quarters beside a piece.
+fn sides_of(f: &Frame) -> (&'static str, &'static str) {
+    let near = |d: Point2| {
+        let each = Look::ALL.into_iter();
+        each.max_by(|a, b| dot(a.dir(), d).total_cmp(&dot(b.dir(), d)))
+            .map_or("", Look::name)
+    };
+    (near(f.right()), near(neg(f.right())))
+}
+
+/// The middle of the area of a polygon.
+fn middle(p: &[Point2]) -> Option<Point2> {
+    let (mut a, mut x, mut y) = (0.0, 0.0, 0.0);
+    let o = p.first()?;
+    for i in 0..p.len() {
+        let (q, r) = (p[i], p[(i + 1) % p.len()]);
+        let (q, r) = (
+            Point2::new(q.x - o.x, q.y - o.y),
+            Point2::new(r.x - o.x, r.y - o.y),
+        );
+        let c = q.x * r.y - r.x * q.y;
+        (a, x, y) = (a + c, x + (q.x + r.x) * c, y + (q.y + r.y) * c);
+    }
+    (a.abs() > TOL).then(|| Point2::new(o.x + x / (3.0 * a), o.y + y / (3.0 * a)))
+}
+
+/// The place of every piece, by the number of its element, or why it has none.
+pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)> {
+    let mut rooms: HashMap<(&str, &str), Vec<Point2>> = HashMap::new();
+    let mut done: HashMap<(&str, &str), (Frame, PieceType)> = HashMap::new();
+    let mut out = Vec::new();
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Piece(x) = &e.data else {
+            continue;
+        };
+        let Some(t) = p.types.piece(&x.piece_type) else {
+            continue;
+        };
+        let level = e.level.as_str();
+        let room = rooms.entry((level, &x.room)).or_insert_with(|| {
+            let here = |j: &(usize, &bimowl_core::model::Element)| {
+                j.1.kind() == Kind::Space && j.1.level == level && j.1.name == x.room
+            };
+            let space = p.elements.iter().enumerate().find(here);
+            space.map_or_else(Vec::new, |(j, _)| clear(items, &items[j]))
+        });
+        let by = x.place.of().and_then(|of| done.get(&(level, of)).copied());
+        let at = stand(x, t, room, by);
+        if let Ok(f) = &at {
+            done.insert((level, &e.name), (*f, t));
+        }
+        out.push((i, at));
+    }
+    out
+}
+
+/// A piece in its own measures: `x` from its middle, `y` from its back, `z` from the floor.
+struct Maker<'a> {
+    f: &'a Frame,
+    z: Mm,
+    parts: Vec<Part>,
+}
+
+type Span = (Mm, Mm);
+
+impl Maker<'_> {
+    fn add(&mut self, material: &str, own: bool, profile: Profile, z: Span) {
+        let solid = Prism {
+            profile,
+            z0: self.z + z.0,
+            z1: self.z + z.1,
+        };
+        // one part for everything of one stuff
+        match self
+            .parts
+            .iter_mut()
+            .find(|p| p.material == material && p.own == own)
+        {
+            Some(p) => p.solids.push(solid),
+            None => self.parts.push(Part {
+                pane: false,
+                glass: material == "glass",
+                own,
+                material: material.to_string(),
+                solids: vec![solid],
+            }),
+        }
+    }
+
+    /// Of the stuff the type's `look` may change.
+    fn main(&mut self, material: &str, x: Span, y: Span, z: Span) {
+        self.add(material, false, Profile::poly(self.f.rect(x, y)), z);
+    }
+
+    /// Of a stuff of its own.
+    fn extra(&mut self, material: &str, x: Span, y: Span, z: Span) {
+        self.add(material, true, Profile::poly(self.f.rect(x, y)), z);
+    }
+
+    fn disc(&mut self, material: &str, at: (Mm, Mm), radius: Mm, z: Span) {
+        let center = self.f.at(at.0, at.1);
+        self.add(material, true, Profile::Circle { center, radius }, z);
+    }
+
+    fn legs(&mut self, material: &str, side: Mm, z1: Mm) {
+        let (w, d) = (self.f.width / 2.0, self.f.depth);
+        for x in [(-w, side - w), (w - side, w)] {
+            for y in [(0.0, side), (d - side, d)] {
+                self.extra(material, x, y, (0.0, z1));
+            }
+        }
+    }
+
+    /// Cushions side by side, a finger apart.
+    fn cushions(&mut self, material: &str, x: Span, y: Span, z: Span) {
+        let n = ((x.1 - x.0) / 800.0).round().max(1.0);
+        let step = (x.1 - x.0) / n;
+        for i in 0..n as usize {
+            let from = x.0 + step * i as f64;
+            self.main(material, (from + 5.0, from + step - 5.0), y, z);
+        }
+    }
+
+    /// A box on a plinth with doors or drawers `every` wide in front.
+    fn cabinet(&mut self, front: &str, every: Mm, z: Span) {
+        let (w, d) = (self.f.width / 2.0, self.f.depth);
+        self.main("wood", (-w, w), (0.0, d - 20.0), z);
+        let n = (2.0 * w / every).round().max(1.0);
+        let step = 2.0 * w / n;
+        for i in 0..n as usize {
+            let from = -w + step * i as f64;
+            let x = (from + 2.0, from + step - 2.0);
+            self.main(front, x, (d - 20.0, d), (z.0 + 2.0, z.1 - 2.0));
+        }
+    }
+}
+
+/// The parts of a piece on the floor at `z`.
+pub fn parts(t: &PieceType, f: &Frame, z: Mm) -> Vec<Part> {
+    let mut m = Maker {
+        f,
+        z,
+        parts: Vec::new(),
+    };
+    let (w, d, h) = (f.width / 2.0, f.depth, t.height);
+    let all = (-w, w);
+    match t.shape {
+        "sofa" | "armchair" => {
+            let arm: Mm = if t.shape == "sofa" { 160.0 } else { 120.0 };
+            let arm = arm.min(w / 3.0);
+            let (back, seat) = ((d * 0.24).min(230.0), h * 0.52);
+            let inner = (arm - w, w - arm);
+            m.main("fabric", inner, (0.0, d), (60.0, seat - 130.0));
+            m.main("fabric", all, (0.0, back), (60.0, h));
+            m.main("fabric", (-w, arm - w), (back, d), (60.0, h * 0.75));
+            m.main("fabric", (w - arm, w), (back, d), (60.0, h * 0.75));
+            m.cushions("fabric", inner, (back, d + 0.0), (seat - 130.0, seat));
+            let feet = (90.0 - w, w - 90.0);
+            m.extra("wood", feet, (90.0, d - 90.0), (0.0, 60.0));
+        }
+        "coffee-table" | "table" => {
+            let top = if t.shape == "table" { 40.0 } else { 30.0 };
+            m.main("wood", all, (0.0, d), (h - top, h));
+            m.legs(
+                "steel",
+                if t.shape == "table" { 60.0 } else { 35.0 },
+                h - top,
+            );
+        }
+        "chair" => {
+            let seat = h * 0.53;
+            m.main("fabric", all, (30.0, d), (seat - 40.0, seat));
+            m.main("fabric", all, (0.0, 30.0), (seat - 40.0, h));
+            m.legs("steel", 30.0, seat - 40.0);
+        }
+        "bed" => {
+            let (base, top) = (h * 0.3, h * 0.53);
+            m.main("fabric", all, (0.0, 80.0), (0.0, h));
+            m.main("fabric", all, (80.0, d), (60.0, base));
+            m.extra("linen", (20.0 - w, w - 20.0), (80.0, d - 20.0), (base, top));
+            let pillows = if w > 550.0 { 2 } else { 1 };
+            let step = 2.0 * w / f64::from(pillows);
+            for i in 0..pillows {
+                let from = -w + step * f64::from(i);
+                let x = (from + 70.0, from + step - 70.0);
+                m.extra("linen", x, (110.0, 510.0), (top, top + 110.0));
+            }
+            m.main(
+                "fabric",
+                (5.0 - w, w - 5.0),
+                (d * 0.42, d - 5.0),
+                (top, top + 25.0),
+            );
+        }
+        "nightstand" => m.cabinet("wood", 2.0 * w, (60.0, h)),
+        "lowboard" => m.cabinet("wood", 600.0, (80.0, h)),
+        "wardrobe" => m.cabinet("wood", 500.0, (0.0, h)),
+        "shelf" => {
+            m.main("wood", (-w, 20.0 - w), (0.0, d), (0.0, h));
+            m.main("wood", (w - 20.0, w), (0.0, d), (0.0, h));
+            m.main("wood", (20.0 - w, w - 20.0), (0.0, 10.0), (0.0, h));
+            let n = (h / 380.0).round().max(1.0);
+            for i in 0..=n as usize {
+                let z = (h - 20.0) * i as f64 / n;
+                m.main("wood", (20.0 - w, w - 20.0), (10.0, d), (z, z + 20.0));
+            }
+        }
+        "kitchen" => {
+            m.extra("steel", all, (0.0, d - 60.0), (0.0, 100.0));
+            m.cabinet("wood", 600.0, (100.0, h - 40.0));
+            m.extra("stone", all, (0.0, d), (h - 40.0, h));
+            // hob and sink a third from either end
+            if w >= 900.0 {
+                let (a, b) = (-w / 2.0, w / 2.0);
+                m.extra(
+                    "membrane",
+                    (a - 290.0, a + 290.0),
+                    (60.0, d - 60.0),
+                    (h, h + 6.0),
+                );
+                m.extra(
+                    "steel",
+                    (b - 250.0, b + 250.0),
+                    (90.0, d - 90.0),
+                    (h, h + 3.0),
+                );
+            }
+        }
+        "desk" => {
+            m.main("wood", all, (0.0, d), (h - 30.0, h));
+            m.legs("steel", 50.0, h - 30.0);
+        }
+        "toilet" => {
+            let r = w.min(d / 3.0);
+            m.main("ceramic", (30.0 - w, w - 30.0), (0.0, 170.0), (380.0, h));
+            m.main("ceramic", (60.0 - w, w - 60.0), (0.0, d - r), (0.0, 200.0));
+            // round in front
+            let bow = (0..=12).map(|i| {
+                let (s, c) = (f64::from(i) * std::f64::consts::PI / 12.0).sin_cos();
+                m.f.at(r * c, d - r + r * s)
+            });
+            let ends = [m.f.at(-r, 170.0), m.f.at(r, 170.0)];
+            let bowl = Profile::poly(bow.chain(ends).collect());
+            m.add("ceramic", false, bowl, (200.0, 420.0));
+        }
+        "basin" => {
+            m.main(
+                "wood",
+                (20.0 - w, w - 20.0),
+                (0.0, d - 20.0),
+                (h * 0.35, h - 130.0),
+            );
+            m.extra("ceramic", all, (0.0, d), (h - 130.0, h));
+            m.disc(
+                "steel",
+                (0.0, d * 0.55),
+                (d * 0.3).min(w * 0.8),
+                (h, h + 2.0),
+            );
+        }
+        "bath" => {
+            let hole = |i: Mm| f.rect((i - w, w - i), (i, d - i));
+            m.main("ceramic", all, (0.0, d), (0.0, 120.0));
+            let rim = Profile::Polygon {
+                outer: f.rect(all, (0.0, d)),
+                holes: vec![hole(70.0).into_iter().rev().collect()],
+            };
+            m.add("ceramic", false, rim, (120.0, h));
+        }
+        "shower" => {
+            m.main("ceramic", all, (0.0, d), (0.0, 40.0));
+            m.disc("steel", (0.0, d / 2.0), 45.0, (40.0, 43.0));
+            m.extra("glass", all, (d - 10.0, d), (40.0, h));
+        }
+        _ => m.main("carpet", all, (0.0, d), (0.0, h)),
+    }
+    m.parts
+}
+
+/// The whole of a piece as a box, for whatever keeps clear of it.
+pub(crate) fn body(t: &PieceType, f: &Frame, z: Mm) -> Prism {
+    let w = f.width / 2.0;
+    Prism {
+        profile: Profile::poly(f.rect((-w, w), (0.0, f.depth))),
+        z0: z,
+        z1: z + t.height,
+    }
+}
+
+/// What most of a piece is made of.
+pub fn material(types: &Types, name: &str) -> &'static str {
+    match types.piece(name).map_or("", |t| t.shape) {
+        "sofa" | "armchair" | "chair" | "bed" => "fabric",
+        "toilet" | "basin" | "bath" | "shower" => "ceramic",
+        "rug" => "carpet",
+        _ => "wood",
+    }
+}

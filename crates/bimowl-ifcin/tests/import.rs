@@ -138,7 +138,7 @@ fn foreign_file_reports_what_it_leaves_out() {
         got,
         [
             "W0601 1 IFCCOLUMN skipped: IFCELLIPSEPROFILEDEF (#79)",
-            "W0602 1 IFCFURNITURE ignored: no such element in bimowl (#116)",
+            "W0602 1 IFCFURNITURE ignored: furniture is not read, write it with `furnish` (#116)",
         ]
     );
 }

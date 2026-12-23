@@ -1,0 +1,17 @@
+grid x A..C every 6000
+grid y 1..2 every 5000
+level L00 at 0 use t
+level L01 at 3000 use t
+level L02 at 6000 use t
+type slab S20 thickness 200 material concrete
+type piece STOOL shape chair size 400x400
+template t
+  slab S20 within A/1 .. C/2
+  space flat.living within A/1 .. B/2 as flat.living
+  space hall within B/1 .. C/2 as hall
+  furnish living: sofa on south, nightstand x2 beside sofa, table centre, STOOL x3 around table
+  furnish hall: desk along north gap 50, chair before desk as seat, shelf on west from north 200, rug centre
+override L01
+  remove piece flat.living.sofa, flat.living.nightstand
+override L02
+  remove space hall
