@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-shafts](steps/phase-11/01-shafts.md) | done | c399c32 |
 | [02-wet-rooms-and-plant](steps/phase-11/02-wet-rooms-and-plant.md) | done | c4d1c6b |
 | [03a-runs](steps/phase-11/03a-runs.md) | done | 7628212 |
-| [03b-routes](steps/phase-11/03b-routes.md) | done | PENDINGHASH |
+| [03b-routes](steps/phase-11/03b-routes.md) | done | dcc4d6f |
 | [04-ceiling-void](steps/phase-11/04-ceiling-void.md) | pending | |
 | [05-services-out](steps/phase-11/05-services-out.md) | pending | |
 | [06-services-eval](steps/phase-11/06-services-eval.md) | pending | |
@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-11/03b-routes — done (PENDINGHASH)
+### phase-11/03b-routes — done (dcc4d6f)
 - What exists: `duct|pipe|tray X from shaft S through A, B to R1, R2 …` (`Clause::FromShaft/Through/ToRooms`, `Body::Route`, resolve/routes.rs `places`, `route`, `lane`), `runs::plans` joins branches, E0133; examples/office has a riser, a corridor, supply, extract and a tray (6 lines, 3 of them types)
 - Next step will use: `Geometry.items` of kind Duct/Pipe/Tray (bodies do not overlap within one run), `runs::datum`
 - Run: `bimowl show examples/office 'L00/duct/*'`

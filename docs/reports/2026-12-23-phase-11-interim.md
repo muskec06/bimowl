@@ -11,7 +11,7 @@ runs are not yet in the clash check (04) nor in IFC, drawings and prices (05).
 | 11/01 shafts | c399c32 | One line opens a shaft through all its floors; W0528 and W0529 judge it |
 | 11/02 wet rooms and plant | c4d1c6b | `needs`, distance to a riser, wet over dry, share of plant rooms |
 | 11/03a runs along axes | 7628212 | Ducts, pipes, trays with a height that follows slab, beams or ceiling |
-| 11/03b routes through rooms | PENDINGHASH | From a shaft along a corridor into rooms, side by side |
+| 11/03b routes through rooms | dcc4d6f | From a shaft along a corridor into rooms, side by side |
 
 ## Metrics
 | Metric | Value | Previous | Target |
