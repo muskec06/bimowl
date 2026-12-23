@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 16 levels, 149 walls, 16 slabs, 357 columns, 560 beams, 33 openings, 34 doors, 73 spaces, 15 stairs, 7 railings, 2 ramps, 8 parking rows
 $ bimowl stats
-Podium and tower: 16 levels, 1,254 elements, 180 source lines in 1 file, resolved in <t> ms
+Podium and tower: 16 levels, 1,254 elements, 181 source lines in 1 file, resolved in <t> ms
   wall             149
   slab              16
   column           357

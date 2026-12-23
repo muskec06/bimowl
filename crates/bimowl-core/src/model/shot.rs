@@ -83,6 +83,40 @@ impl fmt::Display for SunTime {
     }
 }
 
+/// The light of a photorealistic picture.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Mood {
+    /// A clear sky with the sun of the shot.
+    #[default]
+    Day,
+    /// After sunset: lamps are on and the ground is wet in places.
+    Dusk,
+    /// A grey sky without shadows.
+    Overcast,
+}
+
+impl Mood {
+    pub const ALL: [Mood; 3] = [Mood::Day, Mood::Dusk, Mood::Overcast];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Mood::Day => "day",
+            Mood::Dusk => "dusk",
+            Mood::Overcast => "overcast",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Mood> {
+        Self::ALL.into_iter().find(|m| m.as_str() == s)
+    }
+}
+
+impl fmt::Display for Mood {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
 /// What every shot has, wherever it stands.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Lens {
@@ -91,6 +125,7 @@ pub struct Lens {
     /// Focal length for a picture 36 mm wide.
     pub focal: Mm,
     pub sun: Option<SunTime>,
+    pub mood: Mood,
     /// Pixels.
     pub size: (u32, u32),
 }

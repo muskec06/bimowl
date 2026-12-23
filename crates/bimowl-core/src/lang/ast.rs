@@ -4,8 +4,8 @@
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
 use crate::model::{
-    AxisDir, Compass, Finish, Ground, Hang, Kind, Layer, Lens, Look, Neighbour, Place, RoomFinish,
-    Street, Trees,
+    AxisDir, Compass, Finish, Ground, Hang, Kind, Layer, Lens, Look, Mood, Neighbour, Place,
+    RoomFinish, Street, Trees,
 };
 use std::fmt::{self, Display, Formatter};
 
@@ -850,6 +850,9 @@ impl Display for StmtKind {
                 write!(f, " eye {} lens {}", lens.eye, lens.focal)?;
                 if let Some(t) = lens.sun {
                     write!(f, " sun {t}")?;
+                }
+                if lens.mood != Mood::Day {
+                    write!(f, " mood {}", lens.mood)?;
                 }
                 write!(f, " size {}x{}", lens.size.0, lens.size.1)
             }

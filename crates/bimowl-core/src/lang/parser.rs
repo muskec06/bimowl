@@ -8,8 +8,8 @@ use super::lexer::{Line, Tok, Token, lex};
 use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
-    AxisDir, Compass, Finish, Ground, Hang, Infill, Kind, Layer, Lens, Look, Neighbour, Place,
-    RoomFinish, Street, SunTime, TEXTURES, Trees, rule_measures,
+    AxisDir, Compass, Finish, Ground, Hang, Infill, Kind, Layer, Lens, Look, Mood, Neighbour,
+    Place, RoomFinish, Street, SunTime, TEXTURES, Trees, rule_measures,
 };
 
 /// A parse error before the file name is attached.
@@ -1381,6 +1381,7 @@ fn shot(c: &mut Cursor) -> R<StmtKind> {
         eye,
         focal,
         sun: None,
+        mood: Mood::Day,
         size: (1920, 1080),
     };
     while c.peek().is_some() {
@@ -1395,6 +1396,12 @@ fn shot(c: &mut Cursor) -> R<StmtKind> {
             lens.focal = between(c, "lens", 8.0, 300.0)?;
         } else if c.eat_word("sun") {
             lens.sun = Some(sun_time(c)?);
+        } else if c.eat_word("mood") {
+            let (w, span) = c.ident("a mood")?;
+            lens.mood = Mood::parse(&w).ok_or_else(|| {
+                let all = Mood::ALL.map(Mood::as_str).join(", ");
+                err(span, "E0032", format!("unknown mood `{w}`")).hint(format!("moods: {all}"))
+            })?;
         } else if c.eat_word("size") {
             let span = c.peek().map_or(c.eol, |t| t.span);
             let (w, h) = c.size()?;
@@ -1406,8 +1413,8 @@ fn shot(c: &mut Cursor) -> R<StmtKind> {
             lens.size = (w as u32, h as u32);
         } else {
             let all = match stand {
-                StandPat::Around { .. } => "distance, eye, lens, sun, size",
-                _ => "eye, lens, sun, size",
+                StandPat::Around { .. } => "distance, eye, lens, sun, mood, size",
+                _ => "eye, lens, sun, mood, size",
             };
             let e = c.expected("a clause of the shot");
             return Err(e.hint(format!("clauses: {all}")));

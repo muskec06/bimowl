@@ -151,6 +151,115 @@ for look in job["patterns"]:
     if material:
         surface(material, look)
 
+def principled(material):
+    return next((n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+
+
+def edge(material):
+    """Edges rounded by a centimetre in the light only: they shine as real ones do."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = principled(material)
+    if shader:
+        soft = nodes.new("ShaderNodeBevel")
+        soft.samples = 4
+        soft.inputs["Radius"].default_value = 0.01
+        bump = next((n for n in nodes if n.type == "BUMP"), None)
+        links.new(soft.outputs[0], (bump or shader).inputs["Normal"])
+
+
+for name in job["edges"]:
+    material = bpy.data.materials.get(name)
+    if material:
+        edge(material)
+
+rain = []
+
+
+def rained(material):
+    """Darker and smoother after rain, with a puddle here and there; `rain` says how much."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    shader = principled(material)
+    if not shader:
+        return
+    wet = nodes.new("ShaderNodeValue")
+    rain.append(wet.outputs[0])
+
+    def scalar(operation, *values):
+        node = nodes.new("ShaderNodeMath")
+        node.operation = operation
+        node.use_clamp = True
+        for socket, value in zip(node.inputs, values):
+            if isinstance(value, float):
+                socket.default_value = value
+            else:
+                links.new(value, socket)
+        return node.outputs[0]
+
+    place, noise = nodes.new("ShaderNodeNewGeometry"), nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 0.16
+    noise.inputs["Detail"].default_value = 4.0
+    links.new(place.outputs["Position"], noise.inputs["Vector"])
+    # the noise lies around a half: only its peaks are puddles
+    pool = scalar("MULTIPLY", scalar("SUBTRACT", noise.outputs[0], 0.60), 12.0)
+    pool = scalar("MULTIPLY", pool, wet.outputs[0])
+    # far away they run together and look like a sea
+    far = nodes.new("ShaderNodeCameraData")
+    near = scalar("SUBTRACT", 1.0, scalar("DIVIDE", far.outputs["View Distance"], 60.0))
+    pool = scalar("MULTIPLY", pool, scalar("MULTIPLY", near, 2.0))
+    slot = shader.inputs["Roughness"]
+    dry = slot.links[0].from_socket if slot.is_linked else slot.default_value
+    damp = scalar("MULTIPLY", dry, scalar("SUBTRACT", 1.0, scalar("MULTIPLY", wet.outputs[0], 0.35)))
+    rough = scalar("MULTIPLY", damp, scalar("SUBTRACT", 1.0, scalar("MULTIPLY", pool, 0.92)))
+    links.new(rough, slot)
+    slot = shader.inputs["Base Color"]
+    colour = nodes.new("ShaderNodeVectorMath")
+    colour.operation = "SCALE"
+    if slot.is_linked:
+        links.new(slot.links[0].from_socket, colour.inputs[0])
+    else:
+        colour.inputs[0].default_value = slot.default_value[:3]
+    links.new(scalar("SUBTRACT", 1.0, scalar("MULTIPLY", wet.outputs[0], 0.45)), colour.inputs["Scale"])
+    links.new(colour.outputs[0], slot)
+
+
+if any(frame["wet"] for frame in job["frames"]):
+    for name in ("asphalt", "paving", "earth"):
+        material = bpy.data.materials.get(name)
+        if material:
+            rained(material)
+
+lamps = []
+
+
+def hang(rows, small, warm):
+    """Lamps of one kind as one mesh; they only shine down."""
+    if not rows:
+        return
+    # a small one has a third of the area and stands alone in its room: brighter
+    half, power = ((0.12, 0.12), 6.0) if small else ((0.6, 0.08), 1.0)
+    x, y = half
+    corners = [
+        (r[0] + a * x, r[1] + b * y, r[2])
+        for r in rows
+        for a, b in ((-1, -1), (-1, 1), (1, 1), (1, -1))
+    ]
+    mesh = bpy.data.meshes.new("lamps")
+    mesh.from_pydata(corners, [], [tuple(range(i, i + 4)) for i in range(0, len(corners), 4)])
+    material = bpy.data.materials.new("lamp")
+    material.use_nodes = True
+    shader = principled(material)
+    shader.inputs["Emission Color"].default_value = (1.0, *((0.62, 0.30) if warm else (0.80, 0.58)), 1.0)
+    mesh.materials.append(material)
+    put = bpy.data.objects.new("lamps", mesh)
+    scene.collection.objects.link(put)
+    lamps.append((put, shader.inputs["Emission Strength"], power))
+
+
+for small in (0, 1):
+    for warm in (0, 1):
+        hang([r for r in job["lamps"] if (r[3], r[4]) == (small, warm)], small, warm)
+
+
 def plant(tree):
     """The model of a tree in place of the plain stand-ins, all sharing its meshes."""
     before = set(bpy.data.objects)
@@ -192,8 +301,11 @@ sky = nodes.new("ShaderNodeTexSky")
 sky.sky_type = "NISHITA"
 sky.sun_disc = False
 background = nodes["Background"]
-background.inputs["Strength"].default_value = job["sky_strength"]
 links.new(sky.outputs[0], background.inputs[0])
+where, turned = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeMapping")
+links.new(where.outputs["Generated"], turned.inputs["Vector"])
+photo = nodes.new("ShaderNodeTexEnvironment")
+links.new(turned.outputs[0], photo.inputs["Vector"])
 lamp = bpy.data.lights.new("sun", "SUN")
 lamp.angle = math.radians(0.53)
 sun = bpy.data.objects.new("sun", lamp)
@@ -209,6 +321,7 @@ cycles.adaptive_threshold = job["noise"]
 cycles.use_denoising = True
 cycles.denoiser = "OPENIMAGEDENOISE"
 cycles.seed = 0
+cycles.use_light_tree = True
 cycles.max_bounces = 8
 cycles.transparent_max_bounces = 16
 cycles.caustics_reflective = cycles.caustics_refractive = False
@@ -235,15 +348,30 @@ def aim(cam):
     camera.matrix_world = Matrix.Translation(cam["eye"]) @ turn
 
 
-def light(at):
-    """A sky for the position of the sun, and the sun itself as a lamp."""
+def light(frame):
+    """Sky, sun, lamps and rain of a picture."""
+    at = frame["sun"]
+    for put, strength, power in lamps:
+        put.hide_render = not frame["lamps"]
+        strength.default_value = frame["lamps"] * power
+    for wet in rain:
+        wet.default_value = frame["wet"]
+    mood = job["skies"].get(frame["mood"])
+    background.inputs["Strength"].default_value = (mood or {"strength": job["sky_strength"]})["strength"]
+    links.new((photo if mood else sky).outputs[0], background.inputs[0])
+    if mood:
+        photo.image = bpy.data.images.load(mood["file"], check_existing=True)
+        # the left edge of the picture is west, and it goes round by north
+        turned.inputs["Rotation"].default_value[2] = math.radians(at["azimuth"] + 90 - mood["glow"])
+        sun.hide_render = True
+        return
     altitude, azimuth = math.radians(at["altitude"]), math.radians(at["azimuth"])
     sky.sun_elevation = max(altitude, 0.0)
     sky.sun_rotation = azimuth
-    sun.hide_render = altitude <= 0
+    sun.hide_render = altitude <= 0 or not frame["sun_strength"]
     # the lower the sun the more air its light crosses: weaker and warmer
     clear = max(math.sin(altitude), 0.05) ** 0.4
-    lamp.energy = job["sun_strength"] * clear
+    lamp.energy = frame["sun_strength"] * clear
     lamp.color = (1.0, 0.82 + 0.15 * clear, 0.62 + 0.32 * clear)
     flat = math.cos(altitude)
     to_sun = (flat * math.sin(azimuth), flat * math.cos(azimuth), math.sin(altitude))
@@ -254,9 +382,10 @@ lit = None
 for frame in job["frames"]:
     start = time.monotonic()
     aim(frame["camera"])
-    if frame["sun"] != lit:
-        lit = frame["sun"]
-        light(lit)
+    now = [frame[k] for k in ("mood", "sun", "lamps")]
+    if now != lit:
+        lit = now
+        light(frame)
     view.exposure = frame["exposure"]
     view.white_balance_temperature = frame["white"]
     # a picture appears under its name only when it is finished

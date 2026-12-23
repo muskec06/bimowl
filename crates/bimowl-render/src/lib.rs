@@ -6,11 +6,13 @@
 
 pub mod assets;
 pub mod film;
+pub mod lamps;
 
-use bimowl_core::model::{Finish, Project, Shot, Stand, TEXTURES};
+use bimowl_core::model::{Finish, Mood, Project, Shot, Stand, TEXTURES};
 use bimowl_geom::Geometry;
 use bimowl_geom::shots::{Camera, camera};
 use bimowl_geom::sun::Sun;
+use lamps::Lamp;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -18,6 +20,8 @@ const SCRIPT: &str = include_str!("render.py");
 /// Light of a shot that names no time: a clear mid-morning, the sun behind the camera's left.
 const HIGH: f64 = 40.0;
 const ASIDE: f64 = 50.0;
+/// Textures of the ground; the hard ones get wet.
+const GROUND: [&str; 4] = ["asphalt", "paving", "earth", "grass"];
 /// Longest side of a draft in pixels.
 const DRAFT: f64 = 640.0;
 /// The same for a draft of a film.
@@ -97,16 +101,67 @@ fn surfaces(p: &Project) -> Vec<(&str, Finish)> {
     all.into_iter().map(|w| (w, p.types.finish(w))).collect()
 }
 
+/// What a mood means in numbers.
+struct Light {
+    exposure: f64,
+    /// Temperature that looks white, in kelvin.
+    white: u32,
+    /// Strength of the sun; 0 is off.
+    sun: f64,
+    /// Strength of the lamps; 0 is off.
+    lamps: f64,
+    /// From 0 for dry ground to 1 for puddles.
+    wet: f64,
+}
+
+fn light(mood: Mood, inside: bool) -> Light {
+    // a room gets its light through the windows only, unless its lamps are on
+    let (exposure, white, sun, lamps, wet) = match (mood, inside) {
+        (Mood::Day, false) => (0.3, 6500, 3.2, 0.0, 0.0),
+        (Mood::Day, true) => (3.6, 8500, 3.2, 0.0, 0.0),
+        (Mood::Dusk, false) => (0.6, 6500, 0.0, 18.0, 1.0),
+        (Mood::Dusk, true) => (0.4, 4800, 0.0, 18.0, 1.0),
+        (Mood::Overcast, false) => (0.3, 6500, 0.0, 7.0, 0.0),
+        (Mood::Overcast, true) => (2.0, 5500, 0.0, 7.0, 0.0),
+    };
+    Light {
+        exposure,
+        white,
+        sun,
+        lamps,
+        wet,
+    }
+}
+
+/// How bright the photographed sky of a mood is taken.
+fn brightness(mood: Mood) -> f64 {
+    match mood {
+        Mood::Dusk => 0.22,
+        _ => 0.6,
+    }
+}
+
 /// One picture in the JSON for render.py.
 fn frame(c: &Camera, inside: bool, out: &str) -> String {
-    let s = sun(c);
-    // a room gets its light through the windows only
-    let (exposure, white) = if inside { (3.6, 8500) } else { (0.3, 6500) };
+    let mut s = sun(c);
+    if c.mood == Mood::Dusk {
+        // it has just set, whatever the clock says; its side of the sky still glows
+        s.altitude = 0.0;
+    }
+    let Light {
+        exposure,
+        white,
+        sun,
+        lamps,
+        wet,
+    } = light(c.mood, inside);
     format!(
-        "{{\"out\":{},\"exposure\":{exposure},\"white\":{white},\
+        "{{\"out\":{},\"mood\":\"{}\",\"exposure\":{exposure},\"white\":{white},\
+         \"sun_strength\":{sun},\"lamps\":{lamps},\"wet\":{wet},\
          \"sun\":{{\"altitude\":{:.3},\"azimuth\":{:.3}}},\
          \"camera\":{{\"eye\":{},\"forward\":{},\"up\":{},\"right\":{},\"focal\":{:.3},\"shift\":{:.6}}}}}",
         text(out),
+        c.mood,
         s.altitude,
         s.azimuth,
         list(c.eye.map(|v| v / 1000.0)),
@@ -119,11 +174,22 @@ fn frame(c: &Camera, inside: bool, out: &str) -> String {
 }
 
 /// The JSON render.py reads: the model once, then a camera for every picture.
-fn job(p: &Project, (w, h): (u32, u32), q: Quality, glb: &str, frames: &[String]) -> String {
-    let (mut glass, mut patterns) = (Vec::new(), Vec::new());
+fn job(
+    p: &Project,
+    lamps: &[Lamp],
+    (w, h): (u32, u32),
+    q: Quality,
+    glb: &str,
+    frames: &[String],
+) -> String {
+    let (mut glass, mut patterns, mut edges) = (Vec::new(), Vec::new(), Vec::new());
     let packs: Vec<assets::Asset> = assets::all().into_iter().filter(|a| a.cached()).collect();
     for (name, f) in surfaces(p) {
         let colour = list(f.colour.map(bimowl_glb::glb::linear));
+        // what a building is made of has edges that catch the light; ground has none
+        if f.opacity == 1.0 && !GROUND.contains(&f.texture.unwrap_or_default()) {
+            edges.push(text(name));
+        }
         let head = format!("{{\"name\":{},\"colour\":{colour}", text(name));
         if f.opacity < 1.0 {
             glass.push(head + "}");
@@ -154,6 +220,21 @@ fn job(p: &Project, (w, h): (u32, u32), q: Quality, glb: &str, frames: &[String]
             at.join(",")
         )
     });
+    let skies = assets::skies().into_iter().filter(assets::Sky::cached);
+    let skies = skies.filter_map(|s| {
+        let file = text(&s.file()?.to_string_lossy());
+        Some(format!(
+            "\"{}\":{{\"file\":{file},\"glow\":{},\"strength\":{}}}",
+            s.mood,
+            s.glow,
+            brightness(s.mood)
+        ))
+    });
+    let lamps = lamps.iter().map(|l| {
+        let kind = |b: bool| if b { 1.0 } else { 0.0 };
+        let at = l.at.map(|v| v / 1000.0);
+        list(at.into_iter().chain([kind(l.small), kind(l.warm)]))
+    });
     let (samples, noise) = match q {
         Quality::Rough => (24, 0.2),
         Quality::Draft => (48, 0.1),
@@ -161,9 +242,12 @@ fn job(p: &Project, (w, h): (u32, u32), q: Quality, glb: &str, frames: &[String]
     };
     format!(
         "{{\"glb\":{},\"size\":[{w},{h}],\"samples\":{samples},\"noise\":{noise},\
-         \"sky_strength\":0.12,\"sun_strength\":3.2,\
+         \"sky_strength\":0.12,\"skies\":{{{}}},\"lamps\":[{}],\"edges\":[{}],\
          \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}],\"frames\":[{}]}}",
         text(glb),
+        skies.collect::<Vec<_>>().join(","),
+        lamps.collect::<Vec<_>>().join(","),
+        edges.join(","),
         glass.join(","),
         patterns.join(","),
         frames.join(",")
@@ -249,6 +333,14 @@ pub(crate) fn blender(program: &Path, script: &str, input: &str) -> Result<Strin
     Err(format!("Blender failed: {}", last.trim()))
 }
 
+/// The lamps these moods need: none by day.
+fn lit(p: &Project, g: &Geometry, moods: impl IntoIterator<Item = Mood>) -> Vec<Lamp> {
+    match moods.into_iter().any(|m| m != Mood::Day) {
+        true => lamps::lamps(p, g),
+        false => Vec::new(),
+    }
+}
+
 /// Renders `shot` to the PNG `out`; the error is one line for the user.
 pub fn render(
     p: &Project,
@@ -263,7 +355,8 @@ pub fn render(
     let glb = tmp.write("model.glb", &bimowl_glb::glb::write(p, None))?;
     let png = tmp.name("shot.png");
     let inside = !matches!(shot.stand, Stand::Around { .. });
-    let job = job(p, size(&c, q), q, &glb, &[frame(&c, inside, &png)]);
+    let lamps = lit(p, g, [c.mood]);
+    let job = job(p, &lamps, size(&c, q), q, &glb, &[frame(&c, inside, &png)]);
     let job = tmp.write("job.json", job.as_bytes())?;
     blender(program, &tmp.write("render.py", SCRIPT.as_bytes())?, &job)?;
     let picture = std::fs::read(&png).map_err(|e| format!("Blender wrote no picture: {e}"))?;
@@ -320,6 +413,7 @@ mod tests {
         let c = camera(&p, &g, &p.shots[0]).unwrap();
         let j = job(
             &p,
+            &lamps::lamps(&p, &g),
             size(&c, Quality::Draft),
             Quality::Draft,
             "m \"x\".glb",
@@ -330,14 +424,36 @@ mod tests {
             r#""eye":[3,-10.1,1.7],"forward":[0,1,0],"up":[0,0,1],"right":[1,0,0],"focal":30.000"#,
             r#""sun":{"altitude":40.000,"azimuth":230.000}"#,
             r#"{"name":"tint","colour":[1,0,0]}],"patterns":["#,
-            r#""frames":[{"out":"o.png","exposure":0.3,"white":6500"#,
+            r#""frames":[{"out":"o.png","mood":"day","exposure":0.3,"white":6500"#,
         ] {
             assert!(j.contains(want), "{want}\n{j}");
         }
-        assert!(!j.contains("plain"));
+        assert!(!j.contains(r#""name":"plain""#) && j.contains(r#""masonry","plain","plaster""#));
         let c = camera(&p, &g, &p.shots[1]).unwrap();
         assert_eq!(size(&c, Quality::Draft), (400, 300));
         assert!(frame(&c, true, "").contains(r#""exposure":3.6,"white":8500"#));
+    }
+
+    #[test]
+    fn a_mood_lights_the_lamps_and_sets_the_sun() {
+        let (p, g) = model();
+        let mut c = camera(&p, &g, &p.shots[0]).unwrap();
+        assert!(lit(&p, &g, [Mood::Day]).is_empty());
+        for (mood, want) in [
+            (
+                Mood::Dusk,
+                r#""wet":1,"sun":{"altitude":0.000,"azimuth":230.000}"#,
+            ),
+            (Mood::Overcast, r#""wet":0,"sun":{"altitude":40.000"#),
+        ] {
+            c.mood = mood;
+            let f = frame(&c, false, "o.png");
+            assert!(
+                f.contains(&format!(r#""mood":"{mood}""#)) && f.contains(want),
+                "{f}"
+            );
+            assert!(!f.contains(r#""lamps":0,"#) && f.contains(r#""sun_strength":0,"#));
+        }
     }
 
     #[test]

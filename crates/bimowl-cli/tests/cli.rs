@@ -39,7 +39,7 @@ fn render_says_what_is_missing() {
     };
     assert_eq!(
         said(&["--shot", "nope"]),
-        "bimowl render: unknown shot \"nope\"\n  hint: shots: garden, living\n"
+        "bimowl render: unknown shot \"nope\"\n  hint: shots: garden, evening, living\n"
     );
     assert_eq!(
         said(&["--path", "nope"]),

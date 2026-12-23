@@ -27,11 +27,11 @@ link, download or distribute either. Its own tests build LibreDWG in CI and use 
 installed it. bimowl does not contain, link or distribute Blender. The script it runs there is
 `crates/bimowl-render/src/render.py`, under the AGPL like the rest of this repository.
 
-## Textures and trees
+## Textures, trees and skies
 
 `bimowl assets fetch` downloads the texture packs listed in `assets/looks.txt` from ambientCG,
 which publishes them under CC0 1.0, and the tree model listed in `assets/models.txt` from Poly
-Haven, also CC0 1.0. They are not part of this repository.
+Haven, also CC0 1.0, and the skies listed in `assets/skies.txt`, from Poly Haven too. They are not part of this repository.
 
 ## Trademark
 

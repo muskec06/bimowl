@@ -68,6 +68,14 @@
 - Decision: D-108 services on a sheet of their own, colour by medium
 - Open: holes in walls are not marked on the sheet; round runs of an imported IFC show as boxes; bends of rectangular ducts are square corners; tees of round ducts are not cut to each other
 
+### phase-11/06-services-eval — done (9d56af4)
+- What exists: docs/FORMS.md and `bimowl forms <topic>` (services, site; also MCP); eval task office-services with a reference and 4 live runs; routes: a branch beside a column, shaft lanes per side (`leaves`, `Place::sides`); `check`/`clash` print a clash of a template once `(×N)` and name the `gap` that clears two runs; office with a plant room and runs on L01
+- Next step will use: findings below; `python3 scripts/eval.py office-services --verbose`
+- Run: `bimowl forms services`
+- Decision: D-109 topics outside the card, D-110 branches beside columns
+- Finding: agents can plan services: Haiku 2 of 2, Sonnet 1 of 2 (the other needed 28 calls, 25 allowed; its model is sound). Most calls went on runs that cross; the `gap` hint came after these runs and is not measured yet. No case for more depth (sizing, devices) so far
+- Open: a room without a door is not reported (one passing run shut its plant room and stores); a `through` room that holds the shaft can lead a run along the shaft wall
+
 ## Phase 11 steps
 
 | Step | Status | Commit |

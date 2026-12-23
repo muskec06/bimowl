@@ -4,7 +4,7 @@
 
 use crate::sun::{self, Sun};
 use crate::{Geometry, Prism, Profile, poly};
-use bimowl_core::model::{Kind, Lens, Mm, Point2, Project, Shot, Stand};
+use bimowl_core::model::{Kind, Lens, Mm, Mood, Point2, Project, Shot, Stand};
 
 /// Width of the picture behind the lens.
 const FILM: Mm = 36.0;
@@ -33,6 +33,7 @@ pub struct Camera {
     pub size: (u32, u32),
     /// Its azimuth is turned to the plan: clockwise from +y.
     pub sun: Option<Sun>,
+    pub mood: Mood,
 }
 
 fn dot3(a: P3, b: P3) -> f64 {
@@ -106,7 +107,8 @@ fn corners(s: &Prism) -> Vec<Point2> {
     }
 }
 
-fn ground(p: &Project) -> Mm {
+/// Height of the ground around the building.
+pub fn ground(p: &Project) -> Mm {
     p.site.ground.as_ref().map_or(0.0, |g| g.elevation)
 }
 
@@ -166,6 +168,7 @@ fn level(shot: &Shot, eye: P3, dir: Point2) -> Camera {
         shift: 0.0,
         size,
         sun: None,
+        mood: shot.lens.mood,
     }
 }
 

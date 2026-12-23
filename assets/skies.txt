@@ -1,0 +1,7 @@
+# Skies for `bimowl render`, downloaded by `bimowl assets fetch`, never committed.
+# All from Poly Haven, which puts every asset under CC0 1.0 (https://polyhaven.com/license, read
+# 2026-12-23). Glow: where the brightest part of the sky stands, in degrees from the left edge of
+# the picture (a full turn is 360), so that it can be turned to the side the shot asks for.
+# mood  asset  glow  licence  sha256  source
+dusk kloppenheim_06_puresky 209 CC0-1.0 1bebd7cbbfb5c48a642f03d93bffbabb2c42d0b109061f37a72259d1cbdb3053 https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloppenheim_06_puresky_4k.hdr
+overcast kloofendal_overcast_puresky 242 CC0-1.0 77ade807bd208195073a51b970dea574fa70cd80cf666aeedf5cd416ab5c8abd https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/kloofendal_overcast_puresky_4k.hdr

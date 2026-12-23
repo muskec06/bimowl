@@ -10,3 +10,6 @@ shot i from s size 10x10
 path p through a, b seconds 20
 path q a b
 site latitude 41 longitude 29 zone 3 north 10
+shot j from s mood dusk
+shot k from s mood night
+shot l from s sun 06-21 20:00 mood

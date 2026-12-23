@@ -33,7 +33,7 @@ site latitude 41.01 longitude 28.98 zone 3 north 15   # hours ahead of UTC; true
 site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [look grass]
 site street south width 12000                     # along that side of the plot; [look asphalt]
 site neighbour west gap 3000 size 15000x20000 height 18000   # [at 2000] [look massing]
-shot street from sw sun 06-21 17:00               # from outside; [distance 40000] [eye 1700] [lens 28]
+shot street from sw sun 06-21 17:00               # from outside; [distance 40000] [eye 1700] [lens 28] [mood dusk]
 shot living in L03/space/flat-1.living look s     # from the far side of a room; [eye 1500] [lens 18]
 shot hall at C/2 level L00 look ne size 1200x1600 # from a grid point; [size 1920x1080] is pixels
 path tour through street, hall, living seconds 20
@@ -327,13 +327,16 @@ Meaning of the clauses:
   E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.
 - A `shot` is a camera; directions are n, ne, e, se, s, sw, w, nw in plan. From outside it looks at
   the building, by default from as near as all of it fits; `distance` counts from its outer faces.
+  `mood` is the light of a rendered picture: `day` (the default), `dusk` (after sunset, lamps on, the
+  ground wet; `sun` then only says on which side the sky glows) or `overcast` (grey, no shadows, lamps
+  on). The lamps belong to the picture and are in no other output.
   Verticals stay vertical, unless `eye` is above the building: then it looks down. `sun` is month-day
   and clock time at the `site`. `bimowl shots` lists what comes out and
   `preview --shot street` draws it in perspective (no shadows);
   `render --shot street --draft` makes a photorealistic picture if Blender is installed.
   `render --path tour --draft` makes a film: the camera glides from shot to shot at one speed, and
   the film cuts where something solid is in the way or between outside and a room; a shot left on
-  its own moves a little. Every shot has the same share of `seconds`. Errors: E0032 bad `shot` or
+  its own moves a little. Every shot has the same share of `seconds`. Errors: E0032 bad `shot`, mood or
   `path`, E0131 name given twice, unknown space, level or shot, a sun without `site latitude`;
   W0511 camera inside something, W0512 building not in the picture, W0513 sun below the horizon.
 - Windows and doors have a frame and panes without being told: 60 mm aluminium and a sash per

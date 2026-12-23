@@ -111,7 +111,7 @@ Commands:
                      Film along a `path`. It cuts where a wall is in the way. Pictures
                      stay in a folder beside it: run again to go on where it stopped.
   assets [fetch] [--blender <path>]
-                     Texture packs for render: which there are, their licence and
+                     Textures, skies and a tree for render: their licence and
                      whether they are downloaded; fetch downloads the missing ones.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
@@ -723,6 +723,10 @@ fn assets(args: &[String]) -> ExitCode {
                 let there = if a.cached() { "there" } else { "not fetched" };
                 println!("{} {} {} {there}", a.texture, a.name, a.licence);
             }
+            for s in assets::skies() {
+                let there = if s.cached() { "there" } else { "not fetched" };
+                println!("{} {} {} {there}", s.mood, s.name, s.licence);
+            }
             for m in assets::models() {
                 let there = m.file().map_or("not fetched", |_| "there");
                 println!("{} {} {} {there}", m.what, m.name, m.licence);
@@ -877,6 +881,11 @@ fn render(path: &str, args: &[String]) -> ExitCode {
     let all = bimowl_render::assets::all();
     let missing = all.iter().filter(|a| !a.cached()).count();
     let models = bimowl_render::assets::models();
+    let skies = bimowl_render::assets::skies();
+    let mood = shot.lens.mood;
+    if skies.iter().any(|s| s.mood == mood && !s.cached()) {
+        println!("note: a plain sky, the one for {mood} is not there\n  hint: bimowl assets fetch");
+    }
     if !p.site.trees.is_empty() && models.iter().any(|m| m.file().is_none()) {
         println!("note: plain trees, the model is not there\n  hint: bimowl assets fetch");
     }
@@ -926,8 +935,13 @@ fn shots(path: &str) -> ExitCode {
             ),
         };
         println!(
-            "  {:<12} {stand}: eye {x:.1} {y:.1} {z:.1} m, lens {} mm, {w}x{h}{sun}",
-            s.name, c.focal
+            "  {:<12} {stand}: eye {x:.1} {y:.1} {z:.1} m, lens {} mm, {w}x{h}{sun}{}",
+            s.name,
+            c.focal,
+            match c.mood {
+                bimowl_core::model::Mood::Day => String::new(),
+                m => format!(", {m}"),
+            }
         );
     }
     for t in &p.tours {

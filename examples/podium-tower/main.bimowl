@@ -178,3 +178,4 @@ section S2 along 1 offset 2250 from A to H
 site latitude 41.01 longitude 28.98 zone 3
 site ground 12000 at -150 look paving
 shot corner from ne sun 06-21 17:00
+shot evening from ne distance 14000 lens 20 mood dusk

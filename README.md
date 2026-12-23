@@ -73,8 +73,9 @@ bimowl build examples/tower-30 -o tower.ifc     # to link in Revit: docs/REVIT.m
 bimowl build examples/tower-30 --glb tower.glb   # for Twinmotion, D5, Lumion, Blender: docs/RENDERERS.md
 bimowl preview examples/tower-30 -o tower.svg [--level L05 | --site | --shot plaza]
 bimowl render examples/house --shot garden --draft   # picture by Blender (installed separately)
+bimowl render examples/house --shot evening          # `mood dusk` on the shot: evening sky, lamps on, wet ground
 bimowl render examples/house --path tour --draft --estimate       # how long its film would take
-bimowl assets fetch                              # CC0 textures and a tree for render, into ~/.cache/bimowl
+bimowl assets fetch                              # CC0 textures, skies and a tree for render, into ~/.cache/bimowl
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
 bimowl draw examples/office --level L00 --services  # ducts, pipes and trays over the plan in grey
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)

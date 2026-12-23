@@ -71,7 +71,7 @@ site latitude 41.0 longitude 29.0 zone 3    # for the sun
 site street south width 10000
 site neighbour west gap 3000 size 12000x15000 height 9000
 site trees south every 8000 height 7000 gap 2000
-shot street from sw sun 06-21 17:00         # [eye 1600] [lens 28] [size 1920x1080]
+shot street from sw sun 06-21 17:00         # [eye 1600] [lens 28] [size 1920x1080] [mood dusk | overcast]
 shot room in L00/space/living look s        # inside, from the far side of the room
 type slab S20 thickness 200 material concrete
 type wall W20 thickness 200 material masonry

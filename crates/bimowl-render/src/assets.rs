@@ -4,10 +4,12 @@
 //! the project.
 
 use crate::{Scratch, blender, cache};
+use bimowl_core::model::Mood;
 use std::path::{Path, PathBuf};
 
 const LIST: &str = include_str!("../../../assets/looks.txt");
 const MODELS: &str = include_str!("../../../assets/models.txt");
+const SKIES: &str = include_str!("../../../assets/skies.txt");
 const FETCH: &str = include_str!("fetch.py");
 
 /// One line of assets/looks.txt.
@@ -105,12 +107,58 @@ pub fn models() -> Vec<Model> {
     out
 }
 
+/// A picture of the whole sky, from assets/skies.txt.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Sky {
+    pub mood: Mood,
+    pub name: &'static str,
+    /// Degrees from its left edge to its brightest part.
+    pub glow: f64,
+    pub licence: &'static str,
+    pub sha256: &'static str,
+    pub source: &'static str,
+}
+
+impl Sky {
+    pub fn file(&self) -> Option<PathBuf> {
+        let name = format!("{}-{}.hdr", self.name, self.sha256.get(..8)?);
+        Some(cache()?.join("assets").join(name))
+    }
+
+    pub fn cached(&self) -> bool {
+        self.file().is_some_and(|f| f.is_file())
+    }
+}
+
+pub fn skies() -> Vec<Sky> {
+    let lines = SKIES.lines().filter(|l| !l.starts_with('#'));
+    lines
+        .filter_map(|l| {
+            let w: Vec<&str> = l.split_whitespace().collect();
+            let [mood, name, glow, licence, sha256, source] = w[..] else {
+                return None;
+            };
+            Some(Sky {
+                mood: Mood::parse(mood)?,
+                name,
+                glow: glow.parse().ok()?,
+                licence,
+                sha256,
+                source,
+            })
+        })
+        .collect()
+}
+
 /// Downloads what is not in the cache; how many files that were.
 pub fn fetch(program: &Path) -> Result<usize, String> {
     const HOME: &str = "no home folder for the cache";
     let mut wanted: Vec<([&str; 2], PathBuf)> = Vec::new();
     for a in all() {
         wanted.push(([a.sha256, a.source], a.file().ok_or(HOME)?));
+    }
+    for s in skies() {
+        wanted.push(([s.sha256, s.source], s.file().ok_or(HOME)?));
     }
     for m in models() {
         let to = m.paths().ok_or(HOME)?;
@@ -146,6 +194,17 @@ mod tests {
                 "{a:?}"
             );
             assert!(a.size.0 >= 100.0 && a.size.1 >= 100.0, "{a:?}");
+        }
+    }
+
+    #[test]
+    fn every_mood_but_the_day_has_a_free_sky() {
+        let s = skies();
+        let moods: Vec<Mood> = s.iter().map(|s| s.mood).collect();
+        assert_eq!(moods, Mood::ALL[1..]);
+        for s in s {
+            assert_eq!((s.licence, s.sha256.len()), ("CC0-1.0", 64), "{s:?}");
+            assert!(s.source.starts_with("https://") && (0.0..360.0).contains(&s.glow));
         }
     }
 

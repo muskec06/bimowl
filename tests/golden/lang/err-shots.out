@@ -3,6 +3,7 @@
 3:1 shot c at B/2+(500,0) level L00 look ne eye 1500 lens 18 size 1920x1080
 10:1 path p through a, b seconds 20
 12:1 site latitude 41 longitude 29 north 10 zone 3
+13:1 shot j from s eye 1700 lens 28 mood dusk size 1920x1080
 --- diagnostics
 err-shots.bimowl:4:13 error E0032 "up" is not a direction
   hint: directions: n, ne, e, se, s, sw, w, nw
@@ -13,7 +14,10 @@ err-shots.bimowl:6:22 error E0032 expected a day after the month
 err-shots.bimowl:7:8 error E0011 expected `from`, `in` or `at`, found "look"
   hint: shot <name> from sw, or in L03/space/flat-1.living look s, or at C/2 level L00 look e
 err-shots.bimowl:8:33 error E0011 expected a clause of the shot, found "distance"
-  hint: clauses: eye, lens, sun, size
+  hint: clauses: eye, lens, sun, mood, size
 err-shots.bimowl:9:20 error E0032 size 10x10: 16 to 8192 pixels each way
 err-shots.bimowl:11:8 error E0011 expected `through`, found "a"
   hint: e.g. path tour through street, hall seconds 20
+err-shots.bimowl:14:20 error E0032 unknown mood `night`
+  hint: moods: day, dusk, overcast
+err-shots.bimowl:15:35 error E0011 expected a mood, found end of line

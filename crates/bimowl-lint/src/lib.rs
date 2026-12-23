@@ -33,7 +33,7 @@
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
-    Arc, Edge, ElementData, Kind, Mm, Opening, OpeningHost, Point2, Project, Section, Track,
+    Arc, Edge, ElementData, Kind, Mm, Mood, Opening, OpeningHost, Point2, Project, Section, Track,
 };
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Prism, Profile, Slope, outward, parking, shots};
@@ -748,7 +748,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             let msg = format!("{} does not show the building", shot.name);
             warn(i, "W0512", msg, "turn it with `look`");
         }
-        if c.sun.is_some_and(|s| s.altitude <= 0.0) {
+        if c.mood == Mood::Day && c.sun.is_some_and(|s| s.altitude <= 0.0) {
             let msg = format!("the sun is below the horizon in {}", shot.name);
             warn(i, "W0513", msg, "pick another time after `sun`");
         }

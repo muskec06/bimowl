@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02a-mood-light
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/02c-furniture
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-11-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -31,7 +31,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-rooms-with-doors](steps/phase-12/01-rooms-with-doors.md) | done | be0cae9 |
-| [02a-mood-light](steps/phase-12/02a-mood-light.md) | pending | |
+| [02a-mood-light](steps/phase-12/02a-mood-light.md) | done | PLACEHOLDER |
 | [02c-furniture](steps/phase-12/02c-furniture.md) | pending | |
 | [02d-use-checks](steps/phase-12/02d-use-checks.md) | pending | |
 | [02e-coloured-plans](steps/phase-12/02e-coloured-plans.md) | pending | |
@@ -53,6 +53,13 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
+### phase-12/02a-mood-light — done (PLACEHOLDER)
+- What exists: `Mood` in core shot.rs, `mood day|dusk|overcast` on a `shot`; assets/skies.txt (2 skies); bimowl-render `lamps::lamps(p, g)`, `light(mood, inside)`; render.py `edge`, `rained`, `hang`, photographed sky; examples podium-tower and house have a shot `evening`
+- Next step will use: `lamps::Lamp{at,small,warm}` hangs in every room; job.json `lamps`, `edges`, `skies`; a room is a space up to 60 m2
+- Run: `bimowl assets fetch && bimowl render examples/podium-tower --shot evening --draft`
+- Decision: D-115 (skies from Poly Haven, lamps only in the picture, no random seed)
+- Open: puddles only within 60 m of the camera (farther they look like a sea); all lamps are plain squares or bars until 02f; the ground is empty until 02b
+
 ### phase-12/01-rooms-with-doors — done (be0cae9)
 - What exists: crates/bimowl-lint/src/access.rs (`access`, W0539, raster walk per level); doors in residential-6, tower-30, the start of the residential evals, docs/AGENT-PROMPT.md and docs/FORMS.md; 38 of 48 recorded runs pass as before
 - Next step will use: bimowl-render render.py and `shot` lines; nothing of this step
@@ -67,14 +74,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/progress.py`
 - Decision: D-111 order of phase 12
 - Open: ten library crates compile for wasm32-unknown-unknown unchanged (tried, not in CI)
-
-### phase-11/06-services-eval — done (9d56af4)
-- What exists: docs/FORMS.md and `bimowl forms <topic>` (services, site; also MCP); eval task office-services with a reference and 4 live runs; routes: a branch beside a column, shaft lanes per side (`leaves`, `Place::sides`); `check`/`clash` print a clash of a template once `(×N)` and name the `gap` that clears two runs; office with a plant room and runs on L01
-- Next step will use: findings below; `python3 scripts/eval.py office-services --verbose`
-- Run: `bimowl forms services`
-- Decision: D-109 topics outside the card, D-110 branches beside columns
-- Finding: agents can plan services: Haiku 2 of 2, Sonnet 1 of 2 (the other needed 28 calls, 25 allowed; its model is sound). Most calls went on runs that cross; the `gap` hint came after these runs and is not measured yet. No case for more depth (sizing, devices) so far
-- Open: a room without a door is not reported (one passing run shut its plant room and stores); a `through` room that holds the shaft can lead a run along the shaft wall
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

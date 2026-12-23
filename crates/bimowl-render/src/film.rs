@@ -3,7 +3,8 @@
 //! A `path` as an MP4. Every picture is a file of its own in a folder beside the film, so a run
 //! can stop and go on, and several machines can share the work.
 
-use crate::{Quality, SCRIPT, Scratch, blender, frame, job, size, text};
+use crate::lamps::Lamp;
+use crate::{Quality, SCRIPT, Scratch, blender, frame, job, lit, size, text};
 use bimowl_core::model::{Project, Tour};
 use bimowl_geom::Geometry;
 use bimowl_geom::film::{Frame, Piece, film};
@@ -20,6 +21,7 @@ pub struct Plan<'a> {
     pub fps: u32,
     quality: Quality,
     glb: Vec<u8>,
+    lamps: Vec<Lamp>,
     dir: PathBuf,
     out: PathBuf,
 }
@@ -53,7 +55,15 @@ impl<'a> Plan<'a> {
             .iter()
             .map(|f| frame(&f.camera, f.inside, ""))
             .collect();
-        let all = job(p, size(&frames[0].camera, quality), quality, "", &all);
+        let lamps = lit(p, g, frames.iter().map(|f| f.camera.mood));
+        let all = job(
+            p,
+            &lamps,
+            size(&frames[0].camera, quality),
+            quality,
+            "",
+            &all,
+        );
         let key = fnv64(&[&glb, all.as_bytes(), SCRIPT.as_bytes()]) as u32;
         let mut dir = out.as_os_str().to_owned();
         dir.push(format!(".{key:08x}"));
@@ -64,6 +74,7 @@ impl<'a> Plan<'a> {
             fps,
             quality,
             glb,
+            lamps,
             dir: dir.into(),
             out: out.into(),
         })
@@ -111,7 +122,14 @@ impl<'a> Plan<'a> {
                         frame(&f.camera, f.inside, &out.to_string_lossy())
                     })
                     .collect();
-                let job = job(self.p, self.size(), self.quality, &glb, &frames);
+                let job = job(
+                    self.p,
+                    &self.lamps,
+                    self.size(),
+                    self.quality,
+                    &glb,
+                    &frames,
+                );
                 let job = tmp.write("job.json", job.as_bytes())?;
                 let said = blender(program, &tmp.write("render.py", SCRIPT.as_bytes())?, &job)?;
                 let times: Vec<f64> = said
