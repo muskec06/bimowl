@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-mood-light](steps/phase-12/02a-mood-light.md) | done | 8d70c8b |
 | [02c-furniture](steps/phase-12/02c-furniture.md) | done | 40aa3f6 |
 | [02d-use-checks](steps/phase-12/02d-use-checks.md) | done | 684b5ea |
-| [02ea-coloured-plan-drawing](steps/phase-12/02ea-coloured-plan-drawing.md) | done | PLAN02EA |
+| [02ea-coloured-plan-drawing](steps/phase-12/02ea-coloured-plan-drawing.md) | done | 19090f2 |
 | [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | pending | |
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | pending | |
 | [02g-interior-pictures](steps/phase-12/02g-interior-pictures.md) | pending | |
@@ -54,7 +54,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02ea-coloured-plan-drawing — done (PLAN02EA)
+### phase-12/02ea-coloured-plan-drawing — done (19090f2)
 - What exists: draw `colour.rs` (`plan_svg(p, g, level, palette, by)`, `palettes()`, `By`), assets/palettes.txt and rooms.txt; core `Project.language`, `Project.labels` (`language tr`, `label living "Lounge"`)
 - Next step will use: `Sheet` (model to paper) and the groups of the SVG (`floor`, `piece`, `wall`, `name`): the picture replaces what lies under `thin` and `name`
 - Run: `bimowl draw tests/fixtures/flat --level L00 --colour warm -o plan.svg`
