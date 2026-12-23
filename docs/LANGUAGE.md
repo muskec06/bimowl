@@ -157,6 +157,11 @@ and the `sleeve` of its type on each side (mm, 0 if not given); holes that meet 
 preview, sections and IFC have the hole. None is cut where a run ends in a wall or lies along it
 (C0001), in glass walls or in walls `under roof`. `services` lists the lowest clear height per level
 and what makes it, and the holes per wall type, bearing walls first; sections show the runs they cut, each with its type.
+`draw --level L00 --services` puts the runs of a level over its plan in grey, each once with type, size
+and the height of its underside over the level (`SUP 400x150 +2930`); `draw --all` adds one per level with
+runs. In GLB, `preview` and `render` a round run is round and mitred, and a run without a `look` has the
+colour of its medium (air, water, drain, heating, gas, power, data; `look air colour "…"` changes it,
+`look steel` on the type shows the metal).
 IFC has them as duct, pipe and cable carrier segments with an axis, a body, their section and length,
 in one distribution system per medium and shaft.
 

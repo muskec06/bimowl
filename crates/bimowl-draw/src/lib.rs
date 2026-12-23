@@ -9,7 +9,9 @@
 //! lines, the level's slab edges, slab voids and stair steps below the cut are drawn in
 //! projection, plus grid lines with bubbles and space labels.
 
-use bimowl_core::model::{Arc, ElementData, Kind, Mm, OpeningHost, Point2, Project, Track};
+use bimowl_core::model::{
+    Arc, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
+};
 use bimowl_core::resolve::count;
 use bimowl_geom::poly::covers;
 use bimowl_geom::roof::{Face, Pitched};
@@ -32,7 +34,8 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 23] = [
+pub const LAYERS: [&str; 24] = [
+    "A-BGND",
     "S-GRID",
     "S-SLAB-EDGE",
     "A-WALL",
@@ -603,6 +606,33 @@ fn deg(v: Point2) -> f64 {
 
 /// Plan of `level`, cut `cut` mm above its elevation. `None` if there is no such level.
 pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> {
+    drawn(p, g, level, cut, false)
+}
+
+/// Whether ducts, pipes or trays run on `level`.
+pub fn has_runs(p: &Project, level: &str) -> bool {
+    let mut on = p.elements.iter().filter(|e| e.level == level);
+    on.any(|e| e.kind().is_run())
+}
+
+/// The ducts, pipes and trays of `level` over its plan in grey (layer `A-BGND`), each with its
+/// type, size and the height of its underside over the level. `None` if nothing runs there.
+pub fn services(p: &Project, g: &Geometry, level: &str) -> Option<Drawing> {
+    let mut d = drawn(p, g, level, CUT, true).filter(|_| has_runs(p, level))?;
+    d.title = format!("{} services {level}", p.name);
+    d.prims.retain(|x| !matches!(x.shape, Shape::Hatch(..)));
+    for x in &mut d.prims {
+        if !matches!(
+            x.layer,
+            "S-GRID" | "M-DUCT" | "P-PIPE" | "E-TRAY" | "A-ANNO" | "A-DIMS"
+        ) {
+            x.layer = "A-BGND";
+        }
+    }
+    Some(d)
+}
+
+fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Option<Drawing> {
     let lv = p.levels.iter().find(|l| l.name == level)?;
     let z = lv.elevation + cut;
     let mut d = Drawing {
@@ -878,8 +908,50 @@ pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> 
     dimensions(p, (level, lv.elevation), &out, &measured, &mut d);
     let n = svg::scale(&d);
     labels::settle_dims(&mut d, n);
-    annotate(p, &on, &cut_walls, &ups, n, &mut d);
+    if services {
+        for (i, it) in on.iter().filter(|(_, it)| it.kind.is_run()) {
+            run(p, *i, it, &mut d);
+        }
+    }
+    annotate(p, &on, &cut_walls, (&ups, services), n, &mut d);
     Some(d)
+}
+
+/// A run from above: its outline without the seams of its pieces, a round one with its centre line.
+fn run(p: &Project, i: usize, it: &Item, d: &mut Drawing) {
+    let ElementData::Run(r) = &p.elements[i].data else {
+        return;
+    };
+    let Some(layer) = section::line_layer(it.kind) else {
+        return;
+    };
+    let id = it.id.to_string();
+    let rings: Vec<Vec<Point2>> = (it.solids.iter())
+        .filter_map(|s| outline(&s.profile))
+        .map(<[Point2]>::to_vec)
+        .collect();
+    for (a, b) in merged_outline(&rings) {
+        d.push(layer, Some(&id), Shape::Line(a, b));
+    }
+    if !it.tubes.is_empty() {
+        for l in bimowl_geom::runs::lines(p, r) {
+            d.push(layer, Some(&id), Shape::Line(l.a, l.b));
+        }
+    }
+}
+
+/// `SUP 400x150 +2610`: type, size and underside over the level in mm.
+fn run_text(p: &Project, i: usize, it: &Item) -> Option<String> {
+    let ElementData::Run(r) = &p.elements[i].data else {
+        return None;
+    };
+    let size = match p.types.run.get(&(r.kind, r.run_type.clone()))?.section {
+        Section::Rect { width, depth } => format!("{width:.0}x{depth:.0}"),
+        Section::Circle { diameter } => format!("\u{d8}{diameter:.0}"),
+    };
+    let floor = p.level(&p.elements[i].level)?.elevation;
+    let foot = it.solids.first()?.z0 - floor;
+    Some(format!("{} {size} {foot:+.0}", r.run_type))
 }
 
 /// A roof from below: its edge, its ridges and hips, and an arrow down each face.
@@ -938,7 +1010,7 @@ fn annotate(
     p: &Project,
     on: &[(usize, &Item)],
     cut_walls: &[Vec<Point2>],
-    ups: &[Way],
+    (ups, services): (&[Way], bool),
     n: f64,
     d: &mut Drawing,
 ) {
@@ -1153,6 +1225,10 @@ fn annotate(
         let at = at[field.take(&places, margin)];
         d.push("A-ANNO", None, Shape::Text(at, h, text));
     }
+    if services {
+        run_tags(p, on, (&mut field, n), d);
+        return;
+    }
     // the radius of each circle that walls, floors or holes follow, once
     let mut told: Vec<(Point2, f64)> = Vec::new();
     for (i, it) in on {
@@ -1254,6 +1330,50 @@ fn annotate(
             Some(&it.id.to_string()),
             Shape::Text(at, h, ty.clone()),
         );
+    }
+}
+
+/// What each run is, once: on its longest piece where that is wide enough, or beside one.
+fn run_tags(p: &Project, on: &[(usize, &Item)], (field, n): (&mut Field, f64), d: &mut Drawing) {
+    let h = TEXT * 0.7;
+    let s = svg::text_size(h, n) * n;
+    for (i, it) in on.iter().filter(|(_, it)| it.kind.is_run()) {
+        let (Some(text), Some(layer)) = (run_text(p, *i, it), section::line_layer(it.kind)) else {
+            continue;
+        };
+        let mut pieces: Vec<Frame> = (it.solids.iter())
+            .filter_map(|x| outline(&x.profile).and_then(Frame::of))
+            .collect();
+        let long = |f: &Frame| f.u.1 - f.u.0;
+        pieces.sort_by(|a, b| long(b).total_cmp(&long(a)));
+        let zero = Point2::new(0.0, 0.0);
+        let b = labels::text_box(zero, h, &text, n);
+        let (w, t) = ((b.2 - b.0) / 2.0, (b.3 - b.1) / 2.0);
+        let mut at: Vec<(Point2, f64)> = Vec::new();
+        for (k, f) in pieces.iter().take(4).enumerate() {
+            let mid = (f.v.0 + f.v.1) / 2.0;
+            // half the label across the piece
+            let half = w * f.n.x.abs() + t * f.n.y.abs();
+            let beside = (f.v.1 - f.v.0) / 2.0 + half + 0.4 * s;
+            for share in [0.5, 0.35, 0.65, 0.2, 0.8] {
+                let u = f.u.0 + long(f) * share;
+                let own = 2.0 * k as f64 + 4.0 * f64::abs(share - 0.5);
+                at.push((f.at(u, mid), own));
+                for (side, more) in [(1.0, 0.0), (-1.0, 0.1), (1.0, 1.5), (-1.0, 1.6)] {
+                    let off = side * (beside + f64::floor(more) * s);
+                    at.push((f.at(u, mid + off), own + 1.0 + 2.0 * more));
+                }
+            }
+        }
+        if at.is_empty() {
+            continue;
+        }
+        let places: Vec<_> = at
+            .iter()
+            .map(|(c, own)| (vec![labels::text_box(*c, h, &text, n)], *own))
+            .collect();
+        let c = at[field.take(&places, 0.0)].0;
+        d.push(layer, Some(&it.id.to_string()), Shape::Text(c, h, text));
     }
 }
 

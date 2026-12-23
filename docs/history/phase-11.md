@@ -39,3 +39,10 @@
 - Run: `bimowl services examples/office`
 - Decision: D-104 beams do not count for the clear height; `check` itself tells about runs
 - Open: runs do not cut the walls they pass until 04b; plans show no runs until 05; a round run is judged as the box around it
+
+### phase-11/04b-wall-openings — done (d648758)
+- What exists: bimowl-geom `passes` (`Geometry.passes: Vec<Pass {wall, runs, bodies}>`, bodies also in `Item.voids` of the wall), `sleeve` of run types, `Run.shaft`, holes per wall type in `services [--json]` (`holes(p, g)`), W0535 from the passes, IFC `IfcOpeningElement` with ObjectType SLEEVE (cut by our import, no element there)
+- Next step will use: `Geometry.passes`, `Run`, the empty `ElementData::Run` arm in bimowl-ifc elements.rs, the exemption in scripts/ifc-roundtrip.py
+- Run: `bimowl services examples/office`
+- Decision: D-105 holes are derived, size is the run plus the author's `sleeve`
+- Open: no hole in glass walls, in walls `under roof`, or where a run ends inside a wall; the hole of a round pipe is square

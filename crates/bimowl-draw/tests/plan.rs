@@ -353,3 +353,33 @@ fn a_section_cuts_and_names_runs() {
         .collect();
     assert_eq!(names, ["SUP", "EXT"]);
 }
+
+#[test]
+fn services_lie_over_a_grey_plan() {
+    let (p, g) = load("office");
+    let d = bimowl_draw::services(&p, &g, "L00").unwrap();
+    let text = dump(&d);
+    for want in [
+        "M-DUCT text",
+        " SUP 400x150 +2930 [L00/duct/supply]",
+        " EXT 300x150 +2760 [L00/duct/extract]",
+        " T20 200x60 +2782 [L00/tray/power]",
+        "A-BGND line",
+    ] {
+        assert!(text.contains(want), "{want} missing in\n{text}");
+    }
+    let known = ["A-BGND", "S-GRID", "M-DUCT", "E-TRAY", "A-ANNO", "A-DIMS"];
+    assert!(d.prims.iter().all(|x| known.contains(&x.layer)));
+    assert!(!d.prims.iter().any(|x| matches!(x.shape, Shape::Hatch(..))));
+    // the duct meets itself at its branches without seams: no line of it twice, none inside
+    let inside = "M-DUCT line";
+    let mut lines: Vec<&str> = text.lines().filter(|l| l.starts_with(inside)).collect();
+    let n = lines.len();
+    lines.sort_unstable();
+    lines.dedup();
+    assert_eq!(lines.len(), n);
+    assert_eq!(bimowl_draw::labels::collisions(&d), Vec::<String>::new());
+    // the plan itself does not show them, and a level without any has no such drawing
+    assert!(!dump(&plan(&p, &g, "L00", CUT).unwrap()).contains("M-DUCT"));
+    assert!(bimowl_draw::services(&p, &g, "L01").is_none());
+}

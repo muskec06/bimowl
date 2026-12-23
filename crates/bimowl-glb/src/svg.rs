@@ -81,10 +81,57 @@ fn top(so: &Solid) -> (f64, f64, f64) {
     (-S2 * d * (2.0 * k + 1.0), -S6 * k, -z * (2.0 * k + 1.0))
 }
 
+type Corners = Vec<(Point2, f64)>;
+
+/// The faces of a prism on its side that are turned to the viewer.
+fn lying(so: &Solid, part: usize, out: &mut Vec<Face>) {
+    let ring = &so.outer;
+    let [down, up] = so.caps();
+    let mut all: Vec<([f64; 3], Corners)> = vec![
+        (down, ring.iter().map(|q| so.low(*q)).collect()),
+        (up, ring.iter().map(|q| so.high(*q)).collect()),
+    ];
+    for i in 0..ring.len() {
+        let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+        all.push((
+            so.side(a, b),
+            vec![so.low(a), so.low(b), so.high(b), so.high(a)],
+        ));
+    }
+    for ([nx, ny, nz], corners) in all {
+        let m = nx + ny - nz;
+        if m >= -1e-9 {
+            continue;
+        }
+        let k = corners.len() as f64;
+        let mid = corners.iter().fold((Point2::default(), 0.0), |c, q| {
+            let at = Point2::new(c.0.x + q.0.x / k, c.0.y + q.0.y / k);
+            (at, c.1 + q.1 / k)
+        });
+        let (a, z) = corners[0];
+        out.push(Face {
+            rings: vec![corners.iter().map(|q| screen(q.0, q.1)).collect()],
+            depth: depth(mid.0, mid.1),
+            plane: (
+                -1.5 * S2 * (nx - ny) / m,
+                S6 * (((nx + ny) / 2.0 + nz) / m),
+                3.0 * (nx * a.x + ny * a.y + nz * z) / m,
+            ),
+            inverse: false,
+            shade: 0.72 * nx * nx + 0.86 * ny * ny + if nz > 0.0 { 1.0 } else { 0.6 } * nz * nz,
+            part,
+        });
+    }
+}
+
 fn faces(s: &Shape) -> Vec<Face> {
     let mut out = Vec::new();
     let parts = s.parts.iter().enumerate();
     for (part, so) in parts.flat_map(|(i, p)| p.1.iter().map(move |so| (i, so))) {
+        if so.laid.is_some() {
+            lying(so, part, &mut out);
+            continue;
+        }
         let cap: Vec<Vec<(f64, f64)>> = std::iter::once(&so.outer)
             .chain(&so.holes)
             .map(|r| {
@@ -756,6 +803,7 @@ mod tests {
             lean: None,
             shift: at(300.0, -1500.0),
             level_foot: false,
+            laid: None,
         };
         let s = Shape {
             id: bimowl_core::model::ElementId::new("L00", bimowl_core::model::Kind::Column, "c"),
@@ -792,6 +840,7 @@ mod tests {
             lean: Some((at(1e3, 2e3), at(0.15, -0.05))),
             shift: Point2::default(),
             level_foot: false,
+            laid: None,
         };
         let (a, b, c) = top(&so);
         for q in &so.outer {

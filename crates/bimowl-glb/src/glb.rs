@@ -197,12 +197,23 @@ impl Mesh {
     fn add_solid(&mut self, s: &super::Solid) {
         let base = |m: &Mesh| m.pos.len() as u32;
         let (o, z0) = self.origin;
+        // the image on a lying prism is measured on it as if it stood
+        let stands = super::Solid {
+            laid: None,
+            ..s.clone()
+        };
+        let from = s.laid.map_or(self.origin, |_| (Point2::default(), 0.0));
         let at = |p: Point2, up: bool| {
             let (p, z) = if up { s.high(p) } else { s.low(p) };
             gl(Point2::new(p.x - o.x, p.y - o.y), z - z0)
         };
         // caps
         for up in [true, false] {
+            // a mitre is longer than the section
+            let wide = match (s.laid, s.lean) {
+                (Some(_), Some((_, g))) if up => g.x.hypot(1.0),
+                _ => 1.0,
+            };
             for t in triangulate(&s.outer, &s.holes) {
                 let b = base(self);
                 let tri = if up {
@@ -213,7 +224,8 @@ impl Mesh {
                 for p in tri {
                     self.pos.push(at(p, up));
                     // seen from above north is up; from below too
-                    self.uv.push(metres(p.x - o.x, p.y - o.y));
+                    self.uv
+                        .push(metres((p.x - from.0.x) * wide, p.y - from.0.y));
                 }
                 self.idx.extend([b, b + 1, b + 2]);
             }
@@ -233,9 +245,13 @@ impl Mesh {
                 let l = dist2(a, c).sqrt().max(1e-9);
                 let (dx, dy) = ((c.x - a.x) / l, (c.y - a.y) / l);
                 for (p, up) in [(a, false), (c, false), (c, true), (a, true)] {
-                    let z = if up { s.high(p).1 } else { s.low(p).1 };
-                    let u = (p.x - o.x) * dx + (p.y - o.y) * dy;
-                    self.uv.push(metres(u, z - z0));
+                    let z = if up {
+                        stands.high(p).1
+                    } else {
+                        stands.low(p).1
+                    };
+                    let u = (p.x - from.0.x) * dx + (p.y - from.0.y) * dy;
+                    self.uv.push(metres(u, z - from.1));
                 }
                 self.idx.extend([b, b + 1, b + 2, b, b + 2, b + 3]);
             }
@@ -287,11 +303,8 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
         let corner = s.parts.iter().flat_map(|p| &p.1).fold(
             (Point2::new(f64::MAX, f64::MAX), f64::MAX),
             |(c, z), so| {
-                let c = so
-                    .outer
-                    .iter()
-                    .fold(c, |c, q| Point2::new(c.x.min(q.x), c.y.min(q.y)));
-                (c, z.min(so.z0))
+                let (q, low) = so.corner();
+                (Point2::new(c.x.min(q.x), c.y.min(q.y)), z.min(low))
             },
         );
         let mut parts: Vec<(usize, Mesh)> = Vec::new();
@@ -495,6 +508,46 @@ mod tests {
         assert!(
             json.contains("\"mesh\":0,\"translation\":[5.8,0,0.2]"),
             "{json}"
+        );
+    }
+
+    /// A pipe of three pieces has the volume of its centre line, whichever way it bends, and its
+    /// faces look outwards; it wears what is in it.
+    #[test]
+    fn a_round_run_is_round_and_mitred() {
+        let src = "grid x A..B every 9000\ngrid y 1..2 every 9000\n\
+                   level L at 0 use t\nlevel M at 3000 use u\n\
+                   type slab S thickness 200 material concrete\n\
+                   type pipe P diameter 200 medium drain material plastic\n\
+                   template u\n  slab S within A/1 .. B/2\n\
+                   template t\n  pipe P from A/1+(1000,1000) to A/1+(5000,1000) to A/1+(5000,4000) \
+                   to A/1+(8000,7000) under slab as p\n";
+        let l = MemLoader([("t.bimowl".to_string(), src.to_string())].into());
+        let (p, d) = load("t.bimowl", &l);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = bimowl_geom::build(&p);
+        let all = crate::shapes(&g, Some("L"), true);
+        let (look, solids) = &all[0].parts[0];
+        assert_eq!((look.as_str(), solids.len()), ("drain", 4));
+        let mut m = Mesh::default();
+        solids.iter().for_each(|s| m.add_solid(s));
+        let v = |i: u32| m.pos[i as usize].map(f64::from);
+        let six: f64 = (m.idx.chunks(3).map(|t| [v(t[0]), v(t[1]), v(t[2])]))
+            .map(|[a, b, c]| {
+                a[0] * (b[1] * c[2] - b[2] * c[1])
+                    + a[1] * (b[2] * c[0] - b[0] * c[2])
+                    + a[2] * (b[0] * c[1] - b[1] * c[0])
+            })
+            .sum();
+        // 24 sides, 0.1 m to the corners
+        let area = 12.0 * 0.01 * (std::f64::consts::TAU / 24.0).sin();
+        let length = 7.0 + 3.0 * std::f64::consts::SQRT_2;
+        assert!((six / 6.0 / area / length - 1.0).abs() < 1e-3, "{six}");
+        let height = m.pos.iter().map(|q| q[1]);
+        let (lo, hi) = height.fold((f32::MAX, f32::MIN), |(a, b), y| (a.min(y), b.max(y)));
+        assert!(
+            (lo - 2.55).abs() < 1e-3 && (hi - 2.75).abs() < 1e-3,
+            "{lo} {hi}"
         );
     }
 

@@ -318,6 +318,11 @@ const TOOLS: &[Tool] = &[
                 "Level to draw, e.g. L01 (or all: true)",
                 false,
             ),
+            switch(
+                "services",
+                "--services",
+                "With level: its ducts, pipes and trays over the plan in grey",
+            ),
             opt(
                 "section",
                 "--section",

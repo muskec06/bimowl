@@ -53,9 +53,9 @@ function readBack(bytes, model) {
         const [s, t] = [minus(uv[b], uv[a]), minus(uv[c], uv[a])];
         const [face, image] = [Math.hypot(...n) / 2, Math.abs(s[0] * t[1] - s[1] * t[0]) / 2];
         // an image keeps its size on level and upright faces; on others it is seen from above or
-        // from the front
+        // from the front, or lies on it in its own size (round runs)
         const off = (want) => Math.abs(image - want) > 1e-3 * face + 1e-4;
-        if (off(Math.abs(n[1]) / 2) && off(Math.hypot(n[0], n[2]) / 2)) stretched += 1;
+        if (off(Math.abs(n[1]) / 2) && off(Math.hypot(n[0], n[2]) / 2) && off(face)) stretched += 1;
       }
     }
     return sum;

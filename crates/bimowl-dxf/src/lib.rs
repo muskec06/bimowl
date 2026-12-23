@@ -21,6 +21,7 @@ pub use lisp::lisp;
 fn layer_style(layer: &str) -> (u8, &'static str, i32) {
     match layer {
         "S-GRID" => (1, "CENTER", 13),
+        "A-BGND" => (9, "Continuous", 13),
         "S-SLAB-EDGE" => (8, "DASHED", 18),
         "A-WALL" | "S-COLS" | "S-SLAB" => (7, "Continuous", 50),
         "A-WALL-HATCH" | "S-COLS-HATCH" | "S-SLAB-HATCH" => (8, "Continuous", 13),

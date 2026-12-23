@@ -36,7 +36,7 @@ Commands:
                      level and volume per kind. The commands that only read
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
-  draw <file|dir> (--level L01 | --section S1 | --elevation north [-o file]
+  draw <file|dir> (--level L01 [--services] | --section S1 | --elevation north [-o file]
                   | --all [-o dir]) [--dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
@@ -46,7 +46,9 @@ Commands:
                      Converter or LibreDWG). --lisp: an AutoLISP file whose
                      command BIMOWL draws it into the open AutoCAD drawing and
                      replaces it on the next run. --all:
-                     every plan, section and elevation.
+                     every plan, section and elevation. --services: the ducts,
+                     pipes and trays of the level over its plan in grey (--all
+                     has it for each level with any).
   qto <file|dir> [--by type|level|element|use|layer] [--json]
   facade <file|dir> [--json]            outer walls by side and type: area, share of glass, cladding
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
@@ -203,7 +205,12 @@ fn main() -> ExitCode {
                 flag(&args, "--elevation"),
                 args.iter().any(|a| a == "--all"),
             ) {
-                (Some(l), None, None, false) => Some(View::Plan(l.to_string())),
+                (Some(l), None, None, false) => {
+                    Some(match args.iter().any(|a| a == "--services") {
+                        true => View::Services(l.to_string()),
+                        false => View::Plan(l.to_string()),
+                    })
+                }
                 (None, Some(s), None, false) => Some(View::Section(s.to_string())),
                 (None, None, Some(e), false) => Some(View::Elevation(e.to_string())),
                 (None, None, None, true) => Some(View::All),
@@ -222,7 +229,7 @@ fn main() -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L>, --section <S>, --elevation <north|south|east|west> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services], --section <S>, --elevation <north|south|east|west> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -2519,6 +2526,7 @@ fn import(path: &str, stats: bool) -> ExitCode {
 /// What `bimowl draw` writes.
 enum View {
     Plan(String),
+    Services(String),
     Section(String),
     Elevation(String),
     /// Every level plan, every declared section and the four elevations.
@@ -2579,15 +2587,21 @@ fn draw(
         return ExitCode::from(1);
     };
     let all = matches!(view, View::All);
-    // (name, kind): 0 plan, 1 section, 2 elevation
+    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services
+    let served = |p: &bimowl_core::model::Project| -> Vec<String> {
+        let all = p.levels.iter().map(|l| l.name.clone());
+        all.filter(|l| bimowl_draw::has_runs(p, l)).collect()
+    };
     let jobs: Vec<(String, u8)> = match view {
         View::Plan(l) => vec![(l, 0)],
+        View::Services(l) => vec![(l, 3)],
         View::Section(s) => vec![(s, 1)],
         View::Elevation(e) => vec![(e, 2)],
         View::All => p
             .levels
             .iter()
             .map(|l| (l.name.clone(), 0))
+            .chain(served(&p).into_iter().map(|l| (l, 3)))
             .chain(p.sections.iter().map(|s| (s.name.clone(), 1)))
             .chain(Look::ALL.iter().map(|l| (l.name().to_string(), 2)))
             .collect(),
@@ -2599,9 +2613,18 @@ fn draw(
         let drawing = match kind {
             1 => bimowl_draw::section::section(&p, &g, name),
             2 => Look::parse(name).and_then(|l| bimowl_draw::section::elevation(&p, &g, l)),
+            3 => bimowl_draw::services(&p, &g, name),
             _ => bimowl_draw::plan(&p, &g, name, bimowl_draw::CUT),
         };
         let Some(d) = drawing else {
+            if matches!(kind, 3) && p.level(name).is_some() {
+                let hint = match served(&p).join(", ") {
+                    s if s.is_empty() => "add one: duct SUP from shaft … through …".to_string(),
+                    s => format!("levels with some: {s}"),
+                };
+                println!("bimowl draw: no ducts, pipes or trays on \"{name}\"\n  hint: {hint}");
+                return ExitCode::from(1);
+            }
             let (what, known): (&str, Vec<&str>) = match kind {
                 1 => (
                     "section",
@@ -2617,6 +2640,10 @@ fn draw(
             };
             println!("bimowl draw: no {what} \"{name}\"\n  hint: {what}s: {known}");
             return ExitCode::from(1);
+        };
+        let name = match kind {
+            3 => &format!("{name}-services"),
+            _ => name,
         };
         let file = match (out, all) {
             (Some(o), false) => o.to_string(),

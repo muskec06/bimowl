@@ -321,6 +321,14 @@ impl Finish {
             "wool" => ([222, 206, 140], 1.0, 0.0, 1.0),
             "eps" | "xps" => ([232, 236, 240], 0.9, 0.0, 1.0),
             "membrane" => ([60, 62, 66], 0.8, 0.0, 1.0),
+            // what runs in ducts, pipes and trays, told apart by colour
+            "air" => ([86, 140, 196], 0.45, 0.3, 1.0),
+            "water" => ([46, 150, 170], 0.4, 0.0, 1.0),
+            "drain" => ([142, 104, 74], 0.5, 0.0, 1.0),
+            "heating" => ([196, 74, 60], 0.4, 0.0, 1.0),
+            "gas" => ([222, 190, 62], 0.4, 0.0, 1.0),
+            "power" => ([222, 132, 48], 0.45, 0.3, 1.0),
+            "data" => ([132, 96, 168], 0.45, 0.3, 1.0),
             _ => return None,
         };
         let pattern = match word {
@@ -370,6 +378,11 @@ pub struct Types {
 }
 
 impl Types {
+    /// Whether a word has a look: declared or built in.
+    pub fn shows(&self, word: &str) -> bool {
+        self.looks.contains_key(word) || Finish::built_in(word).is_some()
+    }
+
     /// Whether a panel of this look or material is glass: one sees through.
     pub fn glass(&self, word: &str) -> bool {
         match self.looks.get(word) {

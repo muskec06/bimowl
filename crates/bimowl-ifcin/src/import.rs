@@ -640,6 +640,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             slope: None,
             rake: None,
             pitched: None,
+            tubes: Vec::new(),
             arcs: Vec::new(),
             id: ElementId::new(&element.level, kind, &element.name),
             kind,

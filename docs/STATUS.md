@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-11/05b-services-drawings
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-11/06-services-eval
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-11-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 
@@ -38,11 +38,18 @@ Rules: CLAUDE.md → "Session routine".
 | [04b-wall-openings](steps/phase-11/04b-wall-openings.md) | done | d648758 |
 | [05a-services-ifc](steps/phase-11/05a-services-ifc.md) | done | 3bc401b |
 | [05c-members-that-fit](steps/phase-11/05c-members-that-fit.md) | done | 64b4c49 |
-| [05b-services-drawings](steps/phase-11/05b-services-drawings.md) | pending | |
+| [05b-services-drawings](steps/phase-11/05b-services-drawings.md) | done | PENDINGHASH |
 | [06-services-eval](steps/phase-11/06-services-eval.md) | pending | |
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-11/05b-services-drawings — done (PENDINGHASH)
+- What exists: bimowl-draw `services(p, g, level)` and `has_runs`, layer A-BGND, `draw --level L --services` (also in `--all` and the MCP tool); bimowl-geom `Item.tubes` (`Tube` with a mitre), bimowl-glb `Solid.laid` (a prism on its side); medium words are built-in looks
+- Next step will use: `services` command, `draw --services`, evals/tasks format, docs/AGENT-PROMPT.md (full: trim first)
+- Run: `bimowl draw examples/office --level L00 --services`
+- Decision: D-108 services on a sheet of their own, colour by medium
+- Open: holes in walls are not marked on the sheet; round runs of an imported IFC show as boxes; bends of rectangular ducts are square corners; tees of round ducts are not cut to each other
 
 ### phase-11/05c-members-that-fit — done (64b4c49)
 - What exists: bimowl-lint `fit` (W0536 to W0538), `Floors::open` in bimowl-geom (sees out past the walls) for the outside of walls over a terrace; savoye fixture on one slab, office outer wall 350 (wool 120) flush with its columns
@@ -57,13 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/ifc-validate.py tests/fixtures/runs`
 - Decision: D-106 one segment per run, systems per medium and shaft; staged pictures ("mood") are in the phase 12 plan step
 - Open: segments of foreign files stay W0602; no ports or fittings; not opened in Revit
-
-### phase-11/04b-wall-openings — done (d648758)
-- What exists: bimowl-geom `passes` (`Geometry.passes: Vec<Pass {wall, runs, bodies}>`, bodies also in `Item.voids` of the wall), `sleeve` of run types, `Run.shaft`, holes per wall type in `services [--json]` (`holes(p, g)`), W0535 from the passes, IFC `IfcOpeningElement` with ObjectType SLEEVE (cut by our import, no element there)
-- Next step will use: `Geometry.passes`, `Run`, the empty `ElementData::Run` arm in bimowl-ifc elements.rs, the exemption in scripts/ifc-roundtrip.py
-- Run: `bimowl services examples/office`
-- Decision: D-105 holes are derived, size is the run plus the author's `sleeve`
-- Open: no hole in glass walls, in walls `under roof`, or where a run ends inside a wall; the hole of a round pipe is square
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

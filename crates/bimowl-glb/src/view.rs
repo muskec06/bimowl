@@ -70,22 +70,9 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
                 let mut add = |rings: Vec<Vec<P3>>, n: P3| {
                     out.extend(face(rings, n, part, c).map(|f| (i, f)));
                 };
-                let n = match so.lean {
-                    Some((_, g)) => {
-                        let l = (g.x * g.x + g.y * g.y + 1.0).sqrt();
-                        [-g.x / l, -g.y / l, 1.0 / l]
-                    }
-                    None => [0.0, 0.0, 1.0],
-                };
-                add(flat(true), n);
-                add(
-                    flat(false),
-                    if so.level_foot {
-                        [0.0, 0.0, -1.0]
-                    } else {
-                        n.map(|v| -v)
-                    },
-                );
+                let [down, up] = so.caps();
+                add(flat(true), up);
+                add(flat(false), down);
                 let holes = so.holes.iter().map(|h| (h, -1.0));
                 for (ring, sign) in std::iter::once((&so.outer, 1.0)).chain(holes) {
                     for k in 0..ring.len() {

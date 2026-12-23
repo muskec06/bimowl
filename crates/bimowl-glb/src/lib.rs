@@ -13,11 +13,13 @@ mod view;
 
 use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
 use bimowl_geom::roof::{Face, Foot};
-use bimowl_geom::{Geometry, Item, Part, Prism, Profile};
+use bimowl_geom::{Geometry, Item, Part, Prism, Profile, Tube};
 use std::collections::HashSet;
 
 /// Half the thickness of the sheet behind the panes of a curtain wall seen from afar.
 const SHEET: Mm = 3.0;
+/// How far the top of a beam is under that of its floor in a picture.
+const UNDER: Mm = 0.5;
 /// Segments used for round columns.
 pub const CIRCLE_SEGMENTS: usize = 24;
 
@@ -35,6 +37,29 @@ pub struct Solid {
     pub shift: Point2,
     /// Only the upper face leans.
     pub level_foot: bool,
+    /// Laid down: all of the above is then to the left of a way (x), up (y) and along it (z).
+    pub laid: Option<Laid>,
+}
+
+/// Where a lying prism has its foot, and which way it goes from there.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Laid {
+    pub at: Point2,
+    pub z: Mm,
+    pub way: Point2,
+}
+
+impl Laid {
+    fn point(&self, q: Point2, s: Mm) -> (Point2, Mm) {
+        let (w, a) = (self.way, self.at);
+        let (x, y) = (a.x + w.x * s - w.y * q.x, a.y + w.y * s + w.x * q.x);
+        (Point2::new(x, y), self.z + q.y)
+    }
+
+    fn turn(&self, [x, y, z]: [f64; 3]) -> [f64; 3] {
+        let w = self.way;
+        [w.x * z - w.y * x, w.y * z + w.x * x, y]
+    }
 }
 
 impl Solid {
@@ -47,13 +72,54 @@ impl Solid {
     /// The point of the lower face at the corner `q`.
     pub fn low(&self, q: Point2) -> (Point2, Mm) {
         let lift = if self.level_foot { 0.0 } else { self.lift(q) };
-        (q, self.z0 + lift)
+        self.placed(q, self.z0 + lift)
     }
 
     /// The point of the upper face over the corner `q`.
     pub fn high(&self, q: Point2) -> (Point2, Mm) {
         let up = Point2::new(q.x + self.shift.x, q.y + self.shift.y);
-        (up, self.z1 + self.lift(q))
+        self.placed(up, self.z1 + self.lift(q))
+    }
+
+    fn placed(&self, q: Point2, z: Mm) -> (Point2, Mm) {
+        self.laid.map_or((q, z), |l| l.point(q, z))
+    }
+
+    /// Unit normals of the lower and the upper face, outwards.
+    pub fn caps(&self) -> [[f64; 3]; 2] {
+        let up = match self.lean {
+            Some((_, g)) => {
+                let l = (g.x * g.x + g.y * g.y + 1.0).sqrt();
+                [-g.x / l, -g.y / l, 1.0 / l]
+            }
+            None => [0.0, 0.0, 1.0],
+        };
+        let down = match self.level_foot {
+            true => [0.0, 0.0, -1.0],
+            false => up.map(|v| -v),
+        };
+        let turn = |n| self.laid.map_or(n, |l| l.turn(n));
+        [turn(down), turn(up)]
+    }
+
+    /// Lowest corner of the box around it.
+    pub fn corner(&self) -> (Point2, Mm) {
+        let all = self.outer.iter();
+        if self.laid.is_none() {
+            let q = all.fold(Point2::new(f64::MAX, f64::MAX), |c, q| {
+                Point2::new(c.x.min(q.x), c.y.min(q.y))
+            });
+            return (q, self.z0);
+        }
+        all.flat_map(|q| [self.low(*q), self.high(*q)]).fold(
+            (Point2::new(f64::MAX, f64::MAX), f64::MAX),
+            |c, q| {
+                (
+                    Point2::new(c.0.x.min(q.0.x), c.0.y.min(q.0.y)),
+                    c.1.min(q.1),
+                )
+            },
+        )
     }
 
     /// Unit normal of the side from corner `a` on to `b`, outwards on the outer ring.
@@ -62,7 +128,8 @@ impl Solid {
         let (x, y) = ((b.y - a.y) / len, -(b.x - a.x) / len);
         let z = -(x * self.shift.x + y * self.shift.y) / (self.z1 - self.z0).max(1e-9);
         let l = (1.0 + z * z).sqrt();
-        [x / l, y / l, z / l]
+        let n = [x / l, y / l, z / l];
+        self.laid.map_or(n, |t| t.turn(n))
     }
 }
 
@@ -97,6 +164,31 @@ fn solid(p: &Prism) -> Solid {
         lean: None,
         shift: Point2::default(),
         level_foot: false,
+        laid: None,
+    }
+}
+
+/// A round run lies: its section stands up where the tube starts.
+fn tube(t: &Tube) -> Solid {
+    let l = (t.to.x - t.from.x).hypot(t.to.y - t.from.y).max(1e-9);
+    let section = Prism {
+        profile: Profile::Circle {
+            center: Point2::default(),
+            radius: t.radius,
+        },
+        z0: 0.0,
+        z1: l,
+    };
+    Solid {
+        // to the left of the way is where x grows
+        lean: Some((Point2::default(), Point2::new(t.mitre, 0.0))),
+        level_foot: true,
+        laid: Some(Laid {
+            at: t.from,
+            z: t.z,
+            way: Point2::new((t.to.x - t.from.x) / l, (t.to.y - t.from.y) / l),
+        }),
+        ..solid(&section)
     }
 }
 
@@ -178,6 +270,7 @@ fn band_pieces(w: &Prism, p: &[Point2; 4], along: bool, voids: &[Prism]) -> Vec<
             lean: None,
             shift: Point2::default(),
             level_foot: false,
+            laid: None,
         }
     };
     let spans: Vec<(f64, f64, f64, f64)> = voids
@@ -243,6 +336,7 @@ fn under_roof(f: &Face, voids: &[Prism]) -> Vec<Solid> {
             lean: Some((f.at, f.climb)),
             shift: Point2::default(),
             level_foot,
+            laid: None,
         }
     };
     let Foot::Level(z0) = f.foot else {
@@ -430,7 +524,17 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
                 lean: Some((s.line.a, s.lean())),
                 shift: Point2::default(),
                 level_foot: false,
+                laid: None,
             }],
+            // two faces in one plane are black in a picture: a beam ends just under its floor
+            _ if detail && item.kind == Kind::Beam => {
+                let under = |s: &Prism| Solid {
+                    z1: s.z1 - UNDER,
+                    ..solid(s)
+                };
+                item.solids.iter().map(under).collect()
+            }
+            _ if !item.tubes.is_empty() => item.tubes.iter().map(tube).collect(),
             _ => item.solids.iter().map(solid).collect(),
         };
         vec![(material, solids)]

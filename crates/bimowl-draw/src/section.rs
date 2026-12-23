@@ -314,7 +314,7 @@ fn round(p: &Project, i: usize, size: (f64, f64)) -> bool {
 }
 
 /// Layer for an element seen in projection or cut without fill.
-fn line_layer(kind: Kind) -> Option<&'static str> {
+pub(crate) fn line_layer(kind: Kind) -> Option<&'static str> {
     match kind {
         Kind::Door => Some("A-DOOR"),
         Kind::Window => Some("A-GLAZ"),

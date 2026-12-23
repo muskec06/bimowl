@@ -123,8 +123,22 @@ pub struct Item {
     /// The exact body of a roof slab that falls or of a wall under one; `solids` are then its
     /// slices.
     pub pitched: Option<Pitched>,
+    /// The exact bodies of a round run; `solids` are then boxes around them.
+    pub tubes: Vec<Tube>,
     /// The true curves behind runs of chords in its outline.
     pub arcs: Vec<Arc>,
+}
+
+/// A piece of a round run, cut square where it starts; one with a bend at both ends is two.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Tube {
+    pub from: Point2,
+    pub to: Point2,
+    /// Height of the centre line.
+    pub z: Mm,
+    pub radius: Mm,
+    /// How much longer it is per millimetre to the left of its way: the mitre of a bend.
+    pub mitre: f64,
 }
 
 /// Prisms of one material inside an element.
@@ -658,6 +672,7 @@ pub fn build(p: &Project) -> Geometry {
             slope,
             rake,
             pitched,
+            tubes: Vec::new(),
             arcs,
         });
     }
@@ -768,6 +783,15 @@ pub fn build(p: &Project) -> Geometry {
             let next = p.level_above(&e.level).map(|l| l.elevation);
             let next = next.unwrap_or(cx.elevation(&e.level) + 3000.0);
             items[i].solids = runs::solids(p, &items, &e.level, r, next);
+            items[i].tubes = runs::tubes(p, r, &items[i].solids);
+            // a run looks like what is in it, unless its type says more
+            if let (Some(t), None) = (
+                t.run.get(&(r.kind, r.run_type.clone())),
+                &items[i].worn.look,
+            ) && p.types.shows(&t.medium)
+            {
+                items[i].worn.look = Some(t.medium.clone());
+            }
         }
     }
     let passes = passes::passes(p, &items, &walls);
