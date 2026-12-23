@@ -204,7 +204,7 @@ def rained(material):
     pool = scalar("MULTIPLY", pool, wet.outputs[0])
     # far away they run together and look like a sea
     far = nodes.new("ShaderNodeCameraData")
-    near = scalar("SUBTRACT", 1.0, scalar("DIVIDE", far.outputs["View Distance"], 60.0))
+    near = scalar("SUBTRACT", 1.0, scalar("DIVIDE", far.outputs["View Distance"], 35.0))
     pool = scalar("MULTIPLY", pool, scalar("MULTIPLY", near, 2.0))
     slot = shader.inputs["Roughness"]
     dry = slot.links[0].from_socket if slot.is_linked else slot.default_value
