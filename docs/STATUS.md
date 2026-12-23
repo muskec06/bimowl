@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-rooms-with-doors](steps/phase-12/01-rooms-with-doors.md) | done | HHHHHHH |
+| [01-rooms-with-doors](steps/phase-12/01-rooms-with-doors.md) | done | be0cae9 |
 | [02a-mood-light](steps/phase-12/02a-mood-light.md) | pending | |
 | [02c-furniture](steps/phase-12/02c-furniture.md) | pending | |
 | [02d-use-checks](steps/phase-12/02d-use-checks.md) | pending | |
@@ -53,7 +53,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/01-rooms-with-doors — done (HHHHHHH)
+### phase-12/01-rooms-with-doors — done (be0cae9)
 - What exists: crates/bimowl-lint/src/access.rs (`access`, W0539, raster walk per level); doors in residential-6, tower-30, the start of the residential evals, docs/AGENT-PROMPT.md and docs/FORMS.md; 38 of 48 recorded runs pass as before
 - Next step will use: bimowl-render render.py and `shot` lines; nothing of this step
 - Run: `cargo test -q -p bimowl-lint rooms_can_be_entered`
