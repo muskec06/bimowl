@@ -32,7 +32,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-shafts](steps/phase-11/01-shafts.md) | done | c399c32 |
 | [02-wet-rooms-and-plant](steps/phase-11/02-wet-rooms-and-plant.md) | done | c4d1c6b |
-| [03a-runs](steps/phase-11/03a-runs.md) | done | PENDINGHASH |
+| [03a-runs](steps/phase-11/03a-runs.md) | done | 7628212 |
 | [03b-routes](steps/phase-11/03b-routes.md) | pending | |
 | [04-ceiling-void](steps/phase-11/04-ceiling-void.md) | pending | |
 | [05-services-out](steps/phase-11/05-services-out.md) | pending | |
@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-11/03a-runs — done (PENDINGHASH)
+### phase-11/03a-runs — done (7628212)
 - What exists: kinds `Duct`, `Pipe`, `Tray` as one `ElementData::Run` (`Run {kind, run_type, pieces, hang, gap}`), `Types.run`, statements `type duct|pipe|tray … medium`, `duct X along|from … under slab|under beams|above ceiling [gap]` (`run_ways` in resolve/elements.rs), bodies and heights in bimowl-geom `runs`, `qto` length and surface, W0532 (`loose_runs` in bimowl-services)
 - Next step will use: `Run.pieces: Vec<WallPath>`, `runs::plans(lines, width)` (joins pieces end to end only; a branch needs its own rule), `bimowl_services::rooms` and `Shaft::outline`
 - Run: `bimowl qto tests/golden/resolve/runs.bimowl`
