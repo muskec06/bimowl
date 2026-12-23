@@ -680,3 +680,52 @@ fn famous_buildings_still_resolve() {
         assert!(s.contains(clashes), "{s}");
     }
 }
+
+/// A plant room of 5 m2 on a floor of 100 m2, and a bath 3 m from its shaft.
+#[test]
+fn services_and_a_share_of_the_gross_area() {
+    let dir = std::env::temp_dir().join(format!("bimowl-services-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let model = dir.join("main.bimowl");
+    let text = "building \"Plant\"\ngrid x A B at 0 10000\ngrid y 1 2 at 0 10000\n\
+        type slab S20 thickness 200 material concrete\nlevel L00 at 0 use t\nlevel L01 at 3000 use u\n\
+        shaft riser within A/1 .. A/1+(1000,1000) levels L00..L01 for drain\nneeds bath drain\n\
+        rule room shaft max 2000\ntemplate t\n  slab S20 within A/1 .. B/2\n\
+        \x20 space plant within A/2+(0,-1000) .. A/2+(5000,0)\n\
+        \x20 space bath within A/1+(4000,0) .. A/1+(6000,2000) as bath\ntemplate u\n  slab S20 within A/1 .. B/2\n";
+    std::fs::write(&model, text).unwrap();
+    let brief = dir.join("brief.req");
+    let req = "brief \"Plant\"\nrequire space type plant area >= 5 % of gross\n\
+        require space type plant area >= 6 % of gross\n";
+    std::fs::write(&brief, req).unwrap();
+    let run = |args: &[&str]| {
+        let out = bimowl(args);
+        (
+            out.status.code(),
+            String::from_utf8_lossy(&out.stdout).to_string(),
+        )
+    };
+    let path = dir.to_str().unwrap();
+    let (code, out) = run(&["test", path]);
+    assert_eq!(code, Some(1));
+    assert!(
+        out.contains(":3:1 error T0001 space type plant area is 5 % (5 m2 of 100 m2), required >= 6 % of gross"),
+        "{out}"
+    );
+    assert!(out.contains("1 passed, 1 failed"), "{out}");
+    let (code, out) = run(&["services", path]);
+    assert_eq!(code, Some(1));
+    for want in [
+        "    riser: 1 room on L00, farthest 3000 mm (L00/space/bath)",
+        "W0530 L00/space/bath is 3000 mm from riser, the nearest shaft for drain (max 2000)",
+        "services: 1 warning\n",
+    ] {
+        assert!(out.contains(want), "{out}");
+    }
+    let (_, out) = run(&["services", path, "--json"]);
+    assert!(
+        out.contains("\"shaft\":\"riser\",\"distance_mm\":3000,\"max_mm\":2000"),
+        "{out}"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}

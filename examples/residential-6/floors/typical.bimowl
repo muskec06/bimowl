@@ -5,6 +5,10 @@ region flat-1 within A/1 .. B/2 south 5100
 region flat-2 within B/1 .. C/2 south 5100
 region flat-3 within A/2 .. B/3 north 5100
 region flat-4 within B/2 .. C/3 north 5100
+region niche-1 of flat-1 north 500
+region niche-3 of flat-3 south 500
+region riser-1 of niche-1 east 1000 inset 200x0        # beside the beam on B
+region riser-3 of niche-3 east 1000 inset 200x0
 region stairs of core west 4300
 region flight of stairs south 1400 inset 450x0
 
@@ -57,3 +61,12 @@ template typical
   door D80 between flat-3.hall and flat-3.bath
   door D80 between flat-3.hall and flat-3.bedroom
   door D80 between flat-3.hall and flat-3.living
+  # a riser in each bath; its panel opens to the corridor
+  wall W10 from riser-1.nw to riser-1.sw as r1.w
+  wall W10 from riser-1.sw to riser-1.se as r1.s
+  wall W10 from riser-1.se to riser-1.ne as r1.e
+  wall W10 from riser-3.sw to riser-3.nw as r3.w
+  wall W10 from riser-3.nw to riser-3.ne as r3.n
+  wall W10 from riser-3.ne to riser-3.se as r3.e
+  opening in corr-s at 5250 size 500x900 sill 900 as panel-1
+  opening in corr-n at 5250 size 500x900 sill 900 as panel-3

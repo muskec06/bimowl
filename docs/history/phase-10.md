@@ -162,6 +162,13 @@
 - Decision: D-098; step 05e is split into 05ea and 05eb
 - Open: IFC still gives a curtain wall one material and one style; floor edges are not in the facade
 
+### phase-10/05eb-ribbon-windows — done (02aa5e1)
+- What exists: `type window RB height … every …`, clause `along` (`Target::Along`, `stretch`, `ribbon` in resolve/elements.rs), `Window.corner` with its post (geom), `poly::union` (ground cut to the floors), `Earth` in bimowl-structure (beside a partial basement), parapets and skylights that lie on a floor
+- Next step will use: the open list below and docs/reports/2026-12-22-famous-buildings.md for the owner's choices
+- Run: `bimowl preview tests/fixtures/savoye --shot approach`
+- Decision: D-099
+- Open: ribbons go round right-angled corners of straight walls only; a courtyard is cut out of the ground; ifc-validate on savoye reads its 28 cm round columns 0.56 % small (kernel facets, limit 0.5 %; so before this step too)
+
 ## Phase 10 steps
 
 | Step | Status | Commit |

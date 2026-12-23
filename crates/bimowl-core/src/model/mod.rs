@@ -14,7 +14,7 @@ mod project;
 mod shot;
 mod site;
 mod types;
-pub use project::{Load, Rule, Shaft, rule_measures};
+pub use project::{Load, Rule, Services, Shaft, rule_measures};
 pub use types::{Layer, RoomFinish, core, density};
 
 pub use arc::{Arc, ArcEdge, Edge, Track};

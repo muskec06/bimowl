@@ -1,0 +1,13 @@
+err-services.bimowl:6:11 error E0102 needs of bath given twice
+  hint: write one line
+err-services.bimowl:7:7 warning W0005 no space is a sauna
+  hint: uses: bath, bedroom, wc
+err-services.bimowl:10:1 error E0102 a second rule for the same distance
+  hint: write one line
+err-services.bimowl:11:1 error E0102 a second rule for the same distance
+  hint: write one line
+err-services.bimowl:12:28 warning W0005 no space is a crypt
+  hint: uses: bath, bedroom, wc
+err-services.bimowl:13:1 error E0102 a second `rule wet over not`
+  hint: write one line
+4 errors, 2 warnings

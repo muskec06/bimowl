@@ -70,13 +70,14 @@ fn with_unit(v: f64, u: Unit) -> String {
 }
 
 /// Evaluates every requirement. `cost_total` is the budget total in currency units, when
-/// the brief names a price book that loaded.
+/// the brief names a price book that loaded; `gross` is the gross floor area in m2.
 pub fn evaluate(
     b: &Brief,
     p: &Project,
     t: &Takeoff,
     cost_total: Option<f64>,
     structure: &dyn Fn() -> usize,
+    gross: &dyn Fn() -> f64,
 ) -> Vec<Outcome> {
     let open = p.open_levels();
     b.reqs
@@ -117,6 +118,9 @@ pub fn evaluate(
                 Subject::Sum(k, f, m) => {
                     let rows: Vec<&Row> = t.outer(|x| x.kind == *k && row_matches(f, x)).collect();
                     let v = rows.iter().filter_map(|x| x.of_material(*m)).sum();
+                    if r.of_gross {
+                        return share(r, v, gross(), !open.is_empty());
+                    }
                     // massing says how large a use is
                     if *k == Kind::Space && !rows.is_empty() {
                         single(v)
@@ -147,6 +151,20 @@ pub fn evaluate(
             }
         })
         .collect()
+}
+
+/// An area as a share of the gross area.
+fn share(r: &Req, v: f64, gross: f64, open: bool) -> Outcome {
+    let part = if gross > 0.0 { v / gross * 100.0 } else { 0.0 };
+    let holds = r.op.holds(part, r.value);
+    let m2 = |v| with_unit(v, Unit::Area);
+    let shown = num((part * 100.0).round() / 100.0);
+    Outcome {
+        line: r.line,
+        pass: holds,
+        later: open && !holds,
+        got: format!("{shown} % ({} of {})", m2(v), m2(gross)),
+    }
 }
 
 fn per_level(
@@ -280,7 +298,10 @@ pub fn diagnostics(file: &str, b: &Brief, out: &[Outcome]) -> Vec<Diagnostic> {
         .zip(out)
         .filter(|(_, o)| !o.pass && !o.later)
         .map(|(r, o)| {
-            let want = with_unit(r.value, r.subject.unit());
+            let want = match r.of_gross {
+                true => format!("{} % of gross", num(r.value)),
+                false => with_unit(r.value, r.subject.unit()),
+            };
             Diagnostic::error(
                 file,
                 r.line,

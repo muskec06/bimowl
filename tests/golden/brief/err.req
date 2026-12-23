@@ -13,3 +13,7 @@ require beam volume >= 2 kg
 require space type "unclosed >= 1
 frobnicate
 require cost <= 5
+require elements column >= 2 % of gross
+require slab area >= 2 % of net
+require slab area >= x% of gross
+require slab area >= 2 % of gross area

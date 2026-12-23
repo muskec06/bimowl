@@ -85,6 +85,38 @@ pub struct Project {
     pub rules: Vec<Rule>,
     /// `shaft` lines, in source order.
     pub shafts: Vec<Shaft>,
+    pub services: Services,
+}
+
+/// What rooms need from shafts, and the limits the project sets itself (none is bimowl's, D-094).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Services {
+    /// `needs` lines: a use and its media.
+    pub needs: Vec<(String, Vec<String>)>,
+    /// `rule room shaft max` lines: media (empty: all) and the distance.
+    pub reach: Vec<(Vec<String>, Mm)>,
+    /// Uses a wet room must not lie over.
+    pub dry: Vec<String>,
+}
+
+impl Services {
+    /// Media a use needs.
+    pub fn of(&self, usage: &str) -> &[String] {
+        let line = self.needs.iter().find(|n| n.0 == usage);
+        line.map_or(&[], |n| &n.1)
+    }
+
+    /// Needs water or a drain.
+    pub fn wet(&self, usage: &str) -> bool {
+        self.of(usage).iter().any(|m| m == "water" || m == "drain")
+    }
+
+    /// How far a shaft with a medium may be; a line that names it goes before one for all.
+    pub fn reach(&self, medium: &str) -> Option<Mm> {
+        let named = self.reach.iter().find(|r| r.0.iter().any(|m| m == medium));
+        let line = named.or_else(|| self.reach.iter().find(|r| r.0.is_empty()));
+        line.map(|r| r.1)
+    }
 }
 
 /// A shaft through several storeys. The slabs above its foot have an opening for it.

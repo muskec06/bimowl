@@ -23,6 +23,7 @@ bimowl-qto = { path = "../bimowl-qto" }
 bimowl-cost = { path = "../bimowl-cost" }
 bimowl-brief = { path = "../bimowl-brief" }
 bimowl-lint = { path = "../bimowl-lint" }
+bimowl-services = { path = "../bimowl-services" }
 bimowl-structure = { path = "../bimowl-structure" }
 bimowl-mcp = { path = "../bimowl-mcp" }
 bimowl-draw = { path = "../bimowl-draw" }

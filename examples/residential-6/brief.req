@@ -11,4 +11,4 @@ require grid x spacing = 6 m
 require grid y spacing = 6 m
 require column volume >= 50 m3
 require structure warnings = 0        # load path and pre-sizing
-require cost <= 7000000
+require cost <= 7050000               # 7,000,000 before the two bath risers were drawn

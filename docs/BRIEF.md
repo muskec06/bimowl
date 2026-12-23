@@ -16,10 +16,13 @@ require wall material concrete volume >= 1200 m3
 require level L01..L29 count door >= 4    # per level: every matching level must pass
 require parking >= 60                     # bays that fit, not rows (docs/LANGUAGE.md)
 require grid x spacing <= 8.1 m           # every spacing between neighbouring axes
+require space type plant area >= 2 % of gross       # share of the gross floor area (see `compare`)
 require structure warnings = 0            # load path and pre-sizing (docs/LANGUAGE.md)
 require cost <= 320000000                 # budget total in the book's currency
 ```
 - Comparisons: `= != < <= > >=`.
+- `<number> % of gross` after an area compares it with the gross floor area of the model, the
+  one `compare` shows. bimowl has no shares of its own: the number is the client's (D-094).
 - An area sum counts a space inside another counted one (a room of a flat) once.
 - Filters after a kind: `type <glob>` (for spaces `usage` is the same), `level <glob>`,
   `material <glob>`; `*` matches any text. Levels in `level …` take a glob or a range

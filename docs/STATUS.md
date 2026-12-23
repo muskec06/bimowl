@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-11/02-wet-rooms-and-plant
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-11/03-main-runs
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-22-phase-10-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 
@@ -31,7 +31,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-shafts](steps/phase-11/01-shafts.md) | done | c399c32 |
-| [02-wet-rooms-and-plant](steps/phase-11/02-wet-rooms-and-plant.md) | pending | |
+| [02-wet-rooms-and-plant](steps/phase-11/02-wet-rooms-and-plant.md) | done | HHSH |
 | [03-main-runs](steps/phase-11/03-main-runs.md) | pending | |
 | [04-ceiling-void](steps/phase-11/04-ceiling-void.md) | pending | |
 | [05-services-out](steps/phase-11/05-services-out.md) | pending | |
@@ -39,6 +39,14 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-11/02-wet-rooms-and-plant — done (HHSH)
+- What exists: crate `bimowl-services` (`rooms(p, g) -> Vec<Room>`, `warnings`, `distance`, `shared`), `Project.services` (`needs`, `reach`, `dry`), `needs`, `rule room shaft max [for]`, `rule wet over not`, W0530/W0531, command and MCP tool `services [--json]`, brief `>= 2 % of gross` (`Req.of_gross`)
+- Next step will use: `Room.links[].shaft` (index in `Project.shafts`, distance) as the start of a run
+- Run: `bimowl services examples/residential-6`
+- Decision: D-101 distance is the shortest one in plan, edge to edge
+- residential-6: its 10 baths had no riser; two were added with panels to the corridor. They cost TRY 33,000, so the example's budget went from 7,000,000 to 7,050,000 (said in its brief)
+- Open: flats 2, 4 and 5 of residential-6 have no rooms, so nothing judges them; "below" is the next level down only
 
 ### phase-11/01-shafts — done (c399c32)
 - What exists: `shaft <name> within <region> levels B1..RF [for air, water]` (parser, `B::shafts` in resolve/elements.rs), `Project.shafts` (`Shaft {name, levels, boundary, media}`, `outline(p)`), W0528/W0529 (`shafts` in bimowl-lint), cross and name on plans, a line each in `stats`
@@ -55,13 +63,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py facade-new`
 - Decision: none
 - Open: `check` on 19,866 elements takes 3.4 s (2.6 s in 05b); AutoCAD and Revit trials by the owner; both live runs first forgot to declare the looks of the panels, the card now says so
-
-### phase-10/05eb-ribbon-windows — done (02aa5e1)
-- What exists: `type window RB height … every …`, clause `along` (`Target::Along`, `stretch`, `ribbon` in resolve/elements.rs), `Window.corner` with its post (geom), `poly::union` (ground cut to the floors), `Earth` in bimowl-structure (beside a partial basement), parapets and skylights that lie on a floor
-- Next step will use: the open list below and docs/reports/2026-12-22-famous-buildings.md for the owner's choices
-- Run: `bimowl preview tests/fixtures/savoye --shot approach`
-- Decision: D-099
-- Open: ribbons go round right-angled corners of straight walls only; a courtyard is cut out of the ground; ifc-validate on savoye reads its 28 cm round columns 0.56 % small (kernel facets, limit 0.5 %; so before this step too)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

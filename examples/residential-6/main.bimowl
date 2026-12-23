@@ -18,6 +18,12 @@ level L00 at 0 use typical
 levels L01..L05 from 4000 step 3000 use typical
 level RF at 19000 use roof
 shaft core within core levels L00..RF                 # stair and lift
+shaft riser-1 within riser-1 levels L00..RF for water, drain
+shaft riser-3 within riser-3 levels L00..RF for water, drain
+# The baths; flats 2, 4 and 5 have no rooms yet. The distance is this project's own choice.
+needs bath water, drain
+rule room shaft max 1000
+rule wet over not bedroom, living
 
 # Ground floor: shops instead of flats, a taller storey, glass shopfronts.
 override L00
@@ -36,6 +42,12 @@ override L00
   space shop within A/1 .. B/3 as shop-1
   space shop within D/1 .. E/3 as shop-2
   space lobby within B/1 .. D/3 as lobby
+  # the risers stand in shop 1, with their panels on its side
+  remove opening panel-1, panel-3
+  wall W10 from riser-1.nw to riser-1.ne as r1.n
+  wall W10 from riser-3.sw to riser-3.se as r3.s
+  opening in r1.n at 100 size 400x900 sill 900 as hatch-1
+  opening in r3.s at 100 size 400x900 sill 900 as hatch-3
 
 # No beam across the stair and lift core: the core walls carry the slab there.
 override L01..RF

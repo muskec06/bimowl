@@ -175,6 +175,20 @@ pub enum StmtKind {
         min: Option<f64>,
         types: Vec<Name>,
     },
+    /// `needs wc, bath water, drain`
+    Needs {
+        uses: Vec<Name>,
+        media: Vec<Name>,
+    },
+    /// `rule room shaft max 6000 [for drain]`
+    RoomShaft {
+        max: f64,
+        media: Vec<Name>,
+    },
+    /// `rule wet over not bedroom, living`
+    WetOver {
+        uses: Vec<Name>,
+    },
     /// `load office live 3.0 dead 1.5 on L01..L05`, kN/m²; no usage: `load * …`
     Load {
         usage: Option<Name>,
@@ -828,6 +842,24 @@ impl Display for StmtKind {
                     write!(f, " for {}", names.join(", "))?;
                 }
                 Ok(())
+            }
+            StmtKind::Needs { uses, media } => {
+                f.write_str("needs ")?;
+                list(f, uses, ", ")?;
+                f.write_str(" ")?;
+                list(f, media, ", ")
+            }
+            StmtKind::RoomShaft { max, media } => {
+                write!(f, "rule room shaft max {max}")?;
+                if !media.is_empty() {
+                    f.write_str(" for ")?;
+                    list(f, media, ", ")?;
+                }
+                Ok(())
+            }
+            StmtKind::WetOver { uses } => {
+                f.write_str("rule wet over not ")?;
+                list(f, uses, ", ")
             }
             StmtKind::Load {
                 usage,

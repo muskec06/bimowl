@@ -34,6 +34,7 @@ prices/local.prices  # a price book (docs/PRICEBOOK.md); prices are the user's o
 | Model valid | `check` | `bimowl check my-building` | `ok: …` with no errors (fix W05xx too) |
 | Brief met | `test` | `bimowl test my-building` | `N passed, 0 failed` |
 | Load path, pre-sizing | `structure` | `bimowl structure my-building` | `no warnings` |
+| Rooms reach shafts | `services` | `bimowl services my-building` | `no warnings` (write `needs bath water, drain`) |
 | No clashes | `clash` | `bimowl clash my-building` | `0 clashes` |
 | Budget | `cost` | `bimowl cost my-building --prices p.prices` | total within the brief |
 | Finished? | `test` (`final`) | `bimowl test my-building --final` | last line `done: …`: check, brief and clash in one call; nothing more to run |

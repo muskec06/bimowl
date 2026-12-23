@@ -48,7 +48,8 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
     let brief = rules.brief.as_ref().filter(|_| !foreign).map(|(file, b)| {
         let structure = || bimowl_structure::warnings(&p, &g, &m.origins).len();
         let total = crate::brief_total(b, file, &t).0;
-        let out = evaluate(b, &p, &t, total, &structure);
+        let gross = || summary(&p, &g, &t).gross;
+        let out = evaluate(b, &p, &t, total, &structure, &gross);
         let bad = |o: &&bimowl_brief::eval::Outcome| !o.pass && !o.later;
         let all = b.reqs.iter().zip(&out);
         Judged {

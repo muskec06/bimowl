@@ -120,7 +120,7 @@ More forms: `grid x A B C at 0 7500 16500`, `column C60 at B..G/2..5 rotate 45`,
 `stair ... up to L02`,
 `ramp width 3500 from B/1+(0,2200) to E/1+(0,2200) as car` (up to the next level, `arc 7000` before `to` bends it, at most 15 %, 2100 mm
 clear above it: give it a void and keep beams away), `parking along 2 from B to G aisle north [6000]
-[offset -4000]` (a row of 2500x5000 bays; those that fit between columns are counted for you), `void within ... in A-1.H-6 as lift`, `shaft riser within <region> levels B1..RF for air, water` (at line start; opens all slabs, no `void` needed), `import "types.bimowl"`,
+[offset -4000]` (a row of 2500x5000 bays; those that fit between columns are counted for you), `void within ... in A-1.H-6 as lift`, `shaft riser within <region> levels B1..RF for air, water` (at line start; opens all slabs, no `void`), `needs bath water, drain` (shaft on its level), `import "types.bimowl"`,
 `remove column at B..G/2..5`, `remove space off` (names: `core` matches `core.1`, `1` matches
 `1.A-D`). A stair needs a slab void above it. Doors and windows need a wall on their axis.
 A column may start on a beam where a floor is set back: give that beam a deeper type, on the level

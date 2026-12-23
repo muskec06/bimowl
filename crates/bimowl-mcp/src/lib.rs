@@ -142,6 +142,12 @@ const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        name: "services",
+        about: "Shafts per medium and the rooms on each with their distance, rooms that reach none, \
+                wet rooms not over each other. Reads `needs` and `shaft` lines; no sizing.",
+        args: &[model(), SET, OPTION, JSON],
+    },
+    Tool {
         name: "qto",
         about: "Quantity takeoff (m, m2, m3, pcs), net of openings, after wall joins.",
         args: &[

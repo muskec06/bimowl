@@ -1,0 +1,13 @@
+needs wc, bath water, drain
+needs kitchen gas
+rule room shaft max 6000
+rule room shaft max 3000 for drain, waste
+rule wet over not bedroom, living
+needs bath
+needs
+rule room shaft min 100
+rule room door max 100
+rule wet over bedroom
+rule window size max 3
+template t
+  needs bath water

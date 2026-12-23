@@ -164,8 +164,10 @@ pub struct Req {
     pub line: u32,
     pub subject: Subject,
     pub op: Op,
-    /// In m, m2, m3 or a plain number, per [`Subject::unit`].
+    /// In m, m2, m3 or a plain number, per [`Subject::unit`]; per cent if `of_gross`.
     pub value: f64,
+    /// The value is a share of the gross floor area.
+    pub of_gross: bool,
 }
 
 /// Plain decimal without float noise: `110`, `7.5`.
@@ -177,6 +179,7 @@ pub fn num(v: f64) -> String {
 impl fmt::Display for Req {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let unit = match self.subject.unit() {
+            _ if self.of_gross => " % of gross",
             Unit::None => "",
             Unit::Length => " m",
             Unit::Area => " m2",
@@ -356,6 +359,41 @@ impl P<'_> {
         })
     }
 
+    /// Whether the value is written `2 %` or `2%`.
+    fn share(&self) -> bool {
+        let at = |i: usize| self.w.get(i).map_or("", |x| x.1.as_str());
+        at(self.i).ends_with('%') || at(self.i + 1).starts_with('%')
+    }
+
+    /// `2 % of gross`, for areas only.
+    fn percent(&mut self, want: Unit) -> Res<f64> {
+        let hint = "require space type plant area >= 2 % of gross";
+        let col = self.col();
+        if want != Unit::Area {
+            let msg = "only an area can be a share of the gross area";
+            return Err(self.err(col, "E0304", msg).with_hint(hint));
+        }
+        let w = self.next().unwrap_or_default();
+        let n = match w.strip_suffix('%') {
+            Some(n) => n,
+            None => {
+                self.i += 1;
+                w.as_str()
+            }
+        };
+        let v: f64 = n
+            .parse()
+            .map_err(|_| self.err(col, "E0303", format!("bad number \"{w}\"")))?;
+        for word in ["of", "gross"] {
+            let col = self.col();
+            if self.next().as_deref() != Some(word) {
+                let msg = "expected `of gross` after %";
+                return Err(self.err(col, "E0303", msg).with_hint(hint));
+            }
+        }
+        Ok(v)
+    }
+
     /// Value and unit, converted to the subject's unit.
     fn value(&mut self, want: Unit) -> Res<f64> {
         let col = self.col();
@@ -466,7 +504,11 @@ pub fn parse(file: &str, src: &str) -> (Brief, Vec<Diagnostic>) {
                         )
                         .with_hint("one of = != < <= > >=")
                     })?;
-                    let value = p.value(subject.unit())?;
+                    let of_gross = p.share();
+                    let value = match of_gross {
+                        true => p.percent(subject.unit())?,
+                        false => p.value(subject.unit())?,
+                    };
                     if p.i < p.w.len() {
                         return Err(p.err(p.col(), "E0301", "unexpected text after the value"));
                     }
@@ -475,6 +517,7 @@ pub fn parse(file: &str, src: &str) -> (Brief, Vec<Diagnostic>) {
                         subject,
                         op,
                         value,
+                        of_gross,
                     })
                 });
                 match r {

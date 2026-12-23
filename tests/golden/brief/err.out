@@ -24,4 +24,10 @@ err.req:12:24 error E0303 unknown unit "kg"
 err.req:13:20 error E0301 unclosed quote
 err.req:14:1 error E0301 unknown statement "frobnicate"
   hint: statements: brief, prices, require
-13 errors, 1 warning
+err.req:16:28 error E0304 only an area can be a share of the gross area
+  hint: require space type plant area >= 2 % of gross
+err.req:17:29 error E0303 expected `of gross` after %
+  hint: require space type plant area >= 2 % of gross
+err.req:18:22 error E0303 bad number "x%"
+err.req:19:35 error E0301 unexpected text after the value
+17 errors, 1 warning

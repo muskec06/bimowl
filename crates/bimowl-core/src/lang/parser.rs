@@ -38,7 +38,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, finish, load, rule, site, shot, path, template, override, section, region, shaft, massing, option";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, massing, option";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -329,6 +329,15 @@ impl<'a> Cursor<'a> {
     }
 
     /// A number, a parameter, or an expression in parentheses.
+    /// Names with commas between them.
+    fn names(&mut self, what: &str) -> R<Vec<Name>> {
+        let mut v = vec![self.name(what)?];
+        while self.eat(&Tok::Comma) {
+            v.push(self.name(what)?);
+        }
+        Ok(v)
+    }
+
     fn number(&mut self, what: &str) -> R<f64> {
         match self.peek_at(0) {
             Some(Tok::Num(v, _)) => {
@@ -742,18 +751,24 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 return Err(c.expected("`levels`").hint(form));
             }
             let levels = c.name_items("a level range")?;
-            let mut media = Vec::new();
-            if c.eat_word("for") {
-                media.push(c.name("what it is for, such as air")?);
-                while c.eat(&Tok::Comma) {
-                    media.push(c.name("what it is for, such as water")?);
-                }
-            }
+            let media = match c.eat_word("for") {
+                true => c.names("what it is for, such as air")?,
+                false => Vec::new(),
+            };
             StmtKind::Shaft {
                 name,
                 within,
                 levels,
                 media,
+            }
+        }
+        "needs" => {
+            let form = "needs wc, bath water, drain";
+            StmtKind::Needs {
+                uses: c.names("a use such as bath").map_err(|e| e.hint(form))?,
+                media: c
+                    .names("what it needs, such as water")
+                    .map_err(|e| e.hint(form))?,
             }
         }
         "massing" => {
@@ -1156,8 +1171,28 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
                 rule column stress max 10 [min 1] [for C40], rule ramp slope max 15";
     let (w, span) = c
-        .ident("beam, slab, column, ramp or parking")
+        .ident("beam, slab, column, ramp, parking, room or wet")
         .map_err(|e| e.hint(form))?;
+    if w == "room" {
+        let form = "rule room shaft max 6000 [for drain]";
+        c.word("shaft").map_err(|e| e.hint(form))?;
+        c.word("max").map_err(|e| e.hint(form))?;
+        let max = between(c, "max", 0.0, 1_000_000.0).map_err(|e| e.hint(form))?;
+        let media = match c.eat_word("for") {
+            true => c.names("a medium such as drain")?,
+            false => Vec::new(),
+        };
+        return Ok(StmtKind::RoomShaft { max, media });
+    }
+    if w == "wet" {
+        let form = "rule wet over not bedroom, living";
+        c.word("over").map_err(|e| e.hint(form))?;
+        c.word("not").map_err(|e| e.hint(form))?;
+        let uses = c.names("a use such as bedroom");
+        return Ok(StmtKind::WetOver {
+            uses: uses.map_err(|e| e.hint(form))?,
+        });
+    }
     let kind = match Kind::parse(&w) {
         Some(k @ (Kind::Beam | Kind::Slab | Kind::Column | Kind::Ramp | Kind::Parking)) => k,
         _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
@@ -1833,8 +1868,8 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             BodyKind::Element(elem_stmt(c)?)
         }
         "building" | "import" | "let" | "grid" | "level" | "levels" | "type" | "template"
-        | "load" | "rule" | "finish" | "override" | "section" | "region" | "shaft" | "massing"
-        | "option" => {
+        | "load" | "rule" | "finish" | "override" | "section" | "region" | "shaft" | "needs"
+        | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

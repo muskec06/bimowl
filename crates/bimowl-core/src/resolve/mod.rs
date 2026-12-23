@@ -18,7 +18,7 @@ use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
     Grid, Infill, Kind, Layer, Level, Load, Look, Mm, Point2, Project, RailingType, Rule, Section,
-    SectionCut, Shot, Site, SlabType, Stand, Tour, Types, WallType, WindowType, Worn,
+    SectionCut, Services, Shot, Site, SlabType, Stand, Tour, Types, WallType, WindowType, Worn,
 };
 use std::collections::HashMap;
 
@@ -388,6 +388,9 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Region { .. }
                 | StmtKind::Massing { .. }
                 | StmtKind::Shaft { .. }
+                | StmtKind::Needs { .. }
+                | StmtKind::RoomShaft { .. }
+                | StmtKind::WetOver { .. }
                 | StmtKind::Load { .. }
                 | StmtKind::Rule { .. }
                 | StmtKind::Option { .. }
@@ -949,6 +952,7 @@ impl<'a> Ctx<'a> {
         self.check_loads(stmts, &elements, &loads);
         let sections = self.sections(stmts);
         let (shots, tours) = self.shots(stmts, &elements);
+        let services = self.services(stmts, &elements);
         Project {
             name: self.name.clone().unwrap_or_default(),
             levels: self.levels.iter().map(|l| l.0.clone()).collect(),
@@ -962,6 +966,7 @@ impl<'a> Ctx<'a> {
             loads,
             rules: self.rules(stmts),
             shafts,
+            services,
         }
     }
 
@@ -1012,6 +1017,66 @@ impl<'a> Ctx<'a> {
                 self.error(at(s.span), "E0102", msg, Some("write one line".into()));
             }
             out.push(rule);
+        }
+        out
+    }
+
+    /// `needs`, `rule room shaft` and `rule wet`: nothing said twice, and only uses that exist.
+    fn services(&mut self, stmts: &[FileStmt], elements: &[Element]) -> Services {
+        let mut out = Services::default();
+        let text = |v: &[Name]| -> Vec<String> { v.iter().map(|n| n.text.clone()).collect() };
+        let mut known: Vec<&str> = elements
+            .iter()
+            .filter_map(|e| match &e.data {
+                ElementData::Space(s) => Some(s.usage.as_str()),
+                _ => None,
+            })
+            .collect();
+        known.sort_unstable();
+        known.dedup();
+        for s in stmts {
+            let at = |span: Span| Loc { file: s.file, span };
+            let twice = Some("write one line".to_string());
+            let uses = match &s.kind {
+                StmtKind::Needs { uses, media } => {
+                    for u in uses {
+                        if out.needs.iter().any(|n| n.0 == u.text) {
+                            let msg = format!("needs of {} given twice", u.text);
+                            self.error(at(u.span), "E0102", msg, twice.clone());
+                        }
+                        out.needs.push((u.text.clone(), text(media)));
+                    }
+                    uses
+                }
+                StmtKind::RoomShaft { max, media } => {
+                    let media = text(media);
+                    let same = |r: &(Vec<String>, Mm)| {
+                        r.0.is_empty() && media.is_empty() || r.0.iter().any(|m| media.contains(m))
+                    };
+                    if out.reach.iter().any(same) {
+                        let msg = "a second rule for the same distance";
+                        self.error(at(s.span), "E0102", msg, twice);
+                    }
+                    out.reach.push((media, *max));
+                    continue;
+                }
+                StmtKind::WetOver { uses } => {
+                    if !out.dry.is_empty() {
+                        let msg = "a second `rule wet over not`";
+                        self.error(at(s.span), "E0102", msg, twice);
+                    }
+                    out.dry = text(uses);
+                    uses
+                }
+                _ => continue,
+            };
+            for u in uses.iter().filter(|_| !known.is_empty()) {
+                if !known.contains(&u.text.as_str()) {
+                    let msg = format!("no space is a {}", u.text);
+                    let hint = format!("uses: {}", known.join(", "));
+                    self.warning(at(u.span), "W0005", msg, Some(hint));
+                }
+            }
         }
         out
     }

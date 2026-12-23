@@ -77,6 +77,10 @@ Commands:
                      Its warnings are also in `check`. Not a structural check. --json lists every element.
                      --loads: floor area and rough load of every column and bearing
                      wall, unfactored, from densities and `load` lines.
+  services <file|dir> [--json]
+                     Which shaft each room is on for what it `needs`, rooms that reach
+                     none, wet rooms that do not lie over each other. No sizing. Its
+                     warnings are also in `check`. --json lists every room.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
           [--brief brief.req] [--json]
                      One column per variant: the model as it is, then its `option`
@@ -359,6 +363,15 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("services") => match positional(&args) {
+            Some(path) => services(path, args.iter().any(|a| a == "--json")),
+            None => {
+                eprintln!(
+                    "bimowl services: missing <file|dir>\n  hint: bimowl services examples/residential-6"
+                );
+                ExitCode::from(2)
+            }
+        },
         Some("shots") => match positional(&args) {
             Some(path) => shots(path),
             None => {
@@ -431,6 +444,7 @@ fn lints(
 ) -> Vec<Diagnostic> {
     let mut v = bimowl_lint::lint(p, g, origins);
     v.extend(bimowl_structure::warnings(p, g, origins));
+    v.extend(bimowl_services::warnings(p, g, origins));
     v
 }
 
@@ -1411,7 +1425,8 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
         return ExitCode::from(1);
     }
     let structure = || bimowl_structure::warnings(&p, &g, &loaded.origins).len();
-    let out = bimowl_brief::eval::evaluate(&b, &p, &t, total, &structure);
+    let gross = || bimowl_qto::summary::summary(&p, &g, &t).gross;
+    let out = bimowl_brief::eval::evaluate(&b, &p, &t, total, &structure, &gross);
     let later = out.iter().filter(|o| o.later).count();
     let failed = out.iter().filter(|o| !o.pass).count() - later;
     let met = out.len() - failed - later;
@@ -1837,6 +1852,158 @@ fn structure(path: &str, json: bool) -> ExitCode {
     } else {
         ExitCode::from(1)
     }
+}
+
+/// Which shaft each room is on, per medium, then the warnings; `--json` has every room.
+fn services(path: &str, json: bool) -> ExitCode {
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    let g = loaded.geometry(p);
+    let rooms = bimowl_services::rooms(p, &g);
+    let found = bimowl_services::warnings_on(p, &rooms, &loaded.origins);
+    let id = |i: usize| p.elements[i].id().to_string();
+    let done = match found.is_empty() {
+        true => ExitCode::SUCCESS,
+        false => ExitCode::from(1),
+    };
+    if json {
+        let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+        let quoted = |v: &[String]| {
+            let v: Vec<String> = v.iter().map(|m| format!("\"{}\"", esc(m))).collect();
+            v.join(",")
+        };
+        let shafts = p.shafts.iter().map(|s| {
+            let (name, media, levels) = (esc(&s.name), quoted(&s.media), quoted(&s.levels));
+            format!("{{\"name\":\"{name}\",\"media\":[{media}],\"levels\":[{levels}]}}")
+        });
+        let shafts: Vec<String> = shafts.collect();
+        let link = |l: &bimowl_services::Link| {
+            let (shaft, d) = match l.shaft {
+                Some((s, d)) => (format!("\"{}\"", esc(&p.shafts[s].name)), format!("{d:.0}")),
+                None => ("null".into(), "null".into()),
+            };
+            let max = l.max.map_or("null".into(), |m| format!("{m:.0}"));
+            let medium = esc(&l.medium);
+            format!(
+                "{{\"medium\":\"{medium}\",\"shaft\":{shaft},\"distance_mm\":{d},\"max_mm\":{max}}}"
+            )
+        };
+        let rooms = rooms.iter().map(|r| {
+            let links: Vec<String> = r.links.iter().map(link).collect();
+            let over = r
+                .over
+                .map_or("null".into(), |i| format!("\"{}\"", esc(&id(i))));
+            format!(
+                "{{\"id\":\"{}\",\"needs\":[{}],\"wet\":{},\"wet_below\":{},\"over\":{over}}}",
+                esc(&id(r.element)),
+                links.join(","),
+                r.wet,
+                !r.unstacked
+            )
+        });
+        let rooms: Vec<String> = rooms.collect();
+        println!(
+            "{{\"shafts\":[{}],\"rooms\":[{}],\"warnings\":{}}}",
+            shafts.join(","),
+            rooms.join(","),
+            found.len()
+        );
+        return done;
+    }
+    if p.services.needs.is_empty() {
+        println!("services: no `needs` line yet, e.g. needs bath, wc water, drain");
+        return done;
+    }
+    // `12 rooms on L01..L06`
+    let some = |v: &[usize]| {
+        let mut levels: Vec<&str> = v.iter().map(|i| p.elements[*i].level.as_str()).collect();
+        levels.dedup();
+        let n = v.len();
+        let word = if n == 1 { "room" } else { "rooms" };
+        format!("{n} {word} on {}", p.level_ranges(&levels))
+    };
+    let mut media: Vec<&str> = Vec::new();
+    let needed = rooms.iter().flat_map(|r| &r.links).map(|l| &l.medium);
+    for m in needed.chain(p.shafts.iter().flat_map(|s| &s.media)) {
+        if !media.contains(&m.as_str()) {
+            media.push(m);
+        }
+    }
+    println!("shafts and the rooms on them (straight distance in plan, edge to edge; no sizing)");
+    // media that share shafts and rooms share their rows
+    let mut rows: Vec<(Vec<&str>, Vec<String>)> = Vec::new();
+    for m in media {
+        let links: Vec<(usize, Option<(usize, f64)>)> = rooms
+            .iter()
+            .filter_map(|r| {
+                let l = r.links.iter().find(|l| l.medium == m)?;
+                Some((r.element, l.shaft))
+            })
+            .collect();
+        let mut lines = Vec::new();
+        for (k, s) in p.shafts.iter().enumerate() {
+            if !s.media.iter().any(|x| x == m) {
+                continue;
+            }
+            let on: Vec<(usize, f64)> = links
+                .iter()
+                .filter_map(|(e, l)| l.filter(|l| l.0 == k).map(|l| (*e, l.1)))
+                .collect();
+            let far = on.iter().fold(None, |a: Option<&(usize, f64)>, b| {
+                a.filter(|a| a.1 >= b.1).or(Some(b))
+            });
+            let what = match far {
+                None => "no room".to_string(),
+                Some((e, d)) => {
+                    let all: Vec<usize> = on.iter().map(|x| x.0).collect();
+                    format!("{}, farthest {d:.0} mm ({})", some(&all), id(*e))
+                }
+            };
+            lines.push(format!("{}: {what}", s.name));
+        }
+        let none = links.iter().filter(|l| l.1.is_none());
+        let none: Vec<usize> = none.map(|l| l.0).collect();
+        if let Some(first) = none.first() {
+            lines.push(format!("no shaft: {}, first {}", some(&none), id(*first)));
+        }
+        match rows.iter_mut().find(|r| r.1 == lines) {
+            Some(r) => r.0.push(m),
+            None => rows.push((vec![m], lines)),
+        }
+    }
+    for (media, lines) in &rows {
+        println!("  {}", media.join(", "));
+        for l in lines {
+            println!("    {l}");
+        }
+    }
+    let wet = rooms.iter().filter(|r| r.wet).count();
+    let loose: Vec<usize> = rooms
+        .iter()
+        .filter(|r| r.unstacked)
+        .map(|r| r.element)
+        .collect();
+    if wet > 0 {
+        match loose.first() {
+            None => println!("wet rooms: {wet}, each over another down to the lowest"),
+            Some(i) => println!(
+                "wet rooms: {wet}; nothing wet under {}, first {}",
+                some(&loose),
+                id(*i)
+            ),
+        }
+    }
+    for d in bimowl_core::resolve::finish_diags(found.clone()) {
+        println!("{d}");
+    }
+    match found.len() {
+        0 => println!("services: no warnings"),
+        1 => println!("services: 1 warning"),
+        n => println!("services: {n} warnings"),
+    }
+    done
 }
 
 fn mcp(root: &str) -> ExitCode {

@@ -14,3 +14,5 @@ require beam length > 10 m
 require stair risers < 20
 require cost <= 320000000
 require parking level B* >= 60
+require space type plant area >= 2 % of gross
+require space type plant area <= 7.5% of gross
