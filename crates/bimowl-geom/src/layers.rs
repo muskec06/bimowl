@@ -168,6 +168,7 @@ pub(crate) fn ceilings(p: &Project, items: &[Item]) -> Vec<(usize, Part)> {
                     glass: false,
                     own: true,
                     material,
+                    look: None,
                     solids,
                 },
             ));

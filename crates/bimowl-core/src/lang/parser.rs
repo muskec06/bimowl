@@ -9,8 +9,8 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
     AxisDir, Compass, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer, Lens, Look, Mood,
-    Neighbour, PIECES, PieceType, Place, RoomFinish, Street, SunTime, TEXTURES, Trees,
-    rule_measures,
+    Neighbour, PIECES, PieceType, Place, RoomFinish, STYLED, Street, SunTime, TEXTURES, Trees,
+    rule_measures, styled,
 };
 
 /// A parse error before the file name is attached.
@@ -39,7 +39,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, massing, option, language, label";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, massing, option, language, label";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -737,6 +737,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         }
         "type" => type_stmt(c)?,
         "look" => look(c)?,
+        "style" => style(c)?,
         "finish" => finish(c)?,
         "load" => load(c)?,
         "rule" => rule(c)?,
@@ -852,6 +853,35 @@ fn string(c: &mut Cursor, what: &str) -> R<String> {
         }
         _ => Err(c.expected(&format!("{what} in quotes"))),
     }
+}
+
+/// `style <name>[: <word> <look>[, …]]`
+fn style(c: &mut Cursor) -> R<StmtKind> {
+    let form = "e.g. style japandi: sofa sage, wood walnut";
+    let name = c.name("the name of a style").map_err(|e| e.hint(form))?;
+    let mut sets: Vec<(Name, Name)> = Vec::new();
+    if c.eat(&Tok::Colon) {
+        loop {
+            let word = c.name("what the look is for").map_err(|e| e.hint(form))?;
+            if !styled(&word.text) {
+                let msg = format!("a style has no \"{word}\"");
+                let all = STYLED.join(", ");
+                let hint = format!("words: {all}, or a kind of piece such as sofa");
+                return Err(err(word.span, "E0016", msg).hint(hint));
+            }
+            if sets.iter().any(|s| s.0.text == word.text) {
+                return Err(err(word.span, "E0018", format!("`{word}` given twice")));
+            }
+            sets.push((
+                word,
+                c.name("a look or material").map_err(|e| e.hint(form))?,
+            ));
+            if !c.eat(&Tok::Comma) {
+                break;
+            }
+        }
+    }
+    Ok(StmtKind::Style { name, sets })
 }
 
 /// `finish <use>[, <use>] [floor <material>] [walls <material>] [skirting <material>]
@@ -1974,8 +2004,8 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             BodyKind::Element(elem_stmt(c)?)
         }
         "building" | "language" | "label" | "import" | "let" | "grid" | "level" | "levels"
-        | "type" | "template" | "load" | "rule" | "finish" | "override" | "section" | "region"
-        | "shaft" | "needs" | "massing" | "option" => {
+        | "type" | "template" | "load" | "rule" | "finish" | "style" | "override" | "section"
+        | "region" | "shaft" | "needs" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

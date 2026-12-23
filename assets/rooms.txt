@@ -57,6 +57,15 @@ flat | home | Flat | Daire | Wohnung
 =screed | - | Screed | Şap | Estrich
 =concrete | - | Concrete | Beton | Beton
 =paving | - | Paving | Parke taşı | Pflaster
+=oak-boards | - | Oak boards | Meşe parke | Eichendielen
+=dark-oak-boards | - | Dark oak boards | Koyu meşe parke | Dunkle Eichendielen
+=ash-boards | - | Ash boards | Dişbudak parke | Eschendielen
+=birch-boards | - | Birch boards | Huş parke | Birkendielen
+=limestone-tile | - | Limestone tiles | Kireçtaşı karo | Kalksteinfliesen
+=sand-tile | - | Sand tiles | Kum rengi seramik | Sandfarbene Fliesen
+=slate-tile | - | Slate tiles | Arduvaz karo | Schieferfliesen
+=white-tile | - | White tiles | Beyaz seramik | Weiße Fliesen
+=sage-carpet | - | Sage carpet | Adaçayı yeşili halı | Salbeigrüner Teppich
 # words of the sheet
 @level | - | Level | Kat | Geschoss
 @total | - | Total | Toplam | Gesamt

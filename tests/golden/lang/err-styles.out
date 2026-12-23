@@ -1,0 +1,12 @@
+3:1 style japandi
+4:1 style japandi: sofa sage, wood walnut
+--- diagnostics
+err-styles.bimowl:5:6 error E0011 expected the name of a style, found end of line
+  hint: e.g. style japandi: sofa sage, wood walnut
+err-styles.bimowl:6:16 error E0016 a style has no "facade"
+  hint: words: floor, walls, skirting, wet-floor, wet-walls, door, wood, fabric, linen, stone, steel, carpet, sheer, clay, ceramic, paper, membrane, cushion, accent, throw, pottery, or a kind of piece such as sofa
+err-styles.bimowl:7:27 error E0018 `sofa` given twice
+err-styles.bimowl:8:16 error E0016 a style has no "pendant"
+  hint: words: floor, walls, skirting, wet-floor, wet-walls, door, wood, fabric, linen, stone, steel, carpet, sheer, clay, ceramic, paper, membrane, cushion, accent, throw, pottery, or a kind of piece such as sofa
+err-styles.bimowl:9:20 error E0011 expected a look or material, found end of line
+  hint: e.g. style japandi: sofa sage, wood walnut

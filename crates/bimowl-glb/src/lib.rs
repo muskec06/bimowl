@@ -439,10 +439,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         let look = item.worn.look.as_deref();
         look.unwrap_or(material).to_string()
     };
-    let framed = |p: &Part| match p.glass || p.own {
-        true => p.material.clone(),
-        false => worn(&p.material),
-    };
+    let framed = |p: &Part| item.shown(p).to_string();
     let drawn = |p: &Part| (framed(p), p.solids.iter().map(solid).collect());
     let pieces = |w: Vec<Prism>| w.iter().flat_map(|w| wall_pieces(w, &item.voids)).collect();
     let curtain = item.kind == Kind::Wall && !item.parts.is_empty();

@@ -37,6 +37,7 @@ pub fn coats(p: &Project, g: &Geometry) -> Vec<(usize, Vec<Part>)> {
             glass: false,
             own: true,
             material: material.to_string(),
+            look: None,
             solids,
         };
         let mut parts = Vec::new();

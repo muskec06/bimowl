@@ -42,7 +42,7 @@ fn load(text: &str) -> (Project, Geometry, Vec<String>) {
 fn make(w: u32, d: u32, sets: &[&'static str], n: Option<u32>) -> (Layout, u32) {
     let (p, g, _) = load(&text(w, d, &[]));
     let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
-    layout(&p, &g, room.unwrap(), sets, n).unwrap()
+    layout(&p, &g, room.unwrap(), sets, n, false).unwrap()
 }
 
 /// Whatever a set does in a room, small or large, the checks have nothing against it, and what
@@ -108,4 +108,36 @@ fn a_set_is_for_so_many() {
     assert!(l.summary().contains("chair x6"), "{}", l.summary());
     let (l, _) = make(1500, 2000, &["bedroom"], Some(2));
     assert!(l.lines.is_empty() || !l.left.is_empty(), "{}", l.summary());
+}
+
+/// Curtains, lamps and the like come on top of what stands, and nothing is in the way of them.
+#[test]
+fn a_dressed_room_is_still_sound() {
+    let mut words: Vec<String> = Vec::new();
+    for set in SETS {
+        for (w, d) in [(3000, 3600), (4800, 5200), (7000, 5000)] {
+            let (p, g, _) = load(&text(w, d, &[]));
+            let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
+            let made = |dressed| {
+                layout(&p, &g, room.unwrap(), &[set], None, dressed)
+                    .unwrap()
+                    .0
+            };
+            let (plain, l) = (made(false), made(true));
+            assert_eq!(plain.lines[..], l.lines[..plain.lines.len()], "{set}");
+            let mut more = l.declarations();
+            more.extend(l.text("room"));
+            let (_, _, bad) = load(&text(w, d, &more));
+            assert!(bad.is_empty(), "{set} {w}x{d}: {bad:?}\n{more:?}");
+            words.extend(
+                l.lines[plain.lines.len()..]
+                    .concat()
+                    .iter()
+                    .map(|x| x.piece.text.clone()),
+            );
+        }
+    }
+    for w in ["panel", "curtain", "floor-lamp", "plant", "pendant", "art"] {
+        assert!(words.iter().any(|x| x == w), "no {w}: {words:?}");
+    }
 }

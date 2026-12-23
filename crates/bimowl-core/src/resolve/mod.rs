@@ -19,9 +19,9 @@ use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandP
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
-    Grid, Infill, Kind, Layer, Level, Load, Look, Mm, PieceType, Point2, Project, RailingType,
-    Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType, Stand, Tour, Types,
-    WallType, WindowType, Worn,
+    Grid, Infill, Kind, Layer, Level, Load, Look, Mm, OWN, PieceType, Point2, Project, RailingType,
+    Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Types,
+    WallType, WindowType, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -59,6 +59,8 @@ pub struct Variant {
     pub sets: Vec<(String, f64)>,
     /// The `option` block to apply.
     pub option: Option<String>,
+    /// The style to take in place of the model's; the words the model sets stay.
+    pub style: Option<String>,
 }
 
 /// Like [`load_sources`], with an option and other parameter values.
@@ -90,6 +92,7 @@ pub fn load_with(entry: &str, loader: &dyn Loader, v: &Variant) -> Loaded {
     let names: Vec<String> = files.iter().map(|f| f.0.clone()).collect();
     let mut cx = Ctx::new(&names);
     cx.declare(&stmts);
+    cx.style(&stmts, v.style.as_deref());
     let project = cx.build(&stmts);
     diags.append(&mut cx.diags);
     let diags = finish_diags(diags);
@@ -394,6 +397,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Let { .. }
                 | StmtKind::Language(_)
                 | StmtKind::Label { .. }
+                | StmtKind::Style { .. }
                 | StmtKind::Override { .. }
                 | StmtKind::Region { .. }
                 | StmtKind::Massing { .. }
@@ -916,6 +920,62 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// The `style` line, or the style asked for on the command line.
+    fn style(&mut self, stmts: &[FileStmt], asked: Option<&str>) {
+        let mut own: Option<(&Name, &[(Name, Name)])> = None;
+        let mut at = Loc {
+            file: 0,
+            span: Span { line: 1, col: 1 },
+        };
+        for s in stmts {
+            let StmtKind::Style { name, sets } = &s.kind else {
+                continue;
+            };
+            if own.is_some() {
+                let l = Loc {
+                    file: s.file,
+                    span: s.span,
+                };
+                let hint =
+                    "a model has one style; `finish` and `look` change single rooms and pieces";
+                self.error(l, "E0102", "second `style` line", Some(hint.into()));
+                continue;
+            }
+            own = Some((name, sets));
+            at = Loc {
+                file: s.file,
+                span: name.span,
+            };
+            for (_, w) in sets {
+                let l = Loc {
+                    file: s.file,
+                    span: w.span,
+                };
+                self.look_refs.push((Some(l), w.text.clone()));
+            }
+        }
+        let Some(name) = asked.or(own.map(|o| o.0.text.as_str())) else {
+            return;
+        };
+        let bare = Style::default();
+        let base = match styles().iter().find(|s| s.name == name) {
+            Some(s) => s,
+            None if name == OWN => &bare,
+            None => {
+                let names: Vec<&str> = styles().iter().map(|s| s.name.as_str()).collect();
+                let all = names.join(", ");
+                let hint = format!("styles: {all}; or {OWN}, with looks of your own after `:`");
+                self.error(at, "E0143", format!("no style \"{name}\""), Some(hint));
+                return;
+            }
+        };
+        let sets = own.map_or(&[][..], |o| o.1).iter();
+        let sets: Vec<(String, String)> = sets
+            .map(|(a, b)| (a.text.clone(), b.text.clone()))
+            .collect();
+        self.types.wear(base, &sets);
+    }
+
     /// Looks a type asks for must exist; looks nothing asks for are pointed out.
     fn check_looks(&mut self) {
         let refs = std::mem::take(&mut self.look_refs);
@@ -996,6 +1056,15 @@ impl<'a> Ctx<'a> {
         let (elements, loads, shafts) = elements::build(self, stmts);
         self.check_outside(&elements);
         self.check_finishes(&elements);
+        if !self.types.style.is_empty() {
+            for e in &elements {
+                if let ElementData::Space(s) = &e.data
+                    && !s.massing
+                {
+                    self.types.wear_room(&s.usage);
+                }
+            }
+        }
         self.check_loads(stmts, &elements, &loads);
         let sections = self.sections(stmts);
         let (shots, tours) = self.shots(stmts, &elements);

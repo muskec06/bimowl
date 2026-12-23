@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02h-styles
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/02i-own-catalogue
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-12-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | done | 2c6b514 |
 | [02ga-room-things](steps/phase-12/02ga-room-things.md) | done | cb37645 |
 | [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | done | 8dad489 |
-| [02h-styles](steps/phase-12/02h-styles.md) | pending | |
+| [02h-styles](steps/phase-12/02h-styles.md) | done | QQH |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | pending | |
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | pending | |
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | pending | |
@@ -54,6 +54,13 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/02h-styles — done (QQH)
+- What exists: `assets/styles.bimowl` (6 styles in the language); core `model/style.rs` (`styles`, `styled`, `Types::wear`, `stuff`, `wear_room`), `style <name>[: <word> <look>, …]` (E0143), `Variant.style` (`--style`); geom `Part.look`, `Item::shown` (every output asks it for the look of a part); layout `dress` (`furnish --dressed`)
+- Next step will use: `Types::piece` and `Item::shown`; a piece from a file has its own looks, so the style must leave it alone
+- Run: `bimowl render examples/house --shot living --style japandi --draft -o j.png`
+- Decision: D-123 (one line, the author wins, its floors and walls are real finishes)
+- Open: one style for the whole model, single rooms by `finish`; `--style` and `furnish` are not MCP arguments (02k); IFC shows pieces in the colour of their material; walls in GLB colour only
 
 ### phase-12/02gb-interior-light — done (8dad489)
 - What exists: render `room.py` (`dress`, `soft`, `curtain`, `leaves`, `laid`, `portals`; joined before render.py) and `room.rs` (`room`: pieces as blocks, boards, tiles); render.py `metered`, `spots`; `render --bare`; `finish … skirting <m>` (coat, takeoff in m, `map … on skirting`, IFC SKIRTINGBOARD); `shot … in <room> from <door>`, lens by the depth of the room, eye 1200
@@ -70,13 +77,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-121; step 02g split into 02ga (things) and 02gb (light, camera, cloth)
 - Fixed: pictures showed bare masonry and concrete where `finish` names floor and walls
 - Open: `furnish` does not use the new shapes yet (02h); art and pendants are not checked against columns or doors that open; wall coats only on straight room edges with a wall behind
-
-### phase-12/02f-room-sets — done (2c6b514)
-- What exists: `bimowl furnish <model> [<room>…] [--for n] [--as living,dining] [--level L01] [--write]` (cli furnish.rs); crate bimowl-layout: `layout`, `holds`, `set_of`, sets.rs (what and where), search.rs (`Room::solve`); lint `Trial` (one room: `put`, `sound`)
-- Next step will use: furnished copies made by one command: `cp -r examples/office /tmp/o && bimowl furnish /tmp/o --write`; `Trial::gaps` and `clear` for cameras from a door or a corner
-- Run: `cargo test -q -p bimowl-layout` (12 sets in 7 rooms each, no W0541 to W0544)
-- Decision: D-120 (a command that writes lines, not a statement laid out at build)
-- Open: not an MCP tool yet (02k decides); toilets have no cubicles; furniture of a neighbour beyond an open side is not seen while placing (check does); examples stay bare, so README numbers did not move
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

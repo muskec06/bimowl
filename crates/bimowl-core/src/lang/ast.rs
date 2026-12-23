@@ -169,6 +169,12 @@ pub enum StmtKind {
         name: Name,
         finish: Finish,
     },
+    /// `style japandi: sofa sage`
+    Style {
+        name: Name,
+        /// A word and its look.
+        sets: Vec<(Name, Name)>,
+    },
     /// `finish bath, kitchen floor tile walls tile ceiling board drop 400`
     Finish {
         uses: Vec<Name>,
@@ -902,6 +908,13 @@ impl Display for StmtKind {
                     finish.rough, finish.metal, finish.opacity
                 )?;
                 finish.texture.map_or(Ok(()), |t| write!(f, " texture {t}"))
+            }
+            StmtKind::Style { name, sets } => {
+                let sets: Vec<String> = sets.iter().map(|(a, b)| format!("{a} {b}")).collect();
+                match sets.is_empty() {
+                    true => write!(f, "style {name}"),
+                    false => write!(f, "style {name}: {}", sets.join(", ")),
+                }
             }
             StmtKind::Finish { uses, finish: x } => {
                 let uses: Vec<String> = uses.iter().map(ToString::to_string).collect();

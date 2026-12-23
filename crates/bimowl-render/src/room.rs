@@ -9,6 +9,8 @@ use bimowl_geom::shots::Camera;
 use bimowl_geom::{Geometry, Profile, furniture};
 use std::collections::BTreeSet;
 
+/// Words of a style that room.py makes things of.
+const MADE: [&str; 5] = ["clay", "cushion", "accent", "throw", "pottery"];
 /// Pieces farther from the camera than this stay plain (mm).
 const NEAR: Mm = 15_000.0;
 
@@ -61,12 +63,9 @@ pub(crate) fn room(p: &Project, g: &Geometry, c: &Camera, bare: bool) -> String 
                 y = (y.0.min(v), y.1.max(v));
             }
             // the GLB names them the same way
-            let name = match (&it.worn.look, part.own || part.glass) {
-                (Some(look), false) => look,
-                _ => &part.material,
-            };
+            let name = it.shown(part);
             let look = p.types.finish(name);
-            if look.texture.is_none() && look.metal == 0.0 && look.rough > 0.7 {
+            if look.texture.is_none() && look.metal == 0.0 && look.rough > 0.35 {
                 soft.insert(text(name));
             }
             let size = metres([x.0, x.1, y.0, y.1, s.z0 - z, s.z1 - z]);
@@ -97,9 +96,23 @@ pub(crate) fn room(p: &Project, g: &Geometry, c: &Camera, bare: bool) -> String 
             }
         }
     }
+    // looks of the style for what room.py makes itself; the GLB may not have them
+    let wear = p
+        .types
+        .style
+        .iter()
+        .filter(|(w, _)| MADE.contains(&w.as_str()));
+    let wear = wear.map(|(w, look)| {
+        let f = p.types.finish(look);
+        let c = f.colour.map(|c| f64::from(c) / 255.0);
+        let v = list(c.into_iter().chain([f.rough, f.metal]));
+        format!("{}:[{},{}", text(w), text(look), &v[1..])
+    });
+    let wear: Vec<String> = wear.collect();
     let all = |s: BTreeSet<String>| s.into_iter().collect::<Vec<_>>().join(",");
     format!(
-        "{{\"bare\":{bare},\"boards\":[{}],\"tiles\":[{}],\"pieces\":[{}]}}",
+        "{{\"bare\":{bare},\"wear\":{{{}}},\"boards\":[{}],\"tiles\":[{}],\"pieces\":[{}]}}",
+        wear.join(","),
         all(boards),
         all(tiles),
         pieces.join(",")

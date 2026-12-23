@@ -1,0 +1,9 @@
+err-styles.bimowl:5:7 warning W0101 level L has no template and no override
+  hint: add `use <template>` to the level
+err-styles.bimowl:6:7 error E0143 no style "baroque"
+  hint: styles: warm-minimal, japandi, stone-bronze, light-nordic, office-calm, office-club; or own, with looks of your own after `:`
+err-styles.bimowl:6:21 error E0129 unknown look "velvet"
+  hint: declare it: look velvet colour "9a4b3c" rough 0.9
+err-styles.bimowl:7:1 error E0102 second `style` line
+  hint: a model has one style; `finish` and `look` change single rooms and pieces
+3 errors, 1 warning

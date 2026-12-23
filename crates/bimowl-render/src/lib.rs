@@ -463,7 +463,7 @@ mod tests {
                 "t.bimowl".to_string(),
                 "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
                  look sage colour \"8a9a80\" rough 0.9\nlook oak colour \"c49a6c\" texture wood\n\
-                 type piece sofa look sage\nfinish living floor oak walls wall-tile\n\
+                 type piece sofa look sage\nstyle own: accent sage, wood oak\nfinish living floor oak walls wall-tile\n\
                  type wall W thickness 200 material concrete\n\
                  shot b in L/space/living look n\n\
                  template t\n  wall W along *\n  space living within A/1 .. B/2 as living\n  \
@@ -478,7 +478,9 @@ mod tests {
         let c = camera(&p, &g, &p.shots[0]).unwrap();
         let r = room::room(&p, &g, &c, true);
         for want in [
-            r#"{"bare":true,"boards":["oak"],"tiles":["wall-tile"],"pieces":[{"#,
+            r#"{"bare":true,"wear":{"accent":["sage",0.5"#,
+            r#""boards":["oak"],"tiles":["wall-tile"],"pieces":[{"#,
+            r#",["oak",-1.01,1.01,"#,
             r#""name":"L/piece/living.sofa","shape":"sofa","at":[3,0.1,0],"front":[0,1]"#,
             // the looks of the GLB, and only cloth is soft
             r#""soft":["sage"],"blocks":[["sage","#,

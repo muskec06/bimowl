@@ -73,6 +73,89 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], n: u32, out: &mut Layout) {
     out.left.extend(left);
 }
 
+/// What makes a furnished room look lived in: a panel behind the sofa, curtains, lamps, a plant, a
+/// picture. Each is there only if the checks have nothing against it; none is missed.
+pub fn dress(r: &mut Room, sets: &[&'static str], lines: &mut Vec<Line>) {
+    let has = |all: &[&str]| sets.iter().any(|s| all.contains(s));
+    let there = |lines: &[Line], n: &str| {
+        let mut all = lines.iter().flatten();
+        all.any(|x| x.name.as_ref().unwrap_or(&x.piece).text == n)
+    };
+    let on = |lines: &[Line], n: &str| {
+        let mut all = lines.iter().flatten();
+        let x = all.find(|x| x.name.as_ref().unwrap_or(&x.piece).text == n)?;
+        match x.place {
+            PlacePat::On(s, _) | PlacePat::Along(s) => Some(s),
+            _ => None,
+        }
+    };
+    let beside = |piece: &str, of: &str, side: Look| {
+        let ends = match side {
+            Look::North | Look::South => [Look::West, Look::East],
+            _ => [Look::South, Look::North],
+        };
+        ends.map(|e| item(piece, PlacePat::Beside(name(of), Some(e))))
+    };
+    let mut tries: Vec<Vec<PieceItem>> = Vec::new();
+    let sofa = on(lines, "sofa").filter(|_| has(&["living", "waiting", "reception"]));
+    if let Some(s) = sofa {
+        tries.push(vec![item("panel", PlacePat::Along(s))]);
+    }
+    if has(&["living", "dining", "bedroom", "child", "study"]) {
+        for s in ALL.into_iter().filter(|s| r.has_window(*s)) {
+            tries.push(vec![item("curtain", PlacePat::Along(s))]);
+        }
+    }
+    if let Some(s) = sofa {
+        tries.push(beside("floor-lamp", "sofa", s).to_vec());
+        tries.push(beside("plant", "sofa", s).to_vec());
+    }
+    if there(lines, "table") && has(&["dining", "kitchen"]) {
+        tries.push(vec![item("pendant", PlacePat::Over(name("table")))]);
+    }
+    if has(&["living", "meeting", "office", "reception"]) {
+        let corner = |s: Look| r.along("plant", s, 100.0, STEP).into_iter().skip(1).take(2);
+        let all = ALL.into_iter().flat_map(corner);
+        tries.push(all.map(|p| item("plant", p)).collect());
+    }
+    if has(&["living", "bedroom", "meeting", "study", "waiting"]) {
+        // over the lowboard or the bed, else on a wall with nothing on it
+        let low = ["lowboard", "bed", "desk"].into_iter();
+        let mut sides: Vec<Look> = low.filter_map(|n| on(lines, n)).collect();
+        sides.extend(ALL.into_iter().filter(|s| Some(*s) != sofa));
+        let art = sides.into_iter().filter(|s| !r.has_window(*s));
+        tries.push(art.map(|s| item("art", PlacePat::On(s, None))).collect());
+    }
+    let mut new: Line = Vec::new();
+    for places in tries {
+        for x in places {
+            let word = x.piece.text.as_str();
+            if word != "curtain" && new.iter().any(|o| o.piece.text == word) {
+                break;
+            }
+            let mut line = new.clone();
+            line.push(x);
+            let mut all: Vec<&Line> = lines.iter().collect();
+            all.push(&line);
+            if r.airy(&all) && r.sound(&all) {
+                new = line;
+                break;
+            }
+        }
+    }
+    // the second curtain of a room needs a name of its own
+    let mut k = 0;
+    for x in new.iter_mut().filter(|x| x.piece.text == "curtain") {
+        k += 1;
+        if k > 1 {
+            x.name = Some(name(&format!("curtain-{k}")));
+        }
+    }
+    if !new.is_empty() {
+        lines.push(new);
+    }
+}
+
 fn gap(mut x: PieceItem, d: Mm) -> PieceItem {
     x.gap = Some(d);
     x

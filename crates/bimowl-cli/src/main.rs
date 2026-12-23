@@ -104,11 +104,12 @@ Commands:
   edit <file> --line N --old <text> --new <text> [--check <file|dir>]
                      Replace one line, by one or several, if it still reads <text>,
                      then run check.
-  furnish <file|dir> [<room> ...] [--for <n>] [--as living[,dining]] [--level L01] [--write]
-                     A first layout for rooms, by name or usage (none: all that
+  furnish <file|dir> [<room> ...] [--for <n>] [--as living[,dining]] [--level L01] [--dressed]
+          [--write]  A first layout for rooms, by name or usage (none: all that
                      have a set and no furniture), as `furnish` lines to change;
                      --write puts them into the model, then runs check. --for:
                      people, or desks of an office. What does not fit is said.
+                     --dressed: a panel, curtains, lamps, a plant and a picture too.
                      Sets: living, dining, kitchen, bedroom, child, study, bath,
                      wc, office, meeting, waiting, reception.
   mcp [--root <dir>]  Model Context Protocol server on stdio: the commands above as
@@ -137,6 +138,8 @@ Every command that loads a model also takes
   --set <name>=<number>[,...]
                      Replace the value of a `let` parameter for this run.
   --option <name>    Apply an `option` block of the model for this run.
+  --style <name>     Take this style for this run: warm-minimal, japandi, stone-bronze,
+                     light-nordic, office-calm, office-club.
 
 Options:
   -h, --help       Print this help
@@ -372,6 +375,7 @@ fn main() -> ExitCode {
                 sets: flag(&args, "--as"),
                 count: flag(&args, "--for"),
                 level: flag(&args, "--level"),
+                dressed: args.iter().any(|a| a == "--dressed"),
                 write: args.iter().any(|a| a == "--write"),
             }),
             None => {

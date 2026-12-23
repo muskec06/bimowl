@@ -15,6 +15,8 @@ pub struct Ask<'a> {
     pub sets: Option<&'a str>,
     pub count: Option<&'a str>,
     pub level: Option<&'a str>,
+    /// With curtains, lamps, a plant and a picture.
+    pub dressed: bool,
     pub write: bool,
 }
 
@@ -81,7 +83,7 @@ pub fn run(ask: &Ask) -> ExitCode {
             false => sets.clone(),
             true => bimowl_layout::set_of(&p, i).into_iter().collect(),
         };
-        let Some((l, n)) = bimowl_layout::layout(&p, &g, i, &of, count) else {
+        let Some((l, n)) = bimowl_layout::layout(&p, &g, i, &of, count, ask.dressed) else {
             println!("{}: no floor between walls, left out", e.id());
             continue;
         };

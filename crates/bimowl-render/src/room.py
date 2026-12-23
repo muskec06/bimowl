@@ -18,8 +18,17 @@ def chance(*what):
     return x - math.floor(x)
 
 
+def linear(c):
+    """The light behind a colour value of a screen."""
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
 def stuff(name, colour=None, rough=0.9, metal=0.0):
-    """The material of that name; made if the model has none."""
+    """The material of that name, or the one the style has for it; made if the model has none."""
+    worn = ((job["room"] or {}).get("wear") or {}).get(name)
+    if worn:
+        name, red, green, blue, rough, metal = worn
+        colour = [linear(c) for c in (red, green, blue)]
     material = bpy.data.materials.get(name)
     if material is None:
         material = bpy.data.materials.new(name)
@@ -406,7 +415,10 @@ def dress(piece, bare):
         strip(piece, names)
         for i, (name, x0, x1, y0, y1, z0, z1) in enumerate(b for b in blocks if b[0] in names):
             material = bpy.data.materials[name]
-            cloth(material)
+            shader = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            # leather is smooth
+            if shader.inputs["Roughness"].default_value > 0.7:
+                cloth(material)
             wide, deep, high = x1 - x0, y1 - y0, z1 - z0
             # a hair apart, so that a seam shows
             x, y, z = (x0 + 0.002, x1 - 0.002), (y0 + 0.002, y1 - 0.002), (z0, z1)
@@ -424,9 +436,9 @@ def dress(piece, bare):
             back = min(b[4] for b in blocks if b[6] > 0.95 * h)
             inner = half - 0.2
             for x, size, turn, name, colour in (
-                (-inner + 0.20, 0.44, 0.22, "cushion a", (0.60, 0.54, 0.44)),
-                (-inner + 0.54, 0.38, -0.12, "cushion b", (0.30, 0.10, 0.045)),
-                (inner - 0.20, 0.42, -0.25, "cushion a", None),
+                (-inner + 0.20, 0.44, 0.22, "cushion", (0.60, 0.54, 0.44)),
+                (-inner + 0.54, 0.38, -0.12, "accent", (0.30, 0.10, 0.045)),
+                (inner - 0.20, 0.42, -0.25, "cushion", None),
             ):
                 spot = put @ Matrix.Translation((x, back + 0.10, seat + 0.02 + size / 2))
                 spot = spot @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Rotation(0.28, 4, "X")

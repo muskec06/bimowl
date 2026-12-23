@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Styles of interiors, in bimowl's own language: a `style` line, and before it the looks it uses that
+# no style above has. `style japandi` in a model takes them; a model's own lines win over them.
+# Colours are bimowl's own choice, not those of a maker.
+
+# pale oak, chalk and cream, a little terracotta
+look oak-boards colour "c8a67e" rough 0.55 texture wood
+look chalk colour "ece2d0" rough 0.9
+look sand-tile colour "d3c8b7" rough 0.4
+look light-oak colour "bd9566" rough 0.5 texture wood
+look oat colour "cbb795" rough 0.95
+look boucle colour "e8dac0" rough 1
+look cream-wool colour "d8c5a3" rough 1
+look travertine colour "d8c3a0" rough 0.5
+look bronze colour "6b5440" rough 0.4 metal 1
+look terracotta colour "b06a4c" rough 0.9
+look camel colour "a98a66" rough 0.95
+look sand-lacquer colour "d8cebd" rough 0.45
+look chalk-lacquer colour "e5dbc8" rough 0.45
+style warm-minimal: floor oak-boards, walls chalk, skirting chalk-lacquer, wet-floor sand-tile, wet-walls sand-tile, door chalk-lacquer, wood light-oak, fabric oat, sofa boucle, carpet cream-wool, stone travertine, steel bronze, clay terracotta, kitchen sand-lacquer, wardrobe sand-lacquer, cushion oat, accent terracotta, throw camel, pottery boucle
+
+# smoked oak, linen and ink, low and quiet
+look ash-boards colour "b7976f" rough 0.6 texture wood
+look lime-wash colour "e2dccf" rough 0.95
+look slate-tile colour "77746d" rough 0.5
+look smoked-oak colour "5c4636" rough 0.55 texture wood
+look ink-cloth colour "47443d" rough 1
+look raw-linen colour "c0b294" rough 1
+look jute colour "b9a47d" rough 1
+look basalt colour "4f4a42" rough 0.6
+look black-metal colour "2a2a2a" rough 0.5 metal 1
+look ink colour "33393b" rough 0.95
+look moss colour "77795f" rough 0.95
+look honey-oak colour "9c7850" rough 0.55 texture wood
+style japandi: floor ash-boards, walls lime-wash, skirting lime-wash, wet-floor slate-tile, wet-walls slate-tile, door honey-oak, wood smoked-oak, fabric raw-linen, armchair ink-cloth, carpet jute, stone basalt, steel black-metal, clay basalt, kitchen honey-oak, wardrobe honey-oak, cushion jute, accent ink, throw moss, pottery lime-wash
+
+# limestone, walnut and bronze, cognac leather
+look limestone-tile colour "cbc2b3" rough 0.35
+look greige colour "d6cab4" rough 0.9
+look walnut-veneer colour "4f3322" rough 0.45 texture wood
+look taupe colour "917d68" rough 0.95
+look cognac-leather colour "8b522f" rough 0.5
+look stone-wool colour "a89a84" rough 1
+look dark-marble colour "443b34" rough 0.2
+look polished-bronze colour "94704a" rough 0.3 metal 1
+look rust-cloth colour "8c4d30" rough 0.95
+style stone-bronze: floor limestone-tile, walls greige, skirting greige, wet-floor limestone-tile, wet-walls limestone-tile, door walnut-veneer, wood walnut-veneer, fabric taupe, armchair cognac-leather, chair cognac-leather, carpet stone-wool, stone dark-marble, steel polished-bronze, clay polished-bronze, cushion stone-wool, accent rust-cloth, throw taupe, pottery dark-marble
+
+# birch, white and fog blue, one spot of mustard
+look birch-boards colour "dcc7a4" rough 0.6 texture wood
+look snow colour "f3f2ee" rough 0.9
+look white-tile colour "eceeec" rough 0.3
+look birch colour "d6ba92" rough 0.55 texture wood
+look fog-cloth colour "bcbcb8" rough 1
+look dusty-blue colour "86949a" rough 0.95
+look white-wool colour "ede8db" rough 1
+look white-lacquer colour "f0efeb" rough 0.4
+look mustard colour "c4963c" rough 0.95
+look white-stone colour "e4e2dc" rough 0.35
+style light-nordic: floor birch-boards, walls snow, skirting white-lacquer, wet-floor white-tile, wet-walls white-tile, door white-lacquer, wood birch, fabric fog-cloth, armchair dusty-blue, carpet white-wool, stone white-stone, steel black-metal, clay dusty-blue, kitchen white-lacquer, wardrobe white-lacquer, cushion white-wool, accent mustard, throw dusty-blue, pottery white-lacquer
+
+# grey-green carpet, light ash, white frames
+look sage-carpet colour "8d958b" rough 1
+look light-ash colour "cdb18a" rough 0.5 texture wood
+look sage-cloth colour "7d8f80" rough 0.95
+look graphite-cloth colour "55595b" rough 1
+look white-metal colour "e2e2df" rough 0.4
+style office-calm: floor sage-carpet, walls snow, skirting white-lacquer, wet-floor slate-tile, wet-walls white-tile, door light-ash, wood light-ash, fabric sage-cloth, chair graphite-cloth, carpet white-wool, stone white-stone, steel white-metal, clay sage-cloth, kitchen white-lacquer, cushion white-wool, accent mustard, throw sage-cloth, pottery white-lacquer
+
+# dark oak, deep green walls, leather and brass
+look dark-oak-boards colour "7c5b3d" rough 0.5 texture wood
+look deep-green colour "56645a" rough 0.9
+look green-tile colour "47584e" rough 0.25
+look brass colour "b08d4f" rough 0.3 metal 1
+look rust-wool colour "8a5a42" rough 1
+style office-club: floor dark-oak-boards, walls deep-green, skirting deep-green, wet-floor limestone-tile, wet-walls green-tile, door walnut-veneer, wood walnut-veneer, fabric cognac-leather, carpet rust-wool, stone dark-marble, steel brass, clay brass, kitchen deep-green, cushion camel, accent mustard, throw camel, pottery dark-marble

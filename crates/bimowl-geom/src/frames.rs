@@ -81,6 +81,7 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
                 glass: pane && f.glass,
                 own: false,
                 material: material.to_string(),
+                look: None,
                 solids,
             });
         }
@@ -226,6 +227,7 @@ pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism], types: &Types) -
             glass,
             own,
             material: material.to_string(),
+            look: None,
             solids: solids
                 .map(|[u, z]| Prism {
                     profile: flat(&w.line, depth.min(w.thickness), u.0, u.1),

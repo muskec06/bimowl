@@ -17,6 +17,7 @@ grid y 1..6 every 7200              # y axes are lines y = const
 level L00 at 0 use ground           # elevation = top of the structural floor
 levels L01..L29 from 5400 step 3400 use typical   # names count up, zero padding kept
 look brick-red colour "9a4b3c" rough 0.9          # [metal 0] [opacity 1]; 0 to 1; [texture brick]
+style japandi                                     # looks of rooms and furniture; see Styles
 type wall   W30 thickness 300 material concrete   # [look <l>] [outside <l>] [inside <l>]
 type wall   CW thickness 150 material glass mullion 50 every 1500 spandrel 700   # curtain wall
 type slab   S25 thickness 250 material concrete
@@ -294,6 +295,44 @@ A place is taken only if W0541 to W0544 have nothing against it, no tall piece s
 190 mm are free on both sides of a toilet. A set gets smaller, or leaves pieces out, before it is squeezed
 in, and the command says so (`no room: 3 of 24 desks left out`). The same room always gets the same layout.
 Rooms that have furniture are left alone, and what stands in the next room beyond an open side is not seen.
+
+`--dressed` adds what makes a room look lived in, if the checks have nothing against it: a panel behind
+the sofa, curtains, a lamp, a plant, a picture, a pendant over a dining table.
+
+## Styles
+```
+style japandi                                 # one line for the whole model
+style japandi: sofa sage, wood walnut         # the same with words of your own; looks or materials
+style own: floor oak, fabric oat, cushion rust   # nothing but your own
+```
+A style sets the looks of rooms and of what stands in them where the model says nothing: warm-minimal,
+japandi, stone-bronze, light-nordic, office-calm, office-club (assets/styles.bimowl). `--style <name>` tries
+another one for one run with any command, such as `render --shot living --style stone-bronze`; words after `:` stay.
+
+| Words | What they set |
+| --- | --- |
+| floor, walls, skirting | finishes of rooms one lives or works in (living, kitchen, bedroom, office, meeting, …), not of corridors, lobbies or cores |
+| wet-floor, wet-walls | the same in bath, bathroom, shower, wc |
+| door | wooden doors whose type has no look, those in outer walls too |
+| wood, fabric, linen, stone, steel, carpet, sheer, clay, ceramic, paper, membrane | that stuff in all pieces; nothing in walls or structure changes |
+| sofa, armchair, kitchen, rug, … (any piece but lamps) | what that piece is mostly made of; counts before the stuff |
+| cushion, accent, throw, pottery | small things that only pictures have; `clay` is also their vases |
+
+A `finish` line, a `look` on a type and a `look` line of the same name win over the style. Its floors and walls
+are finishes like any other: they are in the takeoff by layer, in IFC and on `draw --colour --by finish`, and
+the price book may map them. Materials of pieces stay what they are. Errors: E0143 no such style, E0016 no
+such word, E0102 a second `style` line. For one room use `finish`.
+
+From a picture you like, let the agent read colours and materials, not things: name five to eight looks
+and give them words. A photo of a room with pale oak, green velvet and black metal becomes
+```
+look pale-oak colour "cdb08a" rough 0.55 texture wood
+look green-velvet colour "4f6350" rough 0.9
+look black-iron colour "2a2a2a" rough 0.5 metal 1
+look warm-white colour "ece5d9" rough 0.9
+style own: floor pale-oak, walls warm-white, wood pale-oak, sofa green-velvet, steel black-iron
+```
+Only looks are taken over; the picture itself is not used or kept.
 
 ## Templates and overrides
 ```

@@ -73,6 +73,7 @@ level RF at 3000 use roof
 type wall W20 thickness 200 material masonry
 type slab S20 thickness 200 material concrete
 type door D90 size 900x2100
+style japandi   # looks of floors, walls, doors, furniture; also warm-minimal, stone-bronze, light-nordic, office-calm, office-club
 type piece SOFA3 shape sofa size 2400x950 look fabric   # own size; sofa, bed, … are known without a type
 template flat
   slab S20 within A/1 .. B/3
@@ -83,7 +84,7 @@ template flat
   door D90 on 1 between A and B at 400
   door D90 on 2 between A and B at 400
   # by a wall (`on`, `along`), by a piece written before it, or `centre`; never coordinates
-  # a first layout by itself: bimowl furnish <model> living --for 4 --write
+  # a first layout by itself: bimowl furnish <model> living --for 4 --dressed --write
   furnish living: SOFA3 on west as sofa, coffee-table before sofa, armchair x2 beside coffee-table
   furnish living: panel along west, curtain along east, floor-lamp beside sofa north
   furnish bath: bath on north from west 0, toilet on east from south 300, basin on west

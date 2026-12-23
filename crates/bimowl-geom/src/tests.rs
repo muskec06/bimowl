@@ -616,3 +616,64 @@ fn chairs_go_round_a_table_as_far_as_it_reaches() {
         ["the south wall has no north end"]
     );
 }
+
+/// A style gives looks where the author has said nothing; the materials stay what they are.
+#[test]
+fn a_style_dresses_what_the_author_has_not() {
+    let text = |more: &str| {
+        format!(
+            "grid x A B at 0 5000\ngrid y 1 2 at 0 5000\nlevel L at 0 use t\nlevel R at 3000\n\
+             type wall W thickness 200 material masonry\ntype door D size 900x2100\n\
+             look mine colour \"102030\"\n{more}template t\n  wall W along 1, 2, A, B\n\
+             \x20 door D on 1 between A and B as door\n  space living within A/1 .. B/2 as flat\n\
+             \x20 furnish flat: sofa on north, chair on east\n"
+        )
+    };
+    let build = |more: &str| {
+        let files = [("t.bimowl".to_string(), text(more))].into();
+        let r = bimowl_core::resolve::load("t.bimowl", &bimowl_core::resolve::MemLoader(files));
+        let p = r.0.unwrap_or_else(|| panic!("{:?}", r.1));
+        let g = crate::build(&p);
+        let shown = |id: &str, stuff: &str| {
+            let it = g.items.iter().find(|i| i.id.as_str() == id).unwrap();
+            let part = it.parts.iter().find(|x| x.material == stuff);
+            it.shown(part.unwrap_or_else(|| panic!("no {stuff} in {id}")))
+                .to_string()
+        };
+        let all = [
+            shown("L/piece/flat.sofa", "fabric"),
+            shown("L/piece/flat.sofa", "wood"),
+            shown("L/piece/flat.chair", "steel"),
+            shown("L/door/door", "wood"),
+        ];
+        let f = p.types.finishes.get("living").cloned().unwrap_or_default();
+        (
+            all.join(" "),
+            f.floor.unwrap_or_default(),
+            f.walls.unwrap_or_default(),
+        )
+    };
+    let is = |more: &str, looks: &str, floor: &str, walls: &str| {
+        let want = (looks.to_string(), floor.to_string(), walls.to_string());
+        assert_eq!(build(more), want, "{more}");
+    };
+    is("", "fabric wood steel wood", "", "");
+    let japandi = "raw-linen smoked-oak black-metal honey-oak";
+    is("style japandi\n", japandi, "ash-boards", "lime-wash");
+    // a finish, a type and a word of the author win over the style
+    is(
+        "style japandi\nfinish living floor mine\n",
+        japandi,
+        "mine",
+        "lime-wash",
+    );
+    let own = "mine smoked-oak black-metal honey-oak";
+    is(
+        "style japandi\ntype piece sofa size 2200x950 look mine\n",
+        own,
+        "ash-boards",
+        "lime-wash",
+    );
+    is("style japandi: sofa mine\n", own, "ash-boards", "lime-wash");
+    is("style own: wood mine\n", "fabric mine steel wood", "", "");
+}

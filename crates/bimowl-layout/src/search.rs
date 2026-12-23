@@ -204,6 +204,15 @@ impl Room {
         self.put(lines).is_some() && self.trial.sound(false) && self.trial.sound(true)
     }
 
+    /// Whether no tall piece stands before a window; curtains and lamps on cords may.
+    pub fn airy(&mut self, lines: &[&Line]) -> bool {
+        let Some(all) = self.put(lines) else {
+            return false;
+        };
+        let tall = |s: &&Stand| !s.1.flat() && s.1.height >= TALL;
+        !all.iter().filter(tall).any(|s| self.window(s).1)
+    }
+
     /// Whether these pieces are in the room and clear of the others, without a closer look.
     pub fn loose(&mut self, line: &Line, stand: &[Stand]) -> Option<Vec<Stand>> {
         let new = self.put(&[line])?;

@@ -452,6 +452,7 @@ impl Maker<'_> {
                 glass: material == "glass",
                 own,
                 material: material.to_string(),
+                look: None,
                 solids: vec![solid],
             }),
         }

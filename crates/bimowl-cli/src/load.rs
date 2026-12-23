@@ -50,13 +50,24 @@ pub fn read_sets(args: &[String]) -> Result<(), String> {
         },
         None => None,
     };
-    let v = Variant { sets, option };
+    let style = match args.iter().position(|a| a == "--style") {
+        Some(i) => match args.get(i + 1) {
+            Some(s) if !s.starts_with('-') => Some(s.clone()),
+            _ => return Err("--style needs the name of a style such as japandi".into()),
+        },
+        None => None,
+    };
+    let v = Variant {
+        sets,
+        option,
+        style,
+    };
     if v != Variant::default()
         && args.first().is_some_and(|c| c != "build" && c != "compare")
         && let Some(path) = args.iter().find(|a| is_ifc(a))
     {
         return Err(format!(
-            "--set and --option change a model's own lines; {path} is an IFC file"
+            "--set, --option and --style change a model's own lines; {path} is an IFC file"
         ));
     }
     let _ = VARIANT.set(v);

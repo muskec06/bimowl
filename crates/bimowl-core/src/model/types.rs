@@ -462,6 +462,8 @@ pub struct Types {
     pub looks: BTreeMap<String, Finish>,
     /// Types that ask for a look.
     pub worn: BTreeMap<(Kind, String), Worn>,
+    /// Looks by the word of a `style`: `wood`, `sofa`, `cushion`.
+    pub style: BTreeMap<String, String>,
     /// `finish` statements by the usage of the space.
     pub finishes: BTreeMap<String, RoomFinish>,
     /// `density` of types that give one, in kg/m³; the others weigh what their material does.

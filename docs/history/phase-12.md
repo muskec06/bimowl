@@ -44,3 +44,10 @@
 - Decision: D-119; `label` also names floor finishes
 - Fixed: the hole of a bath ran the wrong way round, so its top was closed in GLB and pictures
 - Open: outside of the building is bare paper until 02b; tiles have no joints in the picture (no texture pack for them)
+
+### phase-12/02f-room-sets — done (2c6b514)
+- What exists: `bimowl furnish <model> [<room>…] [--for n] [--as living,dining] [--level L01] [--write]` (cli furnish.rs); crate bimowl-layout: `layout`, `holds`, `set_of`, sets.rs (what and where), search.rs (`Room::solve`); lint `Trial` (one room: `put`, `sound`)
+- Next step will use: furnished copies made by one command: `cp -r examples/office /tmp/o && bimowl furnish /tmp/o --write`; `Trial::gaps` and `clear` for cameras from a door or a corner
+- Run: `cargo test -q -p bimowl-layout` (12 sets in 7 rooms each, no W0541 to W0544)
+- Decision: D-120 (a command that writes lines, not a statement laid out at build)
+- Open: not an MCP tool yet (02k decides); toilets have no cubicles; furniture of a neighbour beyond an open side is not seen while placing (check does); examples stay bare, so README numbers did not move

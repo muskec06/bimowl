@@ -123,13 +123,14 @@ fn usual(set: &str, area: f64) -> u32 {
     }
 }
 
-/// Furnishes the room of element `room`; `None` if it has no floor between walls.
+/// Furnishes the room of element `room`, `dressed` with curtains, lamps and the like; `None` if it has no floor between walls.
 pub fn layout(
     p: &Project,
     g: &Geometry,
     room: usize,
     sets: &[&'static str],
     count: Option<u32>,
+    dressed: bool,
 ) -> Option<(Layout, u32)> {
     let ElementData::Space(_) = &p.elements[room].data else {
         return None;
@@ -142,6 +143,9 @@ pub fn layout(
     let n = count.unwrap_or_else(|| usual(sets.first().copied().unwrap_or(""), r.area));
     let mut out = Layout::default();
     sets::furnish(&mut r, sets, n, &mut out);
+    if dressed {
+        sets::dress(&mut r, sets, &mut out.lines);
+    }
     out.types = r.types_used(&out.lines);
     Some((out, n))
 }

@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+grid x A B at 0 5000
+grid y 1 2 at 0 5000
+level L at 0
+style baroque: sofa velvet
+style japandi

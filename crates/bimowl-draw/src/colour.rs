@@ -1022,19 +1022,13 @@ fn head(o: &mut Sheet, title: &str, language: &str) {
 
 /// A piece from above: its parts from the lowest top to the highest.
 fn piece(o: &mut Sheet, p: &Project, it: &Item, by: By) {
-    let own = p.elements.iter().find(|e| e.id() == it.id).and_then(|e| {
-        let worn = p
-            .types
-            .worn
-            .get(&(Kind::Piece, e.type_name()?.to_string()))?;
-        worn.look.as_deref()
-    });
     let mut tops: Vec<(Mm, &Profile, String)> = Vec::new();
     for part in &it.parts {
-        // the author's look counts where the finishes are shown
-        let c = match own.filter(|_| by == By::Finish && !part.own) {
-            Some(look) => hex(p.types.finish(look).colour),
-            None => o.pal.get("piece", &part.material).to_string(),
+        // the looks of the author and of the style count where the finishes are shown
+        let look = it.shown(part);
+        let c = match by == By::Finish && look != part.material {
+            true => hex(p.types.finish(look).colour),
+            false => o.pal.get("piece", &part.material).to_string(),
         };
         tops.extend(part.solids.iter().map(|s| (s.z1, &s.profile, c.clone())));
     }

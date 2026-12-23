@@ -155,10 +155,19 @@ pub struct Part {
     pub own: bool,
     /// Material or look.
     pub material: String,
+    /// The look the style of the project gives it.
+    pub look: Option<String>,
     pub solids: Vec<Prism>,
 }
 
 impl Item {
+    /// The look or material a part shows: that of its type, else that of the style.
+    pub fn shown<'a>(&'a self, part: &'a Part) -> &'a str {
+        let own = self.worn.look.as_deref();
+        let own = own.filter(|_| !part.glass && !part.own);
+        own.or(part.look.as_deref()).unwrap_or(&part.material)
+    }
+
     /// Solid volume minus voids (voids are assumed to lie inside the solids).
     pub fn net_volume(&self) -> Mm {
         self.solids.iter().map(Prism::volume).sum::<Mm>()
@@ -822,6 +831,14 @@ pub fn build(p: &Project) -> Geometry {
             }
         }
     }
+    // wooden doors go with the furniture
+    if let Some(look) = t.style.get("door") {
+        for it in items.iter_mut().filter(|it| it.kind == Kind::Door) {
+            for part in it.parts.iter_mut().filter(|x| x.material == "wood") {
+                part.look = Some(look.clone());
+            }
+        }
+    }
     let mut rooms = furniture::Rooms::default();
     for (i, at) in furniture::frames(p, &items) {
         let e = &p.elements[i];
@@ -831,6 +848,10 @@ pub fn build(p: &Project) -> Geometry {
             let room = rooms.of(p, &items, &e.level, &x.room);
             items[i].solids = vec![furniture::body(&of, &f, room.floor, room.height)];
             items[i].parts = furniture::parts(&of, &f, room);
+            for part in &mut items[i].parts {
+                let look = t.stuff(of.shape, !part.own, &part.material);
+                part.look = look.map(str::to_string);
+            }
         }
     }
     let passes = passes::passes(p, &items, &walls);
