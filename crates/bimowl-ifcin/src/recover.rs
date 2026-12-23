@@ -6,9 +6,9 @@
 
 use bimowl_core::model::{
     Anchor, Arc, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame, GridRef,
-    Infill, Kind, Layer, Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing,
-    RailingType, Ramp, Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath, WallType,
-    Window, WindowType,
+    Hang, Infill, Kind, Layer, Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing,
+    RailingType, Ramp, Run, RunType, Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath,
+    WallType, Window, WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -34,6 +34,15 @@ pub(crate) struct Said {
     pub aisle: Option<(Look, Mm)>,
     /// Share of glass in a window or door, if its type tells.
     pub glazing: Option<f64>,
+    /// Pieces, section and medium of a duct, pipe or tray.
+    pub run: Option<SaidRun>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct SaidRun {
+    pub lines: Vec<(Point2, Point2)>,
+    pub section: Section,
+    pub medium: String,
 }
 
 fn anchor(p: Point2) -> Anchor {
@@ -744,8 +753,28 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     bay: (one.1 - one.0, across.1 - across.0),
                 })
             }
-            // not read yet
-            Kind::Duct | Kind::Pipe | Kind::Tray => continue,
+            Kind::Duct | Kind::Pipe | Kind::Tray => {
+                let Some(r) = s.run.clone() else { continue };
+                let made = RunType {
+                    section: r.section,
+                    medium: r.medium,
+                    material,
+                    sleeve: 0.0,
+                };
+                t.run.entry((it.kind, s.ty.clone())).or_insert(made);
+                let piece = |(a, b): &(Point2, Point2)| WallPath::Between {
+                    start: anchor(*a),
+                    end: anchor(*b),
+                };
+                ElementData::Run(Run {
+                    kind: it.kind,
+                    run_type: s.ty.clone(),
+                    pieces: r.lines.iter().map(piece).collect(),
+                    shaft: None,
+                    hang: Hang::UnderSlab,
+                    gap: 0.0,
+                })
+            }
             Kind::Stair | Kind::Ramp => {
                 // it climbs from its lowest step to its highest
                 let mut b = long_band(&it.solids);

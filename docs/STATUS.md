@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-11/05-services-out
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-11/05b-services-drawings
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-11-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 
@@ -36,11 +36,19 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-routes](steps/phase-11/03b-routes.md) | done | dcc4d6f |
 | [04a-ceiling-void](steps/phase-11/04a-ceiling-void.md) | done | fb43871 |
 | [04b-wall-openings](steps/phase-11/04b-wall-openings.md) | done | d648758 |
-| [05-services-out](steps/phase-11/05-services-out.md) | pending | |
+| [05a-services-ifc](steps/phase-11/05a-services-ifc.md) | done | PENDINGHASH |
+| [05b-services-drawings](steps/phase-11/05b-services-drawings.md) | pending | |
 | [06-services-eval](steps/phase-11/06-services-eval.md) | pending | |
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-11/05a-services-ifc — done (PENDINGHASH)
+- What exists: bimowl-ifc `runs` (segment with axis and body, `section` property set of the type, `systems`), quantities; bimowl-ifcin `run` (axis + section → `Run`, solids by `runs::plans`); fixture tests/fixtures/runs in every check script; prices for ducts, pipes, trays
+- Next step will use: `runs::lines`, `Item.solids` of runs, `plan()` in bimowl-draw, layers M-DUCT, P-PIPE, E-TRAY, `Types.finish(word)`
+- Run: `python3 scripts/ifc-validate.py tests/fixtures/runs`
+- Decision: D-106 one segment per run, systems per medium and shaft; staged pictures ("mood") are in the phase 12 plan step
+- Open: segments of foreign files stay W0602; no ports or fittings; not opened in Revit
 
 ### phase-11/04b-wall-openings — done (d648758)
 - What exists: bimowl-geom `passes` (`Geometry.passes: Vec<Pass {wall, runs, bodies}>`, bodies also in `Item.voids` of the wall), `sleeve` of run types, `Run.shaft`, holes per wall type in `services [--json]` (`holes(p, g)`), W0535 from the passes, IFC `IfcOpeningElement` with ObjectType SLEEVE (cut by our import, no element there)
@@ -55,14 +63,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl services examples/office`
 - Decision: D-104 beams do not count for the clear height; `check` itself tells about runs
 - Open: runs do not cut the walls they pass until 04b; plans show no runs until 05; a round run is judged as the box around it
-
-### phase-11/03b-routes — done (dcc4d6f)
-- What exists: `duct|pipe|tray X from shaft S through A, B to R1, R2 …` (`Clause::FromShaft/Through/ToRooms`, `Body::Route`, resolve/routes.rs `places`, `route`, `lane`), `runs::plans` joins branches, E0133; examples/office has a riser, a corridor, supply, extract and a tray (6 lines, 3 of them types)
-- Next step will use: `Geometry.items` of kind Duct/Pipe/Tray (bodies do not overlap within one run), `runs::datum`
-- Run: `bimowl show examples/office 'L00/duct/*'`
-- Decision: D-103 file order from the left as one walks from the shaft, no search
-- The office's ceilings hang 600 below the slab, not 400: beams reach 220 below it and the ducts need the rest
-- Open: a room of `through` must be a rectangle along the axes; a room beside several halls is served from the first named; branches cross other runs unless `gap` parts them, which nothing checks before 04; upper floor of the office has no runs
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

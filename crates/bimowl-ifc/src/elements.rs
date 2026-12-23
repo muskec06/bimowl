@@ -99,7 +99,7 @@ impl Ifc<'_> {
     }
 
     /// Profile definition; slab holes are left to openings (`holes` are not written).
-    fn profile(&mut self, p: &Profile, arcs: &[Arc]) -> Ref {
+    pub(crate) fn profile(&mut self, p: &Profile, arcs: &[Arc]) -> Ref {
         match p {
             Profile::Polygon { outer, holes } => {
                 let c = self.curve(outer, arcs);
@@ -127,7 +127,7 @@ impl Ifc<'_> {
     }
 
     /// Extrusion of a prism, z relative to the storey elevation `base`.
-    fn solid(&mut self, pr: &Prism, arcs: &[Arc], base: f64) -> Ref {
+    pub(crate) fn solid(&mut self, pr: &Prism, arcs: &[Arc], base: f64) -> Ref {
         let prof = self.profile(&pr.profile, arcs);
         let pos = if pr.z0 - base == 0.0 {
             self.origin
@@ -254,7 +254,7 @@ impl Ifc<'_> {
             .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"))
     }
 
-    fn up(&mut self) -> Ref {
+    pub(crate) fn up(&mut self) -> Ref {
         if let Some(r) = self.up_dir {
             return r;
         }
@@ -412,8 +412,19 @@ impl Ifc<'_> {
                         typed.entry(key).or_default().push(r);
                     }
                 }
-                // phase-11/05
-                ElementData::Run(_) => {}
+                ElementData::Run(r) => {
+                    let pl = self.placement(Some(pl_storey), 0.0);
+                    let shape = self.run(r, it, base);
+                    let (ent, sort) = super::runs::class(r.kind);
+                    let r = self.st.add(
+                        ent,
+                        &format!("{gid},$,{name},$,$,{pl},{shape},{tag},{sort}"),
+                    );
+                    products.insert(id.to_string(), r);
+                    contained[li].push(r);
+                    let ty = e.type_name().unwrap_or_default().to_string();
+                    typed.entry((e.kind(), ty)).or_default().push(r);
+                }
                 ElementData::Parking(x) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
                     let shape = self.shape(&it.solids, &it.arcs, base);
@@ -591,6 +602,7 @@ impl Ifc<'_> {
             .collect();
         self.bearing(&columns);
         self.types(typed);
+        self.systems(&products);
         products
     }
 
@@ -715,7 +727,17 @@ impl Ifc<'_> {
                     &[(Length, "Length"), (Area, "NetArea"), (Volume, "NetVolume")],
                 ),
                 Kind::Railing => ("Qto_RailingBaseQuantities", &[(Length, "Length")]),
-                Kind::Opening | Kind::Duct | Kind::Pipe | Kind::Tray => continue,
+                Kind::Duct => (
+                    "Qto_DuctSegmentBaseQuantities",
+                    &[(Length, "Length"), (Surface, "OuterSurfaceArea")],
+                ),
+                Kind::Pipe => (
+                    "Qto_PipeSegmentBaseQuantities",
+                    &[(Length, "Length"), (Surface, "OuterSurfaceArea")],
+                ),
+                // the standard set has no length
+                Kind::Tray => ("Bimowl_TrayQuantities", &[(Length, "Length")]),
+                Kind::Opening => continue,
             };
             let mut qs = Vec::new();
             for &(m, name) in names {
@@ -847,7 +869,10 @@ impl Ifc<'_> {
         for ((kind, name), occ) in typed {
             let path = format!("type/{kind}/{name}");
             let g = self.gid(&path);
-            let sets = self.glazing(kind, &name);
+            let sets = match kind.is_run() {
+                true => self.section(kind, &name),
+                false => self.glazing(kind, &name),
+            };
             let head = format!("{g},$,{},$,$,{sets},$,$,$", s(&name));
             let (ent, rest, mat, layer): (&str, &str, String, Option<f64>) = match kind {
                 Kind::Wall => (
@@ -905,6 +930,19 @@ impl Ifc<'_> {
                     "IFCWINDOWTYPE",
                     ".WINDOW.,.NOTDEFINED.,$,$",
                     String::new(),
+                    None,
+                ),
+                Kind::Duct | Kind::Pipe | Kind::Tray => (
+                    match kind {
+                        Kind::Duct => "IFCDUCTSEGMENTTYPE",
+                        Kind::Pipe => "IFCPIPESEGMENTTYPE",
+                        _ => "IFCCABLECARRIERSEGMENTTYPE",
+                    },
+                    super::runs::class(kind).1,
+                    t.run
+                        .get(&(kind, name.clone()))
+                        .map(|x| x.material.clone())
+                        .unwrap_or_default(),
                     None,
                 ),
                 _ => continue,

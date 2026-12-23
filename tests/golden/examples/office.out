@@ -43,7 +43,7 @@ duct EXT x1: length 12.475 m, surface 11.227 m2
 duct SUP x1: length 14.325 m, surface 15.757 m2
 tray T20 x1: length 11.000 m
 $ bimowl cost --prices examples/sample.prices
-Office: cost from sample.prices, 10 items, total TRY 1,628,425.00
+Office: cost from sample.prices, 12 items, total TRY 1,686,898.00
 MAS-WALL          368.550 m2  x       900.00 =       331,695.00  Masonry walls (one face area)
 CURTAIN            22.194 m2  x     6,000.00 =       133,164.00  Curtain wall, glazed
 CONC-SLAB         122.559 m3  x     3,800.00 =       465,724.20  Reinforced concrete slabs
@@ -54,16 +54,12 @@ WINDOW             24.300 m2  x     3,500.00 =        85,050.00  Windows, supply
 STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
 SCREED            387.150 m2  x       700.00 =       271,005.00  Floor screed and finish
 RAILING             5.200 m   x     2,500.00 =        13,000.00  Steel railings
+DUCT               26.985 m2  x     1,800.00 =        48,573.00  Sheet steel ducts (surface)
+TRAY               11.000 m   x       900.00 =         9,900.00  Cable trays, hung
 examples/sample.prices:1:1 warning W0201 no price for 7 walls of type P10
   hint: map <item> wall type P10 measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 3 walls of type P15
   hint: map <item> wall type P15 measure <...>
-examples/sample.prices:1:1 warning W0201 no price for 1 duct of type EXT
-  hint: map <item> duct type EXT measure <...>
-examples/sample.prices:1:1 warning W0201 no price for 1 duct of type SUP
-  hint: map <item> duct type SUP measure <...>
-examples/sample.prices:1:1 warning W0201 no price for 1 tray of type T20
-  hint: map <item> tray type T20 measure <...>
 examples/sample.prices:1:1 warning W0201 no price for board on wall in 10 elements
   hint: map <item> layer on wall material board measure area
 examples/sample.prices:1:1 warning W0201 no price for board on ceiling in 9 elements
@@ -90,7 +86,8 @@ examples/sample.prices:1:1 warning W0201 no price for wool on wall in 18 element
   hint: map <item> layer on wall material wool measure area
 examples/sample.prices:1:1 warning W0201 no price for xps on slab in 1 elements
   hint: map <item> layer on slab material xps measure area
-examples/sample.prices:19:1 warning W0202 map CONC-WALL wall matches no element
-examples/sample.prices:21:1 warning W0202 map GYP-WALL wall matches no element
-examples/sample.prices:28:1 warning W0202 map RAMP ramp matches no element
-21 warnings
+examples/sample.prices:22:1 warning W0202 map CONC-WALL wall matches no element
+examples/sample.prices:24:1 warning W0202 map GYP-WALL wall matches no element
+examples/sample.prices:31:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:35:1 warning W0202 map PIPE pipe matches no element
+19 warnings

@@ -12,6 +12,7 @@
 One line per file; exit 1 on any failure. Needs `ifcopenshell` (pinned in CI).
 """
 import json
+import math
 import os
 import subprocess
 import sys
@@ -26,6 +27,7 @@ CLASSES = {
     "wall": "IfcWall", "slab": "IfcSlab", "column": "IfcColumn", "beam": "IfcBeam",
     "door": "IfcDoor", "window": "IfcWindow", "space": "IfcSpace", "stair": "IfcStair",
     "railing": "IfcRailing", "ramp": "IfcRamp",
+    "duct": "IfcDuctSegment", "pipe": "IfcPipeSegment", "tray": "IfcCableCarrierSegment",
 }
 VOLUME_MAX_ELEMENTS = 1000  # geometry kernel volumes only on small models (time)
 VOLUME_TOLERANCE = 0.005  # 0.5 %, PROJECT.md §7
@@ -41,6 +43,8 @@ QTO_NAMES = {
     "space": {"area": "GrossFloorArea", "perimeter": "GrossPerimeter", "volume": "GrossVolume"},
     "stair": {"length": "Length", "risers": "NumberOfRiser"}, "railing": {"length": "Length"},
     "parking": {"area": "GrossFloorArea"},
+    "duct": {"length": "Length", "surface": "OuterSurfaceArea"},
+    "pipe": {"length": "Length", "surface": "OuterSurfaceArea"}, "tray": {"length": "Length"},
     "ramp": {"length": "Length", "area": "NetArea", "volume": "NetVolume"},
 }
 LENGTHS = {"length", "height", "perimeter"}
@@ -157,6 +161,39 @@ def coverings(f, d):
     return errs, sum(body.values())
 
 
+def runs(f):
+    """The body of every duct, pipe and tray lies round its axis with the section of its type (mm)."""
+    import ifcopenshell.geom
+    import ifcopenshell.util.element
+    import ifcopenshell.util.shape
+    settings = ifcopenshell.geom.settings()  # in the coordinates of the element
+    errs = []
+    segments = [e for c in ("duct", "pipe", "tray") for e in f.by_type(CLASSES[c])]
+    for e in segments:
+        psets = ifcopenshell.util.element.get_psets(ifcopenshell.util.element.get_type(e))
+        said = {k: v for s in psets.values() for k, v in s.items()}
+        wide = next(said[k] for k in ("NominalDiameterOrWidth", "NominalDiameter", "NominalWidth") if k in said)
+        high = said.get("NominalHeight", wide)
+        area = wide * high if "NominalHeight" in said else math.pi * wide ** 2 / 4
+        axis = next(r for r in e.Representation.Representations if r.RepresentationIdentifier == "Axis")
+        lines = [[q.Coordinates for q in l.Points] for l in axis.Items]
+        long = sum(math.dist(a, b) for a, b in lines)
+        g = ifcopenshell.geom.create_shape(settings, e).geometry
+        for i, half in enumerate((wide / 2, wide / 2, high / 2)):
+            on, v = [q[i] for l in lines for q in l], [x * 1000 for x in g.verts[i::3]]
+            low, top = min(on) - min(v), max(v) - max(on)
+            least = half if i == 2 else 0.0
+            if min(low, top) < least - 0.5 or max(low, top) > half + 0.5:
+                errs.append(f"{e.Tag}: body goes {low:.1f} and {top:.1f} mm beyond its axis, not {half}")
+        # a branch starts beside the piece it leaves
+        part = ifcopenshell.util.shape.get_volume(g) * 1e9 / (long * area)
+        if not 0.9 < part < 1.005:
+            errs.append(f"{e.Tag}: {part:.3f} of the volume of its length")
+        if not any(r.is_a("IfcRelAssignsToGroup") for r in e.HasAssignments):
+            errs.append(f"{e.Tag}: in no system")
+    return errs[:5], len(segments)
+
+
 def laid(f):
     """The thickness of layered walls and slabs lies where the layer set usage says (mm)."""
     import ifcopenshell.geom
@@ -198,9 +235,9 @@ def check_example(d, tmp):
     want["IfcSpace"] += kinds.get("parking", 0)  # rows of bays: predefined type PARKING
     want["IfcOpeningElement"] = sum(kinds.get(k, 0) for k in ("opening", "door", "window"))
     # and the holes that ducts, pipes and trays cut for themselves
-    runs = json.loads(subprocess.run([BIMOWL, "services", d, "--json"], check=True,
+    holes = json.loads(subprocess.run([BIMOWL, "services", d, "--json"], check=True,
                                      capture_output=True, text=True).stdout)
-    want["IfcOpeningElement"] += sum(h["count"] for h in runs["holes"])
+    want["IfcOpeningElement"] += sum(h["count"] for h in holes["holes"])
     for cls, n in sorted(want.items()):
         got = len(f.by_type(cls, include_subtypes=False))
         if got != n:
@@ -224,6 +261,8 @@ def check_example(d, tmp):
             if abs(v - ref) > VOLUME_TOLERANCE * max(ref, 1e-9):
                 errs.append(f"{key[0]} {key[1]}: {v:.3f} in IFC kernel, {ref:.3f} in qto")
         cerrs, ceilings = coverings(f, d)
+        rerrs, _ = runs(f)
+        cerrs += rerrs
         lerrs, n = laid(f)
         errs += cerrs + lerrs
         if ceilings:

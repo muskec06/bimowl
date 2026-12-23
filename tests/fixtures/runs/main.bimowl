@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Ducts, pipes and trays of every section with corners, through a partition, for the ways out.
+building "Runs"
+grid x A B at 0 8000
+grid y 1 2 at 0 6000
+type slab S20 thickness 200 material concrete
+type wall P10 thickness 100 material gypsum
+type duct SQ section 400x200 medium air sleeve 25 material steel
+type duct RO diameter 315 medium air material steel
+type pipe WW diameter 110 medium drain material plastic
+type tray T section 200x60 medium data material steel
+level L00 at 0 use low
+level L01 at 3200 use up
+template up
+  slab S20 within A/1 .. B/2
+template low
+  slab S20 within A/1 .. B/2
+  wall P10 from A/1+(4000,0) to A/2+(4000,0) as w
+  duct SQ from A/1+(500,500) to A/1+(7000,500) to A/1+(7000,3500) under slab as d
+  duct RO from A/1+(500,2000) to A/1+(6000,2000) to A/1+(6000,5000) under slab gap 300 as r
+  pipe WW from A/1+(500,3000) to A/1+(3500,5500) under slab as p
+  tray T from A/1+(500,4000) to A/1+(3000,4000) under slab as t

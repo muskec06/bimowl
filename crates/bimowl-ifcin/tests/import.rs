@@ -327,3 +327,31 @@ fn holes_for_runs_round_trip() {
         );
     }
 }
+
+/// Ducts, pipes and trays come back by their axis, section and medium.
+#[test]
+fn runs_round_trip() {
+    same_takeoff("office");
+    same_takeoff("../tests/fixtures/runs");
+    let (p, g, m) = round_trip("../tests/fixtures/runs");
+    for (i, e) in p
+        .elements
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.kind().is_run())
+    {
+        let k = m.project.elements.iter().position(|x| x.id() == e.id());
+        let (a, b) = (&g.items[i].solids, &m.geometry.items[k.unwrap()].solids);
+        assert_eq!(a.len(), b.len(), "{}", e.id());
+        for (a, b) in a.iter().zip(b) {
+            assert!((a.z0 - b.z0).abs() < 0.01 && (a.z1 - b.z1).abs() < 0.01);
+            assert!((a.volume() - b.volume()).abs() < 1.0, "{}", e.id());
+        }
+    }
+    let of = |p: &Project| -> Vec<_> {
+        let all = p.types.run.iter();
+        all.map(|(k, t)| (k.clone(), t.section, t.medium.clone(), t.material.clone()))
+            .collect()
+    };
+    assert_eq!(of(&p), of(&m.project));
+}

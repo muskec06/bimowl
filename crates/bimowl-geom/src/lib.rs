@@ -55,7 +55,7 @@ pub enum Profile {
 }
 
 impl Profile {
-    fn poly(outer: Vec<Point2>) -> Self {
+    pub fn poly(outer: Vec<Point2>) -> Self {
         Profile::Polygon {
             outer: ccw(outer),
             holes: Vec::new(),

@@ -24,3 +24,11 @@
 - Decision: D-102 one element, one height, worked out from slab, beams or ceiling
 - The cost workbook lists the measures, so its golden has one name more (`surface`)
 - Open: runs are not in IFC (build says so), drawings or prices until 05, nor in clashes until 04; a bend sharper or wider than a right angle is not filled exactly
+
+### phase-11/03b-routes — done (dcc4d6f)
+- What exists: `duct|pipe|tray X from shaft S through A, B to R1, R2 …` (`Clause::FromShaft/Through/ToRooms`, `Body::Route`, resolve/routes.rs `places`, `route`, `lane`), `runs::plans` joins branches, E0133; examples/office has a riser, a corridor, supply, extract and a tray (6 lines, 3 of them types)
+- Next step will use: `Geometry.items` of kind Duct/Pipe/Tray (bodies do not overlap within one run), `runs::datum`
+- Run: `bimowl show examples/office 'L00/duct/*'`
+- Decision: D-103 file order from the left as one walks from the shaft, no search
+- The office's ceilings hang 600 below the slab, not 400: beams reach 220 below it and the ducts need the rest
+- Open: a room of `through` must be a rectangle along the axes; a room beside several halls is served from the first named; branches cross other runs unless `gap` parts them, which nothing checks before 04; upper floor of the office has no runs

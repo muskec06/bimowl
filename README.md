@@ -123,13 +123,13 @@ only call `./bw` (bimowl commands plus read/write). Table written by `python3 sc
 | office-frame | reference (hand-written) | 1 | 1/1 | 6 | 4,196 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | 4,312 (est.) |
+| office-new | reference (hand-written) | 1 | 1/1 | 8 | 4,362 (est.) |
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | 158,526 |
 | podium-new | claude sonnet (subagent) | 3 | 2/3 | 21 | 91,502 |
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 4,382 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 3,122 (est.) |
+| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 3,172 (est.) |
 | residential-sales | claude haiku (subagent) | 1 | 1/1 | 15 | 83,235 |
 | residential-sales | claude sonnet (subagent) | 1 | 1/1 | 21 | 74,750 |
 | residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,815 (est.) |

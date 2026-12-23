@@ -121,6 +121,23 @@ pub(crate) struct Solids<'a> {
 const UNREADABLE: &str = "unreadable geometry";
 
 impl Solids<'_> {
+    /// The straight pieces of an `Axis` representation, in the world.
+    pub fn axis(&mut self, e: &Entity) -> Option<Vec<(V3, V3)>> {
+        let at = self.placement(e.arg(5))?;
+        let reps = self.f.follow(e.arg(6))?.arg(2).as_list()?;
+        let mut reps = reps.iter().filter_map(|r| self.f.follow(r));
+        let lines = reps.find(|r| r.arg(1).as_str() == Some("Axis"))?.arg(3);
+        let mut out = Vec::new();
+        for l in lines.as_list()? {
+            let l = self.f.follow(l).filter(|l| l.name == "IFCPOLYLINE")?;
+            let pts = l.arg(0).as_list()?.iter();
+            let pts: Option<Vec<V3>> = pts.map(|q| self.coords(q, self.scale)).collect();
+            let pts = pts?;
+            out.extend(pts.windows(2).map(|w| (at.point(w[0]), at.point(w[1]))));
+        }
+        Some(out).filter(|x| !x.is_empty())
+    }
+
     fn coords(&self, v: &Value, scale: f64) -> Option<V3> {
         let l = self.f.follow(v)?.arg(0).as_list()?;
         let at = |i: usize| l.get(i).map_or(Some(0.0), Value::as_f64);

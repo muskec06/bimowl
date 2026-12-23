@@ -21,6 +21,7 @@ says itself that much of the import is inside Revit and not in that source.
 | slab, balcony; slab of the top level | `IfcSlab` FLOOR; ROOF | floor; roof |
 | stair, ramp, railing | `IfcStair`, `IfcRamp`, `IfcRailing` | stairs, ramps, railings |
 | room, parking bays | `IfcSpace` | generic model, **not a room** |
+| duct; pipe; tray | `IfcDuctSegment`; `IfcPipeSegment`; `IfcCableCarrierSegment` | ducts; pipes; cable trays |
 | type | `Ifc…Type` | type of the same name |
 | material | `IfcMaterial` with the colour of its `look` | material with that colour |
 

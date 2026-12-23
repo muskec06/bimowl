@@ -15,6 +15,9 @@ item RAMP       "Car ramp, concrete slab"          unit m3  price 5000
 item STAIR      "Stair flight, concrete"           unit pcs price 60000
 item SCREED     "Floor screed and finish"          unit m2  price 700
 item RAILING    "Steel railings"                   unit m   price 2500
+item DUCT       "Sheet steel ducts (surface)"      unit m2  price 1800
+item PIPE       "Pipes, hung"                      unit m   price 450
+item TRAY       "Cable trays, hung"                unit m   price 900
 
 map CONC-WALL  wall   material concrete measure volume
 map MAS-WALL   wall   material masonry  measure net_side_area
@@ -28,4 +31,7 @@ map WINDOW     window measure area
 map RAMP       ramp   measure volume
 map STAIR      stair  measure count
 map RAILING    railing measure length
+map DUCT       duct   measure surface
+map PIPE       pipe   measure length
+map TRAY       tray   measure length
 map SCREED     space  measure area

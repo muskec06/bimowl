@@ -965,10 +965,6 @@ fn build(
         resolve::thousands(p.elements.len()),
         resolve::thousands(text.len())
     );
-    let runs = p.elements.iter().filter(|e| e.kind().is_run()).count();
-    if runs > 0 {
-        println!("{runs} ducts, pipes and trays are not in the IFC yet");
-    }
     if let Some(g) = glb {
         let bytes = bimowl_glb::glb::write(&p, None);
         if !write_out(g, &bytes) {

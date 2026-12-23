@@ -14,12 +14,13 @@
 //!
 //! A door or window has the shape of the opening it fills, as in our own models.
 
-use crate::recover::{Said, recover, slices};
+use crate::recover::{Said, SaidRun, recover, slices};
 use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
-    Element, ElementData, ElementId, Kind, Layer, Level, Look, Point2, Project, Slab, core,
+    Element, ElementData, ElementId, Kind, Layer, Level, Look, Point2, Project, Section, Slab,
+    Track, core,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -59,6 +60,9 @@ fn kind_of(class: &str) -> Option<Kind> {
         "IFCSTAIR" => Kind::Stair,
         "IFCRAMP" => Kind::Ramp,
         "IFCRAILING" => Kind::Railing,
+        "IFCDUCTSEGMENT" => Kind::Duct,
+        "IFCPIPESEGMENT" => Kind::Pipe,
+        "IFCCABLECARRIERSEGMENT" => Kind::Tray,
         "IFCOPENINGELEMENT" | "IFCOPENINGSTANDARDCASE" => Kind::Opening,
         _ => return None,
     })
@@ -117,6 +121,8 @@ struct Rels {
     filled: HashSet<u64>,
     /// element → type, element or type → material
     types: HashMap<u64, u64>,
+    /// element → medium of its distribution system
+    medium: HashMap<u64, String>,
     material: HashMap<u64, u64>,
 }
 
@@ -159,6 +165,14 @@ impl Rels {
                 "IFCRELDEFINESBYTYPE" => {
                     if let Some(t) = two.as_id() {
                         r.types.extend(ids(one).into_iter().map(|p| (p, t)));
+                    }
+                }
+                "IFCRELASSIGNSTOGROUP" => {
+                    let system = f.follow(e.arg(6));
+                    let system = system.filter(|s| s.name == "IFCDISTRIBUTIONSYSTEM");
+                    if let Some(word) = system.and_then(|s| s.arg(4).as_str()) {
+                        r.medium
+                            .extend(ids(one).into_iter().map(|p| (p, word.to_string())));
                     }
                 }
                 "IFCRELASSOCIATESMATERIAL" => {
@@ -273,6 +287,68 @@ fn glazing(f: &StepFile, ty: u64) -> Option<f64> {
         .filter_map(|v| f.follow(v));
     let mut named = props.filter(|v| v.arg(0).as_str() == Some("GlazingAreaFraction"));
     named.next()?.arg(2).as_f64()
+}
+
+/// Section of a run type by its property sets, in file units.
+fn section(f: &StepFile, ty: u64) -> Option<Section> {
+    let sets = f.get(ty)?.arg(5).as_list()?;
+    let props = sets.iter().filter_map(|s| f.follow(s)?.arg(4).as_list());
+    let props: Vec<&Entity> = props.flatten().filter_map(|v| f.follow(v)).collect();
+    let said = |names: &[&str]| {
+        let mut on = props
+            .iter()
+            .filter(|v| v.arg(0).as_str().is_some_and(|n| names.contains(&n)));
+        on.next()?.arg(2).as_f64()
+    };
+    let wide = said(&["NominalDiameterOrWidth", "NominalDiameter", "NominalWidth"])?;
+    Some(match said(&["NominalHeight"]) {
+        Some(depth) => Section::Rect { width: wide, depth },
+        None => Section::Circle { diameter: wide },
+    })
+}
+
+/// A duct, pipe or tray by its axis and the section of its type, and the bodies it has here.
+/// `None` for one that lacks these or is not level.
+fn run(f: &StepFile, geo: &mut Solids, rels: &Rels, e: &Entity) -> Option<(SaidRun, Vec<Prism>)> {
+    let lines = geo.axis(e)?;
+    let z = lines[0].0[2];
+    if lines
+        .iter()
+        .any(|(a, b)| (a[2] - z).abs() + (b[2] - z).abs() > 1.0)
+    {
+        return None;
+    }
+    let to = |v: [f64; 3]| Point2::new(v[0], v[1]);
+    let k = geo.scale;
+    let (section, height) = match section(f, *rels.types.get(&e.id)?)? {
+        Section::Rect { width, depth } => {
+            let (width, depth) = (width * k, depth * k);
+            (Section::Rect { width, depth }, depth)
+        }
+        Section::Circle { diameter } => {
+            let diameter = diameter * k;
+            (Section::Circle { diameter }, diameter)
+        }
+    };
+    let width = match section {
+        Section::Rect { width, .. } => width,
+        Section::Circle { diameter } => diameter,
+    };
+    let lines: Vec<_> = lines.iter().map(|(a, b)| (to(*a), to(*b))).collect();
+    let tracks: Vec<Track> = lines.iter().map(|(a, b)| Track::line(*a, *b)).collect();
+    let body = |v| Prism {
+        profile: Profile::poly(v),
+        z0: z - height / 2.0,
+        z1: z + height / 2.0,
+    };
+    let solids = bimowl_geom::runs::plans(&tracks, width);
+    let medium = rels.medium.get(&e.id).cloned().unwrap_or_default();
+    let said = SaidRun {
+        lines,
+        section,
+        medium,
+    };
+    Some((said, solids.into_iter().map(body).collect()))
 }
 
 /// `base`, or `base.2`, `base.3`, … if it is taken.
@@ -407,7 +483,12 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     let mut used = HashSet::new();
     let mut index: HashMap<u64, usize> = HashMap::new();
     for e in &f.entities {
-        let Some(kind) = kind_of(&e.name) else {
+        let kind = kind_of(&e.name);
+        let mut segment = match kind {
+            Some(k) if k.is_run() => run(&f, &mut geo, &rels, e),
+            _ => None,
+        };
+        let Some(kind) = kind.filter(|k| !k.is_run() || segment.is_some()) else {
             // a product placed in a storey that has no counterpart here
             let in_storey = rels
                 .parent
@@ -449,7 +530,8 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             join(&mut cut);
             Some(if cut.is_empty() { v.clone() } else { cut })
         });
-        let body = match (hole, openings.get(&e.id)) {
+        let made = segment.as_mut().map(|s| std::mem::take(&mut s.1));
+        let body = match (hole.or(made), openings.get(&e.id)) {
             (Some(v), _) if !v.is_empty() => Ok(Body {
                 solids: v,
                 ..Body::default()
@@ -530,6 +612,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                     .is_some_and(|t| t.eq_ignore_ascii_case("balcony")),
             aisle: parking(e),
             glazing: ty.and_then(|t| glazing(&f, t)),
+            run: segment.map(|s| s.0),
         });
         let base = e
             .arg(2)

@@ -9,6 +9,7 @@
 
 mod analytical;
 mod elements;
+mod runs;
 pub mod step;
 
 pub use analytical::write_analytical;
@@ -31,6 +32,9 @@ pub struct Ifc<'a> {
     pub footprint: Ref,
     /// Context of the analytical model; the body context in an ordinary file.
     reference: Ref,
+    context: Ref,
+    /// Sub-context of the axes of runs, made when the first one is written.
+    axis: Option<Ref>,
     building: Ref,
     pub building_placement: Ref,
     /// Per level (model order): storey entity and its placement.
@@ -151,6 +155,8 @@ impl<'a> Ifc<'a> {
             body,
             footprint,
             reference,
+            context: ctx,
+            axis: None,
             building: Ref(0),
             building_placement: Ref(0),
             storeys: Vec::new(),

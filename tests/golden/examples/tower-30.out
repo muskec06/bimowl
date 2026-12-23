@@ -55,8 +55,11 @@ CONC-BEAM        6596.100 m3  x     4,100.00 =    27,044,010.00  Reinforced conc
 DOOR              145.000 pcs x     5,000.00 =       725,000.00  Doors, supply and fit
 STAIR              61.000 pcs x    60,000.00 =     3,660,000.00  Stair flight, concrete
 SCREED          51846.480 m2  x       700.00 =    36,292,536.00  Floor screed and finish
-examples/sample.prices:20:1 warning W0202 map MAS-WALL wall matches no element
-examples/sample.prices:27:1 warning W0202 map WINDOW window matches no element
-examples/sample.prices:28:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:30:1 warning W0202 map RAILING railing matches no element
-4 warnings
+examples/sample.prices:23:1 warning W0202 map MAS-WALL wall matches no element
+examples/sample.prices:30:1 warning W0202 map WINDOW window matches no element
+examples/sample.prices:31:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:33:1 warning W0202 map RAILING railing matches no element
+examples/sample.prices:34:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:35:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:36:1 warning W0202 map TRAY tray matches no element
+7 warnings

@@ -157,6 +157,8 @@ and the `sleeve` of its type on each side (mm, 0 if not given); holes that meet 
 preview, sections and IFC have the hole. None is cut where a run ends in a wall or lies along it
 (C0001), in glass walls or in walls `under roof`. `services` lists the lowest clear height per level
 and what makes it, and the holes per wall type, bearing walls first; sections show the runs they cut, each with its type.
+IFC has them as duct, pipe and cable carrier segments with an axis, a body, their section and length,
+in one distribution system per medium and shaft.
 
 ## Massing and stages
 ```

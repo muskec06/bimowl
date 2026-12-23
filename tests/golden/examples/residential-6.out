@@ -61,6 +61,9 @@ WINDOW            210.350 m2  x     3,500.00 =       736,225.00  Windows, supply
 STAIR               6.000 pcs x    60,000.00 =       360,000.00  Stair flight, concrete
 SCREED           1371.150 m2  x       700.00 =       959,805.00  Floor screed and finish
 RAILING           132.500 m   x     2,500.00 =       331,250.00  Steel railings
-examples/sample.prices:22:1 warning W0202 map CURTAIN wall matches no element
-examples/sample.prices:28:1 warning W0202 map RAMP ramp matches no element
-2 warnings
+examples/sample.prices:25:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:31:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:34:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:35:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:36:1 warning W0202 map TRAY tray matches no element
+5 warnings
