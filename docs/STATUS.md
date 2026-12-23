@@ -39,12 +39,12 @@ Rules: CLAUDE.md → "Session routine".
 | [05a-services-ifc](steps/phase-11/05a-services-ifc.md) | done | 3bc401b |
 | [05c-members-that-fit](steps/phase-11/05c-members-that-fit.md) | done | 64b4c49 |
 | [05b-services-drawings](steps/phase-11/05b-services-drawings.md) | done | b2d2b1b |
-| [06-services-eval](steps/phase-11/06-services-eval.md) | done | PLACE06 |
+| [06-services-eval](steps/phase-11/06-services-eval.md) | done | 9d56af4 |
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-11/06-services-eval — done (PLACE06)
+### phase-11/06-services-eval — done (9d56af4)
 - What exists: docs/FORMS.md and `bimowl forms <topic>` (services, site; also MCP); eval task office-services with a reference and 4 live runs; routes: a branch beside a column, shaft lanes per side (`leaves`, `Place::sides`); `check`/`clash` print a clash of a template once `(×N)` and name the `gap` that clears two runs; office with a plant room and runs on L01
 - Next step will use: findings below; `python3 scripts/eval.py office-services --verbose`
 - Run: `bimowl forms services`
