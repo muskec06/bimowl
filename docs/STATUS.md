@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02c-furniture](steps/phase-12/02c-furniture.md) | done | 40aa3f6 |
 | [02d-use-checks](steps/phase-12/02d-use-checks.md) | done | 684b5ea |
 | [02ea-coloured-plan-drawing](steps/phase-12/02ea-coloured-plan-drawing.md) | done | 19090f2 |
-| [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | done | PLAN02EB |
+| [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | done | 59227ba |
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | pending | |
 | [02g-interior-pictures](steps/phase-12/02g-interior-pictures.md) | pending | |
 | [02h-styles](steps/phase-12/02h-styles.md) | pending | |
@@ -54,7 +54,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02eb-coloured-plan-picture — done (PLAN02EB)
+### phase-12/02eb-coloured-plan-picture — done (59227ba)
 - What exists: `render --plan L00 [--by finish|use] [--colour <palette>] [-o x.png|x.svg]`; render `plan.rs` + `plan.py` (runs after render.py), draw `colour::picture` -> `Picture{place, corners, floors, tops, marks}`, `Mark`
 - Next step will use: `furnish` of 02c (`PiecePlace`) and the checks of 02d; the coloured plan shows a layout at a glance
 - Run: `bimowl render tests/fixtures/flat --plan L00 --draft -o plan.png` (about 15 s; full about 75 s on 4 cores)
