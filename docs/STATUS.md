@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02gb-interior-light
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/02h-styles
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-12-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | done | 59227ba |
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | done | 2c6b514 |
 | [02ga-room-things](steps/phase-12/02ga-room-things.md) | done | cb37645 |
-| [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | pending | |
+| [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | done | QQGB |
 | [02h-styles](steps/phase-12/02h-styles.md) | pending | |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | pending | |
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | pending | |
@@ -55,6 +55,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
+### phase-12/02gb-interior-light — done (QQGB)
+- What exists: render `room.py` (`dress`, `soft`, `curtain`, `leaves`, `laid`, `portals`; joined before render.py) and `room.rs` (`room`: pieces as blocks, boards, tiles); render.py `metered`, `spots`; `render --bare`; `finish … skirting <m>` (coat, takeoff in m, `map … on skirting`, IFC SKIRTINGBOARD); `shot … in <room> from <door>`, lens by the depth of the room, eye 1200
+- Next step will use: colours of `stuff(…)` in room.py (cushions, throw, books, clay) and the looks of pieces: a style sets both
+- Run: `bimowl render examples/house --shot living --draft -o living.png` (drafts of 8 rooms: 18 to 36 s each on 4 cores)
+- Decision: D-122 (dressing is only in stills; no new light words)
+- Fixed: a wall finish looked stained inside; the exposure of rooms was one fixed number per mood
+- Open: films keep the plain blocks; the ceiling edge (cove) is not made; the mirror and screens are not in the model; a camera corner may be full of furniture (W0511 tells); doors and desks are still plain
+
 ### phase-12/02ga-room-things — done (cb37645)
 - What exists: shapes `panel`, `curtain`, `floor-lamp`, `pendant`, `plant`, `art`, `round-table`, place `over <piece>`; `PieceType::{flat,lining}`; geom furniture.rs `Rooms`/`Around` (floor, ceiling, windows), `before` (moves pieces off a lining); geom finishes.rs `coats` (floor and walls, for GLB and pictures only); render.py `sheer`, `shining`
 - Next step will use: `coats` for skirting; `shining` and `light(frame)` for the light words
@@ -69,14 +77,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -q -p bimowl-layout` (12 sets in 7 rooms each, no W0541 to W0544)
 - Decision: D-120 (a command that writes lines, not a statement laid out at build)
 - Open: not an MCP tool yet (02k decides); toilets have no cubicles; furniture of a neighbour beyond an open side is not seen while placing (check does); examples stay bare, so README numbers did not move
-
-### phase-12/02eb-coloured-plan-picture — done (59227ba)
-- What exists: `render --plan L00 [--by finish|use] [--colour <palette>] [-o x.png|x.svg]`; render `plan.rs` + `plan.py` (runs after render.py), draw `colour::picture` -> `Picture{place, corners, floors, tops, marks}`, `Mark`
-- Next step will use: `furnish` of 02c (`PiecePlace`) and the checks of 02d; the coloured plan shows a layout at a glance
-- Run: `bimowl render tests/fixtures/flat --plan L00 --draft -o plan.png` (about 15 s; full about 75 s on 4 cores)
-- Decision: D-119; `label` also names floor finishes
-- Fixed: the hole of a bath ran the wrong way round, so its top was closed in GLB and pictures
-- Open: outside of the building is bare paper until 02b; tiles have no joints in the picture (no texture pack for them)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -9,7 +9,7 @@ pub mod export;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::Kind;
-use bimowl_qto::{Face, Row, Takeoff};
+use bimowl_qto::{Face, Measure, Row, Takeoff};
 pub use book::{Book, Item, Map, glob, parse};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -54,7 +54,9 @@ fn matches_layer(m: &Map, face: Face, r: &Row) -> bool {
         kind: Some(r.kind),
         ..m.clone()
     };
-    m.kind.is_none() && m.face.is_none_or(|f| f == face) && matches(&same, r)
+    // skirting is counted in metres and nothing else is: wood on the floor is not its price
+    let metres = (m.measure == Measure::Length) == (face == Face::Skirting);
+    metres && m.kind.is_none() && m.face.is_none_or(|f| f == face) && matches(&same, r)
 }
 
 /// `a * b / d` rounded half away from zero.

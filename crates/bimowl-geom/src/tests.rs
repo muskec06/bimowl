@@ -471,7 +471,7 @@ fn a_room_is_dressed() {
          level L1 at 3000 use r\ntype wall W20 thickness 200 material masonry\n\
          type slab S20 thickness 200 material concrete\ntype door D90 size 900x2100\n\
          type window F18 size 1800x1500 sill 900\n\
-         finish living floor wood walls plaster ceiling board drop 300\n\
+         finish living floor wood walls plaster skirting stone ceiling board drop 300\n\
          template r\n  slab S20 within A/1 .. B/2\ntemplate t\n  slab S20 within A/1 .. B/2\n  \
          wall W20 along 1, 2 from A to B\n  wall W20 along A, B from 1 to 2\n  \
          door D90 on 1 between A and B\n  window F18 on B between 1 and 2\n  \
@@ -526,6 +526,9 @@ fn a_room_is_dressed() {
     let sides = 0.06 * (2.0 * 2.1 + 0.9 + 2.0 * (1.8 + 1.5));
     let all = volume("plaster");
     assert!((all - faces - sides).abs() < 0.1, "{all} {faces} {sides}");
+    // 12 x 80 mm along the walls less the door; `volume` is in m2 of a 3 mm coat
+    let foot = (4.0 * 4.8 - 0.9) * 0.08 * 4.0;
+    assert!((volume("stone") - foot).abs() < 0.02, "{}", volume("stone"));
 }
 
 /// Lowest and highest corner in plan.

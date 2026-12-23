@@ -295,7 +295,10 @@ impl Parser<'_> {
             );
             return;
         }
-        let measures = kind.map_or(&[Measure::Area, Measure::Volume][..], Measure::of);
+        let measures = kind.map_or(
+            &[Measure::Area, Measure::Volume, Measure::Length][..],
+            Measure::of,
+        );
         let mut m = Map {
             code: w[1].1.clone(),
             kind,

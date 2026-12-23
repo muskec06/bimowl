@@ -53,7 +53,7 @@ impl<'a> Plan<'a> {
         // pictures of another model, path or quality are never mixed in
         let all: Vec<String> = frames
             .iter()
-            .map(|f| frame(&f.camera, f.inside, ""))
+            .map(|f| frame(&f.camera, f.inside, false, ""))
             .collect();
         let lamps = lit(p, g, frames.iter().map(|f| f.camera.mood));
         let all = job(
@@ -62,6 +62,7 @@ impl<'a> Plan<'a> {
             size(&frames[0].camera, quality),
             quality,
             "",
+            "null",
             &all,
         );
         let key = fnv64(&[&glb, all.as_bytes(), SCRIPT.as_bytes()]) as u32;
@@ -119,7 +120,7 @@ impl<'a> Plan<'a> {
                     .map(|i| {
                         let f = &self.frames[*i];
                         let out = dir.join(format!("{:05}.png", i + 1));
-                        frame(&f.camera, f.inside, &out.to_string_lossy())
+                        frame(&f.camera, f.inside, false, &out.to_string_lossy())
                     })
                     .collect();
                 let job = job(
@@ -128,6 +129,7 @@ impl<'a> Plan<'a> {
                     self.size(),
                     self.quality,
                     &glb,
+                    "null",
                     &frames,
                 );
                 let job = tmp.write("job.json", job.as_bytes())?;

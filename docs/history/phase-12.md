@@ -36,3 +36,11 @@
 - Run: `bimowl draw tests/fixtures/flat --level L00 --colour warm -o plan.svg`
 - Decision: D-118; step 02e split into 02ea (drawing) and 02eb (picture)
 - Open: SVG only, no DXF or PDF; the MCP tool `draw` does not offer it; text widths are estimated (0.56 of the height per letter)
+
+### phase-12/02eb-coloured-plan-picture — done (59227ba)
+- What exists: `render --plan L00 [--by finish|use] [--colour <palette>] [-o x.png|x.svg]`; render `plan.rs` + `plan.py` (runs after render.py), draw `colour::picture` -> `Picture{place, corners, floors, tops, marks}`, `Mark`
+- Next step will use: `furnish` of 02c (`PiecePlace`) and the checks of 02d; the coloured plan shows a layout at a glance
+- Run: `bimowl render tests/fixtures/flat --plan L00 --draft -o plan.png` (about 15 s; full about 75 s on 4 cores)
+- Decision: D-119; `label` also names floor finishes
+- Fixed: the hole of a bath ran the wrong way round, so its top was closed in GLB and pictures
+- Open: outside of the building is bare paper until 02b; tiles have no joints in the picture (no texture pack for them)

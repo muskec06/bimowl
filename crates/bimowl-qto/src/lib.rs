@@ -190,18 +190,20 @@ pub enum Face {
     Floor,
     Walls,
     Ceiling,
+    Skirting,
     /// Named glass and other panels of curtain walls.
     Glass,
     Panel,
 }
 
 impl Face {
-    pub const ALL: [Face; 7] = [
+    pub const ALL: [Face; 8] = [
         Face::Wall,
         Face::Slab,
         Face::Floor,
         Face::Walls,
         Face::Ceiling,
+        Face::Skirting,
         Face::Glass,
         Face::Panel,
     ];
@@ -213,6 +215,7 @@ impl Face {
             Face::Floor => "floor",
             Face::Walls => "walls",
             Face::Ceiling => "ceiling",
+            Face::Skirting => "skirting",
             Face::Glass => "glass",
             Face::Panel => "panel",
         }

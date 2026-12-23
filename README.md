@@ -74,6 +74,7 @@ bimowl build examples/tower-30 --glb tower.glb   # for Twinmotion, D5, Lumion, B
 bimowl preview examples/tower-30 -o tower.svg [--level L05 | --site | --shot plaza]
 bimowl render examples/house --shot garden --draft   # picture by Blender (installed separately)
 bimowl render examples/house --shot evening          # `mood dusk` on the shot: evening sky, lamps on, wet ground
+bimowl render examples/house --shot living           # a room, dressed for the picture; --bare shows the model only
 bimowl render examples/house --path tour --draft --estimate       # how long its film would take
 bimowl assets fetch                              # CC0 textures, skies and a tree for render, into ~/.cache/bimowl
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets

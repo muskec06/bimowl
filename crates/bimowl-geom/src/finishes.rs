@@ -9,6 +9,8 @@ use bimowl_core::model::{ElementData, Kind, Project};
 
 /// Thick enough to be told from the wall behind it (mm).
 const COAT: Mm = 3.0;
+/// Skirting: how thick and how high (mm).
+const SKIRTING: (Mm, Mm) = (12.0, 80.0);
 /// How far behind a face its wall is looked for (mm).
 const BEHIND: Mm = 20.0;
 /// Half a window or door frame, which the coat of a hole in the wall stops at (mm).
@@ -49,14 +51,27 @@ pub fn coats(p: &Project, g: &Geometry) -> Vec<(usize, Vec<Part>)> {
             let (z0, z1) = (body.z0, body.z0 + COAT);
             parts.push(part(m, vec![Prism { profile, z0, z1 }]));
         }
+        let room = match (&finish.walls, &finish.skirting) {
+            (None, None) => Vec::new(),
+            _ => furniture::clear(&g.items, &g.items[i]),
+        };
+        let edges = || (0..room.len()).map(|k| (room[k], room[(k + 1) % room.len()]));
         if let Some(m) = &finish.walls {
-            let room = furniture::clear(&g.items, &g.items[i]);
             let ceiling = g.items[i].parts.iter().flat_map(|x| &x.solids);
             let ceiling = ceiling.map(|s| s.z0).reduce(Mm::min);
             let top = ceiling.unwrap_or(body.z0 + slabs.headroom(&e.level, &g.items[i]));
-            let edges = (0..room.len()).map(|k| (room[k], room[(k + 1) % room.len()]));
-            let solids: Vec<Prism> = edges
-                .flat_map(|(a, b)| wall(p, g, &e.level, (a, b), (body.z0, top)))
+            let solids: Vec<Prism> = edges()
+                .flat_map(|x| wall(p, g, &e.level, x, (body.z0, top), COAT))
+                .collect();
+            if !solids.is_empty() {
+                parts.push(part(m, solids));
+            }
+        }
+        if let Some(m) = &finish.skirting {
+            let (thick, high) = SKIRTING;
+            let z = (body.z0, body.z0 + high);
+            let solids: Vec<Prism> = edges()
+                .flat_map(|x| wall(p, g, &e.level, x, z, thick))
                 .collect();
             if !solids.is_empty() {
                 parts.push(part(m, solids));
@@ -70,7 +85,14 @@ pub fn coats(p: &Project, g: &Geometry) -> Vec<(usize, Vec<Part>)> {
 }
 
 /// The coat on one side of a room: where a wall is behind it, less doors and windows.
-fn wall(p: &Project, g: &Geometry, level: &str, (a, b): (Point2, Point2), z: Span) -> Vec<Prism> {
+fn wall(
+    p: &Project,
+    g: &Geometry,
+    level: &str,
+    (a, b): (Point2, Point2),
+    z: Span,
+    thickness: Mm,
+) -> Vec<Prism> {
     let l = dist(a, b);
     if l < 1.0 {
         return Vec::new();
@@ -122,7 +144,7 @@ fn wall(p: &Project, g: &Geometry, level: &str, (a, b): (Point2, Point2), z: Spa
             };
             // the sides of doors and windows, up to the frame in the middle of the wall
             for ((x0, x1), (lo, hi)) in &gaps {
-                if *x0 < whole.0 - 1.0 || *x1 > whole.1 + 1.0 || *hi > z1 {
+                if thickness > COAT || *x0 < whole.0 - 1.0 || *x1 > whole.1 + 1.0 || *hi > z1 {
                     continue;
                 }
                 let deep = (FRAME - thick / 2.0, COAT);
@@ -145,7 +167,7 @@ fn wall(p: &Project, g: &Geometry, level: &str, (a, b): (Point2, Point2), z: Spa
                 here.sort_by(|a, b| a.0.total_cmp(&b.0));
                 let mut from = z0;
                 for (lo, hi) in here.into_iter().chain([(z1, z1)]) {
-                    coat((c[0], c[1]), (0.0, COAT), (from, lo.min(z1)));
+                    coat((c[0], c[1]), (0.0, thickness), (from, lo.min(z1)));
                     from = from.max(hi);
                 }
             }

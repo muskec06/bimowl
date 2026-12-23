@@ -363,7 +363,12 @@ impl<'a> Ctx<'a> {
                         }
                         self.finishes_at.push((l, u.text.clone()));
                     }
-                    let all = [&finish.floor, &finish.walls, &finish.ceiling];
+                    let all = [
+                        &finish.floor,
+                        &finish.walls,
+                        &finish.skirting,
+                        &finish.ceiling,
+                    ];
                     let all = all.into_iter().flatten();
                     self.look_refs.extend(all.map(|w| (None, w.clone())));
                 }
@@ -1264,7 +1269,7 @@ impl<'a> Ctx<'a> {
                     from: *from,
                     distance: *distance,
                 },
-                StandPat::Room { space, look } => {
+                StandPat::Room { space, .. } | StandPat::Door { space, .. } => {
                     let spaces = || elements.iter().filter(|e| e.kind() == Kind::Space);
                     if !spaces().any(|e| e.id().as_str() == space.text) {
                         let level = space.text.split('/').next().unwrap_or_default();
@@ -1277,9 +1282,28 @@ impl<'a> Ctx<'a> {
                         let msg = format!("unknown space \"{}\"", space.text);
                         self.error(at(space.span), "E0131", msg, Some(hint));
                     }
-                    Stand::Room {
-                        space: space.text.clone(),
-                        look: *look,
+                    let level = space.text.split('/').next().unwrap_or_default();
+                    let space = space.text.clone();
+                    match stand {
+                        StandPat::Room { look, .. } => Stand::Room { space, look: *look },
+                        StandPat::Door { door, .. } => {
+                            let on = |e: &&Element| e.kind() == Kind::Door && e.level == level;
+                            let doors = || elements.iter().filter(on);
+                            if !doors().any(|e| e.name == door.text) {
+                                let msg = format!("no door \"{door}\" on level {level}");
+                                let names: Vec<&str> = doors().map(|e| e.name.as_str()).collect();
+                                let hint = match names.is_empty() {
+                                    true => "the level has no doors; use `look n`".to_string(),
+                                    false => {
+                                        format!("doors: {}", names[..names.len().min(8)].join(", "))
+                                    }
+                                };
+                                self.error(at(door.span), "E0131", msg, Some(hint));
+                            }
+                            let door = format!("{level}/door/{door}");
+                            Stand::Door { space, door }
+                        }
+                        _ => unreachable!("one of the two above"),
                     }
                 }
                 StandPat::Grid { at: a, level, look } => {

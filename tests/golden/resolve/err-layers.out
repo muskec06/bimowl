@@ -14,7 +14,7 @@ err-layers.bimowl:11:28 error E0011 a layer is thicker than 0
   hint: from the top down: layers tile 15, screed 50, concrete 200, plaster 10
 err-layers.bimowl:12:31 error E0017 type slab S2 needs `thickness` or `layers`
   hint: e.g. thickness 200, or layers screed 50, concrete 200, plaster 10
-err-layers.bimowl:13:12 error E0011 expected floor, walls or ceiling
+err-layers.bimowl:13:12 error E0011 expected floor, walls, skirting or ceiling
   hint: e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400
 err-layers.bimowl:14:24 error E0018 `floor` given twice
 err-layers.bimowl:15:13 error E0016 unknown property "paint" for a finish

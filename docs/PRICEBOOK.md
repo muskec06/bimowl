@@ -18,10 +18,10 @@ map  PLASTER   wall type W2* level L0* measure net_side_area
   Patterns use `*` for any text. An element may count toward several items (concrete and
   formwork, wall and plaster). Space type = usage; kinds without a type match type `-`.
   A room inside a space that the same map already prices (a room of a flat) is not priced again.
-- `map <code> layer [on wall|slab|floor|walls|ceiling] [type <pat>] [level <pat>] [material <pat>]
-  measure area|volume`: layers of walls and slabs beside their core (`on wall`, `on slab`; type =
+- `map <code> layer [on wall|slab|floor|walls|skirting|ceiling] [type <pat>] [level <pat>] [material <pat>]
+  measure area|volume|length`: layers of walls and slabs beside their core (`on wall`, `on slab`; type =
   wall or slab type) and finishes of rooms (`on floor`, `walls`, `ceiling`; type = usage, area
-  only). Two sheets count twice in area. The core is priced as the wall or slab itself, whose `volume` here is that of the core. A room
+  only; `skirting` only in length). Two sheets count twice in area. The core is priced as the wall or slab itself, whose `volume` here is that of the core. A room
   needs no price of its own when one of its finishes has one. Example: examples/office.
 - The measure's unit must equal the item's unit.
 

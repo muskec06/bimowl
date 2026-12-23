@@ -107,6 +107,14 @@ fn layers_and_finishes_have_prices_of_their_own() {
     // the room is priced by what it wears; only the plaster is left
     let said: Vec<String> = d.iter().map(|d| d.message.clone()).collect();
     assert_eq!(said, ["no price for plaster on wall in 4 elements"]);
+    // the price of a square metre of tile is not one of a metre of it
+    let row = t.layers.iter().find(|x| x.0 == Face::Walls).unwrap();
+    let foot = |m: &str| {
+        let text = format!("currency TRY\nitem F \"f\" unit {m} price 1\nmap F layer measure ");
+        let (book, _) = mem(&(text + if m == "m" { "length\n" } else { "area\n" }));
+        matches_layer(&book.maps[0], Face::Skirting, &row.1)
+    };
+    assert!(foot("m") && !foot("m2"));
 }
 
 #[test]
@@ -118,6 +126,6 @@ fn a_layer_map_says_what_it_takes() {
         format!("{}", d[0])
     };
     assert!(bad("map A layer on roof measure area").contains("a layer is not on \"roof\""));
-    assert!(bad("map A layer measure length").contains("measures: area, volume"));
+    assert!(bad("map A layer measure height").contains("measures: area, volume, length"));
     assert!(bad("map A wall on slab measure area").contains("unknown map clause \"on\""));
 }

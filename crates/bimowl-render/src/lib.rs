@@ -8,6 +8,7 @@ pub mod assets;
 pub mod film;
 pub mod lamps;
 pub mod plan;
+mod room;
 
 use bimowl_core::model::{Finish, Mood, Project, Shot, Stand, TEXTURES};
 use bimowl_geom::Geometry;
@@ -17,7 +18,7 @@ use lamps::Lamp;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const SCRIPT: &str = include_str!("render.py");
+const SCRIPT: &str = concat!(include_str!("room.py"), include_str!("render.py"));
 /// Light of a shot that names no time: a clear mid-morning, the sun behind the camera's left.
 const HIGH: f64 = 40.0;
 const ASIDE: f64 = 50.0;
@@ -113,15 +114,17 @@ struct Light {
     lamps: f64,
     /// From 0 for dry ground to 1 for puddles.
     wet: f64,
+    /// How bright a still of a room shall be; its exposure follows from the picture itself.
+    meter: f64,
 }
 
 fn light(mood: Mood, inside: bool) -> Light {
     // a room gets its light through the windows only, unless its lamps are on
     let (exposure, white, sun, lamps, wet) = match (mood, inside) {
         (Mood::Day, false) => (0.3, 6500, 3.2, 0.0, 0.0),
-        (Mood::Day, true) => (3.6, 8500, 3.2, 0.0, 0.0),
+        (Mood::Day, true) => (3.6, 9500, 3.2, 0.0, 0.0),
         (Mood::Dusk, false) => (0.6, 6500, 0.0, 18.0, 1.0),
-        (Mood::Dusk, true) => (0.4, 4800, 0.0, 18.0, 1.0),
+        (Mood::Dusk, true) => (0.4, 4500, 0.0, 18.0, 1.0),
         (Mood::Overcast, false) => (0.3, 6500, 0.0, 7.0, 0.0),
         (Mood::Overcast, true) => (2.0, 5500, 0.0, 7.0, 0.0),
     };
@@ -131,6 +134,11 @@ fn light(mood: Mood, inside: bool) -> Light {
         sun,
         lamps,
         wet,
+        meter: match mood {
+            Mood::Day => 0.36,
+            Mood::Overcast => 0.30,
+            Mood::Dusk => 0.23,
+        },
     }
 }
 
@@ -143,7 +151,7 @@ fn brightness(mood: Mood) -> f64 {
 }
 
 /// One picture in the JSON for render.py.
-fn frame(c: &Camera, inside: bool, out: &str) -> String {
+fn frame(c: &Camera, inside: bool, still: bool, out: &str) -> String {
     let mut s = sun(c);
     if c.mood == Mood::Dusk {
         // it has just set, whatever the clock says; its side of the sky still glows
@@ -155,9 +163,12 @@ fn frame(c: &Camera, inside: bool, out: &str) -> String {
         sun,
         lamps,
         wet,
+        meter,
     } = light(c.mood, inside);
+    // pictures of a film are not measured one by one: they would flicker
+    let meter = if inside && still { meter } else { 0.0 };
     format!(
-        "{{\"out\":{},\"mood\":\"{}\",\"exposure\":{exposure},\"white\":{white},\
+        "{{\"out\":{},\"mood\":\"{}\",\"exposure\":{exposure},\"white\":{white},\"meter\":{meter},\
          \"sun_strength\":{sun},\"lamps\":{lamps},\"wet\":{wet},\
          \"sun\":{{\"altitude\":{:.3},\"azimuth\":{:.3}}},\
          \"camera\":{{\"eye\":{},\"forward\":{},\"up\":{},\"right\":{},\"focal\":{:.3},\"shift\":{:.6}}}}}",
@@ -181,6 +192,7 @@ fn job(
     (w, h): (u32, u32),
     q: Quality,
     glb: &str,
+    room: &str,
     frames: &[String],
 ) -> String {
     let (mut glass, mut patterns, mut edges) = (Vec::new(), Vec::new(), Vec::new());
@@ -198,8 +210,9 @@ fn job(
             && let Some(file) = a.file()
         {
             patterns.push(format!(
-                "{head},\"joints\":{},\"rough\":{},\"pack\":{},\"size\":{}}}",
+                "{head},\"joints\":{},\"painted\":{},\"rough\":{},\"pack\":{},\"size\":{}}}",
                 a.texture == "brick",
+                a.texture == "plaster",
                 f.rough,
                 text(&file.to_string_lossy()),
                 list([a.size.0 / 1000.0, a.size.1 / 1000.0])
@@ -244,7 +257,7 @@ fn job(
     format!(
         "{{\"glb\":{},\"size\":[{w},{h}],\"samples\":{samples},\"noise\":{noise},\
          \"sky_strength\":0.12,\"skies\":{{{}}},\"lamps\":[{}],\"edges\":[{}],\
-         \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}],\"frames\":[{}]}}",
+         \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}],\"room\":{room},\"frames\":[{}]}}",
         text(glb),
         skies.collect::<Vec<_>>().join(","),
         lamps.collect::<Vec<_>>().join(","),
@@ -348,6 +361,7 @@ pub fn render(
     g: &Geometry,
     shot: &Shot,
     q: Quality,
+    bare: bool,
     program: &Path,
     out: &Path,
 ) -> Result<(), String> {
@@ -357,7 +371,12 @@ pub fn render(
     let png = tmp.name("shot.png");
     let inside = !matches!(shot.stand, Stand::Around { .. });
     let lamps = lit(p, g, [c.mood]);
-    let job = job(p, &lamps, size(&c, q), q, &glb, &[frame(&c, inside, &png)]);
+    let room = match inside {
+        true => room::room(p, g, &c, bare),
+        false => "null".to_string(),
+    };
+    let frame = frame(&c, inside, true, &png);
+    let job = job(p, &lamps, size(&c, q), q, &glb, &room, &[frame]);
     let job = tmp.write("job.json", job.as_bytes())?;
     blender(program, &tmp.write("render.py", SCRIPT.as_bytes())?, &job)?;
     let picture = std::fs::read(&png).map_err(|e| format!("Blender wrote no picture: {e}"))?;
@@ -418,7 +437,8 @@ mod tests {
             size(&c, Quality::Draft),
             Quality::Draft,
             "m \"x\".glb",
-            &[frame(&c, false, "o.png")],
+            "null",
+            &[frame(&c, false, true, "o.png")],
         );
         for want in [
             r#""glb":"m \"x\".glb","size":[640,360],"samples":48"#,
@@ -432,7 +452,39 @@ mod tests {
         assert!(!j.contains(r#""name":"plain""#) && j.contains(r#""masonry","plain","plaster""#));
         let c = camera(&p, &g, &p.shots[1]).unwrap();
         assert_eq!(size(&c, Quality::Draft), (400, 300));
-        assert!(frame(&c, true, "").contains(r#""exposure":3.6,"white":8500"#));
+        assert!(frame(&c, true, false, "").contains(r#""exposure":3.6,"white":9500,"meter":0,"#));
+        assert!(frame(&c, true, true, "").contains(r#""meter":0.36,"#));
+    }
+
+    #[test]
+    fn a_room_tells_its_furniture_in_blocks() {
+        let l = MemLoader(
+            [(
+                "t.bimowl".to_string(),
+                "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\n\
+                 look sage colour \"8a9a80\" rough 0.9\nlook oak colour \"c49a6c\" texture wood\n\
+                 type piece sofa look sage\nfinish living floor oak walls wall-tile\n\
+                 type wall W thickness 200 material concrete\n\
+                 shot b in L/space/living look n\n\
+                 template t\n  wall W along *\n  space living within A/1 .. B/2 as living\n  \
+                 furnish living: sofa on south\n"
+                    .to_string(),
+            )]
+            .into(),
+        );
+        let (p, d) = load("t.bimowl", &l);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = bimowl_geom::build(&p);
+        let c = camera(&p, &g, &p.shots[0]).unwrap();
+        let r = room::room(&p, &g, &c, true);
+        for want in [
+            r#"{"bare":true,"boards":["oak"],"tiles":["wall-tile"],"pieces":[{"#,
+            r#""name":"L/piece/living.sofa","shape":"sofa","at":[3,0.1,0],"front":[0,1]"#,
+            // the looks of the GLB, and only cloth is soft
+            r#""soft":["sage"],"blocks":[["sage","#,
+        ] {
+            assert!(r.contains(want), "{want}\n{r}");
+        }
     }
 
     #[test]
@@ -448,7 +500,7 @@ mod tests {
             (Mood::Overcast, r#""wet":0,"sun":{"altitude":40.000"#),
         ] {
             c.mood = mood;
-            let f = frame(&c, false, "o.png");
+            let f = frame(&c, false, true, "o.png");
             assert!(
                 f.contains(&format!(r#""mood":"{mood}""#)) && f.contains(want),
                 "{f}"
@@ -474,7 +526,17 @@ mod tests {
     fn a_blender_that_does_not_work_is_one_line() {
         let (p, g) = model();
         let out = Path::new("/nonexistent/o.png");
-        let run = |b: &str| render(&p, &g, &p.shots[0], Quality::Draft, Path::new(b), out);
+        let run = |b: &str| {
+            render(
+                &p,
+                &g,
+                &p.shots[0],
+                Quality::Draft,
+                false,
+                Path::new(b),
+                out,
+            )
+        };
         let e = run("/nonexistent/blender").unwrap_err();
         assert!(e.starts_with("cannot run /nonexistent/blender"), "{e}");
         assert!(!e.contains('\n'));

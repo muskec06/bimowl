@@ -854,7 +854,8 @@ fn string(c: &mut Cursor, what: &str) -> R<String> {
     }
 }
 
-/// `finish <use>[, <use>] [floor <material>] [walls <material>] [ceiling <material> [drop <mm>]]`
+/// `finish <use>[, <use>] [floor <material>] [walls <material>] [skirting <material>]
+/// [ceiling <material> [drop <mm>]]`
 fn finish(c: &mut Cursor) -> R<StmtKind> {
     let shape = "e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400";
     let mut uses = vec![c.name("the use of a space")?];
@@ -863,11 +864,11 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
     }
     let mut finish = RoomFinish::default();
     if c.peek().is_none() {
-        let msg = "expected floor, walls or ceiling";
+        let msg = "expected floor, walls, skirting or ceiling";
         return Err(err(c.eol, "E0011", msg).hint(shape));
     }
     while c.peek().is_some() {
-        let (key, at) = c.ident("floor, walls or ceiling")?;
+        let (key, at) = c.ident("floor, walls, skirting or ceiling")?;
         if key == "drop" && finish.ceiling.is_some() {
             finish.drop = between(c, "drop", 0.0, 3000.0)?;
             continue;
@@ -875,6 +876,7 @@ fn finish(c: &mut Cursor) -> R<StmtKind> {
         let on = match key.as_str() {
             "floor" => &mut finish.floor,
             "walls" => &mut finish.walls,
+            "skirting" => &mut finish.skirting,
             "ceiling" => &mut finish.ceiling,
             _ => {
                 let msg = format!("unknown property \"{key}\" for a finish");
@@ -1366,9 +1368,9 @@ fn shot(c: &mut Cursor) -> R<StmtKind> {
     let name = c.name("a shot name")?;
     let shape =
         "shot <name> from sw, or in L03/space/flat-1.living look s, or at C/2 level L00 look e";
-    let (mut eye, mut focal) = (1500.0, 18.0);
+    let (mut eye, mut focal) = (1500.0, Some(18.0));
     let mut stand = if c.eat_word("from") {
-        (eye, focal) = (1700.0, 28.0);
+        (eye, focal) = (1700.0, Some(28.0));
         StandPat::Around {
             from: compass(c)?,
             distance: None,
@@ -1381,10 +1383,20 @@ fn shot(c: &mut Cursor) -> R<StmtKind> {
             let part = c.name("the id of a space")?;
             space.text = format!("{}/{}", space.text, part.text);
         }
-        c.word("look")?;
-        StandPat::Room {
-            space,
-            look: compass(c)?,
+        // as one sees a room who sits in it
+        (eye, focal) = (1200.0, None);
+        if c.eat_word("from") {
+            StandPat::Door {
+                space,
+                door: c.name("a door of the room")?,
+            }
+        } else {
+            c.word("look")
+                .map_err(|e| e.hint("or `from <door>`, e.g. from living-kitchen"))?;
+            StandPat::Room {
+                space,
+                look: compass(c)?,
+            }
         }
     } else if c.eat_word("at") {
         let at = c.anchor(false)?;
@@ -1415,7 +1427,7 @@ fn shot(c: &mut Cursor) -> R<StmtKind> {
         } else if c.eat_word("eye") {
             lens.eye = between(c, "eye", 1.0, f64::MAX)?;
         } else if c.eat_word("lens") {
-            lens.focal = between(c, "lens", 8.0, 300.0)?;
+            lens.focal = Some(between(c, "lens", 8.0, 300.0)?);
         } else if c.eat_word("sun") {
             lens.sun = Some(sun_time(c)?);
         } else if c.eat_word("mood") {

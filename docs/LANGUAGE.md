@@ -36,7 +36,8 @@ site ground 8000 south 12000 at -150              # plot: mm beyond the outer ax
 site street south width 12000                     # along that side of the plot; [look asphalt]
 site neighbour west gap 3000 size 15000x20000 height 18000   # [at 2000] [look massing]
 shot street from sw sun 06-21 17:00               # from outside; [distance 40000] [eye 1700] [lens 28] [mood dusk]
-shot living in L03/space/flat-1.living look s     # from the far side of a room; [eye 1500] [lens 18]
+shot living in L03/space/flat-1.living look s     # from a corner or side of a room, sitting; [eye 1200] [lens 24]
+shot hello in L03/space/flat-1.living from hall-living # from a door of the room (its name on the level)
 shot hall at C/2 level L00 look ne size 1200x1600 # from a grid point; [size 1920x1080] is pixels
 path tour through street, hall, living seconds 20
 section S1 along B from 1 to 6                    # vertical cut for drawings, seen towards east
@@ -393,9 +394,9 @@ Meaning of the clauses:
   the wall has one. Plans and sections fill layer by layer, with lines between them in the DXF and
   on sheets at 1:50; a slab shows its first layer above, its last below. Material words are free; known are also render, screed, stone, tile, board,
   stud, wool, eps, xps, membrane, carpet, paint, air (nothing to buy).
-- `finish <use>, … [floor <m>] [walls <m>] [ceiling <m> [drop <mm>]]`: areas from the room as drawn;
+- `finish <use>, … [floor <m>] [walls <m>] [skirting <m>] [ceiling <m> [drop <mm>]]`: areas from the room as drawn;
   `walls` where a wall that is not a curtain wall stands at its edge, up to the ceiling (`drop`
-  below the slab above), less doors, windows and openings; floor and ceiling less slab openings. A
+  below the slab above), less doors, windows and openings; floor and ceiling less slab openings; `skirting` (80 mm high) in metres along these walls, less doors. A
   ceiling is also a body (12.5 mm) in GLB, preview and sections, and GLB and pictures show floor and walls as 3 mm coats; all are IfcCovering of the room.
   They have no load. W0005 a use no space has, W0526 a ceiling below a door or window head, or
   above the underside of a beam.
@@ -411,7 +412,12 @@ Meaning of the clauses:
   the building, by default from as near as all of it fits; `distance` counts from its outer faces.
   `mood` is the light of a rendered picture: `day` (the default), `dusk` (after sunset, lamps on, the
   ground wet; `sun` then only says on which side the sky glows) or `overcast` (grey, no shadows, lamps
-  on). The lamps belong to the picture and are in no other output.
+  on). The lamps belong to the picture and are in no other output. A picture in a room finds its
+  exposure itself and shows furniture softer than the blocks of the model, boards and tiles with joints
+  (floors with `texture wood`, materials with `tile` in the name), and small things that are only in the
+  picture: cushions, books, a mirror over a basin, a screen on a desk. `render --bare` leaves these out.
+  In a room `look nw` stands in the opposite corner and `from <door>` in a door, looking across; a
+  shot that names no `lens` gets 18 to 32 mm by the depth of the room. Films keep the plain blocks.
   Verticals stay vertical, unless `eye` is above the building: then it looks down. `sun` is month-day
   and clock time at the `site`. `bimowl shots` lists what comes out and
   `preview --shot street` draws it in perspective (no shadows);

@@ -110,6 +110,11 @@ def surface(material, look):
     if node:
         tint = tuple(c / m for c, m in zip(look["colour"], mean(image)))
         colour = maths("MULTIPLY", node.outputs["Color"], tint)
+        # the wall of a room is painted: the clouds of a facade would look like damp
+        calm = 0.2 if look["painted"] and job["room"] else 1.0
+        if calm < 1.0:
+            colour = maths("MULTIPLY", colour, (calm,) * 3)
+            colour = maths("ADD", colour, tuple(c * (1 - calm) for c in look["colour"]))
         if look["joints"]:
             # mortar is the grey part of the picture: it keeps its own colour
             parts, brick = nodes.new("ShaderNodeSeparateColor"), nodes.new("ShaderNodeMapRange")
@@ -128,7 +133,7 @@ def surface(material, look):
         # slow changes over some metres, so that the repeats of the pattern show less
         noise, soft = nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeMapRange")
         noise.inputs["Scale"].default_value = 0.35
-        soft.inputs["To Min"].default_value, soft.inputs["To Max"].default_value = 0.9, 1.1
+        soft.inputs["To Min"].default_value, soft.inputs["To Max"].default_value = 1 - 0.1 * calm, 1 + 0.1 * calm
         links.new(place.outputs["Position"], noise.inputs["Vector"])
         links.new(noise.outputs["Fac"], soft.inputs["Value"])
         colour = maths("MULTIPLY", colour, soft.outputs["Result"])
@@ -167,7 +172,8 @@ def edge(material):
         links.new(soft.outputs[0], (bump or shader).inputs["Normal"])
 
 
-for name in job["edges"]:
+# a room is looked at from inside: no edge there shines enough to be worth the time
+for name in [] if job["room"] else job["edges"]:
     material = bpy.data.materials.get(name)
     if material:
         edge(material)
@@ -176,6 +182,8 @@ def sheer(material):
     """Thin cloth: half of the light goes through and spreads."""
     nodes, links = material.node_tree.nodes, material.node_tree.links
     shader = principled(material)
+    if any(n.type == "BSDF_TRANSLUCENT" for n in nodes):
+        return
     through, mix = nodes.new("ShaderNodeBsdfTranslucent"), nodes.new("ShaderNodeMixShader")
     through.inputs["Color"].default_value = shader.inputs["Base Color"].default_value
     links.new(shader.outputs[0], mix.inputs[1])
@@ -189,8 +197,8 @@ if bpy.data.materials.get("sheer"):
 
 shining = []
 # a strip of light is small and bright, a shade large and mild
-for name, power in (("light", 1.2), ("shade", 0.22)):
-    material = bpy.data.materials.get(name)
+for name, power in (("light", 1.0), ("shade", 0.035 if job["room"] else 0.22), ("glow", 0.6)):
+    material = stuff(name) if name == "glow" and job["room"] else bpy.data.materials.get(name)
     if material:
         socket = principled(material).inputs
         socket["Emission Color"].default_value = (1.0, 0.62, 0.32, 1.0)
@@ -255,6 +263,25 @@ if any(frame["wet"] for frame in job["frames"]):
 lamps = []
 
 
+def spots(rows):
+    """The small lamps of a room looked at from inside: a spot in a ring in the ceiling."""
+    for x, y, z, _, _ in rows:
+        ring = Matrix.Translation((x, y, z + 0.012))
+        turned(ring, [(0.052, 0.004), (0.052, 0.0), (0.040, 0.0), (0.036, 0.006)], stuff("ring", (0.7, 0.7, 0.68), 0.5))
+        face = turned(ring, [(0.037, 0.005), (0.0, 0.005)], stuff("spot"))
+        light = bpy.data.lights.new("spot", "SPOT")
+        light.color, light.spot_size, light.spot_blend = (1.0, 0.74, 0.50), math.radians(105), 0.9
+        light.shadow_soft_size = 0.04
+        put = bpy.data.objects.new("spot", light)
+        put.location = (x, y, z - 0.01)
+        scene.collection.objects.link(put)
+        lamps.append((put, light, "energy", 2.6))
+    shader = principled(stuff("spot"))
+    shader.inputs["Emission Color"].default_value = (1.0, 0.74, 0.50, 1.0)
+    if rows:
+        lamps.append((face, shader.inputs["Emission Strength"], "default_value", 0.5))
+
+
 def hang(rows, small, warm):
     """Lamps of one kind as one mesh; they only shine down."""
     if not rows:
@@ -276,10 +303,14 @@ def hang(rows, small, warm):
     mesh.materials.append(material)
     put = bpy.data.objects.new("lamps", mesh)
     scene.collection.objects.link(put)
-    lamps.append((put, shader.inputs["Emission Strength"], power))
+    lamps.append((put, shader.inputs["Emission Strength"], "default_value", power))
 
 
+room = job["room"]
 for small in (0, 1):
+    if small and room:
+        spots([r for r in job["lamps"] if r[3]])
+        continue
     for warm in (0, 1):
         hang([r for r in job["lamps"] if (r[3], r[4]) == (small, warm)], small, warm)
 
@@ -310,6 +341,19 @@ for tree in job["trees"]:
     if tree["at"]:
         plant(tree)
 
+if room:
+    lay(set(room["boards"]), set(room["tiles"]))
+    for piece in room["pieces"]:
+        dress(piece, room["bare"])
+    portals()
+    for at in bulbs:
+        light = bpy.data.lights.new("bulb", "POINT")
+        light.color, light.shadow_soft_size = (1.0, 0.70, 0.44), 0.04
+        put = bpy.data.objects.new("bulb", light)
+        put.location = at
+        scene.collection.objects.link(put)
+        lamps.append((put, light, "energy", 0.4))
+
 camera = bpy.data.objects.new("shot", bpy.data.cameras.new("shot"))
 camera.data.sensor_fit = "HORIZONTAL"
 camera.data.sensor_width = 36.0
@@ -326,6 +370,10 @@ sky.sky_type = "NISHITA"
 sky.sun_disc = False
 background = nodes["Background"]
 links.new(sky.outputs[0], background.inputs[0])
+seen = nodes.new("ShaderNodeMapRange")
+links.new(nodes.new("ShaderNodeLightPath").outputs["Is Camera Ray"], seen.inputs["Value"])
+if room:
+    links.new(seen.outputs["Result"], background.inputs["Strength"])
 where, turned = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeMapping")
 links.new(where.outputs["Generated"], turned.inputs["Vector"])
 photo = nodes.new("ShaderNodeTexEnvironment")
@@ -339,14 +387,15 @@ scene.collection.objects.link(sun)
 scene.render.engine = "CYCLES"
 cycles = scene.cycles
 cycles.device = "CPU"
-cycles.samples = job["samples"]
+cycles.samples = job["samples"] * 3 // 4 if room else job["samples"]
 cycles.use_adaptive_sampling = True
-cycles.adaptive_threshold = job["noise"]
+# soft light on plain walls: what noise is left the denoiser takes away
+cycles.adaptive_threshold = job["noise"] * (2.0 if room else 1.0)
 cycles.use_denoising = True
 cycles.denoiser = "OPENIMAGEDENOISE"
 cycles.seed = 0
 cycles.use_light_tree = True
-cycles.max_bounces = 8
+cycles.max_bounces = 6 if room else 8
 cycles.transparent_max_bounces = 16
 cycles.caustics_reflective = cycles.caustics_refractive = False
 view = scene.view_settings
@@ -375,15 +424,21 @@ def aim(cam):
 def light(frame):
     """Sky, sun, lamps and rain of a picture."""
     at = frame["sun"]
-    for put, strength, power in lamps:
-        put.hide_render = not frame["lamps"]
-        strength.default_value = frame["lamps"] * power
+    for put, what, field, power in lamps:
+        put.hide_render = not frame["lamps"] and not room
+        setattr(what, field, frame["lamps"] * power)
     for strength, power in shining:
         strength.default_value = frame["lamps"] * power
     for wet in rain:
         wet.default_value = frame["wet"]
     mood = job["skies"].get(frame["mood"])
-    background.inputs["Strength"].default_value = (mood or {"strength": job["sky_strength"]})["strength"]
+    strength = (mood or {"strength": job["sky_strength"]})["strength"]
+    # lamps are weak beside even a dusk sky; and a photographer takes what is seen through the
+    # window darker by day
+    strength *= 0.3 if room and frame["mood"] == "dusk" else 1.0
+    background.inputs["Strength"].default_value = strength
+    seen.inputs["To Min"].default_value = strength
+    seen.inputs["To Max"].default_value = strength * (0.2 if room and frame["mood"] != "dusk" else 1.0)
     links.new((photo if mood else sky).outputs[0], background.inputs[0])
     if mood:
         photo.image = bpy.data.images.load(mood["file"], check_existing=True)
@@ -404,6 +459,28 @@ def light(frame):
     sun.rotation_quaternion = Vector(to_sun).to_track_quat("Z", "Y")
 
 
+def metered(target):
+    """The exposure at which a small rough picture is as bright as `target` in the middle tones."""
+    size, samples, name = render.resolution_percentage, cycles.samples, job["glb"] + ".exr"
+    longest = max(job["size"])
+    render.resolution_percentage, cycles.samples = max(1, round(12800 / longest)), 24
+    render.image_settings.file_format, render.filepath = "OPEN_EXR", name
+    bpy.ops.render.render(write_still=True)
+    render.resolution_percentage, cycles.samples = size, samples
+    render.image_settings.file_format = "PNG"
+    render.image_settings.color_mode = "RGB"
+    taken = bpy.data.images.load(name)
+    values = numpy.empty(len(taken.pixels), dtype=numpy.float32)
+    taken.pixels.foreach_get(values)
+    grey = values.reshape(-1, taken.channels)[:, :3] @ numpy.array([0.2126, 0.7152, 0.0722], dtype=numpy.float32)
+    # windows and lamps may burn out, dark corners may stay dark
+    low, high = numpy.quantile(grey, [0.05, 0.9])
+    grey = grey[(grey >= low) & (grey <= high)]
+    bright = float(numpy.exp(numpy.log(numpy.maximum(grey, 1e-5)).mean()))
+    # a tenth of a stop, so that noise does not show in the next picture
+    return round(math.log2(target / bright), 1)
+
+
 lit = None
 for frame in job["frames"]:
     start = time.monotonic()
@@ -412,8 +489,9 @@ for frame in job["frames"]:
     if now != lit:
         lit = now
         light(frame)
-    view.exposure = frame["exposure"]
+    view.exposure = metered(frame["meter"]) if frame["meter"] else frame["exposure"]
     view.white_balance_temperature = frame["white"]
+    view.white_balance_tint = 24.0 if frame["meter"] and not frame["lamps"] else 10.0
     # a picture appears under its name only when it is finished
     part = frame["out"][:-4] + ".part.png"
     render.filepath = part

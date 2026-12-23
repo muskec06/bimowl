@@ -175,7 +175,7 @@ const LAYERED: &str = "building \"L\"\ngrid x A..B every 6000\ngrid y 1..2 every
     type wall W layers render 20, wool 80, masonry 200, plaster 15\n\
     type slab S layers tile 10, screed 50, concrete 200\n\
     type door D size 1000x2100\n\
-    finish bath floor stone walls tile ceiling board drop 500\n\
+    finish bath floor stone walls tile skirting wood ceiling board drop 500\n\
     template t\n  slab S within A/1 .. B/2\n  wall W along *\n  door D on 1 between A and B\n  \
     space bath within A/1 .. B/2\n\
     template r\n  slab S within A/1 .. B/2\n";
@@ -220,6 +220,9 @@ fn layers_and_finishes_by_hand() {
     let high = 3.26 - 0.26 - 0.5;
     let tile = on(room, Face::Walls, "tile").unwrap();
     close(tile.get(Measure::Area), 2.0 * (5.685 + 4.685) * high - 2.1);
+    let foot = on(room, Face::Skirting, "wood").unwrap();
+    close(foot.get(Measure::Length), 2.0 * (5.685 + 4.685) - 1.0);
+    assert_eq!(foot.get(Measure::Area), None);
 }
 
 #[test]

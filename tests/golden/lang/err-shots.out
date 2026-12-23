@@ -1,9 +1,10 @@
 1:1 shot a from sw distance 40000 eye 1700 lens 28 sun 06-21 17:00 size 1200x1600
-2:1 shot b in L03/space/flat-1.living look s eye 1500 lens 18 size 1920x1080
+2:1 shot b in L03/space/flat-1.living look s eye 1200 size 1920x1080
 3:1 shot c at B/2+(500,0) level L00 look ne eye 1500 lens 18 size 1920x1080
 10:1 path p through a, b seconds 20
 12:1 site latitude 41 longitude 29 north 10 zone 3
 13:1 shot j from s eye 1700 lens 28 mood dusk size 1920x1080
+16:1 shot m in L03/space/flat-1.living from hall-living eye 1500 size 1920x1080
 --- diagnostics
 err-shots.bimowl:4:13 error E0032 "up" is not a direction
   hint: directions: n, ne, e, se, s, sw, w, nw

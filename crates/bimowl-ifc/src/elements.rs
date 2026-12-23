@@ -657,6 +657,7 @@ impl Ifc<'_> {
             ("floor", &finish.floor, ".FLOORING."),
             ("walls", &finish.walls, ".CLADDING."),
             ("ceiling", &finish.ceiling, ".CEILING."),
+            ("skirting", &finish.skirting, ".SKIRTINGBOARD."),
         ];
         let mut made = Vec::new();
         for (on, material, sort) in each {

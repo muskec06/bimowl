@@ -5,5 +5,9 @@ err-shots.bimowl:7:11 error E0131 unknown space "L00/space/hall"
   hint: e.g. L00/space/A-1.B-2
 err-shots.bimowl:9:21 error E0131 unknown level "L09"
 err-shots.bimowl:10:19 error E0131 unknown shot "x"
-  hint: shots: a, b
-5 errors
+  hint: shots: a, b, e
+err-shots.bimowl:13:11 error E0131 unknown space "L00/space/hall"
+  hint: e.g. L00/space/A-1.B-2
+err-shots.bimowl:13:31 error E0131 no door "nowhere" on level L00
+  hint: the level has no doors; use `look n`
+7 errors

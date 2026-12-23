@@ -103,6 +103,8 @@ pub struct RoomFinish {
     pub floor: Option<String>,
     pub walls: Option<String>,
     pub ceiling: Option<String>,
+    /// At the foot of the walls.
+    pub skirting: Option<String>,
     /// How far the ceiling hangs below the slab.
     pub drop: Mm,
 }

@@ -129,6 +129,8 @@ pub enum StandPat {
     },
     /// Element id of a space.
     Room { space: Name, look: Compass },
+    /// The same, seen from a door on its level.
+    Door { space: Name, door: Name },
     Grid {
         at: AnchorPat,
         level: Name,
@@ -907,6 +909,7 @@ impl Display for StmtKind {
                 for (on, w) in [
                     ("floor", &x.floor),
                     ("walls", &x.walls),
+                    ("skirting", &x.skirting),
                     ("ceiling", &x.ceiling),
                 ] {
                     if let Some(w) = w {
@@ -932,11 +935,15 @@ impl Display for StmtKind {
                         }
                     }
                     StandPat::Room { space, look } => write!(f, "in {space} look {look}")?,
+                    StandPat::Door { space, door } => write!(f, "in {space} from {door}")?,
                     StandPat::Grid { at, level, look } => {
                         write!(f, "at {at} level {level} look {look}")?;
                     }
                 }
-                write!(f, " eye {} lens {}", lens.eye, lens.focal)?;
+                write!(f, " eye {}", lens.eye)?;
+                if let Some(focal) = lens.focal {
+                    write!(f, " lens {focal}")?;
+                }
                 if let Some(t) = lens.sun {
                     write!(f, " sun {t}")?;
                 }

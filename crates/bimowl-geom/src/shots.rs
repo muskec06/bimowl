@@ -12,6 +12,11 @@ const FILM: Mm = 36.0;
 const FILL: f64 = 0.86;
 /// How far a camera in a room keeps from its walls.
 const OFF_WALL: Mm = 400.0;
+/// A camera in a door is this far past the wall (mm).
+const PAST: Mm = 150.0;
+/// Lens of a room that names none: what shows a room this many times as deep, within limits (mm).
+const DEEP: Mm = 250.0;
+const LENSES: (Mm, Mm) = (18.0, 32.0);
 /// The year of sun positions: a shot names none, and the difference is under 0.3 degrees.
 const YEAR: i32 = 2026;
 
@@ -159,6 +164,7 @@ fn box_corners(b: &(P3, P3)) -> [P3; 8] {
 /// Camera that looks level towards `dir`.
 fn level(shot: &Shot, eye: P3, dir: Point2) -> Camera {
     let Lens { focal, size, .. } = shot.lens;
+    let focal = focal.unwrap_or(LENSES.0);
     Camera {
         name: shot.name.clone(),
         eye,
@@ -207,6 +213,31 @@ fn sun_of(p: &Project, shot: &Shot) -> Option<Sun> {
     })
 }
 
+type Extent = (Mm, (Mm, Mm), (Mm, Mm));
+
+/// Floor, middle and half the size in x and y of an element.
+fn extent(g: &Geometry, id: &str) -> Option<Extent> {
+    let body = g
+        .items
+        .iter()
+        .find(|i| i.id.as_str() == id)?
+        .solids
+        .first()?;
+    let q = corners(body);
+    let (x0, x1) = ends(&q.iter().map(|q| q.x).collect::<Vec<_>>());
+    let (y0, y1) = ends(&q.iter().map(|q| q.y).collect::<Vec<_>>());
+    let middle = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+    Some((body.z0, middle, ((x1 - x0) / 2.0, (y1 - y0) / 2.0)))
+}
+
+/// A lens for a view as deep as this, unless the shot names one.
+fn suited(mut c: Camera, shot: &Shot, deep: Mm) -> Camera {
+    if shot.lens.focal.is_none() {
+        c.focal = (deep / DEEP).clamp(LENSES.0, LENSES.1).round();
+    }
+    c
+}
+
 /// The camera of `shot`; `None` if there is nothing to look at.
 pub fn camera(p: &Project, g: &Geometry, shot: &Shot) -> Option<Camera> {
     let mut c = match &shot.stand {
@@ -216,21 +247,30 @@ pub fn camera(p: &Project, g: &Geometry, shot: &Shot) -> Option<Camera> {
             around(shot, dir, d, &b, z)
         }
         Stand::Room { space, look } => {
-            let room = g.items.iter().find(|i| i.id.as_str() == space)?;
-            let floor = room.solids.first()?;
-            let q = corners(floor);
-            let (x0, x1) = ends(&q.iter().map(|q| q.x).collect::<Vec<_>>());
-            let (y0, y1) = ends(&q.iter().map(|q| q.y).collect::<Vec<_>>());
-            let (mx, my) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
-            let (dx, dy) = ((x1 - x0) / 2.0, (y1 - y0) / 2.0);
+            let (z, (mx, my), (dx, dy)) = extent(g, space)?;
             let (sx, sy) = look.steps();
             let l = (sx * dx).hypot(sy * dy).max(1e-9);
             let eye = [
                 mx - sx * (dx - OFF_WALL).max(0.0),
                 my - sy * (dy - OFF_WALL).max(0.0),
-                floor.z0 + shot.lens.eye,
+                z + shot.lens.eye,
             ];
-            level(shot, eye, Point2::new(sx * dx / l, sy * dy / l))
+            let c = level(shot, eye, Point2::new(sx * dx / l, sy * dy / l));
+            suited(c, shot, 2.0 * l)
+        }
+        Stand::Door { space, door } => {
+            let (z, (mx, my), _) = extent(g, space)?;
+            let (_, (x, y), (dx, dy)) = extent(g, door)?;
+            // through the wall, which a door is wider than thick in
+            let (nx, ny) = match dx < dy {
+                true => ((mx - x).signum(), 0.0),
+                false => (0.0, (my - y).signum()),
+            };
+            let past = dx.min(dy) + PAST;
+            let eye = [x + nx * past, y + ny * past, z + shot.lens.eye];
+            let (ax, ay) = (mx - eye[0], my - eye[1]);
+            let l = ax.hypot(ay).max(1.0);
+            suited(level(shot, eye, Point2::new(ax / l, ay / l)), shot, 2.0 * l)
         }
         Stand::Grid { at, level: l, look } => {
             let (q, z) = (p.grid.resolve(at)?, p.level(l)?.elevation);
@@ -253,7 +293,7 @@ pub fn blocked(g: &Geometry, shot: &Shot, c: &Camera) -> Option<String> {
         };
         plan && s.z0 < c.eye[2] && c.eye[2] < s.z1
     };
-    if let Stand::Room { space, .. } = &shot.stand {
+    if let Stand::Room { space, .. } | Stand::Door { space, .. } = &shot.stand {
         let room = g.items.iter().find(|i| i.id.as_str() == space)?;
         if !room.solids.iter().any(within) {
             return Some(format!("outside {space}"));
@@ -286,8 +326,9 @@ mod tests {
     fn cameras(shots: &str) -> (Project, Geometry, Vec<Camera>) {
         let src = format!(
             "grid x A..C every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nsite latitude 41 longitude 29 zone 3 north 30\n{shots}\n\
-             type wall W thickness 200 material concrete\ntemplate t\n  \
-             wall W along * height 9000\n  space living within A/1 .. B/2 as living\n"
+             type wall W thickness 200 material concrete\ntype door D size 1000x2100\ntemplate t\n  \
+             wall W along * height 9000\n  space living within A/1 .. B/2 as living\n  \
+             door D on 1 between A and B at 1500 as entry\n"
         );
         let l = MemLoader([("t.bimowl".to_string(), src)].into());
         let (p, d) = load("t.bimowl", &l);
@@ -295,6 +336,22 @@ mod tests {
         let g = crate::build(&p);
         let c = p.shots.iter().map(|s| camera(&p, &g, s).unwrap()).collect();
         (p, g, c)
+    }
+
+    #[test]
+    fn a_room_is_seen_from_a_corner_or_a_door_with_a_lens_that_suits_it() {
+        let (_, _, c) = cameras(
+            "shot a in L/space/living look ne\n\
+             shot b in L/space/living from entry\nshot c in L/space/living look n lens 50",
+        );
+        // 5.8 x 4.8 m of floor: from corner to corner 7.8 m
+        assert_eq!((c[0].focal, c[0].eye[2]), (31.0, 1200.0), "{:?}", c[0]);
+        assert_eq!(c[2].focal, 50.0);
+        // just inside the door in the wall on 1, looking at the middle of the room
+        let b = &c[1];
+        assert!(b.eye[1] > 100.0 && b.eye[1] < 400.0, "{b:?}");
+        assert!(b.forward[1] > 0.5 && b.up == [0.0, 0.0, 1.0], "{b:?}");
+        assert!((18.0..=32.0).contains(&b.focal));
     }
 
     #[test]
@@ -334,7 +391,7 @@ mod tests {
         let (p, g, cs) = cameras(
             "shot a in L/space/living look e\nshot b at A/1 level L look n\nshot c at A/1+(-3000,0) level L look w",
         );
-        assert_eq!(cs[0].eye, [400.0, 2500.0, 1500.0]);
+        assert_eq!(cs[0].eye, [400.0, 2500.0, 1200.0]);
         assert_eq!(blocked(&g, &p.shots[0], &cs[0]), None);
         let inside = blocked(&g, &p.shots[1], &cs[1]).unwrap();
         assert!(inside.starts_with("inside L/wall/"), "{inside}");

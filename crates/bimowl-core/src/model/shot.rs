@@ -54,6 +54,8 @@ pub enum Stand {
     Around { from: Compass, distance: Option<Mm> },
     /// At the far side of a room (element id of the space).
     Room { space: String, look: Compass },
+    /// In a door of a room (element ids), looking across it.
+    Door { space: String, door: String },
     /// At a grid point on a level.
     Grid {
         at: Anchor,
@@ -122,8 +124,8 @@ impl fmt::Display for Mood {
 pub struct Lens {
     /// Above the ground outside, above the floor inside.
     pub eye: Mm,
-    /// Focal length for a picture 36 mm wide.
-    pub focal: Mm,
+    /// Focal length for a picture 36 mm wide; `None`: what suits the size of the room.
+    pub focal: Option<Mm>,
     pub sun: Option<SunTime>,
     pub mood: Mood,
     /// Pixels.

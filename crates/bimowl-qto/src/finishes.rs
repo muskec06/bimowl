@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! What rooms wear: floor and ceiling have the area of the room without openings in the slab; walls are counted where a
-//! solid wall stands at its edge, from the floor to the ceiling, less doors, windows and openings.
+//! solid wall stands at its edge, from the floor to the ceiling, less doors, windows and openings;
+//! skirting is as long as these walls at the floor.
 
 use crate::{Face, M2, Measure, Row};
 use bimowl_core::model::{ElementData, Mm, Point2, Project};
@@ -174,15 +175,29 @@ pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face,
         let ceiling = it.parts.first().map(|x| &x.solids[0].profile);
         let ceiling = ceiling.map(|x| x.area() * M2);
         let each = [
-            (Face::Floor, &f.floor, area - open),
-            (Face::Walls, &f.walls, sides(it, around, high) * M2),
-            (Face::Ceiling, &f.ceiling, ceiling.unwrap_or(area)),
+            (Face::Floor, &f.floor, Measure::Area, area - open),
+            (
+                Face::Walls,
+                &f.walls,
+                Measure::Area,
+                sides(it, around, high) * M2,
+            ),
+            (
+                Face::Ceiling,
+                &f.ceiling,
+                Measure::Area,
+                ceiling.unwrap_or(area),
+            ),
+            (Face::Skirting, &f.skirting, Measure::Length, {
+                // a strip of the walls a millimetre high, in metres
+                sides(it, around, 1.0) / 1000.0
+            }),
         ];
-        for (face, material, area) in each {
+        for (face, material, measure, much) in each {
             if let Some(m) = material {
                 let row = Row {
                     material: m.clone(),
-                    q: vec![(Measure::Area, area)],
+                    q: vec![(measure, much)],
                     ..row.clone()
                 };
                 out.push((face, row));

@@ -141,7 +141,7 @@ pub fn render(
     let glb = tmp.write("model.glb", &bimowl_glb::glb::write(p, Some(level)))?;
     let (seen, whole) = (tmp.name("seen.png"), tmp.name("sheet.png"));
     let sheet = (!vector).then_some(whole.as_str());
-    let base = job(p, &[], (1, 1), q, &glb, &[]);
+    let base = job(p, &[], (1, 1), q, &glb, "null", &[]);
     let base = base.strip_suffix('}').unwrap_or(&base);
     let job = format!("{base},\"plan\":{}}}", plan(x, q, &seen, sheet));
     let job = tmp.write("job.json", job.as_bytes())?;

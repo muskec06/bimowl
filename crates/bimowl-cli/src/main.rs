@@ -116,9 +116,10 @@ Commands:
                      directory).
   shots <file|dir>   The cameras of `shot` lines: where each stands, what it looks at,
                      lens, size and sun; and the paths through them.
-  render <file|dir> --shot <name> [-o out.png] [--draft] [--blender <path>]
+  render <file|dir> --shot <name> [-o out.png] [--draft] [--bare] [--blender <path>]
                      Photorealistic picture of a shot by Blender, which runs as its
                      own process and must be installed; --draft is small and quick.
+                     Rooms get books, cushions, a mirror: --bare shows the model only.
   render <file|dir> --plan L01 [--by finish|use] [--colour <palette>] [-o out.png|out.svg]
                      The coloured plan of draw --colour with the level itself in it:
                      cut, furnished, in daylight. As .svg names and lines stay sharp.
@@ -652,7 +653,8 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 12] = [
+const SWITCHES: [&str; 13] = [
+    "--bare",
     "--write",
     "--estimate",
     "--loads",
@@ -928,9 +930,10 @@ fn render(path: &str, args: &[String]) -> ExitCode {
         true => Quality::Draft,
         false => Quality::Full,
     };
+    let bare = args.iter().any(|a| a == "--bare");
     let out = flag(args, "-o").map_or_else(|| format!("{}.png", shot.name), str::to_string);
     let start = std::time::Instant::now();
-    if let Err(e) = render(&p, &g, shot, q, &blender, std::path::Path::new(&out)) {
+    if let Err(e) = render(&p, &g, shot, q, bare, &blender, std::path::Path::new(&out)) {
         println!("bimowl render: {e}");
         return ExitCode::from(1);
     }
@@ -1017,6 +1020,7 @@ fn shots(path: &str) -> ExitCode {
         let stand = match &s.stand {
             Stand::Around { from, .. } => format!("from {from}"),
             Stand::Room { space, look } => format!("in {space} look {look}"),
+            Stand::Door { space, door } => format!("in {space} from {door}"),
             Stand::Grid { at, level, look } => format!("at {} level {level} look {look}", at.grid),
         };
         let [x, y, z] = c.eye.map(|v| v / 1000.0);
