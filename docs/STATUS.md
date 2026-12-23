@@ -37,14 +37,14 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-ceiling-void](steps/phase-11/04a-ceiling-void.md) | done | fb43871 |
 | [04b-wall-openings](steps/phase-11/04b-wall-openings.md) | done | d648758 |
 | [05a-services-ifc](steps/phase-11/05a-services-ifc.md) | done | 3bc401b |
-| [05c-members-that-fit](steps/phase-11/05c-members-that-fit.md) | done | PENDINGHASH |
+| [05c-members-that-fit](steps/phase-11/05c-members-that-fit.md) | done | 64b4c49 |
 | [05b-services-drawings](steps/phase-11/05b-services-drawings.md) | pending | |
 | [06-services-eval](steps/phase-11/06-services-eval.md) | pending | |
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-11/05c-members-that-fit — done (PENDINGHASH)
+### phase-11/05c-members-that-fit — done (64b4c49)
 - What exists: bimowl-lint `fit` (W0536 to W0538), `Floors::open` in bimowl-geom (sees out past the walls) for the outside of walls over a terrace; savoye fixture on one slab, office outer wall 350 (wool 120) flush with its columns
 - Next step will use: nothing new; 05b goes on with `plan()` in bimowl-draw
 - Run: `bimowl check tests/fixtures/savoye`

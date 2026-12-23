@@ -11,7 +11,7 @@ important finding: a picture shows mistakes that clean checks and passing tests 
 | 11/04a ceiling void | fb43871 | `check` says whether runs fit; clear height per level; sections show runs |
 | 11/04b wall openings | d648758 | A run cuts its hole in a wall, with a sleeve if the type has one |
 | 11/05a services in IFC | 3bc401b | Segments with axis, section, quantities and systems, read back by us |
-| 11/05c members that fit | PENDINGHASH | Columns on nothing, slivers beside walls, beams far wider than columns |
+| 11/05c members that fit | 64b4c49 | Columns on nothing, slivers beside walls, beams far wider than columns |
 
 ## Metrics
 | Metric | Value | Previous | Target |
