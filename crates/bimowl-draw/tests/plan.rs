@@ -381,5 +381,5 @@ fn services_lie_over_a_grey_plan() {
     assert_eq!(bimowl_draw::labels::collisions(&d), Vec::<String>::new());
     // the plan itself does not show them, and a level without any has no such drawing
     assert!(!dump(&plan(&p, &g, "L00", CUT).unwrap()).contains("M-DUCT"));
-    assert!(bimowl_draw::services(&p, &g, "L01").is_none());
+    assert!(bimowl_draw::services(&p, &g, "RF").is_none());
 }

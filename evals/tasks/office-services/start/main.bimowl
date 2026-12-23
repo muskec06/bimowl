@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Four storeys of offices on both sides of a corridor; no services yet.
+building "Office 4"
+
+grid x A..E every 6000
+grid y 1 2 3 4 at 0 6000 8400 14400
+
+level L00 at 0 use floor
+levels L01..L03 from 3700 step 3700 use floor
+level RF at 14800 use roof
+
+type wall   EXT layers render 20, wool 170, masonry 200, plaster 10
+type wall   P12 layers board 12.5, stud 100 wool, board 12.5
+type wall   W20 thickness 200 material concrete
+type column C40 section 400x400 material concrete
+type beam   B30 section 300x500 material concrete
+type slab   S25 thickness 250 material concrete
+type door   D90 size 900x2100
+type door   D180 size 1800x2400
+type window F18 size 1800x1500 sill 900
+type railing R11 height 1100 infill bars material steel
+
+region stairs within D/3 .. E/4
+region wet within C/3 .. C/4+(3000,0)          # toilets
+region back within C/3+(3000,0) .. D/4         # stores, may be given up
+
+template floor
+  slab S25 within A/1 .. E/4
+  column C40 at */*
+  beam B30 along *
+  wall EXT along 1, 4
+  wall EXT along A, E
+  wall P12 along 2 from A to E
+  wall P12 along 3 from A to E
+  wall P12 along C from 1 to 2
+  wall P12 along B, C from 3 to 4
+  wall W20 along D from 3 to 4
+  wall P12 from wet.se to wet.ne as wet-wall
+  void within D/3+(150,900) .. D/3+(1650,5400) as stairwell
+  railing R11 from D/3+(1650,900) to D/3+(1650,5400) as stair-rail
+  stair width 1400 from D/3+(900,1000) to D/3+(900,5000) as st
+  window F18 on 1 between A and E each bay
+  window F18 on 4 between A and D each bay count 1
+  door D90 on 2 between A and B as to-south-1
+  door D90 on 2 between D and E as to-south-2
+  door D90 on 3 between A and B as to-north
+  door D90 on 3 between B and C as to-meeting
+  door D90 on 3 between C and D at 1000 as to-wc
+  door D90 on 3 between C and D at 4000 as to-store
+  door D90 on 3 between D and E at 2500 as to-stairs
+  space office within A/1 .. C/2 as south-1
+  space office within C/1 .. E/2 as south-2
+  space corridor within A/2 .. E/3 as hall
+  space office within A/3 .. B/4 as north
+  space meeting within B/3 .. C/4 as meeting
+  space wc within wet as wc
+  space store within back as store
+  space stairs within stairs as stairs
+
+template roof
+  slab S25 within A/1 .. E/4
+  beam B30 along *
+  wall W20 along 1, 4 height 1100
+  wall W20 along A, E height 1100
+  void within D/3+(150,900) .. D/3+(1650,5400) as stairwell
+  railing R11 loop D/3+(150,900) D/3+(1650,900) D/3+(1650,5400) D/3+(150,5400) as stair-rail
+
+override L00
+  remove railing stair-rail
+  door D180 on A between 2 and 3 as entrance
+
+override L03
+  remove space north
+  space kitchen within A/3 .. B/4 as kitchen

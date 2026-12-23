@@ -305,7 +305,7 @@ fn a_winding_ramp_round_trips() {
 #[test]
 fn holes_for_runs_round_trip() {
     let (p, g, m) = round_trip("office");
-    assert_eq!(g.passes.len(), 7);
+    assert_eq!(g.passes.len(), 11);
     let count = |p: &Project| {
         p.elements
             .iter()

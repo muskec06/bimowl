@@ -31,7 +31,10 @@ finish office, meeting, corridor walls paint ceiling board drop 600   # room for
 finish lobby floor stone ceiling board drop 400
 finish wc walls tile ceiling board drop 700
 
-shaft riser within D/2+(-1000,200) .. D/2+(-200,1300) levels L00..RF for air, power
+shaft riser within D/2+(-1000,200) .. D/2+(-200,1300) levels L00..RF for air, power, water, drain
+needs office, meeting air, power                                      # what rooms need from a shaft
+needs wc water, drain, air
+rule room height min 2500
 
 template ground
   slab FL within A/1 .. D/3
@@ -73,16 +76,20 @@ template upper
   beam B30 along *
   wall P15 along B from 1 to 3
   wall P10 along C from 2 to 3
-  wall P10 from D/2 to D/2+(-1100,0) to D/2+(-1100,1500) to D/2+(0,1500) as riser-wall
+  wall P10 from D/2+(-1100,0) to D/2+(-1100,1500) to D/2+(0,1500) as riser-wall
   door D90 on B between 1 and 2 as to-office
-  door D90 in riser-wall.2 as riser-door
+  door D90 in riser-wall.1 as riser-door
   railing R11 from A/2+(300,1550) to A/2+(5500,1550) as stair-rail
   window F18 on 1 between A and D each bay
   window F18 on 3 between A and D each bay
   space lobby within A/1 .. B/3
-  space office within B/1 .. D/2
-  space meeting within B/2 .. C/3
-  space meeting within C/2 .. D/3 as meeting-2
+  space office within B/1 .. D/2 as office
+  space meeting within B/2 .. C/3 as meeting
+  space plant within C/2 .. D/3 as plant          # the air handling unit, beside the riser
+  wall P10 along 2 from C to D
+  door D90 on 2 between C and D at 1000 as to-plant
+  duct SUP from shaft riser through plant, meeting to office under beams gap 20 as supply
+  duct EXT from shaft riser through plant, meeting to office under beams gap 190 as extract
 
 template roof
   slab RT within A/1 .. D/3

@@ -1,60 +1,61 @@
 $ bimowl check
-ok: 3 levels, 19 walls, 3 slabs, 24 columns, 51 beams, 3 openings, 9 doors, 9 windows, 9 spaces, 1 stair, 1 railing, 2 ducts, 1 tray
+ok: 3 levels, 19 walls, 3 slabs, 24 columns, 51 beams, 3 openings, 10 doors, 9 windows, 9 spaces, 1 stair, 1 railing, 4 ducts, 1 tray
 $ bimowl stats
-Office: 3 levels, 132 elements, 91 source lines in 1 file, resolved in <t> ms
+Office: 3 levels, 135 elements, 98 source lines in 1 file, resolved in <t> ms
   wall              19
   slab               3
   column            24
   beam              51
   opening            3
-  door               9
+  door              10
   window             9
   space              9
   stair              1
   railing            1
-  duct               2
+  duct               4
   tray               1
-  shaft riser L00..RF for air, power
+  shaft riser L00..RF for air, power, water, drain
   L00               59
-  L01               54
+  L01               57
   RF                19
 $ bimowl qto
-Office: quantities by type, 132 elements (22 lines)
+Office: quantities by type, 135 elements (23 lines)
 wall CW x1: length 6.175 m, gross_side_area 22.230 m2, net_side_area 18.090 m2, glass_area 13.837 m2, mullion_length 31.725 m, volume 2.714 m3
 wall EXT x8: length 109.125 m, gross_side_area 392.850 m2, net_side_area 368.550 m2, volume 128.993 m3, core_volume 73.710 m3
-wall P10 x7: length 25.725 m, gross_side_area 86.610 m2, net_side_area 78.783 m2, volume 7.878 m3, core_volume 5.909 m3
+wall P10 x7: length 30.575 m, gross_side_area 104.070 m2, net_side_area 94.143 m2, volume 9.414 m3, core_volume 7.061 m3
 wall P15 x3: length 32.650 m, gross_side_area 117.540 m2, net_side_area 109.920 m2, volume 16.488 m3, core_volume 10.992 m3
 slab FL x2: area 381.160 m2, perimeter 115.200 m, volume 106.725 m3, core_volume 83.855 m3
 slab RT x1: area 193.520 m2, perimeter 57.600 m, volume 74.505 m3, core_volume 38.704 m3
 column C35 x24: count 24, length 86.400 m, volume 10.584 m3
 beam B30 x51: count 51, length 291.600 m, volume 43.740 m3
 opening - x3: count 3, area 8.520 m2
-door D90 x8: count 8, area 15.120 m2
+door D90 x9: count 9, area 17.010 m2
 door E18 x1: count 1, area 4.140 m2, glass_area 3.381 m2
 window F18 x9: count 9, area 24.300 m2, glass_area 20.120 m2
 space corridor x1: area 16.350 m2, perimeter 24.800 m, volume 58.860 m3
 space lobby x2: area 129.600 m2, perimeter 67.200 m, volume 466.560 m3
-space meeting x3: area 88.200 m2, perimeter 65.400 m, volume 317.520 m3
+space meeting x2: area 55.800 m2, perimeter 42.600 m, volume 200.880 m3
 space office x2: area 129.600 m2, perimeter 69.600 m, volume 466.560 m3
+space plant x1: area 32.400 m2, perimeter 22.800 m, volume 116.640 m3
 space wc x1: area 23.400 m2, perimeter 19.800 m, volume 84.240 m3
 stair - x1: count 1, length 4.100 m, risers 21
 railing R11 x1: length 5.200 m
-duct EXT x1: length 12.475 m, surface 11.227 m2
-duct SUP x1: length 14.325 m, surface 15.757 m2
+duct EXT x2: length 25.350 m, surface 22.815 m2
+duct SUP x2: length 26.000 m, surface 28.600 m2
 tray T20 x1: length 11.000 m
 $ bimowl cost --prices examples/sample.prices
-Office: cost from sample.prices, 12 items, total TRY 1,687,114.00
+Office: cost from sample.prices, 12 items, total TRY 1,736,089.80
 MAS-WALL          368.550 m2  x       900.00 =       331,695.00  Masonry walls (one face area)
 CURTAIN            22.230 m2  x     6,000.00 =       133,380.00  Curtain wall, glazed
 CONC-SLAB         122.559 m3  x     3,800.00 =       465,724.20  Reinforced concrete slabs
 CONC-COL           10.584 m3  x     4,200.00 =        44,452.80  Reinforced concrete columns
 CONC-BEAM          43.740 m3  x     4,100.00 =       179,334.00  Reinforced concrete beams
-DOOR                9.000 pcs x     5,000.00 =        45,000.00  Doors, supply and fit
+DOOR               10.000 pcs x     5,000.00 =        50,000.00  Doors, supply and fit
 WINDOW             24.300 m2  x     3,500.00 =        85,050.00  Windows, supply and fit
 STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
 SCREED            387.150 m2  x       700.00 =       271,005.00  Floor screed and finish
 RAILING             5.200 m   x     2,500.00 =        13,000.00  Steel railings
-DUCT               26.985 m2  x     1,800.00 =        48,573.00  Sheet steel ducts (surface)
+DUCT               51.416 m2  x     1,800.00 =        92,548.80  Sheet steel ducts (surface)
 TRAY               11.000 m   x       900.00 =         9,900.00  Cable trays, hung
 examples/sample.prices:1:1 warning W0201 no price for 7 walls of type P10
   hint: map <item> wall type P10 measure <...>
@@ -62,11 +63,11 @@ examples/sample.prices:1:1 warning W0201 no price for 3 walls of type P15
   hint: map <item> wall type P15 measure <...>
 examples/sample.prices:1:1 warning W0201 no price for board on wall in 10 elements
   hint: map <item> layer on wall material board measure area
-examples/sample.prices:1:1 warning W0201 no price for board on ceiling in 9 elements
+examples/sample.prices:1:1 warning W0201 no price for board on ceiling in 8 elements
   hint: map <item> layer on ceiling material board measure area
 examples/sample.prices:1:1 warning W0201 no price for membrane on slab in 1 elements
   hint: map <item> layer on slab material membrane measure area
-examples/sample.prices:1:1 warning W0201 no price for paint on walls in 6 elements
+examples/sample.prices:1:1 warning W0201 no price for paint on walls in 5 elements
   hint: map <item> layer on walls material paint measure area
 examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 8 elements
   hint: map <item> layer on wall material plaster measure area

@@ -5,6 +5,7 @@ require levels = 3
 require height <= 8 m
 require space type office area >= 120 m2
 require elements space >= 8
+require space type plant area >= 5 % of gross
 require structure warnings = 0
 require wall material stud net_side_area >= 100 m2
 require cost <= 3500000

@@ -138,7 +138,8 @@ the middle line (the longer way) of each room of `through` in turn, and a branch
 the middle of each room of `to`. Without `to` it goes on to the far end; without `through` it goes
 straight into rooms beside the shaft. The first room touches the shaft, each next one the one before
 (a wall between is fine); rooms of `through` are rectangles. Runs in one place lie side by side,
-50 mm apart, in file order: the first on the left as one walks away from the shaft. Where branches
+50 mm apart, in file order: the first on the left as one walks away from the shaft (only runs that leave it by the same side
+count there). A branch that would meet a column stands beside it. Where branches
 cross another run, give one of the two a larger `gap`. E0133: no such shaft on the level, the shaft
 is not `for` the medium of the type, rooms that are no neighbours.
 

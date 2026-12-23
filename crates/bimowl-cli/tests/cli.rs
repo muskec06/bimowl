@@ -808,4 +808,24 @@ fn check_says_whether_runs_fit() {
         wall C20 from A/1+(3000,1000) to A/2+(3000,-1000) as w\n  \
         opening in w at 1700 size 600x300 sill 3000\n";
     assert_eq!(run("hole", hole).0, Vec::<String>::new());
+    // two that cross: the hint names a `gap` for either, and that one does it
+    let cross = |gap: &str| {
+        let way = "  duct SUP along 1 from A to B offset 3000 under slab as d\n";
+        format!("{way}  duct SUP along A from 1 to 2 offset 3000 under slab{gap} as e\n")
+    };
+    let said = run("cross", &cross("")).0;
+    assert!(
+        said.len() == 1 && said[0].contains("C0001 L00/duct/d clashes with L00/duct/e"),
+        "{said:?}"
+    );
+    let dir = std::env::temp_dir().join(format!("bimowl-apart-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("main.bimowl"), format!("{base}{}", cross(""))).unwrap();
+    let out = bimowl(&["check", dir.to_str().unwrap()]);
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    std::fs::remove_dir_all(&dir).unwrap();
+    // 50 as it is, 200 of duct, 20 between them
+    let hint = "hint: `gap 270` on d or `gap 270` on e clears the other";
+    assert!(text.contains(hint), "{text}");
+    assert_eq!(run("apart", &cross(" gap 270")).0, Vec::<String>::new());
 }

@@ -62,11 +62,6 @@ type window F15 size 1500x1500 sill 900
 type railing R11 height 1100 infill bars material steel    # or: infill glass, infill open
 load office live 3.0 dead 1.5                # optional, kN/m2; `load * …` for the rest; structure --loads
 rule column stress max 14                     # optional pre-sizing limit; also beam span/depth, slab span/thickness
-site ground 6000 south 8000 at -150         # optional plot: 8000 mm beyond the axes south, 6000 elsewhere
-site latitude 41.0 longitude 29.0 zone 3    # for the sun
-site street south width 10000               # also: site neighbour west gap 3000 size 12000x15000 height 9000
-site trees south every 8000 height 7000 gap 2000
-shot street from sw sun 06-21 17:00         # optional picture; or: in L03/space/living look s; see it: preview --shot street
 region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of core [without b]
 region flight of core west 2400 inset 0x700 #   [west|east|south|north mm] [inset mm]
 massing office within A/1 .. D/3 levels L00..L02   # early areas; gone where a level has spaces
@@ -120,11 +115,14 @@ More forms: `grid x A B C at 0 7500 16500`, `column C60 at B..G/2..5 rotate 45`,
 `stair ... up to L02`,
 `ramp width 3500 from B/1+(0,2200) to E/1+(0,2200) as car` (up to the next level, `arc 7000` before `to` bends it, at most 15 %, 2100 mm
 clear above it: give it a void and keep beams away), `parking along 2 from B to G aisle north [6000]
-[offset -4000]` (a row of 2500x5000 bays; those that fit between columns are counted for you), `void within ... in A-1.H-6 as lift`, `shaft riser within <region> levels B1..RF for air, water` (at line start; opens all slabs, no `void`), `needs bath water, drain` (shaft on its level), `import "types.bimowl"`,
+[offset -4000]` (a row of 2500x5000 bays; those that fit between columns are counted for you), `void within ... in A-1.H-6 as lift`, `import "types.bimowl"`,
 `remove column at B..G/2..5`, `remove space off` (names: `core` matches `core.1`, `1` matches
 `1.A-D`). A stair needs a slab void above it. Doors and windows need a wall on their axis.
 A column may start on a beam where a floor is set back: give that beam a deeper type, on the level
 the column stands on.
+Other topics, each printed with its forms by `forms <topic>`: `services` (shafts, what rooms need, ducts,
+pipes, trays, clear heights), `site` (plot, street, neighbours, trees, sun, `shot` cameras). Read one
+before you write any of it.
 
 ## Brief and price book
 

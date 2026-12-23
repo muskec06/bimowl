@@ -333,13 +333,61 @@ fn routes_round_a_corner_do_not_cross() {
     assert!((ext / 1000.0 - want).abs() < 1e-9, "{ext} {want}");
 }
 
-/// Wall name, runs and area in m2 (seen from the side) of every hole.
+/// The branch to a room with a column in its middle stands
+/// beside it, and what leaves the shaft by another side takes no place from the others.
+#[test]
+fn branches_stand_beside_columns() {
+    let text = |column: &str| {
+        format!(
+            "building \"B\"\ngrid x A B C at 0 6000 12000\ngrid y 1 2 3 at 0 5000 7000\n\
+            type slab S20 thickness 200 material concrete\n\
+            type column C40 section 400x400 material concrete\n\
+            type duct SUP section 400x200 medium air\ntype pipe WW diameter 100 medium drain\n\
+            shaft r within C/2 .. C/3+(1000,0) levels L00..L01 for air, drain\n\
+            level L00 at 0 use low\nlevel L01 at 3000 use up\n\
+            template up\n  slab S20 within A/1 .. C/3+(2000,0)\n\
+            template low\n  slab S20 within A/1 .. C/3+(2000,0)\n  column C40 at {column}\n  \
+            space office within A/1 .. C/2 as o\n  space corridor within A/2 .. C/3 as h\n  \
+            space wc within C/2+(1000,0) .. C/3+(2000,0) as w\n  \
+            duct SUP from shaft r through h to o under slab as s\n  \
+            pipe WW from shaft r to w under slab as p\n"
+        )
+    };
+    let branch = |column: &str| {
+        let (p, g, _) = load(&text(column));
+        let bodies = g.items[p.elements.iter().position(|e| e.name == "s").unwrap()]
+            .solids
+            .iter()
+            .filter_map(|s| match &s.profile {
+                Profile::Polygon { outer, .. } => Some(outer),
+                _ => None,
+            });
+        // the leg south ends in the middle of the office, y 2.5
+        let leg = bodies.filter(|o| o.iter().any(|q| (q.y - 2500.0).abs() < 1.0));
+        let xs: Vec<f64> = leg.flatten().map(|q| q.x).collect();
+        let lo = xs.iter().copied().fold(f64::MAX, f64::min);
+        let hi = xs.iter().copied().fold(f64::MIN, f64::max);
+        // the pipe leaves east, alone, in the middle of the shaft
+        let (item, _) = of_run(&p, &g, "L00/pipe/p");
+        let t = &item.tubes[0];
+        assert!((t.from.y - 6000.0).abs() < 1e-6, "{t:?}");
+        (lo + hi) / 2.0
+    };
+    // out of the way: the middle; on it: half a column, 50, half a duct aside
+    assert!((branch("A/1") - 6000.0).abs() < 1.0);
+    assert!((branch("B/2") - 5550.0).abs() < 1.0);
+    // no matter how it stands beside the way
+    assert!((branch("B/2+(300,0)") - 5850.0).abs() < 1.0);
+}
+
+/// Wall, runs and area in m2 (seen from the side) of every hole.
 fn cut(p: &Project, g: &Geometry) -> Vec<(String, usize, f64)> {
     let one = |x: &bimowl_geom::passes::Pass| {
         let e = &p.elements[x.wall];
         let th = p.types.wall[e.type_name().unwrap()].thickness;
         let v: Mm = x.bodies.iter().map(bimowl_geom::Prism::volume).sum();
-        (e.name.clone(), x.runs.len(), (v / th / 1e3).round() / 1e3)
+        let name = format!("{} {}", e.level, e.name);
+        (name, x.runs.len(), (v / th / 1e3).round() / 1e3)
     };
     g.passes.iter().map(one).collect()
 }
@@ -354,15 +402,16 @@ fn holes_of_the_office_by_hand() {
         let on = all.iter().filter(|x| x.0 == name);
         on.map(|x| x.2).collect()
     };
-    assert_eq!(of("corridor-wall"), [0.045, 0.045, 0.06]);
-    assert_eq!(of("riser-wall"), [0.012, 0.045, 0.06]);
-    assert_eq!(all.len(), 7);
+    assert_eq!(of("L00 corridor-wall"), [0.045, 0.045, 0.06]);
+    assert_eq!(of("L00 riser-wall"), [0.012, 0.045, 0.06]);
+    // upstairs the two ducts leave the riser north, into the plant room, and go on to two rooms
+    assert_eq!(all.len(), 7 + 4);
     let sum = holes(&p, &g);
     let sum: Vec<_> = sum
         .iter()
         .map(|h| (&*h.wall_type, h.bearing, h.count))
         .collect();
-    assert_eq!(sum, [("P10", false, 6), ("P15", false, 1)]);
+    assert_eq!(sum, [("P10", false, 10), ("P15", false, 1)]);
 }
 
 #[test]
@@ -378,7 +427,7 @@ fn holes_with_sleeves_doors_and_ends() {
         let (p, g, _) = load(&format!("{base}{more}"));
         cut(&p, &g)
     };
-    let hole = |n: usize, area: f64| vec![("w".to_string(), n, area)];
+    let hole = |n: usize, area: f64| vec![("L00 w".to_string(), n, area)];
     assert_eq!(
         cut("  duct A along 1 offset 2000 under slab\n"),
         hole(1, 0.08)

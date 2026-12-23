@@ -4,16 +4,22 @@
 //! straight pieces of a run from the rooms it passes. It leaves the shaft square to it, follows
 //! the middle lines of the rooms of `through`, and a branch square to them ends in the middle of
 //! each room of `to`. Runs in one place lie side by side in file order, the first on the left as
-//! one walks away from the shaft (D-103).
+//! one walks away from the shaft (D-103). Branches that would meet a column of their level stand
+//! beside it, all of one room together (D-109).
 
 use super::Loc;
 use super::elements::{B, Body, Draft, RUN_GAP, kind_of};
 use crate::lang::ast::Name;
-use crate::model::{Anchor, ElementData, GridRef, Hang, Mm, Point2, Project, Run, Shaft, WallPath};
+use crate::model::{
+    Anchor, ElementData, GridRef, Hang, Mm, Point2, Project, Run, Section, Shaft, WallPath,
+};
 use std::collections::BTreeMap;
 
 /// More than a wall between two rooms, or a room and a shaft: they are no neighbours.
 const WALL: Mm = 600.0;
+
+/// Between a branch and the column it stands beside.
+const CLEAR: Mm = 50.0;
 
 pub(super) struct Route {
     pub(super) shaft: Name,
@@ -81,13 +87,48 @@ pub(super) struct Place {
     ways: Vec<f64>,
 }
 
+/// Axis and direction in which one leaves a shaft.
+type Side = (usize, f64);
+
+/// The side of a shaft with the most of a room beside or around it before it, and how much.
+fn leaves(shaft: &Rect, room: &Rect) -> Option<(Mm, Side)> {
+    let mut best: Option<(Mm, Side)> = None;
+    for a in [0, 1] {
+        let (s, t) = (shaft[a], room[a]);
+        let near = -common(s, t) <= WALL && common(shaft[1 - a], room[1 - a]) > 0.0;
+        for (free, way) in [(t.1 - s.1, 1.0), (s.0 - t.0, -1.0)] {
+            if near && free > 1.0 && best.is_none_or(|b| free > b.0) {
+                best = Some((free, (a, way)));
+            }
+        }
+    }
+    best
+}
+
+impl Place {
+    /// The sides of its shaft that a route leaves by.
+    fn sides(&self) -> Vec<Side> {
+        let Some(h) = self.halls.first() else {
+            let rooms = self.ends.iter().map(|e| rect(e));
+            return rooms
+                .filter_map(|r| leaves(&self.shaft, &r))
+                .map(|b| b.1)
+                .collect();
+        };
+        let b = 1 - long(h);
+        let way = sign(mid(h[b]) - mid(self.shaft[b]));
+        vec![(b, way)]
+    }
+}
+
 /// By draft.
 pub(super) type Places = BTreeMap<usize, Place>;
 
 /// The place of a route that a lane is asked for.
 #[derive(Clone, Copy)]
 enum At<'a> {
-    Shaft(&'a str),
+    /// One side of a shaft.
+    Shaft(&'a str, Side),
     Through(&'a str),
     To(&'a str),
 }
@@ -101,15 +142,24 @@ fn same(a: &str, b: &str) -> bool {
 impl B<'_, '_> {
     /// How far draft `i` lies to the right of the middle of all runs in the same place, and the
     /// draft that comes first there.
-    fn lane(&self, drafts: &[Draft], i: usize, at: At) -> (Mm, usize) {
-        let here = drafts.iter().enumerate().filter(|(_, d)| {
+    fn lane(&self, drafts: &[Draft], placed: &Places, i: usize, at: At) -> (Mm, usize) {
+        let (off, first, _) = self.row(drafts, placed, i, at);
+        (off, first)
+    }
+
+    /// The same, and how wide all of them are.
+    fn row(&self, drafts: &[Draft], placed: &Places, i: usize, at: At) -> (Mm, usize, Mm) {
+        let here = drafts.iter().enumerate().filter(|(k, d)| {
             let Body::Route(r) = &d.body else {
                 return false;
             };
             let among = |v: &[Name], n: &str| v.iter().any(|x| same(&x.text, n));
             d.level == drafts[i].level
                 && match at {
-                    At::Shaft(n) => r.shaft.text == n,
+                    At::Shaft(n, side) => {
+                        let by = |x: &Place| x.sides().contains(&side);
+                        r.shaft.text == n && (*k == i || placed.get(k).is_some_and(by))
+                    }
                     At::Through(n) => among(&r.through, n),
                     At::To(n) => among(&r.to, n),
                 }
@@ -120,7 +170,28 @@ impl B<'_, '_> {
         let left: Mm = before.map(|x| x.1 + RUN_GAP).sum();
         let own = self.run_width(&drafts[i]);
         let first = row.first().map_or(i, |x| x.0);
-        (left + own / 2.0 - total / 2.0, first)
+        (left + own / 2.0 - total / 2.0, first, total)
+    }
+
+    /// Extents of the columns on the level of draft `i`.
+    fn columns(&self, grid: &Project, drafts: &[Draft], i: usize) -> Vec<Rect> {
+        let on = drafts.iter().filter(|d| d.level == drafts[i].level);
+        let of = |d: &Draft| {
+            let Body::Ready(ElementData::Column(c)) = &d.body else {
+                return None;
+            };
+            let t = self.cx.types.column.get(d.type_name.as_ref()?)?;
+            let (w, h) = match t.section {
+                Section::Rect { width, depth } => (width / 2.0, depth / 2.0),
+                Section::Circle { diameter } => (diameter / 2.0, diameter / 2.0),
+            };
+            let (sin, cos) = c.rotation.to_radians().sin_cos();
+            let x = w * cos.abs() + h * sin.abs();
+            let y = w * sin.abs() + h * cos.abs();
+            let p = grid.grid.resolve(&c.at)?;
+            Some([(p.x - x, p.x + x), (p.y - y, p.y + y)])
+        };
+        on.filter_map(of).collect()
     }
 
     fn run_width(&self, d: &Draft) -> Mm {
@@ -190,8 +261,11 @@ impl B<'_, '_> {
         };
         let at = placed.get(&i)?;
         let legs = match at.halls.is_empty() {
-            true => self.straight(drafts, i, at)?,
-            false => self.halls(drafts, i, placed)?,
+            true => self.straight(drafts, i, placed)?,
+            false => {
+                let columns = self.columns(grid, drafts, i);
+                self.halls(drafts, i, placed, &columns)?
+            }
         };
         let pieces = legs.into_iter().filter(|(a, b)| far(*a, *b) > 1.0);
         let pieces: Option<Vec<WallPath>> = pieces
@@ -282,31 +356,24 @@ impl B<'_, '_> {
         &mut self,
         drafts: &[Draft],
         i: usize,
-        Place { shaft, ends, .. }: &Place,
+        placed: &Places,
     ) -> Option<Vec<(Point2, Point2)>> {
         let Body::Route(r) = &drafts[i].body else {
             return None;
         };
-        let lane = self.lane(drafts, i, At::Shaft(&r.shaft.text)).0;
+        let Place { shaft, ends, .. } = placed.get(&i)?;
         let mut out = Vec::new();
         for (ring, n) in ends.iter().zip(&r.to) {
             let room = rect(ring);
-            // the side of the shaft with the most of the room before it
-            let mut best: Option<(Mm, usize, f64)> = None;
-            for a in [0, 1] {
-                let (s, t) = (shaft[a], room[a]);
-                let near = -common(s, t) <= WALL && common(shaft[1 - a], room[1 - a]) > 0.0;
-                for (free, way) in [(t.1 - s.1, 1.0), (s.0 - t.0, -1.0)] {
-                    if near && free > 1.0 && best.is_none_or(|b| free > b.0) {
-                        best = Some((free, a, way));
-                    }
-                }
-            }
-            let Some((free, a, way)) = best else {
+            let Some((free, side)) = leaves(shaft, &room) else {
                 let msg = format!("{} is not beside shaft {}", n.text, r.shaft.text);
                 let hint = "name the rooms on the way: from shaft X through corridor to Y";
                 return self.astray(&drafts[i], n, msg, hint);
             };
+            let (a, way) = side;
+            let lane = self
+                .lane(drafts, placed, i, At::Shaft(&r.shaft.text, side))
+                .0;
             let v = shared_mid(shaft[1 - a], room[1 - a]) + lane * right(a, way);
             let from = if way > 0.0 { shaft[a].1 } else { shaft[a].0 };
             let to = middle(ring, a, v, from, way).unwrap_or(from + way * free / 2.0);
@@ -321,6 +388,7 @@ impl B<'_, '_> {
         drafts: &[Draft],
         i: usize,
         placed: &Places,
+        columns: &[Rect],
     ) -> Option<Vec<(Point2, Point2)>> {
         let d = &drafts[i];
         let width = self.run_width(d);
@@ -334,7 +402,7 @@ impl B<'_, '_> {
         for (k, h) in halls.iter().enumerate() {
             let a = long(h);
             let name = &r.through[k].text;
-            let (lane, first) = self.lane(drafts, i, At::Through(name));
+            let (lane, first) = self.lane(drafts, placed, i, At::Through(name));
             // all in the hall count from the same side: that of the first
             let own = (i, name.as_str());
             let way = [(first, name.as_str()), own].iter().find_map(|(f, n)| {
@@ -367,7 +435,8 @@ impl B<'_, '_> {
                 true => (v.1, 1.0),
                 false => (v.0, -1.0),
             };
-            let lane = self.lane(drafts, i, At::Shaft(&r.shaft.text)).0;
+            let at = At::Shaft(&r.shaft.text, (1 - a, way));
+            let lane = self.lane(drafts, placed, i, at).0;
             let u = shared_mid(shaft[a], h[a]) + lane * right(1 - a, way);
             legs.push((point(a, u, edge), point(a, u, lines[0])));
             reach[0].push(u);
@@ -402,8 +471,13 @@ impl B<'_, '_> {
                 let (along, across) = (common(h[a], room[a]), common(h[1 - a], room[1 - a]));
                 if along >= width && (-WALL..=1.0).contains(&across) {
                     let way = sign(mid(room[1 - a]) - lines[k]);
-                    let lane = self.lane(drafts, i, At::To(&n.text)).0;
-                    let u = shared_mid(h[a], room[a]) + lane * right(1 - a, way);
+                    let (lane, _, wide) = self.row(drafts, placed, i, At::To(&n.text));
+                    // the ground that branches to this room may cross
+                    let over = (h[1 - a].0.min(room[1 - a].0), h[1 - a].1.max(room[1 - a].1));
+                    let near = |c: &&Rect| common(c[1 - a], over) > 0.0;
+                    let taken: Vec<Span> = columns.iter().filter(near).map(|c| c[a]).collect();
+                    let both = (h[a].0.max(room[a].0), h[a].1.min(room[a].1));
+                    let u = beside(both, wide, &taken) + lane * right(1 - a, way);
                     let edge = if way > 0.0 { h[1 - a].1 } else { h[1 - a].0 };
                     let to = middle(ring, 1 - a, u, edge, way).unwrap_or(mid(room[1 - a]));
                     found = Some((k, u, Some((point(a, u, lines[k]), point(a, u, to)))));
@@ -457,6 +531,26 @@ impl B<'_, '_> {
         }
         legs.extend(branches);
         Some(legs)
+    }
+}
+
+/// The place nearest the middle of `s` for something `wide` that keeps clear of what is
+/// `taken`; the middle if there is none.
+fn beside(s: Span, wide: Mm, taken: &[Span]) -> Mm {
+    let half = wide / 2.0 + CLEAR;
+    let fits = |u: Mm| {
+        let free = |t: &Span| u + half <= t.0 + 1e-6 || u - half >= t.1 - 1e-6;
+        taken.iter().all(free)
+    };
+    let inside = |u: &Mm| *u - half >= s.0 && *u + half <= s.1;
+    let sides = taken.iter().flat_map(|t| [t.0 - half, t.1 + half]);
+    let far = |u: &Mm| (u - mid(s)).abs();
+    let found = sides.filter(|u| inside(u) && fits(*u));
+    match fits(mid(s)) {
+        true => mid(s),
+        false => found
+            .min_by(|a, b| far(a).total_cmp(&far(b)))
+            .unwrap_or(mid(s)),
     }
 }
 

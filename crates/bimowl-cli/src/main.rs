@@ -83,6 +83,7 @@ Commands:
                      Which shaft each room is on for what it `needs`, rooms that reach
                      none, wet rooms that do not lie over each other. No sizing. Its
                      warnings are also in `check`. --json lists every room.
+  forms [<topic>]    Statement forms of one topic (services, site), as a model.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
           [--brief brief.req] [--json]
                      One column per variant: the model as it is, then its `option`
@@ -370,6 +371,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("forms") => forms(args.iter().skip(1).find(|a| !a.starts_with('-'))),
         Some("services") => match positional(&args) {
             Some(path) => services(path, args.iter().any(|a| a == "--json")),
             None => {
@@ -455,11 +457,10 @@ fn lints(
     // whether the runs fit is asked here; `clash` tells about everything else
     if p.elements.iter().any(|e| e.kind().is_run()) {
         let run = |i: usize| p.elements[i].kind().is_run();
-        for c in bimowl_lint::clashes(p, g) {
-            if run(c.a) || run(c.b) {
-                v.push(clash_warning(p, origins, &c));
-            }
-        }
+        let found = bimowl_lint::clashes(p, g);
+        let of_run = |c: &bimowl_lint::Clash| run(c.a) || run(c.b);
+        let found: Vec<_> = found.into_iter().filter(of_run).collect();
+        v.extend(clash_warnings(p, g, origins, &found));
     }
     v
 }
@@ -1378,7 +1379,7 @@ impl Finish {
             lines.extend(l);
         }
         let found = bimowl_lint::clashes(p, g);
-        lines.extend(clash_lines(p, &m.origins, &found));
+        lines.extend(clash_lines(p, g, &m.origins, &found));
         Finish {
             errors,
             warnings: count(Severity::Warning),
@@ -1544,9 +1545,37 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
 const CLASH_LIST: usize = 20;
 
 /// The first clashes, located on the model, and how many more there are.
+/// How two runs that meet get out of each other's way: the smaller `gap` that does it.
+fn apart(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry, a: usize, b: usize) -> String {
+    use bimowl_core::model::{ElementData, Hang};
+    // `gap` of one that lets it pass 20 mm beside the other
+    let of = |one: usize, other: usize| {
+        let ElementData::Run(r) = &p.elements[one].data else {
+            return (0.0, String::new());
+        };
+        let mut more: f64 = 0.0;
+        for s in &g.items[one].solids {
+            for t in &g.items[other].solids {
+                if s.z0 < t.z1 && t.z0 < s.z1 {
+                    more = more.max(match r.hang {
+                        Hang::AboveCeiling => t.z1 - s.z0,
+                        _ => s.z1 - t.z0,
+                    });
+                }
+            }
+        }
+        let gap = ((r.gap + more + 20.0) / 10.0).ceil() * 10.0;
+        (more, format!("`gap {gap:.0}` on {}", p.elements[one].name))
+    };
+    let (x, y) = (of(a, b), of(b, a));
+    let (first, second) = if y.0 < x.0 { (y, x) } else { (x, y) };
+    format!("{} or {} clears the other", first.1, second.1)
+}
+
 /// A clash as a warning, on the run if one is in it, else on the first element.
 fn clash_warning(
     p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
     origins: &[(String, u32, u32)],
     c: &bimowl_lint::Clash,
 ) -> Diagnostic {
@@ -1565,27 +1594,56 @@ fn clash_warning(
     let d = Diagnostic::warning(f, *l, *col, "C0001", msg);
     match c.under {
         Some(h) => d.with_hint(format!("height {h} on the wall ends it under the beam")),
-        None if run(a) && run(b) => d.with_hint("give one of the two a larger `gap`"),
+        None if run(a) && run(b) => d.with_hint(apart(p, g, a, b)),
         None if run(a) => d.with_hint("hang it `under beams`, give it a `gap`, or lead it round"),
         None => d,
     }
 }
 
+/// The same two elements of a template clash on every level that uses it: one line `(×N)`.
+fn clash_warnings(
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+    origins: &[(String, u32, u32)],
+    found: &[bimowl_lint::Clash],
+) -> Vec<Diagnostic> {
+    let same = |c: &bimowl_lint::Clash| {
+        let one = |i: usize| (&origins[i], p.elements[i].kind(), &p.elements[i].name);
+        (one(c.a), one(c.b))
+    };
+    let mut rows: Vec<(&bimowl_lint::Clash, usize)> = Vec::new();
+    let mut at: std::collections::HashMap<_, usize> = std::collections::HashMap::new();
+    for c in found {
+        match at.entry(same(c)) {
+            std::collections::hash_map::Entry::Occupied(k) => rows[*k.get()].1 += 1,
+            std::collections::hash_map::Entry::Vacant(k) => {
+                k.insert(rows.len());
+                rows.push((c, 1));
+            }
+        }
+    }
+    let of = |(c, n): &(&bimowl_lint::Clash, usize)| {
+        let mut d = clash_warning(p, g, origins, c);
+        if *n > 1 {
+            d.message = format!("{} (×{n})", d.message);
+        }
+        d
+    };
+    rows.iter().map(of).collect()
+}
+
 fn clash_lines(
     p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
     origins: &[(String, u32, u32)],
     found: &[bimowl_lint::Clash],
 ) -> Vec<String> {
-    let mut v: Vec<String> = found
-        .iter()
-        .take(CLASH_LIST)
-        .map(|c| clash_warning(p, origins, c).to_string())
-        .collect();
-    if found.len() > CLASH_LIST {
-        v.push(format!(
-            "... {} more (clash --json lists all)",
-            found.len() - CLASH_LIST
-        ));
+    let all = clash_warnings(p, g, origins, found);
+    let first = all.iter().take(CLASH_LIST);
+    let mut v: Vec<String> = first.map(|d| d.to_string()).collect();
+    if all.len() > CLASH_LIST {
+        let more = all.len() - CLASH_LIST;
+        v.push(format!("... {more} more (clash --json lists all)"));
     }
     v
 }
@@ -1639,7 +1697,7 @@ fn clash(path: &str, json: bool) -> ExitCode {
         for ((a, b), (n, v)) in &pairs {
             println!("{a}-{b}: {n} clashes, {} m3", bimowl_qto::fmt3(*v));
         }
-        for l in clash_lines(p, &loaded.origins, &found) {
+        for l in clash_lines(p, &g, &loaded.origins, &found) {
             println!("{l}");
         }
         println!(
@@ -1885,6 +1943,35 @@ fn structure(path: &str, json: bool) -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
+    }
+}
+
+/// The sections of docs/FORMS.md: a topic and its text.
+fn topics() -> Vec<(&'static str, &'static str)> {
+    let all = include_str!("../../../docs/FORMS.md")
+        .split("\n## ")
+        .skip(1);
+    all.filter_map(|s| s.split_once('\n')).collect()
+}
+
+/// Statement forms of one topic.
+fn forms(topic: Option<&String>) -> ExitCode {
+    let all = topics();
+    let known: Vec<&str> = all.iter().map(|t| t.0).collect();
+    let known = known.join(", ");
+    let Some(topic) = topic else {
+        println!("topics: {known}\n  hint: bimowl forms services");
+        return ExitCode::SUCCESS;
+    };
+    match all.iter().find(|t| t.0 == topic) {
+        Some(t) => {
+            println!("{}", t.1.trim_end());
+            ExitCode::SUCCESS
+        }
+        None => {
+            println!("bimowl forms: no topic \"{topic}\"\n  hint: topics: {known}");
+            ExitCode::from(1)
+        }
     }
 }
 

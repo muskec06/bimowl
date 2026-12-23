@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Office 4, services"
+prices "sample.prices"
+require levels = 5
+require space type office area >= 700 m2
+require space type meeting area >= 140 m2
+require level L03 count space type kitchen >= 1
+require space type kitchen area >= 9 m2
+require level L00 count space type plant >= 1
+require space type plant area >= 0.8 % of gross
+require level L00..L03 count space type wc >= 1
+require level L00..L03 count duct >= 2
+require level L00..L03 count tray >= 1
+require level L00..L03 count pipe >= 1
+require structure warnings = 0

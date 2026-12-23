@@ -149,6 +149,19 @@ const TOOLS: &[Tool] = &[
         args: &[model(), SET, OPTION, JSON],
     },
     Tool {
+        name: "forms",
+        about: "Statement forms of one topic, as a model that resolves: services (shafts, ducts, pipes, \
+                trays) or site (plot, trees, sun, cameras). Read it before writing any of it.",
+        args: &[Arg {
+            name: "topic",
+            kind: "string",
+            about: "services or site",
+            required: true,
+            flag: None,
+            path: false,
+        }],
+    },
+    Tool {
         name: "qto",
         about: "Quantity takeoff (m, m2, m3, pcs), net of openings, after wall joins.",
         args: &[

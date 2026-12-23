@@ -15,6 +15,7 @@
   Measured: 1920x1080, 128 samples, 250 s on 4 CPU cores. Ground: puddles read as a sea if too many.
 - Shapes the owner picked in docs/reports/2026-12-22-phase-10-phase-end.md, if not done before.
 - Update STATUS tables; notes to docs/history/phase-11.md; phase-end report.
+- Weigh a warning for rooms without a door (found in 06), with its false alarms (open plans, lofts).
 
 **Done when:** phase-12 step files exist, STATUS points at the first, report pushed.
 

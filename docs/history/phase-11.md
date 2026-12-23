@@ -46,3 +46,10 @@
 - Run: `bimowl services examples/office`
 - Decision: D-105 holes are derived, size is the run plus the author's `sleeve`
 - Open: no hole in glass walls, in walls `under roof`, or where a run ends inside a wall; the hole of a round pipe is square
+
+### phase-11/05a-services-ifc — done (3bc401b)
+- What exists: bimowl-ifc `runs` (segment with axis and body, `section` property set of the type, `systems`), quantities; bimowl-ifcin `run` (axis + section → `Run`, solids by `runs::plans`); fixture tests/fixtures/runs in every check script; prices for ducts, pipes, trays
+- Next step will use: `runs::lines`, `Item.solids` of runs, `plan()` in bimowl-draw, layers M-DUCT, P-PIPE, E-TRAY, `Types.finish(word)`
+- Run: `python3 scripts/ifc-validate.py tests/fixtures/runs`
+- Decision: D-106 one segment per run, systems per medium and shaft; staged pictures ("mood") are in the phase 12 plan step
+- Open: segments of foreign files stay W0602; no ports or fittings; not opened in Revit
