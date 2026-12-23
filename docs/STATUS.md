@@ -35,14 +35,14 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-runs](steps/phase-11/03a-runs.md) | done | 7628212 |
 | [03b-routes](steps/phase-11/03b-routes.md) | done | dcc4d6f |
 | [04a-ceiling-void](steps/phase-11/04a-ceiling-void.md) | done | fb43871 |
-| [04b-wall-openings](steps/phase-11/04b-wall-openings.md) | done | PENDINGHASH |
+| [04b-wall-openings](steps/phase-11/04b-wall-openings.md) | done | d648758 |
 | [05-services-out](steps/phase-11/05-services-out.md) | pending | |
 | [06-services-eval](steps/phase-11/06-services-eval.md) | pending | |
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-11/04b-wall-openings — done (PENDINGHASH)
+### phase-11/04b-wall-openings — done (d648758)
 - What exists: bimowl-geom `passes` (`Geometry.passes: Vec<Pass {wall, runs, bodies}>`, bodies also in `Item.voids` of the wall), `sleeve` of run types, `Run.shaft`, holes per wall type in `services [--json]` (`holes(p, g)`), W0535 from the passes, IFC `IfcOpeningElement` with ObjectType SLEEVE (cut by our import, no element there)
 - Next step will use: `Geometry.passes`, `Run`, the empty `ElementData::Run` arm in bimowl-ifc elements.rs, the exemption in scripts/ifc-roundtrip.py
 - Run: `bimowl services examples/office`
