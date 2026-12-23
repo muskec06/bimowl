@@ -1,0 +1,91 @@
+# Palettes of `draw --colour`, bimowl's own. `room` names a group of assets/rooms.txt; `piece` a stuff
+# that furniture is made of.
+palette warm
+paper fbf8f2
+floor eee8de
+outside dcd6c9
+wall 3f3a35
+line 7a7067
+text 2e2925
+shadow 2a2018
+glass a9c8d2
+room day f2ddb8
+room night d3d7e4
+room wet b9dad8
+room cook f3c8a6
+room work d9dfc2
+room meet e8c6bd
+room move ece4d4
+room trade edcdb4
+room serve d6d0c8
+room out d9ddc4
+room home ead3a8
+room other eae3d6
+piece wood b98a5b
+piece fabric f8f3ea
+piece linen ffffff
+piece ceramic ffffff
+piece stone e6e1d8
+piece carpet e3d3bd
+piece steel 9a9692
+piece glass d5e6ea
+
+palette fresh
+paper ffffff
+floor eef1f2
+outside d3dcd6
+wall 24343f
+line 5f7480
+text 1c2a33
+shadow 10202a
+glass 8fc4dc
+room day ffe2a0
+room night c5d4f2
+room wet a5dfe2
+room cook ffc3a3
+room work cbe7bb
+room meet e6c4ea
+room move e6eaec
+room trade ffd0bd
+room serve ced5d9
+room out bfe0b4
+room home cfe3f0
+room other e4e9ec
+piece wood d5a873
+piece fabric f7fafb
+piece linen ffffff
+piece ceramic ffffff
+piece stone dfe6ea
+piece carpet dbe5ea
+piece steel 8b98a1
+piece glass cfe9f3
+
+palette grey
+paper ffffff
+floor f0f0ef
+outside e3e3e1
+wall 2f3133
+line 83868a
+text 2a2c2e
+shadow 101214
+glass b9c3c9
+room day e9e6e0
+room night dcdfe3
+room wet cfd8db
+room cook e2dbd3
+room work e0e2dc
+room meet d8d5d9
+room move f3f3f2
+room trade e0d9d6
+room serve d3d3d3
+room out dfe3da
+room home dfdcd6
+room other ebebea
+piece wood c9c0b5
+piece fabric fbfbfa
+piece linen ffffff
+piece ceramic ffffff
+piece stone e7e7e6
+piece carpet dedcd8
+piece steel a3a6a9
+piece glass e2eaed

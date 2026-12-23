@@ -856,6 +856,38 @@ fn a_furnished_flat_reaches_every_output() {
     run(&["draw", &flat, "--level", "L00", "-o", &out("p.svg")]);
     let svg = std::fs::read_to_string(out("p.svg")).unwrap();
     assert!(svg.contains("A-FURN") && svg.contains("P-FIXT"));
+    // a plan for a brochure: colours, furniture, names in the language of the project
+    let tr = out("tr.bimowl");
+    let text = std::fs::read_to_string(format!("{flat}/main.bimowl")).unwrap();
+    let more = "\nlanguage tr\nlabel bed \"Uyku\"\n";
+    std::fs::write(&tr, format!("{}{more}", text.trim_end())).unwrap();
+    for by in ["use", "finish"] {
+        let file = out("c.svg");
+        let args = [
+            "draw", &tr, "--level", "L00", "--colour", "grey", "--by", by, "-o", &file,
+        ];
+        run(&args);
+        let svg = std::fs::read_to_string(&file).unwrap();
+        run(&args);
+        assert_eq!(svg, std::fs::read_to_string(&file).unwrap());
+        for w in [
+            "xml:lang=\"tr\"",
+            "Mutfak",
+            "Uyku",
+            "Toplam",
+            "m²",
+            "chair.6",
+        ] {
+            assert!(svg.contains(w), "{by}: {w}");
+        }
+    }
+    let o = bimowl(&["draw", &flat, "--level", "L00", "--colour", "pink"]);
+    let said = String::from_utf8_lossy(&o.stdout).to_string();
+    assert!(said.contains("palettes: warm, fresh, grey"), "{said}");
+    let bad = text.trim_end().to_string() + "\nlanguage xx\nlabel sauna \"Sauna\"\n";
+    std::fs::write(&tr, bad).unwrap();
+    let said = String::from_utf8_lossy(&bimowl(&["check", &tr]).stdout).to_string();
+    assert!(said.contains("E0033 no names in \"xx\""), "{said}");
     run(&["build", &flat, "-o", &out("f.ifc")]);
     let ifc = std::fs::read_to_string(out("f.ifc")).unwrap();
     assert_eq!(ifc.matches("=IFCFURNITURE(").count(), 18);

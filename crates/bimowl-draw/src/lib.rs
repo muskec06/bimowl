@@ -21,6 +21,7 @@ use std::fmt::Write;
 
 use labels::{Field, Rect};
 
+pub mod colour;
 pub mod labels;
 pub mod section;
 pub mod svg;

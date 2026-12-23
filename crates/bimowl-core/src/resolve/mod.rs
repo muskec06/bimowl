@@ -23,7 +23,7 @@ use crate::model::{
     Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType, Stand, Tour, Types,
     WallType, WindowType, Worn,
 };
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 /// Loads `entry` and its imports through `loader` and resolves them. Returns the project when
 /// there are no errors (warnings allowed), and every diagnostic, sorted by file and location.
@@ -387,6 +387,8 @@ impl<'a> Ctx<'a> {
                 }
                 StmtKind::Import(_)
                 | StmtKind::Let { .. }
+                | StmtKind::Language(_)
+                | StmtKind::Label { .. }
                 | StmtKind::Override { .. }
                 | StmtKind::Region { .. }
                 | StmtKind::Massing { .. }
@@ -993,8 +995,11 @@ impl<'a> Ctx<'a> {
         let sections = self.sections(stmts);
         let (shots, tours) = self.shots(stmts, &elements);
         let services = self.services(stmts, &elements);
+        let (language, labels) = self.words(stmts, &elements);
         Project {
             name: self.name.clone().unwrap_or_default(),
+            language,
+            labels,
             levels: self.levels.iter().map(|l| l.0.clone()).collect(),
             grid: self.grid.clone(),
             types: self.types.clone(),
@@ -1063,6 +1068,50 @@ impl<'a> Ctx<'a> {
             out.push(rule);
         }
         out
+    }
+
+    /// `language` and `label`: each said once, and only for uses that exist.
+    fn words(
+        &mut self,
+        stmts: &[FileStmt],
+        elements: &[Element],
+    ) -> (String, Vec<(String, String)>) {
+        let (mut language, mut labels) = (String::new(), Vec::<(String, String)>::new());
+        let uses = elements.iter().filter_map(|e| match &e.data {
+            ElementData::Space(s) => Some(s.usage.as_str()),
+            _ => None,
+        });
+        let uses: BTreeSet<&str> = uses.collect();
+        for s in stmts {
+            let loc = Loc {
+                file: s.file,
+                span: s.span,
+            };
+            match &s.kind {
+                StmtKind::Language(l) => {
+                    if !language.is_empty() {
+                        let hint = "a project has one language".to_string();
+                        self.error(loc, "E0102", "second `language` line", Some(hint));
+                    }
+                    language.clone_from(l);
+                }
+                StmtKind::Label { usage, text } => {
+                    if labels.iter().any(|x| x.0 == usage.text) {
+                        let msg = format!("label {} given twice", usage.text);
+                        self.error(loc, "E0102", msg, None);
+                    }
+                    if !uses.is_empty() && !uses.contains(usage.text.as_str()) {
+                        let uses: Vec<&str> = uses.iter().copied().collect();
+                        let hint = format!("uses: {}", uses.join(", "));
+                        let msg = format!("no space is a {}", usage.text);
+                        self.warning(loc, "W0005", msg, Some(hint));
+                    }
+                    labels.push((usage.text.clone(), text.clone()));
+                }
+                _ => {}
+            }
+        }
+        (language, labels)
     }
 
     /// `needs`, `rule room shaft` and `rule wet`: nothing said twice, and only uses that exist.

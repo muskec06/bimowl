@@ -8,6 +8,8 @@ under them (spaces only). Full example: tests/golden/lang/tower-30.bimowl.
 ## Project statements (start of line)
 ```
 building "Tower 30"                 # project name (also seeds IFC GlobalIds)
+language tr                         # names on coloured plans: en (usual), tr, de
+label living "Lounge"               # what coloured plans call a use, in any language
 import "types.bimowl"               # another file, relative to this one
 grid x A..H every 8100              # x axes are lines x = const, first at 0
 grid x A B C at 0 7500 16500        # or explicit positions; `every 7500 from 3000` shifts
@@ -158,6 +160,11 @@ and the `sleeve` of its type on each side (mm, 0 if not given); holes that meet 
 preview, sections and IFC have the hole. None is cut where a run ends in a wall or lies along it
 (C0001), in glass walls or in walls `under roof`. `services` lists the lowest clear height per level
 and what makes it, and the holes per wall type, bearing walls first; sections show the runs they cut, each with its type.
+`draw --level L00 --colour warm` (or `fresh`, `grey`) gives a plan for a brochure: rooms coloured by use, or
+by their `finish … floor` with `--by finish`; furniture, shadows, names and areas where nothing stands, a
+legend. Names come from assets/rooms.txt in the `language` of the model; `label` replaces one; a use that is
+not listed is written as it stands. Errors: E0033 unknown language, E0102 said twice, W0005 a use no space has.
+
 `draw --level L00 --services` puts the runs of a level over its plan in grey, each once with type, size
 and the height of its underside over the level (`SUP 400x150 +2930`); `draw --all` adds one per level with
 runs. In GLB, `preview` and `render` a round run is round and mitred, and a run without a `look` has the

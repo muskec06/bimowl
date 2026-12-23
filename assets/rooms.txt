@@ -1,0 +1,63 @@
+# Uses of rooms: the group that colours them in `draw --colour`, and what they are called on such a
+# plan. The language is that of the model (`language tr`); `label living "Lounge"` is the author's own.
+# A use that is not here is written as it stands and coloured as `other`.
+# use | group | en | tr | de
+living | day | Living room | Salon | Wohnzimmer
+lounge | day | Lounge | Oturma alanı | Lounge
+dining | day | Dining room | Yemek odası | Esszimmer
+day | day | Living area | Yaşam alanı | Wohnbereich
+gallery | day | Gallery | Galeri | Galerie
+auditorium | day | Auditorium | Oditoryum | Auditorium
+bed | night | Bedroom | Yatak odası | Schlafzimmer
+bedroom | night | Bedroom | Yatak odası | Schlafzimmer
+master | night | Main bedroom | Ebeveyn yatak odası | Elternschlafzimmer
+child | night | Child's room | Çocuk odası | Kinderzimmer
+guest | night | Guest room | Misafir odası | Gästezimmer
+room | night | Room | Oda | Zimmer
+bath | wet | Bathroom | Banyo | Bad
+wc | wet | WC | WC | WC
+shower | wet | Shower room | Duş | Duschbad
+laundry | wet | Laundry | Çamaşır odası | Waschküche
+pool | wet | Pool | Havuz | Schwimmbad
+kitchen | cook | Kitchen | Mutfak | Küche
+pantry | cook | Pantry | Kiler | Vorratsraum
+cafe | cook | Café | Kafe | Café
+restaurant | cook | Restaurant | Restoran | Restaurant
+office | work | Office | Ofis | Büro
+study | work | Study | Çalışma odası | Arbeitszimmer
+meeting | meet | Meeting room | Toplantı odası | Besprechung
+reception | meet | Reception | Resepsiyon | Empfang
+class | meet | Classroom | Derslik | Klassenraum
+corridor | move | Corridor | Koridor | Flur
+hall | move | Hall | Hol | Diele
+hallway | move | Hallway | Hol | Diele
+lobby | move | Lobby | Lobi | Foyer
+entrance | move | Entrance | Giriş | Eingang
+stair | move | Stair | Merdiven | Treppe
+stairs | move | Stairs | Merdiven | Treppe
+core | move | Core | Çekirdek | Kern
+lift | move | Lift | Asansör | Aufzug
+shop | trade | Shop | Dükkân | Laden
+retail | trade | Retail | Mağaza | Verkauf
+storage | serve | Storage | Depo | Lager
+store | serve | Storage | Depo | Lager
+plant | serve | Plant room | Teknik hacim | Technik
+service | serve | Service | Servis | Nebenräume
+garage | serve | Garage | Garaj | Garage
+parking | serve | Parking | Otopark | Parken
+terrace | out | Terrace | Teras | Terrasse
+balcony | out | Balcony | Balkon | Balkon
+garden | out | Garden | Bahçe | Garten
+flat | home | Flat | Daire | Wohnung
+# materials of `finish … floor`, for `--by finish`
+=wood | - | Wood | Ahşap | Holz
+=tile | - | Tiles | Seramik | Fliesen
+=stone | - | Stone | Doğal taş | Naturstein
+=carpet | - | Carpet | Halı | Teppich
+=screed | - | Screed | Şap | Estrich
+=concrete | - | Concrete | Beton | Beton
+=paving | - | Paving | Parke taşı | Pflaster
+# words of the sheet
+@level | - | Level | Kat | Geschoss
+@total | - | Total | Toplam | Gesamt
+@none | - | No finish given | Kaplaması belirtilmedi | Ohne Angabe

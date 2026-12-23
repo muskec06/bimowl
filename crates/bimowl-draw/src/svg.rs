@@ -9,7 +9,7 @@ use bimowl_core::model::Point2;
 use std::fmt::Write;
 
 /// Sheet size (mm), margin and title block.
-const SHEET: (f64, f64) = (420.0, 297.0);
+pub(crate) const SHEET: (f64, f64) = (420.0, 297.0);
 const MARGIN: f64 = 10.0;
 const TITLE_H: f64 = 24.0;
 const TITLE_W: f64 = 150.0;
@@ -68,13 +68,13 @@ impl Place {
     }
 }
 
-fn f(v: f64) -> String {
+pub(crate) fn f(v: f64) -> String {
     let r = (v * 100.0).round() / 100.0;
     let s = format!("{:.2}", if r == 0.0 { 0.0 } else { r });
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
-fn esc(s: &str) -> String {
+pub(crate) fn esc(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")

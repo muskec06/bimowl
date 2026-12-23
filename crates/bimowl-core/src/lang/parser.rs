@@ -8,8 +8,9 @@ use super::lexer::{Line, Tok, Token, lex};
 use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
-    AxisDir, Compass, Finish, Ground, Hang, Infill, Kind, Layer, Lens, Look, Mood, Neighbour,
-    PIECES, PieceType, Place, RoomFinish, Street, SunTime, TEXTURES, Trees, rule_measures,
+    AxisDir, Compass, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer, Lens, Look, Mood,
+    Neighbour, PIECES, PieceType, Place, RoomFinish, Street, SunTime, TEXTURES, Trees,
+    rule_measures,
 };
 
 /// A parse error before the file name is attached.
@@ -38,7 +39,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, massing, option";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, massing, option, language, label";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -681,6 +682,19 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
     let kind = match kw.as_str() {
         "building" => StmtKind::Building(string(c, "the building name")?),
         "import" => StmtKind::Import(string(c, "a file path")?),
+        "language" => {
+            let known = LANGUAGES.join(", ");
+            let (w, span) = c.ident(&known)?;
+            if !LANGUAGES.contains(&w.as_str()) {
+                let hint = format!("languages: {known}; `label <use> \"…\"` gives a name in any");
+                return Err(err(span, "E0033", format!("no names in \"{w}\"")).hint(hint));
+            }
+            StmtKind::Language(w)
+        }
+        "label" => StmtKind::Label {
+            usage: c.name("a use such as living")?,
+            text: string(c, "what plans call it")?,
+        },
         "let" => {
             let name = c.name("a parameter name")?;
             if !allowed(&name.text) {
@@ -1947,9 +1961,9 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             c.pos -= 1;
             BodyKind::Element(elem_stmt(c)?)
         }
-        "building" | "import" | "let" | "grid" | "level" | "levels" | "type" | "template"
-        | "load" | "rule" | "finish" | "override" | "section" | "region" | "shaft" | "needs"
-        | "massing" | "option" => {
+        "building" | "language" | "label" | "import" | "let" | "grid" | "level" | "levels"
+        | "type" | "template" | "load" | "rule" | "finish" | "override" | "section" | "region"
+        | "shaft" | "needs" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

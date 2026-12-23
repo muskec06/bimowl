@@ -149,6 +149,13 @@ pub enum SiteStmt {
 #[derive(Debug, Clone, PartialEq)]
 pub enum StmtKind {
     Building(String),
+    /// `language tr`
+    Language(String),
+    /// `label living "Lounge"`
+    Label {
+        usage: Name,
+        text: String,
+    },
     Import(String),
     /// `let bay = 7500`: the value it had when the file was parsed.
     Let {
@@ -879,6 +886,8 @@ impl Display for StmtKind {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
             StmtKind::Building(n) => write!(f, "building \"{n}\""),
+            StmtKind::Language(l) => write!(f, "language {l}"),
+            StmtKind::Label { usage, text } => write!(f, "label {usage} \"{text}\""),
             StmtKind::Import(p) => write!(f, "import \"{p}\""),
             StmtKind::Let { name, value } => write!(f, "let {name} = {value}"),
             StmtKind::Look { name, finish } => {

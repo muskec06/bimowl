@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02e-coloured-plans
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/02eb-coloured-plan-picture
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-12-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -34,7 +34,8 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-mood-light](steps/phase-12/02a-mood-light.md) | done | 8d70c8b |
 | [02c-furniture](steps/phase-12/02c-furniture.md) | done | 40aa3f6 |
 | [02d-use-checks](steps/phase-12/02d-use-checks.md) | done | 684b5ea |
-| [02e-coloured-plans](steps/phase-12/02e-coloured-plans.md) | pending | |
+| [02ea-coloured-plan-drawing](steps/phase-12/02ea-coloured-plan-drawing.md) | done | PLAN02EA |
+| [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | pending | |
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | pending | |
 | [02g-interior-pictures](steps/phase-12/02g-interior-pictures.md) | pending | |
 | [02h-styles](steps/phase-12/02h-styles.md) | pending | |
@@ -53,6 +54,13 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
+### phase-12/02ea-coloured-plan-drawing — done (PLAN02EA)
+- What exists: draw `colour.rs` (`plan_svg(p, g, level, palette, by)`, `palettes()`, `By`), assets/palettes.txt and rooms.txt; core `Project.language`, `Project.labels` (`language tr`, `label living "Lounge"`)
+- Next step will use: `Sheet` (model to paper) and the groups of the SVG (`floor`, `piece`, `wall`, `name`): the picture replaces what lies under `thin` and `name`
+- Run: `bimowl draw tests/fixtures/flat --level L00 --colour warm -o plan.svg`
+- Decision: D-118; step 02e split into 02ea (drawing) and 02eb (picture)
+- Open: SVG only, no DXF or PDF; the MCP tool `draw` does not offer it; text widths are estimated (0.56 of the height per letter)
+
 ### phase-12/02d-use-checks — done (684b5ea)
 - What exists: bimowl-lint/src/usable.rs (`usable`, W0541 to W0544); bimowl-geom doors.rs `leaves(types, door, item)` with `Leaf::sweep`, used by plans too; `rule room passage min`, `rule piece front min`; examples/residential-6 with its corridor beside axis 2 and a landing in the core
 - Next step will use: `furniture::frames`, plan layers A-FURN and P-FIXT, spaces and their `finish`; nothing of the checks
@@ -67,13 +75,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw tests/fixtures/flat --level L00 -o plan.svg`
 - Decision: D-116 (relation in the model, place in geometry, own shapes from sizes)
 - Open: pieces may overlap each other, columns or door swings unseen until 02d; IFC import leaves furniture out; the examples have none until 02f
-
-### phase-12/02a-mood-light — done (8d70c8b)
-- What exists: `Mood` in core shot.rs, `mood day|dusk|overcast` on a `shot`; assets/skies.txt (2 skies); bimowl-render `lamps::lamps(p, g)`, `light(mood, inside)`; render.py `edge`, `rained`, `hang`, photographed sky; examples podium-tower and house have a shot `evening`
-- Next step will use: `lamps::Lamp{at,small,warm}` hangs in every room; job.json `lamps`, `edges`, `skies`; a room is a space up to 60 m2
-- Run: `bimowl assets fetch && bimowl render examples/podium-tower --shot evening --draft`
-- Decision: D-115 (skies from Poly Haven, lamps only in the picture, no random seed)
-- Open: puddles only within 35 m of the camera (farther they look like a sea); all lamps are plain squares or bars until 02f; the ground is empty until 02b
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

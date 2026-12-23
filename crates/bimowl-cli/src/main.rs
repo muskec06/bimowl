@@ -49,6 +49,10 @@ Commands:
                      every plan, section and elevation. --services: the ducts,
                      pipes and trays of the level over its plan in grey (--all
                      has it for each level with any).
+  draw <file|dir> (--level L01 [-o file] | --all [-o dir]) --colour <palette> [--by use|finish]
+                     Coloured plans for a brochure (SVG, A3): floors by use or
+                     by finish, shadows, furniture, names, areas and a legend in
+                     the `language` of the model. Palettes: warm, fresh, grey.
   qto <file|dir> [--by type|level|element|use|layer] [--json]
   facade <file|dir> [--json]            outer walls by side and type: area, share of glass, cladding
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
@@ -216,6 +220,26 @@ fn main() -> ExitCode {
                 (None, None, Some(e), false) => Some(View::Elevation(e.to_string())),
                 (None, None, None, true) => Some(View::All),
                 _ => None,
+            };
+            let views = match (flag(&args, "--colour"), views) {
+                (None, v) if !args.iter().any(|a| a == "--colour") => v,
+                (pal, v) => {
+                    let level = match &v {
+                        Some(View::Plan(l)) => Some(l.as_str()),
+                        Some(View::All) => None,
+                        _ => {
+                            println!(
+                                "bimowl draw: --colour is for plans\n  hint: bimowl draw examples/house --level L00 --colour warm"
+                            );
+                            return ExitCode::from(2);
+                        }
+                    };
+                    let Some(path) = positional(&args) else {
+                        eprintln!("bimowl draw: missing <file|dir>");
+                        return ExitCode::from(2);
+                    };
+                    return coloured(path, level, pal, flag(&args, "--by"), flag(&args, "-o"));
+                }
             };
             match (positional(&args), views) {
                 (Some(path), Some(v)) => draw(
@@ -2664,6 +2688,69 @@ impl Format {
 }
 
 /// Writes drawings; `named` is the converter the user wants for DWG.
+/// `draw --colour`: plans for a brochure, of one level or of all.
+fn coloured(
+    path: &str,
+    level: Option<&str>,
+    palette: Option<&str>,
+    by: Option<&str>,
+    out: Option<&str>,
+) -> ExitCode {
+    use bimowl_draw::colour::{By, palettes, plan_svg};
+    let all = palettes();
+    let wanted = palette.filter(|w| !w.starts_with('-'));
+    let Some(pal) = wanted.map_or(all.first(), |w| all.iter().find(|p| p.name == w)) else {
+        let names: Vec<&str> = all.iter().map(|p| p.name).collect();
+        println!(
+            "bimowl draw: no palette \"{}\"\n  hint: palettes: {}",
+            wanted.unwrap_or_default(),
+            names.join(", ")
+        );
+        return ExitCode::from(1);
+    };
+    let by = match by {
+        None | Some("use") => By::Use,
+        Some("finish") => By::Finish,
+        Some(w) => {
+            println!("bimowl draw: colours by \"{w}\"?\n  hint: --by use or --by finish");
+            return ExitCode::from(2);
+        }
+    };
+    let Some((p, g)) = load_ok(path, false) else {
+        return ExitCode::from(1);
+    };
+    let names: Vec<&str> = p.levels.iter().map(|l| l.name.as_str()).collect();
+    if let Some(l) = level.filter(|l| !names.contains(l)) {
+        println!(
+            "bimowl draw: no level \"{l}\"\n  hint: levels: {}",
+            names.join(", ")
+        );
+        return ExitCode::from(1);
+    }
+    let stem = default_out(path, "svg");
+    let stem = stem.trim_end_matches(".svg");
+    for name in names.iter().filter(|n| level.is_none_or(|l| l == **n)) {
+        let Some(svg) = plan_svg(&p, &g, name, pal, by) else {
+            println!("note: {name} left out, it has nothing to colour");
+            continue;
+        };
+        let file = match (out, level) {
+            (Some(o), Some(_)) => o.to_string(),
+            (Some(dir), None) => {
+                let stem = std::path::Path::new(stem).file_name();
+                let stem = stem.map_or("plan".into(), |s| s.to_string_lossy());
+                format!("{}/{stem}-{name}-colour.svg", dir.trim_end_matches('/'))
+            }
+            (None, _) => format!("{stem}-{name}-colour.svg"),
+        };
+        if !write_out(&file, svg.as_bytes()) {
+            return ExitCode::from(1);
+        }
+        println!("wrote {file}: palette {}, {} bytes", pal.name, svg.len());
+    }
+    ExitCode::SUCCESS
+}
+
 fn draw(
     path: &str,
     view: View,

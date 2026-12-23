@@ -68,6 +68,10 @@ pub struct SectionCut {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Project {
     pub name: String,
+    /// `language tr`: one of [`LANGUAGES`]; empty is the first.
+    pub language: String,
+    /// `label living "Lounge"`: uses of rooms and what plans call them.
+    pub labels: Vec<(String, String)>,
     /// Sorted by elevation.
     pub levels: Vec<Level>,
     pub grid: Grid,
@@ -87,6 +91,9 @@ pub struct Project {
     pub shafts: Vec<Shaft>,
     pub services: Services,
 }
+
+/// Languages the names on coloured plans can be in (assets/rooms.txt).
+pub const LANGUAGES: [&str; 3] = ["en", "tr", "de"];
 
 /// What rooms need from shafts, and the limits the project sets itself (none is bimowl's, D-094).
 #[derive(Debug, Clone, PartialEq, Default)]

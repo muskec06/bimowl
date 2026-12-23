@@ -33,5 +33,5 @@ checks found faults in our own examples and prompt card before they found any in
 - Pictures of rooms are still plain: simple shapes, no decoration → 02f, 02g
 
 ## Next
-- 02e-coloured-plans, 02f-room-sets, 02g-interior-pictures
+- 02ea and 02eb coloured plans, 02f-room-sets, 02g-interior-pictures
 - Needed from the user: AutoCAD 2024 and Revit trials of the exported files, when convenient
