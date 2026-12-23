@@ -729,3 +729,77 @@ fn services_and_a_share_of_the_gross_area() {
     );
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// Each mistake with a run gives one located message, and `clash` agrees.
+#[test]
+fn check_says_whether_runs_fit() {
+    let base = "building \"Void\"\ngrid x A B M C at 0 6000 9000 12000\ngrid y 1 2 at 0 6000\n\
+        type slab S20 thickness 200 material concrete\n\
+        type wall C20 thickness 200 material concrete\ntype wall W10 thickness 100 material gypsum\n\
+        type door D90 size 900x2100\n\
+        type beam B60 section 300x600 material concrete\ntype column C30 section 300x300 material concrete\n\
+        type duct SUP section 400x200 medium air\n\
+        level L00 at 0 use low\nlevel L01 at 3500 use up\n\
+        finish hall ceiling board drop 500\n\
+        template up\n  slab S20 within A/1 .. C/2\n  beam B60 along M\n\
+        template low\n  column C30 at */*\n  slab S20 within A/1 .. C/2\n\
+        \x20 space hall within A/1 .. B/2 as a\n  space store within B/1 .. C/2 as b\n";
+    let run = |name: &str, more: &str| {
+        let dir = std::env::temp_dir().join(format!("bimowl-void-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("m.bimowl");
+        std::fs::write(&file, format!("{base}{more}")).unwrap();
+        let said = |cmd: &str| {
+            let out = bimowl(&[cmd, file.to_str().unwrap()]);
+            let text = String::from_utf8_lossy(&out.stdout).into_owned();
+            // thick columns and a wall with free ends are not the point here
+            let ours =
+                |l: &&str| l.contains(" warning ") && !l.contains("W0519") && !l.contains("W0502");
+            let warned = text.lines().filter(ours);
+            let short = |l: &str| l.split_once("m.bimowl:").unwrap().1.to_string();
+            warned.map(short).collect::<Vec<_>>()
+        };
+        let all = (said("check"), said("clash"));
+        std::fs::remove_dir_all(&dir).unwrap();
+        all
+    };
+    let (none, no) = (Vec::<String>::new(), Vec::<String>::new());
+    assert_eq!(
+        run(
+            "clean",
+            "  duct SUP along 1 from A to B offset 3000 under slab\n"
+        ),
+        (none, no)
+    );
+    // 200 deep under a slab of 200: 3050 to 3250, the beam goes down to 2900
+    let hit = "22:3 warning C0001 L00/duct/d clashes with L01/beam/M.1-2 (0.024 m3)".to_string();
+    let deep = "  duct SUP along 1 offset 3000 under slab as d\n";
+    assert_eq!(run("beam", deep), (vec![hit.clone()], vec![hit]));
+    // the ceiling is 2800 to 2812.5, the duct hangs down to 2600
+    let low = "  duct SUP along 1 from A to B offset 3000 under slab gap 500 as d\n";
+    let said = "22:3 warning W0533 L00/duct/d reaches 213 mm below the top of the ceiling of \
+        L00/space/a";
+    assert_eq!(run("ceiling", low).0, [said]);
+    // 2600 is what is left there
+    let (said, _) = run(
+        "height",
+        &format!("{low}rule room height min 2700 for hall\n"),
+    );
+    let two = "20:3 warning W0534 L00/space/a has 2600 mm clear under L00/duct/d (min 2700)";
+    assert!(said.len() == 2 && said.iter().any(|x| x == two), "{said:?}");
+    // a core wall, a partition beside it, and the core wall with an opening
+    let through = |wall: &str| {
+        let way = "  duct SUP along 1 from A to B offset 3000 under slab as d\n";
+        run(
+            "wall",
+            &format!("{way}  wall {wall} from A/1+(3000,1000) to A/2+(3000,-1000) as w\n"),
+        )
+    };
+    let said = "22:3 warning W0535 L00/duct/d goes through bearing wall L00/wall/w";
+    assert_eq!(through("C20").0, [said]);
+    assert!(through("W10").0.is_empty() && through("W10").1.is_empty());
+    let hole = "  duct SUP along 1 from A to B offset 3000 under slab as d\n  \
+        wall C20 from A/1+(3000,1000) to A/2+(3000,-1000) as w\n  \
+        opening in w at 1700 size 600x300 sill 3000\n";
+    assert_eq!(run("hole", hole).0, Vec::<String>::new());
+}

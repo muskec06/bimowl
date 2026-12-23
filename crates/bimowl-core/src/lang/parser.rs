@@ -1174,7 +1174,16 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         .ident("beam, slab, column, ramp, parking, room or wet")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room shaft max 6000 [for drain]";
+        let form = "rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor]";
+        if c.eat_word("height") {
+            c.word("min").map_err(|e| e.hint(form))?;
+            let min = between(c, "min", 1.0, 100_000.0).map_err(|e| e.hint(form))?;
+            let uses = match c.eat_word("for") {
+                true => c.names("a use such as corridor")?,
+                false => Vec::new(),
+            };
+            return Ok(StmtKind::RoomHeight { min, uses });
+        }
         c.word("shaft").map_err(|e| e.hint(form))?;
         c.word("max").map_err(|e| e.hint(form))?;
         let max = between(c, "max", 0.0, 1_000_000.0).map_err(|e| e.hint(form))?;

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! Clash detection: structural elements (walls, slabs, columns, beams, stairs, ramps) whose prisms
+//! Clash detection: structural elements (walls, slabs, columns, beams, stairs, ramps) and ducts,
+//! pipes and trays whose prisms
 //! overlap by more than 1 mm in every direction, after removing the contacts a building is
 //! made of: wall joins (D-027) and wall overlaps (lint W0501), slabs bearing on walls and
 //! columns and resting on beams, columns built into the wall on their line, beams framing
-//! into columns, walls and other beams at their ends or bearing on a wall along their line.
+//! into columns, walls and other beams at their ends or bearing on a wall along their line, and
+//! runs through walls, which get an opening (W0535 is for those through bearing walls).
 //! Doors, windows, openings and spaces are never clashes (they live in voids or are air).
 
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
@@ -184,7 +186,8 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         | (Slab, Column)
         | (Slab, Beam)
         | (Slab, Stair)
-        | (Slab, Ramp) => true,
+        | (Slab, Ramp)
+        | (Wall, Duct | Pipe | Tray) => true,
         // a ramp rests on what runs across its foot or head
         (Wall | Beam, Ramp) => match (si, sj) {
             (Shape::Line(w), Shape::Line(r)) => {
@@ -279,7 +282,7 @@ pub fn clashes(p: &Project, g: &Geometry) -> Vec<Clash> {
         matches!(
             k,
             Kind::Wall | Kind::Slab | Kind::Column | Kind::Beam | Kind::Stair | Kind::Ramp
-        )
+        ) || k.is_run()
     };
     let mut cells: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
     let mut boxes: Vec<Option<(f64, f64, f64, f64)>> = vec![None; g.items.len()];

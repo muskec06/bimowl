@@ -11,3 +11,7 @@ rule wet over bedroom
 rule window size max 3
 template t
   needs bath water
+rule room height min 2500
+rule room height min 2300 for corridor, wc
+rule room height max 2500
+rule room width min 900

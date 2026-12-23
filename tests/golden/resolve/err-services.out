@@ -10,4 +10,8 @@ err-services.bimowl:12:28 warning W0005 no space is a crypt
   hint: uses: bath, bedroom, wc
 err-services.bimowl:13:1 error E0102 a second `rule wet over not`
   hint: write one line
-4 errors, 2 warnings
+err-services.bimowl:15:1 error E0102 a second rule for the same height
+  hint: write one line
+err-services.bimowl:15:35 warning W0005 no space is a attic
+  hint: uses: bath, bedroom, wc
+5 errors, 3 warnings

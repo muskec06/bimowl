@@ -445,6 +445,15 @@ fn lints(
     let mut v = bimowl_lint::lint(p, g, origins);
     v.extend(bimowl_structure::warnings(p, g, origins));
     v.extend(bimowl_services::warnings(p, g, origins));
+    // whether the runs fit is asked here; `clash` tells about everything else
+    if p.elements.iter().any(|e| e.kind().is_run()) {
+        let run = |i: usize| p.elements[i].kind().is_run();
+        for c in bimowl_lint::clashes(p, g) {
+            if run(c.a) || run(c.b) {
+                v.push(clash_warning(p, origins, &c));
+            }
+        }
+    }
     v
 }
 
@@ -1348,7 +1357,9 @@ impl Finish {
         m: &load::Model,
     ) -> Finish {
         use bimowl_core::diag::Severity;
-        let new = lints(p, g, &m.origins);
+        let mut new = lints(p, g, &m.origins);
+        // clashes are counted on their own below
+        new.retain(|d| d.code != "C0001");
         let mut lines: Vec<String> = new.iter().map(|d| d.to_string()).collect();
         let options = options_ok(path, &m.options, &m.diags);
         let count = |s: Severity| {
@@ -1530,6 +1541,33 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
 const CLASH_LIST: usize = 20;
 
 /// The first clashes, located on the model, and how many more there are.
+/// A clash as a warning, on the run if one is in it, else on the first element.
+fn clash_warning(
+    p: &bimowl_core::model::Project,
+    origins: &[(String, u32, u32)],
+    c: &bimowl_lint::Clash,
+) -> Diagnostic {
+    let run = |i: usize| p.elements[i].kind().is_run();
+    let (a, b) = match run(c.b) && !run(c.a) {
+        true => (c.b, c.a),
+        false => (c.a, c.b),
+    };
+    let (f, l, col) = &origins[a];
+    let msg = format!(
+        "{} clashes with {} ({} m3)",
+        p.elements[a].id(),
+        p.elements[b].id(),
+        bimowl_qto::fmt3(c.volume)
+    );
+    let d = Diagnostic::warning(f, *l, *col, "C0001", msg);
+    match c.under {
+        Some(h) => d.with_hint(format!("height {h} on the wall ends it under the beam")),
+        None if run(a) && run(b) => d.with_hint("give one of the two a larger `gap`"),
+        None if run(a) => d.with_hint("hang it `under beams`, give it a `gap`, or lead it round"),
+        None => d,
+    }
+}
+
 fn clash_lines(
     p: &bimowl_core::model::Project,
     origins: &[(String, u32, u32)],
@@ -1538,18 +1576,7 @@ fn clash_lines(
     let mut v: Vec<String> = found
         .iter()
         .take(CLASH_LIST)
-        .map(|c| {
-            let (f, l, col) = &origins[c.a];
-            let hint = c.under.map_or(String::new(), |h| {
-                format!("\n  hint: height {h} on the wall ends it under the beam")
-            });
-            format!(
-                "{f}:{l}:{col} warning C0001 {} clashes with {} ({} m3){hint}",
-                p.elements[c.a].id(),
-                p.elements[c.b].id(),
-                bimowl_qto::fmt3(c.volume)
-            )
-        })
+        .map(|c| clash_warning(p, origins, c).to_string())
         .collect();
     if found.len() > CLASH_LIST {
         v.push(format!(
@@ -1859,6 +1886,46 @@ fn structure(path: &str, json: bool) -> ExitCode {
 }
 
 /// Which shaft each room is on, per medium, then the warnings; `--json` has every room.
+/// The lowest room of each level: level, height, and what is over it.
+type Lowest = (String, bimowl_services::Clear, String);
+
+fn lowest(p: &bimowl_core::model::Project, all: &[bimowl_services::Clear]) -> Vec<Lowest> {
+    use bimowl_services::Top;
+    let mut out = Vec::new();
+    for l in &p.levels {
+        let on = all.iter().filter(|c| p.elements[c.room].level == l.name);
+        let Some(c) = on.min_by(|a, b| a.height.total_cmp(&b.height)) else {
+            continue;
+        };
+        let e = |i: usize| format!("{} {}", p.elements[i].kind(), p.elements[i].name);
+        let what = match c.top {
+            Top::Ceiling => format!("the ceiling of {}", e(c.room)),
+            Top::Run(i) => format!("{} in {}", e(i), e(c.room)),
+            Top::Slab => format!("the slab over {}", e(c.room)),
+        };
+        out.push((l.name.clone(), *c, what));
+    }
+    out
+}
+
+/// Levels that say the same share a line.
+fn print_clear(p: &bimowl_core::model::Project, all: &[Lowest]) {
+    let mut rows: Vec<(String, Vec<&str>)> = Vec::new();
+    for (level, c, what) in all {
+        let text = format!("{:.0} mm under {what}", c.height);
+        match rows.iter_mut().find(|r| r.0 == text) {
+            Some(r) => r.1.push(level),
+            None => rows.push((text, vec![level])),
+        }
+    }
+    if !rows.is_empty() {
+        println!("lowest clear height (beams not counted)");
+    }
+    for (text, levels) in rows {
+        println!("  {}: {text}", p.level_ranges(&levels));
+    }
+}
+
 fn services(path: &str, json: bool) -> ExitCode {
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
@@ -1867,7 +1934,8 @@ fn services(path: &str, json: bool) -> ExitCode {
     let g = loaded.geometry(p);
     let rooms = bimowl_services::rooms(p, &g);
     let mut found = bimowl_services::warnings_on(p, &rooms, &loaded.origins);
-    found.extend(bimowl_services::loose_runs(p, &g, &loaded.origins));
+    found.extend(bimowl_services::run_warnings(p, &g, &loaded.origins));
+    let clear = lowest(p, &bimowl_services::clear(p, &g));
     let id = |i: usize| p.elements[i].id().to_string();
     let done = match found.is_empty() {
         true => ExitCode::SUCCESS,
@@ -1909,17 +1977,31 @@ fn services(path: &str, json: bool) -> ExitCode {
             )
         });
         let rooms: Vec<String> = rooms.collect();
+        let clear: Vec<String> = clear
+            .iter()
+            .map(|(level, c, what)| {
+                format!(
+                    "{{\"level\":\"{}\",\"clear_mm\":{:.0},\"under\":\"{}\",\"room\":\"{}\"}}",
+                    esc(level),
+                    c.height,
+                    esc(what),
+                    esc(&id(c.room))
+                )
+            })
+            .collect();
         println!(
-            "{{\"shafts\":[{}],\"rooms\":[{}],\"warnings\":{}}}",
+            "{{\"shafts\":[{}],\"rooms\":[{}],\"clear\":[{}],\"warnings\":{}}}",
             shafts.join(","),
             rooms.join(","),
+            clear.join(","),
             found.len()
         );
         return done;
     }
     if p.services.needs.is_empty() {
         println!("services: no `needs` line yet, e.g. needs bath, wc water, drain");
-        for d in &found {
+        print_clear(p, &clear);
+        for d in bimowl_core::resolve::finish_diags(found.clone()) {
             println!("{d}");
         }
         return done;
@@ -2003,6 +2085,7 @@ fn services(path: &str, json: bool) -> ExitCode {
             ),
         }
     }
+    print_clear(p, &clear);
     for d in bimowl_core::resolve::finish_diags(found.clone()) {
         println!("{d}");
     }

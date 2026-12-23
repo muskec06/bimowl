@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-11/04-ceiling-void
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-11/04b-wall-openings
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-11-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
 
@@ -34,12 +34,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02-wet-rooms-and-plant](steps/phase-11/02-wet-rooms-and-plant.md) | done | c4d1c6b |
 | [03a-runs](steps/phase-11/03a-runs.md) | done | 7628212 |
 | [03b-routes](steps/phase-11/03b-routes.md) | done | dcc4d6f |
-| [04-ceiling-void](steps/phase-11/04-ceiling-void.md) | pending | |
+| [04a-ceiling-void](steps/phase-11/04a-ceiling-void.md) | done | PENDINGHASH |
+| [04b-wall-openings](steps/phase-11/04b-wall-openings.md) | pending | |
 | [05-services-out](steps/phase-11/05-services-out.md) | pending | |
 | [06-services-eval](steps/phase-11/06-services-eval.md) | pending | |
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-11/04a-ceiling-void — done (PENDINGHASH)
+- What exists: runs in `clashes` (bimowl-lint), `check` reports those with a run in them (`clash_warning` in the CLI); bimowl-services `heights` (`clear(p, g) -> Vec<Clear {room, height, top}>`, W0533 to W0535), `rule room height min`, `Services.height(usage)`, `bearing_walls` in bimowl-structure, clear heights in `services [--json]`, runs cut and named in sections (layers M-DUCT, P-PIPE, E-TRAY)
+- Next step will use: `Item.voids` of walls, `opened` in heights.rs (its test for a hole that takes a run), `runs::plans`
+- Run: `bimowl services examples/office`
+- Decision: D-104 beams do not count for the clear height; `check` itself tells about runs
+- Open: runs do not cut the walls they pass until 04b; plans show no runs until 05; a round run is judged as the box around it
 
 ### phase-11/03b-routes — done (dcc4d6f)
 - What exists: `duct|pipe|tray X from shaft S through A, B to R1, R2 …` (`Clause::FromShaft/Through/ToRooms`, `Body::Route`, resolve/routes.rs `places`, `route`, `lane`), `runs::plans` joins branches, E0133; examples/office has a riser, a corridor, supply, extract and a tray (6 lines, 3 of them types)
@@ -56,14 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-102 one element, one height, worked out from slab, beams or ceiling
 - The cost workbook lists the measures, so its golden has one name more (`surface`)
 - Open: runs are not in IFC (build says so), drawings or prices until 05, nor in clashes until 04; a bend sharper or wider than a right angle is not filled exactly
-
-### phase-11/02-wet-rooms-and-plant — done (c4d1c6b)
-- What exists: crate `bimowl-services` (`rooms(p, g) -> Vec<Room>`, `warnings`, `distance`, `shared`), `Project.services` (`needs`, `reach`, `dry`), `needs`, `rule room shaft max [for]`, `rule wet over not`, W0530/W0531, command and MCP tool `services [--json]`, brief `>= 2 % of gross` (`Req.of_gross`)
-- Next step will use: `Room.links[].shaft` (index in `Project.shafts`, distance) as the start of a run
-- Run: `bimowl services examples/residential-6`
-- Decision: D-101 distance is the shortest one in plan, edge to edge
-- residential-6: its 10 baths had no riser; two were added with panels to the corridor. They cost TRY 33,000, so the example's budget went from 7,000,000 to 7,050,000 (said in its brief)
-- Open: flats 2, 4 and 5 of residential-6 have no rooms, so nothing judges them; "below" is the next level down only
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

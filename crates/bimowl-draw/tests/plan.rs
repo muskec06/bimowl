@@ -4,7 +4,7 @@
 //! tower floor, and every wall crossing the cut drawn exactly once. `BLESS=1` regenerates.
 
 use bimowl_core::model::{Kind, Look, Project};
-use bimowl_core::resolve::{FsLoader, load_sources};
+use bimowl_core::resolve::{FsLoader, MemLoader, load_sources};
 use bimowl_draw::section::{elevation, section};
 use bimowl_draw::{CUT, Shape, dump, plan};
 use std::collections::BTreeSet;
@@ -330,4 +330,26 @@ fn shafts_are_crossed_and_named_on_every_level() {
 
 fn near(a: &bimowl_core::model::Point2, b: &bimowl_core::model::Point2) -> bool {
     (a.x - b.x).abs() < 1.0 && (a.y - b.y).abs() < 1.0
+}
+
+#[test]
+fn a_section_cuts_and_names_runs() {
+    let text = include_str!("../../../examples/office/main.bimowl");
+    let more = "section S9 along C offset -1500 from 1 to 3 look west\n";
+    let files = MemLoader([("t.bimowl".to_string(), format!("{text}{more}"))].into());
+    let loaded = load_sources("t.bimowl", &files);
+    let p = loaded.project.expect("the office resolves");
+    let d = section(&p, &bimowl_geom::build(&p), "S9").unwrap();
+    let on = |l: &str| d.prims.iter().filter(|x| x.layer == l).collect::<Vec<_>>();
+    // supply and extract, the tray: outline and name each
+    assert_eq!((on("M-DUCT").len(), on("E-TRAY").len()), (4, 2));
+    let names: Vec<&str> = d
+        .prims
+        .iter()
+        .filter_map(|x| match &x.shape {
+            Shape::Text(_, _, t) if x.layer == "M-DUCT" => Some(t.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(names, ["SUP", "EXT"]);
 }

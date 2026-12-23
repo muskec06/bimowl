@@ -4,11 +4,17 @@
 //! lie over. Geometry only: no pipe is drawn or sized here, and no limit is bimowl's own (D-094).
 //!
 //! - W0530 no shaft with a medium on the level of a room, or one farther than `rule room shaft max`
+//! - W0533 a run that comes through the ceiling of a room (`heights`)
+//! - W0534 a room lower than `rule room height min`
+//! - W0535 a run through a bearing wall
 //! - W0532 a run with nothing over it (or no ceiling) to keep close to
 //! - W0531 wet room over a room of a use that `rule wet over not` names
 //!
 //! The distance is the shortest one in plan between the edges of room and shaft, so no pipe can
 //! be shorter.
+
+mod heights;
+pub use heights::{Clear, Top, clear, warnings as height_warnings};
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Hang, Mm, Point2, Project};
@@ -125,7 +131,14 @@ pub fn rooms(p: &Project, g: &Geometry) -> Vec<Room> {
 /// What `check` says about services; `origins` is the source position of each element.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = warnings_on(p, &rooms(p, g), origins);
-    out.extend(loose_runs(p, g, origins));
+    out.extend(run_warnings(p, g, origins));
+    out
+}
+
+/// What is wrong with runs and with the height they leave.
+pub fn run_warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let mut out = loose_runs(p, g, origins);
+    out.extend(heights::warnings(p, g, origins));
     out
 }
 

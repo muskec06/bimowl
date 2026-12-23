@@ -14,7 +14,7 @@
 //! `presize` holds the rules of thumb (W0518, W0519), `loads` the take-down behind them.
 
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{Element, ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Pitched, Prism, Profile};
 use std::cell::RefCell;
@@ -295,23 +295,30 @@ fn upon(b: &Body, q: Point2, reach: Mm) -> bool {
     b.near(q, reach) && !b.plan.iter().all(|s| over(s))
 }
 
-/// Columns and bearing walls.
-fn posts<'a>(p: &Project, g: &'a Geometry) -> Vec<Body<'a>> {
+/// Walls that carry, by element: concrete ones, and masonry on a level without columns.
+pub fn bearing_walls(p: &Project) -> Vec<usize> {
     let framed: HashSet<&str> = p
         .elements
         .iter()
         .filter(|e| e.kind() == Kind::Column)
         .map(|e| e.level.as_str())
         .collect();
-    let bears = |i: usize| match &p.elements[i].data {
-        ElementData::Column(_) => true,
+    let bears = |e: &Element| match &e.data {
         ElementData::Wall(w) => p.types.wall.get(&w.wall_type).is_some_and(|t| {
             t.curtain.is_none()
                 && (t.material == "concrete"
-                    || t.material == "masonry" && !framed.contains(p.elements[i].level.as_str()))
+                    || t.material == "masonry" && !framed.contains(e.level.as_str()))
         }),
         _ => false,
     };
+    let all = p.elements.iter().enumerate();
+    all.filter(|(_, e)| bears(e)).map(|(i, _)| i).collect()
+}
+
+/// Columns and bearing walls.
+fn posts<'a>(p: &Project, g: &'a Geometry) -> Vec<Body<'a>> {
+    let walls: HashSet<usize> = bearing_walls(p).into_iter().collect();
+    let bears = |i: usize| p.elements[i].kind() == Kind::Column || walls.contains(&i);
     p.elements
         .iter()
         .zip(&g.items)

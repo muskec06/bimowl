@@ -185,6 +185,11 @@ pub enum StmtKind {
         max: f64,
         media: Vec<Name>,
     },
+    /// `rule room height min 2500 [for corridor]`
+    RoomHeight {
+        min: f64,
+        uses: Vec<Name>,
+    },
     /// `rule wet over not bedroom, living`
     WetOver {
         uses: Vec<Name>,
@@ -890,6 +895,14 @@ impl Display for StmtKind {
                 if !media.is_empty() {
                     f.write_str(" for ")?;
                     list(f, media, ", ")?;
+                }
+                Ok(())
+            }
+            StmtKind::RoomHeight { min, uses } => {
+                write!(f, "rule room height min {min}")?;
+                if !uses.is_empty() {
+                    f.write_str(" for ")?;
+                    list(f, uses, ", ")?;
                 }
                 Ok(())
             }

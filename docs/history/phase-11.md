@@ -8,3 +8,11 @@
 - Speed: `check` on 19,866 elements 3.4 s -> 2.6 s; `outward` and W0527 went through all elements for every wall, now by level (`Floors` in bimowl-geom)
 - Quantities: tower-30 and podium-tower unchanged; residential-6 has 12.7 m2 more slab, its ground slab had a hole under the stair with nothing below
 - Open: shafts are rectangles along the axes; `within` cannot follow a round or cut core
+
+### phase-11/02-wet-rooms-and-plant — done (c4d1c6b)
+- What exists: crate `bimowl-services` (`rooms(p, g) -> Vec<Room>`, `warnings`, `distance`, `shared`), `Project.services` (`needs`, `reach`, `dry`), `needs`, `rule room shaft max [for]`, `rule wet over not`, W0530/W0531, command and MCP tool `services [--json]`, brief `>= 2 % of gross` (`Req.of_gross`)
+- Next step will use: `Room.links[].shaft` (index in `Project.shafts`, distance) as the start of a run
+- Run: `bimowl services examples/residential-6`
+- Decision: D-101 distance is the shortest one in plan, edge to edge
+- residential-6: its 10 baths had no riser; two were added with panels to the corridor. They cost TRY 33,000, so the example's budget went from 7,000,000 to 7,050,000 (said in its brief)
+- Open: flats 2, 4 and 5 of residential-6 have no rooms, so nothing judges them; "below" is the next level down only

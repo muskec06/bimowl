@@ -9,7 +9,9 @@
 //! a level dimension chain and the crossing grid axes complete the sheet.
 
 use super::{BUBBLE, Drawing, Labels, Shape, TEXT, circle_points};
-use bimowl_core::model::{AxisDir, ElementData, Kind, Look, Mm, Point2, Project, SectionCut};
+use bimowl_core::model::{
+    AxisDir, ElementData, Kind, Look, Mm, Point2, Project, Section, SectionCut,
+};
 use bimowl_geom::poly::covers as covers_all;
 use bimowl_geom::roof::Face;
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
@@ -301,12 +303,25 @@ fn cut_layers(kind: Kind) -> Option<(&'static str, &'static str)> {
     }
 }
 
+/// Whether the plane cuts a round run square: a circle as wide and high as `size`.
+fn round(p: &Project, i: usize, size: (f64, f64)) -> bool {
+    let ElementData::Run(r) = &p.elements[i].data else {
+        return false;
+    };
+    let t = p.types.run.get(&(r.kind, r.run_type.clone()));
+    let round = t.is_some_and(|t| matches!(t.section, Section::Circle { .. }));
+    round && (size.0 - size.1).abs() < 1.0
+}
+
 /// Layer for an element seen in projection or cut without fill.
 fn line_layer(kind: Kind) -> Option<&'static str> {
     match kind {
         Kind::Door => Some("A-DOOR"),
         Kind::Window => Some("A-GLAZ"),
         Kind::Railing => Some("A-HRAL"),
+        Kind::Duct => Some("M-DUCT"),
+        Kind::Pipe => Some("P-PIPE"),
+        Kind::Tray => Some("E-TRAY"),
         Kind::Wall | Kind::Column | Kind::Beam | Kind::Stair | Kind::Ramp => Some("A-WALL-PRJ"),
         _ => None,
     }
@@ -340,6 +355,7 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
     // cut elements first; their pieces hide what lies behind them
     let mut solid: Vec<Rect> = Vec::new();
     let mut cut = vec![false; g.items.len()];
+    let mut names: Vec<(&'static str, usize, Point2)> = Vec::new();
     for (k, it) in g.items.iter().enumerate() {
         let id = it.id.to_string();
         let voids: Vec<Rect> = it
@@ -468,7 +484,16 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
                     }
                     None => {
                         if let Some(l) = line_layer(it.kind) {
-                            d.push(l, Some(&id), Shape::Polygon(rect_pts(r)));
+                            let round = round(p, k, (b - a, s.z1 - s.z0));
+                            let mid = Point2::new((a + b) / 2.0, (s.z0 + s.z1) / 2.0);
+                            let shape = match round {
+                                true => Shape::Circle(mid, (b - a) / 2.0),
+                                false => Shape::Polygon(rect_pts(r)),
+                            };
+                            d.push(l, Some(&id), shape);
+                            if it.kind.is_run() {
+                                names.push((l, k, Point2::new(mid.x, s.z0)));
+                            }
                         }
                     }
                 }
@@ -490,7 +515,8 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
         }
     }
     for (k, it) in g.items.iter().enumerate() {
-        if !cut[k] {
+        // what is over the ceiling farther back would only hide what is cut
+        if !cut[k] && !it.kind.is_run() {
             let ctx = Behind {
                 pl: &pl,
                 depth,
@@ -507,6 +533,21 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
     // paper size
     let (zmin, zmax) = with_levels(p, zmin, zmax);
     let n = super::svg::fit_scale(hi - lo + 6000.0, zmax - zmin + 4000.0);
+    // under each run its type
+    let mut labels = Labels::default();
+    for x in d.prims.iter().filter(|x| x.layer == "A-CLNG") {
+        if let Shape::Polygon(v) = &x.shape {
+            labels.boxes.push((v[0].x, v[0].y, v[2].x, v[2].y));
+        }
+    }
+    for (layer, k, at) in names {
+        let t = p.elements[k].type_name().unwrap_or_default().to_string();
+        let h = super::svg::text_size(TEXT * 0.6, n) * n;
+        let w = t.chars().count() as f64 * 0.7 * h;
+        let at = labels.place(Point2::new(at.x, at.y - 1.3 * h), w, h, 1);
+        let id = g.items[k].id.to_string();
+        d.push(layer, Some(&id), Shape::Text(at, TEXT * 0.6, t));
+    }
     levels(p, (lo, hi), n, &mut d);
     let family = match p.grid.axis(&c.axis) {
         Some((AxisDir::X, _)) => AxisDir::Y,

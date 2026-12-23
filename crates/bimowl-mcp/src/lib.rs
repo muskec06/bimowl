@@ -144,7 +144,8 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "services",
         about: "Shafts per medium and the rooms on each with their distance, rooms that reach none, \
-                wet rooms not over each other. Reads `needs` and `shaft` lines; no sizing.",
+                wet rooms not over each other, the lowest clear height per level and what makes \
+                it (ceiling, slab or a duct). Reads `needs` and `shaft` lines; no sizing.",
         args: &[model(), SET, OPTION, JSON],
     },
     Tool {

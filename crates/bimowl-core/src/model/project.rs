@@ -95,6 +95,8 @@ pub struct Services {
     pub needs: Vec<(String, Vec<String>)>,
     /// `rule room shaft max` lines: media (empty: all) and the distance.
     pub reach: Vec<(Vec<String>, Mm)>,
+    /// `rule room height min` lines: uses (empty: all) and the clear height.
+    pub height: Vec<(Vec<String>, Mm)>,
     /// Uses a wet room must not lie over.
     pub dry: Vec<String>,
 }
@@ -113,10 +115,19 @@ impl Services {
 
     /// How far a shaft with a medium may be; a line that names it goes before one for all.
     pub fn reach(&self, medium: &str) -> Option<Mm> {
-        let named = self.reach.iter().find(|r| r.0.iter().any(|m| m == medium));
-        let line = named.or_else(|| self.reach.iter().find(|r| r.0.is_empty()));
-        line.map(|r| r.1)
+        limit(&self.reach, medium)
     }
+
+    /// The clear height a room of this use must have, as [`Services::reach`].
+    pub fn height(&self, usage: &str) -> Option<Mm> {
+        limit(&self.height, usage)
+    }
+}
+
+fn limit(lines: &[(Vec<String>, Mm)], word: &str) -> Option<Mm> {
+    let named = lines.iter().find(|r| r.0.iter().any(|m| m == word));
+    let line = named.or_else(|| lines.iter().find(|r| r.0.is_empty()));
+    line.map(|r| r.1)
 }
 
 /// A shaft through several storeys. The slabs above its foot have an opening for it.

@@ -32,7 +32,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 20] = [
+pub const LAYERS: [&str; 23] = [
     "S-GRID",
     "S-SLAB-EDGE",
     "A-WALL",
@@ -49,6 +49,9 @@ pub const LAYERS: [&str; 20] = [
     "A-STAIR",
     "A-HRAL",
     "A-PRKG",
+    "M-DUCT",
+    "P-PIPE",
+    "E-TRAY",
     "A-AREA",
     "A-LEVEL",
     "A-ANNO",

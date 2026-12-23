@@ -392,6 +392,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Shaft { .. }
                 | StmtKind::Needs { .. }
                 | StmtKind::RoomShaft { .. }
+                | StmtKind::RoomHeight { .. }
                 | StmtKind::WetOver { .. }
                 | StmtKind::Load { .. }
                 | StmtKind::Rule { .. }
@@ -1075,6 +1076,18 @@ impl<'a> Ctx<'a> {
                     }
                     out.reach.push((media, *max));
                     continue;
+                }
+                StmtKind::RoomHeight { min, uses } => {
+                    let of = text(uses);
+                    let same = |r: &(Vec<String>, Mm)| {
+                        r.0.is_empty() && of.is_empty() || r.0.iter().any(|m| of.contains(m))
+                    };
+                    if out.height.iter().any(same) {
+                        let msg = "a second rule for the same height";
+                        self.error(at(s.span), "E0102", msg, twice);
+                    }
+                    out.height.push((of, *min));
+                    uses
                 }
                 StmtKind::WetOver { uses } => {
                     if !out.dry.is_empty() {

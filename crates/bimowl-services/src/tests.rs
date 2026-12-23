@@ -244,7 +244,7 @@ fn heights_and_lengths_of_runs_by_hand() {
         if surface > 0.0 {
             assert!((long * of.girth() / 1e6 - surface).abs() < 1e-5, "{line}");
         }
-        assert_eq!(warnings(&p, &g, &o).len(), 0, "{line}");
+        assert_eq!(loose_runs(&p, &g, &o).len(), 0, "{line}");
     }
     // the bend is filled once: 18 m by 0.5 m
     let (p, g, _) = load(&format!(

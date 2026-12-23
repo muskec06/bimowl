@@ -140,6 +140,7 @@ version = "0.0.1"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
+ "bimowl-structure",
 ]
 
 [[package]]

@@ -107,6 +107,7 @@ twice.
 needs bath, wc water, drain               # uses, then what they need from a shaft
 needs kitchen water, drain, gas
 rule room shaft max 6000 [for drain]      # mm; a line for one medium goes before one for all
+rule room height min 2500 [for corridor]  # mm clear; a line for one use goes before one for all
 rule wet over not bedroom, living         # wet: a use that needs water or drain
 ```
 `check` warns once per cause: W0530 a room with no shaft for a medium on its level, or one farther
@@ -146,6 +147,13 @@ lowest beam or slab over it, `above ceiling` lays its foot on the highest `finis
 rooms it passes; `gap` (50 mm if not given) lies between. One run has one height. W0532: nothing
 there to keep close to. `qto` gives length along the centre line and `surface` (outside, without
 ends) by type. Bends are straight pieces that meet; nothing is sized.
+
+Whether they fit, `check` says: C0001 a run through a beam, slab, column, stair or another run; W0533
+one that comes through the ceiling of its room; W0534 a room lower than `rule room height min`,
+measured from its floor to the ceiling, the slab above or a run that hangs lower (beams are not
+counted; without the rule nothing is said); W0535 a run through a bearing wall without an `opening`
+that takes it. Through other walls it may pass. `services` lists the lowest clear height per level
+and what makes it; sections show the runs they cut, each with its type.
 
 ## Massing and stages
 ```
@@ -385,7 +393,7 @@ column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a s
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
-W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
+W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
@@ -443,9 +451,9 @@ floor, and a skylight or pad lie on one.
   loads: do not add it again. What is no member (infill, balconies, stairs) loads the head of the
   column or wall that carries it. Openings in walls are not cut out; slabs on the ground are left out.
 
-`bimowl clash` finds walls, slabs, columns, beams, stairs and ramps whose solids overlap by more than
+`bimowl clash` finds walls, slabs, columns, beams, stairs, ramps, ducts, pipes and trays whose solids overlap by more than
 1 mm (C0001, located on the first element). These contacts are how a building is made and are
 not clashes: wall joins and wall overlaps (W0501), slabs on walls, columns, beams and stairs,
 a column on a beam's line, on a wall's line or holding a wall's end, a beam along a wall or with an end on it,
-a wall ending under a beam, beams meeting at an end. A partition crossing a beam mid-span is
+a wall ending under a beam, beams meeting at an end, a duct, pipe or tray through a wall. A partition crossing a beam mid-span is
 a clash: give it `height` up to the beam's underside, or remove the beam.
