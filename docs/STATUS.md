@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02ea-coloured-plan-drawing](steps/phase-12/02ea-coloured-plan-drawing.md) | done | 19090f2 |
 | [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | done | 59227ba |
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | done | 2c6b514 |
-| [02ga-room-things](steps/phase-12/02ga-room-things.md) | done | QQGA |
+| [02ga-room-things](steps/phase-12/02ga-room-things.md) | done | cb37645 |
 | [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | pending | |
 | [02h-styles](steps/phase-12/02h-styles.md) | pending | |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | pending | |
@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02ga-room-things — done (QQGA)
+### phase-12/02ga-room-things — done (cb37645)
 - What exists: shapes `panel`, `curtain`, `floor-lamp`, `pendant`, `plant`, `art`, `round-table`, place `over <piece>`; `PieceType::{flat,lining}`; geom furniture.rs `Rooms`/`Around` (floor, ceiling, windows), `before` (moves pieces off a lining); geom finishes.rs `coats` (floor and walls, for GLB and pictures only); render.py `sheer`, `shining`
 - Next step will use: `coats` for skirting; `shining` and `light(frame)` for the light words
 - Run: `cargo test -q -p bimowl-geom dressed`

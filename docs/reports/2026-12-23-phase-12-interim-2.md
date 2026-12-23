@@ -11,7 +11,7 @@ important finding: pictures never showed the floor and wall finishes of a room, 
 | 02ea-coloured-plan-drawing | 19090f2 | `draw --colour`: rooms by use or finish, shadows, names, legend, in any language |
 | 02eb-coloured-plan-picture | 59227ba | `render --plan`: the same plan with real materials |
 | 02f-room-sets | 2c6b514 | `bimowl furnish` writes a layout that passes the checks of use, or says what is left out |
-| 02ga-room-things | QQGA | seven new shapes, `over <piece>`, finishes as coats in GLB and pictures |
+| 02ga-room-things | cb37645 | seven new shapes, `over <piece>`, finishes as coats in GLB and pictures |
 
 ## Metrics
 | Metric | Value | Previous | Target |
