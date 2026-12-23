@@ -38,13 +38,13 @@ Rules: CLAUDE.md → "Session routine".
 | [04b-wall-openings](steps/phase-11/04b-wall-openings.md) | done | d648758 |
 | [05a-services-ifc](steps/phase-11/05a-services-ifc.md) | done | 3bc401b |
 | [05c-members-that-fit](steps/phase-11/05c-members-that-fit.md) | done | 64b4c49 |
-| [05b-services-drawings](steps/phase-11/05b-services-drawings.md) | done | PENDINGHASH |
+| [05b-services-drawings](steps/phase-11/05b-services-drawings.md) | done | b2d2b1b |
 | [06-services-eval](steps/phase-11/06-services-eval.md) | pending | |
 | [07-phase-12-plan](steps/phase-11/07-phase-12-plan.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-11/05b-services-drawings — done (PENDINGHASH)
+### phase-11/05b-services-drawings — done (b2d2b1b)
 - What exists: bimowl-draw `services(p, g, level)` and `has_runs`, layer A-BGND, `draw --level L --services` (also in `--all` and the MCP tool); bimowl-geom `Item.tubes` (`Tube` with a mitre), bimowl-glb `Solid.laid` (a prism on its side); medium words are built-in looks
 - Next step will use: `services` command, `draw --services`, evals/tasks format, docs/AGENT-PROMPT.md (full: trim first)
 - Run: `bimowl draw examples/office --level L00 --services`
