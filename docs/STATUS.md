@@ -32,8 +32,16 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-rooms-with-doors](steps/phase-12/01-rooms-with-doors.md) | pending | |
 | [02a-mood-light](steps/phase-12/02a-mood-light.md) | pending | |
+| [02c-furniture](steps/phase-12/02c-furniture.md) | pending | |
+| [02d-use-checks](steps/phase-12/02d-use-checks.md) | pending | |
+| [02e-coloured-plans](steps/phase-12/02e-coloured-plans.md) | pending | |
+| [02f-room-sets](steps/phase-12/02f-room-sets.md) | pending | |
+| [02g-interior-pictures](steps/phase-12/02g-interior-pictures.md) | pending | |
+| [02h-styles](steps/phase-12/02h-styles.md) | pending | |
+| [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | pending | |
+| [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | pending | |
+| [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | pending | |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | pending | |
-| [02c-mood-rooms](steps/phase-12/02c-mood-rooms.md) | pending | |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | pending | |
 | [03b-viewer](steps/phase-12/03b-viewer.md) | pending | |
 | [03c-playground](steps/phase-12/03c-playground.md) | pending | |

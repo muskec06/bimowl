@@ -49,7 +49,24 @@ rule forbids. It put a shelf through a wall on the first try and no check said s
 5. Room sets: `furnish living for 4`, `furnish office desks 12`: a sound first layout which the agent then changes.
 6. Interior pictures: ceiling, curtains, lamps, skirting, exposure for rooms; styles as named looks.
 7. Own catalogue: a list of GLB files with size, price, maker and licence; an eval task with live runs.
-They would replace 12/02c, which had furniture as props of the picture only.
+Decided the same day: D-112, steps 12/02c to 02k. The owner asked for modern, impressive pictures, so a second trial:
+
+## Second trial: the same room for a presentation
+Slatted wood wall with a light line, corner sofa, stone table, bow lamp, sheer curtains, sea sky at dusk; own pieces
+and CC0 textures only. The step from the first trial is large, at the same cost: 800x450 with 16 samples in 15 s. Light,
+wall and cloth did it, not more furniture. The day version is still too blue. 1600x900 with 80 samples took 365 s
+while the tests ran beside it.
+
+## Third trial: the finished picture through Google Gemini (D-113)
+| Sent | Model | Time | List price | Seen by eye, not measured |
+| --- | --- | --- | --- | --- |
+| Evening living room | gemini-nano-banana-3, 2K | 14 s | $0.05 | best cloth, stone, sheer curtain and sea; but it turned the left curtain into a wooden screen |
+| Same | gemini-3-pro-image, 2K | 19 s | $0.13 | nothing seen to move or change; little gain |
+| Coloured plan | gemini-nano-banana-3, 2K | 16 s | $0.05 | walls, doors, furniture and all names and areas kept; tiles, bedding, taps added |
+
+So a finish is worth having for presentation, and the guard of 02j is needed: the change of material was not asked for
+and is easy to miss. A text model asked for a critique named camera too wide, plain cloth, stiff curtains and too few
+used things (blanket, books); we take those into 02g. Its five style ideas are raw material for 02h.
 
 ## Limits to say openly
 - CPU only: final pictures take minutes, a film of a flat hours. No fabric folds, few decorations.
