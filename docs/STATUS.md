@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02ga-room-things](steps/phase-12/02ga-room-things.md) | done | cb37645 |
 | [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | done | 8dad489 |
 | [02h-styles](steps/phase-12/02h-styles.md) | done | a8f5b2d |
-| [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | done | QQI |
+| [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | done | 19e4754 |
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | pending | |
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | pending | |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | pending | |
@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02i-own-catalogue — done (QQI)
+### phase-12/02i-own-catalogue — done (19e4754)
 - What exists: `type piece … model "f.glb" maker code price licence turn scale` (core `Product`, `Types.products`); new crate `bimowl-product` (`extent`, `size`, `warnings`: W0545 size, W0546 not readable); `qto --by product`; cost `with_products`; IFC Pset_ManufacturerTypeInformation; render `products.rs` and `product()` in render.py; core `json` (moved from mcp)
 - Next step will use: the finished PNG of `render`; core `json::parse` for the answer of the service; the key goes in the header `x-goog-api-key`
 - Run: `bimowl qto tests/fixtures/catalogue --by product`
