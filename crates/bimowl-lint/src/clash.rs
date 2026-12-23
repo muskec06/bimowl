@@ -6,10 +6,11 @@
 //! made of: wall joins (D-027) and wall overlaps (lint W0501), slabs bearing on walls and
 //! columns and resting on beams, columns built into the wall on their line, beams framing
 //! into columns, walls and other beams at their ends or bearing on a wall along their line, and
-//! runs through walls, which get an opening (W0535 is for those through bearing walls).
+//! runs that cross a wall, which get a hole (W0535 is for bearing walls); one along a wall is a clash.
 //! Doors, windows, openings and spaces are never clashes (they live in voids or are air).
 
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
+use bimowl_geom::passes::along;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeSet, HashMap};
 
@@ -186,8 +187,7 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         | (Slab, Column)
         | (Slab, Beam)
         | (Slab, Stair)
-        | (Slab, Ramp)
-        | (Wall, Duct | Pipe | Tray) => true,
+        | (Slab, Ramp) => true,
         // a ramp rests on what runs across its foot or head
         (Wall | Beam, Ramp) => match (si, sj) {
             (Shape::Line(w), Shape::Line(r)) => {
@@ -321,8 +321,25 @@ pub fn clashes(p: &Project, g: &Geometry) -> Vec<Clash> {
             continue;
         }
         let mut vol = 0.0;
+        // a run may cross a wall, not lie in it
+        let wall = match (shape(p, i), shape(p, j)) {
+            (Shape::Line(l), _) if g.items[i].kind == Kind::Wall && g.items[j].kind.is_run() => {
+                Some((l, false))
+            }
+            (_, Shape::Line(l)) if g.items[j].kind == Kind::Wall && g.items[i].kind.is_run() => {
+                Some((l, true))
+            }
+            _ => None,
+        };
         for a in &g.items[i].solids {
             for b in &g.items[j].solids {
+                let run = |first: bool| if first { a } else { b };
+                if wall
+                    .as_ref()
+                    .is_some_and(|(l, first)| !along(run(*first), l))
+                {
+                    continue;
+                }
                 let dz = a.z1.min(b.z1) - a.z0.max(b.z0);
                 if dz <= TOL {
                     continue;

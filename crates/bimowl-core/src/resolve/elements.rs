@@ -1037,6 +1037,7 @@ impl B<'_, '_> {
                         kind: kind_of(e.kind),
                         run_type: String::new(),
                         pieces,
+                        shaft: None,
                         hang,
                         gap,
                     });

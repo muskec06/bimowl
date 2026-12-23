@@ -20,6 +20,7 @@ pub mod frames;
 pub mod joins;
 pub mod layers;
 pub mod parking;
+pub mod passes;
 pub mod poly;
 pub mod rake;
 pub mod roof;
@@ -152,6 +153,8 @@ impl Item {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Geometry {
     pub items: Vec<Item>,
+    /// Holes for runs; they are among the `voids` of their walls. None in an import.
+    pub passes: Vec<passes::Pass>,
 }
 
 impl Geometry {
@@ -767,7 +770,11 @@ pub fn build(p: &Project) -> Geometry {
             items[i].solids = runs::solids(p, &items, &e.level, r, next);
         }
     }
-    Geometry { items }
+    let passes = passes::passes(p, &items, &walls);
+    for x in &passes {
+        items[x.wall].voids.extend(x.bodies.iter().cloned());
+    }
+    Geometry { items, passes }
 }
 
 /// A wall split along its centre line into what is seen from outside and from inside.

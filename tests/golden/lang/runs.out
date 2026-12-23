@@ -7,6 +7,7 @@
   13:3 duct SUP along B, C from 1 to 3 offset 1500 under beams gap 100
   14:3 pipe WW from A/1 to B/1 to B/3 under slab as waste
   15:3 tray T30 along 1 above ceiling
+23:1 type duct SL section 200x100 medium air sleeve 25
 --- diagnostics
 runs.bimowl:4:28 error E0017 type duct X needs `medium`
   hint: what is in it, as in `shaft … for`: air, water, power, drain, gas, fire
@@ -14,7 +15,7 @@ runs.bimowl:5:23 error E0017 type duct X needs `section` or `diameter`
   hint: e.g. section 500x300 medium air, or diameter 110 medium drain
 runs.bimowl:6:6 error E0018 a pipe has `section` or `diameter`, not both
 runs.bimowl:7:39 error E0016 unknown property "thickness" for type pipe
-  hint: pipe properties: section, diameter, medium, material, look
+  hint: pipe properties: section, diameter, medium, sleeve, material, look
 runs.bimowl:11:36 error E0019 `beams` is not allowed on duct
   hint: duct takes: along, from, through, to, offset, under, above, gap, as
 runs.bimowl:12:21 error E0019 `air` is not allowed on wall
@@ -31,3 +32,4 @@ runs.bimowl:21:3 error E0018 duct has one of `under` and `above`
   hint: e.g. duct SUP along B from 1 to 3 offset 1500 under beams
 runs.bimowl:22:32 error E0019 `height` is not allowed on duct
   hint: duct takes: along, from, through, to, offset, under, above, gap, as
+runs.bimowl:24:37 error E0031 sleeve 900: it goes from 0 to 500

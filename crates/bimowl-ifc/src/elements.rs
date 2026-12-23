@@ -537,6 +537,35 @@ impl Ifc<'_> {
             contained[li].push(r);
             typed.entry((e.kind(), tn)).or_default().push(r);
         }
+        // holes for runs; ObjectType tells our own import that no line of the model asks for them
+        let mut seen: BTreeMap<String, usize> = BTreeMap::new();
+        for x in &g.passes {
+            let e = &p.elements[x.wall];
+            let li = p.levels.iter().position(|l| l.name == e.level).unwrap_or(0);
+            let Some(&host) = hosts.get(&(e.level.clone(), e.name.clone())) else {
+                continue;
+            };
+            let run = &p.elements[x.runs[0]];
+            let mut path = format!("{}/hole/{}/{}", e.id(), run.kind(), run.name);
+            let n = seen.entry(path.clone()).or_default();
+            *n += 1;
+            if *n > 1 {
+                path = format!("{path}.{n}");
+            }
+            let pl = self.placement(Some(self.storeys[li].1), 0.0);
+            let shape = self.shape(&x.bodies, &[], p.levels[li].elevation);
+            let og = self.gid(&path);
+            let name = s(&format!("{} hole", run.name));
+            let opening = self.st.add(
+                "IFCOPENINGELEMENT",
+                &format!(
+                    "{og},$,{name},$,'SLEEVE',{pl},{shape},{},.OPENING.",
+                    s(&path)
+                ),
+            );
+            let rel = format!("rel/voids/{path}");
+            self.rel("IFCRELVOIDSELEMENT", &rel, host, opening);
+        }
         for li in 0..p.levels.len() {
             let (storey, _) = self.storeys[li];
             let lname = p.levels[li].name.clone();

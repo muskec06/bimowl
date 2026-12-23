@@ -798,6 +798,7 @@ impl<'a> Ctx<'a> {
                 let run = RunType {
                     section,
                     medium: medium.unwrap_or_default(),
+                    sleeve: num("sleeve").unwrap_or(0.0),
                     material,
                 };
                 t.run.insert((kind, n), run).is_some()

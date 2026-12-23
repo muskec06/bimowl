@@ -1926,6 +1926,21 @@ fn print_clear(p: &bimowl_core::model::Project, all: &[Lowest]) {
     }
 }
 
+fn print_holes(all: &[bimowl_services::Holes]) {
+    if !all.is_empty() {
+        println!("holes for ducts, pipes and trays (cut and taken off by themselves)");
+    }
+    for h in all {
+        let what = if h.bearing { "bearing wall" } else { "wall" };
+        println!(
+            "  {what} {}: {}, {} m2",
+            h.wall_type,
+            h.count,
+            bimowl_qto::fmt3(h.area)
+        );
+    }
+}
+
 fn services(path: &str, json: bool) -> ExitCode {
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
@@ -1936,6 +1951,7 @@ fn services(path: &str, json: bool) -> ExitCode {
     let mut found = bimowl_services::warnings_on(p, &rooms, &loaded.origins);
     found.extend(bimowl_services::run_warnings(p, &g, &loaded.origins));
     let clear = lowest(p, &bimowl_services::clear(p, &g));
+    let holes = bimowl_services::holes(p, &g);
     let id = |i: usize| p.elements[i].id().to_string();
     let done = match found.is_empty() {
         true => ExitCode::SUCCESS,
@@ -1989,11 +2005,24 @@ fn services(path: &str, json: bool) -> ExitCode {
                 )
             })
             .collect();
+        let holes: Vec<String> = holes
+            .iter()
+            .map(|h| {
+                format!(
+                    "{{\"wall_type\":\"{}\",\"bearing\":{},\"count\":{},\"area_m2\":{}}}",
+                    esc(&h.wall_type),
+                    h.bearing,
+                    h.count,
+                    bimowl_qto::fmt3(h.area)
+                )
+            })
+            .collect();
         println!(
-            "{{\"shafts\":[{}],\"rooms\":[{}],\"clear\":[{}],\"warnings\":{}}}",
+            "{{\"shafts\":[{}],\"rooms\":[{}],\"clear\":[{}],\"holes\":[{}],\"warnings\":{}}}",
             shafts.join(","),
             rooms.join(","),
             clear.join(","),
+            holes.join(","),
             found.len()
         );
         return done;
@@ -2001,6 +2030,7 @@ fn services(path: &str, json: bool) -> ExitCode {
     if p.services.needs.is_empty() {
         println!("services: no `needs` line yet, e.g. needs bath, wc water, drain");
         print_clear(p, &clear);
+        print_holes(&holes);
         for d in bimowl_core::resolve::finish_diags(found.clone()) {
             println!("{d}");
         }
@@ -2086,6 +2116,7 @@ fn services(path: &str, json: bool) -> ExitCode {
         }
     }
     print_clear(p, &clear);
+    print_holes(&holes);
     for d in bimowl_core::resolve::finish_diags(found.clone()) {
         println!("{d}");
     }

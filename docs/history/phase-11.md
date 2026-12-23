@@ -16,3 +16,11 @@
 - Decision: D-101 distance is the shortest one in plan, edge to edge
 - residential-6: its 10 baths had no riser; two were added with panels to the corridor. They cost TRY 33,000, so the example's budget went from 7,000,000 to 7,050,000 (said in its brief)
 - Open: flats 2, 4 and 5 of residential-6 have no rooms, so nothing judges them; "below" is the next level down only
+
+### phase-11/03a-runs — done (7628212)
+- What exists: kinds `Duct`, `Pipe`, `Tray` as one `ElementData::Run` (`Run {kind, run_type, pieces, hang, gap}`), `Types.run`, statements `type duct|pipe|tray … medium`, `duct X along|from … under slab|under beams|above ceiling [gap]` (`run_ways` in resolve/elements.rs), bodies and heights in bimowl-geom `runs`, `qto` length and surface, W0532 (`loose_runs` in bimowl-services)
+- Next step will use: `Run.pieces: Vec<WallPath>`, `runs::plans(lines, width)` (joins pieces end to end only; a branch needs its own rule), `bimowl_services::rooms` and `Shaft::outline`
+- Run: `bimowl qto tests/golden/resolve/runs.bimowl`
+- Decision: D-102 one element, one height, worked out from slab, beams or ceiling
+- The cost workbook lists the measures, so its golden has one name more (`surface`)
+- Open: runs are not in IFC (build says so), drawings or prices until 05, nor in clashes until 04; a bend sharper or wider than a right angle is not filled exactly

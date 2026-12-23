@@ -206,6 +206,7 @@ impl B<'_, '_> {
             kind: kind_of(d.ek),
             run_type: String::new(),
             pieces: pieces?,
+            shaft: Some(r.shaft.text.clone()),
             hang: r.hang,
             gap: r.gap,
         }))

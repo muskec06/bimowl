@@ -197,6 +197,10 @@ def check_example(d, tmp):
         want[cls] = kinds.get(k, 0)
     want["IfcSpace"] += kinds.get("parking", 0)  # rows of bays: predefined type PARKING
     want["IfcOpeningElement"] = sum(kinds.get(k, 0) for k in ("opening", "door", "window"))
+    # and the holes that ducts, pipes and trays cut for themselves
+    runs = json.loads(subprocess.run([BIMOWL, "services", d, "--json"], check=True,
+                                     capture_output=True, text=True).stdout)
+    want["IfcOpeningElement"] += sum(h["count"] for h in runs["holes"])
     for cls, n in sorted(want.items()):
         got = len(f.by_type(cls, include_subtypes=False))
         if got != n:

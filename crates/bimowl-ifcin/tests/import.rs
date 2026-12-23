@@ -300,3 +300,30 @@ fn a_winding_ramp_round_trips() {
     check("../tests/fixtures/winding");
     same_takeoff("../tests/fixtures/winding");
 }
+
+/// Holes for ducts are openings in the file; back here they are cut, but no elements.
+#[test]
+fn holes_for_runs_round_trip() {
+    let (p, g, m) = round_trip("office");
+    assert_eq!(g.passes.len(), 7);
+    let count = |p: &Project| {
+        p.elements
+            .iter()
+            .filter(|e| e.kind() == Kind::Opening)
+            .count()
+    };
+    assert_eq!(count(&p), count(&m.project));
+    for name in ["corridor-wall", "riser-wall"] {
+        let id = bimowl_core::model::ElementId::new("L00", Kind::Wall, name);
+        let (a, b) = (g.get(&id).unwrap(), m.geometry.get(&id).unwrap());
+        let (full, a, b) = (
+            a.solids.iter().map(|s| s.volume()).sum::<f64>(),
+            a.net_volume(),
+            b.net_volume(),
+        );
+        assert!(
+            full - a > 1e6 && (a - b).abs() < 1e3,
+            "{name}: {full} {a} {b}"
+        );
+    }
+}

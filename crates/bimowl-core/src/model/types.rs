@@ -256,6 +256,8 @@ pub struct RunType {
     /// What is in it: air, water, power, …
     pub medium: String,
     pub material: String,
+    /// What a hole in a wall is wider and higher on each side.
+    pub sleeve: Mm,
 }
 
 impl RunType {

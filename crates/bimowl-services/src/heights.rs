@@ -91,16 +91,6 @@ pub fn clear(p: &Project, g: &Geometry) -> Vec<Clear> {
     out
 }
 
-/// Whether an opening of the wall takes the whole run.
-fn opened(wall: &Item, run: &Prism) -> bool {
-    let own = wall.solids.iter().map(|w| shared(ring(w), ring(run)));
-    let own: f64 = own.fold(0.0, f64::max);
-    wall.voids.iter().any(|v| {
-        let high = v.z0 <= run.z0 + TOL && v.z1 >= run.z1 - TOL;
-        high && shared(ring(v), ring(run)) >= own * 0.99
-    })
-}
-
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     let mut warn = |i: usize, code: &'static str, msg: String, hint: &str| {
@@ -113,7 +103,6 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
             p.elements[i].kind() == Kind::Space && !g.items[i].parts.is_empty()
         });
         let bearing = bimowl_structure::bearing_walls(p);
-        let bearing = by_level(p, |i| bearing.binary_search(&i).is_ok());
         for (i, e) in p.elements.iter().enumerate() {
             if !e.kind().is_run() {
                 continue;
@@ -140,19 +129,11 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
                 let hint = "a larger `drop` in its `finish`, a smaller `gap`, or another way";
                 warn(i, "W0533", msg, hint);
             }
-            let through: Vec<usize> = bearing
-                .get(e.level.as_str())
-                .into_iter()
-                .flatten()
-                .copied()
-                .filter(|&w| {
-                    let wall = &g.items[w];
-                    own.iter().any(|s| {
-                        let meets = |b: &Prism| b.z1.min(s.z1) - b.z0.max(s.z0) > TOL && over(s, b);
-                        wall.solids.iter().any(meets) && !opened(wall, s)
-                    })
-                })
-                .collect();
+            // where an opening takes the run there is no pass
+            let holes = g.passes.iter().filter(|x| x.runs.contains(&i));
+            let mut through: Vec<usize> = holes.map(|x| x.wall).collect();
+            through.retain(|w| bearing.binary_search(w).is_ok());
+            through.dedup();
             if let Some(first) = through.first() {
                 let msg = match through.len() {
                     1 => format!("{} goes through bearing wall {}", id(i), id(*first)),
@@ -188,4 +169,36 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         warn(c.room, "W0534", msg, hint);
     }
     out
+}
+
+/// Holes for runs in the walls of one type.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Holes {
+    pub wall_type: String,
+    pub bearing: bool,
+    pub count: usize,
+    /// m², seen from the side.
+    pub area: f64,
+}
+
+/// The holes `passes` cut, bearing walls first, then by type.
+pub fn holes(p: &Project, g: &Geometry) -> Vec<Holes> {
+    let bearing = bimowl_structure::bearing_walls(p);
+    let mut by: BTreeMap<(bool, &str), (usize, f64)> = BTreeMap::new();
+    for x in &g.passes {
+        let ty = p.elements[x.wall].type_name().unwrap_or_default();
+        let thickness = p.types.wall.get(ty).map_or(0.0, |t| t.thickness);
+        let free = bearing.binary_search(&x.wall).is_err();
+        let sum = by.entry((free, ty)).or_default();
+        sum.0 += 1;
+        let volume: f64 = x.bodies.iter().map(Prism::volume).sum();
+        sum.1 += volume / thickness.max(1.0) / 1e6;
+    }
+    let row = |((free, ty), (count, area)): ((bool, &str), (usize, f64))| Holes {
+        wall_type: ty.to_string(),
+        bearing: !free,
+        count,
+        area,
+    };
+    by.into_iter().map(row).collect()
 }

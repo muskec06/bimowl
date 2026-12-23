@@ -332,3 +332,81 @@ fn routes_round_a_corner_do_not_cross() {
     let want = (13.225 - 1.2) + (13.725 - 6.775) + (13.225 - 9.0);
     assert!((ext / 1000.0 - want).abs() < 1e-9, "{ext} {want}");
 }
+
+/// Wall name, runs and area in m2 (seen from the side) of every hole.
+fn cut(p: &Project, g: &Geometry) -> Vec<(String, usize, f64)> {
+    let one = |x: &bimowl_geom::passes::Pass| {
+        let e = &p.elements[x.wall];
+        let th = p.types.wall[e.type_name().unwrap()].thickness;
+        let v: Mm = x.bodies.iter().map(bimowl_geom::Prism::volume).sum();
+        (e.name.clone(), x.runs.len(), (v / th / 1e3).round() / 1e3)
+    };
+    g.passes.iter().map(one).collect()
+}
+
+#[test]
+fn holes_of_the_office_by_hand() {
+    let (p, g, _) = load(include_str!("../../../examples/office/main.bimowl"));
+    let mut all = cut(&p, &g);
+    all.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    // supply 400x150, extract 300x150, tray 200x60
+    let of = |name: &str| -> Vec<f64> {
+        let on = all.iter().filter(|x| x.0 == name);
+        on.map(|x| x.2).collect()
+    };
+    assert_eq!(of("corridor-wall"), [0.045, 0.045, 0.06]);
+    assert_eq!(of("riser-wall"), [0.012, 0.045, 0.06]);
+    assert_eq!(all.len(), 7);
+    let sum = holes(&p, &g);
+    let sum: Vec<_> = sum
+        .iter()
+        .map(|h| (&*h.wall_type, h.bearing, h.count))
+        .collect();
+    assert_eq!(sum, [("P10", false, 6), ("P15", false, 1)]);
+}
+
+#[test]
+fn holes_with_sleeves_doors_and_ends() {
+    let base = "grid x A B at 0 8000\ngrid y 1 2 at 0 6000\n\
+        type slab S20 thickness 200 material concrete\ntype wall W10 thickness 100 material gypsum\n\
+        type door D90 size 900x2900\ntype duct A section 400x200 medium air\n\
+        type duct B section 400x200 medium air sleeve 25\n\
+        level L00 at 0 use low\nlevel L01 at 3200 use up\n\
+        template up\n  slab S20 within A/1 .. B/2\n\
+        template low\n  slab S20 within A/1 .. B/2\n  wall W10 from A/1+(4000,0) to A/2+(4000,0) as w\n";
+    let cut = |more: &str| {
+        let (p, g, _) = load(&format!("{base}{more}"));
+        cut(&p, &g)
+    };
+    let hole = |n: usize, area: f64| vec![("w".to_string(), n, area)];
+    assert_eq!(
+        cut("  duct A along 1 offset 2000 under slab\n"),
+        hole(1, 0.08)
+    );
+    // 450 x 250
+    let b = "  duct B along 1 offset 2000 under slab gap 50\n";
+    assert_eq!(cut(b), hole(1, 0.113));
+    // two side by side, 20 apart: the sleeves meet, 870 x 250
+    let two = format!("{b}  duct B along 1 offset 2420 under slab gap 50 as second\n");
+    assert_eq!(cut(&two), hole(2, 0.218));
+    // it ends inside the wall, or at its face
+    assert_eq!(
+        cut("  duct A from A/1+(0,2000) to A/1+(4000,2000) under slab as d\n"),
+        []
+    );
+    assert_eq!(
+        cut("  duct A from A/1+(0,2000) to A/1+(3950,2000) under slab as d\n"),
+        []
+    );
+    // along the wall, inside it
+    assert_eq!(
+        cut("  duct A from A/1+(4000,500) to A/1+(4000,5000) under slab as d\n"),
+        []
+    );
+    // at 45 degrees: the duct is 566 wide there and 100 longer over the depth of the wall
+    let askew = "  duct A from A/1+(2000,1000) to A/1+(6000,5000) under slab as d\n";
+    assert_eq!(cut(askew), hole(1, 0.133));
+    // a duct hangs 50 below its slab, 2750 to 2950; a door to 2900 leaves 400 x 50
+    let door = "  door D90 in w at 1600 as gate\n  duct A along 1 offset 2000 under slab\n";
+    assert_eq!(cut(door), hole(1, 0.02));
+}

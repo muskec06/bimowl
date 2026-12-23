@@ -20,3 +20,5 @@ template t
   duct SUP along B above slab
   duct SUP along B under beams above ceiling
   duct SUP along B under beams height 300
+type duct SL section 200x100 medium air sleeve 25
+type duct SM section 200x100 sleeve 900

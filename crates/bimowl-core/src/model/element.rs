@@ -274,6 +274,8 @@ pub struct Run {
     pub run_type: String,
     /// Centre lines of its straight pieces, each from the end of another.
     pub pieces: Vec<WallPath>,
+    /// The shaft it comes from, if it is placed by rooms.
+    pub shaft: Option<String>,
     pub hang: Hang,
     /// Between the run and what it keeps close to.
     pub gap: Mm,

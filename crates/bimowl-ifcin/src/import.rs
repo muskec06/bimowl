@@ -431,6 +431,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         if kind == Kind::Opening && rels.filled.contains(&e.id) {
             continue; // the door or window stands for it
         }
+        if kind == Kind::Opening && e.arg(4).as_str() == Some("SLEEVE") {
+            continue; // our own hole for a duct: cut below, no line of the model
+        }
         // the opening a door or window fills, cut back to its host: that is its shape here
         // too, as in our own models
         let hole = rels.fills.get(&e.id).and_then(|o| {

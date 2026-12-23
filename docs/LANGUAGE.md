@@ -120,7 +120,7 @@ E0102 said twice, W0005 a use no space has.
 
 ### Ducts, pipes and trays
 ```
-type duct SUP section 500x300 medium air          # width x height; or diameter 200
+type duct SUP section 500x300 medium air          # width x height; or diameter 200; sleeve 25
 type pipe WW diameter 110 medium drain material plastic
 type tray T30 section 300x60 medium power
 ```
@@ -152,8 +152,11 @@ Whether they fit, `check` says: C0001 a run through a beam, slab, column, stair 
 one that comes through the ceiling of its room; W0534 a room lower than `rule room height min`,
 measured from its floor to the ceiling, the slab above or a run that hangs lower (beams are not
 counted; without the rule nothing is said); W0535 a run through a bearing wall without an `opening`
-that takes it. Through other walls it may pass. `services` lists the lowest clear height per level
-and what makes it; sections show the runs they cut, each with its type.
+that takes it. A run that crosses a wall cuts its own hole, with no line for it: as large as the run
+and the `sleeve` of its type on each side (mm, 0 if not given); holes that meet are one. Takeoff,
+preview, sections and IFC have the hole. None is cut where a run ends in a wall or lies along it
+(C0001), in glass walls or in walls `under roof`. `services` lists the lowest clear height per level
+and what makes it, and the holes per wall type, bearing walls first; sections show the runs they cut, each with its type.
 
 ## Massing and stages
 ```
@@ -455,5 +458,5 @@ floor, and a skylight or pad lie on one.
 1 mm (C0001, located on the first element). These contacts are how a building is made and are
 not clashes: wall joins and wall overlaps (W0501), slabs on walls, columns, beams and stairs,
 a column on a beam's line, on a wall's line or holding a wall's end, a beam along a wall or with an end on it,
-a wall ending under a beam, beams meeting at an end, a duct, pipe or tray through a wall. A partition crossing a beam mid-span is
+a wall ending under a beam, beams meeting at an end, a duct, pipe or tray that crosses a wall. A partition crossing a beam mid-span is
 a clash: give it `height` up to the beam's underside, or remove the beam.

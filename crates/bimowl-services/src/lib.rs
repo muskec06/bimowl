@@ -14,7 +14,7 @@
 //! be shorter.
 
 mod heights;
-pub use heights::{Clear, Top, clear, warnings as height_warnings};
+pub use heights::{Clear, Holes, Top, clear, holes, warnings as height_warnings};
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Hang, Mm, Point2, Project};

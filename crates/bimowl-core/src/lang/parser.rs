@@ -1614,6 +1614,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("section", true),
             ("diameter", false),
             ("medium", false),
+            ("sleeve", false),
             ("material", false),
             ("look", false),
         ],
@@ -1690,6 +1691,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
                 }
                 _ => PropValue::Number(height),
             }
+        } else if key == "sleeve" {
+            PropValue::Number(between(c, "sleeve", 0.0, 500.0)?)
         } else if key == "density" {
             PropValue::Number(between(c, "density", 1.0, 25_000.0)?)
         } else {

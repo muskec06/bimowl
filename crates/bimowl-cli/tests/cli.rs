@@ -798,6 +798,12 @@ fn check_says_whether_runs_fit() {
     let said = "22:3 warning W0535 L00/duct/d goes through bearing wall L00/wall/w";
     assert_eq!(through("C20").0, [said]);
     assert!(through("W10").0.is_empty() && through("W10").1.is_empty());
+    // along a partition is no way through it
+    let inside = "  duct SUP along 1 from A to B offset 3000 under slab as d\n  \
+        wall W10 along 1 from A to B offset 3000 as w\n";
+    let said = run("inside", inside);
+    assert!(said.0.len() == 1 && said.0[0].contains("C0001"), "{said:?}");
+    assert_eq!(said.0, said.1);
     let hole = "  duct SUP along 1 from A to B offset 3000 under slab as d\n  \
         wall C20 from A/1+(3000,1000) to A/2+(3000,-1000) as w\n  \
         opening in w at 1700 size 600x300 sill 3000\n";
