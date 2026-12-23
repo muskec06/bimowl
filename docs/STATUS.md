@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02-wet-rooms-and-plant](steps/phase-11/02-wet-rooms-and-plant.md) | done | c4d1c6b |
 | [03a-runs](steps/phase-11/03a-runs.md) | done | 7628212 |
 | [03b-routes](steps/phase-11/03b-routes.md) | done | dcc4d6f |
-| [04a-ceiling-void](steps/phase-11/04a-ceiling-void.md) | done | PENDINGHASH |
+| [04a-ceiling-void](steps/phase-11/04a-ceiling-void.md) | done | fb43871 |
 | [04b-wall-openings](steps/phase-11/04b-wall-openings.md) | pending | |
 | [05-services-out](steps/phase-11/05-services-out.md) | pending | |
 | [06-services-eval](steps/phase-11/06-services-eval.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-11/04a-ceiling-void — done (PENDINGHASH)
+### phase-11/04a-ceiling-void — done (fb43871)
 - What exists: runs in `clashes` (bimowl-lint), `check` reports those with a run in them (`clash_warning` in the CLI); bimowl-services `heights` (`clear(p, g) -> Vec<Clear {room, height, top}>`, W0533 to W0535), `rule room height min`, `Services.height(usage)`, `bearing_walls` in bimowl-structure, clear heights in `services [--json]`, runs cut and named in sections (layers M-DUCT, P-PIPE, E-TRAY)
 - Next step will use: `Item.voids` of walls, `opened` in heights.rs (its test for a hole that takes a run), `runs::plans`
 - Run: `bimowl services examples/office`
