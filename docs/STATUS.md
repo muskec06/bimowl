@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | done | 59227ba |
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | done | 2c6b514 |
 | [02ga-room-things](steps/phase-12/02ga-room-things.md) | done | cb37645 |
-| [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | done | QQGB |
+| [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | done | 8dad489 |
 | [02h-styles](steps/phase-12/02h-styles.md) | pending | |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | pending | |
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | pending | |
@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02gb-interior-light — done (QQGB)
+### phase-12/02gb-interior-light — done (8dad489)
 - What exists: render `room.py` (`dress`, `soft`, `curtain`, `leaves`, `laid`, `portals`; joined before render.py) and `room.rs` (`room`: pieces as blocks, boards, tiles); render.py `metered`, `spots`; `render --bare`; `finish … skirting <m>` (coat, takeoff in m, `map … on skirting`, IFC SKIRTINGBOARD); `shot … in <room> from <door>`, lens by the depth of the room, eye 1200
 - Next step will use: colours of `stuff(…)` in room.py (cushions, throw, books, clay) and the looks of pieces: a style sets both
 - Run: `bimowl render examples/house --shot living --draft -o living.png` (drafts of 8 rooms: 18 to 36 s each on 4 cores)
