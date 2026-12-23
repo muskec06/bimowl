@@ -708,3 +708,89 @@ fn furniture_without_a_place() {
         "{many:?}"
     );
 }
+
+/// Each way a room cannot be used, wrong and right (W0541 to W0544).
+#[test]
+fn rooms_can_be_used() {
+    let said = |pieces: &str| {
+        let text = format!(
+            "building \"Use\"\ngrid x A B C at 0 5000 9000\ngrid y 1 2 at 0 5000\n\
+             level L0 at 0 use t\nlevel L1 at 3000\n\
+             type wall W20 thickness 200 material masonry\n\
+             type column C40 section 400x400 material concrete\n\
+             type door D90 size 900x2100\ntype window F18 size 1800x1500 sill 900\ntemplate t\n  \
+             slab S20 within A/1 .. C/2\n  wall W20 along 1, 2 from A to C\n  \
+             wall W20 along A, B, C from 1 to 2\n  \
+             door D90 on 1 between A and B at 700 as entry\n  \
+             door D90 on B between 1 and 2 at 700 as inner\n  \
+             window F18 on 2 between A and B\n  \
+             space living within A/1 .. B/2 as living\n  \
+             space bath within B/1 .. C/2 as bath\n{pieces}"
+        );
+        let text = format!("type slab S20 thickness 200 material concrete\n{text}");
+        let mut l = MemLoader::default();
+        l.0.insert("t.bimowl".to_string(), text);
+        let loaded = load_sources("t.bimowl", &l);
+        let p = loaded
+            .project
+            .unwrap_or_else(|| panic!("{:?}", loaded.diags));
+        let d = lint(&p, &bimowl_geom::build(&p), &loaded.origins).into_iter();
+        let d = d.filter(|d| ("W0541".."W0545").contains(&d.code));
+        d.map(|d| format!("{} {}", d.code, d.message))
+            .collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    for (wrong, says, right) in [
+        // in a wall, a column, another piece, out of the room
+        (
+            "furnish bath: basin on south, shelf before basin gap 4200",
+            "W0541 L0/piece/bath.shelf stands in L0/wall/2.A-C",
+            "furnish bath: basin on south from east 300",
+        ),
+        (
+            "column C40 at A/1+(2500,2500) as mid\n  furnish living: table centre",
+            "W0541 L0/piece/living.table stands in L0/column/mid",
+            "column C40 at A/1+(4600,2500) as mid\n  furnish living: table centre",
+        ),
+        (
+            "furnish bath: bath along north, basin on west from north 200",
+            "W0541 L0/piece/bath.basin stands in L0/piece/bath.bath",
+            "furnish bath: bath along north, basin on west from north 1000",
+        ),
+        // the leaf of a door
+        (
+            "furnish living: wardrobe on south from west 300",
+            "W0542 L0/door/entry opens against L0/piece/living.wardrobe",
+            "furnish living: wardrobe on west from north 300",
+        ),
+        // the way to the other door
+        (
+            "furnish living: bed on south from west 1900 gap 200 as a, bed on north from west 1900 as b",
+            "W0543 the way in L0/space/living to L0/door/inner is about 400 mm wide at L0/piece/living.a, min 600",
+            "furnish living: bed on north from west 1900",
+        ),
+        // before a toilet, behind a chair
+        (
+            "furnish bath: toilet on north, basin before toilet gap 300",
+            "W0544 L0/piece/bath.toilet has 300 mm free before it, min 530: L0/piece/bath.basin is there",
+            "furnish bath: toilet on north, basin before toilet gap 600",
+        ),
+        (
+            "furnish living: table on west from north 800, chair x6 around table",
+            "W0541 L0/piece/living.chair.1 stands in L0/wall/A.1-2",
+            "furnish living: table centre look east, chair x6 around table",
+        ),
+        (
+            "furnish living: table on north gap 700, chair x4 around table",
+            "W0544 L0/piece/living.chair.1 has 130 mm free behind it, min 240: L0/wall/2.A-C is there",
+            "furnish living: table on north gap 900, chair x4 around table",
+        ),
+    ] {
+        let found = said(&format!("  {wrong}\n"));
+        assert!(
+            found.iter().any(|x| x.starts_with(says)),
+            "{wrong}: {found:#?}"
+        );
+        assert_eq!(said(&format!("  {right}\n")), none, "{right}");
+    }
+}

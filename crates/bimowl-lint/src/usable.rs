@@ -1,0 +1,766 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Whether a room can be used as it is built and furnished.
+//!
+//! - W0541 a piece stands in a wall, a column, a stair or another piece, or reaches out of its room
+//! - W0542 a door leaf opens against a piece or a column
+//! - W0543 a way through a room narrower than one walks: to a door, a piece or a window
+//! - W0544 too little room in front of a piece to use it, or behind a chair to pull it out
+//!
+//! Ways are looked for on a raster in the plan of one room. In doubt it stays quiet: rooms whose
+//! doors no way connects at all are left to W0539, and widths count to about half a cell.
+//! The lengths are habits of planning, not the law of any place; a `rule` replaces them.
+
+use crate::{free, overlap};
+use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, PiecePlace, Point2, Project};
+use bimowl_geom::doors::leaves;
+use bimowl_geom::furniture::{self, Frame};
+use bimowl_geom::poly::inside;
+use bimowl_geom::{Geometry, Prism, Profile};
+use std::collections::{BTreeMap, VecDeque};
+
+/// Free width to walk (mm): along a corridor 36 in, the walkway of the NKBA kitchen planning
+/// guidelines; elsewhere what one person needs, bimowl's own guess.
+const CORRIDOR: Mm = 900.0;
+const WALK: Mm = 600.0;
+/// Less than this is no way at all (mm).
+const SLIT: Mm = 100.0;
+/// Raster (mm), wider in a room with more than `CELLS` of them.
+const CELL: Mm = 50.0;
+const CELLS: f64 = 60_000.0;
+/// How far a window or its handle can be from where one stands (mm), over a desk or a sofa.
+const ARM: Mm = 1000.0;
+/// Bodies count between these heights over the floor.
+const FOOT: Mm = 100.0;
+const HEAD: Mm = 1800.0;
+/// Pieces may touch, and a round wall is made of chords (mm).
+const SKIN: Mm = 5.0;
+
+type Warn<'a> = dyn FnMut(usize, &'static str, String, &str) + 'a;
+
+/// Free depth a piece needs before it (behind a chair) unless a `rule piece front` says so.
+fn front(shape: &str) -> Mm {
+    match shape {
+        // a walkway (NKBA: 36 in, and 42 in for one cook at work)
+        "kitchen" => 900.0,
+        // IRC R307.1: 21 in before a toilet and a lavatory; the same before bath and shower
+        "toilet" | "basin" | "bath" | "shower" => 530.0,
+        // NKBA: 32 in from the edge of the table to the wall behind a seat; the chair takes 570
+        "chair" => 240.0,
+        // its door, bimowl's own guess
+        "wardrobe" => 500.0,
+        _ => 0.0,
+    }
+}
+
+/// Something that stands on the floor.
+struct Body {
+    of: usize,
+    ring: Vec<Point2>,
+}
+
+struct Stands {
+    at: usize,
+    shape: &'static str,
+    frame: Frame,
+    ring: Vec<Point2>,
+}
+
+fn ring(s: &Prism) -> Vec<Point2> {
+    match &s.profile {
+        Profile::Polygon { outer, .. } => outer.clone(),
+        Profile::Circle { center, radius } => (0..24)
+            .map(|i| f64::from(i) * std::f64::consts::PI / 12.0)
+            .map(|t| Point2::new(center.x + radius * t.cos(), center.y + radius * t.sin()))
+            .collect(),
+    }
+}
+
+fn rect(f: &Frame, x: (Mm, Mm), y: (Mm, Mm)) -> Vec<Point2> {
+    vec![
+        f.at(x.0, y.0),
+        f.at(x.1, y.0),
+        f.at(x.1, y.1),
+        f.at(x.0, y.1),
+    ]
+}
+
+fn go(p: Point2, d: Point2, l: Mm) -> Point2 {
+    Point2::new(p.x + d.x * l, p.y + d.y * l)
+}
+
+fn dist(a: Point2, b: Point2) -> Mm {
+    (a.x - b.x).hypot(a.y - b.y)
+}
+
+/// Distance of `q` from the segment `a`-`b`.
+fn off(q: Point2, a: Point2, b: Point2) -> Mm {
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let l = dx * dx + dy * dy;
+    let t = ((q.x - a.x) * dx + (q.y - a.y) * dy) / l.max(1e-9);
+    dist(q, go(a, Point2::new(dx, dy), t.clamp(0.0, 1.0)))
+}
+
+fn beside(q: Point2, ring: &[Point2]) -> Mm {
+    if inside(q, ring) {
+        return 0.0;
+    }
+    let edge = (0..ring.len()).map(|i| off(q, ring[i], ring[(i + 1) % ring.len()]));
+    edge.fold(Mm::MAX, Mm::min)
+}
+
+fn extent(ring: &[Point2]) -> [Mm; 4] {
+    let first = [Mm::MAX, Mm::MAX, Mm::MIN, Mm::MIN];
+    ring.iter().fold(first, |e, q| {
+        [e[0].min(q.x), e[1].min(q.y), e[2].max(q.x), e[3].max(q.y)]
+    })
+}
+
+fn near(a: &[Mm; 4], b: &[Mm; 4]) -> bool {
+    a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
+}
+
+/// A door, a window or an opening to walk through.
+struct Hole {
+    of: usize,
+    ring: Vec<Point2>,
+    middle: Point2,
+    /// Square to its wall.
+    across: Point2,
+    /// Half the wall.
+    half: Mm,
+    way: bool,
+}
+
+/// What stands on one level.
+struct Level {
+    z: Mm,
+    /// Walls without their doors, and columns.
+    built: Vec<Body>,
+    /// Flights: a piece may not stand there.
+    stairs: Vec<Body>,
+    holes: Vec<Hole>,
+    pieces: Vec<Stands>,
+}
+
+pub(crate) fn usable(p: &Project, g: &Geometry, warn: &mut Warn) {
+    if free(p) {
+        return;
+    }
+    let mut placed: BTreeMap<&str, Vec<Stands>> = BTreeMap::new();
+    for (at, f) in furniture::frames(p, &g.items) {
+        let e = &p.elements[at];
+        let shape = e.type_name().and_then(|n| p.types.piece(n));
+        if let (Ok(frame), Some(t)) = (f, shape) {
+            let w = frame.width / 2.0;
+            placed.entry(e.level.as_str()).or_default().push(Stands {
+                at,
+                shape: t.shape,
+                ring: rect(&frame, (-w, w), (0.0, frame.depth)),
+                frame,
+            });
+        }
+    }
+    let mut rooms: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    for (i, e) in p.elements.iter().enumerate() {
+        if matches!(&e.data, ElementData::Space(s) if !s.massing) && !g.items[i].solids.is_empty() {
+            rooms.entry(e.level.as_str()).or_default().push(i);
+        }
+    }
+    for l in &p.levels {
+        let name = l.name.as_str();
+        let Some(rooms) = rooms.get(name) else {
+            continue;
+        };
+        let pieces = placed.remove(name).unwrap_or_default();
+        let on = level(p, g, name, l.elevation, pieces);
+        let wrong = stands(p, g, &on, warn);
+        swings(p, g, &on, warn);
+        fronts(p, &on, &wrong, warn);
+        for i in rooms {
+            let floor = ring(&g.items[*i].solids[0]);
+            let parts = |j: &&usize| {
+                let r = ring(&g.items[**j].solids[0]);
+                let n = r.len() as f64;
+                let sum = |f: fn(&Point2) -> Mm| r.iter().map(f).sum::<Mm>() / n;
+                *j != i && inside(Point2::new(sum(|q| q.x), sum(|q| q.y)), &floor)
+            };
+            // a flat with rooms in it is looked at room by room
+            let whole = rooms.iter().find(parts).is_none();
+            ways(p, &on, *i, &floor, whole, warn);
+        }
+    }
+}
+
+fn level(p: &Project, g: &Geometry, name: &str, z: Mm, pieces: Vec<Stands>) -> Level {
+    let mut on = Level {
+        z,
+        built: Vec::new(),
+        stairs: Vec::new(),
+        holes: Vec::new(),
+        pieces,
+    };
+    let stops = |s: &&Prism| s.z0 < z + HEAD && s.z1 > z + FOOT;
+    let here = || {
+        p.elements
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.level == name)
+    };
+    let mut walls = BTreeMap::new();
+    for (i, e) in here() {
+        let solids = g.items[i].solids.iter().filter(stops);
+        match &e.data {
+            ElementData::Column(_) => {
+                on.built.extend(solids.map(|s| Body {
+                    of: i,
+                    ring: ring(s),
+                }));
+            }
+            ElementData::Stair(_) => {
+                on.stairs.extend(solids.map(|s| Body {
+                    of: i,
+                    ring: ring(s),
+                }));
+            }
+            ElementData::Wall(w) => {
+                let Some(line) = p.wall_track(&w.path) else {
+                    continue;
+                };
+                walls.insert(e.name.as_str(), (line, crate::width(p, i) / 2.0));
+                let along = |r: &[Point2]| {
+                    let u = r.iter().map(|q| line.local(*q).0);
+                    u.fold((Mm::MAX, Mm::MIN), |(a, b), x| (a.min(x), b.max(x)))
+                };
+                let open = |s: &&Prism| s.z0 <= z + 300.0 && s.z1 >= z + HEAD;
+                let mut gaps: Vec<(Mm, Mm)> = (g.items[i].voids.iter().filter(open))
+                    .map(|s| along(&ring(s)))
+                    .collect();
+                gaps.sort_by(|a, b| a.0.total_cmp(&b.0));
+                let half = crate::width(p, i) / 2.0;
+                for s in solids {
+                    let (mut from, end) = along(&ring(s));
+                    for (a, b) in gaps.iter().chain([&(end, end)]) {
+                        if a - from > 1.0 {
+                            // a round wall in steps
+                            let n = match line.arc.is_some() {
+                                true => ((a - from) / 300.0).ceil().max(1.0) as usize,
+                                false => 1,
+                            };
+                            let at = |k: usize, v: Mm| {
+                                line.at(from + (a - from) * k as f64 / n as f64, v).0
+                            };
+                            for k in 0..n {
+                                on.built.push(Body {
+                                    of: i,
+                                    ring: vec![
+                                        at(k, -half),
+                                        at(k + 1, -half),
+                                        at(k + 1, half),
+                                        at(k, half),
+                                    ],
+                                });
+                            }
+                        }
+                        from = from.max(*b);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    for (i, e) in here() {
+        let (host, window) = match &e.data {
+            ElementData::Door(d) => (&d.wall, false),
+            ElementData::Window(w) => (&w.wall, true),
+            ElementData::Opening(o) => match &o.host {
+                OpeningHost::Wall { wall, .. } => (wall, false),
+                OpeningHost::Slab { .. } => continue,
+            },
+            _ => continue,
+        };
+        let (Some((line, half)), Some(s)) = (walls.get(host.as_str()), g.items[i].solids.first())
+        else {
+            continue;
+        };
+        let way = !window && s.z0 <= z + 300.0 && s.z1 >= z + HEAD;
+        if !way && !window {
+            continue;
+        }
+        let ring = ring(s);
+        let u = ring.iter().map(|q| line.local(*q).0);
+        let (a, b) = u.fold((Mm::MAX, Mm::MIN), |(a, b), x| (a.min(x), b.max(x)));
+        let middle = line.at((a + b) / 2.0, 0.0).0;
+        let next = line.at((a + b) / 2.0, 1.0).0;
+        on.holes.push(Hole {
+            of: i,
+            ring,
+            middle,
+            across: Point2::new(next.x - middle.x, next.y - middle.y),
+            half: *half,
+            way,
+        });
+    }
+    on
+}
+
+/// W0541: pieces in something, or beyond their room; and which these are.
+fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> {
+    let mut wrong = Vec::new();
+    let id = |i: usize| p.elements[i].id();
+    for (k, x) in on.pieces.iter().enumerate() {
+        let (w, d) = (x.frame.width / 2.0 - SKIN, x.frame.depth - SKIN);
+        let core = rect(&x.frame, (-w, w), (SKIN, d));
+        let me = extent(&core);
+        let hits = |r: &[Point2]| near(&me, &extent(r)) && overlap(&core, r);
+        let body = &g.items[x.at].solids[0];
+        let tall = |of: usize| {
+            let solids = &g.items[of].solids;
+            solids
+                .iter()
+                .any(|s| s.z0 < body.z1 - SKIN && s.z1 > on.z + SKIN)
+        };
+        let before = wrong.len();
+        let built = on.built.iter().chain(&on.stairs);
+        // what is under a flight may stand there if it is low
+        let hit = built.filter(|b| tall(b.of) && hits(&b.ring)).map(|b| b.of);
+        let mut hit: Vec<usize> = hit.collect();
+        hit.dedup();
+        if let Some(of) = hit.first() {
+            wrong.push(x.at);
+            let msg = format!("{} stands in {}", id(x.at), id(*of));
+            let hint =
+                "`from <side> <mm>` moves it along its wall, `gap <mm>` off it; or a smaller type";
+            warn(x.at, "W0541", msg, hint);
+        }
+        if x.shape == "rug" {
+            continue;
+        }
+        for y in on.pieces[..k].iter().filter(|y| y.shape != "rug") {
+            if hits(&y.ring) {
+                wrong.extend([x.at, y.at]);
+                let msg = format!("{} stands in {}", id(x.at), id(y.at));
+                let hint = "put one of them by another wall, or place it by the other (`beside`, `before`)";
+                warn(x.at, "W0541", msg, hint);
+            }
+        }
+        let ElementData::Piece(piece) = &p.elements[x.at].data else {
+            continue;
+        };
+        let level = &p.elements[x.at].level;
+        let room = p
+            .elements
+            .iter()
+            .position(|e| e.kind() == Kind::Space && e.level == *level && e.name == piece.room);
+        let floor = room.and_then(|r| g.items[r].solids.first()).map(ring);
+        if wrong.len() == before && floor.is_some_and(|f| core.iter().any(|q| !inside(*q, &f))) {
+            let msg = format!("{} reaches out of {}", id(x.at), piece.room);
+            warn(
+                x.at,
+                "W0541",
+                msg,
+                "a smaller type, or another wall; what goes by it moves with it",
+            );
+        }
+    }
+    wrong
+}
+
+/// W0542: doors that hit something.
+fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
+    for h in &on.holes {
+        let ElementData::Door(door) = &p.elements[h.of].data else {
+            continue;
+        };
+        let leaf = leaves(&p.types, door, &g.items[h.of]);
+        for l in leaf {
+            let sweep = l.sweep(20.0);
+            let me = extent(&sweep);
+            let columns = on
+                .built
+                .iter()
+                .filter(|b| p.elements[b.of].kind() == Kind::Column);
+            let columns = columns.map(|b| (b.of, &b.ring));
+            let pieces = on.pieces.iter().filter(|x| x.shape != "rug");
+            let mut all = columns.chain(pieces.map(|x| (x.at, &x.ring)));
+            let hit = all.find(|(_, r)| near(&me, &extent(r)) && overlap(&sweep, r));
+            if let Some((of, _)) = hit {
+                let id = |i: usize| p.elements[i].id();
+                let msg = format!("{} opens against {}", id(h.of), id(of));
+                let hint = "move the door (`at <mm>`) or what stands in its way";
+                // the piece is what one moves, if it is one
+                let at = match p.elements[of].kind() {
+                    Kind::Piece => of,
+                    _ => h.of,
+                };
+                warn(at, "W0542", msg, hint);
+                break;
+            }
+        }
+    }
+}
+
+/// W0544: no room to use a piece.
+fn fronts(p: &Project, on: &Level, wrong: &[usize], warn: &mut Warn) {
+    // what stands in something is told once
+    for x in on.pieces.iter().filter(|x| !wrong.contains(&x.at)) {
+        let ElementData::Piece(piece) = &p.elements[x.at].data else {
+            continue;
+        };
+        let rule = |of: &dyn Fn(&[String]) -> bool| {
+            let mut all = p.rules.iter().filter(|r| r.kind == Kind::Piece);
+            all.find(|r| of(&r.types)).and_then(|r| r.min)
+        };
+        let named = rule(&|t| t.contains(&piece.piece_type))
+            .or_else(|| rule(&|t| t.iter().any(|t| t == x.shape)));
+        let usual = front(x.shape);
+        let all = || rule(&|t| t.is_empty()).filter(|_| usual > 0.0);
+        let need = named.or_else(all).unwrap_or(usual);
+        // a chair is pulled out from what it stands at
+        let chair = x.shape == "chair";
+        let sits = matches!(
+            piece.place,
+            PiecePlace::Before { .. } | PiecePlace::Beside { .. } | PiecePlace::Around { .. }
+        );
+        if need <= SKIN || chair && !sits {
+            continue;
+        }
+        let w = (x.frame.width / 2.0 - 50.0).max(20.0);
+        // one gets into a bath anywhere along it; the others are used over their whole width
+        let part = if x.shape == "bath" {
+            (WALK / 2.0).min(w)
+        } else {
+            w
+        };
+        let n = ((w - part) / 50.0).ceil() as usize;
+        let strip = |k: usize, l: Mm| {
+            let mid = (part - w) + (w - part) * 2.0 * k as f64 / n.max(1) as f64;
+            let across = (mid - part, mid + part);
+            match chair {
+                true => rect(&x.frame, across, (-l, -SKIN)),
+                false => rect(&x.frame, across, (x.frame.depth + SKIN, x.frame.depth + l)),
+            }
+        };
+        let me = extent(&[strip(0, need), strip(n, need)].concat());
+        let built = on.built.iter().map(|b| (b.of, &b.ring));
+        let loose = |y: &&Stands| y.at != x.at && y.shape != "rug" && (chair || y.shape != "chair");
+        let pieces = on.pieces.iter().filter(loose).map(|y| (y.at, &y.ring));
+        let close: Vec<_> = built
+            .chain(pieces)
+            .filter(|(_, r)| near(&me, &extent(r)))
+            .collect();
+        let hit = |l: Mm| {
+            let at = |k: usize| {
+                let strip = strip(k, l);
+                close.iter().find(|(_, r)| overlap(&strip, r)).map(|b| b.0)
+            };
+            // what is in the way everywhere, or nothing
+            (0..=n).map(at).reduce(Option::and).flatten()
+        };
+        if hit(need - 1.0).is_none() {
+            continue;
+        }
+        let steps = (1..).map(|k| f64::from(k) * 10.0).take_while(|l| *l < need);
+        let (free, of) = steps
+            .map(|l| (l - 10.0, hit(l)))
+            .find_map(|(l, of)| Some((l, of?)))
+            .unwrap_or((need - 10.0, hit(need - 1.0).unwrap_or(x.at)));
+        let msg = format!(
+            "{} has {free:.0} mm free {} it, min {need:.0}: {} is there",
+            p.elements[x.at].id(),
+            if chair { "behind" } else { "before" },
+            p.elements[of].id()
+        );
+        let hint = format!(
+            "move one of them; your own depth: rule piece front min <mm> for {}",
+            x.shape
+        );
+        warn(x.at, "W0544", msg, &hint);
+    }
+}
+
+/// The plan of a room, with the distance of every cell from what stops one.
+struct Plan {
+    x: Mm,
+    y: Mm,
+    cell: Mm,
+    nx: usize,
+    ny: usize,
+    /// Up to half the width asked for; negative in a shut door.
+    free: Vec<Mm>,
+}
+
+impl Plan {
+    fn of(floor: &[Point2], bodies: &[&[Point2]], shut: &[&[Point2]], reach: Mm) -> Plan {
+        let e = extent(floor);
+        // a little of what is beyond its open sides
+        let m = 2.0 * reach;
+        let (w, d) = (e[2] - e[0] + 2.0 * m, e[3] - e[1] + 2.0 * m);
+        let cell = CELL.max((w * d / CELLS).sqrt());
+        let (nx, ny) = ((w / cell).ceil() as usize, (d / cell).ceil() as usize);
+        let mut r = Plan {
+            x: e[0] - m,
+            y: e[1] - m,
+            cell,
+            nx,
+            ny,
+            free: vec![reach + cell; nx * ny],
+        };
+        for b in bodies {
+            for c in r.around(b, reach) {
+                r.free[c] = r.free[c].min(beside(r.at(c), b));
+            }
+        }
+        for b in shut {
+            for c in r.around(b, 0.0) {
+                if inside(r.at(c), b) {
+                    r.free[c] = -Mm::MAX;
+                }
+            }
+        }
+        r
+    }
+
+    fn at(&self, c: usize) -> Point2 {
+        let (i, j) = (c % self.nx, c / self.nx);
+        Point2::new(
+            self.x + (i as f64 + 0.5) * self.cell,
+            self.y + (j as f64 + 0.5) * self.cell,
+        )
+    }
+
+    /// Cells in the rectangle round a ring, `m` wider on each side.
+    fn around(&self, ring: &[Point2], m: Mm) -> Vec<usize> {
+        let e = extent(ring);
+        let i = |v: Mm, o: Mm, n: usize| (((v - o) / self.cell).max(0.0) as usize).min(n);
+        let (i0, i1) = (
+            i(e[0] - m, self.x, self.nx),
+            i(e[2] + m + self.cell, self.x, self.nx),
+        );
+        let (j0, j1) = (
+            i(e[1] - m, self.y, self.ny),
+            i(e[3] + m + self.cell, self.y, self.ny),
+        );
+        (j0..j1)
+            .flat_map(|j| (i0..i1).map(move |i| j * self.nx + i))
+            .collect()
+    }
+
+    /// Which cells hang together for someone `w` wide: numbers from 1.
+    fn parts(&self, w: Mm) -> Vec<u32> {
+        let ok = |c: usize| self.free[c] >= w / 2.0 - self.cell / 2.0 && self.free[c] > 0.0;
+        let mut of = vec![0; self.free.len()];
+        let (mut n, mut todo) = (0, VecDeque::new());
+        for s in 0..of.len() {
+            if of[s] != 0 || !ok(s) {
+                continue;
+            }
+            n += 1;
+            of[s] = n;
+            todo.push_back(s);
+            while let Some(c) = todo.pop_front() {
+                let (i, j) = (c % self.nx, c / self.nx);
+                let next = [
+                    (i > 0).then(|| c - 1),
+                    (i + 1 < self.nx).then(|| c + 1),
+                    (j > 0).then(|| c - self.nx),
+                    (j + 1 < self.ny).then(|| c + self.nx),
+                ];
+                for t in next.into_iter().flatten() {
+                    if of[t] == 0 && ok(t) {
+                        of[t] = n;
+                        todo.push_back(t);
+                    }
+                }
+            }
+        }
+        of
+    }
+}
+
+/// Where one wants to get to: a place in front of it, or all round a piece.
+struct Goal {
+    of: usize,
+    door: bool,
+    ring: Vec<Point2>,
+    /// How far from it one may stand, over half the width of the way.
+    arm: Mm,
+}
+
+impl Goal {
+    /// The parts of the plan it is reached from.
+    fn from(&self, plan: &Plan, parts: &[u32], floor: &[Point2], w: Mm) -> Vec<u32> {
+        let far = self.arm + w / 2.0;
+        let cells = plan.around(&self.ring, far).into_iter();
+        let mut out: Vec<u32> = cells
+            .filter(|c| parts[*c] != 0)
+            .filter(|c| beside(plan.at(*c), &self.ring) <= far && inside(plan.at(*c), floor))
+            .map(|c| parts[c])
+            .collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+}
+
+/// W0543: ways in a room between its doors, its pieces and its windows.
+fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, warn: &mut Warn) {
+    let e = &p.elements[room];
+    let ElementData::Space(space) = &e.data else {
+        return;
+    };
+    let own =
+        |x: &&Stands| matches!(&p.elements[x.at].data, ElementData::Piece(y) if y.room == e.name);
+    let mine: Vec<&Stands> = on.pieces.iter().filter(own).collect();
+    let mut goals = Vec::new();
+    for h in &on.holes {
+        for s in [-1.0, 1.0] {
+            let face = go(h.middle, h.across, s * (h.half + 60.0));
+            if inside(face, floor) && !inside(go(h.middle, h.across, -s * (h.half + 60.0)), floor) {
+                let across = Point2::new(-h.across.y, h.across.x);
+                let at = go(h.middle, h.across, s * h.half);
+                goals.push(Goal {
+                    of: h.of,
+                    door: h.way,
+                    ring: vec![go(at, across, -100.0), go(at, across, 100.0)],
+                    arm: if h.way { 300.0 } else { ARM },
+                });
+            }
+        }
+    }
+    let doors = goals.iter().filter(|g| g.door).count();
+    if mine.is_empty() && (doors < 2 || !whole) {
+        return;
+    }
+    goals.retain(|g| g.door || !mine.is_empty());
+    for x in &mine {
+        let w = x.frame.width / 2.0;
+        let d = x.frame.depth;
+        // one opens these from the front; to the others one may come from any side
+        let ring = match x.shape {
+            "rug" | "coffee-table" | "nightstand" => continue,
+            "kitchen" | "wardrobe" | "shelf" | "lowboard" | "toilet" | "basin" | "shower" => {
+                vec![x.frame.at(-w, d), x.frame.at(w, d)]
+            }
+            _ => x.ring.clone(),
+        };
+        goals.push(Goal {
+            of: x.at,
+            door: false,
+            ring,
+            arm: 150.0,
+        });
+    }
+    let usual = match space.usage.as_str() {
+        "corridor" | "hallway" => CORRIDOR,
+        _ => WALK,
+    };
+    let need = p.services.passage(&space.usage).unwrap_or(usual);
+    // everything near enough to stand in a way
+    let mut zone = extent(floor);
+    for (k, v) in zone.iter_mut().enumerate() {
+        *v += if k < 2 { -2.0 * need } else { 2.0 * need };
+    }
+    let close = |r: &[Point2]| near(&zone, &extent(r));
+    let built = on.built.iter().filter(|b| close(&b.ring));
+    let pieces = on
+        .pieces
+        .iter()
+        .filter(|x| x.shape != "rug" && close(&x.ring));
+    let bodies: Vec<(usize, &[Point2])> = built
+        .map(|b| (b.of, b.ring.as_slice()))
+        .chain(pieces.map(|x| (x.at, x.ring.as_slice())))
+        .collect();
+    let ways = on.holes.iter().filter(|h| h.way && close(&h.ring));
+    let shut: Vec<&[Point2]> = ways.map(|h| h.ring.as_slice()).collect();
+    let plan = |without: Option<usize>| {
+        let left = bodies.iter().filter(|b| Some(b.0) != without);
+        let left: Vec<&[Point2]> = left.map(|b| b.1).collect();
+        Plan::of(floor, &left, &shut, need / 2.0)
+    };
+    let full = plan(None);
+    let reached = |plan: &Plan, w: Mm| {
+        let parts = plan.parts(w);
+        let from = goals.iter().map(|g| g.from(plan, &parts, floor, w));
+        from.collect::<Vec<Vec<u32>>>()
+    };
+    let at_need = reached(&full, need);
+    // most doors, then most of the rest: that is where people are
+    let mut votes: BTreeMap<u32, usize> = BTreeMap::new();
+    for (g, parts) in goals.iter().zip(&at_need) {
+        for k in parts {
+            *votes.entry(*k).or_default() += if g.door { 1000 } else { 1 };
+        }
+    }
+    let best = votes
+        .iter()
+        .max_by_key(|(k, n)| (**n, std::cmp::Reverse(**k)));
+    let main = best.map_or(0, |b| *b.0);
+    let home = at_need.iter().position(|v| v.contains(&main));
+    let lost: Vec<usize> = (0..goals.len())
+        .filter(|i| !at_need[*i].contains(&main))
+        .collect();
+    if lost.is_empty() {
+        return;
+    }
+    let meets = |r: &[Vec<u32>], i: usize| match home {
+        Some(h) => r[i].iter().any(|k| r[h].contains(k)),
+        None => !r[i].is_empty(),
+    };
+    // the widest that gets through to each
+    let steps = ((need - SLIT) / 50.0).floor() as usize;
+    let tries: Vec<(Mm, Vec<Vec<u32>>)> = (1..=steps)
+        .map(|k| need - 50.0 * k as f64)
+        .map(|w| (w, reached(&full, w)))
+        .collect();
+    let mut loose: Vec<usize> = bodies.iter().map(|b| b.0).collect();
+    loose.retain(|i| p.elements[*i].kind() != Kind::Wall);
+    loose.dedup();
+    let without: Vec<(usize, Vec<Vec<u32>>)> = loose
+        .into_iter()
+        .map(|i| (i, reached(&plan(Some(i)), need)))
+        .collect();
+    // one line for each thing that narrows the way
+    let mut found: BTreeMap<(Option<usize>, u32), Vec<usize>> = BTreeMap::new();
+    for i in lost {
+        let width = tries.iter().find(|t| meets(&t.1, i)).map(|t| t.0);
+        // doors no way connects are walls' business
+        if goals[i].door && width.is_none() {
+            continue;
+        }
+        let of = |x: &&(usize, Vec<Vec<u32>>)| x.0 != goals[i].of && meets(&x.1, i);
+        let by = without.iter().find(of).map(|x| x.0);
+        found
+            .entry((by, width.unwrap_or(0.0) as u32))
+            .or_default()
+            .push(i);
+    }
+    // what has a name first: the rest may go with it
+    let (none, named): (Vec<_>, Vec<_>) = found.into_iter().partition(|f| f.0.0.is_none());
+    for ((by, width), to) in named.into_iter().chain(none) {
+        let id = |i: usize| p.elements[i].id();
+        let first = goals[to[0]].of;
+        let more = match to.len() - 1 {
+            0 => String::new(),
+            n => format!(" and {n} more"),
+        };
+        let way = match width {
+            0 => "is shut off".to_string(),
+            w => format!("is about {w} mm wide"),
+        };
+        let what = by.map_or(String::new(), |b| format!(" at {}", id(b)));
+        let msg = format!(
+            "the way in {} to {}{more} {way}{what}, min {need:.0}",
+            id(room),
+            id(first)
+        );
+        let hint = format!(
+            "move what stands in it, or widen the room; your own width: rule room passage min <mm> for {}",
+            space.usage
+        );
+        // where the author can do something about it
+        let at = by.filter(|b| p.elements[*b].kind() == Kind::Piece);
+        let at = at.unwrap_or(if goals[to[0]].door { room } else { first });
+        warn(at, "W0543", msg, &hint);
+    }
+}

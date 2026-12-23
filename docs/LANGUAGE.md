@@ -240,7 +240,21 @@ is one of your own: `size` is width x depth; `type piece sofa size 2600x950` cha
 They are in plans (layers A-FURN, P-FIXT), GLB, pictures, IFC and the takeoff (count), and bear and
 weigh nothing. IFC import leaves them out. Errors: E0111 no such room, E0142 no such piece before it
 in the room, or one removed that others go by; W0540 no place (no wall to that side, too many chairs):
-such a piece is counted, but not drawn or exported. Whether pieces overlap or block a door is not looked at yet.
+such a piece is counted, but not drawn or exported.
+
+`check` looks whether the rooms can be used:
+
+| Code | When | Default, and where it is from |
+| --- | --- | --- |
+| W0541 | a piece stands in a wall, a column, a stair or another piece, or reaches out of its room | pieces may touch; rugs lie under others |
+| W0542 | a door leaf opens against a piece or a column | the leaf as the plan draws it |
+| W0543 | the way through a room, between its doors and to its pieces and windows, is too narrow | corridors 900 (NKBA kitchen guidelines: walkway 36 in), else 600 (bimowl's own guess) |
+| W0544 | too little free before a piece, or behind a chair that stands at a table or desk | kitchen 900 (the same 36 in); toilet, basin, bath, shower 530 (IRC R307.1: 21 in before a toilet or lavatory); wardrobe 500 (own guess); chair 240 (NKBA: 32 in from the table edge) |
+
+`rule room passage min 1200 [for corridor]` and `rule piece front min 1070 [for kitchen]` (a shape or a
+type) replace these. They are habits of planning, not your code: look up what holds where you build.
+Rooms without furniture are looked at only for the way between their doors. Not looked at: doors that hit
+each other or a wall, a door over a stair well, how comfortable a room is.
 
 ## Templates and overrides
 ```
@@ -437,7 +451,7 @@ column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a s
 than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
-W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
+W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing).
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and

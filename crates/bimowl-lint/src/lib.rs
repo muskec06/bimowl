@@ -29,6 +29,7 @@
 //! - W0536 to W0538 columns, beams, walls and the ground that do not fit (`fit`)
 //! - W0539 room that cannot be entered (`access`)
 //! - W0540 piece of furniture that has no place in its room
+//! - W0541 to W0544 rooms that cannot be used as they are furnished or built (`usable`)
 //!
 //! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
@@ -832,6 +833,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     shafts(p, g, &mut warn);
     fit::fit(p, g, &mut warn);
     access::access(p, g, &mut warn);
+    usable::usable(p, g, &mut warn);
     // W0507: outside the grid
     let ext = |v: &[bimowl_core::model::Axis]| {
         v.iter().fold((f64::MAX, f64::MIN), |(a, b), x| {
@@ -916,6 +918,7 @@ fn middle(s: &Prism) -> Option<Point2> {
 
 mod access;
 mod fit;
+mod usable;
 
 pub mod clash;
 pub use clash::{Clash, clashes};

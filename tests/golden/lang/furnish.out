@@ -4,6 +4,9 @@
   6:3 furnish living: SOFA3 on west as sofa, coffee-table before sofa gap 500, armchair x2 beside coffee-table
   7:3 furnish flat-1.bath, flat-2.bath: bath along north, basin on west from south 300, toilet on east
   8:3 furnish kitchen: table centre look east, chair x6 around table, shelf beside table north
+18:1 rule room passage min 900
+19:1 rule room passage min 1200 for corridor, hall
+21:1 rule piece front min 1070 for kitchen, HOCKER
 --- diagnostics
 furnish.bimowl:3:31 error E0017 type piece HOCKER needs `shape`
   hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug
@@ -26,3 +29,7 @@ furnish.bimowl:15:24 error E0011 x2 does not go with this place
 furnish.bimowl:16:42 error E0011 expected the distance from that end, found end of line
 furnish.bimowl:17:32 error E0011 expected `,`, `gap`, `as` or the end of the line, found "big"
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
+furnish.bimowl:20:19 error E0011 expected `min`, found "max"
+  hint: rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor], rule room passage min 900 [for corridor]
+furnish.bimowl:22:12 error E0011 expected `front`, found "back"
+  hint: rule piece front min 900 [for kitchen]

@@ -97,6 +97,8 @@ pub struct Services {
     pub reach: Vec<(Vec<String>, Mm)>,
     /// `rule room height min` lines: uses (empty: all) and the clear height.
     pub height: Vec<(Vec<String>, Mm)>,
+    /// `rule room passage min` lines: uses (empty: all) and the free width to walk.
+    pub passage: Vec<(Vec<String>, Mm)>,
     /// Uses a wet room must not lie over.
     pub dry: Vec<String>,
 }
@@ -121,6 +123,13 @@ impl Services {
     /// The clear height a room of this use must have, as [`Services::reach`].
     pub fn height(&self, usage: &str) -> Option<Mm> {
         limit(&self.height, usage)
+    }
+}
+
+impl Services {
+    /// The width to walk in a room of this use, as [`Services::reach`].
+    pub fn passage(&self, usage: &str) -> Option<Mm> {
+        limit(&self.passage, usage)
     }
 }
 
@@ -156,6 +165,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         Kind::Slab => &["span/thickness"],
         Kind::Ramp => &["slope", "headroom"],
         Kind::Parking => &["aisle"],
+        Kind::Piece => &["front"],
         _ => &["stress", "push"],
     }
 }

@@ -15,3 +15,8 @@ template t
   furnish living: sofa x2 on west
   furnish living: sofa on west from north
   furnish living: sofa on west big
+rule room passage min 900
+rule room passage min 1200 for corridor, hall
+rule room passage max 900
+rule piece front min 1070 for kitchen, HOCKER
+rule piece back min 300

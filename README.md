@@ -24,7 +24,7 @@ every build.
 | [house](examples/house) | 3 | 45 | 76 (1) | 16 walls, 11 windows, 7 spaces |
 | [office](examples/office) | 3 | 135 | 98 (1) | 51 beams, 24 columns, 19 walls |
 | [podium-tower](examples/podium-tower) | 16 | 1,254 | 181 (1) | 560 beams, 357 columns, 149 walls |
-| [residential-6](examples/residential-6) | 7 | 751 | 170 (4) | 145 walls, 127 beams, 90 columns |
+| [residential-6](examples/residential-6) | 7 | 757 | 171 (4) | 145 walls, 127 beams, 90 columns |
 | [tower-30](examples/tower-30) | 32 | 5,020 | 149 (1) | 2,460 beams, 1,488 columns, 518 walls |
 <!-- numbers:end -->
 
@@ -138,7 +138,7 @@ only call `./bw` (bimowl commands plus read/write). Table written by `python3 sc
 | residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 3,127 (est.) |
 | residential-sales | claude haiku (subagent) | 1 | 1/1 | 15 | 83,235 |
 | residential-sales | claude sonnet (subagent) | 1 | 1/1 | 21 | 74,750 |
-| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,846 (est.) |
+| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,874 (est.) |
 | shapes-new | claude haiku (subagent) | 2 | 0/2 | 59.5 | 136,640 |
 | shapes-new | claude sonnet (subagent) | 2 | 2/2 | 19 | 81,600 |
 | shapes-new | reference (hand-written) | 1 | 1/1 | 4 | 3,594 (est.) |

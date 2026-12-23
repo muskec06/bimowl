@@ -12,9 +12,9 @@ services.bimowl:6:11 error E0011 expected what it needs, such as water, found en
 services.bimowl:7:6 error E0011 expected a use such as bath, found end of line
   hint: needs wc, bath water, drain
 services.bimowl:8:17 error E0011 expected `max`, found "min"
-  hint: rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor]
+  hint: rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor], rule room passage min 900 [for corridor]
 services.bimowl:9:11 error E0011 expected `shaft`, found "door"
-  hint: rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor]
+  hint: rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor], rule room passage min 900 [for corridor]
 services.bimowl:10:15 error E0011 expected `not`, found "bedroom"
   hint: rule wet over not bedroom, living
 services.bimowl:11:6 error E0033 no rule for "window"
@@ -22,6 +22,6 @@ services.bimowl:11:6 error E0033 no rule for "window"
 services.bimowl:13:3 error E0022 `needs` inside a block
   hint: write it at the start of the line, not indented
 services.bimowl:16:18 error E0011 expected `min`, found "max"
-  hint: rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor]
+  hint: rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor], rule room passage min 900 [for corridor]
 services.bimowl:17:11 error E0011 expected `shaft`, found "width"
-  hint: rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor]
+  hint: rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor], rule room passage min 900 [for corridor]

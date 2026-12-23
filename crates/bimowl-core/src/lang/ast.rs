@@ -190,6 +190,11 @@ pub enum StmtKind {
         min: f64,
         uses: Vec<Name>,
     },
+    /// `rule room passage min 900 [for corridor]`
+    RoomPassage {
+        min: f64,
+        uses: Vec<Name>,
+    },
     /// `rule wet over not bedroom, living`
     WetOver {
         uses: Vec<Name>,
@@ -974,8 +979,12 @@ impl Display for StmtKind {
                 }
                 Ok(())
             }
-            StmtKind::RoomHeight { min, uses } => {
-                write!(f, "rule room height min {min}")?;
+            StmtKind::RoomHeight { min, uses } | StmtKind::RoomPassage { min, uses } => {
+                let what = match self {
+                    StmtKind::RoomHeight { .. } => "height",
+                    _ => "passage",
+                };
+                write!(f, "rule room {what} min {min}")?;
                 if !uses.is_empty() {
                     f.write_str(" for ")?;
                     list(f, uses, ", ")?;

@@ -1,0 +1,12 @@
+grid x A..B every 6000
+grid y 1..2 every 5000
+level L00 at 0 use t
+type slab S20 thickness 200 material concrete
+rule room passage min 900 for corridor
+rule room passage min 700 for corridor
+rule room passage min 700 for cellar
+rule piece front min 900 for kitchen
+rule piece front min 800 for pantry
+template t
+  slab S20 within A/1 .. B/2
+  space corridor within A/1 .. B/2

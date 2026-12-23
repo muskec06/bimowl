@@ -62,7 +62,8 @@ L00 --services` draws them. Plant rooms are spaces: `space plant within …`.
 
 ## furniture
 Pieces of furniture and sanitary ware, by room and relation. A piece is counted, drawn, exported and
-rendered; nothing checks yet that pieces keep clear of each other and of doors: look at the plan.
+rendered. `check` tells what stands in a wall, a door leaf or another piece, and ways that are too narrow
+(W0541 to W0544); your own widths: `rule room passage min 900 for corridor`, `rule piece front min 900 for kitchen`.
 ```bimowl
 building "Flat"
 grid x A B at 0 4200

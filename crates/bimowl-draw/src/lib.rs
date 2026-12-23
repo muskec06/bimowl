@@ -805,16 +805,11 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
         };
         match &p.elements[*i].data {
             ElementData::Door(door) => {
-                // one leaf, or two that meet in the middle
-                let across = p.types.door.get(&door.door_type);
-                let two = across.is_some_and(|t| t.frame.panes.0 > 1);
-                let w = (f.u.1 - f.u.0) / if two { 2.0 } else { 1.0 };
-                let back = Point2::new(-f.d.x, -f.d.y);
-                let leaves = [(f.u.0, f.d), (f.u.1, back)];
-                for (u, along) in leaves.into_iter().take(if two { 2 } else { 1 }) {
-                    let hinge = f.at(u, f.v.1);
-                    d.push("A-DOOR", Some(&id), Shape::Line(hinge, f.at(u, f.v.1 + w)));
-                    let (a0, a1) = (deg(along), deg(f.n));
+                for l in bimowl_geom::doors::leaves(&p.types, door, it) {
+                    let (hinge, w) = (l.hinge, l.width);
+                    let end = Point2::new(hinge.x + l.open.x * w, hinge.y + l.open.y * w);
+                    d.push("A-DOOR", Some(&id), Shape::Line(hinge, end));
+                    let (a0, a1) = (deg(l.shut), deg(l.open));
                     let (lo, hi) = (a0.min(a1), a0.max(a1));
                     // the short way round, also across 0 degrees
                     let (from, to) = if hi - lo > 180.0 {

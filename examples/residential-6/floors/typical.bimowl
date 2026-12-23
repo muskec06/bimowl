@@ -1,8 +1,8 @@
 # Typical floor: five flats round a corridor, stair and lift core in bay C-D.
-region core within C/2 .. D/2 inset 350x-1200          # inset < 0: grows about axis 2
-region corridor within A/2 .. core.w inset 0x-900
-region flat-1 within A/1 .. B/2 south 5100
-region flat-2 within B/1 .. C/2 south 5100
+region core within C/2+(350,-700) .. D/2+(-350,2100)
+region corridor within A/2 .. core.w+(0,1100)          # its south wall stands on axis 2
+region flat-1 within A/1 .. B/2
+region flat-2 within B/1 .. C/2
 region flat-3 within A/2 .. B/3 north 5100
 region flat-4 within B/2 .. C/3 north 5100
 region niche-1 of flat-1 north 500
@@ -20,6 +20,7 @@ template typical
   wall W25 along A, E
   wall W20 loop core
   stair width 1100 from flight.w to flight.e as stair
+  railing R11 from flight.nw to flight.ne as stair     # the landing runs beside it, from door to door
   wall W12 from corridor.sw to corridor.se height 2400 as corr-s
   wall W12 from corridor.nw to corridor.ne height 2400 as corr-n
   wall W12 along D as party.D
@@ -30,8 +31,8 @@ template typical
   door D90 in corr-n at 2500 as flat.3
   door D90 in corr-n at 8500 as flat.4
   door D90 in core.4 at 360 as core
-  opening in core.2 at 1400 size 900x2100 sill 0 as flat.5   # through the core to the door on D
-  door D90 on D between 2 and 3 at 200 as flat.5
+  opening in core.2 at 1800 size 900x2100 sill 0 as flat.5   # through the core to the door on D
+  door D90 on D between 2 and 3 at 1100 as flat.5
   # one window and one balcony door per flat bay, plain windows elsewhere
   window F15 on 1 between A and C each bay at 750
   window F15 on 1 between C and D each bay count 2
@@ -45,7 +46,7 @@ template typical
   balcony S15 on 1 between D and E at 2900 width 2700 depth 1400 railing R11
   balcony S15 on 3 between A and C each bay at 2900 width 2700 depth 1400 railing R11
   window F15 on A between 1 and 2 at 1000
-  window F15 on A between 2 and 3 at 3500
+  window F15 on A between 2 and 3 at 4400
   window F15 on E between 1 and 3 each bay
   space flat within flat-1 as flat.1
   space flat within flat-2 as flat.2

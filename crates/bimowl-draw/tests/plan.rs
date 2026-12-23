@@ -317,7 +317,7 @@ fn shafts_are_crossed_and_named_on_every_level() {
         let named = d
             .prims
             .iter()
-            .any(|x| matches!(&x.shape, Shape::Text(_, _, t) if t == "core"));
+            .any(|x| matches!(&x.shape, Shape::Text(_, _, t) if t == "stairwell"));
         assert!(named, "{l}");
         let ring = p.shafts[0].outline(&p);
         let cross = |x: &bimowl_draw::Prim| {

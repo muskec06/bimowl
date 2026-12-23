@@ -1,7 +1,7 @@
 $ bimowl check
-ok: 7 levels, 145 walls, 32 slabs, 90 columns, 127 beams, 35 openings, 89 doors, 79 windows, 73 spaces, 6 stairs, 75 railings
+ok: 7 levels, 145 walls, 32 slabs, 90 columns, 127 beams, 35 openings, 89 doors, 79 windows, 73 spaces, 6 stairs, 81 railings
 $ bimowl stats
-Residential 6: 7 levels, 751 elements, 170 source lines in 4 files, resolved in <t> ms
+Residential 6: 7 levels, 757 elements, 171 source lines in 4 files, resolved in <t> ms
   wall             145
   slab              32
   column            90
@@ -11,26 +11,26 @@ Residential 6: 7 levels, 751 elements, 170 source lines in 4 files, resolved in 
   window            79
   space             73
   stair              6
-  railing           75
-  shaft core L00..RF
+  railing           81
+  shaft stairwell L00..RF
   shaft riser-1 L00..RF for water, drain
   shaft riser-3 L00..RF for water, drain
   site: ground 816 m2, 2 streets, 2 neighbours, 4 trees
-  L00               68
-  L01..L05         135 each
+  L00               69
+  L01..L05         136 each
   RF                 8
 $ bimowl qto
-Residential 6: quantities by type, 751 elements (27 lines)
+Residential 6: quantities by type, 757 elements (27 lines)
 wall W10 x68: length 130.400 m, gross_side_area 351.600 m2, net_side_area 300.480 m2, volume 30.048 m3
 wall W12 x25: length 232.000 m, gross_side_area 621.900 m2, net_side_area 570.150 m2, volume 68.418 m3
-wall W20 x28: length 164.400 m, gross_side_area 371.800 m2, net_side_area 351.010 m2, volume 70.202 m3
+wall W20 x28: length 169.200 m, gross_side_area 387.000 m2, net_side_area 366.210 m2, volume 73.242 m3
 wall W25 x24: length 432.000 m, gross_side_area 1368.000 m2, net_side_area 1046.850 m2, volume 261.713 m3
 slab S15 x25: area 102.938 m2, perimeter 211.250 m, volume 15.441 m3
-slab S22 x7: area 1936.080 m2, perimeter 504.000 m, volume 425.938 m3
+slab S22 x7: area 1983.840 m2, perimeter 504.000 m, volume 436.445 m3
 column C40 x75: count 75, length 225.000 m, volume 36.000 m3
 column C50 x15: count 15, length 60.000 m, volume 15.000 m3
 beam B30 x127: count 127, length 762.000 m, volume 137.160 m3
-opening - x35: count 35, area 94.590 m2
+opening - x35: count 35, area 46.830 m2
 door D100 x1: count 1, area 2.200 m2
 door D180 x25: count 25, area 99.000 m2, glass_area 80.707 m2
 door D200 x2: count 2, area 9.600 m2
@@ -47,20 +47,20 @@ space living x10: area 100.147 m2, perimeter 126.600 m, volume 300.442 m3
 space lobby x1: area 144.000 m2, perimeter 48.000 m, volume 576.000 m3
 space shop x2: area 144.000 m2, perimeter 72.000 m, volume 576.000 m3
 stair - x6: count 6, length 20.400 m, risers 113
-railing R11 x75: length 132.500 m
+railing R11 x81: length 152.900 m
 $ bimowl cost --prices examples/sample.prices
-Residential 6: cost from sample.prices, 11 items, total TRY 7,031,469.00
-CONC-WALL          70.202 m3  x     4,000.00 =       280,808.00  Reinforced concrete walls
+Residential 6: cost from sample.prices, 11 items, total TRY 7,134,551.80
+CONC-WALL          73.242 m3  x     4,000.00 =       292,968.00  Reinforced concrete walls
 MAS-WALL         1046.850 m2  x       900.00 =       942,165.00  Masonry walls (one face area)
 GYP-WALL          870.630 m2  x       600.00 =       522,378.00  Gypsum board partitions
-CONC-SLAB         441.390 m3  x     3,800.00 =     1,677,282.00  Reinforced concrete slabs
+CONC-SLAB         451.896 m3  x     3,800.00 =     1,717,204.80  Reinforced concrete slabs
 CONC-COL           51.000 m3  x     4,200.00 =       214,200.00  Reinforced concrete columns
 CONC-BEAM         137.160 m3  x     4,100.00 =       562,356.00  Reinforced concrete beams
 DOOR               89.000 pcs x     5,000.00 =       445,000.00  Doors, supply and fit
 WINDOW            210.350 m2  x     3,500.00 =       736,225.00  Windows, supply and fit
 STAIR               6.000 pcs x    60,000.00 =       360,000.00  Stair flight, concrete
 SCREED           1371.150 m2  x       700.00 =       959,805.00  Floor screed and finish
-RAILING           132.500 m   x     2,500.00 =       331,250.00  Steel railings
+RAILING           152.900 m   x     2,500.00 =       382,250.00  Steel railings
 examples/sample.prices:25:1 warning W0202 map CURTAIN wall matches no element
 examples/sample.prices:31:1 warning W0202 map RAMP ramp matches no element
 examples/sample.prices:34:1 warning W0202 map DUCT duct matches no element

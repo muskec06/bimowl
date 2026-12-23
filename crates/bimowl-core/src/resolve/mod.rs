@@ -394,6 +394,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Needs { .. }
                 | StmtKind::RoomShaft { .. }
                 | StmtKind::RoomHeight { .. }
+                | StmtKind::RoomPassage { .. }
                 | StmtKind::WetOver { .. }
                 | StmtKind::Load { .. }
                 | StmtKind::Rule { .. }
@@ -1028,6 +1029,10 @@ impl<'a> Ctx<'a> {
             let known: Vec<String> = match kind {
                 Kind::Beam => t.beam.keys().cloned().collect(),
                 Kind::Slab => t.slab.keys().cloned().collect(),
+                Kind::Piece => {
+                    let usual = crate::model::PIECES.iter().map(|x| x.0.to_string());
+                    t.pieces.keys().cloned().chain(usual).collect()
+                }
                 _ => t.column.keys().cloned().collect(),
             };
             for n in types.iter().filter(|n| !known.contains(&n.text)) {
@@ -1109,6 +1114,18 @@ impl<'a> Ctx<'a> {
                         self.error(at(s.span), "E0102", msg, twice);
                     }
                     out.height.push((of, *min));
+                    uses
+                }
+                StmtKind::RoomPassage { min, uses } => {
+                    let of = text(uses);
+                    let same = |r: &(Vec<String>, Mm)| {
+                        r.0.is_empty() && of.is_empty() || r.0.iter().any(|m| of.contains(m))
+                    };
+                    if out.passage.iter().any(same) {
+                        let msg = "a second rule for the same passage";
+                        self.error(at(s.span), "E0102", msg, twice);
+                    }
+                    out.passage.push((of, *min));
                     uses
                 }
                 StmtKind::WetOver { uses } => {

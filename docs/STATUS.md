@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02d-use-checks
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-23-phase-11-phase-end.md
+**Next step:** phase-12/02e-coloured-plans
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-23-phase-12-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
 ## Phases
@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-rooms-with-doors](steps/phase-12/01-rooms-with-doors.md) | done | be0cae9 |
 | [02a-mood-light](steps/phase-12/02a-mood-light.md) | done | 8d70c8b |
 | [02c-furniture](steps/phase-12/02c-furniture.md) | done | 40aa3f6 |
-| [02d-use-checks](steps/phase-12/02d-use-checks.md) | pending | |
+| [02d-use-checks](steps/phase-12/02d-use-checks.md) | done | HASHPENDING |
 | [02e-coloured-plans](steps/phase-12/02e-coloured-plans.md) | pending | |
 | [02f-room-sets](steps/phase-12/02f-room-sets.md) | pending | |
 | [02g-interior-pictures](steps/phase-12/02g-interior-pictures.md) | pending | |
@@ -53,6 +53,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
+### phase-12/02d-use-checks — done (HASHPENDING)
+- What exists: bimowl-lint/src/usable.rs (`usable`, W0541 to W0544); bimowl-geom doors.rs `leaves(types, door, item)` with `Leaf::sweep`, used by plans too; `rule room passage min`, `rule piece front min`; examples/residential-6 with its corridor beside axis 2 and a landing in the core
+- Next step will use: `furniture::frames`, plan layers A-FURN and P-FIXT, spaces and their `finish`; nothing of the checks
+- Run: `cargo test -q -p bimowl-lint rooms_can_be_used`
+- Decision: D-117 (warnings of `check`, sources of the lengths)
+- Finding: 2 findings on 5 examples and 10 fixtures, both real (columns in the corridor of residential-6, a door against a column in savoye); recorded runs 38 of 48 as before, the start of the residential evals says its narrow corridor is meant
+- Open: a door over a stair well, and doors that hit each other, are not looked at; few furnished models to measure on until 02f
+
 ### phase-12/02c-furniture — done (40aa3f6)
 - What exists: `furnish <room>: <piece> <place>` and `type piece` (core resolve/furnish.rs, `Piece`, `PiecePlace`, `PIECES`); bimowl-geom furniture.rs; plan layers A-FURN and P-FIXT; IFC furniture and sanitary terminals; count and price; `bimowl forms furniture`; tests/fixtures/flat
 - Next step will use: `furniture::frames(p, items)` gives every piece its `Frame{back,front,width,depth}` or the reason it has none; `furniture::clear(items, space)` is the room between its walls
@@ -66,14 +74,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl assets fetch && bimowl render examples/podium-tower --shot evening --draft`
 - Decision: D-115 (skies from Poly Haven, lamps only in the picture, no random seed)
 - Open: puddles only within 35 m of the camera (farther they look like a sea); all lamps are plain squares or bars until 02f; the ground is empty until 02b
-
-### phase-12/01-rooms-with-doors — done (be0cae9)
-- What exists: crates/bimowl-lint/src/access.rs (`access`, W0539, raster walk per level); doors in residential-6, tower-30, the start of the residential evals, docs/AGENT-PROMPT.md and docs/FORMS.md; 38 of 48 recorded runs pass as before
-- Next step will use: bimowl-render render.py and `shot` lines; nothing of this step
-- Run: `cargo test -q -p bimowl-lint rooms_can_be_entered`
-- Decision: D-114; interiors D-112, D-113 (planned between steps)
-- Finding: every finding looked at was real, no false alarm; the prompt card itself had shown rooms without doors
-- Open: residential-6 has columns in the middle of its corridor and no landing in its core (now in 02d); fixture guggenheim keeps one shut room; whether a stair core itself can be left is judged only through the rooms
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

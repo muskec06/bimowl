@@ -30,3 +30,6 @@ template typical
   space flat within B/2+(0,900) .. C/3 as flat.4
   space corridor within A/2+(0,-900) .. C/2+(0,900) as corridor
   space flat within D/1 .. E/3 as flat.5
+
+# This design leaves about 640 mm beside the columns in its corridor.
+rule room passage min 600 for corridor

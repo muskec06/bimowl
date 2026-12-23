@@ -1171,18 +1171,23 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
                 rule column stress max 10 [min 1] [for C40], rule ramp slope max 15";
     let (w, span) = c
-        .ident("beam, slab, column, ramp, parking, room or wet")
+        .ident("beam, slab, column, ramp, parking, piece, room or wet")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor]";
-        if c.eat_word("height") {
+        let form = "rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor], \
+                    rule room passage min 900 [for corridor]";
+        let height = c.eat_word("height");
+        if height || c.eat_word("passage") {
             c.word("min").map_err(|e| e.hint(form))?;
             let min = between(c, "min", 1.0, 100_000.0).map_err(|e| e.hint(form))?;
             let uses = match c.eat_word("for") {
                 true => c.names("a use such as corridor")?,
                 false => Vec::new(),
             };
-            return Ok(StmtKind::RoomHeight { min, uses });
+            return Ok(match height {
+                true => StmtKind::RoomHeight { min, uses },
+                false => StmtKind::RoomPassage { min, uses },
+            });
         }
         c.word("shaft").map_err(|e| e.hint(form))?;
         c.word("max").map_err(|e| e.hint(form))?;
@@ -1203,13 +1208,16 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         });
     }
     let kind = match Kind::parse(&w) {
-        Some(k @ (Kind::Beam | Kind::Slab | Kind::Column | Kind::Ramp | Kind::Parking)) => k,
+        Some(
+            k @ (Kind::Beam | Kind::Slab | Kind::Column | Kind::Ramp | Kind::Parking | Kind::Piece),
+        ) => k,
         _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
     };
     let form = match kind {
         Kind::Beam => "rule beam span/depth max 14 [min 5] [for B50], rule beam bending max 2.4",
         Kind::Ramp => "rule ramp slope max 15, rule ramp headroom min 2100",
         Kind::Parking => "rule parking aisle min 5000",
+        Kind::Piece => "rule piece front min 900 [for kitchen]",
         _ => form,
     };
     let known = rule_measures(kind);
@@ -1223,7 +1231,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     }
     // heights are in mm
     let most = match measure {
-        "headroom" | "aisle" => 10_000.0,
+        "headroom" | "aisle" | "front" => 10_000.0,
         _ => 1000.0,
     };
     let (mut max, mut min, mut types) = (None, None, Vec::new());
