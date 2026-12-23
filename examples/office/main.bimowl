@@ -41,7 +41,7 @@ template ground
   column C35 at */*
   beam B30 along *
   wall P15 along 2 from B to D
-  wall P10 along 2 from B to D offset 1500 as corridor-wall
+  wall P10 along 2 from B to D offset 1500 height 3100 as corridor-wall
   wall P15 along B from 1 to 3
   wall P10 from C/2+(0,1500) to C/3 as wc-wall
   wall P10 from D/2+(-1100,0) to D/2+(-1100,1500) as riser-wall

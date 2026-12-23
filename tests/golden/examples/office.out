@@ -22,7 +22,7 @@ $ bimowl qto
 Office: quantities by type, 132 elements (22 lines)
 wall CW x1: length 6.165 m, gross_side_area 22.194 m2, net_side_area 18.054 m2, glass_area 13.807 m2, mullion_length 31.695 m, volume 2.708 m3
 wall EXT x8: length 109.125 m, gross_side_area 392.850 m2, net_side_area 368.550 m2, volume 121.621 m3, core_volume 73.710 m3
-wall P10 x7: length 25.425 m, gross_side_area 91.530 m2, net_side_area 83.970 m2, volume 8.397 m3, core_volume 6.298 m3
+wall P10 x7: length 25.765 m, gross_side_area 86.754 m2, net_side_area 79.194 m2, volume 7.919 m3, core_volume 5.940 m3
 wall P15 x3: length 32.700 m, gross_side_area 117.720 m2, net_side_area 110.160 m2, volume 16.524 m3, core_volume 11.016 m3
 slab FL x2: area 381.160 m2, perimeter 115.200 m, volume 106.725 m3, core_volume 83.855 m3
 slab RT x1: area 193.520 m2, perimeter 57.600 m, volume 74.505 m3, core_volume 38.704 m3

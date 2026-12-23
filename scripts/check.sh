@@ -19,6 +19,15 @@ grep -E "^test result" /tmp/bimowl-test.log \
 # README numbers come from bimowl stats (CLAUDE.md "Honest claims only")
 readme() { python3 scripts/readme-numbers.py --check || return 1; }
 
+# as the CI step "every example is clash-free"
+clash() {
+  local d bad=0
+  for d in examples/*/; do
+    "$BIMOWL" clash "$d" >/tmp/bimowl-clash.log 2>&1 || { grep C00 /tmp/bimowl-clash.log | head -5; bad=1; }
+  done
+  return $bad
+}
+
 # recorded agent runs replay and pass, README table (docs/EVALS.md)
 evals() {
   python3 scripts/eval.py --readme-check >/tmp/bimowl-evals.log 2>&1 \
@@ -105,7 +114,7 @@ glb() {
 # one whose module is not installed is skipped here and runs in the CI job ifc-validate.
 export BIMOWL=target/debug/bimowl
 out=$(mktemp -d); names=""
-for c in readme: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf lisp: dwg:ezdxf glb:; do
+for c in readme: clash: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf lisp: dwg:ezdxf glb:; do
   n=${c%%:*}; m=${c#*:}; names="$names $n"
   if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
     echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"
