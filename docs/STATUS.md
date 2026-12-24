@@ -32,7 +32,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01a-stairs-with-landings](steps/phase-13/01a-stairs-with-landings.md) | done | e36fe18 |
-| [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | done | QQK |
+| [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | done | 9aaadfa |
 | [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | pending | |
 | [03-ways-out](steps/phase-13/03-ways-out.md) | pending | |
 | [04-turned-grid](steps/phase-13/04-turned-grid.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-13/01b-stairs-in-the-examples — done (QQK)
+### phase-13/01b-stairs-in-the-examples — done (9aaadfa)
 - What exists: tower-30, podium-tower, office and house have stairs that turn; the cores of the towers have a stair well with a floor before the steps, a lobby and lift doors that open from it
 - docs/TUTORIAL.md and the card in docs/AGENT-PROMPT.md show `region` + `stair within` + `void within`
 - Goldens and hand calculations follow (the hole in the house is 3.24 x 2.00 m now)
