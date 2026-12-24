@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | done | 19e4754 |
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | done | 7bdf54d |
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | done | f1dc513 |
-| [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | done | QQB |
+| [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | done | b2da74f |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | pending | |
 | [03b-viewer](steps/phase-12/03b-viewer.md) | pending | |
 | [03c-playground](steps/phase-12/03c-playground.md) | pending | |
@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02b-mood-surroundings — done (QQB)
+### phase-12/02b-mood-surroundings — done (b2da74f)
 - What exists: render `around.rs` (`around`, `Around::json`: where blocks, trees, lamps, roads and lawns stand) and `outside.py` (`town`, `neighbour`, `tree`, `mown`, `posts`, `air`: how they look); job key `around`, `null` with `--bare` or without `site ground`; also seen through windows and in films
 - Drafts 640x360 before → after: house garden 19 → 33 s, house evening 20 → 36, residential-6 street 31 → 26, podium-tower evening 31 → 40; at 1920x1080 residential-6 street 205 s, podium-tower evening 455 s
 - Gone: assets/models.txt and the downloaded tree; our own trees and grass need no download
