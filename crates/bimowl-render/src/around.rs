@@ -335,6 +335,9 @@ pub fn around(p: &Project, g: &Geometry, cameras: &[&Camera], inside: bool) -> O
             Profile::Circle { .. } => None,
         });
         lawns.push((top, plot.clone(), cut.flatten().collect()));
+        for b in bodies.iter().filter(|b| b.name.starts_with("court.")) {
+            lawns.push((top, outer(b).to_vec(), Vec::new()));
+        }
         let land = named(site::AROUND).next().map_or(top, |b| b.solid.z1);
         let gone = [vec![plot.clone()], streets, solid].concat();
         lawns.push((land, wider(&plot, 60_000.0), gone));

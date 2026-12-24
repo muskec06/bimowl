@@ -41,10 +41,12 @@ fn briefs_match_golden() {
 fn example_briefs_parse_clean() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
     for ex in [
+        "courtyard",
         "house",
         "office",
         "podium-tower",
         "residential-6",
+        "round-tower",
         "tower-30",
     ] {
         let src = fs::read_to_string(root.join(ex).join("brief.req")).unwrap();

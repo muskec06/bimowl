@@ -23,8 +23,10 @@ every build.
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 76 (1) | 16 walls, 11 windows, 7 spaces |
 | [office](examples/office) | 3 | 135 | 98 (1) | 51 beams, 24 columns, 19 walls |
-| [podium-tower](examples/podium-tower) | 16 | 1,254 | 181 (1) | 560 beams, 357 columns, 149 walls |
 | [residential-6](examples/residential-6) | 7 | 757 | 171 (4) | 145 walls, 127 beams, 90 columns |
+| [courtyard](examples/courtyard) | 6 | 1,684 | 272 (1) | 570 beams, 340 columns, 266 windows |
+| [podium-tower](examples/podium-tower) | 16 | 1,254 | 181 (1) | 560 beams, 357 columns, 149 walls |
+| [round-tower](examples/round-tower) | 21 | 751 | 118 (1) | 280 columns, 200 walls, 82 doors |
 | [tower-30](examples/tower-30) | 32 | 5,020 | 149 (1) | 2,460 beams, 1,488 columns, 518 walls |
 <!-- numbers:end -->
 

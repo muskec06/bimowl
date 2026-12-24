@@ -5,9 +5,19 @@
     "shots": ["evening", "corner"], "plan": "L03"
   },
   {
+    "name": "courtyard", "title": "Courtyard block", "model": "examples/courtyard",
+    "about": "After the old han: shops under arcades, a floor of offices and three floors of flats, reached from galleries around a garden. Four flats a floor are laid out, the others are areas.",
+    "shots": ["over", "corner", "gallery"], "plan": "L03"
+  },
+  {
+    "name": "round-tower", "title": "Round tower", "model": "examples/round-tower",
+    "about": "Twelve columns in a circle; the bronze panels move on by one with each storey. Parking below the square, a lounge with a terrace on top.",
+    "shots": ["evening", "square"], "plan": "L05"
+  },
+  {
     "name": "museum", "title": "After the Guggenheim Museum, New York", "model": "tests/fixtures/guggenheim",
     "about": "Written by an agent from memory to find out what the language cannot say; no survey of the real building. The outer wall of the ramp stands upright where the real one leans out. Most of the clashes below are where the ramp runs through its walls and the tower.",
-    "shots": ["fifth"], "plan": "L03"
+    "shots": ["fifth", "over"], "plan": "L03"
   },
   {
     "name": "villa", "title": "After the Villa Savoye, Poissy", "model": "gallery/villa",

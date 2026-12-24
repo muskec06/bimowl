@@ -1,0 +1,11 @@
+# What the round tower was designed for; `bimowl test examples/round-tower`.
+brief "Round tower"
+prices "../sample.prices"
+require levels >= 18
+require height <= 75 m
+require parking >= 75
+require space type lounge area >= 300 m2
+require space type office area >= 8000 m2
+require level B2..L16 count stair >= 1
+require structure warnings = 0        # load path and pre-sizing
+require cost <= 90000000

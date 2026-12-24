@@ -211,6 +211,8 @@ fn labels_do_not_collide() {
         "house",
         "residential-6",
         "podium-tower",
+        "round-tower",
+        "courtyard",
         "tower-30",
         "../tests/fixtures/ramp",
         "../tests/fixtures/round",

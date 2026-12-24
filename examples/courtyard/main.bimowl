@@ -1,0 +1,272 @@
+# A block around a garden, after the old han: shops under arcades, a floor of offices, three floors of flats,
+# all reached from galleries around the court. The corners are cut, two stairs stand opposite each other.
+building "Courtyard block"
+let bay = 6000
+let g = 2000                        # the galleries
+grid x A..I every bay
+grid y 1..9 every bay
+
+level L00 at 0 use ground
+level L01 at 4500 use offices
+levels L02..L04 from 8100 step 3200 use flats
+level RF at 17700 use roof
+
+type wall   BR  layers brick 110, wool 80, masonry 190, plaster 15
+type wall   SH  thickness 150 material glass mullion 60 every 1500
+type wall   W20 thickness 200 material concrete
+type wall   P20 thickness 200 material masonry look plaster
+type wall   P10 thickness 100 material gypsum
+type wall   PAR layers brick 110, concrete 150
+type wall   GAL layers plaster 15, masonry 190, plaster 15 look plaster
+type slab   GRN layers grass 120, membrane 10, concrete 250 density 2300
+type slab   S25 thickness 250 material concrete
+type column C50 section 500x500 material concrete
+type column C55 section 550x550 material concrete
+type beam   B40 section 400x500 material concrete
+type beam   B60 section 400x600 material concrete
+type door   D90 size 900x2100
+type door   D180 size 1800x2400 infill glass panes 2x1 material wood
+type window F18 size 1800x1700 sill 700 frame 70 panes 2x1 material wood
+type window F24 size 2400x2200 sill 500 frame 70 panes 3x1 material wood
+type window F12 size 1200x1500 sill 900 frame 70 material wood
+type railing R11 height 1100 infill bars material steel
+
+region core-s within E/1 .. F/3 south 10000
+region core-n within D/7 .. E/9 north 10000
+region stair-s of core-s east 3000
+region flight-s of stair-s inset 300x1400
+region stair-n of core-n west 3000
+region flight-n of stair-n inset 300x1400
+shaft stairs-s within flight-s levels L00..L04
+shaft stairs-n within flight-n levels L00..L04
+
+# Four flats of the west wing are laid out: 6 m wide, living and sleeping to the street.
+region w1 within A/3 .. C/4 west 10000
+region w2 within A/4 .. C/5 west 10000
+region w3 within A/5 .. C/6 west 10000
+region w4 within A/6 .. C/7 west 10000
+
+template ground
+  wall SH along 1, 9 from B to H
+  wall SH along A, I from 2 to 8
+  wall SH from A/2 to B/1 as cut-sw
+  wall SH from H/1 to I/2 as cut-se
+  wall SH from I/8 to H/9 as cut-ne
+  wall SH from B/9 to A/8 as cut-nw
+  wall SH loop C/3+(-g,-g) G/3+(g,-g) G/7+(g,g) C/7+(-g,g) height 4000 as inner
+  door D180 on 1 between C and G at 700 each bay
+  door D180 on 9 between C and G at 3500 each bay
+  door D180 on A between 3 and 7 at 700 each bay
+  door D180 on I between 3 and 7 at 3500 each bay
+  door D180 in cut-sw as sw
+  door D180 in cut-se as se
+  door D180 in cut-ne as ne
+  door D180 in cut-nw as nw
+  space shop outline B/1 C/1 C/3+(0,-g) C/3+(-g,-g) C/3+(-g,0) A/3 A/2 as sw
+  space shop outline G/1 H/1 I/2 I/3 G/3+(g,0) G/3+(g,-g) G/3+(0,-g) as se
+  space shop outline I/7 I/8 H/9 G/9 G/7+(0,g) G/7+(g,g) G/7+(g,0) as ne
+  space shop outline A/7 C/7+(-g,0) C/7+(-g,g) C/7+(0,g) C/9 B/9 A/8 as nw
+  space shop within C/1 .. E/3+(0,-g) as s1
+  space shop within F/1 .. G/3+(0,-g) as s2
+  space shop within C/7+(0,g) .. D/9 as n1
+  space shop within E/7+(0,g) .. G/9 as n2
+  space shop within A/3 .. C/7+(-g,0) as west
+  space shop within G/3+(g,0) .. I/7 as east
+
+template offices
+  wall SH loop C/3+(-g,-g) G/3+(g,-g) G/7+(g,g) C/7+(-g,g) height 3100 as inner
+  door D180 in inner.1 at 5000 as so-w
+  door D180 in inner.1 at 21000 as so-e
+  door D180 in inner.2 at 13000 as ea
+  door D180 in inner.3 at 5000 as no-e
+  door D180 in inner.3 at 21000 as no-w
+  door D180 in inner.4 at 13000 as we
+  window F24 on 1 between B and H each bay count 2
+  window F24 on 9 between B and H each bay count 2
+  window F24 on A between 2 and 8 each bay count 2
+  window F24 on I between 2 and 8 each bay count 2
+  space office outline B/1 C/1 C/3+(0,-g) C/3+(-g,-g) C/3+(-g,0) A/3 A/2 as sw
+  space office outline G/1 H/1 I/2 I/3 G/3+(g,0) G/3+(g,-g) G/3+(0,-g) as se
+  space office outline I/7 I/8 H/9 G/9 G/7+(0,g) G/7+(g,g) G/7+(g,0) as ne
+  space office outline A/7 C/7+(-g,0) C/7+(-g,g) C/7+(0,g) C/9 B/9 A/8 as nw
+  space office within C/1 .. E/3+(0,-g) as s1
+  space office within F/1 .. G/3+(0,-g) as s2
+  space office within C/7+(0,g) .. D/9 as n1
+  space office within E/7+(0,g) .. G/9 as n2
+  space office within A/3 .. C/7+(-g,0) as west
+  space office within G/3+(g,0) .. I/7 as east
+
+template flats
+  wall GAL loop C/3+(-g,-g) G/3+(g,-g) G/7+(g,g) C/7+(-g,g) height 2700 as inner
+  wall P20 from C/1 to C/3+(0,-g) as party-s.C
+  wall P20 from D/1 to D/3+(0,-g) as party-s.D
+  wall P20 from G/1 to G/3+(0,-g) as party-s.G
+  wall P20 from C/9 to C/7+(0,g) as party-n.C
+  wall P20 from F/9 to F/7+(0,g) as party-n.F
+  wall P20 from G/9 to G/7+(0,g) as party-n.G
+  wall P20 from A/3 to C/3+(-g,0) as party-w.3
+  wall P20 from A/4 to C/4+(-g,0) as party-w.4
+  wall P20 from A/5 to C/5+(-g,0) as party-w.5
+  wall P20 from A/6 to C/6+(-g,0) as party-w.6
+  wall P20 from A/7 to C/7+(-g,0) as party-w.7
+  wall P20 from I/3 to G/3+(g,0) as party-e.3
+  wall P20 from I/4 to G/4+(g,0) as party-e.4
+  wall P20 from I/5 to G/5+(g,0) as party-e.5
+  wall P20 from I/6 to G/6+(g,0) as party-e.6
+  wall P20 from I/7 to G/7+(g,0) as party-e.7
+  window F18 on 1 between B and H each bay count 2
+  window F18 on 9 between B and H each bay count 2
+  window F18 on A between 2 and 8 each bay count 2
+  window F18 on I between 2 and 8 each bay count 2
+  door D90 in inner.1 at 500 as d1.1
+  door D90 in inner.1 at 3100 as d1.2
+  door D90 in inner.1 at 9100 as d1.3
+  door D90 in inner.1 at 21100 as d1.4
+  door D90 in inner.1 at 26600 as d1.5
+  window F12 in inner.1 at 4400 as k1.1
+  window F12 in inner.1 at 10400 as k1.2
+  window F12 in inner.1 at 22400 as k1.3
+  door D90 in inner.3 at 500 as d3.1
+  door D90 in inner.3 at 3100 as d3.2
+  door D90 in inner.3 at 9100 as d3.3
+  door D90 in inner.3 at 21100 as d3.4
+  door D90 in inner.3 at 26600 as d3.5
+  window F12 in inner.3 at 4400 as k3.1
+  window F12 in inner.3 at 10400 as k3.2
+  window F12 in inner.3 at 22400 as k3.3
+  door D90 in inner.2 at 3100 as d2.1
+  door D90 in inner.2 at 9100 as d2.2
+  door D90 in inner.2 at 15100 as d2.3
+  door D90 in inner.2 at 21100 as d2.4
+  window F12 in inner.2 at 4400 as k2.1
+  window F12 in inner.2 at 10400 as k2.2
+  window F12 in inner.2 at 16400 as k2.3
+  window F12 in inner.2 at 22400 as k2.4
+  door D90 in inner.4 at 3100 as d4.1
+  door D90 in inner.4 at 9100 as d4.2
+  door D90 in inner.4 at 15100 as d4.3
+  door D90 in inner.4 at 21100 as d4.4
+  window F12 in inner.4 at 4400 as k4.1
+  window F12 in inner.4 at 10400 as k4.2
+  window F12 in inner.4 at 16400 as k4.3
+  window F12 in inner.4 at 22400 as k4.4
+  space flat within C/1 .. D/3+(0,-g) as s1
+  space flat within D/1 .. E/3+(0,-g) as s2
+  space flat within F/1 .. G/3+(0,-g) as s3
+  space flat within C/7+(0,g) .. D/9 as n1
+  space flat within E/7+(0,g) .. F/9 as n2
+  space flat within F/7+(0,g) .. G/9 as n3
+  space flat within G/3+(g,0) .. I/4 as e1
+  space flat within G/4+(g,0) .. I/5 as e2
+  space flat within G/5+(g,0) .. I/6 as e3
+  space flat within G/6+(g,0) .. I/7 as e4
+  space flat outline B/1 C/1 C/3+(0,-g) C/3+(-g,-g) C/3+(-g,0) A/3 A/2 as sw
+  space flat outline G/1 H/1 I/2 I/3 G/3+(g,0) G/3+(g,-g) G/3+(0,-g) as se
+  space flat outline I/7 I/8 H/9 G/9 G/7+(0,g) G/7+(g,g) G/7+(g,0) as ne
+  space flat outline A/7 C/7+(-g,0) C/7+(-g,g) C/7+(0,g) C/9 B/9 A/8 as nw
+  space flat within w1
+  rooms in w1 along x wall P10: day 5600, back rest
+  rooms in w1.day along y wall P10: living rest, bedroom 2600
+  rooms in w1.back along y wall P10 height 2700: bath 1900, kitchen rest
+  door D90 between w1.kitchen and w1.bath
+  door D90 between w1.kitchen and w1.bedroom
+  opening between w1.kitchen and w1.living size 1000x2300
+  space flat within w2
+  rooms in w2 along x wall P10: day 5600, back rest
+  rooms in w2.day along y wall P10: living rest, bedroom 2600
+  rooms in w2.back along y wall P10 height 2700: bath 1900, kitchen rest
+  door D90 between w2.kitchen and w2.bath
+  door D90 between w2.kitchen and w2.bedroom
+  opening between w2.kitchen and w2.living size 1000x2300
+  space flat within w3
+  rooms in w3 along x wall P10: day 5600, back rest
+  rooms in w3.day along y wall P10: living rest, bedroom 2600
+  rooms in w3.back along y wall P10 height 2700: bath 1900, kitchen rest
+  door D90 between w3.kitchen and w3.bath
+  door D90 between w3.kitchen and w3.bedroom
+  opening between w3.kitchen and w3.living size 1000x2300
+  space flat within w4
+  rooms in w4 along x wall P10: day 5600, back rest
+  rooms in w4.day along y wall P10: living rest, bedroom 2600
+  rooms in w4.back along y wall P10 height 2700: bath 1900, kitchen rest
+  door D90 between w4.kitchen and w4.bath
+  door D90 between w4.kitchen and w4.bedroom
+  opening between w4.kitchen and w4.living size 1000x2300
+
+template roof
+  wall PAR along 1, 9 from B to H height 1100
+  wall PAR along A, I from 2 to 8 height 1100
+  wall PAR from A/2 to B/1 height 1100 as cut-sw
+  wall PAR from H/1 to I/2 height 1100 as cut-se
+  wall PAR from I/8 to H/9 height 1100 as cut-ne
+  wall PAR from B/9 to A/8 height 1100 as cut-nw
+  wall PAR loop C/3 G/3 G/7 C/7 height 1100 as court
+
+# What every floor has: the floor with cut corners and the hole of the court, the frame, the stairs.
+override L00..RF
+  slab S25 outline B/1 H/1 I/2 I/8 H/9 B/9 A/8 A/2 as plate
+  void within C/3 .. G/7 as court
+override L01..RF
+  beam B40 along 1, 9 from B to H
+  beam B40 along 2, 3, 7, 8
+  beam B40 along 4..6 from A to C
+  beam B40 along 4..6 from G to I
+  beam B40 along A, I from 2 to 8
+  beam B40 along B, C, G, H
+  beam B40 along D..F from 1 to 3
+  beam B40 along D..F from 7 to 9
+  beam B60 from A/2 to B/1 as cut-sw
+  beam B60 from H/1 to I/2 as cut-se
+  beam B60 from I/8 to H/9 as cut-ne
+  beam B60 from B/9 to A/8 as cut-nw
+override L00..L04
+  column C50 at B..H/1 A..I/2..3 A..C/4..6 G..I/4..6 A..I/7..8 B..H/9
+  wall W20 from E/1 to E/3+(0,-g) as core-s.w
+  wall W20 from F/1 to F/3+(0,-g) as core-s.e
+  wall W20 from stair-s.sw to stair-s.nw as core-s.mid
+  wall W20 from D/9 to D/7+(0,g) as core-n.w
+  wall W20 from E/9 to E/7+(0,g) as core-n.e
+  wall W20 from stair-n.ne to stair-n.se as core-n.mid
+  door D90 in core-s.mid at 200 as st-s1
+  door D90 in core-s.mid at 8800 as st-s2
+  door D90 in core-n.mid at 200 as st-n1
+  door D90 in core-n.mid at 8800 as st-n2
+  door D180 in inner.1 at 14600 as hall-s
+  door D180 in inner.3 at 14600 as hall-n
+  space hall within core-s
+  space hall within core-n
+override L00..L03
+  stair width 1200 from flight-s.s to flight-s.n as st-s
+  stair width 1200 from flight-n.n to flight-n.s as st-n
+override L01..L04
+  wall BR along 1, 9 from B to H
+  wall BR along A, I from 2 to 8
+  wall BR from A/2 to B/1 as cut-sw
+  wall BR from H/1 to I/2 as cut-se
+  wall BR from I/8 to H/9 as cut-ne
+  wall BR from B/9 to A/8 as cut-nw
+  window F24 in cut-sw count 2 as cut-sw
+  window F24 in cut-se count 2 as cut-se
+  window F24 in cut-ne count 2 as cut-ne
+  window F24 in cut-nw count 2 as cut-nw
+  railing R11 loop C/3 G/3 G/7 C/7 as court
+override L01..RF                   # no beam across the stairs: the walls beside them carry the floor
+  remove beam 2.E-F, 8.D-E
+override L00
+  replace column * with C55
+override RF
+  replace slab plate with GRN
+
+load * live 2.0 dead 2.5            # kN/m2, example values
+load office live 3.0 dead 2.0
+load shop live 5.0 dead 1.5
+site latitude 41.01 longitude 28.98 zone 3
+site ground 5000 at -150 look grass
+site street south width 14000
+site street west width 12000
+site trees south every 8000 height 7000 gap 1500
+shot corner from sw distance 30000 lens 22 sun 06-21 17:00
+shot over from sw distance 45000 eye 42000 lens 30 sun 06-21 15:00
+shot court at C/3+(1500,1500) level L00 look ne lens 18 mood dusk
+shot gallery at C/3+(-1000,2000) level L03 look ne lens 20 sun 06-21 11:00
+section S1 along E offset 1500 from 1 to 9

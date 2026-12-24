@@ -69,7 +69,14 @@ fn a_room_may_lie_in_a_flat() {
 
 #[test]
 fn examples_lint_clean() {
-    for ex in ["house", "podium-tower", "residential-6", "tower-30"] {
+    for ex in [
+        "courtyard",
+        "house",
+        "podium-tower",
+        "residential-6",
+        "round-tower",
+        "tower-30",
+    ] {
         let path = format!(
             "{}/../../examples/{ex}/main.bimowl",
             env!("CARGO_MANIFEST_DIR")
@@ -149,7 +156,14 @@ fn clashes_found_and_contacts_skipped() {
 
 #[test]
 fn examples_are_clash_free() {
-    for ex in ["house", "podium-tower", "residential-6", "tower-30"] {
+    for ex in [
+        "courtyard",
+        "house",
+        "podium-tower",
+        "residential-6",
+        "round-tower",
+        "tower-30",
+    ] {
         let path = format!(
             "{}/../../examples/{ex}/main.bimowl",
             env!("CARGO_MANIFEST_DIR")

@@ -145,7 +145,14 @@ fn foot<'a>(p: &Project, t: &'a TakeDown, id: &str) -> &'a Foot {
 
 #[test]
 fn floors_and_loads_add_up() {
-    for name in ["house", "podium-tower", "residential-6", "tower-30"] {
+    for name in [
+        "courtyard",
+        "house",
+        "podium-tower",
+        "residential-6",
+        "round-tower",
+        "tower-30",
+    ] {
         let (p, g) = example(name);
         let t = take_down(&p, &g);
         let way = path(&p, &g);

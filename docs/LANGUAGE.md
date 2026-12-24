@@ -569,7 +569,8 @@ weights come from the material word (kg/m3: concrete 2500, masonry and brick 180
 plaster 1300, glass 2500, wood 500, steel 7850, aluminium 2700, render 1800, screed 2000, stone
 2600, tile 2200, board 750, studs 40 over their layer, wool 60, eps 20, xps 35, membrane 1100,
 carpet 300), layer by layer, or `density` on a wall, slab,
-column or beam type; where a slab, beam and column overlap, all count. Floors add
+column or beam type; a panel of a curtain wall named by a look counts as glass; where a slab, beam and
+column overlap, all count. Floors add
 `load <use>|* live 3.0 dead 1.5 [on L01..L05]` in kN/m2; bimowl has no values of its own. A room
 without a line takes that of the space around it, then `*`; a line with `on` beats one without.
 Balconies and roofs take `*`. Not in it: live load on stairs and ramps, wind, earthquake, anything on the

@@ -79,6 +79,8 @@ def kernel(f, kinds):
     for kind in kinds:
         total, area = 0.0, 0.0
         for e in f.by_type(CLASSES[kind], include_subtypes=False):
+            if kind == "space" and e.PredefinedType == "PARKING":
+                continue  # rows of bays have an area only
             g = ifcopenshell.geom.create_shape(settings, e).geometry
             total += ifcopenshell.util.shape.get_volume(g)
             if kind == "slab":

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/04b-gallery-examples
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/05-docs-site
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-24-phase-12-interim-4.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -48,13 +48,22 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-viewer](steps/phase-12/03b-viewer.md) | done | 13fe0ef |
 | [03c-playground](steps/phase-12/03c-playground.md) | done | fc49bef |
 | [04a-gallery-page](steps/phase-12/04a-gallery-page.md) | done | c242624 |
-| [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | pending | |
+| [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | done | QQE |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | pending | |
 | [06-release](steps/phase-12/06-release.md) | pending | |
 | [07-packs](steps/phase-12/07-packs.md) | pending | |
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/04b-gallery-examples — done (QQE)
+- What exists: examples/courtyard (block round a garden: shops, offices, flats, galleries) and examples/round-tower (columns in a circle, bronze winding up the glass, two parking levels), both with brief, no warnings, no clashes, in every list of the tests and in the gallery
+- Repaired on the way: `site` lays ground into a court (`courts` in crates/bimowl-geom/src/site.rs, body `court.1`); render.py: what ends flush with a floor no longer shows in it, no line between haze and sky from high up (`over` of the museum is in the gallery)
+- Next step will use: docs/FORMS.md and docs/LANGUAGE.md
+- Run: `bimowl test examples/courtyard && bimowl test examples/round-tower`
+- Decision: none
+- Also: at 1:250 and up the facade chain keeps clear of the grid bubbles; IFC import knows a half ring (`uneven` in recover.rs); panels named by a look weigh as glass
+- Open: 10 of the 14 flats of a floor are areas without rooms; one space cannot have a hole (the ring of the offices is two halves)
 
 ### phase-12/04a-gallery-page — done (c242624)
 - What exists: `scripts/gallery.py` (`page`, `pictures`, `missing`, `names`), gallery/gallery.json (9 buildings, 18 pictures), gallery/villa and gallery/office (import another model, add looks and cameras), web/gallery.html; the flat and the office floor are the files recorded agent runs left (`replay(…, keep)` in scripts/eval.py); all nine open in the editor
@@ -72,15 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bash scripts/site.sh && python3 -m http.server -d target/site`
 - Decision: D-131 (own editor, model in the link)
 - Open: the owner chose GitHub Pages (D-132, CI job `publish`), live at https://muskec06.github.io/bimowl/; no completion of words; only Chromium tried, not Safari or Firefox
-
-### phase-12/03b-viewer — done (13fe0ef)
-- What exists: `web/index.html` + `page.mjs` + `worker.mjs` (examples, own files or GLB, levels, cut, card of the picked element, address keeps it); `web/viewer.mjs` (`viewer(canvas, {onpick})` → `show(glb, keep)`, `level`, `cut`, `select`, `hit`, `from`, `fit`); `scripts/site.sh` → target/site; GLB levels carry `extras.elevation`
-- Tested: `scripts/viewer-check.mjs` clicks a known element of every example, hides, cuts, taps on a narrow screen, opens own files (one example in check.sh, all in the new CI job `web`, artifact `site-<commit>`)
-- Measured without a graphics card (SwiftShader, 4 cores, 1280x800): tower-30 133 ms a picture while turning, house 29 ms
-- Next step will use: `open(name, files, entry)` in page.mjs, which keeps the last good model when the text is wrong; `view.show(glb, true)` keeps the camera
-- Run: `bash scripts/site.sh && node scripts/viewer-check.mjs`
-- Decision: D-130 (own WebGL2 code, fallback three.js)
-- Open: frame time on a graphics card and a real phone not measured
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -10,6 +10,8 @@ use bimowl_core::model::{ElementData, Look, Mm, Point2, Project};
 const THICK: Mm = 300.0;
 /// How far a street lies below the ground beside it.
 const KERB: Mm = 100.0;
+/// A hole in the ground floor is a court from this area on, in mm2.
+const COURT: Mm = 12e6;
 /// How far a street runs on past the plot.
 const RUN: Mm = 20_000.0;
 
@@ -21,7 +23,7 @@ pub const AROUND: &str = "around";
 /// One body of the site and its look.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Body {
-    /// `ground`, `around`, `street.south`, `neighbour.1`
+    /// `ground`, `court.1`, `around`, `street.south`, `neighbour.1`
     pub name: String,
     pub look: String,
     pub solid: Prism,
@@ -65,6 +67,36 @@ fn holes(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Vec<Vec<
         true => outlines,
         false => Vec::new(),
     }
+}
+
+/// Holes of the floors that pass through the ground, with no floor below: courts, where the ground
+/// goes on. Shafts and stairs have something below or are too small to be one.
+fn courts(p: &Project, g: &Geometry, top: Mm) -> Vec<Vec<Point2>> {
+    let slabs = || {
+        let all = p.elements.iter().zip(&g.items);
+        let all = all.filter(|(e, _)| matches!(&e.data, ElementData::Slab(s) if !s.balcony));
+        all.flat_map(|(_, it)| &it.solids).filter(|s| s.z0 < top)
+    };
+    let mut out: Vec<Vec<Point2>> = Vec::new();
+    for s in slabs().filter(|s| s.z1 > top - THICK) {
+        let Profile::Polygon { holes, .. } = &s.profile else {
+            continue;
+        };
+        for hole in holes {
+            let below = slabs().any(|o| match &o.profile {
+                Profile::Polygon { outer, holes } => {
+                    crate::poly::shared(outer, hole) > 1.0
+                        && !holes.iter().any(|h| crate::poly::covers(h, hole))
+                }
+                Profile::Circle { .. } => true,
+            });
+            let large = Profile::poly(hole.clone()).area() >= COURT;
+            if large && !below && !out.contains(hole) {
+                out.push(hole.clone());
+            }
+        }
+    }
+    out
 }
 
 /// A tree of a row.
@@ -185,6 +217,12 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
         holes.push(rect(a, b));
     }
     let mut out = vec![plot, land];
+    if !matches!(&out[0].solid.profile, Profile::Polygon { holes, .. } if holes.is_empty()) {
+        for (i, q) in courts(p, g, top).into_iter().enumerate() {
+            let name = format!("court.{}", i + 1);
+            out.push(body(name, &ground.look, q, top - THICK, top));
+        }
+    }
     for s in &p.site.streets {
         // streets along x run through the crossings, those along y stop at them
         let past = |side: Look| match street(side) {
@@ -324,6 +362,25 @@ mod tests {
             Profile::Circle { .. } => Vec::new(),
         };
         assert_eq!((hole(&got), hole(&l)), (vec![4], vec![6]));
+    }
+
+    #[test]
+    fn the_ground_goes_on_in_a_court() {
+        let courts = |lines: &str| {
+            let b = bodies(&format!("site ground 9000\ntemplate more\n{lines}"));
+            b.iter().filter(|b| b.name.starts_with("court.")).count()
+        };
+        let court = "  void within A/1+(1000,1000) .. B/2+(-1000,-1000) in A-1.B-2 as c\n";
+        let small = "  void within A/1+(1000,1000) .. A/1+(3000,4000) in A-1.B-2 as c\n";
+        let on = |v: &str| format!("override L\n{v}");
+        assert_eq!(courts(&on(court)), 1);
+        assert_eq!(courts(&on(small)), 0, "a stair or a shaft");
+        let below = "level M at -3000 use low\ntemplate low\n  slab S within A/1 .. B/2\n";
+        assert_eq!(
+            courts(&format!("{}{below}", on(court))),
+            0,
+            "a hole over a cellar"
+        );
     }
 
     #[test]

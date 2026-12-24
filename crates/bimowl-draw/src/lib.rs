@@ -295,6 +295,8 @@ fn dimensions(
     let pad = 2.0 * (2000.0 + 2.0 * BUBBLE + DIM_ROWS[2]);
     let k = (svg::fit_scale(x1 - x0 + pad, y1 - y0 + pad) / 100.0).max(1.0);
     let row = |i: usize| DIM_ROWS[i] * k;
+    // above and left the text of the row ends before the grid bubbles, which stay where they are
+    let near = row(0).min((GRID_EXT - 300.0 * k).max(250.0 * k));
     let chain = |d: &mut Drawing, mut v: Vec<f64>, at: &dyn Fn(f64) -> Point2, off: f64| {
         v.sort_by(f64::total_cmp);
         v.dedup_by(|a, b| (*a - *b).abs() < 1.0);
@@ -320,9 +322,9 @@ fn dimensions(
         let s = on(&|q| (q.y - wy0).abs() < 1.0, &|q| q.x);
         chain(d, s, &|x| Point2::new(x, wy0), -row(0) - (wy0 - y0));
         let n = on(&|q| (q.y - wy1).abs() < 1.0, &|q| q.x);
-        chain(d, n, &|x| Point2::new(x, wy1), row(0) + (y1 - wy1));
+        chain(d, n, &|x| Point2::new(x, wy1), near + (y1 - wy1));
         let w = on(&|q| (q.x - wx0).abs() < 1.0, &|q| q.y);
-        chain(d, w, &|y| Point2::new(wx0, y), row(0) + (wx0 - x0));
+        chain(d, w, &|y| Point2::new(wx0, y), near + (wx0 - x0));
         let e = on(&|q| (q.x - wx1).abs() < 1.0, &|q| q.y);
         chain(d, e, &|y| Point2::new(wx1, y), -row(0) - (x1 - wx1));
     }

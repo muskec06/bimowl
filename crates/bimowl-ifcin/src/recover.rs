@@ -205,53 +205,93 @@ fn bow(solids: &[Prism]) -> Option<(Track, Mm)> {
     let q = points(&one.profile);
     let n = q.len() / 2;
     if !q.len().is_multiple_of(2) || n < 3 {
-        return None;
+        return uneven(&q);
     }
     let dist = |a: Point2, b: Point2| (a.x - b.x).hypotenuse(a.y - b.y);
     let mid = |a: Point2, b: Point2| Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
-    (0..n).find_map(|r| {
-        let pair = |i: usize| (q[(r + i) % (2 * n)], q[(r + 2 * n - 1 - i) % (2 * n)]);
-        let (a, z) = (pair(0), pair(n - 1));
-        let width = dist(a.0, a.1);
-        let even = (0..n).all(|i| (dist(pair(i).0, pair(i).1) - width).abs() < 0.02 * width);
-        let long: Mm = (1..n).map(|i| dist(pair(i - 1).0, pair(i).0)).sum();
-        if !even || (dist(z.0, z.1) - width).abs() > 1.0 || long < width {
-            return None;
-        }
-        // the lines across the first two meet in the centre
-        let (b0, b1) = pair(1);
-        let (d, e) = (
-            Point2::new(a.1.x - a.0.x, a.1.y - a.0.y),
-            Point2::new(b1.x - b0.x, b1.y - b0.y),
-        );
-        let den = d.x * e.y - d.y * e.x;
-        if den.abs() < 1e-6 * width * width {
-            return None;
-        }
-        let k = ((b0.x - a.0.x) * e.y - (b0.y - a.0.y) * e.x) / den;
-        let o = Point2::new(a.0.x + d.x * k, a.0.y + d.y * k);
-        let (start, end) = (mid(a.0, a.1), mid(z.0, z.1));
-        let radius = dist(o, start);
-        let round = (0..n).all(|i| {
-            let (x, y) = pair(i);
-            (dist(o, mid(x, y)) - radius).abs() < 0.01 * radius
-        });
-        if !round || (dist(o, end) - radius).abs() > 1.0 {
-            return None;
-        }
-        // the middle: half the turn of all steps from the start
-        let angle = |p: Point2| (p.y - o.y).arctangent2(p.x - o.x);
-        let step = |i: usize| {
-            let (p, q) = (mid(pair(i - 1).0, pair(i - 1).1), mid(pair(i).0, pair(i).1));
-            let t = angle(q) - angle(p);
-            t - (t / std::f64::consts::TAU).round() * std::f64::consts::TAU
-        };
-        let half = (1..n).map(step).sum::<f64>() / 2.0;
-        let (s, c) = half.sine_cosine();
-        let v = Point2::new(start.x - o.x, start.y - o.y);
-        let m = Point2::new(o.x + v.x * c - v.y * s, o.y + v.x * s + v.y * c);
-        let rise = Arc::through(start, m, end).rise();
-        Some((Track::bow(start, end, rise), width))
+    (0..n)
+        .find_map(|r| {
+            let pair = |i: usize| (q[(r + i) % (2 * n)], q[(r + 2 * n - 1 - i) % (2 * n)]);
+            let (a, z) = (pair(0), pair(n - 1));
+            let width = dist(a.0, a.1);
+            let even = (0..n).all(|i| (dist(pair(i).0, pair(i).1) - width).abs() < 0.02 * width);
+            let long: Mm = (1..n).map(|i| dist(pair(i - 1).0, pair(i).0)).sum();
+            if !even || (dist(z.0, z.1) - width).abs() > 1.0 || long < width {
+                return None;
+            }
+            // the lines across the first two meet in the centre
+            let (b0, b1) = pair(1);
+            let (d, e) = (
+                Point2::new(a.1.x - a.0.x, a.1.y - a.0.y),
+                Point2::new(b1.x - b0.x, b1.y - b0.y),
+            );
+            let den = d.x * e.y - d.y * e.x;
+            if den.abs() < 1e-6 * width * width {
+                return None;
+            }
+            let k = ((b0.x - a.0.x) * e.y - (b0.y - a.0.y) * e.x) / den;
+            let o = Point2::new(a.0.x + d.x * k, a.0.y + d.y * k);
+            let (start, end) = (mid(a.0, a.1), mid(z.0, z.1));
+            let radius = dist(o, start);
+            let round = (0..n).all(|i| {
+                let (x, y) = pair(i);
+                (dist(o, mid(x, y)) - radius).abs() < 0.01 * radius
+            });
+            if !round || (dist(o, end) - radius).abs() > 1.0 {
+                return None;
+            }
+            // the middle: half the turn of all steps from the start
+            let angle = |p: Point2| (p.y - o.y).arctangent2(p.x - o.x);
+            let step = |i: usize| {
+                let (p, q) = (mid(pair(i - 1).0, pair(i - 1).1), mid(pair(i).0, pair(i).1));
+                let t = angle(q) - angle(p);
+                t - (t / std::f64::consts::TAU).round() * std::f64::consts::TAU
+            };
+            let half = (1..n).map(step).sum::<f64>() / 2.0;
+            let (s, c) = half.sine_cosine();
+            let v = Point2::new(start.x - o.x, start.y - o.y);
+            let m = Point2::new(o.x + v.x * c - v.y * s, o.y + v.x * s + v.y * c);
+            let rise = Arc::through(start, m, end).rise();
+            Some((Track::bow(start, end, rise), width))
+        })
+        .or_else(|| uneven(&q))
+}
+
+/// The same for a wide strip, whose longer side is written with more points than the other.
+fn uneven(q: &[Point2]) -> Option<(Track, Mm)> {
+    let len = q.len();
+    let dist = |a: Point2, b: Point2| (a.x - b.x).hypotenuse(a.y - b.y);
+    let mid = |a: Point2, b: Point2| Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+    let halves = (len / 3).max(5)..=len.saturating_sub(5).min(2 * len / 3);
+    halves.into_iter().find_map(|n| {
+        (0..len).find_map(|r| {
+            let at = |i: usize| q[(r + i) % len];
+            let (a, z) = ((at(0), at(len - 1)), (at(n - 1), at(n)));
+            let width = dist(a.0, a.1);
+            if (dist(z.0, z.1) - width).abs() > 1.0 {
+                return None;
+            }
+            // every step of a side turns by the same angle: take one in its middle
+            let i = n / 2;
+            let (p, o, s) = (at(i - 1), at(i), at(i + 1));
+            let (d, e) = ((o.x - p.x, o.y - p.y), (s.x - o.x, s.y - o.y));
+            let one = (d.0 * e.1 - d.1 * e.0).arctangent2(d.0 * e.0 + d.1 * e.1);
+            let turn = one * (n - 1) as f64;
+            let (start, end) = (mid(a.0, a.1), mid(z.0, z.1));
+            let rise = dist(start, end) / 2.0 * (turn / 4.0).tangent();
+            if one.abs() < 1e-6 || !(1.0..1e9).contains(&rise.abs()) {
+                return None;
+            }
+            let arc = Arc::new(start, end, rise);
+            let (o, radius) = (arc.center(), arc.radius());
+            let far = dist(o, a.0) - radius;
+            let on = |i: usize| {
+                let side = if i < n { far } else { -far };
+                (dist(o, at(i)) - radius - side).abs() < 0.05 * width
+            };
+            let strip = arc.length() > width && (far.abs() - width / 2.0).abs() < 1.0;
+            (strip && (0..len).all(on)).then(|| (Track::bow(start, end, rise), width))
+        })
     })
 }
 

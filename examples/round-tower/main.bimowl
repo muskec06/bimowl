@@ -1,0 +1,118 @@
+# A round office tower: twelve columns in a circle, a glass lobby behind them, two square parking levels
+# below and a round lounge with a terrace on top.
+building "Round tower"
+let r = 13500                       # the circle of the columns
+let c = 0.866 * r                   # cos 30: with half of r every column of the circle stands on two axes
+let w = 25500                       # half the width of the parking
+grid x W A B C D E F G X at (-w) (-r) (-c) (-r/2) 0 (r/2) c r w
+grid y 0 1 2 3 4 5 6 7 8 at (-w) (-r) (-c) (-r/2) 0 (r/2) c r w
+
+level B2 at -6600 use parking
+level B1 at -3300 use parking
+level L00 at 0 use lobby
+levels L01..L16 from 5400 step 3500 use office
+level L17 at 61400 use lounge
+level RF at 66200 use roof
+
+look bronze colour "8a6a4a" rough 0.4 metal 0.8
+look clear colour "9db4bd" rough 0.05 opacity 0.35
+type wall   W30 thickness 300 material concrete
+type wall   W20 thickness 200 material concrete
+type wall   LOB thickness 150 material glass mullion 50 every 1800
+# Four bronze panels, four clear ones; each storey moves the row on by one, so the bronze winds up round the tower.
+type wall   CW  thickness 150 material glass mullion 60 every 1410 spandrel 700 bronze panels bronze x4, clear x4 shift 1
+type slab   S40 thickness 400 material concrete          # over the cars and under the square
+type slab   S30 thickness 300 material concrete
+type column C95 diameter 950 material concrete
+type column C70 diameter 700 material concrete
+type column C60 diameter 600 material concrete
+type beam   B50 section 500x650 material concrete
+type door   D90 size 900x2100
+type door   D180 size 1800x2400 infill glass panes 2x1 material steel
+type railing R11 height 1100 infill glass material steel
+rule column stress max 16           # C40 concrete: 0.4 x 40, a rule of thumb
+load * live 3.0 dead 1.5            # kN/m2, example values
+load parking live 2.5 dead 0.5
+
+region core within D/4+(-5000,-5000) .. D/4+(5000,5000)
+region lift of core west 3000
+region stair-well of core east 3200
+region flight of stair-well inset 300x800
+shaft lift within lift levels B2..RF
+shaft stair-well within stair-well levels B2..RF
+
+let f = 14300                       # the edge of the floors: the glass runs in front of the columns
+
+template parking
+  slab S40 within W/0 .. X/8
+  wall W30 along 0, 8 from W to X
+  wall W30 along W, X from 0 to 8
+  column C95 at A/4 B/3 B/5 C/2 C/6 D/1 D/7 E/2 E/6 F/3 F/5 G/4
+  column C60 at B/2 F/2 B/6 F/6
+  column C60 at B/0+(0,4750) D/0+(0,4750) F/0+(0,4750) as south
+  column C60 at B/8+(0,-4750) D/8+(0,-4750) F/8+(0,-4750) as north
+  column C60 at W/2+(4750,0) W/4+(4750,0) W/6+(4750,0) as west
+  column C60 at X/2+(-4750,0) X/4+(-4750,0) X/6+(-4750,0) as east
+  column C60 at W/0+(4750,4750) W/8+(4750,-4750) X/0+(-4750,4750) X/8+(-4750,-4750) as corner
+  ramp width 3400 from D/0+(-11500,2100) to D/0+(11500,2100) as car
+  parking along 8 from W to X aisle south
+  parking along W from 0 to 7 aisle east
+  parking along X from 0 to 7 aisle west
+  space parking within W/0 .. X/8
+
+template lobby
+  slab S40 within W/0 .. X/8
+  void within D/0+(-7000,300) .. D/0+(11500,3900) as car
+  railing R11 from D/0+(11500,4000) to D/0+(-7100,4000) to D/0+(-7100,300) as car
+  column C95 at A/4 B/3 B/5 C/2 C/6 D/1 D/7 E/2 E/6 F/3 F/5 G/4
+  wall LOB circle D/4 radius 11500 as glass
+  door D180 in glass.3 at 8100 as main
+  space lobby circle D/4 radius 11425
+
+template office
+  slab S30 circle D/4 radius f as plate
+  column C95 at A/4 B/3 B/5 C/2 C/6 D/1 D/7 E/2 E/6 F/3 F/5 G/4
+  beam B50 from A/4 arc r to G/4 as ring-s
+  beam B50 from G/4 arc r to A/4 as ring-n
+  wall CW circle D/4 radius f as glass
+  space office outline D/4+(-f,0) arc (-f) D/4+(f,0) core.e core.se core.sw core.w as south
+  space office outline D/4+(f,0) arc (-f) D/4+(-f,0) core.w core.nw core.ne core.e as north
+
+# The lounge stands back; its floor and the roof keep the full circle, so the terrace is covered.
+template lounge
+  slab S30 circle D/4 radius f as plate
+  column C60 at A/4 B/3 B/5 C/2 C/6 D/1 D/7 E/2 E/6 F/3 F/5 G/4
+  beam B50 from A/4 arc r to G/4 as ring-s
+  beam B50 from G/4 arc r to A/4 as ring-n
+  wall LOB circle D/4 radius 10000 as glass
+  door D180 in glass.3 at 7000 as terrace
+  railing R11 circle D/4 radius 14200 as edge
+  space lounge circle D/4 radius 9925 as lounge
+
+template roof
+  slab S30 circle D/4 radius f as plate
+  beam B50 from A/4 arc r to G/4 as ring-s
+  beam B50 from G/4 arc r to A/4 as ring-n
+
+override B1
+  void within D/0+(-7000,300) .. D/0+(11500,3900) as car
+override B2..L17
+  wall W30 loop core
+  wall W20 from lift.se to lift.ne as lifts
+  wall W20 from stair-well.sw to stair-well.nw as well
+  stair width 1200 from flight.s to flight.n as st
+  door D90 in lifts at 4000 as lift
+  door D90 in well at 300 as st
+  door D180 in core.1 at 4100 as south
+  door D180 in core.3 at 4100 as north
+  space service within core
+
+override L09..L16                   # less load above: thinner columns
+  replace column at A..G/1..7 with C70
+
+site latitude 41.01 longitude 28.98 zone 3
+site ground 6000 at -150 look paving
+site street south width 16000
+shot evening from sw distance 95000 lens 24 mood dusk
+shot square from sw distance 26000 lens 18 sun 06-21 17:00 size 1200x1600
+section S1 along D from 0 to 8

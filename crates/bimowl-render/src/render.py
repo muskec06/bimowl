@@ -349,6 +349,10 @@ def product(thing):
 
 for thing in job["products"]:
     product(thing)
+# what ends flush with the top of a floor must not show in it
+for thing in bpy.data.objects:
+    if "/beam/" in thing.name or "/column/" in thing.name or "/wall/" in thing.name:
+        thing.location.z -= 0.002
 # better than the plain ones of the model
 for thing in [o for o in bpy.data.objects if o.name.startswith("site/space/tree.")]:
     bpy.data.objects.remove(thing)
@@ -394,7 +398,16 @@ links.new(nodes.new("ShaderNodeLightPath").outputs["Is Camera Ray"], seen.inputs
 if room:
     links.new(seen.outputs["Result"], background.inputs["Strength"])
 where, turned = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeMapping")
-links.new(where.outputs["Generated"], turned.inputs["Vector"])
+ahead = where.outputs["Generated"]
+if around:
+    # as high as air() looks: the haze over the land and the sky behind it meet without a line
+    above = nodes.new("ShaderNodeVectorMath")
+    above.operation = "MAXIMUM"
+    above.inputs[1].default_value = (-1.0, -1.0, 0.035)
+    links.new(ahead, above.inputs[0])
+    ahead = above.outputs[0]
+    links.new(ahead, sky.inputs[0])
+links.new(ahead, turned.inputs["Vector"])
 photo = nodes.new("ShaderNodeTexEnvironment")
 links.new(turned.outputs[0], photo.inputs["Vector"])
 haze = air() if around else None

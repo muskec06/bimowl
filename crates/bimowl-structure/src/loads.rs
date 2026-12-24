@@ -539,7 +539,13 @@ fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<String>) -> f
     } else {
         it.parts
             .iter()
-            .map(|x| of(&x.material, x.solids.iter().map(Prism::volume).sum()))
+            .map(|x| {
+                // panels of a curtain wall may be named by a look, which says nothing of weight
+                let named =
+                    density(&x.material).is_none() && p.types.looks.contains_key(&x.material);
+                let word = if named { "glass" } else { &x.material };
+                of(word, x.solids.iter().map(Prism::volume).sum())
+            })
             .sum()
     }
 }

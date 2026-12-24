@@ -1,0 +1,11 @@
+# What the courtyard block was designed for; `bimowl test examples/courtyard`.
+brief "Courtyard block"
+prices "../sample.prices"
+require levels >= 5
+require height <= 22 m
+require space type shop area >= 1200 m2
+require space type office area >= 1200 m2
+require space type flat area >= 3500 m2
+require level L00..L03 count stair >= 2
+require structure warnings = 0        # load path and pre-sizing
+require cost <= 45000000

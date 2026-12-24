@@ -1,0 +1,82 @@
+$ bimowl check
+ok: 6 levels, 186 walls, 6 slabs, 340 columns, 570 beams, 26 openings, 134 doors, 266 windows, 132 spaces, 8 stairs, 16 railings
+$ bimowl stats
+Courtyard block: 6 levels, 1,684 elements, 272 source lines in 1 file, resolved in <t> ms
+  wall             186
+  slab               6
+  column           340
+  beam             570
+  opening           26
+  door             134
+  window           266
+  space            132
+  stair              8
+  railing           16
+  shaft stairs-s L00..L04
+  shaft stairs-n L00..L04
+  site: ground 3,364 m2, 2 streets, 0 neighbours, 7 trees
+  L00              128
+  L01              290
+  L02..L03         380 each
+  L04              378
+  RF               128
+$ bimowl qto
+Courtyard block: quantities by type, 1,684 elements (29 lines)
+wall BR x32: length 711.765 m, gross_side_area 2348.823 m2, net_side_area 1485.783 m2, volume 586.884 m3, core_volume 282.299 m3
+wall GAL x12: length 336.000 m, gross_side_area 907.200 m2, net_side_area 703.620 m2, volume 154.796 m3, core_volume 133.688 m3
+wall P10 x36: length 185.310 m, gross_side_area 567.552 m2, net_side_area 494.592 m2, volume 49.459 m3
+wall P20 x48: length 470.520 m, gross_side_area 1505.664 m2, net_side_area 1505.664 m2, volume 301.133 m3
+wall PAR x12: length 273.941 m, gross_side_area 301.335 m2, net_side_area 301.335 m2, volume 78.347 m3, core_volume 45.200 m3
+wall SH x16: length 401.941 m, gross_side_area 1595.935 m2, net_side_area 1466.335 m2, glass_area 1357.482 m2, mullion_length 1814.222 m, volume 219.950 m3
+wall W20 x30: length 294.810 m, gross_side_area 1044.333 m2, net_side_area 1006.533 m2, volume 201.307 m3
+slab GRN x1: area 1656.000 m2, perimeter 177.941 m, volume 629.280 m3, core_volume 414.000 m3
+slab S25 x5: area 8141.760 m2, perimeter 889.706 m, volume 2035.440 m3
+column C50 x272: count 272, length 897.600 m, volume 224.400 m3
+column C55 x68: count 68, length 306.000 m, volume 92.565 m3
+beam B40 x550: count 550, length 3300.000 m, volume 660.000 m3
+beam B60 x20: count 20, length 169.706 m, volume 40.729 m3
+opening - x26: count 26, area 3621.840 m2
+door D180 x36: count 36, area 155.520 m2, glass_area 127.235 m2
+door D90 x98: count 98, area 185.220 m2
+window F12 x42: count 42, area 75.600 m2, glass_area 60.547 m2
+window F18 x144: count 144, area 440.640 m2, glass_area 357.178 m2
+window F24 x80: count 80, area 422.400 m2, glass_area 349.376 m2
+space bath x12: area 95.532 m2, perimeter 146.160 m, volume 305.702 m3
+space bedroom x12: area 174.720 m2, perimeter 196.800 m, volume 559.104 m3
+space flat x54: area 3984.000 m2, perimeter 1877.823 m, volume 12748.800 m3
+space hall x10: area 600.000 m2, perimeter 320.000 m, volume 2124.000 m3
+space kitchen x12: area 191.064 m2, perimeter 191.760 m, volume 611.405 m3
+space living x12: area 208.320 m2, perimeter 208.800 m, volume 666.624 m3
+space office x10: area 1328.000 m2, perimeter 465.941 m, volume 4780.800 m3
+space shop x10: area 1328.000 m2, perimeter 465.941 m, volume 5976.000 m3
+stair - x8: count 8, length 57.600 m, risers 170
+railing R11 x16: length 384.000 m
+$ bimowl cost --prices examples/sample.prices
+Courtyard block: cost from sample.prices, 12 items, total TRY 38,159,250.00
+CONC-WALL         246.518 m3  x     4,000.00 =       986,072.00  Reinforced concrete walls
+MAS-WALL         3695.068 m2  x       900.00 =     3,325,561.20  Masonry walls (one face area)
+GYP-WALL          494.592 m2  x       600.00 =       296,755.20  Gypsum board partitions
+CURTAIN          1595.936 m2  x     6,000.00 =     9,575,616.00  Curtain wall, glazed
+CONC-SLAB        2449.440 m3  x     3,800.00 =     9,307,872.00  Reinforced concrete slabs
+CONC-COL          316.948 m3  x     4,200.00 =     1,331,181.60  Reinforced concrete columns
+CONC-BEAM         700.720 m3  x     4,100.00 =     2,872,952.00  Reinforced concrete beams
+DOOR              134.000 pcs x     5,000.00 =       670,000.00  Doors, supply and fit
+WINDOW            938.640 m2  x     3,500.00 =     3,285,240.00  Windows, supply and fit
+STAIR               8.000 pcs x    60,000.00 =       480,000.00  Stair flight, concrete
+SCREED           7240.000 m2  x       700.00 =     5,068,000.00  Floor screed and finish
+RAILING           384.000 m   x     2,500.00 =       960,000.00  Steel railings
+examples/sample.prices:1:1 warning W0201 no price for brick on wall in 44 elements
+  hint: map <item> layer on wall material brick measure area
+examples/sample.prices:1:1 warning W0201 no price for grass on slab in 1 elements
+  hint: map <item> layer on slab material grass measure area
+examples/sample.prices:1:1 warning W0201 no price for membrane on slab in 1 elements
+  hint: map <item> layer on slab material membrane measure area
+examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 44 elements
+  hint: map <item> layer on wall material plaster measure area
+examples/sample.prices:1:1 warning W0201 no price for wool on wall in 32 elements
+  hint: map <item> layer on wall material wool measure area
+examples/sample.prices:31:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:34:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:35:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:36:1 warning W0202 map TRAY tray matches no element
+9 warnings

@@ -115,3 +115,12 @@
 - Run: `node scripts/wasm-check.mjs --time examples/tower-30`
 - Decision: D-128 (the CLI as WASI program, no binding), D-129 (same digits on every machine)
 - Open: every command parses the model again; macOS and Windows not tried, only their reason removed; products with `model "x.glb"` need the file given as bytes
+
+### phase-12/03b-viewer — done (13fe0ef)
+- What exists: `web/index.html` + `page.mjs` + `worker.mjs` (examples, own files or GLB, levels, cut, card of the picked element, address keeps it); `web/viewer.mjs` (`viewer(canvas, {onpick})` → `show(glb, keep)`, `level`, `cut`, `select`, `hit`, `from`, `fit`); `scripts/site.sh` → target/site; GLB levels carry `extras.elevation`
+- Tested: `scripts/viewer-check.mjs` clicks a known element of every example, hides, cuts, taps on a narrow screen, opens own files (one example in check.sh, all in the new CI job `web`, artifact `site-<commit>`)
+- Measured without a graphics card (SwiftShader, 4 cores, 1280x800): tower-30 133 ms a picture while turning, house 29 ms
+- Next step will use: `open(name, files, entry)` in page.mjs, which keeps the last good model when the text is wrong; `view.show(glb, true)` keeps the camera
+- Run: `bash scripts/site.sh && node scripts/viewer-check.mjs`
+- Decision: D-130 (own WebGL2 code, fallback three.js)
+- Open: frame time on a graphics card and a real phone not measured

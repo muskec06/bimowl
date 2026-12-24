@@ -2329,7 +2329,7 @@ impl B<'_, '_> {
         let local = at.unwrap_or(gap + (i as Mm - 1.0) * (width + gap));
         if local < -EPS || local + width > len + EPS {
             let msg = format!(
-                "{kw} {} ({width} wide) does not fit in {len} of wall {wall}",
+                "{kw} {} ({width:.0} wide) does not fit in {len:.0} of wall {wall}",
                 d.name
             );
             self.cx.warning(

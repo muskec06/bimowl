@@ -262,6 +262,12 @@ fn round_floors_round_trip() {
     same_takeoff("../tests/fixtures/round");
 }
 
+/// The two sides of a wide round beam may be written with an unlike number of points.
+#[test]
+fn half_rings_round_trip() {
+    same_takeoff("round-tower");
+}
+
 /// Leaning columns are written as one body each and come back with foot, head and section.
 #[test]
 fn leaning_columns_round_trip() {
