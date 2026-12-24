@@ -11,7 +11,7 @@ language knows only one straight flight.
 | --- | --- | --- |
 | 06-release | 58121d7 | version 0.1.0, packages, change log, licences of others; nothing published |
 | 07-packs | a86ae04 | `rules tr`, W0547, docs/RULES.md with what is judged and what is not |
-| 08-phase-end | QQI | this report, the plan of phase 13 |
+| 08-phase-end | 48766ea | this report, the plan of phase 13 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

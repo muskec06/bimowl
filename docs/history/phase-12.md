@@ -185,4 +185,4 @@
 | [05-docs-site](../steps/phase-12/05-docs-site.md) | done | 1a9ac9e |
 | [06-release](../steps/phase-12/06-release.md) | done | 58121d7 |
 | [07-packs](../steps/phase-12/07-packs.md) | done | a86ae04 |
-| [08-phase-end](../steps/phase-12/08-phase-end.md) | done | QQI |
+| [08-phase-end](../steps/phase-12/08-phase-end.md) | done | 48766ea |
