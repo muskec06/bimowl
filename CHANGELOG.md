@@ -28,6 +28,7 @@ The first version.
 - Quantities, facade shares, a budget from your price book (CSV, XLSX).
 - IFC of other programs read in, without editing them.
 - Pictures through Blender, if you have it.
+- Stairs with a landing, fitted into a region: `stair within well from south turn right as st`.
 - The limits of Turkish regulations that can be measured, with their articles (`rules tr`).
 - `bimowl mcp` for agents, a language card and small whole models (`forms`).
 - The same compiler in a web page.

@@ -34,9 +34,9 @@ type railing R11 height 1100 infill bars material steel
 region core-s within E/1 .. F/3 south 10000
 region core-n within D/7 .. E/9 north 10000
 region stair-s of core-s east 3000
-region flight-s of stair-s inset 300x1400
+region flight-s of stair-s inset 300x2700              # floor at both ends, a door to each
 region stair-n of core-n west 3000
-region flight-n of stair-n inset 300x1400
+region flight-n of stair-n inset 300x2700
 shaft stairs-s within flight-s levels L00..L04
 shaft stairs-n within flight-n levels L00..L04
 
@@ -236,8 +236,8 @@ override L00..L04
   space hall within core-s
   space hall within core-n
 override L00..L03
-  stair width 1200 from flight-s.s to flight-s.n as st-s
-  stair width 1200 from flight-n.n to flight-n.s as st-n
+  stair within flight-s from south turn right as st-s
+  stair within flight-n from north turn right as st-n
 override L01..L04
   wall BR along 1, 9 from B to H
   wall BR along A, I from 2 to 8

@@ -404,6 +404,7 @@ and kind and must not contain `/`.
 | `opening on 1 between B and C size 1200x600 sill 900` | `1.B-C` |
 | `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
+| `stair [width 1200] within well from south turn right [tread 280] [up to L02] as st` | two flights and a landing, needs `as` |
 | `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [up to L02] as st` | needs `as` |
 | `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [up to L02] as car` | needs `as` |
 | `furnish living: sofa on south, armchair x2 beside sofa` (see Furniture) | `living.sofa`, `living.armchair.1` |
@@ -516,6 +517,10 @@ Meaning of the clauses:
 - `void` cuts the slab that contains it, or the slab named with `in`. Voids and wall
   openings are both counted as `openings` in the summary.
 - Overlapping solids are reported by `bimowl clash`; a door over a window is not checked yet.
+- A stair `within` a region turns: one starts from the side named, goes up to a landing at the other end and comes back to
+  the right or left (default right) of the first flight. bimowl works out the steps; the landing takes what is left of the length.
+  The region is the hole in the floor (`shaft stair-well within well levels …`); leave 1200 of floor before it. E0145 says how
+  long or wide the region has to be: with 3 m storeys 2400 x 3440, with 3.6 m 2400 x 4000.
 - A stair climbs from its level to the next one unless `up to <level>`; `from`→`to` is its
   walking line; its width defaults to 1200. A stair on the top level is an error, so a roof
   level usually has only a slab and parapet walls (`height 1100`).
@@ -551,7 +556,7 @@ rules tr                                        # the limits of a country: `bimo
 rule room area min 12 for one living            # m2 net of walls; `one`: a home needs one like that
 rule room width min 3000 for living, dining     # narrow side, mm net
 rule door width min 900 [for D90]               # in the clear; also height
-rule stair width min 1200                       # also riser max, tread min, step min … max … (two risers and a tread)
+rule stair width min 1200                       # also riser max, tread min, landing min, step min … max … (two risers and a tread)
 rule railing height min 1100 [for R11]
 rule ramp width min 2750                        # also slope, headroom
 rule parking width min 2400                     # also depth, aisle

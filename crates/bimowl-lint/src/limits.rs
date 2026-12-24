@@ -299,16 +299,17 @@ fn members(p: &Project, g: &Geometry, warn: &mut Warn) {
         };
         match &e.data {
             ElementData::Stair(s) => {
-                let n = g.items[i].solids.len().max(1) as f64;
-                let (Some(a), Some(b)) = (p.grid.resolve(&s.start), p.grid.resolve(&s.end)) else {
+                let Some(c) = p.climb(&e.level, s) else {
                     continue;
                 };
-                let rise = g.items[i].solids.first().map_or(0.0, |s| s.z1 - s.z0);
-                let tread = (b.x - a.x).hypotenuse(b.y - a.y) / n;
+                let (rise, tread) = (c.riser, c.tread);
                 look("width", s.width, "width");
                 look("riser", rise, "riser");
                 look("tread", tread, "tread");
                 look("step", 2.0 * rise + tread, "two risers and a tread");
+                if let Some(x) = &s.back {
+                    look("landing", x.landing, "landing");
+                }
             }
             ElementData::Ramp(r) => look("width", r.width, "width"),
             ElementData::Parking(x) => {

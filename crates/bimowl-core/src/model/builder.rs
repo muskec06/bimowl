@@ -409,6 +409,7 @@ mod tests {
                     end: core(500.0, 4000.0),
                     width: 1200.0,
                     to_level: "L01".into(),
+                    back: None,
                 },
             )
             .space("L01", "office", "office", &["A/1", "B/1", "B/2", "A/2"])

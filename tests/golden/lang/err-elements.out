@@ -13,8 +13,8 @@ err-elements.bimowl:7:17 error E0018 `on` given twice
 err-elements.bimowl:8:25 error E0011 expected a whole count from 1 to 1000
 err-elements.bimowl:9:25 error E0011 expected `x`, found end of line
   hint: write sizes as <width>x<height>, e.g. 900x2100
-err-elements.bimowl:10:3 error E0020 stair needs `to`
-  hint: e.g. stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000)
+err-elements.bimowl:10:3 error E0020 stair needs `to` or `within`
+  hint: e.g. stair within well from south turn right as st, or one flight: stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000) as st
 err-elements.bimowl:11:26 error E0011 expected `,`, found number 200
   hint: offsets are written +(dx,dy) in millimetres
 err-elements.bimowl:12:9 error E0020 space needs a usage such as office

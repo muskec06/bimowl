@@ -1,0 +1,15 @@
+# What a stair with a landing asks for
+grid x A B at 0 3000
+grid y 1 2 at 0 3700
+level L00 at 0 use g
+level L01 at 3000 use r
+template g
+  stair within A/1 .. B/2 from south turn right as ok
+  stair within A/1 .. B/2 from south width 1600 as wide
+  stair within A/1 .. B/2 from east as short
+  stair within A/1 .. B/2 from south tread 330 as steep
+  stair within A/1 .. B/2 from A as axis
+  stair within A/1 .. B/2 from south to A/1 as both
+  stair from A/1 to A/2 turn left as one
+template r
+  space roof within A/1 .. B/2

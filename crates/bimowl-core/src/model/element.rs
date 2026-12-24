@@ -216,13 +216,38 @@ pub struct Space {
     pub massing: bool,
 }
 
-/// One straight flight from this level up to `to_level`; `start`→`end` is its walking line.
+/// A stair from this level up to `to_level`; `start`→`end` is the walking line of its first
+/// flight, the only one without `back`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stair {
     pub start: Anchor,
     pub end: Anchor,
     pub width: Mm,
     pub to_level: String,
+    pub back: Option<Back>,
+}
+
+/// The second flight of a stair, as wide as the first one: from the landing back beside it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Back {
+    /// How far its walking line is to the right of the first one; below 0 to the left.
+    pub beside: Mm,
+    /// Depth of the landing; it goes across both flights.
+    pub landing: Mm,
+}
+
+impl Stair {
+    /// Steps are no higher than this.
+    pub const MAX_RISER: Mm = 175.0;
+
+    pub fn risers(rise: Mm) -> usize {
+        (rise / Stair::MAX_RISER).ceil().max(1.0) as usize
+    }
+
+    /// Risers of the flight up to the landing: half of them, the odd one too.
+    pub fn first(risers: usize) -> usize {
+        risers.div_ceil(2)
+    }
 }
 
 /// One slope for cars or people from this level up to `to_level`; `start`→`end` is its centre

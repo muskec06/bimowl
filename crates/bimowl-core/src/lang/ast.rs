@@ -520,6 +520,10 @@ pub enum Clause {
     Size(f64, f64),
     Width(f64),
     Thickness(f64),
+    /// `tread 280`: how far it is from step to step (stairs with a landing)
+    Tread(f64),
+    /// `turn right`: the side of the way back (stairs with a landing)
+    Turn(bool),
     /// `aisle north 6000`
     Aisle(Look, Option<f64>),
     /// `lean 1500 south`: the head beside the foot, one or two ways (columns)
@@ -573,6 +577,8 @@ impl Clause {
             Clause::Size(..) => "size",
             Clause::Width(_) => "width",
             Clause::Thickness(_) => "thickness",
+            Clause::Tread(_) => "tread",
+            Clause::Turn(_) => "turn",
             Clause::Aisle(..) => "aisle",
             Clause::Lean(..) => "lean",
             Clause::Fall(..) => "fall",
@@ -720,6 +726,10 @@ impl Display for Clause {
             Clause::Size(w, h) => write!(f, "size {w}x{h}"),
             Clause::Width(v) => write!(f, "width {v}"),
             Clause::Thickness(v) => write!(f, "thickness {v}"),
+            Clause::Tread(v) => write!(f, "tread {v}"),
+            Clause::Turn(right) => {
+                write!(f, "turn {}", if *right { "right" } else { "left" })
+            }
             Clause::Aisle(l, v) => {
                 write!(f, "aisle {}", l.name())?;
                 v.map_or(Ok(()), |v| write!(f, " {v}"))

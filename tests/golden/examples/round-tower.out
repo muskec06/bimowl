@@ -28,13 +28,13 @@ wall CW x64: length 1437.593 m, gross_side_area 5031.575 m2, net_side_area 5031.
 wall LOB x8: length 135.088 m, gross_side_area 691.779 m2, net_side_area 683.139 m2, glass_area 649.315 m2, mullion_length 702.006 m, volume 102.471 m3
 wall W20 x40: length 388.000 m, gross_side_area 1412.320 m2, net_side_area 1336.720 m2, volume 267.344 m3
 wall W30 x88: length 1208.000 m, gross_side_area 4258.400 m2, net_side_area 4085.600 m2, volume 1225.680 m3
-slab S30 x18: area 10447.637 m2, perimeter 1617.292 m, volume 3134.291 m3
-slab S40 x3: area 7545.800 m2, perimeter 612.000 m, volume 3018.320 m3
+slab S30 x18: area 10777.937 m2, perimeter 1617.292 m, volume 3233.381 m3
+slab S40 x3: area 7582.500 m2, perimeter 612.000 m, volume 3033.000 m3
 column C60 x52: count 52, length 189.600 m, volume 53.608 m3
 column C70 x96: count 96, length 336.000 m, volume 129.308 m3
 column C95 x132: count 132, length 480.000 m, volume 340.234 m3
 beam B50 x36: count 36, length 1526.814 m, volume 496.215 m3
-opening - x42: count 42, area 1373.200 m2
+opening - x42: count 42, area 1006.200 m2
 door D180 x42: count 42, area 181.440 m2, glass_area 148.441 m2
 door D90 x40: count 40, area 75.600 m2
 space lobby x1: area 410.074 m2, perimeter 71.785 m, volume 2214.400 m3
@@ -42,15 +42,15 @@ space lounge x1: area 309.465 m2, perimeter 62.361 m, volume 1485.430 m3
 space office x32: area 8678.789 m2, perimeter 2672.793 m, volume 30375.760 m3
 space parking x2: area 5202.000 m2, perimeter 408.000 m, volume 17166.600 m3
 space service x20: area 2000.000 m2, perimeter 800.000 m, volume 7280.000 m3
-stair - x20: count 20, length 168.000 m, risers 417
+stair - x20: count 20, length 184.300 m, risers 417
 railing R11 x6: length 111.521 m
 ramp - x2: count 2, length 46.000 m, area 156.400 m2, volume 31.280 m3
 parking - x6: count 80, area 1000.000 m2
 $ bimowl cost --prices examples/sample.prices
-Round tower: cost from sample.prices, 10 items, total TRY 81,309,200.10
+Round tower: cost from sample.prices, 10 items, total TRY 81,741,526.10
 CONC-WALL        1493.024 m3  x     4,000.00 =     5,972,096.00  Reinforced concrete walls
 CURTAIN          5723.328 m2  x     6,000.00 =    34,339,968.00  Curtain wall, glazed
-CONC-SLAB        6152.606 m3  x     3,800.00 =    23,379,902.80  Reinforced concrete slabs
+CONC-SLAB        6266.376 m3  x     3,800.00 =    23,812,228.80  Reinforced concrete slabs
 CONC-COL          523.164 m3  x     4,200.00 =     2,197,288.80  Reinforced concrete columns
 CONC-BEAM         496.224 m3  x     4,100.00 =     2,034,518.40  Reinforced concrete beams
 DOOR               82.000 pcs x     5,000.00 =       410,000.00  Doors, supply and fit

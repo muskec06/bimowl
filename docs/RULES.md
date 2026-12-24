@@ -23,7 +23,7 @@ is said to touch article 10 and hospitals only; not read).
 | rooms 2.60 m high | PAİY 28(4) | "iç yüksekliği, asma katlar hariç 2.60 metreden az olamaz" | clear, under ceiling and ducts |
 | baths, wc, stores, passages 2.20 m | PAİY 28(5) | "iç yükseklik 2.20 metreye kadar düşürülebilir" | as above |
 | doors 0.90 m wide, 2.10 m high | PAİY 39(1)a, c | "diğer mahallerin kapılarında 0.90 metreden az olamaz" | the size of the type less its frame |
-| shared stairs 1.20 m wide | PAİY 31(1)a | "1.20 metreden, diğer yapılarda 1.50 metreden" | `width`; a stair inside a home may be 1.00 m: write your own line |
+| shared stairs and their landings 1.20 m | PAİY 31(1)a | "1.20 metreden, diğer yapılarda 1.50 metreden" | `width`, and the depth of the landing; a stair inside a home may be 1.00 m: write your own line |
 | riser at most 180, tread at least 270, 2a+b 600 to 640 | PAİY 31(2)a, b | "2a+b= 60 ila 64 formülüne göre hesaplanır" | the flight as drawn; without a lift the riser is 160 at most |
 | railings 1.10 m | PAİY 38(1) | "en az 1.10 metre yüksekliğe kadar" | the type |
 | ramps for cars 20 %, 2.75 m wide, 2.10 m under beams | OY 5(1)h 4 to 6 | "rampa eğimi % 20'den fazla olamaz" | a public car park: 15 % |
@@ -32,7 +32,7 @@ is said to touch article 10 and hospitals only; not read).
 ## What it does not judge
 - From the same texts, but the model does not say enough: entrance doors 1.50 m and doors of flats 1.00 m (39(1)b, c), lifts from four storeys on (34),
   ramps for people (30(12)), light shafts and air shafts (32), storey heights at most (28(1)), daylight for living rooms and bedrooms (32(1)),
-  the number of parking places (OY annex 1), stretcher lifts, landings, winders.
+  the number of parking places (OY annex 1), stretcher lifts, winders.
 - Fire (Binaların Yangından Korunması Hakkında Yönetmelik): ways to an exit, second stairs, protected stairs. bimowl measures no
   escape ways. A new regulation was published on 27.11.2026; its text was not read.
 - Accessibility (TS 9111) is a standard one has to buy; not read. Earthquake, energy, zoning plans: nothing.
@@ -58,9 +58,8 @@ residential-6/main.bimowl:40:3 warning W0547 door type D90 (31, first L00/door/c
 ok with 7 warnings: 7 levels, 145 walls, 32 slabs, 90 columns, 127 beams, 35 openings, 89 doors, 79 windows, 73 spaces, 6 stairs, 81 railings
 ```
 
-So by these texts the flats are too small (a living room of 10 m2, a bedroom of 7.8 m2), the doors too narrow, and the stair is no
-stair: bimowl draws one straight flight from floor to floor, and 3 m in one flight of that length are far too steep. A stair with a landing cannot be
-written yet; until then the core has to leave room for it. The example keeps its sizes: it was drawn before the pack, and this is what the pack is for.
+So by these texts the flats are too small (a living room of 10 m2, a bedroom of 7.8 m2), the doors too narrow, and the stair, one
+straight flight in a well that is too short, far too steep. A stair with a landing (`stair within …`) needs a larger core. The example keeps its sizes: it was drawn before the pack, and this is what the pack is for.
 
 ## Your own pack
 A file with `rule` lines, imported: `import "../office-rules.bimowl"`. `by "…"` at the end of a line comes back in the hint.

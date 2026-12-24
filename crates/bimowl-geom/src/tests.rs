@@ -678,3 +678,43 @@ fn a_style_dresses_what_the_author_has_not() {
     is("style japandi: sofa mine\n", own, "ash-boards", "lime-wash");
     is("style own: wood mine\n", "fabric mine steel wood", "", "");
 }
+
+/// 3000 mm are 18 risers: nine up to the landing, eight treads of 280 to each flight.
+#[test]
+fn a_stair_turns_on_its_landing() {
+    let well = |way: &str, top: &str| {
+        let src = format!(
+            "grid x A B at 0 3000\ngrid y 1 2 at 0 3700\nlevel L00 at 0 use g\n\
+             level L01 at {top} use r\ntype slab S20 thickness 200 material concrete\n\
+             template g\n  stair width 1200 within A/1 .. B/2 from {way} as st\n\
+             template r\n  slab S20 within A/1 .. B/2\n"
+        );
+        let p = project(&src);
+        let all = build(&p).get(&id("L00/stair/st")).unwrap().solids.clone();
+        all.iter()
+            .map(|s| {
+                let Profile::Polygon { outer, .. } = &s.profile else {
+                    panic!()
+                };
+                let x = outer.iter().map(|q| q.x).fold(f64::MAX, f64::min);
+                let y = outer.iter().map(|q| q.y).fold(f64::MAX, f64::min);
+                (x.round(), y.round(), s.z1.round(), s.profile.area().round())
+            })
+            .collect::<Vec<_>>()
+    };
+    let s = well("south turn right", "3000");
+    assert_eq!(s.len(), 17);
+    assert_eq!(s[0], (0.0, 0.0, 167.0, 336_000.0));
+    assert_eq!(s[7], (0.0, 1960.0, 1333.0, 336_000.0));
+    // all across and up to the end: 3000 x (3700 - 2240)
+    assert_eq!(s[8], (0.0, 2240.0, 1500.0, 4_380_000.0));
+    assert_eq!(s[9], (1800.0, 1960.0, 1667.0, 336_000.0));
+    assert_eq!(s[16], (1800.0, 0.0, 2833.0, 336_000.0));
+    let s = well("north turn right", "3000");
+    assert_eq!((s[0].0, s[0].1), (1800.0, 3420.0));
+    assert_eq!((s[16].0, s[16].1), (0.0, 3420.0));
+    assert_eq!(well("south turn left", "3000")[0].0, 1800.0);
+    // 17 risers: the last piece of the shorter flight is floor
+    let s = well("south turn right", "2900");
+    assert_eq!((s.len(), s[15].2, s[16].2), (17, 2729.0 + 0.0, 2900.0));
+}

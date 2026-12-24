@@ -1,4 +1,4 @@
-# Phase 13 / 01 — Stairs with a landing
+# Phase 13 / 01a — Stairs with a landing
 
 **Goal:** A stair one can build: two flights and a landing, fitted into its well by bimowl.
 
@@ -8,6 +8,6 @@
 - Solids, plan (both flights, line and arrow), section, IFC, import, quantities, W0506, access and use checks.
 - W0547 judges tread, step and width; the straight stair stays as it is.
 
-**Done when:** residential-6, the towers and the courtyard have stairs that `rules tr` does not mind; push.
+**Done when:** the courtyard and the round tower have stairs that `rules tr` does not mind; push.
 
-**Out of scope:** Winders, spirals, three flights, handrails of their own.
+**Out of scope:** The other examples (01b). Winders, spirals, three flights, handrails of their own.

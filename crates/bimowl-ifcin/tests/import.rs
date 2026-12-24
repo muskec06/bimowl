@@ -362,3 +362,29 @@ fn runs_round_trip() {
     };
     assert_eq!(of(&p), of(&m.project));
 }
+
+/// A stair with a landing comes back with both flights.
+#[test]
+fn turning_stairs_round_trip() {
+    let (p, _, m) = round_trip("courtyard");
+    let mut n = 0;
+    for e in &p.elements {
+        let ElementData::Stair(s) = &e.data else {
+            continue;
+        };
+        let there = m.project.element(&e.id()).map(|b| &b.data);
+        let Some(ElementData::Stair(t)) = there else {
+            panic!("{} is lost", e.id())
+        };
+        let (b, c) = (s.back.unwrap(), t.back.unwrap());
+        assert!((b.beside - c.beside).abs() < 1.0, "{}", e.id());
+        assert!((b.landing - c.landing).abs() < 1.0, "{}", e.id());
+        assert!((s.width - t.width).abs() < 1.0, "{}", e.id());
+        let (one, two) = (p.climb(&e.level, s), m.project.climb(&e.level, t));
+        let (one, two) = (one.unwrap(), two.unwrap());
+        assert_eq!(one.risers, two.risers);
+        assert!((one.length() - two.length()).abs() < 1.0, "{}", e.id());
+        n += 1;
+    }
+    assert_eq!(n, 8);
+}

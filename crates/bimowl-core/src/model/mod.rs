@@ -17,15 +17,16 @@ mod site;
 mod style;
 mod types;
 pub use pack::{PACKS, Pack};
-pub use project::{LANGUAGES, Load, Origin, Rule, Services, Shaft, rule_measures};
+pub use project::{Climb, LANGUAGES, Load, Origin, Rule, Services, Shaft, rule_measures};
 pub use style::{OWN, STYLED, Style, styled, styles};
 pub use types::{Layer, RoomFinish, core, density};
 
 pub use arc::{Arc, ArcEdge, Edge, Track};
 pub use builder::ProjectBuilder;
 pub use element::{
-    Beam, Column, Door, Element, ElementData, Hang, Kind, Opening, OpeningHost, Parking, Piece,
-    Pitch, Place as PiecePlace, Railing, Ramp, Run, Slab, Space, Stair, Wall, WallPath, Window,
+    Back, Beam, Column, Door, Element, ElementData, Hang, Kind, Opening, OpeningHost, Parking,
+    Piece, Pitch, Place as PiecePlace, Railing, Ramp, Run, Slab, Space, Stair, Wall, WallPath,
+    Window,
 };
 pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef};
 pub use id::{ElementId, ifc_global_id, ifc_global_id_path};

@@ -11,7 +11,7 @@ fn root() -> String {
     format!("{}/../..", env!("CARGO_MANIFEST_DIR"))
 }
 
-/// Replaces the number before every ` ms` (resolve and run times).
+/// Replaces the number before every ` ms` (resolve and run times) and the words of Windows for a file that is not there.
 fn mask(s: &str) -> String {
     let mut out = String::new();
     let mut rest = s;
@@ -28,7 +28,10 @@ fn mask(s: &str) -> String {
         rest = &rest[i + 3..];
     }
     out.push_str(rest);
-    out
+    out.replace(
+        "The system cannot find the file specified.",
+        "No such file or directory",
+    )
 }
 
 #[test]
@@ -55,5 +58,8 @@ fn golden_session() {
         std::fs::write(&want_file, &got).unwrap();
     }
     let want = std::fs::read_to_string(&want_file).unwrap_or_default();
+    for (g, w) in got.lines().zip(want.lines()) {
+        assert_eq!(g, w, "BLESS=1 to update tests/golden/mcp/session.out");
+    }
     assert_eq!(got, want, "BLESS=1 to update tests/golden/mcp/session.out");
 }

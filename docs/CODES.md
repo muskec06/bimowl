@@ -85,6 +85,7 @@ stops nothing.
 | E0142 | furniture that goes by a piece that is not there |
 | E0143 | unknown style |
 | E0144 | unknown pack of rules |
+| E0145 | the region is too small for a stair of two flights |
 
 ## Briefs (E03, T00)
 | Code | When |

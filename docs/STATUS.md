@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/01-stairs-with-landings
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-13/01b-stairs-in-the-examples
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-24-phase-12-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
@@ -31,7 +31,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-stairs-with-landings](steps/phase-13/01-stairs-with-landings.md) | pending | |
+| [01a-stairs-with-landings](steps/phase-13/01a-stairs-with-landings.md) | done | QQJ |
+| [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | pending | |
 | [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | pending | |
 | [03-ways-out](steps/phase-13/03-ways-out.md) | pending | |
 | [04-turned-grid](steps/phase-13/04-turned-grid.md) | pending | |
@@ -40,6 +41,15 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/01a-stairs-with-landings — done (QQJ)
+- What exists: `stair [width 1200] within <region> from south turn right [tread 280] as st`: two flights and a landing (`turning` in crates/bimowl-core/src/resolve/elements.rs, E0145), `Stair.back` (`Back {beside, landing}`), `Project::climb` (risers, riser, tread, walking line)
+- Solids (`turning` in crates/bimowl-geom/src/lib.rs), plan with arrow, IFC HALF_TURN_STAIR and back, quantities, W0506, W0547 with `rule stair landing min`
+- courtyard and round-tower have such stairs; the shaft is the hole of the stair only, the rest of the well is floor
+- Next step will use: `region flight of stair-well north 5650 inset 300x200`, `shaft stair-well within flight …`
+- Run: `bimowl draw examples/round-tower --level L05 -o plan.svg`
+- Decision: D-138
+- Open: in a tall ground storey the length of the region follows the longest flight, so landings above are deep (2.9 m); no handrail between the flights
 
 ### phase-12/08-phase-end — done (48766ea)
 - What exists: phase report docs/reports/2026-12-24-phase-12-phase-end.md, steps of phase 13 in docs/steps/phase-13/
@@ -57,14 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-136
 - Found: the stairs of all seven examples that have any miss the limits (five far too steep): a stair with a landing cannot be written
 - Open: licence of the official price books (owner); no Turkish estimating program has read our CSV or XLSX
-
-### phase-12/06-release — done (58121d7)
-- What exists: scripts/package.sh + .github/workflows/binaries.yml (Linux static, macOS universal, Windows; each tries every example, then the outputs of all three are compared byte by byte), CHANGELOG.md (what 0.1 promises), docs/THIRD-PARTY.md, docs/RELEASE.md (questions to the owner and how to release), README for a newcomer; version 0.1.0
-- `bimowl --version` names the commit in a package; the eval table lives in docs/EVALS.md, README has its sums; the picture on top of README is `gallery/readme-podium-tower-evening.webp` of the site
-- Next step will use: `rule` lines (docs/LANGUAGE.md, Diagnostics), `import`
-- Run: `bash scripts/package.sh`
-- Decision: D-135
-- Open: every question in docs/RELEASE.md is with the owner; nothing is published
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

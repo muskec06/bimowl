@@ -37,9 +37,9 @@ load parking live 2.5 dead 0.5
 region core within D/4+(-5000,-5000) .. D/4+(5000,5000)
 region lift of core west 3000
 region stair-well of core east 3200
-region flight of stair-well inset 300x800
+region flight of stair-well north 5650 inset 300x200    # the rest is floor, with the door
 shaft lift within lift levels B2..RF
-shaft stair-well within stair-well levels B2..RF
+shaft stair-well within flight levels B2..RF
 
 let f = 14300                       # the edge of the floors: the glass runs in front of the columns
 
@@ -100,7 +100,7 @@ override B2..L17
   wall W30 loop core
   wall W20 from lift.se to lift.ne as lifts
   wall W20 from stair-well.sw to stair-well.nw as well
-  stair width 1200 from flight.s to flight.n as st
+  stair within flight from south turn left tread 270 as st
   door D90 in lifts at 4000 as lift
   door D90 in well at 300 as st
   door D180 in core.1 at 4100 as south

@@ -842,12 +842,30 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
     let mut ups = Vec::new();
     for (i, it) in on.iter().filter(|(_, it)| it.kind == Kind::Stair) {
         let id = it.id.to_string();
-        for s in it.solids.iter().filter(|s| s.z0 < z) {
+        let turns = matches!(&p.elements[*i].data, ElementData::Stair(s) if s.back.is_some());
+        // two flights lie beside each other: both are shown
+        for s in it.solids.iter().filter(|s| turns || s.z0 < z) {
             if let Some(o) = outline(&s.profile) {
                 d.push("A-STAIR", Some(&id), Shape::Polygon(o.to_vec()));
             }
         }
         if let ElementData::Stair(st) = &p.elements[*i].data
+            && turns
+            && let Some(c) = p.climb(&p.elements[*i].level, st)
+        {
+            for w in c.walk.windows(2) {
+                d.push("A-STAIR", Some(&id), Shape::Line(w[0], w[1]));
+            }
+            let (from, tip) = (c.walk[2], c.walk[3]);
+            let l = len(sub(tip, from)).max(1e-9);
+            let u = Point2::new((tip.x - from.x) / l, (tip.y - from.y) / l);
+            for side in [1.0, -1.0] {
+                let q = add(tip, u, -st.width / 4.0);
+                let q = add(q, Point2::new(-u.y, u.x), side * st.width / 8.0);
+                d.push("A-STAIR", Some(&id), Shape::Line(q, tip));
+            }
+            ups.push((id, c.walk[0], c.walk[1], None));
+        } else if let ElementData::Stair(st) = &p.elements[*i].data
             && let (Some(a), Some(b)) = (p.grid.resolve(&st.start), p.grid.resolve(&st.end))
         {
             d.push("A-STAIR", Some(&id), Shape::Line(a, b));

@@ -11,8 +11,8 @@
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Anchor, Arc, ArcEdge, Element, ElementData, ElementId, Frame, Infill, Kind, Mm, Opening,
-    OpeningHost, Point2, Project, RailingType, Section, Track, Wall, Worn,
+    Anchor, Arc, ArcEdge, Back, Climb, Element, ElementData, ElementId, Frame, Infill, Kind, Mm,
+    Opening, OpeningHost, Point2, Project, RailingType, Section, Stair, Track, Wall, Worn,
 };
 use std::collections::{BTreeMap, HashMap};
 
@@ -42,7 +42,7 @@ pub use slope::Slope;
 /// Height used for walls, columns and spaces on the top level when none is given.
 pub const TOP_STOREY: Mm = 3000.0;
 /// Maximum riser height used to divide a stair flight into steps.
-pub const MAX_RISER: Mm = 175.0;
+pub const MAX_RISER: Mm = bimowl_core::model::Stair::MAX_RISER;
 
 /// A plan profile.
 #[derive(Debug, Clone, PartialEq)]
@@ -390,6 +390,54 @@ fn railing(t: &RailingType, line: &Track, z: Mm) -> Vec<Prism> {
     out
 }
 
+/// Steps of the first flight, the landing, steps of the second flight. With an odd number of
+/// risers the second one ends a step early: the rest of its strip is floor.
+fn turning(c: &Climb, back: &Back, width: Mm, z: Mm) -> Vec<Prism> {
+    let (a, d) = (c.walk[0], c.walk[3]);
+    let first = Stair::first(c.risers).max(2);
+    let (treads, h) = (first - 1, c.riser);
+    let far = treads as Mm * c.tread;
+    let l = dist(a, c.walk[1]);
+    let to = |q: Point2, u: Mm| {
+        let (b, t) = (c.walk[1], u / l);
+        Point2::new(q.x + (b.x - a.x) * t, q.y + (b.y - a.y) * t)
+    };
+    let step = |from: Point2, to: Point2, u: Mm, n: usize| Prism {
+        profile: Profile::poly(band(from, to, width, u, u + c.tread)),
+        z0: z + (n - 1) as Mm * h,
+        z1: z + n as Mm * h,
+    };
+    let up = (0..treads).map(|i| step(a, to(a, far), i as Mm * c.tread, i + 1));
+    let mut all: Vec<Prism> = up.collect();
+    // across both flights, from the outer side of one to that of the other
+    let mid = |u: Mm| {
+        let (p, q) = (to(a, u), to(d, u));
+        Point2::new((p.x + q.x) / 2.0, (p.y + q.y) / 2.0)
+    };
+    let (from, end) = (mid(far), mid(far + back.landing));
+    all.push(Prism {
+        profile: Profile::poly(band(
+            from,
+            end,
+            back.beside.abs() + width,
+            0.0,
+            back.landing,
+        )),
+        z0: z + treads as Mm * h,
+        z1: z + first as Mm * h,
+    });
+    let down = |i: usize| {
+        step(
+            to(d, far),
+            d,
+            i as Mm * c.tread,
+            (first + i + 1).min(c.risers),
+        )
+    };
+    all.extend((0..treads).map(down));
+    all
+}
+
 /// Builds the geometry of every element of `p`. Unknown references (which the resolver
 /// rejects) give empty or zero-sized geometry rather than a panic.
 pub fn build(p: &Project) -> Geometry {
@@ -679,6 +727,11 @@ pub fn build(p: &Project) -> Geometry {
                 arcs = body.arcs();
                 pitched = body.winding();
                 slope = Some(body);
+            }
+            ElementData::Stair(s) if s.back.is_some() => {
+                if let (Some(climb), Some(back)) = (p.climb(&e.level, s), &s.back) {
+                    solids = turning(&climb, back, s.width, z);
+                }
             }
             ElementData::Stair(s) => {
                 let rise = cx.elevation(&s.to_level) - z;

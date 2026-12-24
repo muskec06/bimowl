@@ -502,8 +502,13 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             }
             ElementData::Stair(s) => {
                 let mut q = vec![(Count, 1.0)];
-                q.extend(risers(it).map(|n| (Risers, n as f64)));
-                q.push((Length, flat(pt(&s.start), pt(&s.end)) * M));
+                match p.climb(&e.level, s).filter(|_| s.back.is_some()) {
+                    Some(c) => q.extend([(Risers, c.risers as f64), (Length, c.length() * M)]),
+                    None => {
+                        q.extend(risers(it).map(|n| (Risers, n as f64)));
+                        q.push((Length, flat(pt(&s.start), pt(&s.end)) * M));
+                    }
+                }
                 q
             }
         };

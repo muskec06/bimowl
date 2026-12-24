@@ -13,6 +13,7 @@ use crate::lang::ast::{
     Selector, StmtKind,
 };
 use crate::math::Exact;
+use crate::model::Back;
 use crate::model::{
     Anchor, Arc, ArcEdge, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Hang, Kind,
     Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch, Point2, Project, Railing,
@@ -1477,8 +1478,17 @@ impl B<'_, '_> {
                 self.hosted(li, file, loc, e, as_name)
             }
             ElemKind::Stair | ElemKind::Ramp => {
+                let has = |k: &str| e.clauses.iter().any(|c| c.keyword() == k);
+                let well = has("within");
+                if well && has("to") || !well && (has("turn") || has("tread")) {
+                    return combo(
+                        self,
+                        "a stair goes `from … to …`, or turns `within` its well",
+                        "e.g. stair width 1200 within well from south turn right as st",
+                    );
+                }
                 let mut ends = Vec::new();
-                for c in &e.clauses {
+                for c in e.clauses.iter().filter(|_| !well) {
                     if let Clause::From(ep) | Clause::To(ep) = c {
                         match ep {
                             Endpoint::Anchor(p) => match self.anchor(file, p) {
@@ -1535,6 +1545,9 @@ impl B<'_, '_> {
                 let Some(name) = self.need_as(loc, as_name, kw) else {
                     return;
                 };
+                if well {
+                    return self.turning(li, file, loc, e, (name, to_level));
+                }
                 let (start, end) = (ends[0].clone(), ends[1].clone());
                 let refs = vec![start.grid.clone(), end.grid.clone()];
                 let data = if e.kind == ElemKind::Ramp {
@@ -1582,11 +1595,107 @@ impl B<'_, '_> {
                         end,
                         width: num("width").unwrap_or(1200.0),
                         to_level,
+                        back: None,
                     })
                 };
                 self.push(li, e.kind, name, loc, None, refs, Body::Ready(data));
             }
         }
+    }
+
+    /// Two flights and a landing, fitted into a well: `stair within well from south turn right`.
+    fn turning(&mut self, li: usize, file: usize, loc: Loc, e: &ElemStmt, to: (String, String)) {
+        let hint = "e.g. stair width 1200 within well from south turn right as st";
+        let (name, to_level) = to;
+        let (mut within, mut from, mut right) = (None, None, true);
+        let (mut width, mut tread) = (1200.0, 280.0);
+        for c in &e.clauses {
+            match c {
+                Clause::Within(a, b) => within = Some((a, b)),
+                Clause::From(Endpoint::Axis(n)) => from = Look::parse(&n.text),
+                Clause::Turn(r) => right = *r,
+                Clause::Width(w) => width = *w,
+                Clause::Tread(t) => tread = *t,
+                _ => {}
+            }
+        }
+        let Some((a, b)) = within else { return };
+        let Some(from) = from else {
+            let msg = "a stair within a well starts `from` north, south, east or west";
+            self.cx.error(loc, "E0110", msg, Some(hint.into()));
+            return;
+        };
+        let Some((corners, _)) = self.rectangle(file, loc, a, b) else {
+            return;
+        };
+        let levels = &self.cx.levels;
+        let top = levels.iter().find(|l| l.0.name == to_level);
+        let rise = top.map_or(0.0, |l| l.0.elevation) - levels[li].0.elevation;
+        let at: Vec<Point2> = corners
+            .iter()
+            .filter_map(|c| self.cx.grid.resolve(c))
+            .collect();
+        let far = |i: usize, f: fn(Mm, Mm) -> Mm| {
+            let v = at.iter().map(|q| if i == 0 { q.x } else { q.y });
+            v.reduce(f).unwrap_or(0.0)
+        };
+        let (lo, hi) = (
+            Point2::new(far(0, Mm::min), far(1, Mm::min)),
+            Point2::new(far(0, Mm::max), far(1, Mm::max)),
+        );
+        // up the first flight, and the way to the right of it
+        let side = from.dir();
+        let (u, v) = (Point2::new(-side.x, -side.y), Point2::new(-side.y, side.x));
+        let size = |d: Point2| (d.x * (hi.x - lo.x)).abs() + (d.y * (hi.y - lo.y)).abs();
+        let (deep, across) = (size(u), size(v));
+        let first = Stair::first(Stair::risers(rise));
+        let going = (first.max(2) - 1) as Mm * tread;
+        let landing = deep - going;
+        let small = if width < 1.0 || first < 2 {
+            Some("needs a width, and more than two steps".to_string())
+        } else if across < 2.0 * width - EPS {
+            let (need, across) = (2.0 * width, mm(across));
+            Some(format!("needs a well {need} wide, this is {across}"))
+        } else if landing < width - EPS {
+            Some(format!(
+                "needs a well {} long, this is {}: {} treads of {tread} and a landing of {width}",
+                mm(going + width),
+                mm(deep),
+                first - 1
+            ))
+        } else {
+            None
+        };
+        if let Some(what) = small {
+            let what = format!("a stair of two flights to {to_level} {what}");
+            let hint = "a larger region, or a smaller `width` or `tread` (default 280)";
+            self.cx.error(loc, "E0145", what, Some(hint.into()));
+            return;
+        }
+        let hand = if right { 1.0 } else { -1.0 };
+        let mid = Point2::new((lo.x + hi.x) / 2.0, (lo.y + hi.y) / 2.0);
+        let beside = hand * (across - width);
+        let (base, from_base) = (corners[0].clone(), at[0]);
+        let place = |ahead: Mm| {
+            let q = Point2::new(
+                mid.x + u.x * (ahead - deep / 2.0) - v.x * beside / 2.0,
+                mid.y + u.y * (ahead - deep / 2.0) - v.y * beside / 2.0,
+            );
+            Anchor {
+                grid: base.grid.clone(),
+                dx: base.dx + q.x - from_base.x,
+                dy: base.dy + q.y - from_base.y,
+            }
+        };
+        let data = ElementData::Stair(Stair {
+            start: place(0.0),
+            end: place(going),
+            width,
+            to_level,
+            back: Some(Back { beside, landing }),
+        });
+        let refs = vec![corners[0].grid.clone(), corners[2].grid.clone()];
+        self.push(li, e.kind, name, loc, None, refs, Body::Ready(data));
     }
 
     /// Boundary of a slab, space or void, and its derived name for `within`.
@@ -2675,13 +2784,18 @@ pub(super) fn dump(p: &Project) -> String {
                 r.thickness,
                 r.to_level
             ),
-            ElementData::Stair(st) => format!(
-                "{}-{} width {} to {}",
-                pt(g.resolve(&st.start)),
-                pt(g.resolve(&st.end)),
-                st.width,
-                st.to_level
-            ),
+            ElementData::Stair(st) => {
+                let back = st.back.map_or(String::new(), |b| {
+                    format!(" back beside {} landing {}", mm(b.beside), mm(b.landing))
+                });
+                format!(
+                    "{}-{} width {} to {}{back}",
+                    pt(g.resolve(&st.start)),
+                    pt(g.resolve(&st.end)),
+                    st.width,
+                    st.to_level
+                )
+            }
         };
         s += &format!("{} {detail}\n", e.id());
     }

@@ -28,6 +28,7 @@ rule door height min 2100 by "PAİY 39(1)a"
 
 # stairs that several homes share; one inside a home may be 1000 wide, other buildings need 1500
 rule stair width min 1200 by "PAİY 31(1)a"
+rule stair landing min 1200 by "PAİY 31(1)a"
 rule stair riser max 180 by "PAİY 31(2)a"
 rule stair tread min 270 by "PAİY 31(2)b"
 rule stair step min 600 max 640 by "PAİY 31(2)b"

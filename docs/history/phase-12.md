@@ -186,3 +186,11 @@
 | [06-release](../steps/phase-12/06-release.md) | done | 58121d7 |
 | [07-packs](../steps/phase-12/07-packs.md) | done | a86ae04 |
 | [08-phase-end](../steps/phase-12/08-phase-end.md) | done | 48766ea |
+
+### phase-12/06-release — done (58121d7)
+- What exists: scripts/package.sh + .github/workflows/binaries.yml (Linux static, macOS universal, Windows; each tries every example, then the outputs of all three are compared byte by byte), CHANGELOG.md (what 0.1 promises), docs/THIRD-PARTY.md, docs/RELEASE.md (questions to the owner and how to release), README for a newcomer; version 0.1.0
+- `bimowl --version` names the commit in a package; the eval table lives in docs/EVALS.md, README has its sums; the picture on top of README is `gallery/readme-podium-tower-evening.webp` of the site
+- Next step will use: `rule` lines (docs/LANGUAGE.md, Diagnostics), `import`
+- Run: `bash scripts/package.sh`
+- Decision: D-135
+- Open: every question in docs/RELEASE.md is with the owner; nothing is published

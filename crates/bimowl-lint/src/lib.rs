@@ -552,10 +552,12 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         let ElementData::Stair(s) = &e.data else {
             continue;
         };
-        let (Some(a), Some(b)) = (p.grid.resolve(&s.start), p.grid.resolve(&s.end)) else {
+        let Some(climb) = p.climb(&e.level, s) else {
             continue;
         };
-        let mid = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+        // the way between the turns: one flight, or two
+        let mid = |w: &[Point2]| Point2::new((w[0].x + w[1].x) / 2.0, (w[0].y + w[1].y) / 2.0);
+        let mids: Vec<Point2> = climb.walk.chunks(2).map(mid).collect();
         let mut slabs = p
             .elements_on(&s.to_level)
             .filter(|x| x.kind() == Kind::Slab);
@@ -571,7 +573,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     && matches!(&x.data, ElementData::Opening(o) if matches!(o.host, OpeningHost::Slab { .. }))
             })
             .any(|(_, it)| match it.solids.first().map(|s| &s.profile) {
-                Some(Profile::Polygon { outer, .. }) => inside(mid, outer),
+                Some(Profile::Polygon { outer, .. }) => mids.iter().all(|m| inside(*m, outer)),
                 _ => false,
             });
         if !holed {

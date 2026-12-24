@@ -1309,7 +1309,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         }
         Kind::Stair => {
             "rule stair width min 1200, rule stair riser max 180, rule stair tread min 270, \
-             rule stair step min 600 max 640 (two risers and a tread)"
+             rule stair step min 600 max 640 (two risers and a tread), rule stair landing min 1200"
         }
         Kind::Door => "rule door width min 900 [for D90], rule door height min 2100",
         Kind::Railing => "rule railing height min 1100 [for R11]",
@@ -1328,7 +1328,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     // heights are in mm
     let most = match measure {
         "headroom" | "aisle" | "front" | "width" | "depth" | "height" | "riser" | "tread"
-        | "step" => 10_000.0,
+        | "step" | "landing" => 10_000.0,
         _ => 1000.0,
     };
     let (mut max, mut min, mut types) = (None, None, Vec::new());
@@ -2031,8 +2031,8 @@ fn elem_rules(
         ),
         Stair => (
             false,
-            &["from", "to", "width", "up", "as"],
-            &[&["from"], &["to"]],
+            &["within", "from", "to", "width", "turn", "tread", "up", "as"],
+            &[&["from"], &["to", "within"]],
         ),
         Ramp => (
             false,
@@ -2384,7 +2384,9 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Piece => FURNISH,
         ElemKind::Parking => "e.g. parking along 1 from A to F aisle north 6000 size 2500x5000",
         ElemKind::Ramp => "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
-        ElemKind::Stair => "e.g. stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000)",
+        ElemKind::Stair => {
+            "e.g. stair within well from south turn right as st, or one flight: stair width 1200 from C/4+(400,-2000) to D/4+(-400,-2000) as st"
+        }
     }
 }
 
@@ -2439,6 +2441,12 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "depth" => Clause::Depth(c.number("a depth")?),
         "railing" => Clause::Railing(c.name("a railing type")?),
         "width" => Clause::Width(c.number("a width")?),
+        "tread" => Clause::Tread(between(c, "tread", 200.0, 500.0)?),
+        "turn" => match c.eat_word("right") {
+            true => Clause::Turn(true),
+            false if c.eat_word("left") => Clause::Turn(false),
+            false => return Err(c.expected("`left` or `right`, as one walks up")),
+        },
         "thickness" => Clause::Thickness(c.number("a thickness")?),
         "fall" => {
             let from = c.span();

@@ -391,6 +391,9 @@ impl Ifc<'_> {
                         Kind::Railing => ("IFCRAILING", ".GUARDRAIL."),
                         Kind::Ramp if it.pitched.is_some() => ("IFCRAMP", ".SPIRAL_RAMP."),
                         Kind::Ramp => ("IFCRAMP", ".STRAIGHT_RUN_RAMP."),
+                        _ if matches!(&e.data, ElementData::Stair(s) if s.back.is_some()) => {
+                            ("IFCSTAIR", ".HALF_TURN_STAIR.")
+                        }
                         _ => ("IFCSTAIR", ".STRAIGHT_RUN_STAIR."),
                     };
                     // ObjectType tells our own import that it is a balcony

@@ -7,6 +7,7 @@ use super::{
     AxisDir, Beam, Element, ElementData, ElementId, Grid, Kind, Mm, Point2, Shot, Site, Tour,
     Track, Types, WallPath,
 };
+use crate::math::Exact;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Level {
@@ -173,12 +174,30 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         Kind::Slab => &["span/thickness"],
         Kind::Ramp => &["slope", "headroom", "width"],
         Kind::Parking => &["aisle", "width", "depth"],
-        Kind::Stair => &["width", "riser", "tread", "step"],
+        Kind::Stair => &["width", "riser", "tread", "step", "landing"],
         Kind::Door => &["width", "height"],
         Kind::Railing => &["height"],
         Kind::Space => &["area", "width"],
         Kind::Piece => &["front"],
         _ => &["stress", "push"],
+    }
+}
+
+/// The steps of a stair.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Climb {
+    pub risers: usize,
+    pub riser: Mm,
+    pub tread: Mm,
+    /// The walking line, over the landing if there is one.
+    pub walk: Vec<Point2>,
+}
+
+impl Climb {
+    pub fn length(&self) -> Mm {
+        let legs = self.walk.windows(2);
+        legs.map(|w| (w[1].x - w[0].x).hypotenuse(w[1].y - w[0].y))
+            .sum()
     }
 }
 
@@ -369,6 +388,34 @@ impl Project {
     pub fn beam_track(&self, b: &Beam) -> Option<Track> {
         let (s, e) = (self.grid.resolve(&b.start)?, self.grid.resolve(&b.end)?);
         Some(Track::bow(s, e, b.rise))
+    }
+
+    /// How a stair on `level` climbs, or `None` if an axis or a level is unknown.
+    pub fn climb(&self, level: &str, s: &super::Stair) -> Option<Climb> {
+        let rise = self.level(&s.to_level)?.elevation - self.level(level)?.elevation;
+        let (a, b) = (self.grid.resolve(&s.start)?, self.grid.resolve(&s.end)?);
+        let risers = super::Stair::risers(rise);
+        let far = (b.x - a.x).hypotenuse(b.y - a.y);
+        let (treads, walk) = match &s.back {
+            None => (risers, vec![a, b]),
+            Some(x) => {
+                let u = Point2::new((b.x - a.x) / far.max(1e-9), (b.y - a.y) / far.max(1e-9));
+                let at = |q: Point2, ahead: Mm, right: Mm| {
+                    let y = q.y + u.y * ahead - u.x * right;
+                    Point2::new(q.x + u.x * ahead + u.y * right, y)
+                };
+                let half = x.landing / 2.0;
+                let turn = [at(b, half, 0.0), at(b, half, x.beside)];
+                let walk = vec![a, turn[0], turn[1], at(a, 0.0, x.beside)];
+                (super::Stair::first(risers).max(2) - 1, walk)
+            }
+        };
+        Some(Climb {
+            risers,
+            riser: rise / risers as Mm,
+            tread: far / treads as Mm,
+            walk,
+        })
     }
 
     /// The centre line of a ramp, or `None` if an axis is unknown.

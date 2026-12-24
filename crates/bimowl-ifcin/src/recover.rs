@@ -6,10 +6,10 @@
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Anchor, Arc, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame, GridRef,
-    Hang, Infill, Kind, Layer, Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing,
-    RailingType, Ramp, Run, RunType, Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath,
-    WallType, Window, WindowType,
+    Anchor, Arc, Back, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame,
+    GridRef, Hang, Infill, Kind, Layer, Level, Look, Mm, Opening, OpeningHost, Parking, Point2,
+    Project, Railing, RailingType, Ramp, Run, RunType, Section, Slab, SlabType, Space, Stair,
+    Track, Wall, WallPath, WallType, Window, WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -174,6 +174,44 @@ fn long_band(solids: &[Prism]) -> Band {
     } else {
         b
     }
+}
+
+/// Two flights and a landing, as our own export writes them: steps of one size in two rows, and
+/// one larger piece half way. The first flight, its width, and the way back.
+fn turning(solids: &[Prism]) -> Option<(Point2, Point2, Mm, Back)> {
+    let mut all: Vec<&Prism> = solids.iter().collect();
+    all.sort_by(|a, b| a.z1.total_cmp(&b.z1));
+    let half = all.len() / 2;
+    if all.len() < 5 || all.len().is_multiple_of(2) {
+        return None;
+    }
+    let mid = |s: &Prism| {
+        let q = points(&s.profile);
+        let n = q.len().max(1) as f64;
+        let (x, y) = q.iter().fold((0.0, 0.0), |(x, y), q| (x + q.x, y + q.y));
+        Point2::new(x / n, y / n)
+    };
+    let (landing, size) = (all[half].profile.area(), all[0].profile.area());
+    let steps = |i: usize| i != half;
+    let even = |i: usize| (all[i].profile.area() / size - 1.0).abs() < 0.01;
+    if landing < 1.5 * size || !(0..all.len()).filter(|i| steps(*i)).all(even) {
+        return None;
+    }
+    let (a, b, c) = (mid(all[0]), mid(all[half - 1]), mid(all[half + 1]));
+    let far = (b.x - a.x).hypotenuse(b.y - a.y);
+    let tread = far / (half - 1) as f64;
+    if tread < 1.0 {
+        return None;
+    }
+    let u = Point2::new((b.x - a.x) / far, (b.y - a.y) / far);
+    let on = |q: Point2, by: Mm| Point2::new(q.x + u.x * by, q.y + u.y * by);
+    let beside = (c.x - b.x) * u.y - (c.y - b.y) * u.x;
+    let width = size / tread;
+    let back = Back {
+        beside,
+        landing: landing / (beside.abs() + width),
+    };
+    (beside.abs() > width - 1.0).then_some((on(a, -tread / 2.0), on(b, tread / 2.0), width, back))
 }
 
 /// Centre band and thickness of a wall. A wall shorter than it is thick is told by its
@@ -818,6 +856,21 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     gap: 0.0,
                 })
             }
+            Kind::Stair if turning(&it.solids).is_some() => {
+                let Some((start, end, width, back)) = turning(&it.solids) else {
+                    continue;
+                };
+                let near = |l: &&Level| (l.elevation - z1).abs();
+                let above = p.levels.iter().filter(|l| l.elevation > elevation + 1.0);
+                let to = above.min_by(|a, b| near(a).total_cmp(&near(b)));
+                ElementData::Stair(Stair {
+                    start: anchor(start),
+                    end: anchor(end),
+                    width,
+                    to_level: to.map_or(String::new(), |l| l.name.clone()),
+                    back: Some(back),
+                })
+            }
             Kind::Stair | Kind::Ramp => {
                 // it climbs from its lowest step to its highest
                 let mut b = long_band(&it.solids);
@@ -864,6 +917,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         end: anchor(end),
                         width: b.width(),
                         to_level,
+                        back: None,
                     })
                 }
             }
