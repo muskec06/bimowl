@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | done | 9aaadfa |
 | [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | done | 18bd8c2 |
 | [03-ways-out](steps/phase-13/03-ways-out.md) | done | ffec9e6 |
-| [04a-turned-grid](steps/phase-13/04a-turned-grid.md) | done | QQN |
+| [04a-turned-grid](steps/phase-13/04a-turned-grid.md) | done | b0b9852 |
 | [04b-wing-in-drawings](steps/phase-13/04b-wing-in-drawings.md) | pending | |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-13/04a-turned-grid — done (QQN)
+### phase-13/04a-turned-grid — done (b0b9852)
 - What exists: `grid x P..R every 6000 turned 30 at D/3` (`Grid.turned`, `Turned {at, degrees, x, y}` with `place`, `local`, `turn` in crates/bimowl-core/src/model/grid.rs); `Grid::{part, beside, local, degrees}`; E0146 for axes that do not cross
 - `Grid::resolve` turns anchors, so walls, slabs, beams, openings, regions, rooms, furniture, stairs, IFC and quantities follow; columns take the angle of their axes; a second IfcGrid, bubbles in the plan
 - tests/fixtures/wing goes through every script of check; a column of it by hand (`a_wing_stands_at_its_angle`)
