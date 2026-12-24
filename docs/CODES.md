@@ -1,0 +1,194 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Mustafa Keceli -->
+# All codes
+
+Every message is `file:line:col severity CODE message`, often with a `hint:` line. This is every code
+bimowl can print; a test compares the list with the source. An error stops what it stands in, a warning
+stops nothing.
+
+## Writing (E00)
+| Code | When |
+| --- | --- |
+| E0001 | a character the language does not have |
+| E0002 | a tab before a statement: use spaces |
+| E0003 | a text in quotes without its end |
+| E0004 | a number that cannot be read |
+| E0010 | unknown statement or element |
+| E0011 | something else is expected here; the message says what |
+| E0012 | words left over after the statement |
+| E0013 | an indented line that belongs to no block |
+| E0014 | an element outside a `template` or `override` |
+| E0015 | unknown kind after `type` |
+| E0016 | unknown word or property |
+| E0017 | a type lacks a property it needs |
+| E0018 | a word or property given twice |
+| E0019 | a clause this element does not take |
+| E0020 | an element lacks a clause it needs |
+| E0021 | `remove` or `replace` inside a template |
+| E0022 | a statement that may not stand in this block |
+
+## Parameters and options (E002)
+| Code | When |
+| --- | --- |
+| E0023 | a parameter defined twice |
+| E0024 | unknown parameter |
+| E0025 | a parameter that depends on itself |
+| E0026 | division by zero |
+| E0027 | `--set` or an option gives a value to a parameter the model lacks |
+| E0028 | a name a parameter or region cannot have |
+| E0029 | unknown option |
+
+## Looks, site, shots, rules (E003)
+| Code | When |
+| --- | --- |
+| E0030 | not a colour, or a value that is not between 0 and 1 |
+| E0031 | a bad `site` line |
+| E0032 | a bad `shot` or `path` |
+| E0033 | a bad `rule`, or a language without names |
+
+## Names and places (E01)
+| Code | When |
+| --- | --- |
+| E0101 | unknown axis |
+| E0102 | said twice: a level, type, look, option, … |
+| E0103 | unknown level, or no level above to climb to |
+| E0104 | unknown type |
+| E0105 | two elements of one name on a level |
+| E0106 | unknown template |
+| E0107 | the element needs `as <name>` |
+| E0108 | an x axis where a y axis is expected, or the other way round |
+| E0109 | a range that cannot be counted |
+| E0110 | a placement that does not suit the element |
+| E0111 | nothing there to hold it: no wall for the door, no slab for the void, no such room |
+| E0112 | the grid lacks axes in one direction |
+| E0113 | as many axes as positions are needed |
+| E0114 | files that import each other |
+| E0115 | a file that cannot be read |
+| E0116 | a second `building` |
+| E0117 | section: unknown axis |
+| E0118 | section: its ends are not across its axis |
+| E0119 | section: a look along the cut |
+| E0120 | section: a name used twice |
+| E0121 | unknown region, or a point it does not have |
+| E0122 | an empty region |
+| E0123 | a region that is no rectangle, or a strip that does not fit |
+| E0124 | a region that depends on itself |
+| E0125 | rooms too long or too short for their region |
+| E0126 | a room under its `min` or over its `max` |
+| E0127 | a balcony on an inner axis, or one that does not fit |
+| E0128 | a frame that leaves no room for the panes |
+| E0129 | unknown look |
+| E0130 | `site` said twice, or without ground or grid |
+| E0131 | shot or path: a name used twice or unknown, a sun without a place |
+| E0132 | a shaft on one level only, or named twice |
+| E0133 | a run that cannot leave its shaft or reach its rooms |
+| E0142 | furniture that goes by a piece that is not there |
+| E0143 | unknown style |
+
+## Briefs (E03, T00)
+| Code | When |
+| --- | --- |
+| E0301 | a requirement that cannot be read |
+| E0302 | a comparison is expected |
+| E0303 | a value that cannot be read |
+| E0304 | a wrong unit |
+| E0305 | unknown kind of element |
+| E0306 | a measure this kind does not have |
+| E0307 | `cost` without a price book |
+| E0308 | said twice |
+| E0309 | the price book has errors |
+| T0001 | the model misses a requirement |
+
+## Price books (E02)
+| Code | When |
+| --- | --- |
+| E0201 | a line that cannot be read; the hint shows how it goes |
+| E0202 | an item defined twice |
+| E0203 | a `map` to an item that is not in the book |
+| E0204 | unknown kind of element |
+| E0205 | a measure this kind does not have |
+| E0206 | unknown unit |
+| E0207 | two currencies |
+| E0208 | a book that cannot be read |
+
+## Reading IFC (E06, W06)
+| Code | When |
+| --- | --- |
+| E0601 | the file does not follow the STEP syntax |
+| E0602 | an entity defined twice |
+| E0603 | a reference to an entity that does not exist |
+| E0604 | not a STEP file, or a part of it is missing |
+| E0605 | a schema that is not supported |
+| E0606 | no storeys |
+| E0607 | no unit of length |
+| W0601 | an element without a body |
+| W0602 | elements bimowl has no kind for |
+| W0603 | an opening that is not cut |
+
+## Warnings about a file (W00 to W03)
+| Code | When |
+| --- | --- |
+| W0001 | an empty block |
+| W0002 | a parameter nothing uses |
+| W0003 | an option that changes nothing |
+| W0004 | a look nothing uses |
+| W0005 | a use no space has |
+| W0101 | a level without elements |
+| W0102 | an offset that leads out of the grid, where no floor is |
+| W0103 | an `override` line that matches nothing |
+| W0104 | a door or window that does not fit its wall |
+| W0201 | an element without a price |
+| W0202 | a `map` line that matches nothing |
+| W0301 | a brief without a name |
+
+## How the building fits together (W05, C00)
+| Code | When |
+| --- | --- |
+| W0501 | two walls on one line overlap |
+| W0502 | a wall ends on nothing |
+| W0503 | a door, window or opening reaches past the end of its wall |
+| W0504 | a column stands on nothing that carries |
+| W0505 | two spaces overlap |
+| W0506 | a stair without an opening above it |
+| W0507 | an element more than 1 m outside the grid |
+| W0508 | a railing without a floor |
+| W0509 | a balcony without a door |
+| W0510 | an element beyond the plot |
+| W0511 | a camera inside something, or outside its room |
+| W0512 | a picture without the building |
+| W0513 | a sun below the horizon |
+| W0514 | the building grows into the trees |
+| W0515 | a beam end on nothing |
+| W0516 | a side of a slab is free for more than a bay |
+| W0517 | a bearing wall on nothing |
+| W0518 | a slender member (pre-sizing) |
+| W0519 | a type that is thick everywhere (pre-sizing) |
+| W0520 | a ramp steeper than the rule |
+| W0521 | too low above a ramp |
+| W0522 | a parking aisle too narrow |
+| W0523 | a row in which no bay fits |
+| W0525 | a window or door cut off by the roof |
+| W0526 | a ceiling below a door or window head, or above the underside of a beam |
+| W0527 | a glass wall that stops short of the slab above |
+| W0528 | something in a shaft |
+| W0529 | a storey without a way into the shaft |
+| W0530 | a room without the shaft it needs, or too far from it |
+| W0531 | a wet room over a dry one |
+| W0532 | a run with nothing over it |
+| W0533 | a run that comes through the ceiling |
+| W0534 | a room lower than the rule |
+| W0535 | a run through a bearing wall |
+| W0536 | a column or wall that ends above the ground |
+| W0537 | a column a few millimetres proud of its wall |
+| W0538 | beams far wider than their column |
+| W0539 | a room nobody can enter |
+| W0540 | a piece of furniture without a place |
+| W0541 | a piece in a wall, a column or another piece |
+| W0542 | a door blocked by a piece or a column |
+| W0543 | a way through a room that is too narrow |
+| W0544 | too little free before a piece |
+| W0545 | the file of a product has another size than the model says |
+| W0546 | the file of a product cannot be read |
+| C0001 | two solids overlap |
+
+What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

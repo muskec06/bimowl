@@ -30,10 +30,10 @@ const shots = given("--shots");
 const WIDE = { viewport: { width: 1200, height: 760 } };
 
 const server = createServer(async (ask, answer) => {
-  const path = decodeURIComponent(new URL(ask.url, "http://x").pathname);
+  const path = decodeURIComponent(new URL(ask.url, "http://x").pathname).replace(/\/$/, "/index.html");
   try {
-    const body = await readFile(ROOT + (path === "/" ? "/index.html" : path));
-    answer.writeHead(200, { "content-type": TYPES[path.split(".").pop()] ?? (path === "/" ? "text/html" : "text/plain") });
+    const body = await readFile(ROOT + path);
+    answer.writeHead(200, { "content-type": TYPES[path.split(".").pop()] ?? "text/plain" });
     answer.end(body);
   } catch {
     answer.writeHead(404).end();
@@ -259,6 +259,36 @@ async function gallery() {
   }
 }
 
+/** The documents: every link leads somewhere, nothing wider than the screen, every step of the tutorial opens. */
+async function docs() {
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 } });
+  page.on("request", (r) => must(r.url().startsWith(home) || r.url().startsWith("data:"), `docs: asks ${r.url()}`));
+  const todo = [`${home}docs/`], seen = new Set(todo), steps = new Set();
+  for (const url of todo) {
+    const r = await page.goto(url);
+    must(r.ok(), `docs: ${r.status()} ${url}`);
+    must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `docs: wider than the screen: ${url}`);
+    const { links, lost } = await page.evaluate(() => {
+      const all = [...document.links];
+      const lost = all.filter((a) => a.getAttribute("href").startsWith("#") && !document.getElementById(a.hash.slice(1)));
+      return { links: all.map((a) => a.href), lost: lost.map((a) => a.hash) };
+    });
+    must(!lost.length, `docs: ${url} has no ${lost}`);
+    for (const l of links) {
+      if (l.startsWith(`${home}#`)) steps.add(l.slice(home.length + 1));
+      const to = l.split("#")[0];
+      if (to.startsWith(`${home}docs/`) && !seen.has(to)) { seen.add(to); todo.push(to); }
+    }
+  }
+  must(todo.length > 20 && steps.size > 3, `docs: ${todo.length} pages, ${steps.size} steps`);
+  await page.close();
+  for (const l of process.argv.includes("--quick") ? [...steps].slice(-1) : steps) {
+    const e = await visit(l, WIDE);
+    must(/^\d+ elements/.test(await e.textContent("#sum")), `docs: a step says ${await e.textContent("#sum")}`);
+    await e.close();
+  }
+}
+
 /** Net side area of the walls W30 as the binary says, in the words of the page. */
 function given_by(args, change) {
   const [command, model] = args, dir = mkdtempSync(join(tmpdir(), "bimowl-web-"));
@@ -272,7 +302,7 @@ function given_by(args, change) {
 const known = JSON.parse(await readFile(`${ROOT}/examples.json`));
 const all = Object.keys(known).filter((n) => known[n].entry.startsWith("examples/"));
 const names = process.argv.includes("--quick") ? all.slice(0, 1) : all;
-const jobs = [written, narrow, own, gallery].map((f) => [f.name, f]);
+const jobs = [written, narrow, own, gallery, docs].map((f) => [f.name, f]);
 for (const name of names) {
   if (!KNOWN[name]) must(false, `${name}: no element in scripts/viewer-check.json`);
   else jobs.push([name, () => wide(name)]);
@@ -284,5 +314,5 @@ const work = async () => {
 await Promise.all(given("--time") ? [work()] : [work(), work()]);
 await browser.close();
 server.close();
-if (!bad) console.log(`viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing and the gallery, ok`);
+if (!bad) console.log(`viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, the gallery and the documents, ok`);
 process.exit(bad ? 1 : 0);

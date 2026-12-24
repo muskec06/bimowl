@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Mustafa Keceli -->
+<!-- scripts/docs.py fills the places marked by comments -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!-- title --> - bimowl</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --ink: #1c2430; --soft: #5d6877; --line: #d5dae0; --blue: #0f4fd6;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 1240px; padding: 0 20px; background: #fff; }
+.top { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.top b { margin-right: auto; }
+.page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 56px; }
+nav { padding: 28px 0; font-size: 15px; }
+nav h2 { font-size: 14px; font-weight: 600; color: var(--soft); margin: 20px 0 4px; } nav h2:first-child { margin-top: 0; }
+nav ul { list-style: none; margin: 0; padding: 0; } nav a { display: block; padding: 3px 0; text-decoration: none; color: inherit; }
+nav a:hover { text-decoration: underline; } nav [aria-current] { color: var(--blue); font-weight: 600; }
+main { padding: 28px 0 64px; min-width: 0; }
+h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.15; letter-spacing: -.015em; margin: 0 0 16px; }
+main h2 { font-size: 23px; line-height: 1.25; margin: 44px 0 10px; } h3 { font-size: 18px; margin: 32px 0 8px; }
+.try { font-size: 15px; margin-bottom: 8px; } p, main li { max-width: 72ch; } p { margin: 0 0 14px; } main ul, main ol { margin: 0 0 14px; padding-left: 22px; } main li { margin: 0 0 6px; }
+a { color: var(--blue); } :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+code { font: .9em var(--mono); background: #f0f3f6; border-radius: 3px; padding: 1px 4px; overflow-wrap: anywhere; }
+pre { font: 13.5px/1.55 var(--mono); background: #f5f7f9; border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; overflow-x: auto; margin: 0 0 16px; }
+pre code { font: inherit; background: none; padding: 0; overflow-wrap: normal; } pre i { font-style: normal; color: var(--soft); }
+pre.said { background: #fff; }
+.wide { overflow-x: auto; margin: 0 0 16px; } table { border-collapse: collapse; font-size: 15px; }
+th, td { padding: 6px 18px 6px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; } th { color: var(--soft); font-weight: 500; }
+td:first-child code { overflow-wrap: normal; }
+.next { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
+footer { padding: 16px 0 32px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+summary { cursor: pointer; font-weight: 600; } details nav { padding: 12px 0 0; }
+.narrow { display: none; }
+@media (max-width: 800px) { .page { display: block; } .page > nav { display: none; } .narrow { display: block; padding: 14px 0 0; } main { padding-top: 20px; } }
+</style>
+</head>
+<body>
+<div class="top"><b>bimowl</b><a href="../">Editor</a><a href="../gallery.html">Gallery</a><a href="https://github.com/muskec06/bimowl/tree/COMMIT">Source</a></div>
+<details class="narrow"><summary>All pages</summary><nav aria-label="Pages"><!-- pages --></nav></details>
+<div class="page">
+<nav aria-label="Pages"><!-- pages --></nav>
+<main>
+<!-- text -->
+</main>
+</div>
+<footer>bimowl is free software under the <a href="../LICENSE.txt">AGPL-3.0</a>, without warranty. It checks no strength and replaces no engineer.</footer>
+</body>
+</html>

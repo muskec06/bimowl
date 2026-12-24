@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/05-docs-site
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/06-release
+**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-24-phase-12-interim-4.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -49,12 +49,20 @@ Rules: CLAUDE.md → "Session routine".
 | [03c-playground](steps/phase-12/03c-playground.md) | done | fc49bef |
 | [04a-gallery-page](steps/phase-12/04a-gallery-page.md) | done | c242624 |
 | [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | done | 1967483 |
-| [05-docs-site](steps/phase-12/05-docs-site.md) | pending | |
+| [05-docs-site](steps/phase-12/05-docs-site.md) | done | QQF |
 | [06-release](steps/phase-12/06-release.md) | pending | |
 | [07-packs](steps/phase-12/07-packs.md) | pending | |
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/05-docs-site — done (QQF)
+- What exists: docs/TUTORIAL.md (a house in seven steps, run by crates/bimowl-cli/tests/docs.rs), docs/CODES.md (149 codes, compared with the source), scripts/docs.py + web/docs.html → target/site/docs (27 pages; each step of the tutorial opens in the editor)
+- Tested: every line of code of docs/LANGUAGE.md is read, every `bimowl <command>` in docs exists, every link and width of the pages in viewer-check (`docs`)
+- Next step will use: scripts/site.sh, .github/workflows/ci.yml, docs/FORMS.md
+- Run: `cargo test -p bimowl-cli --test docs` (`BLESS=1` writes the answers of the tutorial)
+- Decision: D-134
+- Open: "within half an hour" is not tried by a person; no Turkish pages (ask the owner)
 
 ### phase-12/04b-gallery-examples — done (1967483)
 - What exists: examples/courtyard (block round a garden: shops, offices, flats, galleries) and examples/round-tower (columns in a circle, bronze winding up the glass, two parking levels), both with brief, no warnings, no clashes, in every list of the tests and in the gallery
@@ -73,14 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/gallery.py pictures house && bash scripts/site.sh`
 - Decision: D-133 (pictures only in the Actions cache, keyed)
 - Open: `over` of the museum has a hard line of haze at the horizon (left out, 04b); the cache is dropped by GitHub after 7 days without a push, then all is rendered again
-
-### phase-12/03c-playground — done (fc49bef)
-- What exists: `web/page.mjs` (text → `build --glb` → `check` in the worker, tabs Plan `draw`, Quantities `qto`, Brief `test`, downloads, links), `web/editor.mjs` (`editor(field, back, onchange)` → `set`, `mark`, `go`), `web/pack.mjs` (`zip`, `fold`/`unfold`); a click in 3D leads to the line in the text
-- Tested in `scripts/viewer-check.mjs` (`written`): a higher roof gives the wall area of the binary and a missed brief, a wrong door is marked at line 34 while the building stays, the link brings the model back, four downloads; on a narrow screen every tab
-- Next step will use: `target/site` as a folder for any static server; `#model=<example>` links from the gallery
-- Run: `bash scripts/site.sh && python3 -m http.server -d target/site`
-- Decision: D-131 (own editor, model in the link)
-- Open: the owner chose GitHub Pages (D-132, CI job `publish`), live at https://muskec06.github.io/bimowl/; no completion of words; only Chromium tried, not Safari or Firefox
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

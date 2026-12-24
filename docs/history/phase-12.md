@@ -124,3 +124,11 @@
 - Run: `bash scripts/site.sh && node scripts/viewer-check.mjs`
 - Decision: D-130 (own WebGL2 code, fallback three.js)
 - Open: frame time on a graphics card and a real phone not measured
+
+### phase-12/03c-playground — done (fc49bef)
+- What exists: `web/page.mjs` (text → `build --glb` → `check` in the worker, tabs Plan `draw`, Quantities `qto`, Brief `test`, downloads, links), `web/editor.mjs` (`editor(field, back, onchange)` → `set`, `mark`, `go`), `web/pack.mjs` (`zip`, `fold`/`unfold`); a click in 3D leads to the line in the text
+- Tested in `scripts/viewer-check.mjs` (`written`): a higher roof gives the wall area of the binary and a missed brief, a wrong door is marked at line 34 while the building stays, the link brings the model back, four downloads; on a narrow screen every tab
+- Next step will use: `target/site` as a folder for any static server; `#model=<example>` links from the gallery
+- Run: `bash scripts/site.sh && python3 -m http.server -d target/site`
+- Decision: D-131 (own editor, model in the link)
+- Open: the owner chose GitHub Pages (D-132, CI job `publish`), live at https://muskec06.github.io/bimowl/; no completion of words; only Chromium tried, not Safari or Firefox

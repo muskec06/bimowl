@@ -77,3 +77,12 @@ python3 scripts/gallery.py pictures house
 
 renders the missing ones (Blender, some minutes each; without a name: of all buildings). A new building is an entry with `name`,
 `title`, `about`, `shots`, the level of `plan` and either `model` (a folder) or `run` (a recorded agent run).
+
+## The documents
+
+`docs/` on the site: docs/*.md as pages, by `scripts/docs.py` (part of `scripts/site.sh`), nothing written twice.
+docs/LANGUAGE.md becomes a page for each `##`. A new document is a line in `PAGES` there. A test
+(`cargo test -p bimowl-cli --test docs`) runs the first tutorial and compares its answers (`BLESS=1` writes them), reads
+every line of code of the language reference, looks up every command, and compares docs/CODES.md with the source.
+In docs/TUTORIAL.md a block "bimowl" is a whole model; with `add` it goes to the end, with `add="template x"`
+to the end of that block, with `replace="…"` in place of that line.

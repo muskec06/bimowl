@@ -107,7 +107,8 @@ bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx
 ```
 
 Try it in the browser, nothing to install: <https://muskec06.github.io/bimowl/>. Buildings with pictures, plans and
-numbers: <https://muskec06.github.io/bimowl/gallery.html>.
+numbers: <https://muskec06.github.io/bimowl/gallery.html>. A first house step by step, the language and all
+messages: <https://muskec06.github.io/bimowl/docs/> ([docs/TUTORIAL.md](docs/TUTORIAL.md)).
 
 The same program runs in a web page, with its files in memory and no server: docs/WEB.md. `bash scripts/site.sh` builds a
 page with the text on one side and the building in 3D, its plans, quantities and brief on the other.

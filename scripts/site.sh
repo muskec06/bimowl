@@ -11,11 +11,13 @@ cd "$(dirname "$0")/.."
 rm -rf target/site
 mkdir -p target/site
 cp web/* target/site/
+rm target/site/docs.html # scripts/docs.py fills it
 cp "${WASM:-target/wasm32-wasip1/web/bimowl.wasm}" target/site/bimowl.wasm
 cp LICENSE target/site/LICENSE.txt
 cp -r examples target/site/
 [ -n "${BIMOWL:-}" ] || cargo build --quiet --release -p bimowl-cli
 python3 scripts/gallery.py page
+python3 scripts/docs.py
 # the link to the source leads to what the page was built from (AGPL, section 13)
 sed -i "s#/tree/COMMIT#/tree/${GITHUB_SHA:-$(git rev-parse HEAD)}#" target/site/*.html
 echo "site: target/site, $(du -sb target/site | cut -f1) bytes"
