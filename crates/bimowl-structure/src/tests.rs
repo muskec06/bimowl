@@ -151,6 +151,7 @@ fn floors_and_loads_add_up() {
         "podium-tower",
         "residential-6",
         "round-tower",
+        "school",
         "tower-30",
     ] {
         let (p, g) = example(name);

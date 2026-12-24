@@ -390,3 +390,10 @@ fn turning_stairs_round_trip() {
     }
     assert_eq!(n, 8);
 }
+
+/// A wing at an angle, and a thin rail along a circle whose sides have unlike numbers of points.
+#[test]
+fn school_round_trip() {
+    check("school");
+    same_takeoff("school");
+}

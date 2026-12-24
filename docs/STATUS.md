@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/04c-wing-example
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-13/05-split-levels
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-24-phase-13-interim-1.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
@@ -37,12 +37,21 @@ Rules: CLAUDE.md → "Session routine".
 | [03-ways-out](steps/phase-13/03-ways-out.md) | done | ffec9e6 |
 | [04a-turned-grid](steps/phase-13/04a-turned-grid.md) | done | b0b9852 |
 | [04b-wing-in-drawings](steps/phase-13/04b-wing-in-drawings.md) | done | 58e04f9 |
-| [04c-wing-example](steps/phase-13/04c-wing-example.md) | pending | |
+| [04c-wing-example](steps/phase-13/04c-wing-example.md) | done | QQP |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/04c-wing-example — done (QQP)
+- What exists: examples/school (3 storeys, wing `turned 30 at E/4`, triangular entrance hall with a round hole, `rules tr`, `rule room way max 45000`), in every list of checks, tests, README, gallery (shots over, entrance, hall)
+- Found by it and fixed: `Project::plot` reaches round turned grids; W0528/W0529 take a shaft along its own sides (`shafts` in crates/bimowl-lint/src/lib.rs); names of turned shafts beside them in plans
+- The IFC reader takes thin strips along an arc (a round rail came back a third as long; `uneven` in recover.rs)
+- E0133 for runs from a shaft at an angle (`route_shaft` in resolve/routes.rs); `needs` works
+- Next step will use: `level`, `slab … within`, stairs with a landing; nothing of this step
+- Run: `bimowl ways examples/school`
+- Decision: none; open: the name of shaft stair-e lies on a dimension line of the wing; ducts at an angle
 
 ### phase-13/04b-wing-in-drawings — done (58e04f9)
 - What exists: axis and overall dimensions along the two outer sides of a turned grid (`dimensions` in crates/bimowl-draw/src/lib.rs), the rows of the building start outside its bubbles; `section s along Q from 11 to 13 look east` on turned axes (`Plane` was general already)
@@ -60,16 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw tests/fixtures/wing --level L00 -o plan.svg`
 - Decision: D-140
 - Open: dimensions and sections along the wing, an example with pictures: 04b; reading a turned IfcGrid back gives plain coordinates
-
-### phase-13/03-ways-out — done (ffec9e6)
-- What exists: `bimowl_lint::ways(p, g)` (crates/bimowl-lint/src/ways.rs): from the farthest point of each room, 400 mm off the walls, straight ways round corners to the first step of a stair or outside; `bimowl ways [--rooms] [--json]`, `rule room way max 30000 [for office]`, W0548 for a stair no door leads to
-- The raster is `paint` in access.rs; with `walk` stairs, holes and shafts are in the way instead of ways out
-- Agrees with a hand calculation (16.04 m) within 150 mm; tower-30 36.0 m, basement of podium-tower 45.3 m, flats of residential-6 15.9 m; at worst 2.5 s for a model in release
-- Next step will use: the grid statement (`grid x`), regions, wall tracks: nothing of this step
-- Run: `bimowl ways examples/tower-30`
-- Decision: D-139 (the pack gets no limit for ways)
-- W0548 found the same gap in our own reference run of the task residential-sales: a door added there; its numbers in docs/EVALS.md follow
-- Open: not measured from the door of a flat but from its farthest room; a lift without a door is not told
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

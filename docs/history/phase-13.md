@@ -26,3 +26,13 @@
 - Decision: none
 - Found: a stair or lift without a door on a level is not told (the ground floor of this example had none for a while): in 03
 - Open: the lift shaft has a closed space behind it; flats 2, 4 and 5 have no rooms yet
+
+### phase-13/03-ways-out — done (ffec9e6)
+- What exists: `bimowl_lint::ways(p, g)` (crates/bimowl-lint/src/ways.rs): from the farthest point of each room, 400 mm off the walls, straight ways round corners to the first step of a stair or outside; `bimowl ways [--rooms] [--json]`, `rule room way max 30000 [for office]`, W0548 for a stair no door leads to
+- The raster is `paint` in access.rs; with `walk` stairs, holes and shafts are in the way instead of ways out
+- Agrees with a hand calculation (16.04 m) within 150 mm; tower-30 36.0 m, basement of podium-tower 45.3 m, flats of residential-6 15.9 m; at worst 2.5 s for a model in release
+- Next step will use: the grid statement (`grid x`), regions, wall tracks: nothing of this step
+- Run: `bimowl ways examples/tower-30`
+- Decision: D-139 (the pack gets no limit for ways)
+- W0548 found the same gap in our own reference run of the task residential-sales: a door added there; its numbers in docs/EVALS.md follow
+- Open: not measured from the door of a flat but from its farthest room; a lift without a door is not told

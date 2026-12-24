@@ -1,0 +1,72 @@
+$ bimowl check
+ok: 4 levels, 94 walls, 12 slabs, 105 columns, 174 beams, 18 openings, 51 doors, 118 windows, 51 spaces, 4 stairs, 8 railings
+$ bimowl stats
+School with a wing: 4 levels, 635 elements, 168 source lines in 1 file, resolved in <t> ms
+  wall              94
+  slab              12
+  column           105
+  beam             174
+  opening           18
+  door              51
+  window           118
+  space             51
+  stair              4
+  railing            8
+  shaft stair-w L00..L02
+  shaft stair-e L00..L02
+  shaft riser-w L00..RF for water, drain
+  shaft riser-e L00..RF for water, drain
+  site: ground 4,508 m2, 1 street, 0 neighbours, 15 trees
+  L00              145
+  L01              211
+  L02              209
+  RF                70
+$ bimowl qto
+School with a wing: quantities by type, 635 elements (22 lines)
+wall BR x18: length 406.800 m, gross_side_area 1545.840 m2, net_side_area 1135.240 m2, volume 403.010 m3, core_volume 170.286 m3
+wall GL x3: length 27.021 m, gross_side_area 102.679 m2, net_side_area 96.919 m2, glass_area 89.324 m2, mullion_length 126.581 m, volume 14.538 m3
+wall PAR x7: length 144.607 m, gross_side_area 130.146 m2, net_side_area 130.146 m2, volume 33.838 m3, core_volume 19.522 m3
+wall W10 x6: length 21.150 m, gross_side_area 80.370 m2, net_side_area 77.130 m2, volume 7.713 m3
+wall W15 x54: length 595.095 m, gross_side_area 2261.361 m2, net_side_area 2147.841 m2, volume 322.176 m3
+wall W20 x6: length 41.685 m, gross_side_area 158.403 m2, net_side_area 158.403 m2, volume 31.681 m3
+slab S25 x12: area 3722.518 m2, perimeter 856.828 m, volume 930.629 m3
+column C50 x105: count 105, length 399.000 m, volume 99.750 m3
+beam B60 x171: count 171, length 1101.621 m, volume 264.389 m3
+beam B75 x3: count 3, length 27.021 m, volume 8.106 m3
+opening - x18: count 18, area 91.322 m2
+door D100 x42: count 42, area 92.400 m2
+door D160 x8: count 8, area 28.160 m2, glass_area 22.450 m2
+door D240 x1: count 1, area 5.760 m2, glass_area 4.920 m2
+window F18 x118: count 118, area 403.560 m2, glass_area 330.211 m2
+space classroom x35: area 1814.400 m2, perimeter 1008.000 m, volume 6894.720 m3
+space corridor x6: area 453.600 m2, perimeter 338.400 m, volume 1723.680 m3
+space hall x3: area 227.070 m2, perimeter 131.421 m, volume 862.866 m3
+space office x1: area 51.840 m2, perimeter 28.800 m, volume 196.992 m3
+space wc x6: area 144.300 m2, perimeter 122.400 m, volume 548.340 m3
+stair - x4: count 4, length 35.400 m, risers 88
+railing R11 x8: length 25.133 m
+$ bimowl cost --prices examples/sample.prices
+School with a wing: cost from sample.prices, 12 items, total TRY 12,408,057.70
+CONC-WALL         221.489 m3  x     4,000.00 =       885,956.00  Reinforced concrete walls
+MAS-WALL         2147.826 m2  x       900.00 =     1,933,043.40  Masonry walls (one face area)
+GYP-WALL           77.130 m2  x       600.00 =        46,278.00  Gypsum board partitions
+CURTAIN           102.678 m2  x     6,000.00 =       616,068.00  Curtain wall, glazed
+CONC-SLAB         930.630 m3  x     3,800.00 =     3,536,394.00  Reinforced concrete slabs
+CONC-COL           99.750 m3  x     4,200.00 =       418,950.00  Reinforced concrete columns
+CONC-BEAM         272.493 m3  x     4,100.00 =     1,117,221.30  Reinforced concrete beams
+DOOR               51.000 pcs x     5,000.00 =       255,000.00  Doors, supply and fit
+WINDOW            403.560 m2  x     3,500.00 =     1,412,460.00  Windows, supply and fit
+STAIR               4.000 pcs x    60,000.00 =       240,000.00  Stair flight, concrete
+SCREED           2691.210 m2  x       700.00 =     1,883,847.00  Floor screed and finish
+RAILING            25.136 m   x     2,500.00 =        62,840.00  Steel railings
+examples/sample.prices:1:1 warning W0201 no price for brick on wall in 25 elements
+  hint: map <item> layer on wall material brick measure area
+examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 18 elements
+  hint: map <item> layer on wall material plaster measure area
+examples/sample.prices:1:1 warning W0201 no price for wool on wall in 18 elements
+  hint: map <item> layer on wall material wool measure area
+examples/sample.prices:31:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:34:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:35:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:36:1 warning W0202 map TRAY tray matches no element
+7 warnings

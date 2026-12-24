@@ -1296,6 +1296,21 @@ fn annotate(
                 at.push(Point2::new(mid.x + x, mid.y + y * size(h)));
             }
         }
+        // one at an angle reaches further than its corners a and c
+        if (a.x - ring[3].x).abs().min((a.y - ring[3].y).abs()) > 1.0 {
+            for k in 0..4 {
+                let (q, r) = (ring[k], ring[(k + 1) % 4]);
+                let e = Point2::new((q.x + r.x) / 2.0 - mid.x, (q.y + r.y) / 2.0 - mid.y);
+                let l = e.x.hypotenuse(e.y).max(1.0);
+                for off in [
+                    (b.2 - b.0) / 2.0 + 2.0 * size(h),
+                    (b.2 - b.0) + 3.0 * size(h),
+                ] {
+                    let t = 1.0 + off / l;
+                    at.push(Point2::new(mid.x + e.x * t, mid.y + e.y * t));
+                }
+            }
+        }
         let places: Vec<_> = at
             .iter()
             .enumerate()

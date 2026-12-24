@@ -1,0 +1,168 @@
+# A school of three storeys: two blocks with a corridor in the middle, the second turned by 30 degrees.
+# The triangle between them is the entrance hall, open through all storeys. A stair at each far end.
+building "School with a wing"
+rules tr
+# What the pack leaves to the project, and what a school needs beyond it: docs/RULES.md
+rule stair width min 1500 by "PAİY 31(1)a, buildings other than homes"
+rule stair landing min 1500 by "PAİY 31(1)a, buildings other than homes"
+rule room way max 45000 by "BYKHY annex 5/B, schools, two ways, no sprinklers"
+rule room height min 3000 for classroom    # this project's own choice
+
+grid x A..E every 7200
+grid y 1 2 3 4 at 0 7200 10200 17400
+grid x P..S every 7200 turned 30 at E/4
+grid y 11 12 13 14 at -17400 -10200 -7200 0 turned 30 at E/4
+
+level L00 at 0 use storey
+levels L01..L02 from 3800 step 3800 use storey
+level RF at 11400 use roof
+
+look clay    colour "a5583c" rough 0.9 texture brick
+look bronze  colour "4a3f35" rough 0.5 metal 0.6
+type wall   BR  layers brick 110, wool 80, concrete 150, plaster 15 look clay
+type wall   PAR layers brick 110, concrete 150 look clay
+type wall   GL  thickness 150 material glass mullion 60 every 1500
+type wall   W20 thickness 200 material concrete
+type wall   W15 thickness 150 material masonry look plaster
+type wall   W10 thickness 100 material gypsum
+type slab   S25 thickness 250 material concrete
+type column C50 section 500x500 material concrete
+type beam   B60 section 400x600 material concrete
+type beam   B75 section 400x750 material concrete
+type door   D100 size 1000x2200
+type door   D160 size 1600x2200 infill glass panes 2x1 look bronze
+type door   D240 size 2400x2400 infill glass panes 2x1 look bronze
+type window F18 size 1800x1900 sill 900 frame 70 panes 2x1 look bronze
+type window F09 size 900x900 sill 1900 frame 70 look bronze
+type railing R11 height 1100 infill bars material steel look bronze
+
+region end-w within A/3 .. B/4                  # stair and toilets of the main block
+region stair-w of end-w west 3500
+region flight-w of stair-w north 5000 inset 225x250
+region wet of end-w east 3700
+region girls of wet south 6500
+region riser-w of wet north 700 inset 100
+region end-e within R/13 .. S/14                # the same at the end of the wing
+region stair-e of end-e east 3500
+region flight-e of stair-e north 5000 inset 225x250
+region wet-e of end-e west 3700
+region boys of wet-e south 6500
+region riser-e of wet-e north 700 inset 100
+shaft stair-w within flight-w levels L00..L02
+shaft stair-e within flight-e levels L00..L02
+shaft riser-w within riser-w levels L00..RF for water, drain
+shaft riser-e within riser-e levels L00..RF for water, drain
+needs wc water, drain
+rule room shaft max 1500
+
+template storey
+  slab S25 within A/1 .. E/4 as main
+  slab S25 within P/11 .. S/14 as wing
+  slab S25 outline E/1 P/11 E/4 as hall
+  column C50 at */*
+  column C50 at P..S/11..13, Q..S/14            # E/4 is the corner of both
+  wall BR along 1, 4
+  wall BR along A
+  wall BR along 11, 14
+  wall BR along S
+  wall GL from E/1 to P/11 as front
+  wall W15 along 2, 3
+  wall W15 along 12, 13
+  wall W15 along B, C, D from 1 to 2
+  wall W15 along B, C, D from 3 to 4
+  wall W15 along E from 1 to 2
+  wall W15 along E from 3 to 4
+  wall W15 along Q, R from 11 to 12
+  wall W15 along Q, R from 13 to 14
+  wall W15 along P from 11 to 12
+  wall W15 along P from 13 to 14
+  wall W20 from stair-w.se to stair-w.ne as stair-w
+  wall W20 from stair-e.sw to stair-e.nw as stair-e
+  door D160 on 3 between A and B at 900 as st-w
+  door D160 on 13 between R and S at 4700 as st-e
+  wall W10 from girls.nw to girls.ne as riser-w
+  wall W10 from boys.nw to boys.ne as riser-e
+  opening in riser-w at 300 size 600x900 sill 900 as panel-w
+  opening in riser-e at 300 size 600x900 sill 900 as panel-e
+  door D100 on 3 between A and B at 4800 as girls
+  door D100 on 2 between A and E each bay at 800
+  door D100 on 3 between B and E each bay at 800
+  door D100 on 12 between P and S each bay at 800
+  door D100 on 13 between P and R each bay at 800
+  door D100 on 13 between R and S at 1300 as boys
+  window F18 on 1 between A and E each bay count 3
+  window F18 on 4 between B and E each bay count 3
+  window F18 on 11 between P and S each bay count 3
+  window F18 on 14 between P and R each bay count 3
+  window F18 on 4 between A and B at 900 as st-w
+  window F18 on 14 between R and S at 4600 as st-e
+  window F18 on A between 2 and 3 at 600 as end-w
+  window F18 on S between 12 and 13 at 600 as end-e
+  space classroom within A/1 .. B/2 as c1
+  space classroom within B/1 .. C/2 as c2
+  space classroom within C/1 .. D/2 as c3
+  space classroom within D/1 .. E/2 as c4
+  space classroom within B/3 .. C/4 as c5
+  space classroom within C/3 .. D/4 as c6
+  space classroom within D/3 .. E/4 as c7
+  space classroom within P/11 .. Q/12 as c8
+  space classroom within Q/11 .. R/12 as c9
+  space classroom within R/11 .. S/12 as c10
+  space classroom within P/13 .. Q/14 as c11
+  space classroom within Q/13 .. R/14 as c12
+  space wc within girls as girls
+  space wc within boys as boys
+  space corridor within A/2 .. E/3 as corridor-w
+  space corridor within P/12 .. S/13 as corridor-e
+  space hall outline E/1 P/11 E/4 as hall
+
+override L00
+  remove window end-w, end-e
+  remove space c8
+  space office within P/11 .. Q/12 as staff
+  door D160 on A between 2 and 3 at 700 as end-w
+  door D160 on S between 12 and 13 at 700 as end-e
+  door D240 in front at 3300 as entrance
+
+override L00..L01
+  stair width 1500 within flight-w from south turn right as st-w
+  stair width 1500 within flight-e from south turn right as st-e
+
+override L01..L02
+  void circle E/1+(3700,4400) radius 1900 as eye
+  railing R11 circle E/1+(3700,4400) radius 2000 as eye
+
+override L01..RF
+  beam B60 along 1..4
+  beam B60 along A..E
+  beam B60 along 11..14
+  beam B60 along P..S
+  beam B75 from E/1 to P/11 as front
+  beam B60 from E/2 to P/12 as hall-s
+  beam B60 from E/3 to P/13 as hall-n
+
+template roof
+  slab S25 within A/1 .. E/4 as main
+  slab S25 within P/11 .. S/14 as wing
+  slab S25 outline E/1 P/11 E/4 as hall
+  wall PAR along 1, 4 height 900
+  wall PAR along A height 900
+  wall PAR along 11, 14 height 900
+  wall PAR along S height 900
+  wall PAR from E/1 to P/11 height 900 as front
+
+load * live 3.0 dead 2.0                        # kN/m2, example values: take yours from your code
+load corridor live 5.0 dead 2.0
+load hall live 5.0 dead 2.0
+load * live 1.0 dead 2.5 on RF
+
+site latitude 39.92 longitude 32.85 zone 3
+site ground 12000 south 16000 at -150 look grass
+site street south width 12000
+site trees north every 9000 height 7000 gap 2500
+site trees west every 8000 height 7000 gap 2500
+shot entrance at E/1+(-5000,-27000) level L00 look n lens 20 sun 09-21 14:00
+shot hall at E/3+(1300,-300) level L01 look s lens 16 sun 09-21 13:00
+shot over from sw distance 52000 eye 26000 lens 32 sun 06-21 16:00
+section main along B offset 2000 from 1 to 4
+section wing along R offset 2000 from 11 to 14 look east

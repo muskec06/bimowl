@@ -10,6 +10,11 @@
     "shots": ["over", "corner", "gallery"], "plan": "L03"
   },
   {
+    "name": "school", "title": "School with a wing", "model": "examples/school",
+    "about": "Two blocks of classrooms, the second turned by 30 degrees; the triangle between them is the entrance hall. The way to a stair is measured for every room.",
+    "shots": ["over", "entrance", "hall"], "plan": "L01"
+  },
+  {
     "name": "round-tower", "title": "Round tower", "model": "examples/round-tower",
     "about": "Twelve columns in a circle; the bronze panels move on by one with each storey. Parking below the square, a lounge with a terrace on top.",
     "shots": ["evening", "square"], "plan": "L05"

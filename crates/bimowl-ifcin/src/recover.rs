@@ -323,9 +323,11 @@ fn uneven(q: &[Point2]) -> Option<(Track, Mm)> {
             let arc = Arc::new(start, end, rise);
             let (o, radius) = (arc.center(), arc.radius());
             let far = dist(o, a.0) - radius;
+            // inner points stand outside the circle, so that the chords keep its area
+            let out = (radius * one * one / 8.0).min(0.25 * width);
             let on = |i: usize| {
                 let side = if i < n { far } else { -far };
-                (dist(o, at(i)) - radius - side).abs() < 0.05 * width
+                (dist(o, at(i)) - radius - side).abs() < out.max(0.05 * width)
             };
             let strip = arc.length() > width && (far.abs() - width / 2.0).abs() < 1.0;
             (strip && (0..len).all(on)).then(|| (Track::bow(start, end, rise), width))

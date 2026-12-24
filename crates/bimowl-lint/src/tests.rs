@@ -75,6 +75,7 @@ fn examples_lint_clean() {
         "podium-tower",
         "residential-6",
         "round-tower",
+        "school",
         "tower-30",
     ] {
         let path = format!(
@@ -162,6 +163,7 @@ fn examples_are_clash_free() {
         "podium-tower",
         "residential-6",
         "round-tower",
+        "school",
         "tower-30",
     ] {
         let path = format!(
@@ -979,4 +981,35 @@ fn a_stair_needs_a_door() {
     assert_eq!(said(round), ["no door leads to stair L01/stair/st on L01"]);
     assert!(said(&format!("{round}  door D100 in w.4 as st\n")).is_empty());
     assert!(said("").is_empty());
+}
+
+/// A shaft at an angle is its own shape, not the box round it; the plot reaches round a wing.
+#[test]
+fn a_shaft_at_an_angle_is_no_box() {
+    let of = |line: &str| -> Vec<String> {
+        let src = format!(
+            "building \"Wing\"\ngrid x A..B every 6000\ngrid y 1..2 every 6000\n\
+             grid x P..R every 6000 turned 30 at B/2\n\
+             grid y 11..12 every 6000 from -6000 turned 30 at B/2\n\
+             site ground 1000\n\
+             levels L00..L02 from 0 step 3000 use t\n\
+             type wall W20 thickness 200 material concrete\n\
+             type slab S20 thickness 200 material concrete\n\
+             shaft lift within Q/11 .. Q/11+(2000,6000) levels L00..L02\n\
+             template t\n  slab S20 within P/11 .. R/12\n\
+             override L01\n  {line}\n"
+        );
+        let all = run(&src).into_iter();
+        let mine = all.filter(|d| ["W0528", "W0510"].contains(&d.code));
+        mine.map(|d| format!("{} {}", d.code, d.message)).collect()
+    };
+    for beside in [
+        "wall W20 along Q from 11 to 12",
+        "wall W20 along 12 from P to R",
+        "wall W20 from Q/11+(2300,0) to Q/12+(2300,0) as next",
+    ] {
+        assert_eq!(of(beside), Vec::<String>::new(), "{beside}");
+    }
+    let got = of("wall W20 from P/11+(0,3000) to R/11+(0,3000) as low");
+    assert_eq!(got, ["W0528 L01/wall/low stands in shaft lift"]);
 }

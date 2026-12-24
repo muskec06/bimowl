@@ -22,6 +22,7 @@ fn reads_our_examples() {
         "podium-tower",
         "residential-6",
         "round-tower",
+        "school",
         "tower-30",
     ] {
         let (text, n) = example_ifc(ex);

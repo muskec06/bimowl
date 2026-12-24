@@ -82,12 +82,27 @@ impl Project {
     /// South-west and north-east corner of the plot; `None` without ground or grid.
     pub fn plot(&self) -> Option<(Point2, Point2)> {
         let g = self.site.ground.as_ref()?;
-        let ends = |v: &[super::Axis]| {
-            let p = v.iter().map(|a| a.position);
-            let ends = p.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)));
+        let ends = |v: &[f64]| {
+            let v = v.iter().copied();
+            let ends = v.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)));
             (ends.0 <= ends.1).then_some(ends)
         };
-        let ((x0, x1), (y0, y1)) = (ends(&self.grid.x)?, ends(&self.grid.y)?);
+        let of = |v: &[super::Axis]| v.iter().map(|a| a.position).collect::<Vec<_>>();
+        let (mut x, mut y) = (of(&self.grid.x), of(&self.grid.y));
+        if x.is_empty() || y.is_empty() {
+            return None;
+        }
+        // parts at an angle by the corners of their axes
+        for t in &self.grid.turned {
+            for u in &t.x {
+                for v in &t.y {
+                    let q = t.place(Point2::new(u.position, v.position));
+                    x.push(q.x);
+                    y.push(q.y);
+                }
+            }
+        }
+        let ((x0, x1), (y0, y1)) = (ends(&x)?, ends(&y)?);
         let m = |l: Look| g.margins[l as usize];
         Some((
             Point2::new(x0 - m(Look::West), y0 - m(Look::South)),

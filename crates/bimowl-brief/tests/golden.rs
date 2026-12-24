@@ -47,6 +47,7 @@ fn example_briefs_parse_clean() {
         "podium-tower",
         "residential-6",
         "round-tower",
+        "school",
         "tower-30",
     ] {
         let src = fs::read_to_string(root.join(ex).join("brief.req")).unwrap();

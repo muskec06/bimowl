@@ -219,4 +219,5 @@ From here on you may change what you like: `test` tells whether it is still that
 - `bimowl build house -o out` writes IFC for other BIM programs, `draw --all` every drawing, DXF too.
 - Furniture, looks and pictures: `bimowl forms interiors`, `bimowl forms site`.
 - The whole language: docs/LANGUAGE.md. Every message: docs/CODES.md.
-- Bigger buildings to read: examples/residential-6, examples/courtyard, examples/round-tower.
+- Bigger buildings to read: examples/residential-6, examples/courtyard, examples/round-tower;
+  one with a wing at an angle: examples/school.

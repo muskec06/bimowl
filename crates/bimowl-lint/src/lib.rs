@@ -82,7 +82,8 @@ fn len(a: Point2) -> f64 {
 fn proper_cross(a: Point2, b: Point2, c: Point2, d: Point2) -> bool {
     let (r, s) = (sub(b, a), sub(d, c));
     let den = cross(r, s);
-    if den.abs() < 1e-9 {
+    // along each other but for a rounding: the shorter one leaves the other by a hair only
+    if den.abs() <= TOUCH * len(r).max(len(s)) {
         return false;
     }
     let t = cross(sub(c, a), s) / den;
@@ -952,11 +953,17 @@ fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, 
         let (Some(foot), Some(top)) = (level(s.levels.first()), level(s.levels.last())) else {
             continue;
         };
-        let end = |f: fn(f64, f64) -> f64, k: fn(&Point2) -> f64| {
-            ring.iter().map(k).reduce(f).unwrap_or(0.0)
+        // along its own sides: it may stand at an angle
+        let [o, a, _, b] = ring[..] else {
+            continue;
         };
-        let (x0, x1) = (end(f64::min, |q| q.x), end(f64::max, |q| q.x));
-        let (y0, y1) = (end(f64::min, |q| q.y), end(f64::max, |q| q.y));
+        let side = |q: Point2| {
+            let l = (q.x - o.x).hypotenuse(q.y - o.y);
+            let u = Point2::new((q.x - o.x) / l.max(1e-9), (q.y - o.y) / l.max(1e-9));
+            (l, u)
+        };
+        let ((w, u), (h, v)) = (side(a), side(b));
+        let at = |x: f64, y: f64| Point2::new(o.x + u.x * x + v.x * y, o.y + u.y * x + v.y * y);
         for (i, it) in g.items.iter().enumerate() {
             let stands = match it.kind {
                 Kind::Wall | Kind::Beam | Kind::Column | Kind::Slab => true,
@@ -976,26 +983,21 @@ fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, 
             }
             // walls and beams may stand on its edge
             let d = width(p, i) / 2.0 + 2.0 * TOUCH;
-            if x1 - x0 <= 2.0 * d || y1 - y0 <= 2.0 * d {
+            if w <= 2.0 * d || h <= 2.0 * d {
                 continue;
             }
-            let clear = [
-                Point2::new(x0 + d, y0 + d),
-                Point2::new(x1 - d, y0 + d),
-                Point2::new(x1 - d, y1 - d),
-                Point2::new(x0 + d, y1 - d),
-            ];
-            let within = |v: &Prism| {
-                v.z1 > foot + TOUCH
-                    && v.z0 < top - TOUCH
-                    && match &v.profile {
+            let clear = [at(d, d), at(w - d, d), at(w - d, h - d), at(d, h - d)];
+            let within = |s: &Prism| {
+                s.z1 > foot + TOUCH
+                    && s.z0 < top - TOUCH
+                    && match &s.profile {
                         Profile::Polygon { outer, holes } => {
                             overlap(outer, &clear) && !holes.iter().any(|h| covers(h, &clear))
                         }
                         Profile::Circle { center: c, radius } => {
-                            (c.x.clamp(x0 + d, x1 - d) - c.x)
-                                .hypotenuse(c.y.clamp(y0 + d, y1 - d) - c.y)
-                                < *radius - d
+                            let q = Point2::new(c.x - o.x, c.y - o.y);
+                            let (x, y) = (q.x * u.x + q.y * u.y, q.x * v.x + q.y * v.y);
+                            (x.clamp(d, w - d) - x).hypotenuse(y.clamp(d, h - d) - y) < *radius - d
                         }
                     }
             };
@@ -1050,7 +1052,9 @@ fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, 
             let reach = wall.map_or(0.0, |t| t.thickness) + 2.0 * TOUCH;
             at.is_some_and(|q| {
                 let out = |v: Mm, lo: Mm, hi: Mm| (lo - v).max(v - hi);
-                let (dx, dy) = (out(q.x, x0, x1), out(q.y, y0, y1));
+                let q = Point2::new(q.x - o.x, q.y - o.y);
+                let (x, y) = (q.x * u.x + q.y * u.y, q.x * v.x + q.y * v.y);
+                let (dx, dy) = (out(x, 0.0, w), out(y, 0.0, h));
                 // beside one of its sides, not off a corner
                 dx.max(dy).abs() <= reach && dx.min(dy) < 0.0
             })

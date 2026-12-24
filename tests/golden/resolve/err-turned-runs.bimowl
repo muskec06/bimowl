@@ -1,0 +1,13 @@
+building "Runs from a shaft at an angle"
+grid x A..B every 6000
+grid y 1..2 every 6000
+grid x P..Q every 6000 turned 30 at B/2
+grid y 11..12 every 6000 from -6000 turned 30 at B/2
+levels L00..L01 from 0 step 3000 use t
+type duct AIR section 300x200 medium air
+type slab S20 thickness 200 material concrete
+shaft up within P/11 .. P/11+(800,800) levels L00..L01 for air
+template t
+  slab S20 within P/11 .. Q/12
+  space office within P/11+(800,0) .. Q/12 as room
+  duct AIR from shaft up to room under slab as sup

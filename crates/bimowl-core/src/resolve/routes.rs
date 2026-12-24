@@ -230,6 +230,13 @@ impl B<'_, '_> {
             self.cx.error(loc, "E0133", msg, Some(hint));
             return None;
         };
+        let turned = s.boundary.first().and_then(|a| grid.grid.part(&a.grid.x));
+        if turned.is_some() {
+            let msg = format!("shaft {n} stands at an angle: no runs from it yet");
+            let hint = "a shaft on the grid of the building; `needs` works with both";
+            self.cx.error(loc, "E0133", msg, Some(hint.into()));
+            return None;
+        }
         let name = d.type_name.clone().unwrap_or_default();
         let t = self.cx.types.run.get(&(kind_of(d.ek), name.clone()))?;
         if !s.media.contains(&t.medium) {
