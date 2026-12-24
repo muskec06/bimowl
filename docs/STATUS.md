@@ -31,7 +31,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-stairs-with-landings](steps/phase-13/01a-stairs-with-landings.md) | done | QQJ |
+| [01a-stairs-with-landings](steps/phase-13/01a-stairs-with-landings.md) | done | e36fe18 |
 | [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | pending | |
 | [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | pending | |
 | [03-ways-out](steps/phase-13/03-ways-out.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-13/01a-stairs-with-landings — done (QQJ)
+### phase-13/01a-stairs-with-landings — done (e36fe18)
 - What exists: `stair [width 1200] within <region> from south turn right [tread 280] as st`: two flights and a landing (`turning` in crates/bimowl-core/src/resolve/elements.rs, E0145), `Stair.back` (`Back {beside, landing}`), `Project::climb` (risers, riser, tread, walking line)
 - Solids (`turning` in crates/bimowl-geom/src/lib.rs), plan with arrow, IFC HALF_TURN_STAIR and back, quantities, W0506, W0547 with `rule stair landing min`
 - courtyard and round-tower have such stairs; the shaft is the hole of the stair only, the rest of the well is floor
