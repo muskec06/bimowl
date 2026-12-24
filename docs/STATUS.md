@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | done | 18bd8c2 |
 | [03-ways-out](steps/phase-13/03-ways-out.md) | done | ffec9e6 |
 | [04a-turned-grid](steps/phase-13/04a-turned-grid.md) | done | b0b9852 |
-| [04b-wing-in-drawings](steps/phase-13/04b-wing-in-drawings.md) | done | QQO |
+| [04b-wing-in-drawings](steps/phase-13/04b-wing-in-drawings.md) | done | 58e04f9 |
 | [04c-wing-example](steps/phase-13/04c-wing-example.md) | pending | |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
@@ -44,7 +44,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-13/04b-wing-in-drawings — done (QQO)
+### phase-13/04b-wing-in-drawings — done (58e04f9)
 - What exists: axis and overall dimensions along the two outer sides of a turned grid (`dimensions` in crates/bimowl-draw/src/lib.rs), the rows of the building start outside its bubbles; `section s along Q from 11 to 13 look east` on turned axes (`Plane` was general already)
 - `Grid::beside(axis, dir)` gives the axes that go together: use it instead of `grid.x` wherever an axis is named
 - Next step will use: `grid x … turned 30 at D/3`, tests/fixtures/wing as a pattern, `bimowl forms rules`
