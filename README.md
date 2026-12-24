@@ -95,7 +95,7 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 <!-- evals:start -->
 - claude haiku (subagent): 13/24 runs pass, median 20 tool calls, median 96,841 tokens per task.
 - claude sonnet (subagent): 16/24 runs pass, median 19 tool calls, median 77,537 tokens per task.
-- reference (hand-written): 14/14 runs pass, median 5.5 tool calls, median 3,782 tokens per task.
+- reference (hand-written): 14/14 runs pass, median 5.5 tool calls, median 3,786 tokens per task.
 <!-- evals:end -->
 
 Small samples, one to three runs of a task: they show where it breaks, not a rate to rely on.
@@ -143,6 +143,7 @@ bimowl qto other.ifc                          # check, cost, clash, draw, … ta
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl structure examples/tower-30   # what everything rests on, and gaps in the load path
 bimowl services examples/residential-6     # which shaft each wet room is on, and rooms that reach none
+bimowl ways examples/tower-30              # how far one walks from the farthest room to a stair or outside
 bimowl structure examples/residential-6 --loads   # rough unfactored load per column, for pre-sizing
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities

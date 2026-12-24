@@ -33,8 +33,9 @@ is said to touch article 10 and hospitals only; not read).
 - From the same texts, but the model does not say enough: entrance doors 1.50 m and doors of flats 1.00 m (39(1)b, c), lifts from four storeys on (34),
   ramps for people (30(12)), light shafts and air shafts (32), storey heights at most (28(1)), daylight for living rooms and bedrooms (32(1)),
   the number of parking places (OY annex 1), stretcher lifts, winders.
-- Fire (Binaların Yangından Korunması Hakkında Yönetmelik): ways to an exit, second stairs, protected stairs. bimowl measures no
-  escape ways. A new regulation was published on 27.11.2026; its text was not read.
+- Fire (Binaların Yangından Korunması Hakkında Yönetmelik): second stairs, protected stairs, doors, corridors that end nowhere.
+  How far it is to a stair bimowl measures, see below, but the pack has no limit for it: which one holds hangs on sprinklers and on
+  whether there are two ways. A new regulation was published on 27.11.2026; its text was not read.
 - Accessibility (TS 9111) is a standard one has to buy; not read. Earthquake, energy, zoning plans: nothing.
 
 ## Examples
@@ -53,6 +54,19 @@ ok with 2 warnings: 3 levels, 16 walls, 3 slabs, 1 opening, 6 doors, 11 windows,
 
 The stair is one inside a home: 1000 is enough there, so the model of the house would say `rule stair width min 1000` and
 `rule stair landing min 1000`. The doors are too narrow by this text.
+
+## How far to a stair
+`bimowl ways <model>` walks from the farthest point of each room (400 mm off the walls, as article 32(6) says) round walls and holes to
+the nearest stair or outside, and counts the ways there are; `--rooms` lists each room. The line for a limit is yours to write, for example
+from annex 5/B of the [fire regulation](https://www.mevzuat.gov.tr/MevzuatMetin/21.5.200712937.pdf) (read 24.12.2026, version of 1.7.2025):
+
+| Use | one way, without / with sprinklers | two ways, without / with |
+| --- | --- | --- |
+| offices | 15 / 30 m | 45 / 75 m |
+| shops, car parks | 15 / 25 m | 45 / 60 m |
+
+`rule room way max 30000 for office by "BYKHY annex 5/B, one way, sprinklers"`. In flats the way counts from the door of the flat (article 48(4)
+speaks of it; bimowl measures from the farthest room, which is longer). A stair is taken as an exit whether it is a protected one or not.
 
 ## Your own pack
 A file with `rule` lines, imported: `import "../office-rules.bimowl"`. `by "…"` at the end of a line comes back in the hint.

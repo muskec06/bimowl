@@ -913,3 +913,70 @@ fn a_pack_gives_way_to_the_model() {
     let d = load_sources("m.bimowl", &l).diags;
     assert!(d.iter().any(|d| d.code == "E0144"), "{d:?}");
 }
+
+/// Two rooms of 10 x 8 m, a door in the middle between them, a stair 6 m behind it.
+fn two_rooms(more: &str) -> String {
+    let model = r#"building "Way"
+grid x A B C at 0 10000 20000
+grid y 1 2 at 0 8000
+level L00 at -3000 use low
+level L01 at 3000 use t
+level L02 at 6000 use low
+type wall W20 thickness 200 material concrete
+type slab S20 thickness 200 material concrete
+type door D100 size 1000x2200
+template low
+  slab S20 within A/1 .. C/2
+template t
+  slab S20 within A/1 .. C/2
+  wall W20 along 1, 2
+  wall W20 along A, B, C
+  door D100 on B between 1 and 2 as mid
+  space office within A/1 .. B/2 as west
+  space office within B/1 .. C/2 as east
+  stair width 1000 from B/1+(6000,4000) to B/1+(9000,4000) as st
+"#;
+    format!("{model}{more}")
+}
+
+/// From 400 mm off the walls of the corner, (500, 500), to the side of the door, about
+/// (10000, 3750), and on to the first step at x = 16000: 10041 + 6000 mm.
+#[test]
+fn a_way_out_is_as_long_as_by_hand() {
+    let l = MemLoader([("m.bimowl".to_string(), two_rooms(""))].into());
+    let p = load_sources("m.bimowl", &l).project.unwrap();
+    let w = ways(&p, &bimowl_geom::build(&p));
+    let west = w
+        .iter()
+        .find(|w| p.elements[w.room].name == "west")
+        .unwrap();
+    let (far, at, to) = west.far.clone().unwrap();
+    assert!((far - 16_041.0).abs() < 150.0, "{far}");
+    assert!(
+        (at.x - 500.0).abs() < 100.0 && to == "st" && west.exits == 1,
+        "{west:?}"
+    );
+    let said = |more: &str| {
+        run(&two_rooms(more))
+            .into_iter()
+            .filter(|d| d.code == "W0547")
+            .count()
+    };
+    assert_eq!(said("rule room way max 17000\n"), 0);
+    assert_eq!(said("rule room way max 15000 for office\n"), 1);
+}
+
+#[test]
+fn a_stair_needs_a_door() {
+    let round =
+        "  wall W20 loop B/1+(5000,3000) C/1+(-500,3000) C/1+(-500,5000) B/1+(5000,5000) as w\n";
+    let said = |more: &str| -> Vec<String> {
+        let d = run(&two_rooms(more))
+            .into_iter()
+            .filter(|d| d.code == "W0548");
+        d.map(|d| d.message).collect()
+    };
+    assert_eq!(said(round), ["no door leads to stair L01/stair/st on L01"]);
+    assert!(said(&format!("{round}  door D100 in w.4 as st\n")).is_empty());
+    assert!(said("").is_empty());
+}

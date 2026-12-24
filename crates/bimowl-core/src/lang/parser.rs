@@ -1233,13 +1233,14 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         .ident("beam, slab, column, stair, ramp, door, railing, parking, piece, room or wet")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room height min 2500 [for corridor]; also area, width, passage; rule room shaft max 6000 [for drain]";
+        let form = "rule room height min 2500 [for corridor]; also area, width, passage; rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
         for measure in rule_measures(Kind::Space) {
             if !c.eat_word(measure) {
                 continue;
             }
-            c.word("min").map_err(|e| e.hint(form))?;
-            let min = between(c, "min", 0.0, 100_000.0).map_err(|e| e.hint(form))?;
+            let bound = if *measure == "way" { "max" } else { "min" };
+            c.word(bound).map_err(|e| e.hint(form))?;
+            let v = between(c, bound, 0.0, 1_000_000.0).map_err(|e| e.hint(form))?;
             let (mut one, mut types) = (false, Vec::new());
             if c.eat_word("for") {
                 one = c.eat_word("one");
@@ -1248,8 +1249,8 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             return Ok(StmtKind::Rule {
                 kind: Kind::Space,
                 measure,
-                max: None,
-                min: Some(min),
+                max: (bound == "max").then_some(v),
+                min: (bound == "min").then_some(v),
                 types,
                 one,
             });

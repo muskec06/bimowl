@@ -934,6 +934,9 @@ mod access;
 mod fit;
 mod limits;
 mod usable;
+mod ways;
+
+pub use ways::{Way, ways};
 
 pub mod clash;
 pub use clash::{Clash, clashes};

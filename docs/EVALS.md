@@ -43,20 +43,20 @@ Hand-written reference runs, and live runs of Claude Haiku and Sonnet as Claude 
 | residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 3,175 (est.) |
 | residential-sales | claude haiku (subagent) | 1 | 1/1 | 15 | 83,235 |
 | residential-sales | claude sonnet (subagent) | 1 | 1/1 | 21 | 74,750 |
-| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,922 (est.) |
+| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,931 (est.) |
 | shapes-new | claude haiku (subagent) | 2 | 0/2 | 59.5 | 136,640 |
 | shapes-new | claude sonnet (subagent) | 2 | 2/2 | 19 | 81,600 |
 | shapes-new | reference (hand-written) | 1 | 1/1 | 4 | 3,642 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
-| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 2,908 (est.) |
+| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 3,030 (est.) |
 | tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | 69,116 |
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
-| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 2,937 (est.) |
+| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 3,059 (est.) |
 
 - claude haiku (subagent): 13/24 runs pass, median 20 tool calls, median 96,841 tokens per task.
 - claude sonnet (subagent): 16/24 runs pass, median 19 tool calls, median 77,537 tokens per task.
-- reference (hand-written): 14/14 runs pass, median 5.5 tool calls, median 3,782 tokens per task.
+- reference (hand-written): 14/14 runs pass, median 5.5 tool calls, median 3,786 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->

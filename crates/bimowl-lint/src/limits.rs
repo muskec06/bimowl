@@ -259,6 +259,24 @@ fn rooms(p: &Project, g: &Geometry, warn: &mut Warn) {
         );
     }
     found.tell(warn);
+    if p.rules
+        .iter()
+        .any(|r| r.kind == Kind::Space && r.measure == "way")
+    {
+        let mut found = Found::default();
+        for w in crate::ways(p, g) {
+            let (e, Some((far, _, to))) = (&p.elements[w.room], &w.far) else {
+                continue;
+            };
+            let ElementData::Space(s) = &e.data else {
+                continue;
+            };
+            let what = format!("way to {to}");
+            let of = (Kind::Space, "way", s.usage.as_str());
+            found.look(p, w.room, of, (&what, *far), &e.id().to_string());
+        }
+        found.tell(warn);
+    }
 }
 
 /// Doors, stairs, railings, ramps and parking rows; doors and railings once for each type.

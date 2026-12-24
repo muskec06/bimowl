@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/03-ways-out
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-24-phase-12-phase-end.md
+**Next step:** phase-13/04-turned-grid
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-24-phase-13-interim-1.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
 ## Phases
@@ -34,13 +34,23 @@ Rules: CLAUDE.md → "Session routine".
 | [01a-stairs-with-landings](steps/phase-13/01a-stairs-with-landings.md) | done | e36fe18 |
 | [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | done | 9aaadfa |
 | [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | done | 18bd8c2 |
-| [03-ways-out](steps/phase-13/03-ways-out.md) | pending | |
+| [03-ways-out](steps/phase-13/03-ways-out.md) | done | QQM |
 | [04-turned-grid](steps/phase-13/04-turned-grid.md) | pending | |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/03-ways-out — done (QQM)
+- What exists: `bimowl_lint::ways(p, g)` (crates/bimowl-lint/src/ways.rs): from the farthest point of each room, 400 mm off the walls, straight ways round corners to the first step of a stair or outside; `bimowl ways [--rooms] [--json]`, `rule room way max 30000 [for office]`, W0548 for a stair no door leads to
+- The raster is `paint` in access.rs; with `walk` stairs, holes and shafts are in the way instead of ways out
+- Agrees with a hand calculation (16.04 m) within 150 mm; tower-30 36.0 m, basement of podium-tower 45.3 m, flats of residential-6 15.9 m; at worst 2.5 s for a model in release
+- Next step will use: the grid statement (`grid x`), regions, wall tracks: nothing of this step
+- Run: `bimowl ways examples/tower-30`
+- Decision: D-139 (the pack gets no limit for ways)
+- W0548 found the same gap in our own reference run of the task residential-sales: a door added there; its numbers in docs/EVALS.md follow
+- Open: not measured from the door of a flat but from its farthest room; a lift without a door is not told
 
 ### phase-13/02-examples-by-the-rules — done (18bd8c2)
 - What exists: examples/residential-6 has `rules tr` in the model and nothing against it: flats 6.0 m deep, doors D100, a hall with stair and lift, slab 250, columns 450; `bimowl forms rules`; docs/RULES.md judges the house instead
@@ -59,15 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/tower-30 --level L05 -o plan.svg`
 - Decision: none
 - Open: residential-6 keeps its straight stair until 02; the start models of old eval tasks stay as recorded
-
-### phase-13/01a-stairs-with-landings — done (e36fe18)
-- What exists: `stair [width 1200] within <region> from south turn right [tread 280] as st`: two flights and a landing (`turning` in crates/bimowl-core/src/resolve/elements.rs, E0145), `Stair.back` (`Back {beside, landing}`), `Project::climb` (risers, riser, tread, walking line)
-- Solids (`turning` in crates/bimowl-geom/src/lib.rs), plan with arrow, IFC HALF_TURN_STAIR and back, quantities, W0506, W0547 with `rule stair landing min`
-- courtyard and round-tower have such stairs; the shaft is the hole of the stair only, the rest of the well is floor
-- Next step will use: `region flight of stair-well north 5650 inset 300x200`, `shaft stair-well within flight …`
-- Run: `bimowl draw examples/round-tower --level L05 -o plan.svg`
-- Decision: D-138
-- Open: in a tall ground storey the length of the region follows the longest flight, so landings above are deep (2.9 m); no handrail between the flights
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

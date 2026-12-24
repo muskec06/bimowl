@@ -24,17 +24,17 @@ const MARGIN: Mm = 1000.0;
 
 type Warn<'a> = dyn FnMut(usize, &'static str, String, &str) + 'a;
 
-const SHUT: u8 = 0;
+pub(crate) const SHUT: u8 = 0;
 const FREE: u8 = 1;
-const OUT: u8 = 2;
+pub(crate) const OUT: u8 = 2;
 
-struct Raster {
+pub(crate) struct Raster {
     x: Mm,
     y: Mm,
-    cell: Mm,
-    nx: usize,
-    ny: usize,
-    v: Vec<u8>,
+    pub cell: Mm,
+    pub nx: usize,
+    pub ny: usize,
+    pub v: Vec<u8>,
 }
 
 impl Raster {
@@ -56,14 +56,32 @@ impl Raster {
         })
     }
 
-    fn at(&self, p: Point2) -> Option<usize> {
+    /// The middle of a cell.
+    pub fn middle(&self, c: usize) -> Point2 {
+        let (i, j) = ((c % self.nx) as f64 + 0.5, (c / self.nx) as f64 + 0.5);
+        Point2::new(self.x + i * self.cell, self.y + j * self.cell)
+    }
+
+    /// Nothing shut nearer than `off`.
+    pub fn clear(&self, c: usize, off: Mm) -> bool {
+        let n = (off / self.cell).ceil() as usize;
+        let (i, j) = (c % self.nx, c / self.nx);
+        let (x, y) = (
+            i.saturating_sub(n)..=(i + n).min(self.nx - 1),
+            j.saturating_sub(n)..=(j + n).min(self.ny - 1),
+        );
+        y.into_iter()
+            .all(|y| x.clone().all(|x| self.v[y * self.nx + x] != SHUT))
+    }
+
+    pub fn at(&self, p: Point2) -> Option<usize> {
         let (i, j) = ((p.x - self.x) / self.cell, (p.y - self.y) / self.cell);
         (i >= 0.0 && j >= 0.0 && (i as usize) < self.nx && (j as usize) < self.ny)
             .then(|| j as usize * self.nx + i as usize)
     }
 
     /// Cells whose middle lies in `ring`, row by row.
-    fn within(&self, ring: &[Point2]) -> Vec<usize> {
+    pub fn within(&self, ring: &[Point2]) -> Vec<usize> {
         let mut out = Vec::new();
         let column = |x: Mm| ((x - self.x) / self.cell - 0.5).ceil().max(0.0) as usize;
         for j in 0..self.ny {
@@ -99,7 +117,7 @@ impl Raster {
     }
 
     /// The number of the region of each free cell, from 1, and which of them have a way out.
-    fn regions(&self) -> (Vec<u32>, Vec<bool>) {
+    pub fn regions(&self) -> (Vec<u32>, Vec<bool>) {
         let (mut of, mut out) = (vec![0u32; self.v.len()], vec![false]);
         let mut todo = Vec::new();
         for s in 0..self.v.len() {
@@ -131,7 +149,7 @@ impl Raster {
     }
 }
 
-fn ring(s: &Prism) -> Vec<Point2> {
+pub(crate) fn ring(s: &Prism) -> Vec<Point2> {
     match &s.profile {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle { center, radius } => (0..24)
@@ -158,7 +176,17 @@ pub(crate) fn access(p: &Project, g: &Geometry, warn: &mut Warn) {
     }
 }
 
-fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &mut Warn) {
+/// The raster of a level: walls shut, doors free. Stairs, ramps, lifts and stair wells are ways
+/// out; with `walk` nobody walks over them nor over a hole in the floor, and only what lies
+/// beside the floors is out. `None` for a level without walls or floors.
+pub(crate) fn paint(
+    p: &Project,
+    g: &Geometry,
+    name: &str,
+    z: Mm,
+    rooms: &[usize],
+    walk: bool,
+) -> Option<Raster> {
     let stops = |s: &Prism| s.z0 <= z + CELL * 10.0 && s.z1 >= z + HEAD;
     // walls of this level, and those that come up through it
     let walls: Vec<(usize, Track)> = (p.elements.iter().enumerate())
@@ -169,7 +197,7 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &m
         })
         .collect();
     if walls.is_empty() {
-        return;
+        return None;
     }
     let plan = |i: usize| g.items[i].solids.iter().map(ring);
     let mut floors: Vec<Vec<Point2>> = rooms.iter().flat_map(|i| plan(*i)).collect();
@@ -179,23 +207,38 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &m
         }
     }
     let all: Vec<&[Point2]> = floors.iter().map(Vec::as_slice).collect();
-    let Some(mut r) = Raster::over(&all) else {
-        return;
-    };
+    let mut r = Raster::over(&all)?;
     let ground = p.site.ground.as_ref().map_or(0.0, |x| x.elevation);
     if (z - ground).abs() <= STEP {
-        r.v.fill(FREE);
+        r.v.fill(if walk { OUT } else { FREE });
         r.v[0] = OUT;
     }
     for f in &floors {
         let c = r.within(f);
         r.set(&c, FREE);
     }
+    let up = if walk { SHUT } else { OUT };
+    if walk {
+        for (e, it) in p.elements.iter().zip(&g.items) {
+            if e.level != name || e.kind() != Kind::Slab {
+                continue;
+            }
+            for s in &it.solids {
+                let Profile::Polygon { holes, .. } = &s.profile else {
+                    continue;
+                };
+                for h in holes {
+                    let c = r.within(h);
+                    r.set(&c, SHUT);
+                }
+            }
+        }
+    }
     // ways up and down, before the walls: they stay where a wall crosses them
     for s in &p.shafts {
         if s.media.is_empty() && s.levels.iter().any(|x| x == name) {
             let c = r.within(&s.outline(p));
-            r.set(&c, OUT);
+            r.set(&c, up);
         }
     }
     for (e, it) in p.elements.iter().zip(&g.items) {
@@ -207,11 +250,11 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &m
         if e.level == name || to == name {
             for s in &it.solids {
                 let c = r.within(&ring(s));
-                r.set(&c, OUT);
+                r.set(&c, up);
             }
             if let Some(s) = &it.slope {
                 let c = r.along(&s.line, (0.0, s.length()), 0.0);
-                r.set(&c, OUT);
+                r.set(&c, up);
             }
         }
     }
@@ -257,6 +300,14 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &m
             }
         }
     }
+    Some(r)
+}
+
+fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &mut Warn) {
+    let Some(r) = paint(p, g, name, z, rooms, false) else {
+        return;
+    };
+    let plan = |i: usize| g.items[i].solids.iter().map(ring);
     let (of, mut out) = r.regions();
     // the region most of a room lies in
     let mut size: BTreeMap<u32, usize> = BTreeMap::new();
@@ -275,6 +326,34 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &m
         }
         for (k, n) in n {
             *size.entry(k).or_default() += n;
+        }
+    }
+    // a stair behind walls without a door
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Stair(s) = &e.data else {
+            continue;
+        };
+        let Some(c) = p.climb(&e.level, s) else {
+            continue;
+        };
+        let n = c.walk.len();
+        let end = match (e.level == name, s.to_level == name) {
+            (true, _) => Some((c.walk[0], c.walk[1])),
+            (_, true) => Some((c.walk[n - 1], c.walk[n - 2])),
+            _ => None,
+        };
+        let foot = end.and_then(|(at, inner)| {
+            let l = (at.x - inner.x).hypotenuse(at.y - inner.y).max(1e-9);
+            let by = |a: Mm, b: Mm| a + (a - b) / l * r.cell * 1.5;
+            r.at(Point2::new(by(at.x, inner.x), by(at.y, inner.y)))
+        });
+        let Some(k) = foot.map(|c| of[c]).filter(|k| *k != 0) else {
+            continue;
+        };
+        if !own.is_empty() && own.iter().all(|(_, x)| *x != k) {
+            let msg = format!("no door leads to stair {} on {name}", e.id());
+            let hint = "`door <type> in <wall> at 500` in the walls round it, on this level too";
+            warn(i, "W0548", msg, hint);
         }
     }
     // no stair yet: the largest part is where people will be

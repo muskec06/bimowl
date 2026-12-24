@@ -192,6 +192,7 @@ stops nothing.
 | W0545 | the file of a product has another size than the model says |
 | W0546 | the file of a product cannot be read |
 | W0547 | a room, door, stair, railing, ramp or parking bay misses a `rule` of the model or its pack |
+| W0548 | a stair behind walls without a door on one of its levels |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

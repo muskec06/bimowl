@@ -90,6 +90,10 @@ Commands:
                      Which shaft each room is on for what it `needs`, rooms that reach
                      none, wet rooms that do not lie over each other. No sizing. Its
                      warnings are also in `check`. --json lists every room.
+  ways <file|dir> [--rooms] [--json]
+                     How far it is from the farthest point of each room to a stair or
+                     outside, walked round walls; the longest of each level, --rooms:
+                     of every room. A length, not a check of escape routes.
   rules [<pack>]     The limits of a country that `rules tr` in a model takes, with their articles.
   forms [<topic>]    Statement forms of one topic (services, furniture, interiors, site, rules), as a model.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
@@ -446,6 +450,16 @@ fn main() -> ExitCode {
                 eprintln!(
                     "bimowl services: missing <file|dir>\n  hint: bimowl services examples/residential-6"
                 );
+                ExitCode::from(2)
+            }
+        },
+        Some("ways") => match positional(&args) {
+            Some(path) => {
+                let has = |w: &str| args.iter().any(|a| a == w);
+                ways(path, has("--rooms"), has("--json"))
+            }
+            None => {
+                eprintln!("bimowl ways: missing <file|dir>\n  hint: bimowl ways examples/tower-30");
                 ExitCode::from(2)
             }
         },
@@ -2260,6 +2274,76 @@ fn topics() -> Vec<(&'static str, &'static str)> {
         .split("\n## ")
         .skip(1);
     all.filter_map(|s| s.split_once('\n')).collect()
+}
+
+/// The longest way out of each level, alike storeys in one line; or of every room.
+fn ways(path: &str, rooms: bool, json: bool) -> ExitCode {
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    let g = loaded.geometry(p);
+    let all = bimowl_lint::ways(p, &g);
+    let m = |mm: f64| format!("{:.1}", mm / 1000.0);
+    if json {
+        let rows = all.iter().map(|w| {
+            let id = p.elements[w.room].id();
+            let far = w.far.as_ref().map_or("null".into(), |(far, at, to)| {
+                let (x, y) = (at.x.round(), at.y.round());
+                format!("{{\"mm\":{far:.0},\"from\":[{x},{y}],\"to\":\"{to}\"}}")
+            });
+            format!("{{\"room\":\"{id}\",\"way\":{far},\"exits\":{}}}", w.exits)
+        });
+        println!("[{}]", rows.collect::<Vec<_>>().join(","));
+        return ExitCode::SUCCESS;
+    }
+    if rooms {
+        for w in &all {
+            let id = p.elements[w.room].id();
+            match &w.far {
+                Some((far, _, to)) => println!("{id}  {} m to {to}, exits: {}", m(*far), w.exits),
+                None => println!("{id}  no way out found"),
+            }
+        }
+        return ExitCode::SUCCESS;
+    }
+    let mut lines: Vec<(&str, &str, String)> = Vec::new();
+    for l in &p.levels {
+        let here = || all.iter().filter(|w| p.elements[w.room].level == l.name);
+        let n = here().count();
+        if n == 0 {
+            continue;
+        }
+        let far = |w: &bimowl_lint::Way| w.far.as_ref().map_or(0.0, |f| f.0);
+        let most = here().max_by(|a, b| far(a).total_cmp(&far(b)).then(b.room.cmp(&a.room)));
+        let mut text = match most.and_then(|w| Some((w, w.far.as_ref()?))) {
+            Some((w, (d, _, to))) => {
+                let name = &p.elements[w.room].name;
+                format!(
+                    "{n} rooms, longest {} m: {name} to {to}, exits: {}",
+                    m(*d),
+                    w.exits
+                )
+            }
+            None => format!("{n} rooms"),
+        };
+        let lost = here().filter(|w| w.far.is_none()).count();
+        if lost > 0 {
+            text += &format!("; no way out found from {lost}");
+        }
+        match lines.last_mut() {
+            Some((_, last, t)) if *t == text => *last = &l.name,
+            _ => lines.push((&l.name, &l.name, text)),
+        }
+    }
+    for (a, b, text) in &lines {
+        match a == b {
+            true => println!("{a}: {text}"),
+            false => println!("{a}..{b}: {text}"),
+        }
+    }
+    println!("walked lengths, round walls and holes; no check of escape routes (docs/RULES.md)");
+    ExitCode::SUCCESS
 }
 
 /// The packs of limits, or one as it is written.

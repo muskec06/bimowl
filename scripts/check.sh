@@ -31,7 +31,7 @@ clash() {
 # recorded agent runs replay and pass, README table (docs/EVALS.md)
 evals() {
   python3 scripts/eval.py --readme-check >/tmp/bimowl-evals.log 2>&1 \
-    || { grep -E "FAIL|^eval" /tmp/bimowl-evals.log | head -8; return 1; }
+    || { grep -E "otherwise|^eval" /tmp/bimowl-evals.log | head -8; return 1; }
 }
 
 # IFC validation with IfcOpenShell (CI job ifc-validate is the oracle, D-007)
