@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01a-stairs-with-landings](steps/phase-13/01a-stairs-with-landings.md) | done | e36fe18 |
 | [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | done | 9aaadfa |
-| [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | done | QQL |
+| [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | done | 18bd8c2 |
 | [03-ways-out](steps/phase-13/03-ways-out.md) | pending | |
 | [04-turned-grid](steps/phase-13/04-turned-grid.md) | pending | |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-13/02-examples-by-the-rules — done (QQL)
+### phase-13/02-examples-by-the-rules — done (18bd8c2)
 - What exists: examples/residential-6 has `rules tr` in the model and nothing against it: flats 6.0 m deep, doors D100, a hall with stair and lift, slab 250, columns 450; `bimowl forms rules`; docs/RULES.md judges the house instead
 - The building is 1.8 m deeper; the hand calculation of a corner column in bimowl-structure follows (9.0 m2)
 - Next step will use: the raster in crates/bimowl-lint/src/access.rs (`regions`, OUT cells are stairs, ramps, outside)
