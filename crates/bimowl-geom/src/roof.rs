@@ -5,6 +5,7 @@
 //! knows upright prisms works with [`Pitched::slices`], which have the same volume.
 
 use crate::{Mm, Point2, Prism, Profile, ccw};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Pitch, Track};
 
 /// A slice climbs at most this much.
@@ -66,7 +67,7 @@ fn clip(ring: &[Point2], keep: impl Fn(Point2) -> f64) -> Vec<Point2> {
             out.push(Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t));
         }
     }
-    let close = |a: Point2, b: Point2| (a.x - b.x).hypot(a.y - b.y) < 1e-6;
+    let close = |a: Point2, b: Point2| (a.x - b.x).hypotenuse(a.y - b.y) < 1e-6;
     out.dedup_by(|a, b| close(*a, *b));
     while out.len() > 1 && close(out[0], out[out.len() - 1]) {
         out.pop();
@@ -104,7 +105,7 @@ fn wider(ring: &[Point2], d: Mm) -> Vec<Point2> {
     let n = ring.len();
     let side = |i: usize| {
         let (a, b) = (ring[i % n], ring[(i + 1) % n]);
-        let l = (b.x - a.x).hypot(b.y - a.y).max(1e-9);
+        let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
         let out = Point2::new((b.y - a.y) / l, -(b.x - a.x) / l);
         (out, dot(a, out) + d)
     };
@@ -187,7 +188,7 @@ impl Roof {
     /// square to the faces.
     pub fn new(outline: Vec<Point2>, pitch: &Pitch, thickness: Mm, z: Mm) -> Roof {
         let outline = ccw(outline);
-        let under = thickness * (pitch.percent / 100.0).hypot(1.0);
+        let under = thickness * (pitch.percent / 100.0).hypotenuse(1.0);
         let planes = Planes::new(&outline, pitch, z + under);
         let plan = wider(&outline, pitch.eaves);
         let slab = Pitched {
@@ -297,7 +298,7 @@ impl Face {
 
     /// Climb by 100 along the plan.
     pub fn percent(&self) -> f64 {
-        self.climb.x.hypot(self.climb.y) * 100.0
+        self.climb.x.hypotenuse(self.climb.y) * 100.0
     }
 
     /// Centre of its plan.

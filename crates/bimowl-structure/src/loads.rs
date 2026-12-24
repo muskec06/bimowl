@@ -6,6 +6,7 @@
 
 use crate::transfer::{Beams, OnBeam, Way};
 use crate::{Body, Earth, Few, On, Path, SEAT, Storeys, TOUCH, away, body, posts};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, density};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
@@ -185,7 +186,7 @@ pub(crate) fn pieces(plan: &Profile) -> Vec<(Point2, Mm)> {
 pub(crate) fn away_from(q: Point2, b: &Body) -> Mm {
     let gap = |v: Mm, lo: Mm, hi: Mm| (lo - v).max(v - hi).max(0.0);
     match b.boxy {
-        true => gap(q.x, b.low.x, b.high.x).hypot(gap(q.y, b.low.y, b.high.y)),
+        true => gap(q.x, b.low.x, b.high.x).hypotenuse(gap(q.y, b.low.y, b.high.y)),
         false => b.plan.iter().map(|s| away(q, s)).fold(f64::MAX, f64::min),
     }
 }

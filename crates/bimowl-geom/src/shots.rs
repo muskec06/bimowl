@@ -4,6 +4,7 @@
 
 use crate::sun::{self, Sun};
 use crate::{Geometry, Prism, Profile, poly};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Kind, Lens, Mm, Mood, Point2, Project, Shot, Stand};
 
 /// Width of the picture behind the lens.
@@ -131,7 +132,7 @@ fn around(shot: &Shot, dir: Point2, distance: Mm, b: &(P3, P3), ground: Mm) -> C
     if eye[2] > b.1[2] {
         // from above: look at the middle of the building
         let down = mid(2) - eye[2];
-        let l = off.hypot(down);
+        let l = off.hypotenuse(down);
         let (h, v) = (off / l, down / l);
         c.forward = [-dir.x * h, -dir.y * h, v];
         c.up = [-dir.x * -v, -dir.y * -v, h];
@@ -249,7 +250,7 @@ pub fn camera(p: &Project, g: &Geometry, shot: &Shot) -> Option<Camera> {
         Stand::Room { space, look } => {
             let (z, (mx, my), (dx, dy)) = extent(g, space)?;
             let (sx, sy) = look.steps();
-            let l = (sx * dx).hypot(sy * dy).max(1e-9);
+            let l = (sx * dx).hypotenuse(sy * dy).max(1e-9);
             let eye = [
                 mx - sx * (dx - OFF_WALL).max(0.0),
                 my - sy * (dy - OFF_WALL).max(0.0),
@@ -269,7 +270,7 @@ pub fn camera(p: &Project, g: &Geometry, shot: &Shot) -> Option<Camera> {
             let past = dx.min(dy) + PAST;
             let eye = [x + nx * past, y + ny * past, z + shot.lens.eye];
             let (ax, ay) = (mx - eye[0], my - eye[1]);
-            let l = ax.hypot(ay).max(1.0);
+            let l = ax.hypotenuse(ay).max(1.0);
             suited(level(shot, eye, Point2::new(ax / l, ay / l)), shot, 2.0 * l)
         }
         Stand::Grid { at, level: l, look } => {

@@ -7,6 +7,7 @@
 //! appear in several groups, so `data-id`, not `id`). Coordinates are whole pixels.
 
 use super::{Shape, Solid, view};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Point2, Project};
 use bimowl_geom::shots::Camera;
 use bimowl_geom::site::AROUND;
@@ -382,7 +383,7 @@ fn halves(rings: &[Vec<(f64, f64)>], line: Line) -> Vec<Vec<Vec<(f64, f64)>>> {
         }
     }
     let far = |half: &Vec<Vec<(f64, f64)>>| {
-        let l = line.0.hypot(line.1).max(1e-300);
+        let l = line.0.hypotenuse(line.1).max(1e-300);
         let off = |q: &(f64, f64)| (line.0 * q.0 + line.1 * q.1 + line.2).abs() / l;
         half.first()
             .is_some_and(|r| r.iter().any(|q| off(q) > 0.25))
@@ -821,7 +822,7 @@ mod tests {
         for f in all {
             let (a, b, c) = f.plane;
             for (x, y) in f.rings.iter().flatten() {
-                let deep = |k: &&((f64, f64), f64)| (k.0.0 - x).hypot(k.0.1 - y) < 1e-6;
+                let deep = |k: &&((f64, f64), f64)| (k.0.0 - x).hypotenuse(k.0.1 - y) < 1e-6;
                 let near = corners.iter().find(deep).unwrap().1;
                 assert!((a * x + b * y + c - near).abs() < 1e-6);
             }

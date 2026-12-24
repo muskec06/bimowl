@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The `bimowl` command. Commands are added phase by phase (docs/PROJECT.md §5).
 
+use bimowl_core::math::Exact;
 mod compare;
 mod furnish;
 mod load;
@@ -2633,7 +2634,7 @@ fn shape_of(p: &bimowl_core::model::Project, i: usize) -> Option<String> {
         ElementData::Beam(b) => p.beam_track(b),
         ElementData::Ramp(r) => p.ramp_track(r),
         ElementData::Column(c) => {
-            let l = c.lean.x.hypot(c.lean.y);
+            let l = c.lean.x.hypotenuse(c.lean.y);
             return (l > 0.0).then(|| format!("leans {l:.0} mm {}", way(c.lean.x, c.lean.y)));
         }
         ElementData::Slab(s) => {
@@ -2651,7 +2652,7 @@ fn shape_of(p: &bimowl_core::model::Project, i: usize) -> Option<String> {
     );
     Some(format!(
         "curved, bows {:.0} mm {}, radius {:.0} mm",
-        x.hypot(y),
+        x.hypotenuse(y),
         way(x, y),
         arc.radius()
     ))

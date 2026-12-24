@@ -6,6 +6,7 @@
 use crate::shots::{Camera, P3, camera};
 use crate::site::site;
 use crate::{Geometry, Prism, Profile, dist, poly};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Kind, Mm, Point2, Project, Shot, Stand, Tour};
 
 /// The camera keeps this far from everything solid.
@@ -112,12 +113,12 @@ fn mix(a: P3, b: P3, k: f64) -> P3 {
 /// Direction of view as angles: clockwise from +y, and up.
 fn angles(c: &Camera) -> (f64, f64) {
     let f = c.forward;
-    (f[0].atan2(f[1]), f[2].clamp(-1.0, 1.0).asin())
+    (f[0].arctangent2(f[1]), f[2].clamp(-1.0, 1.0).arcsine())
 }
 
 fn turned(c: &Camera, eye: P3, (yaw, pitch): (f64, f64)) -> Camera {
-    let (s, k) = yaw.sin_cos();
-    let (u, l) = pitch.sin_cos();
+    let (s, k) = yaw.sine_cosine();
+    let (u, l) = pitch.sine_cosine();
     Camera {
         eye,
         forward: [s * l, k * l, u],
@@ -150,14 +151,18 @@ fn drift(o: &Obstacles, c: &Camera, stand: &Stand, middle: Point2) -> impl Fn(f6
         move |k: f64, much: f64| {
             if around {
                 let a = (k - 0.5) * much * TURN.to_radians();
-                let (s, l) = a.sin_cos();
+                let (s, l) = a.sine_cosine();
                 let (x, y) = (c.eye[0] - middle.x, c.eye[1] - middle.y);
                 // clockwise, as the direction of view
                 let eye = [middle.x + x * l + y * s, middle.y - x * s + y * l, c.eye[2]];
                 turned(&c, eye, (yaw + a, pitch))
             } else {
                 let d = k * much * AHEAD;
-                let eye = [c.eye[0] + yaw.sin() * d, c.eye[1] + yaw.cos() * d, c.eye[2]];
+                let eye = [
+                    c.eye[0] + yaw.sine() * d,
+                    c.eye[1] + yaw.cosine() * d,
+                    c.eye[2],
+                ];
                 turned(&c, eye, (yaw, pitch))
             }
         }
@@ -306,7 +311,7 @@ mod tests {
                           path way through a, b seconds 2");
         // the building stands between them
         assert_eq!(p.len(), 2);
-        let far = |f: &Frame| (f.camera.eye[0] - 6000.0).hypot(f.camera.eye[1] - 2500.0);
+        let far = |f: &Frame| (f.camera.eye[0] - 6000.0).hypotenuse(f.camera.eye[1] - 2500.0);
         assert!(f[..10].iter().all(|x| (far(x) - far(&f[0])).abs() < 1e-6));
         assert!(step(&f[0], &f[9]) > 1000.0);
         // it keeps looking at the middle

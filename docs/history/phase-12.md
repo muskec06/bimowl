@@ -81,3 +81,10 @@
 - Run: `bimowl qto tests/fixtures/catalogue --by product`
 - Decision: D-124 (a catalogue is an imported file of `type piece` lines; only pictures show the maker's file)
 - Open: plans draw the plain symbol, not the outline of the file; a film kept half done does not notice a changed product file; a file cannot be recoloured by a style; tried with four CC0 files of Poly Haven, not with files of makers
+
+### phase-12/02j-ai-finish — done (7bdf54d)
+- What exists: `render --shot x --finish fast|fine [--from x.png]` and `render --plan L00 --finish …`; new crate `bimowl-finish` (`finish`, `ready`, `model`, `marked`, `guard::changes`, finish.py: the one call); render `take`, `plan::take`, `plan::again`, `Things` (element and material at every point of a picture, render.py `things`)
+- Next step will use: `Things` tells what a picture shows, free of charge; `--finish` and `--style` are no MCP arguments yet
+- Run: `GEMINI_API_KEY=… bimowl render examples/house --shot living --finish fast` (costs $0.05; here any value works, the network adds the key)
+- Decision: D-125 (off by default, guarded, no call in CI, our picture stays); docs/FINISH.md
+- Open: limits of the guard set on ten answers; moves under 2 % of the width and small additions are not seen; no picture from outside was tried

@@ -4,6 +4,7 @@
 //! knows upright prisms works with [`Rake::slices`], which have the same volume.
 
 use crate::{Mm, Point2, Prism, Profile};
+use bimowl_core::math::Exact;
 
 /// A slice moves sideways at most this much.
 const STEP: Mm = 50.0;
@@ -46,7 +47,10 @@ impl Rake {
 
     /// Length of its axis.
     pub fn length(&self) -> Mm {
-        self.lean.x.hypot(self.lean.y).hypot(self.z1 - self.z0)
+        self.lean
+            .x
+            .hypotenuse(self.lean.y)
+            .hypotenuse(self.z1 - self.z0)
     }
 
     /// Its upright edges, foot and head; a round one has as many as a circle is drawn with.
@@ -56,7 +60,7 @@ impl Rake {
             Profile::Circle { center, radius } => (0..ROUND)
                 .map(|i| {
                     let a = std::f64::consts::TAU * i as f64 / ROUND as f64;
-                    add(*center, Point2::new(a.cos(), a.sin()), *radius)
+                    add(*center, Point2::new(a.cosine(), a.sine()), *radius)
                 })
                 .collect(),
         };
@@ -65,7 +69,7 @@ impl Rake {
 
     /// The same body as upright prisms in small steps, from the foot up.
     pub fn slices(&self) -> Vec<Prism> {
-        let n = (self.lean.x.hypot(self.lean.y) / STEP).ceil().max(1.0) as usize;
+        let n = (self.lean.x.hypotenuse(self.lean.y) / STEP).ceil().max(1.0) as usize;
         let z = |i: usize| self.z0 + (self.z1 - self.z0) * i as Mm / n as Mm;
         let slice = |i: usize| Prism {
             profile: moved(&self.foot, self.lean, (i as Mm + 0.5) / n as Mm),

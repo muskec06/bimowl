@@ -4,6 +4,7 @@
 //! D-066): it gets the GLB, a small JSON with camera and light, and a script of ours. Nothing of
 //! it is linked or shipped; GLB and SVG preview work without it.
 
+use bimowl_core::math::Exact;
 mod around;
 pub mod assets;
 pub mod film;
@@ -66,7 +67,7 @@ pub fn size(c: &Camera, q: Quality) -> (u32, u32) {
 
 fn sun(c: &Camera) -> Sun {
     c.sun.unwrap_or_else(|| {
-        let ahead = c.forward[0].atan2(c.forward[1]).to_degrees();
+        let ahead = c.forward[0].arctangent2(c.forward[1]).to_degrees();
         Sun {
             altitude: HIGH,
             azimuth: (ahead + 180.0 + ASIDE).rem_euclid(360.0),
@@ -282,6 +283,10 @@ fn job(
 /// The Blender to run: the one asked for, `BIMOWL_BLENDER`, the one of setup-blender.sh, or the
 /// one on PATH.
 pub fn find(asked: Option<&str>) -> Option<PathBuf> {
+    // a web page starts no other program, and asking for its PATH panics
+    if cfg!(target_os = "wasi") {
+        return None;
+    }
     if let Some(p) = asked {
         return Some(p.into());
     }

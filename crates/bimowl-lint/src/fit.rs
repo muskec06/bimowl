@@ -7,6 +7,7 @@
 //! - W0537 columns stand proud of the outside of a wall by less than anybody would build
 //! - W0538 beams wider than their column and their own depth together: a little wider is built
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile, outward};
@@ -26,7 +27,7 @@ fn ring(s: &Prism) -> Vec<Point2> {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle { center, radius } => (0..8)
             .map(|i| f64::from(i) * std::f64::consts::FRAC_PI_4)
-            .map(|t| Point2::new(center.x + radius * t.cos(), center.y + radius * t.sin()))
+            .map(|t| Point2::new(center.x + radius * t.cosine(), center.y + radius * t.sine()))
             .collect(),
     }
 }

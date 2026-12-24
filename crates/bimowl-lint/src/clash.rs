@@ -9,6 +9,7 @@
 //! runs that cross a wall, which get a hole (W0535 is for bearing walls); one along a wall is a clash.
 //! Doors, windows, openings and spaces are never clashes (they live in voids or are air).
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
 use bimowl_geom::passes::along;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
@@ -37,7 +38,7 @@ fn outline(p: &Profile) -> Vec<Point2> {
         Profile::Circle { center, radius } => (0..CIRCLE)
             .map(|i| {
                 let t = i as f64 / CIRCLE as f64 * std::f64::consts::TAU;
-                Point2::new(center.x + radius * t.cos(), center.y + radius * t.sin())
+                Point2::new(center.x + radius * t.cosine(), center.y + radius * t.sine())
             })
             .collect(),
     }
@@ -237,7 +238,7 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         (Column, Column) => match (si, sj) {
             (Shape::Post(a), Shape::Post(b)) => {
                 let leans = |x: [Point2; 2]| x[0] != x[1];
-                let meet = |k: usize| (a[k].x - b[k].x).hypot(a[k].y - b[k].y) < TOL;
+                let meet = |k: usize| (a[k].x - b[k].x).hypotenuse(a[k].y - b[k].y) < TOL;
                 leans(a) && leans(b) && (meet(0) || meet(1))
             }
             _ => false,

@@ -3,6 +3,7 @@
 //! Bodies of the site: ground with a hole for the building, streets and neighbours.
 
 use crate::{Geometry, Prism, Profile};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Look, Mm, Point2, Project};
 
 /// Thickness of ground and streets.
@@ -94,7 +95,7 @@ impl Tree {
         let ring = move |r: Mm| {
             let corner = move |i: u32| {
                 let a = f64::from(2 * i + 1) * std::f64::consts::FRAC_PI_8;
-                Point2::new(self.at.x + r * a.cos(), self.at.y + r * a.sin())
+                Point2::new(self.at.x + r * a.cosine(), self.at.y + r * a.sine())
             };
             Profile::poly((0..8).map(corner).collect())
         };

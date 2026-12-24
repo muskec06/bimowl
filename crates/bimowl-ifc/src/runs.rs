@@ -5,6 +5,7 @@
 
 use super::Ifc;
 use super::step::{Ref, list, real, s};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Kind, Point2, Project, Run, RunType, Section};
 use bimowl_geom::{Item, Profile, runs};
 use std::collections::BTreeMap;
@@ -102,7 +103,7 @@ impl Ifc<'_> {
     fn tube(&mut self, q: &[Point2], z: f64, diameter: f64) -> Ref {
         let from = Point2::new((q[0].x + q[3].x) / 2.0, (q[0].y + q[3].y) / 2.0);
         let (x, y) = (q[1].x - q[0].x, q[1].y - q[0].y);
-        let long = x.hypot(y).max(1e-9);
+        let long = x.hypotenuse(y).max(1e-9);
         let radius = diameter / 2.0;
         let center = Point2::new(0.0, 0.0);
         let round = self.profile(&Profile::Circle { center, radius }, &[]);

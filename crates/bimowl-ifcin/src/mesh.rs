@@ -6,6 +6,7 @@
 //! vertical sides one prism is exact; otherwise thin layers stand for it, each with the
 //! section at half its height.
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::Point2;
 use bimowl_geom::{Prism, Profile};
 use std::collections::{BTreeMap, HashMap};
@@ -273,7 +274,7 @@ impl Mesh {
         let slanted = |a: f64, b: f64| {
             let m = (a + b) / 2.0;
             edges.iter().any(|(p, q)| {
-                let run = (q[0] - p[0]).hypot(q[1] - p[1]);
+                let run = (q[0] - p[0]).hypotenuse(q[1] - p[1]);
                 (p[2] > m) != (q[2] > m) && run * (b - a) > WELD * (q[2] - p[2]).abs()
             })
         };

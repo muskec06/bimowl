@@ -3,6 +3,7 @@
 //! Which way the leaves of a door go: plans draw it, and nothing may stand there.
 
 use crate::{Item, Mm, Point2, Profile, dist};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Arc, Door, Types};
 
 /// One leaf of a door.
@@ -27,7 +28,7 @@ impl Leaf {
         };
         let r = self.width - 2.0 * inset;
         let bow = (0..=8).map(|k| {
-            let (s, c) = (f64::from(k) * std::f64::consts::PI / 16.0).sin_cos();
+            let (s, c) = (f64::from(k) * std::f64::consts::PI / 16.0).sine_cosine();
             at(inset + r * c, inset + r * s)
         });
         std::iter::once(at(inset, inset)).chain(bow).collect()

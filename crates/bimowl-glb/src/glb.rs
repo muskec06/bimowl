@@ -7,6 +7,7 @@
 //! coordinates are metres on the face, upright on sides, so that an image keeps its size.
 
 use super::Shape;
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Point2, Project};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
@@ -211,7 +212,7 @@ impl Mesh {
         for up in [true, false] {
             // a mitre is longer than the section
             let wide = match (s.laid, s.lean) {
-                (Some(_), Some((_, g))) if up => g.x.hypot(1.0),
+                (Some(_), Some((_, g))) if up => g.x.hypotenuse(1.0),
                 _ => 1.0,
             };
             for t in triangulate(&s.outer, &s.holes) {
@@ -265,7 +266,11 @@ pub fn linear(v: u8) -> f64 {
     if c <= 0.04045 {
         c / 12.92
     } else {
-        ((c + 0.055) / 1.055).powf(2.4)
+        // to the power of 2.4 = 12/5, by the fifth root: Newton's way from above
+        let x = (c + 0.055) / 1.055;
+        let root = (0..40).fold(1.0_f64, |r, _| (4.0 * r + x / (r * r * r * r)) / 5.0);
+        let cube = root * root * root;
+        (cube * cube) * (cube * cube)
     }
 }
 
@@ -541,7 +546,7 @@ mod tests {
             })
             .sum();
         // 24 sides, 0.1 m to the corners
-        let area = 12.0 * 0.01 * (std::f64::consts::TAU / 24.0).sin();
+        let area = 12.0 * 0.01 * (std::f64::consts::TAU / 24.0).sine();
         let length = 7.0 + 3.0 * std::f64::consts::SQRT_2;
         assert!((six / 6.0 / area / length - 1.0).abs() < 1e-3, "{six}");
         let height = m.pos.iter().map(|q| q[1]);

@@ -3,6 +3,7 @@
 //! DXF of the house ground floor: structure, determinism and one entity per primitive.
 //! `DXF_OUT=dir` also writes the house and tower files for an external audit.
 
+use bimowl_core::math::Exact;
 use bimowl_core::resolve::{FsLoader, load_sources};
 use bimowl_draw::{CUT, plan};
 
@@ -100,5 +101,9 @@ fn arcs_are_bulges() {
             .count()
     };
     assert_eq!(near(6000.0 / 21000.0), 1, "{bulges:?}");
-    assert_eq!(near((std::f64::consts::PI / 8.0).tan()), 12, "{bulges:?}");
+    assert_eq!(
+        near((std::f64::consts::PI / 8.0).tangent()),
+        12,
+        "{bulges:?}"
+    );
 }

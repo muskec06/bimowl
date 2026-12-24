@@ -17,6 +17,9 @@ fi
 command -v rustup >/dev/null 2>&1 \
   && { timeout 120 rustup update stable --no-self-update >/tmp/bimowl-rustup.log 2>&1 \
     || echo "setup: Rust not updated (CI may see newer warnings)"; }
+# for bimowl.wasm (D-128); optional here, the CI job ifc-validate always builds it
+command -v rustup >/dev/null 2>&1 && { rustup target add wasm32-wasip1 >/tmp/bimowl-rustup.log 2>&1 \
+  || echo "setup: target wasm32-wasip1 not installed (check.sh will skip the wasm check)"; }
 cargo build --workspace --quiet 2>/tmp/bimowl-build.log || { tail -20 /tmp/bimowl-build.log; exit 1; }
 # IFC validation oracle; optional here, the CI job ifc-validate always runs it
 python3 -c "import ifcopenshell" 2>/dev/null \

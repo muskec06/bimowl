@@ -5,6 +5,7 @@
 //! patterns per material, a border and a title block. Text keeps its paper size at any scale.
 
 use crate::{Drawing, LAYERS, Shape, labels};
+use bimowl_core::math::Exact;
 use bimowl_core::model::Point2;
 use std::fmt::Write;
 
@@ -238,7 +239,7 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
                 Shape::Arc(c, r, a0, a1) => {
                     let at = |a: f64| {
                         let t = a.to_radians();
-                        pl.xy(&Point2::new(c.x + r * t.cos(), c.y + r * t.sin()))
+                        pl.xy(&Point2::new(c.x + r * t.cosine(), c.y + r * t.sine()))
                     };
                     let ((x0, y0), (x1, y1)) = (at(*a0), at(*a1));
                     let large = u8::from(a1 - a0 > 180.0);

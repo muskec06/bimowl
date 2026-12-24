@@ -6,6 +6,7 @@
 //! lies along it, in curtain walls and in walls under a roof.
 
 use crate::{Item, Prism, Profile};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Mm, Point2, Project, Track};
 use std::collections::BTreeMap;
 
@@ -60,7 +61,7 @@ pub fn along(run: &Prism, wall: &Track) -> bool {
     let (dx, dy) = (b.x - a.x, b.y - a.y);
     let mid = Point2::new((a.x + c.x) / 2.0, (a.y + c.y) / 2.0);
     let way = wall.at(wall.local(mid).0.clamp(0.0, wall.length()), 0.0).1;
-    (way.x * dy - way.y * dx).abs() < 0.1 * dx.hypot(dy)
+    (way.x * dy - way.y * dx).abs() < 0.1 * dx.hypotenuse(dy)
 }
 
 /// Where a run is inside a wall of thickness `th`: its extent along the wall and across it.

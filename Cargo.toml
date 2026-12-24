@@ -16,3 +16,10 @@ unsafe_code = "forbid"
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# bimowl.wasm for a web page (web/bimowl.mjs): small before fast
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+strip = true

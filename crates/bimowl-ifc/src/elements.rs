@@ -7,6 +7,7 @@
 
 use super::Ifc;
 use super::step::{Ref, list, opt, real, s};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Arc, Edge, Element, ElementData, Kind, Layer, OpeningHost, Point2, Project, RoomFinish, Track,
     core, ifc_global_id,
@@ -174,10 +175,10 @@ impl Ifc<'_> {
     /// extruded across.
     fn face(&mut self, f: &Face, base: f64) -> Ref {
         let dir = |v: [f64; 3]| list(v.map(real));
-        let g = f.climb.x.hypot(f.climb.y);
+        let g = f.climb.x.hypotenuse(f.climb.y);
         let (outer, origin, z, x, way, depth) = match f.foot {
             Foot::Under(t) => {
-                let l = g.hypot(1.0);
+                let l = g.hypotenuse(1.0);
                 let z = [-f.climb.x / l, -f.climb.y / l, 1.0 / l];
                 // level, square to the way up
                 let x = [f.climb.y / g.max(1e-9), -f.climb.x / g.max(1e-9), 0.0];
@@ -196,7 +197,7 @@ impl Ifc<'_> {
                 let long = |i: usize| {
                     let (a, b) = (f.ring[i], f.ring[(i + 1) % f.ring.len()]);
                     (
-                        (b.x - a.x).hypot(b.y - a.y),
+                        (b.x - a.x).hypotenuse(b.y - a.y),
                         Point2::new(b.x - a.x, b.y - a.y),
                     )
                 };

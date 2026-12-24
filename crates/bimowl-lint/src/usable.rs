@@ -11,6 +11,7 @@
 //! doors no way connects at all are left to W0539, and widths count to about half a cell.
 //! The lengths are habits of planning, not the law of any place; a `rule` replaces them.
 
+use bimowl_core::math::Exact;
 mod trial;
 
 pub use trial::{Gap, Trial};
@@ -104,7 +105,7 @@ fn ring(s: &Prism) -> Vec<Point2> {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle { center, radius } => (0..24)
             .map(|i| f64::from(i) * std::f64::consts::PI / 12.0)
-            .map(|t| Point2::new(center.x + radius * t.cos(), center.y + radius * t.sin()))
+            .map(|t| Point2::new(center.x + radius * t.cosine(), center.y + radius * t.sine()))
             .collect(),
     }
 }
@@ -123,7 +124,7 @@ fn go(p: Point2, d: Point2, l: Mm) -> Point2 {
 }
 
 fn dist(a: Point2, b: Point2) -> Mm {
-    (a.x - b.x).hypot(a.y - b.y)
+    (a.x - b.x).hypotenuse(a.y - b.y)
 }
 
 /// Distance of `q` from the segment `a`-`b`.

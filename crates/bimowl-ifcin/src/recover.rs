@@ -4,6 +4,7 @@
 //! that takeoff, clash, lint and drawings find what they expect of a model (D-049). Points
 //! are anchors without a grid axis: plain offsets from the world origin.
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Anchor, Arc, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame, GridRef,
     Hang, Infill, Kind, Layer, Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing,
@@ -118,7 +119,7 @@ fn is_round(p: &Profile) -> bool {
         return true;
     };
     let c = middle(outer);
-    let far = |q: &Point2| (q.x - c.x).hypot(q.y - c.y);
+    let far = |q: &Point2| (q.x - c.x).hypotenuse(q.y - c.y);
     let (lo, hi) = outer
         .iter()
         .map(far)
@@ -147,7 +148,7 @@ fn lean(solids: &[Prism]) -> Point2 {
     let k = (b.z1 - a.z0) / (zb - za);
     let v = Point2::new(((q.x - p.x) * k).round(), ((q.y - p.y) * k).round());
     // what is thicker on one side only does not lean
-    if v.x.hypot(v.y) < 20.0 {
+    if v.x.hypotenuse(v.y) < 20.0 {
         Point2::default()
     } else {
         v
@@ -161,7 +162,7 @@ fn long_band(solids: &[Prism]) -> Band {
         let q = points(&s.profile);
         for i in 0..q.len() {
             let (a, b) = (q[i], q[(i + 1) % q.len()]);
-            let l = (b.x - a.x).hypot(b.y - a.y);
+            let l = (b.x - a.x).hypotenuse(b.y - a.y);
             if l > best.0 + 0.01 {
                 best = (l, Point2::new((b.x - a.x) / l, (b.y - a.y) / l));
             }
@@ -206,7 +207,7 @@ fn bow(solids: &[Prism]) -> Option<(Track, Mm)> {
     if !q.len().is_multiple_of(2) || n < 3 {
         return None;
     }
-    let dist = |a: Point2, b: Point2| (a.x - b.x).hypot(a.y - b.y);
+    let dist = |a: Point2, b: Point2| (a.x - b.x).hypotenuse(a.y - b.y);
     let mid = |a: Point2, b: Point2| Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
     (0..n).find_map(|r| {
         let pair = |i: usize| (q[(r + i) % (2 * n)], q[(r + 2 * n - 1 - i) % (2 * n)]);
@@ -239,14 +240,14 @@ fn bow(solids: &[Prism]) -> Option<(Track, Mm)> {
             return None;
         }
         // the middle: half the turn of all steps from the start
-        let angle = |p: Point2| (p.y - o.y).atan2(p.x - o.x);
+        let angle = |p: Point2| (p.y - o.y).arctangent2(p.x - o.x);
         let step = |i: usize| {
             let (p, q) = (mid(pair(i - 1).0, pair(i - 1).1), mid(pair(i).0, pair(i).1));
             let t = angle(q) - angle(p);
             t - (t / std::f64::consts::TAU).round() * std::f64::consts::TAU
         };
         let half = (1..n).map(step).sum::<f64>() / 2.0;
-        let (s, c) = half.sin_cos();
+        let (s, c) = half.sine_cosine();
         let v = Point2::new(start.x - o.x, start.y - o.y);
         let m = Point2::new(o.x + v.x * c - v.y * s, o.y + v.x * s + v.y * c);
         let rise = Arc::through(start, m, end).rise();
@@ -257,7 +258,7 @@ fn bow(solids: &[Prism]) -> Option<(Track, Mm)> {
 /// Centre line and width of a ramp that goes up along an arc: its corners lie on two circles
 /// around one centre. `plan` is its area in plan.
 fn winding(solids: &[Prism], plan: f64) -> Option<(Track, Mm)> {
-    let dist = |a: Point2, b: Point2| (a.x - b.x).hypot(a.y - b.y);
+    let dist = |a: Point2, b: Point2| (a.x - b.x).hypotenuse(a.y - b.y);
     let mut by_top: Vec<&Prism> = solids.iter().collect();
     by_top.sort_by(|a, b| a.z1.total_cmp(&b.z1));
     let middle = |s: &&Prism| {
@@ -310,7 +311,7 @@ fn winding(solids: &[Prism], plan: f64) -> Option<(Track, Mm)> {
             Point2::new(m.x - o.x, m.y - o.y),
             Point2::new(q.x - o.x, q.y - o.y),
         );
-        (a.x * b.y - a.y * b.x).atan2(a.x * b.x + a.y * b.y)
+        (a.x * b.y - a.y * b.x).arctangent2(a.x * b.x + a.y * b.y)
     };
     let (t0, t1) = all
         .iter()
@@ -319,8 +320,8 @@ fn winding(solids: &[Prism], plan: f64) -> Option<(Track, Mm)> {
     // the inner side as deep as the area says: its chords reach further in
     let r0 = (r1 * r1 - 2.0 * plan / (t1 - t0)).max(0.0).sqrt();
     let r = (r0 + r1) / 2.0;
-    let from = (m.y - o.y).atan2(m.x - o.x);
-    let at = |t: f64| Point2::new(o.x + r * (from + t).cos(), o.y + r * (from + t).sin());
+    let from = (m.y - o.y).arctangent2(m.x - o.x);
+    let at = |t: f64| Point2::new(o.x + r * (from + t).cosine(), o.y + r * (from + t).sine());
     let (low, high) = if first.turn() > 0.0 {
         (t0, t1)
     } else {
@@ -379,7 +380,7 @@ pub(crate) fn slices(s: &Prism) -> Option<Vec<Prism>> {
     // the strip starts where its own way across is shortest and the way on is not across
     let across = |r: usize| -> Mm {
         let far = |i: usize| (q[(r + i) % m], q[(r + m - 1 - i) % m]);
-        let one = |(a, b): (Point2, Point2)| (a.x - b.x).hypot(a.y - b.y);
+        let one = |(a, b): (Point2, Point2)| (a.x - b.x).hypotenuse(a.y - b.y);
         (0..n).map(|i| one(far(i))).sum()
     };
     let r = (0..n).min_by(|a, b| across(*a).total_cmp(&across(*b)))?;
@@ -607,7 +608,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     rotation: if round {
                         0.0
                     } else {
-                        b.u.y.atan2(b.u.x).to_degrees()
+                        b.u.y.arctangent2(b.u.x).to_degrees()
                     },
                     height: Some(z1 - z0),
                     lean,
@@ -726,7 +727,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 let q = first.unwrap_or_default();
                 let to = |i: usize| {
                     let (a, b) = (q[i], q[(i + 1) % q.len()]);
-                    let l = (b.x - a.x).hypot(b.y - a.y).max(1e-9);
+                    let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
                     // outward normal of a counter-clockwise ring
                     Point2::new((b.y - a.y) / l, (a.x - b.x) / l)
                 };

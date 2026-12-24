@@ -3,6 +3,7 @@
 //! Import: our own IFC comes back as the same elements and volumes; a hand-made file in the
 //! style of other tools comes back with the volumes worked out by hand.
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Project};
 use bimowl_core::resolve::{FsLoader, load_sources};
 use bimowl_geom::{Geometry, Item, Profile};
@@ -279,7 +280,7 @@ fn leaning_columns_round_trip() {
         assert_eq!(b.lean, c.lean, "{}", e.id());
         let (q, r) = (p.grid.resolve(&c.at), m.project.grid.resolve(&b.at));
         let (q, r) = (q.unwrap(), r.unwrap());
-        assert!((q.x - r.x).hypot(q.y - r.y) < 1.0, "{}", e.id());
+        assert!((q.x - r.x).hypotenuse(q.y - r.y) < 1.0, "{}", e.id());
         let sort = std::mem::discriminant;
         let here = &p.types.column[&c.column_type].section;
         let there = &m.project.types.column[&b.column_type].section;

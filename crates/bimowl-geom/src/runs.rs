@@ -5,6 +5,7 @@
 
 use crate::poly::shared;
 use crate::{Item, Prism, Profile, Tube};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Hang, Kind, Mm, Point2, Project, Run, Section, Track};
 
 /// Less than this over each other (mm²) is touching.
@@ -96,7 +97,7 @@ pub(crate) fn tubes(p: &Project, r: &Run, solids: &[Prism]) -> Vec<Tube> {
     if lines.iter().any(|l| l.arc.is_some()) {
         return Vec::new();
     }
-    let near = |a: Point2, b: Point2| (a.x - b.x).hypot(a.y - b.y) < 1.0;
+    let near = |a: Point2, b: Point2| (a.x - b.x).hypotenuse(a.y - b.y) < 1.0;
     let mut out = Vec::new();
     for (i, l) in lines.iter().enumerate() {
         let d = dir(l);

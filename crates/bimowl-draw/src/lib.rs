@@ -9,6 +9,7 @@
 //! lines, the level's slab edges, slab voids and stair steps below the cut are drawn in
 //! projection, plus grid lines with bubbles and space labels.
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Arc, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
 };
@@ -143,7 +144,7 @@ impl Drawing {
                     let first = (from / 90.0).ceil() as i64;
                     let turns = (first..).map(|k| k as f64 * 90.0);
                     for t in turns.take_while(|t| *t < end).chain([*from, end]) {
-                        let (s, k) = t.to_radians().sin_cos();
+                        let (s, k) = t.to_radians().sine_cosine();
                         grow(&Point2::new(c.x + r * k, c.y + r * s), 0.0);
                     }
                 }
@@ -355,7 +356,7 @@ fn cross(a: Point2, b: Point2) -> f64 {
 }
 
 fn len(a: Point2) -> f64 {
-    a.x.hypot(a.y)
+    a.x.hypotenuse(a.y)
 }
 
 /// Fills a cut piece of a wall; one of layers, with its centre line, layer by layer.
@@ -597,13 +598,13 @@ fn circle_points(c: Point2, r: Mm) -> Vec<Point2> {
     (0..24)
         .map(|i| {
             let t = i as f64 / 24.0 * std::f64::consts::TAU;
-            Point2::new(c.x + r * t.cos(), c.y + r * t.sin())
+            Point2::new(c.x + r * t.cosine(), c.y + r * t.sine())
         })
         .collect()
 }
 
 fn deg(v: Point2) -> f64 {
-    let a = v.y.atan2(v.x).to_degrees();
+    let a = v.y.arctangent2(v.x).to_degrees();
     if a < 0.0 { a + 360.0 } else { a }
 }
 
@@ -1029,7 +1030,7 @@ fn roof(r: &Pitched, id: &str, d: &mut Drawing) {
 /// The arrow of a roof face, from its tail to its tip: down, through its middle.
 fn fall(f: &Face) -> (Point2, Point2) {
     let c = f.centre();
-    let l = f.climb.x.hypot(f.climb.y).max(1e-9);
+    let l = f.climb.x.hypotenuse(f.climb.y).max(1e-9);
     let u = Point2::new(-f.climb.x / l, -f.climb.y / l);
     let way = f.ring.iter().map(|q| (q.x - c.x) * u.x + (q.y - c.y) * u.y);
     let down = way.fold(0.0, f64::max).min(3000.0) * 0.6;
@@ -1195,7 +1196,7 @@ fn annotate(
             let side = Point2::new(-u.y, u.x);
             let text = format!("{}%", r1(f.percent()).trim_end_matches(".0"));
             let b = labels::text_box(tail, TEXT, &text, n);
-            let half = (b.2 - b.0).hypot(b.3 - b.1) / 2.0 + margin;
+            let half = (b.2 - b.0).hypotenuse(b.3 - b.1) / 2.0 + margin;
             let mid = add(tail, u, l / 2.0);
             let mut at = Vec::new();
             for k in [0.0, 0.3, -0.3, 0.6, -0.6] {

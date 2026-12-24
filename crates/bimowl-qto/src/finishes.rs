@@ -5,6 +5,7 @@
 //! skirting is as long as these walls at the floor.
 
 use crate::{Face, M2, Measure, Row};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Mm, Point2, Project};
 use bimowl_geom::layers::Slabs;
 use bimowl_geom::{Geometry, Item, Profile};
@@ -43,7 +44,7 @@ fn outline(it: &Item) -> &[Point2] {
 /// Where along the edge `a`-`b` a body in plan is, looking at the strip `from..to` to the left of
 /// the edge.
 fn along(a: Point2, b: Point2, ring: &[Point2], (from, to): (Mm, Mm)) -> Option<(Mm, Mm)> {
-    let len = (b.x - a.x).hypot(b.y - a.y);
+    let len = (b.x - a.x).hypotenuse(b.y - a.y);
     if len < 1.0 || ring.is_empty() {
         return None;
     }
@@ -104,7 +105,7 @@ fn sides(room: &Item, around: &[(&Item, Mm)], height: Mm) -> f64 {
     let mut sum = 0.0;
     for (k, &a) in ring.iter().enumerate() {
         let b = ring[(k + 1) % ring.len()];
-        let edge = (b.x - a.x).hypot(b.y - a.y);
+        let edge = (b.x - a.x).hypotenuse(b.y - a.y);
         let mut runs: Vec<(Mm, Mm, Mm, Mm)> = Vec::new();
         for (it, th) in around {
             // one that only ends at the edge or crosses it is not a wall of this side

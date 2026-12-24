@@ -6,6 +6,7 @@
 
 use crate::Ifc;
 use crate::step::{Ref, list, real, s};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Kind, Project, Section};
 use bimowl_structure::{Analytical, CASES, On3, material, type_name};
 use std::collections::BTreeMap;
@@ -148,7 +149,7 @@ impl Ifc<'_> {
             } else {
                 let (b, c) = (at(0), at(1));
                 let (dx, dy) = (c[0] - b[0], c[1] - b[1]);
-                let l = dx.hypot(dy).max(1e-9);
+                let l = dx.hypotenuse(dy).max(1e-9);
                 let v = [real(dy / l), real(-dx / l), real(0.0)];
                 let side = [real(dx / l), real(dy / l), real(0.0)];
                 (

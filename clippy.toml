@@ -1,0 +1,22 @@
+# The system answers these, and systems differ in the last digit (D-129): bimowl_core::math::Exact.
+disallowed-methods = [
+    { path = "f64::sin", replacement = "bimowl_core::math::Exact::sine" },
+    { path = "f64::cos", replacement = "bimowl_core::math::Exact::cosine" },
+    { path = "f64::sin_cos", replacement = "bimowl_core::math::Exact::sine_cosine" },
+    { path = "f64::tan", replacement = "bimowl_core::math::Exact::tangent" },
+    { path = "f64::asin", replacement = "bimowl_core::math::Exact::arcsine" },
+    { path = "f64::acos", replacement = "bimowl_core::math::Exact::arccosine" },
+    { path = "f64::atan", replacement = "bimowl_core::math::Exact::arctangent" },
+    { path = "f64::atan2", replacement = "bimowl_core::math::Exact::arctangent2" },
+    { path = "f64::hypot", replacement = "bimowl_core::math::Exact::hypotenuse" },
+    { path = "f64::powf", reason = "differs between systems" },
+    { path = "f64::exp", reason = "differs between systems" },
+    { path = "f64::ln", reason = "differs between systems" },
+    { path = "f64::log10", reason = "differs between systems" },
+    { path = "f64::log2", reason = "differs between systems" },
+    { path = "f64::cbrt", reason = "differs between systems" },
+    { path = "f32::sin", reason = "differs between systems" },
+    { path = "f32::cos", reason = "differs between systems" },
+    { path = "f32::hypot", reason = "differs between systems" },
+    { path = "f32::powf", reason = "differs between systems" },
+]

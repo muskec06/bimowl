@@ -12,6 +12,7 @@ use crate::lang::ast::{
     AnchorPat, BodyKind, BodyStmt, Clause, ElemKind, ElemStmt, Endpoint, Name, NameItem, PointPat,
     Selector, StmtKind,
 };
+use crate::math::Exact;
 use crate::model::{
     Anchor, Arc, ArcEdge, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Hang, Kind,
     Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch, Point2, Project, Railing,
@@ -1541,7 +1542,7 @@ impl B<'_, '_> {
                     let thickness = num("thickness").unwrap_or(200.0);
                     let g = &self.cx.grid;
                     let apart = g.resolve(&start).zip(g.resolve(&end));
-                    let short = apart.is_none_or(|(a, b)| (a.x - b.x).hypot(a.y - b.y) < 1.0);
+                    let short = apart.is_none_or(|(a, b)| (a.x - b.x).hypotenuse(a.y - b.y) < 1.0);
                     if short || width < 1.0 || thickness < 1.0 {
                         return combo(
                             self,
@@ -2178,7 +2179,7 @@ impl B<'_, '_> {
         })?;
         let (own, _) = line(me)?;
         let long = own.length();
-        let apart = |a: Point2, b: Point2| (a.x - b.x).hypot(a.y - b.y);
+        let apart = |a: Point2, b: Point2| (a.x - b.x).hypotenuse(a.y - b.y);
         // ribbons like this one, as stretches
         let like: Vec<Stretch> = drafts
             .iter()

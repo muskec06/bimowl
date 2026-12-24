@@ -5,6 +5,7 @@
 
 use crate::layers::Slabs;
 use crate::{Item, Mm, Part, Point2, Prism, Profile, dist};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Look, Piece, PiecePlace, PieceType, Project, Types};
 use std::collections::HashMap;
 
@@ -474,9 +475,9 @@ impl Maker<'_> {
         let n = ((x.1 - x.0) / 8.0).round().max(4.0) as usize;
         let fold = |i: usize| {
             let at = x.0 + (x.1 - x.0) * i as f64 / n as f64;
-            let turn = at * std::f64::consts::TAU / 82.0 + 0.9 * (at / 130.0).sin();
-            let wide = depth * (0.27 + 0.07 * (at / 97.0).sin());
-            (at, depth / 2.0 + wide * turn.sin())
+            let turn = at * std::f64::consts::TAU / 82.0 + 0.9 * (at / 130.0).sine();
+            let wide = depth * (0.27 + 0.07 * (at / 97.0).sine());
+            (at, depth / 2.0 + wide * turn.sine())
         };
         let there = (0..=n).map(|i| (fold(i), 0.0));
         let back = (0..=n).rev().map(|i| (fold(i), 6.0));
@@ -713,7 +714,7 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
             m.main("ceramic", (60.0 - w, w - 60.0), (0.0, d - r), (0.0, 200.0));
             // round in front
             let bow = (0..=12).map(|i| {
-                let (s, c) = (f64::from(i) * std::f64::consts::PI / 12.0).sin_cos();
+                let (s, c) = (f64::from(i) * std::f64::consts::PI / 12.0).sine_cosine();
                 m.f.at(r * c, d - r + r * s)
             });
             let ends = [m.f.at(-r, 170.0), m.f.at(r, 170.0)];
@@ -782,15 +783,15 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
             // upright leaves, the inner ones taller
             for i in 0..22 {
                 let k = f64::from(i) / 22.0;
-                let (s, c) = (2.4 * f64::from(i)).sin_cos();
+                let (s, c) = (2.4 * f64::from(i)).sine_cosine();
                 let (x, y) = (r * 0.5 * k.sqrt() * c, mid + r * 0.5 * k.sqrt() * s);
-                let half = 26.0 + 9.0 * (1.7 * f64::from(i)).sin();
+                let half = 26.0 + 9.0 * (1.7 * f64::from(i)).sine();
                 let leaf = [(1.0, 0.0), (0.0, 0.13), (-1.0, 0.0), (0.0, -0.13)];
                 let leaf = leaf.map(|(u, v)| {
                     let (u, v) = (u * half, v * half);
                     m.f.at(x - u * s - v * c, y + u * c - v * s)
                 });
-                let top = h - (h - pot) * (0.1 + 0.55 * k) + 60.0 * (3.1 * f64::from(i)).sin();
+                let top = h - (h - pot) * (0.1 + 0.55 * k) + 60.0 * (3.1 * f64::from(i)).sine();
                 let top = top.clamp(pot + 100.0, h);
                 m.add("leaf", true, Profile::poly(leaf.to_vec()), (pot, top));
             }

@@ -19,6 +19,7 @@
 //! A wall or slab of layers also has `core_volume`: its other layers and the finishes of rooms
 //! are rows of their own, with area and volume.
 
+use bimowl_core::math::Exact;
 pub mod facade;
 mod finishes;
 pub mod summary;
@@ -421,7 +422,10 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             ElementData::Column(c) => {
                 vec![
                     (Count, 1.0),
-                    (Length, c.lean.x.hypot(c.lean.y).hypot(height(it)) * M),
+                    (
+                        Length,
+                        c.lean.x.hypotenuse(c.lean.y).hypotenuse(height(it)) * M,
+                    ),
                     (Volume, it.net_volume() * M3),
                 ]
             }

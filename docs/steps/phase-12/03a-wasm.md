@@ -17,3 +17,6 @@
 size of the .wasm file and time for tower-30 measured; push.
 
 **Out of scope:** Any page.
+
+**Done differently (D-128):** no crate of its own and no binding; the command line itself is built for
+`wasm32-wasip1` and `web/bimowl.mjs` gives it files in memory (docs/WEB.md).

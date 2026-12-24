@@ -7,6 +7,7 @@
 //! and an IfcGrid with one IfcGridAxis per axis, contained in the building. Lengths are
 //! millimetres (IfcSIUnit MILLI METRE).
 
+use bimowl_core::math::Exact;
 mod analytical;
 mod elements;
 mod runs;
@@ -109,7 +110,7 @@ impl<'a> Ifc<'a> {
         let origin = st.add("IFCAXIS2PLACEMENT3D", &format!("{o},{z},{x}"));
         let place = p.site.place;
         let north = place.filter(|x| x.north != 0.0).map_or("$".into(), |x| {
-            let (sin, cos) = x.north.to_radians().sin_cos();
+            let (sin, cos) = x.north.to_radians().sine_cosine();
             st.add("IFCDIRECTION", &format!("({},{})", real(sin), real(cos)))
                 .to_string()
         });

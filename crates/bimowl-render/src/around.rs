@@ -5,6 +5,7 @@
 //! first, and nothing gets between the camera and the building. Placed by a fixed rule, not by chance.
 
 use crate::{list, text};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Look, Mm, Point2, Project};
 use bimowl_geom::shots::Camera;
 use bimowl_geom::site::{self, Body};
@@ -187,7 +188,7 @@ pub fn around(p: &Project, g: &Geometry, cameras: &[&Camera], inside: bool) -> O
     for c in cameras.iter().filter(|c| !inside && !above(c)) {
         let ring = (0..8).map(|i| f64::from(i) * std::f64::consts::FRAC_PI_4);
         let mut all: Ring = ring
-            .map(|t| Point2::new(c.eye[0] + 8e3 * t.cos(), c.eye[1] + 8e3 * t.sin()))
+            .map(|t| Point2::new(c.eye[0] + 8e3 * t.cosine(), c.eye[1] + 8e3 * t.sine()))
             .collect();
         all.extend(&plot);
         free.push(hull(all));
@@ -275,14 +276,14 @@ pub fn around(p: &Project, g: &Geometry, cameras: &[&Camera], inside: bool) -> O
         let crown = 0.33 * height;
         let ring = rect(at.x - crown, at.y - crown, at.x + crown, at.y + crown);
         let stem = rect(at.x - 1e3, at.y - 1e3, at.x + 1e3, at.y + 1e3);
-        let far = |e: &Point2| (e.x - at.x).hypot(e.y - at.y) > 11_000.0;
+        let far = |e: &Point2| (e.x - at.x).hypotenuse(e.y - at.y) > 11_000.0;
         let ok = clear(&ring, &solid)
             && clear(&ring, &free)
             && clear(&stem, &streets)
             && !meet(&outside, &stem)
             && eyes.iter().all(far);
         // two trunks never share a place
-        let alone = |t: &Tree| (t.at.x - at.x).hypot(t.at.y - at.y) > 3_500.0;
+        let alone = |t: &Tree| (t.at.x - at.x).hypotenuse(t.at.y - at.y) > 3_500.0;
         if ok && trees.iter().all(alone) {
             trees.push(Tree { at, height });
         }
@@ -312,7 +313,7 @@ pub fn around(p: &Project, g: &Geometry, cameras: &[&Camera], inside: bool) -> O
                 && !others.clone().any(|o| meet(o.1, &foot))
                 && eyes
                     .iter()
-                    .all(|e| (e.x - at.x).hypot(e.y - at.y) > 6_000.0)
+                    .all(|e| (e.x - at.x).hypotenuse(e.y - at.y) > 6_000.0)
             {
                 let over = match side {
                     Look::South => Look::North,

@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install stable --profile minimal
+      - run: rustup toolchain install stable --profile minimal --target wasm32-wasip1
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-python@v5
         with:
@@ -62,10 +62,12 @@ jobs:
         run: bash scripts/setup-libredwg.sh && python3 scripts/dwg-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/runs/ tests/fixtures/flat/
       - name: GLB of every example passes the glTF validator
         run: npm install --silent --no-audit --no-fund --ignore-scripts --prefix target/node gltf-validator@2.0.0-dev.3.10 && NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/runs/ tests/fixtures/flat/
+      - name: bimowl.wasm gives the same bytes as the binary (docs/WEB.md)
+        run: cargo build -q --profile web --target wasm32-wasip1 -p bimowl-cli && BIMOWL=target/release/bimowl WASM=target/wasm32-wasip1/web/bimowl.wasm node scripts/wasm-check.mjs examples/*/ tests/fixtures/catalogue/ tests/fixtures/guggenheim/ tests/fixtures/savoye/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/runs/ tests/fixtures/flat/
       - name: eval runs replay and pass; README eval table is current
         run: python3 scripts/eval.py --readme-check
       - name: keep the IFC files as artifacts
-        run: mkdir -p out && for d in examples/*/; do target/release/bimowl build "$d" -o "out/$(basename "$d").ifc" --glb "out/$(basename "$d").glb" --analytical "out/$(basename "$d")-analytical.ifc"; target/release/bimowl draw "$d" --all -o out/plans; target/release/bimowl draw "$d" --all --dxf -o out/plans; done
+        run: mkdir -p out && cp target/wasm32-wasip1/web/bimowl.wasm web/bimowl.mjs out/ && for d in examples/*/; do target/release/bimowl build "$d" -o "out/$(basename "$d").ifc" --glb "out/$(basename "$d").glb" --analytical "out/$(basename "$d")-analytical.ifc"; target/release/bimowl draw "$d" --all -o out/plans; target/release/bimowl draw "$d" --all --dxf -o out/plans; done
       - uses: actions/upload-artifact@v4
         with:
           name: ifc-${{ github.sha }}

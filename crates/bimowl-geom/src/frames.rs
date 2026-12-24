@@ -4,6 +4,7 @@
 //! the panes (glass, or the leaves of a door); and what a curtain wall is made of.
 
 use super::{Part, Prism, Profile, dist};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Curtain, Frame, Grid, Mm, Point2, Track, Types};
 
 /// Depth of a frame, and thickness of a glass pane and of a door leaf.
@@ -26,7 +27,7 @@ pub(super) struct Hole {
 fn flat(line: &Track, width: Mm, u0: Mm, u1: Mm) -> Profile {
     let out = line.arc.map_or(0.0, |arc| {
         let half = (u1 - u0) / 2.0 / arc.radius();
-        arc.turn().signum() * arc.radius() * (1.0 - 1.0 / half.cos().max(0.1))
+        arc.turn().signum() * arc.radius() * (1.0 - 1.0 / half.cosine().max(0.1))
     });
     let (a, b) = (line.at(u0, out).0, line.at(u1, out).0);
     Profile::poly(
@@ -112,7 +113,7 @@ pub(super) fn crossings(grid: &Grid, line: &Track) -> Vec<Mm> {
     }
     let (a, b) = (line.a, line.b);
     let (dx, dy) = (b.x - a.x, b.y - a.y);
-    let len = dx.hypot(dy);
+    let len = dx.hypotenuse(dy);
     let (axes, from, d) = if dx.abs() > dy.abs() {
         (&grid.x, a.x, dx)
     } else {

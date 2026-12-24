@@ -7,6 +7,7 @@
 
 use crate::svg::text_size;
 use crate::{Drawing, Shape, add, dim_text, len, sub};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Mm, Point2};
 
 /// Width of a character per text height (Helvetica; the CAD font with its width factor).
@@ -80,7 +81,7 @@ pub fn text_box(c: Point2, h: Mm, t: &str, n: f64) -> Rect {
 
 /// Text angle in degrees (y up), turned to read from the bottom or the right: (-90, 90].
 pub fn readable(d: Point2) -> f64 {
-    let mut a = d.y.atan2(d.x).to_degrees();
+    let mut a = d.y.arctangent2(d.x).to_degrees();
     if a > 90.0 + 1e-6 {
         a -= 180.0;
     } else if a <= -90.0 + 1e-6 {
@@ -97,7 +98,7 @@ pub fn dim_text_at(a: Point2, b: Point2, off: Mm, shift: Point2, n: f64) -> (Poi
     let r = readable(v).to_radians();
     let mid = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
     let on = add(mid, nm, off);
-    let up = Point2::new(-r.sin(), r.cos());
+    let up = Point2::new(-r.sine(), r.cosine());
     (add(add(on, up, DIM_LIFT * n), shift, 1.0), r.to_degrees())
 }
 
@@ -147,7 +148,7 @@ impl Field {
                 Shape::Arc(c, r, a0, a1) => {
                     let at = |k: i32| {
                         let t = (a0 + (a1 - a0) * f64::from(k) / 8.0).to_radians();
-                        Point2::new(c.x + r * t.cos(), c.y + r * t.sin())
+                        Point2::new(c.x + r * t.cosine(), c.y + r * t.sine())
                     };
                     (0..8).for_each(|k| f.lines.push((at(k), at(k + 1), w)));
                 }
@@ -250,8 +251,8 @@ pub fn settle_dims(d: &mut Drawing, n: f64) {
         };
         let l = len(sub(*b, *a));
         let r = readable(sub(*b, *a)).to_radians();
-        let along = Point2::new(r.cos(), r.sin());
-        let up = Point2::new(-r.sin(), r.cos());
+        let along = Point2::new(r.cosine(), r.sine());
+        let up = Point2::new(-r.sine(), r.cosine());
         let w = width(dim_box(*a, *b, *off, zero, n));
         let mut shifts = vec![zero];
         if fits {

@@ -9,6 +9,7 @@
 //! the level, beam tops at the level minus drop. Walls are joined at corners, tees and
 //! crossings ([`joins`]).
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Anchor, Arc, ArcEdge, Element, ElementData, ElementId, Frame, Infill, Kind, Mm, Opening,
     OpeningHost, Point2, Project, RailingType, Section, Track, Wall, Worn,
@@ -482,7 +483,7 @@ pub fn build(p: &Project) -> Geometry {
                     },
                     Some(Section::Rect { width, depth }) => {
                         let r = c.rotation.to_radians();
-                        let (cs, sn) = (r.cos(), r.sin());
+                        let (cs, sn) = (r.cosine(), r.sine());
                         let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
                         Profile::poly(
                             corners
@@ -921,7 +922,7 @@ impl Floors {
         (0..16).any(|k| {
             // not along the axes, where rays run in the joints of walls
             let t = (f64::from(k) + 0.37) * std::f64::consts::PI / 8.0;
-            let d = Point2::new(t.cos(), t.sin());
+            let d = Point2::new(t.cosine(), t.sine());
             !walls.iter().any(|w| {
                 (0..w.len()).any(|i| {
                     let (a, b) = (sub(w[i], q), sub(w[(i + 1) % w.len()], q));

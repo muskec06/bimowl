@@ -6,6 +6,7 @@
 
 use crate::svg::{SCALES, SHEET, esc, f};
 use crate::{CUT, Drawing, Shape, area, circle_points, outline, plan};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Finish, Kind, LANGUAGES, Mm, Point2, Project};
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Item, Profile, doors};
@@ -194,7 +195,7 @@ fn apart(a: &[Point2], b: &[Point2], m: Mm) -> bool {
     let split = |a: &[Point2], b: &[Point2]| {
         (0..a.len()).any(|i| {
             let (p, q) = (a[i], a[(i + 1) % a.len()]);
-            let l = (q.x - p.x).hypot(q.y - p.y);
+            let l = (q.x - p.x).hypotenuse(q.y - p.y);
             if l < 1e-6 {
                 return false;
             }
@@ -273,7 +274,7 @@ fn place(
             spots.push(Point2::new(at.0, at.1));
         }
     }
-    let far = |q: &Point2| (q.x - c.x).hypot(q.y - c.y);
+    let far = |q: &Point2| (q.x - c.x).hypotenuse(q.y - c.y);
     spots.sort_by(|a, b| far(a).total_cmp(&far(b)));
     for k in [1.0, 0.85, 0.7, 0.58] {
         let two = vec![(name.clone(), NAME * k), (size.clone(), NAME * SMALL * k)];
@@ -549,7 +550,7 @@ impl Sheet<'_> {
                 }
                 Shape::Arc(c, r, a, b) => {
                     let at = |t: f64| {
-                        let (s, k) = t.to_radians().sin_cos();
+                        let (s, k) = t.to_radians().sine_cosine();
                         self.xy(&Point2::new(c.x + r * k, c.y + r * s))
                     };
                     let (from, to) = (at(*a), at(*b));
@@ -935,7 +936,7 @@ fn swings(o: &mut Sheet, d: &Drawing) {
             Shape::Arc(c, r, a, b) => (0..=16)
                 .map(|i| {
                     let t = (a + (b - a) * f64::from(i) / 16.0).to_radians();
-                    Point2::new(c.x + r * t.cos(), c.y + r * t.sin())
+                    Point2::new(c.x + r * t.cosine(), c.y + r * t.sine())
                 })
                 .collect(),
             _ => continue,
@@ -960,7 +961,7 @@ fn round((x, y, w, h): (f64, f64, f64, f64), r: f64) -> Vec<(f64, f64)> {
     let bend = |(cx, cy, from): (f64, f64, f64)| {
         (0..=6).map(move |i| {
             let t: f64 = (from + 15.0 * f64::from(i)).to_radians();
-            (cx + r * t.cos(), cy + r * t.sin())
+            (cx + r * t.cosine(), cy + r * t.sine())
         })
     };
     corners.into_iter().flat_map(bend).collect()
@@ -1121,7 +1122,7 @@ fn side(
     o.text((x, y + 5.0), 2.6, (0.0, false), &format!("1:{} (A3)", o.n));
     if let Some(place) = &p.site.place {
         let (cx, cy) = (end - 6.0, y - 2.0);
-        let (sin, cos) = place.north.to_radians().sin_cos();
+        let (sin, cos) = place.north.to_radians().sine_cosine();
         let turned = |(x, y): (f64, f64)| (cx + x * cos - y * sin, cy + x * sin + y * cos);
         let arrow = [(0.0, -5.0), (3.0, 3.0), (0.0, 1.2), (-3.0, 3.0)];
         o.area(arrow.map(turned).to_vec(), wall, None);

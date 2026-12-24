@@ -4,6 +4,7 @@
 //! and to put small things on it that belong to the picture only.
 
 use crate::{list, text};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Mm, Point2, Project};
 use bimowl_geom::shots::Camera;
 use bimowl_geom::{Geometry, Profile, furniture};
@@ -35,7 +36,7 @@ pub(crate) fn room(p: &Project, g: &Geometry, c: &Camera, bare: bool) -> String 
         {
             continue;
         }
-        let far = (f.back.x - c.eye[0]).hypot(f.back.y - c.eye[1]) > NEAR;
+        let far = (f.back.x - c.eye[0]).hypotenuse(f.back.y - c.eye[1]) > NEAR;
         if far || c.eye[2] < z || c.eye[2] > z + 10_000.0 {
             continue;
         }

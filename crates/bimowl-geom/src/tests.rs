@@ -3,6 +3,7 @@
 //! Hand-computed volumes and areas on the example buildings.
 
 use super::*;
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Anchor, ElementData, ElementId, GridRef, ProjectBuilder};
 use bimowl_core::resolve::{FsLoader, MemLoader, load};
 
@@ -201,7 +202,7 @@ fn frame_and_panes_fill_the_hole_of_a_window() {
         };
         let long = |k: usize| {
             let (a, b) = (outer[k], outer[(k + 1) % 4]);
-            (b.x - a.x).hypot(b.y - a.y)
+            (b.x - a.x).hypotenuse(b.y - a.y)
         };
         long(0).max(long(1)) * (s.z1 - s.z0)
     };
@@ -246,8 +247,8 @@ fn round_floors_have_the_area_of_the_true_curve() {
     let g = build(&p);
     let of = |id: &str| g.items.iter().find(|i| i.id.to_string() == id).unwrap();
     // 21 m wide, 3 m high: r = 19.875 m, t = 4 atan(6/21)
-    let (r, t) = (19875.0f64, 4.0 * (6000.0f64 / 21000.0).atan());
-    let plate = 21000.0 * 14000.0 + r * r * (t - t.sin()) / 2.0;
+    let (r, t) = (19875.0f64, 4.0 * (6000.0f64 / 21000.0).arctangent());
+    let plate = 21000.0 * 14000.0 + r * r * (t - t.sine()) / 2.0;
     let area = |id: &str| of(id).solids[0].profile.area();
     assert!((area("L00/slab/plate") - plate).abs() < 10.0);
     let round = std::f64::consts::PI;
@@ -288,7 +289,7 @@ fn a_leaning_column_is_a_stack_with_its_volume() {
         assert_eq!(it.solids[0].z0, r.z0);
         assert_eq!(it.solids.last().unwrap().z1, r.z1);
         // 1.5 m sideways on 4.8 m
-        assert!((r.length() - 1500f64.hypot(4800.0)).abs() < 1e-6);
+        assert!((r.length() - 1500f64.hypotenuse(4800.0)).abs() < 1e-6);
     }
     assert_eq!(n, 9);
 }
@@ -301,7 +302,7 @@ fn roofs_have_their_volume() {
     let of = |id: &str| g.items.iter().find(|i| i.id.to_string() == id).unwrap();
     let near = |a: f64, b: f64| assert!((a / b - 1.0).abs() < 1e-9, "{a} {b}");
     // plan with eaves × thickness along the slope
-    let steep = |k: f64| 200.0 * k.hypot(1.0);
+    let steep = |k: f64| 200.0 * k.hypotenuse(1.0);
     near(of("RF/slab/house").net_volume(), 11e3 * 9e3 * steep(0.6));
     near(
         of("RF/slab/pavilion").net_volume(),

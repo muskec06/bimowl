@@ -6,6 +6,7 @@
 //! In doubt it stays quiet: a level without walls, or without floors, is open.
 
 use crate::free;
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Track};
 use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::BTreeMap;
@@ -135,7 +136,7 @@ fn ring(s: &Prism) -> Vec<Point2> {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle { center, radius } => (0..24)
             .map(|i| f64::from(i) * std::f64::consts::PI / 12.0)
-            .map(|t| Point2::new(center.x + radius * t.cos(), center.y + radius * t.sin()))
+            .map(|t| Point2::new(center.x + radius * t.cosine(), center.y + radius * t.sine()))
             .collect(),
     }
 }

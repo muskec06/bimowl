@@ -3,6 +3,7 @@
 //! Lamps for a picture after sunset. They belong to the picture, not to the building: no output
 //! but a rendering knows them. Which are on follows from where they are, so every run agrees.
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Kind, Mm, Point2, Project};
 use bimowl_geom::{Geometry, Item, Prism, Profile, poly, shots};
 
@@ -40,7 +41,7 @@ fn over(p: &Prism, q: Point2) -> bool {
         Profile::Polygon { outer, holes } => {
             poly::inside(q, outer) && !holes.iter().any(|h| poly::inside(q, h))
         }
-        Profile::Circle { center, radius } => (q.x - center.x).hypot(q.y - center.y) < *radius,
+        Profile::Circle { center, radius } => (q.x - center.x).hypotenuse(q.y - center.y) < *radius,
     }
 }
 

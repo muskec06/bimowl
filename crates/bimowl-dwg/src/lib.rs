@@ -118,6 +118,10 @@ pub fn version(dwg: &[u8]) -> Option<&'static str> {
 }
 
 fn on_path(name: &str, path: &OsStr) -> Option<PathBuf> {
+    // a web page starts no other program, and taking its PATH apart panics
+    if cfg!(target_os = "wasi") {
+        return None;
+    }
     let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
     std::env::split_paths(path)
         .map(|d| d.join(&file))

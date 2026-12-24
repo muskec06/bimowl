@@ -14,6 +14,7 @@
 //! `presize` holds the rules of thumb (W0518, W0519), `loads` the take-down behind them.
 
 use bimowl_core::diag::Diagnostic;
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Element, ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Pitched, Prism, Profile};
@@ -92,7 +93,7 @@ fn sub(a: Point2, b: Point2) -> Point2 {
 }
 
 fn len(a: Point2) -> Mm {
-    a.x.hypot(a.y)
+    a.x.hypotenuse(a.y)
 }
 
 fn at(a: Point2, b: Point2, t: f64) -> Point2 {

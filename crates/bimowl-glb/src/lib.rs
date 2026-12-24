@@ -7,6 +7,7 @@
 //! openings (so windows and doors show) and openings and spaces left out. Massing shows as
 //! boxes on levels that have nothing else.
 
+use bimowl_core::math::Exact;
 pub mod glb;
 pub mod svg;
 mod view;
@@ -124,7 +125,7 @@ impl Solid {
 
     /// Unit normal of the side from corner `a` on to `b`, outwards on the outer ring.
     pub fn side(&self, a: Point2, b: Point2) -> [f64; 3] {
-        let len = (b.x - a.x).hypot(b.y - a.y);
+        let len = (b.x - a.x).hypotenuse(b.y - a.y);
         let (x, y) = ((b.y - a.y) / len, -(b.x - a.x) / len);
         let z = -(x * self.shift.x + y * self.shift.y) / (self.z1 - self.z0).max(1e-9);
         let l = (1.0 + z * z).sqrt();
@@ -150,7 +151,7 @@ fn solid(p: &Prism) -> Solid {
             let ring = (0..CIRCLE_SEGMENTS)
                 .map(|i| {
                     let a = std::f64::consts::TAU * i as f64 / CIRCLE_SEGMENTS as f64;
-                    Point2::new(center.x + radius * a.cos(), center.y + radius * a.sin())
+                    Point2::new(center.x + radius * a.cosine(), center.y + radius * a.sine())
                 })
                 .collect();
             (ring, Vec::new())
@@ -170,7 +171,7 @@ fn solid(p: &Prism) -> Solid {
 
 /// A round run lies: its section stands up where the tube starts.
 fn tube(t: &Tube) -> Solid {
-    let l = (t.to.x - t.from.x).hypot(t.to.y - t.from.y).max(1e-9);
+    let l = (t.to.x - t.from.x).hypotenuse(t.to.y - t.from.y).max(1e-9);
     let section = Prism {
         profile: Profile::Circle {
             center: Point2::default(),
@@ -207,7 +208,7 @@ fn chords(p: &[Point2]) -> Option<Vec<[Point2; 4]>> {
     if n < 6 || !n.is_multiple_of(2) {
         return None;
     }
-    let wide = |i: usize| (p[i].x - p[n - 1 - i].x).hypot(p[i].y - p[n - 1 - i].y);
+    let wide = |i: usize| (p[i].x - p[n - 1 - i].x).hypotenuse(p[i].y - p[n - 1 - i].y);
     let even = (1..n / 2).all(|i| (wide(i) - wide(0)).abs() < 1.0);
     let quad = |i: usize| [p[i], p[i + 1], p[n - 2 - i], p[n - 1 - i]];
     even.then(|| (0..n / 2 - 1).map(quad).collect())
@@ -345,7 +346,7 @@ fn under_roof(f: &Face, voids: &[Prism]) -> Vec<Solid> {
     // the way along the wall: its longest side
     let n = f.ring.len();
     let sides = (0..n).map(|i| (f.ring[i], f.ring[(i + 1) % n]));
-    let long = |s: &(Point2, Point2)| (s.1.x - s.0.x).hypot(s.1.y - s.0.y);
+    let long = |s: &(Point2, Point2)| (s.1.x - s.0.x).hypotenuse(s.1.y - s.0.y);
     let Some((a, b)) = sides.max_by(|x, y| (long(x) + 1e-6).total_cmp(&long(y))) else {
         return Vec::new();
     };
@@ -414,7 +415,7 @@ fn sheet(w: &Prism) -> Prism {
     if let Profile::Polygon { outer: p, .. } = &mut w.profile
         && p.len() == 4
     {
-        let len = |a: Point2, b: Point2| (b.x - a.x).hypot(b.y - a.y);
+        let len = |a: Point2, b: Point2| (b.x - a.x).hypotenuse(b.y - a.y);
         // the short edges are the ends of the wall
         let ends = if len(p[0], p[1]) >= len(p[1], p[2]) {
             [(1, 2), (3, 0)]
@@ -599,7 +600,7 @@ mod tests {
     #[test]
     fn a_curved_wall_is_open_where_its_windows_are() {
         let p = |r: f64, d: f64| {
-            let (s, c) = d.to_radians().sin_cos();
+            let (s, c) = d.to_radians().sine_cosine();
             Point2::new(r * c, r * s)
         };
         // a quarter in three chords, 200 thick; a window over the bend at 30 degrees

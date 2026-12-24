@@ -8,6 +8,7 @@
 
 use crate::mesh::{Mesh, V3, layers, signed_area};
 use crate::step::{Entity, StepFile, Value};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Arc, Point2};
 use bimowl_geom::{Prism, Profile};
 use std::collections::HashMap;
@@ -256,7 +257,7 @@ impl Solids<'_> {
             n => return Err(format!("{n} profile")),
         };
         let mut pts = pts.ok_or(UNREADABLE)?;
-        let near = |a: &Point2, b: &Point2| (a.x - b.x).hypot(a.y - b.y) < TOL;
+        let near = |a: &Point2, b: &Point2| (a.x - b.x).hypotenuse(a.y - b.y) < TOL;
         pts.dedup_by(|a, b| near(a, b));
         while pts.len() > 1 && near(&pts[0], &pts[pts.len() - 1]) {
             pts.pop();
@@ -759,9 +760,9 @@ impl Solids<'_> {
 /// A full circle as a polygon of the same area.
 fn circle(c: Point2, r: f64) -> Vec<Point2> {
     let step = std::f64::consts::TAU / ROUND as f64;
-    let r = r * (step / step.sin()).sqrt();
+    let r = r * (step / step.sine()).sqrt();
     (0..ROUND)
-        .map(|i| (i as f64 * step).sin_cos())
+        .map(|i| (i as f64 * step).sine_cosine())
         .map(|(s, k)| Point2::new(c.x + r * k, c.y + r * s))
         .collect()
 }
@@ -779,14 +780,14 @@ fn arc(a: Point2, b: Point2, c: Point2) -> Vec<Point2> {
         (q(a) * (c.x - b.x) + q(b) * (a.x - c.x) + q(c) * (b.x - a.x)) / d,
     );
     let tau = std::f64::consts::TAU;
-    let angle = |p: Point2| (p.y - o.y).atan2(p.x - o.x);
-    let r = (a.x - o.x).hypot(a.y - o.y);
+    let angle = |p: Point2| (p.y - o.y).arctangent2(p.x - o.x);
+    let r = (a.x - o.x).hypotenuse(a.y - o.y);
     // `d` is positive when a, b, c turn left
     let mut turn = (angle(c) - angle(a)).rem_euclid(tau);
     if d < 0.0 {
         turn -= tau;
     }
-    let (s, k) = (angle(a) + turn / 2.0).sin_cos();
+    let (s, k) = (angle(a) + turn / 2.0).sine_cosine();
     let mid = Point2::new(o.x + r * k, o.y + r * s);
     let mut out = vec![a];
     out.extend(Arc::through(a, mid, c).between());
@@ -805,7 +806,7 @@ fn rounded(corners: &[(f64, f64, f64)]) -> Vec<Point2> {
         }
         let to = |j: usize| {
             let (dx, dy) = (corners[j].0 - x, corners[j].1 - y);
-            let l = dx.hypot(dy).max(1e-12);
+            let l = dx.hypotenuse(dy).max(1e-12);
             (dx / l * r, dy / l * r)
         };
         let (p, q) = (to((i + n - 1) % n), to((i + 1) % n));
@@ -857,7 +858,7 @@ fn clip_convex(subject: &[Point2], clip: &[Point2]) -> Vec<Point2> {
     let mut out = subject.to_vec();
     for i in 0..clip.len() {
         let (a, b) = (clip[i], clip[(i + 1) % clip.len()]);
-        let l = (b.x - a.x).hypot(b.y - a.y).max(1e-12);
+        let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-12);
         let side = |p: Point2| ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / l;
         let input = std::mem::take(&mut out);
         for k in 0..input.len() {
@@ -906,7 +907,7 @@ pub(crate) fn inside(void: &Prism, host: &Prism) -> Result<Option<Prism>, ()> {
             let room = (0..h.len())
                 .map(|i| {
                     let (a, b) = (h[i], h[(i + 1) % h.len()]);
-                    let l = (b.x - a.x).hypot(b.y - a.y).max(1e-12);
+                    let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-12);
                     ((b.x - a.x) * (center.y - a.y) - (b.y - a.y) * (center.x - a.x)) / l
                 })
                 .fold(f64::MAX, f64::min);

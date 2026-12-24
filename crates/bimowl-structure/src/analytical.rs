@@ -9,6 +9,7 @@
 //! of the column or wall that carries it. Holes in walls are not cut.
 
 use crate::{BESIDE, Body, On, Path, SEAT, TOUCH, TakeDown, Weight, at, away, body, len, sub};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section, Track};
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::roof::Face;
@@ -394,7 +395,7 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
             let thickness = p.types.slab.get(&x.slab_type).map_or(0.0, |t| t.core());
             for (k, f) in r.inner.iter().enumerate() {
                 let corners = f.ring.iter().map(|q| nodes.at(*q, f.bottom(*q)));
-                let along = f.climb.x.hypot(f.climb.y).hypot(1.0);
+                let along = f.climb.x.hypotenuse(f.climb.y).hypotenuse(1.0);
                 let plan = Profile::Polygon {
                     outer: f.ring.clone(),
                     holes: Vec::new(),

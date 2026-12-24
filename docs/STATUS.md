@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/03a-wasm
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/03b-viewer
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-12-interim-3.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -44,7 +44,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | done | 7bdf54d |
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | done | f1dc513 |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | done | b2da74f |
-| [03a-wasm](steps/phase-12/03a-wasm.md) | pending | |
+| [03a-wasm](steps/phase-12/03a-wasm.md) | done | QQB |
 | [03b-viewer](steps/phase-12/03b-viewer.md) | pending | |
 | [03c-playground](steps/phase-12/03c-playground.md) | pending | |
 | [04-gallery](steps/phase-12/04-gallery.md) | pending | |
@@ -54,6 +54,15 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/03a-wasm — done (QQB)
+- What exists: `bimowl.wasm` = the CLI built for `wasm32-wasip1` (`--profile web`: 2.9 MB, 1.1 MB gzipped); `web/bimowl.mjs` (`load(bytes|response)` → `bimowl(args, files)` → `{ code, out, err, files }`); docs/WEB.md; `scripts/wasm-check.mjs` in check.sh (12 models, debug) and CI (all 15, web profile); `bimowl_core::math::Exact`
+- Result: 15 commands on 5 examples and 10 fixtures, exit code, output and every file byte-identical; in Chromium tower-30 `check` 0.9 s, `build --glb` 0.3 s
+- Found and fixed: sine and arctangent of the system differ in the last digit, so round buildings gave other files in wasm (and would on other systems); own functions now, the others forbidden by clippy
+- Next step will use: `bimowl(["build", m, "--glb", "a.glb"], files)` in a worker for the GLB, `["show", m, id, "--json"]` for a picked element
+- Run: `node scripts/wasm-check.mjs --time examples/tower-30`
+- Decision: D-128 (the CLI as WASI program, no binding), D-129 (same digits on every machine)
+- Open: every command parses the model again; macOS and Windows not tried, only their reason removed; products with `model "x.glb"` need the file given as bytes
 
 ### phase-12/02b-mood-surroundings — done (b2da74f)
 - What exists: render `around.rs` (`around`, `Around::json`: where blocks, trees, lamps, roads and lawns stand) and `outside.py` (`town`, `neighbour`, `tree`, `mown`, `posts`, `air`: how they look); job key `around`, `null` with `--bare` or without `site ground`; also seen through windows and in films
@@ -72,13 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py flat-interior office-interior`
 - Decision: D-126 (a door needs its opening free on both sides)
 - Open: calls go to re-reading the file and to names of second groups (E0105); a curtain on a wall without a window is not told; sizes of own types are not scored; `--style` and `--finish` are no MCP arguments
-
-### phase-12/02j-ai-finish — done (7bdf54d)
-- What exists: `render --shot x --finish fast|fine [--from x.png]` and `render --plan L00 --finish …`; new crate `bimowl-finish` (`finish`, `ready`, `model`, `marked`, `guard::changes`, finish.py: the one call); render `take`, `plan::take`, `plan::again`, `Things` (element and material at every point of a picture, render.py `things`)
-- Next step will use: `Things` tells what a picture shows, free of charge; `--finish` and `--style` are no MCP arguments yet
-- Run: `GEMINI_API_KEY=… bimowl render examples/house --shot living --finish fast` (costs $0.05; here any value works, the network adds the key)
-- Decision: D-125 (off by default, guarded, no call in CI, our picture stays); docs/FINISH.md
-- Open: limits of the guard set on ten answers; moves under 2 % of the width and small additions are not seen; no picture from outside was tried
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

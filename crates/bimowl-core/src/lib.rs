@@ -7,6 +7,7 @@
 pub mod diag;
 pub mod json;
 pub mod lang;
+pub mod math;
 pub mod model;
 pub mod resolve;
 

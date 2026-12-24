@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! What an image model changed that it was not asked to: things moved, recoloured, of another
 //! material, or new. Light and fine texture may change; that is what it is for.
+// a verdict with wide limits, not an output: the last digit does not matter
+#![allow(clippy::disallowed_methods)]
 
 use bimowl_render::Things;
 use std::fmt;

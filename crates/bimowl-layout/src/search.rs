@@ -4,6 +4,7 @@
 
 use crate::Line;
 use bimowl_core::lang::ast::{Name, PieceItem, PlacePat, Span};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Look, Mm, Piece, PieceType, Point2, Project};
 use bimowl_geom::Geometry;
 use bimowl_geom::furniture::{self, Frame};
@@ -435,5 +436,5 @@ pub fn off_middle(r: &Room, f: &Frame) -> Mm {
 }
 
 pub fn far(a: Point2, b: Point2) -> Mm {
-    (a.x - b.x).hypot(a.y - b.y)
+    (a.x - b.x).hypotenuse(a.y - b.y)
 }

@@ -4,6 +4,7 @@
 
 use super::Shape;
 use super::svg::Face;
+use bimowl_core::math::Exact;
 use bimowl_core::model::Point2;
 use bimowl_geom::shots::{Camera, P3};
 
@@ -49,7 +50,11 @@ fn shade(c: &Camera, n: P3) -> f64 {
         return 0.72 * n[0] * n[0] + 0.86 * n[1] * n[1] + top * n[2] * n[2];
     };
     let (alt, az) = (s.altitude.to_radians(), s.azimuth.to_radians());
-    let to_sun = [alt.cos() * az.sin(), alt.cos() * az.cos(), alt.sin()];
+    let to_sun = [
+        alt.cosine() * az.sine(),
+        alt.cosine() * az.cosine(),
+        alt.sine(),
+    ];
     let sky = 0.6 + 0.06 * n[2];
     // two walls in the shade still differ a little
     sky + 0.03 * n[1].abs() + 0.34 * dot(n, to_sun).max(0.0)
@@ -77,7 +82,7 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
                 for (ring, sign) in std::iter::once((&so.outer, 1.0)).chain(holes) {
                     for k in 0..ring.len() {
                         let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
-                        let len = (b.x - a.x).hypot(b.y - a.y);
+                        let len = (b.x - a.x).hypotenuse(b.y - a.y);
                         if len < 1e-9 {
                             continue;
                         }

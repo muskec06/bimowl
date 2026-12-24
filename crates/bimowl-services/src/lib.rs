@@ -13,6 +13,7 @@
 //! The distance is the shortest one in plan between the edges of room and shaft, so no pipe can
 //! be shorter.
 
+use bimowl_core::math::Exact;
 mod heights;
 pub use heights::{Clear, Holes, Top, clear, holes, warnings as height_warnings};
 
@@ -294,7 +295,7 @@ fn to(q: Point2, a: Point2, b: Point2) -> Mm {
         true => (((q.x - a.x) * dx + (q.y - a.y) * dy) / l2).clamp(0.0, 1.0),
         false => 0.0,
     };
-    (a.x + t * dx - q.x).hypot(a.y + t * dy - q.y)
+    (a.x + t * dx - q.x).hypotenuse(a.y + t * dy - q.y)
 }
 
 #[cfg(test)]

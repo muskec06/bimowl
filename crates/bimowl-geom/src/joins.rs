@@ -17,6 +17,7 @@
 //! Joins at a shallow angle (under 30°) and points where three or more walls end without a
 //! collinear pair are left as they are. Openings keep their positions on the original line.
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Mm, Point2, Project, Track};
 use std::collections::BTreeMap;
 
@@ -97,7 +98,7 @@ impl W {
 
     /// The other walls' ends at `p`, as (wall, direction pointing away from `p`).
     fn ends_at<'a>(&self, p: Point2, ws: &'a [W]) -> Vec<(&'a W, Point2)> {
-        let near = |q: Point2| sub(q, p).x.hypot(sub(q, p).y) < TOUCH;
+        let near = |q: Point2| sub(q, p).x.hypotenuse(sub(q, p).y) < TOUCH;
         let mut out = Vec::new();
         for w in ws.iter().filter(|w| w.idx != self.idx && w.z == self.z) {
             let [a, b] = w.into();

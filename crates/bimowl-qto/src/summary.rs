@@ -3,6 +3,7 @@
 //! The few areas and volumes by which two variants of a building are compared.
 
 use crate::{Measure, Takeoff};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Profile};
@@ -35,7 +36,7 @@ type Polygons<'a> = Vec<&'a [Point2]>;
 /// Share of the line from `a` to `b` that has floor on exactly one side, `off` mm away.
 fn exposed(a: Point2, b: Point2, off: Mm, floor: &Polygons) -> f64 {
     let (dx, dy) = (b.x - a.x, b.y - a.y);
-    let l = dx.hypot(dy);
+    let l = dx.hypotenuse(dy);
     if l <= 0.0 {
         return 0.0;
     }
@@ -144,7 +145,7 @@ pub fn summary(p: &Project, g: &Geometry, t: &Takeoff) -> Summary {
                     };
                     for k in 0..outer.len() {
                         let (a, b) = (outer[k], outer[(k + 1) % outer.len()]);
-                        let l = (b.x - a.x).hypot(b.y - a.y);
+                        let l = (b.x - a.x).hypotenuse(b.y - a.y);
                         s.facade += l * (x.z1 - x.z0) * 1e-6 * exposed(a, b, BESIDE, floor);
                     }
                 }

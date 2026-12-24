@@ -10,6 +10,7 @@
 use super::Loc;
 use super::elements::{B, Body, Draft, RUN_GAP, kind_of};
 use crate::lang::ast::Name;
+use crate::math::Exact;
 use crate::model::{
     Anchor, ElementData, GridRef, Hang, Mm, Point2, Project, Run, Section, Shaft, WallPath,
 };
@@ -185,7 +186,7 @@ impl B<'_, '_> {
                 Section::Rect { width, depth } => (width / 2.0, depth / 2.0),
                 Section::Circle { diameter } => (diameter / 2.0, diameter / 2.0),
             };
-            let (sin, cos) = c.rotation.to_radians().sin_cos();
+            let (sin, cos) = c.rotation.to_radians().sine_cosine();
             let x = w * cos.abs() + h * sin.abs();
             let y = w * sin.abs() + h * cos.abs();
             let p = grid.grid.resolve(&c.at)?;
@@ -555,7 +556,7 @@ fn beside(s: Span, wide: Mm, taken: &[Span]) -> Mm {
 }
 
 fn far(a: Point2, b: Point2) -> Mm {
-    (a.x - b.x).hypot(a.y - b.y)
+    (a.x - b.x).hypotenuse(a.y - b.y)
 }
 
 fn area(ring: &[Point2]) -> Mm {

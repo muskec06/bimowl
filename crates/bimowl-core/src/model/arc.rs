@@ -6,6 +6,7 @@
 //! for the writers that can say it (IFC, DXF).
 
 use super::{Mm, Point2};
+use crate::math::Exact;
 
 /// Largest distance between the true arc and its chords.
 const SAG: Mm = 10.0;
@@ -32,7 +33,7 @@ pub struct Arc {
 }
 
 fn dist(a: Point2, b: Point2) -> Mm {
-    (a.x - b.x).hypot(a.y - b.y)
+    (a.x - b.x).hypotenuse(a.y - b.y)
 }
 
 /// A ring edge in the words of a writer.
@@ -62,7 +63,7 @@ impl Arc {
         };
         if arc.rise().abs() > 1e-6 {
             let turn = arc.turn().abs();
-            let sag = 2.0 * (1.0 - SAG / arc.radius()).max(-1.0).acos();
+            let sag = 2.0 * (1.0 - SAG / arc.radius()).max(-1.0).arccosine();
             let one = sag.min(TURN.to_radians());
             arc.steps = ((turn / one - 1e-9).ceil() as usize).max(2);
         }
@@ -83,7 +84,7 @@ impl Arc {
 
     /// Signed angle in radians, positive counter-clockwise.
     pub fn turn(&self) -> f64 {
-        4.0 * (2.0 * self.rise()).atan2(dist(self.a, self.b))
+        4.0 * (2.0 * self.rise()).arctangent2(dist(self.a, self.b))
     }
 
     pub fn length(&self) -> Mm {
@@ -107,7 +108,7 @@ impl Arc {
         }
         let (o, one) = (self.center(), self.turn() / self.steps as f64);
         // sin(one)/2 (2 r r' + (n-2) r'^2) = r^2 turn / 2, for r' = x r
-        let k = self.turn() / one.sin();
+        let k = self.turn() / one.sine();
         let m = self.steps as f64 - 2.0;
         let x = if m == 0.0 {
             k / 2.0
@@ -117,7 +118,7 @@ impl Arc {
         let (dx, dy) = ((self.a.x - o.x) * x, (self.a.y - o.y) * x);
         (1..self.steps)
             .map(|i| {
-                let (s, c) = (one * i as f64).sin_cos();
+                let (s, c) = (one * i as f64).sine_cosine();
                 Point2::new(o.x + dx * c - dy * s, o.y + dx * s + dy * c)
             })
             .collect()
@@ -203,7 +204,7 @@ impl Track {
             return (q, d);
         };
         let (o, r, way) = (arc.center(), arc.radius(), arc.turn().signum());
-        let (s, c) = (way * u / r).sin_cos();
+        let (s, c) = (way * u / r).sine_cosine();
         let out = Point2::new((self.a.x - o.x) / r, (self.a.y - o.y) / r);
         let out = Point2::new(out.x * c - out.y * s, out.x * s + out.y * c);
         // left of a way round to the left is inwards
@@ -225,9 +226,9 @@ impl Track {
             Point2::new(p.x - o.x, p.y - o.y),
         );
         // from the middle, so that the ends are far from the jump
-        let turn = (m.x * q.y - m.y * q.x).atan2(m.x * q.x + m.y * q.y);
+        let turn = (m.x * q.y - m.y * q.x).arctangent2(m.x * q.x + m.y * q.y);
         let u = arc.length() / 2.0 + way * turn * r;
-        (u, way * (r - q.x.hypot(q.y)))
+        (u, way * (r - q.x.hypotenuse(q.y)))
     }
 
     /// The stretch `u0..u1` moved `v` to the left; chords even for all `v`.
@@ -290,7 +291,7 @@ mod tests {
         for rise in [4000.0, 500.0, 7000.0, -1500.0] {
             let arc = Arc::new(a, b, rise);
             let (r, t) = (arc.radius(), arc.turn());
-            let want = r * r * (t - t.sin()) / 2.0;
+            let want = r * r * (t - t.sine()) / 2.0;
             let mut ring = vec![a];
             ring.extend(arc.between());
             ring.push(b);

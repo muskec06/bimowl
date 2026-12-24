@@ -10,6 +10,7 @@ use crate::loads::{TILE, away_from, pieces};
 use crate::transfer::{Beams, moments};
 use crate::{Body, Earth, On, Path, STEP, TakeDown, body};
 use bimowl_core::diag::Diagnostic;
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section};
 use bimowl_geom::Geometry;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -356,7 +357,7 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             && area(t.section) > 0.0
         {
             let kn = f.load.sum();
-            let far = c.lean.x.hypot(c.lean.y);
+            let far = c.lean.x.hypotenuse(c.lean.y);
             let up = g.items[f.element]
                 .rake
                 .as_ref()
@@ -418,7 +419,7 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
         }
         ElementData::Beam(_) => format!("depth {}", step(c.from / limit, SIZE)),
         ElementData::Column(x) if c.measure == "push" => {
-            let far = x.lean.x.hypot(x.lean.y) * limit / c.value;
+            let far = x.lean.x.hypotenuse(x.lean.y) * limit / c.value;
             format!("a lean of {:.0}", (far / 50.0 + 1e-6).floor() * 50.0)
         }
         ElementData::Column(x) => {

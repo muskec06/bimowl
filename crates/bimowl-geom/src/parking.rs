@@ -5,6 +5,7 @@
 
 use crate::poly::inside;
 use crate::{Geometry, Item, Mm, Point2, Prism, Profile, dist};
+use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Parking, Project};
 
 /// Height of a bay: what stands lower or hangs higher is not in the way.
@@ -63,8 +64,8 @@ fn ring(l: &Line, p: &Profile) -> Ring {
             .map(|k| {
                 let t = f64::from(k) * std::f64::consts::TAU / 24.0;
                 l.to(Point2::new(
-                    center.x + radius * t.cos(),
-                    center.y + radius * t.sin(),
+                    center.x + radius * t.cosine(),
+                    center.y + radius * t.sine(),
                 ))
             })
             .collect(),

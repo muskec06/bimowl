@@ -34,6 +34,7 @@
 //! W0504 and W0515 to W0519, the load path and pre-sizing, are in bimowl-structure.
 
 use bimowl_core::diag::Diagnostic;
+use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Arc, Edge, ElementData, Kind, Mm, Mood, Opening, OpeningHost, Point2, Project, Section, Track,
 };
@@ -74,7 +75,7 @@ fn cross(a: Point2, b: Point2) -> f64 {
 }
 
 fn len(a: Point2) -> f64 {
-    a.x.hypot(a.y)
+    a.x.hypotenuse(a.y)
 }
 
 /// Two segments cross at a point strictly inside both.
@@ -799,10 +800,10 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     };
                     let x = (end(f64::min, |q| q.x) - t.at.x).max(t.at.x - end(f64::max, |q| q.x));
                     let y = (end(f64::min, |q| q.y) - t.at.y).max(t.at.y - end(f64::max, |q| q.y));
-                    x.max(0.0).hypot(y.max(0.0))
+                    x.max(0.0).hypotenuse(y.max(0.0))
                 }
                 Profile::Circle { center, radius } => {
-                    (center.x - t.at.x).hypot(center.y - t.at.y) - radius
+                    (center.x - t.at.x).hypotenuse(center.y - t.at.y) - radius
                 }
             };
             // the stem alone below the crown
@@ -886,7 +887,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 // half a wall stands beyond the edge of its floor
                 let near = |f: &&[Point2]| {
                     let c = Point2::new((x0 + x1) / 2.0, (y0 + y1) / 2.0);
-                    let l = (c.x - q.x).hypot(c.y - q.y).max(1.0);
+                    let l = (c.x - q.x).hypotenuse(c.y - q.y).max(1.0);
                     let k = GRID_MARGIN / 2.0 / l;
                     let back = Point2::new(q.x + (c.x - q.x) * k, q.y + (c.y - q.y) * k);
                     inside(*q, f) || inside(back, f)
@@ -973,7 +974,8 @@ fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, 
                             overlap(outer, &clear) && !holes.iter().any(|h| covers(h, &clear))
                         }
                         Profile::Circle { center: c, radius } => {
-                            (c.x.clamp(x0 + d, x1 - d) - c.x).hypot(c.y.clamp(y0 + d, y1 - d) - c.y)
+                            (c.x.clamp(x0 + d, x1 - d) - c.x)
+                                .hypotenuse(c.y.clamp(y0 + d, y1 - d) - c.y)
                                 < *radius - d
                         }
                     }

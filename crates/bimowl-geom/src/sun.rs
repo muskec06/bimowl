@@ -4,6 +4,7 @@
 //! refraction left out).
 
 /// Seen from the site, in degrees.
+use bimowl_core::math::Exact;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sun {
     /// Above the horizon.
@@ -28,8 +29,8 @@ fn days(year: i32, month: u32, day: u32) -> f64 {
 pub fn position(date: (i32, u32, u32), hours: f64, zone: f64, place: (f64, f64)) -> Sun {
     let utc = hours - zone;
     let t = (days(date.0, date.1, date.2) + utc / 24.0) / 36525.0;
-    let sin = |deg: f64| deg.to_radians().sin();
-    let cos = |deg: f64| deg.to_radians().cos();
+    let sin = |deg: f64| deg.to_radians().sine();
+    let cos = |deg: f64| deg.to_radians().cosine();
     let mean = 280.46646 + t * (36000.76983 + t * 0.0003032);
     let anomaly = 357.52911 + t * (35999.05029 - t * 0.0001537);
     let ecc = 0.016708634 - t * (0.000042037 + t * 0.0000001267);
@@ -39,9 +40,9 @@ pub fn position(date: (i32, u32, u32), hours: f64, zone: f64, place: (f64, f64))
     let node = 125.04 - 1934.136 * t;
     let long = mean + centre - 0.00569 - 0.00478 * sin(node);
     let tilt = 23.439291 - t * 0.0130042 + 0.00256 * cos(node);
-    let decl = (sin(tilt) * sin(long)).asin().to_degrees();
+    let decl = (sin(tilt) * sin(long)).arcsine().to_degrees();
     // equation of time in minutes
-    let y = (tilt / 2.0).to_radians().tan().powi(2);
+    let y = (tilt / 2.0).to_radians().tangent().powi(2);
     let eot = 4.0
         * (y * sin(2.0 * mean) - 2.0 * ecc * sin(anomaly)
             + 4.0 * ecc * y * sin(anomaly) * cos(2.0 * mean)
@@ -54,8 +55,8 @@ pub fn position(date: (i32, u32, u32), hours: f64, zone: f64, place: (f64, f64))
     let east = -cos(decl) * sin(hour);
     let north = cos(lat) * sin(decl) - sin(lat) * cos(decl) * cos(hour);
     Sun {
-        altitude: up.clamp(-1.0, 1.0).asin().to_degrees(),
-        azimuth: east.atan2(north).to_degrees().rem_euclid(360.0),
+        altitude: up.clamp(-1.0, 1.0).arcsine().to_degrees(),
+        azimuth: east.arctangent2(north).to_degrees().rem_euclid(360.0),
     }
 }
 

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Containment of plan outlines, shared by the lint and the takeoff.
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Mm, Point2};
 
 /// Distances under this (mm) count as touching.
@@ -20,7 +21,7 @@ fn cross(a: Point2, b: Point2) -> f64 {
 }
 
 fn len(a: Point2) -> f64 {
-    a.x.hypot(a.y)
+    a.x.hypotenuse(a.y)
 }
 
 /// Whether `inner` lies in `outer`; edges may touch.
@@ -176,7 +177,7 @@ pub fn union(polys: &[&[Point2]]) -> Option<Vec<Vec<Point2>>> {
             // where rings touch in a point, the way farthest to the left stays on this one
             let turn = |(a, b): &(Point2, Point2)| {
                 let to = sub(*b, *a);
-                cross(from, to).atan2(dot(from, to))
+                cross(from, to).arctangent2(dot(from, to))
             };
             let next = (0..left.len())
                 .filter(|i| same(left[*i].0, end))

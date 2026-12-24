@@ -8,6 +8,7 @@
 //! anonymous block. The element id of a primitive is attached as XDATA (application
 //! `BIMOWL`). Handles are numbered in writing order, so the output is deterministic (D-043).
 
+use bimowl_core::math::Exact;
 use bimowl_core::model::{Arc, Edge, Point2};
 use bimowl_draw::labels::{DIM_TEXT, dim_text_at};
 use bimowl_draw::svg::{fit_scale, text_size};
@@ -456,7 +457,7 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
                     if let Edge::Arc(mid) = e {
                         // the tangent of a quarter of the angle, positive to the left
                         let next = edges[(i + 1) % edges.len()].0;
-                        w.f(42, (Arc::through(*q, *mid, next).turn() / 4.0).tan());
+                        w.f(42, (Arc::through(*q, *mid, next).turn() / 4.0).tangent());
                     }
                 }
             }

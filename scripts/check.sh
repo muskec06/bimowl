@@ -110,11 +110,24 @@ glb() {
     || { head -8 /tmp/bimowl-glb.log; return 1; }
 }
 
+# the program as WebAssembly gives the same bytes as the binary (D-128)
+wasm() {
+  [ -f target/wasm32-wasip1/debug/bimowl.wasm ] \
+    || { echo "wasm: skipped (target wasm32-wasip1 not installed; CI job ifc-validate checks it)"; return 0; }
+  node scripts/wasm-check.mjs examples/house examples/residential-6 examples/podium-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs tests/fixtures/flat tests/fixtures/guggenheim >/tmp/bimowl-wasm.log 2>&1 \
+    || { grep -i error /tmp/bimowl-wasm.log | head -8; return 1; }
+}
+rm -f target/wasm32-wasip1/debug/bimowl.wasm
+if rustc --print sysroot 2>/dev/null | xargs -I{} test -d {}/lib/rustlib/wasm32-wasip1; then
+  cargo build --quiet --target wasm32-wasip1 -p bimowl-cli >/tmp/bimowl-wasm.log 2>&1 \
+    || { tail -20 /tmp/bimowl-wasm.log; echo "wasm: does not build"; exit 1; }
+fi
+
 # The oracles do not depend on each other: they run side by side. `<check>:<python module>`;
 # one whose module is not installed is skipped here and runs in the CI job ifc-validate.
 export BIMOWL=target/debug/bimowl
 out=$(mktemp -d); names=""
-for c in readme: clash: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf lisp: dwg:ezdxf glb:; do
+for c in readme: clash: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf lisp: dwg:ezdxf glb: wasm:; do
   n=${c%%:*}; m=${c#*:}; names="$names $n"
   if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
     echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"

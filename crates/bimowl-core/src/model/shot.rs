@@ -3,6 +3,7 @@
 //! Cameras named by where they stand: around the building, in a room or at a grid point.
 
 use super::{Anchor, Mm, Point2};
+use crate::math::Exact;
 use std::fmt;
 
 /// One of eight directions in plan; north is +y.
@@ -36,7 +37,7 @@ impl Compass {
     /// Unit vector in plan.
     pub fn dir(self) -> Point2 {
         let (x, y) = self.steps();
-        let l = x.hypot(y);
+        let l = x.hypotenuse(y);
         Point2::new(x / l, y / l)
     }
 }
