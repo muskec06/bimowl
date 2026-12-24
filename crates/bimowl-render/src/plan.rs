@@ -3,7 +3,7 @@
 //! A coloured plan as a picture: one level cut at the height of the plan, seen from straight above,
 //! under the names, doors and legend of the drawn sheet (bimowl-draw).
 
-use crate::{Quality, SCRIPT, Scratch, Things, blender, job, list, text, things, untitled};
+use crate::{Quality, SCRIPT, Scratch, Things, blender, job, list, scene, text, things, untitled};
 use bimowl_core::model::{Point2, Project};
 use bimowl_draw::colour::{Mark, Picture};
 use std::path::Path;
@@ -196,7 +196,7 @@ fn make(
         tmp.write("seen.png", b)?;
     }
     let sheet = (!vector).then_some(whole.as_str());
-    let base = job(p, &[], (1, 1), q, &glb, "null", &[]);
+    let base = job(p, &[], (1, 1), q, &glb, &scene(None, None), &[]);
     let base = base.strip_suffix('}').unwrap_or(&base);
     let mut job = format!(
         "{base},\"plan\":{}}}",

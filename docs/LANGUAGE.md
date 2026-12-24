@@ -475,7 +475,11 @@ Meaning of the clauses:
   on). The lamps belong to the picture and are in no other output. A picture in a room finds its
   exposure itself and shows furniture softer than the blocks of the model, boards and tiles with joints
   (floors with `texture wood`, materials with `tile` in the name), and small things that are only in the
-  picture: cushions, books, a mirror over a basin, a screen on a desk. `render --bare` leaves these out.
+  picture: cushions, books, a mirror over a basin, a screen on a desk. Around a `site ground` the
+  picture has a town: blocks about as tall as the neighbours of the model (without any, in keeping
+  with the building), trees, lamps along each `site street`, blades on `grass`. What the model says
+  comes first and nothing stands between the camera and the building. These things are in no other
+  output, and nobody's real street. `render --bare` leaves all of it out.
   `render --finish` may send the result to an image model of yours: docs/FINISH.md.
   In a room `look nw` stands in the opposite corner and `from <door>` in a door, looking across; a
   shot that names no `lens` gets 18 to 32 mm by the depth of the room. Films keep the plain blocks.

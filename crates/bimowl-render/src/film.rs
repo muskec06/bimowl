@@ -4,7 +4,7 @@
 //! can stop and go on, and several machines can share the work.
 
 use crate::lamps::Lamp;
-use crate::{Quality, SCRIPT, Scratch, blender, frame, job, lit, size, text};
+use crate::{Quality, SCRIPT, Scratch, around, blender, frame, job, lit, scene, size, text};
 use bimowl_core::model::{Project, Tour};
 use bimowl_geom::Geometry;
 use bimowl_geom::film::{Frame, Piece, film};
@@ -22,6 +22,7 @@ pub struct Plan<'a> {
     quality: Quality,
     glb: Vec<u8>,
     lamps: Vec<Lamp>,
+    scene: String,
     dir: PathBuf,
     out: PathBuf,
 }
@@ -56,13 +57,23 @@ impl<'a> Plan<'a> {
             .map(|f| frame(&f.camera, f.inside, false, ""))
             .collect();
         let lamps = lit(p, g, frames.iter().map(|f| f.camera.mood));
+        // a few places along the way are enough to keep it free
+        let step = frames.len().div_ceil(20);
+        let eyes = frames.iter().step_by(step).chain(frames.last());
+        let open: Vec<_> = eyes.filter(|f| !f.inside).map(|f| &f.camera).collect();
+        let first: Vec<_> = frames.iter().take(1).map(|f| &f.camera).collect();
+        let around = match open.is_empty() {
+            true => around::around(p, g, &first, true),
+            false => around::around(p, g, &open, false),
+        };
+        let scene = scene(None, around);
         let all = job(
             p,
             &lamps,
             size(&frames[0].camera, quality),
             quality,
             "",
-            "null",
+            &scene,
             &all,
         );
         let key = fnv64(&[&glb, all.as_bytes(), SCRIPT.as_bytes()]) as u32;
@@ -76,6 +87,7 @@ impl<'a> Plan<'a> {
             quality,
             glb,
             lamps,
+            scene,
             dir: dir.into(),
             out: out.into(),
         })
@@ -129,7 +141,7 @@ impl<'a> Plan<'a> {
                     self.size(),
                     self.quality,
                     &glb,
-                    "null",
+                    &self.scene,
                     &frames,
                 );
                 let job = tmp.write("job.json", job.as_bytes())?;

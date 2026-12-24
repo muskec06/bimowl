@@ -316,28 +316,6 @@ for small in (0, 1):
         hang([r for r in job["lamps"] if (r[3], r[4]) == (small, warm)], small, warm)
 
 
-def plant(tree):
-    """The model of a tree in place of the plain stand-ins, all sharing its meshes."""
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=tree["gltf"])
-    model = [o for o in bpy.data.objects if o not in before]
-    for o in [o for o in before if o.name.startswith(tree["stand_in"])]:
-        bpy.data.objects.remove(o)
-    for i, (x, y, z, scale) in enumerate(tree["at"]):
-        # turned by the golden angle and a little taller or shorter, so that no two look alike
-        size = scale * (1.0 + 0.08 * math.sin(2.4 * i))
-        put = Matrix.Translation((x, y, z)) @ Matrix.Rotation(2.39996 * i, 4, "Z")
-        put = put @ Matrix.Scale(size, 4)
-        for part in model:
-            if part.type == "MESH":
-                copy = part.copy()
-                copy.parent = None
-                copy.matrix_world = put @ part.matrix_world
-                scene.collection.objects.link(copy)
-    for o in model:
-        bpy.data.objects.remove(o)
-
-
 def product(thing):
     """A file of the user's own in place of the plain pieces, all sharing its meshes: its back to the
     wall, in the middle, on the floor. Its size stays that of the file."""
@@ -371,9 +349,13 @@ def product(thing):
 
 for thing in job["products"]:
     product(thing)
-for tree in job["trees"]:
-    if tree["at"]:
-        plant(tree)
+# better than the plain ones of the model
+for thing in [o for o in bpy.data.objects if o.name.startswith("site/space/tree.")]:
+    bpy.data.objects.remove(thing)
+around = job["around"]
+plant(job["trees"], 0)
+if around:
+    surround()
 
 if room:
     lay(set(room["boards"]), set(room["tiles"]))
@@ -415,6 +397,7 @@ where, turned = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeMapping")
 links.new(where.outputs["Generated"], turned.inputs["Vector"])
 photo = nodes.new("ShaderNodeTexEnvironment")
 links.new(turned.outputs[0], photo.inputs["Vector"])
+haze = air() if around else None
 lamp = bpy.data.lights.new("sun", "SUN")
 lamp.angle = math.radians(0.53)
 sun = bpy.data.objects.new("sun", lamp)
@@ -476,16 +459,23 @@ def light(frame):
     background.inputs["Strength"].default_value = strength
     seen.inputs["To Min"].default_value = strength
     seen.inputs["To Max"].default_value = strength * (0.2 if room and frame["mood"] != "dusk" else 1.0)
-    links.new((photo if mood else sky).outputs[0], background.inputs[0])
+    skies = [(photo, turned, sky, background.inputs[0], links)]
+    if haze:
+        skies.append((haze[2], haze[1], haze[0], haze[3].inputs["Color"], haze[4].links))
+        haze[3].inputs["Strength"].default_value = seen.inputs["To Max"].default_value if room else strength
+    for a, b, c, to, by in skies:
+        by.new((a if mood else c).outputs[0], to)
+        if mood:
+            a.image = bpy.data.images.load(mood["file"], check_existing=True)
+            # the left edge of the picture is west, and it goes round by north
+            b.inputs["Rotation"].default_value[2] = math.radians(at["azimuth"] + 90 - mood["glow"])
     if mood:
-        photo.image = bpy.data.images.load(mood["file"], check_existing=True)
-        # the left edge of the picture is west, and it goes round by north
-        turned.inputs["Rotation"].default_value[2] = math.radians(at["azimuth"] + 90 - mood["glow"])
         sun.hide_render = True
         return
     altitude, azimuth = math.radians(at["altitude"]), math.radians(at["azimuth"])
-    sky.sun_elevation = max(altitude, 0.0)
-    sky.sun_rotation = azimuth
+    for one in (s[2] for s in skies):
+        one.sun_elevation = max(altitude, 0.0)
+        one.sun_rotation = azimuth
     sun.hide_render = altitude <= 0 or not frame["sun_strength"]
     # the lower the sun the more air its light crosses: weaker and warmer
     clear = max(math.sin(altitude), 0.05) ** 0.4
@@ -531,6 +521,17 @@ def things(ask):
     eye = camera.matrix_world.translation
     # all rays of a plan go the same way
     ahead = camera.matrix_world.to_quaternion() @ Vector((0, 0, -1)) if camera.data.type == "ORTHO" else None
+    # every ray asks every thing: those wholly beyond one side of the picture need not be asked
+    corners = [a, b, c, d]
+    for p, q, across in zip(corners, corners[1:] + corners[:1], corners[2:] + corners[:2]):
+        side = (q - p).cross(ahead or p - eye)
+        side = side if side.dot(across - p) > 0 else -side
+        for thing in scene.objects:
+            box = [thing.matrix_world @ Vector(v) for v in thing.bound_box]
+            if thing.type == "MESH" and all((v - p).dot(side) < 0 for v in box):
+                thing.hide_set(True)
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
     names, ids, told = {"": 0}, numpy.zeros((h, w), dtype="<u2"), {}
 
     def called(thing, face):

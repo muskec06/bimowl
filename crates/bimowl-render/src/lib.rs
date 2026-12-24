@@ -4,6 +4,7 @@
 //! D-066): it gets the GLB, a small JSON with camera and light, and a script of ours. Nothing of
 //! it is linked or shipped; GLB and SVG preview work without it.
 
+mod around;
 pub mod assets;
 pub mod film;
 pub mod lamps;
@@ -22,7 +23,11 @@ use lamps::Lamp;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const SCRIPT: &str = concat!(include_str!("room.py"), include_str!("render.py"));
+const SCRIPT: &str = concat!(
+    include_str!("room.py"),
+    include_str!("outside.py"),
+    include_str!("render.py")
+);
 /// Light of a shot that names no time: a clear mid-morning, the sun behind the camera's left.
 const HIGH: f64 = 40.0;
 const ASIDE: f64 = 50.0;
@@ -190,6 +195,16 @@ fn frame(c: &Camera, inside: bool, still: bool, out: &str) -> String {
     )
 }
 
+/// Whose inside is looked at and what is around the plot, as part of that JSON.
+fn scene(room: Option<String>, around: Option<around::Around>) -> String {
+    let null = || "null".to_string();
+    format!(
+        "\"room\":{},\"around\":{}",
+        room.unwrap_or_else(null),
+        around.map_or_else(null, |a| a.json())
+    )
+}
+
 /// The JSON render.py reads: the model once, then a camera for every picture.
 fn job(
     p: &Project,
@@ -197,7 +212,7 @@ fn job(
     (w, h): (u32, u32),
     q: Quality,
     glb: &str,
-    room: &str,
+    scene: &str,
     frames: &[String],
 ) -> String {
     let (mut glass, mut patterns, mut edges) = (Vec::new(), Vec::new(), Vec::new());
@@ -224,21 +239,11 @@ fn job(
             ));
         }
     }
-    let model = assets::models().into_iter().find(|m| m.what == "tree");
-    let tree = model.and_then(|m| Some((m.file()?, m.height)));
-    let trees = tree.map_or(String::new(), |(file, height)| {
-        let rows = bimowl_geom::site::trees(p);
-        let at = rows.iter().map(|t| {
-            let scale = t.height / height;
-            list([t.at.x / 1000.0, t.at.y / 1000.0, t.z / 1000.0, scale])
-        });
-        let at: Vec<String> = at.collect();
-        let file = text(&file.to_string_lossy());
-        format!(
-            "{{\"gltf\":{file},\"stand_in\":\"site/space/tree.\",\"at\":[{}]}}",
-            at.join(",")
-        )
-    });
+    let trees = bimowl_geom::site::trees(p);
+    let trees = trees
+        .iter()
+        .map(|t| list([t.at.x, t.at.y, t.z, t.height].map(|v| v / 1000.0)));
+    let trees = trees.collect::<Vec<_>>().join(",");
     let skies = assets::skies().into_iter().filter(assets::Sky::cached);
     let skies = skies.filter_map(|s| {
         let file = text(&s.file()?.to_string_lossy());
@@ -262,7 +267,7 @@ fn job(
     format!(
         "{{\"glb\":{},\"size\":[{w},{h}],\"samples\":{samples},\"noise\":{noise},\
          \"sky_strength\":0.12,\"skies\":{{{}}},\"lamps\":[{}],\"edges\":[{}],\
-         \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}],\"products\":[{}],\"room\":{room},\"frames\":[{}]}}",
+         \"glass\":[{}],\"patterns\":[{}],\"trees\":[{trees}],\"products\":[{}],{scene},\"frames\":[{}]}}",
         text(glb),
         skies.collect::<Vec<_>>().join(","),
         lamps.collect::<Vec<_>>().join(","),
@@ -396,12 +401,11 @@ pub fn take(
     let png = tmp.name("shot.png");
     let inside = !matches!(shot.stand, Stand::Around { .. });
     let lamps = lit(p, g, [c.mood]);
-    let room = match inside {
-        true => room::room(p, g, &c, bare),
-        false => "null".to_string(),
-    };
+    let room = inside.then(|| room::room(p, g, &c, bare));
+    let around = (!bare).then(|| around::around(p, g, &[&c], inside));
+    let scene = scene(room, around.flatten());
     let frame = frame(&c, inside, true, &png);
-    let mut job = job(p, &lamps, size(&c, q), q, &glb, &room, &[frame]);
+    let mut job = job(p, &lamps, size(&c, q), q, &glb, &scene, &[frame]);
     let map = tmp.name("things");
     if let Some(want) = things {
         job = things::ask(&job, &map, want == Want::Only);
@@ -470,7 +474,7 @@ mod tests {
             size(&c, Quality::Draft),
             Quality::Draft,
             "m \"x\".glb",
-            "null",
+            &scene(None, None),
             &[frame(&c, false, true, "o.png")],
         );
         for want in [

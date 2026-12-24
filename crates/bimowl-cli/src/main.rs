@@ -121,7 +121,8 @@ Commands:
   render <file|dir> --shot <name> [-o out.png] [--draft] [--bare] [--blender <path>]
                      Photorealistic picture of a shot by Blender, which runs as its
                      own process and must be installed; --draft is small and quick.
-                     Rooms get books, cushions, a mirror: --bare shows the model only.
+                     Rooms get books, cushions, a mirror, the plot a town around it:
+                     --bare shows the model only.
                      --finish fast|fine: also through your own Google Gemini, paid by you ($0.05 or
                      $0.13), refused when it changes the design; --from <png>: of a picture made before.
   render <file|dir> --plan L01 [--by finish|use] [--colour <palette>] [-o out.png|out.svg]
@@ -131,7 +132,7 @@ Commands:
                      Film along a `path`. It cuts where a wall is in the way. Pictures
                      stay in a folder beside it: run again to go on where it stopped.
   assets [fetch] [--blender <path>]
-                     Textures, skies and a tree for render: their licence and
+                     Textures and skies for render: their licence and
                      whether they are downloaded; fetch downloads the missing ones.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
@@ -789,10 +790,6 @@ fn assets(args: &[String]) -> ExitCode {
                 let there = if s.cached() { "there" } else { "not fetched" };
                 println!("{} {} {} {there}", s.mood, s.name, s.licence);
             }
-            for m in assets::models() {
-                let there = m.file().map_or("not fetched", |_| "there");
-                println!("{} {} {} {there}", m.what, m.name, m.licence);
-            }
             ExitCode::SUCCESS
         }
         Some("fetch") => {
@@ -964,14 +961,10 @@ fn render(path: &str, args: &[String]) -> ExitCode {
     );
     let all = bimowl_render::assets::all();
     let missing = all.iter().filter(|a| !a.cached()).count();
-    let models = bimowl_render::assets::models();
     let skies = bimowl_render::assets::skies();
     let mood = shot.lens.mood;
     if skies.iter().any(|s| s.mood == mood && !s.cached()) {
         println!("note: a plain sky, the one for {mood} is not there\n  hint: bimowl assets fetch");
-    }
-    if !p.site.trees.is_empty() && models.iter().any(|m| m.file().is_none()) {
-        println!("note: plain trees, the model is not there\n  hint: bimowl assets fetch");
     }
     if missing > 0 {
         println!(

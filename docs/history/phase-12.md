@@ -74,3 +74,10 @@
 - Run: `bimowl render examples/house --shot living --style japandi --draft -o j.png`
 - Decision: D-123 (one line, the author wins, its floors and walls are real finishes)
 - Open: one style for the whole model, single rooms by `finish`; `--style` and `furnish` are not MCP arguments (02k); IFC shows pieces in the colour of their material; walls in GLB colour only
+
+### phase-12/02i-own-catalogue — done (19e4754)
+- What exists: `type piece … model "f.glb" maker code price licence turn scale` (core `Product`, `Types.products`); new crate `bimowl-product` (`extent`, `size`, `warnings`: W0545 size, W0546 not readable); `qto --by product`; cost `with_products`; IFC Pset_ManufacturerTypeInformation; render `products.rs` and `product()` in render.py; core `json` (moved from mcp)
+- Next step will use: the finished PNG of `render`; core `json::parse` for the answer of the service; the key goes in the header `x-goog-api-key`
+- Run: `bimowl qto tests/fixtures/catalogue --by product`
+- Decision: D-124 (a catalogue is an imported file of `type piece` lines; only pictures show the maker's file)
+- Open: plans draw the plain symbol, not the outline of the file; a film kept half done does not notice a changed product file; a file cannot be recoloured by a style; tried with four CC0 files of Poly Haven, not with files of makers

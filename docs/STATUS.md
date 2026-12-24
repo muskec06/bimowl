@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02b-mood-surroundings
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/03a-wasm
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-12-interim-3.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | done | 19e4754 |
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | done | 7bdf54d |
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | done | f1dc513 |
-| [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | pending | |
+| [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | done | QQB |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | pending | |
 | [03b-viewer](steps/phase-12/03b-viewer.md) | pending | |
 | [03c-playground](steps/phase-12/03c-playground.md) | pending | |
@@ -54,6 +54,15 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/02b-mood-surroundings — done (QQB)
+- What exists: render `around.rs` (`around`, `Around::json`: where blocks, trees, lamps, roads and lawns stand) and `outside.py` (`town`, `neighbour`, `tree`, `mown`, `posts`, `air`: how they look); job key `around`, `null` with `--bare` or without `site ground`; also seen through windows and in films
+- Drafts 640x360 before → after: house garden 19 → 33 s, house evening 20 → 36, residential-6 street 31 → 26, podium-tower evening 31 → 40; at 1920x1080 residential-6 street 205 s, podium-tower evening 455 s
+- Gone: assets/models.txt and the downloaded tree; our own trees and grass need no download
+- Next step will use: nothing of this; 04-gallery can take outside shots as they are
+- Run: `bimowl render examples/residential-6 --shot street --draft`
+- Decision: D-127 (surroundings by a fixed rule and our own code, changes D-068)
+- Open: `things` for `--finish` takes 70 s outside (40 without surroundings); no cars and no people; the town is no real place; street lamps stand only along a `site street`
 
 ### phase-12/02k-interiors-eval — done (f1dc513)
 - What exists: topic `bimowl forms interiors`; MCP tool `furnish`; tasks evals/tasks/flat-interior and office-interior (start, brief, 27 and 25 expects, a reference each), 12 live runs; `furnish --write` says at which lines
@@ -70,13 +79,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `GEMINI_API_KEY=… bimowl render examples/house --shot living --finish fast` (costs $0.05; here any value works, the network adds the key)
 - Decision: D-125 (off by default, guarded, no call in CI, our picture stays); docs/FINISH.md
 - Open: limits of the guard set on ten answers; moves under 2 % of the width and small additions are not seen; no picture from outside was tried
-
-### phase-12/02i-own-catalogue — done (19e4754)
-- What exists: `type piece … model "f.glb" maker code price licence turn scale` (core `Product`, `Types.products`); new crate `bimowl-product` (`extent`, `size`, `warnings`: W0545 size, W0546 not readable); `qto --by product`; cost `with_products`; IFC Pset_ManufacturerTypeInformation; render `products.rs` and `product()` in render.py; core `json` (moved from mcp)
-- Next step will use: the finished PNG of `render`; core `json::parse` for the answer of the service; the key goes in the header `x-goog-api-key`
-- Run: `bimowl qto tests/fixtures/catalogue --by product`
-- Decision: D-124 (a catalogue is an imported file of `type piece` lines; only pictures show the maker's file)
-- Open: plans draw the plain symbol, not the outline of the file; a film kept half done does not notice a changed product file; a file cannot be recoloured by a style; tried with four CC0 files of Poly Haven, not with files of makers
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

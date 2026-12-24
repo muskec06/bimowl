@@ -32,11 +32,11 @@ installed it. bimowl does not contain, link or distribute Blender. The script it
 `bimowl render --finish` sends a finished picture to Google Gemini with the user's own key, under the agreement the user
 has with Google. bimowl does nothing of the kind unless asked for by that word (docs/FINISH.md).
 
-## Textures, trees and skies
+## Textures and skies
 
 `bimowl assets fetch` downloads the texture packs listed in `assets/looks.txt` from ambientCG,
-which publishes them under CC0 1.0, and the tree model listed in `assets/models.txt` from Poly
-Haven, also CC0 1.0, and the skies listed in `assets/skies.txt`, from Poly Haven too. They are not part of this repository.
+which publishes them under CC0 1.0, and the skies listed in `assets/skies.txt` from Poly Haven,
+also CC0 1.0. They are not part of this repository.
 
 ## Trademark
 
