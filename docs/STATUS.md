@@ -51,12 +51,12 @@ Rules: CLAUDE.md → "Session routine".
 | [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | done | 1967483 |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | done | 1a9ac9e |
 | [06-release](steps/phase-12/06-release.md) | done | 58121d7 |
-| [07-packs](steps/phase-12/07-packs.md) | done | QQH |
+| [07-packs](steps/phase-12/07-packs.md) | done | a86ae04 |
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-12/07-packs — done (QQH)
+### phase-12/07-packs — done (a86ae04)
 - What exists: `rules tr` (assets/rules/tr.bimowl, `Pack` in crates/bimowl-core/src/model/pack.rs, `limits` in crates/bimowl-core/src/resolve/mod.rs), new `rule` lines for rooms, doors, stairs, railings, ramps, bays and `by "…"` on any rule, W0547 (crates/bimowl-lint/src/limits.rs), `bimowl rules tr`
 - docs/RULES.md: each limit with article, sentence and date; what is not judged; what the pack says about residential-6 (written by a test)
 - Next step will use: docs/PROJECT.md §5 and §7, docs/RELEASE.md (questions), scripts/eval.py
