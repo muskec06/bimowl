@@ -85,8 +85,28 @@ jobs:
       - uses: actions/checkout@v4
       - id: names
         run: echo "all=$(python3 scripts/gallery.py names)" >>"$GITHUB_OUTPUT"
-  pictures:
+  # Blender, textures and skies are downloaded once and kept, not by nine jobs at a time
+  studio:
     needs: names
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: studio
+        with:
+          path: |
+            ~/.cache/bimowl/blender
+            ~/.cache/bimowl/assets
+          key: studio-${{ hashFiles('scripts/setup-blender.sh', 'assets/*.txt') }}
+      - if: steps.studio.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install stable --profile minimal
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 >/dev/null
+          bash scripts/setup-blender.sh
+          cargo run -q --release -p bimowl-cli -- assets fetch
+  pictures:
+    needs: [names, studio]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -101,25 +121,27 @@ jobs:
           shared-key: pictures
           save-if: ${{ matrix.name == 'house' }}
       - run: cargo build -q --release -p bimowl-cli
-      - uses: actions/cache@v4
-        id: looks
+      - uses: actions/cache/restore@v4
         with:
-          path: ~/.cache/bimowl/assets
-          key: looks-${{ hashFiles('assets/*.txt') }}
+          path: |
+            ~/.cache/bimowl/blender
+            ~/.cache/bimowl/assets
+          key: studio-${{ hashFiles('scripts/setup-blender.sh', 'assets/*.txt') }}
+          fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: target/pictures
           key: pictures-${{ matrix.name }}-${{ github.run_id }}
           restore-keys: pictures-${{ matrix.name }}-
-      - name: Blender, if there is something to render
+      - name: what is missing
         id: work
         run: |
-          libraries() { sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 >/dev/null; }
-          if [ "${{ steps.looks.outputs.cache-hit }}" != true ]; then
-            libraries && bash scripts/setup-blender.sh && target/release/bimowl assets fetch
-          fi
-          n=$(python3 scripts/gallery.py missing ${{ matrix.name }}); echo "$n missing"; echo "n=$n" >>"$GITHUB_OUTPUT"
-          [ "$n" = 0 ] || { libraries && bash scripts/setup-blender.sh; }
+          n=$(python3 scripts/gallery.py missing ${{ matrix.name }})
+          echo "$n missing"; echo "n=$n" >>"$GITHUB_OUTPUT"
+      - if: steps.work.outputs.n != '0'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 >/dev/null
       - if: steps.work.outputs.n != '0'
         run: python3 scripts/gallery.py pictures ${{ matrix.name }}
       - uses: actions/cache/save@v4
