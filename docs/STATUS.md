@@ -37,14 +37,14 @@ Rules: CLAUDE.md → "Session routine".
 | [03-ways-out](steps/phase-13/03-ways-out.md) | done | ffec9e6 |
 | [04a-turned-grid](steps/phase-13/04a-turned-grid.md) | done | b0b9852 |
 | [04b-wing-in-drawings](steps/phase-13/04b-wing-in-drawings.md) | done | 58e04f9 |
-| [04c-wing-example](steps/phase-13/04c-wing-example.md) | done | QQP |
+| [04c-wing-example](steps/phase-13/04c-wing-example.md) | done | b4da252 |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-13/04c-wing-example — done (QQP)
+### phase-13/04c-wing-example — done (b4da252)
 - What exists: examples/school (3 storeys, wing `turned 30 at E/4`, triangular entrance hall with a round hole, `rules tr`, `rule room way max 45000`), in every list of checks, tests, README, gallery (shots over, entrance, hall)
 - Found by it and fixed: `Project::plot` reaches round turned grids; W0528/W0529 take a shaft along its own sides (`shafts` in crates/bimowl-lint/src/lib.rs); names of turned shafts beside them in plans
 - The IFC reader takes thin strips along an arc (a round rail came back a third as long; `uneven` in recover.rs)
