@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# The office of the examples on a plot, seen from the street.
+import "../../examples/office/main.bimowl"
+
+site latitude 41.012 longitude 28.976 zone 3 north 0
+site ground 9000 south 12000 at -150
+site street south width 9000
+site trees east every 7000 height 7000 gap 3000
+
+shot street from sw sun 06-21 17:00

@@ -74,14 +74,78 @@ jobs:
           name: ifc-${{ github.sha }}
           path: out/
           retention-days: 14
+  # the pictures of the gallery, a job for each building: only from main, and only what changed is
+  # rendered again (about five minutes each); the others come from the cache, never from git (D-133)
+  names:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      all: ${{ steps.names.outputs.all }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: names
+        run: echo "all=$(python3 scripts/gallery.py names)" >>"$GITHUB_OUTPUT"
+  pictures:
+    needs: names
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.names.outputs.all) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pictures
+          save-if: ${{ matrix.name == 'house' }}
+      - run: cargo build -q --release -p bimowl-cli
+      - uses: actions/cache@v4
+        id: looks
+        with:
+          path: ~/.cache/bimowl/assets
+          key: looks-${{ hashFiles('assets/*.txt') }}
+      - uses: actions/cache/restore@v4
+        with:
+          path: target/pictures
+          key: pictures-${{ matrix.name }}-${{ github.run_id }}
+          restore-keys: pictures-${{ matrix.name }}-
+      - name: Blender, if there is something to render
+        id: work
+        run: |
+          libraries() { sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 >/dev/null; }
+          if [ "${{ steps.looks.outputs.cache-hit }}" != true ]; then
+            libraries && bash scripts/setup-blender.sh && target/release/bimowl assets fetch
+          fi
+          n=$(python3 scripts/gallery.py missing ${{ matrix.name }}); echo "$n missing"; echo "n=$n" >>"$GITHUB_OUTPUT"
+          [ "$n" = 0 ] || { libraries && bash scripts/setup-blender.sh; }
+      - if: steps.work.outputs.n != '0'
+        run: python3 scripts/gallery.py pictures ${{ matrix.name }}
+      - uses: actions/cache/save@v4
+        if: steps.work.outputs.n != '0'
+        with:
+          path: target/pictures
+          key: pictures-${{ matrix.name }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures-${{ matrix.name }}
+          path: target/pictures/
+          retention-days: 14
   web:
+    needs: pictures
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pictures-*
+          path: target/pictures
+          merge-multiple: true
       - run: rustup toolchain install stable --profile minimal --target wasm32-wasip1
       - uses: Swatinem/rust-cache@v2
       - run: bash scripts/site.sh
-      - run: cargo build -q --release -p bimowl-cli
       - name: the page opens every example in Chrome, finds a clicked element, cuts and hides (docs/WEB.md)
         run: npm install --silent --no-audit --no-fund --ignore-scripts --prefix target/node playwright-core@1.63.0 && NODE_PATH=target/node/node_modules BROWSER_CHANNEL=chrome node scripts/viewer-check.mjs --time
       - uses: actions/upload-artifact@v4
@@ -97,7 +161,7 @@ jobs:
   # the page for everybody (D-132): only from main, only when all is green, only once the owner
   # has chosen "GitHub Actions" under Settings, Pages
   publish:
-    needs: [check, ifc-validate, web]
+    needs: [check, ifc-validate, pictures, web]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.has_pages
     runs-on: ubuntu-latest
     permissions:

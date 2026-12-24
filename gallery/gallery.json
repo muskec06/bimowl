@@ -1,0 +1,47 @@
+[
+  {
+    "name": "podium-tower", "title": "Podium tower", "model": "examples/podium-tower",
+    "about": "Mixed use: two parking levels on thick columns, shops, and a tower set back twice whose top floors stand on beams.",
+    "shots": ["evening", "corner"], "plan": "L03"
+  },
+  {
+    "name": "museum", "title": "After the Guggenheim Museum, New York", "model": "tests/fixtures/guggenheim",
+    "about": "Written by an agent from memory to find out what the language cannot say; no survey of the real building. The outer wall of the ramp stands upright where the real one leans out. Most of the clashes below are where the ramp runs through its walls and the tower.",
+    "shots": ["fifth"], "plan": "L03"
+  },
+  {
+    "name": "villa", "title": "After the Villa Savoye, Poissy", "model": "gallery/villa",
+    "about": "Written by an agent from memory, not from drawings of the real house. The main floor is furnished with bimowl's own pieces, not the ones of the house.",
+    "shots": ["approach", "living", "bedroom"], "plan": "L01"
+  },
+  {
+    "name": "flat", "title": "A flat for sale", "run": "flat-interior/sonnet-3",
+    "about": "An agent got the empty flat and a brief: a family of three, sales pictures. This is what it left.",
+    "shots": ["living-dusk", "master-day", "child-day"], "plan": "L00"
+  },
+  {
+    "name": "office-floor", "title": "An office floor", "run": "office-interior/sonnet-2",
+    "about": "An agent got the empty floor and a brief: 14 desks, meeting for ten, café, reception. This is what it left.",
+    "shots": ["open-day", "meeting-dusk"], "plan": "L00"
+  },
+  {
+    "name": "residential-6", "title": "Six-storey flats", "model": "examples/residential-6",
+    "about": "Shops below, five storeys from one template, balconies, risers for water and drains.",
+    "shots": ["street", "balconies"], "plan": "L03"
+  },
+  {
+    "name": "tower-30", "title": "Thirty-storey tower", "model": "examples/tower-30",
+    "about": "A concrete frame round a core, a lobby, a plant storey behind louvres. Thirty storeys come from four templates.",
+    "shots": ["skyline", "plaza"], "plan": "L05"
+  },
+  {
+    "name": "office", "title": "Small office", "model": "gallery/office",
+    "about": "Two storeys with a glazed entrance, a roof and the main ducts. The plot is only there for the picture.",
+    "shots": ["street"], "plan": "L00"
+  },
+  {
+    "name": "house", "title": "House", "model": "examples/house",
+    "about": "Two storeys of masonry: the first model to read.",
+    "shots": ["evening", "garden"], "plan": "L00"
+  }
+]

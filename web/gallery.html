@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Mustafa Keceli -->
+<!-- scripts/gallery.py fills the two places marked by comments -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bimowl gallery</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --ink: #1c2430; --soft: #5d6877; --line: #d5dae0; --blue: #0f4fd6; --wrong: #a3261b; --fine: #1f6b3a;
+  color-scheme: light;
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; }
+header, main, footer { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 40px; padding-bottom: 8px; }
+h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; }
+h2 { font-size: clamp(22px, 3.2vw, 30px); line-height: 1.2; letter-spacing: -.01em; margin: 0 0 6px; }
+h3 { font-size: 17px; margin: 32px 0 8px; }
+p { max-width: 68ch; margin: 0 0 14px; }
+a { color: var(--blue); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+nav ul { display: flex; flex-wrap: wrap; gap: 4px 20px; list-style: none; padding: 12px 0; margin: 20px 0 0; border: solid var(--line); border-width: 1px 0; }
+section { margin-top: 72px; scroll-margin-top: 20px; }
+.about { color: var(--soft); }
+img { display: block; width: 100%; height: auto; background: #eceff1; border-radius: 4px; }
+.lead img { max-height: 82vh; object-fit: cover; }
+dl { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 16px 0; }
+dt { color: var(--soft); font-size: 14px; } dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.good { color: var(--fine); } .bad { color: var(--wrong); }
+.more-of { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+.go { margin: 16px 0 8px; }
+summary { cursor: pointer; }
+pre { font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: #f5f7f9; border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; overflow-x: auto; max-height: 70vh; margin: 0; }
+h4 { font: 600 13px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; margin: 16px 0 6px; overflow-wrap: anywhere; }
+.wide { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 16px 5px 0; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { color: var(--soft); font-weight: 500; } .n { text-align: right; }
+#agents ul { padding-left: 20px; max-width: 90ch; } .failed { font-size: 14px; }
+footer { margin-top: 72px; padding-top: 16px; padding-bottom: 32px; color: var(--soft); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Buildings written as text</h1>
+  <p>Each of these is a short text. bimowl makes everything else from it: the 3D model, plans, quantities, checks and the scene of the pictures. <a href="./">Write one yourself</a> in the browser.</p>
+  <p>The pictures are rendered by Blender from the model. The town around, books and cushions are added by a script and are in no drawing or quantity. No picture is retouched, and no image model had a hand in one. Nothing here has been checked by an engineer.</p>
+  <nav aria-label="Buildings"><ul><!-- index --><li><a href="#agents">How agents did</a></li></ul></nav>
+</header>
+<main>
+<!-- all -->
+</main>
+<footer>bimowl is free software under the <a href="LICENSE.txt">AGPL-3.0</a>, without warranty. <a href="https://github.com/muskec06/bimowl/tree/COMMIT">Source of this version</a></footer>
+</body>
+</html>

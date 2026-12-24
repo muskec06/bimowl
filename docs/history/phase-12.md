@@ -106,3 +106,12 @@
 - Run: `bimowl render examples/residential-6 --shot street --draft`
 - Decision: D-127 (surroundings by a fixed rule and our own code, changes D-068)
 - Open: `things` for `--finish` takes 70 s outside (40 without surroundings); no cars and no people; the town is no real place; street lamps stand only along a `site street`
+
+### phase-12/03a-wasm — done (7851963)
+- What exists: `bimowl.wasm` = the CLI built for `wasm32-wasip1` (`--profile web`: 2.9 MB, 1.1 MB gzipped); `web/bimowl.mjs` (`load(bytes|response)` → `bimowl(args, files)` → `{ code, out, err, files }`); docs/WEB.md; `scripts/wasm-check.mjs` in check.sh (12 models, debug) and CI (all 15, web profile); `bimowl_core::math::Exact`
+- Result: 15 commands on 5 examples and 10 fixtures, exit code, output and every file byte-identical; in Chromium tower-30 `check` 0.9 s, `build --glb` 0.3 s
+- Found and fixed: sine and arctangent of the system differ in the last digit, so round buildings gave other files in wasm (and would on other systems); own functions now, the others forbidden by clippy
+- Next step will use: `bimowl(["build", m, "--glb", "a.glb"], files)` in a worker for the GLB, `["show", m, id, "--json"]` for a picked element
+- Run: `node scripts/wasm-check.mjs --time examples/tower-30`
+- Decision: D-128 (the CLI as WASI program, no binding), D-129 (same digits on every machine)
+- Open: every command parses the model again; macOS and Windows not tried, only their reason removed; products with `model "x.glb"` need the file given as bytes

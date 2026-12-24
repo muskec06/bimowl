@@ -390,13 +390,13 @@ async function open(name, files, entry, is_own) {
 
 async function example(name) {
   const all = await Promise.all(
-    examples[name].map(async (f) => {
+    examples[name].files.map(async (f) => {
       const r = await fetch(new URL(f, import.meta.url));
       if (!r.ok) throw new Error(`${f}: ${r.status}`);
       return [f, await r.text()];
     }),
   );
-  return open(name, Object.fromEntries(all), `examples/${name}`, false);
+  return open(name, Object.fromEntries(all), examples[name].entry, false);
 }
 
 async function given(list) {

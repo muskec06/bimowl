@@ -22,7 +22,7 @@ try {
   playwright = need("playwright-core");
 }
 const ROOT = "target/site";
-const TYPES = { html: "text/html", mjs: "text/javascript", wasm: "application/wasm", json: "application/json" };
+const TYPES = { html: "text/html", mjs: "text/javascript", wasm: "application/wasm", json: "application/json", svg: "image/svg+xml", webp: "image/webp" };
 // something in an outer wall, the side it is seen from, its type and source line
 const KNOWN = JSON.parse(await readFile(new URL("viewer-check.json", import.meta.url)));
 const given = (name) => (process.argv.includes(name) ? (process.argv[process.argv.indexOf(name) + 1] ?? true) : null);
@@ -235,6 +235,30 @@ async function written() {
   await broken.close();
 }
 
+/** The gallery: nothing missing, nothing wider than the screen, every building opens in the editor. */
+async function gallery() {
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 } });
+  page.on("response", (r) => must(r.ok(), `gallery: ${r.status()} ${r.url()}`));
+  page.on("request", (r) => must(r.url().startsWith(home) || r.url().startsWith("data:"), `gallery: asks ${r.url()}`));
+  await page.goto(`${home}gallery.html`);
+  must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "gallery: wider than the screen");
+  const broken = await page.evaluate(async () => {
+    const all = [...document.images];
+    for (const i of all) i.loading = "eager";
+    await Promise.all(all.map((i) => i.decode().catch(() => {})));
+    return all.filter((i) => !i.naturalWidth).map((i) => i.src);
+  });
+  must(!broken.length, `gallery: no picture at ${broken}`);
+  const links = await page.$$eval(".go a", (all) => all.map((a) => a.hash.slice(1)));
+  must(links.length > 5, `gallery: ${links.length} buildings`);
+  await page.close();
+  for (const l of process.argv.includes("--quick") ? links.slice(1, 2) : links) {
+    const e = await visit(l, WIDE);
+    must((await e.textContent("#name")) === l.split("=")[1], `gallery: ${l} opens ${await e.textContent("#name")}`);
+    await e.close();
+  }
+}
+
 /** Net side area of the walls W30 as the binary says, in the words of the page. */
 function given_by(args, change) {
   const [command, model] = args, dir = mkdtempSync(join(tmpdir(), "bimowl-web-"));
@@ -245,9 +269,10 @@ function given_by(args, change) {
   return v.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-const all = Object.keys(JSON.parse(await readFile(`${ROOT}/examples.json`)));
+const known = JSON.parse(await readFile(`${ROOT}/examples.json`));
+const all = Object.keys(known).filter((n) => known[n].entry.startsWith("examples/"));
 const names = process.argv.includes("--quick") ? all.slice(0, 1) : all;
-const jobs = [written, narrow, own].map((f) => [f.name, f]);
+const jobs = [written, narrow, own, gallery].map((f) => [f.name, f]);
 for (const name of names) {
   if (!KNOWN[name]) must(false, `${name}: no element in scripts/viewer-check.json`);
   else jobs.push([name, () => wide(name)]);
@@ -259,5 +284,5 @@ const work = async () => {
 await Promise.all(given("--time") ? [work()] : [work(), work()]);
 await browser.close();
 server.close();
-if (!bad) console.log(`viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own and writing, ok`);
+if (!bad) console.log(`viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing and the gallery, ok`);
 process.exit(bad ? 1 : 0);

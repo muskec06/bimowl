@@ -64,3 +64,16 @@ GitHub Pages from main, once Pages is switched on for the repository with "GitHu
 `scripts/viewer-check.mjs` clicks, taps, cuts, hides and writes in a real browser. There is no graphics card in our
 container: drawn by the processor (SwiftShader, 4 cores at 2.1 GHz, 1280x800) a picture takes 133 ms while tower-30
 turns, and 29 ms for the house. A slow machine gets half the resolution while it moves. On a graphics card it is not measured.
+
+## The gallery
+
+`gallery.html`: every model of `gallery/gallery.json` with pictures, a coloured plan, numbers, its whole text and a link
+into the editor; below it the agent runs of docs/EVALS.md, those that failed too. `scripts/site.sh` makes it, with the
+pictures that are in `target/pictures`:
+
+```bash
+python3 scripts/gallery.py pictures house
+```
+
+renders the missing ones (Blender, some minutes each; without a name: of all buildings). A new building is an entry with `name`,
+`title`, `about`, `shots`, the level of `plan` and either `model` (a folder) or `run` (a recorded agent run).

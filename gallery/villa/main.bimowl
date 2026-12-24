@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# The villa as it was written from memory, with its main floor furnished. Nothing of it is said twice:
+# the building comes from the other file, here are only looks, furniture and cameras.
+import "../../tests/fixtures/savoye/main.bimowl"
+style warm-minimal
+
+type piece TABLE-8 shape table size 2100x1000 height 750
+
+shot living in L01/space/salon look sw mood dusk
+shot bedroom in L01/space/master look ne mood day
+
+# the windows run all along the outer walls: no pictures and no curtains there
+override L01
+  furnish salon: sofa on south, rug before sofa gap 100, coffee-table before sofa, armchair x2 beside coffee-table
+  furnish salon: TABLE-8 on south from west 1500 gap 1500 as table, chair x8 around table, pendant over table
+  furnish salon: floor-lamp beside sofa east, plant on south from west 200
+  furnish kitchen: kitchen on north from east 0
+  furnish kitchen: table centre look east, chair x6 around table, pendant over table
+  furnish master: bed on north, nightstand x2 beside bed
+  furnish master: wardrobe on south from east 0
+  furnish son: desk on east, chair before desk as desk-chair
+  furnish son: shelf on north from east 0 as shelf-1, shelf on north from east 1000 as shelf-2
+  furnish bed-west: bed on east, nightstand x2 beside bed
+  furnish bed-west: wardrobe on south from west 0

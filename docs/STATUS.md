@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/04-gallery
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/04b-gallery-examples
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-24-phase-12-interim-4.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -47,13 +47,23 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-wasm](steps/phase-12/03a-wasm.md) | done | 7851963 |
 | [03b-viewer](steps/phase-12/03b-viewer.md) | done | 13fe0ef |
 | [03c-playground](steps/phase-12/03c-playground.md) | done | fc49bef |
-| [04-gallery](steps/phase-12/04-gallery.md) | pending | |
+| [04a-gallery-page](steps/phase-12/04a-gallery-page.md) | done | QQD |
+| [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | pending | |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | pending | |
 | [06-release](steps/phase-12/06-release.md) | pending | |
 | [07-packs](steps/phase-12/07-packs.md) | pending | |
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/04a-gallery-page — done (QQD)
+- What exists: `scripts/gallery.py` (`page`, `pictures`, `missing`, `names`), gallery/gallery.json (9 buildings, 18 pictures), gallery/villa and gallery/office (import another model, add looks and cameras), web/gallery.html; the flat and the office floor are the files recorded agent runs left (`replay(…, keep)` in scripts/eval.py); all nine open in the editor
+- CI from main: jobs `names`, `pictures` (one for each building, cache by key of the scene), `web`, `publish`; other branches build the page without pictures
+- Tested in `scripts/viewer-check.mjs` (`gallery`): no missing picture, not wider than a phone, every link opens its model
+- Next step will use: an entry in gallery/gallery.json for a new building
+- Run: `python3 scripts/gallery.py pictures house && bash scripts/site.sh`
+- Decision: D-133 (pictures only in the Actions cache, keyed)
+- Open: `over` of the museum has a hard line of haze at the horizon (left out, 04b); the cache is dropped by GitHub after 7 days without a push, then all is rendered again
 
 ### phase-12/03c-playground — done (fc49bef)
 - What exists: `web/page.mjs` (text → `build --glb` → `check` in the worker, tabs Plan `draw`, Quantities `qto`, Brief `test`, downloads, links), `web/editor.mjs` (`editor(field, back, onchange)` → `set`, `mark`, `go`), `web/pack.mjs` (`zip`, `fold`/`unfold`); a click in 3D leads to the line in the text
@@ -71,15 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bash scripts/site.sh && node scripts/viewer-check.mjs`
 - Decision: D-130 (own WebGL2 code, fallback three.js)
 - Open: frame time on a graphics card and a real phone not measured
-
-### phase-12/03a-wasm — done (7851963)
-- What exists: `bimowl.wasm` = the CLI built for `wasm32-wasip1` (`--profile web`: 2.9 MB, 1.1 MB gzipped); `web/bimowl.mjs` (`load(bytes|response)` → `bimowl(args, files)` → `{ code, out, err, files }`); docs/WEB.md; `scripts/wasm-check.mjs` in check.sh (12 models, debug) and CI (all 15, web profile); `bimowl_core::math::Exact`
-- Result: 15 commands on 5 examples and 10 fixtures, exit code, output and every file byte-identical; in Chromium tower-30 `check` 0.9 s, `build --glb` 0.3 s
-- Found and fixed: sine and arctangent of the system differ in the last digit, so round buildings gave other files in wasm (and would on other systems); own functions now, the others forbidden by clippy
-- Next step will use: `bimowl(["build", m, "--glb", "a.glb"], files)` in a worker for the GLB, `["show", m, id, "--json"]` for a picked element
-- Run: `node scripts/wasm-check.mjs --time examples/tower-30`
-- Decision: D-128 (the CLI as WASI program, no binding), D-129 (same digits on every machine)
-- Open: every command parses the model again; macOS and Windows not tried, only their reason removed; products with `model "x.glb"` need the file given as bytes
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

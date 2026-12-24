@@ -126,7 +126,8 @@ def shows(ws, meta):
     return all(ok(*e) for e in meta.get("expect", []))
 
 
-def replay(task, run, tmp):
+def replay(task, run, tmp, keep=None):
+    """Scores one run; `keep`: a folder that gets the files as the agent left them."""
     meta, ws = workspace(task, tmp)
     started = clean(ws, meta["model"])
     lines = [json.loads(x) for x in run.read_text().splitlines() if x.strip()]
@@ -163,6 +164,8 @@ def replay(task, run, tmp):
     else:
         tokens, est = nbytes // 4, True
     agent = next((x.get("agent", "?") for x in lines if x.get("type") == "meta"), "?")
+    if keep:
+        shutil.copytree(ws, keep, dirs_exist_ok=True)
     shutil.rmtree(ws)
     # a recorded run that failed stays a failure; it only must not change unnoticed
     known = next((x for x in lines if x.get("type") == "outcome"), {"success": True})
