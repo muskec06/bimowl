@@ -2,6 +2,7 @@ name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -88,3 +89,24 @@ jobs:
           name: site-${{ github.sha }}
           path: target/site/
           retention-days: 14
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: target/site/
+          retention-days: 1
+  # the page for everybody (D-132): only from main, only when all is green, only once the owner
+  # has chosen "GitHub Actions" under Settings, Pages
+  publish:
+    needs: [check, ifc-validate, web]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.there.outputs.page_url }}
+    concurrency: pages
+    steps:
+      - id: there
+        uses: actions/deploy-pages@v5

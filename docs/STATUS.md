@@ -61,7 +61,7 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `target/site` as a folder for any static server; `#model=<example>` links from the gallery
 - Run: `bash scripts/site.sh && python3 -m http.server -d target/site`
 - Decision: D-131 (own editor, model in the link)
-- Open: asked the owner where to publish (GitHub Pages is free for this public repo; not switched on); no completion of words; only Chromium tried, not Safari or Firefox
+- Open: the owner chose GitHub Pages (D-132, CI job `publish`) and has switched it on; put the address in README; no completion of words; only Chromium tried, not Safari or Firefox
 
 ### phase-12/03b-viewer — done (13fe0ef)
 - What exists: `web/index.html` + `page.mjs` + `worker.mjs` (examples, own files or GLB, levels, cut, card of the picked element, address keeps it); `web/viewer.mjs` (`viewer(canvas, {onpick})` → `show(glb, keep)`, `level`, `cut`, `select`, `hit`, `from`, `fit`); `scripts/site.sh` → target/site; GLB levels carry `extras.elevation`

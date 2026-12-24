@@ -56,7 +56,8 @@ bash scripts/site.sh
 python3 -m http.server -d target/site
 ```
 
-`target/site` is a plain folder (2.9 MB) for any static server; CI keeps it as the artifact `site-<commit>`.
+`target/site` is a plain folder (2.9 MB) for any static server; CI keeps it as the artifact `site-<commit>`. The CI job `publish` puts it on
+GitHub Pages from main, once Pages is switched on for the repository with "GitHub Actions" as its source.
 `web/viewer.mjs` is the 3D part alone, without other packages: `viewer(canvas, { onpick })` gives `show(glb)`,
 `level(name, on)`, `cut(name)`, `select(id)`, `from(side)`, `fit()`. `show(glb, true)` keeps camera, cut and choice.
 
