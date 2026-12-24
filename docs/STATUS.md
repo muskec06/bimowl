@@ -49,14 +49,14 @@ Rules: CLAUDE.md → "Session routine".
 | [03c-playground](steps/phase-12/03c-playground.md) | done | fc49bef |
 | [04a-gallery-page](steps/phase-12/04a-gallery-page.md) | done | c242624 |
 | [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | done | 1967483 |
-| [05-docs-site](steps/phase-12/05-docs-site.md) | done | QQF |
+| [05-docs-site](steps/phase-12/05-docs-site.md) | done | 1a9ac9e |
 | [06-release](steps/phase-12/06-release.md) | pending | |
 | [07-packs](steps/phase-12/07-packs.md) | pending | |
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-12/05-docs-site — done (QQF)
+### phase-12/05-docs-site — done (1a9ac9e)
 - What exists: docs/TUTORIAL.md (a house in seven steps, run by crates/bimowl-cli/tests/docs.rs), docs/CODES.md (149 codes, compared with the source), scripts/docs.py + web/docs.html → target/site/docs (27 pages; each step of the tutorial opens in the editor)
 - Tested: every line of code of docs/LANGUAGE.md is read, every `bimowl <command>` in docs exists, every link and width of the pages in viewer-check (`docs`)
 - Next step will use: scripts/site.sh, .github/workflows/ci.yml, docs/FORMS.md

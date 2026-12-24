@@ -12,7 +12,7 @@ green. Every model and command in the first tutorial is run by a test. The two n
 | 03c-playground | fc49bef | write in the browser, see plans, quantities and brief; the model travels in a link |
 | 04a-gallery | c242624 | pictures, plan, numbers and text of every building, rendered in CI; agent runs with the failed ones |
 | 04b-gallery-examples | 1967483 | a block round a garden and a round tower, both with a brief |
-| 05-docs-site | QQF | first house in seven steps, the language by topic, all codes; each step opens in the editor |
+| 05-docs-site | 1a9ac9e | first house in seven steps, the language by topic, all codes; each step opens in the editor |
 
 ## Metrics
 | Metric | Value | Previous | Target |
