@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02k-interiors-eval
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/02b-mood-surroundings
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-23-phase-12-interim-3.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02h-styles](steps/phase-12/02h-styles.md) | done | a8f5b2d |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | done | 19e4754 |
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | done | 7bdf54d |
-| [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | pending | |
+| [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | done | QQK |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | pending | |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | pending | |
 | [03b-viewer](steps/phase-12/03b-viewer.md) | pending | |
@@ -54,6 +54,15 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/02k-interiors-eval — done (QQK)
+- What exists: topic `bimowl forms interiors`; MCP tool `furnish`; tasks evals/tasks/flat-interior and office-interior (start, brief, 27 and 25 expects, a reference each), 12 live runs; `furnish --write` says at which lines
+- Result: every agent ended clean and complete (one broke the naming rule), but only 3 of 12 within the limit (25, 30 calls); limits set before and not moved. Topic made clearer after two runs each: flat with sonnet 31, 32 → 13 calls; office 77, 29 → 36, no gain shown; haiku 19 to 90
+- Found and fixed: W0542 did not see what stands before a door on the side it does not open to; `furnish` with many sets ran for minutes (now at most 150 whole layouts per room), wrote the same name twice for `reception,waiting`, and put sets over the desks of `office`
+- Next step will use: `render --shot`, `mood` and looks as they are; the furnished models of the runs are on the list of 04
+- Run: `python3 scripts/eval.py flat-interior office-interior`
+- Decision: D-126 (a door needs its opening free on both sides)
+- Open: calls go to re-reading the file and to names of second groups (E0105); a curtain on a wall without a window is not told; sizes of own types are not scored; `--style` and `--finish` are no MCP arguments
 
 ### phase-12/02j-ai-finish — done (7bdf54d)
 - What exists: `render --shot x --finish fast|fine [--from x.png]` and `render --plan L00 --finish …`; new crate `bimowl-finish` (`finish`, `ready`, `model`, `marked`, `guard::changes`, finish.py: the one call); render `take`, `plan::take`, `plan::again`, `Things` (element and material at every point of a picture, render.py `things`)
@@ -68,13 +77,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl qto tests/fixtures/catalogue --by product`
 - Decision: D-124 (a catalogue is an imported file of `type piece` lines; only pictures show the maker's file)
 - Open: plans draw the plain symbol, not the outline of the file; a film kept half done does not notice a changed product file; a file cannot be recoloured by a style; tried with four CC0 files of Poly Haven, not with files of makers
-
-### phase-12/02h-styles — done (a8f5b2d)
-- What exists: `assets/styles.bimowl` (6 styles in the language); core `model/style.rs` (`styles`, `styled`, `Types::wear`, `stuff`, `wear_room`), `style <name>[: <word> <look>, …]` (E0143), `Variant.style` (`--style`); geom `Part.look`, `Item::shown` (every output asks it for the look of a part); layout `dress` (`furnish --dressed`)
-- Next step will use: `Types::piece` and `Item::shown`; a piece from a file has its own looks, so the style must leave it alone
-- Run: `bimowl render examples/house --shot living --style japandi --draft -o j.png`
-- Decision: D-123 (one line, the author wins, its floors and walls are real finishes)
-- Open: one style for the whole model, single rooms by `finish`; `--style` and `furnish` are not MCP arguments (02k); IFC shows pieces in the colour of their material; walls in GLB colour only
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

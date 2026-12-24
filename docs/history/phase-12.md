@@ -67,3 +67,10 @@
 - Decision: D-122 (dressing is only in stills; no new light words)
 - Fixed: a wall finish looked stained inside; the exposure of rooms was one fixed number per mood
 - Open: films keep the plain blocks; the ceiling edge (cove) is not made; the mirror and screens are not in the model; a camera corner may be full of furniture (W0511 tells); doors and desks are still plain
+
+### phase-12/02h-styles — done (a8f5b2d)
+- What exists: `assets/styles.bimowl` (6 styles in the language); core `model/style.rs` (`styles`, `styled`, `Types::wear`, `stuff`, `wear_room`), `style <name>[: <word> <look>, …]` (E0143), `Variant.style` (`--style`); geom `Part.look`, `Item::shown` (every output asks it for the look of a part); layout `dress` (`furnish --dressed`)
+- Next step will use: `Types::piece` and `Item::shown`; a piece from a file has its own looks, so the style must leave it alone
+- Run: `bimowl render examples/house --shot living --style japandi --draft -o j.png`
+- Decision: D-123 (one line, the author wins, its floors and walls are real finishes)
+- Open: one style for the whole model, single rooms by `finish`; `--style` and `furnish` are not MCP arguments (02k); IFC shows pieces in the colour of their material; walls in GLB colour only

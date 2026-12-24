@@ -14,6 +14,8 @@ use bimowl_lint::{Gap, Trial, overlap};
 const TALL: Mm = 1200.0;
 /// Free beside a toilet (mm): IRC R307.1 wants 15 in from its middle.
 const BESIDE: Mm = 190.0;
+/// Whole layouts looked at for one room; one set needs up to about 130, two or three some more.
+const LOOKS: u32 = 150;
 /// Good places tried for one group before the next, by its turn.
 const TRIES: [usize; 4] = [10, 5, 3, 2];
 
@@ -29,6 +31,8 @@ pub struct Room {
     gaps: Vec<Gap>,
     /// Types of the sets that the model has not declared.
     own: Vec<(String, PieceType)>,
+    /// Full looks at a room that are still allowed.
+    looks: u32,
 }
 
 /// One way to furnish a part of a room, with what speaks against it; smaller is better.
@@ -98,6 +102,7 @@ impl Room {
             trial,
             ring,
             own: Vec::new(),
+            looks: LOOKS,
         }
     }
 
@@ -292,11 +297,12 @@ impl Room {
         out
     }
 
-    /// Places every group if it can, else the most of them, big ones first.
-    pub fn solve(&mut self, groups: &[Group]) -> (Vec<Line>, Vec<String>) {
+    /// Places every group beside what is `done` if it can, else the most of them, big ones first.
+    /// The lines are those of both.
+    pub fn solve(&mut self, done: &[Line], groups: &[Group]) -> (Vec<Line>, Vec<String>) {
         let mut best = Best {
             worth: -1.0,
-            lines: Vec::new(),
+            lines: done.to_vec(),
             left: Vec::new(),
         };
         let whole = groups.iter().map(|g| g.weight).sum();
@@ -304,7 +310,7 @@ impl Room {
             groups,
             whole,
             0,
-            &mut Vec::new(),
+            &mut done.to_vec(),
             &mut Vec::new(),
             0.0,
             &mut best,
@@ -355,6 +361,11 @@ impl Room {
                 }
                 let mut all: Vec<&Line> = lines.iter().collect();
                 all.push(&t.line);
+                // many sets in one small room have more orders than one can wait for
+                if self.looks == 0 {
+                    return;
+                }
+                self.looks -= 1;
                 if self.put(&all).is_none() || !self.trial.sound(true) {
                     continue;
                 }

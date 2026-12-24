@@ -1,0 +1,43 @@
+# A flat of 100 m2: walls, doors, windows and rooms, nothing in it yet.
+building "Flat 12"
+grid x A B C D at 0 3900 6300 11400
+grid y 1 2 3 4 at 0 4200 5700 9300
+level L00 at 0 use flat
+level RF at 3000 use roof
+type wall W25 thickness 250 material masonry
+type wall W10 thickness 100 material gypsum
+type slab S32 thickness 320 material concrete
+type door D90 size 900x2100
+type door D80 size 800x2100
+type window F20 size 2000x1500 sill 900
+type window F12 size 1200x1500 sill 900
+type window F60 size 600x600 sill 1500
+template flat
+  slab S32 within A/1 .. D/4
+  wall W25 along 1, 4 from A to D
+  wall W25 along A, D from 1 to 4
+  wall W10 along B from 1 to 2
+  wall W10 along B from 3 to 4
+  wall W10 along C from 1 to 4
+  wall W10 along 2 from A to C
+  wall W10 along 3 from A to C
+  space bedroom within A/1 .. B/2 as master
+  space bath within B/1 .. C/2 as bath
+  space hall within A/2 .. C/3 as hall
+  space child within A/3 .. B/4 as child
+  space kitchen within B/3 .. C/4 as kitchen
+  space living within C/1 .. D/4 as living
+  door D90 on A between 2 and 3 as entry
+  door D90 between hall and living as to-living
+  door D90 between hall and master at 2700 as to-master
+  door D80 between hall and bath at 1100 as to-bath
+  door D90 between hall and child at 2700 as to-child
+  door D90 between hall and kitchen at 300 as to-kitchen
+  window F20 on 1 between A and B
+  window F60 on 1 between B and C
+  window F20 on 4 between A and B
+  window F12 on 4 between B and C
+  window F20 on D between 1 and 2
+  window F20 on D between 3 and 4
+template roof
+  slab S32 within A/1 .. D/4

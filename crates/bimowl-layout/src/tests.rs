@@ -110,6 +110,35 @@ fn a_set_is_for_so_many() {
     assert!(l.lines.is_empty() || !l.left.is_empty(), "{}", l.summary());
 }
 
+/// Sets that share a thing have it once, and many sets for one small room still come to an end.
+#[test]
+fn sets_that_overlap() {
+    let once = |sets: &[&'static str], n| {
+        let (l, _) = make(7000, 3200, sets, n);
+        let (_, _, bad) = load(&text(
+            7000,
+            3200,
+            &[l.declarations(), l.text("room")].concat(),
+        ));
+        assert!(bad.is_empty(), "{sets:?}: {bad:?}");
+        l.summary()
+    };
+    assert_eq!(
+        once(&["reception", "waiting"], None).matches("rug").count(),
+        1
+    );
+    assert_eq!(
+        once(&["kitchen", "dining"], Some(4))
+            .matches("table")
+            .count(),
+        1
+    );
+    once(
+        &["office", "meeting", "reception", "kitchen", "waiting"],
+        Some(8),
+    );
+}
+
 /// Curtains, lamps and the like come on top of what stands, and nothing is in the way of them.
 #[test]
 fn a_dressed_room_is_still_sound() {

@@ -124,7 +124,7 @@ clear above it: give it a void and keep beams away), `parking along 2 from B to 
 A column may start on a beam where a floor is set back: give that beam a deeper type, on the level
 the column stands on.
 Other topics, each printed with its forms by `forms <topic>`: `services` (shafts, what rooms need, ducts,
-pipes, trays, clear heights), `furniture`, `site` (plot, street, neighbours, trees, sun, `shot` cameras). Read one
+pipes, trays, clear heights), `interiors` (furnish rooms, styles), `furniture`, `site` (plot, street, neighbours, trees, sun, `shot` cameras). Read one
 before you write any of it.
 
 ## Brief and price book

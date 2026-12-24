@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Flat 12, interior"
+prices "sample.prices"
+require elements space = 6
+require elements door = 6
+require elements window = 6
+require elements wall = 9
+require elements piece >= 34

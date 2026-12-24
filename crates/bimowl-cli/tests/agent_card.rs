@@ -40,7 +40,7 @@ fn forms_are_clean_models() {
         assert!(text.len() / 4 <= 1100, "{t}: ~{} tokens", text.len() / 4);
         clean(t, &block(&text));
     }
-    assert!(forms(&["roofs"]).contains("hint: topics: services, furniture, site"));
+    assert!(forms(&["roofs"]).contains("hint: topics: services, furniture, interiors, site"));
 }
 
 fn clean(name: &str, model: &str) {

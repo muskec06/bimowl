@@ -151,11 +151,11 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "forms",
         about: "Statement forms of one topic, as a model that resolves: services (shafts, ducts, pipes, \
-                trays), furniture or site (plot, trees, sun, cameras). Read it before writing any of it.",
+                trays), interiors (furnishing, styles), furniture or site (plot, trees, sun, cameras). Read it before writing any of it.",
         args: &[Arg {
             name: "topic",
             kind: "string",
-            about: "services, furniture or site",
+            about: "services, interiors, furniture or site",
             required: true,
             flag: None,
             path: false,
@@ -315,6 +315,36 @@ const TOOLS: &[Tool] = &[
                 path: false,
             },
             opt("check", "--check", "Model to check after the edit", true),
+        ],
+    },
+    Tool {
+        name: "furnish",
+        about: "A first layout for one room that passes the checks: `furnish` lines to change afterwards; \
+                says what does not fit. With write they go into the model and check runs.",
+        args: &[
+            model(),
+            Arg {
+                name: "room",
+                kind: "string",
+                about: "Name or use of a room that has no furniture yet, e.g. living",
+                required: true,
+                flag: None,
+                path: false,
+            },
+            opt("for", "--for", "People, or desks of an office", false),
+            opt(
+                "as",
+                "--as",
+                "Sets, e.g. living,dining (default: by the use of the room): living, dining, kitchen, \
+                 bedroom, child, study, bath, wc, office, meeting, waiting, reception",
+                false,
+            ),
+            switch(
+                "dressed",
+                "--dressed",
+                "Also a panel, curtains, lamps, a plant and a picture",
+            ),
+            switch("write", "--write", "Write the lines into the model"),
         ],
     },
     Tool {

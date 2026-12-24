@@ -263,7 +263,7 @@ such a piece is counted, but not drawn or exported.
 | Code | When | Default, and where it is from |
 | --- | --- | --- |
 | W0541 | a piece stands in a wall, a column, a stair or another piece, or reaches out of its room | pieces may touch; rugs, art, panels, curtains and pendants take no floor, but a panel or art may not cover a door or window |
-| W0542 | a door leaf opens against a piece or a column | the leaf as the plan draws it |
+| W0542 | a door leaf opens against a piece or a column, or one stands right before the door | the leaf as the plan draws it; 300 deep on both sides, 800 wide or the door less 100, beside a column 600 (bimowl's own guess) |
 | W0543 | the way through a room, between its doors and to its pieces and windows, is too narrow | corridors 900 (NKBA kitchen guidelines: walkway 36 in), else 600 (bimowl's own guess) |
 | W0544 | too little free before a piece, or behind a chair that stands at a table or desk | kitchen 900 (the same 36 in); toilet, basin, bath, shower 530 (IRC R307.1: 21 in before a toilet or lavatory); wardrobe 500 (own guess); chair 240 (NKBA: 32 in from the table edge) |
 
@@ -293,7 +293,8 @@ so all its levels have the same furniture, and a level where that does not do is
 
 A place is taken only if W0541 to W0544 have nothing against it, no tall piece stands before a window and
 190 mm are free on both sides of a toilet. A set gets smaller, or leaves pieces out, before it is squeezed
-in, and the command says so (`no room: 3 of 24 desks left out`). The same room always gets the same layout.
+in, and the command says so (`no room: 3 of 24 desks left out`). Sets that share a thing, such as
+the seats of `reception,waiting`, have it once. The same room always gets the same layout.
 Rooms that have furniture are left alone, and what stands in the next room beyond an open side is not seen.
 
 `--dressed` adds what makes a room look lived in, if the checks have nothing against it: a panel behind

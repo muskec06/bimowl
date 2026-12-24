@@ -768,6 +768,12 @@ fn rooms_can_be_used() {
             "W0542 L0/door/entry opens against L0/piece/living.wardrobe",
             "furnish living: wardrobe on west from north 300",
         ),
+        // right before a door, on the side it does not open to
+        (
+            "furnish bath: shelf on west from south 800",
+            "W0542 L0/piece/bath.shelf stands in the way of L0/door/inner",
+            "furnish bath: basin on south from east 300",
+        ),
         // the way to the other door
         (
             "furnish living: bed on south from west 1900 gap 200 as a, bed on north from west 1900 as b",

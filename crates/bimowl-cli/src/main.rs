@@ -89,7 +89,7 @@ Commands:
                      Which shaft each room is on for what it `needs`, rooms that reach
                      none, wet rooms that do not lie over each other. No sizing. Its
                      warnings are also in `check`. --json lists every room.
-  forms [<topic>]    Statement forms of one topic (services, furniture, site), as a model.
+  forms [<topic>]    Statement forms of one topic (services, furniture, interiors, site), as a model.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
           [--brief brief.req] [--json]
                      One column per variant: the model as it is, then its `option`

@@ -68,8 +68,24 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], n: u32, out: &mut Layout) {
             _ => {}
         }
     }
-    let (lines, left) = r.solve(&groups);
-    out.lines.extend(lines);
+    // two sets with the same thing in it, such as seats of a reception and of a waiting room,
+    // share it: a name is there once in a room
+    let names = |l: &Line| -> Vec<String> {
+        let each = l.iter().map(|x| x.name.as_ref().unwrap_or(&x.piece));
+        each.map(|n| n.text.clone()).collect()
+    };
+    let mut taken: Vec<String> = out.lines.iter().flat_map(names).collect();
+    groups.retain(|g| {
+        let first = g.forms.iter().flat_map(|f| &f.places).next();
+        let new = first.map(names).unwrap_or_default();
+        let ok = !new.iter().any(|n| taken.contains(n));
+        if ok {
+            taken.extend(new);
+        }
+        ok
+    });
+    let (lines, left) = r.solve(&out.lines, &groups);
+    out.lines = lines;
     out.left.extend(left);
 }
 

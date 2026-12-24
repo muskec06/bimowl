@@ -3,7 +3,7 @@
 //! Whether a room can be used as it is built and furnished.
 //!
 //! - W0541 a piece stands in a wall, a column, a stair or another piece, or reaches out of its room
-//! - W0542 a door leaf opens against a piece or a column
+//! - W0542 a door leaf opens against a piece or a column, or one stands before the door
 //! - W0543 a way through a room narrower than one walks: to a door, a piece or a window
 //! - W0544 too little room in front of a piece to use it, or behind a chair to pull it out
 //!
@@ -29,6 +29,11 @@ use std::collections::{BTreeMap, VecDeque};
 /// guidelines; elsewhere what one person needs, bimowl's own guess.
 const CORRIDOR: Mm = 900.0;
 const WALK: Mm = 600.0;
+/// Free before a door (mm), to step through it; what stands further off is for the ways (W0543).
+const STEP: Mm = 300.0;
+/// Free part of a door between pieces (mm), of a narrower door nearly all; beside a column, which
+/// nobody moves, `WALK` does.
+const PASS: Mm = 800.0;
 /// Less than this is no way at all (mm).
 const SLIT: Mm = 100.0;
 /// Raster (mm), wider in a room with more than `CELLS` of them.
@@ -75,6 +80,23 @@ struct Stands {
     shape: &'static str,
     frame: Frame,
     ring: Vec<Point2>,
+}
+
+impl Hole {
+    /// Half its width.
+    fn wide(&self) -> Mm {
+        let c = Point2::new(-self.across.y, self.across.x);
+        let u = |q: &Point2| ((q.x - self.middle.x) * c.x + (q.y - self.middle.y) * c.y).abs();
+        self.ring.iter().map(u).fold(0.0, Mm::max)
+    }
+
+    /// What is just before it on both sides, `out` deep, between two places along it.
+    fn strip(&self, out: Mm, (from, to): (Mm, Mm)) -> Vec<Point2> {
+        let c = Point2::new(-self.across.y, self.across.x);
+        let at = |u: Mm, v: Mm| go(go(self.middle, c, u), self.across, v);
+        let out = self.half + out;
+        vec![at(from, -out), at(to, -out), at(to, out), at(from, out)]
+    }
 }
 
 fn ring(s: &Prism) -> Vec<Point2> {
@@ -346,25 +368,11 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
         }
         if matches!(x.shape, "panel" | "art") {
             // what is fixed to a wall must leave its doors and windows free
-            let strip = |h: &Hole| {
-                let c = Point2::new(-h.across.y, h.across.x);
-                let half = h
-                    .ring
-                    .iter()
-                    .map(|q| ((q.x - h.middle.x) * c.x + (q.y - h.middle.y) * c.y).abs());
-                let half = half.fold(0.0, Mm::max);
-                let at = |u: Mm, v: Mm| go(go(h.middle, c, u), h.across, v);
-                let out = h.half + 60.0;
-                vec![
-                    at(-half, -out),
-                    at(half, -out),
-                    at(half, out),
-                    at(-half, out),
-                ]
-            };
             let behind = |h: &&Hole| {
                 let s = &g.items[h.of].solids[0];
-                s.z0 < body.z1 - SKIN && s.z1 > body.z0 + SKIN && overlap(&x.ring, &strip(h))
+                s.z0 < body.z1 - SKIN
+                    && s.z1 > body.z0 + SKIN
+                    && overlap(&x.ring, &h.strip(60.0, (-h.wide(), h.wide())))
             };
             if let Some(h) = on.holes.iter().find(behind) {
                 let msg = format!("{} covers {}", id(x.at), id(h.of));
@@ -406,37 +414,55 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
     wrong
 }
 
-/// W0542: doors that hit something.
+/// W0542: doors that hit something, or that one cannot walk through.
 fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
     for h in &on.holes {
         let ElementData::Door(door) = &p.elements[h.of].data else {
             continue;
         };
+        let columns = on
+            .built
+            .iter()
+            .filter(|b| p.elements[b.of].kind() == Kind::Column);
+        let columns = columns.map(|b| (b.of, &b.ring));
+        let pieces = on.pieces.iter().filter(|x| !flat(x.shape));
+        let all: Vec<_> = columns.chain(pieces.map(|x| (x.at, &x.ring))).collect();
+        let hit = |r: &[Point2], columns: bool| {
+            let me = extent(r);
+            let column = |of: usize| p.elements[of].kind() == Kind::Column;
+            let mut all = all.iter().filter(|b| columns || !column(b.0));
+            all.find(|(_, b)| near(&me, &extent(b)) && overlap(r, b))
+                .map(|b| b.0)
+        };
         let leaf = leaves(&p.types, door, &g.items[h.of]);
-        for l in leaf {
-            let sweep = l.sweep(20.0);
-            let me = extent(&sweep);
-            let columns = on
-                .built
-                .iter()
-                .filter(|b| p.elements[b.of].kind() == Kind::Column);
-            let columns = columns.map(|b| (b.of, &b.ring));
-            let pieces = on.pieces.iter().filter(|x| !flat(x.shape));
-            let mut all = columns.chain(pieces.map(|x| (x.at, &x.ring)));
-            let hit = all.find(|(_, r)| near(&me, &extent(r)) && overlap(&sweep, r));
-            if let Some((of, _)) = hit {
-                let id = |i: usize| p.elements[i].id();
-                let msg = format!("{} opens against {}", id(h.of), id(of));
-                let hint = "move the door (`at <mm>`) or what stands in its way";
-                // the piece is what one moves, if it is one
-                let at = match p.elements[of].kind() {
-                    Kind::Piece => of,
-                    _ => h.of,
-                };
-                warn(at, "W0542", msg, hint);
-                break;
-            }
-        }
+        let swing = leaf.iter().find_map(|l| hit(&l.sweep(20.0), true));
+        // what leaves no part of it free that is wide enough
+        let blocked = |pass: Mm, columns: bool| {
+            let w = h.wide();
+            let need = pass.min(2.0 * w - SLIT);
+            let n = ((2.0 * w - need) / CELL).ceil() as usize;
+            let from = |k: usize| -w + (2.0 * w - need) * k as f64 / n as f64;
+            let part = |k: usize| h.strip(STEP, (from(k), from(k) + need));
+            (0..=n)
+                .map(|k| hit(&part(k), columns))
+                .reduce(Option::and)
+                .flatten()
+        };
+        let id = |i: usize| p.elements[i].id();
+        let (of, msg) = if let Some(of) = swing {
+            (of, format!("{} opens against {}", id(h.of), id(of)))
+        } else if let Some(of) = blocked(PASS, false).or_else(|| blocked(WALK - CELL / 2.0, true)) {
+            (of, format!("{} stands in the way of {}", id(of), id(h.of)))
+        } else {
+            continue;
+        };
+        let hint = "move the door (`at <mm>`) or what stands in its way";
+        // the piece is what one moves, if it is one
+        let at = match p.elements[of].kind() {
+            Kind::Piece => of,
+            _ => h.of,
+        };
+        warn(at, "W0542", msg, hint);
     }
 }
 

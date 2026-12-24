@@ -132,7 +132,21 @@ pub fn run(ask: &Ask) -> ExitCode {
             return ExitCode::from(1);
         }
         let n: usize = at.values().map(Vec::len).sum();
-        println!("furnish: wrote {n} lines into {file}");
+        // where they are now, so that nobody has to read the file for it
+        let mut before = 0;
+        let mut places = Vec::new();
+        for (after, new) in at {
+            let first = after + before + 1;
+            places.push(match new.len() {
+                1 => format!("{first}"),
+                k => format!("{first}-{}", first + k - 1),
+            });
+            before += new.len();
+        }
+        println!(
+            "furnish: wrote {n} lines into {file}, at {}",
+            places.join(", ")
+        );
     }
     crate::check(ask.path, true)
 }

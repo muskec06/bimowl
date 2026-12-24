@@ -93,6 +93,58 @@ template roof
   slab S20 within A/1 .. B/3
 ```
 
+## interiors
+From empty rooms to a furnished, dressed model. Best way: a style and finishes first, then let `furnish` place a first
+layout room by room, then change its lines (forms: `forms furniture`).
+```
+bimowl furnish <model> living --for 6 --as living,dining --dressed --write
+```
+finds places that pass the checks, writes the lines into the template of the room, runs `check` and says what did
+not fit. Without room names it does every empty room that has a set. `--as`: living, dining, kitchen, bedroom, child, study,
+bath, wc, office, meeting, waiting, reception; `--for`: people, or desks; `--dressed`: panel, curtains, lamps, plants,
+pictures. Written rooms are left alone: take their lines out to try again. Several rooms, one call: `furnish <model>
+master bath wc --dressed --write`; it prints the lines and where they are, so there is no need to read the file again.
+Order in a line: `<piece> on <side> [from <end> <mm>] [gap <mm>] [as <name>]`; `x4` only `around` a table or `beside` a piece
+(two by a wall: two pieces); `beside <piece> <side of the room>` where that piece has a side to it. A second group of the same
+piece in a room needs a name: `chair x4 around table-2 as seat-2`, `plant … as plant-2`. Leave the way to every door free,
+on both sides, and doors their swing. `--as` and `--for` hold for every room of the call. A reception counter is a desk:
+`type piece COUNTER shape desk size 1800x800 height 1100`; its chair stands `before` it, where one works.
+```bimowl
+building "Rooms"
+style warm-minimal                          # looks of floors, walls, doors and furniture, once per model
+grid x A B C at 0 5200 9000
+grid y 1 2 at 0 4600
+level L00 at 0 use flat
+level RF at 3000 use roof
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+type window F20 size 2000x1500 sill 900
+look moss-carpet colour "6f7a5c" rough 1
+finish study floor moss-carpet ceiling board drop 200   # by use, wins over the style
+type piece SOFA24 shape sofa size 2400x950              # a size of your own
+type piece BENCH shape desk size 1800x700 height 740
+shot evening in L00/space/living look nw mood dusk      # from the opposite corner; `check` tells if a piece hides it
+shot work in L00/space/study look ne
+template flat
+  slab S20 within A/1 .. C/2
+  wall W20 along 1, 2 from A to C
+  wall W20 along A, B, C from 1 to 2
+  door D90 on 1 between A and B at 3900
+  door D90 on B between 1 and 2 at 300
+  window F20 on A between 1 and 2
+  window F20 on C between 1 and 2
+  space living within A/1 .. B/2 as living
+  space study within B/1 .. C/2 as study
+  furnish living: SOFA24 on north as sofa, rug before sofa gap 100, coffee-table before sofa, armchair x2 beside coffee-table
+  furnish living: curtain along west, art over sofa, floor-lamp beside sofa east
+  furnish study: BENCH on east from north 300 as bench, chair before bench, shelf on north from west 200
+  furnish study: curtain along east
+template roof
+  slab S20 within A/1 .. C/2
+```
+`qto --by layer` lists the finishes of each use, `draw --level L00 --colour --by finish` the coloured plan.
+
 ## site
 The plot, what stands around it, the sun and pictures.
 ```bimowl
