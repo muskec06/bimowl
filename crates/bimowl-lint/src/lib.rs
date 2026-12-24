@@ -588,7 +588,10 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     // W0522, W0523: parking rows
-    let narrow = p.rules.iter().find(|r| r.kind == Kind::Parking);
+    let narrow = p
+        .rules
+        .iter()
+        .find(|r| r.kind == Kind::Parking && r.measure == "aisle");
     let narrow = narrow.and_then(|r| r.min).unwrap_or(AISLE);
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Parking(x) = &e.data else {
@@ -600,8 +603,11 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 e.id(),
                 x.aisle_width
             );
-            let hint = "cars turn into the bays from it: leave the width out for 6000, or set your own limit: rule parking aisle min …";
-            warn(i, "W0522", msg, hint);
+            let hint = format!(
+                "cars turn into the bays from it: leave the width out for 6000, or set your own limit: rule parking aisle min …{}",
+                p.by("parking aisle", "")
+            );
+            warn(i, "W0522", msg, &hint);
         }
         if g.items[i].solids.is_empty() {
             warn(
@@ -658,8 +664,9 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             let msg = format!("ramp {} climbs {slope:.1} %, {word} {limit}", it.id);
             let long = (r.zb - r.za) / limit.max(1e-9) * 100.0;
             let hint = format!(
-                "{} m long in plan is {limit} %; or set your own limit: rule ramp slope {word} …",
-                (long / 100.0).ceil() / 10.0
+                "{} m long in plan is {limit} %; or set your own limit: rule ramp slope {word} …{}",
+                (long / 100.0).ceil() / 10.0,
+                p.by("ramp slope", "")
             );
             warn(i, "W0520", msg, &hint);
         }
@@ -675,7 +682,10 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     "add `void within …` over the ramp on {}, as far as the height is needed",
                     over.id.level()
                 ),
-                _ => "move the ramp or the beam; or set: rule ramp headroom min …".to_string(),
+                _ => format!(
+                    "move the ramp or the beam; or set: rule ramp headroom min …{}",
+                    p.by("ramp headroom", "")
+                ),
             };
             warn(i, "W0521", msg, &hint);
         }
@@ -835,6 +845,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     fit::fit(p, g, &mut warn);
     access::access(p, g, &mut warn);
     usable::usable(p, g, &mut warn);
+    limits::limits(p, g, &mut warn);
     // W0507: outside the grid
     let ext = |v: &[bimowl_core::model::Axis]| {
         v.iter().fold((f64::MAX, f64::MIN), |(a, b), x| {
@@ -919,6 +930,7 @@ fn middle(s: &Prism) -> Option<Point2> {
 
 mod access;
 mod fit;
+mod limits;
 mod usable;
 
 pub mod clash;

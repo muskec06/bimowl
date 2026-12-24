@@ -23,7 +23,7 @@ OUT = ROOT / "target/site/docs"
 PAGES = [
     ("Start", [("TUTORIAL.md", "Your first house")]),
     ("Language", None),
-    ("Around a model", [("CODES.md", "All codes"), ("BRIEF.md", "Briefs"), ("PRICEBOOK.md", "Price books"),
+    ("Around a model", [("CODES.md", "All codes"), ("BRIEF.md", "Briefs"), ("PRICEBOOK.md", "Price books"), ("RULES.md", "Rules of a country"),
                         ("AGENT-PROMPT.md", "For an agent"), ("FORMS.md", "Whole small models")]),
     ("Other programs", [("AUTOCAD.md", "AutoCAD"), ("REVIT.md", "Revit"), ("RENDERERS.md", "Renderers"),
                         ("FINISH.md", "Image models"), ("WEB.md", "Web page")]),

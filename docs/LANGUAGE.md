@@ -545,6 +545,23 @@ Meaning of the clauses:
   count bays: as many as fit stand between the columns, walls, ramps, stairs, voids and rows
   written before; `bimowl qto` and the plan say how many. The sizes are bimowl's own defaults.
 
+## Rules
+```
+rules tr                                        # the limits of a country: `bimowl rules tr` prints them
+rule room area min 12 for one living            # m2 net of walls; `one`: a home needs one like that
+rule room width min 3000 for living, dining     # narrow side, mm net
+rule door width min 900 [for D90]               # in the clear; also height
+rule stair width min 1200                       # also riser max, tread min, step min … max … (two risers and a tread)
+rule railing height min 1100 [for R11]
+rule ramp width min 2750                        # also slope, headroom
+rule parking width min 2400                     # also depth, aisle
+rule room height min 2600 for office by "our standard, 2.1"   # `by` on any rule: comes back in the hint
+```
+W0547 names what misses its rules, once for each element, once for a type of door or railing (doors of shafts for pipes do not
+count). Without a line nothing is said: bimowl has no such limits of its own. A line of the model wins over the same line of the
+pack; E0144 no such pack. The home of a room is what stands before the last dot of its name (`flat-1.living`), else its level.
+What a pack covers, and that it proves no compliance: docs/RULES.md. The other rules: Services, Furniture, Diagnostics.
+
 ## Diagnostics
 Every error is `file:line:col severity CODE message`, often with a `hint:` line. Syntax codes
 are `E00xx` (`W00xx` warnings); name and placement errors are `E01xx`. Fix the first error of a

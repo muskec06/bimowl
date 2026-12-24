@@ -90,6 +90,7 @@ Commands:
                      Which shaft each room is on for what it `needs`, rooms that reach
                      none, wet rooms that do not lie over each other. No sizing. Its
                      warnings are also in `check`. --json lists every room.
+  rules [<pack>]     The limits of a country that `rules tr` in a model takes, with their articles.
   forms [<topic>]    Statement forms of one topic (services, furniture, interiors, site), as a model.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
           [--brief brief.req] [--json]
@@ -435,6 +436,7 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("rules") => rules(args.iter().skip(1).find(|a| !a.starts_with('-'))),
         Some("forms") => forms(args.iter().skip(1).find(|a| !a.starts_with('-'))),
         Some("services") => match positional(&args) {
             Some(path) => services(path, args.iter().any(|a| a == "--json")),
@@ -2259,6 +2261,27 @@ fn topics() -> Vec<(&'static str, &'static str)> {
 }
 
 /// Statement forms of one topic.
+/// The packs of limits, or one as it is written.
+fn rules(name: Option<&String>) -> ExitCode {
+    let packs = bimowl_core::model::PACKS;
+    let known: Vec<&str> = packs.iter().map(|p| p.name).collect();
+    let known = known.join(", ");
+    let Some(name) = name else {
+        println!("packs: {known}\n  hint: bimowl rules tr");
+        return ExitCode::SUCCESS;
+    };
+    match packs.iter().find(|p| p.name == name) {
+        Some(p) => {
+            println!("{}", p.text.trim_end());
+            ExitCode::SUCCESS
+        }
+        None => {
+            println!("bimowl rules: no pack \"{name}\"\n  hint: packs: {known}");
+            ExitCode::from(1)
+        }
+    }
+}
+
 fn forms(topic: Option<&String>) -> ExitCode {
     let all = topics();
     let known: Vec<&str> = all.iter().map(|t| t.0).collect();

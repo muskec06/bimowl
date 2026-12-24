@@ -409,6 +409,8 @@ impl<'a> Ctx<'a> {
                 | StmtKind::WetOver { .. }
                 | StmtKind::Load { .. }
                 | StmtKind::Rule { .. }
+                | StmtKind::By { .. }
+                | StmtKind::Rules(_)
                 | StmtKind::Option { .. }
                 | StmtKind::Shot { .. }
                 | StmtKind::Path { .. }
@@ -1089,7 +1091,9 @@ impl<'a> Ctx<'a> {
         self.check_loads(stmts, &elements, &loads);
         let sections = self.sections(stmts);
         let (shots, tours) = self.shots(stmts, &elements);
-        let services = self.services(stmts, &elements);
+        let (limits, by) = self.limits(stmts, &elements);
+        let services = self.services(&limits, &elements);
+        let rules = self.rules(&limits, &elements);
         let (language, labels) = self.words(stmts, &elements);
         Project {
             name: self.name.clone().unwrap_or_default(),
@@ -1104,14 +1108,112 @@ impl<'a> Ctx<'a> {
             shots,
             tours,
             loads,
-            rules: self.rules(stmts),
+            rules,
+            by,
             shafts,
             services,
         }
     }
 
+    /// `needs` and `rule` lines with those of the packs behind them, and where rules come from. A line
+    /// of a pack goes where the model has one for the same measure and use, and says nothing about
+    /// uses the model does not have.
+    fn limits(
+        &mut self,
+        stmts: &[FileStmt],
+        elements: &[Element],
+    ) -> (Vec<FileStmt>, Vec<crate::model::Origin>) {
+        /// The measure in words, and what it is for.
+        fn says(k: &mut StmtKind) -> Option<(String, &mut Vec<Name>)> {
+            Some(match k {
+                StmtKind::Rule {
+                    kind,
+                    measure,
+                    types,
+                    ..
+                } => match kind {
+                    Kind::Space => (format!("room {measure}"), types),
+                    k => (format!("{k} {measure}"), types),
+                },
+                StmtKind::RoomHeight { uses, .. } => ("room height".into(), uses),
+                StmtKind::RoomPassage { uses, .. } => ("room passage".into(), uses),
+                StmtKind::RoomShaft { media, .. } => ("room shaft".into(), media),
+                StmtKind::WetOver { uses } => ("wet over".into(), uses),
+                _ => return None,
+            })
+        }
+        let (mut out, mut by, mut own) = (Vec::new(), Vec::new(), Vec::new());
+        let words = |v: &[Name]| -> Vec<String> { v.iter().map(|n| n.text.clone()).collect() };
+        let mut packs: Vec<(&FileStmt, &Name)> = Vec::new();
+        for s in stmts {
+            let (mut kind, from) = match &s.kind {
+                StmtKind::By { rule, by } => ((**rule).clone(), Some(by)),
+                StmtKind::Rules(n) => {
+                    packs.push((s, n));
+                    continue;
+                }
+                k => (k.clone(), None),
+            };
+            if let Some((measure, uses)) = says(&mut kind) {
+                own.push((measure.clone(), words(uses)));
+                if let Some(from) = from {
+                    by.push((measure, words(uses), from.clone()));
+                }
+            } else if !matches!(kind, StmtKind::Needs { .. }) {
+                continue;
+            }
+            let (file, span) = (s.file, s.span);
+            out.push(FileStmt { file, span, kind });
+        }
+        let used = |u: &str| {
+            let is = |e: &Element| matches!(&e.data, ElementData::Space(s) if s.usage == u);
+            elements.iter().any(is)
+        };
+        for (i, (s, name)) in packs.iter().enumerate() {
+            let (file, span) = (s.file, name.span);
+            let Some(pack) = crate::model::PACKS.iter().find(|p| p.name == name.text) else {
+                let names: Vec<&str> = crate::model::PACKS.iter().map(|p| p.name).collect();
+                let hint = format!(
+                    "packs: {}; or write `rule` lines of your own",
+                    names.join(", ")
+                );
+                let msg = format!("no rules \"{name}\"");
+                self.error(Loc { file, span }, "E0144", msg, Some(hint));
+                continue;
+            };
+            if i > 0 {
+                let hint = "a model has one pack; `rule` lines of its own go before it";
+                self.error(
+                    Loc { file, span },
+                    "E0102",
+                    "second `rules` line",
+                    Some(hint.into()),
+                );
+                continue;
+            }
+            for k in pack.rules() {
+                let StmtKind::By { rule, by: from } = k else {
+                    continue;
+                };
+                let mut kind = (**rule).clone();
+                let Some((measure, uses)) = says(&mut kind) else {
+                    continue;
+                };
+                let same = || own.iter().filter(|o| o.0 == measure);
+                let all = uses.is_empty();
+                uses.retain(|u| used(&u.text) && !same().any(|o| o.1.contains(&u.text)));
+                if uses.is_empty() && (!all || same().any(|o| o.1.is_empty())) {
+                    continue;
+                }
+                by.push((measure, words(uses), format!("{from}, rules {name}")));
+                out.push(FileStmt { file, span, kind });
+            }
+        }
+        (out, by)
+    }
+
     /// `rule` lines: their types must exist, and no two may speak about the same type.
-    fn rules(&mut self, stmts: &[FileStmt]) -> Vec<Rule> {
+    fn rules(&mut self, stmts: &[FileStmt], elements: &[Element]) -> Vec<Rule> {
         let mut out: Vec<Rule> = Vec::new();
         for s in stmts {
             let StmtKind::Rule {
@@ -1120,6 +1222,7 @@ impl<'a> Ctx<'a> {
                 max,
                 min,
                 types,
+                one,
             } = &s.kind
             else {
                 continue;
@@ -1133,7 +1236,28 @@ impl<'a> Ctx<'a> {
                     let usual = crate::model::PIECES.iter().map(|x| x.0.to_string());
                     t.pieces.keys().cloned().chain(usual).collect()
                 }
+                Kind::Door => t.door.keys().cloned().collect(),
+                Kind::Railing => t.railing.keys().cloned().collect(),
+                Kind::Space => {
+                    let usage = |e: &Element| match &e.data {
+                        ElementData::Space(s) => Some(s.usage.clone()),
+                        _ => None,
+                    };
+                    let all: BTreeSet<String> = elements.iter().filter_map(usage).collect();
+                    all.into_iter().collect()
+                }
                 _ => t.column.keys().cloned().collect(),
+            };
+            if *kind == Kind::Space {
+                for n in types.iter().filter(|n| !known.contains(&n.text)) {
+                    let hint = format!("uses: {}", known.join(", "));
+                    let msg = format!("no space is a {n}");
+                    self.warning(at(n.span), "W0005", msg, Some(hint));
+                }
+            }
+            let known = match kind {
+                Kind::Space => types.iter().map(|n| n.text.clone()).collect(),
+                _ => known,
             };
             for n in types.iter().filter(|n| !known.contains(&n.text)) {
                 let msg = format!("unknown {kind} type \"{}\"", n.text);
@@ -1149,6 +1273,7 @@ impl<'a> Ctx<'a> {
                 max: *max,
                 min: *min,
                 types: types.iter().map(|n| n.text.clone()).collect(),
+                one: *one,
             };
             let meets = |o: &&Rule| {
                 o.kind == rule.kind

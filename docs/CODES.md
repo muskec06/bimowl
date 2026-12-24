@@ -84,6 +84,7 @@ stops nothing.
 | E0133 | a run that cannot leave its shaft or reach its rooms |
 | E0142 | furniture that goes by a piece that is not there |
 | E0143 | unknown style |
+| E0144 | unknown pack of rules |
 
 ## Briefs (E03, T00)
 | Code | When |
@@ -189,6 +190,7 @@ stops nothing.
 | W0544 | too little free before a piece |
 | W0545 | the file of a product has another size than the model says |
 | W0546 | the file of a product cannot be read |
+| W0547 | a room, door, stair, railing, ramp or parking bay misses a `rule` of the model or its pack |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

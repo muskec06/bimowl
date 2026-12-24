@@ -851,8 +851,9 @@ fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, tel
             id(first)
         );
         let hint = format!(
-            "move what stands in it, or widen the room; your own width: rule room passage min <mm> for {}",
-            space.usage
+            "move what stands in it, or widen the room; your own width: rule room passage min <mm> for {}{}",
+            space.usage,
+            p.by("room passage", &space.usage)
         );
         // where the author can do something about it
         let at = by.filter(|b| p.elements[*b].kind() == Kind::Piece);

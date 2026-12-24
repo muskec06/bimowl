@@ -141,3 +141,12 @@
 - Run: `python3 scripts/gallery.py pictures house && bash scripts/site.sh`
 - Decision: D-133 (pictures only in the Actions cache, keyed)
 - Open: `over` of the museum has a hard line of haze at the horizon (left out, 04b); the cache is dropped by GitHub after 7 days without a push, then all is rendered again
+
+### phase-12/04b-gallery-examples — done (1967483)
+- What exists: examples/courtyard (block round a garden: shops, offices, flats, galleries) and examples/round-tower (columns in a circle, bronze winding up the glass, two parking levels), both with brief, no warnings, no clashes, in every list of the tests and in the gallery
+- Repaired on the way: `site` lays ground into a court (`courts` in crates/bimowl-geom/src/site.rs, body `court.1`); render.py: what ends flush with a floor no longer shows in it, no line between haze and sky from high up (`over` of the museum is in the gallery)
+- Next step will use: docs/FORMS.md and docs/LANGUAGE.md
+- Run: `bimowl test examples/courtyard && bimowl test examples/round-tower`
+- Decision: none
+- Also: at 1:250 and up the facade chain keeps clear of the grid bubbles; IFC import knows a half ring (`uneven` in recover.rs); panels named by a look weigh as glass
+- Open: 10 of the 14 flats of a floor are areas without rooms; one space cannot have a hole (the ring of the offices is two halves)

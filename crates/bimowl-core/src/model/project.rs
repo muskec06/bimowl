@@ -87,6 +87,7 @@ pub struct Project {
     pub loads: Vec<Load>,
     /// `rule` lines, in source order.
     pub rules: Vec<Rule>,
+    pub by: Vec<Origin>,
     /// `shaft` lines, in source order.
     pub shafts: Vec<Shaft>,
     pub services: Services,
@@ -170,12 +171,19 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
     match kind {
         Kind::Beam => &["span/depth", "bending"],
         Kind::Slab => &["span/thickness"],
-        Kind::Ramp => &["slope", "headroom"],
-        Kind::Parking => &["aisle"],
+        Kind::Ramp => &["slope", "headroom", "width"],
+        Kind::Parking => &["aisle", "width", "depth"],
+        Kind::Stair => &["width", "riser", "tread", "step"],
+        Kind::Door => &["width", "height"],
+        Kind::Railing => &["height"],
+        Kind::Space => &["area", "width"],
         Kind::Piece => &["front"],
         _ => &["stress", "push"],
     }
 }
+
+/// Where a limit comes from: measure, what it is `for`, and the words after `by`.
+pub type Origin = (String, Vec<String>, String);
 
 /// Pre-sizing limits that replace bimowl's own for a kind of member.
 #[derive(Debug, Clone, PartialEq)]
@@ -190,6 +198,18 @@ pub struct Rule {
     pub min: Option<f64>,
     /// Types it is for; empty: all of the kind.
     pub types: Vec<String>,
+    /// `for one`: a home needs one such room, the others may be smaller.
+    pub one: bool,
+}
+
+impl Project {
+    /// Where the limit of a measure (`room height`) for a word comes from, to end a hint with.
+    pub fn by(&self, measure: &str, word: &str) -> String {
+        let lines = || self.by.iter().filter(|b| b.0 == measure);
+        let named = lines().find(|b| b.1.iter().any(|w| w == word));
+        let line = named.or_else(|| lines().find(|b| b.1.is_empty()));
+        line.map_or(String::new(), |b| format!(" ({})", b.2))
+    }
 }
 
 /// What a use of the floor weighs, as the user says: kN/m², without any factor.

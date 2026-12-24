@@ -165,8 +165,9 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         };
         let (room, height) = (id(c.room), c.height);
         let msg = format!("{room} has {height:.0} mm clear under {what} (min {min:.0})");
-        let hint = "raise the ceiling or the run, or give the level more height";
-        warn(c.room, "W0534", msg, hint);
+        let by = p.by("room height", &s.usage);
+        let hint = format!("raise the ceiling or the run, or give the level more height{by}");
+        warn(c.room, "W0534", msg, &hint);
     }
     out
 }

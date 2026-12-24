@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/07-packs
-**Report counter:** 5 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-24-phase-12-interim-4.md
+**Next step:** phase-12/08-phase-end
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-24-phase-12-interim-5.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
 ## Phases
@@ -51,10 +51,19 @@ Rules: CLAUDE.md → "Session routine".
 | [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | done | 1967483 |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | done | 1a9ac9e |
 | [06-release](steps/phase-12/06-release.md) | done | 58121d7 |
-| [07-packs](steps/phase-12/07-packs.md) | pending | |
+| [07-packs](steps/phase-12/07-packs.md) | done | QQH |
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/07-packs — done (QQH)
+- What exists: `rules tr` (assets/rules/tr.bimowl, `Pack` in crates/bimowl-core/src/model/pack.rs, `limits` in crates/bimowl-core/src/resolve/mod.rs), new `rule` lines for rooms, doors, stairs, railings, ramps, bays and `by "…"` on any rule, W0547 (crates/bimowl-lint/src/limits.rs), `bimowl rules tr`
+- docs/RULES.md: each limit with article, sentence and date; what is not judged; what the pack says about residential-6 (written by a test)
+- Next step will use: docs/PROJECT.md §5 and §7, docs/RELEASE.md (questions), scripts/eval.py
+- Run: `cargo test -p bimowl-lint && bimowl rules tr`
+- Decision: D-136
+- Found: every example has stairs far too steep, because a stair with a landing cannot be written; first candidate for the next phase
+- Open: licence of the official price books (owner); no Turkish estimating program has read our CSV or XLSX
 
 ### phase-12/06-release — done (58121d7)
 - What exists: scripts/package.sh + .github/workflows/binaries.yml (Linux static, macOS universal, Windows; each tries every example, then the outputs of all three are compared byte by byte), CHANGELOG.md (what 0.1 promises), docs/THIRD-PARTY.md, docs/RELEASE.md (questions to the owner and how to release), README for a newcomer; version 0.1.0
@@ -71,15 +80,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-cli --test docs` (`BLESS=1` writes the answers of the tutorial)
 - Decision: D-134
 - Open: "within half an hour" is not tried by a person; no Turkish pages (ask the owner)
-
-### phase-12/04b-gallery-examples — done (1967483)
-- What exists: examples/courtyard (block round a garden: shops, offices, flats, galleries) and examples/round-tower (columns in a circle, bronze winding up the glass, two parking levels), both with brief, no warnings, no clashes, in every list of the tests and in the gallery
-- Repaired on the way: `site` lays ground into a court (`courts` in crates/bimowl-geom/src/site.rs, body `court.1`); render.py: what ends flush with a floor no longer shows in it, no line between haze and sky from high up (`over` of the museum is in the gallery)
-- Next step will use: docs/FORMS.md and docs/LANGUAGE.md
-- Run: `bimowl test examples/courtyard && bimowl test examples/round-tower`
-- Decision: none
-- Also: at 1:250 and up the facade chain keeps clear of the grid bubbles; IFC import knows a half ring (`uneven` in recover.rs); panels named by a look weigh as glass
-- Open: 10 of the 14 flats of a floor are areas without rooms; one space cannot have a hole (the ring of the offices is two halves)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

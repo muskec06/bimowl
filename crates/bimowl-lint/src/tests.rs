@@ -819,3 +819,97 @@ fn rooms_can_be_used() {
         assert_eq!(said(&format!("  {right}\n")), none, "{right}");
     }
 }
+
+const HOME: &str = r#"building "Rules"
+grid x A B C at 0 3000 7000
+grid y 1 2 at 0 3000
+level L00 at 0 use g
+level L01 at 3000 use r
+type wall W20 thickness 200 material concrete
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+type railing R9 height 900
+template g
+  slab S20 within A/1 .. C/2
+  wall W20 along 1, 2
+  wall W20 along A, B, C
+  door D90 on 1 between A and B as front
+  door D90 on B between 1 and 2 as inner
+  railing R9 along 1 offset -500 as rail
+  space bedroom within A/1 .. B/2 as a.small
+  space bedroom within B/1 .. C/2 as a.large
+template r
+  slab S20 within A/1 .. C/2
+"#;
+
+fn rules(lines: &str) -> Vec<String> {
+    let d = run(&format!("{HOME}{lines}\n"));
+    let d = d.into_iter().filter(|d| d.code == "W0547");
+    d.map(|d| format!("{} | {}", d.message, d.hint.unwrap_or_default()))
+        .collect()
+}
+
+/// 3000 x 3000 and 4000 x 3000 between axes, walls of 200 all round: 7.84 and 10.64 m², 2800 wide.
+#[test]
+fn rooms_are_measured_between_their_walls() {
+    let said = rules("rule room area min 9 for bedroom");
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(
+        said[0].starts_with("L00/space/a.small misses its rules: net area 7.84 m2 (min 9) |"),
+        "{said:?}"
+    );
+    // one of them is enough for a home
+    assert!(rules("rule room area min 9 for one bedroom").is_empty());
+    let said = rules("rule room area min 11 for one bedroom");
+    assert!(
+        said[0]
+            .starts_with("L00/space/a.large, the largest of 2, misses its rules: net area 10.64"),
+        "{said:?}"
+    );
+    assert!(rules("rule room width min 2800").is_empty());
+    let said = rules("rule room width min 2810");
+    assert!(
+        said.len() == 2 && said[0].contains("narrow side 2800 mm (min 2810)"),
+        "{said:?}"
+    );
+}
+
+#[test]
+fn types_are_told_once_and_a_rule_says_where_it_is_from() {
+    let said = rules("rule door width min 900 by \"our book 4\"\nrule railing height min 1100");
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(
+        said[0].starts_with(
+            "door type D90 (2, first L00/door/front) misses its rules: clear width 800 mm (min 900)"
+        ),
+        "{said:?}"
+    );
+    assert!(
+        said[0].ends_with("rule door width min … (our book 4)"),
+        "{said:?}"
+    );
+    assert!(said[1].contains("height 900 mm (min 1100)"), "{said:?}");
+}
+
+/// The pack speaks about uses that are there, and a line of the model goes before its own.
+#[test]
+fn a_pack_gives_way_to_the_model() {
+    let said = rules("rules tr");
+    assert_eq!(said.len(), 2, "{said:?}");
+    assert!(said.iter().all(|s| s.contains("rules tr)")), "{said:?}");
+    let own =
+        "rules tr\nrule door width min 800\nrule door height min 2000\nrule railing height min 900";
+    assert!(rules(own).is_empty());
+    for p in bimowl_core::model::PACKS {
+        let (file, said) = bimowl_core::lang::parse(p.name, p.text);
+        assert!(said.is_empty(), "{said:?}");
+        assert_eq!(file.stmts.len(), p.rules().len());
+        let by = |k: &bimowl_core::lang::ast::StmtKind| {
+            matches!(k, bimowl_core::lang::ast::StmtKind::By { .. })
+        };
+        assert!(p.rules().iter().all(by), "every line says where it is from");
+    }
+    let l = MemLoader([("m.bimowl".to_string(), format!("{HOME}rules xx\n"))].into());
+    let d = load_sources("m.bimowl", &l).diags;
+    assert!(d.iter().any(|d| d.code == "E0144"), "{d:?}");
+}

@@ -30,6 +30,6 @@ furnish.bimowl:16:42 error E0011 expected the distance from that end, found end 
 furnish.bimowl:17:32 error E0011 expected `,`, `gap`, `as` or the end of the line, found "big"
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
 furnish.bimowl:20:19 error E0011 expected `min`, found "max"
-  hint: rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor], rule room passage min 900 [for corridor]
+  hint: rule room height min 2500 [for corridor]; also area, width, passage; rule room shaft max 6000 [for drain]
 furnish.bimowl:22:12 error E0011 expected `front`, found "back"
   hint: rule piece front min 900 [for kitchen]

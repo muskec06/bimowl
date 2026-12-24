@@ -740,7 +740,20 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         "style" => style(c)?,
         "finish" => finish(c)?,
         "load" => load(c)?,
-        "rule" => rule(c)?,
+        "rule" => {
+            let rule = rule(c)?;
+            match c.eat_word("by") {
+                true => StmtKind::By {
+                    rule: Box::new(rule),
+                    by: string(c, "where the rule comes from, in quotes")?,
+                },
+                false => rule,
+            }
+        }
+        "rules" => StmtKind::Rules(
+            c.name("the name of a pack")
+                .map_err(|e| e.hint("rules tr"))?,
+        ),
         "site" => StmtKind::Site(site(c)?),
         "shot" => shot(c)?,
         "path" => path(c)?,
@@ -1217,11 +1230,30 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
                 rule column stress max 10 [min 1] [for C40], rule ramp slope max 15";
     let (w, span) = c
-        .ident("beam, slab, column, ramp, parking, piece, room or wet")
+        .ident("beam, slab, column, stair, ramp, door, railing, parking, piece, room or wet")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room shaft max 6000 [for drain], rule room height min 2500 [for corridor], \
-                    rule room passage min 900 [for corridor]";
+        let form = "rule room height min 2500 [for corridor]; also area, width, passage; rule room shaft max 6000 [for drain]";
+        for measure in rule_measures(Kind::Space) {
+            if !c.eat_word(measure) {
+                continue;
+            }
+            c.word("min").map_err(|e| e.hint(form))?;
+            let min = between(c, "min", 0.0, 100_000.0).map_err(|e| e.hint(form))?;
+            let (mut one, mut types) = (false, Vec::new());
+            if c.eat_word("for") {
+                one = c.eat_word("one");
+                types = c.names("a use such as living")?;
+            }
+            return Ok(StmtKind::Rule {
+                kind: Kind::Space,
+                measure,
+                max: None,
+                min: Some(min),
+                types,
+                one,
+            });
+        }
         let height = c.eat_word("height");
         if height || c.eat_word("passage") {
             c.word("min").map_err(|e| e.hint(form))?;
@@ -1255,14 +1287,32 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     }
     let kind = match Kind::parse(&w) {
         Some(
-            k @ (Kind::Beam | Kind::Slab | Kind::Column | Kind::Ramp | Kind::Parking | Kind::Piece),
+            k @ (Kind::Beam
+            | Kind::Slab
+            | Kind::Column
+            | Kind::Ramp
+            | Kind::Parking
+            | Kind::Piece
+            | Kind::Stair
+            | Kind::Door
+            | Kind::Railing),
         ) => k,
         _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
     };
     let form = match kind {
         Kind::Beam => "rule beam span/depth max 14 [min 5] [for B50], rule beam bending max 2.4",
-        Kind::Ramp => "rule ramp slope max 15, rule ramp headroom min 2100",
-        Kind::Parking => "rule parking aisle min 5000",
+        Kind::Ramp => {
+            "rule ramp slope max 15, rule ramp headroom min 2100, rule ramp width min 2750"
+        }
+        Kind::Parking => {
+            "rule parking aisle min 5000, rule parking width min 2400, rule parking depth min 4900"
+        }
+        Kind::Stair => {
+            "rule stair width min 1200, rule stair riser max 180, rule stair tread min 270, \
+             rule stair step min 600 max 640 (two risers and a tread)"
+        }
+        Kind::Door => "rule door width min 900 [for D90], rule door height min 2100",
+        Kind::Railing => "rule railing height min 1100 [for R11]",
         Kind::Piece => "rule piece front min 900 [for kitchen]",
         _ => form,
     };
@@ -1277,17 +1327,18 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     }
     // heights are in mm
     let most = match measure {
-        "headroom" | "aisle" | "front" => 10_000.0,
+        "headroom" | "aisle" | "front" | "width" | "depth" | "height" | "riser" | "tread"
+        | "step" => 10_000.0,
         _ => 1000.0,
     };
     let (mut max, mut min, mut types) = (None, None, Vec::new());
-    while c.peek().is_some() {
+    while c.peek().is_some() && !c.is_word("by") {
         if max.is_none() && c.eat_word("max") {
             max = Some(between(c, "max", 0.0, most)?);
         } else if min.is_none() && c.eat_word("min") {
             min = Some(between(c, "min", 0.0, most)?);
         } else if types.is_empty()
-            && !matches!(kind, Kind::Ramp | Kind::Parking)
+            && !matches!(kind, Kind::Ramp | Kind::Parking | Kind::Stair)
             && c.eat_word("for")
         {
             types.push(c.name("a type name")?);
@@ -1308,6 +1359,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         max,
         min,
         types,
+        one: false,
     })
 }
 
@@ -2038,8 +2090,8 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             BodyKind::Element(elem_stmt(c)?)
         }
         "building" | "language" | "label" | "import" | "let" | "grid" | "level" | "levels"
-        | "type" | "template" | "load" | "rule" | "finish" | "style" | "override" | "section"
-        | "region" | "shaft" | "needs" | "massing" | "option" => {
+        | "type" | "template" | "load" | "rule" | "rules" | "finish" | "style" | "override"
+        | "section" | "region" | "shaft" | "needs" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

@@ -189,7 +189,16 @@ pub enum StmtKind {
         max: Option<f64>,
         min: Option<f64>,
         types: Vec<Name>,
+        /// `for one bedroom`: a home needs one like that.
+        one: bool,
     },
+    /// Any `rule` with `by "…"`: where it comes from.
+    By {
+        rule: Box<StmtKind>,
+        by: String,
+    },
+    /// `rules tr`
+    Rules(Name),
     /// `needs wc, bath water, drain`
     Needs {
         uses: Vec<Name>,
@@ -986,8 +995,13 @@ impl Display for StmtKind {
                 max,
                 min,
                 types,
+                one,
             } => {
-                write!(f, "rule {kind} {measure}")?;
+                let word = match kind {
+                    Kind::Space => "room".to_string(),
+                    k => k.to_string(),
+                };
+                write!(f, "rule {word} {measure}")?;
                 for (word, v) in [("max", max), ("min", min)] {
                     if let Some(v) = v {
                         write!(f, " {word} {v}")?;
@@ -995,10 +1009,13 @@ impl Display for StmtKind {
                 }
                 if !types.is_empty() {
                     let names: Vec<&str> = types.iter().map(|n| n.text.as_str()).collect();
-                    write!(f, " for {}", names.join(", "))?;
+                    let one = if *one { "one " } else { "" };
+                    write!(f, " for {one}{}", names.join(", "))?;
                 }
                 Ok(())
             }
+            StmtKind::By { rule, by } => write!(f, "{rule} by \"{by}\""),
+            StmtKind::Rules(n) => write!(f, "rules {n}"),
             StmtKind::Needs { uses, media } => {
                 f.write_str("needs ")?;
                 list(f, uses, ", ")?;

@@ -14,4 +14,4 @@ template t
 rule room height min 2500
 rule room height min 2300 for corridor, wc
 rule room height max 2500
-rule room width min 900
+rule room depth min 900

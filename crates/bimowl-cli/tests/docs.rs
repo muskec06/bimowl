@@ -129,6 +129,46 @@ fn the_tutorial_runs_as_it_says() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// docs/RULES.md shows what the pack says about an example.
+#[test]
+fn the_pack_judges_an_example() {
+    let doc = read("docs/RULES.md");
+    let b = blocks(&doc).into_iter().find(|b| b.info == "text").unwrap();
+    let dir = std::env::temp_dir().join(format!("bimowl-rules-{}", std::process::id()));
+    let (from, to) = (
+        root().join("examples/residential-6"),
+        dir.join("residential-6"),
+    );
+    std::fs::create_dir_all(to.join("floors")).unwrap();
+    for sub in ["", "floors"] {
+        for e in std::fs::read_dir(from.join(sub)).unwrap() {
+            let e = e.unwrap();
+            if e.path().is_file() {
+                std::fs::copy(e.path(), to.join(sub).join(e.file_name())).unwrap();
+            }
+        }
+    }
+    let main = to.join("main.bimowl");
+    let model = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, format!("{}\nrules tr\n", model.trim_end())).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+        .args(["check", "residential-6"])
+        .current_dir(&dir)
+        .output();
+    let got = String::from_utf8(out.unwrap().stdout).unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
+    if got != b.text {
+        assert!(
+            std::env::var_os("BLESS").is_some(),
+            "docs/RULES.md:{}: {got}",
+            b.line
+        );
+        let mut said = doc.clone();
+        said.replace_range(b.at, &got);
+        std::fs::write(root().join("docs/RULES.md"), said).unwrap();
+    }
+}
+
 /// A line of the reference without its comment and with its optional parts taken out.
 fn plain(l: &str) -> String {
     let (mut out, mut depth, mut quoted) = (String::new(), 0, false);

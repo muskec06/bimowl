@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Limits of Turkish regulations that bimowl can measure: `rules tr` in a model takes them, a line of the model
+# wins over the same line here. docs/RULES.md has the sentences, the dates and what is not judged.
+# PAİY: Planlı Alanlar İmar Yönetmeliği, as of 24 December 2026. OY: Otopark Yönetmeliği, as of 12 August 2023.
+
+# every home has at least one of each (PAİY 29(1)): net area in m2, narrow side in mm
+rule room area min 12 for one living, lounge, day by "PAİY 29(1)"
+rule room width min 3000 for one living, lounge, day by "PAİY 29(1)"
+rule room area min 9 for one bedroom, bed, master by "PAİY 29(1)"
+rule room width min 2500 for one bedroom, bed, master by "PAİY 29(1)"
+rule room area min 3.3 for one kitchen by "PAİY 29(1)"
+rule room width min 1500 for one kitchen by "PAİY 29(1)"
+rule room area min 3 for one bath, bathroom, shower by "PAİY 29(1)"
+rule room width min 1500 for one bath, bathroom, shower by "PAİY 29(1)"
+rule room area min 1.2 for one wc by "PAİY 29(1)"
+rule room width min 1000 for one wc by "PAİY 29(1)"
+# halls and corridors of homes; what stands in them counts too
+rule room passage min 1200 for hall, corridor, hallway by "PAİY 29(3)"
+
+# clear heights
+rule room height min 2600 for living, lounge, day, dining, bedroom, bed, master, child, guest, room, study, kitchen, office, meeting, shop by "PAİY 28(4)"
+rule room height min 2200 for bath, bathroom, shower, wc, store, storage, hall, corridor, hallway by "PAİY 28(5)"
+
+# doors, in the clear between the frames
+rule door width min 900 by "PAİY 39(1)c"
+rule door height min 2100 by "PAİY 39(1)a"
+
+# stairs that several homes share; one inside a home may be 1000 wide, other buildings need 1500
+rule stair width min 1200 by "PAİY 31(1)a"
+rule stair riser max 180 by "PAİY 31(2)a"
+rule stair tread min 270 by "PAİY 31(2)b"
+rule stair step min 600 max 640 by "PAİY 31(2)b"
+
+rule railing height min 1100 by "PAİY 38(1)"
+
+# cars in a building's own car park; a public one: slope max 15
+rule ramp slope max 20 by "OY 5(1)h5"
+rule ramp width min 2750 by "OY 5(1)h6"
+rule ramp headroom min 2100 by "OY 5(1)h4"
+rule parking width min 2400 by "OY 5(1)h9"
+rule parking depth min 4900 by "OY 5(1)h9"
+rule parking aisle min 6000 by "OY 5(1)h7"
