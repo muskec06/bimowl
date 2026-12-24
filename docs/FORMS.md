@@ -173,3 +173,38 @@ template r
   slab S20 within A/1 .. B/2
 ```
 `preview --shot street` draws what the camera sees; `shots` says it in words; `preview --site`.
+
+## rules
+```bimowl
+building "By the rules"
+rules tr                                # the limits of Turkish regulations; `bimowl rules tr` prints them
+rule door width min 850                 # a line of your own goes before the same line of the pack
+rule room area min 14 for one living by "the client, 3 May"   # `one`: each home needs one such room
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use low
+level L01 at 3000 use top
+type wall W20 thickness 200 material concrete
+type wall W10 thickness 100 material gypsum
+type slab S20 thickness 200 material concrete
+type door D100 size 1000x2200           # 900 x 2150 in the clear: the frame takes 50 on each side
+region home within A/1 .. B/2
+region stairs within B/1 .. C/2 west 2700
+region flight of stairs north 4200 inset 150    # the hole: 2400 wide, 8 x 280 + 1200 long at least
+template low
+  slab S20 within A/1 .. C/2
+  wall W20 along 1, 2
+  wall W20 along A, B, C
+  stair within flight from south turn right as st
+  rooms in home along y wall W10: hall 1300, day rest
+  rooms in home.day along x wall W10: bedroom 2500, living rest min 3000
+  door D100 between home.hall and home.bedroom
+  door D100 between home.hall and home.living
+  door D100 on B between 1 and 2 at 300 as home
+  door D100 on 1 between B and C at 4500 as entrance
+template top
+  slab S20 within A/1 .. C/2
+  void within flight
+```
+`check` tells what misses a limit (W0547, with the article). What a storey of 3 m needs by `rules tr`: a stair region 2400 x 3440 with
+1200 of floor before it, homes 5.8 m wide between walls for a living room beside a bedroom, doors of 1000. It proves no compliance.

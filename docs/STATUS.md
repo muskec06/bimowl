@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/02-examples-by-the-rules
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-13/03-ways-out
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-24-phase-12-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01a-stairs-with-landings](steps/phase-13/01a-stairs-with-landings.md) | done | e36fe18 |
 | [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | done | 9aaadfa |
-| [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | pending | |
+| [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | done | QQL |
 | [03-ways-out](steps/phase-13/03-ways-out.md) | pending | |
 | [04-turned-grid](steps/phase-13/04-turned-grid.md) | pending | |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
@@ -41,6 +41,15 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/02-examples-by-the-rules — done (QQL)
+- What exists: examples/residential-6 has `rules tr` in the model and nothing against it: flats 6.0 m deep, doors D100, a hall with stair and lift, slab 250, columns 450; `bimowl forms rules`; docs/RULES.md judges the house instead
+- The building is 1.8 m deeper; the hand calculation of a corner column in bimowl-structure follows (9.0 m2)
+- Next step will use: the raster in crates/bimowl-lint/src/access.rs (`regions`, OUT cells are stairs, ramps, outside)
+- Run: `bimowl check examples/residential-6 && bimowl forms rules`
+- Decision: none
+- Found: a stair or lift without a door on a level is not told (the ground floor of this example had none for a while): in 03
+- Open: the lift shaft has a closed space behind it; flats 2, 4 and 5 have no rooms yet
 
 ### phase-13/01b-stairs-in-the-examples — done (9aaadfa)
 - What exists: tower-30, podium-tower, office and house have stairs that turn; the cores of the towers have a stair well with a floor before the steps, a lobby and lift doors that open from it
@@ -59,14 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/round-tower --level L05 -o plan.svg`
 - Decision: D-138
 - Open: in a tall ground storey the length of the region follows the longest flight, so landings above are deep (2.9 m); no handrail between the flights
-
-### phase-12/08-phase-end — done (48766ea)
-- What exists: phase report docs/reports/2026-12-24-phase-12-phase-end.md, steps of phase 13 in docs/steps/phase-13/
-- Checked: PROJECT.md §7: four of five hold (21,514 elements to IFC in 0.30 s); the fifth waits for a trial in Revit
-- Next step will use: `Stair` in crates/bimowl-core/src/model/element.rs, its solids in crates/bimowl-geom/src/lib.rs
-- Run: `python3 scripts/eval.py`
-- Decision: D-137 (order of phase 13; the owner may change it)
-- Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

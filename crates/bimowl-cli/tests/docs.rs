@@ -135,24 +135,18 @@ fn the_pack_judges_an_example() {
     let doc = read("docs/RULES.md");
     let b = blocks(&doc).into_iter().find(|b| b.info == "text").unwrap();
     let dir = std::env::temp_dir().join(format!("bimowl-rules-{}", std::process::id()));
-    let (from, to) = (
-        root().join("examples/residential-6"),
-        dir.join("residential-6"),
-    );
-    std::fs::create_dir_all(to.join("floors")).unwrap();
-    for sub in ["", "floors"] {
-        for e in std::fs::read_dir(from.join(sub)).unwrap() {
-            let e = e.unwrap();
-            if e.path().is_file() {
-                std::fs::copy(e.path(), to.join(sub).join(e.file_name())).unwrap();
-            }
-        }
-    }
+    let to = dir.join("house");
+    std::fs::create_dir_all(&to).unwrap();
+    std::fs::copy(
+        root().join("examples/house/main.bimowl"),
+        to.join("main.bimowl"),
+    )
+    .unwrap();
     let main = to.join("main.bimowl");
     let model = std::fs::read_to_string(&main).unwrap();
     std::fs::write(&main, format!("{}\nrules tr\n", model.trim_end())).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
-        .args(["check", "residential-6"])
+        .args(["check", "house"])
         .current_dir(&dir)
         .output();
     let got = String::from_utf8(out.unwrap().stdout).unwrap();

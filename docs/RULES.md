@@ -37,29 +37,22 @@ is said to touch article 10 and hospitals only; not read).
   escape ways. A new regulation was published on 27.11.2026; its text was not read.
 - Accessibility (TS 9111) is a standard one has to buy; not read. Earthquake, energy, zoning plans: nothing.
 
-## Example: residential-6
-The example with the line `rules tr`, answers written by a test:
+## Examples
+examples/residential-6 has `rules tr` in its model, and `check` finds nothing against it: flats of 6 m by 6 m with a living room of 12.2 m2,
+doors of 1000 mm (900 in the clear), a stair with a landing, a lift. Before that step it had 5.1 m deep flats and a stair of one steep flight.
+
+The small house with the same line, answers written by a test:
 
 ```text
-residential-6/floors/typical.bimowl:22:3 warning W0547 L00/stair/stair misses its rules: width 1100 mm (min 1200), tread 148 mm (min 270), two risers and a tread 496 mm (min 600) (×6)
-  hint: change it, or write a line of your own: rule stair width min …, rule stair tread min …, rule stair step min … (PAİY 31(1)a, rules tr) (PAİY 31(2)b, rules tr)
-residential-6/floors/typical.bimowl:59:53 warning W0547 L01/space/flat-1.bedroom misses its rules: net area 7.78 m2 (min 9) (×5)
-  hint: change it, or write a line of your own: rule room area min … (PAİY 29(1), rules tr)
-residential-6/floors/typical.bimowl:59:67 warning W0547 L01/space/flat-1.living misses its rules: net area 10.00 m2 (min 12) (×5)
-  hint: change it, or write a line of your own: rule room area min … (PAİY 29(1), rules tr)
-residential-6/floors/typical.bimowl:61:3 warning W0547 door type D80 (30, first L01/door/flat-1.hall-bath) misses its rules: clear width 700 mm (min 900), clear height 2050 mm (min 2100)
+house/main.bimowl:37:3 warning W0547 door type D80 (5, first L00/door/to-kitchen) misses its rules: clear width 700 mm (min 900), clear height 2050 mm (min 2100)
   hint: change it, or write a line of your own: rule door width min …, rule door height min … (PAİY 39(1)c, rules tr) (PAİY 39(1)a, rules tr)
-residential-6/floors/typical.bimowl:65:53 warning W0547 L01/space/flat-3.bedroom misses its rules: net area 7.78 m2 (min 9) (×5)
-  hint: change it, or write a line of your own: rule room area min … (PAİY 29(1), rules tr)
-residential-6/floors/typical.bimowl:65:67 warning W0547 L01/space/flat-3.living misses its rules: net area 10.00 m2 (min 12) (×5)
-  hint: change it, or write a line of your own: rule room area min … (PAİY 29(1), rules tr)
-residential-6/main.bimowl:40:3 warning W0547 door type D90 (31, first L00/door/core) misses its rules: clear width 800 mm (min 900), clear height 2050 mm (min 2100)
-  hint: change it, or write a line of your own: rule door width min …, rule door height min … (PAİY 39(1)c, rules tr) (PAİY 39(1)a, rules tr)
-ok with 7 warnings: 7 levels, 145 walls, 32 slabs, 90 columns, 127 beams, 35 openings, 89 doors, 79 windows, 73 spaces, 6 stairs, 81 railings
+house/main.bimowl:43:3 warning W0547 L00/stair/stair misses its rules: width 1000 mm (min 1200), landing 1000 mm (min 1200)
+  hint: change it, or write a line of your own: rule stair width min …, rule stair landing min … (PAİY 31(1)a, rules tr)
+ok with 2 warnings: 3 levels, 16 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair
 ```
 
-So by these texts the flats are too small (a living room of 10 m2, a bedroom of 7.8 m2), the doors too narrow, and the stair, one
-straight flight in a well that is too short, far too steep. A stair with a landing (`stair within …`) needs a larger core. The example keeps its sizes: it was drawn before the pack, and this is what the pack is for.
+The stair is one inside a home: 1000 is enough there, so the model of the house would say `rule stair width min 1000` and
+`rule stair landing min 1000`. The doors are too narrow by this text.
 
 ## Your own pack
 A file with `rule` lines, imported: `import "../office-rules.bimowl"`. `by "…"` at the end of a line comes back in the hint.

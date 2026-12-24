@@ -36,7 +36,7 @@
   },
   {
     "name": "residential-6", "title": "Six-storey flats", "model": "examples/residential-6",
-    "about": "Shops below, five storeys from one template, balconies, risers for water and drains.",
+    "about": "Shops below, five storeys from one template, balconies, a stair and rooms by the limits of the Turkish planning rules (`rules tr`).",
     "shots": ["street", "balconies"], "plan": "L03"
   },
   {

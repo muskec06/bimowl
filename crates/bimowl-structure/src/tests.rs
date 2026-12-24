@@ -182,25 +182,22 @@ fn floors_and_loads_add_up() {
 }
 
 /// residential-6, corner column A-1 of L05, under the roof (which has no beams), by hand:
-/// - floor: half a bay each way, 3.0 × 2.55 = 7.65 m²
-/// - slab 7.65 × 0.22 = 1.683 m³; column 0.4 × 0.4 × 3.0 = 0.48 m³
-/// - parapets 1.1 × 0.2, along 1 from the corner at -0.1 to 3.0 and along A from 0.1 to 2.55:
-///   0.22 × (3.1 + 2.45) = 1.221 m³
-/// - own weight 3.384 m³ × 2500 kg/m³ × 9.81 N/kg = 83.0 kN
-/// - `load * live 1.0 dead 2.0 on RF`: dead 15.3 kN, live 7.65 kN
-///
-/// Half of 5100 mm is not on the raster of the take-down, so 2 % may be missing; the next test
-/// has a bay that is, and is exact.
+/// - floor: half a bay each way, 3.0 × 3.0 = 9.0 m²
+/// - slab 9.0 × 0.25 = 2.25 m³; column 0.45 × 0.45 × 3.0 = 0.608 m³
+/// - parapets 1.1 × 0.2, along 1 from the corner at -0.1 to 3.0 and along A from 0.1 to 3.0:
+///   0.22 × (3.1 + 2.9) = 1.32 m³
+/// - own weight 4.178 m³ × 2500 kg/m³ × 9.81 N/kg = 102.5 kN
+/// - `load * live 1.0 dead 2.0 on RF`: dead 18 kN, live 9 kN
 #[test]
 fn a_column_worked_by_hand() {
     let (p, g) = example("residential-6");
     let t = take_down(&p, &g);
     let f = foot(&p, &t, "L05/column/A-1");
     let near = |a: f64, b: f64| (a - b).abs() < 0.02 * b;
-    assert!(near(f.area, 7.65) && !f.on_ground, "{f:?}");
-    let own = (1.683 + 0.48 + 1.221) * 2500.0 * 9.81 / 1000.0;
+    assert!(near(f.area, 9.0) && !f.on_ground, "{f:?}");
+    let own = (2.25 + 0.6075 + 1.32) * 2500.0 * 9.81 / 1000.0;
     assert!(near(f.load.own, own), "{own} {f:?}");
-    assert!(near(f.load.dead, 15.3) && near(f.load.live, 7.65), "{f:?}");
+    assert!(near(f.load.dead, 18.0) && near(f.load.live, 9.0), "{f:?}");
 }
 
 #[test]

@@ -203,3 +203,11 @@
 - Decision: D-136
 - Found: the stairs of all seven examples that have any miss the limits (five far too steep): a stair with a landing cannot be written
 - Open: licence of the official price books (owner); no Turkish estimating program has read our CSV or XLSX
+
+### phase-12/08-phase-end — done (48766ea)
+- What exists: phase report docs/reports/2026-12-24-phase-12-phase-end.md, steps of phase 13 in docs/steps/phase-13/
+- Checked: PROJECT.md §7: four of five hold (21,514 elements to IFC in 0.30 s); the fifth waits for a trial in Revit
+- Next step will use: `Stair` in crates/bimowl-core/src/model/element.rs, its solids in crates/bimowl-geom/src/lib.rs
+- Run: `python3 scripts/eval.py`
+- Decision: D-137 (order of phase 13; the owner may change it)
+- Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
