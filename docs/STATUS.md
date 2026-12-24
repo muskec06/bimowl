@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01a-stairs-with-landings](steps/phase-13/01a-stairs-with-landings.md) | done | e36fe18 |
 | [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | done | 9aaadfa |
 | [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | done | 18bd8c2 |
-| [03-ways-out](steps/phase-13/03-ways-out.md) | done | QQM |
+| [03-ways-out](steps/phase-13/03-ways-out.md) | done | ffec9e6 |
 | [04-turned-grid](steps/phase-13/04-turned-grid.md) | pending | |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-13/03-ways-out — done (QQM)
+### phase-13/03-ways-out — done (ffec9e6)
 - What exists: `bimowl_lint::ways(p, g)` (crates/bimowl-lint/src/ways.rs): from the farthest point of each room, 400 mm off the walls, straight ways round corners to the first step of a stair or outside; `bimowl ways [--rooms] [--json]`, `rule room way max 30000 [for office]`, W0548 for a stair no door leads to
 - The raster is `paint` in access.rs; with `walk` stairs, holes and shafts are in the way instead of ways out
 - Agrees with a hand calculation (16.04 m) within 150 mm; tower-30 36.0 m, basement of podium-tower 45.3 m, flats of residential-6 15.9 m; at worst 2.5 s for a model in release

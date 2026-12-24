@@ -11,7 +11,7 @@ our own routine: two pushes went to main with a red check, see risks.
 | 01a-stairs-with-landings | e36fe18 | `stair within <region> from south turn right`, two flights and a landing |
 | 01b-stairs-in-the-examples | 9aaadfa | the towers, the office and the house have such stairs |
 | 02-examples-by-the-rules | 18bd8c2 | residential-6 carries `rules tr` and `check` finds nothing |
-| 03-ways-out | QQM | `bimowl ways`, `rule room way max`, a warning for a stair without a door |
+| 03-ways-out | ffec9e6 | `bimowl ways`, `rule room way max`, a warning for a stair without a door |
 
 ## Metrics
 | Metric | Value | Previous | Target |
