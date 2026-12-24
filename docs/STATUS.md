@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/08-phase-end
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-24-phase-12-interim-5.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
+**Next step:** phase-13/01-stairs-with-landings
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-24-phase-12-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
 ## Phases
 
@@ -24,37 +24,30 @@ Rules: CLAUDE.md → "Session routine".
 | 9 | Structure | done |
 | 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | done |
 | 11 | Building services (room for them, main runs) | done |
-| 12 | Productization | in progress |
+| 12 | Productization | done |
+| 13 | Real buildings (stairs, ways out, angles, half storeys, foundations) | in progress |
 
-## Phase 12
+## Phase 13
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-rooms-with-doors](steps/phase-12/01-rooms-with-doors.md) | done | be0cae9 |
-| [02a-mood-light](steps/phase-12/02a-mood-light.md) | done | 8d70c8b |
-| [02c-furniture](steps/phase-12/02c-furniture.md) | done | 40aa3f6 |
-| [02d-use-checks](steps/phase-12/02d-use-checks.md) | done | 684b5ea |
-| [02ea-coloured-plan-drawing](steps/phase-12/02ea-coloured-plan-drawing.md) | done | 19090f2 |
-| [02eb-coloured-plan-picture](steps/phase-12/02eb-coloured-plan-picture.md) | done | 59227ba |
-| [02f-room-sets](steps/phase-12/02f-room-sets.md) | done | 2c6b514 |
-| [02ga-room-things](steps/phase-12/02ga-room-things.md) | done | cb37645 |
-| [02gb-interior-light](steps/phase-12/02gb-interior-light.md) | done | 8dad489 |
-| [02h-styles](steps/phase-12/02h-styles.md) | done | a8f5b2d |
-| [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | done | 19e4754 |
-| [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | done | 7bdf54d |
-| [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | done | f1dc513 |
-| [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | done | b2da74f |
-| [03a-wasm](steps/phase-12/03a-wasm.md) | done | 7851963 |
-| [03b-viewer](steps/phase-12/03b-viewer.md) | done | 13fe0ef |
-| [03c-playground](steps/phase-12/03c-playground.md) | done | fc49bef |
-| [04a-gallery-page](steps/phase-12/04a-gallery-page.md) | done | c242624 |
-| [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | done | 1967483 |
-| [05-docs-site](steps/phase-12/05-docs-site.md) | done | 1a9ac9e |
-| [06-release](steps/phase-12/06-release.md) | done | 58121d7 |
-| [07-packs](steps/phase-12/07-packs.md) | done | a86ae04 |
-| [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
+| [01-stairs-with-landings](steps/phase-13/01-stairs-with-landings.md) | pending | |
+| [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | pending | |
+| [03-ways-out](steps/phase-13/03-ways-out.md) | pending | |
+| [04-turned-grid](steps/phase-13/04-turned-grid.md) | pending | |
+| [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
+| [06-foundations](steps/phase-13/06-foundations.md) | pending | |
+| [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/08-phase-end — done (QQI)
+- What exists: phase report docs/reports/2026-12-24-phase-12-phase-end.md, steps of phase 13 in docs/steps/phase-13/
+- Checked: PROJECT.md §7: four of five hold (21,514 elements to IFC in 0.30 s); the fifth waits for a trial in Revit
+- Next step will use: `Stair` in crates/bimowl-core/src/model/element.rs, its solids in crates/bimowl-geom/src/lib.rs
+- Run: `python3 scripts/eval.py`
+- Decision: D-137 (order of phase 13; the owner may change it)
+- Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
 
 ### phase-12/07-packs — done (a86ae04)
 - What exists: `rules tr` (assets/rules/tr.bimowl, `Pack` in crates/bimowl-core/src/model/pack.rs, `limits` in crates/bimowl-core/src/resolve/mod.rs), new `rule` lines for rooms, doors, stairs, railings, ramps, bays and `by "…"` on any rule, W0547 (crates/bimowl-lint/src/limits.rs), `bimowl rules tr`
@@ -62,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: docs/PROJECT.md §5 and §7, docs/RELEASE.md (questions), scripts/eval.py
 - Run: `cargo test -p bimowl-lint && bimowl rules tr`
 - Decision: D-136
-- Found: every example has stairs far too steep, because a stair with a landing cannot be written; first candidate for the next phase
+- Found: the stairs of all seven examples that have any miss the limits (five far too steep): a stair with a landing cannot be written
 - Open: licence of the official price books (owner); no Turkish estimating program has read our CSV or XLSX
 
 ### phase-12/06-release — done (58121d7)
@@ -72,14 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bash scripts/package.sh`
 - Decision: D-135
 - Open: every question in docs/RELEASE.md is with the owner; nothing is published
-
-### phase-12/05-docs-site — done (1a9ac9e)
-- What exists: docs/TUTORIAL.md (a house in seven steps, run by crates/bimowl-cli/tests/docs.rs), docs/CODES.md (149 codes, compared with the source), scripts/docs.py + web/docs.html → target/site/docs (27 pages; each step of the tutorial opens in the editor)
-- Tested: every line of code of docs/LANGUAGE.md is read, every `bimowl <command>` in docs exists, every link and width of the pages in viewer-check (`docs`)
-- Next step will use: scripts/site.sh, .github/workflows/ci.yml, docs/FORMS.md
-- Run: `cargo test -p bimowl-cli --test docs` (`BLESS=1` writes the answers of the tutorial)
-- Decision: D-134
-- Open: "within half an hour" is not tried by a person; no Turkish pages (ask the owner)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

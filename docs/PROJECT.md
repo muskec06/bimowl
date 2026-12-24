@@ -83,6 +83,7 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 10 | Bridges | Revit MCP bridge, AutoLISP target, DWG via converter, clean export for Twinmotion/D5/Lumion |
 | 11 | Building services | Shafts, plant rooms, ceiling void; main ducts, pipes and trays by relation; clash, clear height, takeoff (preliminary design, D-094) |
 | 12 | Productization | WASM playground with a clean 3D viewer, showcase gallery, docs site, release, regional rule and cost packs |
+| 13 | Real buildings | Stairs with landings, an example by the rules, ways to an exit, wings at an angle, half storeys, first foundations |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to
@@ -91,7 +92,7 @@ external dependency.
 Visualization (D-017) sits after constraints because photoreal quality is limited by model
 detail, not by the renderer: it needs facade elements (balconies, railings, frames, curtain
 walls), materials and site context first, and it can then also render foreign IFC (phase 6).
-After phase 12 (not scheduled): devices and rough loads of services, foundations and roofs in depth, free-form
+After phase 13 (not scheduled): devices and rough loads of services, cladding in front of columns, roofs in depth, free-form
 geometry adapter, schedule (4D).
 Each phase must be useful on its own. The last step of a phase writes the next phase's steps.
 

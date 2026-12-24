@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 12 — Productization (doors check, staged pictures, interiors and coloured plans, bimowl in the browser, gallery, documents, release; D-111, D-112).
+Phase 13 — Real buildings (stairs with landings, rules, ways out, angles, half storeys, foundations; D-137).

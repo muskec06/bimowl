@@ -150,3 +150,39 @@
 - Decision: none
 - Also: at 1:250 and up the facade chain keeps clear of the grid bubbles; IFC import knows a half ring (`uneven` in recover.rs); panels named by a look weigh as glass
 - Open: 10 of the 14 flats of a floor are areas without rooms; one space cannot have a hole (the ring of the offices is two halves)
+
+### phase-12/05-docs-site — done (1a9ac9e)
+- What exists: docs/TUTORIAL.md (a house in seven steps, run by crates/bimowl-cli/tests/docs.rs), docs/CODES.md (149 codes, compared with the source), scripts/docs.py + web/docs.html → target/site/docs (27 pages; each step of the tutorial opens in the editor)
+- Tested: every line of code of docs/LANGUAGE.md is read, every `bimowl <command>` in docs exists, every link and width of the pages in viewer-check (`docs`)
+- Next step will use: scripts/site.sh, .github/workflows/ci.yml, docs/FORMS.md
+- Run: `cargo test -p bimowl-cli --test docs` (`BLESS=1` writes the answers of the tutorial)
+- Decision: D-134
+- Open: "within half an hour" is not tried by a person; no Turkish pages (ask the owner)
+
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-rooms-with-doors](../steps/phase-12/01-rooms-with-doors.md) | done | be0cae9 |
+| [02a-mood-light](../steps/phase-12/02a-mood-light.md) | done | 8d70c8b |
+| [02c-furniture](../steps/phase-12/02c-furniture.md) | done | 40aa3f6 |
+| [02d-use-checks](../steps/phase-12/02d-use-checks.md) | done | 684b5ea |
+| [02ea-coloured-plan-drawing](../steps/phase-12/02ea-coloured-plan-drawing.md) | done | 19090f2 |
+| [02eb-coloured-plan-picture](../steps/phase-12/02eb-coloured-plan-picture.md) | done | 59227ba |
+| [02f-room-sets](../steps/phase-12/02f-room-sets.md) | done | 2c6b514 |
+| [02ga-room-things](../steps/phase-12/02ga-room-things.md) | done | cb37645 |
+| [02gb-interior-light](../steps/phase-12/02gb-interior-light.md) | done | 8dad489 |
+| [02h-styles](../steps/phase-12/02h-styles.md) | done | a8f5b2d |
+| [02i-own-catalogue](../steps/phase-12/02i-own-catalogue.md) | done | 19e4754 |
+| [02j-ai-finish](../steps/phase-12/02j-ai-finish.md) | done | 7bdf54d |
+| [02k-interiors-eval](../steps/phase-12/02k-interiors-eval.md) | done | f1dc513 |
+| [02b-mood-surroundings](../steps/phase-12/02b-mood-surroundings.md) | done | b2da74f |
+| [03a-wasm](../steps/phase-12/03a-wasm.md) | done | 7851963 |
+| [03b-viewer](../steps/phase-12/03b-viewer.md) | done | 13fe0ef |
+| [03c-playground](../steps/phase-12/03c-playground.md) | done | fc49bef |
+| [04a-gallery-page](../steps/phase-12/04a-gallery-page.md) | done | c242624 |
+| [04b-gallery-examples](../steps/phase-12/04b-gallery-examples.md) | done | 1967483 |
+| [05-docs-site](../steps/phase-12/05-docs-site.md) | done | 1a9ac9e |
+| [06-release](../steps/phase-12/06-release.md) | done | 58121d7 |
+| [07-packs](../steps/phase-12/07-packs.md) | done | a86ae04 |
+| [08-phase-end](../steps/phase-12/08-phase-end.md) | done | QQI |
