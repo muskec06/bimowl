@@ -50,13 +50,13 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-gallery-page](steps/phase-12/04a-gallery-page.md) | done | c242624 |
 | [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | done | 1967483 |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | done | 1a9ac9e |
-| [06-release](steps/phase-12/06-release.md) | done | QQG |
+| [06-release](steps/phase-12/06-release.md) | done | 58121d7 |
 | [07-packs](steps/phase-12/07-packs.md) | pending | |
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-12/06-release — done (QQG)
+### phase-12/06-release — done (58121d7)
 - What exists: scripts/package.sh + .github/workflows/binaries.yml (Linux static, macOS universal, Windows; each tries every example, then the outputs of all three are compared byte by byte), CHANGELOG.md (what 0.1 promises), docs/THIRD-PARTY.md, docs/RELEASE.md (questions to the owner and how to release), README for a newcomer; version 0.1.0
 - `bimowl --version` names the commit in a package; the eval table lives in docs/EVALS.md, README has its sums; the picture on top of README is `gallery/readme-podium-tower-evening.webp` of the site
 - Next step will use: `rule` lines (docs/LANGUAGE.md, Diagnostics), `import`
