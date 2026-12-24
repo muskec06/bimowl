@@ -44,7 +44,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | done | 7bdf54d |
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | done | f1dc513 |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | done | b2da74f |
-| [03a-wasm](steps/phase-12/03a-wasm.md) | done | QQB |
+| [03a-wasm](steps/phase-12/03a-wasm.md) | done | 7851963 |
 | [03b-viewer](steps/phase-12/03b-viewer.md) | pending | |
 | [03c-playground](steps/phase-12/03c-playground.md) | pending | |
 | [04-gallery](steps/phase-12/04-gallery.md) | pending | |
@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/03a-wasm — done (QQB)
+### phase-12/03a-wasm — done (7851963)
 - What exists: `bimowl.wasm` = the CLI built for `wasm32-wasip1` (`--profile web`: 2.9 MB, 1.1 MB gzipped); `web/bimowl.mjs` (`load(bytes|response)` → `bimowl(args, files)` → `{ code, out, err, files }`); docs/WEB.md; `scripts/wasm-check.mjs` in check.sh (12 models, debug) and CI (all 15, web profile); `bimowl_core::math::Exact`
 - Result: 15 commands on 5 examples and 10 fixtures, exit code, output and every file byte-identical; in Chromium tower-30 `check` 0.9 s, `build --glb` 0.3 s
 - Found and fixed: sine and arctangent of the system differ in the last digit, so round buildings gave other files in wasm (and would on other systems); own functions now, the others forbidden by clippy
