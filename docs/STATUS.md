@@ -46,7 +46,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | done | b2da74f |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | done | 7851963 |
 | [03b-viewer](steps/phase-12/03b-viewer.md) | done | 13fe0ef |
-| [03c-playground](steps/phase-12/03c-playground.md) | done | QQC |
+| [03c-playground](steps/phase-12/03c-playground.md) | done | fc49bef |
 | [04-gallery](steps/phase-12/04-gallery.md) | pending | |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | pending | |
 | [06-release](steps/phase-12/06-release.md) | pending | |
@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/03c-playground — done (QQC)
+### phase-12/03c-playground — done (fc49bef)
 - What exists: `web/page.mjs` (text → `build --glb` → `check` in the worker, tabs Plan `draw`, Quantities `qto`, Brief `test`, downloads, links), `web/editor.mjs` (`editor(field, back, onchange)` → `set`, `mark`, `go`), `web/pack.mjs` (`zip`, `fold`/`unfold`); a click in 3D leads to the line in the text
 - Tested in `scripts/viewer-check.mjs` (`written`): a higher roof gives the wall area of the binary and a missed brief, a wrong door is marked at line 34 while the building stays, the link brings the model back, four downloads; on a narrow screen every tab
 - Next step will use: `target/site` as a folder for any static server; `#model=<example>` links from the gallery
