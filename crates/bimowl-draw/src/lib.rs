@@ -287,6 +287,15 @@ fn dimensions(
         return;
     }
     // the rows start outside `out`
+    // and outside the bubbles of a part at an angle
+    let bubbles = p.grid.turned.iter().flat_map(|t| {
+        let last = t.x.last().map_or(0.0, |a| a.position);
+        let end = move |a: &bimowl_core::model::Axis| {
+            t.place(Point2::new(last + GRID_EXT + 2.0 * BUBBLE, a.position))
+        };
+        t.y.iter().map(end)
+    });
+    let out: Vec<Point2> = out.iter().copied().chain(bubbles).collect();
     let (bx0, bx1) = ext(&mut out.iter().map(|q| q.x));
     let (by0, by1) = ext(&mut out.iter().map(|q| q.y));
     let (x0, x1, y0, y1) = (x0.min(bx0), x1.max(bx1), y0.min(by0), y1.max(by1));
@@ -338,6 +347,21 @@ fn dimensions(
         chain(d, gy.clone(), &|y| Point2::new(x1, y), -row(1));
         let (a, b) = ext(&mut gy.iter().copied());
         chain(d, vec![a, b], &|y| Point2::new(x1, y), -row(2));
+    }
+    // a part at an angle: its axes and its whole, along its own two outer sides
+    for t in &p.grid.turned {
+        let of = |v: &[bimowl_core::model::Axis]| v.iter().map(|a| a.position).collect::<Vec<_>>();
+        let (gx, gy) = (of(&t.x), of(&t.y));
+        let ((_, x1), (y0, _)) = (ext(&mut gx.iter().copied()), ext(&mut gy.iter().copied()));
+        let (below, beside) = (
+            |x| t.place(Point2::new(x, y0)),
+            |y| t.place(Point2::new(x1, y)),
+        );
+        // the bubbles stand beside: one row there
+        chain(d, gy, &beside, -near);
+        let (a, b) = ext(&mut gx.iter().copied());
+        chain(d, gx, &below, -row(0));
+        chain(d, vec![a, b], &below, -row(1));
     }
     let sign = if elev < 0.0 { "-" } else { "+" };
     let mark = format!("{level} {sign}{:.3}", elev.abs() / 1000.0);

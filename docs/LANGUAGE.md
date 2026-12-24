@@ -51,8 +51,8 @@ A wing at an angle: two `grid` lines with the same angle and point. Its axes are
 `wall W20 along 11 from P to R`, `region flat within P/11 .. R/12`, doors, stairs and rooms; `*` next to one of its axes means the
 axes that cross it, `*` alone those of the first grid. Offsets and `north`, `west` … of regions, rooms, furniture and stairs count
 along the wing. Axes of different angles do not cross (E0146); what lies between is an outline: `slab S20 outline D/1 P/11 D/3 as
-joint`, `wall W20 from D/1 to P/11 as joint`. Columns turn with their axes. `lean` keeps to the plan; `section` cuts along the first
-grid only; dimensions are drawn for the first grid only.
+joint`, `wall W20 from D/1 to P/11 as joint`. Columns turn with their axes. `lean` and elevations keep to
+the plan; `section s along Q from 11 to 13 look east` cuts along the wing.
 A `section` cuts along one grid axis (optionally moved by `offset`, in mm towards +x or +y)
 between two axes of the other set. `look` is north, south, east or west, across the cut;
 the default is east for an x axis and north for a y axis. `bimowl draw --section S1` draws

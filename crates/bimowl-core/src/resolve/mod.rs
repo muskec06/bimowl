@@ -1679,27 +1679,20 @@ impl<'a> Ctx<'a> {
                 );
                 continue;
             }
-            let straight = self.grid.part(&axis.text).is_none();
-            let found = self.grid.axis(&axis.text).filter(|_| straight);
-            let Some((dir, ax)) = found.map(|(d, a)| (d, a.position)) else {
+            let Some((dir, ax)) = self.grid.axis(&axis.text).map(|(d, a)| (d, a.position)) else {
                 self.error(
                     at(axis),
                     "E0117",
-                    match straight {
-                        true => format!("unknown axis \"{}\"", axis.text),
-                        false => format!(
-                            "a section cannot run along the turned axis \"{}\" yet",
-                            axis.text
-                        ),
-                    },
+                    format!("unknown axis \"{}\"", axis.text),
                     Some("a section runs along one grid axis, e.g. `along B`".into()),
                 );
                 continue;
             };
-            let other = match dir {
-                AxisDir::X => &self.grid.y,
-                AxisDir::Y => &self.grid.x,
+            let across = match dir {
+                AxisDir::X => AxisDir::Y,
+                AxisDir::Y => AxisDir::X,
             };
+            let other = self.grid.beside(&axis.text, across);
             let pos = |n: &Name| other.iter().find(|a| a.name == n.text).map(|a| a.position);
             let (Some(a), Some(b)) = (pos(from), pos(to)) else {
                 let bad = if pos(from).is_none() { from } else { to };
@@ -1735,9 +1728,13 @@ impl<'a> Ctx<'a> {
                 },
             };
             let c = ax + offset;
-            let pt = |t: f64| match dir {
-                AxisDir::X => Point2::new(c, t),
-                AxisDir::Y => Point2::new(t, c),
+            let part = self.grid.part(&axis.text);
+            let pt = |t: f64| {
+                let q = match dir {
+                    AxisDir::X => Point2::new(c, t),
+                    AxisDir::Y => Point2::new(t, c),
+                };
+                part.map_or(q, |p| p.place(q))
             };
             out.push(SectionCut {
                 name: name.text.clone(),

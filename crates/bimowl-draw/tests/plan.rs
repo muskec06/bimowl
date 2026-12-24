@@ -385,3 +385,21 @@ fn services_lie_over_a_grey_plan() {
     assert!(!dump(&plan(&p, &g, "L00", CUT).unwrap()).contains("M-DUCT"));
     assert!(bimowl_draw::services(&p, &g, "RF").is_none());
 }
+
+/// Two bays of 6 m each way along the wing, and its length: all at its angle, nothing else there.
+#[test]
+fn a_wing_has_dimensions_of_its_own() {
+    let at = format!("{}/tests/fixtures/wing/main.bimowl", root());
+    let p = load_sources(&at, &FsLoader).project.unwrap();
+    let d = plan(&p, &bimowl_geom::build(&p), "L00", CUT).unwrap();
+    let mut far: Vec<i64> = (d.prims.iter())
+        .filter_map(|x| match &x.shape {
+            Shape::Dim(a, b, ..) => Some((b.x - a.x, b.y - a.y)),
+            _ => None,
+        })
+        .filter(|(x, y)| x.abs() > 1.0 && y.abs() > 1.0)
+        .map(|(x, y)| (x * x + y * y).sqrt().round() as i64)
+        .collect();
+    far.sort_unstable();
+    assert_eq!(far, [6000, 6000, 6000, 6000, 12000]);
+}

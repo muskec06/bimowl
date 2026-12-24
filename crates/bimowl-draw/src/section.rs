@@ -331,7 +331,9 @@ pub(crate) fn line_layer(kind: Kind) -> Option<&'static str> {
 /// The section named `name`, or `None` if the project declares no such section.
 pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
     let c = p.sections.iter().find(|c| c.name == name)?;
-    let look = c.look.dir();
+    // `look east` on turned axes is their east
+    let part = p.grid.part(&c.axis);
+    let look = part.map_or(c.look.dir(), |t| t.turn(c.look.dir()));
     let pl = Plane {
         o: c.line.0,
         look,
@@ -554,7 +556,7 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
         Some((AxisDir::X, _)) => AxisDir::Y,
         _ => AxisDir::X,
     };
-    axes(p, family, &pl, (lo, hi), (zmin, zmax), &mut d);
+    axes(p, (family, &c.axis), &pl, (lo, hi), (zmin, zmax), &mut d);
     Some(d)
 }
 
@@ -618,10 +620,7 @@ fn depth_limit(p: &Project, c: &SectionCut) -> f64 {
         Some((dir, a)) => (dir, a.position + c.offset),
         None => return DEFAULT_DEPTH,
     };
-    let axes = match dir {
-        AxisDir::X => &p.grid.x,
-        AxisDir::Y => &p.grid.y,
-    };
+    let axes = p.grid.beside(&c.axis, dir);
     let sign = c.look.dir().x + c.look.dir().y;
     axes.iter()
         .map(|a| (a.position - at) * sign)
@@ -669,19 +668,17 @@ fn levels(p: &Project, (lo, hi): (f64, f64), n: f64, d: &mut Drawing) {
     }
 }
 
-/// Grid axes of one set that cross the drawing, with bubbles on top.
+/// Grid axes of one set, those that go with the axis `of`, that cross the drawing, with bubbles
+/// on top.
 fn axes(
     p: &Project,
-    family: AxisDir,
+    (family, of): (AxisDir, &str),
     pl: &Plane,
     (lo, hi): (f64, f64),
     (zmin, zmax): (f64, f64),
     d: &mut Drawing,
 ) {
-    let list = match family {
-        AxisDir::X => &p.grid.x,
-        AxisDir::Y => &p.grid.y,
-    };
+    let (list, part) = (p.grid.beside(of, family), p.grid.part(of));
     let mut v: Vec<(f64, &str)> = list
         .iter()
         .map(|a| {
@@ -689,6 +686,7 @@ fn axes(
                 AxisDir::X => Point2::new(a.position, 0.0),
                 AxisDir::Y => Point2::new(0.0, a.position),
             };
+            let q = part.map_or(q, |t| t.place(q));
             (pl.s(q), a.name.as_str())
         })
         .filter(|(s, _)| *s >= lo && *s <= hi)
@@ -888,6 +886,6 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
     } else {
         AxisDir::Y
     };
-    axes(p, family, &pl, (lo, hi), (zmin, zmax), &mut d);
+    axes(p, (family, ""), &pl, (lo, hi), (zmin, zmax), &mut d);
     Some(d)
 }

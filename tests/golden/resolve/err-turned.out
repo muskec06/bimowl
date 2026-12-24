@@ -1,0 +1,13 @@
+err-turned.bimowl:6:37 error E0101 Z/3 is no point of the grid above this line
+  hint: the grid of the building first, then grid x P..R every 6000 turned 30 at D/1
+err-turned.bimowl:12:8 error E0146 axes A and P are on grids at different angles
+  hint: axes that cross A: 1, 2, 3
+err-turned.bimowl:14:17 error E0146 axes P and 1 are on grids at different angles
+  hint: axes that cross P: 11, 12, 13
+err-turned.bimowl:16:3 error E0146 C/1 and P/11 are on grids at different angles
+  hint: `within` takes corners on one grid; for a shape between them: outline D/1 D/4 P/13 as …
+err-turned.bimowl:17:25 error E0146 axes P and 1 are on grids at different angles
+  hint: axes that cross P: 11, 12, 13
+err-turned.bimowl:17:30 error E0146 axes P and 3 are on grids at different angles
+  hint: axes that cross P: 11, 12, 13
+6 errors
