@@ -159,9 +159,11 @@ fn main() -> ExitCode {
     let report = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |why| {
         let text = why.payload().downcast_ref::<String>();
-        if text
-            .is_some_and(|t| t.starts_with("failed printing to std") && t.contains("Broken pipe"))
-        {
+        // Windows tells it by number, in the language of the system
+        let closed = ["Broken pipe", "(os error 109)", "(os error 232)"];
+        if text.is_some_and(|t| {
+            t.starts_with("failed printing to std") && closed.iter().any(|c| t.contains(c))
+        }) {
             std::process::exit(PIPE_CLOSED);
         }
         report(why);
