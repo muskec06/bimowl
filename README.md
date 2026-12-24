@@ -104,7 +104,8 @@ bimowl compare examples/tower-30  # the model and its `option` blocks side by si
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
 ```
 
-The same program runs in a web page, with its files in memory and no server: docs/WEB.md.
+The same program runs in a web page, with its files in memory and no server: docs/WEB.md. `bash scripts/site.sh` builds a
+page that shows a model in 3D, with levels, cuts and the source line of what you click.
 
 Agents can drive the same commands through MCP (stdio): `bimowl mcp --root <project dir>`
 serves `check`, `test`, `clash`, `structure`, `services`, `forms`, `furnish`, `qto`, `cost`, `compare`, `stats`, `show`, `where`, `edit`, `draw`, `build`

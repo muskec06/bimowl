@@ -399,6 +399,15 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
         let rest = format!(",\"mesh\":{mesh_no},\"translation\":[{at}]");
         tree.add(s.id.as_str(), rest, Some(parent));
     }
+    // a level knows its height: a viewer cuts there
+    for l in &p.levels {
+        if let Some(n) = tree.known.get(&l.name) {
+            tree.nodes[*n].rest = format!(
+                ",\"extras\":{{\"elevation\":{}}}",
+                num((l.elevation / 1000.0) as f32)
+            );
+        }
+    }
     let nodes = tree.json();
     let scene_nodes: Vec<String> = tree.top.iter().map(usize::to_string).collect();
     let mats: Vec<String> = order
@@ -505,9 +514,9 @@ mod tests {
         let json = String::from_utf8_lossy(&b).into_owned();
         assert_eq!(json.matches("\"primitives\"").count(), 2);
         assert_eq!(json.matches("\"translation\"").count(), 3);
-        // storey, kind, elements
+        // storey with its height, kind, elements
         assert!(
-            json.contains("\"nodes\":[{\"name\":\"L\",\"children\":[1]},{\"name\":\"L/column\",\"children\":[2,3,4]}"),
+            json.contains("\"nodes\":[{\"name\":\"L\",\"extras\":{\"elevation\":0},\"children\":[1]},{\"name\":\"L/column\",\"children\":[2,3,4]}"),
             "{json}"
         );
         // the second column stands 6 m further: its corner is at 6 - 0.2

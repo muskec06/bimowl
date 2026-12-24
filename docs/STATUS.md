@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/03b-viewer
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-23-phase-12-interim-3.md
+**Next step:** phase-12/03c-playground
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-24-phase-12-interim-4.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
 ## Phases
@@ -45,7 +45,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | done | f1dc513 |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | done | b2da74f |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | done | 7851963 |
-| [03b-viewer](steps/phase-12/03b-viewer.md) | pending | |
+| [03b-viewer](steps/phase-12/03b-viewer.md) | done | QQB |
 | [03c-playground](steps/phase-12/03c-playground.md) | pending | |
 | [04-gallery](steps/phase-12/04-gallery.md) | pending | |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | pending | |
@@ -54,6 +54,15 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/03b-viewer — done (QQB)
+- What exists: `web/index.html` + `page.mjs` + `worker.mjs` (examples, own files or GLB, levels, cut, card of the picked element, address keeps it); `web/viewer.mjs` (`viewer(canvas, {onpick})` → `show(glb, keep)`, `level`, `cut`, `select`, `hit`, `from`, `fit`); `scripts/site.sh` → target/site; GLB levels carry `extras.elevation`
+- Tested: `scripts/viewer-check.mjs` clicks a known element of every example, hides, cuts, taps on a narrow screen, opens own files (one example in check.sh, all in the new CI job `web`, artifact `site-<commit>`)
+- Measured without a graphics card (SwiftShader, 4 cores, 1280x800): tower-30 133 ms a picture while turning, house 29 ms
+- Next step will use: `open(name, files, entry)` in page.mjs, which keeps the last good model when the text is wrong; `view.show(glb, true)` keeps the camera
+- Run: `bash scripts/site.sh && node scripts/viewer-check.mjs`
+- Decision: D-130 (own WebGL2 code, fallback three.js)
+- Open: frame time on a graphics card and a real phone not measured
 
 ### phase-12/03a-wasm — done (7851963)
 - What exists: `bimowl.wasm` = the CLI built for `wasm32-wasip1` (`--profile web`: 2.9 MB, 1.1 MB gzipped); `web/bimowl.mjs` (`load(bytes|response)` → `bimowl(args, files)` → `{ code, out, err, files }`); docs/WEB.md; `scripts/wasm-check.mjs` in check.sh (12 models, debug) and CI (all 15, web profile); `bimowl_core::math::Exact`
@@ -72,15 +81,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl render examples/residential-6 --shot street --draft`
 - Decision: D-127 (surroundings by a fixed rule and our own code, changes D-068)
 - Open: `things` for `--finish` takes 70 s outside (40 without surroundings); no cars and no people; the town is no real place; street lamps stand only along a `site street`
-
-### phase-12/02k-interiors-eval — done (f1dc513)
-- What exists: topic `bimowl forms interiors`; MCP tool `furnish`; tasks evals/tasks/flat-interior and office-interior (start, brief, 27 and 25 expects, a reference each), 12 live runs; `furnish --write` says at which lines
-- Result: every agent ended clean and complete (one broke the naming rule), but only 3 of 12 within the limit (25, 30 calls); limits set before and not moved. Topic made clearer after two runs each: flat with sonnet 31, 32 → 13 calls; office 77, 29 → 36, no gain shown; haiku 19 to 90
-- Found and fixed: W0542 did not see what stands before a door on the side it does not open to; `furnish` with many sets ran for minutes (now at most 150 whole layouts per room), wrote the same name twice for `reception,waiting`, and put sets over the desks of `office`
-- Next step will use: `render --shot`, `mood` and looks as they are; the furnished models of the runs are on the list of 04
-- Run: `python3 scripts/eval.py flat-interior office-interior`
-- Decision: D-126 (a door needs its opening free on both sides)
-- Open: calls go to re-reading the file and to names of second groups (E0105); a curtain on a wall without a window is not told; sizes of own types are not scored; `--style` and `--finish` are no MCP arguments
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

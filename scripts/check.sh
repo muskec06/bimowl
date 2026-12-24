@@ -12,9 +12,9 @@ cargo clippy --workspace --all-targets --quiet -- -D warnings >/tmp/bimowl-clipp
   || { grep -A10 -E "^(error|warning)" /tmp/bimowl-clippy.log | head -40; echo "clippy: failed"; exit 1; }
 
 cargo test --workspace --quiet >/tmp/bimowl-test.log 2>&1; t=$?
-grep -E "^test result" /tmp/bimowl-test.log \
+grep -aE "^test result" /tmp/bimowl-test.log \
   | awk '{p+=$4; f+=$6} END {printf "tests: %d passed, %d failed\n", p, f}'
-[ $t -ne 0 ] && { grep -B2 -A12 -E "FAILED|panicked|^error" /tmp/bimowl-test.log | head -40; exit 1; }
+[ $t -ne 0 ] && { grep -a -B2 -A12 -E "FAILED|panicked|^error" /tmp/bimowl-test.log | head -40; exit 1; }
 
 # README numbers come from bimowl stats (CLAUDE.md "Honest claims only")
 readme() { python3 scripts/readme-numbers.py --check || return 1; }
@@ -117,6 +117,13 @@ wasm() {
   node scripts/wasm-check.mjs examples/house examples/residential-6 examples/podium-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs tests/fixtures/flat tests/fixtures/guggenheim >/tmp/bimowl-wasm.log 2>&1 \
     || { grep -i error /tmp/bimowl-wasm.log | head -8; return 1; }
 }
+# the web page in a browser (D-130): one example here, all of them in CI
+viewer() {
+  [ -f target/wasm32-wasip1/debug/bimowl.wasm ] && node -e 'require("playwright")' 2>/dev/null \
+    || { echo "viewer: skipped (no bimowl.wasm or no playwright; CI job web checks it)"; return 0; }
+  { WASM=target/wasm32-wasip1/debug/bimowl.wasm bash scripts/site.sh && node scripts/viewer-check.mjs --quick; } >/tmp/bimowl-viewer.log 2>&1 \
+    || { grep -i error /tmp/bimowl-viewer.log | head -8; return 1; }
+}
 rm -f target/wasm32-wasip1/debug/bimowl.wasm
 if rustc --print sysroot 2>/dev/null | xargs -I{} test -d {}/lib/rustlib/wasm32-wasip1; then
   cargo build --quiet --target wasm32-wasip1 -p bimowl-cli >/tmp/bimowl-wasm.log 2>&1 \
@@ -127,7 +134,7 @@ fi
 # one whose module is not installed is skipped here and runs in the CI job ifc-validate.
 export BIMOWL=target/debug/bimowl
 out=$(mktemp -d); names=""
-for c in readme: clash: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf lisp: dwg:ezdxf glb: wasm:; do
+for c in readme: clash: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf lisp: dwg:ezdxf glb: wasm: viewer:; do
   n=${c%%:*}; m=${c#*:}; names="$names $n"
   if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
     echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"

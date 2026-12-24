@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Mustafa Keceli -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>bimowl</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --ink: #1c2430; --soft: #5d6877; --line: #d5dae0; --paper: #ffffffee; --blue: #0f4fd6; --wash: #e8effd; --wrong: #a3261b;
+  color-scheme: light;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #d4d9dc; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+#view:active { cursor: grabbing; }
+.box { position: fixed; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+header { top: 12px; left: 12px; padding: 10px 12px; width: 264px; }
+h1 { font-size: 17px; font-weight: 650; margin: 0; overflow-wrap: anywhere; }
+#sum { color: var(--soft); margin: 0 0 10px; font-variant-numeric: tabular-nums; }
+.row { display: flex; gap: 6px; }
+button, select { font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 0 10px; min-height: 32px; cursor: pointer; }
+select { flex: 1; min-width: 0; padding: 0 6px; }
+button:hover, select:hover { border-color: #9aa5b3; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+#side { top: 12px; right: 12px; width: 178px; max-height: calc(100% - 24px); display: flex; flex-direction: column; }
+#side summary { padding: 8px 12px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; list-style: none; }
+#side summary::-webkit-details-marker { display: none; }
+#side summary::after { content: "–"; color: var(--soft); }
+#side:not([open]) summary::after { content: "+"; }
+#levels { list-style: none; margin: 0; padding: 0 6px 6px; overflow-y: auto; max-height: calc(100vh - 130px); }
+#levels li { display: flex; align-items: center; gap: 4px; min-height: 28px; padding-left: 6px; }
+#levels input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+#levels button { flex: 1; display: flex; align-items: center; justify-content: space-between; border: 0; background: none; min-height: 28px; padding: 0 6px; }
+#levels span.name { padding: 0 6px; } #levels button span.name { padding: 0; }
+#levels button:hover { background: #eef1f4; }
+#levels button[aria-pressed="true"] { background: var(--wash); color: var(--blue); font-weight: 600; }
+.at { color: var(--soft); font-variant-numeric: tabular-nums; font-weight: 400; }
+#whole { margin: 0 12px 8px; }
+#card { left: 12px; bottom: 12px; width: 340px; max-width: calc(100% - 24px); max-height: 45%; overflow-y: auto; padding: 10px 12px; }
+#card h2 { font: 600 14px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; margin: 0; padding-right: 34px; overflow-wrap: anywhere; user-select: all; }
+#close { position: absolute; top: 5px; right: 5px; border: 0; background: none; width: 32px; padding: 0; font-size: 18px; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+dl:empty { display: none; }
+dt { color: var(--soft); } dd { margin: 0; overflow-wrap: anywhere; }
+#said { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; margin: 0; max-width: min(640px, calc(100% - 24px)); max-height: 60%; overflow: auto; white-space: pre-wrap; }
+#said.wrong { color: var(--wrong); font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+[hidden] { display: none !important; }
+@media (max-width: 640px) {
+  header { left: 8px; right: 8px; top: 8px; width: auto; padding: 8px 10px; }
+  #sum { margin-bottom: 6px; }
+  button, select { min-height: 40px; }
+  #side { top: auto; bottom: 8px; right: 8px; width: 168px; max-height: 60%; }
+  #levels { max-height: 42vh; } #levels li, #levels button { min-height: 38px; }
+  #levels input { width: 20px; height: 20px; }
+  #card { left: 8px; bottom: 60px; right: 8px; width: auto; max-width: none; max-height: 34%; }
+  #side[open] ~ #card { display: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The building in 3D: drag to turn, two fingers or the right button to move, pinch or wheel to come nearer, click an element"></canvas>
+<header class="box">
+  <h1 id="name">bimowl</h1>
+  <p id="sum">Nothing leaves this browser.</p>
+  <div class="row">
+    <select id="model" aria-label="Example"><option value="" disabled>Your own</option></select>
+    <button type="button" id="open" title="A .glb, or the .bimowl files of a model">Open …</button>
+    <input type="file" id="files" multiple accept=".bimowl,.req,.prices,.glb" hidden>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <select id="sides" aria-label="Look from"><option value="" selected disabled>Look from …</option><option value="iso">the corner</option><option value="top">above</option><option value="south">the south</option><option value="east">the east</option><option value="north">the north</option><option value="west">the west</option></select>
+    <button type="button" id="fit" title="Show all of it (F)">Fit</button>
+  </div>
+</header>
+<details id="side" class="box" open>
+  <summary>Levels</summary>
+  <ul id="levels"></ul>
+  <button type="button" id="whole" hidden>Whole building</button>
+</details>
+<section id="card" class="box" aria-live="polite" hidden>
+  <h2 id="id"></h2>
+  <button type="button" id="close" aria-label="Close">×</button>
+  <dl id="facts"></dl>
+</section>
+<p id="said" class="box" role="status">Loading …</p>
+<script type="module" src="page.mjs"></script>
+</body>
+</html>

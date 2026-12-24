@@ -88,3 +88,12 @@
 - Run: `GEMINI_API_KEY=… bimowl render examples/house --shot living --finish fast` (costs $0.05; here any value works, the network adds the key)
 - Decision: D-125 (off by default, guarded, no call in CI, our picture stays); docs/FINISH.md
 - Open: limits of the guard set on ten answers; moves under 2 % of the width and small additions are not seen; no picture from outside was tried
+
+### phase-12/02k-interiors-eval — done (f1dc513)
+- What exists: topic `bimowl forms interiors`; MCP tool `furnish`; tasks evals/tasks/flat-interior and office-interior (start, brief, 27 and 25 expects, a reference each), 12 live runs; `furnish --write` says at which lines
+- Result: every agent ended clean and complete (one broke the naming rule), but only 3 of 12 within the limit (25, 30 calls); limits set before and not moved. Topic made clearer after two runs each: flat with sonnet 31, 32 → 13 calls; office 77, 29 → 36, no gain shown; haiku 19 to 90
+- Found and fixed: W0542 did not see what stands before a door on the side it does not open to; `furnish` with many sets ran for minutes (now at most 150 whole layouts per room), wrote the same name twice for `reception,waiting`, and put sets over the desks of `office`
+- Next step will use: `render --shot`, `mood` and looks as they are; the furnished models of the runs are on the list of 04
+- Run: `python3 scripts/eval.py flat-interior office-interior`
+- Decision: D-126 (a door needs its opening free on both sides)
+- Open: calls go to re-reading the file and to names of second groups (E0105); a curtain on a wall without a window is not told; sizes of own types are not scored; `--style` and `--finish` are no MCP arguments
