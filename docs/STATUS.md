@@ -48,7 +48,7 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-viewer](steps/phase-12/03b-viewer.md) | done | 13fe0ef |
 | [03c-playground](steps/phase-12/03c-playground.md) | done | fc49bef |
 | [04a-gallery-page](steps/phase-12/04a-gallery-page.md) | done | c242624 |
-| [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | done | QQE |
+| [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | done | 1967483 |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | pending | |
 | [06-release](steps/phase-12/06-release.md) | pending | |
 | [07-packs](steps/phase-12/07-packs.md) | pending | |
@@ -56,7 +56,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/04b-gallery-examples — done (QQE)
+### phase-12/04b-gallery-examples — done (1967483)
 - What exists: examples/courtyard (block round a garden: shops, offices, flats, galleries) and examples/round-tower (columns in a circle, bronze winding up the glass, two parking levels), both with brief, no warnings, no clashes, in every list of the tests and in the gallery
 - Repaired on the way: `site` lays ground into a court (`courts` in crates/bimowl-geom/src/site.rs, body `court.1`); render.py: what ends flush with a floor no longer shows in it, no line between haze and sky from high up (`over` of the museum is in the gallery)
 - Next step will use: docs/FORMS.md and docs/LANGUAGE.md
