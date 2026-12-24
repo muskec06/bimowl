@@ -168,6 +168,9 @@ jobs:
       - run: rustup toolchain install stable --profile minimal --target wasm32-wasip1
       - uses: Swatinem/rust-cache@v2
       - run: bash scripts/site.sh
+        env:
+          # what is published has all its pictures
+          GALLERY_WHOLE: ${{ needs.pictures.result == 'success' }}
       - name: the page opens every example in Chrome, finds a clicked element, cuts and hides (docs/WEB.md)
         run: npm install --silent --no-audit --no-fund --ignore-scripts --prefix target/node playwright-core@1.63.0 && NODE_PATH=target/node/node_modules BROWSER_CHANNEL=chrome node scripts/viewer-check.mjs --time
       - uses: actions/upload-artifact@v4

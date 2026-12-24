@@ -10,7 +10,7 @@ Usage: python3 scripts/gallery.py page                  gallery.html, plans and 
 
 Nothing on the page is typed by hand but the title and the two sentences of gallery.json: numbers come from
 bimowl, a model with "run" is what a recorded agent run left behind (scripts/eval.py), the table is the one of
-README.md. A picture carries a key of all that goes into it, so only what changed is rendered again.
+README.md. GALLERY_WHOLE=true: a missing picture is an error. A picture carries a key of all that goes into it, so only what changed is rendered again.
 """
 import hashlib
 import html
@@ -143,10 +143,15 @@ def sources(folder):
     return found
 
 
-def picture(f, alt, lead):
-    """One picture in two widths, or nothing if this build has none."""
-    if not (PICTURES / f"{f}-1600.webp").exists():
+def picture(e, shot, lead):
+    """One picture in two widths, or nothing if this build has none. Taken as it is there: `pictures` keeps
+    only the right one, and its key cannot be made again on a machine without the textures."""
+    have = [p for p in PICTURES.glob(f"{e['name']}-{shot}-*-1600.webp") if re.fullmatch(r"[0-9a-f]{12}", p.name.split("-")[-2])]
+    if not have:
+        if os.environ.get("GALLERY_WHOLE") == "true":
+            sys.exit(f"gallery: no picture {e['name']}-{shot} in {PICTURES}")
         return ""
+    f, alt = max(have, key=lambda p: p.stat().st_mtime).name[:-10], f"{e['title']}: {shot.replace('-', ', ')}"
     for n in WIDTHS:
         shutil.copy(PICTURES / f"{f}-{n}.webp", SITE / "gallery")
     w, h = size(PICTURES / f"{f}-1600.webp")
@@ -186,7 +191,7 @@ def section(e, files):
     folder = model(e)
     plan = f"gallery/{e['name']}-plan.svg"
     run("draw", folder, "--level", e["plan"], "--colour", "warm", "-o", SITE / plan)
-    got = [picture(f"{e['name']}-{s}-{key(e, s)}", f"{e['title']}: {s.replace('-', ', ')}", not i) for i, s in enumerate(e["shots"])]
+    got = [picture(e, s, not i) for i, s in enumerate(e["shots"])]
     facts = "".join(f'<div><dt>{esc(k)}</dt><dd class="{c}">{esc(str(v))}</dd></div>' for k, v, c in numbers(e, folder))
     texts = "".join(f"<h4>{esc(str(f))}</h4><pre>{esc(f.read_text())}</pre>" for f in files if f.suffix in (".bimowl", ".req"))
     lines = sum(len(f.read_text().splitlines()) for f in files if f.suffix == ".bimowl")
