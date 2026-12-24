@@ -32,13 +32,13 @@ load * live 3.0 dead 1.5            # kN/m2, example values
 load parking live 2.5 dead 0.5
 
 region core within D/3 .. E/4 inset 600
-region lift of core west 3400
-region stair-well of core without lift north 2000
-region flight of stair-well south 800 inset 600x0
+region stair-well of core north 2700
+region flight of stair-well west 5550 inset 150           # the rest is floor, with the door
+region lift of core without stair-well west 3400
 region drive within A/1 .. H/2 south 4100
 region service within A/1 .. H/2 north 4100
 shaft lift within lift levels B2..RF
-shaft stair-well within stair-well levels B2..RF
+shaft stair-well within flight levels B2..RF
 
 # A ramp along the south wall goes up from B to E on both levels; cars go round in between.
 template parking
@@ -112,9 +112,11 @@ template roof
 override B2..L12                    # the core goes all the way up
   wall W30 loop core
   wall W20 from lift.se to lift.ne as core-mid
-  stair width 1100 from flight.w to flight.e as st
+  wall W20 from stair-well.sw to stair-well.se as well
+  stair within flight from east turn right as st
   door D90 in core.1 at 1400 as lift
-  door D90 in core.1 at 5000 as st
+  door D90 in core.1 at 5000 as hall
+  door D90 in well at 6000 as st
   space service within D/3 .. E/4
 
 override B2..B1                     # thicker columns where the tower stands

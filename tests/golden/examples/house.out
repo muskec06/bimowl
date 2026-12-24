@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 3 levels, 16 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair
 $ bimowl stats
-House: 3 levels, 45 elements, 76 source lines in 1 file, resolved in <t> ms
+House: 3 levels, 45 elements, 78 source lines in 1 file, resolved in <t> ms
   wall              16
   slab               3
   opening            1
@@ -18,8 +18,8 @@ House: quantities by type, 45 elements (15 lines)
 wall W10 x2: length 12.750 m, gross_side_area 36.975 m2, net_side_area 35.295 m2, volume 3.530 m3
 wall W20 x6: length 49.400 m, gross_side_area 65.060 m2, net_side_area 58.340 m2, volume 11.668 m3
 wall W30 x8: length 68.000 m, gross_side_area 197.200 m2, net_side_area 179.160 m2, volume 53.748 m3
-slab S20 x3: area 212.260 m2, perimeter 102.000 m, volume 42.452 m3
-opening - x1: count 1, area 3.740 m2
+slab S20 x3: area 209.520 m2, perimeter 102.000 m, volume 41.904 m3
+opening - x1: count 1, area 6.480 m2
 door D100 x1: count 1, area 2.200 m2
 door D80 x5: count 5, area 8.400 m2
 window F06 x2: count 2, area 0.720 m2, glass_area 0.461 m2
@@ -29,12 +29,12 @@ space bedroom x3: area 54.000 m2, perimeter 51.000 m, volume 156.600 m3
 space hall x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space kitchen x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space living x1: area 36.000 m2, perimeter 25.000 m, volume 104.400 m3
-stair - x1: count 1, length 3.000 m, risers 17
+stair - x1: count 1, length 6.480 m, risers 17
 $ bimowl cost --prices examples/sample.prices
-House: cost from sample.prices, 7 items, total TRY 642,484.60
+House: cost from sample.prices, 7 items, total TRY 640,402.20
 MAS-WALL          237.500 m2  x       900.00 =       213,750.00  Masonry walls (one face area)
 GYP-WALL           35.295 m2  x       600.00 =        21,177.00  Gypsum board partitions
-CONC-SLAB          42.452 m3  x     3,800.00 =       161,317.60  Reinforced concrete slabs
+CONC-SLAB          41.904 m3  x     3,800.00 =       159,235.20  Reinforced concrete slabs
 DOOR                6.000 pcs x     5,000.00 =        30,000.00  Doors, supply and fit
 WINDOW             15.840 m2  x     3,500.00 =        55,440.00  Windows, supply and fit
 STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete

@@ -1,7 +1,7 @@
 $ bimowl show examples/tower-30 L05/column/B-2
-L05/column/B-2 column C105 at examples/tower-30/main.bimowl:59:3 (template typical)
+L05/column/B-2 column C105 at examples/tower-30/main.bimowl:58:3 (template typical)
   count 1, length 3.400 m, volume 3.749 m3
-show: 1 of 5020 elements match L05/column/B-2
+show: 1 of 5136 elements match L05/column/B-2
 $ bimowl show examples/tower-30 RF/wall/*
 RF/wall/1.A-H wall W20 at examples/tower-30/main.bimowl:117:3 (template roof)
   length 56.900 m, height 1.100 m, gross_side_area 62.590 m2, net_side_area 62.590 m2, volume 12.518 m3
@@ -11,9 +11,9 @@ RF/wall/A.1-6 wall W20 at examples/tower-30/main.bimowl:118:3 (template roof)
   length 35.800 m, height 1.100 m, gross_side_area 39.380 m2, net_side_area 39.380 m2, volume 7.876 m3
 RF/wall/H.1-6 wall W20 at examples/tower-30/main.bimowl:118:3 (template roof)
   length 35.800 m, height 1.100 m, gross_side_area 39.380 m2, net_side_area 39.380 m2, volume 7.876 m3
-show: 4 of 5020 elements match RF/wall/*
-$ bimowl where examples/tower-30 main.bimowl:59
-examples/tower-30/main.bimowl:59: column C60 at */* (in template typical)
+show: 4 of 5136 elements match RF/wall/*
+$ bimowl where examples/tower-30 main.bimowl:58
+examples/tower-30/main.bimowl:58: column C60 at */* (in template typical)
   L01..L29      48 each
   L01/column/A-1
   L01/column/A-2
@@ -21,14 +21,14 @@ examples/tower-30/main.bimowl:59: column C60 at */* (in template typical)
   L01/column/A-4
   L01/column/A-5
   ... 1387 more
-where: main.bimowl:59 makes 1,392 of 5,020 elements on 29 levels
+where: main.bimowl:58 makes 1,392 of 5,136 elements on 29 levels
 $ bimowl where examples/tower-30 main.bimowl:66
-examples/tower-30/main.bimowl:66: wall W20 from lift-w.se to lift-w.ne as core-w-mid (in template typical)
+examples/tower-30/main.bimowl:66: stair within flight-w from east turn right tread 270 as stair-w (in template typical)
   L01..L29       1 each
-  L01/wall/core-w-mid
-  L02/wall/core-w-mid
-  L03/wall/core-w-mid
-  L04/wall/core-w-mid
-  L05/wall/core-w-mid
+  L01/stair/stair-w
+  L02/stair/stair-w
+  L03/stair/stair-w
+  L04/stair/stair-w
+  L05/stair/stair-w
   ... 24 more
-where: main.bimowl:66 makes 29 of 5,020 elements on 29 levels
+where: main.bimowl:66 makes 29 of 5,136 elements on 29 levels

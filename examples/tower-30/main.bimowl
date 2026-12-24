@@ -1,5 +1,4 @@
 # 30-storey office tower with a concrete frame and two cores (docs/PROJECT.md §7).
-# No raw coordinates: everything hangs off the grid.
 building "Tower 30"
 let bay = 8100                      # column spacing along x; try: --set bay=8700
 grid x A..H every bay
@@ -38,20 +37,20 @@ load * live 3.0 dead 1.5            # kN/m2, example values
 type door   D90 size 900x2100
 type door   D120 size 1200x2100
 
-# West core, inside the bay: lifts, then a stair well along the north wall; east the same.
+# West core, inside the bay: a stair well along the north wall, the lifts south of it; east the same.
 region core-w within C/3 .. D/4 inset 400
-region lift-w of core-w west 3400
-region stair-well-w of core-w without lift-w north 2000
-region flight-w of stair-well-w south 800 inset 600x0
+region stair-well-w of core-w north 2700
+region flight-w of stair-well-w west 5550 inset 150
+region lift-w of core-w without stair-well-w west 3400
 region core-e within E/3 .. F/4 inset 400
-region lift-e of core-e west 3400
-region stair-well-e of core-e without lift-e north 2000
-region flight-e of stair-well-e south 800 inset 600x0
+region stair-well-e of core-e north 2700
+region flight-e of stair-well-e west 5550 inset 150
+region lift-e of core-e without stair-well-e west 3400
 # Openings through the floors; lifts end below the roof.
 shaft lift-w within lift-w levels B01..L29
 shaft lift-e within lift-e levels B01..L29
-shaft stair-well-w within stair-well-w levels B01..RF
-shaft stair-well-e within stair-well-e levels L00..RF
+shaft stair-well-w within flight-w levels B01..RF
+shaft stair-well-e within flight-e levels L00..RF
 region meeting within C/2 .. F/3 south 2400
 
 # Typical office floor: frame, two cores, curtain wall, open office.
@@ -61,19 +60,20 @@ template typical
   beam B50 along *
   wall CW along 1, 6 from A to H
   wall CW along A, H from 1 to 6
-  # core west
   wall W30 loop core-w
   wall W20 from lift-w.se to lift-w.ne as core-w-mid
-  stair width 1200 from flight-w.w to flight-w.e as stair-w
-  door D90 in core-w.1 at 2000 as dw1
-  door D90 in core-w-mid at 1500 as dw2
-  # core east
+  wall W20 from stair-well-w.sw to stair-well-w.se as well-w
+  stair within flight-w from east turn right tread 270 as stair-w
+  door D90 in core-w.1 at 5000 as dw1
+  door D90 in core-w-mid at 1500 as dw2          # to the lifts
+  door D90 in well-w at 5600 as dw3              # to the stair
   wall W30 loop core-e
   wall W20 from lift-e.se to lift-e.ne as core-e-mid
-  stair width 1200 from flight-e.w to flight-e.e as stair-e
-  door D90 in core-e.1 at 2000 as de1
-  door D90 in core-e-mid at 1500 as de2
-  # meeting rooms along axis 2 next to the cores
+  wall W20 from stair-well-e.sw to stair-well-e.se as well-e
+  stair within flight-e from east turn right tread 270 as stair-e
+  door D90 in core-e.1 at 5000 as de1
+  door D90 in core-e-mid at 1500 as de2          # to the lifts
+  door D90 in well-e at 5600 as de3              # to the stair
   wall W10 along 2 from C to F offset 2400 height 2700 as meet
   wall W10 from meeting.sw to meeting.nw height 2700 as meet.w
   wall W10 from meeting.se to meeting.ne height 2700 as meet.e
@@ -94,10 +94,10 @@ template ground                     # lobby, double-height entrance, bigger colu
   door D120 on 1 between D and E as entrance
   wall W30 loop core-w
   wall W30 loop core-e
-  stair width 1200 from flight-w.w to flight-w.e as stair-w
-  stair width 1200 from flight-e.w to flight-e.e as stair-e
-  door D90 in core-w.1 at 2000 as dw1
-  door D90 in core-e.1 at 2000 as de1
+  stair within flight-w from east turn right tread 270 as stair-w
+  stair within flight-e from east turn right tread 270 as stair-e
+  door D90 in core-w.1 at 5000 as dw1
+  door D90 in core-e.1 at 5000 as de1
   space lobby within A/1 .. H/6 as lobby
 
 template basement                   # parking, retaining walls, no facade
@@ -107,9 +107,9 @@ template basement                   # parking, retaining walls, no facade
   wall W30 along A, H from 1 to 6
   wall W30 loop core-w
   wall W30 loop core-e
-  stair width 1200 from flight-w.w to flight-w.e as stair-w
-  door D90 in core-w.1 at 2000 as dw1
-  door D90 in core-e.1 at 2000 as de1
+  stair within flight-w from east turn right tread 270 as stair-w
+  door D90 in core-w.1 at 5000 as dw1
+  door D90 in core-e.1 at 5000 as de1
   space parking within A/1 .. H/6 as parking
 
 template roof

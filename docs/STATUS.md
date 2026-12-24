@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/01b-stairs-in-the-examples
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-13/02-examples-by-the-rules
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-24-phase-12-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
@@ -32,7 +32,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01a-stairs-with-landings](steps/phase-13/01a-stairs-with-landings.md) | done | e36fe18 |
-| [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | pending | |
+| [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | done | QQK |
 | [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | pending | |
 | [03-ways-out](steps/phase-13/03-ways-out.md) | pending | |
 | [04-turned-grid](steps/phase-13/04-turned-grid.md) | pending | |
@@ -41,6 +41,15 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/01b-stairs-in-the-examples — done (QQK)
+- What exists: tower-30, podium-tower, office and house have stairs that turn; the cores of the towers have a stair well with a floor before the steps, a lobby and lift doors that open from it
+- docs/TUTORIAL.md and the card in docs/AGENT-PROMPT.md show `region` + `stair within` + `void within`
+- Goldens and hand calculations follow (the hole in the house is 3.24 x 2.00 m now)
+- Next step will use: examples/residential-6/floors/typical.bimowl (core in bay C-D), docs/RULES.md (its answers are written by a test)
+- Run: `bimowl draw examples/tower-30 --level L05 -o plan.svg`
+- Decision: none
+- Open: residential-6 keeps its straight stair until 02; the start models of old eval tasks stay as recorded
 
 ### phase-13/01a-stairs-with-landings — done (e36fe18)
 - What exists: `stair [width 1200] within <region> from south turn right [tread 280] as st`: two flights and a landing (`turning` in crates/bimowl-core/src/resolve/elements.rs, E0145), `Stair.back` (`Back {beside, landing}`), `Project::climb` (risers, riser, tread, walking line)
@@ -58,15 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py`
 - Decision: D-137 (order of phase 13; the owner may change it)
 - Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
-
-### phase-12/07-packs — done (a86ae04)
-- What exists: `rules tr` (assets/rules/tr.bimowl, `Pack` in crates/bimowl-core/src/model/pack.rs, `limits` in crates/bimowl-core/src/resolve/mod.rs), new `rule` lines for rooms, doors, stairs, railings, ramps, bays and `by "…"` on any rule, W0547 (crates/bimowl-lint/src/limits.rs), `bimowl rules tr`
-- docs/RULES.md: each limit with article, sentence and date; what is not judged; what the pack says about residential-6 (written by a test)
-- Next step will use: docs/PROJECT.md §5 and §7, docs/RELEASE.md (questions), scripts/eval.py
-- Run: `cargo test -p bimowl-lint && bimowl rules tr`
-- Decision: D-136
-- Found: the stairs of all seven examples that have any miss the limits (five far too steep): a stair with a landing cannot be written
-- Open: licence of the official price books (owner); no Turkish estimating program has read our CSV or XLSX
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

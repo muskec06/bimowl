@@ -52,7 +52,7 @@ fn house_slab_void_is_a_hole() {
     let s = g.get(&id("L01/slab/A-1.C-3")).unwrap();
     close(
         s.solids[0].profile.area(),
-        9000.0 * 8000.0 - 1100.0 * 3400.0,
+        9000.0 * 8000.0 - 3240.0 * 2000.0,
     );
     close(s.solids[0].z1, 2900.0);
     close(s.solids[0].z0, 2700.0);

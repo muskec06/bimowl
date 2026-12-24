@@ -135,6 +135,9 @@ async function wide(name) {
   await page.close();
 }
 
+// where the entrance of the house stands in its file
+const ENTRANCE = KNOWN.house.line.split(":")[1];
+
 async function narrow() {
   const name = "house", { id, side } = KNOWN[name];
   const page = await visit(`model=${name}`, { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
@@ -146,7 +149,7 @@ async function narrow() {
   must((await page.textContent("#id")) === id && (await page.locator("#card").isVisible()), `narrow: tapped ${id}, got ${await page.textContent("#id")}`);
   await shot(page, "narrow-pick");
   await page.locator("#facts .link").tap();
-  must(await page.locator("#code").isVisible() && (await page.locator("#back .here i").textContent()) === "34", "narrow: the source line is not shown");
+  must(await page.locator("#code").isVisible() && (await page.locator("#back .here i").textContent()) === ENTRANCE, "narrow: the source line is not shown");
   await shot(page, "narrow-text");
   for (const t of ["plan", "qto", "brief"]) {
     await page.locator(`#tab-${t}`).tap();
@@ -198,10 +201,10 @@ async function written() {
   // a wrong line is marked and told, and a click goes there
   await write("door D100 on 1", "door D101 on 1");
   await page.locator("#back .error").waitFor({ timeout: 20000 });
-  must((await page.locator("#back .error i").textContent()) === "34", "written: another line is marked");
+  must((await page.locator("#back .error i").textContent()) === ENTRANCE, "written: another line is marked");
   must((await page.evaluate(() => window.bimowl.view.box("L00/door/entrance"))) !== null, "written: the building is gone");
   await page.locator("#problems button").first().click();
-  must((await page.locator("#code").evaluate((e) => e.value.slice(0, e.selectionStart).split("\n").length)) === 34, "written: the click on a problem goes elsewhere");
+  must((await page.locator("#code").evaluate((e) => e.value.slice(0, e.selectionStart).split("\n").length)) === +ENTRANCE, "written: the click on a problem goes elsewhere");
   await shot(page, "wrong");
   await write("door D101 on 1", "door D100 on 1");
   await page.locator("#back .error").waitFor({ state: "detached", timeout: 20000 });

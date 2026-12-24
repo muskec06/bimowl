@@ -142,16 +142,29 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 <line x1="168" y1="120.5" x2="168" y2="108.5" data-id="L00/window/A.2-3"/>
 </g>
 <g class="A-STAIR">
-<polygon points="181,131.5 181,129.74 171,129.74 171,131.5" data-id="L00/stair/stair"/>
-<polygon points="181,129.74 181,127.97 171,127.97 171,129.74" data-id="L00/stair/stair"/>
-<polygon points="181,127.97 181,126.21 171,126.21 171,127.97" data-id="L00/stair/stair"/>
-<polygon points="181,126.21 181,124.44 171,124.44 171,126.21" data-id="L00/stair/stair"/>
-<polygon points="181,124.44 181,122.68 171,122.68 171,124.44" data-id="L00/stair/stair"/>
-<polygon points="181,122.68 181,120.91 171,120.91 171,122.68" data-id="L00/stair/stair"/>
-<polygon points="181,120.91 181,119.15 171,119.15 171,120.91" data-id="L00/stair/stair"/>
-<polygon points="181,119.15 181,117.38 171,117.38 171,119.15" data-id="L00/stair/stair"/>
-<line x1="176" y1="131.5" x2="176" y2="101.5" data-id="L00/stair/stair"/>
-<text x="176" y="134.5" font-size="2.5" data-id="L00/stair/stair">UP</text>
+<polygon points="203.4,96 200.6,96 200.6,106 203.4,106" data-id="L00/stair/stair"/>
+<polygon points="200.6,96 197.8,96 197.8,106 200.6,106" data-id="L00/stair/stair"/>
+<polygon points="197.8,96 195,96 195,106 197.8,106" data-id="L00/stair/stair"/>
+<polygon points="195,96 192.2,96 192.2,106 195,106" data-id="L00/stair/stair"/>
+<polygon points="192.2,96 189.4,96 189.4,106 192.2,106" data-id="L00/stair/stair"/>
+<polygon points="189.4,96 186.6,96 186.6,106 189.4,106" data-id="L00/stair/stair"/>
+<polygon points="186.6,96 183.8,96 183.8,106 186.6,106" data-id="L00/stair/stair"/>
+<polygon points="183.8,96 181,96 181,106 183.8,106" data-id="L00/stair/stair"/>
+<polygon points="181,96 171,96 171,116 181,116" data-id="L00/stair/stair"/>
+<polygon points="181,116 183.8,116 183.8,106 181,106" data-id="L00/stair/stair"/>
+<polygon points="183.8,116 186.6,116 186.6,106 183.8,106" data-id="L00/stair/stair"/>
+<polygon points="186.6,116 189.4,116 189.4,106 186.6,106" data-id="L00/stair/stair"/>
+<polygon points="189.4,116 192.2,116 192.2,106 189.4,106" data-id="L00/stair/stair"/>
+<polygon points="192.2,116 195,116 195,106 192.2,106" data-id="L00/stair/stair"/>
+<polygon points="195,116 197.8,116 197.8,106 195,106" data-id="L00/stair/stair"/>
+<polygon points="197.8,116 200.6,116 200.6,106 197.8,106" data-id="L00/stair/stair"/>
+<polygon points="200.6,116 203.4,116 203.4,106 200.6,106" data-id="L00/stair/stair"/>
+<line x1="203.4" y1="101" x2="176" y2="101" data-id="L00/stair/stair"/>
+<line x1="176" y1="101" x2="176" y2="111" data-id="L00/stair/stair"/>
+<line x1="176" y1="111" x2="203.4" y2="111" data-id="L00/stair/stair"/>
+<line x1="200.9" y1="109.75" x2="203.4" y2="111" data-id="L00/stair/stair"/>
+<line x1="200.9" y1="112.25" x2="203.4" y2="111" data-id="L00/stair/stair"/>
+<text x="206.4" y="101" font-size="2.5" data-id="L00/stair/stair">UP</text>
 </g>
 <g class="A-AREA">
 <text x="192" y="132.5" font-size="2.5" data-id="L00/space/A-1.B-3">living</text>
@@ -167,10 +180,10 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 <text x="210.39" y="154.5" font-size="1.75" data-id="L00/door/to-kitchen">D80</text>
 <text x="210.39" y="114.5" font-size="1.75" data-id="L00/door/to-bath">D80</text>
 <text x="237" y="170.73" font-size="1.75" data-id="L00/window/1.B-C">F12</text>
-<text x="192" y="98.28" font-size="1.75" data-id="L00/window/3.A-B">F12</text>
+<text x="192" y="90.73" font-size="1.75" data-id="L00/window/3.A-B">F12</text>
 <text x="237" y="98.28" font-size="1.75" data-id="L00/window/3.B-C">F12</text>
 <text x="174.11" y="154.5" font-size="1.75" data-id="L00/window/A.1-2">F12</text>
-<text x="164.89" y="114.5" font-size="1.75" data-id="L00/window/A.2-3">F12</text>
+<text x="174.11" y="114.5" font-size="1.75" data-id="L00/window/A.2-3">F12</text>
 <text x="254.89" y="114.5" font-size="1.75" data-id="L00/window/bath-window">F06</text>
 </g>
 <g class="A-DIMS">

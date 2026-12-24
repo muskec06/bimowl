@@ -47,8 +47,8 @@ let bay = 6000                              # a parameter, used as bay or (bay -
 grid x A..D every bay                       # x axes are lines x = const; or: grid x A B at 0 7500
 grid y 1..3 every bay                       # y axes are lines y = const
 level L00 at 0 use typ                      # elevation (mm) = top of the floor; elements from typ
-levels L01..L02 from 4000 step 3000 use typ
-level RF at 10000 use roof
+levels L01..L02 from 3600 step 3000 use typ
+level RF at 9600 use roof
 look render colour "ece6d8" rough 0.9          # optional surface; types take look, walls also outside, inside
 type wall   W25 thickness 250 material masonry outside render
 type wall   W10 thickness 100 material gypsum   # curtain wall: thickness 150 material glass mullion 50 every 1500 spandrel 700
@@ -63,7 +63,8 @@ type railing R11 height 1100 infill bars material steel    # or: infill glass, i
 load office live 3.0 dead 1.5                # optional, kN/m2; `load * …` for the rest; structure --loads
 rule column stress max 14                     # optional pre-sizing limit; also beam span/depth, slab span/thickness
 region core within C/2 .. D/3 inset 300     # a named rectangle; or: region a of core [without b]
-region flight of core west 2400 inset 0x700 #   [west|east|south|north mm] [inset mm]
+region stairs of core west 2700              #   [west|east|south|north mm] [inset mm]
+region flight of stairs south 4300 inset 150 # the hole of the stair; north of it is floor
 massing office within A/1 .. D/3 levels L00..L02   # early areas; gone where a level has spaces
 region west within A/2 .. B/3
 option wide                                 # a variant: only let, level, levels; --option wide, compare
@@ -77,8 +78,8 @@ template typ
   wall W10 along 2 from A to B              # [offset -150] [height 2500]
   wall W10 from A/1+(3000,0) to A/2+(3000,0) as hall     # point = crossing + (dx,dy)
   wall W25 loop core                        # core.1 .. core.4; or: loop A/1 B/1 B/2 A/2 as r
-  void within core as shaft
-  stair width 1100 from flight.s to flight.n as st
+  void within flight as shaft
+  stair within flight from north turn right as st   # two flights and a landing: 2400 x 3440, 3.6 m storey 4000
   door D90 on 1 between A and B at (bay / 5)     # at = near edge from A; without it centred
   door D90 in hall at 500 as hd
   door D90 in core.4 at 500 as core         # every room and stair needs a way in (W0539)
@@ -96,7 +97,7 @@ template roof
   slab S20 within A/1 .. D/3
   wall W25 along 1, 3 height 1100           # parapets
   wall W25 along A, D height 1100
-  void within core as shaft                 # the stair arrives here
+  void within flight as shaft               # the stair arrives here
   railing R11 from core.sw to core.se as guard   # along, from/to, loop: as for walls
 override L00
   replace column at */* with C50            # change the type of matching elements

@@ -72,9 +72,9 @@ fn house_cost_by_hand() {
     );
     assert_eq!(line("WINDOW").amount, 5_544_000);
     assert_eq!(line("STAIR").amount, 6_000_000);
-    // spaces 144 m2 x 700; slabs 42.452 m3 x 3,800
+    // spaces 144 m2 x 700; slabs 41.904 m3 x 3,800
     assert_eq!(line("SCREED").amount, 10_080_000);
-    assert_eq!(line("CONC-SLAB").amount, 16_131_760);
+    assert_eq!(line("CONC-SLAB").amount, 15_923_520);
     assert_eq!(c.total, c.lines.iter().map(|l| l.amount).sum::<i64>());
     assert!(c.unpriced.is_empty());
     // the house has no concrete walls, curtain walls, columns, beams, railings, ramps, ducts, pipes or trays

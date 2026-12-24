@@ -1,13 +1,13 @@
 $ bimowl check
-ok: 16 levels, 149 walls, 16 slabs, 357 columns, 560 beams, 33 openings, 34 doors, 73 spaces, 15 stairs, 7 railings, 2 ramps, 8 parking rows
+ok: 16 levels, 164 walls, 16 slabs, 357 columns, 560 beams, 33 openings, 49 doors, 73 spaces, 15 stairs, 7 railings, 2 ramps, 8 parking rows
 $ bimowl stats
-Podium and tower: 16 levels, 1,254 elements, 181 source lines in 1 file, resolved in <t> ms
-  wall             149
+Podium and tower: 16 levels, 1,284 elements, 183 source lines in 1 file, resolved in <t> ms
+  wall             164
   slab              16
   column           357
   beam             560
   opening           33
-  door              34
+  door              49
   space             73
   stair             15
   railing            7
@@ -16,21 +16,21 @@ Podium and tower: 16 levels, 1,254 elements, 181 source lines in 1 file, resolve
   shaft lift B2..RF
   shaft stair-well B2..RF
   site: ground 5,382 m2, 0 streets, 0 neighbours, 0 trees
-  B2                69
-  B1               152
-  L00              157
-  L01              150
-  L02              124
-  L03..L10          59 each
-  L11               63
-  L12               53
+  B2                71
+  B1               154
+  L00              159
+  L01              152
+  L02              126
+  L03..L10          61 each
+  L11               65
+  L12               55
   RF                14
 $ bimowl qto
-Podium and tower: quantities by type, 1,254 elements (23 lines)
+Podium and tower: quantities by type, 1,284 elements (23 lines)
 wall CW x63: length 1424.927 m, gross_side_area 5402.620 m2, net_side_area 5387.150 m2, glass_area 4221.643 m2, mullion_length 8239.831 m, volume 808.072 m3
-wall W20 x18: length 209.550 m, gross_side_area 819.360 m2, net_side_area 817.470 m2, volume 163.494 m3
+wall W20 x33: length 273.300 m, gross_side_area 1047.585 m2, net_side_area 1017.345 m2, volume 203.469 m3
 wall W30 x68: length 825.200 m, gross_side_area 2842.440 m2, net_side_area 2785.740 m2, volume 835.722 m3
-slab S30 x16: area 17689.480 m2, perimeter 2023.727 m, volume 5306.844 m3
+slab S30 x16: area 17752.180 m2, perimeter 2023.727 m, volume 5325.654 m3
 column C50 x30: count 30, length 102.000 m, volume 25.500 m3
 column C60 x128: count 128, length 515.200 m, volume 185.472 m3
 column C70 x135: count 135, length 462.000 m, volume 226.380 m3
@@ -38,26 +38,26 @@ column C90 x64: count 64, length 257.600 m, volume 208.656 m3
 beam B50 x544: count 544, length 4551.400 m, volume 1479.205 m3
 beam B60 x12: count 12, length 140.866 m, volume 56.346 m3
 beam T70 x4: count 4, length 32.800 m, volume 22.960 m3
-opening - x33: count 33, area 607.960 m2
-door D90 x34: count 34, area 64.260 m2
+opening - x33: count 33, area 545.260 m2
+door D90 x49: count 49, area 92.610 m2
 space drive x1: area 241.080 m2, perimeter 125.800 m, volume 1205.400 m3
 space lobby x3: area 551.040 m2, perimeter 149.600 m, volume 2755.200 m3
 space office x48: area 7817.880 m2, perimeter 2564.527 m, volume 29260.224 m3
 space parking x2: area 4821.600 m2, perimeter 399.200 m, volume 15911.280 m3
 space retail x3: area 1308.720 m2, perimeter 265.200 m, volume 6543.600 m3
 space service x16: area 1274.280 m2, perimeter 623.800 m, volume 4904.256 m3
-stair - x15: count 15, length 39.000 m, risers 314
+stair - x15: count 15, length 137.070 m, risers 314
 railing R11 x7: length 233.000 m
 ramp - x2: count 2, length 50.400 m, area 171.360 m2, volume 34.272 m3
 parking - x8: count 108, area 1350.000 m2
 $ bimowl cost --prices examples/sample.prices
-Podium and tower: cost from sample.prices, 10 items, total TRY 78,619,386.50
-CONC-WALL         999.216 m3  x     4,000.00 =     3,996,864.00  Reinforced concrete walls
+Podium and tower: cost from sample.prices, 10 items, total TRY 78,925,764.50
+CONC-WALL        1039.191 m3  x     4,000.00 =     4,156,764.00  Reinforced concrete walls
 CURTAIN          5402.619 m2  x     6,000.00 =    32,415,714.00  Curtain wall, glazed
-CONC-SLAB        5306.844 m3  x     3,800.00 =    20,166,007.20  Reinforced concrete slabs
+CONC-SLAB        5325.654 m3  x     3,800.00 =    20,237,485.20  Reinforced concrete slabs
 CONC-COL          646.008 m3  x     4,200.00 =     2,713,233.60  Reinforced concrete columns
 CONC-BEAM        1558.517 m3  x     4,100.00 =     6,389,919.70  Reinforced concrete beams
-DOOR               34.000 pcs x     5,000.00 =       170,000.00  Doors, supply and fit
+DOOR               49.000 pcs x     5,000.00 =       245,000.00  Doors, supply and fit
 RAMP               34.272 m3  x     5,000.00 =       171,360.00  Car ramp, concrete slab
 STAIR              15.000 pcs x    60,000.00 =       900,000.00  Stair flight, concrete
 SCREED          15876.840 m2  x       700.00 =    11,113,788.00  Floor screed and finish

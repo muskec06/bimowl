@@ -77,13 +77,13 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 <!-- numbers:start -->
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
-| [house](examples/house) | 3 | 45 | 76 (1) | 16 walls, 11 windows, 7 spaces |
-| [office](examples/office) | 3 | 135 | 98 (1) | 51 beams, 24 columns, 19 walls |
+| [house](examples/house) | 3 | 45 | 78 (1) | 16 walls, 11 windows, 7 spaces |
+| [office](examples/office) | 3 | 136 | 100 (1) | 51 beams, 24 columns, 19 walls |
 | [residential-6](examples/residential-6) | 7 | 757 | 171 (4) | 145 walls, 127 beams, 90 columns |
 | [courtyard](examples/courtyard) | 6 | 1,684 | 272 (1) | 570 beams, 340 columns, 266 windows |
-| [podium-tower](examples/podium-tower) | 16 | 1,254 | 181 (1) | 560 beams, 357 columns, 149 walls |
+| [podium-tower](examples/podium-tower) | 16 | 1,284 | 183 (1) | 560 beams, 357 columns, 164 walls |
 | [round-tower](examples/round-tower) | 21 | 751 | 118 (1) | 280 columns, 200 walls, 82 doors |
-| [tower-30](examples/tower-30) | 32 | 5,020 | 149 (1) | 2,460 beams, 1,488 columns, 518 walls |
+| [tower-30](examples/tower-30) | 32 | 5,136 | 149 (1) | 2,460 beams, 1,488 columns, 576 walls |
 <!-- numbers:end -->
 
 ## How well agents do
@@ -146,7 +146,7 @@ bimowl services examples/residential-6     # which shaft each wet room is on, an
 bimowl structure examples/residential-6 --loads   # rough unfactored load per column, for pre-sizing
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities
-bimowl where examples/tower-30 main.bimowl:59   # what one source line makes
+bimowl where examples/tower-30 main.bimowl:58   # what one source line makes
 bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
 bimowl facade examples/tower-30   # outer walls by side: area, share of glass, cladding
 bimowl compare examples/tower-30  # the model and its `option` blocks side by side

@@ -42,9 +42,9 @@ fn facade_wall_quantities() {
 fn slab_with_stair_void() {
     let (_, t) = house();
     let s = row(&t, "L01/slab/A-1.C-3");
-    close(s.get(Measure::Area), 9.0 * 8.0 - 1.1 * 3.4);
+    close(s.get(Measure::Area), 9.0 * 8.0 - 3.24 * 2.0);
     close(s.get(Measure::Perimeter), 34.0);
-    close(s.get(Measure::Volume), (9.0 * 8.0 - 1.1 * 3.4) * 0.2);
+    close(s.get(Measure::Volume), (9.0 * 8.0 - 3.24 * 2.0) * 0.2);
 }
 
 #[test]

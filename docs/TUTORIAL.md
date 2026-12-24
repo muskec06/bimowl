@@ -133,19 +133,21 @@ The roof goes up, and a level comes in between. Change the line of `RF` to these
 ```bimowl replace="level RF at 2900 use roof"
 level L01 at 2900 use upper
 level RF at 5800 use roof
+region stairs within A/2+(150,1850) .. A/2+(3390,3850)
 ```
 
-A stair in the living room, from its foot to its head; `A/2+(700,300)` is a point 700 mm to the right of `A/2` and
-300 mm further up:
+The `region` is a rectangle with a name, in the corner of the living room; `A/2+(150,1850)` is a point 150 mm to the right of
+`A/2` and 1850 mm further up. The stair fills it: up from the east side to a landing, and back. bimowl works out the steps; if
+the region is too small, it says how large it has to be.
 
 ```bimowl add="template ground"
-  stair width 1000 from A/2+(700,300) to A/2+(700,3300) as stair
+  stair width 1000 within stairs from east turn left as stair
 ```
 
 ```bimowl add
 template upper
   slab S20 within A/1 .. C/3
-  void within A/2+(150,200) .. A/2+(1250,3600) as stair-well
+  void within stairs as stair-well
   wall W30 along 1, 3
   wall W30 along A, C
   wall W12 along B
@@ -176,8 +178,8 @@ $ bimowl qto house
 My house: quantities by type, 40 elements (14 lines)
 wall W12 x4: length 28.270 m, gross_side_area 81.983 m2, net_side_area 73.583 m2, volume 8.830 m3
 wall W30 x8: length 68.000 m, gross_side_area 197.200 m2, net_side_area 180.840 m2, volume 54.252 m3
-slab S20 x3: area 212.260 m2, perimeter 102.000 m, volume 42.452 m3
-opening - x1: count 1, area 3.740 m2
+slab S20 x3: area 209.520 m2, perimeter 102.000 m, volume 41.904 m3
+opening - x1: count 1, area 6.480 m2
 door D100 x1: count 1, area 2.200 m2
 door D80 x5: count 5, area 8.400 m2
 window F06 x2: count 2, area 0.720 m2, glass_area 0.461 m2
@@ -187,7 +189,7 @@ space bedroom x3: area 54.000 m2, perimeter 51.000 m, volume 156.600 m3
 space hall x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space kitchen x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space living x1: area 36.000 m2, perimeter 25.000 m, volume 104.400 m3
-stair - x1: count 1, length 3.000 m, risers 17
+stair - x1: count 1, length 6.480 m, risers 17
 ```
 
 Ask again after any change. `--by element` lists the rooms; with a price book (docs/PRICEBOOK.md) `cost` gives money.
