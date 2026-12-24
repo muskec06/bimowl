@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02h-styles](steps/phase-12/02h-styles.md) | done | a8f5b2d |
 | [02i-own-catalogue](steps/phase-12/02i-own-catalogue.md) | done | 19e4754 |
 | [02j-ai-finish](steps/phase-12/02j-ai-finish.md) | done | 7bdf54d |
-| [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | done | QQK |
+| [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | done | f1dc513 |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | pending | |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | pending | |
 | [03b-viewer](steps/phase-12/03b-viewer.md) | pending | |
@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/02k-interiors-eval — done (QQK)
+### phase-12/02k-interiors-eval — done (f1dc513)
 - What exists: topic `bimowl forms interiors`; MCP tool `furnish`; tasks evals/tasks/flat-interior and office-interior (start, brief, 27 and 25 expects, a reference each), 12 live runs; `furnish --write` says at which lines
 - Result: every agent ended clean and complete (one broke the naming rule), but only 3 of 12 within the limit (25, 30 calls); limits set before and not moved. Topic made clearer after two runs each: flat with sonnet 31, 32 → 13 calls; office 77, 29 → 36, no gain shown; haiku 19 to 90
 - Found and fixed: W0542 did not see what stands before a door on the side it does not open to; `furnish` with many sets ran for minutes (now at most 150 whole layouts per room), wrote the same name twice for `reception,waiting`, and put sets over the desks of `office`
