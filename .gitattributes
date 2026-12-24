@@ -1,0 +1,3 @@
+# the same bytes on every system: tests compare them
+* text=auto eol=lf
+tests/golden/cost/house.csv -text

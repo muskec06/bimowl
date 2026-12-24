@@ -1,22 +1,78 @@
 # bimowl
 
-**BIM as code, built for AI agents.** Describe a building in a short text model; bimowl
-compiles it into IFC, drawings, quantities and a cost estimate.
+**A building as a short text.** You, or an AI agent, write what the building is; bimowl makes the 3D model, the plans, the
+quantities, the budget and the IFC file from it, and says what does not fit.
 
-> Status: phases 0 to 11 are done, 12 (making it presentable) has begun. From the model come
-> IFC4, GLB, dimensioned plans, sections and elevations (SVG, DXF; DWG through a converter you
-> have), quantities, a budget, checks against a brief, clashes, a load take-down with rules of
-> thumb, main ducts, pipes and trays, and pictures by Blender. Agents drive it through MCP or a shell; how well they do is
-> measured [below](#agent-evals).
->
-> Not tried yet: our IFC in Revit or Archicad, our DWG in AutoCAD (three DXF plans opened in AutoCAD
-> 2024), our GLB in Twinmotion, D5 or Lumion, and IFC files from commercial programs in our reader.
-> Prices in the examples are made up. No engineering sign-off. Plan: [docs/STATUS.md](docs/STATUS.md).
+[![A tower on a podium at dusk, rendered from a text of less than 200 lines](https://muskec06.github.io/bimowl/gallery/readme-podium-tower-evening.webp)](https://muskec06.github.io/bimowl/gallery.html)
+
+**[Try it in your browser](https://muskec06.github.io/bimowl/)**, nothing to install ·
+[Your first house in seven steps](https://muskec06.github.io/bimowl/docs/) ·
+[Gallery](https://muskec06.github.io/bimowl/gallery.html)
+
+```bimowl
+building "Sample Tower"
+grid x A..F every 7500
+grid y 1..4 every 6000
+level L00 at 0 use typical
+levels L01..L09 from 4500 step 3200 use typical
+
+type column C60 section 600x600 material concrete
+type column C80 section 850x850 material concrete
+type slab S25 thickness 250 material concrete
+
+template typical
+  column C60 at */*
+  slab S25 within A/1 .. F/4
+
+override L00..L03
+  replace column at */* with C80
+```
+
+That is ten storeys. Everything stands on a grid and a level, nobody types a coordinate, and one storey is written once.
+
+## Who it is for
+
+- **Agents** that design buildings: small text in, short located messages out, and a brief that is a test
+  (`require height <= 100 m`). They drive it through MCP or a shell.
+- **People who write** rather than draw: architects who like text, teachers, tool makers.
+- Not for finished construction drawings, and not for a building someone must sign for: see [the limits](#limits).
+
+## What comes out
+
+| | |
+| --- | --- |
+| Model | IFC4, GLB, a 3D view in the browser |
+| Drawings | dimensioned plans, sections, elevations: SVG, DXF, AutoLISP; coloured plans; DWG through a converter you install |
+| Numbers | quantities, areas by use, facade shares, a budget from your price book (CSV, XLSX) |
+| Checks | geometry that does not fit, clashes, the brief, rooms without a door, furniture in the way, load path and rules of thumb |
+| Pictures | outside and inside, through Blender if you install it |
+
+## Install
+
+There is no release yet. With [Rust](https://rustup.rs) 1.88 or later:
+
+```bash
+cargo install --git https://github.com/muskec06/bimowl bimowl-cli
+```
+
+It is one file without dependencies. Then, in a folder of your own:
+
+```bash
+bimowl check examples/house
+```
+
+```bash
+bimowl build examples/house -o house.ifc --glb house.glb
+```
+
+(`examples` is in this repository.) An agent takes it as an MCP server:
+`{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`; paths stay inside the root. Agents start
+from [AGENTS.md](AGENTS.md); a system prompt with a tested language card is in
+[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~2,442 estimated tokens, `python3 scripts/prompt-size.py`).
 
 ## Examples
 
-Numbers below are written by `scripts/readme-numbers.py` from `bimowl stats` and checked on
-every build.
+Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every build. Each has a brief it meets.
 
 <!-- numbers:start -->
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
@@ -30,41 +86,32 @@ every build.
 | [tower-30](examples/tower-30) | 32 | 5,020 | 149 (1) | 2,460 beams, 1,488 columns, 518 walls |
 <!-- numbers:end -->
 
-## Why
+## How well agents do
 
-- BIM tools are expensive and built for people clicking in a GUI. Agents need a small, exact
-  text interface and fast, located feedback.
-- A building is mostly repetition. Thirty storeys should be one typical floor plus the
-  exceptions, placed on a grid — not thousands of coordinates.
-- Drawings, quantities and cost should come from one model, so they cannot disagree.
+14 tasks, from a clash to repair in a house to a mixed building with a tower from its brief alone. A run passes when the model has no errors, meets
+the brief, has no clashes and stayed within the calls allowed. Recorded sessions, replayed against the current build
+([docs/EVALS.md](docs/EVALS.md) has each task, also the ones that fail):
 
-## Pipeline
+<!-- evals:start -->
+- claude haiku (subagent): 13/24 runs pass, median 20 tool calls, median 96,841 tokens per task.
+- claude sonnet (subagent): 16/24 runs pass, median 19 tool calls, median 77,537 tokens per task.
+- reference (hand-written): 14/14 runs pass, median 5.5 tool calls, median 3,744 tokens per task.
+<!-- evals:end -->
 
-```
-brief → .bimowl text model → semantic model → IFC4 / GLB
-                                            → plans, sections (SVG, DXF)
-                                            → quantities → cost
-                                            → checks (brief as tests, clash, lint)
-```
+Small samples, one to three runs of a task: they show where it breaks, not a rate to rely on.
 
-A taste of the language ([docs/LANGUAGE.md](docs/LANGUAGE.md)):
+## Limits
 
-```
-building "Sample Tower"
-grid x A..F every 7500
-grid y 1..4 every 6000
-level L00 at 0 use typical
-levels L01..L28 from 4500 step 3200 use typical
+- **No engineering.** Structural and service checks are geometry and rules of thumb for early sizes. Nothing here replaces
+  an engineer or a building inspection.
+- **Not tried:** our IFC in Revit or Archicad (it is checked with IfcOpenShell and against what Revit's importer reads), our DWG in
+  AutoCAD, our GLB in Twinmotion, D5 or Lumion, IFC files of commercial programs in our reader. Three DXF plans were
+  opened in AutoCAD 2024.
+- **Cannot say yet:** a rotated part of the grid, split levels, leaning walls, domes and free forms.
+- Prices in the examples are made up.
+- Before 1.0 the language may still change; [CHANGELOG.md](CHANGELOG.md) says what 0.1 promises.
 
-template typical
-  column C60 at */*
-  slab S25 within A/1 .. F/4
-  wall CW along 1, 4
-  window F15 on 1 between A and F each bay count 3
-
-override L01..L10
-  replace column at */* with C80
-```
+## More of what it does
 
 ```
 bimowl check examples/tower-30    # diagnostics + one summary line
@@ -106,94 +153,23 @@ bimowl compare examples/tower-30  # the model and its `option` blocks side by si
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
 ```
 
-Try it in the browser, nothing to install: <https://muskec06.github.io/bimowl/>. Buildings with pictures, plans and
-numbers: <https://muskec06.github.io/bimowl/gallery.html>. A first house step by step, the language and all
-messages: <https://muskec06.github.io/bimowl/docs/> ([docs/TUTORIAL.md](docs/TUTORIAL.md)).
-
-The same program runs in a web page, with its files in memory and no server: docs/WEB.md. `bash scripts/site.sh` builds a
-page with the text on one side and the building in 3D, its plans, quantities and brief on the other.
-
-Agents can drive the same commands through MCP (stdio): `bimowl mcp --root <project dir>`
-serves `check`, `test`, `clash`, `structure`, `services`, `forms`, `furnish`, `qto`, `cost`, `compare`, `stats`, `show`, `where`, `edit`, `draw`, `build`
-and `preview` as tools with
-the same short output; paths must stay inside the root. Client config:
-`{"mcpServers": {"bimowl": {"command": "bimowl", "args": ["mcp", "--root", "."]}}}`.
-Agents start from [AGENTS.md](AGENTS.md); the system prompt with a tested language card is
-[docs/AGENT-PROMPT.md](docs/AGENT-PROMPT.md) (~2,442 estimated tokens, `python3 scripts/prompt-size.py`).
-
-## Agent evals
-Recorded sessions replayed against the current build (docs/EVALS.md): hand-written
-reference runs, and live runs of Claude Haiku and Sonnet as Claude Code subagents that may
-only call `./bw` (bimowl commands plus read/write). Table written by `python3 scripts/eval.py --readme`.
-<!-- evals:start -->
-| Task | Agent | Runs | Success | Median tool calls | Median tokens |
-| --- | --- | ---: | ---: | ---: | ---: |
-| facade-new | claude haiku (subagent) | 1 | 1/1 | 7 | 87,459 |
-| facade-new | claude sonnet (subagent) | 1 | 1/1 | 12 | 73,714 |
-| facade-new | reference (hand-written) | 1 | 1/1 | 4 | 3,291 (est.) |
-| flat-interior | claude haiku (subagent) | 3 | 1/3 | 31 | 133,077 |
-| flat-interior | claude sonnet (subagent) | 3 | 1/3 | 31 | 75,865 |
-| flat-interior | reference (hand-written) | 1 | 1/1 | 6 | 4,771 (est.) |
-| house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 67,823 |
-| house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 65,771 |
-| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 2,708 (est.) |
-| house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 68,084 |
-| house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 64,581 |
-| house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,748 (est.) |
-| office-frame | claude haiku (subagent) | 3 | 2/3 | 14 | 83,109 |
-| office-frame | claude sonnet (subagent) | 3 | 1/3 | 19 | 77,884 |
-| office-frame | reference (hand-written) | 1 | 1/1 | 6 | 4,160 (est.) |
-| office-interior | claude haiku (subagent) | 3 | 0/3 | 41 | 108,510 |
-| office-interior | claude sonnet (subagent) | 3 | 1/3 | 36 | 81,022 |
-| office-interior | reference (hand-written) | 1 | 1/1 | 7 | 5,365 (est.) |
-| office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
-| office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
-| office-new | reference (hand-written) | 1 | 1/1 | 8 | 4,326 (est.) |
-| office-services | claude haiku (subagent) | 2 | 2/2 | 19 | 108,299 |
-| office-services | claude sonnet (subagent) | 2 | 1/2 | 23.5 | 81,606 |
-| office-services | reference (hand-written) | 1 | 1/1 | 7 | 5,657 (est.) |
-| podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | 158,526 |
-| podium-new | claude sonnet (subagent) | 3 | 2/3 | 21 | 91,502 |
-| podium-new | reference (hand-written) | 1 | 1/1 | 4 | 4,346 (est.) |
-| residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
-| residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
-| residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 3,136 (est.) |
-| residential-sales | claude haiku (subagent) | 1 | 1/1 | 15 | 83,235 |
-| residential-sales | claude sonnet (subagent) | 1 | 1/1 | 21 | 74,750 |
-| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,884 (est.) |
-| shapes-new | claude haiku (subagent) | 2 | 0/2 | 59.5 | 136,640 |
-| shapes-new | claude sonnet (subagent) | 2 | 2/2 | 19 | 81,600 |
-| shapes-new | reference (hand-written) | 1 | 1/1 | 4 | 3,603 (est.) |
-| tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
-| tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
-| tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 2,869 (est.) |
-| tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | 69,116 |
-| tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
-| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 2,899 (est.) |
-
-- claude haiku (subagent): 13/24 runs pass, median 20 tool calls, median 96,841 tokens per task.
-- claude sonnet (subagent): 16/24 runs pass, median 19 tool calls, median 77,537 tokens per task.
-- reference (hand-written): 14/14 runs pass, median 5.5 tool calls, median 3,744 tokens per task.
-
-Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
-<!-- evals:end -->
-
-## Principles
-
-- The text model is the single source of truth; every other file is an output.
-- You bring the agent: bimowl is an engine and a tool set, not a hosted AI service.
-- Open standards in and out: IFC, DXF, glTF.
-- No engineering sign-off: structural analysis and stamped drawings stay with engineers.
+Guides: [language](docs/LANGUAGE.md) · [all messages](docs/CODES.md) · [briefs](docs/BRIEF.md) ·
+[prices](docs/PRICEBOOK.md) · [AutoCAD](docs/AUTOCAD.md) · [Revit](docs/REVIT.md) · [renderers](docs/RENDERERS.md) ·
+[the web page](docs/WEB.md)
 
 ## Development
 
-```
-bash scripts/setup.sh    # once per session
-bash scripts/check.sh    # fmt + clippy + tests
+```bash
+bash scripts/setup.sh
 ```
 
-Rules for AI-assisted development are in [CLAUDE.md](CLAUDE.md); the plan is in
-[docs/PROJECT.md](docs/PROJECT.md).
+```bash
+bash scripts/check.sh
+```
+
+`scripts/check.sh` is everything CI asks for. `scripts/package.sh` packs the program for the system it runs on. bimowl is written by AI
+agents under the rules in [CLAUDE.md](CLAUDE.md); the plan is in [docs/PROJECT.md](docs/PROJECT.md), where it stands in
+[docs/STATUS.md](docs/STATUS.md). Issues are welcome, code from outside not yet: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

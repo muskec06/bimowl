@@ -1,0 +1,32 @@
+# Changes
+
+## What you can rely on
+
+bimowl is before 1.0. Within `0.1.x`:
+
+- **Language.** A model that `check` accepts today is accepted by every later 0.1 and means the same building. New
+  words may come; if one takes a word you use as a name, the message says so.
+- **Codes.** A code (`W0504`) keeps its meaning and is never given to something else. The wording may change: compare codes,
+  not sentences.
+- **IDs.** An element keeps its ID (`L03/wall/core.1`) and its IFC GlobalId as long as its level, kind and name stay.
+- **Same input, same bytes.** The same version writes the same files on every system.
+- **`--json`.** Fields may be added; none goes away or changes its unit.
+
+Not promised: warnings (a later version may find more), the text output meant for reading, layout of drawings, looks of
+pictures, exact bytes from one version to the next, the crates as a library, the page in the browser.
+
+A change that breaks a promise makes it 0.2 and is listed here with what to do.
+
+## 0.1.0 (not released yet)
+
+The first version.
+
+- A building as a short text on a grid: levels, templates, overrides, parameters, options, regions, round and leaning
+  shapes, pitched roofs, rooms, furniture, styles, shafts and services, a site.
+- `check` with located messages; `test` against a brief; `clash`; `structure` and `services` for pre-sizing.
+- IFC4, GLB, plans, sections and elevations (SVG, DXF, AutoLISP, DWG through a converter of yours), coloured plans.
+- Quantities, facade shares, a budget from your price book (CSV, XLSX).
+- IFC of other programs read in, without editing them.
+- Pictures through Blender, if you have it.
+- `bimowl mcp` for agents, a language card and small whole models (`forms`).
+- The same compiler in a web page.

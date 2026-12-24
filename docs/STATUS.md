@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/06-release
-**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/07-packs
+**Report counter:** 5 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-24-phase-12-interim-4.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -50,11 +50,19 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-gallery-page](steps/phase-12/04a-gallery-page.md) | done | c242624 |
 | [04b-gallery-examples](steps/phase-12/04b-gallery-examples.md) | done | 1967483 |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | done | 1a9ac9e |
-| [06-release](steps/phase-12/06-release.md) | pending | |
+| [06-release](steps/phase-12/06-release.md) | done | QQG |
 | [07-packs](steps/phase-12/07-packs.md) | pending | |
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/06-release — done (QQG)
+- What exists: scripts/package.sh + .github/workflows/binaries.yml (Linux static, macOS universal, Windows; each tries every example, then the outputs of all three are compared byte by byte), CHANGELOG.md (what 0.1 promises), docs/THIRD-PARTY.md, docs/RELEASE.md (questions to the owner and how to release), README for a newcomer; version 0.1.0
+- `bimowl --version` names the commit in a package; the eval table lives in docs/EVALS.md, README has its sums; the picture on top of README is `gallery/readme-podium-tower-evening.webp` of the site
+- Next step will use: `rule` lines (docs/LANGUAGE.md, Diagnostics), `import`
+- Run: `bash scripts/package.sh`
+- Decision: D-135
+- Open: every question in docs/RELEASE.md is with the owner; nothing is published
 
 ### phase-12/05-docs-site — done (1a9ac9e)
 - What exists: docs/TUTORIAL.md (a house in seven steps, run by crates/bimowl-cli/tests/docs.rs), docs/CODES.md (149 codes, compared with the source), scripts/docs.py + web/docs.html → target/site/docs (27 pages; each step of the tutorial opens in the editor)
@@ -72,15 +80,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: none
 - Also: at 1:250 and up the facade chain keeps clear of the grid bubbles; IFC import knows a half ring (`uneven` in recover.rs); panels named by a look weigh as glass
 - Open: 10 of the 14 flats of a floor are areas without rooms; one space cannot have a hole (the ring of the offices is two halves)
-
-### phase-12/04a-gallery-page — done (c242624)
-- What exists: `scripts/gallery.py` (`page`, `pictures`, `missing`, `names`), gallery/gallery.json (9 buildings, 18 pictures), gallery/villa and gallery/office (import another model, add looks and cameras), web/gallery.html; the flat and the office floor are the files recorded agent runs left (`replay(…, keep)` in scripts/eval.py); all nine open in the editor
-- CI from main: jobs `names`, `pictures` (one for each building, cache by key of the scene), `web`, `publish`; other branches build the page without pictures
-- Tested in `scripts/viewer-check.mjs` (`gallery`): no missing picture, not wider than a phone, every link opens its model
-- Next step will use: an entry in gallery/gallery.json for a new building
-- Run: `python3 scripts/gallery.py pictures house && bash scripts/site.sh`
-- Decision: D-133 (pictures only in the Actions cache, keyed)
-- Open: `over` of the museum has a hard line of haze at the horizon (left out, 04b); the cache is dropped by GitHub after 7 days without a push, then all is rendered again
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

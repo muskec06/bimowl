@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "bimowl-brief"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-cost",
@@ -14,7 +14,7 @@ dependencies = [
 
 [[package]]
 name = "bimowl-cli"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-brief",
  "bimowl-core",
@@ -39,11 +39,11 @@ dependencies = [
 
 [[package]]
 name = "bimowl-core"
-version = "0.0.1"
+version = "0.1.0"
 
 [[package]]
 name = "bimowl-cost"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
@@ -52,7 +52,7 @@ dependencies = [
 
 [[package]]
 name = "bimowl-draw"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
@@ -61,11 +61,11 @@ dependencies = [
 
 [[package]]
 name = "bimowl-dwg"
-version = "0.0.1"
+version = "0.1.0"
 
 [[package]]
 name = "bimowl-dxf"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-draw",
@@ -74,21 +74,21 @@ dependencies = [
 
 [[package]]
 name = "bimowl-finish"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-render",
 ]
 
 [[package]]
 name = "bimowl-geom"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
 ]
 
 [[package]]
 name = "bimowl-glb"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
@@ -96,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "bimowl-ifc"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
@@ -106,7 +106,7 @@ dependencies = [
 
 [[package]]
 name = "bimowl-ifcin"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
@@ -117,7 +117,7 @@ dependencies = [
 
 [[package]]
 name = "bimowl-layout"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
@@ -126,7 +126,7 @@ dependencies = [
 
 [[package]]
 name = "bimowl-lint"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
@@ -134,21 +134,21 @@ dependencies = [
 
 [[package]]
 name = "bimowl-mcp"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
 ]
 
 [[package]]
 name = "bimowl-product"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
 ]
 
 [[package]]
 name = "bimowl-qto"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
@@ -156,7 +156,7 @@ dependencies = [
 
 [[package]]
 name = "bimowl-render"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-draw",
@@ -166,7 +166,7 @@ dependencies = [
 
 [[package]]
 name = "bimowl-services"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "bimowl-structure"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",

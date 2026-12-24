@@ -245,6 +245,34 @@ fn commands_in_the_documents_exist() {
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
+/// The model on top of the README, the first thing anybody sees, has nothing to complain about.
+#[test]
+fn the_readme_starts_with_a_clean_model() {
+    let doc = read("README.md");
+    let first = blocks(&doc)
+        .into_iter()
+        .find(|b| b.info == "bimowl")
+        .unwrap();
+    let file = std::env::temp_dir().join(format!("bimowl-readme-{}.bimowl", std::process::id()));
+    std::fs::write(&file, &first.text).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_bimowl"))
+        .arg("check")
+        .arg(&file)
+        .output();
+    let _ = std::fs::remove_file(&file);
+    let said = String::from_utf8(out.unwrap().stdout).unwrap();
+    assert!(said.starts_with("ok: 10 levels"), "{said}");
+    let mut bad = Vec::new();
+    for b in blocks(&doc) {
+        for (n, l) in b.text.lines().enumerate() {
+            if let Some(c) = l.strip_prefix("bimowl ") {
+                command("README.md", b.line + n, c, &mut bad);
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
 /// Codes in the source, without the parts that are tests.
 fn codes(dir: &Path, out: &mut BTreeSet<String>) {
     for e in std::fs::read_dir(dir).unwrap() {

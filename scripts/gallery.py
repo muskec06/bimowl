@@ -10,7 +10,7 @@ Usage: python3 scripts/gallery.py page                  gallery.html, plans and 
 
 Nothing on the page is typed by hand but the title and the two sentences of gallery.json: numbers come from
 bimowl, a model with "run" is what a recorded agent run left behind (scripts/eval.py), the table is the one of
-README.md. GALLERY_WHOLE=true: a missing picture is an error. A picture carries a key of all that goes into it, so only what changed is rendered again.
+docs/EVALS.md. GALLERY_WHOLE=true: a missing picture is an error. A picture carries a key of all that goes into it, so only what changed is rendered again.
 """
 import hashlib
 import html
@@ -33,17 +33,20 @@ BIMOWL = evals.BIMOWL
 SITE, PICTURES, MADE = Path("target/site"), Path("target/pictures"), Path("target/gallery")
 ENTRIES = json.loads(Path("gallery/gallery.json").read_text())
 WIDTHS = (1600, 800)
+# the picture on top of README.md, under a name that stays
+README = ("podium-tower", "evening")
 esc = html.escape
 
 # stands in for Blender: hashes what it would get, without the folders of this machine
-KEY = """#!/usr/bin/env python3
-import hashlib, os, sys
+KEY = r"""#!/usr/bin/env python3
+import hashlib, os, re, sys
 from pathlib import Path
 job = Path(sys.argv[-1])
 text = job.read_text().replace(str(job.parent), "").replace(str(Path.home()), "")
 h = hashlib.sha256(text.encode())
 for f in ("model.glb", "render.py"):
-    h.update((job.parent / f).read_bytes())
+    # a new version number is no new picture
+    h.update(re.sub(rb"bimowl \d+\.\d+\.\d+", b"bimowl", (job.parent / f).read_bytes()))
 Path(os.environ["KEY_TO"]).write_text(h.hexdigest()[:16])
 sys.exit(1)
 """
@@ -154,6 +157,8 @@ def picture(e, shot, lead):
     f, alt = max(have, key=lambda p: p.stat().st_mtime).name[:-10], f"{e['title']}: {shot.replace('-', ', ')}"
     for n in WIDTHS:
         shutil.copy(PICTURES / f"{f}-{n}.webp", SITE / "gallery")
+    if (e["name"], shot) == README:
+        shutil.copy(PICTURES / f"{f}-1600.webp", SITE / f"gallery/readme-{e['name']}-{shot}.webp")
     w, h = size(PICTURES / f"{f}-1600.webp")
     sizes = "(max-width: 1240px) 100vw, 1200px" if lead else "(max-width: 760px) 100vw, 600px"
     return (f'<a class="{"lead" if lead else "more"}" href="gallery/{f}-1600.webp"><img src="gallery/{f}-800.webp" '
@@ -207,8 +212,8 @@ def section(e, files):
 
 
 def agents():
-    """The eval table of README.md, and why runs failed."""
-    text = Path("README.md").read_text()
+    """The eval table of docs/EVALS.md, and why runs failed."""
+    text = Path("docs/EVALS.md").read_text()
     lines = text[text.index(evals.START) + len(evals.START):text.index(evals.END)].strip().splitlines()
     cells = [[c.strip() for c in x.strip("|").split("|")] for x in lines if x.startswith("|")]
     row = lambda tag, r: "<tr>" + "".join(f'<{tag}{" class=n" if i > 1 else ""}>{esc(c)}</{tag}>' for i, c in enumerate(r)) + "</tr>"

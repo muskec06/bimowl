@@ -132,3 +132,12 @@
 - Run: `bash scripts/site.sh && python3 -m http.server -d target/site`
 - Decision: D-131 (own editor, model in the link)
 - Open: the owner chose GitHub Pages (D-132, CI job `publish`), live at https://muskec06.github.io/bimowl/; no completion of words; only Chromium tried, not Safari or Firefox
+
+### phase-12/04a-gallery-page — done (c242624)
+- What exists: `scripts/gallery.py` (`page`, `pictures`, `missing`, `names`), gallery/gallery.json (9 buildings, 18 pictures), gallery/villa and gallery/office (import another model, add looks and cameras), web/gallery.html; the flat and the office floor are the files recorded agent runs left (`replay(…, keep)` in scripts/eval.py); all nine open in the editor
+- CI from main: jobs `names`, `pictures` (one for each building, cache by key of the scene), `web`, `publish`; other branches build the page without pictures
+- Tested in `scripts/viewer-check.mjs` (`gallery`): no missing picture, not wider than a phone, every link opens its model
+- Next step will use: an entry in gallery/gallery.json for a new building
+- Run: `python3 scripts/gallery.py pictures house && bash scripts/site.sh`
+- Decision: D-133 (pictures only in the Actions cache, keyed)
+- Open: `over` of the museum has a hard line of haze at the horizon (left out, 04b); the cache is dropped by GitHub after 7 days without a push, then all is rendered again

@@ -176,7 +176,10 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some("-V" | "--version") => {
-            println!("bimowl {}", bimowl_core::VERSION);
+            // a package says what it was built from (scripts/package.sh)
+            let from = option_env!("BIMOWL_COMMIT").and_then(|c| c.get(..9));
+            let from = from.map_or(String::new(), |c| format!(" ({c})"));
+            println!("bimowl {}{from}", bimowl_core::VERSION);
             ExitCode::SUCCESS
         }
         Some("check") => match positional(&args) {

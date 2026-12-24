@@ -12,7 +12,8 @@ the file), then score: success = check, test and clash all clean and no more too
 than the task allows, and the outputs named in its `expect` match. Tokens come from the run's usage records; without them they are
 estimated as bytes / 4 of prompt, messages, arguments and results, and marked "est".
 The start of every task must fail its brief (else the task tests nothing).
---readme writes the eval table into README.md, --readme-check fails if it is out of date.
+--readme writes the table into docs/EVALS.md and its last lines into README.md, --readme-check
+fails if they are out of date.
 """
 import json
 import re
@@ -237,16 +238,17 @@ def main(argv):
     for b in bad:
         print(f"eval: {b}")
     if "--readme" in flags or "--readme-check" in flags:
-        readme = ROOT / "README.md"
-        text = readme.read_text(encoding="utf-8")
-        a, b = text.index(START) + len(START), text.index(END)
-        new = text[:a] + "\n" + table(results) + "\n" + text[b:]
-        if "--readme-check" in flags:
-            if new != text:
-                print("eval: README table is out of date; run python3 scripts/eval.py --readme")
+        whole = table(results)
+        sums = "\n".join(line for line in whole.split("\n") if line.startswith("- "))
+        for file, part in (("docs/EVALS.md", whole), ("README.md", sums)):
+            text = (ROOT / file).read_text(encoding="utf-8")
+            a, b = text.index(START) + len(START), text.index(END)
+            new = text[:a] + "\n" + part + "\n" + text[b:]
+            if "--readme" in flags:
+                (ROOT / file).write_text(new, encoding="utf-8")
+            elif new != text:
+                print(f"eval: {file} is out of date; run python3 scripts/eval.py --readme")
                 return 1
-        else:
-            readme.write_text(new, encoding="utf-8")
     want_all = "--allow-fail" not in flags
     return 1 if bad or (want_all and not all(r["as_recorded"] for r in results)) else 0
 
