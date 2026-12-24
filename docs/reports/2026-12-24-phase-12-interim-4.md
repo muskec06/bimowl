@@ -12,7 +12,7 @@ operating system differ in the last digit, so round buildings gave other files o
 | 02k-interiors-eval | f1dc513 | 12 live runs furnish a flat and an office: all end complete, 3 of 12 within the call limit |
 | 02b-mood-surroundings | b2da74f | blocks, trees, lamps, grass and haze around the site, by our own code |
 | 03a-wasm | 7851963 | the command line as a 2.9 MB WebAssembly file, byte-identical |
-| 03b-viewer | QQB | a 3D page without other packages, tested by clicks in a real browser |
+| 03b-viewer | 13fe0ef | a 3D page without other packages, tested by clicks in a real browser |
 
 ## Metrics
 | Metric | Value | Previous | Target |

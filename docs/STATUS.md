@@ -45,7 +45,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02k-interiors-eval](steps/phase-12/02k-interiors-eval.md) | done | f1dc513 |
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | done | b2da74f |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | done | 7851963 |
-| [03b-viewer](steps/phase-12/03b-viewer.md) | done | QQB |
+| [03b-viewer](steps/phase-12/03b-viewer.md) | done | 13fe0ef |
 | [03c-playground](steps/phase-12/03c-playground.md) | pending | |
 | [04-gallery](steps/phase-12/04-gallery.md) | pending | |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | pending | |
@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-12/03b-viewer — done (QQB)
+### phase-12/03b-viewer — done (13fe0ef)
 - What exists: `web/index.html` + `page.mjs` + `worker.mjs` (examples, own files or GLB, levels, cut, card of the picked element, address keeps it); `web/viewer.mjs` (`viewer(canvas, {onpick})` → `show(glb, keep)`, `level`, `cut`, `select`, `hit`, `from`, `fit`); `scripts/site.sh` → target/site; GLB levels carry `extras.elevation`
 - Tested: `scripts/viewer-check.mjs` clicks a known element of every example, hides, cuts, taps on a narrow screen, opens own files (one example in check.sh, all in the new CI job `web`, artifact `site-<commit>`)
 - Measured without a graphics card (SwiftShader, 4 cores, 1280x800): tower-30 133 ms a picture while turning, house 29 ms
