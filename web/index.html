@@ -4,35 +4,86 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- the page may ask nobody but the place it came from -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>bimowl</title>
 <link rel="icon" href="data:,">
 <style>
 :root {
-  --ink: #1c2430; --soft: #5d6877; --line: #d5dae0; --paper: #ffffffee; --blue: #0f4fd6; --wash: #e8effd; --wrong: #a3261b;
+  --ink: #1c2430; --soft: #5d6877; --line: #d5dae0; --paper: #ffffffee; --blue: #0f4fd6; --wash: #e8effd;
+  --wrong: #a3261b; --care: #8a5a00; --fine: #1f6b3a;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
   font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #d4d9dc; }
-#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
-#view:active { cursor: grabbing; }
-.box { position: fixed; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
-header { top: 12px; left: 12px; padding: 10px 12px; width: 264px; }
-h1 { font-size: 17px; font-weight: 650; margin: 0; overflow-wrap: anywhere; }
-#sum { color: var(--soft); margin: 0 0 10px; font-variant-numeric: tabular-nums; }
-.row { display: flex; gap: 6px; }
-button, select { font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 0 10px; min-height: 32px; cursor: pointer; }
-select { flex: 1; min-width: 0; padding: 0 6px; }
-button:hover, select:hover { border-color: #9aa5b3; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+body { display: grid; grid-template: "head head" auto "text show" minmax(0, 1fr) "foot foot" auto / minmax(320px, 40%) minmax(0, 1fr); height: 100dvh; }
+button, select, summary.button { font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 0 10px; min-height: 32px; cursor: pointer; }
+select { padding: 0 6px; min-width: 0; }
+button:hover, select:hover, summary.button:hover { border-color: #9aa5b3; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+[hidden] { display: none !important; }
+
+header { grid-area: head; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 15px; font-weight: 650; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sum { color: var(--soft); margin: 0 auto 0 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#get { position: relative; }
+summary.button { display: flex; align-items: center; list-style: none; }
+summary.button::-webkit-details-marker { display: none; }
+#get div { position: absolute; z-index: 5; right: 0; top: 36px; width: 250px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px; box-shadow: 0 6px 20px #1c243026; }
+#get button { display: flex; justify-content: space-between; gap: 12px; width: 100%; border: 0; align-items: center; }
+#get button:hover { background: #eef1f4; }
+#get small { color: var(--soft); font-size: 12px; }
+
+#pane-text { grid-area: text; display: flex; flex-direction: column; border-right: 1px solid var(--line); min-width: 0; }
+.bar { display: flex; align-items: center; gap: 6px; padding: 6px 12px; min-height: 45px; border-bottom: 1px solid var(--line); }
+.bar label { color: var(--soft); }
+#write { position: relative; flex: 1; min-height: 0; overflow: hidden; font: 13px/20px var(--mono); }
+#code, #back { position: absolute; inset: 0; margin: 0; border: 0; padding: 6px 12px 60px 54px; font: inherit; white-space: pre; tab-size: 2; letter-spacing: 0; }
+#code { width: 100%; height: 100%; resize: none; background: none; color: transparent; caret-color: var(--ink); overflow: auto; outline: none; }
+#code::selection { background: #0f4fd638; }
+#write:focus-within { box-shadow: inset 2px 0 var(--blue); }
+#back { overflow: hidden; pointer-events: none; }
+#back div { position: relative; height: 20px; width: max-content; min-width: 100%; }
+#back i { position: absolute; left: -54px; width: 42px; text-align: right; font-style: normal; color: #98a2af; user-select: none; }
+#back .word { color: #0b3fae; } #back .text { color: #7a3d00; } #back .note { color: #66717f; font-style: italic; } #back .number { color: #14603a; }
+#back .error, #back .warning, #back .here { box-shadow: -54px 0 var(--row), 12px 0 var(--row); background: var(--row); }
+#back .here { --row: #e8effd; } #back .warning { --row: #fdf3dc; } #back .error { --row: #fce6e3; }
+#back .error i { color: var(--wrong); font-weight: 700; } #back .warning i { color: var(--care); font-weight: 700; }
+#state { margin: 0; padding: 6px 12px; border-top: 1px solid var(--line); color: var(--soft); font-size: 13px; }
+#state.wrong { color: var(--wrong); }
+#problems { list-style: none; margin: 0; padding: 0 6px 6px; max-height: 32%; overflow-y: auto; font: 12.5px/1.45 var(--mono); }
+#problems button { width: 100%; border: 0; text-align: left; padding: 4px 6px; background: none; min-height: 0; }
+#problems button:hover { background: #eef1f4; }
+#problems b { color: var(--care); } #problems .error b { color: var(--wrong); }
+#problems small { display: block; color: var(--soft); font-size: 12px; }
+
+#show { grid-area: show; display: flex; flex-direction: column; min-width: 0; }
+#tabs { display: flex; gap: 2px; padding: 6px 12px 0; min-height: 45px; border-bottom: 1px solid var(--line); }
+#tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 4px 4px 0 0; background: none; color: var(--soft); min-height: 38px; }
+#tabs button:hover { background: #eef1f4; }
+#tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--blue); }
+#tab-text { display: none; }
+#panes { position: relative; flex: 1; min-height: 0; }
+.pane { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fff; }
+.pane[inert] { visibility: hidden; }
+.scroll { flex: 1; overflow: auto; min-height: 0; }
+
+#pane-view { background: #d4d9dc; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+#view:active { cursor: grabbing; }
+.box { position: absolute; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+#look { top: 12px; left: 12px; display: flex; gap: 6px; }
 #side { top: 12px; right: 12px; width: 178px; max-height: calc(100% - 24px); display: flex; flex-direction: column; }
 #side summary { padding: 8px 12px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; list-style: none; }
 #side summary::-webkit-details-marker { display: none; }
 #side summary::after { content: "–"; color: var(--soft); }
 #side:not([open]) summary::after { content: "+"; }
-#levels { list-style: none; margin: 0; padding: 0 6px 6px; overflow-y: auto; max-height: calc(100vh - 130px); }
+#levels { list-style: none; margin: 0; padding: 0 6px 6px; overflow-y: auto; max-height: calc(100vh - 240px); }
 #levels li { display: flex; align-items: center; gap: 4px; min-height: 28px; padding-left: 6px; }
 #levels input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
 #levels button { flex: 1; display: flex; align-items: center; justify-content: space-between; border: 0; background: none; min-height: 28px; padding: 0 6px; }
@@ -41,53 +92,134 @@ button:hover, select:hover { border-color: #9aa5b3; }
 #levels button[aria-pressed="true"] { background: var(--wash); color: var(--blue); font-weight: 600; }
 .at { color: var(--soft); font-variant-numeric: tabular-nums; font-weight: 400; }
 #whole { margin: 0 12px 8px; }
-#card { left: 12px; bottom: 12px; width: 340px; max-width: calc(100% - 24px); max-height: 45%; overflow-y: auto; padding: 10px 12px; }
-#card h2 { font: 600 14px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; margin: 0; padding-right: 34px; overflow-wrap: anywhere; user-select: all; }
+#card { left: 12px; bottom: 12px; width: 300px; max-width: calc(100% - 24px); max-height: 45%; overflow-y: auto; padding: 10px 12px; }
+#card h2 { font: 600 14px/1.4 var(--mono); margin: 0; padding-right: 34px; overflow-wrap: anywhere; user-select: all; }
 #close { position: absolute; top: 5px; right: 5px; border: 0; background: none; width: 32px; padding: 0; font-size: 18px; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
 dl:empty { display: none; }
 dt { color: var(--soft); } dd { margin: 0; overflow-wrap: anywhere; }
-#said { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; margin: 0; max-width: min(640px, calc(100% - 24px)); max-height: 60%; overflow: auto; white-space: pre-wrap; }
-#said.wrong { color: var(--wrong); font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
-[hidden] { display: none !important; }
-@media (max-width: 640px) {
-  header { left: 8px; right: 8px; top: 8px; width: auto; padding: 8px 10px; }
-  #sum { margin-bottom: 6px; }
-  button, select { min-height: 40px; }
+.link { border: 0; background: none; padding: 0; min-height: 0; color: var(--blue); text-decoration: underline; }
+
+#sheet { background: #eceff1; padding: 12px; }
+#sheet img { display: block; width: calc(var(--zoom, 1) * 100%); max-width: calc(var(--zoom, 1) * (100vh - 190px) * 1.414); margin: 0 auto; background: #fff; border: 1px solid var(--line); }
+#takeoff, #asks { padding: 4px 16px 24px; }
+table { border-collapse: collapse; margin-top: 18px; font-variant-numeric: tabular-nums; }
+caption { text-align: left; font-weight: 650; padding-bottom: 4px; }
+th, td { padding: 4px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th:first-child, td:first-child { padding-left: 0; }
+th { color: var(--soft); font-weight: 500; font-size: 13px; }
+.n { text-align: right; }
+.sum td { font-weight: 650; }
+.score { font-weight: 650; margin: 16px 0 6px; }
+.asks { list-style: none; margin: 0; padding: 0; }
+.asks li { border-bottom: 1px solid var(--line); }
+.asks button { display: grid; grid-template-columns: 62px 1fr auto; gap: 4px 12px; width: 100%; text-align: left; border: 0; border-radius: 0; padding: 8px 0; }
+.asks button:hover { background: #f5f7f9; }
+.asks .met b { color: var(--fine); } .asks .missed b { color: var(--wrong); }
+.got { color: var(--soft); text-align: right; }
+.none { color: var(--soft); white-space: pre-wrap; padding: 12px 0; }
+
+#said { position: fixed; z-index: 6; left: 50%; top: 40%; transform: translate(-50%, -50%); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px 16px; margin: 0; max-width: min(640px, calc(100% - 24px)); max-height: 60%; overflow: auto; white-space: pre-wrap; box-shadow: 0 6px 20px #1c243026; }
+#said.wrong { color: var(--wrong); }
+footer { grid-area: foot; padding: 5px 12px; border-top: 1px solid var(--line); color: var(--soft); font-size: 12px; }
+footer a { color: inherit; }
+
+@media (max-width: 760px) {
+  body { grid-template: "head" auto "show" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+  header { flex-wrap: wrap; padding: 6px 8px; gap: 6px; }
+  h1 { flex: 1; } #sum { margin: 0; }
+  header .row { display: flex; gap: 6px; width: 100%; } header .row select { flex: 1; }
+  button, select, summary.button { min-height: 40px; }
+  #get div { top: 44px; }
+  #tab-text { display: block; }
+  #tabs { padding: 0 4px; } #tabs button { flex: 1; padding: 0 4px; min-height: 44px; }
+  #pane-text { grid-area: show; margin-top: 45px; border: 0; z-index: 1; background: #fff; }
+  #pane-text[inert] { visibility: hidden; }
+  /* a smaller one makes a phone zoom in */
+  #write { font-size: 16px; line-height: 24px; } #back div { height: 24px; }
   #side { top: auto; bottom: 8px; right: 8px; width: 168px; max-height: 60%; }
   #levels { max-height: 42vh; } #levels li, #levels button { min-height: 38px; }
   #levels input { width: 20px; height: 20px; }
-  #card { left: 8px; bottom: 60px; right: 8px; width: auto; max-width: none; max-height: 34%; }
+  #look { top: 8px; left: 8px; }
+  #card { left: 8px; bottom: 60px; right: 8px; width: auto; max-width: none; max-height: 40%; }
   #side[open] ~ #card { display: none; }
+  .asks button { grid-template-columns: 54px 1fr; } .got { grid-column: 2; text-align: left; }
+  #takeoff, #asks { padding: 0 12px 24px; }
 }
+@media (min-width: 761px) { header .row { display: contents; } }
 </style>
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="The building in 3D: drag to turn, two fingers or the right button to move, pinch or wheel to come nearer, click an element"></canvas>
-<header class="box">
+<header>
   <h1 id="name">bimowl</h1>
-  <p id="sum">Nothing leaves this browser.</p>
+  <p id="sum"></p>
   <div class="row">
     <select id="model" aria-label="Example"><option value="" disabled>Your own</option></select>
-    <button type="button" id="open" title="A .glb, or the .bimowl files of a model">Open …</button>
-    <input type="file" id="files" multiple accept=".bimowl,.req,.prices,.glb" hidden>
-  </div>
-  <div class="row" style="margin-top:6px">
-    <select id="sides" aria-label="Look from"><option value="" selected disabled>Look from …</option><option value="iso">the corner</option><option value="top">above</option><option value="south">the south</option><option value="east">the east</option><option value="north">the north</option><option value="west">the west</option></select>
-    <button type="button" id="fit" title="Show all of it (F)">Fit</button>
+    <button type="button" id="open" title="The .bimowl files of a model, or a .glb">Open</button>
+    <input type="file" id="files" multiple hidden>
+    <button type="button" id="link" title="A link to what you see; a changed model is in it whole">Copy link</button>
+    <details id="get">
+      <summary class="button">Download</summary>
+      <div>
+        <button type="button" data-get="ifc">IFC <small>Revit, ArchiCAD, viewers</small></button>
+        <button type="button" data-get="dxf">DXF <small>plans, sections, facades</small></button>
+        <button type="button" data-get="glb">GLB <small>3D shape</small></button>
+        <button type="button" data-get="text">Text <small>the model itself</small></button>
+      </div>
+    </details>
   </div>
 </header>
-<details id="side" class="box" open>
-  <summary>Levels</summary>
-  <ul id="levels"></ul>
-  <button type="button" id="whole" hidden>Whole building</button>
-</details>
-<section id="card" class="box" aria-live="polite" hidden>
-  <h2 id="id"></h2>
-  <button type="button" id="close" aria-label="Close">×</button>
-  <dl id="facts"></dl>
+<section id="pane-text" aria-label="Text of the model">
+  <div class="bar"><label for="file">File</label><select id="file"></select></div>
+  <div id="write"><div id="back" aria-hidden="true"></div><textarea id="code" aria-label="Text of the model" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" wrap="off"></textarea></div>
+  <p id="state" role="status"></p>
+  <ul id="problems" hidden></ul>
 </section>
-<p id="said" class="box" role="status">Loading …</p>
+<main id="show">
+  <div id="tabs" role="tablist" aria-label="What to see">
+    <button type="button" role="tab" id="tab-text" aria-controls="pane-text">Text</button>
+    <button type="button" role="tab" id="tab-view" aria-controls="pane-view">3D</button>
+    <button type="button" role="tab" id="tab-plan" aria-controls="pane-plan">Plan</button>
+    <button type="button" role="tab" id="tab-qto" aria-controls="pane-qto">Quantities</button>
+    <button type="button" role="tab" id="tab-brief" aria-controls="pane-brief">Brief</button>
+  </div>
+  <div id="panes">
+    <section id="pane-view" class="pane" role="tabpanel" aria-labelledby="tab-view">
+      <canvas id="view" tabindex="0" aria-label="The building in 3D: drag to turn, two fingers or the right button to move, pinch or wheel to come nearer, click an element"></canvas>
+      <div id="look" style="position:absolute">
+        <select id="sides" aria-label="Look from"><option value="" selected disabled>Look from …</option><option value="iso">the corner</option><option value="top">above</option><option value="south">the south</option><option value="east">the east</option><option value="north">the north</option><option value="west">the west</option></select>
+        <button type="button" id="fit" title="Show all of it (F)">Fit</button>
+      </div>
+      <details id="side" class="box" open>
+        <summary>Levels</summary>
+        <ul id="levels"></ul>
+        <button type="button" id="whole" hidden>Whole building</button>
+      </details>
+      <section id="card" class="box" aria-live="polite" hidden>
+        <h2 id="id"></h2>
+        <button type="button" id="close" aria-label="Close">×</button>
+        <dl id="facts"></dl>
+      </section>
+    </section>
+    <section id="pane-plan" class="pane" role="tabpanel" aria-labelledby="tab-plan">
+      <div class="bar">
+        <select id="level" aria-label="Level"></select>
+        <select id="colour" aria-label="How it is drawn"><option value="">working drawing</option><option value="warm">coloured, warm</option><option value="fresh">coloured, fresh</option><option value="grey">coloured, grey</option></select>
+        <button type="button" id="smaller" aria-label="Smaller">−</button><button type="button" id="larger" aria-label="Larger">+</button>
+      </div>
+      <div id="sheet" class="scroll" tabindex="0" aria-label="The plan"></div>
+    </section>
+    <section id="pane-qto" class="pane" role="tabpanel" aria-labelledby="tab-qto">
+      <div class="bar"><label for="by">Sum by</label><select id="by"><option value="type">type</option><option value="level">level</option><option value="use">use of spaces</option></select></div>
+      <div id="takeoff" class="scroll" tabindex="0" aria-label="Quantities"></div>
+    </section>
+    <section id="pane-brief" class="pane" role="tabpanel" aria-labelledby="tab-brief">
+      <div id="asks" class="scroll" tabindex="0" aria-label="The brief"></div>
+    </section>
+  </div>
+</main>
+<footer>Your text stays in this browser. bimowl is free software under the <a href="LICENSE.txt">AGPL-3.0</a>, without warranty. <a href="https://github.com/muskec06/bimowl/tree/COMMIT">Source of this version</a></footer>
+<p id="said" role="status">Loading …</p>
 <script type="module" src="page.mjs"></script>
 </body>
 </html>

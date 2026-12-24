@@ -1,7 +1,7 @@
 {
-  "house": { "id": "L00/door/entrance", "side": "south", "type": "D100", "line": "main.bimowl:34:" },
-  "office": { "id": "L00/door/entrance", "side": "south", "type": "E18", "line": "main.bimowl:51:" },
-  "podium-tower": { "id": "L01/wall/1.A-H", "side": "south", "type": "CW", "line": "main.bimowl:61:" },
-  "residential-6": { "id": "L00/door/shop-1", "side": "south", "type": "D200", "line": "main.bimowl:37:" },
-  "tower-30": { "id": "L00/door/entrance", "side": "iso", "type": "D120", "line": "main.bimowl:94:" }
+  "house": { "id": "L00/door/entrance", "side": "south", "type": "D100", "line": "main.bimowl:34" },
+  "office": { "id": "L00/door/entrance", "side": "south", "type": "E18", "line": "main.bimowl:51" },
+  "podium-tower": { "id": "L01/wall/1.A-H", "side": "south", "type": "CW", "line": "main.bimowl:61" },
+  "residential-6": { "id": "L00/door/shop-1", "side": "south", "type": "D200", "line": "main.bimowl:37" },
+  "tower-30": { "id": "L00/door/entrance", "side": "iso", "type": "D120", "line": "main.bimowl:94" }
 }

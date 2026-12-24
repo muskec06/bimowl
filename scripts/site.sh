@@ -11,6 +11,9 @@ rm -rf target/site
 mkdir -p target/site
 cp web/* target/site/
 cp "${WASM:-target/wasm32-wasip1/web/bimowl.wasm}" target/site/bimowl.wasm
+cp LICENSE target/site/LICENSE.txt
+# the link to the source leads to what the page was built from (AGPL, section 13)
+sed -i "s#/tree/COMMIT#/tree/${GITHUB_SHA:-$(git rev-parse HEAD)}#" target/site/index.html
 cp -r examples target/site/
 python3 - <<'PY'
 import json, pathlib

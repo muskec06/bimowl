@@ -34,10 +34,19 @@ The binary takes 0.5 s and 0.2 s.
 
 ## The page
 
-`web/index.html` shows a model in 3D: turn, move, come nearer (mouse or fingers), click an element for its id,
-type, source line and quantities, hide levels, cut the building 1.2 m above one, look from a side. It opens
-the examples, your own `.bimowl` files or any GLB that `bimowl build --glb` made. The address keeps what is
-looked at: `#model=tower-30&cut=L05&pick=L05/column/A-3`.
+`web/index.html` has the text of a model on one side and what follows from it on the other; it compiles 0.3 s
+after the last key, in a worker.
+
+- **Text:** line numbers, warnings and errors at their lines and in a list, every file of the model and its brief.
+  While the text is wrong the last version that compiled stays on the screen.
+- **3D:** turn, move, come nearer (mouse or fingers); click an element for its type, quantities and its line in the
+  text; hide levels, cut the building 1.2 m above one, look from a side.
+- **Plan, Quantities, Brief:** what `draw --level` (also coloured), `qto --by` and `test` say.
+- **Download:** IFC, GLB, DXF (all drawings in a ZIP), the text. **Open:** your `.bimowl` files, or a GLB to look at.
+- **Copy link:** an example is named (`#model=tower-30&cut=L05&pick=L05/column/A-3`); a changed model is packed whole
+  into the part after `#`, which a browser does not send to the server. Whoever has the link has the model.
+
+A Content-Security-Policy keeps the page from asking any other server. The footer links to the commit it was built from.
 
 ```bash
 bash scripts/site.sh
@@ -51,6 +60,6 @@ python3 -m http.server -d target/site
 `web/viewer.mjs` is the 3D part alone, without other packages: `viewer(canvas, { onpick })` gives `show(glb)`,
 `level(name, on)`, `cut(name)`, `select(id)`, `from(side)`, `fit()`. `show(glb, true)` keeps camera, cut and choice.
 
-`scripts/viewer-check.mjs` clicks, taps, cuts and hides in a real browser. There is no graphics card in our
+`scripts/viewer-check.mjs` clicks, taps, cuts, hides and writes in a real browser. There is no graphics card in our
 container: drawn by the processor (SwiftShader, 4 cores at 2.1 GHz, 1280x800) a picture takes 133 ms while tower-30
 turns, and 29 ms for the house. A slow machine gets half the resolution while it moves. On a graphics card it is not measured.

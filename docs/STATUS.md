@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/03c-playground
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/04-gallery
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-24-phase-12-interim-4.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
@@ -46,7 +46,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02b-mood-surroundings](steps/phase-12/02b-mood-surroundings.md) | done | b2da74f |
 | [03a-wasm](steps/phase-12/03a-wasm.md) | done | 7851963 |
 | [03b-viewer](steps/phase-12/03b-viewer.md) | done | 13fe0ef |
-| [03c-playground](steps/phase-12/03c-playground.md) | pending | |
+| [03c-playground](steps/phase-12/03c-playground.md) | done | QQC |
 | [04-gallery](steps/phase-12/04-gallery.md) | pending | |
 | [05-docs-site](steps/phase-12/05-docs-site.md) | pending | |
 | [06-release](steps/phase-12/06-release.md) | pending | |
@@ -54,6 +54,14 @@ Rules: CLAUDE.md → "Session routine".
 | [08-phase-end](steps/phase-12/08-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-12/03c-playground — done (QQC)
+- What exists: `web/page.mjs` (text → `build --glb` → `check` in the worker, tabs Plan `draw`, Quantities `qto`, Brief `test`, downloads, links), `web/editor.mjs` (`editor(field, back, onchange)` → `set`, `mark`, `go`), `web/pack.mjs` (`zip`, `fold`/`unfold`); a click in 3D leads to the line in the text
+- Tested in `scripts/viewer-check.mjs` (`written`): a higher roof gives the wall area of the binary and a missed brief, a wrong door is marked at line 34 while the building stays, the link brings the model back, four downloads; on a narrow screen every tab
+- Next step will use: `target/site` as a folder for any static server; `#model=<example>` links from the gallery
+- Run: `bash scripts/site.sh && python3 -m http.server -d target/site`
+- Decision: D-131 (own editor, model in the link)
+- Open: asked the owner where to publish (GitHub Pages is free for this public repo; not switched on); no completion of words; only Chromium tried, not Safari or Firefox
 
 ### phase-12/03b-viewer — done (13fe0ef)
 - What exists: `web/index.html` + `page.mjs` + `worker.mjs` (examples, own files or GLB, levels, cut, card of the picked element, address keeps it); `web/viewer.mjs` (`viewer(canvas, {onpick})` → `show(glb, keep)`, `level`, `cut`, `select`, `hit`, `from`, `fit`); `scripts/site.sh` → target/site; GLB levels carry `extras.elevation`
@@ -72,15 +80,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `node scripts/wasm-check.mjs --time examples/tower-30`
 - Decision: D-128 (the CLI as WASI program, no binding), D-129 (same digits on every machine)
 - Open: every command parses the model again; macOS and Windows not tried, only their reason removed; products with `model "x.glb"` need the file given as bytes
-
-### phase-12/02b-mood-surroundings — done (b2da74f)
-- What exists: render `around.rs` (`around`, `Around::json`: where blocks, trees, lamps, roads and lawns stand) and `outside.py` (`town`, `neighbour`, `tree`, `mown`, `posts`, `air`: how they look); job key `around`, `null` with `--bare` or without `site ground`; also seen through windows and in films
-- Drafts 640x360 before → after: house garden 19 → 33 s, house evening 20 → 36, residential-6 street 31 → 26, podium-tower evening 31 → 40; at 1920x1080 residential-6 street 205 s, podium-tower evening 455 s
-- Gone: assets/models.txt and the downloaded tree; our own trees and grass need no download
-- Next step will use: nothing of this; 04-gallery can take outside shots as they are
-- Run: `bimowl render examples/residential-6 --shot street --draft`
-- Decision: D-127 (surroundings by a fixed rule and our own code, changes D-068)
-- Open: `things` for `--finish` takes 70 s outside (40 without surroundings); no cars and no people; the town is no real place; street lamps stand only along a `site street`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

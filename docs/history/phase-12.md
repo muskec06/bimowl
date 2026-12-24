@@ -97,3 +97,12 @@
 - Run: `python3 scripts/eval.py flat-interior office-interior`
 - Decision: D-126 (a door needs its opening free on both sides)
 - Open: calls go to re-reading the file and to names of second groups (E0105); a curtain on a wall without a window is not told; sizes of own types are not scored; `--style` and `--finish` are no MCP arguments
+
+### phase-12/02b-mood-surroundings — done (b2da74f)
+- What exists: render `around.rs` (`around`, `Around::json`: where blocks, trees, lamps, roads and lawns stand) and `outside.py` (`town`, `neighbour`, `tree`, `mown`, `posts`, `air`: how they look); job key `around`, `null` with `--bare` or without `site ground`; also seen through windows and in films
+- Drafts 640x360 before → after: house garden 19 → 33 s, house evening 20 → 36, residential-6 street 31 → 26, podium-tower evening 31 → 40; at 1920x1080 residential-6 street 205 s, podium-tower evening 455 s
+- Gone: assets/models.txt and the downloaded tree; our own trees and grass need no download
+- Next step will use: nothing of this; 04-gallery can take outside shots as they are
+- Run: `bimowl render examples/residential-6 --shot street --draft`
+- Decision: D-127 (surroundings by a fixed rule and our own code, changes D-068)
+- Open: `things` for `--finish` takes 70 s outside (40 without surroundings); no cars and no people; the town is no real place; street lamps stand only along a `site street`

@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 // Opens every example of target/site (scripts/site.sh) in a browser, clicks a known element and
-// finds its id, type and source line; cuts, hides, taps on a narrow screen. Nothing may be asked
-// of another server.
+// finds its id, type and source line; cuts, hides, taps on a narrow screen. Then writes in the text
+// and looks at plan, quantities, brief, link and downloads. Nothing may be asked of another server.
 //   NODE_PATH=<where playwright or playwright-core is> node scripts/viewer-check.mjs [--quick] [--time] [--shots <dir>]
 // --quick: one example instead of all
 // BROWSER_CHANNEL=chrome takes the installed Chrome instead of playwright's own browser.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { cpus } from "node:os";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpus, tmpdir } from "node:os";
+import { join } from "node:path";
 
 const need = createRequire(import.meta.url);
 let playwright;
@@ -24,6 +27,7 @@ const TYPES = { html: "text/html", mjs: "text/javascript", wasm: "application/wa
 const KNOWN = JSON.parse(await readFile(new URL("viewer-check.json", import.meta.url)));
 const given = (name) => (process.argv.includes(name) ? (process.argv[process.argv.indexOf(name) + 1] ?? true) : null);
 const shots = given("--shots");
+const WIDE = { viewport: { width: 1200, height: 760 } };
 
 const server = createServer(async (ask, answer) => {
   const path = decodeURIComponent(new URL(ask.url, "http://x").pathname);
@@ -49,23 +53,24 @@ const must = (ok, what) => {
   bad++;
 };
 
-async function visit(hash, options) {
+async function visit(hash, options, noted = false) {
   const page = await browser.newPage(options);
   page.on("pageerror", (e) => must(false, `${hash}: ${e.message}`));
   page.on("request", (r) => must(r.url().startsWith(home) || /^(data|blob):/.test(r.url()), `${hash}: asks ${r.url()}`));
   page.on("response", (r) => must(r.ok(), `${hash}: ${r.status()} ${r.url()}`));
   await page.goto(`${home}#${hash}`);
   await page.evaluate(() => window.ready);
-  must(!(await page.locator("#said").isVisible()), `${hash}: says ${await page.textContent("#said")}`);
+  must(noted || !(await page.locator("#said").isVisible()), `${hash}: says ${await page.textContent("#said")}`);
   return page;
 }
 /** Turns to a side and gives the place on the screen of the middle of an element. */
 const place = (page, side, id) =>
   page.evaluate(([side, id]) => {
-    const { view } = window.bimowl;
+    const { view } = window.bimowl, r = document.getElementById("view").getBoundingClientRect();
     view.from(side);
     const [a, b] = view.box(id);
-    return view.project(a.map((v, k) => (v + b[k]) / 2));
+    const [x, y] = view.project(a.map((v, k) => (v + b[k]) / 2));
+    return [x + r.left, y + r.top];
   }, [side, id]);
 const shot = async (page, name) => {
   if (!shots) return;
@@ -75,7 +80,7 @@ const shot = async (page, name) => {
 
 async function wide(name) {
   const { id, side, type, line } = KNOWN[name];
-  const page = await visit(`model=${name}`, { viewport: shots ? { width: 1280, height: 800 } : { width: 900, height: 560 } });
+  const page = await visit(`model=${name}`, { viewport: shots ? { width: 1280, height: 800 } : { width: 1100, height: 640 } });
   const [x, y] = await place(page, side, id);
   await page.mouse.click(x, y);
   await page.waitForFunction(() => document.querySelector("#facts dd"), null, { timeout: 20000 }).catch(() => {});
@@ -88,7 +93,10 @@ async function wide(name) {
   // without its level it is not there
   const level = id.split("/")[0];
   await page.getByRole("checkbox", { name: `Show ${level}`, exact: true }).uncheck();
-  const other = await page.evaluate(([x, y]) => window.bimowl.view.hit(x, y).id, [x, y]);
+  const other = await page.evaluate(([x, y]) => {
+    const r = document.getElementById("view").getBoundingClientRect();
+    return window.bimowl.view.hit(x - r.left, y - r.top).id;
+  }, [x, y]);
   must(!other?.startsWith(`${level}/`), `${name}: hidden ${level} still gives ${other}`);
   await page.getByRole("checkbox", { name: `Show ${level}`, exact: true }).check();
 
@@ -97,8 +105,9 @@ async function wide(name) {
   const seen = await page.evaluate(() => {
     const { view } = window.bimowl;
     view.from("top");
+    const c = document.getElementById("view");
     const all = new Set();
-    for (let i = 1; i < 12; i++) for (let k = 1; k < 12; k++) all.add(view.hit((innerWidth * i) / 12, (innerHeight * k) / 12).id);
+    for (let i = 1; i < 12; i++) for (let k = 1; k < 12; k++) all.add(view.hit((c.clientWidth * i) / 12, (c.clientHeight * k) / 12).id);
     const at = new Map(view.levels.map((l) => [l.name, l.elevation]));
     return [...all].filter((id) => id && !id.startsWith("site/")).map((id) => [id, at.get(id.split("/")[0])]);
   });
@@ -136,31 +145,119 @@ async function narrow() {
   await page.waitForFunction(() => document.querySelector("#facts dd"), null, { timeout: 20000 }).catch(() => {});
   must((await page.textContent("#id")) === id && (await page.locator("#card").isVisible()), `narrow: tapped ${id}, got ${await page.textContent("#id")}`);
   await shot(page, "narrow-pick");
+  await page.locator("#facts .link").tap();
+  must(await page.locator("#code").isVisible() && (await page.locator("#back .here i").textContent()) === "34", "narrow: the source line is not shown");
+  await shot(page, "narrow-text");
+  for (const t of ["plan", "qto", "brief"]) {
+    await page.locator(`#tab-${t}`).tap();
+    must(!(await page.locator(`#pane-${t}`).evaluate((e) => e.inert || e.scrollWidth > e.clientWidth)), `narrow: ${t} is not shown or too wide`);
+    await shot(page, `narrow-${t}`);
+  }
   await page.close();
 }
 
 /** Files of one's own: a model that is wrong says where, and the last picture stays. */
 async function own() {
-  const page = await visit("model=house", { viewport: { width: 1000, height: 700 } });
+  const page = await visit("model=house", WIDE);
   const text = String(await readFile("examples/house/main.bimowl"));
   const give = (t) => page.setInputFiles("#files", { name: "mine.bimowl", mimeType: "text/plain", buffer: Buffer.from(t) });
   await give(text.replace(/^grid x/m, "gridd x"));
-  await page.locator("#said.wrong").waitFor({ timeout: 20000 });
-  must(/mine\.bimowl:\d+:\d+ error/.test(await page.textContent("#said")), `own: ${await page.textContent("#said")}`);
+  await page.locator("#state.wrong").waitFor({ timeout: 20000 });
+  must(/mine\.bimowl:4:1 error/.test(await page.textContent("#problems")), `own: ${await page.textContent("#problems")}`);
   must((await page.textContent("#name")) === "house", "own: the last good model is gone");
   await give(text);
   await page.waitForFunction(() => document.getElementById("name").textContent === "mine.bimowl", null, { timeout: 20000 }).catch(() => must(false, "own: a good file does not open"));
   await page.close();
 }
 
+/** Writes: another height gives another area and a brief that is missed; wrong text keeps the building. */
+async function written() {
+  const page = await visit("model=house&tab=qto", { ...WIDE, acceptDownloads: true });
+  const says = (where, what, why) =>
+    page.waitForFunction(([w, t]) => document.querySelector(w).textContent.includes(t), [where, what], { timeout: 20000 })
+      .catch(async () => must(false, `written: ${why}: ${(await page.textContent(where)).slice(0, 200)}`));
+  const write = async (a, b) => {
+    const at = (await page.inputValue("#code")).indexOf(a);
+    must(at >= 0, `written: no "${a}" in the text`);
+    await page.locator("#code").evaluate((e, [from, to]) => (e.focus(), e.setSelectionRange(from, to)), [at, at + a.length]);
+    await page.keyboard.insertText(b);
+  };
+  const before = given_by(["qto", "examples/house"]);
+  await says("#takeoff", before, "the area of the example");
+  await write("level RF at 5800", "level RF at 6400");
+  const after = given_by(["qto", "examples/house"], (t) => t.replace("level RF at 5800", "level RF at 6400"));
+  must(before !== after, "written: the height changes nothing");
+  await says("#takeoff", after, `the area after a change, ${after}`);
+  await page.click("#tab-brief");
+  await says("#asks", "missedheight <= 6 m6.4 m", "the brief does not see the height");
+  await shot(page, "brief");
+  await page.click("#tab-plan");
+  await page.locator("#sheet img").waitFor();
+  must(await page.locator("#sheet img").evaluate((e) => e.decode().then(() => e.naturalWidth > 0)), "written: no plan");
+
+  // a wrong line is marked and told, and a click goes there
+  await write("door D100 on 1", "door D101 on 1");
+  await page.locator("#back .error").waitFor({ timeout: 20000 });
+  must((await page.locator("#back .error i").textContent()) === "34", "written: another line is marked");
+  must((await page.evaluate(() => window.bimowl.view.box("L00/door/entrance"))) !== null, "written: the building is gone");
+  await page.locator("#problems button").first().click();
+  must((await page.locator("#code").evaluate((e) => e.value.slice(0, e.selectionStart).split("\n").length)) === 34, "written: the click on a problem goes elsewhere");
+  await shot(page, "wrong");
+  await write("door D101 on 1", "door D100 on 1");
+  await page.locator("#back .error").waitFor({ state: "detached", timeout: 20000 });
+  // what is quick to write is not compiled letter by letter, and the last word counts
+  await page.waitForFunction(() => location.hash.includes("text="));
+  const link = await page.evaluate(async () => {
+    const before = location.href;
+    for (let i = 0; i < 20 && location.href === before; i++) await new Promise((done) => setTimeout(done, 100));
+    return location.href;
+  });
+
+  for (const [kind, name, start] of [["ifc", "house.ifc", "ISO-10303-21"], ["glb", "house.glb", "glTF"], ["dxf", "house-dxf.zip", "PK"], ["text", "house.zip", "PK"]]) {
+    await page.click("#get summary");
+    const [file] = await Promise.all([page.waitForEvent("download", { timeout: 20000 }), page.click(`[data-get="${kind}"]`)]);
+    const bytes = await readFile(await file.path());
+    must(file.suggestedFilename() === name && String(bytes.subarray(0, start.length)) === start, `written: ${kind} gives ${file.suggestedFilename()}`);
+    if (start === "PK") {
+      // read by another program than the one that wrote it
+      const list = execFileSync("python3", ["-I", "-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print(len(z.namelist()))", await file.path()]);
+      must(Number(list) > 1, `written: ${name} holds ${list}`);
+    }
+  }
+  await page.close();
+
+  const other = await visit(link.split("#")[1], WIDE);
+  must((await other.inputValue("#code")).includes("level RF at 6400"), "written: the link has another text");
+  must((await other.locator("#levels .at").first().textContent()) === "+6.40", "written: the link shows another building");
+  await other.close();
+  const broken = await visit("text=bm9uc2Vuc2U", WIDE, true);
+  must((await broken.textContent("#name")) === "house", "written: a broken link shows nothing");
+  await broken.close();
+}
+
+/** Net side area of the walls W30 as the binary says, in the words of the page. */
+function given_by(args, change) {
+  const [command, model] = args, dir = mkdtempSync(join(tmpdir(), "bimowl-web-"));
+  writeFileSync(join(dir, "main.bimowl"), (change ?? String)(readFileSync(`${model}/main.bimowl`, "utf8")));
+  const out = JSON.parse(execFileSync(process.env.BIMOWL || "target/release/bimowl", [command, dir, "--json"]));
+  rmSync(dir, { recursive: true });
+  const v = out.rows.find((r) => r.type === "W30").q.net_side_area;
+  return v.toLocaleString("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 const all = Object.keys(JSON.parse(await readFile(`${ROOT}/examples.json`)));
 const names = process.argv.includes("--quick") ? all.slice(0, 1) : all;
+const jobs = [written, narrow, own].map((f) => [f.name, f]);
 for (const name of names) {
   if (!KNOWN[name]) must(false, `${name}: no element in scripts/viewer-check.json`);
-  else await wide(name).catch((e) => must(false, `${name}: ${e.message}`));
+  else jobs.push([name, () => wide(name)]);
 }
-for (const f of [narrow, own]) await f().catch((e) => must(false, `${f.name}: ${e.message}`));
+// two pages at once, but one alone where time is measured
+const work = async () => {
+  for (let job; (job = jobs.shift()); ) await job[1]().catch((e) => must(false, `${job[0]}: ${e.message}`));
+};
+await Promise.all(given("--time") ? [work()] : [work(), work()]);
 await browser.close();
 server.close();
-if (!bad) console.log(`viewer: ${names.length} of ${all.length} examples, a narrow screen and files of one's own, ok`);
+if (!bad) console.log(`viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own and writing, ok`);
 process.exit(bad ? 1 : 0);

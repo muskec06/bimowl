@@ -105,7 +105,7 @@ bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx
 ```
 
 The same program runs in a web page, with its files in memory and no server: docs/WEB.md. `bash scripts/site.sh` builds a
-page that shows a model in 3D, with levels, cuts and the source line of what you click.
+page with the text on one side and the building in 3D, its plans, quantities and brief on the other.
 
 Agents can drive the same commands through MCP (stdio): `bimowl mcp --root <project dir>`
 serves `check`, `test`, `clash`, `structure`, `services`, `forms`, `furnish`, `qto`, `cost`, `compare`, `stats`, `show`, `where`, `edit`, `draw`, `build`
