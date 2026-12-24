@@ -246,6 +246,8 @@ pub enum StmtKind {
         dir: AxisDir,
         axes: Vec<NameItem>,
         spacing: Spacing,
+        /// Degrees to the left about a point.
+        turned: Option<(f64, AnchorPat)>,
     },
     Level {
         name: Name,
@@ -1102,7 +1104,12 @@ impl Display for StmtKind {
                 t.height,
                 t.gap
             ),
-            StmtKind::Grid { dir, axes, spacing } => {
+            StmtKind::Grid {
+                dir,
+                axes,
+                spacing,
+                turned,
+            } => {
                 let d = match dir {
                     AxisDir::X => "x",
                     AxisDir::Y => "y",
@@ -1116,6 +1123,10 @@ impl Display for StmtKind {
                         f.write_str(" at ")?;
                         list(f, v, " ")
                     }
+                }?;
+                match turned {
+                    Some((d, at)) => write!(f, " turned {d} at {at}"),
+                    None => Ok(()),
                 }
             }
             StmtKind::Level {

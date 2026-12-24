@@ -1663,13 +1663,27 @@ fn grid(c: &mut Cursor) -> R<StmtKind> {
     } else {
         c.word("at")?;
         let mut v = vec![c.number("an axis position")?];
-        while c.peek().is_some() {
+        while c.peek().is_some() && !c.is_word("turned") {
             c.eat(&Tok::Comma);
             v.push(c.number("an axis position")?);
         }
         Spacing::At(v)
     };
-    Ok(StmtKind::Grid { dir, axes, spacing })
+    // `turned 30 at D/1`: axes of a part at an angle
+    let turned = if c.eat_word("turned") {
+        let form = "grid x P..R every 6000 turned 30 at D/1";
+        let degrees = between(c, "turned", -360.0, 360.0).map_err(|e| e.hint(form))?;
+        c.word("at").map_err(|e| e.hint(form))?;
+        Some((degrees, c.anchor(false)?))
+    } else {
+        None
+    };
+    Ok(StmtKind::Grid {
+        dir,
+        axes,
+        spacing,
+        turned,
+    })
 }
 
 /// Allowed properties per type kind: (key, is-size, required group).

@@ -636,13 +636,25 @@ pub fn warnings_on(
 fn place(p: &Project, q: Point2) -> String {
     let near = |axes: &[bimowl_core::model::Axis], v: Mm| {
         axes.iter()
-            .min_by(|a, b| (a.position - v).abs().total_cmp(&(b.position - v).abs()))
-            .map(|a| a.name.clone())
+            .map(|a| ((a.position - v).abs(), a.name.clone()))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
     };
-    match (near(&p.grid.x, q.x), near(&p.grid.y, q.y)) {
-        (Some(x), Some(y)) => format!("{x}/{y}"),
-        _ => format!("{:.1} {:.1} m", q.x / 1000.0, q.y / 1000.0),
-    }
+    let of = |x: &[bimowl_core::model::Axis], y: &[bimowl_core::model::Axis], q: Point2| {
+        let ((dx, x), (dy, y)) = (near(x, q.x)?, near(y, q.y)?);
+        Some((dx.max(dy), format!("{x}/{y}")))
+    };
+    // the grid of the building, unless a turned one has a crossing that is clearly nearer
+    let own = of(&p.grid.x, &p.grid.y, q);
+    let turned = p.grid.turned.iter();
+    let all = turned.filter_map(|t| of(&t.x, &t.y, t.local(q)));
+    let best = own
+        .into_iter()
+        .chain(all)
+        .reduce(|a, b| if b.0 + 1.0 < a.0 { b } else { a });
+    best.map_or_else(
+        || format!("{:.1} {:.1} m", q.x / 1000.0, q.y / 1000.0),
+        |b| b.1,
+    )
 }
 
 /// Warnings for gaps in the load path, one per cause: beam ends that miss the same column are one

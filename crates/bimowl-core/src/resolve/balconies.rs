@@ -47,10 +47,8 @@ impl B<'_, '_> {
         let Some((d, pos)) = self.axis(file, on, None, "") else {
             return;
         };
-        let (axes, cross) = match d {
-            AxisDir::X => (&self.cx.grid.x, &self.cx.grid.y),
-            AxisDir::Y => (&self.cx.grid.y, &self.cx.grid.x),
-        };
+        let g = &self.cx.grid;
+        let (axes, cross) = (g.beside(&on.text, d), g.beside(&on.text, other(d)));
         // outwards is away from the other axes
         let before = axes.iter().any(|x| x.position < pos - EPS);
         let after = axes.iter().any(|x| x.position > pos + EPS);
@@ -58,8 +56,8 @@ impl B<'_, '_> {
         let cross: Vec<(String, Mm)> = cross.iter().map(|c| (c.name.clone(), c.position)).collect();
         let hint = format!("`between` names axes that cross {}", on.text);
         let (Some((_, pa)), Some((_, pb))) = (
-            self.axis(file, a, Some(other(d)), &hint),
-            self.axis(file, b, Some(other(d)), &hint),
+            self.across(file, a, (other(d), &on.text), &hint),
+            self.across(file, b, (other(d), &on.text), &hint),
         ) else {
             return;
         };

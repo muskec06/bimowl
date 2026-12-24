@@ -19,9 +19,9 @@ use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandP
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
-    Grid, Infill, Kind, Layer, Level, Load, Look, Mm, OWN, PieceType, Point2, Product, Project,
-    RailingType, Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType, Stand, Style,
-    Tour, Types, WallType, WindowType, Worn, styles,
+    Grid, GridRef, Infill, Kind, Layer, Level, Load, Look, Mm, OWN, PieceType, Point2, Product,
+    Project, RailingType, Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType,
+    Stand, Style, Tour, Turned, Types, WallType, WindowType, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -302,7 +302,12 @@ impl<'a> Ctx<'a> {
                         self.name = Some(n.clone());
                     }
                 }
-                StmtKind::Grid { dir, axes, spacing } => self.grid_stmt(loc, *dir, axes, spacing),
+                StmtKind::Grid {
+                    dir,
+                    axes,
+                    spacing,
+                    turned,
+                } => self.grid_stmt(loc, *dir, axes, (spacing, turned.as_ref())),
                 StmtKind::Level {
                     name,
                     elevation,
@@ -419,7 +424,22 @@ impl<'a> Ctx<'a> {
         }
         self.levels
             .sort_by(|a, b| a.0.elevation.total_cmp(&b.0.elevation));
-        for ax in [&mut self.grid.x, &mut self.grid.y] {
+        let half = |t: &Turned| t.x.is_empty() || t.y.is_empty();
+        if self.grid.turned.iter().any(half) {
+            let at = Loc {
+                file: 0,
+                span: Span { line: 1, col: 1 },
+            };
+            let msg = "a turned grid has axes of one direction only";
+            let hint = "two lines with the same angle and point: grid x P..R … turned 30 at D/1, grid y 11..13 … turned 30 at D/1";
+            self.error(at, "E0112", msg, Some(hint.into()));
+        }
+        let parts = self
+            .grid
+            .turned
+            .iter_mut()
+            .flat_map(|t| [&mut t.x, &mut t.y]);
+        for ax in parts.chain([&mut self.grid.x, &mut self.grid.y]) {
             ax.sort_by(|a, b| a.position.total_cmp(&b.position));
         }
         let first = Loc {
@@ -477,7 +497,13 @@ impl<'a> Ctx<'a> {
         self.levels.push((level, template, loc));
     }
 
-    fn grid_stmt(&mut self, loc: Loc, dir: AxisDir, items: &[NameItem], spacing: &Spacing) {
+    fn grid_stmt(
+        &mut self,
+        loc: Loc,
+        dir: AxisDir,
+        items: &[NameItem],
+        (spacing, turned): (&Spacing, Option<&(f64, crate::lang::ast::AnchorPat)>),
+    ) {
         let mut names = Vec::new();
         for it in items {
             match it {
@@ -525,17 +551,67 @@ impl<'a> Ctx<'a> {
                 v.clone()
             }
         };
+        let part = match turned.map(|t| self.part(loc.file, t)) {
+            Some(None) => return,
+            Some(at) => at,
+            None => None,
+        };
         for (name, position) in names.into_iter().zip(positions) {
             if self.grid.axis(&name).is_some() {
                 self.error(loc, "E0102", format!("duplicate axis \"{name}\""), None);
                 continue;
             }
-            let axes = match dir {
-                AxisDir::X => &mut self.grid.x,
-                AxisDir::Y => &mut self.grid.y,
+            let (x, y) = match part {
+                Some(i) => {
+                    let t = &mut self.grid.turned[i];
+                    (&mut t.x, &mut t.y)
+                }
+                None => (&mut self.grid.x, &mut self.grid.y),
             };
-            axes.push(Axis { name, position });
+            match dir {
+                AxisDir::X => x.push(Axis { name, position }),
+                AxisDir::Y => y.push(Axis { name, position }),
+            }
         }
+    }
+
+    /// The part turned by this angle about this point, a new one the first time.
+    fn part(
+        &mut self,
+        file: usize,
+        (degrees, at): &(f64, crate::lang::ast::AnchorPat),
+    ) -> Option<usize> {
+        let point = match &at.at {
+            crate::lang::ast::PointPat::Grid(
+                crate::lang::ast::NameItem::One(x),
+                crate::lang::ast::NameItem::One(y),
+            ) => self.grid.point(&GridRef::new(&x.text, &y.text)),
+            _ => None,
+        };
+        let Some(mut q) = point else {
+            let loc = Loc {
+                file,
+                span: at.span,
+            };
+            let msg = format!("{at} is no point of the grid above this line");
+            let hint =
+                "the grid of the building first, then grid x P..R every 6000 turned 30 at D/1";
+            self.error(loc, "E0101", msg, Some(hint.into()));
+            return None;
+        };
+        let (dx, dy) = at.offset.unwrap_or_default();
+        q = Point2::new(q.x + dx, q.y + dy);
+        let same = |t: &Turned| t.at == q && t.degrees == *degrees;
+        if let Some(i) = self.grid.turned.iter().position(same) {
+            return Some(i);
+        }
+        self.grid.turned.push(Turned {
+            at: q,
+            degrees: *degrees,
+            x: Vec::new(),
+            y: Vec::new(),
+        });
+        Some(self.grid.turned.len() - 1)
     }
 
     fn type_stmt(&mut self, file: usize, kind: Kind, name: &Name, props: &[Prop]) {
@@ -1603,11 +1679,19 @@ impl<'a> Ctx<'a> {
                 );
                 continue;
             }
-            let Some((dir, ax)) = self.grid.axis(&axis.text).map(|(d, a)| (d, a.position)) else {
+            let straight = self.grid.part(&axis.text).is_none();
+            let found = self.grid.axis(&axis.text).filter(|_| straight);
+            let Some((dir, ax)) = found.map(|(d, a)| (d, a.position)) else {
                 self.error(
                     at(axis),
                     "E0117",
-                    format!("unknown axis \"{}\"", axis.text),
+                    match straight {
+                        true => format!("unknown axis \"{}\"", axis.text),
+                        false => format!(
+                            "a section cannot run along the turned axis \"{}\" yet",
+                            axis.text
+                        ),
+                    },
                     Some("a section runs along one grid axis, e.g. `along B`".into()),
                 );
                 continue;

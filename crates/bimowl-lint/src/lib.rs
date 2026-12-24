@@ -889,11 +889,13 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     ],
                 })
                 .collect();
+            let off = |q: Point2, (x0, x1): (Mm, Mm), (y0, y1): (Mm, Mm)| {
+                let x = (x0 - GRID_MARGIN..=x1 + GRID_MARGIN).contains(&q.x);
+                !(x && (y0 - GRID_MARGIN..=y1 + GRID_MARGIN).contains(&q.y))
+            };
             let beyond = |q: &Point2| {
-                q.x < x0 - GRID_MARGIN
-                    || q.x > x1 + GRID_MARGIN
-                    || q.y < y0 - GRID_MARGIN
-                    || q.y > y1 + GRID_MARGIN
+                let mut parts = p.grid.turned.iter();
+                off(*q, (x0, x1), (y0, y1)) && parts.all(|t| off(t.local(*q), ext(&t.x), ext(&t.y)))
             };
             let slab = it.kind == Kind::Slab;
             let on_floor = |q: &Point2| {

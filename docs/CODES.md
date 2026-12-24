@@ -86,6 +86,7 @@ stops nothing.
 | E0143 | unknown style |
 | E0144 | unknown pack of rules |
 | E0145 | the region is too small for a stair of two flights |
+| E0146 | two axes, or two corners, on grids at different angles |
 
 ## Briefs (E03, T00)
 | Code | When |

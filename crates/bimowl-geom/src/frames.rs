@@ -5,7 +5,7 @@
 
 use super::{Part, Prism, Profile, dist};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Curtain, Frame, Grid, Mm, Point2, Track, Types};
+use bimowl_core::model::{Curtain, Frame, Grid, Mm, Point2, Track, Turned, Types};
 
 /// Depth of a frame, and thickness of a glass pane and of a door leaf.
 pub(super) const DEPTH: Mm = 80.0;
@@ -114,12 +114,36 @@ pub(super) fn crossings(grid: &Grid, line: &Track) -> Vec<Mm> {
     let (a, b) = (line.a, line.b);
     let (dx, dy) = (b.x - a.x, b.y - a.y);
     let len = dx.hypotenuse(dy);
+    if let Some(t) = along(grid, line) {
+        // seen from the turned axes the wall lies straight again
+        let own = Grid {
+            x: t.x.clone(),
+            y: t.y.clone(),
+            turned: Vec::new(),
+        };
+        return crossings(&own, &Track::line(t.local(a), t.local(b)));
+    }
     let (axes, from, d) = if dx.abs() > dy.abs() {
         (&grid.x, a.x, dx)
     } else {
         (&grid.y, a.y, dy)
     };
     axes.iter().map(|x| (x.position - from) / d * len).collect()
+}
+
+/// The turned axes a wall runs along, if it runs along none of the building's.
+fn along<'a>(grid: &'a Grid, line: &Track) -> Option<&'a Turned> {
+    let (dx, dy) = (line.b.x - line.a.x, line.b.y - line.a.y);
+    let len = dx.hypotenuse(dy).max(1e-9);
+    let square = |u: Point2| {
+        let (along, across) = (dx * u.x + dy * u.y, dy * u.x - dx * u.y);
+        along.abs() < 1e-6 * len || across.abs() < 1e-6 * len
+    };
+    if square(Point2::new(1.0, 0.0)) {
+        return None;
+    }
+    let mut turned = grid.turned.iter();
+    turned.find(|t| square(t.turn(Point2::new(1.0, 0.0))))
 }
 
 /// A rectangle on the face of a wall: along it, and up.

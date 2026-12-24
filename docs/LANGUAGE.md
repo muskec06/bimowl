@@ -14,6 +14,8 @@ import "types.bimowl"               # another file, relative to this one
 grid x A..H every 8100              # x axes are lines x = const, first at 0
 grid x A B C at 0 7500 16500        # or explicit positions; `every 7500 from 3000` shifts
 grid y 1..6 every 7200              # y axes are lines y = const
+grid x P..R every 6000 turned 30 at H/6              # a wing at an angle: axes of its own, 30 degrees to the left,
+grid y 11..13 every 6000 from -12000 turned 30 at H/6   # counted from the point H/6 (from the first grid, declared above)
 level L00 at 0 use ground           # elevation = top of the structural floor
 levels L01..L29 from 5400 step 3400 use typical   # names count up, zero padding kept
 look brick-red colour "9a4b3c" rough 0.9          # [metal 0] [opacity 1]; 0 to 1; [texture brick]
@@ -44,6 +46,13 @@ path tour through street, hall, living seconds 20
 section S1 along B from 1 to 6                    # vertical cut for drawings, seen towards east
 section S2 along 3 offset 600 from A to H look south   # moved 600 mm towards +y
 ```
+
+A wing at an angle: two `grid` lines with the same angle and point. Its axes are used like the others: `column C40 at P..R/*`,
+`wall W20 along 11 from P to R`, `region flat within P/11 .. R/12`, doors, stairs and rooms; `*` next to one of its axes means the
+axes that cross it, `*` alone those of the first grid. Offsets and `north`, `west` … of regions, rooms, furniture and stairs count
+along the wing. Axes of different angles do not cross (E0146); what lies between is an outline: `slab S20 outline D/1 P/11 D/3 as
+joint`, `wall W20 from D/1 to P/11 as joint`. Columns turn with their axes. `lean` keeps to the plan; `section` cuts along the first
+grid only; dimensions are drawn for the first grid only.
 A `section` cuts along one grid axis (optionally moved by `offset`, in mm towards +x or +y)
 between two axes of the other set. `look` is north, south, east or west, across the cut;
 the default is east for an x axis and north for a y axis. `bimowl draw --section S1` draws

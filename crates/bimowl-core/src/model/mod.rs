@@ -28,7 +28,7 @@ pub use element::{
     Piece, Pitch, Place as PiecePlace, Railing, Ramp, Run, Slab, Space, Stair, Wall, WallPath,
     Window,
 };
-pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef};
+pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef, Turned};
 pub use id::{ElementId, ifc_global_id, ifc_global_id_path};
 pub use project::{Level, Look, Project, SectionCut, Stage};
 pub use shot::{Compass, Lens, Mood, Shot, Stand, SunTime, Tour};

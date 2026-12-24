@@ -14,7 +14,7 @@ mod runs;
 pub mod step;
 
 pub use analytical::write_analytical;
-use bimowl_core::model::{Project, ifc_global_id_path};
+use bimowl_core::model::{Point2, Project, ifc_global_id_path};
 use std::collections::BTreeMap;
 use step::{Ref, Step, list, opt, real, s};
 
@@ -209,31 +209,31 @@ impl<'a> Ifc<'a> {
         let refs: Vec<Ref> = storeys.iter().map(|s| s.0).collect();
         w.aggregate("building", building, &refs);
         w.storeys = storeys;
-        let grid = w.grid();
+        let mut grids = vec![w.grid(None)];
+        for i in 0..p.grid.turned.len() {
+            grids.push(w.grid(Some(i)));
+        }
+        let grids = list(&grids);
         let g = w.gid("rel/contains/building");
         w.st.add(
             "IFCRELCONTAINEDINSPATIALSTRUCTURE",
-            &format!("{g},$,$,$,({grid}),{building}"),
+            &format!("{g},$,$,$,{grids},{building}"),
         );
         w
     }
 
     /// IfcGrid with U axes = x axes (lines x = const) and V axes = y axes.
-    fn grid(&mut self) -> Ref {
-        let gx: Vec<(String, f64)> = self
-            .p
-            .grid
-            .x
-            .iter()
-            .map(|a| (a.name.clone(), a.position))
-            .collect();
-        let gy: Vec<(String, f64)> = self
-            .p
-            .grid
-            .y
-            .iter()
-            .map(|a| (a.name.clone(), a.position))
-            .collect();
+    fn grid(&mut self, part: Option<usize>) -> Ref {
+        let p = self.p;
+        let turned = part.map(|i| &p.grid.turned[i]);
+        let (x, y) = turned.map_or((&p.grid.x, &p.grid.y), |t| (&t.x, &t.y));
+        let place = |x: f64, y: f64| {
+            let q = Point2::new(x, y);
+            let q = turned.map_or(q, |t| t.place(q));
+            (q.x, q.y)
+        };
+        let gx: Vec<(String, f64)> = x.iter().map(|a| (a.name.clone(), a.position)).collect();
+        let gy: Vec<(String, f64)> = y.iter().map(|a| (a.name.clone(), a.position)).collect();
         let span = |v: &[(String, f64)]| {
             let lo = v.first().map_or(0.0, |a| a.1) - GRID_OVERHANG;
             let hi = v.last().map_or(0.0, |a| a.1) + GRID_OVERHANG;
@@ -245,10 +245,11 @@ impl<'a> Ifc<'a> {
             v.iter()
                 .map(|(name, pos)| {
                     let (a, b) = if vertical {
-                        (w.point2(*pos, y0), w.point2(*pos, y1))
+                        (place(*pos, y0), place(*pos, y1))
                     } else {
-                        (w.point2(x0, *pos), w.point2(x1, *pos))
+                        (place(x0, *pos), place(x1, *pos))
                     };
+                    let (a, b) = (w.point2(a.0, a.1), w.point2(b.0, b.1));
                     let line = w.st.add("IFCPOLYLINE", &list([a, b]));
                     curves.push(line);
                     w.st.add("IFCGRIDAXIS", &format!("{},{line},.T.", s(name)))
@@ -266,11 +267,18 @@ impl<'a> Ifc<'a> {
             .st
             .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"));
         let pl = self.placement(Some(self.building_placement), 0.0);
-        let g = self.gid("grid");
+        let (g, name) = match part {
+            None => (self.gid("grid"), "Grid".to_string()),
+            Some(i) => {
+                let name = format!("Grid {}", i + 2);
+                (self.gid(&format!("grid/{}", i + 2)), name)
+            }
+        };
         self.st.add(
             "IFCGRID",
             &format!(
-                "{g},$,'Grid',$,$,{pl},{shape},{},{},$,.RECTANGULAR.",
+                "{g},$,{},$,$,{pl},{shape},{},{},$,.RECTANGULAR.",
+                s(&name),
                 list(&u),
                 list(&v)
             ),

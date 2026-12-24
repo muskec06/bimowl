@@ -628,6 +628,34 @@ impl B<'_, '_> {
         }
     }
 
+    /// An axis that has to cross `of`: of the other direction and on the same grid.
+    pub(super) fn across(
+        &mut self,
+        file: usize,
+        n: &Name,
+        (want, of): (AxisDir, &str),
+        hint: &str,
+    ) -> Option<(AxisDir, Mm)> {
+        let found = self.axis(file, n, Some(want), hint)?;
+        let g = &self.cx.grid;
+        if g.part(&n.text) != g.part(of) {
+            self.apart(Loc { file, span: n.span }, of, &n.text);
+            return None;
+        }
+        Some(found)
+    }
+
+    /// E0146: two axes that do not cross.
+    pub(super) fn apart(&mut self, loc: Loc, x: &str, y: &str) {
+        let g = &self.cx.grid;
+        let d = g.axis(x).map_or(AxisDir::X, |a| a.0);
+        let with = g.beside(x, other(d));
+        let with: Vec<&str> = with.iter().map(|a| a.name.as_str()).collect();
+        let hint = format!("axes that cross {x}: {}", with.join(", "));
+        let msg = format!("axes {x} and {y} are on grids at different angles");
+        self.cx.error(loc, "E0146", msg, Some(hint));
+    }
+
     /// Axis names of one direction matched by an item (`A`, `A..F`, `*`), in position order.
     pub(super) fn axis_item(
         &mut self,
@@ -636,17 +664,14 @@ impl B<'_, '_> {
         want: Option<AxisDir>,
         hint: &str,
     ) -> Option<(AxisDir, Vec<String>)> {
-        let names_of = |cx: &Ctx, d: AxisDir| -> Vec<String> {
-            let a = match d {
-                AxisDir::X => &cx.grid.x,
-                AxisDir::Y => &cx.grid.y,
-            };
+        let names_of = |cx: &Ctx, d: AxisDir, with: &str| -> Vec<String> {
+            let a = cx.grid.beside(with, d);
             a.iter().map(|x| x.name.clone()).collect()
         };
         match it {
             NameItem::All(_) => {
                 let d = want.unwrap_or(AxisDir::X);
-                Some((d, names_of(self.cx, d)))
+                Some((d, names_of(self.cx, d, "")))
             }
             NameItem::One(n) => {
                 let (d, _) = self.axis(file, n, want, hint)?;
@@ -660,7 +685,7 @@ impl B<'_, '_> {
                     Some(da),
                     "both ends of a range are axes of one direction",
                 )?;
-                let all = names_of(self.cx, db);
+                let all = names_of(self.cx, db, &a.text);
                 let i = all.iter().position(|x| *x == a.text)?;
                 let j = all.iter().position(|x| *x == b.text)?;
                 Some((da, all[i.min(j)..=i.max(j)].to_vec()))
@@ -702,13 +727,16 @@ impl B<'_, '_> {
 
     fn inside(&mut self, file: usize, p: &AnchorPat, a: &Anchor) {
         let g = &self.cx.grid;
-        let Some(pt) = g.resolve(a) else { return };
+        let Some(pt) = g.local(a) else { return };
         let span = |ax: &[crate::model::Axis]| {
             let lo = ax.first().map_or(0.0, |x| x.position);
             let hi = ax.last().map_or(0.0, |x| x.position);
             (lo, hi)
         };
-        let ((x0, x1), (y0, y1)) = (span(&g.x), span(&g.y));
+        let ((x0, x1), (y0, y1)) = (
+            span(g.beside(&a.grid.x, AxisDir::X)),
+            span(g.beside(&a.grid.x, AxisDir::Y)),
+        );
         if pt.x < x0 - EPS || pt.x > x1 + EPS || pt.y < y0 - EPS || pt.y > y1 + EPS {
             let loc = Loc { file, span: p.span };
             let msg = format!("{p} is outside the grid at ({},{})", pt.x, pt.y);
@@ -880,17 +908,14 @@ impl B<'_, '_> {
             let hint = format!("`from`/`to` name {} axes that cross {ax}", dir_name(cd));
             let (from, to) = match ends {
                 Some((a, b)) => {
-                    let known = |b_: &mut Self, n| b_.axis(file, n, Some(cd), &hint).is_some();
+                    let known = |b_: &mut Self, n| b_.across(file, n, (cd, &ax), &hint).is_some();
                     if !known(self, a) || !known(self, b) {
                         return Vec::new();
                     }
                     (a.text.clone(), b.text.clone())
                 }
                 None => {
-                    let crossing = match cd {
-                        AxisDir::X => &self.cx.grid.x,
-                        AxisDir::Y => &self.cx.grid.y,
-                    };
+                    let crossing = self.cx.grid.beside(&ax, cd);
                     match (crossing.first(), crossing.last()) {
                         (Some(a), Some(b)) => (a.name.clone(), b.name.clone()),
                         _ => return Vec::new(),
@@ -985,11 +1010,12 @@ impl B<'_, '_> {
                 let names = self.names(as_name, derived);
                 for (a, name) in anchors.into_iter().zip(names) {
                     let refs = vec![a.grid.clone()];
+                    let turned = self.cx.grid.degrees(&a.grid.x);
                     let data = ElementData::Column(Column {
                         lean,
                         column_type: String::new(),
                         at: a,
-                        rotation: num("rotate").unwrap_or(0.0),
+                        rotation: num("rotate").unwrap_or(0.0) + turned,
                         height: num("height"),
                     });
                     self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
@@ -1236,20 +1262,17 @@ impl B<'_, '_> {
                     let mut made: Vec<(String, Vec<GridRef>, ElementData)> = Vec::new();
                     for (d, ax) in axes {
                         let cd = other(d);
-                        let crossing: Vec<(String, Mm)> = match cd {
-                            AxisDir::X => &self.cx.grid.x,
-                            AxisDir::Y => &self.cx.grid.y,
-                        }
-                        .iter()
-                        .map(|a| (a.name.clone(), a.position))
-                        .collect();
+                        let crossing: Vec<(String, Mm)> = (self.cx.grid.beside(&ax, cd))
+                            .iter()
+                            .map(|a| (a.name.clone(), a.position))
+                            .collect();
                         let hint =
                             format!("`from`/`to` name {} axes that cross {ax}", dir_name(cd));
                         let (f, t) = match ends {
                             Some((a, b)) => {
                                 let (Some((_, pa)), Some((_, pb))) = (
-                                    self.axis(file, a, Some(cd), &hint),
-                                    self.axis(file, b, Some(cd), &hint),
+                                    self.across(file, a, (cd, &ax), &hint),
+                                    self.across(file, b, (cd, &ax), &hint),
                                 ) else {
                                     return;
                                 };
@@ -1633,7 +1656,7 @@ impl B<'_, '_> {
         let rise = top.map_or(0.0, |l| l.0.elevation) - levels[li].0.elevation;
         let at: Vec<Point2> = corners
             .iter()
-            .filter_map(|c| self.cx.grid.resolve(c))
+            .filter_map(|c| self.cx.grid.local(c))
             .collect();
         let far = |i: usize, f: fn(Mm, Mm) -> Mm| {
             let v = at.iter().map(|q| if i == 0 { q.x } else { q.y });
@@ -1710,7 +1733,13 @@ impl B<'_, '_> {
         let region = whole_region(&[a, b]);
         let (a, b) = (self.anchor(file, a)?, self.anchor(file, b)?);
         let g = &self.cx.grid;
-        let (pa, pb) = (g.resolve(&a)?, g.resolve(&b)?);
+        if g.part(&a.grid.x) != g.part(&b.grid.x) {
+            let msg = format!("{} and {} are on grids at different angles", a.grid, b.grid);
+            let hint = "`within` takes corners on one grid; for a shape between them: outline D/1 D/4 P/13 as …";
+            self.cx.error(loc, "E0146", msg, Some(hint.into()));
+            return None;
+        }
+        let (pa, pb) = (g.local(&a)?, g.local(&b)?);
         if (pa.x - pb.x).abs() < EPS || (pa.y - pb.y).abs() < EPS {
             self.cx.error(
                 loc,
@@ -1947,8 +1976,8 @@ impl B<'_, '_> {
                     ax.text
                 );
                 let (Some((_, pa)), Some((_, pb))) = (
-                    self.axis(file, a, Some(other(d)), &hint),
-                    self.axis(file, b, Some(other(d)), &hint),
+                    self.across(file, a, (other(d), &ax.text), &hint),
+                    self.across(file, b, (other(d), &ax.text), &hint),
                 ) else {
                     return;
                 };
@@ -1961,14 +1990,11 @@ impl B<'_, '_> {
                 }
                 let (lo, hi) = (pa.min(pb), pa.max(pb));
                 let spans: Vec<(String, Mm, Mm)> = if each {
-                    let cross: Vec<(String, Mm)> = match other(d) {
-                        AxisDir::X => &self.cx.grid.x,
-                        AxisDir::Y => &self.cx.grid.y,
-                    }
-                    .iter()
-                    .filter(|c| c.position >= lo - EPS && c.position <= hi + EPS)
-                    .map(|c| (c.name.clone(), c.position))
-                    .collect();
+                    let cross: Vec<(String, Mm)> = (self.cx.grid.beside(&ax.text, other(d)))
+                        .iter()
+                        .filter(|c| c.position >= lo - EPS && c.position <= hi + EPS)
+                        .map(|c| (c.name.clone(), c.position))
+                        .collect();
                     cross
                         .windows(2)
                         .map(|w| (format!("{}.{}-{}", ax.text, w[0].0, w[1].0), w[0].1, w[1].1))
@@ -2003,10 +2029,7 @@ impl B<'_, '_> {
                         slot: (i, n),
                     };
                     // grid points of the span ends, so `remove window at C..D/1` matches
-                    let cross = match other(d) {
-                        AxisDir::X => &self.cx.grid.x,
-                        AxisDir::Y => &self.cx.grid.y,
-                    };
+                    let cross = self.cx.grid.beside(&ax.text, other(d));
                     let end = |p: Mm| {
                         cross
                             .iter()
@@ -2630,6 +2653,22 @@ pub(super) fn dump(p: &Project) -> String {
             .map(|a| format!("{}={}", a.name, a.position))
             .collect();
         s += &format!("grid {d} {}\n", a.join(" "));
+    }
+    for t in &p.grid.turned {
+        let name = |v: &[crate::model::Axis]| {
+            let v: Vec<String> = v
+                .iter()
+                .map(|a| format!("{}={}", a.name, a.position))
+                .collect();
+            v.join(" ")
+        };
+        let at = pt(Some(t.at));
+        s += &format!(
+            "grid turned {} at {at} x {} y {}\n",
+            t.degrees,
+            name(&t.x),
+            name(&t.y)
+        );
     }
     for l in &p.levels {
         s += &format!("level {} {}\n", l.name, l.elevation);

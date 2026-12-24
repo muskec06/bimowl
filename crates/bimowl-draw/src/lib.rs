@@ -1503,6 +1503,28 @@ fn grid(p: &Project, out: &[Point2], d: &mut Drawing) {
         d.push("S-GRID", None, Shape::Circle(c, BUBBLE));
         d.push("S-GRID", None, Shape::Text(c, TEXT * 1.4, a.name.clone()));
     }
+    // a part at an angle: bubbles at its far ends, away from the building
+    for t in &p.grid.turned {
+        let ((x0, x1), (y0, y1)) = (ext(&t.x), ext(&t.y));
+        let mut line = |a: Point2, b: Point2, c: Point2, name: &str| {
+            d.push("S-GRID", None, Shape::Line(t.place(a), t.place(b)));
+            d.push("S-GRID", None, Shape::Circle(t.place(c), BUBBLE));
+            d.push(
+                "S-GRID",
+                None,
+                Shape::Text(t.place(c), TEXT * 1.4, name.into()),
+            );
+        };
+        let (far, up) = (x1 + GRID_EXT, y1 + GRID_EXT);
+        for a in &t.x {
+            let q = |y| Point2::new(a.position, y);
+            line(q(y0), q(up), q(up + BUBBLE), &a.name);
+        }
+        for a in &t.y {
+            let q = |x| Point2::new(x, a.position);
+            line(q(x0), q(far), q(far + BUBBLE), &a.name);
+        }
+    }
 }
 
 #[cfg(test)]

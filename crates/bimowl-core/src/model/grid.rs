@@ -3,6 +3,7 @@
 //! Structural grid: named axes and references to their intersections.
 
 use super::{Mm, Point2};
+use crate::math::Exact;
 use std::fmt;
 
 /// Which set an axis belongs to. An `X` axis is a line `x = position` (named A, B, …);
@@ -24,6 +25,40 @@ pub struct Axis {
 pub struct Grid {
     pub x: Vec<Axis>,
     pub y: Vec<Axis>,
+    /// Parts of the building at an angle, each with axes of its own.
+    pub turned: Vec<Turned>,
+}
+
+/// Axes at an angle: positions count from `at`, along directions turned to the left.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Turned {
+    pub at: Point2,
+    pub degrees: f64,
+    pub x: Vec<Axis>,
+    pub y: Vec<Axis>,
+}
+
+impl Turned {
+    /// From the axes' own coordinates to the plan.
+    pub fn place(&self, q: Point2) -> Point2 {
+        let d = self.turn(q);
+        Point2::new(self.at.x + d.x, self.at.y + d.y)
+    }
+
+    /// From the plan to the axes' own coordinates.
+    pub fn local(&self, q: Point2) -> Point2 {
+        let t = self.degrees.to_radians();
+        let (s, c) = (t.sine(), t.cosine());
+        let (x, y) = (q.x - self.at.x, q.y - self.at.y);
+        Point2::new(x * c + y * s, y * c - x * s)
+    }
+
+    /// A direction along the axes, in the plan.
+    pub fn turn(&self, q: Point2) -> Point2 {
+        let t = self.degrees.to_radians();
+        let (s, c) = (t.sine(), t.cosine());
+        Point2::new(q.x * c - q.y * s, q.x * s + q.y * c)
+    }
 }
 
 /// Intersection of an x axis and a y axis, written `A/1`.
@@ -93,17 +128,42 @@ impl From<GridRef> for Anchor {
 impl Grid {
     /// Looks an axis up by name in either set.
     pub fn axis(&self, name: &str) -> Option<(AxisDir, &Axis)> {
-        let x = self
-            .x
-            .iter()
-            .find(|a| a.name == name)
-            .map(|a| (AxisDir::X, a));
-        x.or_else(|| {
-            self.y
-                .iter()
-                .find(|a| a.name == name)
-                .map(|a| (AxisDir::Y, a))
-        })
+        let of = |d, v: &'_ [Axis]| v.iter().position(|a| a.name == name).map(|i| (d, i));
+        for (x, y) in self.families() {
+            if let Some((d, i)) = of(AxisDir::X, x).or_else(|| of(AxisDir::Y, y)) {
+                return Some((d, if d == AxisDir::X { &x[i] } else { &y[i] }));
+            }
+        }
+        None
+    }
+
+    /// The axes of the building, then those of each part at an angle.
+    fn families(&self) -> impl Iterator<Item = (&[Axis], &[Axis])> {
+        let own = std::iter::once((self.x.as_slice(), self.y.as_slice()));
+        own.chain(self.turned.iter().map(|t| (t.x.as_slice(), t.y.as_slice())))
+    }
+
+    /// The part at an angle an axis belongs to.
+    pub fn part(&self, name: &str) -> Option<&Turned> {
+        let is = |a: &Axis| a.name == name;
+        self.turned.iter().find(|t| t.x.iter().chain(&t.y).any(is))
+    }
+
+    /// The axes of one direction that go together with the axis `name`.
+    pub fn beside(&self, name: &str, d: AxisDir) -> &[Axis] {
+        let (x, y) = match self.part(name) {
+            Some(t) => (&t.x, &t.y),
+            None => (&self.x, &self.y),
+        };
+        match d {
+            AxisDir::X => x,
+            AxisDir::Y => y,
+        }
+    }
+
+    /// How far an axis is turned to the left, in degrees.
+    pub fn degrees(&self, name: &str) -> f64 {
+        self.part(name).map_or(0.0, |t| t.degrees)
     }
 
     /// An empty axis name is the world origin: elements read from a foreign file have no
@@ -115,18 +175,23 @@ impl Grid {
         axes.iter().find(|a| a.name == name).map(|a| a.position)
     }
 
-    /// Plan point of an intersection, or `None` if an axis is unknown.
+    /// Plan point of an intersection, or `None` if an axis is unknown or the two do not go together.
     pub fn point(&self, r: &GridRef) -> Option<Point2> {
-        Some(Point2::new(
-            Self::position(&self.x, &r.x)?,
-            Self::position(&self.y, &r.y)?,
-        ))
+        self.resolve(&Anchor::at(r.clone()))
     }
 
-    /// Plan point of an anchor: the intersection moved by its offset.
+    /// An anchor in the coordinates of its axes: those of the plan unless they are turned.
+    pub fn local(&self, a: &Anchor) -> Option<Point2> {
+        let r = &a.grid;
+        let x = Self::position(self.beside(&r.x, AxisDir::X), &r.x)?;
+        let y = Self::position(self.beside(&r.x, AxisDir::Y), &r.y)?;
+        Some(Point2::new(x + a.dx, y + a.dy))
+    }
+
+    /// Plan point of an anchor: the intersection moved by its offset, along its axes.
     pub fn resolve(&self, a: &Anchor) -> Option<Point2> {
-        let p = self.point(&a.grid)?;
-        Some(Point2::new(p.x + a.dx, p.y + a.dy))
+        let q = self.local(a)?;
+        Some(self.part(&a.grid.x).map_or(q, |t| t.place(q)))
     }
 
     /// Every intersection, x axes outer, both in declaration order.
@@ -147,6 +212,7 @@ mod tests {
             position: p,
         };
         Grid {
+            turned: Vec::new(),
             x: vec![ax("A", 0.0), ax("B", 7500.0)],
             y: vec![ax("1", 0.0), ax("2", 6000.0)],
         }

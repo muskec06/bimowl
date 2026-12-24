@@ -160,7 +160,11 @@ impl B<'_, '_> {
             RegionBase::Of(n) => self.find_region(d.file, n)?,
             RegionBase::Within(r) => {
                 let (a, b) = (self.anchor(d.file, &r.0)?, self.anchor(d.file, &r.1)?);
-                let (pa, pb) = (self.cx.grid.resolve(&a)?, self.cx.grid.resolve(&b)?);
+                if self.cx.grid.part(&a.grid.x) != self.cx.grid.part(&b.grid.x) {
+                    self.apart(loc, &a.grid.x, &b.grid.x);
+                    return None;
+                }
+                let (pa, pb) = (self.cx.grid.local(&a)?, self.cx.grid.local(&b)?);
                 let edge = |axis: &str, off, at| Edge {
                     axis: axis.to_string(),
                     off,
@@ -259,8 +263,28 @@ impl B<'_, '_> {
             PointPat::Region(n, c) => Some(vec![self.find_region(file, n)?.point(*c)]),
             PointPat::Grid(x, y) => {
                 let h = "grid references are <x-axis>/<y-axis>, e.g. A/1";
-                let (_, xs) = self.axis_item(file, x, Some(AxisDir::X), h)?;
-                let (_, ys) = self.axis_item(file, y, Some(AxisDir::Y), h)?;
+                let (_, mut xs) = self.axis_item(file, x, Some(AxisDir::X), h)?;
+                let (_, mut ys) = self.axis_item(file, y, Some(AxisDir::Y), h)?;
+                // `P/*`: the axes that cross P, not those of the other grid
+                let g = &self.cx.grid;
+                let names = |v: &[crate::model::Axis]| v.iter().map(|a| a.name.clone()).collect();
+                match (x, y) {
+                    (crate::lang::ast::NameItem::All(_), crate::lang::ast::NameItem::All(_)) => {}
+                    (_, crate::lang::ast::NameItem::All(_)) => {
+                        ys = names(g.beside(&xs[0], AxisDir::Y))
+                    }
+                    (crate::lang::ast::NameItem::All(_), _) => {
+                        xs = names(g.beside(&ys[0], AxisDir::X))
+                    }
+                    _ => {}
+                }
+                if let (Some(x), Some(y)) = (xs.first(), ys.first())
+                    && g.part(x) != g.part(y)
+                {
+                    let (x, y) = (x.clone(), y.clone());
+                    self.apart(Loc { file, span: p.span }, &x, &y);
+                    return None;
+                }
                 let at = |x: &String, y: &String| Anchor::at(GridRef::new(x, y));
                 Some(
                     xs.iter()

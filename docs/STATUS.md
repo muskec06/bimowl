@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/04-turned-grid
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-13/04b-wing-in-drawings
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-24-phase-13-interim-1.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
@@ -35,12 +35,22 @@ Rules: CLAUDE.md → "Session routine".
 | [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | done | 9aaadfa |
 | [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | done | 18bd8c2 |
 | [03-ways-out](steps/phase-13/03-ways-out.md) | done | ffec9e6 |
-| [04-turned-grid](steps/phase-13/04-turned-grid.md) | pending | |
+| [04a-turned-grid](steps/phase-13/04a-turned-grid.md) | done | QQN |
+| [04b-wing-in-drawings](steps/phase-13/04b-wing-in-drawings.md) | pending | |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/04a-turned-grid — done (QQN)
+- What exists: `grid x P..R every 6000 turned 30 at D/3` (`Grid.turned`, `Turned {at, degrees, x, y}` with `place`, `local`, `turn` in crates/bimowl-core/src/model/grid.rs); `Grid::{part, beside, local, degrees}`; E0146 for axes that do not cross
+- `Grid::resolve` turns anchors, so walls, slabs, beams, openings, regions, rooms, furniture, stairs, IFC and quantities follow; columns take the angle of their axes; a second IfcGrid, bubbles in the plan
+- tests/fixtures/wing goes through every script of check; a column of it by hand (`a_wing_stands_at_its_angle`)
+- Next step will use: `dimensions` in crates/bimowl-draw/src/lib.rs (reads `p.grid.x`, `p.grid.y`), `sections` in resolve/mod.rs
+- Run: `bimowl draw tests/fixtures/wing --level L00 -o plan.svg`
+- Decision: D-140
+- Open: dimensions and sections along the wing, an example with pictures: 04b; reading a turned IfcGrid back gives plain coordinates
 
 ### phase-13/03-ways-out — done (ffec9e6)
 - What exists: `bimowl_lint::ways(p, g)` (crates/bimowl-lint/src/ways.rs): from the farthest point of each room, 400 mm off the walls, straight ways round corners to the first step of a stair or outside; `bimowl ways [--rooms] [--json]`, `rule room way max 30000 [for office]`, W0548 for a stair no door leads to
@@ -60,15 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: none
 - Found: a stair or lift without a door on a level is not told (the ground floor of this example had none for a while): in 03
 - Open: the lift shaft has a closed space behind it; flats 2, 4 and 5 have no rooms yet
-
-### phase-13/01b-stairs-in-the-examples — done (9aaadfa)
-- What exists: tower-30, podium-tower, office and house have stairs that turn; the cores of the towers have a stair well with a floor before the steps, a lobby and lift doors that open from it
-- docs/TUTORIAL.md and the card in docs/AGENT-PROMPT.md show `region` + `stair within` + `void within`
-- Goldens and hand calculations follow (the hole in the house is 3.24 x 2.00 m now)
-- Next step will use: examples/residential-6/floors/typical.bimowl (core in bay C-D), docs/RULES.md (its answers are written by a test)
-- Run: `bimowl draw examples/tower-30 --level L05 -o plan.svg`
-- Decision: none
-- Open: residential-6 keeps its straight stair until 02; the start models of old eval tasks stay as recorded
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

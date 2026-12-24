@@ -444,10 +444,18 @@ impl Project {
                 };
                 let (f, t) = (cross(from)?, cross(to)?);
                 let p = a.position + offset;
-                Some(match dir {
+                // axes of different angles do not cross
+                self.grid.point(&match dir {
+                    AxisDir::X => super::GridRef::new(axis, from),
+                    AxisDir::Y => super::GridRef::new(from, axis),
+                })?;
+                let (a, b) = match dir {
                     AxisDir::X => (Point2::new(p, f), Point2::new(p, t)),
                     AxisDir::Y => (Point2::new(f, p), Point2::new(t, p)),
-                })
+                };
+                let part = self.grid.part(axis);
+                let place = |q| part.map_or(q, |t| t.place(q));
+                Some((place(a), place(b)))
             }
         }
     }

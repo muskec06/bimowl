@@ -305,6 +305,8 @@ fn roofs_round_trip() {
 #[test]
 fn a_winding_ramp_round_trips() {
     check("../tests/fixtures/winding");
+    check("../tests/fixtures/wing");
+    same_takeoff("../tests/fixtures/wing");
     same_takeoff("../tests/fixtures/winding");
 }
 

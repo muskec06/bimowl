@@ -36,7 +36,7 @@ evals() {
 
 # IFC validation with IfcOpenShell (CI job ifc-validate is the oracle, D-007)
 ifc() {
-  python3 scripts/ifc-validate.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/catalogue tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs tests/fixtures/flat >/tmp/bimowl-ifc.log 2>&1 \
+  python3 scripts/ifc-validate.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/catalogue tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/flat >/tmp/bimowl-ifc.log 2>&1 \
     || { grep error /tmp/bimowl-ifc.log | head -10; return 1; }
   python3 scripts/ifc-validate.py --detail high examples/house >>/tmp/bimowl-ifc.log 2>&1 \
     || { grep error /tmp/bimowl-ifc.log | head -10; return 1; }
@@ -46,7 +46,7 @@ ifc() {
 
 # analytical models: valid, connected, loads of the take-down (D-074)
 analytical() {
-  python3 scripts/analytical-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs >/tmp/bimowl-analytical.log 2>&1 \
+  python3 scripts/analytical-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs >/tmp/bimowl-analytical.log 2>&1 \
     || { grep error /tmp/bimowl-analytical.log | head -8; return 1; }
 }
 
@@ -72,25 +72,25 @@ ids() {
 # what Revit's importer needs of our IFC (D-093)
 revit() {
   { python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/house examples/residential-6 examples/office \
-    && python3 scripts/revit-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs tests/fixtures/flat; } \
+    && python3 scripts/revit-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/flat; } \
     >/tmp/bimowl-revit.log 2>&1 || { grep -E "FAIL|error|Error" /tmp/bimowl-revit.log | head -8; return 1; }
 }
 
 # quantities from a model against those from its re-imported IFC (D-049; CI runs every example)
 roundtrip() {
-  python3 scripts/ifc-roundtrip.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs >/tmp/bimowl-roundtrip.log 2>&1 \
+  python3 scripts/ifc-roundtrip.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs >/tmp/bimowl-roundtrip.log 2>&1 \
     || { grep error /tmp/bimowl-roundtrip.log | head -8; return 1; }
 }
 
 # DXF plans audited by ezdxf (D-043)
 dxf() {
-  python3 scripts/dxf-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs tests/fixtures/flat >/tmp/bimowl-dxf.log 2>&1 \
+  python3 scripts/dxf-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/flat >/tmp/bimowl-dxf.log 2>&1 \
     || { grep -v ": ok$" /tmp/bimowl-dxf.log | head -8; return 1; }
 }
 
 # AutoLISP files run by a small evaluator against the DXF (D-092)
 lisp() {
-  python3 scripts/lisp-check.py examples/house examples/residential-6 examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs tests/fixtures/flat >/tmp/bimowl-lisp.log 2>&1 \
+  python3 scripts/lisp-check.py examples/house examples/residential-6 examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/flat >/tmp/bimowl-lisp.log 2>&1 \
     || { grep -v ", ok$" /tmp/bimowl-lisp.log | head -8; return 1; }
 }
 
@@ -98,7 +98,7 @@ lisp() {
 dwg() {
   [ -x "${XDG_CACHE_HOME:-$HOME/.cache}/bimowl/libredwg/dxf2dwg" ] \
     || { echo "dwg: skipped (LibreDWG not built; CI job ifc-validate checks it)"; return 0; }
-  python3 scripts/dwg-check.py examples/house examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs >/tmp/bimowl-dwg.log 2>&1 \
+  python3 scripts/dwg-check.py examples/house examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs >/tmp/bimowl-dwg.log 2>&1 \
     || { grep -v ", ok$" /tmp/bimowl-dwg.log | head -8; return 1; }
 }
 
@@ -106,7 +106,7 @@ dwg() {
 glb() {
   [ -d target/node/node_modules/gltf-validator ] \
     || { echo "glb: skipped (gltf-validator not installed; CI job ifc-validate checks it)"; return 0; }
-  NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs tests/fixtures/flat >/tmp/bimowl-glb.log 2>&1 \
+  NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/flat >/tmp/bimowl-glb.log 2>&1 \
     || { head -8 /tmp/bimowl-glb.log; return 1; }
 }
 
@@ -114,7 +114,7 @@ glb() {
 wasm() {
   [ -f target/wasm32-wasip1/debug/bimowl.wasm ] \
     || { echo "wasm: skipped (target wasm32-wasip1 not installed; CI job ifc-validate checks it)"; return 0; }
-  node scripts/wasm-check.mjs examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/runs tests/fixtures/flat tests/fixtures/guggenheim >/tmp/bimowl-wasm.log 2>&1 \
+  node scripts/wasm-check.mjs examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/flat tests/fixtures/guggenheim >/tmp/bimowl-wasm.log 2>&1 \
     || { grep -i error /tmp/bimowl-wasm.log | head -8; return 1; }
 }
 # the web page in a browser (D-130): one example here, all of them in CI

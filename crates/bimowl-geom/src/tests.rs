@@ -718,3 +718,29 @@ fn a_stair_turns_on_its_landing() {
     let s = well("south turn right", "2900");
     assert_eq!((s.len(), s[15].2, s[16].2), (17, 2729.0 + 0.0, 2900.0));
 }
+
+/// Q/12 of the wing by hand: 6 m along and 6 m down from D/3 (18000, 12000), turned by 30 degrees:
+/// (6000 cos 30 + 6000 sin 30, 6000 sin 30 - 6000 cos 30) = (8196, -2196).
+#[test]
+fn a_wing_stands_at_its_angle() {
+    let p = example("../tests/fixtures/wing");
+    let g = build(&p);
+    let c = g
+        .items
+        .iter()
+        .find(|i| i.id.to_string() == "L00/column/Q-12")
+        .unwrap();
+    let Profile::Polygon { outer, .. } = &c.solids[0].profile else {
+        panic!("a column of four corners");
+    };
+    let mid = |f: fn(&Point2) -> f64| outer.iter().map(f).sum::<f64>() / 4.0;
+    assert!((mid(|q| q.x) - 26_196.15).abs() < 0.1, "{outer:?}");
+    assert!((mid(|q| q.y) - 9_803.85).abs() < 0.1, "{outer:?}");
+    // its sides lie along the wing
+    let (a, b) = (outer[0], outer[1]);
+    let turn = (b.y - a.y)
+        .arctangent2(b.x - a.x)
+        .to_degrees()
+        .rem_euclid(90.0);
+    assert!((turn - 30.0).abs() < 1e-6, "{turn}");
+}
