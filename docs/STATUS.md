@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-homes](steps/phase-15/01-homes.md) | done | d633d27 |
 | [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | done | 1e44c28 |
-| [03-sales-plan](steps/phase-15/03-sales-plan.md) | done | P1503 |
+| [03-sales-plan](steps/phase-15/03-sales-plan.md) | done | 1c414a7 |
 | [04-pdf](steps/phase-15/04-pdf.md) | pending | |
 | [05-catalogue](steps/phase-15/05-catalogue.md) | pending | |
 | [06-boards](steps/phase-15/06-boards.md) | pending | |
@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-15/03-sales-plan — done (P1503)
+### phase-15/03-sales-plan — done (1c414a7)
 - What exists: bimowl-draw sales.rs (`cut` -> `Cut` with clip polygons, order, entrance; `beside`, `plan_of_floor`), `colour::home_svg`, `By::Home`, CLI `draw --home`, `office "…" logo "….svg"` (`Project.office`), E0147
 - Next step will use: `colour::home_svg`/`plan_svg` and `svg::svg` texts as input of a PDF writer; subset: path, rect, use, pattern, clipPath, text, image
 - Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --home L02/flat-1 -o flat.svg`
