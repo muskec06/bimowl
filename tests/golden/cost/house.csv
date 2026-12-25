@@ -1,9 +1,10 @@
 ﻿code,description,unit,quantity,unit_price,amount
 MAS-WALL,Masonry walls (one face area),m2,237.500,900.00,213750.00
 GYP-WALL,Gypsum board partitions,m2,35.295,600.00,21177.00
+CONC-FOOT,"Foundations, reinforced concrete",m3,7.452,3600.00,26827.20
 CONC-SLAB,Reinforced concrete slabs,m3,41.904,3800.00,159235.20
 DOOR,"Doors, supply and fit",pcs,6.000,5000.00,30000.00
 WINDOW,"Windows, supply and fit",m2,15.840,3500.00,55440.00
 STAIR,"Stair flight, concrete",pcs,1.000,60000.00,60000.00
 SCREED,Floor screed and finish,m2,144.000,700.00,100800.00
-TOTAL,TRY,,,,640402.20
+TOTAL,TRY,,,,667229.40

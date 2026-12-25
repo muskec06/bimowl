@@ -672,6 +672,8 @@ or for some types (then also for other materials):
 | `rule footing pressure max 200 [for P18]` | none: W0550 needs it | the soil report |
 | `rule column stress max 10 min 1` | 1..10 N/mm2 | 0.4 of 25 N/mm2 concrete, load of `--loads` (max) |
 
+A pad or a strip lies under the slab of its level and under the beams that cross it, a raft under
+the slab. What stands on a raft gets no pad or strip from `under column *`, and a strip ends at it.
 Footings (W0550): the load of `--loads` on them and their own weight over their area, evenly, in
 kN/m2; the slab on the ground, moments, water and settlement are not in it.
 

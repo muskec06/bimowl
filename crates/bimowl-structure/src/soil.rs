@@ -5,9 +5,9 @@
 
 use crate::loads::weight;
 use crate::{Body, TakeDown, body};
-use bimowl_core::model::{Base, ElementData, Kind, Point2, Project};
+use bimowl_core::model::{Base, Element, ElementData, Kind, Point2, Project};
 use bimowl_geom::poly::inside;
-use bimowl_geom::{Geometry, Prism, Profile};
+use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeSet, HashMap};
 
 /// A footing and what is on it.
@@ -50,15 +50,19 @@ pub fn pressed(p: &Project, g: &Geometry, down: &TakeDown) -> Vec<Pressed> {
             places.get(&k).copied()
         });
         let mut on: Vec<_> = over.into_iter().collect();
-        if let Base::Raft(_) = &x.base {
-            let ring = it.solids.first().map(|s| &s.profile);
-            let Some(Profile::Polygon { outer, .. }) = ring else {
-                continue;
+        // a raft, or a footing of a foreign model, which does not say what it is under
+        let raft = matches!(x.base, Base::Raft(_));
+        if raft || x.under.is_none() {
+            let of = match &x.base {
+                Base::Pad { .. } => Some(Kind::Column),
+                Base::Strip(_) => Some(Kind::Wall),
+                Base::Raft(_) => None,
             };
             let feet = down.feet.iter().filter(|f| f.on_ground);
             on = feet
                 .filter(|f| p.elements[f.element].level == e.level)
-                .filter(|f| middle(g, f.element).is_some_and(|q| inside(q, outer)))
+                .filter(|f| of.is_none_or(|k| p.elements[f.element].kind() == k))
+                .filter(|f| middle(g, f.element).is_some_and(|q| covers(it, q)))
                 .collect();
         }
         out.push(Pressed {
@@ -77,12 +81,20 @@ pub fn pressed(p: &Project, g: &Geometry, down: &TakeDown) -> Vec<Pressed> {
     out
 }
 
+/// Whether a footing is under a point.
+fn covers(it: &Item, q: Point2) -> bool {
+    it.solids.iter().any(|s| match &s.profile {
+        Profile::Polygon { outer, .. } => inside(q, outer),
+        Profile::Circle { .. } => false,
+    })
+}
+
 fn middle(g: &Geometry, i: usize) -> Option<Point2> {
     body(i, &g.items[i]).map(|b: Body| b.mid())
 }
 
 /// Columns and bearing walls on the ground that no footing is under, in a model that has some.
-pub fn bare(p: &Project, down: &TakeDown, all: &[Pressed]) -> Vec<usize> {
+pub fn bare(p: &Project, g: &Geometry, down: &TakeDown, all: &[Pressed]) -> Vec<usize> {
     if !p.elements.iter().any(|e| e.kind() == Kind::Footing) {
         return Vec::new();
     }
@@ -90,5 +102,13 @@ pub fn bare(p: &Project, down: &TakeDown, all: &[Pressed]) -> Vec<usize> {
     let feet = down.feet.iter().filter(|f| f.on_ground);
     feet.map(|f| f.element)
         .filter(|i| !held.contains(i))
+        .filter(|&i| {
+            let on = |(f, it): (&Element, &Item)| {
+                f.kind() == Kind::Footing
+                    && f.level == p.elements[i].level
+                    && middle(g, i).is_some_and(|q| covers(it, q))
+            };
+            !p.elements.iter().zip(&g.items).any(on)
+        })
         .collect()
 }

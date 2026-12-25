@@ -288,7 +288,7 @@ template ground
 template roof
   slab S25 within A/1 .. D/3
 ```
-The top is under the slab of the level. `structure` prints the pressure on the soil; `draw --level L00 --foundations` the plan.
+A pad lies under the slab of the level and its ground beams. What stands on a raft gets no pad of its own. `structure` prints the pressure on the soil; `draw --level L00 --foundations` the plan.
 
 ## wing
 A part of the building at an angle: a second grid `turned` round a point of the first.

@@ -11,4 +11,4 @@ require grid x spacing = 6 m
 require grid y spacing <= 8 m          # 6.0 and 7.8: the corridor is clear of columns
 require column volume >= 50 m3
 require structure warnings = 0        # load path and pre-sizing
-require cost <= 9100000               # with the lift; 7,150,000 before flats, doors and stair followed `rules tr`
+require cost <= 9800000               # with lift and foundation; 7,150,000 before flats, doors and stair followed `rules tr`

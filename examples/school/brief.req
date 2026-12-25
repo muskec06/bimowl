@@ -10,4 +10,4 @@ require space type wc area >= 60 m2
 require level L00..L01 count stair >= 2
 require elements lift >= 1
 require structure warnings = 0        # load path and pre-sizing
-require cost <= 14000000
+require cost <= 14500000              # 14,000,000 before it had a foundation

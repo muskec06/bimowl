@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! `footing P25 under column *`: a footing for each column or wall of the level that the line
-//! names, by its own name or by its type.
+//! names, by its own name or by its type; none for what stands on a raft.
 
-use super::elements::{B, Body, Draft};
+use super::elements::{B, Body, Draft, contains};
 use crate::lang::ast::{ElemKind, Selector};
-use crate::model::{Base, ElementData, Footing, Kind};
+use crate::model::project::wall_ends;
+use crate::model::{Base, ElementData, Footing, Kind, Point2};
 
 impl B<'_, '_> {
     /// `drafts` with one footing for each thing over it, in place of the line that asks for them.
@@ -83,6 +84,36 @@ impl B<'_, '_> {
             let hint = "name columns, walls or their types on this level, or `*`";
             self.cx.error(d.loc, "E0111", msg, Some(hint.into()));
         }
+        // what stands on a raft needs no footing of its own
+        let rafts: Vec<Vec<Point2>> = (all.iter())
+            .filter(|o| o.level == d.level)
+            .filter_map(|o| match &o.body {
+                Body::Ready(ElementData::Footing(Footing {
+                    base: Base::Raft(ring),
+                    ..
+                })) => Some(
+                    ring.iter()
+                        .filter_map(|a| self.cx.grid.resolve(a))
+                        .collect(),
+                ),
+                _ => None,
+            })
+            .collect();
+        let on: Vec<&Draft> = (on.into_iter())
+            .filter(|o| {
+                let at: Vec<Point2> = match &o.body {
+                    Body::Ready(ElementData::Column(c)) => {
+                        self.cx.grid.resolve(&c.at).into_iter().collect()
+                    }
+                    Body::Ready(ElementData::Wall(w)) => match wall_ends(&self.cx.grid, &w.path) {
+                        Some((a, b)) => vec![a, b],
+                        None => return true,
+                    },
+                    _ => return true,
+                };
+                !rafts.iter().any(|r| at.iter().all(|p| contains(r, *p)))
+            })
+            .collect();
         let one = on.len() == 1;
         let of = on.into_iter().filter_map(|o| {
             let (base, kind) = match &o.body {

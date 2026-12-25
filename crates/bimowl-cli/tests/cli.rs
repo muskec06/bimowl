@@ -167,7 +167,7 @@ fn build_writes_ifc_and_reports_counts() {
     assert!(out.status.success(), "{out:?}");
     let s = String::from_utf8_lossy(&out.stdout);
     assert!(s.starts_with(&format!("wrote {out_s}: ")), "{s}");
-    assert!(s.contains(" 45 elements, "), "{s}");
+    assert!(s.contains(" 50 elements, "), "{s}");
     let ifc = std::fs::read_to_string(&out_path).unwrap();
     assert!(ifc.starts_with("ISO-10303-21;") && ifc.contains("IFCWALL("));
     let _ = std::fs::remove_file(&out_path);
@@ -281,7 +281,7 @@ fn edit_replaces_one_line_and_checks() {
         "edit",
         f,
         "--line",
-        "32",
+        "34",
         "--old",
         "  wall W30 along 1, 3",
         "--new",
@@ -295,14 +295,14 @@ fn edit_replaces_one_line_and_checks() {
         "{text}"
     );
     let after = std::fs::read_to_string(&file).unwrap();
-    assert_eq!(after.lines().nth(31), Some("  wall W20 along 1, 3"));
+    assert_eq!(after.lines().nth(33), Some("  wall W20 along 1, 3"));
     assert_eq!(after.lines().count(), src.lines().count());
     // a stale edit changes nothing
     let stale = bimowl(&[
         "edit",
         f,
         "--line",
-        "32",
+        "34",
         "--old",
         "  wall W30 along 1, 3",
         "--new",
@@ -411,8 +411,14 @@ fn reading_commands_accept_ifc() {
         };
         assert_eq!(with(&ifc), with(&house), "{args:?}");
     }
-    assert!(run(&["clash", &ifc]).contains("45 elements, 0 clashes"));
-    assert_eq!(run(&["structure", &ifc]), run(&["structure", &house]));
+    assert!(run(&["clash", &ifc]).contains("50 elements, 0 clashes"));
+    // a rule of the model is not in the IFC
+    let ours = run(&["structure", &house]);
+    let ours = ours.replace(
+        "kN/m2, rule 0..150",
+        "kN/m2; say what the soil takes: rule footing pressure max 200",
+    );
+    assert_eq!(run(&["structure", &ifc]), ours);
     assert!(
         run(&["structure", &ifc]).contains("bearing walls     14: 5 on the ground, 9 on walls")
     );

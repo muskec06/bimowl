@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! Pads, strips and rafts: under the slab of their level where there is one, else right under what
+//! Pads, strips and rafts: under the slab of their level where there is one (pads and strips under
+//! its beams too), else right under what
 //! stands on them. Strips meet at corners as the walls over them do.
 
 use crate::poly::shared;
 use crate::{Prism, Profile, joins};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Base, Element, ElementData, Mm, Point2, Project, Types, Wall, WallPath, WallType,
+    Base, Element, ElementData, Mm, Point2, Project, Section, Track, Types, Wall, WallPath,
+    WallType,
 };
 use std::collections::BTreeMap;
 
@@ -70,14 +72,21 @@ fn strips(p: &Project) -> Plans {
         }
     }
     let spans = joins::spans(&walls, &lines);
+    let raft = |e: &Element| match &e.data {
+        ElementData::Footing(x) => match &x.base {
+            Base::Raft(all) => Some(all.iter().filter_map(|a| p.grid.resolve(a)).collect()),
+            _ => None,
+        },
+        _ => None,
+    };
     let pads: Vec<(&str, Vec<Point2>)> = (p.elements.iter())
-        .filter_map(|e| Some((e.level.as_str(), pad(p, e)?)))
+        .filter_map(|e| Some((e.level.as_str(), pad(p, e).or_else(|| raft(e))?)))
         .collect();
     let plan = |(k, (line, th, _)): (&usize, &joins::WallLine)| {
         let whole = || vec![(0.0, line.length())];
         let pieces = spans.get(k).map_or_else(whole, joins::Span::pieces);
         let half = th / 2.0;
-        // a pad as wide as the strip takes its place
+        // a pad or a raft as wide as the strip takes its place
         let level = walls.elements[*k].level.as_str();
         let on = pads
             .iter()
@@ -171,6 +180,21 @@ pub(crate) fn solids(p: &Project) -> BTreeMap<usize, Vec<Prism>> {
             _ => None,
         });
         let floor = floors.fold(0.0, f64::max);
+        // the beams between pads lie on them; in a raft there is no need for any
+        let beams = p.elements_on(&e.level).filter_map(|b| match &b.data {
+            ElementData::Beam(b) if !matches!(x.base, Base::Raft(_)) => {
+                let (w, d) = match p.types.beam.get(&b.beam_type)?.section {
+                    Section::Rect { width, depth } => (width, depth),
+                    Section::Circle { diameter } => (diameter, diameter),
+                };
+                let line = Track::bow(p.grid.resolve(&b.start)?, p.grid.resolve(&b.end)?, b.rise);
+                let r = line.strip((-w / 2.0, w / 2.0), 0.0, line.length()).0;
+                let over = |q: &Vec<Point2>| shared(q, &r) > 1.0;
+                plan.iter().any(over).then_some(d - b.top_offset)
+            }
+            _ => None,
+        });
+        let floor = beams.fold(floor, f64::max);
         let top = p.level(&e.level).map_or(0.0, |l| l.elevation) - floor;
         let deep = p.types.footing.get(&x.footing_type);
         let deep = deep.map_or(0.0, |t| t.thickness);

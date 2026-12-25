@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-14/02-foundations-in-the-examples
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-14/03-loads-of-services
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-13-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 
@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-fewer-round-trips](steps/phase-14/01-fewer-round-trips.md) | done | c529cc8 |
-| [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | pending | |
+| [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | done | QQZ |
 | [03-loads-of-services](steps/phase-14/03-loads-of-services.md) | pending | |
 | [04-schedule](steps/phase-14/04-schedule.md) | pending | |
 | [05-cladding-and-domes](steps/phase-14/05-cladding-and-domes.md) | pending | |
@@ -41,6 +41,13 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-14/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-14/02-foundations-in-the-examples — done (QQZ)
+- What exists: pads and strips under the beams of their level, none on a raft (`contains`, `wall_ends` in crates/bimowl-core/src/resolve/footings.rs), strips end at rafts; foundations in house, office, residential-6, school, courtyard, podium-tower, round-tower; `soil::bare` also knows the footings of a foreign IFC
+- Next step will use: `people` lines, `bimowl_services::rooms`, runs
+- Run: `target/debug/bimowl structure examples/round-tower`
+- Decision: D-149
+- Open: footings beside a cellar at their own depth, stepped slopes, punching (moved to 06)
 
 ### phase-14/01-fewer-round-trips — done (c529cc8)
 - What exists: `edit` with many places in one call, all or none, lines counted as before the call, a line that moved ≤ 15 lines is found (`swaps`, `place` in crates/bimowl-cli/src/main.rs; `edits` in the MCP tool), `--final` ends it with `test --final`
@@ -59,15 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py`
 - Decision: D-147 (order of phase 14; the owner may change it)
 - Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
-
-### phase-13/06-foundations — done (8c277ad)
-- What exists: `footing P18 under column *`, `footing S9 under wall …`, `footing R12 within … margin 1500` (`Footing`, `Base` in model/element.rs; resolve/footings.rs), solids in crates/bimowl-geom/src/footings.rs (under the slab of the level, strips meet at corners and stop at pads)
-- `structure`: pressure on the soil (`pressed`, `bare` in crates/bimowl-structure/src/soil.rs), `rule footing pressure max 200` (no default), W0550, W0551; `draw --level L00 --foundations`; IfcFooting, a raft as IfcSlab BASESLAB; `bimowl forms foundations`
-- tower-30 has a raft 59.7 x 39.0 x 2.0 m: 4,656.6 m3; by hand (1,028,204 + 4,656.6 x 24.525) kN / 2,328.3 m2 = 491 kN/m2, as printed
-- Next step will use: scripts/eval.py and evals/ (new tasks), docs/reports/TEMPLATE.md
-- Run: `bimowl draw examples/tower-30 --level B01 --foundations -o raft.svg`
-- Decision: D-146
-- Open: piles, footings at another depth, the floor on the ground in the pressure of a raft; only tower-30 has foundations
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

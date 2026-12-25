@@ -111,6 +111,15 @@
 - Decision: D-145
 - Open: openings and curtain walls that lean; structure takes a leaning wall as an upright one at its head
 
+### phase-13/06-foundations — done (8c277ad)
+- What exists: `footing P18 under column *`, `footing S9 under wall …`, `footing R12 within … margin 1500` (`Footing`, `Base` in model/element.rs; resolve/footings.rs), solids in crates/bimowl-geom/src/footings.rs (under the slab of the level, strips meet at corners and stop at pads)
+- `structure`: pressure on the soil (`pressed`, `bare` in crates/bimowl-structure/src/soil.rs), `rule footing pressure max 200` (no default), W0550, W0551; `draw --level L00 --foundations`; IfcFooting, a raft as IfcSlab BASESLAB; `bimowl forms foundations`
+- tower-30 has a raft 59.7 x 39.0 x 2.0 m: 4,656.6 m3; by hand (1,028,204 + 4,656.6 x 24.525) kN / 2,328.3 m2 = 491 kN/m2, as printed
+- Next step will use: scripts/eval.py and evals/ (new tasks), docs/reports/TEMPLATE.md
+- Run: `bimowl draw examples/tower-30 --level B01 --foundations -o raft.svg`
+- Decision: D-146
+- Open: piles, footings at another depth, the floor on the ground in the pressure of a raft; only tower-30 has foundations
+
 ## Phase 13
 
 | Step | Status | Commit |

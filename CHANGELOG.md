@@ -36,7 +36,8 @@ The first version.
   stairs with `riser 160`; rules `from 4 storeys` and `without lift`, number of lifts, steps without a landing.
 - Floors half a storey apart: `level E01 at 1500 use living part east`, `stair … up half`; plans show both halves.
 - `edit` takes several places in one call, finds a line that has moved and can end with `test --final`.
-- Foundations: pads, strips and rafts by what stands on them, their plan, concrete and pressure on the soil.
+- Foundations: pads, strips and rafts by what stands on them, their plan, concrete and pressure on the soil;
+  every example has some.
 - Walls that lean, straight and round: `wall C20 circle C/2 radius 14700 lean 450 out`.
 - Stairs with a landing, fitted into a region: `stair within well from south turn right as st`.
 - The limits of Turkish regulations that can be measured, with their articles (`rules tr`).

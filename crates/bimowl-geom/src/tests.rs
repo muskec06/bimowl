@@ -798,3 +798,29 @@ fn strips_stop_at_pads_and_lie_under_the_slab() {
     close(both, (6.0 + 5.0) * 0.8 * 0.4);
     close(of("L00/footing/ell.1").1, -200.0);
 }
+
+/// A beam between pads lies on them; a strip ends at a raft.
+#[test]
+fn pads_lie_under_the_beams_of_their_level() {
+    let p = project(
+        "building \"F\"\ngrid x A..C every 6000\ngrid y 1..2 every 6000\nlevel L00 at 0 use low\n\
+         level RF at 3000\ntype column C40 section 400x400 material concrete\n\
+         type beam B50 section 300x500 material concrete\n\
+         type wall W20 thickness 200 material concrete\ntype slab S20 thickness 200 material concrete\n\
+         type footing P20 size 2000x2000 thickness 500 material concrete\n\
+         type footing S8 width 800 thickness 400 material concrete\n\
+         type footing R6 thickness 600 material concrete\ntemplate low\n  \
+         slab S20 within A/1 .. C/2\n  column C40 at A..C/2\n  beam B50 from A/2 to B/2 as tie\n  \
+         wall W20 from A/1 to B/1 as low\n  footing P20 under column *\n  footing S8 under wall *\n  \
+         footing R6 within B/1 .. C/2 margin 500 as raft\n",
+    );
+    let g = build(&p);
+    let of = |n: &str| g.items.iter().find(|i| i.id == id(n));
+    close(of("L00/footing/A-2").expect("a pad").solids[0].z1, -500.0);
+    close(of("L00/footing/raft").expect("a raft").solids[0].z1, -200.0);
+    assert!(of("L00/footing/C-2").is_none(), "it stands on the raft");
+    close(
+        of("L00/footing/low").expect("a strip").net_volume() / 1e9,
+        5.5 * 0.8 * 0.4,
+    );
+}

@@ -17,8 +17,10 @@ template low
   footing S9 under wall *
   footing R8 within B/1 .. C/2 margin 500 as raft
   slab S20 within A/1 .. C/2
+  column C40 at C/2+(-1000,-1000) as inner        # on the raft: no pad
   column C40 at A/1..2
   column C50 at B/1 rotate 45
+  wall W25 from A/1 to B/1 as low                 # ends where the raft begins
   wall W25 loop B/1 C/1 C/2 B/2 as box
 template top
   slab S20 within A/1 .. C/2

@@ -30,7 +30,10 @@ rule room shaft max 1000
 rule wet over not bedroom, living
 
 # Ground floor: shops instead of flats, a taller storey, glass shopfronts.
+rule footing pressure max 150                         # kN/m2, an example value: take yours from the soil report
 override L00
+  footing R6 within A/1 .. E/3 margin 600 as raft
+  remove beam *                                       # the raft carries the walls
   remove wall party, corr-s, corr-n, flat-1, flat-3
   remove door *
   remove balcony *

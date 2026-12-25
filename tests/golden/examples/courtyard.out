@@ -1,7 +1,7 @@
 $ bimowl check
-ok: 6 levels, 196 walls, 6 slabs, 340 columns, 570 beams, 34 openings, 134 doors, 266 windows, 132 spaces, 8 stairs, 16 railings, 2 lifts
+ok: 6 levels, 196 walls, 6 slabs, 340 columns, 570 beams, 34 openings, 134 doors, 266 windows, 132 spaces, 8 stairs, 16 railings, 2 lifts, 58 footings
 $ bimowl stats
-Courtyard block: 6 levels, 1,704 elements, 279 source lines in 1 file, resolved in <t> ms
+Courtyard block: 6 levels, 1,762 elements, 285 source lines in 1 file, resolved in <t> ms
   wall             196
   slab               6
   column           340
@@ -13,18 +13,19 @@ Courtyard block: 6 levels, 1,704 elements, 279 source lines in 1 file, resolved 
   stair              8
   railing           16
   lift               2
+  footing           58
   shaft stairs-s L00..L04
   shaft stairs-n L00..L04
   shaft lift-s L00..L04
   shaft lift-n L00..L04
   site: ground 3,364 m2, 2 streets, 0 neighbours, 7 trees
-  L00              132
+  L00              190
   L01              294
   L02..L03         384 each
   L04              382
   RF               128
 $ bimowl qto
-Courtyard block: quantities by type, 1,704 elements (31 lines)
+Courtyard block: quantities by type, 1,762 elements (33 lines)
 wall BR x32: length 711.765 m, gross_side_area 2348.823 m2, net_side_area 1485.783 m2, volume 586.884 m3, core_volume 282.299 m3
 wall GAL x12: length 336.000 m, gross_side_area 907.200 m2, net_side_area 703.620 m2, volume 154.796 m3, core_volume 133.688 m3
 wall P10 x36: length 185.310 m, gross_side_area 567.552 m2, net_side_area 494.592 m2, volume 49.459 m3
@@ -56,12 +57,15 @@ space shop x10: area 1328.000 m2, perimeter 465.941 m, volume 5976.000 m3
 stair - x8: count 8, length 70.400 m, risers 170
 railing R11 x16: length 384.000 m
 lift P8 x2: count 2
+footing P35 x56: count 56, area 686.000 m2, volume 548.800 m3
+footing R8 x2: count 2, area 299.520 m2, volume 239.616 m3
 $ bimowl cost --prices examples/sample.prices
-Courtyard block: cost from sample.prices, 13 items, total TRY 40,038,746.00
+Courtyard block: cost from sample.prices, 14 items, total TRY 42,877,043.60
 CONC-WALL         265.822 m3  x     4,000.00 =     1,063,288.00  Reinforced concrete walls
 MAS-WALL         3695.068 m2  x       900.00 =     3,325,561.20  Masonry walls (one face area)
 GYP-WALL          494.592 m2  x       600.00 =       296,755.20  Gypsum board partitions
 CURTAIN          1595.936 m2  x     6,000.00 =     9,575,616.00  Curtain wall, glazed
+CONC-FOOT         788.416 m3  x     3,600.00 =     2,838,297.60  Foundations, reinforced concrete
 CONC-SLAB        2450.040 m3  x     3,800.00 =     9,310,152.00  Reinforced concrete slabs
 CONC-COL          316.948 m3  x     4,200.00 =     1,331,181.60  Reinforced concrete columns
 CONC-BEAM         700.720 m3  x     4,100.00 =     2,872,952.00  Reinforced concrete beams
@@ -81,9 +85,8 @@ examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 44 elem
   hint: map <item> layer on wall material plaster measure area
 examples/sample.prices:1:1 warning W0201 no price for wool on wall in 32 elements
   hint: map <item> layer on wall material wool measure area
-examples/sample.prices:28:1 warning W0202 map CONC-FOOT footing matches no element
 examples/sample.prices:34:1 warning W0202 map RAMP ramp matches no element
 examples/sample.prices:38:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:39:1 warning W0202 map PIPE pipe matches no element
 examples/sample.prices:40:1 warning W0202 map TRAY tray matches no element
-10 warnings
+9 warnings

@@ -26,6 +26,9 @@ type slab   S30 thickness 300 material concrete
 type column C95 diameter 950 material concrete
 type column C70 diameter 700 material concrete
 type column C60 diameter 600 material concrete
+type footing R18 thickness 1800 material concrete        # a round raft under the tower
+type footing P22 size 2200x2200 thickness 600 material concrete
+type footing S10 width 1000 thickness 400 material concrete
 type beam   B50 section 500x650 material concrete
 type door   D90 size 900x2100
 type door   D180 size 1800x2400 infill glass panes 2x1 material steel
@@ -33,6 +36,7 @@ type door   L110 size 1200x2150 opens slide material steel  # to the lifts: 1100
 type lift   P21 size 1400x2400 door L110 persons 21 speed 2.5
 type railing R11 height 1100 infill glass material steel
 rule column stress max 16           # C40 concrete: 0.4 x 40, a rule of thumb
+rule footing pressure max 400       # kN/m2, an example value: take yours from the soil report
 load * live 3.0 dead 1.5            # kN/m2, example values
 load parking live 2.5 dead 0.5
 
@@ -123,3 +127,8 @@ site street south width 16000
 shot evening from sw distance 95000 lens 24 mood dusk
 shot square from sw distance 26000 lens 18 sun 06-21 17:00 size 1200x1600
 section S1 along D from 0 to 8
+
+override B2
+  footing R18 circle D/4 radius 17500 as raft
+  footing P22 under column *                              # those outside the raft
+  footing S10 under wall W30

@@ -1,7 +1,7 @@
 $ bimowl check
-ok: 4 levels, 100 walls, 12 slabs, 105 columns, 174 beams, 20 openings, 57 doors, 118 windows, 54 spaces, 4 stairs, 8 railings, 1 lift
+ok: 4 levels, 100 walls, 12 slabs, 105 columns, 174 beams, 20 openings, 57 doors, 118 windows, 54 spaces, 4 stairs, 8 railings, 1 lift, 29 footings
 $ bimowl stats
-School with a wing: 4 levels, 653 elements, 181 source lines in 1 file, resolved in <t> ms
+School with a wing: 4 levels, 682 elements, 191 source lines in 1 file, resolved in <t> ms
   wall             100
   slab              12
   column           105
@@ -13,18 +13,19 @@ School with a wing: 4 levels, 653 elements, 181 source lines in 1 file, resolved
   stair              4
   railing            8
   lift               1
+  footing           29
   shaft stair-w L00..L02
   shaft stair-e L00..L02
   shaft lift L00..L02
   shaft riser-w L00..RF for water, drain
   shaft riser-e L00..RF for water, drain
   site: ground 4,508 m2, 1 street, 0 neighbours, 15 trees
-  L00              151
+  L00              180
   L01              217
   L02              215
   RF                70
 $ bimowl qto
-School with a wing: quantities by type, 653 elements (25 lines)
+School with a wing: quantities by type, 682 elements (29 lines)
 wall BR x18: length 406.800 m, gross_side_area 1545.840 m2, net_side_area 1135.240 m2, volume 403.010 m3, core_volume 170.286 m3
 wall GL x3: length 27.021 m, gross_side_area 102.679 m2, net_side_area 96.919 m2, glass_area 89.324 m2, mullion_length 126.581 m, volume 14.538 m3
 wall PAR x7: length 144.607 m, gross_side_area 130.146 m2, net_side_area 130.146 m2, volume 33.838 m3, core_volume 19.522 m3
@@ -50,12 +51,17 @@ space wc x6: area 144.300 m2, perimeter 122.400 m, volume 548.340 m3
 stair - x4: count 4, length 35.400 m, risers 88
 railing R11 x8: length 25.133 m
 lift P8 x1: count 1
+footing P20 x17: count 17, area 68.000 m2, volume 34.000 m3
+footing R6 x2: count 2, area 298.080 m2, volume 178.848 m3
+footing S12 x6: count 6, length 92.634 m, area 111.161 m2, volume 44.464 m3
+footing S21 x4: count 4, length 17.750 m, area 37.275 m2, volume 18.638 m3
 $ bimowl cost --prices examples/sample.prices
-School with a wing: cost from sample.prices, 13 items, total TRY 13,389,315.40
+School with a wing: cost from sample.prices, 14 items, total TRY 14,382,735.40
 CONC-WALL         241.538 m3  x     4,000.00 =       966,152.00  Reinforced concrete walls
 MAS-WALL         2141.379 m2  x       900.00 =     1,927,241.10  Masonry walls (one face area)
 GYP-WALL           77.130 m2  x       600.00 =        46,278.00  Gypsum board partitions
 CURTAIN           102.678 m2  x     6,000.00 =       616,068.00  Curtain wall, glazed
+CONC-FOOT         275.950 m3  x     3,600.00 =       993,420.00  Foundations, reinforced concrete
 CONC-SLAB         927.990 m3  x     3,800.00 =     3,526,362.00  Reinforced concrete slabs
 CONC-COL           99.750 m3  x     4,200.00 =       418,950.00  Reinforced concrete columns
 CONC-BEAM         272.493 m3  x     4,100.00 =     1,117,221.30  Reinforced concrete beams
@@ -71,9 +77,8 @@ examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 18 elem
   hint: map <item> layer on wall material plaster measure area
 examples/sample.prices:1:1 warning W0201 no price for wool on wall in 18 elements
   hint: map <item> layer on wall material wool measure area
-examples/sample.prices:28:1 warning W0202 map CONC-FOOT footing matches no element
 examples/sample.prices:34:1 warning W0202 map RAMP ramp matches no element
 examples/sample.prices:38:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:39:1 warning W0202 map PIPE pipe matches no element
 examples/sample.prices:40:1 warning W0202 map TRAY tray matches no element
-8 warnings
+7 warnings

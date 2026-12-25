@@ -179,6 +179,41 @@ impl Shaft {
     }
 }
 
+/// Where a wall path starts and ends; `None` if an axis is unknown.
+pub(crate) fn wall_ends(grid: &Grid, path: &WallPath) -> Option<(Point2, Point2)> {
+    match path {
+        WallPath::Between { start, end } | WallPath::Arc { start, end, .. } => {
+            Some((grid.resolve(start)?, grid.resolve(end)?))
+        }
+        WallPath::Along {
+            axis,
+            from,
+            to,
+            offset,
+        } => {
+            let (dir, a) = grid.axis(axis)?;
+            let cross = |n: &str| {
+                let (d, c) = grid.axis(n)?;
+                (d != dir).then_some(c.position)
+            };
+            let (f, t) = (cross(from)?, cross(to)?);
+            let p = a.position + offset;
+            // axes of different angles do not cross
+            grid.point(&match dir {
+                AxisDir::X => super::GridRef::new(axis, from),
+                AxisDir::Y => super::GridRef::new(from, axis),
+            })?;
+            let (a, b) = match dir {
+                AxisDir::X => (Point2::new(p, f), Point2::new(p, t)),
+                AxisDir::Y => (Point2::new(f, p), Point2::new(t, p)),
+            };
+            let part = grid.part(axis);
+            let place = |q| part.map_or(q, |t| t.place(q));
+            Some((place(a), place(b)))
+        }
+    }
+}
+
 impl Project {
     /// The level one walks in on: the lowest from 0 up, or not more than 1200 under it.
     pub fn ground(&self) -> Option<&Level> {
@@ -512,36 +547,6 @@ impl Project {
     /// Plan start and end of a wall path, or `None` if an axis is unknown or an `Along` path
     /// names axes of the wrong set.
     pub fn wall_endpoints(&self, path: &WallPath) -> Option<(Point2, Point2)> {
-        match path {
-            WallPath::Between { start, end } | WallPath::Arc { start, end, .. } => {
-                Some((self.grid.resolve(start)?, self.grid.resolve(end)?))
-            }
-            WallPath::Along {
-                axis,
-                from,
-                to,
-                offset,
-            } => {
-                let (dir, a) = self.grid.axis(axis)?;
-                let cross = |n: &str| {
-                    let (d, c) = self.grid.axis(n)?;
-                    (d != dir).then_some(c.position)
-                };
-                let (f, t) = (cross(from)?, cross(to)?);
-                let p = a.position + offset;
-                // axes of different angles do not cross
-                self.grid.point(&match dir {
-                    AxisDir::X => super::GridRef::new(axis, from),
-                    AxisDir::Y => super::GridRef::new(from, axis),
-                })?;
-                let (a, b) = match dir {
-                    AxisDir::X => (Point2::new(p, f), Point2::new(p, t)),
-                    AxisDir::Y => (Point2::new(f, p), Point2::new(t, p)),
-                };
-                let part = self.grid.part(axis);
-                let place = |q| part.map_or(q, |t| t.place(q));
-                Some((place(a), place(b)))
-            }
-        }
+        wall_ends(&self.grid, path)
     }
 }

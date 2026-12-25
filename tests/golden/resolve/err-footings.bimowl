@@ -15,7 +15,7 @@ template low
   footing S9 under column *
   footing P18 under column C60
   footing P20 under column *
-  footing P18 within A/1 .. B/2 as raft
+  footing P18 within B/1 .. C/2 as raft
   footing S9 under wall C.1-2 margin 500 as odd
 template top
   slab S20 within A/1 .. C/2

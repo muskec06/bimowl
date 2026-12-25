@@ -9,4 +9,4 @@ require space type office area >= 6900 m2
 require level B1..L12 count stair >= 2
 require grid x spacing >= 8 m
 require structure warnings = 0        # load path and pre-sizing
-require cost <= 87000000
+require cost <= 95500000              # 87,000,000 before it had a foundation

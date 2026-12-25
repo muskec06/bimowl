@@ -1,7 +1,7 @@
 $ bimowl check
-ok: 21 levels, 220 walls, 21 slabs, 280 columns, 36 beams, 61 openings, 162 doors, 56 spaces, 40 stairs, 6 railings, 2 ramps, 6 parking rows, 4 lifts
+ok: 21 levels, 220 walls, 21 slabs, 280 columns, 36 beams, 61 openings, 162 doors, 56 spaces, 40 stairs, 6 railings, 2 ramps, 6 parking rows, 4 lifts, 21 footings
 $ bimowl stats
-Round tower: 21 levels, 894 elements, 125 source lines in 1 file, resolved in <t> ms
+Round tower: 21 levels, 915 elements, 134 source lines in 1 file, resolved in <t> ms
   wall             220
   slab              21
   column           280
@@ -14,18 +14,19 @@ Round tower: 21 levels, 894 elements, 125 source lines in 1 file, resolved in <t
   ramp               2
   parking            6
   lift               4
+  footing           21
   shaft lift B2..L17
   shaft stair-n B2..RF
   shaft stair-s B2..RF
   site: ground 3,969 m2, 1 street, 0 neighbours, 0 trees
-  B2                64
+  B2                85
   B1                64
   L00               43
   L01..L16          42 each
   L17               46
   RF                 5
 $ bimowl qto
-Round tower: quantities by type, 894 elements (24 lines)
+Round tower: quantities by type, 915 elements (27 lines)
 wall CW x64: length 1437.593 m, gross_side_area 5031.575 m2, net_side_area 5031.575 m2, glass_area 1840.246 m2, mullion_length 7927.960 m, volume 754.736 m3
 wall LOB x8: length 135.088 m, gross_side_area 691.779 m2, net_side_area 683.139 m2, glass_area 649.315 m2, mullion_length 702.006 m, volume 102.471 m3
 wall W20 x60: length 607.000 m, gross_side_area 2209.480 m2, net_side_area 1927.480 m2, volume 385.496 m3
@@ -50,10 +51,14 @@ railing R11 x6: length 111.521 m
 ramp - x2: count 2, length 46.000 m, area 156.400 m2, volume 31.280 m3
 parking - x6: count 80, area 1000.000 m2
 lift P21 x4: count 4
+footing P22 x16: count 16, area 77.440 m2, volume 46.464 m3
+footing R18 x1: count 1, area 962.113 m2, volume 1731.803 m3
+footing S10 x4: count 4, length 204.000 m, area 204.000 m2, volume 81.600 m3
 $ bimowl cost --prices examples/sample.prices
-Round tower: cost from sample.prices, 11 items, total TRY 87,556,580.10
+Round tower: cost from sample.prices, 12 items, total TRY 94,252,101.30
 CONC-WALL        1785.896 m3  x     4,000.00 =     7,143,584.00  Reinforced concrete walls
 CURTAIN          5723.328 m2  x     6,000.00 =    34,339,968.00  Curtain wall, glazed
+CONC-FOOT        1859.867 m3  x     3,600.00 =     6,695,521.20  Foundations, reinforced concrete
 CONC-SLAB        6119.946 m3  x     3,800.00 =    23,255,794.80  Reinforced concrete slabs
 CONC-COL          523.164 m3  x     4,200.00 =     2,197,288.80  Reinforced concrete columns
 CONC-BEAM         496.224 m3  x     4,100.00 =     2,034,518.40  Reinforced concrete beams
@@ -69,9 +74,8 @@ examples/sample.prices:1:1 warning W0201 no price for bronze on panel in 64 elem
   hint: map <item> layer on panel material bronze measure area
 examples/sample.prices:25:1 warning W0202 map MAS-WALL wall matches no element
 examples/sample.prices:26:1 warning W0202 map GYP-WALL wall matches no element
-examples/sample.prices:28:1 warning W0202 map CONC-FOOT footing matches no element
 examples/sample.prices:33:1 warning W0202 map WINDOW window matches no element
 examples/sample.prices:38:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:39:1 warning W0202 map PIPE pipe matches no element
 examples/sample.prices:40:1 warning W0202 map TRAY tray matches no element
-9 warnings
+8 warnings

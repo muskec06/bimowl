@@ -411,7 +411,7 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             min: r.and_then(|r| r.min).unwrap_or(0.0),
         });
     }
-    out.extend(bare(p, down, &all).into_iter().map(|element| Checked {
+    out.extend(bare(p, g, down, &all).into_iter().map(|element| Checked {
         element,
         measure: BARE,
         value: 0.0,

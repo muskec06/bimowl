@@ -8,4 +8,4 @@ require space type lounge area >= 300 m2
 require space type office area >= 8000 m2
 require level B2..L16 count stair >= 2
 require structure warnings = 0        # load path and pre-sizing
-require cost <= 90000000
+require cost <= 95000000              # 90,000,000 before it had a foundation

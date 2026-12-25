@@ -1,7 +1,7 @@
 $ bimowl check
-ok: 3 levels, 19 walls, 3 slabs, 24 columns, 51 beams, 3 openings, 10 doors, 9 windows, 9 spaces, 1 stair, 2 railings, 4 ducts, 1 tray
+ok: 3 levels, 19 walls, 3 slabs, 24 columns, 51 beams, 3 openings, 10 doors, 9 windows, 9 spaces, 1 stair, 2 railings, 4 ducts, 1 tray, 12 footings
 $ bimowl stats
-Office: 3 levels, 136 elements, 100 source lines in 1 file, resolved in <t> ms
+Office: 3 levels, 148 elements, 103 source lines in 1 file, resolved in <t> ms
   wall              19
   slab               3
   column            24
@@ -14,12 +14,13 @@ Office: 3 levels, 136 elements, 100 source lines in 1 file, resolved in <t> ms
   railing            2
   duct               4
   tray               1
+  footing           12
   shaft riser L00..RF for air, power, water, drain
-  L00               59
+  L00               71
   L01               58
   RF                19
 $ bimowl qto
-Office: quantities by type, 136 elements (23 lines)
+Office: quantities by type, 148 elements (24 lines)
 wall CW x1: length 6.175 m, gross_side_area 22.230 m2, net_side_area 18.090 m2, glass_area 13.837 m2, mullion_length 31.725 m, volume 2.714 m3
 wall EXT x8: length 109.125 m, gross_side_area 392.850 m2, net_side_area 368.550 m2, volume 128.993 m3, core_volume 73.710 m3
 wall P10 x7: length 30.575 m, gross_side_area 104.070 m2, net_side_area 94.143 m2, volume 9.414 m3, core_volume 7.061 m3
@@ -43,10 +44,12 @@ railing R11 x2: length 8.000 m
 duct EXT x2: length 25.350 m, surface 22.815 m2
 duct SUP x2: length 26.000 m, surface 28.600 m2
 tray T20 x1: length 11.000 m
+footing P20 x12: count 12, area 48.000 m2, volume 24.000 m3
 $ bimowl cost --prices examples/sample.prices
-Office: cost from sample.prices, 12 items, total TRY 1,740,714.80
+Office: cost from sample.prices, 13 items, total TRY 1,827,114.80
 MAS-WALL          368.550 m2  x       900.00 =       331,695.00  Masonry walls (one face area)
 CURTAIN            22.230 m2  x     6,000.00 =       133,380.00  Curtain wall, glazed
+CONC-FOOT          24.000 m3  x     3,600.00 =        86,400.00  Foundations, reinforced concrete
 CONC-SLAB         121.934 m3  x     3,800.00 =       463,349.20  Reinforced concrete slabs
 CONC-COL           10.584 m3  x     4,200.00 =        44,452.80  Reinforced concrete columns
 CONC-BEAM          43.740 m3  x     4,100.00 =       179,334.00  Reinforced concrete beams
@@ -89,8 +92,7 @@ examples/sample.prices:1:1 warning W0201 no price for xps on slab in 1 elements
   hint: map <item> layer on slab material xps measure area
 examples/sample.prices:24:1 warning W0202 map CONC-WALL wall matches no element
 examples/sample.prices:26:1 warning W0202 map GYP-WALL wall matches no element
-examples/sample.prices:28:1 warning W0202 map CONC-FOOT footing matches no element
 examples/sample.prices:34:1 warning W0202 map RAMP ramp matches no element
 examples/sample.prices:36:1 warning W0202 map LIFT lift matches no element
 examples/sample.prices:39:1 warning W0202 map PIPE pipe matches no element
-21 warnings
+20 warnings

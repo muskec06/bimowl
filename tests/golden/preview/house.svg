@@ -1,79 +1,85 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1197" width="1200" height="1197">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1203" width="1200" height="1203">
 <title>House</title>
-<style>.f0{fill:#aaa69c}.f1{fill:#ece6d8}.f2{fill:#cbc6ba}.f3{fill:#eeeeea}.f4{fill:#7f8284}.f5{fill:#b0b4b8}.f6{fill:#979b9e}.f7{fill:#88adc2}.f8{fill:#9e9e97}.f9{fill:#7291a3}.f10{fill:#84847f}.f11{fill:#b8b8b0}.f12{fill:#ababa8}.f13{fill:#cdcdc9}.f14{fill:#7a5635}.f15{fill:#916740}</style>
+<style>.f0{fill:#b8b8b0}.f1{fill:#84847f}.f2{fill:#aaa69c}.f3{fill:#ece6d8}.f4{fill:#cbc6ba}.f5{fill:#eeeeea}.f6{fill:#7f8284}.f7{fill:#b0b4b8}.f8{fill:#979b9e}.f9{fill:#88adc2}.f10{fill:#9e9e97}.f11{fill:#7291a3}.f12{fill:#ababa8}.f13{fill:#cdcdc9}.f14{fill:#7a5635}.f15{fill:#916740}</style>
 <rect width="100%" height="100%" fill="#ffffff"/>
 <g stroke="#3a3a3a" stroke-width="0.4" stroke-linejoin="round" fill-rule="evenodd">
-<g data-id="RF/wall/C.1-3"><path class="f0" d="M640 77l514 297 0-46-514-297z"/><path class="f1" d="M1160 324l-514-296-6 3 514 297z"/></g>
-<g data-id="L00/wall/3.A-C"><path class="f0" d="M20 857l10 6 0-221-10-6z"/></g>
-<g data-id="RF/wall/3.A-C"><path class="f2" d="M33 420l607-351 0-45-607 350z"/><path class="f1" d="M633 35l13-7-6-4-14 7z"/></g>
-<g data-id="RF/wall/C.1-3"><path class="f3" d="M1154 328l-514-297-7 4 514 297z"/></g>
-<g data-id="L00/wall/3.A-C"><path class="f0" d="M30 863l10 6 0-221-10-6z"/></g>
-<g data-id="RF/wall/3.A-C"><path class="f1" d="M33 374l607-350-7-4-606 350z"/><path class="f3" d="M53 370l580-335-7-4-580 335z"/></g>
-<g data-id="L00/wall/1.A-C"><path class="f0" d="M1051 882l10 6 0-221-10-6z"/><path class="f1" d="M982 865l79-46-10-6-79 46z"/></g>
-<g data-id="L00/window/1.B-C"><path class="f4" d="M1045 814l5 3 0-106-5-3z"/><path class="f5" d="M979 854l71-41-5-3-71 41z"/><path class="f6" d="M979 858l71-41 0-4-71 41z"/><path class="f6" d="M1050 817l4-2 0-107-4 3z"/><path class="f7" d="M977 853l71-41 0-98-71 41z"/></g>
-<g data-id="L00/wall/A.1-3"><path class="f2" d="M122 916l10-6 0-220-10 5z"/><path class="f1" d="M211 888l-79-46-10 6 79 45z"/></g>
-<g data-id="L00/window/A.2-3"><path class="f6" d="M133 846l6-3 0-107-6 3z"/><path class="f5" d="M210 879l-71-41-6 3 72 41z"/><path class="f4" d="M133 846l72 41 0-5-72-41z"/><path class="f4" d="M129 843l4 3 0-107-4-2z"/></g>
-<g data-id="L00/slab/A-1.C-3"><path class="f8" d="M567 1177l593-343 0-15-593 343z"/></g>
-<g data-id="L00/wall/1.A-C"><path class="f2" d="M1061 888l119-69 0-221-119 69z"/><path class="f2" d="M982 933l79-45 0-69-79 46z"/></g>
-<g data-id="L00/window/A.2-3"><path class="f9" d="M135 840l71 41 0-97-71-41z"/></g>
-<g data-id="L00/slab/A-1.C-3"><path class="f10" d="M40 872l527 305 0-15-527-305z"/></g>
-<g data-id="L00/wall/A.1-3"><path class="f0" d="M40 869l82 47 0-221-82-47z"/><path class="f0" d="M122 916l79 46 0-69-79-45z"/></g>
-<g data-id="L00/wall/1.A-C"><path class="f2" d="M982 758l79-45 0-46-79 46z"/></g>
-<g data-id="L01/wall/1.A-C"><path class="f2" d="M1061 667l119-69 0-220-119 68z"/></g>
-<g data-id="L01/wall/3.A-C"><path class="f0" d="M20 636l10 6 0-221-10-5z"/><path class="f0" d="M30 642l10 6 0-221-10-6z"/></g>
-<g data-id="L00/wall/A.1-3"><path class="f0" d="M122 741l79 46 0-46-79-46z"/></g>
-<g data-id="L01/wall/3.A-C"><path class="f1" d="M30 421l119-68-10-6-119 69z"/></g>
-<g data-id="L01/wall/1.A-C"><path class="f0" d="M1051 661l10 6 0-221-10-6z"/><path class="f2" d="M982 713l79-46 0-69-79 46z"/><path class="f1" d="M982 644l79-46-10-5-79 45z"/></g>
-<g data-id="L00/wall/1.A-C"><path class="f2" d="M758 1063l224-130 0-220-224 129z"/></g>
-<g data-id="L01/window/1.B-C"><path class="f4" d="M1045 593l5 3 0-106-5-3z"/><path class="f5" d="M979 633l71-41-5-3-71 41z"/><path class="f6" d="M979 638l71-42 0-4-71 41z"/><path class="f6" d="M1050 596l4-2 0-106-4 2z"/></g>
-<g data-id="RF/slab/A-1.C-3"><path class="f11" d="M567 720l593-342-527-305-593 343z"/></g>
-<g data-id="RF/wall/C.1-3"><path class="f12" d="M633 81l514 297 0-46-514-297z"/></g>
-<g data-id="RF/wall/3.A-C"><path class="f13" d="M53 416l580-335 0-46-580 335z"/></g>
-<g data-id="RF/wall/1.A-C"><path class="f1" d="M1154 336l13-8-7-4-13 8z"/></g>
-<g data-id="L01/wall/A.1-3"><path class="f0" d="M40 648l102 59 0-221-102-59z"/></g>
-<g data-id="L00/wall/A.1-3"><path class="f0" d="M201 962l185 106 0-220-185-107z"/></g>
-<g data-id="L01/wall/1.A-C"><path class="f1" d="M1061 446l119-68-10-6-119 68z"/></g>
-<g data-id="L01/window/1.B-C"><path class="f7" d="M977 632l71-41 0-98-71 42z"/></g>
-<g data-id="L01/wall/3.A-C"><path class="f1" d="M40 427l20-11-10-6-20 11z"/></g>
-<g data-id="L01/wall/A.1-3"><path class="f2" d="M142 707l10-6 0-221-10 6z"/><path class="f0" d="M142 707l39 23 0-114-39-23z"/></g>
-<g data-id="RF/wall/3.A-C"><path class="f0" d="M27 416l6 4 0-46-6-4z"/><path class="f0" d="M33 420l7 3 0-45-7-4z"/></g>
-<g data-id="L00/door/entrance"><path class="f14" d="M742 1057l6 3 0-167-6-3z"/></g>
-<g data-id="RF/wall/3.A-C"><path class="f1" d="M40 378l13-8-7-4-13 8z"/></g>
-<g data-id="L01/window/stair-window"><path class="f6" d="M153 591l5-3 0-46-5 3z"/><path class="f5" d="M190 601l-32-18-5 3 32 18z"/></g>
-<g data-id="L01/wall/A.1-3"><path class="f1" d="M191 610l-39-23-10 6 39 23z"/></g>
-<g data-id="L01/window/stair-window"><path class="f4" d="M149 589l4 2 0-46-4-2z"/><path class="f4" d="M153 591l32 18 0-5-32-18z"/><path class="f9" d="M155 585l32 18 0-36-32-18z"/></g>
-<g data-id="L00/wall/1.A-C"><path class="f0" d="M748 1057l10 6 0-221-10-6z"/></g>
-<g data-id="L00/door/entrance"><path class="f15" d="M748 1060l3-2 0-167-3 2z"/></g>
-<g data-id="L01/wall/A.1-3"><path class="f1" d="M152 480l-102-59-10 6 102 59z"/></g>
-<g data-id="L00/door/entrance"><path class="f15" d="M687 1094l59-34 0-164-59 34z"/></g>
-<g data-id="L01/wall/1.A-C"><path class="f2" d="M982 538l79-46 0-46-79 46z"/></g>
-<g data-id="L00/wall/A.1-3"><path class="f2" d="M386 1068l10-5 0-221-10 6z"/><path class="f0" d="M386 1068l79 46 0-68-79-46z"/><path class="f1" d="M475 1040l-79-46-10 6 79 46z"/></g>
-<g data-id="L00/window/A.1-2"><path class="f6" d="M397 998l5-3 0-107-5 3z"/><path class="f5" d="M473 1031l-71-41-5 3 71 41z"/><path class="f4" d="M397 998l71 41 0-5-71-41z"/><path class="f4" d="M393 996l4 2 0-107-4-2z"/></g>
-<g data-id="L01/wall/1.A-C"><path class="f1" d="M982 492l79-46-10-6-79 46z"/></g>
-<g data-id="L01/wall/A.1-3"><path class="f0" d="M142 547l39 23 0-61-39-23z"/></g>
-<g data-id="L00/window/A.1-2"><path class="f9" d="M399 992l71 41 0-97-71-41z"/></g>
-<g data-id="L01/wall/A.1-3"><path class="f1" d="M191 503l-39-23-10 6 39 23z"/></g>
-<g data-id="L01/wall/1.A-C"><path class="f2" d="M765 838l217-125 0-221-217 125z"/></g>
-<g data-id="L00/wall/1.A-C"><path class="f2" d="M692 933l66-38 0-53-66 38z"/></g>
-<g data-id="L00/wall/A.1-3"><path class="f0" d="M386 893l79 46 0-46-79-45z"/></g>
-<g data-id="L00/wall/1.A-C"><path class="f2" d="M567 1173l125-72 0-221-125 72z"/></g>
-<g data-id="L00/wall/A.1-3"><path class="f0" d="M465 1114l82 48 0-221-82-48z"/></g>
-<g data-id="L01/wall/1.A-C"><path class="f1" d="M765 617l217-125-10-6-217 126z"/></g>
-<g data-id="L00/wall/1.A-C"><path class="f0" d="M547 1162l10 5 0-220-10-6z"/></g>
-<g data-id="L01/wall/A.1-3"><path class="f0" d="M181 730l366 211 0-221-366-211z"/></g>
-<g data-id="L01/wall/1.A-C"><path class="f0" d="M755 832l10 6 0-221-10-5z"/><path class="f2" d="M686 884l79-46 0-68-79 45z"/></g>
-<g data-id="RF/wall/1.A-C"><path class="f13" d="M574 716l580-335 0-45-580 335z"/></g>
-<g data-id="L01/wall/1.A-C"><path class="f1" d="M686 815l79-45-10-6-79 46z"/></g>
-<g data-id="L00/wall/1.A-C"><path class="f0" d="M557 1167l10 6 0-221-10-5z"/></g>
-<g data-id="L01/window/1.A-B"><path class="f4" d="M748 765l6 3 0-107-6-3z"/><path class="f5" d="M682 804l72-41-6-3-71 41z"/><path class="f6" d="M682 809l72-41 0-5-72 41z"/><path class="f6" d="M754 768l4-3 0-106-4 2z"/></g>
-<g data-id="RF/wall/1.A-C"><path class="f3" d="M574 671l580-335-7-4-580 335z"/><path class="f1" d="M567 682l606-350-6-4-607 350z"/></g>
-<g data-id="RF/wall/A.1-3"><path class="f12" d="M46 420l514 296 0-45-514-297z"/></g>
-<g data-id="L01/window/1.A-B"><path class="f7" d="M681 803l71-41 0-97-71 41z"/></g>
-<g data-id="RF/wall/A.1-3"><path class="f3" d="M567 667l-514-297-7 4 514 297z"/><path class="f1" d="M560 671l-514-297-6 4 514 297z"/></g>
-<g data-id="L01/wall/A.1-3"><path class="f1" d="M557 714l-366-211-10 6 366 211z"/></g>
-<g data-id="L01/wall/1.A-C"><path class="f2" d="M686 709l79-46 0-46-79 46z"/><path class="f1" d="M686 663l79-46-10-5-79 45z"/><path class="f2" d="M567 952l119-68 0-221-119 69z"/><path class="f0" d="M547 941l10 6 0-221-10-6z"/><path class="f0" d="M557 947l10 5 0-220-10-6z"/><path class="f1" d="M567 732l119-69-10-6-119 69z"/><path class="f1" d="M557 726l20-12-10-5-20 11z"/></g>
-<g data-id="RF/wall/1.A-C"><path class="f2" d="M567 728l606-350 0-46-606 350z"/></g>
-<g data-id="RF/wall/A.1-3"><path class="f0" d="M40 423l514 297 0-45-514-297z"/></g>
-<g data-id="RF/wall/1.A-C"><path class="f0" d="M554 720l6 4 0-46-6-3z"/><path class="f0" d="M560 724l7 4 0-46-7-4z"/><path class="f1" d="M560 678l14-7-7-4-13 8z"/></g>
+<g data-id="L00/footing/3.A-C"><path class="f0" d="M58 866l612-353-38-22-612 353z"/><path class="f1" d="M20 866l38 22 0-22-38-22z"/></g>
+<g data-id="RF/wall/C.1-3"><path class="f2" d="M638 75l497 287 0-44-497-287z"/><path class="f3" d="M1142 314l-497-287-7 4 497 287z"/></g>
+<g data-id="L00/wall/3.A-C"><path class="f2" d="M39 830l10 5 0-213-10-6z"/></g>
+<g data-id="RF/wall/3.A-C"><path class="f4" d="M52 406l586-338 0-44-586 338z"/><path class="f3" d="M632 35l13-8-7-3-13 7z"/></g>
+<g data-id="RF/wall/C.1-3"><path class="f5" d="M1135 318l-497-287-6 4 497 287z"/></g>
+<g data-id="L00/wall/3.A-C"><path class="f2" d="M49 835l9 6 0-214-9-5z"/></g>
+<g data-id="RF/wall/3.A-C"><path class="f3" d="M52 362l586-338-6-4-587 339z"/><path class="f5" d="M71 359l561-324-7-4-560 324z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f2" d="M1037 853l9 6 0-213-9-6z"/><path class="f3" d="M970 837l76-44-9-6-77 44z"/></g>
+<g data-id="L00/window/1.B-C"><path class="f6" d="M1030 788l5 3 0-103-5-3z"/><path class="f7" d="M966 826l69-39-5-3-69 39z"/><path class="f8" d="M966 831l69-40 0-4-69 39z"/><path class="f8" d="M1035 791l4-2 0-103-4 2z"/><path class="f9" d="M965 825l69-40 0-94-69 40z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f4" d="M138 887l9-6 0-213-9 5z"/><path class="f3" d="M224 859l-77-44-9 5 76 45z"/></g>
+<g data-id="L00/window/A.2-3"><path class="f8" d="M149 819l5-3 0-103-5 2z"/><path class="f7" d="M223 851l-69-40-5 3 69 40z"/><path class="f6" d="M149 819l69 39 0-4-69-40z"/><path class="f6" d="M145 816l4 3 0-104-4-2z"/></g>
+<g data-id="L00/footing/1.A-C"><path class="f0" d="M568 1161l612-354-38-22-612 354z"/></g>
+<g data-id="L00/slab/A-1.C-3"><path class="f10" d="M568 1139l574-332 0-14-574 331z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f4" d="M1046 859l115-66 0-214-115 67z"/><path class="f4" d="M970 903l76-44 0-66-76 44z"/></g>
+<g data-id="L00/footing/1.A-C"><path class="f10" d="M568 1183l612-353 0-23-612 354z"/></g>
+<g data-id="L00/window/A.2-3"><path class="f11" d="M151 813l68 40 0-94-68-40z"/></g>
+<g data-id="L00/footing/A.1-3"><path class="f0" d="M568 1117l-472-273-38 22 472 273z"/></g>
+<g data-id="L00/slab/A-1.C-3"><path class="f1" d="M58 844l510 295 0-15-510-294z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f2" d="M58 841l80 46 0-214-80-46z"/><path class="f2" d="M138 887l76 44 0-66-76-45z"/></g>
+<g data-id="L00/footing/A.1-3"><path class="f1" d="M58 888l472 273 0-22-472-273z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f4" d="M970 734l76-44 0-44-76 44z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f4" d="M1046 646l115-67 0-213-115 66z"/></g>
+<g data-id="L01/wall/3.A-C"><path class="f2" d="M39 616l10 6 0-214-10-5z"/><path class="f2" d="M49 622l9 5 0-213-9-6z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f2" d="M138 717l76 44 0-44-76-44z"/></g>
+<g data-id="L01/wall/3.A-C"><path class="f3" d="M49 408l114-66-9-6-115 67z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f2" d="M1037 640l9 6 0-214-9-5z"/><path class="f4" d="M970 690l76-44 0-67-76 44z"/><path class="f3" d="M970 623l76-44-9-5-77 44z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f4" d="M753 1028l217-125 0-213-217 125z"/></g>
+<g data-id="L01/window/1.B-C"><path class="f6" d="M1030 575l5 2 0-103-5-2z"/><path class="f7" d="M966 613l69-40-5-3-69 40z"/><path class="f8" d="M966 617l69-40 0-4-69 40z"/><path class="f8" d="M1035 577l4-2 0-103-4 2z"/></g>
+<g data-id="RF/slab/A-1.C-3"><path class="f0" d="M568 697l574-331-510-294-574 331z"/></g>
+<g data-id="RF/wall/C.1-3"><path class="f12" d="M632 79l497 287 0-44-497-287z"/></g>
+<g data-id="RF/wall/3.A-C"><path class="f13" d="M71 403l561-324 0-44-561 324z"/></g>
+<g data-id="RF/wall/1.A-C"><path class="f3" d="M1135 325l13-7-6-4-13 8z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f2" d="M58 627l99 57 0-213-99-57z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f2" d="M214 931l179 103 0-214-179-103z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f3" d="M1046 432l115-66-10-6-114 67z"/></g>
+<g data-id="L01/window/1.B-C"><path class="f9" d="M965 612l69-40 0-94-69 40z"/></g>
+<g data-id="L01/wall/3.A-C"><path class="f3" d="M58 414l19-11-9-6-19 11z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f4" d="M157 684l10-5 0-214-10 6z"/><path class="f2" d="M157 684l38 22 0-110-38-22z"/></g>
+<g data-id="RF/wall/3.A-C"><path class="f2" d="M45 403l7 3 0-44-7-3z"/><path class="f2" d="M52 406l6 4 0-44-6-4z"/></g>
+<g data-id="L00/door/entrance"><path class="f14" d="M738 1023l5 3 0-162-5-3z"/></g>
+<g data-id="RF/wall/3.A-C"><path class="f3" d="M58 366l13-7-6-4-13 7z"/></g>
+<g data-id="L01/window/stair-window"><path class="f8" d="M168 572l5-3 0-44-5 3z"/><path class="f7" d="M204 582l-31-17-5 3 30 17z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f3" d="M205 590l-38-22-10 6 38 22z"/></g>
+<g data-id="L01/window/stair-window"><path class="f6" d="M164 570l4 2 0-44-4-2z"/><path class="f6" d="M168 572l30 18 0-5-30-17z"/><path class="f11" d="M170 567l30 17 0-35-30-18z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f2" d="M743 1023l10 5 0-213-10-6z"/></g>
+<g data-id="L00/door/entrance"><path class="f15" d="M743 1026l3-2 0-162-3 2z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f3" d="M167 465l-99-57-10 6 99 57z"/></g>
+<g data-id="L00/door/entrance"><path class="f15" d="M684 1059l58-34 0-158-58 33z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f4" d="M970 520l76-44 0-44-76 44z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f4" d="M393 1034l9-6 0-213-9 5z"/><path class="f2" d="M393 1034l76 44 0-66-76-44z"/><path class="f3" d="M479 1006l-77-44-9 6 76 44z"/></g>
+<g data-id="L00/window/A.1-2"><path class="f8" d="M404 966l5-3 0-103-5 3z"/><path class="f7" d="M478 998l-69-40-5 3 69 40z"/><path class="f6" d="M404 966l69 39 0-4-69-40z"/><path class="f6" d="M400 964l4 2 0-103-4-3z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f3" d="M970 476l76-44-9-5-77 44z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f2" d="M157 530l38 22 0-59-38-22z"/></g>
+<g data-id="L00/window/A.1-2"><path class="f11" d="M405 960l69 40 0-94-69-40z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f3" d="M205 487l-38-22-10 6 38 22z"/></g>
+<g data-id="L00/footing/1.A-C"><path class="f1" d="M530 1161l38 22 0-22-38-22z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f4" d="M759 811l211-121 0-214-211 122z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f4" d="M689 903l64-37 0-51-64 37z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f2" d="M393 865l76 44 0-44-76-45z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f4" d="M568 1135l121-70 0-213-121 70z"/></g>
+<g data-id="L00/wall/A.1-3"><path class="f2" d="M469 1078l80 46 0-213-80-46z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f3" d="M759 598l211-122-10-5-210 121z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f2" d="M549 1124l10 5 0-213-10-5z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f2" d="M195 706l354 205 0-214-354-204z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f2" d="M750 806l9 5 0-213-9-6z"/><path class="f4" d="M683 855l76-44 0-66-76 44z"/></g>
+<g data-id="RF/wall/1.A-C"><path class="f13" d="M575 693l560-323 0-45-560 324z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f3" d="M683 789l76-44-9-6-77 45z"/></g>
+<g data-id="L00/wall/1.A-C"><path class="f2" d="M559 1129l9 6 0-213-9-6z"/></g>
+<g data-id="L01/window/1.A-B"><path class="f6" d="M743 740l6 3 0-103-6-3z"/><path class="f7" d="M680 778l69-39-6-3-68 39z"/><path class="f8" d="M680 783l69-40 0-4-69 39z"/><path class="f8" d="M749 743l3-2 0-103-3 2z"/></g>
+<g data-id="RF/wall/1.A-C"><path class="f5" d="M575 649l560-324-6-3-561 324z"/><path class="f3" d="M568 660l587-338-7-4-586 339z"/></g>
+<g data-id="RF/wall/A.1-3"><path class="f12" d="M65 406l497 287 0-44-497-287z"/></g>
+<g data-id="L01/window/1.A-B"><path class="f9" d="M678 777l69-39 0-95-69 40z"/></g>
+<g data-id="RF/wall/A.1-3"><path class="f5" d="M568 646l-497-287-6 3 497 287z"/><path class="f3" d="M562 649l-497-287-7 4 497 287z"/></g>
+<g data-id="L01/wall/A.1-3"><path class="f3" d="M559 692l-354-205-10 6 354 204z"/></g>
+<g data-id="L01/wall/1.A-C"><path class="f4" d="M683 686l76-44 0-44-76 44z"/><path class="f3" d="M683 642l76-44-9-6-77 44z"/><path class="f4" d="M568 922l115-67 0-213-115 66z"/><path class="f2" d="M549 911l10 5 0-213-10-6z"/><path class="f2" d="M559 916l9 6 0-214-9-5z"/><path class="f3" d="M568 708l115-66-10-6-114 67z"/><path class="f3" d="M559 703l19-11-10-6-19 11z"/></g>
+<g data-id="RF/wall/1.A-C"><path class="f4" d="M568 704l587-338 0-44-587 338z"/></g>
+<g data-id="RF/wall/A.1-3"><path class="f2" d="M58 410l497 287 0-44-497-287z"/></g>
+<g data-id="RF/wall/1.A-C"><path class="f2" d="M555 697l7 4 0-44-7-4z"/><path class="f2" d="M562 701l6 3 0-44-6-3z"/><path class="f3" d="M562 657l13-8-7-3-13 7z"/></g>
 </g>
 </svg>
