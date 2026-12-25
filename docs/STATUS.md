@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-size-before-shape](steps/phase-16/01-size-before-shape.md) | done | P1601 |
+| [01-size-before-shape](steps/phase-16/01-size-before-shape.md) | done | 4305848 |
 | [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | pending | |
 | [03-openings-in-slopes](steps/phase-16/03-openings-in-slopes.md) | pending | |
 | [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-16/01-size-before-shape — done (P1601)
+### phase-16/01-size-before-shape — done (4305848)
 - What exists: `bimowl_brief::eval::size` (hint under a cost over the budget: floor against rooms asked for); W0557 (`dark_balconies` in crates/bimowl-lint/src/lib.rs); `schedule` and `people` in bimowl-mcp; the prompt sizes a new building before it is drawn; `unnumbered` in resolve/rooms.rs (`bedroom-2` is a bedroom); `bimowl_homes::home_of` (two bedrooms in one `rooms` line belong to their home; they were lost before).
 - Six live runs: wing-new at 1.6 to 1.9 M of 2 M in all four (3.6 M once before), Sonnet 2/2, Haiku 1/2; homes-new Haiku 1/1 in 16 calls, Sonnet 0/1 (33 calls of 30).
 - Next step will use: footings in crates/bimowl-core/src/resolve/footings.rs, W0550/W0551 in crates/bimowl-structure/src/presize.rs
