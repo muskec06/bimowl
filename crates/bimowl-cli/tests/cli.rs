@@ -1091,3 +1091,35 @@ fn people_say_who_rides_and_who_walks() {
     let json = run(&["people", &model, "--json"]);
     assert!(json.contains("\"above\":75,"), "{json}");
 }
+
+/// The sums of the schedule are those of the budget, and a week shows part of the building.
+#[test]
+fn schedule_agrees_with_cost() {
+    let (tower, prices) = (
+        golden("../../examples/tower-30"),
+        golden("../../examples/sample.prices"),
+    );
+    let text = |args: &[&str]| {
+        let out = bimowl(args);
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let cost = text(&["cost", &tower, "--prices", &prices]);
+    let total = cost.lines().next().unwrap().split("total ").nth(1).unwrap();
+    let svg = std::env::temp_dir().join(format!("bimowl-plan-{}.svg", std::process::id()));
+    let svg = svg.to_str().unwrap();
+    let plan = text(&["schedule", &tower, "--prices", &prices, "-o", svg]);
+    assert!(plan.lines().next().unwrap().ends_with(total), "{plan}");
+    assert!(plan.contains("nothing to do: services"), "{plan}");
+    let drawn = std::fs::read_to_string(svg).unwrap();
+    assert!(drawn.contains("facade on L05: week"), "{}", drawn.len());
+    let elements = |week: &str| {
+        let t = text(&[
+            "preview", &tower, "--week", week, "--prices", &prices, "-o", svg,
+        ]);
+        let n = t.split(".svg: ").nth(1).unwrap().split(' ').next().unwrap();
+        n.replace(',', "").parse::<usize>().unwrap()
+    };
+    assert!(0 < elements("6") && elements("6") < elements("30"));
+    let _ = std::fs::remove_file(svg);
+}

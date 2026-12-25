@@ -10,7 +10,7 @@ pub mod export;
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Project};
 use bimowl_qto::{Face, Measure, Row, Takeoff};
-pub use book::{Book, Item, Map, glob, parse};
+pub use book::{After, Book, Item, Map, Until, Work, glob, parse};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// One priced item of the budget.
@@ -59,6 +59,11 @@ fn matches_layer(m: &Map, face: Face, r: &Row) -> bool {
     metres && m.kind.is_none() && m.face.is_none_or(|f| f == face) && matches(&same, r)
 }
 
+/// What a quantity in thousandths costs at a price in minor units, rounded as [`cost`] does.
+pub fn amount(quantity: i64, price: i64) -> i64 {
+    mul_div(quantity, price, 1000)
+}
+
 /// `a * b / d` rounded half away from zero.
 fn mul_div(a: i64, b: i64, d: i64) -> i64 {
     let n = i128::from(a) * i128::from(b);
@@ -103,6 +108,47 @@ pub fn with_products(book: &Book, p: &Project, t: &Takeoff) -> Book {
             file: x.at.0.clone(),
             line: x.at.1,
         });
+    }
+    out
+}
+
+/// What one element, or one layer or finish of it, counts toward an item.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Share<'a> {
+    pub code: &'a str,
+    pub row: &'a Row,
+    /// A layer or finish of the element, not the element.
+    pub layer: bool,
+    /// In thousandths of the unit.
+    pub quantity: i64,
+}
+
+/// Every share of every item, elements first: the sums of [`cost`] taken apart.
+pub fn shares<'a>(book: &'a Book, t: &'a Takeoff) -> Vec<Share<'a>> {
+    let mut out = Vec::new();
+    for r in &t.rows {
+        for m in book.maps.iter().filter(|m| matches(m, r)) {
+            if !t.part_of(r, |x| matches(m, x)) {
+                let v = r.of_material(m.measure).unwrap_or(0.0);
+                out.push(Share {
+                    code: &m.code,
+                    row: r,
+                    layer: false,
+                    quantity: (v * 1000.0).round() as i64,
+                });
+            }
+        }
+    }
+    for (face, r) in &t.layers {
+        for m in book.maps.iter().filter(|m| matches_layer(m, *face, r)) {
+            let v = r.get(m.measure).unwrap_or(0.0);
+            out.push(Share {
+                code: &m.code,
+                row: r,
+                layer: true,
+                quantity: (v * 1000.0).round() as i64,
+            });
+        }
     }
     out
 }

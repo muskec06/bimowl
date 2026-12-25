@@ -1,0 +1,21 @@
+[package]
+name = "bimowl-schedule"
+description = "What stands when: crews of the price book go up the building level by level; days, money and a picture of it. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-cost = { path = "../bimowl-cost" }
+bimowl-qto = { path = "../bimowl-qto" }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+bimowl-geom = { path = "../bimowl-geom" }

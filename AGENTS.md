@@ -37,6 +37,7 @@ prices/local.prices  # a price book (docs/PRICEBOOK.md); prices are the user's o
 | Rooms reach shafts | `services` | `bimowl services my-building` | `no warnings` (write `needs bath water, drain`) |
 | No clashes | `clash` | `bimowl clash my-building` | `0 clashes` |
 | Budget | `cost` | `bimowl cost my-building --prices p.prices` | total within the brief |
+| When | `schedule` (CLI only) | `bimowl schedule my-building --prices p.prices -o plan.svg` | weeks and money (`work` lines in the book) |
 | Finished? | `test` (`final`) | `bimowl test my-building --final` | last line `done: …`: check, brief and clash in one call; nothing more to run |
 | Look at it | `preview` | `bimowl preview my-building --level L01` | — |
 | Plans, sections | `draw` | `bimowl draw my-building --all -o plans` (`--section S1`, `--elevation north`; `--dxf` for CAD) | — |

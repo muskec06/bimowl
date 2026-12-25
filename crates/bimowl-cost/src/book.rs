@@ -44,11 +44,41 @@ pub struct Map {
     pub line: u32,
 }
 
+/// A crew that goes up the building: `work facade CURTAIN 70 after frame gap 3`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Work {
+    pub name: String,
+    /// Items in the order they are done on a level, and how many units a day.
+    pub items: Vec<(String, f64)>,
+    pub after: Vec<After>,
+    pub file: String,
+    pub line: u32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct After {
+    pub work: String,
+    pub until: Until,
+}
+
+/// How far the other work must be before this one starts on a level.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Until {
+    /// Done on that level and so many above it.
+    Above(usize),
+    /// Done everywhere.
+    All,
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Book {
     pub currency: String,
     pub items: Vec<Item>,
     pub maps: Vec<Map>,
+    /// `work` lines, each after those it waits for.
+    pub works: Vec<Work>,
+    /// Working days a week (`week 6`); 5 if nothing says.
+    pub week: Option<u32>,
     /// The entry file, where book-wide diagnostics point.
     pub file: String,
 }
@@ -268,11 +298,107 @@ impl Parser<'_> {
                 });
             }
             "map" => self.map(file, ln, &w, text.len() + 1),
+            "work" => self.work(file, ln, &w, text.len() + 1),
+            "week" => match arg(1).and_then(|d| d.parse().ok()).filter(|_| w.len() == 2) {
+                Some(d @ 1..=7) if self.book.week.is_none() => self.book.week = Some(d),
+                Some(1..=7) => {
+                    let msg = "second `week` line".to_string();
+                    self.diags.push(err(*c0, "E0202", msg));
+                }
+                _ => self.diags.push(
+                    err(
+                        col(1),
+                        "E0201",
+                        "week takes the working days, 1 to 7".into(),
+                    )
+                    .with_hint("week 6"),
+                ),
+            },
             other => self.diags.push(
                 err(*c0, "E0201", format!("unknown statement \"{other}\""))
-                    .with_hint("statements: currency, import, item, map"),
+                    .with_hint("statements: currency, import, item, map, work, week"),
             ),
         }
+    }
+
+    fn work(&mut self, file: &str, ln: u32, w: &[(usize, String)], eol: usize) {
+        let hint = "work frame CONC-SLAB 80, CONC-COL 20 [after piles all] [after frame gap 3]";
+        let bad = |col: usize, code: &'static str, msg: String| {
+            Diagnostic::error(file, ln, col as u32, code, msg).with_hint(hint)
+        };
+        let word = |i: usize| w.get(i).map(|x| x.1.trim_end_matches(','));
+        let col = |i: usize| w.get(i).map_or(eol, |x| x.0);
+        let Some(name) = word(1) else {
+            self.diags
+                .push(bad(eol, "E0201", "work needs a name".into()));
+            return;
+        };
+        if self.book.works.iter().any(|x| x.name == name) {
+            let msg = format!("work {name} is defined twice");
+            self.diags.push(bad(col(1), "E0202", msg));
+            return;
+        }
+        let mut out = Work {
+            name: name.to_string(),
+            items: Vec::new(),
+            after: Vec::new(),
+            file: file.to_string(),
+            line: ln,
+        };
+        let mut i = 2;
+        while let Some(code) = word(i).filter(|x| *x != "after") {
+            let pace = word(i + 1).and_then(|x| x.parse::<f64>().ok());
+            let Some(pace) = pace.filter(|x| *x > 0.0 && x.is_finite()) else {
+                let msg = format!("{code} needs what is done in a day, in its unit");
+                self.diags.push(bad(col(i + 1), "E0201", msg));
+                return;
+            };
+            let mut all = self.book.works.iter().flat_map(|x| &x.items);
+            if all.any(|x| x.0 == code) || out.items.iter().any(|x| x.0 == code) {
+                let msg = format!("{code} is in two works");
+                self.diags.push(bad(col(i), "E0202", msg));
+                return;
+            }
+            out.items.push((code.to_string(), pace));
+            i += 2;
+        }
+        if out.items.is_empty() {
+            self.diags
+                .push(bad(col(2), "E0201", "work needs items".into()));
+            return;
+        }
+        while word(i).is_some() {
+            if word(i) != Some("after") {
+                self.diags
+                    .push(bad(col(i), "E0201", "expected `after`".into()));
+                return;
+            }
+            let of = word(i + 1).unwrap_or_default().to_string();
+            if !self.book.works.iter().any(|x| x.name == of) {
+                let msg = format!("no work \"{of}\" above this line");
+                self.diags.push(bad(col(i + 1), "E0203", msg));
+                return;
+            }
+            i += 2;
+            let until = match word(i) {
+                Some("all") => {
+                    i += 1;
+                    Until::All
+                }
+                Some("gap") => {
+                    let Some(n) = word(i + 1).and_then(|x| x.parse().ok()) else {
+                        let msg = "gap takes a number of levels".to_string();
+                        self.diags.push(bad(col(i + 1), "E0201", msg));
+                        return;
+                    };
+                    i += 2;
+                    Until::Above(n)
+                }
+                _ => Until::Above(0),
+            };
+            out.after.push(After { work: of, until });
+        }
+        self.book.works.push(out);
     }
 
     fn map(&mut self, file: &str, ln: u32, w: &[(usize, String)], eol: usize) {

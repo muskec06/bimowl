@@ -39,3 +39,12 @@ map DUCT       duct   measure surface
 map PIPE       pipe   measure length
 map TRAY       tray   measure length
 map SCREED     space  measure area
+
+# For `bimowl schedule`: what a crew does in a day, level by level upwards. Made up as well.
+week 6
+work frame     CONC-FOOT 400, CONC-BEAM 60, CONC-SLAB 160, RAMP 60, CONC-COL 50, CONC-WALL 60, STAIR 2
+work walls     MAS-WALL 60, GYP-WALL 90   after frame gap 2
+work facade    CURTAIN 110, WINDOW 40     after frame gap 3
+work services  DUCT 60, PIPE 80, TRAY 80  after walls
+work finishes  DOOR 12, SCREED 300, RAILING 40  after walls after facade after services
+work lifts     LIFT 0.2                   after frame all

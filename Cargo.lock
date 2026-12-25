@@ -33,6 +33,7 @@ dependencies = [
  "bimowl-product",
  "bimowl-qto",
  "bimowl-render",
+ "bimowl-schedule",
  "bimowl-services",
  "bimowl-structure",
 ]
@@ -162,6 +163,16 @@ dependencies = [
  "bimowl-draw",
  "bimowl-geom",
  "bimowl-glb",
+]
+
+[[package]]
+name = "bimowl-schedule"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-cost",
+ "bimowl-geom",
+ "bimowl-qto",
 ]
 
 [[package]]

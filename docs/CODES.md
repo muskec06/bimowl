@@ -106,13 +106,14 @@ stops nothing.
 | Code | When |
 | --- | --- |
 | E0201 | a line that cannot be read; the hint shows how it goes |
-| E0202 | an item defined twice |
-| E0203 | a `map` to an item that is not in the book |
+| E0202 | an item or work defined twice, or an item in two works |
+| E0203 | a `map` or `work` with an item, or an `after` with a work, that is not in the book |
 | E0204 | unknown kind of element |
 | E0205 | a measure this kind does not have |
 | E0206 | unknown unit |
 | E0207 | two currencies |
 | E0208 | a book that cannot be read |
+| E0209 | `schedule` with a book without `work` lines |
 
 ## Reading IFC (E06, W06)
 | Code | When |
@@ -142,6 +143,7 @@ stops nothing.
 | W0104 | a door or window that does not fit its wall |
 | W0201 | an element without a price |
 | W0202 | a `map` line that matches nothing |
+| W0203 | items with quantities that no `work` line does |
 | W0301 | a brief without a name |
 
 ## How the building fits together (W05, C00)

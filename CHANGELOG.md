@@ -36,6 +36,7 @@ The first version.
   stairs with `riser 160`; rules `from 4 storeys` and `without lift`, number of lifts, steps without a landing.
 - Floors half a storey apart: `level E01 at 1500 use living part east`, `stair … up half`; plans show both halves.
 - `edit` takes several places in one call, finds a line that has moved and can end with `test --final`.
+- `bimowl schedule`: `work` lines of the price book give weeks, a picture by level and money by month; `preview --week N` draws the site then.
 - Loads of services: `demand` lines say what rooms take; `bimowl services` adds it up by shaft and run, with speeds.
 - Foundations: pads, strips and rafts by what stands on them, their plan, concrete and pressure on the soil;
   every example has some.

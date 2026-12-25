@@ -155,6 +155,8 @@ bimowl qto examples/tower-30      # quantities per kind and type (--by level|ele
 bimowl facade examples/tower-30   # outer walls by side: area, share of glass, cladding
 bimowl compare examples/tower-30  # the model and its `option` blocks side by side
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
+bimowl schedule examples/tower-30 --prices examples/sample.prices -o plan.svg   # weeks by level, money by month
+bimowl preview examples/tower-30 --week 30 --prices examples/sample.prices      # what stands then
 ```
 
 Guides: [language](docs/LANGUAGE.md) · [all messages](docs/CODES.md) · [briefs](docs/BRIEF.md) ·

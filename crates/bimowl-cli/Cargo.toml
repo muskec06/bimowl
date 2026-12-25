@@ -27,6 +27,7 @@ bimowl-product = { path = "../bimowl-product" }
 bimowl-layout = { path = "../bimowl-layout" }
 bimowl-lint = { path = "../bimowl-lint" }
 bimowl-services = { path = "../bimowl-services" }
+bimowl-schedule = { path = "../bimowl-schedule" }
 bimowl-structure = { path = "../bimowl-structure" }
 bimowl-mcp = { path = "../bimowl-mcp" }
 bimowl-draw = { path = "../bimowl-draw" }

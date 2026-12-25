@@ -29,7 +29,7 @@ Commands:
                      each in the IFC; --detail high gives them frames and panes.
                      --analytical: nodes, members, surfaces and loads for an
                      engineer's program, as IFC and as CSV tables beside it.
-  preview <file|dir> [-o out.svg] [--level L03 | --site | --shot street]
+  preview <file|dir> [-o out.svg] [--level L03 | --site | --shot street] [--week 20 --prices <book>]
                      Axonometric SVG picture of the model, one level, or the
                      model on its site; or what the camera of a shot sees.
   import <file.ifc> [--stats]
@@ -62,6 +62,8 @@ Commands:
                      --by use: area of every space usage, level by level;
                      --by layer: layers of walls and slabs beside the core, finishes.
                      --by product: pieces with a maker, code, price or model file.
+  schedule <file|dir> --prices <book> [--json] [-o plan.svg]
+                     Weeks, bars and money by month from the `work` lines of the book
   cost <file|dir> --prices <book> [--json] [--csv out.csv] [--xlsx out.xlsx]
                      Budget from a price book (docs/PRICEBOOK.md): quantity,
                      unit price and amount per item, total, unpriced elements;
@@ -219,7 +221,20 @@ fn main() -> ExitCode {
             Some(path) => {
                 let site = args.iter().any(|a| a == "--site");
                 let shot = flag(&args, "--shot");
-                preview(path, flag(&args, "-o"), flag(&args, "--level"), site, shot)
+                let level = flag(&args, "--level");
+                let week = match (flag(&args, "--week"), flag(&args, "--prices")) {
+                    (None, _) => None,
+                    (Some(w), Some(book)) if w.parse::<usize>().is_ok() => {
+                        Some((w.parse().unwrap_or(0), book))
+                    }
+                    _ => {
+                        eprintln!(
+                            "bimowl preview: --week takes a number and --prices <book>\n  hint: bimowl preview tower.bimowl --week 20 --prices sample.prices"
+                        );
+                        return ExitCode::from(2);
+                    }
+                };
+                preview(path, flag(&args, "-o"), level, site, shot, week)
             }
             None => {
                 eprintln!(
@@ -328,6 +343,20 @@ fn main() -> ExitCode {
             _ => {
                 eprintln!(
                     "bimowl cost: needs <file|dir> and --prices <book>\n  hint: bimowl cost tower.bimowl --prices sample.prices"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("schedule") => match (positional(&args), flag(&args, "--prices")) {
+            (Some(path), Some(book)) => schedule(
+                path,
+                book,
+                args.iter().any(|a| a == "--json"),
+                flag(&args, "-o"),
+            ),
+            _ => {
+                eprintln!(
+                    "bimowl schedule: needs <file|dir> and --prices <book> with `work` lines\n  hint: bimowl schedule tower.bimowl --prices sample.prices -o plan.svg"
                 );
                 ExitCode::from(2)
             }
@@ -765,11 +794,24 @@ fn preview(
     level: Option<&str>,
     site: bool,
     shot: Option<&str>,
+    week: Option<(usize, &str)>,
 ) -> ExitCode {
     use bimowl_core::resolve::thousands;
-    let Some((p, g)) = load_ok(path, false) else {
+    let Some((p, mut g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
+    if let Some((week, prices)) = week {
+        let Some(plan) = planned(&p, &g, prices) else {
+            return ExitCode::from(1);
+        };
+        let s = &plan.1;
+        for (e, it) in p.elements.iter().zip(&mut g.items) {
+            if !s.stands(e.id().as_str(), week) {
+                *it = bimowl_geom::Item::empty(e.id(), e.kind());
+            }
+        }
+        println!("week {week} of {}", s.weeks());
+    }
     if let Some(l) = level
         && p.level(l).is_none()
     {
@@ -1550,6 +1592,126 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
         for l in lines {
             println!("{l}");
         }
+    }
+    ExitCode::SUCCESS
+}
+
+/// The price book, with the prices of products, and the schedule it makes; `None` if there is
+/// none, and the reason is printed.
+fn planned(
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+    prices: &str,
+) -> Option<(
+    bimowl_cost::Book,
+    bimowl_schedule::Schedule,
+    Vec<bimowl_core::diag::Diagnostic>,
+)> {
+    use bimowl_core::diag::{Severity, summary};
+    let (book, mut diags) = bimowl_cost::parse(prices, &bimowl_core::resolve::FsLoader);
+    if !diags.iter().any(|d| d.severity == Severity::Error) {
+        let t = bimowl_qto::takeoff(p, g);
+        let book = bimowl_cost::with_products(&book, p, &t);
+        match bimowl_schedule::schedule(p, &book, &t) {
+            Ok((s, more)) => {
+                diags.extend(more);
+                return Some((book, s, diags));
+            }
+            Err(more) => diags.extend(more),
+        }
+    }
+    for d in &diags {
+        println!("{d}");
+    }
+    println!("{}", summary(&diags));
+    None
+}
+
+/// What stands when: a bar for each work, and money by month.
+fn schedule(path: &str, prices: &str, json: bool, out: Option<&str>) -> ExitCode {
+    use bimowl_cost::{decimal, money};
+    let Some((p, g)) = load_ok(path, json) else {
+        return ExitCode::from(1);
+    };
+    let Some((book, s, diags)) = planned(&p, &g, prices) else {
+        return ExitCode::from(1);
+    };
+    if let Some(out) = out {
+        let svg = bimowl_schedule::svg::write(&p, &s, &book.currency);
+        if !write_out(out, svg.as_bytes()) {
+            return ExitCode::from(1);
+        }
+        eprintln!("wrote {out}");
+    }
+    let total: i64 = s.tasks.iter().map(|t| t.amount).sum();
+    if json {
+        let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+        let tasks = s.tasks.iter().map(|t| {
+            let (work, level) = (esc(&s.works[t.work]), esc(&t.level));
+            format!(
+                "{{\"work\":\"{work}\",\"level\":\"{level}\",\"start_day\":{},\"end_day\":{},\"amount\":{}}}",
+                t.start + 1,
+                t.end,
+                decimal(t.amount)
+            )
+        });
+        let tasks: Vec<String> = tasks.collect();
+        let paid: Vec<String> = s.money().iter().map(|m| decimal(*m)).collect();
+        println!(
+            "{{\"weeks\":{},\"days\":{},\"days_a_week\":{},\"currency\":\"{}\",\"total\":{},\"unplanned\":{},\"money_every_4_weeks\":[{}],\"tasks\":[{}]}}",
+            s.weeks(),
+            s.days(),
+            s.week,
+            book.currency,
+            decimal(total),
+            decimal(s.left),
+            paid.join(","),
+            tasks.join(",")
+        );
+        return ExitCode::SUCCESS;
+    }
+    println!(
+        "{}: {} weeks of {} working days, {} {}",
+        p.name,
+        s.weeks(),
+        s.week,
+        book.currency,
+        money(total)
+    );
+    // a letter is so many weeks
+    let each = s.weeks().div_ceil(60).max(1);
+    let wide = s.works.iter().map(|w| w.chars().count()).max().unwrap_or(0);
+    let mut idle = Vec::new();
+    for (k, w) in s.works.iter().enumerate() {
+        let Some((from, to)) = s.span(k) else {
+            idle.push(w.as_str());
+            continue;
+        };
+        let (a, b) = (s.week_of(from), s.week_of(to - 1));
+        let bar = " ".repeat((a - 1) / each) + &"#".repeat((b - 1) / each - (a - 1) / each + 1);
+        let levels = s.tasks.iter().filter(|t| t.work == k);
+        let levels: Vec<&str> = levels.map(|t| t.level.as_str()).collect();
+        let ends = match levels.as_slice() {
+            [one] => one.to_string(),
+            v => format!("{}..{}", v[0], v[v.len() - 1]),
+        };
+        let bars = s.weeks().div_ceil(each);
+        println!("{w:wide$}  weeks {a:>3} to {b:<3} |{bar:bars$}| {ends}");
+    }
+    if !idle.is_empty() {
+        println!("nothing to do: {}", idle.join(", "));
+    }
+    println!("money of every {} weeks", bimowl_schedule::MONTH);
+    for (i, row) in s.money().chunks(4).enumerate() {
+        let first = i * 4 * bimowl_schedule::MONTH + 1;
+        let row: Vec<String> = row.iter().map(|m| format!("{:>16}", money(*m))).collect();
+        println!("  from week {first:>3} {}", row.join(" "));
+    }
+    if s.left > 0 {
+        println!("not in it: {} {}", book.currency, money(s.left));
+    }
+    for d in &diags {
+        println!("{d}");
     }
     ExitCode::SUCCESS
 }

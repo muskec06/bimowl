@@ -47,7 +47,26 @@ Arithmetic: each element's quantity is rounded to 0.001 of its unit; an item's a
 quantity × price, rounded to 0.01 once per item. Openings are already deducted from their
 hosts and are never reported as unpriced.
 
-Diagnostics: E0201 syntax, E0202 duplicate item, E0203 unknown item, E0204 unknown kind,
+## What stands when
+```
+week 6                                        # working days; 5 if nothing says
+work frame    CONC-SLAB 160, CONC-COL 50, CONC-WALL 60       # items, and units done in a day
+work walls    GYP-WALL 90   after frame gap 2                # once the frame is two storeys ahead
+work facade   CURTAIN 110   after frame gap 3
+work finishes SCREED 300, DOOR 12   after walls after facade
+work lifts    LIFT 0.2      after frame all                  # once the whole frame stands
+```
+A `work` is one crew that goes up the building: it does its items on the lowest level that has any, then on the next. A level takes
+the sum of quantity / units a day, rounded up to whole days. It starts when the crew is free and each work it waits for is
+done on that level (`gap N`: also on N above it; `all`: everywhere); a work that has nothing on a level passes on what it waits
+for itself. Two crews are two lines, or one line with twice the units.
+
+`bimowl schedule <model> --prices <book> [-o plan.svg] [--json]` prints a bar for each work and the money of every four weeks,
+which adds up to `bimowl cost`; the SVG has a row for each level. `bimowl preview <model> --week 20 --prices <book>` draws
+what stands at the end of that week. What has no price comes with the last work of its level. The units a day are yours: bimowl has none, and knows no
+holidays, weather, curing or cranes.
+
+Diagnostics: E0209 no `work` line, W0203 items that no work does; E0201 syntax, E0202 duplicate item, E0203 unknown item, E0204 unknown kind,
 E0205 measure not available for the kind, E0206 unit mismatch or unknown unit, E0207
 currency missing or conflicting, E0208 unreadable file; W0201 elements no map prices (one
 per kind and type, or layer, with a count), W0202 a map that matches no element.
