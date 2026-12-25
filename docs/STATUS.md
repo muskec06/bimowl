@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-14/07-phase-end — done (QQY)
+### phase-14/07-phase-end — done (2f197a7)
 - What exists: agent task hall-new with a reference and two live runs, second runs of wing-new, report, docs/steps/phase-15/
 - Next step will use: `Drawing` and `svg.rs` of bimowl-draw, `--colour` plans (palettes.txt)
 - Run: `python3 scripts/eval.py hall-new`

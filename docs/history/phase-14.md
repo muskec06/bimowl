@@ -40,4 +40,4 @@
 | [04-schedule](../steps/phase-14/04-schedule.md) | done | 8ba5599 |
 | [05-cladding-and-domes](../steps/phase-14/05-cladding-and-domes.md) | done | fd93fc5 |
 | [06-loose-ends](../steps/phase-14/06-loose-ends.md) | done | 70649b7 |
-| [07-phase-end](../steps/phase-14/07-phase-end.md) | done | QQY |
+| [07-phase-end](../steps/phase-14/07-phase-end.md) | done | 2f197a7 |
