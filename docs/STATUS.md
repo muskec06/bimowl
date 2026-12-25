@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-fewer-round-trips](steps/phase-14/01-fewer-round-trips.md) | done | c529cc8 |
-| [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | done | QQZ |
+| [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | done | d8d0968 |
 | [03-loads-of-services](steps/phase-14/03-loads-of-services.md) | pending | |
 | [04-schedule](steps/phase-14/04-schedule.md) | pending | |
 | [05-cladding-and-domes](steps/phase-14/05-cladding-and-domes.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-14/02-foundations-in-the-examples — done (QQZ)
+### phase-14/02-foundations-in-the-examples — done (d8d0968)
 - What exists: pads and strips under the beams of their level, none on a raft (`contains`, `wall_ends` in crates/bimowl-core/src/resolve/footings.rs), strips end at rafts; foundations in house, office, residential-6, school, courtyard, podium-tower, round-tower; `soil::bare` also knows the footings of a foreign IFC
 - Next step will use: `people` lines, `bimowl_services::rooms`, runs
 - Run: `target/debug/bimowl structure examples/round-tower`
