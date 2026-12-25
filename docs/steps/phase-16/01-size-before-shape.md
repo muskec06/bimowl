@@ -1,4 +1,4 @@
-# Phase 15 / 05 — Agents that size before they draw
+# Phase 16 / 01 — Agents that size before they draw
 
 **Goal:** A live run drew far more floor than its brief needed and saw it only in the cost.
 

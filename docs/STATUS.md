@@ -3,7 +3,7 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/01-pdf
+**Next step:** phase-15/01-homes
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-14-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
@@ -27,27 +27,31 @@ Rules: CLAUDE.md → "Session routine".
 | 12 | Productization | done |
 | 13 | Real buildings (stairs, ways out, angles, half storeys, foundations) | done |
 | 14 | Whole buildings, fewer mistakes (round trips, foundations, loads of services, schedule, round roofs) | done |
-| 15 | To show and to print (PDF, boards, a villa, footings at two depths, holes in slopes) | in progress |
+| 15 | To show and to sell (homes, sales plans, PDF, catalogue, boards, a villa, prices and sun, a page to choose on) | in progress |
+| 16 | Checks and shapes left over (size before shape, footings at two depths, holes in slopes) | planned |
 
 ## Phase 15
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-pdf](steps/phase-15/01-pdf.md) | pending | |
-| [02-boards](steps/phase-15/02-boards.md) | pending | |
-| [03-villa](steps/phase-15/03-villa.md) | pending | |
-| [04-depths-and-punching](steps/phase-15/04-depths-and-punching.md) | pending | |
-| [05-size-before-shape](steps/phase-15/05-size-before-shape.md) | pending | |
-| [06-openings-in-slopes](steps/phase-15/06-openings-in-slopes.md) | pending | |
-| [07-phase-end](steps/phase-15/07-phase-end.md) | pending | |
+| [01-homes](steps/phase-15/01-homes.md) | pending | |
+| [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | pending | |
+| [03-sales-plan](steps/phase-15/03-sales-plan.md) | pending | |
+| [04-pdf](steps/phase-15/04-pdf.md) | pending | |
+| [05-catalogue](steps/phase-15/05-catalogue.md) | pending | |
+| [06-boards](steps/phase-15/06-boards.md) | pending | |
+| [07-villa](steps/phase-15/07-villa.md) | pending | |
+| [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | pending | |
+| [09-choose-a-home](steps/phase-15/09-choose-a-home.md) | pending | |
+| [10-phase-end](steps/phase-15/10-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
 ### phase-14/07-phase-end — done (2f197a7)
 - What exists: agent task hall-new with a reference and two live runs, second runs of wing-new, report, docs/steps/phase-15/
-- Next step will use: `Drawing` and `svg.rs` of bimowl-draw, `--colour` plans (palettes.txt)
+- Next step will use: `Home`-like grouping by the dot in bimowl-lint limits.rs, `qto --by use`
 - Run: `python3 scripts/eval.py hall-new`
-- Decision: D-154 (order of phase 15)
+- Decision: D-154, D-155 (order of phases 15 and 16)
 - Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
 
 ### phase-14/06-loose-ends — done (70649b7)
@@ -55,7 +59,7 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: scripts/eval-live.py, docs/reports/TEMPLATE.md
 - Run: `cargo run -q -p bimowl-cli -- people examples/tower-30`
 - Decision: D-153
-- Open: footings at two depths, punching, the floor on a raft (phase-15/04)
+- Open: footings at two depths, punching, the floor on a raft (phase-16/02)
 
 ### phase-14/05-cladding-and-domes — done (fd93fc5)
 - What exists: `Pitch.curve` (`Curve::Vault|Dome`) as strips of planes in bimowl-geom roof.rs, `Clause::Out`, `loop A/1 .. D/3 out 600`, `Curtain.blades` (`fins`, `louvres`), `frames::screen`, `Types::screen`; tests/fixtures/hall in all script checks

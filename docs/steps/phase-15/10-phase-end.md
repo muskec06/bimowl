@@ -1,4 +1,4 @@
-# Phase 15 / 07 — Phase end (gate)
+# Phase 15 / 10 — Phase end (gate)
 
 **Goal:** Close phase 15 and plan what follows with the owner.
 

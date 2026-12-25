@@ -1,4 +1,4 @@
-# Phase 15 / 03 — A villa, inside and out
+# Phase 15 / 07 — A villa, inside and out
 
 **Goal:** The third kind of home the owner named, furnished and on a board.
 

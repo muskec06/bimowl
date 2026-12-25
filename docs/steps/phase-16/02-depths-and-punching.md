@@ -1,4 +1,4 @@
-# Phase 15 / 04 — Footings at two depths, punching
+# Phase 16 / 02 — Footings at two depths, punching
 
 **Goal:** What 14/06 left for a step of its own.
 
