@@ -40,14 +40,14 @@ Rules: CLAUDE.md → "Session routine".
 | [04c-wing-example](steps/phase-13/04c-wing-example.md) | done | b4da252 |
 | [04d-lifts](steps/phase-13/04d-lifts.md) | done | 20669c3 |
 | [04e-people-and-stairs](steps/phase-13/04e-people-and-stairs.md) | done | 05587a9 |
-| [04f-towers-with-enough-lifts](steps/phase-13/04f-towers-with-enough-lifts.md) | done | QQT |
+| [04f-towers-with-enough-lifts](steps/phase-13/04f-towers-with-enough-lifts.md) | done | 0eb2e81 |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-13/04f-towers-with-enough-lifts — done (QQT)
+### phase-13/04f-towers-with-enough-lifts — done (0eb2e81)
 - What exists: `shaft … cars 3 P16 doors east stops L00, L21..L29 walls W20` (`Lift.passes`, walls in `shafts` of resolve/elements.rs); `Traffic::peak` takes the worst served floors
 - tower-30: 20 lifts in three groups between the cores, 11.7 % in five minutes (was 2 %), 149 source lines; podium-tower: a second core, 17.9 %; round-tower: a longer core with two stairs and four lifts, 13.6 %
 - Briefs: podium-tower asks for 6,900 m2 office, 95 places and 87 M (its second core takes room); both towers for two stairs on each storey
