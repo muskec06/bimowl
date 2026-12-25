@@ -64,4 +64,4 @@
 | [07-villa](../steps/phase-15/07-villa.md) | done | 574894a |
 | [08-prices-and-sun](../steps/phase-15/08-prices-and-sun.md) | done | 22f6904 |
 | [09-choose-a-home](../steps/phase-15/09-choose-a-home.md) | done | 02d97ae |
-| [10-phase-end](../steps/phase-15/10-phase-end.md) | done | P1510 |
+| [10-phase-end](../steps/phase-15/10-phase-end.md) | done | 278d6b2 |

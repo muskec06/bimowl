@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-15/10-phase-end — done (P1510)
+### phase-15/10-phase-end — done (278d6b2)
 - What exists: agent task homes-new (six homes to sell) with a reference and two live runs, second runs of residential-sales; `forms homes` (also `forms board`); E0105 says how a second bedroom keeps its use; a drawn shot on a board is widened, no longer cut above and below (bimowl-cli board.rs `shot`); NOTICE.md permission for made pages; docs/steps/phase-16/ 01 to 05.
 - Next step will use: `test` in crates/bimowl-cli, `Size` of bimowl-homes, scripts/eval-live.py
 - Run: `python3 scripts/eval.py homes-new`
