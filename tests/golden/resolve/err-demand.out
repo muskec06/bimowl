@@ -1,0 +1,7 @@
+err-demand.bimowl:19:17 error E0011 expected a number for `demand`, found "per"
+  hint: demand office air 36 per person; or per m2, per room, per toilet
+err-demand.bimowl:20:19 error E0011 expected `per`, found "for"
+  hint: demand office air 36 per person; or per m2, per room, per toilet
+err-demand.bimowl:22:11 error E0011 expected `speed`, found "width"
+  hint: rule duct speed max 6 [for SUP] (m/s), rule pipe speed max 1.5
+3 errors

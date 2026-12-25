@@ -100,6 +100,8 @@ pub struct Project {
     pub rules: Vec<Rule>,
     /// `people` lines: how many are in the rooms of a use.
     pub people: Vec<People>,
+    /// `demand` lines: what rooms take of a medium.
+    pub demand: Vec<Demand>,
     pub by: Vec<Origin>,
     /// `shaft` lines, in source order.
     pub shafts: Vec<Shaft>,
@@ -129,6 +131,15 @@ impl Services {
     pub fn of(&self, usage: &str) -> &[String] {
         let line = self.needs.iter().find(|n| n.0 == usage);
         line.map_or(&[], |n| &n.1)
+    }
+
+    /// A `demand` for a medium is a need for it.
+    pub(crate) fn take(&mut self, usage: &str, medium: &str) {
+        match self.needs.iter_mut().find(|n| n.0 == usage) {
+            Some(n) if n.1.iter().any(|m| m == medium) => {}
+            Some(n) => n.1.push(medium.to_string()),
+            None => self.needs.push((usage.into(), vec![medium.into()])),
+        }
     }
 
     /// Needs water or a drain.
@@ -214,7 +225,58 @@ pub(crate) fn wall_ends(grid: &Grid, path: &WallPath) -> Option<(Point2, Point2)
     }
 }
 
+/// `demand office air 36 per person`
+#[derive(Debug, Clone, PartialEq)]
+pub struct Demand {
+    pub uses: Vec<String>,
+    pub medium: String,
+    pub each: f64,
+    pub per: Per,
+}
+
+/// What a medium is measured in; `None` for what is counted, such as sockets, which needs no
+/// shaft.
+pub fn unit(medium: &str) -> Option<&'static str> {
+    Some(match medium {
+        "air" | "gas" => "m3/h",
+        "water" | "drain" | "heating" | "cooling" => "l/s",
+        "power" => "W",
+        _ => return None,
+    })
+}
+
+/// What a demand counts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Per {
+    Person,
+    Area,
+    Room,
+    /// Pieces of furniture of this shape, such as `toilet`.
+    Piece(String),
+}
+
+impl std::fmt::Display for Per {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(match self {
+            Per::Person => "person",
+            Per::Area => "m2",
+            Per::Room => "room",
+            Per::Piece(s) => s,
+        })
+    }
+}
+
 impl Project {
+    /// Persons in a room of this use and area by the `people` lines; `None`: no line says.
+    pub fn persons(&self, usage: &str, area_m2: f64) -> Option<f64> {
+        let says = |x: &&People| x.uses.iter().any(|u| u == usage);
+        let line = self.people.iter().find(says)?;
+        Some(match line.by_area {
+            true => area_m2 / line.each,
+            false => line.each,
+        })
+    }
+
     /// The level one walks in on: the lowest from 0 up, or not more than 1200 under it.
     pub fn ground(&self) -> Option<&Level> {
         over(&self.levels).min_by(|a, b| a.elevation.total_cmp(&b.elevation))
@@ -279,6 +341,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
             "width", "area", "door", "landing", "count", "interval", "peak",
         ],
         Kind::Footing => &["pressure"],
+        Kind::Duct | Kind::Pipe => &["speed"],
         _ => &["stress", "push"],
     }
 }

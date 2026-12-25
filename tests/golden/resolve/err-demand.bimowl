@@ -1,0 +1,22 @@
+building "Demands"
+grid x A B C at 0 6000 9000
+grid y 1 2 at 0 6000
+level L00 at 0 use t
+level RF at 3000
+type slab S20 thickness 200 material concrete
+region riser within B/1+(-600,0) .. B/1+(0,600)
+shaft riser within riser levels L00..RF for air, water
+template t
+  slab S20 within A/1 .. C/2
+  space office within A/1 .. B/2
+  space wc within B/1 .. C/2
+demand office air 36 per person
+demand office air 3 per m2
+demand office air 4 per m2
+demand shop air 4 per m2
+demand wc water 0.1 per tap
+demand wc water 0.1 per toilet
+demand wc water per room
+demand wc water 1 for wc
+rule duct speed max 6 for SUP
+rule pipe width max 6

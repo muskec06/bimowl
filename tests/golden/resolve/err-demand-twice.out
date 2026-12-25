@@ -1,0 +1,14 @@
+err-demand-twice.bimowl:5:7 warning W0101 level RF has no template and no override
+  hint: add `use <template>` to the level
+err-demand-twice.bimowl:13:8 error E0104 air per person, but no line says how many are in office
+  hint: people 10 m2 for office, or people 30 for office
+err-demand-twice.bimowl:15:8 error E0102 air for office per m2 given twice
+  hint: write one line
+err-demand-twice.bimowl:16:8 warning W0005 no space is a shop
+err-demand-twice.bimowl:17:1 error E0104 a demand per "tap"
+  hint: per person, m2, room, or a shape of furniture such as toilet, basin, desk
+err-demand-twice.bimowl:18:1 warning W0005 no toilet stands in these rooms, so they take no water
+  hint: furnish them, or say it per room: demand wc water 0.1 per room
+err-demand-twice.bimowl:19:27 error E0104 unknown duct type "SUP"
+  hint: declare it: type duct SUP …
+4 errors, 3 warnings

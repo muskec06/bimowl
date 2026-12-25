@@ -119,17 +119,11 @@ impl Traffic {
 
 /// Persons of a room by the `people` lines.
 fn persons(p: &Project, g: &Geometry, i: usize, usage: &str) -> Option<f64> {
-    let line = p
-        .people
-        .iter()
-        .find(|x| x.uses.iter().any(|u| u == usage))?;
-    if !line.by_area {
-        return Some(line.each);
-    }
-    let Some(Profile::Polygon { outer, .. }) = g.items[i].solids.first().map(|s| &s.profile) else {
-        return Some(0.0);
+    let area = match g.items[i].solids.first().map(|s| &s.profile) {
+        Some(Profile::Polygon { outer, .. }) => shared(outer, outer) / 1e6,
+        _ => 0.0,
     };
-    Some(shared(outer, outer) / 1e6 / line.each)
+    p.persons(usage, area)
 }
 
 fn steps(p: &Project, e: &Element) -> Option<(String, Mm, usize)> {

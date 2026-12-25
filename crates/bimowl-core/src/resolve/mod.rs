@@ -22,11 +22,11 @@ use crate::lang::ast::{
 };
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish,
+    Axis, AxisDir, BeamType, ColumnType, Curtain, Demand, DoorType, Element, ElementData, Finish,
     FootingType, Frame, Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN,
-    People, PieceType, Point2, Product, Project, RailingType, Rule, RunType, Section, SectionCut,
-    Services, Shot, Site, SlabType, Stand, Style, Tour, Turned, Types, WallType, WindowType, Worn,
-    styles,
+    People, Per, PieceType, Point2, Product, Project, RailingType, Rule, RunType, Section,
+    SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Turned, Types, WallType,
+    WindowType, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -416,6 +416,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Shaft { .. }
                 | StmtKind::Needs { .. }
                 | StmtKind::People { .. }
+                | StmtKind::Demand { .. }
                 | StmtKind::RoomShaft { .. }
                 | StmtKind::RoomHeight { .. }
                 | StmtKind::RoomPassage { .. }
@@ -1205,9 +1206,18 @@ impl<'a> Ctx<'a> {
         let sections = self.sections(stmts);
         let (shots, tours) = self.shots(stmts, &elements);
         let (limits, by) = self.limits(stmts, &elements);
-        let services = self.services(&limits, &elements);
+        let mut services = self.services(&limits, &elements);
         let rules = self.rules(&limits, &elements);
         let people = self.people(&limits, &elements);
+        let demand = self.demand(&limits, &elements);
+        for d in demand
+            .iter()
+            .filter(|d| crate::model::unit(&d.medium).is_some())
+        {
+            for u in &d.uses {
+                services.take(u, &d.medium);
+            }
+        }
         let (language, labels) = self.words(stmts, &elements);
         Project {
             name: self.name.clone().unwrap_or_default(),
@@ -1224,6 +1234,7 @@ impl<'a> Ctx<'a> {
             loads,
             rules,
             people,
+            demand,
             by,
             shafts,
             services,
@@ -1303,7 +1314,10 @@ impl<'a> Ctx<'a> {
                 if let Some(from) = from {
                     by.push((measure, words(uses), from.clone()));
                 }
-            } else if !matches!(kind, StmtKind::Needs { .. } | StmtKind::People { .. }) {
+            } else if !matches!(
+                kind,
+                StmtKind::Needs { .. } | StmtKind::People { .. } | StmtKind::Demand { .. }
+            ) {
                 continue;
             }
             let (file, span) = (s.file, s.span);
@@ -1397,6 +1411,88 @@ impl<'a> Ctx<'a> {
         out
     }
 
+    /// `demand` lines: a use says once what it takes of a medium by one measure.
+    fn demand(&mut self, stmts: &[FileStmt], elements: &[Element]) -> Vec<Demand> {
+        let mut out: Vec<Demand> = Vec::new();
+        for s in stmts {
+            let StmtKind::Demand {
+                uses,
+                medium,
+                each,
+                per,
+            } = &s.kind
+            else {
+                continue;
+            };
+            let at = |span: Span| Loc { file: s.file, span };
+            if let Per::Piece(x) = per
+                && !crate::model::PIECES.iter().any(|p| p.0 == x)
+            {
+                let msg = format!("a demand per \"{x}\"");
+                let hint =
+                    "per person, m2, room, or a shape of furniture such as toilet, basin, desk";
+                self.error(at(s.span), "E0104", msg, Some(hint.into()));
+            }
+            for u in uses {
+                let is =
+                    |e: &Element| matches!(&e.data, ElementData::Space(s) if s.usage == u.text);
+                if !elements.iter().any(is) {
+                    self.warning(at(u.span), "W0005", format!("no space is a {u}"), None);
+                }
+                let counted = |o: &FileStmt| match &o.kind {
+                    StmtKind::People { uses, .. } => uses.iter().any(|x| x.text == u.text),
+                    _ => false,
+                };
+                if *per == Per::Person && !stmts.iter().any(counted) {
+                    let msg = format!("{medium} per person, but no line says how many are in {u}");
+                    let hint = format!("people 10 m2 for {u}, or people 30 for {u}");
+                    self.error(at(u.span), "E0104", msg, Some(hint));
+                }
+                let same = |o: &Demand| {
+                    o.uses.contains(&u.text) && o.medium == medium.text && o.per == *per
+                };
+                if out.iter().any(same) {
+                    let msg = format!("{medium} for {u} per {per} given twice");
+                    self.error(at(u.span), "E0102", msg, Some("write one line".into()));
+                }
+            }
+            if let Per::Piece(x) = per
+                && crate::model::PIECES.iter().any(|p| p.0 == x)
+            {
+                let rooms: BTreeSet<(&str, &str)> = elements
+                    .iter()
+                    .filter(|e| {
+                        matches!(&e.data, ElementData::Space(s) if uses.iter().any(|u| u.text == s.usage))
+                    })
+                    .map(|e| (e.level.as_str(), e.name.as_str()))
+                    .collect();
+                let stands = |e: &Element| match &e.data {
+                    ElementData::Piece(y) => {
+                        let t = self.types.piece(&y.piece_type);
+                        t.is_some_and(|t| t.shape == x)
+                            && rooms.contains(&(e.level.as_str(), y.room.as_str()))
+                    }
+                    _ => false,
+                };
+                if !rooms.is_empty() && !elements.iter().any(stands) {
+                    let msg = format!("no {x} stands in these rooms, so they take no {medium}");
+                    let hint = format!(
+                        "furnish them, or say it per room: demand {} {medium} {each} per room",
+                        uses[0]
+                    );
+                    self.warning(at(s.span), "W0005", msg, Some(hint));
+                }
+            }
+            out.push(Demand {
+                uses: uses.iter().map(|n| n.text.clone()).collect(),
+                medium: medium.text.clone(),
+                each: *each,
+                per: per.clone(),
+            });
+        }
+        out
+    }
+
     /// `rule` lines: their types must exist, and no two may speak about the same type.
     fn rules(&mut self, stmts: &[FileStmt], elements: &[Element]) -> Vec<Rule> {
         let mut out: Vec<Rule> = Vec::new();
@@ -1425,6 +1521,10 @@ impl<'a> Ctx<'a> {
                 Kind::Door => t.door.keys().cloned().collect(),
                 Kind::Railing => t.railing.keys().cloned().collect(),
                 Kind::Footing => t.footing.keys().cloned().collect(),
+                Kind::Duct | Kind::Pipe => {
+                    let of = t.run.keys().filter(|(k, _)| k == kind);
+                    of.map(|(_, n)| n.clone()).collect()
+                }
                 Kind::Lift => {
                     let part = ["half", "one"].map(String::from);
                     t.lift.keys().cloned().chain(part).collect()

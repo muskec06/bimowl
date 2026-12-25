@@ -4,7 +4,7 @@
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
 use crate::model::{
-    AxisDir, Compass, Finish, Ground, Hang, Kind, Layer, Lens, Look, Mood, Neighbour, Place,
+    AxisDir, Compass, Finish, Ground, Hang, Kind, Layer, Lens, Look, Mood, Neighbour, Per, Place,
     RoomFinish, Street, Trees,
 };
 use std::fmt::{self, Display, Formatter};
@@ -205,6 +205,13 @@ pub enum StmtKind {
         /// `for one bedroom`: a home needs one like that.
         one: bool,
         when: When,
+    },
+    /// `demand office air 36 per person`
+    Demand {
+        uses: Vec<Name>,
+        medium: Name,
+        each: f64,
+        per: Per,
     },
     /// Any `rule` with `by "…"`: where it comes from.
     By {
@@ -1101,6 +1108,16 @@ impl Display for StmtKind {
                 let m2 = if *by_area { " m2" } else { "" };
                 write!(f, "people {each}{m2} for ")?;
                 list(f, uses, ", ")
+            }
+            StmtKind::Demand {
+                uses,
+                medium,
+                each,
+                per,
+            } => {
+                f.write_str("demand ")?;
+                list(f, uses, ", ")?;
+                write!(f, " {medium} {each} per {per}")
             }
             StmtKind::Needs { uses, media } => {
                 f.write_str("needs ")?;

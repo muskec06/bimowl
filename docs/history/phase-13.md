@@ -120,6 +120,15 @@
 - Decision: D-146
 - Open: piles, footings at another depth, the floor on the ground in the pressure of a raft; only tower-30 has foundations
 
+### phase-13/07-phase-end — done (4aaba29)
+- What exists: evals/tasks/{core-stair,wing-new} with reference runs and live runs (Sonnet 2 of 2, Haiku 0 of 2: 41 and 31 calls); `bimowl forms wing`; docs/reports/2026-12-25-phase-13-phase-end.md
+- scripts/wasm-check.mjs runs its models side by side (6 min → 2 min)
+- Live runs need `cargo build --release` first: scripts/eval-live.py takes target/release/bimowl
+- Next step will use: evals/runs/*/*.jsonl, scripts/eval-live.py, `check`, `test --final` in crates/bimowl-cli/src/main.rs
+- Run: `python3 scripts/eval.py`
+- Decision: D-147 (order of phase 14; the owner may change it)
+- Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
+
 ## Phase 13
 
 | Step | Status | Commit |

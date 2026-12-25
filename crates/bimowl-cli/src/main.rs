@@ -2552,6 +2552,87 @@ fn lowest(p: &bimowl_core::model::Project, all: &[bimowl_services::Clear]) -> Ve
 }
 
 /// Levels that say the same share a line.
+/// What the rooms take, by shaft and by run type, if `demand` lines say it.
+fn print_loads(
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+    rooms: &[bimowl_services::Room],
+) {
+    use bimowl_services::{carried, flows, say, takes};
+    let takes = takes(p, g);
+    if takes.is_empty() {
+        return;
+    }
+    let with = |v: f64, medium: &str| match bimowl_core::model::unit(medium) {
+        Some(u) => format!("{} {u}", say(v)),
+        None => say(v),
+    };
+    println!("what the rooms take (all at once, by the `demand` lines)");
+    for (shaft, medium, levels) in carried(p, rooms, &takes) {
+        let sum: f64 = levels.iter().map(|l| l.1).sum();
+        let mut rows: Vec<(String, Vec<&str>)> = Vec::new();
+        for (level, v) in &levels {
+            let v = say(*v);
+            match rows.iter_mut().find(|r| r.0 == v) {
+                Some(r) => r.1.push(level),
+                None => rows.push((v, vec![level])),
+            }
+        }
+        let each = |(v, on): &(String, Vec<&str>)| format!("{v} on {}", p.level_ranges(on));
+        let rows: Vec<String> = rows.iter().map(each).collect();
+        let (name, sum) = (&p.shafts[shaft].name, with(sum, &medium));
+        println!("  {name}: {medium} {sum} ({})", rows.join(", "));
+    }
+    let mut counted: Vec<(&str, f64)> = Vec::new();
+    for t in &takes {
+        if bimowl_core::model::unit(&t.of).is_some() {
+            continue;
+        }
+        match counted.iter_mut().find(|c| c.0 == t.of) {
+            Some(c) => c.1 += t.amount,
+            None => counted.push((&t.of, t.amount)),
+        }
+    }
+    for (what, n) in counted {
+        println!("  {what}: {}", say(n));
+    }
+    // of each type the run with the most in it
+    let mut most: Vec<(&bimowl_core::model::Run, bimowl_services::Flow, usize)> = Vec::new();
+    for f in flows(p, g, &takes) {
+        let bimowl_core::model::ElementData::Run(r) = &p.elements[f.run].data else {
+            continue;
+        };
+        let same = |m: &&mut (&bimowl_core::model::Run, bimowl_services::Flow, usize)| {
+            m.0.kind == r.kind && m.0.run_type == r.run_type
+        };
+        match most.iter_mut().find(same) {
+            Some(m) => {
+                m.2 += 1;
+                if f.amount > m.1.amount {
+                    m.1 = f;
+                }
+            }
+            None => most.push((r, f, 1)),
+        }
+    }
+    for (r, f, n) in &most {
+        let t = p.types.run.get(&(r.kind, r.run_type.clone()));
+        let medium = t.map_or("", |t| t.medium.as_str());
+        let speed = match (f.speed, f.max) {
+            (Some(v), Some(m)) => format!(", {v:.1} m/s of {m}"),
+            (Some(v), None) => format!(", {v:.1} m/s"),
+            _ => String::new(),
+        };
+        println!(
+            "  {} {} ({n}): most {} in {}{speed}",
+            r.kind,
+            r.run_type,
+            with(f.amount, medium),
+            p.elements[f.run].id()
+        );
+    }
+}
+
 fn print_clear(p: &bimowl_core::model::Project, all: &[Lowest]) {
     let mut rows: Vec<(String, Vec<&str>)> = Vec::new();
     for (level, c, what) in all {
@@ -2660,10 +2741,32 @@ fn services(path: &str, json: bool) -> ExitCode {
                 )
             })
             .collect();
+        let takes = bimowl_services::takes(p, &g);
+        let list = bimowl_services::rooms(p, &g);
+        let mut loads = Vec::new();
+        for (shaft, medium, levels) in bimowl_services::carried(p, &list, &takes) {
+            for (level, v) in levels {
+                let (name, medium, level) = (esc(&p.shafts[shaft].name), esc(&medium), esc(&level));
+                loads.push(format!(
+                    "{{\"shaft\":\"{name}\",\"medium\":\"{medium}\",\"level\":\"{level}\",\"amount\":{v:.3}}}"
+                ));
+            }
+        }
+        let runs = bimowl_services::flows(p, &g, &takes).into_iter().map(|f| {
+            let n = |v: Option<f64>| v.map_or("null".into(), |v| format!("{v:.3}"));
+            let (run, speed, max) = (esc(&id(f.run)), n(f.speed), n(f.max));
+            format!(
+                "{{\"run\":\"{run}\",\"amount\":{:.3},\"speed_m_s\":{speed},\"max_m_s\":{max}}}",
+                f.amount
+            )
+        });
+        let runs: Vec<String> = runs.collect();
         println!(
-            "{{\"shafts\":[{}],\"rooms\":[{}],\"clear\":[{}],\"holes\":[{}],\"warnings\":{}}}",
+            "{{\"shafts\":[{}],\"rooms\":[{}],\"loads\":[{}],\"runs\":[{}],\"clear\":[{}],\"holes\":[{}],\"warnings\":{}}}",
             shafts.join(","),
             rooms.join(","),
+            loads.join(","),
+            runs.join(","),
             clear.join(","),
             holes.join(","),
             found.len()
@@ -2758,6 +2861,7 @@ fn services(path: &str, json: bool) -> ExitCode {
             ),
         }
     }
+    print_loads(p, &g, &rooms);
     print_clear(p, &clear);
     print_holes(&holes);
     for d in bimowl_core::resolve::finish_diags(found.clone()) {

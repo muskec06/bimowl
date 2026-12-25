@@ -145,6 +145,19 @@ rule lift interval max 40                 # seconds between two cars of a shaft 
 rule lift peak min 12                     # % of the people over the ground floor the lifts take up in 5 minutes
 ```
 
+## Loads of services
+```
+demand office air 36 per person       # or per m2, per room, per toilet (any shape of furniture in the room)
+demand wc water 0.1 per toilet        # several lines for one use and medium add up
+demand office socket 0.3 per m2       # not a medium: counted, rounded up in each room
+rule duct speed max 6 [for SUP]       # m/s; also rule pipe speed max 1.5
+```
+Air and gas are in m3/h, water, drain, heating and cooling in l/s, power in W; a demand for one of these is a `needs` too. No
+value is bimowl's own (D-150). `bimowl services` adds them up for each shaft by level, taking the shaft nearest to each room, and says
+how fast it goes in the fullest run of each type. A run carries what the rooms it comes into take, all of it in its first metre;
+two runs of a medium in one room each carry it all (supply and extract). W0552: faster than the rule, with the section that would do. Everything
+runs at once: no diversity, no pressure loss, no heating load. `per person` takes `people` lines (E0104 without one).
+
 ## People
 ```
 people 10 m2 for office, meeting      # floor for each person; none is bimowl's own (D-142)

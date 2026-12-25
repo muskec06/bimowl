@@ -197,6 +197,7 @@ stops nothing.
 | W0549 | a lift that does not fit its shaft, or has no door on a level |
 | W0550 | a footing that presses the soil harder than `rule footing pressure` allows |
 | W0551 | a column or bearing wall on the ground without a footing, in a model that has some |
+| W0552 | what goes through a duct or pipe goes faster than `rule duct speed` or `rule pipe speed` allows |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

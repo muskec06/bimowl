@@ -15,7 +15,9 @@
 
 use bimowl_core::math::Exact;
 mod heights;
+mod loads;
 pub use heights::{Clear, Holes, Top, clear, holes, warnings as height_warnings};
+pub use loads::{Carried, Flow, Take, carried, flows, say, takes, warnings as flow_warnings};
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{ElementData, Hang, Mm, Point2, Project};
@@ -140,6 +142,7 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
 pub fn run_warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = loose_runs(p, g, origins);
     out.extend(heights::warnings(p, g, origins));
+    out.extend(loads::warnings(p, &flows(p, g, &takes(p, g)), origins));
     out
 }
 

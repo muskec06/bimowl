@@ -459,3 +459,67 @@ fn holes_with_sleeves_doors_and_ends() {
     let door = "  door D90 in w at 1600 as gate\n  duct A along 1 offset 2000 under slab\n";
     assert_eq!(cut(door), hole(1, 0.02));
 }
+
+/// Two offices of 24 and 36 m2 on one duct: 10 m2 for each person and 36 m3/h for each.
+#[test]
+fn loads_of_shafts_and_runs_by_hand() {
+    let src = r#"building "Air"
+grid x A B C at 0 4000 10000
+grid y 1 2 3 at 0 6000 8000
+type slab S20 thickness 200 material concrete
+type duct SUP section 200x100 medium air
+type duct EXH diameter 200 medium air
+type desk-type
+people 10 m2 for office
+demand office air 36 per person
+demand office air 1 per m2
+demand office power 25 per m2
+demand office socket 0.25 per m2
+rule duct speed max 3
+rule duct speed max 9 for EXH
+region riser within A/2+(-500,0) .. A/3
+region own within A/1 .. B/2
+shaft riser within riser levels L00..L01 for air, power
+levels L00..L01 from 0 step 3000 use typical
+template typical
+  slab S20 within A/1 .. C/3
+override L00
+  space office within A/1 .. B/2 as west
+  space office within B/1 .. C/2 as east
+  duct SUP along 1 from A to C offset 3000 under slab as sup
+  duct EXH along 1 from A to B offset 4000 under slab as exh
+"#
+    .replace("type desk-type\n", "");
+    let (p, g, o) = load(&src);
+    let rooms = rooms(&p, &g);
+    let t = takes(&p, &g);
+    let of = |name: &str, medium: &str| {
+        let is = |t: &&Take| p.elements[t.room].name == name && t.of == medium;
+        t.iter().find(is).map_or(-1.0, |t| t.amount)
+    };
+    // 2.4 persons and 24 m2; 3.6 persons and 36 m2
+    assert!((of("west", "air") - 110.4).abs() < 1e-6);
+    assert!((of("east", "air") - 165.6).abs() < 1e-6);
+    assert!((of("east", "power") - 900.0).abs() < 1e-6);
+    assert_eq!(of("east", "socket"), 9.0);
+    // a demand is a need, of what has a shaft
+    let needs: Vec<&str> = rooms[0].links.iter().map(|l| l.medium.as_str()).collect();
+    assert_eq!(needs, ["air", "power"]);
+    let c = carried(&p, &rooms, &t);
+    assert_eq!(c.len(), 2);
+    assert!((c[0].2[0].1 - 276.0).abs() < 1e-6, "{c:?}");
+    // 276 / 3600 / 0.02 m2; 110.4 / 3600 / (pi 0.1^2)
+    let f = flows(&p, &g, &t);
+    assert!((f[0].speed.unwrap() - 3.8333).abs() < 1e-3, "{f:?}");
+    assert!((f[1].speed.unwrap() - 0.9762).abs() < 1e-3, "{f:?}");
+    assert_eq!((f[0].max, f[1].max), (Some(3.0), Some(9.0)));
+    let d = flow_warnings(&p, &f, &o);
+    assert_eq!(d.len(), 1);
+    assert_eq!(
+        (d[0].code, d[0].message.as_str()),
+        (
+            "W0552",
+            "air goes at 3.8 m/s in L00/duct/sup (duct SUP, max 3): 276 m3/h"
+        )
+    );
+}

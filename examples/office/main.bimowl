@@ -35,8 +35,16 @@ finish wc walls tile ceiling board drop 700
 
 region stairs within A/2+(200,300) .. A/2+(4200,2700)      # two flights and a landing
 shaft riser within D/2+(-1000,200) .. D/2+(-200,1300) levels L00..RF for air, power, water, drain
-needs office, meeting air, power                                      # what rooms need from a shaft
-needs wc water, drain, air
+# what rooms take, and so need from a shaft: example values, take yours from the engineer
+people 10 m2 for office
+people 3 m2 for meeting
+demand office, meeting air 36 per person           # m3/h
+demand wc air 100 per room
+demand wc water 0.4 per room                       # l/s
+demand wc drain 5 per room
+demand office, meeting power 25 per m2             # W
+demand office, meeting socket 0.3 per m2           # counted, not drawn
+rule duct speed max 6                              # m/s
 rule room height min 2500
 
 template ground

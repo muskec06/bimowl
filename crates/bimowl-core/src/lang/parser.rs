@@ -9,7 +9,7 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
     AxisDir, Compass, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer, Lens, Look, Mood,
-    Neighbour, PIECES, PieceType, Place, RoomFinish, STYLED, Street, SunTime, TEXTURES, Trees,
+    Neighbour, PIECES, Per, PieceType, Place, RoomFinish, STYLED, Street, SunTime, TEXTURES, Trees,
     rule_measures, styled,
 };
 
@@ -39,7 +39,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, massing, option, language, label";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, people, demand, massing, option, language, label";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -813,6 +813,26 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 uses: c.names("a use such as office").map_err(|e| e.hint(form))?,
             }
         }
+        "demand" => {
+            let form = "demand office air 36 per person; or per m2, per room, per toilet";
+            let uses = c.names("a use such as office").map_err(|e| e.hint(form))?;
+            let medium = c.name("a medium such as air").map_err(|e| e.hint(form))?;
+            let each = between(c, "demand", 0.0001, 1_000_000.0).map_err(|e| e.hint(form))?;
+            c.word("per").map_err(|e| e.hint(form))?;
+            let per = c.name("person, m2, room or a kind of furniture");
+            let per = match per.map_err(|e| e.hint(form))?.text.as_str() {
+                "person" => Per::Person,
+                "m2" => Per::Area,
+                "room" => Per::Room,
+                piece => Per::Piece(piece.to_string()),
+            };
+            StmtKind::Demand {
+                uses,
+                medium,
+                each,
+                per,
+            }
+        }
         "needs" => {
             let form = "needs wc, bath water, drain";
             StmtKind::Needs {
@@ -1351,6 +1371,8 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             | Kind::Door
             | Kind::Railing
             | Kind::Lift
+            | Kind::Duct
+            | Kind::Pipe
             | Kind::Footing),
         ) => k,
         _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
@@ -1370,6 +1392,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         Kind::Door => "rule door width min 900 [for D90], rule door height min 2100",
         Kind::Railing => "rule railing height min 1100 [for R11]",
         Kind::Footing => "rule footing pressure max 250 [for P25] (kN/m2 on the soil)",
+        Kind::Duct | Kind::Pipe => "rule duct speed max 6 [for SUP] (m/s), rule pipe speed max 1.5",
         Kind::Piece => "rule piece front min 900 [for kitchen]",
         Kind::Lift => {
             "rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half | for one] [from 4 storeys]; also count, landing, interval (s), peak (%)"
@@ -2241,7 +2264,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
         }
         "building" | "language" | "label" | "import" | "let" | "grid" | "level" | "levels"
         | "type" | "template" | "load" | "rule" | "rules" | "finish" | "style" | "override"
-        | "section" | "region" | "shaft" | "needs" | "people" | "massing" | "option" => {
+        | "section" | "region" | "shaft" | "needs" | "people" | "demand" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

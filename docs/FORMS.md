@@ -6,8 +6,8 @@ What the language card (docs/AGENT-PROMPT.md) has no room for. `bimowl forms <to
 section; a test resolves each block. Everything in full: docs/LANGUAGE.md.
 
 ## services
-Shafts, what rooms need from them, and main ducts, pipes and trays. Nothing is sized, and there are no
-limits but the `rule` lines you write.
+Shafts, what rooms need from them, and main ducts, pipes and trays. No size and no
+limit is bimowl's own: write `demand` and `rule` lines, and `services` says what each shaft and run carries.
 ```bimowl
 building "Services"
 grid x A..C every 6000
@@ -22,6 +22,8 @@ type pipe WW diameter 110 medium drain material plastic
 type tray T20 section 200x60 medium power
 needs wc water, drain                             # uses of spaces, then what they need from a shaft
 needs office air, power
+demand office air 6 per m2                        # m3/h (water, drain l/s, power W); or per person, per room, per toilet
+rule duct speed max 6                             # m/s in the runs, by what their rooms take
 rule room shaft max 7000 for drain                # mm in plan; without `for`: every medium
 rule room height min 2500                         # clear, also under runs; [for corridor]
 rule wet over not office                          # no wet room over a room of these uses

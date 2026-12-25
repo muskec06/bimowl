@@ -78,7 +78,7 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 50 | 81 (1) | 16 walls, 11 windows, 7 spaces |
-| [office](examples/office) | 3 | 148 | 103 (1) | 51 beams, 24 columns, 19 walls |
+| [office](examples/office) | 3 | 148 | 111 (1) | 51 beams, 24 columns, 19 walls |
 | [residential-6](examples/residential-6) | 7 | 760 | 184 (4) | 163 walls, 105 beams, 95 doors |
 | [courtyard](examples/courtyard) | 6 | 1,762 | 285 (1) | 570 beams, 340 columns, 266 windows |
 | [podium-tower](examples/podium-tower) | 16 | 1,500 | 200 (1) | 560 beams, 357 columns, 254 walls |

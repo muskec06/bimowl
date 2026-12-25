@@ -37,7 +37,7 @@ Hand-written reference runs, and live runs of Claude Haiku and Sonnet as Claude 
 | office-new | reference (hand-written) | 1 | 1/1 | 8 | 4,393 (est.) |
 | office-services | claude haiku (subagent) | 2 | 2/2 | 19 | 108,299 |
 | office-services | claude sonnet (subagent) | 2 | 1/2 | 23.5 | 81,606 |
-| office-services | reference (hand-written) | 1 | 1/1 | 7 | 5,689 (est.) |
+| office-services | reference (hand-written) | 1 | 1/1 | 7 | 5,756 (est.) |
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | 158,526 |
 | podium-new | claude sonnet (subagent) | 3 | 2/3 | 21 | 91,502 |
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 4,378 (est.) |
