@@ -298,6 +298,7 @@ fn cut_layers(kind: Kind) -> Option<(&'static str, &'static str)> {
         Kind::Wall => Some(("A-WALL", "A-WALL-HATCH")),
         Kind::Column | Kind::Beam => Some(("S-COLS", "S-COLS-HATCH")),
         Kind::Slab => Some(("S-SLAB", "S-SLAB-HATCH")),
+        Kind::Footing => Some(("S-FNDN", "S-FNDN-HATCH")),
         Kind::Stair => Some(("A-STAIR", "A-STAIR")),
         Kind::Ramp => Some(("S-SLAB", "S-SLAB-HATCH")),
         _ => None,

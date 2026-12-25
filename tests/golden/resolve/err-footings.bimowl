@@ -1,0 +1,21 @@
+building "Footing faults"
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use low
+level RF at 3000 use top
+type column C40 section 400x400 material concrete
+type wall W25 thickness 250 material concrete
+type slab S20 thickness 200 material concrete
+type footing P18 size 1800x1800 thickness 500 material concrete
+type footing S9 width 900 thickness 400 material concrete
+template low
+  column C40 at A/1
+  wall W25 along C
+  footing P18 under wall *
+  footing S9 under column *
+  footing P18 under column C60
+  footing P20 under column *
+  footing P18 within A/1 .. B/2 as raft
+  footing S9 under wall C.1-2 margin 500 as odd
+template top
+  slab S20 within A/1 .. C/2

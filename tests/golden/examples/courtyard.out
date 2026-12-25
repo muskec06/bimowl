@@ -81,8 +81,9 @@ examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 44 elem
   hint: map <item> layer on wall material plaster measure area
 examples/sample.prices:1:1 warning W0201 no price for wool on wall in 32 elements
   hint: map <item> layer on wall material wool measure area
-examples/sample.prices:32:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:36:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:37:1 warning W0202 map PIPE pipe matches no element
-examples/sample.prices:38:1 warning W0202 map TRAY tray matches no element
-9 warnings
+examples/sample.prices:28:1 warning W0202 map CONC-FOOT footing matches no element
+examples/sample.prices:34:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:38:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:39:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:40:1 warning W0202 map TRAY tray matches no element
+10 warnings

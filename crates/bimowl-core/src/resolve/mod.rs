@@ -7,6 +7,7 @@
 mod balconies;
 mod elements;
 mod files;
+mod footings;
 mod furnish;
 mod lifts;
 mod regions;
@@ -21,10 +22,11 @@ use crate::lang::ast::{
 };
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
-    Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, People, PieceType,
-    Point2, Product, Project, RailingType, Rule, RunType, Section, SectionCut, Services, Shot,
-    Site, SlabType, Stand, Style, Tour, Turned, Types, WallType, WindowType, Worn, styles,
+    Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish,
+    FootingType, Frame, Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN,
+    People, PieceType, Point2, Product, Project, RailingType, Rule, RunType, Section, SectionCut,
+    Services, Shot, Site, SlabType, Stand, Style, Tour, Turned, Types, WallType, WindowType, Worn,
+    styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -906,6 +908,15 @@ impl<'a> Ctx<'a> {
                 };
                 t.lift.insert(n, lift).is_some()
             }
+            Kind::Footing => {
+                let footing = FootingType {
+                    size: size("size"),
+                    width: num("width"),
+                    thickness: num("thickness").unwrap_or_default(),
+                    material,
+                };
+                t.footing.insert(n, footing).is_some()
+            }
             Kind::Duct | Kind::Pipe | Kind::Tray => {
                 let (width, depth) = size("section").unwrap_or_default();
                 let section = match num("diameter") {
@@ -1413,6 +1424,7 @@ impl<'a> Ctx<'a> {
                 }
                 Kind::Door => t.door.keys().cloned().collect(),
                 Kind::Railing => t.railing.keys().cloned().collect(),
+                Kind::Footing => t.footing.keys().cloned().collect(),
                 Kind::Lift => {
                     let part = ["half", "one"].map(String::from);
                     t.lift.keys().cloned().chain(part).collect()

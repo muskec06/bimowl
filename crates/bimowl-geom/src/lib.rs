@@ -19,6 +19,7 @@ use std::collections::{BTreeMap, HashMap};
 pub mod doors;
 pub mod film;
 pub mod finishes;
+mod footings;
 pub mod frames;
 pub mod furniture;
 pub mod joins;
@@ -485,6 +486,7 @@ pub fn build(p: &Project) -> Geometry {
         walls.insert(i, (line, th, (z, top)));
     }
     let spans = joins::spans(p, &walls);
+    let mut footings = footings::solids(p);
     for (i, e) in p.elements.iter().enumerate() {
         let z = cx.elevation(&e.level);
         let storey = cx.storey(&e.level);
@@ -714,6 +716,11 @@ pub fn build(p: &Project) -> Geometry {
             // after everything it has to keep clear of
             // their place depends on what is above
             ElementData::Parking(_) => {}
+            ElementData::Footing(x) => {
+                let of = t.footing.get(&x.footing_type);
+                material = of.map(|x| x.material.clone()).unwrap_or_default();
+                solids = footings.remove(&i).unwrap_or_default();
+            }
             ElementData::Lift(x) => {
                 material = "steel".into();
                 solids.push(Prism {

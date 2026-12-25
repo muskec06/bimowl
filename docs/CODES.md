@@ -195,6 +195,8 @@ stops nothing.
 | W0547 | a room, door, stair, railing, ramp or parking bay misses a `rule` of the model or its pack |
 | W0548 | a stair behind walls without a door on one of its levels |
 | W0549 | a lift that does not fit its shaft, or has no door on a level |
+| W0550 | a footing that presses the soil harder than `rule footing pressure` allows |
+| W0551 | a column or bearing wall on the ground without a footing, in a model that has some |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

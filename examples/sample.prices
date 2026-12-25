@@ -6,6 +6,7 @@ item CONC-WALL  "Reinforced concrete walls"        unit m3  price 4000
 item MAS-WALL   "Masonry walls (one face area)"    unit m2  price 900
 item GYP-WALL   "Gypsum board partitions"          unit m2  price 600
 item CURTAIN    "Curtain wall, glazed"             unit m2  price 6000
+item CONC-FOOT  "Foundations, reinforced concrete" unit m3  price 3600
 item CONC-SLAB  "Reinforced concrete slabs"        unit m3  price 3800
 item CONC-COL   "Reinforced concrete columns"      unit m3  price 4200
 item CONC-BEAM  "Reinforced concrete beams"        unit m3  price 4100
@@ -24,6 +25,7 @@ map CONC-WALL  wall   material concrete measure volume
 map MAS-WALL   wall   material masonry  measure net_side_area
 map GYP-WALL   wall   material gypsum   measure net_side_area
 map CURTAIN    wall   material glass    measure gross_side_area
+map CONC-FOOT  footing material concrete measure volume
 map CONC-SLAB  slab   material concrete measure volume
 map CONC-COL   column material concrete measure volume
 map CONC-BEAM  beam   material concrete measure volume

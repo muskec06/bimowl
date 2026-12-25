@@ -25,9 +25,9 @@ pub use types::{Layer, RoomFinish, core, density};
 pub use arc::{Arc, ArcEdge, Edge, Track};
 pub use builder::ProjectBuilder;
 pub use element::{
-    Back, Beam, Column, Door, Element, ElementData, Hang, Kind, Lift, Opening, OpeningHost,
-    Parking, Piece, Pitch, Place as PiecePlace, Railing, Ramp, Run, Slab, Space, Stair, Wall,
-    WallPath, Window,
+    Back, Base, Beam, Column, Door, Element, ElementData, Footing, Hang, Kind, Lift, Opening,
+    OpeningHost, Parking, Piece, Pitch, Place as PiecePlace, Railing, Ramp, Run, Slab, Space,
+    Stair, Wall, WallPath, Window,
 };
 pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef, Turned};
 pub use id::{ElementId, ifc_global_id, ifc_global_id_path};
@@ -35,8 +35,9 @@ pub use project::{Level, Look, Project, SectionCut, Stage};
 pub use shot::{Compass, Lens, Mood, Shot, Stand, SunTime, Tour};
 pub use site::{Ground, Neighbour, Place, Site, Street, Trees};
 pub use types::{
-    BeamType, ColumnType, Curtain, DoorType, Finish, Frame, Infill, LiftType, PIECES, PieceType,
-    Product, RailingType, RunType, Section, SlabType, TEXTURES, Types, WallType, WindowType, Worn,
+    BeamType, ColumnType, Curtain, DoorType, Finish, FootingType, Frame, Infill, LiftType, PIECES,
+    PieceType, Product, RailingType, RunType, Section, SlabType, TEXTURES, Types, WallType,
+    WindowType, Worn,
 };
 
 /// A length in millimetres (D-005, D-018).

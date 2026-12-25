@@ -82,3 +82,13 @@
 - Run: `bimowl people examples/tower-30`
 - Decision: D-142
 - Open: headroom under stairs, people per width of stair, the emergency lift
+
+### phase-13/04f-towers-with-enough-lifts — done (0eb2e81)
+- What exists: `shaft … cars 3 P16 doors east stops L00, L21..L29 walls W20` (`Lift.passes`, walls in `shafts` of resolve/elements.rs); `Traffic::peak` takes the worst served floors
+- tower-30: 20 lifts in three groups between the cores, 11.7 % in five minutes (was 2 %), 149 source lines; podium-tower: a second core, 17.9 %; round-tower: a longer core with two stairs and four lifts, 13.6 %
+- Briefs: podium-tower asks for 6,900 m2 office, 95 places and 87 M (its second core takes room); both towers for two stairs on each storey
+- Plans say the type of the first landing door of a shaft only
+- Next step will use: `level`, `slab … within`, stairs with a landing; nothing of this step
+- Run: `bimowl people examples/tower-30`
+- Decision: D-143
+- Open: a lobby at the ground floor for each group; the emergency lift; headroom under stairs

@@ -387,6 +387,7 @@ impl Ifc<'_> {
                 | ElementData::Beam(_)
                 | ElementData::Stair(_)
                 | ElementData::Ramp(_)
+                | ElementData::Footing(_)
                 | ElementData::Railing(_) => {
                     let laid = laid(p, e, it, base);
                     let line = laid.as_ref().and_then(|l| l.0.as_ref());
@@ -425,6 +426,11 @@ impl Ifc<'_> {
                         Kind::Column => ("IFCCOLUMN", ".COLUMN."),
                         Kind::Beam => ("IFCBEAM", ".BEAM."),
                         Kind::Railing => ("IFCRAILING", ".GUARDRAIL."),
+                        Kind::Footing => match footing(p, e.type_name()) {
+                            Sort::Pad => ("IFCFOOTING", ".PAD_FOOTING."),
+                            Sort::Strip => ("IFCFOOTING", ".STRIP_FOOTING."),
+                            Sort::Raft => ("IFCSLAB", ".BASESLAB."),
+                        },
                         Kind::Ramp if it.pitched.is_some() => ("IFCRAMP", ".SPIRAL_RAMP."),
                         Kind::Ramp => ("IFCRAMP", ".STRAIGHT_RUN_RAMP."),
                         _ if matches!(&e.data, ElementData::Stair(s) if s.back.is_some()) => {
@@ -432,8 +438,12 @@ impl Ifc<'_> {
                         }
                         _ => ("IFCSTAIR", ".STRAIGHT_RUN_STAIR."),
                     };
-                    // ObjectType tells our own import that it is a balcony
-                    let sort = if balcony { "'BALCONY'" } else { "$" };
+                    // ObjectType tells our own import that it is a balcony or a raft
+                    let sort = match (balcony, pt) {
+                        (true, _) => "'BALCONY'",
+                        (_, ".BASESLAB.") => "'RAFT'",
+                        _ => "$",
+                    };
                     let r = self.st.add(
                         ent,
                         &format!("{gid},$,{name},$,{sort},{pl},{shape},{tag},{pt}"),
@@ -785,6 +795,14 @@ impl Ifc<'_> {
                 Kind::Door => ("Qto_DoorBaseQuantities", &[(Area, "Area")]),
                 Kind::Window => ("Qto_WindowBaseQuantities", &[(Area, "Area")]),
                 Kind::Piece | Kind::Lift => continue,
+                Kind::Footing if r.get(Length).is_none() && raft(self.p, &r.type_name) => (
+                    "Qto_SlabBaseQuantities",
+                    &[(Area, "NetArea"), (Volume, "NetVolume")],
+                ),
+                Kind::Footing => (
+                    "Qto_FootingBaseQuantities",
+                    &[(Length, "Length"), (Volume, "NetVolume")],
+                ),
                 Kind::Parking => ("Qto_SpaceBaseQuantities", &[(Area, "GrossFloorArea")]),
                 Kind::Space => (
                     "Qto_SpaceBaseQuantities",
@@ -1048,6 +1066,22 @@ impl Ifc<'_> {
                         .unwrap_or_default(),
                     None,
                 ),
+                Kind::Footing => (
+                    match footing(self.p, Some(&name)) {
+                        Sort::Raft => "IFCSLABTYPE",
+                        _ => "IFCFOOTINGTYPE",
+                    },
+                    match footing(self.p, Some(&name)) {
+                        Sort::Pad => ".PAD_FOOTING.",
+                        Sort::Strip => ".STRIP_FOOTING.",
+                        Sort::Raft => ".BASESLAB.",
+                    },
+                    t.footing
+                        .get(&name)
+                        .map(|x| x.material.clone())
+                        .unwrap_or_default(),
+                    None,
+                ),
                 Kind::Railing => (
                     "IFCRAILINGTYPE",
                     ".GUARDRAIL.",
@@ -1221,4 +1255,23 @@ fn opens(t: &bimowl_core::model::Types, name: &str) -> &'static str {
         true => ".DOUBLE_DOOR_SLIDING.",
         false => ".NOTDEFINED.",
     }
+}
+
+enum Sort {
+    Pad,
+    Strip,
+    Raft,
+}
+
+/// What a footing is by its type: one with a size, a width or neither.
+fn footing(p: &Project, name: Option<&str>) -> Sort {
+    match name.and_then(|n| p.types.footing.get(n)) {
+        Some(t) if t.size.is_some() => Sort::Pad,
+        Some(t) if t.width.is_some() => Sort::Strip,
+        _ => Sort::Raft,
+    }
+}
+
+fn raft(p: &Project, name: &str) -> bool {
+    matches!(footing(p, Some(name)), Sort::Raft)
 }

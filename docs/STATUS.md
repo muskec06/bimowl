@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/06-foundations
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-13/07-phase-end
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-13-interim-3.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
@@ -43,10 +43,19 @@ Rules: CLAUDE.md → "Session routine".
 | [04f-towers-with-enough-lifts](steps/phase-13/04f-towers-with-enough-lifts.md) | done | 0eb2e81 |
 | [05a-split-levels](steps/phase-13/05a-split-levels.md) | done | 73af298 |
 | [05b-leaning-walls](steps/phase-13/05b-leaning-walls.md) | done | 2b4358a |
-| [06-foundations](steps/phase-13/06-foundations.md) | pending | |
+| [06-foundations](steps/phase-13/06-foundations.md) | done | QQW |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/06-foundations — done (QQW)
+- What exists: `footing P18 under column *`, `footing S9 under wall …`, `footing R12 within … margin 1500` (`Footing`, `Base` in model/element.rs; resolve/footings.rs), solids in crates/bimowl-geom/src/footings.rs (under the slab of the level, strips meet at corners and stop at pads)
+- `structure`: pressure on the soil (`pressed`, `bare` in crates/bimowl-structure/src/soil.rs), `rule footing pressure max 200` (no default), W0550, W0551; `draw --level L00 --foundations`; IfcFooting, a raft as IfcSlab BASESLAB; `bimowl forms foundations`
+- tower-30 has a raft 59.7 x 39.0 x 2.0 m: 4,656.6 m3; by hand (1,028,204 + 4,656.6 x 24.525) kN / 2,328.3 m2 = 491 kN/m2, as printed
+- Next step will use: scripts/eval.py and evals/ (new tasks), docs/reports/TEMPLATE.md
+- Run: `bimowl draw examples/tower-30 --level B01 --foundations -o raft.svg`
+- Decision: D-146
+- Open: piles, footings at another depth, the floor on the ground in the pressure of a raft; only tower-30 has foundations
 
 ### phase-13/05b-leaning-walls — done (2b4358a)
 - What exists: `wall … lean 500 south|out|in` (`Wall.lean`, right of its line; `leaning`, `leans` in resolve/elements.rs), body in crates/bimowl-geom/src/leans.rs (`Rake.head`: foot and head outline, corners of a loop meet)
@@ -65,16 +74,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw tests/fixtures/split --level L00 -o l00.svg`
 - Decision: D-144
 - Open: ways out (`ways`) walk level by level and do not look at the part
-
-### phase-13/04f-towers-with-enough-lifts — done (0eb2e81)
-- What exists: `shaft … cars 3 P16 doors east stops L00, L21..L29 walls W20` (`Lift.passes`, walls in `shafts` of resolve/elements.rs); `Traffic::peak` takes the worst served floors
-- tower-30: 20 lifts in three groups between the cores, 11.7 % in five minutes (was 2 %), 149 source lines; podium-tower: a second core, 17.9 %; round-tower: a longer core with two stairs and four lifts, 13.6 %
-- Briefs: podium-tower asks for 6,900 m2 office, 95 places and 87 M (its second core takes room); both towers for two stairs on each storey
-- Plans say the type of the first landing door of a shaft only
-- Next step will use: `level`, `slab … within`, stairs with a landing; nothing of this step
-- Run: `bimowl people examples/tower-30`
-- Decision: D-143
-- Open: a lobby at the ground floor for each group; the emergency lift; headroom under stairs
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

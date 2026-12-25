@@ -26,7 +26,7 @@ BIMOWL = os.environ.get("BIMOWL", "target/release/bimowl")
 CLASSES = {
     "wall": "IfcWall", "slab": "IfcSlab", "column": "IfcColumn", "beam": "IfcBeam",
     "door": "IfcDoor", "window": "IfcWindow", "space": "IfcSpace", "stair": "IfcStair",
-    "railing": "IfcRailing", "ramp": "IfcRamp",
+    "railing": "IfcRailing", "ramp": "IfcRamp", "footing": "IfcFooting",
     "duct": "IfcDuctSegment", "pipe": "IfcPipeSegment", "tray": "IfcCableCarrierSegment",
 }
 VOLUME_MAX_ELEMENTS = 1000  # geometry kernel volumes only on small models (time)
@@ -43,11 +43,22 @@ QTO_NAMES = {
     "space": {"area": "GrossFloorArea", "perimeter": "GrossPerimeter", "volume": "GrossVolume"},
     "stair": {"length": "Length", "risers": "NumberOfRiser"}, "railing": {"length": "Length"},
     "parking": {"area": "GrossFloorArea"},
+    "footing": {"length": "Length", "volume": "NetVolume"},
     "duct": {"length": "Length", "surface": "OuterSurfaceArea"},
     "pipe": {"length": "Length", "surface": "OuterSurfaceArea"}, "tray": {"length": "Length"},
     "ramp": {"length": "Length", "area": "NetArea", "volume": "NetVolume"},
 }
 LENGTHS = {"length", "height", "perimeter"}
+
+
+def of_kind(f, kind):
+    """Products of a kind; a raft is a slab to IFC (BASESLAB) and a footing to us."""
+    found = list(f.by_type(CLASSES[kind], include_subtypes=False))
+    if kind == "slab":
+        return [e for e in found if e.PredefinedType != "BASESLAB"]
+    if kind == "footing":
+        return found + [e for e in f.by_type("IfcSlab") if e.PredefinedType == "BASESLAB"]
+    return found
 
 
 def issues(path):
@@ -78,7 +89,7 @@ def kernel(f, kinds):
     out = {}
     for kind in kinds:
         total, area = 0.0, 0.0
-        for e in f.by_type(CLASSES[kind], include_subtypes=False):
+        for e in of_kind(f, kind):
             if kind == "space" and e.PredefinedType == "PARKING":
                 continue  # rows of bays have an area only
             g = ifcopenshell.geom.create_shape(settings, e).geometry
@@ -244,7 +255,9 @@ def check_example(d, tmp):
                                      capture_output=True, text=True).stdout)
     want["IfcOpeningElement"] += sum(h["count"] for h in holes["holes"])
     for cls, n in sorted(want.items()):
-        got = len(f.by_type(cls, include_subtypes=False))
+        kind = next((k for k, c in CLASSES.items() if c == cls), None)
+        found = of_kind(f, kind) if kind else f.by_type(cls, include_subtypes=False)
+        got = len(found)
         if got != n:
             errs.append(f"{cls}: {got} in IFC, {n} in model")
     rows = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "element", "--json"],
@@ -259,7 +272,7 @@ def check_example(d, tmp):
             for m in ("volume", "area"):
                 if m in r["q"]:
                     totals[(kind, m)] = totals.get((kind, m), 0.0) + r["q"][m]
-        kinds_here = [k for k in ("wall", "slab", "column", "beam", "space", "ramp") if kinds.get(k)]
+        kinds_here = [k for k in ("wall", "slab", "column", "beam", "space", "ramp", "footing") if kinds.get(k)]
         got = kernel(f, kinds_here)
         for key, v in sorted(got.items()):
             ref = totals.get(key, 0.0)

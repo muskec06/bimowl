@@ -28,6 +28,8 @@ type column C110 section 1100x1100 material concrete
 type column C105 section 1050x1050 material concrete
 type column C85 section 850x850 material concrete
 type column C60 section 600x600 material concrete
+type footing RAFT thickness 2000 material concrete
+rule footing pressure max 500       # kN/m2, dense gravel: an example, the soil report says it
 type beam   B50 section 500x700 material concrete
 rule column stress max 24           # C60 concrete: 0.4 x 60, a rule of thumb
 load * live 3.0 dead 1.5            # kN/m2, example values
@@ -82,7 +84,6 @@ template typical
   space office within F/2 .. H/3 as open-se
   space office within A/4 .. H/6 as open-n
   space meeting within meeting
-
 template ground                     # lobby, double-height entrance, bigger columns
   column C110 at */*
   slab S30 within A/1 .. H/6
@@ -91,14 +92,13 @@ template ground                     # lobby, double-height entrance, bigger colu
   wall CW along A, H from 1 to 6
   door D120 on 1 between D and E as entrance
   space lobby within A/1 .. H/6 as lobby
-
 template basement                   # parking, retaining walls, no facade
   column C110 at */*
   slab S30 within A/1 .. H/6
+  footing RAFT within A/1 .. H/6 margin 1500 as raft
   wall W30 along 1, 6 from A to H
   wall W30 along A, H from 1 to 6
   space parking within A/1 .. H/6 as parking
-
 template roof
   slab S30 within A/1 .. H/6
   wall W20 along 1, 6 from A to H height 1100

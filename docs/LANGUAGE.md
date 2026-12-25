@@ -36,6 +36,7 @@ type window F24 size 2400x1500 sill 900 frame 70 panes 3x2 material wood   # pan
 type window RB height 1100 every 1500 sill 900      # ribbon: as wide as its stretch of wall
 type door   L90 size 1000x2150 opens slide           # two leaves that slide apart; `turn` (default) swings
 type lift   P13 size 1600x1400 door L90 persons 13 speed 1.6   # car: along the doors x deep; [height 2200]; speed in m/s
+type footing P18 size 1800x1800 thickness 500   # a pad; a strip has `width 900`, a raft neither; [material] [density]
 type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
 site latitude 41.01 longitude 28.98 zone 3 north 15   # hours ahead of UTC; true north, degrees clockwise from +y
 site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [look grass]
@@ -440,6 +441,8 @@ and kind and must not contain `/`.
 | `wall W20 from A/1 arc 2000 to D/1 as front`, `loop A/1 arc 2000 D/1 D/3 A/3` | needs `as` |
 | `wall W20 circle C/2 radius 6000` | quarters `C-2.1` … `C-2.4` |
 | `slab S25 within A/1 .. H/6` | `A-1.H-6` |
+| `footing P18 under column *`, `footing S9 under wall W30, core` (names or types) | as what is over it |
+| `footing R12 within A/1 .. H/6 [margin 1500] as raft` (or `outline`, `circle`) | as a slab |
 | `slab S25 outline A/1 C/1 C/3 A/3 as odd`, `outline A/1 arc 2000 C/1 C/3 A/3 as bow` | needs `as` |
 | `slab S25 circle B/2 radius 9000` (also `space`, `void`) | `B-2` |
 | `slab S20 within A/1 .. D/3 fall 33 north south [eaves 500]` (roof) | as for slabs |
@@ -641,7 +644,7 @@ than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
-a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing).
+a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some.
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
 beam goes to the nearest column or bearing wall below, to about 125 mm; unfactored, in kN. Own
@@ -666,7 +669,11 @@ or for some types (then also for other materials):
 | `rule beam bending max 2.4` (transfer beams) | 0..2.4 N/mm2 | 0.167 of 25 N/mm2 concrete at 0.9 of the depth, by 1.4 for the loads |
 | `rule slab span/thickness max 30 min 12` | 12..30 | EN 1992-1-1 table 7.4N (max) |
 | `rule column push max 0.35` (leaning columns) | 0..0.35 | lean by height, about 19 degrees; bimowl's own guess |
+| `rule footing pressure max 200 [for P18]` | none: W0550 needs it | the soil report |
 | `rule column stress max 10 min 1` | 1..10 N/mm2 | 0.4 of 25 N/mm2 concrete, load of `--loads` (max) |
+
+Footings (W0550): the load of `--loads` on them and their own weight over their area, evenly, in
+kN/m2; the slab on the ground, moments, water and settlement are not in it.
 
 The lower limits are bimowl's own guess. Spans are clear: between supports for a beam (an overhang
 counts twice), for a slab the way across at the point farthest from its supports; whole depths,

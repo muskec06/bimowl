@@ -799,3 +799,61 @@ fn a_skylight_and_a_parapet_lie_on_the_floor() {
     assert!(!has(&lid("800")), "{:?}", lid("800"));
     assert!(has(&lid("3500")), "{:?}", lid("3500"));
 }
+
+/// Four columns under a roof of 6 x 6 m: a quarter each of 36 m2 x (0.2 m x 25 + 2 + 1), and the
+/// column; on 1.0 m2 of pad.
+#[test]
+fn a_pad_presses_the_soil_with_what_it_carries() {
+    let src = |more: &str| {
+        format!(
+            "building \"P\"\ngrid x A..B every 6000\ngrid y 1..2 every 6000\nlevel L00 at 0 use low\n\
+             level RF at 3000 use top\ntype column C40 section 400x400 material concrete\n\
+             type slab S20 thickness 200 material concrete\n\
+             type footing P10 size 1000x1000 thickness 500 material concrete\n\
+             load * live 1.0 dead 2.0\n{more}\ntemplate top\n  slab S20 within A/1 .. B/2\n"
+        )
+    };
+    let all = |more: &str| {
+        let l = MemLoader([("m.bimowl".to_string(), src(more))].into());
+        let loaded = load_sources("m.bimowl", &l);
+        let p = loaded.project.expect("resolves");
+        let g = bimowl_geom::build(&p);
+        let found = warnings(&p, &g, &loaded.origins);
+        let found: Vec<String> = found
+            .iter()
+            .filter(|d| d.code.starts_with("W055"))
+            .map(|d| {
+                format!(
+                    "{} {} | {}",
+                    d.code,
+                    d.message,
+                    d.hint.as_deref().unwrap_or("")
+                )
+            })
+            .collect();
+        let down = take_down(&p, &g);
+        (pressed(&p, &g, &down), found)
+    };
+    let low = "template low\n  column C40 at */*\n  footing P10 under column *";
+    let (pads, quiet) = all(low);
+    let t = 9.81e-3;
+    let above = 9.0 * (0.2 * 2500.0 * t + 3.0) + 0.16 * 3.0 * 2500.0 * t;
+    let own = 0.5 * 2500.0 * t;
+    assert_eq!(pads.len(), 4);
+    for x in &pads {
+        // the roof goes over the head of the column
+        assert!(
+            (x.pressure() / (above + own) - 1.0).abs() < 0.01,
+            "{x:?} {above} {own}"
+        );
+    }
+    assert_eq!(quiet, Vec::<String>::new());
+    let (_, hard) = all(&format!("rule footing pressure max 50\n{low}"));
+    assert_eq!(hard.len(), 1, "{hard:?}");
+    // 82.9 kN over 50 less 12.3 kN/m2 for the pad itself: 2.2 m2
+    assert!(hard[0].contains("kN/m2, max 50"), "{hard:?}");
+    assert!(hard[0].contains("try size 1500x1500"), "{hard:?}");
+    let (_, bare) = all("template low\n  column C40 at */*\n  footing P10 under column A-1");
+    assert_eq!(bare.len(), 1, "{bare:?}");
+    assert!(bare[0].starts_with("W0551"), "{bare:?}");
+}

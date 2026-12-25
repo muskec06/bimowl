@@ -60,6 +60,7 @@ fn kind_of(class: &str) -> Option<Kind> {
         "IFCSTAIR" => Kind::Stair,
         "IFCRAMP" => Kind::Ramp,
         "IFCRAILING" => Kind::Railing,
+        "IFCFOOTING" => Kind::Footing,
         "IFCTRANSPORTELEMENT" => Kind::Lift,
         "IFCDUCTSEGMENT" => Kind::Duct,
         "IFCPIPESEGMENT" => Kind::Pipe,
@@ -517,6 +518,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         };
         let kind = match kind {
             Kind::Space if parking(e).is_some() => Kind::Parking,
+            Kind::Slab if e.arg(4).as_str() == Some("RAFT") => Kind::Footing,
             k => k,
         };
         if kind == Kind::Opening && rels.filled.contains(&e.id) {
@@ -620,6 +622,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                 && e.arg(4)
                     .as_str()
                     .is_some_and(|t| t.eq_ignore_ascii_case("balcony")),
+            strip: e.arg(8).as_enum() == Some("STRIP_FOOTING"),
             aisle: parking(e),
             glazing: ty.and_then(|t| glazing(&f, t)),
             run: segment.map(|s| s.0),

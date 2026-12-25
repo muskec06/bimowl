@@ -267,6 +267,15 @@ pub struct LiftType {
     pub speed: f64,
 }
 
+/// A pad has a size, a strip a width, a raft neither.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FootingType {
+    pub size: Option<(Mm, Mm)>,
+    pub width: Option<Mm>,
+    pub thickness: Mm,
+    pub material: String,
+}
+
 /// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
 pub const PIECES: [(&str, [Mm; 3]); 24] = [
     ("sofa", [2200.0, 950.0, 800.0]),
@@ -491,6 +500,7 @@ pub struct Types {
     pub window: BTreeMap<String, WindowType>,
     pub railing: BTreeMap<String, RailingType>,
     pub lift: BTreeMap<String, LiftType>,
+    pub footing: BTreeMap<String, FootingType>,
     /// Ducts, pipes and trays.
     pub run: BTreeMap<(Kind, String), RunType>,
     /// Declared ones; see [`Types::piece`].

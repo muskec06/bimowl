@@ -1,0 +1,13 @@
+err-footings.bimowl:14:3 error E0110 P18 has no `width`, a footing under a wall needs one
+  hint: e.g. type footing S10 width 1000 thickness 400
+err-footings.bimowl:15:3 error E0110 S9 has no `size`, a footing under a column needs one
+  hint: e.g. type footing P25 size 2500x2500 thickness 600
+err-footings.bimowl:16:3 error E0111 no column here to put a footing under
+  hint: name columns, walls or their types on this level, or `*`
+err-footings.bimowl:17:3 error E0104 unknown footing type "P20"
+  hint: footing types: P18, S9
+err-footings.bimowl:18:3 error E0110 P18 has a size of its own and no outline
+  hint: a raft has only a thickness: type footing R12 thickness 1200
+err-footings.bimowl:19:3 error E0110 a footing is `under` something or has `margin`, not both
+  hint: write a line for each
+6 errors

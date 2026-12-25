@@ -243,6 +243,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         Kind::Lift => &[
             "width", "area", "door", "landing", "count", "interval", "peak",
         ],
+        Kind::Footing => &["pressure"],
         _ => &["stress", "push"],
     }
 }

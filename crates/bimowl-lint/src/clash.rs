@@ -282,7 +282,13 @@ pub fn clashes(p: &Project, g: &Geometry) -> Vec<Clash> {
     let solid = |k: Kind| {
         matches!(
             k,
-            Kind::Wall | Kind::Slab | Kind::Column | Kind::Beam | Kind::Stair | Kind::Ramp
+            Kind::Wall
+                | Kind::Slab
+                | Kind::Column
+                | Kind::Beam
+                | Kind::Stair
+                | Kind::Ramp
+                | Kind::Footing
         ) || k.is_run()
     };
     let mut cells: HashMap<(i64, i64), Vec<usize>> = HashMap::new();

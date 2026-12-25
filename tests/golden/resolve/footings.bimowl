@@ -1,0 +1,24 @@
+building "Footings"
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use low
+level RF at 3000 use top
+type column C40 section 400x400 material concrete
+type column C50 section 500x500 material concrete
+type wall W25 thickness 250 material concrete
+type slab S20 thickness 200 material concrete
+type footing P18 size 1800x1800 thickness 500 material concrete
+type footing P24 size 2400x2000 thickness 600 material concrete
+type footing S9 width 900 thickness 400 material concrete
+type footing R8 thickness 800 material concrete
+template low
+  footing P18 under column C40
+  footing P24 under column C50 as big
+  footing S9 under wall *
+  footing R8 within B/1 .. C/2 margin 500 as raft
+  slab S20 within A/1 .. C/2
+  column C40 at A/1..2
+  column C50 at B/1 rotate 45
+  wall W25 loop B/1 C/1 C/2 B/2 as box
+template top
+  slab S20 within A/1 .. C/2

@@ -117,6 +117,7 @@ impl Measure {
             Kind::Railing => &[Length, Height],
             Kind::Parking => &[Count, Area],
             Kind::Piece | Kind::Lift => &[Count],
+            Kind::Footing => &[Count, Length, Area, Volume],
             Kind::Duct | Kind::Pipe => &[Length, Surface],
             Kind::Tray => &[Length],
             Kind::Ramp => &[Count, Length, Area, Volume],
@@ -507,6 +508,19 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 q
             }
             ElementData::Piece(_) | ElementData::Lift(_) => vec![(Count, 1.0)],
+            ElementData::Footing(x) => {
+                let area: f64 = it.solids.iter().map(|s| s.profile.area()).sum();
+                let mut q = vec![
+                    (Count, 1.0),
+                    (Area, area * M2),
+                    (Volume, vol(&it.solids) * M3),
+                ];
+                let strip = t.footing.get(&x.footing_type).and_then(|t| t.width);
+                if let Some(w) = strip.filter(|w| *w > 0.0) {
+                    q.push((Length, area / w * M));
+                }
+                q
+            }
             ElementData::Parking(_) => {
                 vec![(Count, it.solids.len() as f64), (Area, plan(it).0 * M2)]
             }

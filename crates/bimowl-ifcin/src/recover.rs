@@ -6,10 +6,10 @@
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Anchor, Arc, Back, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame,
-    GridRef, Hang, Infill, Kind, Layer, Level, Lift, LiftType, Look, Mm, Opening, OpeningHost,
-    Parking, Point2, Project, Railing, RailingType, Ramp, Run, RunType, Section, Slab, SlabType,
-    Space, Stair, Track, Wall, WallPath, WallType, Window, WindowType,
+    Anchor, Arc, Back, Base, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData,
+    Footing, FootingType, Frame, GridRef, Hang, Infill, Kind, Layer, Level, Lift, LiftType, Look,
+    Mm, Opening, OpeningHost, Parking, Point2, Project, Railing, RailingType, Ramp, Run, RunType,
+    Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath, WallType, Window, WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -31,6 +31,8 @@ pub(crate) struct Said {
     pub host: Option<usize>,
     /// A slab whose object type is `BALCONY`.
     pub balcony: bool,
+    /// A footing along a wall.
+    pub strip: bool,
     /// Side and width of the aisle of a parking row.
     pub aisle: Option<(Look, Mm)>,
     /// Share of glass in a window or door, if its type tells.
@@ -849,6 +851,35 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         |a, b| close(a.height, b.height),
                     ),
                     path: path_of(bent.as_ref(), (start, end)),
+                })
+            }
+            // by its outline, whatever it is under; a strip keeps its width for its length
+            Kind::Footing => {
+                let thickness = z1 - z0;
+                let all: Vec<Point2> = it.solids.iter().flat_map(|s| points(&s.profile)).collect();
+                let strip = s.strip;
+                let (b, wide) = wall_band(&it.solids, None);
+                let sized = (it.kind, &*s.ty, format!("{thickness:.0}"));
+                let ty = FootingType {
+                    size: None,
+                    width: strip.then_some(wide),
+                    thickness,
+                    material,
+                };
+                let same = |a: &FootingType, b: &FootingType| {
+                    close(a.thickness, b.thickness) && a.width.is_some() == b.width.is_some()
+                };
+                let (start, end) = b.ends();
+                ElementData::Footing(Footing {
+                    footing_type: file_type(&mut t.footing, sized, ty, same),
+                    base: match strip {
+                        true => Base::Strip(path_of(bows.get(&i).map(|x| &x.0), (start, end))),
+                        false => Base::Raft(match all.is_empty() {
+                            true => Vec::new(),
+                            false => outline(&it.solids),
+                        }),
+                    },
+                    under: None,
                 })
             }
             // the reader leaves furniture out

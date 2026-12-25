@@ -1350,7 +1350,8 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             | Kind::Stair
             | Kind::Door
             | Kind::Railing
-            | Kind::Lift),
+            | Kind::Lift
+            | Kind::Footing),
         ) => k,
         _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
     };
@@ -1368,6 +1369,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         }
         Kind::Door => "rule door width min 900 [for D90], rule door height min 2100",
         Kind::Railing => "rule railing height min 1100 [for R11]",
+        Kind::Footing => "rule footing pressure max 250 [for P25] (kN/m2 on the soil)",
         Kind::Piece => "rule piece front min 900 [for kitchen]",
         Kind::Lift => {
             "rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half | for one] [from 4 storeys]; also count, landing, interval (s), peak (%)"
@@ -1831,6 +1833,14 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("speed", false),
             ("look", false),
         ],
+        Kind::Footing => &[
+            ("size", true),
+            ("width", false),
+            ("thickness", false),
+            ("material", false),
+            ("density", false),
+            ("look", false),
+        ],
         Kind::Duct | Kind::Pipe | Kind::Tray => &[
             ("section", true),
             ("diameter", false),
@@ -2000,6 +2010,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         Kind::Wall | Kind::Slab => &["thickness", "layers"],
         Kind::Column | Kind::Duct | Kind::Pipe | Kind::Tray => &["section", "diameter"],
         Kind::Beam => &["section"],
+        Kind::Footing => &["thickness"],
         Kind::Railing => &["height"],
         Kind::Window => &["size", "height"],
         _ => &["size"],
@@ -2017,6 +2028,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         .hint(match kind {
             Kind::Wall => "e.g. thickness 200, or layers render 20, masonry 200, plaster 15",
             Kind::Slab => "e.g. thickness 200, or layers screed 50, concrete 200, plaster 10",
+            Kind::Footing => "e.g. size 2500x2500 thickness 600 (a pad), width 1000 thickness 400 (a strip), thickness 1200 (a raft)",
             Kind::Column | Kind::Beam => "e.g. section 600x600",
             Kind::Railing => "e.g. height 1100 infill bars material steel",
             k if k.is_run() => "e.g. section 500x300 medium air, or diameter 110 medium drain",
@@ -2067,6 +2079,10 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             };
             return Err(err(p.span, "E0018", msg).hint(hint));
         }
+    }
+    if kind == Kind::Footing && has("size") && has("width") {
+        let msg = "a footing has `size` (a pad) or `width` (a strip), not both";
+        return Err(err(span, "E0018", msg));
     }
     if has("section") && has("diameter") {
         return Err(err(
@@ -2177,6 +2193,11 @@ fn elem_rules(
         // `furnish` writes them
         Piece => (true, &["as"], &[]),
         Lift => (true, &[], &[]),
+        Footing => (
+            true,
+            &["under", "within", "outline", "circle", "margin", "as"],
+            &[&["under", "within", "outline", "circle"]],
+        ),
         Parking => (
             false,
             &["along", "from", "to", "offset", "aisle", "size", "as"],
@@ -2512,6 +2533,9 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Tray => "e.g. tray T30 along B from 1 to 3 offset 1500 above ceiling",
         ElemKind::Piece => FURNISH,
         ElemKind::Lift => "e.g. shaft lift within lift levels B1..L12 cars 2 P13 doors south",
+        ElemKind::Footing => {
+            "e.g. footing P25 under column *, or footing R12 within A/1 .. F/4 as raft"
+        }
         ElemKind::Parking => "e.g. parking along 1 from A to F aisle north 6000 size 2500x5000",
         ElemKind::Ramp => "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
         ElemKind::Stair => {
@@ -2605,6 +2629,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             }
             Clause::Fall(percent, to)
         }
+        "margin" => Clause::Margin(between(c, "margin", 0.0, 10_000.0)?),
         "eaves" => Clause::Eaves(c.number("how far the roof goes on past its outline")?),
         "under" if matches!(kind, ElemKind::Duct | ElemKind::Pipe | ElemKind::Tray) => {
             let hang = match c.eat_word("beams") {
@@ -2619,6 +2644,17 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             Clause::Hang(Hang::AboveCeiling)
         }
         "gap" => Clause::Gap(between(c, "gap", 0.0, 5000.0)?),
+        "under" if kind == ElemKind::Footing => {
+            let what = match c.eat_word("column") {
+                true => ElemKind::Column,
+                false if c.eat_word("wall") => ElemKind::Wall,
+                false => {
+                    let e = c.expected("`column` or `wall`");
+                    return Err(e.hint(example(kind)));
+                }
+            };
+            Clause::Carries(what, selector(c)?)
+        }
         "under" => {
             c.word("roof")?;
             Clause::UnderRoof

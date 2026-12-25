@@ -17,9 +17,9 @@ use crate::model::Back;
 use crate::model::Level;
 use crate::model::project;
 use crate::model::{
-    Anchor, Arc, ArcEdge, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Hang, Kind,
-    Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch, Point2, Project, Railing,
-    Ramp, Run, Shaft, Slab, Space, Stair, Wall, WallPath, Window,
+    Anchor, Arc, ArcEdge, AxisDir, Base, Beam, Column, Door, Element, ElementData, Footing,
+    GridRef, Hang, Kind, Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch, Point2,
+    Project, Railing, Ramp, Run, Shaft, Slab, Space, Stair, Wall, WallPath, Window,
 };
 use std::collections::HashSet;
 
@@ -32,12 +32,12 @@ pub(super) struct Draft {
     pub(super) loc: Loc,
     pub(super) type_name: Option<String>,
     /// Grid intersections the element is placed on, for `remove … at` / `replace … at`.
-    refs: Vec<GridRef>,
+    pub(super) refs: Vec<GridRef>,
     pub(super) body: Body,
     pub(super) removed: bool,
     /// Name of the balcony this slab or railing is a part of.
     pub(super) balcony: Option<String>,
-    arcs: Vec<ArcEdge>,
+    pub(super) arcs: Vec<ArcEdge>,
 }
 
 /// Points of an outline, which of its edges are arcs, and the name `within` gives.
@@ -57,6 +57,8 @@ pub(super) enum Body {
         boundary: Vec<Anchor>,
         slab: Option<Name>,
     },
+    /// A footing under each of the columns or walls of its level that the line names.
+    Under(ElemKind, Selector),
     /// A run through rooms.
     Route(Route),
 }
@@ -102,6 +104,7 @@ pub(super) fn kind_of(ek: ElemKind) -> Kind {
         ElemKind::Tray => Kind::Tray,
         ElemKind::Piece => Kind::Piece,
         ElemKind::Lift => Kind::Lift,
+        ElemKind::Footing => Kind::Footing,
     }
 }
 
@@ -819,6 +822,7 @@ impl B<'_, '_> {
             Kind::Window => t.window.contains_key(name),
             Kind::Railing => t.railing.contains_key(name),
             Kind::Lift => t.lift.contains_key(name),
+            Kind::Footing => t.footing.contains_key(name),
             Kind::Piece => t.piece(name).is_some(),
             k if k.is_run() => t.run.contains_key(&(k, name.to_string())),
             _ => true,
@@ -839,6 +843,7 @@ impl B<'_, '_> {
             Kind::Window => t.window.keys().collect(),
             Kind::Railing => t.railing.keys().collect(),
             Kind::Lift => t.lift.keys().collect(),
+            Kind::Footing => t.footing.keys().collect(),
             k if k.is_run() => {
                 let own = t.run.keys().filter(|x| x.0 == k);
                 own.map(|x| &x.1).collect()
@@ -850,6 +855,7 @@ impl B<'_, '_> {
                 Kind::Wall | Kind::Slab => "thickness 200",
                 Kind::Column | Kind::Beam => "section 600x600",
                 Kind::Railing => "height 1100",
+                Kind::Footing => "size 2500x2500 thickness 600",
                 Kind::Lift => "size 1100x2100 door D90 persons 13 speed 1.6",
                 k if k.is_run() => "section 500x300 medium air",
                 _ => "size 900x2100",
@@ -1502,14 +1508,31 @@ impl B<'_, '_> {
                     self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
                 }
             }
-            ElemKind::Slab | ElemKind::Space | ElemKind::Void => {
-                let (boundary, arcs, derived) = match self.boundary(file, loc, e) {
+            ElemKind::Footing if has("under") => {
+                let outline = ["within", "outline", "circle", "margin"]
+                    .into_iter()
+                    .find(|k| has(k));
+                if let Some(k) = outline {
+                    let msg = format!("a footing is `under` something or has `{k}`, not both");
+                    return combo(self, &msg, "write a line for each");
+                }
+                for c in &e.clauses {
+                    if let Clause::Carries(what, sel) = c {
+                        // the names come with what is above
+                        let name = as_name.map_or(String::new(), |n| n.text.clone());
+                        let body = Body::Under(*what, sel.clone());
+                        self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
+                    }
+                }
+            }
+            ElemKind::Slab | ElemKind::Space | ElemKind::Void | ElemKind::Footing => {
+                let (mut boundary, arcs, derived) = match self.boundary(file, loc, e) {
                     Some(b) => b,
                     None => return,
                 };
                 let name = match (as_name, derived, e.kind) {
                     (Some(n), _, _) => n.text.clone(),
-                    (None, Some(d), ElemKind::Slab | ElemKind::Space) => d,
+                    (None, Some(d), ElemKind::Slab | ElemKind::Space | ElemKind::Footing) => d,
                     // a void has no name of its own unless a region gives it one
                     (None, Some(d), _) if self.regions.contains_key(&d) => d,
                     _ => match self.need_as(loc, None, kw) {
@@ -1519,6 +1542,17 @@ impl B<'_, '_> {
                 };
                 let mut refs: Vec<GridRef> = boundary.iter().map(|a| a.grid.clone()).collect();
                 refs.dedup();
+                let margin = e.clauses.iter().find_map(|c| match c {
+                    Clause::Margin(v) => Some(*v),
+                    _ => None,
+                });
+                if let Some(m) = margin {
+                    if !has("within") {
+                        let msg = "`margin` goes with `within`";
+                        return combo(self, msg, "e.g. footing R12 within A/1 .. F/4 margin 1000");
+                    }
+                    boundary = self.widened(&boundary, m);
+                }
                 let fall = e.clauses.iter().find_map(|c| match c {
                     Clause::Fall(percent, to) => Some((*percent, to.clone())),
                     _ => None,
@@ -1555,6 +1589,11 @@ impl B<'_, '_> {
                         balcony: false,
                         pitch,
                     })),
+                    ElemKind::Footing => Body::Ready(ElementData::Footing(Footing {
+                        footing_type: String::new(),
+                        base: Base::Raft(boundary),
+                        under: None,
+                    })),
                     ElemKind::Space => Body::Ready(ElementData::Space(Space {
                         usage: head.clone().unwrap_or_default(),
                         boundary,
@@ -1568,7 +1607,8 @@ impl B<'_, '_> {
                         }),
                     },
                 };
-                let tn = if e.kind == ElemKind::Slab { head } else { None };
+                let typed = matches!(e.kind, ElemKind::Slab | ElemKind::Footing);
+                let tn = if typed { head } else { None };
                 self.push(li, e.kind, name, loc, tn, refs, body);
                 if let Some(d) = self.drafts.last_mut() {
                     d.arcs = arcs;
@@ -1898,6 +1938,26 @@ impl B<'_, '_> {
             }
         }
         None
+    }
+
+    /// A rectangle with its corners moved out by `m` along both of its sides.
+    fn widened(&self, b: &[Anchor], m: Mm) -> Vec<Anchor> {
+        let grid = Project {
+            grid: self.cx.grid.clone(),
+            ..Project::default()
+        };
+        let q: Vec<Point2> = b.iter().filter_map(|a| self.cx.grid.resolve(a)).collect();
+        let n = q.len();
+        let unit = |a: Point2, b: Point2| {
+            let l = (b.x - a.x).hypotenuse(b.y - a.y).max(EPS);
+            Point2::new((b.x - a.x) / l * m, (b.y - a.y) / l * m)
+        };
+        let moved = |i: usize| {
+            let (u, v) = (unit(q[(i + n - 1) % n], q[i]), unit(q[(i + 1) % n], q[i]));
+            let at = Point2::new(q[i].x + u.x + v.x, q[i].y + u.y + v.y);
+            super::routes::anchor(&grid, at)
+        };
+        (0..n).filter_map(moved).collect()
     }
 
     /// Whether an outline turns one way only.
@@ -2356,6 +2416,7 @@ impl B<'_, '_> {
         let mut drafts = std::mem::take(&mut self.drafts);
         drafts.retain(|d| !d.removed);
         drafts.sort_by_key(|d| d.level);
+        let drafts = self.footings(drafts);
         let placed = self.places(&grid, &drafts, shafts);
         let mut out = Vec::new();
         let mut ids = HashSet::new();
@@ -2395,6 +2456,7 @@ impl B<'_, '_> {
                     &level_name,
                 ),
                 Body::Route(_) => self.route(&grid, &drafts, &placed, i),
+                Body::Under(..) => None,
                 Body::Void { boundary, slab } => {
                     self.void_host(&grid, &drafts, d, boundary, slab.as_ref(), &level_name)
                 }
@@ -2816,6 +2878,7 @@ fn set_type(data: &mut ElementData, t: &str) {
         ElementData::Run(r) => &mut r.run_type,
         ElementData::Piece(x) => &mut x.piece_type,
         ElementData::Lift(x) => &mut x.lift_type,
+        ElementData::Footing(x) => &mut x.footing_type,
         ElementData::Opening(_)
         | ElementData::Space(_)
         | ElementData::Stair(_)
@@ -2993,6 +3056,25 @@ pub(super) fn dump(p: &Project) -> String {
                 };
                 let gap = x.gap.map_or(String::new(), |g| format!(" gap {g}"));
                 format!("{} in {} {place}{gap}", x.piece_type, x.room)
+            }
+            ElementData::Footing(x) => {
+                let under = x.under.as_ref();
+                let under = under.map_or(String::new(), |(k, n)| format!(" under {k} {n}"));
+                let place = match &x.base {
+                    Base::Pad { at, rotation } if *rotation != 0.0 => {
+                        format!("{} rotate {rotation}", pt(g.resolve(at)))
+                    }
+                    Base::Pad { at, .. } => pt(g.resolve(at)),
+                    Base::Strip(path) => p.wall_track(path).map_or(String::new(), |t| {
+                        let end = t.at(t.length(), 0.0).0;
+                        format!("{}-{}", pt(Some(t.at(0.0, 0.0).0)), pt(Some(end)))
+                    }),
+                    Base::Raft(all) => {
+                        let all: Vec<String> = all.iter().map(|a| pt(g.resolve(a))).collect();
+                        all.join(" ")
+                    }
+                };
+                format!("{} {place}{under}", x.footing_type)
             }
             ElementData::Lift(x) => {
                 let at = |i: usize| pt(x.car.get(i).and_then(|a| g.resolve(a)));

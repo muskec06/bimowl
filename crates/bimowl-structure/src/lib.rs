@@ -762,6 +762,8 @@ mod analytical;
 mod loads;
 pub use analytical::{Analytical, CASES, Load, Member, Node, On3, Surface, analytical};
 mod presize;
+mod soil;
+pub use soil::{Pressed, bare, pressed};
 mod transfer;
 pub use loads::{Foot, Given, TakeDown, Weight, take_down, take_down_on};
 pub use presize::{Checked, DEFAULTS, check, material, shown, type_name, worst};

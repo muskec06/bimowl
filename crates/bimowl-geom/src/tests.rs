@@ -773,3 +773,28 @@ fn walls_that_lean_meet_at_their_corners() {
     let low = heads.iter().map(|q| q.x).fold(f64::MAX, f64::min);
     assert!((low + 600.0 + cut / 2.0).abs() < 1e-6, "{low}");
 }
+
+/// Strips meet at the corner as walls do and stop at pads, all under the slab.
+#[test]
+fn strips_stop_at_pads_and_lie_under_the_slab() {
+    let p = project(
+        "building \"F\"\ngrid x A..B every 6000\ngrid y 1..2 every 6000\nlevel L00 at 0 use low\n\
+         level RF at 3000\ntype column C40 section 400x400 material concrete\n\
+         type wall W20 thickness 200 material concrete\ntype slab S20 thickness 200 material concrete\n\
+         type footing P20 size 2000x2000 thickness 500 material concrete\n\
+         type footing S8 width 800 thickness 400 material concrete\ntemplate low\n  \
+         slab S20 within A/1 .. B/2\n  column C40 at B/1\n  wall W20 from A/2 to A/1 to B/1 as ell\n  \
+         footing P20 under column *\n  footing S8 under wall *\n",
+    );
+    let g = build(&p);
+    let of = |n: &str| {
+        let it = g.items.iter().find(|i| i.id == id(n)).expect("is there");
+        (it.net_volume() / 1e9, it.solids[0].z1)
+    };
+    close(of("L00/footing/B-1").0, 2.0);
+    close(of("L00/footing/B-1").1, -200.0);
+    // 6 m up and 5 m along to the pad; the corner is one square of 0.8 m, half of it past the axes
+    let both = of("L00/footing/ell.1").0 + of("L00/footing/ell.2").0;
+    close(both, (6.0 + 5.0) * 0.8 * 0.4);
+    close(of("L00/footing/ell.1").1, -200.0);
+}

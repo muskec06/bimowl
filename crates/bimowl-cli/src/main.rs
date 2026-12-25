@@ -38,7 +38,7 @@ Commands:
                      level and volume per kind. The commands that only read
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
-  draw <file|dir> (--level L01 [--services] | --section S1 | --elevation north [-o file]
+  draw <file|dir> (--level L01 [--services | --foundations] | --section S1 | --elevation north [-o file]
                   | --all [-o dir]) [--dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
@@ -242,9 +242,11 @@ fn main() -> ExitCode {
                 args.iter().any(|a| a == "--all"),
             ) {
                 (Some(l), None, None, false) => {
-                    Some(match args.iter().any(|a| a == "--services") {
-                        true => View::Services(l.to_string()),
-                        false => View::Plan(l.to_string()),
+                    let asks = |w: &str| args.iter().any(|a| a == w);
+                    Some(match (asks("--services"), asks("--foundations")) {
+                        (true, _) => View::Services(l.to_string()),
+                        (_, true) => View::Foundations(l.to_string()),
+                        _ => View::Plan(l.to_string()),
                     })
                 }
                 (None, Some(s), None, false) => Some(View::Section(s.to_string())),
@@ -285,7 +287,7 @@ fn main() -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L> [--services], --section <S>, --elevation <north|south|east|west> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations], --section <S>, --elevation <north|south|east|west> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -2195,7 +2197,12 @@ fn structure(path: &str, json: bool) -> ExitCode {
                     c.measure,
                     c.value,
                     c.min,
-                    c.max
+                    // no `rule footing pressure` in the model
+                    if c.max.is_finite() {
+                        c.max.to_string()
+                    } else {
+                        "null".into()
+                    }
                 )
             })
             .collect();
@@ -2250,7 +2257,7 @@ fn structure(path: &str, json: bool) -> ExitCode {
         }
         for ((kind, name, measure), c) in &worst {
             println!(
-                "  {:<14} {:>5}: {} {}, rule {}..{}",
+                "  {:<14} {:>5}: {} {}{}",
                 format!("{kind} {name}"),
                 checked
                     .iter()
@@ -2258,8 +2265,11 @@ fn structure(path: &str, json: bool) -> ExitCode {
                     .count(),
                 measure,
                 bimowl_structure::shown(c),
-                c.min,
-                c.max
+                match (*kind, c.max.is_finite()) {
+                    (Kind::Footing, true) => format!(" kN/m2, rule {}..{}", c.min, c.max),
+                    (_, true) => format!(", rule {}..{}", c.min, c.max),
+                    _ => " kN/m2; say what the soil takes: rule footing pressure max 200".into(),
+                }
             );
         }
         for d in &gaps {
@@ -3158,6 +3168,7 @@ fn import(path: &str, stats: bool) -> ExitCode {
 enum View {
     Plan(String),
     Services(String),
+    Foundations(String),
     Section(String),
     Elevation(String),
     /// Every level plan, every declared section and the four elevations.
@@ -3296,7 +3307,11 @@ fn draw(
         return ExitCode::from(1);
     };
     let all = matches!(view, View::All);
-    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services
+    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations
+    let founded = |p: &bimowl_core::model::Project| -> Vec<String> {
+        let all = p.levels.iter().map(|l| l.name.clone());
+        all.filter(|l| bimowl_draw::has_footings(p, l)).collect()
+    };
     let served = |p: &bimowl_core::model::Project| -> Vec<String> {
         let all = p.levels.iter().map(|l| l.name.clone());
         all.filter(|l| bimowl_draw::has_runs(p, l)).collect()
@@ -3304,6 +3319,7 @@ fn draw(
     let jobs: Vec<(String, u8)> = match view {
         View::Plan(l) => vec![(l, 0)],
         View::Services(l) => vec![(l, 3)],
+        View::Foundations(l) => vec![(l, 4)],
         View::Section(s) => vec![(s, 1)],
         View::Elevation(e) => vec![(e, 2)],
         View::All => p
@@ -3311,6 +3327,7 @@ fn draw(
             .iter()
             .map(|l| (l.name.clone(), 0))
             .chain(served(&p).into_iter().map(|l| (l, 3)))
+            .chain(founded(&p).into_iter().map(|l| (l, 4)))
             .chain(p.sections.iter().map(|s| (s.name.clone(), 1)))
             .chain(Look::ALL.iter().map(|l| (l.name().to_string(), 2)))
             .collect(),
@@ -3323,6 +3340,7 @@ fn draw(
             1 => bimowl_draw::section::section(&p, &g, name),
             2 => Look::parse(name).and_then(|l| bimowl_draw::section::elevation(&p, &g, l)),
             3 => bimowl_draw::services(&p, &g, name),
+            4 => bimowl_draw::foundations(&p, &g, name),
             _ => bimowl_draw::plan(&p, &g, name, bimowl_draw::CUT),
         };
         let Some(d) = drawing else {
@@ -3332,6 +3350,14 @@ fn draw(
                     s => format!("levels with some: {s}"),
                 };
                 println!("bimowl draw: no ducts, pipes or trays on \"{name}\"\n  hint: {hint}");
+                return ExitCode::from(1);
+            }
+            if matches!(kind, 4) && p.level(name).is_some() {
+                let hint = match founded(&p).join(", ") {
+                    s if s.is_empty() => "add some: bimowl forms foundations".to_string(),
+                    s => format!("levels with some: {s}"),
+                };
+                println!("bimowl draw: no footings under \"{name}\"\n  hint: {hint}");
                 return ExitCode::from(1);
             }
             let (what, known): (&str, Vec<&str>) = match kind {
@@ -3352,6 +3378,7 @@ fn draw(
         };
         let name = match kind {
             3 => &format!("{name}-services"),
+            4 => &format!("{name}-foundations"),
             _ => name,
         };
         let file = match (out, all) {

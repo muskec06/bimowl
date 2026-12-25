@@ -84,7 +84,7 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | [podium-tower](examples/podium-tower) | 16 | 1,499 | 195 (1) | 560 beams, 357 columns, 254 walls |
 | [round-tower](examples/round-tower) | 21 | 894 | 125 (1) | 280 columns, 220 walls, 162 doors |
 | [school](examples/school) | 4 | 653 | 181 (1) | 174 beams, 118 windows, 105 columns |
-| [tower-30](examples/tower-30) | 32 | 5,947 | 149 (1) | 2,460 beams, 1,488 columns, 1,073 walls |
+| [tower-30](examples/tower-30) | 32 | 5,948 | 149 (1) | 2,460 beams, 1,488 columns, 1,073 walls |
 <!-- numbers:end -->
 
 ## How well agents do
@@ -96,7 +96,7 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 <!-- evals:start -->
 - claude haiku (subagent): 13/24 runs pass, median 20 tool calls, median 96,841 tokens per task.
 - claude sonnet (subagent): 16/24 runs pass, median 19 tool calls, median 77,537 tokens per task.
-- reference (hand-written): 14/14 runs pass, median 5.5 tool calls, median 3,797 tokens per task.
+- reference (hand-written): 14/14 runs pass, median 5.5 tool calls, median 3,796 tokens per task.
 <!-- evals:end -->
 
 Small samples, one to three runs of a task: they show where it breaks, not a rate to rely on.
@@ -128,6 +128,7 @@ bimowl render examples/house --shot living           # a room, dressed for the p
 bimowl render examples/house --path tour --draft --estimate       # how long its film would take
 bimowl assets fetch                              # CC0 textures and skies for render, into ~/.cache/bimowl
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
+bimowl draw examples/tower-30 --level B01 --foundations  # pads, strips and rafts with their sizes
 bimowl draw examples/office --level L00 --services  # ducts, pipes and trays over the plan in grey
 bimowl furnish examples/house             # a first furniture layout for every room; --write puts it in
 bimowl qto tests/fixtures/catalogue --by product  # real products: maker, code, price, your own glTF file
@@ -149,7 +150,7 @@ bimowl ways examples/tower-30              # how far one walks from the farthest
 bimowl structure examples/residential-6 --loads   # rough unfactored load per column, for pre-sizing
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities
-bimowl where examples/tower-30 main.bimowl:58   # what one source line makes
+bimowl where examples/tower-30 main.bimowl:60   # what one source line makes
 bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
 bimowl facade examples/tower-30   # outer walls by side: area, share of glass, cladding
 bimowl compare examples/tower-30  # the model and its `option` blocks side by side

@@ -315,7 +315,9 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
         };
         let slab = e.kind() == Kind::Slab;
         // a floor or a wall on the lowest level rests on the ground, not on a column
-        if e.kind() == Kind::Space || grounded(if slab { b.z1 } else { b.z0 }) {
+        if matches!(e.kind(), Kind::Space | Kind::Footing)
+            || grounded(if slab { b.z1 } else { b.z0 })
+        {
             continue;
         }
         // a roof that falls stands on what the load path says
@@ -492,12 +494,13 @@ fn reaches(a: &Body, b: &Body) -> bool {
 }
 
 /// What an element weighs, in kN.
-fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<String>) -> f64 {
+pub(crate) fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<String>) -> f64 {
     let name = match &p.elements[i].data {
         ElementData::Wall(x) => &x.wall_type,
         ElementData::Slab(x) => &x.slab_type,
         ElementData::Column(x) => &x.column_type,
         ElementData::Beam(x) => &x.beam_type,
+        ElementData::Footing(x) => &x.footing_type,
         ElementData::Space(_)
         | ElementData::Opening(_)
         | ElementData::Parking(_)

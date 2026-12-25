@@ -11,7 +11,7 @@
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Arc, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
+    Arc, Base, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
 };
 use bimowl_core::resolve::count;
 use bimowl_geom::poly::covers;
@@ -36,7 +36,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 27] = [
+pub const LAYERS: [&str; 29] = [
     "A-BGND",
     "S-GRID",
     "S-SLAB-EDGE",
@@ -49,6 +49,8 @@ pub const LAYERS: [&str; 27] = [
     "S-COLS-HATCH",
     "S-SLAB",
     "S-SLAB-HATCH",
+    "S-FNDN",
+    "S-FNDN-HATCH",
     "A-DOOR",
     "A-GLAZ",
     "A-STAIR",
@@ -687,6 +689,119 @@ fn half_beside(p: &Project, g: &Geometry, level: &str, cut: Mm, d: &mut Drawing)
 pub fn has_runs(p: &Project, level: &str) -> bool {
     let mut on = p.elements.iter().filter(|e| e.level == level);
     on.any(|e| e.kind().is_run())
+}
+
+/// Whether [`foundations`] of a level shows anything.
+pub fn has_footings(p: &Project, level: &str) -> bool {
+    let mut on = p.elements.iter().filter(|e| e.level == level);
+    on.any(|e| e.kind() == Kind::Footing)
+}
+
+/// The pads, strips and rafts under `level` (layer `S-FNDN`) with their type, below the columns
+/// and walls on them in grey, and a list of the types. `None` if there is none.
+pub fn foundations(p: &Project, g: &Geometry, level: &str) -> Option<Drawing> {
+    let mut d = drawn(p, g, level, CUT, false).filter(|_| has_footings(p, level))?;
+    d.title = format!("{} foundations {level}", p.name);
+    d.prims.retain(|x| {
+        let kept = ["S-GRID", "A-DIMS", "S-COLS", "A-WALL", "A-WALL-PRJ"];
+        kept.contains(&x.layer) || x.layer == "A-ANNO" && x.id.is_none()
+    });
+    for x in &mut d.prims {
+        if ["S-COLS", "A-WALL", "A-WALL-PRJ"].contains(&x.layer) {
+            x.layer = "A-BGND";
+        }
+    }
+    let base = p.level(level)?.elevation;
+    let axes = |all: &[bimowl_core::model::Axis]| {
+        let at = |k: Option<&bimowl_core::model::Axis>| k.map_or(0.0, |a| a.position);
+        (at(all.first()) + at(all.last())) / 2.0
+    };
+    let middle = Point2::new(axes(&p.grid.x), axes(&p.grid.y));
+    // type, how many, and the height of its top over project zero
+    let mut list: BTreeMap<(String, i64), usize> = BTreeMap::new();
+    let n = svg::scale(&d);
+    let text = svg::text_size(TEXT, n) * n;
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        let ElementData::Footing(x) = &e.data else {
+            continue;
+        };
+        if e.level != level {
+            continue;
+        }
+        let id = it.id.to_string();
+        let ty = &x.footing_type;
+        let top = it.solids.first().map_or(base, |s| s.z1);
+        *list.entry((ty.clone(), top.round() as i64)).or_default() += 1;
+        let rings = it.solids.iter().filter_map(|s| outline(&s.profile));
+        for r in rings.clone() {
+            d.push("S-FNDN", Some(&id), Shape::Polygon(r.to_vec()));
+        }
+        // beside a strip, in the corner of a pad or raft
+        let at = match &x.base {
+            Base::Strip(path) => p.wall_track(path).map(|t| {
+                let wide = p.types.footing.get(ty).and_then(|t| t.width);
+                let beside = |side: f64| t.at(t.length() / 2.0, side).0;
+                let off = wide.unwrap_or(0.0) / 2.0 + text;
+                // on the side of the building, clear of the dimensions
+                let far = |q: &Point2| (q.x - middle.x).hypotenuse(q.y - middle.y);
+                let (a, b) = (beside(off), beside(-off));
+                if far(&a) <= far(&b) { a } else { b }
+            }),
+            Base::Pad { .. } | Base::Raft(_) => rings.clone().next().map(|r| {
+                let mid = r.iter().fold(Point2::default(), |a, q| add(a, *q, 1.0));
+                let k = r.len() as f64;
+                let mid = Point2::new(mid.x / k, mid.y / k);
+                let low = |a: &&Point2, b: &&Point2| (a.x + a.y).total_cmp(&(b.x + b.y));
+                let corner = r.iter().min_by(low).copied().unwrap_or(mid);
+                let wide = ty.chars().count() as f64 * text * 0.35 + text * 0.4;
+                let toward = |a: Mm, b: Mm, by: Mm| a + (b - a).signum() * by.min((b - a).abs());
+                // off the walls at the edge of a raft
+                let off = match &x.base {
+                    Base::Raft(_) => 5.0 * text,
+                    _ => 0.0,
+                };
+                Point2::new(
+                    toward(corner.x, mid.x, wide + off),
+                    toward(corner.y, mid.y, text * 0.9 + off),
+                )
+            }),
+        };
+        if let Some(at) = at {
+            d.push("S-FNDN", Some(&id), Shape::Text(at, TEXT, ty.clone()));
+        }
+    }
+    // under everything else, dimensions too
+    let ends = d.prims.iter().filter_map(|x| match &x.shape {
+        Shape::Line(a, b) => Some((a.x.min(b.x), a.y.min(b.y))),
+        Shape::Text(a, ..) => Some((f64::MAX, a.y)),
+        // its own text is as high as one of ours
+        Shape::Dim(a, b, off, _) => {
+            let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1.0);
+            let down = (b.x - a.x) / l * off;
+            Some((f64::MAX, a.y.min(b.y) + down.min(0.0)))
+        }
+        _ => None,
+    });
+    let (x, y) = ends.fold((f64::MAX, f64::MAX), |a, b| (a.0.min(b.0), a.1.min(b.1)));
+    for (k, ((ty, top), count)) in list.iter().enumerate() {
+        let size = p
+            .types
+            .footing
+            .get(ty)
+            .map_or(String::new(), |t| match (t.size, t.width) {
+                (Some((w, d)), _) => format!("{w}x{d}x{}", t.thickness),
+                (_, Some(w)) => format!("{w} wide, {} thick", t.thickness),
+                _ => format!("{} thick", t.thickness),
+            });
+        let line = format!(
+            "{ty}: {size}, top {:+.3}, {count} pcs",
+            *top as f64 / 1000.0
+        );
+        let b = labels::text_box(Point2::default(), TEXT, &line, n);
+        let at = Point2::new(x + (b.2 - b.0) / 2.0, y - (k as f64 + 1.0) * 1.6 * text);
+        d.push("S-FNDN", None, Shape::Text(at, TEXT, line));
+    }
+    Some(d)
 }
 
 /// The ducts, pipes and trays of `level` over its plan in grey (layer `A-BGND`), each with its

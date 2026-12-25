@@ -464,12 +464,14 @@ pub enum ElemKind {
     Piece,
     /// Made by a `shaft … cars` line, never written in a block.
     Lift,
+    /// Pads, strips or a raft.
+    Footing,
     /// A slab and railings outside the facade.
     Balcony,
 }
 
 impl ElemKind {
-    pub const ALL: [ElemKind; 18] = [
+    pub const ALL: [ElemKind; 19] = [
         ElemKind::Column,
         ElemKind::Wall,
         ElemKind::Slab,
@@ -488,6 +490,7 @@ impl ElemKind {
         ElemKind::Pipe,
         ElemKind::Tray,
         ElemKind::Piece,
+        ElemKind::Footing,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -510,6 +513,7 @@ impl ElemKind {
             ElemKind::Tray => "tray",
             ElemKind::Piece => "piece",
             ElemKind::Lift => "lift",
+            ElemKind::Footing => "footing",
             ElemKind::Balcony => "balcony",
         }
     }
@@ -572,6 +576,10 @@ pub enum Clause {
     Eaves(f64),
     /// `under roof`: up to the roof slab over it (walls)
     UnderRoof,
+    /// `under column *`, `under wall W30, core`: names of elements or of their types (footings)
+    Carries(ElemKind, Selector),
+    /// `margin 1500`: past its rectangle on every side (rafts)
+    Margin(f64),
     /// `depth 1500`: how far a balcony reaches out
     Depth(f64),
     /// `railing R11` (balconies)
@@ -625,13 +633,14 @@ impl Clause {
             Clause::Lean(..) | Clause::LeanOut(..) => "lean",
             Clause::Fall(..) => "fall",
             Clause::Eaves(_) => "eaves",
-            Clause::UnderRoof => "under",
+            Clause::UnderRoof | Clause::Carries(..) => "under",
             Clause::Hang(Hang::AboveCeiling) => "above",
             Clause::Hang(_) => "under",
             Clause::Gap(_) => "gap",
             Clause::FromShaft(_) => "from",
             Clause::Through(_) => "through",
             Clause::ToRooms(_) => "to",
+            Clause::Margin(_) => "margin",
             Clause::Depth(_) => "depth",
             Clause::Railing(_) => "railing",
             Clause::Count(_) => "count",
@@ -782,7 +791,9 @@ impl Display for Clause {
                 to.iter().try_for_each(|l| write!(f, " {}", l.name()))
             }
             Clause::Eaves(v) => write!(f, "eaves {v}"),
+            Clause::Margin(v) => write!(f, "margin {v}"),
             Clause::UnderRoof => f.write_str("under roof"),
+            Clause::Carries(k, sel) => write!(f, "under {} {sel}", k.as_str()),
             Clause::LeanOut(v) if *v < 0.0 => write!(f, "lean {} in", 0.0 - v),
             Clause::LeanOut(v) => write!(f, "lean {v} out"),
             Clause::Lean(ways) => {

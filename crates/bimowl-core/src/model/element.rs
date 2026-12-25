@@ -28,10 +28,12 @@ pub enum Kind {
     Piece,
     /// The car of a lift, at the foot of its shaft.
     Lift,
+    /// What spreads a load on the soil: a pad, a strip or a raft.
+    Footing,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 17] = [
+    pub const ALL: [Kind; 18] = [
         Kind::Wall,
         Kind::Slab,
         Kind::Column,
@@ -49,6 +51,7 @@ impl Kind {
         Kind::Tray,
         Kind::Piece,
         Kind::Lift,
+        Kind::Footing,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -70,6 +73,7 @@ impl Kind {
             Kind::Tray => "tray",
             Kind::Piece => "piece",
             Kind::Lift => "lift",
+            Kind::Footing => "footing",
         }
     }
 
@@ -381,6 +385,27 @@ pub struct Lift {
     pub passes: Vec<String>,
 }
 
+/// Where a footing lies.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Base {
+    /// Under a column, turned as that is, in degrees.
+    Pad { at: Anchor, rotation: f64 },
+    /// Along the line of a wall.
+    Strip(WallPath),
+    /// A plate of its own outline.
+    Raft(Vec<Anchor>),
+}
+
+/// A foundation. It belongs to the level of what stands on it; its top is that level, or the
+/// underside of the slab there.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Footing {
+    pub footing_type: String,
+    pub base: Base,
+    /// The column or wall of its level that it is under.
+    pub under: Option<(Kind, String)>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ElementData {
     Wall(Wall),
@@ -398,6 +423,7 @@ pub enum ElementData {
     Run(Run),
     Piece(Piece),
     Lift(Lift),
+    Footing(Footing),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -428,6 +454,7 @@ impl Element {
             ElementData::Run(r) => r.kind,
             ElementData::Piece(_) => Kind::Piece,
             ElementData::Lift(_) => Kind::Lift,
+            ElementData::Footing(_) => Kind::Footing,
         }
     }
 
@@ -449,6 +476,7 @@ impl Element {
             ElementData::Run(r) => Some(&r.run_type),
             ElementData::Piece(x) => Some(&x.piece_type),
             ElementData::Lift(x) => Some(&x.lift_type),
+            ElementData::Footing(x) => Some(&x.footing_type),
             ElementData::Opening(_)
             | ElementData::Space(_)
             | ElementData::Stair(_)

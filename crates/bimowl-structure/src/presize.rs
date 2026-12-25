@@ -5,13 +5,16 @@
 //!
 //! - W0518 member slimmer than its rule allows
 //! - W0519 every member of a type thicker than its rule needs
+//! - W0550 a footing that presses the soil harder than the `rule` of the model allows
+//! - W0551 a column or bearing wall on the ground without a footing, in a model that has some
 
 use crate::loads::{TILE, away_from, pieces};
+use crate::soil::{bare, pressed};
 use crate::transfer::{Beams, moments};
 use crate::{Body, Earth, On, Path, STEP, TakeDown, body};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Section, density};
 use bimowl_geom::Geometry;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -94,6 +97,7 @@ fn type_of(p: &Project, i: usize) -> &str {
         ElementData::Slab(s) => &s.slab_type,
         ElementData::Column(c) => &c.column_type,
         ElementData::Wall(w) => &w.wall_type,
+        ElementData::Footing(x) => &x.footing_type,
         _ => "",
     }
 }
@@ -110,6 +114,7 @@ pub fn material<'a>(p: &'a Project, kind: Kind, name: &str) -> &'a str {
         Kind::Slab => p.types.slab.get(name).map(|t| &t.material),
         Kind::Column => p.types.column.get(name).map(|t| &t.material),
         Kind::Beam => p.types.beam.get(name).map(|t| &t.material),
+        Kind::Footing => p.types.footing.get(name).map(|t| &t.material),
         _ => None,
     }
     .map_or("", |m| m.as_str())
@@ -385,7 +390,70 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             }
         }
     }
+    // no rule of thumb knows the soil: only the model does
+    let all = pressed(p, g, down);
+    for x in &all {
+        let name = type_of(p, x.footing);
+        let rule = |own: bool| {
+            let mut of = p.rules.iter().filter(|r| r.kind == Kind::Footing);
+            of.find(|r| match own {
+                true => r.types.iter().any(|t| t == name),
+                false => r.types.is_empty(),
+            })
+        };
+        let r = rule(true).or_else(|| rule(false));
+        out.push(Checked {
+            element: x.footing,
+            measure: "pressure",
+            value: x.pressure(),
+            from: x.load,
+            max: r.and_then(|r| r.max).unwrap_or(f64::INFINITY),
+            min: r.and_then(|r| r.min).unwrap_or(0.0),
+        });
+    }
+    out.extend(bare(p, down, &all).into_iter().map(|element| Checked {
+        element,
+        measure: BARE,
+        value: 0.0,
+        from: 0.0,
+        max: f64::INFINITY,
+        min: 0.0,
+    }));
     out
+}
+
+/// The measure of a column or wall that lacks a footing: there is nothing to compare.
+const BARE: &str = "footing";
+
+/// A footing that presses with `max` for the load of `c`, as wide as long as it is now.
+fn wider(p: &Project, c: &Checked, max: f64) -> Option<String> {
+    let ElementData::Footing(x) = &p.elements[c.element].data else {
+        return None;
+    };
+    let t = p.types.footing.get(&x.footing_type)?;
+    // its own weight grows with its area
+    let area = c.from / c.value.max(1e-9);
+    let own = density(&t.material).unwrap_or(0.0) * 9.81e-3 * t.thickness / 1000.0;
+    let own = match p
+        .types
+        .density
+        .get(&(Kind::Footing, x.footing_type.clone()))
+    {
+        Some(d) => d * 9.81e-3 * t.thickness / 1000.0,
+        None => own,
+    };
+    let (room, now) = (max - own, c.value - own);
+    let more = (area > 0.0 && room > 0.0).then_some(now / room)?;
+    let up = |v: Mm| ((v / 100.0 - 1e-6).ceil() * 100.0).max(100.0);
+    let said = match (t.size, t.width) {
+        (Some((w, d)), _) => format!("size {}x{}", up(w * more.sqrt()), up(d * more.sqrt())),
+        (_, Some(w)) => format!("width {}", up(w * more)),
+        _ => format!(
+            "a raft of {:.0} times this area, or piles",
+            (more * 10.0).ceil() / 10.0
+        ),
+    };
+    Some(said)
 }
 
 /// Width and depth.
@@ -446,6 +514,7 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
 pub fn shown(c: &Checked) -> String {
     match c.measure {
         "push" => format!("{:.2}", c.value),
+        "pressure" => format!("{:.0}", c.value),
         _ => format!("{:.1}", c.value),
     }
 }
@@ -456,7 +525,7 @@ pub fn worst<'a>(
     all: &'a [Checked],
 ) -> BTreeMap<(Kind, &'a str, &'static str), &'a Checked> {
     let mut out: BTreeMap<(Kind, &str, &'static str), &Checked> = BTreeMap::new();
-    for c in all {
+    for c in all.iter().filter(|c| c.measure != BARE) {
         let (kind, name) = type_name(p, c.element);
         let e = out.entry((kind, name, c.measure)).or_insert(c);
         if c.value > e.value {
@@ -507,6 +576,19 @@ pub(crate) fn findings(
         let (f, l, col) = origins.get(c.element).cloned().unwrap_or_default();
         out.push(Diagnostic::warning(f, l, col, code, msg).with_hint(hint));
     };
+    let (mut hard, mut open) = (Vec::new(), Vec::new());
+    for c in all {
+        match c.measure {
+            "pressure" if c.value > c.max * 1.0001 => hard.push(c),
+            BARE => open.push(c),
+            _ => {}
+        }
+    }
+    let members = all
+        .iter()
+        .filter(|c| c.measure != "pressure" && c.measure != BARE);
+    let members: Vec<Checked> = members.cloned().collect();
+    let all = &members[..];
     // the worst first: lines of several members keep the first message
     let mut slim: Vec<&Checked> = all.iter().filter(|c| c.value > c.max * 1.0001).collect();
     slim.sort_by(|a, b| (b.value / b.max).total_cmp(&(a.value / a.max)));
@@ -522,6 +604,32 @@ pub(crate) fn findings(
         if c.value < c.min * 0.9999 {
             warn(c, "W0519", "thick, as all of its type", c.min, false);
         }
+    }
+    let at = |i: usize| origins.get(i).cloned().unwrap_or_default();
+    hard.sort_by(|a, b| (b.value / b.max).total_cmp(&(a.value / a.max)));
+    for c in hard {
+        let msg = format!(
+            "pre-sizing: {} {} presses the soil with {:.0} kN/m2, max {} ({:.0} kN from above)",
+            p.elements[c.element].id(),
+            type_of(p, c.element),
+            c.value,
+            c.max,
+            c.from
+        );
+        let next = wider(p, c, c.max);
+        let next = next.unwrap_or("a larger one of less thickness, or piles".into());
+        let hint = format!("try {next}; the soil report and an engineer have the last word");
+        let (f, l, col) = at(c.element);
+        out.push(Diagnostic::warning(f, l, col, "W0550", msg).with_hint(hint));
+    }
+    for c in open {
+        let msg = format!(
+            "{} stands on the ground without a footing",
+            p.elements[c.element].id()
+        );
+        let hint = "footing … under column * and under wall … on its level, or a raft within …";
+        let (f, l, col) = at(c.element);
+        out.push(Diagnostic::warning(f, l, col, "W0551", msg).with_hint(hint));
     }
     out
 }

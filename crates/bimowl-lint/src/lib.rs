@@ -928,7 +928,9 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 };
                 !slab && floors.iter().any(near)
             };
-            if pts.iter().any(|q| beyond(q) && !on_floor(q)) {
+            // a raft goes on past the building
+            let base = it.kind == Kind::Footing;
+            if !base && pts.iter().any(|q| beyond(q) && !on_floor(q)) {
                 warn(
                     i,
                     "W0507",

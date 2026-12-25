@@ -1,0 +1,23 @@
+building "Footings"
+grid x A=0 B=6000 C=12000
+grid y 1=0 2=6000
+level L00 0
+level RF 3000
+L00/footing/A-1 P18 (0,0) under column A-1
+L00/footing/A-2 P18 (0,6000) under column A-2
+L00/footing/big P24 (6000,0) rotate 45 under column B-1
+L00/footing/box.1 S9 (6000,0)-(12000,0) under wall box.1
+L00/footing/box.2 S9 (12000,0)-(12000,6000) under wall box.2
+L00/footing/box.3 S9 (12000,6000)-(6000,6000) under wall box.3
+L00/footing/box.4 S9 (6000,6000)-(6000,0) under wall box.4
+L00/footing/raft R8 (5500,-500) (12500,-500) (12500,6500) (5500,6500)
+L00/slab/A-1.C-2 S20 [(0,0) (12000,0) (12000,6000) (0,6000)]
+L00/column/A-1 C40 at (0,0)
+L00/column/A-2 C40 at (0,6000)
+L00/column/B-1 C50 at (6000,0)
+L00/wall/box.1 W25 (6000,0)-(12000,0)
+L00/wall/box.2 W25 (12000,0)-(12000,6000)
+L00/wall/box.3 W25 (12000,6000)-(6000,6000)
+L00/wall/box.4 W25 (6000,6000)-(6000,0)
+RF/slab/A-1.C-2 S20 [(0,0) (12000,0) (12000,6000) (0,6000)]
+ok: 2 levels, 4 walls, 2 slabs, 3 columns, 8 footings
