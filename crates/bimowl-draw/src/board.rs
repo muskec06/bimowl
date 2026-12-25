@@ -60,33 +60,42 @@ pub fn floor(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -> O
     })
 }
 
-/// The sales plan of a home, its name and its numbered rooms under it.
+/// The sales plans of a home, one for each of its levels, with its name and its numbered rooms.
 pub fn home(
     p: &Project,
     g: &Geometry,
     (home, size): (&Home, &Size),
     pal: &Palette,
     by: By,
-) -> Option<Shown> {
-    let (s, seen, rooms) = home_alone(p, g, (home, size), pal, by)?;
-    let [x, y, w, h] = seen.place.map(f64::from);
-    // the doors and the arrow of the entrance stand out of the walls
-    let round = 9.0;
-    let (l, t) = ((x - round).max(0.0), (y - round).max(0.0));
-    let place = [l, t, x + w + round - l, y + h + round - t];
-    let kind = crate::sales::kind(p, home);
-    let head = [crate::sales::name(p, home), kind, square(p, size.net * 1e6)];
-    let head: Vec<String> = head.into_iter().filter(|t| !t.is_empty()).collect();
-    Some(Shown {
-        picture: false,
-        kind: "image/svg+xml",
-        bytes: cut_out(&s, place).into_bytes(),
-        size: (place[2], place[3]),
-        scale: Some(seen.scale),
-        caption: head.join(" · "),
-        below: rooms.join("  "),
-        ground: false,
-    })
+) -> Vec<Shown> {
+    let one = |(k, level): (usize, &String)| {
+        let (s, seen, rooms) = home_alone(p, g, (home, size), level, pal, by)?;
+        let [x, y, w, h] = seen.place.map(f64::from);
+        // the doors and the arrow of the entrance stand out of the walls
+        let round = 9.0;
+        let (l, t) = ((x - round).max(0.0), (y - round).max(0.0));
+        let place = [l, t, x + w + round - l, y + h + round - t];
+        let kind = crate::sales::kind(p, home);
+        let head = match k {
+            0 => vec![crate::sales::name(p, home), kind, square(p, size.net * 1e6)],
+            _ => vec![
+                crate::sales::name(p, home),
+                format!("{} {level}", called_in(p, "@level")),
+            ],
+        };
+        let head: Vec<String> = head.into_iter().filter(|t| !t.is_empty()).collect();
+        Some(Shown {
+            picture: false,
+            kind: "image/svg+xml",
+            bytes: cut_out(&s, place).into_bytes(),
+            size: (place[2], place[3]),
+            scale: Some(seen.scale),
+            caption: head.join(" · "),
+            below: rooms.join("  "),
+            ground: false,
+        })
+    };
+    home.levels.iter().enumerate().filter_map(one).collect()
 }
 
 /// A section without grid, dimensions and frame.
@@ -375,6 +384,14 @@ fn paper(w: f64) -> &'static str {
 
 fn image(o: &mut Sheet, x: &Shown, [l, t, w, h]: Place, fill: bool) {
     let how = if fill { "slice" } else { "meet" };
+    // a drawing fills its place only if it says so itself
+    let own = match std::str::from_utf8(&x.bytes) {
+        Ok(s) if fill && s.starts_with("<svg ") => {
+            let cut = "<svg preserveAspectRatio=\"xMidYMid slice\" ";
+            s.replacen("<svg ", cut, 1).into_bytes()
+        }
+        _ => x.bytes.clone(),
+    };
     let _ = writeln!(
         o.s,
         "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"xMidYMid {how}\" href=\"data:{};base64,{}\"><title>{}</title></image>",
@@ -383,7 +400,7 @@ fn image(o: &mut Sheet, x: &Shown, [l, t, w, h]: Place, fill: bool) {
         f(w),
         f(h),
         x.kind,
-        base64(&x.bytes),
+        base64(&own),
         esc(&x.caption)
     );
 }

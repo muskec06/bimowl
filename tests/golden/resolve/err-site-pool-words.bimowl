@@ -1,0 +1,7 @@
+building "Pools"
+grid x A B at 0 6000
+grid y 1 2 at 0 8000
+level L00 at 0
+site ground 6000 south 12000 at -150
+site pool north gap 1000
+site paving west deep 3000

@@ -1,0 +1,9 @@
+building "Pools"
+grid x A B at 0 6000
+grid y 1 2 at 0 8000
+level L00 at 0
+site ground 6000 south 12000 at -150
+site paving south size 6000x4000
+site pool south gap 6000 size 5000x3000
+site pool south gap 2000 size 3000x3000
+site pool east gap 3000 size 4000x3000

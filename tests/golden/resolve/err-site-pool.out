@@ -1,0 +1,7 @@
+err-site-pool.bimowl:4:7 warning W0101 level L00 has no template and no override
+  hint: add `use <template>` to the level
+err-site-pool.bimowl:8:1 error E0031 the pool lies across the edge of the paving
+  hint: the pool with its rim stands whole in the paving or beside it
+err-site-pool.bimowl:9:1 error E0031 the pool reaches beyond the plot
+  hint: a larger `site ground` on this side, or a smaller `gap`, `size` or `at`
+2 errors, 1 warning

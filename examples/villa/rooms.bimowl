@@ -1,0 +1,36 @@
+# What stands in the rooms of the villa, and what they wear.
+style warm-minimal
+
+type piece TABLE-8 shape table size 2200x1000 height 750
+
+override L00
+  furnish villa.living: corner-sofa on west from south 900, rug before corner-sofa gap 100, coffee-table before corner-sofa
+  furnish villa.living: armchair beside coffee-table north
+  furnish villa.living: TABLE-8 on north from east 700 gap 1500 as table, chair x8 around table, pendant over table
+  furnish villa.living: art on north from west 1500, floor-lamp on north from west 300
+  furnish villa.kitchen: corner-kitchen on north from east 0
+  furnish villa.kitchen: table centre look east, chair x4 around table, pendant over table
+  furnish villa.study: desk on west, chair before desk as desk-chair
+  furnish villa.study: shelf on north from west 0 as shelf-1, shelf on north from west 1000 as shelf-2
+  furnish villa.study: sofa on south from west 600, rug before sofa gap 100
+  furnish villa.wc: toilet on north
+  furnish villa.wc: basin on east from north 700
+  furnish villa.laundry: washer on east from south 300 as washer, washer on east from south 1000 as dryer
+  furnish villa.laundry: open-wardrobe on north from east 0 as linen
+
+override L01
+  furnish villa.master: bed on west, nightstand x2 beside bed
+  furnish villa.master: art on west, plant on south from east 300
+  furnish villa.dressing: open-wardrobe on north
+  furnish villa.ensuite: shower on north from west 0
+  furnish villa.ensuite: toilet on north from east 300
+  furnish villa.ensuite: basin on east from south 1000
+  furnish villa.child-1: bed on west, nightstand x2 beside bed
+  furnish villa.child-1: wardrobe on north from west 0
+  furnish villa.child-1: desk on east from south 700, chair before desk as desk-chair
+  furnish villa.child-2: bed on east, nightstand x2 beside bed
+  furnish villa.child-2: wardrobe on north from east 0
+  furnish villa.child-2: desk on west from south 700, chair before desk as desk-chair
+  furnish villa.bath: bath on north from east 0
+  furnish villa.bath: toilet on west from north 500
+  furnish villa.bath: basin on west from south 700

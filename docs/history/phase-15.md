@@ -20,3 +20,10 @@
 - Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --home L02/flat-1 -o flat.svg`
 - Decision: D-158
 - Open: homes of one floor get eight tints in turn; a name on two levels needs `L02/flat-1`
+
+### phase-15/04-pdf — done (783b0d7)
+- What exists: crate bimowl-pdf (`pdf(&[svg], title) -> Pdf{bytes, missing, skipped}`; font.rs, path.rs, style.rs, xml.rs), CLI `Pages` (`draw … --pdf` or `-o x.pdf`, also --colour and --home), scripts/pdf-check.py (pdfium)
+- Next step will use: `Pages`, `bimowl_pdf::pdf` with sheets of `colour::home_svg` and new cover and table sheets
+- Run: `cargo run -q -p bimowl-cli -- draw examples/house --all -o house.pdf`
+- Decision: D-159
+- Open: blurred shadows are plain ones in a PDF; the file is not compressed (30-page tower 0.7 MB); text is searchable, letters like ş by /ActualText

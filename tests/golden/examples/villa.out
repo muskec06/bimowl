@@ -1,0 +1,158 @@
+$ bimowl check
+ok: 3 levels, 23 walls, 4 slabs, 1 beam, 5 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 5 railings, 58 pieces, 7 footings
+$ bimowl stats
+Garden villa: 3 levels, 142 elements, 170 source lines in 2 files, resolved in <t> ms
+  wall              23
+  slab               4
+  beam               1
+  opening            5
+  door              15
+  window             8
+  space             15
+  stair              1
+  railing            5
+  piece             58
+  footing            7
+  site: ground 992 m2, 1 street, 0 neighbours, 6 trees
+  L00               74
+  L01               63
+  RF                 5
+$ bimowl qto
+Garden villa: quantities by type, 142 elements (52 lines)
+wall EW x8: length 100.800 m, gross_side_area 312.480 m2, net_side_area 258.010 m2, volume 78.693 m3, core_volume 49.022 m3
+wall IB x7: length 62.823 m, gross_side_area 194.750 m2, net_side_area 169.760 m2, volume 33.952 m3
+wall IW x4: length 17.190 m, gross_side_area 53.289 m2, net_side_area 46.409 m2, volume 4.641 m3
+wall PAR x4: length 50.400 m, gross_side_area 25.200 m2, net_side_area 25.200 m2, volume 3.780 m3
+slab S20 x4: area 479.984 m2, perimeter 184.905 m, volume 95.997 m3
+beam B30 x1: count 1, length 5.600 m, volume 0.840 m3
+opening - x5: count 5, area 24.054 m2
+door BALC x3: count 3, area 12.420 m2, glass_area 10.144 m2
+door D80 x4: count 4, area 6.880 m2
+door D90 x4: count 4, area 7.740 m2
+door ENT x1: count 1, area 2.530 m2
+door SLIDE x3: count 3, area 25.920 m2, glass_area 22.453 m2
+window W12 x2: count 2, area 3.120 m2, glass_area 2.407 m2
+window W18 x4: count 4, area 9.360 m2, glass_area 7.646 m2
+window W8 x2: count 2, area 1.120 m2, glass_area 0.789 m2
+space bath x2: area 30.425 m2, perimeter 31.900 m, volume 94.317 m3
+space bedroom x3: area 84.000 m2, perimeter 63.600 m, volume 260.400 m3
+space dressing x1: area 11.500 m2, perimeter 14.200 m, volume 35.650 m3
+space entrance x1: area 20.700 m2, perimeter 18.200 m, volume 64.170 m3
+space hall x3: area 33.450 m2, perimeter 43.600 m, volume 103.695 m3
+space kitchen x1: area 28.560 m2, perimeter 21.400 m, volume 88.536 m3
+space laundry x1: area 11.390 m2, perimeter 13.500 m, volume 35.309 m3
+space living x1: area 55.440 m2, perimeter 31.000 m, volume 171.864 m3
+space study x1: area 24.840 m2, perimeter 20.000 m, volume 77.004 m3
+space wc x1: area 5.695 m2, perimeter 10.100 m, volume 17.655 m3
+stair - x1: count 1, length 6.580 m, risers 18
+railing GL x5: length 22.550 m
+piece TABLE-8 x1: count 1
+piece armchair x1: count 1
+piece art x2: count 2
+piece basin x3: count 3
+piece bath x1: count 1
+piece bed x3: count 3
+piece chair x15: count 15
+piece coffee-table x1: count 1
+piece corner-kitchen x1: count 1
+piece corner-sofa x1: count 1
+piece desk x3: count 3
+piece floor-lamp x1: count 1
+piece nightstand x6: count 6
+piece open-wardrobe x2: count 2
+piece pendant x2: count 2
+piece plant x1: count 1
+piece rug x2: count 2
+piece shelf x2: count 2
+piece shower x1: count 1
+piece sofa x1: count 1
+piece table x1: count 1
+piece toilet x3: count 3
+piece wardrobe x2: count 2
+piece washer x2: count 2
+footing ST9 x7: count 7, length 76.600 m, area 68.940 m2, volume 27.576 m3
+$ bimowl cost --prices examples/sample.prices
+Garden villa: cost from sample.prices, 10 items, total TRY 1,320,795.10
+CONC-WALL           3.780 m3  x     4,000.00 =        15,120.00  Reinforced concrete walls
+MAS-WALL          427.771 m2  x       900.00 =       384,993.90  Masonry walls (one face area)
+CONC-FOOT          27.576 m3  x     3,600.00 =        99,273.60  Foundations, reinforced concrete
+CONC-SLAB          95.997 m3  x     3,800.00 =       364,788.60  Reinforced concrete slabs
+CONC-BEAM           0.840 m3  x     4,100.00 =         3,444.00  Reinforced concrete beams
+DOOR               15.000 pcs x     5,000.00 =        75,000.00  Doors, supply and fit
+WINDOW             13.600 m2  x     3,500.00 =        47,600.00  Windows, supply and fit
+STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
+SCREED            306.000 m2  x       700.00 =       214,200.00  Floor screed and finish
+RAILING            22.550 m   x     2,500.00 =        56,375.00  Steel railings
+examples/sample.prices:1:1 warning W0201 no price for 4 walls of type IW
+  hint: map <item> wall type IW measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type TABLE-8
+  hint: map <item> piece type TABLE-8 measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type armchair
+  hint: map <item> piece type armchair measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type art
+  hint: map <item> piece type art measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type basin
+  hint: map <item> piece type basin measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type bath
+  hint: map <item> piece type bath measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type bed
+  hint: map <item> piece type bed measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 15 pieces of type chair
+  hint: map <item> piece type chair measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type coffee-table
+  hint: map <item> piece type coffee-table measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type corner-kitchen
+  hint: map <item> piece type corner-kitchen measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type corner-sofa
+  hint: map <item> piece type corner-sofa measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type desk
+  hint: map <item> piece type desk measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type floor-lamp
+  hint: map <item> piece type floor-lamp measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 6 pieces of type nightstand
+  hint: map <item> piece type nightstand measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type open-wardrobe
+  hint: map <item> piece type open-wardrobe measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type pendant
+  hint: map <item> piece type pendant measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type plant
+  hint: map <item> piece type plant measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type rug
+  hint: map <item> piece type rug measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type shelf
+  hint: map <item> piece type shelf measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type shower
+  hint: map <item> piece type shower measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type sofa
+  hint: map <item> piece type sofa measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type table
+  hint: map <item> piece type table measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type toilet
+  hint: map <item> piece type toilet measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type wardrobe
+  hint: map <item> piece type wardrobe measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type washer
+  hint: map <item> piece type washer measure <...>
+examples/sample.prices:1:1 warning W0201 no price for chalk on walls in 10 elements
+  hint: map <item> layer on walls material chalk measure area
+examples/sample.prices:1:1 warning W0201 no price for chalk-lacquer on skirting in 10 elements
+  hint: map <item> layer on skirting material chalk-lacquer measure area
+examples/sample.prices:1:1 warning W0201 no price for oak-boards on floor in 10 elements
+  hint: map <item> layer on floor material oak-boards measure area
+examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 8 elements
+  hint: map <item> layer on wall material plaster measure area
+examples/sample.prices:1:1 warning W0201 no price for sand-tile on floor in 3 elements
+  hint: map <item> layer on floor material sand-tile measure area
+examples/sample.prices:1:1 warning W0201 no price for sand-tile on walls in 3 elements
+  hint: map <item> layer on walls material sand-tile measure area
+examples/sample.prices:1:1 warning W0201 no price for wool on wall in 8 elements
+  hint: map <item> layer on wall material wool measure area
+examples/sample.prices:26:1 warning W0202 map GYP-WALL wall matches no element
+examples/sample.prices:27:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:30:1 warning W0202 map CONC-COL column matches no element
+examples/sample.prices:34:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:36:1 warning W0202 map LIFT lift matches no element
+examples/sample.prices:38:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:39:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:40:1 warning W0202 map TRAY tray matches no element
+40 warnings

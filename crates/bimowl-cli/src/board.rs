@@ -103,8 +103,8 @@ fn one(
     pal: &Palette,
     by: Option<By>,
     pictures: Option<&str>,
-) -> Result<Option<Shown>, String> {
-    Ok(match x {
+) -> Result<Vec<Shown>, String> {
+    let one = match x {
         OnBoard::Figures => None,
         OnBoard::Shot(name) => Some(shot(p, g, name, pictures)?),
         OnBoard::Plan(level) => floor(p, g, level, pal, by.unwrap_or(By::Use)),
@@ -116,7 +116,8 @@ fn one(
                     "{name} is no home\n  hint: bimowl homes lists them"
                 ));
             };
-            home(p, g, (h, size), pal, by.unwrap_or_else(|| usual(p, h)))
+            let by = by.unwrap_or_else(|| usual(p, h));
+            return Ok(home(p, g, (h, size), pal, by));
         }
         OnBoard::Section(name) => bimowl_draw::section::section(p, g, name)
             .and_then(|d| lines(&d, pal, format!("{} {name}", called_in(p, "@section")))),
@@ -133,7 +134,8 @@ fn one(
                 ground: true,
             })
         }
-    })
+    };
+    Ok(one.into_iter().collect())
 }
 
 /// The picture of a shot: the file somebody rendered, else what the camera sees, drawn.

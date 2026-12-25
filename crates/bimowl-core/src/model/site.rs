@@ -4,7 +4,7 @@
 //! is measured from the outer axes or from the edge of the plot, never by coordinates, and none
 //! of it is a building element (no takeoff, no cost).
 
-use super::{Look, Mm, Point2, Project};
+use super::{Grid, Look, Mm, Point2, Project};
 
 /// Place on earth in degrees, and where true north is.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -68,6 +68,21 @@ pub struct Trees {
     pub gap: Mm,
 }
 
+/// A pool or a paved place in the plot.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Patch {
+    pub side: Look,
+    /// From the outer axis of the building.
+    pub gap: Mm,
+    /// Along the side and away from it.
+    pub size: (Mm, Mm),
+    /// From the west or south end of the building's side; `None`: before its middle.
+    pub at: Option<Mm>,
+    pub look: String,
+    /// Width of the rim of a pool; `None`: paving.
+    pub rim: Option<Mm>,
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Site {
     pub place: Option<Place>,
@@ -76,37 +91,71 @@ pub struct Site {
     pub streets: Vec<Street>,
     pub neighbours: Vec<Neighbour>,
     pub trees: Vec<Trees>,
+    pub patches: Vec<Patch>,
 }
 
 impl Project {
     /// South-west and north-east corner of the plot; `None` without ground or grid.
     pub fn plot(&self) -> Option<(Point2, Point2)> {
-        let g = self.site.ground.as_ref()?;
-        let ends = |v: &[f64]| {
-            let v = v.iter().copied();
-            let ends = v.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)));
-            (ends.0 <= ends.1).then_some(ends)
-        };
-        let of = |v: &[super::Axis]| v.iter().map(|a| a.position).collect::<Vec<_>>();
-        let (mut x, mut y) = (of(&self.grid.x), of(&self.grid.y));
-        if x.is_empty() || y.is_empty() {
-            return None;
-        }
-        // parts at an angle by the corners of their axes
-        for t in &self.grid.turned {
-            for u in &t.x {
-                for v in &t.y {
-                    let q = t.place(Point2::new(u.position, v.position));
-                    x.push(q.x);
-                    y.push(q.y);
-                }
-            }
-        }
-        let ((x0, x1), (y0, y1)) = (ends(&x)?, ends(&y)?);
+        self.site.plot(&self.grid)
+    }
+
+    /// South-west and north-east corner of a pool, without its rim, or of paving.
+    pub fn patch(&self, x: &Patch) -> Option<(Point2, Point2)> {
+        x.place(&self.grid)
+    }
+}
+
+impl Site {
+    pub(crate) fn plot(&self, grid: &Grid) -> Option<(Point2, Point2)> {
+        let g = self.ground.as_ref()?;
+        let (a, b) = extent(grid)?;
         let m = |l: Look| g.margins[l as usize];
         Some((
-            Point2::new(x0 - m(Look::West), y0 - m(Look::South)),
-            Point2::new(x1 + m(Look::East), y1 + m(Look::North)),
+            Point2::new(a.x - m(Look::West), a.y - m(Look::South)),
+            Point2::new(b.x + m(Look::East), b.y + m(Look::North)),
         ))
     }
+}
+
+impl Patch {
+    pub(crate) fn place(&self, grid: &Grid) -> Option<(Point2, Point2)> {
+        let (a, b) = extent(grid)?;
+        let (along, deep) = self.size;
+        let start = |lo: Mm, hi: Mm| self.at.map_or((lo + hi - along) / 2.0, |at| lo + at);
+        let (u, v) = (start(a.x, b.x), start(a.y, b.y));
+        let (from, size) = match self.side {
+            Look::South => (Point2::new(u, a.y - self.gap - deep), (along, deep)),
+            Look::North => (Point2::new(u, b.y + self.gap), (along, deep)),
+            Look::West => (Point2::new(a.x - self.gap - deep, v), (deep, along)),
+            Look::East => (Point2::new(b.x + self.gap, v), (deep, along)),
+        };
+        Some((from, Point2::new(from.x + size.0, from.y + size.1)))
+    }
+}
+
+/// South-west and north-east corner of the grid.
+fn extent(grid: &Grid) -> Option<(Point2, Point2)> {
+    let ends = |v: &[f64]| {
+        let v = v.iter().copied();
+        let ends = v.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)));
+        (ends.0 <= ends.1).then_some(ends)
+    };
+    let of = |v: &[super::Axis]| v.iter().map(|a| a.position).collect::<Vec<_>>();
+    let (mut x, mut y) = (of(&grid.x), of(&grid.y));
+    if x.is_empty() || y.is_empty() {
+        return None;
+    }
+    // parts at an angle by the corners of their axes
+    for t in &grid.turned {
+        for u in &t.x {
+            for v in &t.y {
+                let q = t.place(Point2::new(u.position, v.position));
+                x.push(q.x);
+                y.push(q.y);
+            }
+        }
+    }
+    let ((x0, x1), (y0, y1)) = (ends(&x)?, ends(&y)?);
+    Some((Point2::new(x0, y0), Point2::new(x1, y1)))
 }

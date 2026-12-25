@@ -45,6 +45,7 @@ fn example_briefs_parse_clean() {
         "house",
         "office",
         "bend",
+        "villa",
         "podium-tower",
         "residential-6",
         "round-tower",

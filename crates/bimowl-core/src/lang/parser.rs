@@ -9,8 +9,8 @@ use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
     AxisDir, Compass, Curve, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer, Lens, Look,
-    Mood, Neighbour, PIECES, Per, PieceType, Place, RoomFinish, STYLED, Street, SunTime, TEXTURES,
-    Trees, rule_measures, styled,
+    Mood, Neighbour, PIECES, Patch, Per, PieceType, Place, RoomFinish, STYLED, Street, SunTime,
+    TEXTURES, Trees, rule_measures, styled,
 };
 
 /// A parse error before the file name is attached.
@@ -1256,10 +1256,12 @@ fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
 /// site street south width 12000 [look asphalt]
 /// site neighbour west gap 3000 size 15000x20000 height 18000 [at 2000] [look massing]
 /// site trees south [every 8000] [height 7000] [gap 2000]
+/// site pool south gap 5000 size 9000x4000 [at 1000] [rim 500] [look pool]
+/// site paving south [gap 0] size 15000x4000 [at 0] [look paving]
 /// ```
 fn site(c: &mut Cursor) -> R<SiteStmt> {
     const MM: f64 = f64::MAX;
-    let (w, span) = c.ident("latitude, ground, street, neighbour or trees")?;
+    let (w, span) = c.ident("latitude, ground, street, neighbour, trees, pool or paving")?;
     let look = |c: &mut Cursor| Ok(c.name("a look or material name")?.text);
     let unknown = |c: &Cursor, clauses: &str| {
         let e = c.expected("a clause of `site`");
@@ -1337,6 +1339,39 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             }
             Ok(SiteStmt::Trees(t))
         }
+        "pool" | "paving" => {
+            let pool = w == "pool";
+            let mut x = Patch {
+                side: side(c)?,
+                gap: 0.0,
+                size: (0.0, 0.0),
+                at: None,
+                look: if pool { "pool" } else { "paving" }.into(),
+                rim: pool.then_some(500.0),
+            };
+            while c.peek().is_some() {
+                if c.eat_word("gap") {
+                    x.gap = between(c, "gap", 0.0, MM)?;
+                } else if c.eat_word("size") {
+                    x.size = c.size()?;
+                } else if c.eat_word("at") {
+                    x.at = Some(c.number("a distance from the end of the building")?);
+                } else if pool && c.eat_word("rim") {
+                    x.rim = Some(between(c, "rim", 0.0, 5000.0)?);
+                } else if c.eat_word("look") {
+                    x.look = look(c)?;
+                } else {
+                    let rim = if pool { "rim, " } else { "" };
+                    return Err(unknown(c, &format!("gap, size, at, {rim}look")));
+                }
+            }
+            if x.size.0 <= 0.0 || x.size.1 <= 0.0 {
+                let msg = format!("a {w} needs a `size`: along the building by away from it");
+                let hint = "site pool south gap 5000 size 9000x4000, site paving south size 15000x4000";
+                return Err(err(c.eol, "E0031", msg).hint(hint));
+            }
+            Ok(SiteStmt::Patch(x))
+        }
         "neighbour" => {
             let mut n = Neighbour {
                 side: side(c)?,
@@ -1369,7 +1404,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             Ok(SiteStmt::Neighbour(n))
         }
         _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
-            .hint("site latitude …, site ground …, site street …, site neighbour …, site trees …")),
+            .hint("site latitude …, site ground …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
     }
 }
 

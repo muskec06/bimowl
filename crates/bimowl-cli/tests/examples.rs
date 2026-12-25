@@ -51,7 +51,8 @@ fn examples_check_stats_and_qto_match_golden() {
             "residential-6",
             "round-tower",
             "school",
-            "tower-30"
+            "tower-30",
+            "villa"
         ]
     );
     let mut failed = Vec::new();

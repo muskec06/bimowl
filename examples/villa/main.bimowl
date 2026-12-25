@@ -1,0 +1,134 @@
+# A villa for a family of four: living, dining and kitchen in one line along the garden, bedrooms
+# above with one long balcony that shades the glass below. The garden with its pool lies to the south.
+building "Garden villa"
+
+grid x A..D at 0 5400 9900 15000
+grid y 1..3 at 0 5600 10200
+levels L00..L01 from 0 step 3100
+level RF at 6200
+
+site latitude 38.32 longitude 26.30 zone 3
+site ground 7000 south 17000 at -150
+site street north width 7000
+site paving south size 15000x5000                      # the terrace before the glass
+site pool south gap 7000 size 10000x4000
+site trees east every 9000 height 6000 gap 3000
+site trees north every 8000 height 5500 gap 2500
+
+type wall   EW layers plaster 20, wool 80, masonry 190, plaster 15 outside chalk inside plaster
+type wall   IB thickness 200 material masonry inside plaster
+type wall   IW thickness 100 material brick inside plaster
+type wall   PAR thickness 150 material concrete look chalk
+type slab   S20 thickness 200 material concrete
+type beam   B30 section 300x500 material concrete
+type footing ST9 width 900 thickness 400 material concrete
+type door   ENT size 1100x2300 look oak
+type door   D90 size 900x2150 look white
+type door   D80 size 800x2150 look white
+type door   SLIDE size 3600x2400 opens slide infill glass panes 3x1 look anthracite
+type door   BALC size 1800x2300 infill glass panes 2x1 look anthracite
+type window W18 size 1800x1300 sill 1000 panes 2x1 look anthracite
+type window W12 size 1200x1300 sill 1000 panes 2x1 look anthracite
+type window W8  size 800x700 sill 1500 look anthracite
+type railing GL height 1100 material glass infill glass
+look chalk      colour "f3efe7" rough 0.95 texture plaster
+look anthracite colour "383e42" rough 0.5 metal 0.6
+look oak        colour "b08a5b" rough 0.6 texture wood
+look white      colour "f6f4f0" rough 0.5
+
+region day    within A/1 .. C/2
+region cook   within C/1 .. D/2
+region west   within A/2 .. B/3
+region mid    within B/2 .. C/3
+region east   within C/2 .. D/3
+region pass   of east south 1250                       # the way past the stair
+region wet    of east without pass north 3350
+region wc     of wet west 1700
+region dress  of west west 2500
+region laundry of wet without wc
+region ensuite of west without dress
+region steps  of mid east 2300
+region skin   of steps north 160                       # the half of the wall that stands in it
+region flight of steps without skin north 3240 inset 100x0
+home villa joins L00..L01
+
+override L00..L01
+  wall EW along 1 from A to D as south
+  wall EW along D from 1 to 3 as east
+  wall EW along 3 from D to A as north
+  wall EW along A from 3 to 1 as west
+  wall IB along 2 from A to D as spine
+  wall IB along B from 2 to 3 as hall-west
+  wall IB along C from 1 to 3 as cross
+  wall IW from wet.sw to wet.se as pass
+  opening size 1100x2500 on C between 2 and 3 at 100 as pass
+  window W18 on A between 2 and 3 at 1500 as north-west
+
+override L00
+  slab S20 within A/1 .. D/3 as plate
+  space living within day as villa.living
+  space kitchen within cook as villa.kitchen
+  space entrance within mid as villa.entrance
+  space study within west as villa.study
+  space hall within pass as villa.pass
+  wall IW from wc.se to wc.ne as wc
+  space wc within wc as villa.wc
+  space laundry within laundry as villa.laundry
+  door ENT on 3 between B and C at 2600 as entrance
+  door SLIDE on 1 between A and B at 900 as garden-1
+  door SLIDE on 1 between B and C at 450 as garden-2
+  door SLIDE on 1 between C and D at 750 as garden-3
+  opening size 3600x2500 on C between 1 and 2 at 1000 as kitchen
+  opening size 1100x2500 on 2 between B and C at 300 as living
+  door D90 on B between 2 and 3 at 300 as study
+  door D80 between villa.pass and villa.wc
+  door D80 between villa.pass and villa.laundry
+  window W8 on 3 between C and D at 3750 as wc
+  window W12 on 3 between C and D at 1200 as laundry
+  window W18 on D between 1 and 2 at 1900 as kitchen
+  window W18 on A between 1 and 2 at 1900 as living
+  stair width 1000 within flight from south turn right as stair
+  footing ST9 under wall EW, IB
+
+override L01
+  slab S20 within A/1 .. D/3 as plate
+  balcony S20 on 1 between A and D depth 1700 railing GL
+  void within flight as stair
+  railing GL from flight.nw+(-60,0) to flight.sw+(-60,0) as stair-side
+  railing GL from flight.sw+(-60,-60) to flight.s+(0,-60) as stair-end
+  beam B30 along B from 1 to 2 as living
+  wall IB along B from 1 to 2 as rooms
+  space bedroom within A/1 .. B/2 as villa.master
+  space bedroom within B/1 .. C/2 as villa.child-1
+  space bedroom within C/1 .. D/2 as villa.child-2
+  space hall within mid as villa.landing
+  space hall within pass as villa.pass-up
+  space bath within wet as villa.bath
+  wall IW from dress.se to dress.ne as dressing
+  space dressing within dress as villa.dressing
+  space bath within ensuite as villa.ensuite
+  door BALC on 1 between A and B at 1800 as master
+  door BALC on 1 between B and C at 1350 as child-1
+  door BALC on 1 between C and D at 1650 as child-2
+  door D90 between villa.landing and villa.child-1
+  door D90 between villa.pass-up and villa.child-2
+  door D80 between villa.pass-up and villa.bath
+  door D90 between villa.master and villa.dressing
+  door D80 between villa.dressing and villa.ensuite
+  window W8 on 3 between A and B at 1000 as ensuite
+  window W12 on 3 between C and D at 1900 as bath
+
+override RF
+  slab S20 within A/1 .. D/3 as plate
+  wall PAR loop A/1 .. D/3 height 500 as parapet
+
+import "rooms.bimowl"                                  # after the rooms: furniture and looks
+
+rule footing pressure max 200          # kN/m2, an example value: take yours from the soil report
+load * live 2.0 dead 1.5               # kN/m2, example values
+
+shot garden from sw sun 06-21 17:00 size 2400x1000
+shot evening from s mood dusk size 2400x1200
+shot living in L00/space/villa.living look sw mood day
+
+board sales modern A1: shot garden, home villa, view south, figures

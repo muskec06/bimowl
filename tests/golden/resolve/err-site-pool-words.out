@@ -1,0 +1,5 @@
+err-site-pool-words.bimowl:6:25 error E0031 a pool needs a `size`: along the building by away from it
+  hint: site pool south gap 5000 size 9000x4000, site paving south size 15000x4000
+err-site-pool-words.bimowl:7:18 error E0011 expected a clause of `site`, found "deep"
+  hint: paving takes gap, size, at, look
+2 errors

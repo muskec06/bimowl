@@ -203,7 +203,7 @@ board floor: plan L01, section S1, view east, figures
 
 A board is one sheet that shows the project. The line names what stands on it, never where: the first `shot` is the large picture, the rest stands in rows
 below it, as large as the paper allows and at a scale one finds on a ruler. `calm` (default) is paper with wide margins, `modern` a dark band and a picture to
-the edges; `A3` (default) or `A1`. `shot` a shot of the model, `plan` a coloured floor, `home` the plan of one home with its rooms, `section`, `view north|south|east|west`
+the edges; `A3` (default) or `A1`. `shot` a shot of the model, `plan` a coloured floor, `home` the plans of one home, one for each of its levels, with its rooms, `section`, `view north|south|east|west`
 one side straight on in its colours, `figures` storeys, floor and facade area, homes, and how many requirements of `brief.req` are met.
 `bimowl board <model> [<name>] [--pictures <folder>] [-o sales.pdf | sales.svg | folder]` writes them. Rendered pictures are taken from the folder by the name of the
 shot (`street.jpg`, `bend-street.png`); without one the shot is drawn. E0148 something the model does not have.
@@ -589,6 +589,10 @@ Meaning of the clauses:
   side of the street there, `at` from the west or south end of the side (default: its middle).
   `site trees south every 8000 height 7000 gap 2000` (these are the defaults) is a row inside the
   plot, `gap` from its edge; W0514 when it reaches into the building.
+  `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [look pool]` and `site paving south [gap 0] size 15000x5000
+  [at 0] [look paving]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
+  west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).
+  Its depth is not modelled; plans do not show it yet.
   Ground is cut out where a floor passes through it. `preview --site` and GLB show it, `stats`
   gives its area; location and north go to the IFC. More looks: grass, earth, asphalt, paving. Errors:
   E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.

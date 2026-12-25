@@ -220,6 +220,8 @@ pub(crate) struct Ctx<'a> {
     pub site: Site,
     /// First line about the plot.
     site_at: Option<Loc>,
+    /// Where each pool and paving is written.
+    patches_at: Vec<Loc>,
     look_refs: Vec<(Option<Loc>, String)>,
     /// Usages that `finish` names.
     finishes_at: Vec<(Loc, String)>,
@@ -242,6 +244,7 @@ impl<'a> Ctx<'a> {
             site: Site::default(),
             outside: Vec::new(),
             site_at: None,
+            patches_at: Vec::new(),
             look_refs: Vec::new(),
             finishes_at: Vec::new(),
         }
@@ -1027,6 +1030,7 @@ impl<'a> Ctx<'a> {
             SiteStmt::Ground(g) => Some(&g.look),
             SiteStmt::Street(s) => Some(&s.look),
             SiteStmt::Neighbour(n) => Some(&n.look),
+            SiteStmt::Patch(x) => Some(&x.look),
         };
         if let Some(w) = look {
             self.look_refs.push((Some(loc), w.clone()));
@@ -1047,6 +1051,11 @@ impl<'a> Ctx<'a> {
                 self.site.trees.push(t.clone());
                 old.then_some("row of trees on this side")
             }
+            SiteStmt::Patch(x) => {
+                self.site.patches.push(x.clone());
+                self.patches_at.push(loc);
+                None
+            }
             SiteStmt::Neighbour(n) => {
                 self.site.neighbours.push(n.clone());
                 None
@@ -1064,12 +1073,52 @@ impl<'a> Ctx<'a> {
     fn check_site(&mut self) {
         let Some(l) = self.site_at else { return };
         if self.site.ground.is_none() {
-            let msg = "a street, neighbour or tree without `site ground`";
+            let msg = "a street, neighbour, tree, pool or paving without `site ground`";
             let hint = "say how far the plot reaches beyond the outer axes: site ground 8000";
             self.error(l, "E0130", msg, Some(hint.into()));
         } else if self.grid.x.is_empty() || self.grid.y.is_empty() {
             let msg = "the plot is measured from the outer axes, and there is no grid";
             self.error(l, "E0130", msg, None);
+        }
+        self.check_patches();
+    }
+
+    /// Pools and paving lie in the plot, and a pool in one place with what is round it.
+    fn check_patches(&mut self) {
+        let (site, grid) = (&self.site, &self.grid);
+        let Some((a, b)) = site.plot(grid) else {
+            return;
+        };
+        let all: Vec<_> = site.patches.iter().map(|x| (x.place(grid), x)).collect();
+        let mut wrong = Vec::new();
+        for (i, (r, x)) in all.iter().enumerate() {
+            let Some((c, d)) = r else { continue };
+            let rim = x.rim.unwrap_or(0.0);
+            let what = if x.rim.is_some() { "pool" } else { "paving" };
+            let (c, d) = ((c.x - rim, c.y - rim), (d.x + rim, d.y + rim));
+            if c.0 < a.x || c.1 < a.y || d.0 > b.x || d.1 > b.y {
+                let hint =
+                    "a larger `site ground` on this side, or a smaller `gap`, `size` or `at`";
+                wrong.push((i, format!("the {what} reaches beyond the plot"), hint));
+            }
+            for (s, y) in &all {
+                let Some((e, f)) = s.filter(|_| x.rim.is_some() && y.rim.is_none()) else {
+                    continue;
+                };
+                let apart = d.0 <= e.x || f.x <= c.0 || d.1 <= e.y || f.y <= c.1;
+                let within = c.0 >= e.x && c.1 >= e.y && d.0 <= f.x && d.1 <= f.y;
+                if !apart && !within {
+                    let hint = "the pool with its rim stands whole in the paving or beside it";
+                    wrong.push((
+                        i,
+                        "the pool lies across the edge of the paving".into(),
+                        hint,
+                    ));
+                }
+            }
+        }
+        for (i, msg, hint) in wrong {
+            self.error(self.patches_at[i], "E0031", msg, Some(hint.into()));
         }
     }
 

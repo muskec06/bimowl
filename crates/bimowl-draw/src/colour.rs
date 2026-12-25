@@ -795,15 +795,15 @@ pub(crate) fn home_sheets(
     drawn_home(p, g, one, pal, by, logo, Some((series, plans)))
 }
 
-/// The plan of a home for another sheet, with its rooms by number.
+/// One level of a home for another sheet, with its rooms there by number.
 pub(crate) fn home_alone(
     p: &Project,
     g: &Geometry,
     one: (&Home, &Size),
+    level: &str,
     pal: &Palette,
     by: By,
 ) -> Option<(String, Picture, Vec<String>)> {
-    let level = one.0.levels.first()?;
     let cut = sales::cut(p, g, one, level);
     let only = Only {
         cut: &cut,
@@ -813,6 +813,7 @@ pub(crate) fn home_alone(
     };
     let (svg, seen) = sheet(p, g, level, pal, by, false, Some(&only))?;
     let mut rooms: Vec<(usize, String)> = (one.0.rooms.iter())
+        .filter(|i| p.elements[**i].level == level)
         .filter_map(|i| {
             let ElementData::Space(s) = &p.elements[*i].data else {
                 return None;

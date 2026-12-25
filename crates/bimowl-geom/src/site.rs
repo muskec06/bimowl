@@ -4,12 +4,16 @@
 
 use crate::{Geometry, Prism, Profile};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Look, Mm, Point2, Project};
+use bimowl_core::model::{ElementData, Look, Mm, Patch, Point2, Project};
 
 /// Thickness of ground and streets.
 const THICK: Mm = 300.0;
 /// How far a street lies below the ground beside it.
 const KERB: Mm = 100.0;
+/// Paving stands this much out of the grass.
+const PROUD: Mm = 20.0;
+/// From the ground down to the water of a pool.
+const FREE: Mm = 80.0;
 /// A hole in the ground floor is a court from this area on, in mm2.
 const COURT: Mm = 12e6;
 /// How far a street runs on past the plot.
@@ -33,7 +37,15 @@ fn rect(a: Point2, b: Point2) -> Vec<Point2> {
     vec![a, Point2::new(b.x, a.y), b, Point2::new(a.x, b.y)]
 }
 
-/// Where floors pass through the ground: their outlines, together; none if they would reach the
+/// What a pool with its rim, or paving, takes of the ground.
+fn outer(p: &Project, x: &Patch) -> Option<Vec<Point2>> {
+    let (a, b) = p.patch(x)?;
+    let r = x.rim.unwrap_or(0.0);
+    let (a, b) = (Point2::new(a.x - r, a.y - r), Point2::new(b.x + r, b.y + r));
+    Some(rect(a, b))
+}
+
+/// Where floors, pools and paving pass through the ground: their outlines, together; none if they would reach the
 /// plot's edge.
 fn holes(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Vec<Vec<Point2>> {
     let mut through: Vec<&[Point2]> = Vec::new();
@@ -48,6 +60,8 @@ fn holes(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Vec<Vec<
             _ => None,
         }));
     }
+    let laid: Vec<Vec<Point2>> = p.site.patches.iter().filter_map(|x| outer(p, x)).collect();
+    through.extend(laid.iter().map(Vec::as_slice));
     let outlines = match through.as_slice() {
         [] => return Vec::new(),
         [one] => vec![one.to_vec()],
@@ -263,6 +277,43 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
         let (z0, z1) = (top - THICK, top + n.height);
         out.push(body(name, &n.look, rect(from, to), z0, z1));
     }
+    let (mut pools, mut places) = (0, 0);
+    for x in &p.site.patches {
+        let (Some((c, d)), Some(edge)) = (p.patch(x), outer(p, x)) else {
+            continue;
+        };
+        if x.rim.is_some() {
+            pools += 1;
+            let mut rim = body(
+                format!("pool.{pools}.rim"),
+                "paving",
+                edge,
+                top - THICK,
+                top + PROUD,
+            );
+            if let Profile::Polygon { holes, .. } = &mut rim.solid.profile {
+                holes.push(rect(c, d));
+            }
+            let water = body(
+                format!("pool.{pools}"),
+                &x.look,
+                rect(c, d),
+                top - THICK,
+                top - FREE,
+            );
+            out.extend([water, rim]);
+            continue;
+        }
+        places += 1;
+        let name = format!("paving.{places}");
+        let mut plate = body(name, &x.look, edge, top - THICK, top + PROUD);
+        if let Profile::Polygon { outer: o, holes } = &mut plate.solid.profile {
+            let all = p.site.patches.iter().filter(|q| q.rim.is_some());
+            let all = all.filter_map(|q| outer(p, q));
+            holes.extend(all.filter(|q| crate::poly::covers(o, q)));
+        }
+        out.push(plate);
+    }
     for t in trees(p) {
         out.extend(t.bodies());
     }
@@ -283,6 +334,32 @@ mod tests {
         let (p, d) = load("t.bimowl", &l);
         let p = p.unwrap_or_else(|| panic!("{d:?}"));
         site(&p, &crate::build(&p))
+    }
+
+    #[test]
+    fn pools_and_paving_lie_in_the_ground() {
+        let all = bodies(
+            "site ground 9000 at -200\nsite paving south size 6000x5000\n\
+             site pool south gap 1000 size 3000x2000 at 500 rim 400\nsite pool east gap 2000 size 4000x2000\n",
+        );
+        let of = |n: &str| all.iter().find(|b| b.name == n).unwrap();
+        let holes = |n: &str| match &of(n).solid.profile {
+            Profile::Polygon { holes, .. } => holes.len(),
+            Profile::Circle { .. } => 0,
+        };
+        // the water is lower than the ground, along the side by away from it
+        assert_eq!(
+            bounds(of("pool.1")),
+            [500.0, -3000.0, 3500.0, -1000.0, -500.0, -280.0]
+        );
+        assert_eq!(bounds(of("pool.2"))[..4], [8000.0, 500.0, 10000.0, 4500.0]);
+        assert_eq!(
+            bounds(of("pool.1.rim"))[..4],
+            [100.0, -3400.0, 3900.0, -600.0]
+        );
+        // the first pool stands in the paving, the second in the grass: that and the terrace are out of it
+        assert_eq!((holes("paving.1"), holes("pool.1.rim")), (1, 1));
+        assert_eq!(holes("ground"), 2);
     }
 
     /// West, south, east, north, bottom, top.

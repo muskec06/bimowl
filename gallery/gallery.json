@@ -45,6 +45,11 @@
     "shots": ["street", "balconies"], "plan": "L03"
   },
   {
+    "name": "garden-villa", "title": "A villa with a garden", "model": "examples/villa",
+    "about": "Two storeys, a long balcony, a terrace and a pool. The house, its furniture, the garden and the board below are one short text.",
+    "shots": ["garden", "evening", "living"], "plan": "L00", "board": "sales"
+  },
+  {
     "name": "bend", "title": "Flats on the bend", "model": "examples/bend",
     "about": "Four storeys of flats that turn with the street, six types of home. The sales catalogue and the board come from the same text with one command each.",
     "shots": ["street"], "plan": "L00", "catalogue": "L00/flat-4", "board": "sales"

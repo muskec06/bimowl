@@ -1,0 +1,12 @@
+# What the villa was designed for; `bimowl test examples/villa`.
+brief "Garden villa"
+prices "../sample.prices"
+require levels = 3
+require height <= 7 m
+require home 4+1 count = 1
+require home 4+1 net >= 250 m2         # between the walls; `bimowl homes` lists them
+require structure warnings = 0           # load path and pre-sizing
+require elements space type bedroom >= 3
+require space type living area >= 50 m2
+require space type kitchen area >= 20 m2
+require home 4+1 balcony >= 20 m2

@@ -20,6 +20,7 @@ fn reads_our_examples() {
         "courtyard",
         "house",
         "bend",
+        "villa",
         "podium-tower",
         "residential-6",
         "round-tower",

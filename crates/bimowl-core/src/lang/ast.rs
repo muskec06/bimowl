@@ -4,8 +4,8 @@
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
 use crate::model::{
-    AxisDir, Compass, Curve, Finish, Ground, Hang, Kind, Layer, Lens, Look, Mood, Neighbour, Per,
-    Place, RoomFinish, Street, Trees,
+    AxisDir, Compass, Curve, Finish, Ground, Hang, Kind, Layer, Lens, Look, Mood, Neighbour, Patch,
+    Per, Place, RoomFinish, Street, Trees,
 };
 use std::fmt::{self, Display, Formatter};
 
@@ -145,6 +145,7 @@ pub enum SiteStmt {
     Ground(Ground),
     Street(Street),
     Neighbour(Neighbour),
+    Patch(Patch),
     Trees(Trees),
 }
 
@@ -1263,6 +1264,18 @@ impl Display for StmtKind {
                     write!(f, " at {at}")?;
                 }
                 write!(f, " look {}", n.look)
+            }
+            StmtKind::Site(SiteStmt::Patch(x)) => {
+                let what = if x.rim.is_some() { "pool" } else { "paving" };
+                write!(f, "site {what} {} gap {}", x.side.name(), x.gap)?;
+                write!(f, " size {}x{}", x.size.0, x.size.1)?;
+                if let Some(at) = x.at {
+                    write!(f, " at {at}")?;
+                }
+                if let Some(rim) = x.rim {
+                    write!(f, " rim {rim}")?;
+                }
+                write!(f, " look {}", x.look)
             }
             StmtKind::Site(SiteStmt::Trees(t)) => write!(
                 f,

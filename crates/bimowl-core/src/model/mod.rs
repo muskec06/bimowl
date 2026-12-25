@@ -36,7 +36,7 @@ pub use grid::{Anchor, Axis, AxisDir, Grid, GridRef, Turned};
 pub use id::{ElementId, ifc_global_id, ifc_global_id_path};
 pub use project::{Level, Look, Project, SectionCut, Stage};
 pub use shot::{Compass, Lens, Mood, Shot, Stand, SunTime, Tour};
-pub use site::{Ground, Neighbour, Place, Site, Street, Trees};
+pub use site::{Ground, Neighbour, Patch, Place, Site, Street, Trees};
 pub use types::{
     BeamType, Blades, ColumnType, Curtain, DoorType, Finish, FootingType, Frame, Infill, LiftType,
     PIECES, PieceType, Product, RailingType, RunType, Section, SlabType, TEXTURES, Types, WallType,

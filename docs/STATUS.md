@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/07-villa
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-15/08-prices-and-sun
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-15-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 
@@ -40,12 +40,20 @@ Rules: CLAUDE.md → "Session routine".
 | [04-pdf](steps/phase-15/04-pdf.md) | done | 783b0d7 |
 | [05-catalogue](steps/phase-15/05-catalogue.md) | done | 66d893b |
 | [06-boards](steps/phase-15/06-boards.md) | done | 2787b87 |
-| [07-villa](steps/phase-15/07-villa.md) | pending | |
+| [07-villa](steps/phase-15/07-villa.md) | done | P1507 |
 | [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | pending | |
 | [09-choose-a-home](steps/phase-15/09-choose-a-home.md) | pending | |
 | [10-phase-end](steps/phase-15/10-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-15/07-villa — done (P1507)
+- What exists: `site pool|paving <side> gap … size …x… [at …] [rim …]` (core `Patch`, `Project::patch`; bodies `pool.1`, `pool.1.rim`, `paving.1` in bimowl-geom site.rs; look `pool`; E0031 beyond the plot or across the edge of a paving); examples/villa (two storeys, furnished, brief 9/9, no warnings, no clashes); gallery entry `garden-villa` with its board.
+- `home` on a board shows every level of a home, each with its own rooms.
+- Next step will use: `Home`, `Size.sides`, price books for prices of homes; `shots`' sun for hours of sun.
+- Run: `bimowl board examples/villa -o villa.pdf`
+- Decision: a railing of glass has `material glass`; masonry, not brick, for bearing walls: `structure` counts brick as a facing.
+- Open: plans do not show pool and paving; the coloured plan of an upper floor shows a stair well empty (no steps from below); depth of a pool is not modelled.
 
 ### phase-15/06-boards — done (2787b87)
 - What exists: `board <name> [calm|modern] [A3|A1] [title "…"]: shot …, plan …, home …, section …, view south, figures` (core `Project.boards`, E0148); bimowl-draw `board.rs` (`Shown`, `rows`, `board`); bimowl-glb `svg::write_side` on `shots::straight`; CLI `board <model> [name] [--pictures folder] [-o x.pdf|x.svg|folder]`.
@@ -61,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- catalogue examples/bend -o flats.pdf`
 - Decision: D-160
 - Open: `rooms`, `door … between` and `balcony` now work on turned grids (golden turned-rooms); the picture `bend-street` is made by CI after the push
-
-### phase-15/04-pdf — done (783b0d7)
-- What exists: crate bimowl-pdf (`pdf(&[svg], title) -> Pdf{bytes, missing, skipped}`; font.rs, path.rs, style.rs, xml.rs), CLI `Pages` (`draw … --pdf` or `-o x.pdf`, also --colour and --home), scripts/pdf-check.py (pdfium)
-- Next step will use: `Pages`, `bimowl_pdf::pdf` with sheets of `colour::home_svg` and new cover and table sheets
-- Run: `cargo run -q -p bimowl-cli -- draw examples/house --all -o house.pdf`
-- Decision: D-159
-- Open: blurred shadows are plain ones in a PDF; the file is not compressed (30-page tower 0.7 MB); text is searchable, letters like ş by /ActualText
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

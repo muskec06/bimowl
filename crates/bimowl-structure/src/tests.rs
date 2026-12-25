@@ -149,6 +149,7 @@ fn floors_and_loads_add_up() {
         "courtyard",
         "house",
         "bend",
+        "villa",
         "podium-tower",
         "residential-6",
         "round-tower",
