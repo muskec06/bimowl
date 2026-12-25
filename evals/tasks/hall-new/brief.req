@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Market hall with offices"
+prices "sample.prices"
+require levels = 4
+require height <= 14 m
+require space type market area >= 400 m2
+require space type office area >= 440 m2
+require elements stair >= 1
+require elements door >= 2
+require structure warnings = 0

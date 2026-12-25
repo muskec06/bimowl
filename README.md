@@ -94,9 +94,9 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 ([docs/EVALS.md](docs/EVALS.md) has each task, also the ones that fail):
 
 <!-- evals:start -->
-- claude haiku (subagent): 14/29 runs pass, median 19 tool calls, median 101,780 tokens per task.
-- claude sonnet (subagent): 21/29 runs pass, median 19 tool calls, median 75,865 tokens per task.
-- reference (hand-written): 16/16 runs pass, median 5 tool calls, median 3,624 tokens per task.
+- claude haiku (subagent): 15/31 runs pass, median 19 tool calls, median 100,927 tokens per task.
+- claude sonnet (subagent): 23/31 runs pass, median 19 tool calls, median 75,839 tokens per task.
+- reference (hand-written): 17/17 runs pass, median 5 tool calls, median 3,628 tokens per task.
 <!-- evals:end -->
 
 Small samples, one to three runs of a task: they show where it breaks, not a rate to rely on.

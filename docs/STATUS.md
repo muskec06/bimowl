@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-14/07-phase-end
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-25-phase-14-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
+**Next step:** phase-15/01-pdf
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-25-phase-14-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 
 ## Phases
 
@@ -26,23 +26,31 @@ Rules: CLAUDE.md → "Session routine".
 | 11 | Building services (room for them, main runs) | done |
 | 12 | Productization | done |
 | 13 | Real buildings (stairs, ways out, angles, half storeys, foundations) | done |
-| 14 | Whole buildings, fewer mistakes (round trips, foundations, loads of services, schedule) | in progress |
+| 14 | Whole buildings, fewer mistakes (round trips, foundations, loads of services, schedule, round roofs) | done |
+| 15 | To show and to print (PDF, boards, a villa, footings at two depths, holes in slopes) | in progress |
 
-## Phase 14
+## Phase 15
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-fewer-round-trips](steps/phase-14/01-fewer-round-trips.md) | done | c529cc8 |
-| [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | done | d8d0968 |
-| [03-loads-of-services](steps/phase-14/03-loads-of-services.md) | done | e3e3dbb |
-| [04-schedule](steps/phase-14/04-schedule.md) | done | 8ba5599 |
-| [05-cladding-and-domes](steps/phase-14/05-cladding-and-domes.md) | done | fd93fc5 |
-| [06-loose-ends](steps/phase-14/06-loose-ends.md) | done | WWZ |
-| [07-phase-end](steps/phase-14/07-phase-end.md) | pending | |
+| [01-pdf](steps/phase-15/01-pdf.md) | pending | |
+| [02-boards](steps/phase-15/02-boards.md) | pending | |
+| [03-villa](steps/phase-15/03-villa.md) | pending | |
+| [04-depths-and-punching](steps/phase-15/04-depths-and-punching.md) | pending | |
+| [05-size-before-shape](steps/phase-15/05-size-before-shape.md) | pending | |
+| [06-openings-in-slopes](steps/phase-15/06-openings-in-slopes.md) | pending | |
+| [07-phase-end](steps/phase-15/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-14/06-loose-ends — done (WWZ)
+### phase-14/07-phase-end — done (QQY)
+- What exists: agent task hall-new with a reference and two live runs, second runs of wing-new, report, docs/steps/phase-15/
+- Next step will use: `Drawing` and `svg.rs` of bimowl-draw, `--colour` plans (palettes.txt)
+- Run: `python3 scripts/eval.py hall-new`
+- Decision: D-154 (order of phase 15)
+- Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
+
+### phase-14/06-loose-ends — done (70649b7)
 - What exists: W0553 (`access::through`), W0554 (`over_steps`, `rule stair headroom min`), `people::Press` (persons a metre of stair), every open line of phase 13 answered in docs/history/phase-13.md
 - Next step will use: scripts/eval-live.py, docs/reports/TEMPLATE.md
 - Run: `cargo run -q -p bimowl-cli -- people examples/tower-30`
@@ -55,13 +63,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/hall -o /tmp/hall.svg`
 - Decision: D-152 (flat faces of 10 degrees, upright thickness; a screen is its blades)
 - Open: no voids in round roofs; brackets of a facade are not modelled; faces of a dome are not read back from IFC
-
-### phase-14/04-schedule — done (8ba5599)
-- What exists: crates/bimowl-schedule (`schedule`, `Schedule { works, tasks, week, left, stands }`, `money`, `stands`, svg.rs), bimowl-cost `Share`/`shares`, price book `work` lines and `week`, `preview --week N`
-- Next step will use: `Pitched` of bimowl-geom (roof.rs) for round roofs, `Curtain` for screens
-- Run: `cargo run -q -p bimowl-cli -- schedule examples/tower-30 --prices examples/sample.prices`
-- Decision: D-151 (the order of works is in the price book; line of balance, one crew per work)
-- Open: no tool of `mcp` for it yet; no holidays, no levelling of crews; the sums equal those of `cost`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

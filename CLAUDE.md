@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 14 — Whole buildings, fewer mistakes (round trips of agents, foundations, loads of services, schedule; D-147).
+Phase 15 — To show and to print (PDF, presentation boards, a villa, then footings at two depths, size before shape, holes in slopes; D-154).

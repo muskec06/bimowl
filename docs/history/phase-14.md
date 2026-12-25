@@ -22,3 +22,22 @@
 - Run: `cargo run -q -p bimowl-cli -- services examples/office`
 - Decision: D-150 (loads add up by the room a run serves and the shaft that feeds it; no default values)
 - Open: pressure loss, circuits and heating load stay out; devices are counted by `per room`, not placed
+
+### phase-14/04-schedule — done (8ba5599)
+- What exists: crates/bimowl-schedule (`schedule`, `Schedule { works, tasks, week, left, stands }`, `money`, `stands`, svg.rs), bimowl-cost `Share`/`shares`, price book `work` lines and `week`, `preview --week N`
+- Next step will use: `Pitched` of bimowl-geom (roof.rs) for round roofs, `Curtain` for screens
+- Run: `cargo run -q -p bimowl-cli -- schedule examples/tower-30 --prices examples/sample.prices`
+- Decision: D-151 (the order of works is in the price book; line of balance, one crew per work)
+- Open: no tool of `mcp` for it yet; no holidays, no levelling of crews; the sums equal those of `cost`
+
+## Phase 14 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-fewer-round-trips](../steps/phase-14/01-fewer-round-trips.md) | done | c529cc8 |
+| [02-foundations-in-the-examples](../steps/phase-14/02-foundations-in-the-examples.md) | done | d8d0968 |
+| [03-loads-of-services](../steps/phase-14/03-loads-of-services.md) | done | e3e3dbb |
+| [04-schedule](../steps/phase-14/04-schedule.md) | done | 8ba5599 |
+| [05-cladding-and-domes](../steps/phase-14/05-cladding-and-domes.md) | done | fd93fc5 |
+| [06-loose-ends](../steps/phase-14/06-loose-ends.md) | done | 70649b7 |
+| [07-phase-end](../steps/phase-14/07-phase-end.md) | done | QQY |
