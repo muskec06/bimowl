@@ -51,7 +51,9 @@ fn boards(
     for b in &asked {
         let mut shown = Vec::new();
         for x in &b.shows {
-            shown.extend(one(&p, &g, x, &pal, by, pictures)?);
+            // the first shot is the large picture, whose place may be wider than the shot
+            let large = !shown.iter().any(|s: &Shown| s.picture);
+            shown.extend(one(&p, &g, x, &pal, by, (pictures, large))?);
         }
         let figures = match b.shows.contains(&OnBoard::Figures) {
             true => &facts[..],
@@ -102,11 +104,11 @@ fn one(
     x: &OnBoard,
     pal: &Palette,
     by: Option<By>,
-    pictures: Option<&str>,
+    (pictures, large): (Option<&str>, bool),
 ) -> Result<Vec<Shown>, String> {
     let one = match x {
         OnBoard::Figures => None,
-        OnBoard::Shot(name) => Some(shot(p, g, name, pictures)?),
+        OnBoard::Shot(name) => Some(shot(p, g, name, pictures, large)?),
         OnBoard::Plan(level) => floor(p, g, level, pal, by.unwrap_or(By::Use)),
         OnBoard::Home(name) => {
             let all = sized(p, g);
@@ -139,7 +141,13 @@ fn one(
 }
 
 /// The picture of a shot: the file somebody rendered, else what the camera sees, drawn.
-fn shot(p: &Project, g: &Geometry, name: &str, pictures: Option<&str>) -> Result<Shown, String> {
+fn shot(
+    p: &Project,
+    g: &Geometry,
+    name: &str,
+    pictures: Option<&str>,
+    large: bool,
+) -> Result<Shown, String> {
     let file = pictures.and_then(|dir| {
         // `street.jpg`, or as `render` names it, `bend-street.png`
         let mut all: Vec<_> = std::fs::read_dir(dir)
@@ -175,8 +183,14 @@ fn shot(p: &Project, g: &Geometry, name: &str, pictures: Option<&str>) -> Result
     }
     let found = p.shots.iter().find(|s| s.name == name);
     let camera = found.and_then(|s| bimowl_geom::shots::camera(p, g, s));
-    let camera = camera.ok_or_else(|| format!("shot {name} has nothing to look at"))?;
+    let mut camera = camera.ok_or_else(|| format!("shot {name} has nothing to look at"))?;
     let (w, h) = camera.size;
+    if large {
+        // more to the left and right at the same scale: a wide place takes that, instead of cutting roof and ground
+        camera.size.0 = w * 2;
+        camera.focal /= 2.0;
+        camera.shift /= 2.0;
+    }
     Ok(Shown {
         picture: true,
         kind: "image/svg+xml",

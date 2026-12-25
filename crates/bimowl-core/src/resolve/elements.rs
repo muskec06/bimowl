@@ -2563,7 +2563,14 @@ impl B<'_, '_> {
                     d.loc,
                     "E0105",
                     format!("duplicate element {id}"),
-                    Some("give one of them another name with `as <name>`".into()),
+                    Some(match &el.data {
+                        // a room of two in a home: the name changes, the use stays
+                        ElementData::Space(s) if d.name.contains('.') => format!(
+                            "name one of them, it stays a {0}: `{0} rest as {0}-2`",
+                            s.usage
+                        ),
+                        _ => "give one of them another name with `as <name>`".into(),
+                    }),
                 );
                 continue;
             }

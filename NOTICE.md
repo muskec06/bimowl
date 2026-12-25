@@ -7,6 +7,21 @@ terms of the GNU Affero General Public License as published by the Free Software
 Foundation, either version 3 of the License, or (at your option) any later version.
 See [LICENSE](LICENSE).
 
+## What bimowl makes is yours
+
+bimowl claims nothing in the files it makes from your model: IFC, DXF, PDF, SVG, GLB, pictures, tables and reports.
+
+`bimowl catalogue --web` puts parts of bimowl itself into the page it writes: the viewer (`web/viewer.mjs`), the program and
+the layout of the page (`crates/bimowl-page/src/page.mjs` and `page.html`) and its words. For these the copyright holder gives this additional
+permission under section 7 of the GNU Affero General Public License, version 3:
+
+> You may convey, publish and show a page written by bimowl, with those parts in it as bimowl wrote them or with changes made
+> to that page, under terms of your choice, without giving the source of the page and without any notice of this licence.
+
+The permission is for pages made by running bimowl. It does not cover those parts taken out of a page, or out of this repository, to
+make another program that writes pages or shows building models; there the AGPL holds as it stands. Who passes on a changed bimowl may
+remove this permission from their copy, as section 7 says.
+
 ## Commercial licensing
 
 The copyright holder may offer this software under separate commercial terms for

@@ -100,7 +100,7 @@ L02/*      held        # free, held or sold
 ```
 
 - Without WebGL2 the list and the plans still work. It needs a browser from 2023 on (`DecompressionStream`).
-- The program in the page is `web/viewer.mjs` and `crates/bimowl-page`, under the AGPL like the rest; the page names the source.
+- The page is yours to publish as you like: NOTICE.md gives a permission for the parts of bimowl in it, which are otherwise under the AGPL.
 - examples/bend, 20 furnished homes: 1.2 MB.
 
 `scripts/viewer-check.mjs` opens the page of the gallery at the size of a phone, taps a home, and tries every filter.

@@ -42,3 +42,26 @@
 - Run: `bimowl board examples/bend sales -o sales.pdf`
 - Decision: D-161. PDF: drawings inside a drawing keep names of their own (furniture was mixed up).
 - Open: a rendered picture must be JPEG or PNG; the gallery has WebP, so its board shows the drawn shot. Sections on boards are lines only.
+
+### phase-15/07-villa — done (574894a)
+- What exists: `site pool|paving <side> gap … size …x… [at …] [rim …]` (core `Patch`, `Project::patch`; bodies `pool.1`, `pool.1.rim`, `paving.1` in bimowl-geom site.rs; look `pool`; E0031 beyond the plot or across the edge of a paving); examples/villa (two storeys, furnished, brief 9/9, no warnings, no clashes); gallery entry `villa` with its board (the one after the Villa Savoye is `savoye` now).
+- `home` on a board shows every level of a home, each with its own rooms.
+- Next step will use: `Home`, `Size.sides`, price books for prices of homes; `shots`' sun for hours of sun.
+- Run: `bimowl board examples/villa -o villa.pdf`
+- Decision: a railing of glass has `material glass`; masonry, not brick, for bearing walls: `structure` counts brick as a facing.
+- Open: plans do not show pool and paving; the coloured plan of an upper floor shows a stair well empty (no steps from below); depth of a pool is not modelled.
+
+## Phase 15 steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-homes](../steps/phase-15/01-homes.md) | done | d633d27 |
+| [02-drawn-furniture](../steps/phase-15/02-drawn-furniture.md) | done | 1e44c28 |
+| [03-sales-plan](../steps/phase-15/03-sales-plan.md) | done | 1c414a7 |
+| [04-pdf](../steps/phase-15/04-pdf.md) | done | 783b0d7 |
+| [05-catalogue](../steps/phase-15/05-catalogue.md) | done | 66d893b |
+| [06-boards](../steps/phase-15/06-boards.md) | done | 2787b87 |
+| [07-villa](../steps/phase-15/07-villa.md) | done | 574894a |
+| [08-prices-and-sun](../steps/phase-15/08-prices-and-sun.md) | done | 22f6904 |
+| [09-choose-a-home](../steps/phase-15/09-choose-a-home.md) | done | 02d97ae |
+| [10-phase-end](../steps/phase-15/10-phase-end.md) | done | P1510 |

@@ -1,0 +1,7 @@
+{"start": null, "model": ".", "max_calls": 30,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["homes --sun", "(?m)^type A 2\\+1: 6 on L00\\.\\.L02, 3 mirrored[\\s\\S]*^sun: 0 of 6 "],
+  ["shots", "(?m)^  street +from sw: "],
+  ["board sales -o sales.svg", "^wrote "]
+ ]}

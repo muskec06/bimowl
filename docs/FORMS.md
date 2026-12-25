@@ -373,3 +373,54 @@ template roof
   slab S25 outline C/1 P/11 C/2 as joint
 ```
 Columns the same way: `column C40 at A..C/1..2`, then `column C40 at P..R/11, Q..R/12`: C/2 is a corner of both, one column there.
+
+## homes
+Homes to sell: rooms named by their home before a dot, types, sun, and a board that shows it all.
+```bimowl
+building "Two homes"
+grid x A..E at 0 4200 8400 12600 16800
+grid y 1..2 at 0 8000
+level L00 at 0 use low
+level RF at 3000 use roof
+site latitude 41.03 longitude 29.02 zone 3 north 0      # for the sun; turn north, not the building
+site ground 7000 at -150 look grass
+type wall W30 thickness 300 material masonry
+type wall W10 thickness 100 material gypsum
+type slab S26 thickness 260 material concrete
+type railing R11 height 1100 infill bars material steel
+type door D100 size 1000x2200
+type door D90 size 900x2100
+type door D180 size 1800x2200 infill glass
+type window F15 size 1500x1500 sill 750
+region flat-1 within A/1 .. C/2
+region flat-2 within C/1 .. E/2
+home flat-1, flat-2 type A                    # the second is the first in a mirror; `check` tells if they differ (W0555)
+shot street from sw sun 06-21 17:00
+board sales A1: shot street, plan L00, home flat-1, view south, figures     # what stands on it, never where
+template low
+  slab S26 within A/1 .. E/2
+  wall W30 along 1, 2
+  wall W30 along A, C, E
+  rooms in flat-1 along x wall W10: living rest, back 3000
+  rooms in flat-1.back along y wall W10: bedroom rest, bath 1900, hall 1500
+  rooms in flat-2 along x wall W10: back 3000, living rest
+  rooms in flat-2.back along y wall W10: bedroom rest, bath 1900, hall 1500
+  door D100 on 2 between B and C at 2700 as flat-1        # the entrance, into the hall
+  door D100 on 2 between C and D at 500 as flat-2
+  door D90 between flat-1.hall and flat-1.living
+  door D90 between flat-1.hall and flat-1.bath
+  door D90 between flat-1.living and flat-1.bedroom
+  door D90 between flat-2.hall and flat-2.living
+  door D90 between flat-2.hall and flat-2.bath
+  door D90 between flat-2.living and flat-2.bedroom
+  door D180 on 1 between A and B at 1200
+  door D180 on 1 between D and E at 1200
+  balcony S26 on 1 between A and B at 500 width 3200 depth 1500 railing R11
+  balcony S26 on 1 between D and E at 500 width 3200 depth 1500 railing R11
+  window F15 on 1 between B and C at 2100
+  window F15 on 1 between C and D at 600
+template roof
+  slab S26 within A/1 .. E/2
+```
+Then `bimowl homes . --sun` (net and gross area, mix, hours of sun), `bimowl board . sales`, `bimowl catalogue .` (a brochure) and `bimowl catalogue . --web` (one
+page for a phone). A room without a dot in its name belongs to no home; a home on two levels: `home loft type D joins L04..L05`.

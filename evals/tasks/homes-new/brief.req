@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Six homes"
+prices "sample.prices"
+require levels = 4
+require height <= 10 m
+require home 2+1 count = 6
+require home type A net >= 75 m2
+require home type A gross <= 110 m2
+require home type A balcony >= 4 m2
+require elements stair >= 2
+require elements footing >= 1
+require structure warnings = 0

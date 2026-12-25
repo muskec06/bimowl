@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 15 — To show and to sell (homes, sales plans, PDF, catalogue, boards, a villa, prices and sun, a page to choose a home on; D-155).
+Phase 16 — Checks and shapes left over (size before shape, footings at two depths and punching, holes in roofs and leaning walls, the garden on plans; D-155).

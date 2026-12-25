@@ -40,6 +40,7 @@ fn forms_are_clean_models() {
         assert!(text.len() / 4 <= 1100, "{t}: ~{} tokens", text.len() / 4);
         clean(t, &block(&text));
     }
+    assert_eq!(forms(&["board"]), forms(&["homes"]));
     assert!(
         forms(&["ponds"])
             .contains("hint: topics: services, furniture, interiors, site, rules, split")
