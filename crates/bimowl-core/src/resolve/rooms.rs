@@ -191,7 +191,7 @@ impl B<'_, '_> {
                 },
             );
             let space = ElementData::Space(Space {
-                usage: x.usage.text.clone(),
+                usage: unnumbered(&x.usage.text).to_string(),
                 boundary: corners.iter().map(|c| inner.point(*c)).collect(),
                 massing: false,
             });
@@ -443,5 +443,16 @@ fn wall_line(p: &Project, d: &Draft) -> Option<(Point2, Point2)> {
     match &d.body {
         Body::Ready(ElementData::Wall(w)) => p.wall_endpoints(&w.path),
         _ => None,
+    }
+}
+
+/// The use in a word with a number: `bedroom-2` and `bedroom2` are bedrooms.
+pub(super) fn unnumbered(word: &str) -> &str {
+    let stem = word.trim_end_matches(|c: char| c.is_ascii_digit());
+    let bare = stem.strip_suffix('-').unwrap_or(stem);
+    if stem.len() < word.len() && bare.len() > 1 {
+        bare
+    } else {
+        word
     }
 }

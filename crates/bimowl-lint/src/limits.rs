@@ -237,10 +237,9 @@ fn rooms(p: &Project, g: &Geometry, warn: &mut Warn) {
         }
         let (area, width) = net(&ring(solid), built.get(e.level.as_str()).unwrap_or(&none));
         let one = rules.iter().flatten().any(|r| r.one);
-        let home = match e.name.rsplit_once('.') {
-            _ if !one => &e.name,
-            Some((home, _)) => home,
-            None => "",
+        let home = match one {
+            true => bimowl_homes::home_of(&e.name, &s.usage).unwrap_or_default(),
+            false => &e.name,
         };
         let key = (e.level.as_str(), home, s.usage.as_str());
         homes.entry(key).or_default().push((i, area, width));

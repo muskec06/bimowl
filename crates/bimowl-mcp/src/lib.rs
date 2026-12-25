@@ -151,11 +151,12 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "forms",
         about: "Statement forms of one topic, as a model that resolves: services (shafts, ducts, pipes, \
-                trays), interiors (furnishing, styles), furniture, split (half storeys) or site (plot, trees, sun, cameras). Read it before writing any of it.",
+                trays), interiors (furnishing, styles), furniture, split (half storeys), site (plot, trees, sun, cameras), \
+                rules, foundations, roofs, wing or homes (to sell, boards). Read it before writing any of it.",
         args: &[Arg {
             name: "topic",
             kind: "string",
-            about: "services, interiors, furniture, split or site",
+            about: "services, interiors, furniture, split, site, rules, foundations, roofs, wing or homes",
             required: true,
             flag: None,
             path: false,
@@ -207,6 +208,32 @@ const TOOLS: &[Tool] = &[
             ),
             JSON,
         ],
+    },
+    Tool {
+        name: "schedule",
+        about: "Order of building from the `work` lines of a price book: weeks per work and level, \
+                money by month. A line of balance, no contract programme.",
+        args: &[
+            model(),
+            SET,
+            OPTION,
+            Arg {
+                name: "prices",
+                kind: "string",
+                about: "Price book with `work` lines, relative to the root",
+                required: true,
+                flag: Some("--prices"),
+                path: true,
+            },
+            opt("out", "-o", "Write the bars as SVG to this path", true),
+            JSON,
+        ],
+    },
+    Tool {
+        name: "people",
+        about: "Persons per level, how long they wait for the lifts on a busy morning, how far they \
+                walk and how full the stairs are. Reads `people` lines and `shaft lift`.",
+        args: &[model(), SET, OPTION, JSON],
     },
     Tool {
         name: "compare",

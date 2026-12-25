@@ -118,6 +118,7 @@ Commands:
                      --sun: hours of sun in the living room on 21 December, 21 March and
                      21 June. --prices: a price for each from the `price home` lines.
   people <file|dir> [--json]
+                     Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]
                      How far it is from the farthest point of each room to a stair or
                      outside, walked round walls; the longest of each level, --rooms:
@@ -2087,6 +2088,7 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
     let structure = || bimowl_structure::warnings(&p, &g, &loaded.origins).len();
     let gross = || bimowl_qto::summary::summary(&p, &g, &t).gross;
     let flats = || crate::homes::sized(&p, &g);
+    let size = || bimowl_brief::eval::size(&b, &t, gross());
     let out = bimowl_brief::eval::evaluate(&b, &p, &t, total, &structure, &gross, &flats);
     let later = out.iter().filter(|o| o.later).count();
     let failed = out.iter().filter(|o| !o.pass).count() - later;
@@ -2143,10 +2145,12 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
         for l in finish.iter().flat_map(|f| &f.lines) {
             println!("{l}");
         }
-        for d in diags
-            .iter()
-            .chain(&bimowl_brief::eval::diagnostics(&brief_path, &b, &out))
-        {
+        for d in diags.iter().chain(&bimowl_brief::eval::diagnostics(
+            &brief_path,
+            &b,
+            &out,
+            &size,
+        )) {
             println!("{d}");
             if d.message.starts_with("parking count is ") {
                 print!("{}", short_rows(&p, &g));

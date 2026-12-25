@@ -30,6 +30,15 @@ const ASIDE: [&str; 3] = ["garage", "parking", "plant"];
 /// The name of a house whose rooms have no dots.
 pub const HOUSE: &str = "home";
 
+/// The words before the last dot in the name of a room. Two rooms of a use in one `rooms` line are
+/// numbered (`flat-1.bedroom.2`): they belong to `flat-1` too.
+pub fn home_of<'a>(name: &'a str, usage: &str) -> Option<&'a str> {
+    let (home, last) = name.rsplit_once('.')?;
+    let number = last.bytes().all(|b| b.is_ascii_digit());
+    let of = home.strip_suffix(usage).and_then(|h| h.strip_suffix('.'));
+    Some(of.filter(|_| number).unwrap_or(home))
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Home {
     /// `flat-1`.
@@ -128,7 +137,7 @@ pub fn homes(p: &Project, g: &Geometry) -> Vec<Home> {
 
     // a name made of grid references, as in `A-1.C-2`, is nobody's word
     let words = |i: usize| -> Option<&str> {
-        let (home, _) = p.elements[i].name.rsplit_once('.')?;
+        let home = home_of(&p.elements[i].name, usage(i))?;
         let axis = |v: &[bimowl_core::model::Axis], w: &str| v.iter().any(|a| a.name == w);
         let all = || {
             p.grid

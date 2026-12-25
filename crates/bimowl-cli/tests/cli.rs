@@ -749,6 +749,40 @@ fn half_storeys_know_each_other() {
     assert!(s.contains("E01 +1.500"), "the half beside is named");
 }
 
+/// Over the budget, `test` sets the floor of the model against the rooms the brief asks for.
+#[test]
+fn too_much_floor_is_said_with_the_cost() {
+    let dir = std::env::temp_dir().join(format!("bimowl-size-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let write = |name: &str, text: &str| std::fs::write(dir.join(name), text).unwrap();
+    write(
+        "main.bimowl",
+        "building \"Large\"\ngrid x A B C at 0 10000 20000\ngrid y 1 2 at 0 10000\nlevel L00 at 0 use t\n\
+         type slab S20 thickness 200 material concrete\ntemplate t\n  slab S20 within A/1 .. C/2\n\
+         \x20 space office within A/1 .. B/2\n  space store within B/1 .. C/2\n",
+    );
+    write(
+        "own.prices",
+        "currency TRY\nitem S \"Slabs\" unit m3 price 1000\nmap S slab measure volume\n",
+    );
+    // 200 m2 of floor, 40 m3 of concrete
+    let run = |most: u32, rooms: &str| {
+        let text =
+            format!("brief \"Small\"\nprices \"own.prices\"\n{rooms}require cost <= {most}\n");
+        write("brief.req", &text);
+        let out = bimowl(&["test", dir.to_str().unwrap()]);
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    let rooms = "require space type office area >= 40 m2\nrequire space type store area >= 90 m2\n";
+    let hint = "hint: 200 m2 of floor for 130 m2 of rooms asked for; office has 100 of 40\n";
+    let out = run(30000, rooms);
+    assert!(out.contains(hint), "{out}");
+    // nothing to say inside the budget, or to a brief that asks for no rooms
+    assert!(!run(50000, rooms).contains("of floor for"));
+    assert!(!run(30000, "").contains("of floor for"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// A plant room of 5 m2 on a floor of 100 m2, and a bath 3 m from its shaft.
 #[test]
 fn services_and_a_share_of_the_gross_area() {

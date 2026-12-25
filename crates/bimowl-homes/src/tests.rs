@@ -49,6 +49,39 @@ template floor
   space bed within B/1+(0,5000) .. C/2 as east.bed
 ";
 
+/// However one names the second bedroom, it is one.
+#[test]
+fn a_second_bedroom_counts() {
+    for (two, name) in [
+        ("bed 2800, bed rest", "west.bed.2"),
+        ("bed 2800, bed-2 rest", "west.bed-2"),
+        ("bed 2800, bed2 rest", "west.bed2"),
+        ("bed 2800, bed rest as other", "west.other"),
+    ] {
+        let src = HOUSE
+            .replace(
+                "home east, west type A\n",
+                "region west within A/1 .. B/2\n",
+            )
+            .replace(
+                "type slab",
+                "type wall W10 thickness 100 material gypsum\ntype slab",
+            )
+            .replace(
+                "  space living within A/1 .. B/1+(0,5000) as west.living\n",
+                "  rooms in west along y wall W10: living rest, back 3000\n",
+            )
+            .replace(
+                "  space bed within A/1+(0,5000) .. B/2 as west.bed\n",
+                &format!("  rooms in west.back along x wall W10: {two}\n"),
+            );
+        let (p, _, h, _) = model(&src);
+        let west = h.iter().find(|x| x.id() == "L00/west");
+        assert_eq!(west.map(Home::plan).as_deref(), Some("2+1"), "{two}");
+        assert!(p.elements.iter().any(|e| e.name == name), "{name}");
+    }
+}
+
 #[test]
 fn net_and_gross_by_hand() {
     let (p, g, h, s) = model(HOUSE);

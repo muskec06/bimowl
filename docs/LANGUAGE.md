@@ -328,7 +328,7 @@ template typical
 north, with partitions between them. Sizes are clear widths: half of each wall standing on the
 region's edges is taken off first. Rooms with `rest` share what is left; without one the sizes
 must fill the region. Spaces are called `<region>.<usage>` (`.1`, `.2` if a usage repeats, or
-the `as` name), partitions `<region>.<room>-<room>`. A room may be split again; its parts keep
+the `as` name), partitions `<region>.<room>-<room>`. A use with a number is that use: `bedroom-2 3000` is a second bedroom. A room may be split again; its parts keep
 the first region's name and replace it. `remove wall flat` removes all partitions of `flat`.
 A space may lie inside a larger one of another usage (rooms of a flat): areas in briefs and
 budgets then count it once. Errors: E0125 rooms too long or short for the region, E0126 a room
@@ -720,7 +720,7 @@ that made the element: W0501 collinear walls overlap, W0502 wall end on nothing 
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column on no
 column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
-W0509 balcony without a door to it, W0510 element beyond the plot,
+W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.

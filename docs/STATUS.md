@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-16/01-size-before-shape
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-16/02-depths-and-punching
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-15-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
 
@@ -34,13 +34,21 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-size-before-shape](steps/phase-16/01-size-before-shape.md) | pending | |
+| [01-size-before-shape](steps/phase-16/01-size-before-shape.md) | done | P1601 |
 | [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | pending | |
 | [03-openings-in-slopes](steps/phase-16/03-openings-in-slopes.md) | pending | |
 | [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | pending | |
 | [05-phase-end](steps/phase-16/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-16/01-size-before-shape — done (P1601)
+- What exists: `bimowl_brief::eval::size` (hint under a cost over the budget: floor against rooms asked for); W0557 (`dark_balconies` in crates/bimowl-lint/src/lib.rs); `schedule` and `people` in bimowl-mcp; the prompt sizes a new building before it is drawn; `unnumbered` in resolve/rooms.rs (`bedroom-2` is a bedroom); `bimowl_homes::home_of` (two bedrooms in one `rooms` line belong to their home; they were lost before).
+- Six live runs: wing-new at 1.6 to 1.9 M of 2 M in all four (3.6 M once before), Sonnet 2/2, Haiku 1/2; homes-new Haiku 1/1 in 16 calls, Sonnet 0/1 (33 calls of 30).
+- Next step will use: footings in crates/bimowl-core/src/resolve/footings.rs, W0550/W0551 in crates/bimowl-structure/src/presize.rs
+- Run: `python3 scripts/eval.py wing-new homes-new`
+- Decision: D-165
+- Open: Sonnet writes the whole file again instead of using `edit` and asks for `check` and `clash` after `test --final`
 
 ### phase-15/10-phase-end — done (278d6b2)
 - What exists: agent task homes-new (six homes to sell) with a reference and two live runs, second runs of residential-sales; `forms homes` (also `forms board`); E0105 says how a second bedroom keeps its use; a drawn shot on a board is widened, no longer cut above and below (bimowl-cli board.rs `shot`); NOTICE.md permission for made pages; docs/steps/phase-16/ 01 to 05.
@@ -55,13 +63,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl catalogue examples/bend --web -o homes.html`
 - Decision: D-163
 - Open: the page carries the viewer under the AGPL (notice and link in it); settled by D-164. The program was not tried on a real phone. A home at the back is seen through the building, the camera does not turn to it.
-
-### phase-15/08-prices-and-sun — done (22f6904)
-- What exists: `bimowl_homes::sun::hours(p, g, &[(Home, Size)])` (days `DAYS`), `Size.lights`; `bimowl_cost::sale` (`Unit`, `Rule`, `Offer`, `sale`), `Book.sales/round`; CLI `homes --sun --prices <book>`, also in `--csv` and `--json`; sums in `cost`, `schedule`, `compare` (homes.rs `offered`, `beside`); examples/homes.prices.
-- Next step will use: `homes --json --sun --prices` for the data of the page; `homes::sized`, `asked`.
-- Run: `bimowl homes examples/bend --sun --prices examples/homes.prices`
-- Decision: D-162
-- Open: sun only for living rooms; ground that rises (it is flat in the model) and trees do not shade; boards and catalogue do not show sun or price yet.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

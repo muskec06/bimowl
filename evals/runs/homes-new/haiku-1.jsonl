@@ -30,3 +30,4 @@
 {"type": "call", "tool": "clash", "argv": ["clash", "."]}
 {"type": "call", "tool": "check", "argv": ["check", "."]}
 {"type": "usage", "total_tokens": 128940}
+{"type": "outcome", "success": false, "why": "passed when it was run; W0557, made because of it, now finds its six balcony doors without glass"}

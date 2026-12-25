@@ -51,6 +51,13 @@
 - Decision: a railing of glass has `material glass`; masonry, not brick, for bearing walls: `structure` counts brick as a facing.
 - Open: plans do not show pool and paving; the coloured plan of an upper floor shows a stair well empty (no steps from below); depth of a pool is not modelled.
 
+### phase-15/08-prices-and-sun — done (22f6904)
+- What exists: `bimowl_homes::sun::hours(p, g, &[(Home, Size)])` (days `DAYS`), `Size.lights`; `bimowl_cost::sale` (`Unit`, `Rule`, `Offer`, `sale`), `Book.sales/round`; CLI `homes --sun --prices <book>`, also in `--csv` and `--json`; sums in `cost`, `schedule`, `compare` (homes.rs `offered`, `beside`); examples/homes.prices.
+- Next step will use: `homes --json --sun --prices` for the data of the page; `homes::sized`, `asked`.
+- Run: `bimowl homes examples/bend --sun --prices examples/homes.prices`
+- Decision: D-162
+- Open: sun only for living rooms; ground that rises (it is flat in the model) and trees do not shade; boards and catalogue do not show sun or price yet.
+
 ## Phase 15 steps
 
 | Step | Status | Commit |

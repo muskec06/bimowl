@@ -223,6 +223,21 @@ fn a_balcony_needs_a_door() {
         ["W0509"]
     );
     assert!(codes(&model("  door D on 1 between A and B at 1500\n")).is_empty());
+    // a room behind it needs glass to that side: in the door, beside it, or the wall itself
+    let room = "  space living within A/1 .. B/2 as living\n";
+    let with = |more: &str| {
+        let types =
+            "type door G size 900x2100 infill glass\ntype window F size 1200x1200 sill 900\n";
+        codes(&format!("{types}{}", model(&format!("{room}{more}"))))
+    };
+    let shut = "  door D on 1 between A and B at 1500\n";
+    assert_eq!(with(shut), ["W0557"]);
+    assert_eq!(
+        with(&format!("{shut}  window F on 2 between A and B\n")),
+        ["W0557"]
+    );
+    assert!(with(&format!("{shut}  window F on 1 between A and B at 4500\n")).is_empty());
+    assert!(with("  door G on 1 between A and B at 1500\n").is_empty());
 }
 
 #[test]

@@ -423,4 +423,4 @@ template roof
   slab S26 within A/1 .. E/2
 ```
 Then `bimowl homes . --sun` (net and gross area, mix, hours of sun), `bimowl board . sales`, `bimowl catalogue .` (a brochure) and `bimowl catalogue . --web` (one
-page for a phone). A room without a dot in its name belongs to no home; a home on two levels: `home loft type D joins L04..L05`.
+page for a phone). A room without a dot in its name belongs to no home; a home on two levels: `home loft type D joins L04..L05`. A second bedroom: `bedroom 3000, bath 2000, bedroom-2 rest`.

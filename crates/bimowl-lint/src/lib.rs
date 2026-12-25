@@ -13,6 +13,7 @@
 //! - W0507 element lies outside the grid (more than 1 m beyond its outer axes)
 //! - W0508 railing has no floor under it
 //! - W0509 balcony has no door to it
+//! - W0557 balcony behind doors without glass, from a room without another window to that side
 //! - W0510 element reaches beyond the plot (`site ground`)
 //! - W0511 camera stands inside something or outside its room
 //! - W0512 shot does not show the building
@@ -820,6 +821,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             );
         }
     }
+    dark_balconies(p, g, &mut warn);
     // W0511, W0512, W0513: cameras in the way of things, looking past the building, at night
     for (i, shot) in p.shots.iter().enumerate() {
         let i = p.elements.len() + i;
@@ -989,6 +991,100 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     bimowl_core::resolve::finish_diags(out)
+}
+
+/// W0557: a balcony one reaches only by doors without glass, from a room that has no window to that
+/// side either: the room is dark, and that is hardly ever meant.
+fn dark_balconies(
+    p: &Project,
+    g: &Geometry,
+    warn: &mut impl FnMut(usize, &'static str, String, &str),
+) {
+    let outline = |i: usize| match g.items[i].solids.first().map(|s| &s.profile) {
+        Some(Profile::Polygon { outer, .. }) => Some(outer),
+        _ => None,
+    };
+    // through the wall and some way on, for walls beside their axis
+    let past = |q: Point2, u: (f64, f64)| {
+        [1.0, 3.0, 5.0].map(|k| Point2::new(q.x + u.0 * BESIDE * k, q.y + u.1 * BESIDE * k))
+    };
+    // the middle of something in a wall and the direction through the wall
+    let through = |i: usize| {
+        let v = outline(i)?;
+        let q = middle(g.items[i].solids.first()?)?;
+        let long = (0..v.len())
+            .map(|k| (v[k], v[(k + 1) % v.len()]))
+            .map(|(a, b)| (b.x - a.x, b.y - a.y))
+            .max_by(|a, b| a.0.hypotenuse(a.1).total_cmp(&b.0.hypotenuse(b.1)))?;
+        let n = long.0.hypotenuse(long.1).max(1.0);
+        Some((q, (-long.1 / n, long.0 / n)))
+    };
+    let of = |level: &str, kind: Kind| -> Vec<usize> {
+        let all = p.elements.iter().enumerate();
+        all.filter(|(_, e)| e.level == level && e.kind() == kind)
+            .map(|(i, _)| i)
+            .collect()
+    };
+    let clear = |i: usize| match &p.elements[i].data {
+        ElementData::Door(d) => p
+            .types
+            .door
+            .get(&d.door_type)
+            .is_some_and(|t| t.frame.glass),
+        ElementData::Wall(_) => g.items[i].material == "glass",
+        _ => true,
+    };
+    for (i, e) in p.elements.iter().enumerate() {
+        let (ElementData::Slab(s), Some(floor)) = (&e.data, outline(i)) else {
+            continue;
+        };
+        if !s.balcony {
+            continue;
+        }
+        let onto = |q: Point2, u: (f64, f64)| past(q, u).iter().any(|x| inside(*x, floor));
+        let back = |u: (f64, f64)| (-u.0, -u.1);
+        // its doors, each with the way out
+        let doors: Vec<(usize, Point2, (f64, f64))> = of(&e.level, Kind::Door)
+            .into_iter()
+            .filter_map(|d| through(d).map(|(q, u)| (d, q, u)))
+            .filter_map(|(d, q, u)| {
+                let u = [u, back(u)].into_iter().find(|u| onto(q, *u))?;
+                Some((d, q, u))
+            })
+            .collect();
+        let Some(&(d, q, u)) = doors.first() else {
+            continue;
+        };
+        if doors.iter().any(|x| clear(x.0)) {
+            continue;
+        }
+        let rooms = of(&e.level, Kind::Space);
+        let room = rooms
+            .into_iter()
+            .find(|r| outline(*r).is_some_and(|v| past(q, back(u)).iter().any(|x| inside(*x, v))));
+        let Some(room) = room.and_then(outline) else {
+            continue;
+        };
+        let light = [Kind::Window, Kind::Door, Kind::Wall].iter().any(|k| {
+            of(&e.level, *k).into_iter().filter(|x| clear(*x)).any(|x| {
+                // glass that looks the same way out of the same room
+                through(x).is_some_and(|(q, v)| {
+                    (u.0 * v.0 + u.1 * v.1).abs() > 0.7
+                        && past(q, back(u)).iter().any(|x| inside(*x, room))
+                        && !past(q, u).iter().any(|x| inside(*x, room))
+                })
+            })
+        });
+        if !light {
+            let door = p.elements[d].type_name().unwrap_or("D").to_string();
+            let msg = format!(
+                "no light from balcony {}: its door {door} has no glass",
+                e.id()
+            );
+            let hint = format!("give the door type glass: type door {door} … infill glass");
+            warn(i, "W0557", msg, &hint);
+        }
+    }
 }
 
 /// Middle of a prism in plan.

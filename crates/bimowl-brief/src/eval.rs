@@ -7,7 +7,7 @@ use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Project};
 use bimowl_cost::book::glob;
 use bimowl_homes::{Home, Size};
-use bimowl_qto::{Row, Takeoff};
+use bimowl_qto::{Measure, Row, Takeoff};
 
 /// Result of one requirement.
 #[derive(Debug, Clone, PartialEq)]
@@ -356,7 +356,14 @@ fn spacing(p: &Project, r: &Req, a: char) -> Outcome {
 }
 
 /// Failures as located diagnostics (T0001), in brief order.
-pub fn diagnostics(file: &str, b: &Brief, out: &[Outcome]) -> Vec<Diagnostic> {
+///
+/// A cost over the budget comes with what `size` says: too much floor is the usual reason.
+pub fn diagnostics(
+    file: &str,
+    b: &Brief,
+    out: &[Outcome],
+    size: &dyn Fn() -> Option<String>,
+) -> Vec<Diagnostic> {
     b.reqs
         .iter()
         .zip(out)
@@ -366,7 +373,7 @@ pub fn diagnostics(file: &str, b: &Brief, out: &[Outcome]) -> Vec<Diagnostic> {
                 true => format!("{} % of gross", num(r.value)),
                 false => with_unit(r.value, r.subject.unit()),
             };
-            Diagnostic::error(
+            let d = Diagnostic::error(
                 file,
                 r.line,
                 1,
@@ -377,7 +384,59 @@ pub fn diagnostics(file: &str, b: &Brief, out: &[Outcome]) -> Vec<Diagnostic> {
                     o.got,
                     r.op.as_str()
                 ),
-            )
+            );
+            let over = r.subject == Subject::Cost && matches!(r.op, Op::Le | Op::Lt);
+            match over.then(size).flatten() {
+                Some(hint) => d.with_hint(hint),
+                None => d,
+            }
         })
         .collect()
 }
+
+/// The floor of the model against the rooms the brief asks for, `gross` in m2:
+/// `936 m2 of floor for 280 m2 of rooms asked for; consulting has 324 of 100, treatment 324 of 100`.
+pub fn size(b: &Brief, t: &Takeoff, gross: f64) -> Option<String> {
+    let m2 = |v: f64| with_unit(v.round(), Unit::Area);
+    let mut asked = 0.0;
+    let mut large: Vec<(f64, String)> = Vec::new();
+    for r in &b.reqs {
+        let Subject::Sum(Kind::Space, f, Measure::Area) = &r.subject else {
+            continue;
+        };
+        let least = matches!(r.op, Op::Ge | Op::Gt | Op::Eq);
+        // a sum over all uses holds the others
+        let Some(of) = f.type_pat.as_ref().filter(|x| *x != "*") else {
+            continue;
+        };
+        if r.of_gross || !least || r.value <= 0.0 {
+            continue;
+        }
+        asked += r.value;
+        let rows = t.outer(|x| x.kind == Kind::Space && row_matches(f, x));
+        let has: f64 = rows.filter_map(|x| x.of_material(Measure::Area)).sum();
+        if has > r.value * ROOMY {
+            let on = f.level_pat.as_ref();
+            let on = on.map_or(String::new(), |l| format!(" on {l}"));
+            let text = format!("{of}{on} has {} of {}", num(has.round()), num(r.value));
+            large.push((has - r.value, text));
+        }
+    }
+    if asked == 0.0 || gross <= 0.0 {
+        return None;
+    }
+    large.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let large: Vec<String> = large.into_iter().take(3).map(|x| x.1).collect();
+    let more = match large.is_empty() {
+        true => String::new(),
+        false => format!("; {}", large.join(", ")),
+    };
+    Some(format!(
+        "{} of floor for {} of rooms asked for{more}",
+        m2(gross),
+        m2(asked)
+    ))
+}
+
+/// A use with so many times the area asked for is worth a word.
+const ROOMY: f64 = 1.25;

@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 Mustafa Keceli -->
 # bimowl agent prompt
 
-Give an agent this file as its system prompt (or first message). Its size is kept under
+Give an agent this file as its system prompt. Its size is kept under
 2,500 estimated tokens by a test (`python3 scripts/prompt-size.py` prints it).
 
 ## Prompt
@@ -14,25 +14,25 @@ coordinates. Name a rectangle inside a bay with `region` and use its points (`co
 `.se`, `.e`, `.ne`, `.n`, `.nw`, `.w`, `.c`); keep `+(dx,dy)` offsets for the rare rest. Lengths are millimetres.
 
 Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
-1. Read the brief (`brief.req`: the client's requirements) and any start model.
+1. Read the brief (`brief.req`) and any start model. For a new building size it before you draw: the
+   areas asked for, a quarter more for walls and ways; from the room sizes the bays, from the bays the grid.
 2. Write the model whole: grid, levels, types, one template per repeated floor, overrides
-   for floors that differ. Prefer changing one template line to copying floors.
+   for floors that differ.
 3. `test --final` after every round: check, brief and clash in one answer. It ends with
-   `done: …` or what is left; after `done` run nothing more. (`check` alone: errors, then
+   `done: …` (then stop) or what is left. (`check` alone: errors, then
    warnings, W05xx are geometry mistakes; `structure` shows the worst member per type;
    `cost --prices <book>`, `qto`: details.)
 4. Repair everything the answer lists in one `edit`: several places in one call
    (`--line N --old … --new …` for each, the text exactly; a new one may be several lines), with
    `--check . --final` it answers as step 3. `show <id glob>` or `where <file:line>` finds a line.
-Write a number that drives the design once, as `let`; `check --set bay=7000` tries another value
-without an edit. Several variants: `option <name>` blocks, then `compare` for one table.
+Write a number that drives the design once, as `let`; `check --set bay=7000` tries another. Several variants: `option <name>` blocks, then `compare` for one table.
 A large new building goes in stages, each checked before the next (`check` names the stage; `test`
 lists what it cannot judge yet as `later`): (a) `massing` lines until areas, height and levels
 pass; (b) templates with columns, slabs, core, stairs; (c) one typical floor with spaces, walls,
 doors; (d) the other floors and the roof.
-At `done` stop. Report what you changed in a few lines.
+At `done` report in a few lines.
 
-Every message is `file:line:col severity CODE message`, sometimes with a `hint:` line; `(×N)`
+Messages are `file:line:col severity CODE message`, some with a `hint:`; `(×N)`
 means a template line fails on N levels, so fix it once. Fix the first error of a line first.
 Element ids are `<level>/<kind>/<name>` (`L03/column/B-2`); names come from the placement or
 from `as <name>`.
@@ -57,7 +57,8 @@ type slab   S20 thickness 200 material concrete
 type column C40 section 400x400 material concrete    # or: diameter 400
 type column C50 section 500x500 material concrete
 type beam   B30 section 300x500 material concrete    # width x depth
-type door   D90 size 900x2100                  # glass door: infill glass
+type door   D90 size 900x2100
+type door   G90 size 900x2100 infill glass
 type window F15 size 1500x1500 sill 900
 type railing R11 height 1100 infill bars material steel    # or: infill glass, infill open
 load office live 3.0 dead 1.5                # optional, kN/m2; `load * …` for the rest; structure --loads
@@ -80,7 +81,7 @@ template typ
   wall W25 loop core                        # core.1 .. core.4; or: loop A/1 B/1 B/2 A/2 as r
   void within flight as shaft
   stair within flight from north turn right as st   # two flights and a landing: 2400 x 3440, 3.6 m storey 4000
-  door D90 on 1 between A and B at (bay / 5)     # at = near edge from A; without it centred
+  door G90 on 1 between A and B at (bay / 5)     # at = near edge from A; without it centred
   door D90 in hall at 500 as hd
   door D90 in core.4 at 500 as core         # every room and stair needs a way in (W0539)
   door D90 on B between 2 and 3 at 500

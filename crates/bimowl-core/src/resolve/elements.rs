@@ -1644,7 +1644,8 @@ impl B<'_, '_> {
                         under: None,
                     })),
                     ElemKind::Space => Body::Ready(ElementData::Space(Space {
-                        usage: head.clone().unwrap_or_default(),
+                        usage: super::rooms::unnumbered(head.as_deref().unwrap_or_default())
+                            .to_string(),
                         boundary,
                         massing: false,
                     })),

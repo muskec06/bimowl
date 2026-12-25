@@ -50,5 +50,7 @@ twice; W0301 no name.
 Running: `bimowl test <file|dir> [--brief <file>] [--final] [--json]` prints one located error per
 failed requirement (`brief.req:7:1 error T0001 space type office area is 45,722.88 m2,
 required >= 50,000 m2`; per-level failures list the levels: `1 on L00; 4 on L15`) and one
-summary line `12 passed, 1 failed`; exit code 1 on any failure. The price book path is
+summary line `12 passed, 1 failed`; exit code 1 on any failure. A cost over the budget comes with
+`hint: 936 m2 of floor for 280 m2 of rooms asked for; consulting has 324 of 100, …`: the gross floor against the sum of the
+`space type … area >=` lines, then the uses more than a quarter over theirs. The price book path is
 relative to the brief (E0309 if it has errors). CI runs it on every example.

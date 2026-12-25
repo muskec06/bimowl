@@ -210,6 +210,7 @@ stops nothing.
 | W0554 | too low over the steps of a stair: 2000 mm, or `rule stair headroom min` |
 | W0555 | two homes of one type (`home … type A`) are not the same; the first room that differs is named |
 | W0556 | a room to live or sleep in that belongs to no home, in a model with `home` lines |
+| W0557 | a balcony whose doors have no glass, from a room without a window to that side |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.
