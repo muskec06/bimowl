@@ -206,6 +206,16 @@ pub(crate) fn paint(
             floors.extend(plan(i));
         }
     }
+    // a flight to a half storey beside these floors
+    let part = |l: &str| p.level(l).map(|l| &l.part);
+    for (i, e) in p.elements.iter().enumerate() {
+        if let ElementData::Stair(s) = &e.data
+            && (e.level == name || s.to_level == name)
+            && part(&e.level) != part(&s.to_level)
+        {
+            floors.extend(plan(i));
+        }
+    }
     let all: Vec<&[Point2]> = floors.iter().map(Vec::as_slice).collect();
     let mut r = Raster::over(&all)?;
     let ground = p.site.ground.as_ref().map_or(0.0, |x| x.elevation);

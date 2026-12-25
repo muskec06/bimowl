@@ -315,13 +315,15 @@ impl<'a> Ctx<'a> {
                     name,
                     elevation,
                     template,
-                } => self.add_level(&mut seen_levels, s.file, name, *elevation, template.clone()),
+                    part,
+                } => self.add_level(&mut seen_levels, s.file, name, *elevation, (template, part)),
                 StmtKind::Levels {
                     first,
                     last,
                     from,
                     step,
                     template,
+                    part,
                 } => {
                     let Some(names) = expand_range(&first.text, &last.text) else {
                         let l = Loc {
@@ -341,7 +343,7 @@ impl<'a> Ctx<'a> {
                             s.file,
                             &name,
                             from + step * i as Mm,
-                            template.clone(),
+                            (template, part),
                         );
                     }
                 }
@@ -478,7 +480,7 @@ impl<'a> Ctx<'a> {
         file: usize,
         name: &Name,
         elevation: Mm,
-        template: Option<Name>,
+        (template, part): (&Option<Name>, &Option<Name>),
     ) {
         let loc = Loc {
             file,
@@ -497,8 +499,9 @@ impl<'a> Ctx<'a> {
         let level = Level {
             name: name.text.clone(),
             elevation,
+            part: part.as_ref().map(|p| p.text.clone()),
         };
-        self.levels.push((level, template, loc));
+        self.levels.push((level, template.clone(), loc));
     }
 
     fn grid_stmt(

@@ -32,39 +32,39 @@ jobs:
       - run: pip install -q -r scripts/requirements-ci.txt
       - run: cargo build -q --release -p bimowl-cli
       - name: validate every example (IfcOpenShell, counts, volumes)
-        run: python3 scripts/ifc-validate.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/flat/
+        run: python3 scripts/ifc-validate.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/ tests/fixtures/flat/
       - name: the same with window and door frames
         run: python3 scripts/ifc-validate.py --detail high examples/house examples/residential-6
       - name: a broken IFC must fail
         run: python3 scripts/ifc-validate.py --expect-invalid tests/fixtures/ifc/broken.ifc
       - name: analytical models are valid, connected and carry the take-down's loads
-        run: python3 scripts/analytical-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/
+        run: python3 scripts/analytical-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/
       - name: budget XLSX reads back in openpyxl with the same totals
         run: python3 scripts/xlsx-check.py examples/sample.prices examples/*/
       - name: IDS requirements (IfcTester) pass on every example
         run: python3 scripts/ids-check.py tests/fixtures/ids/meets.ids examples/*/
       - name: the IFC holds what Revit's importer reads (docs/REVIT.md)
-        run: python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/*/ && python3 scripts/revit-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/flat/
+        run: python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/*/ && python3 scripts/revit-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/ tests/fixtures/flat/
       - name: IDS requirements the examples do not meet must fail
         run: python3 scripts/ids-check.py --expect-fail tests/fixtures/ids/fails.ids examples/*/
       - name: quantities survive the way through IFC and back (0.5 %)
-        run: python3 scripts/ifc-roundtrip.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/
+        run: python3 scripts/ifc-roundtrip.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/
       - name: files written by IfcOpenShell import with the volumes of its kernel
         run: python3 scripts/foreign-ifc.py
       - name: DXF plans of every example pass the ezdxf audit
-        run: python3 scripts/dxf-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/flat/
+        run: python3 scripts/dxf-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/ tests/fixtures/flat/
       - name: AutoLISP files draw what the DXF holds, and replace only their own
-        run: python3 scripts/lisp-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/flat/
+        run: python3 scripts/lisp-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/ tests/fixtures/flat/
       - uses: actions/cache@v4
         with:
           path: ~/.cache/bimowl/libredwg
           key: libredwg-${{ runner.os }}-${{ hashFiles('scripts/setup-libredwg.sh') }}
       - name: plans survive the way through DWG and back (LibreDWG)
-        run: bash scripts/setup-libredwg.sh && python3 scripts/dwg-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/flat/
+        run: bash scripts/setup-libredwg.sh && python3 scripts/dwg-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/ tests/fixtures/flat/
       - name: GLB of every example passes the glTF validator
-        run: npm install --silent --no-audit --no-fund --ignore-scripts --prefix target/node gltf-validator@2.0.0-dev.3.10 && NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/flat/
+        run: npm install --silent --no-audit --no-fund --ignore-scripts --prefix target/node gltf-validator@2.0.0-dev.3.10 && NODE_PATH=target/node/node_modules node scripts/glb-check.js examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/ tests/fixtures/flat/
       - name: bimowl.wasm gives the same bytes as the binary (docs/WEB.md)
-        run: cargo build -q --profile web --target wasm32-wasip1 -p bimowl-cli && BIMOWL=target/release/bimowl WASM=target/wasm32-wasip1/web/bimowl.wasm node scripts/wasm-check.mjs examples/*/ tests/fixtures/catalogue/ tests/fixtures/guggenheim/ tests/fixtures/savoye/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/flat/
+        run: cargo build -q --profile web --target wasm32-wasip1 -p bimowl-cli && BIMOWL=target/release/bimowl WASM=target/wasm32-wasip1/web/bimowl.wasm node scripts/wasm-check.mjs examples/*/ tests/fixtures/catalogue/ tests/fixtures/guggenheim/ tests/fixtures/savoye/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/ tests/fixtures/flat/
       - name: eval runs replay and pass; README eval table is current
         run: python3 scripts/eval.py --readme-check
       - name: keep the IFC files as artifacts

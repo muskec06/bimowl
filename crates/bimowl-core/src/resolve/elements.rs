@@ -14,6 +14,8 @@ use crate::lang::ast::{
 };
 use crate::math::Exact;
 use crate::model::Back;
+use crate::model::Level;
+use crate::model::project;
 use crate::model::{
     Anchor, Arc, ArcEdge, AxisDir, Beam, Column, Door, Element, ElementData, GridRef, Hang, Kind,
     Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch, Point2, Project, Railing,
@@ -397,7 +399,7 @@ impl B<'_, '_> {
                 pts.iter().map(|q| q.x).sum::<Mm>() / pts.len() as Mm,
                 pts.iter().map(|q| q.y).sum::<Mm>() / pts.len() as Mm,
             );
-            for li in foot + 1..=top {
+            for li in self.between(foot, top).into_iter().skip(1) {
                 let slabs: Vec<Name> = self
                     .drafts
                     .iter()
@@ -440,8 +442,10 @@ impl B<'_, '_> {
                     continue;
                 }
                 // none on the last level, there is nothing over it
-                let end = top.min(self.cx.levels.len().saturating_sub(2));
-                for li in foot..=end {
+                for li in self.between(foot, top) {
+                    if self.over(li).is_none() {
+                        continue;
+                    }
                     for k in 0..boundary.len() {
                         let to = boundary[(k + 1) % boundary.len()].clone();
                         let data = ElementData::Wall(Wall {
@@ -468,12 +472,12 @@ impl B<'_, '_> {
                 }
             }
             if let Some(c) = cars {
-                self.lifts(loc, name, c, &boundary, foot..=top);
+                self.lifts(loc, name, c, &boundary, &self.between(foot, top));
             }
             let named = |li: usize| self.cx.levels[li].0.name.clone();
             out.push(Shaft {
                 name: name.text.clone(),
-                levels: (foot..=top).map(named).collect(),
+                levels: self.between(foot, top).into_iter().map(named).collect(),
                 boundary,
                 media: media.iter().map(|m| m.text.clone()).collect(),
             });
@@ -582,7 +586,7 @@ impl B<'_, '_> {
                     if let (Some(i), Some(j)) =
                         (self.level_index(file, a), self.level_index(file, b))
                     {
-                        out.extend(i.min(j)..=i.max(j));
+                        out.extend(self.between(i.min(j), i.max(j)));
                     }
                 }
             }
@@ -590,6 +594,20 @@ impl B<'_, '_> {
         out.sort_unstable();
         out.dedup();
         out
+    }
+
+    /// The level over number `li`.
+    fn over(&self, li: usize) -> Option<usize> {
+        let all: Vec<&Level> = self.cx.levels.iter().map(|l| &l.0).collect();
+        project::next(&all, li)
+    }
+
+    /// The levels from `i` up to `j`: of one part of the building when both are of it, else all.
+    fn between(&self, i: usize, j: usize) -> Vec<usize> {
+        let part = |k: usize| &self.cx.levels[k].0.part;
+        let one = part(i) == part(j);
+        let on = |k: &usize| !one || part(*k) == part(i);
+        (i..=j).filter(on).collect()
     }
 
     fn level_index(&mut self, file: usize, n: &Name) -> Option<usize> {
@@ -1596,8 +1614,11 @@ impl B<'_, '_> {
                         }
                         n.text.clone()
                     }
-                    None => match self.cx.levels.get(li + 1) {
-                        Some(l) => l.0.name.clone(),
+                    None => match match e.clauses.contains(&Clause::UpHalf) {
+                        true => Some(li + 1).filter(|k| *k < self.cx.levels.len()),
+                        false => self.over(li),
+                    } {
+                        Some(j) => self.cx.levels[j].0.name.clone(),
                         None => {
                             let msg = format!(
                                 "{kw} on the top level {} has no level to climb to",

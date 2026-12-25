@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A house on a slope: the floors of its east part stand half a storey over and under those of the west.
+# Two short flights beside each other go up from half to half between them.
+building "Split-level house"
+let half = 1500                     # half a storey
+grid x A B C D at 0 5200 7600 13000
+grid y 1..4 at 0 2300 5000 9000
+
+level L00 at 0 use ground
+level L01 at 3000 use sleep
+level RF at 6000 use roof
+level E00 at (-half) use garage part east
+level E01 at half use living part east
+level E02 at 4500 use parents part east
+level ER at 7500 use top part east
+
+type wall   W30 thickness 300 material masonry outside render inside plaster
+type wall   W20 thickness 200 material masonry
+type wall   W10 thickness 100 material gypsum
+type slab   S20 thickness 200 material concrete
+type slab   S25 thickness 250 material concrete
+type door   D100 size 1000x2150
+type door   D80 size 800x2100
+type door   G24 size 2400x2200 material steel
+type window F18 size 1800x1400 sill 900
+type window F24 size 2400x2200 sill 100
+type window F06 size 600x600 sill 1500
+
+region flights within B/1+(0,200) .. C/2+(0,-120)
+region up-west of flights south 900        # from a floor of the east up to the west
+region up-east of flights north 900        # and on, from the west up to the east
+
+# The west part: two storeys. The strip of the stairs stands with the east.
+template ground
+  door D100 on A between 1 and 2 as entrance
+  door D80 on B between 2 and 3 as to-wc
+  window F18 on 4 between A and B
+  window F18 on 4 between B and C
+  space kitchen within A/3 .. C/4
+  space hall within A/1 .. B/3
+  space wc within B/2 .. C/3
+template sleep
+  wall W10 along 3 from A to B
+  wall W10 along B from 3 to 4
+  wall W10 along B from 1 to 2 offset -1100
+  wall W10 from A/2 to B/2+(-1100,0) as study
+  door D80 on 3 between A and B as to-bed-1
+  door D80 on 3 between B and C as to-dressing
+  door D80 on B between 2 and 3 as to-bath
+  door D80 in study at 3000 as to-study
+  window F18 on 4 between A and B
+  window F06 on 4 between B and C
+  window F18 on 1 between A and B
+  space bedroom within A/3 .. B/4
+  space dressing within B/3 .. C/4
+  space bath within B/2 .. C/3
+  space study outline A/1 B/1+(-1100,0) B/2+(-1100,0) A/2 as study
+  space hall outline B/1+(-1100,0) B/1 B/3 A/3 A/2 B/2+(-1100,0) as hall
+override L00..L01
+  slab S25 outline A/1 B/1 B/2 C/2 C/4 A/4 as floor
+  wall W30 along 1 from A to B
+  wall W30 along 4 from A to C
+  wall W30 along A
+  wall W20 along 2 from B to C
+  wall W20 along B from 2 to 3
+  wall W10 along 3 from B to C
+  stair width 900 from up-east.w to up-east.e up half as st
+template roof
+  slab S25 outline A/1 B/1 B/2 C/2 C/4 A/4 as floor
+  wall W30 along 1 from A to B height 400
+  wall W30 along 4 from A to C height 400
+  wall W30 along A height 400
+  wall W30 along B from 1 to 2 height (half + 400)   # the strip goes up to the higher roof
+  wall W30 along 2 from B to C height (half + 400)
+
+# The east part: a garage half under the ground, the living room over it, a bedroom on top.
+template garage
+  slab S20 outline B/1 D/1 D/4 C/4 C/2 B/2 as floor
+  wall W30 along B from 1 to 2 height (half - 300)
+  wall W30 along 2 from B to C height half
+  door G24 on D between 3 and 4 as gate
+  space garage within C/1 .. D/4
+template living
+  slab S20 within C/1 .. D/4 as floor
+  window F24 on D between 3 and 4
+  window F24 on 4 between C and D
+  window F18 on 1 between C and D
+  space living within C/1 .. D/4
+template parents
+  slab S20 within C/1 .. D/4 as floor
+  window F18 on D between 3 and 4
+  window F18 on 1 between C and D
+  space bedroom within C/1 .. D/4
+override E00..E02
+  wall W30 along 1 from B to D
+  wall W30 along 4 from C to D
+  wall W30 along D
+  wall W20 along C from 2 to 4 as party
+override E00..E01
+  stair width 900 from up-west.e to up-west.w up half as st
+template top
+  slab S20 outline B/1 D/1 D/4 C/4 C/2 B/2 as floor
+  wall W30 along 1 from B to D height 400
+  wall W30 along 4 from C to D height 400
+  wall W30 along D height 400
+  wall W20 along C from 2 to 4 height 400
+
+section S1 along 1 offset 700 from A to D look north
+site latitude 41.01 longitude 28.98 zone 3
+site ground 6000 at -150
+shot garden from sw sun 06-21 17:00

@@ -9,7 +9,6 @@ use super::routes::anchor;
 use crate::lang::ast::{Cars, ElemKind, Name};
 use crate::math::Exact;
 use crate::model::{Anchor, ElementData, Lift, Look, Mm, Point2, Project};
-use std::ops::RangeInclusive;
 
 /// From the side of the shaft to the car: the doors, their sills and the wall of the car.
 const FRONT: Mm = 200.0;
@@ -23,7 +22,7 @@ impl B<'_, '_> {
         shaft: &Name,
         cars: &Cars,
         boundary: &[Anchor],
-        levels: RangeInclusive<usize>,
+        levels: &[usize],
     ) {
         let at = |span| Loc {
             file: loc.file,
@@ -41,7 +40,7 @@ impl B<'_, '_> {
             self.cx.error(at(cars.lift.span), "E0104", msg, Some(hint));
             return;
         };
-        let mut stops = levels.clone().collect::<Vec<_>>();
+        let mut stops = levels.to_vec();
         if !cars.stops.is_empty() {
             stops = self.level_items(loc.file, &cars.stops);
             if let Some(li) = stops.iter().find(|li| !levels.contains(li)) {
@@ -52,7 +51,7 @@ impl B<'_, '_> {
                 return;
             }
         }
-        let passes = levels.clone().filter(|li| !stops.contains(li));
+        let passes = levels.iter().copied().filter(|li| !stops.contains(li));
         let passes: Vec<String> = passes.map(|li| self.cx.levels[li].0.name.clone()).collect();
         let grid = Project {
             grid: self.cx.grid.clone(),
@@ -105,7 +104,7 @@ impl B<'_, '_> {
                 passes: passes.clone(),
             });
             self.push(
-                *levels.start(),
+                levels[0],
                 ElemKind::Lift,
                 name.clone(),
                 loc,

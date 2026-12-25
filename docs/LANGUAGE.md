@@ -18,6 +18,7 @@ grid x P..R every 6000 turned 30 at H/6              # a wing at an angle: axes 
 grid y 11..13 every 6000 from -12000 turned 30 at H/6   # counted from the point H/6 (from the first grid, declared above)
 level L00 at 0 use ground           # elevation = top of the structural floor
 levels L01..L29 from 5400 step 3400 use typical   # names count up, zero padding kept
+level E01 at 1500 use living part east   # floors of the part east, half a storey from the rest (see below)
 look brick-red colour "9a4b3c" rough 0.9          # [metal 0] [opacity 1]; 0 to 1; [texture brick]
 style japandi                                     # looks of rooms and furniture; see Styles
 type wall   W30 thickness 300 material concrete   # [look <l>] [outside <l>] [inside <l>]
@@ -55,6 +56,12 @@ axes that cross it, `*` alone those of the first grid. Offsets and `north`, `wes
 along the wing. Axes of different angles do not cross (E0146); what lies between is an outline: `slab S20 outline D/1 P/11 D/3 as
 joint`, `wall W20 from D/1 to P/11 as joint`. Columns turn with their axes. `lean` and elevations keep to
 the plan; `section s along Q from 11 to 13 look east` cuts along the wing.
+`part <name>` at the end of `level` and `levels` is for floors half a storey apart: walls, columns, shafts and `up` of a
+part go to the next level of that part (above its last one to the next of the main part), ranges such as `E00..E02` keep to
+one part, `stair … up half` climbs to the next level of any part, and the plan of a level shows the half storey
+over it in grey. Each part has its own slabs, walls and roof level; a short flight stands in the gap between the
+slabs, no `void`. `tests/fixtures/split` is a house of that kind.
+
 A `section` cuts along one grid axis (optionally moved by `offset`, in mm towards +x or +y)
 between two axes of the other set. `look` is north, south, east or west, across the cut;
 the default is east for an x axis and north for a y axis. `bimowl draw --section S1` draws
@@ -447,8 +454,8 @@ and kind and must not contain `/`.
 | `opening on 1 between B and C size 1200x600 sill 900` | `1.B-C` |
 | `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
-| `stair [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02] as st` | two flights and a landing, needs `as` |
-| `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [riser 175] [up to L02] as st` | needs `as` |
+| `stair [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02 or up half] as st` | two flights and a landing, needs `as` |
+| `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [riser 175] [up to L02 or up half] as st` | needs `as` |
 | `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [up to L02] as car` | needs `as` |
 | `furnish living: sofa on south, armchair x2 beside sofa` (see Furniture) | `living.sofa`, `living.armchair.1` |
 | `parking along 1 from A to F aisle north [6000] [size 2500x5000] [offset 2500]`, `from … to …` | `1.A-F` |

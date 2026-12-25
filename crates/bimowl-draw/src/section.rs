@@ -655,7 +655,9 @@ fn levels(p: &Project, (lo, hi): (f64, f64), n: f64, d: &mut Drawing) {
         let at = labels.place(Point2::new(x1 + w / 2.0 + 200.0 * k, e), w, TEXT, 1);
         d.push("A-LEVEL", None, Shape::Text(at, TEXT, t));
     }
-    for w in p.levels.windows(2) {
+    let main: Vec<_> = p.levels.iter().filter(|l| l.part.is_none()).collect();
+    let all: Vec<_> = p.levels.iter().collect();
+    for w in if main.len() > 1 { main } else { all }.windows(2) {
         d.push(
             "A-DIMS",
             None,

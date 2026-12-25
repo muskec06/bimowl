@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/05-split-levels
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-13/05b-leaning-walls
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-13-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
@@ -41,11 +41,21 @@ Rules: CLAUDE.md → "Session routine".
 | [04d-lifts](steps/phase-13/04d-lifts.md) | done | 20669c3 |
 | [04e-people-and-stairs](steps/phase-13/04e-people-and-stairs.md) | done | 05587a9 |
 | [04f-towers-with-enough-lifts](steps/phase-13/04f-towers-with-enough-lifts.md) | done | 0eb2e81 |
-| [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
+| [05a-split-levels](steps/phase-13/05a-split-levels.md) | done | QQU |
+| [05b-leaning-walls](steps/phase-13/05b-leaning-walls.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/05a-split-levels — done (QQU)
+- What exists: `level E01 at 1500 use living part east` (`Level.part`), `project::next` (level over one of the same part, else of the main), `between` in resolve/elements.rs (ranges keep to a part), `stair … up half`
+- Checks and drawings look at the half beside: wall ends (W0502), outer side of walls (`Floors::beside`), ways in (`paint`), stairs without a void (W0506), plans in grey (`half_beside`); IFC keeps the part in the storey's Description
+- Example: tests/fixtures/split (house on a slope, no warning, no clash); form `bimowl forms split`
+- Next step will use: `WallPath`, `Column.lean` as the model of a lean, `Item.pitched` for walls that are no prism
+- Run: `bimowl draw tests/fixtures/split --level L00 -o l00.svg`
+- Decision: D-144
+- Open: ways out (`ways`) walk level by level and do not look at the part
 
 ### phase-13/04f-towers-with-enough-lifts — done (0eb2e81)
 - What exists: `shaft … cars 3 P16 doors east stops L00, L21..L29 walls W20` (`Lift.passes`, walls in `shafts` of resolve/elements.rs); `Traffic::peak` takes the worst served floors
@@ -66,16 +76,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl people examples/tower-30`
 - Decision: D-142
 - Open: headroom under stairs, people per width of stair, the emergency lift
-
-### phase-13/04d-lifts — done (20669c3)
-- What exists: `type lift`, `shaft … cars 2 P13 doors east` (crates/bimowl-core/src/resolve/lifts.rs makes cars and landing doors), `Kind::Lift`, `Project::{shaft, stops}`, doors with `opens slide`
-- Car in 3D, plan (layer A-LIFT), section, IFC (IfcTransportElement, read back as a car), takeoff and cost (sample price)
-- W0549 fit and doors; `rule lift width|area|door … [for half]` in crates/bimowl-lint/src/lifts.rs, PAİY 34(2) in `rules tr`
-- Examples: 1 to 4 cars in six of them; courtyard and school got lifts they did not have; tower-30 writes its cores once (141 lines)
-- Next step will use: `Lift.persons`, `speed` of its type, `Project::stops`, crates/bimowl-lint/src/lifts.rs `cars`
-- Run: `bimowl draw examples/tower-30 --level L05 -o plan.svg`
-- Decision: D-141
-- Open: number of lifts, free space before the doors, stair risers by storeys: 04e; the school's risers are 173, fine with a lift
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

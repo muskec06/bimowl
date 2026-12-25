@@ -14,6 +14,16 @@ pub struct Level {
     pub name: String,
     /// Top of the structural floor above project zero.
     pub elevation: Mm,
+    /// The part of the building it belongs to when floors stand half a storey apart
+    /// (`part east`); `None`: the main part.
+    pub part: Option<String>,
+}
+
+/// The level over number `i`, sorted from the lowest: the next of the same part, else of the main one.
+pub(crate) fn next(levels: &[&Level], i: usize) -> Option<usize> {
+    let part = &levels.get(i)?.part;
+    let of = |part: &Option<String>| (i + 1..levels.len()).find(|&k| levels[k].part == *part);
+    of(part).or_else(|| of(&None))
 }
 
 /// Compass direction in plan: north is +y, east is +x.
@@ -210,7 +220,10 @@ pub(crate) fn storeys(levels: &[Level], elements: &[Element]) -> usize {
         let mut on = elements.iter().filter(|e| e.level == l.name);
         on.any(|e| e.kind() == Kind::Space)
     };
-    over(levels).filter(room).count()
+    let on: Vec<&Level> = over(levels).filter(room).collect();
+    // half storeys do not add up: the part with the most
+    let of = |part: &Option<String>| on.iter().filter(|l| l.part == *part).count();
+    on.iter().map(|l| of(&l.part)).max().unwrap_or(0)
 }
 
 /// What a `rule` can limit, by the kind of member.
@@ -416,7 +429,8 @@ impl Project {
     /// The level directly above, if any.
     pub fn level_above(&self, name: &str) -> Option<&Level> {
         let i = self.levels.iter().position(|l| l.name == name)?;
-        self.levels.get(i + 1)
+        let all: Vec<&Level> = self.levels.iter().collect();
+        self.levels.get(next(&all, i)?)
     }
 
     /// Distance to the next level; `None` for the top level or an unknown name.

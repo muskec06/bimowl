@@ -96,7 +96,7 @@ Commands:
                      outside, walked round walls; the longest of each level, --rooms:
                      of every room. A length, not a check of escape routes.
   rules [<pack>]     The limits of a country that `rules tr` in a model takes, with their articles.
-  forms [<topic>]    Statement forms of one topic (services, furniture, interiors, site, rules), as a model.
+  forms [<topic>]    Statement forms of one topic (services, furniture, interiors, site, rules, split), as a model.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
           [--brief brief.req] [--json]
                      One column per variant: the model as it is, then its `option`

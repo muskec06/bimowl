@@ -63,6 +63,7 @@ impl ProjectBuilder {
         self.p.levels.push(Level {
             name: name.into(),
             elevation,
+            part: None,
         });
         self
     }

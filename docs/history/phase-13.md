@@ -62,3 +62,13 @@
 - Next step will use: `level`, `slab … within`, stairs with a landing; nothing of this step
 - Run: `bimowl ways examples/school`
 - Decision: none; open: the name of shaft stair-e lies on a dimension line of the wing; ducts at an angle
+
+### phase-13/04d-lifts — done (20669c3)
+- What exists: `type lift`, `shaft … cars 2 P13 doors east` (crates/bimowl-core/src/resolve/lifts.rs makes cars and landing doors), `Kind::Lift`, `Project::{shaft, stops}`, doors with `opens slide`
+- Car in 3D, plan (layer A-LIFT), section, IFC (IfcTransportElement, read back as a car), takeoff and cost (sample price)
+- W0549 fit and doors; `rule lift width|area|door … [for half]` in crates/bimowl-lint/src/lifts.rs, PAİY 34(2) in `rules tr`
+- Examples: 1 to 4 cars in six of them; courtyard and school got lifts they did not have; tower-30 writes its cores once (141 lines)
+- Next step will use: `Lift.persons`, `speed` of its type, `Project::stops`, crates/bimowl-lint/src/lifts.rs `cars`
+- Run: `bimowl draw examples/tower-30 --level L05 -o plan.svg`
+- Decision: D-141
+- Open: number of lifts, free space before the doors, stair risers by storeys: 04e; the school's risers are 173, fine with a lift

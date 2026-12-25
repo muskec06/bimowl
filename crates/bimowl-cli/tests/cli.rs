@@ -681,6 +681,24 @@ fn famous_buildings_still_resolve() {
     }
 }
 
+/// Floors half a storey apart: walls end at walls of the other half, stairs go from half to half, and a
+/// plan shows both.
+#[test]
+fn half_storeys_know_each_other() {
+    let model = golden("../fixtures/split");
+    let run = |a: &[&str]| String::from_utf8_lossy(&bimowl(a).stdout).to_string();
+    let s = run(&["check", &model]);
+    assert!(s.starts_with("ok: 7 levels, "), "{s}");
+    let s = run(&["clash", &model]);
+    assert!(s.contains("78 elements, 0 clashes"), "{s}");
+    let svg = std::env::temp_dir().join(format!("bimowl-split-{}.svg", std::process::id()));
+    let out = svg.to_str().unwrap();
+    run(&["draw", &model, "--level", "L00", "-o", out]);
+    let s = std::fs::read_to_string(&svg).unwrap();
+    let _ = std::fs::remove_file(&svg);
+    assert!(s.contains("E01 +1.500"), "the half beside is named");
+}
+
 /// A plant room of 5 m2 on a floor of 100 m2, and a bath 3 m from its shaft.
 #[test]
 fn services_and_a_share_of_the_gross_area() {

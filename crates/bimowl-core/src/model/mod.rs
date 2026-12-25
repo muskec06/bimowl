@@ -11,7 +11,7 @@ mod element;
 mod grid;
 mod id;
 mod pack;
-mod project;
+pub(crate) mod project;
 mod shot;
 mod site;
 mod style;

@@ -239,7 +239,12 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     }
                 };
                 let near = |q: Point2, m: Mm| len(sub(q, end)) < m;
-                let on_wall = ws.iter().any(|o| {
+                // a wall of the half storey beside it does as well
+                let part = |l: &str| p.level(l).map(|l| &l.part);
+                let half = walls.iter().filter(|(o, _)| part(o) != part(l));
+                let half = half.flat_map(|(_, o)| o);
+                let half = half.filter(|o| o.z.0 < w.z.1 - TOUCH && w.z.0 < o.z.1 - TOUCH);
+                let on_wall = ws.iter().chain(half).any(|o| {
                     o.idx != w.idx && {
                         let m = meet(o.idx);
                         let (u, v) = o.line.local(end);
@@ -563,6 +568,18 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             .elements_on(&s.to_level)
             .filter(|x| x.kind() == Kind::Slab);
         if slabs.next().is_none() {
+            continue;
+        }
+        // up to a floor beside it, as between half storeys
+        let half = p.level(&s.to_level).map(|l| &l.part) != p.level(&e.level).map(|l| &l.part);
+        let floors = p.elements.iter().zip(&g.items);
+        let mut floors = floors.filter(|(x, _)| x.level == s.to_level && x.kind() == Kind::Slab);
+        if half
+            && !floors.any(|(_, it)| match it.solids.first().map(|s| &s.profile) {
+                Some(Profile::Polygon { outer, .. }) => mids.iter().any(|m| inside(*m, outer)),
+                _ => false,
+            })
+        {
             continue;
         }
         let holed = p

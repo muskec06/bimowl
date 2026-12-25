@@ -11,8 +11,8 @@
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Anchor, Arc, ArcEdge, Back, Climb, Element, ElementData, ElementId, Frame, Infill, Kind, Mm,
-    Opening, OpeningHost, Point2, Project, RailingType, Section, Stair, Track, Wall, Worn,
+    Anchor, Arc, ArcEdge, Back, Climb, Element, ElementData, ElementId, Frame, Infill, Kind, Level,
+    Mm, Opening, OpeningHost, Point2, Project, RailingType, Section, Stair, Track, Wall, Worn,
 };
 use std::collections::{BTreeMap, HashMap};
 
@@ -941,6 +941,9 @@ enum Faces {
     Free,
 }
 
+/// Floors of two parts of the building less than this apart stand beside each other.
+const HALF: Mm = 2500.0;
+
 /// Plans of the floors by level, balconies left out.
 struct Floors {
     slabs: HashMap<String, Vec<Profile>>,
@@ -995,6 +998,16 @@ impl Floors {
         })
     }
 
+    /// Those of the level and of the half storeys beside it.
+    fn beside(&self, p: &Project, l: &Level) -> Vec<Profile> {
+        let near = |x: &&Level| {
+            let half = x.part != l.part && (x.elevation - l.elevation).abs() < HALF;
+            half || x.name == l.name
+        };
+        let near = p.levels.iter().filter(near);
+        near.flat_map(|x| self.on(&x.name).to_vec()).collect()
+    }
+
     fn on(&self, level: &str) -> &[Profile] {
         self.slabs.get(level).map_or(&[], Vec::as_slice)
     }
@@ -1005,10 +1018,10 @@ impl Floors {
 /// along it. A level without a floor is told by the one above. Under a floor that reaches out over
 /// a terrace, the side from which one sees out while the walls shut in the other.
 fn outside(p: &Project, floors: &Floors, e: &Element, w: (&Track, Mm)) -> Faces {
-    let li = p.levels.iter().position(|l| l.name == e.level);
-    let above = li.and_then(|i| p.levels.get(i + 1));
-    let above = above.map_or(&[][..], |l| floors.on(&l.name));
-    let mut slabs = floors.on(&e.level);
+    let on = |l: &Level| floors.beside(p, l);
+    let above = &p.level_above(&e.level).map_or(Vec::new(), on)[..];
+    let own = p.level(&e.level).map_or(Vec::new(), on);
+    let mut slabs = &own[..];
     if slabs.is_empty() {
         slabs = above;
     }

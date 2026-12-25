@@ -34,6 +34,7 @@ The first version.
   (`stops L00, L15..L29`: on some), `walls W20` the walls of any shaft; rules for their size.
 - `people 10 m2 for office` and `bimowl people`: persons by level, lift traffic on a morning, storeys and steps of each stair;
   stairs with `riser 160`; rules `from 4 storeys` and `without lift`, number of lifts, steps without a landing.
+- Floors half a storey apart: `level E01 at 1500 use living part east`, `stair … up half`; plans show both halves.
 - Stairs with a landing, fitted into a region: `stair within well from south turn right as st`.
 - The limits of Turkish regulations that can be measured, with their articles (`rules tr`).
 - `bimowl mcp` for agents, a language card and small whole models (`forms`).

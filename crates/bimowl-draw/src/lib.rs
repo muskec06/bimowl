@@ -635,9 +635,52 @@ fn deg(v: Point2) -> f64 {
     if a < 0.0 { a + 360.0 } else { a }
 }
 
+/// Floors of two parts less than this apart are half a storey apart.
+const HALF: Mm = 2500.0;
+
 /// Plan of `level`, cut `cut` mm above its elevation. `None` if there is no such level.
 pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> {
-    drawn(p, g, level, cut, false)
+    let mut d = drawn(p, g, level, cut, false)?;
+    half_beside(p, g, level, cut, &mut d);
+    Some(d)
+}
+
+/// The next half storey up beside the floors of `level`, when parts of the building stand half a storey
+/// apart: in grey, cut over its own floor, with its name and height.
+fn half_beside(p: &Project, g: &Geometry, level: &str, cut: Mm, d: &mut Drawing) {
+    let Some(i) = p.levels.iter().position(|l| l.name == level) else {
+        return;
+    };
+    let (own, up) = (&p.levels[i], p.levels.get(i + 1));
+    let Some(up) = up.filter(|u| u.part != own.part && u.elevation - own.elevation < HALF) else {
+        return;
+    };
+    // the roof of the part beside is no floor to walk on to
+    let mut rooms = g.items.iter().zip(&p.elements);
+    let Some((room, _)) = rooms.find(|(it, e)| e.level == up.name && it.kind == Kind::Space) else {
+        return;
+    };
+    let Some(half) = drawn(p, g, &up.name, cut, false) else {
+        return;
+    };
+    let at = room.solids.first().and_then(|s| outline(&s.profile));
+    for x in half.prims {
+        let drop = matches!(x.shape, Shape::Text(..) | Shape::Hatch(..) | Shape::Dim(..));
+        if !drop && x.layer != "S-GRID" {
+            d.push("A-BGND", x.id.as_deref(), x.shape);
+        }
+    }
+    if let Some(at) = at {
+        let n = at.len() as f64;
+        let (x, y) = at.iter().fold((0.0, 0.0), |c, q| (c.0 + q.x, c.1 + q.y));
+        let sign = if up.elevation < 0.0 { "-" } else { "+" };
+        let text = format!("{} {sign}{:.3}", up.name, up.elevation.abs() / 1000.0);
+        d.push(
+            "A-BGND",
+            None,
+            Shape::Text(Point2::new(x / n, y / n), TEXT, text),
+        );
+    }
 }
 
 /// Whether ducts, pipes or trays run on `level`.

@@ -717,6 +717,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 name,
                 elevation: c.number("an elevation")?,
                 template: use_template(c)?,
+                part: part(c)?,
             }
         }
         "levels" => {
@@ -733,6 +734,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 from,
                 step: c.number("the storey height")?,
                 template: use_template(c)?,
+                part: part(c)?,
             }
         }
         "type" => type_stmt(c)?,
@@ -1682,6 +1684,13 @@ fn region(c: &mut Cursor) -> R<StmtKind> {
         strip,
         inset,
     })
+}
+
+fn part(c: &mut Cursor) -> R<Option<Name>> {
+    match c.eat_word("part") {
+        true => Ok(Some(c.name("the name of a part of the building")?)),
+        false => Ok(None),
+    }
 }
 
 fn use_template(c: &mut Cursor) -> R<Option<Name>> {
@@ -2660,6 +2669,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             c.word("bay")?;
             Clause::EachBay
         }
+        "up" if c.eat_word("half") => Clause::UpHalf,
         "up" => {
             c.word("to")?;
             Clause::UpTo(c.name("a level name")?)

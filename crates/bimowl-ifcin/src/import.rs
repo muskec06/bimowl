@@ -452,6 +452,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         let name = unique(&mut names, &base, |n| n);
         storeys.insert(s.id, name.clone());
         project.levels.push(Level {
+            part: (s.arg(3).as_str())
+                .and_then(|d| d.strip_prefix("part "))
+                .map(String::from),
             name,
             elevation: placed
                 .or_else(|| s.arg(9).as_f64().map(|e| e * scale))

@@ -183,7 +183,8 @@ pub fn traffic(p: &Project, g: &Geometry) -> Traffic {
             let Some((to, rise, n)) = steps(p, e) else {
                 continue;
             };
-            let storeys = p.levels.iter().filter(|x| x.elevation > l.elevation);
+            let main = p.levels.iter().filter(|x| x.part.is_none());
+            let storeys = main.filter(|x| x.elevation > l.elevation);
             let storeys = storeys.filter(|x| x.elevation <= at(&to)).count();
             match walks.iter_mut().find(|w| w.name == e.name) {
                 Some(w) => {

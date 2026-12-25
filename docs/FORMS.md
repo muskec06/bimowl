@@ -211,3 +211,51 @@ template top
 `people 10 m2 for office` or `people 3 for flat`, then `bimowl people` shows how many wait for the lifts and how far others walk.
 A tower needs groups: `shaft low within low levels B1..L10 cars 3 P16 doors east stops L00..L10 walls W20`, `shaft high within high levels
 B1..L20 cars 3 P16 doors east stops L00, L11..L20 walls W20` (walls and doors are made, a lobby 2500 wide before them is yours). It proves no compliance.
+
+## split
+Floors half a storey apart, a house on a slope: levels of a named part, short flights in the gap between the slabs.
+```bimowl
+building "Half storeys"
+grid x A B C D at 0 5000 7400 12400
+grid y 1 2 3 at 0 2300 7000
+level L00 at 0 use west
+level L01 at 3000 use west
+level RF at 6000 use top-west
+level E00 at -1500 use east part east
+level E01 at 1500 use east part east
+level E02 at 4500 use top-east part east
+type wall W30 thickness 300 material masonry
+type slab S25 thickness 250 material concrete
+type door D100 size 1000x2200
+region flights within B/1+(0,200) .. C/2+(0,-200)
+region up-west of flights south 900           # from the east up to the west
+region up-east of flights north 900
+template west
+  slab S25 outline A/1 B/1 B/2 C/2 C/3 A/3 as floor
+  wall W30 along 1 from A to B
+  wall W30 along 3 from A to C
+  wall W30 along A
+  wall W30 along 2 from B to C
+  wall W30 along B from 2 to 3
+  door D100 on A between 2 and 3 as out
+  door D100 on B between 2 and 3 as in
+  stair width 900 from up-east.w to up-east.e up half as st     # `up half`: the next level of any part
+template east
+  slab S25 within C/1 .. D/3 as floor
+  wall W30 along 1 from B to D
+  wall W30 along 3 from C to D
+  wall W30 along D
+  wall W30 along C from 2 to 3
+  stair width 900 from up-west.e to up-west.w up half as st
+template top-west
+  slab S25 within A/1 .. C/3 as floor          # over the flights as well
+template top-east
+  slab S25 within C/1 .. D/3 as floor
+override E00                                   # the foot of the lowest flight
+  slab S25 within B/1 .. C/2 as foot
+  wall W30 along 2 from B to C height 1500     # holds the earth under the west
+  wall W30 along B from 1 to 2 height 1200
+override L01
+  remove stair st                              # E02 is only a roof
+```
+A wall, a shaft or `up` goes to the next level of its own part; a plan shows the half storey over it in grey.

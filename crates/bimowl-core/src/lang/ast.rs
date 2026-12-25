@@ -267,6 +267,8 @@ pub enum StmtKind {
         name: Name,
         elevation: f64,
         template: Option<Name>,
+        /// `part east`: floors half a storey apart from the rest.
+        part: Option<Name>,
     },
     Levels {
         first: Name,
@@ -274,6 +276,7 @@ pub enum StmtKind {
         from: f64,
         step: f64,
         template: Option<Name>,
+        part: Option<Name>,
     },
     Type {
         kind: Kind,
@@ -584,6 +587,8 @@ pub enum Clause {
     Count(u32),
     EachBay,
     UpTo(Name),
+    /// To the next level over it, of whatever part.
+    UpHalf,
     As(Name),
 }
 
@@ -629,7 +634,7 @@ impl Clause {
             Clause::Railing(_) => "railing",
             Clause::Count(_) => "count",
             Clause::EachBay => "each",
-            Clause::UpTo(_) => "up",
+            Clause::UpTo(_) | Clause::UpHalf => "up",
             Clause::As(_) => "as",
         }
     }
@@ -796,6 +801,7 @@ impl Display for Clause {
             }
             Clause::Count(n) => write!(f, "count {n}"),
             Clause::EachBay => f.write_str("each bay"),
+            Clause::UpHalf => f.write_str("up half"),
             Clause::UpTo(n) => write!(f, "up to {n}"),
             Clause::As(n) => write!(f, "as {n}"),
         }
@@ -942,9 +948,12 @@ impl Display for PropValue {
     }
 }
 
-fn use_clause(f: &mut Formatter<'_>, t: &Option<Name>) -> fmt::Result {
-    match t {
-        Some(t) => write!(f, " use {t}"),
+fn use_clause(f: &mut Formatter<'_>, t: &Option<Name>, part: &Option<Name>) -> fmt::Result {
+    if let Some(t) = t {
+        write!(f, " use {t}")?;
+    }
+    match part {
+        Some(p) => write!(f, " part {p}"),
         None => Ok(()),
     }
 }
@@ -1183,9 +1192,10 @@ impl Display for StmtKind {
                 name,
                 elevation,
                 template,
+                part,
             } => {
                 write!(f, "level {name} at {elevation}")?;
-                use_clause(f, template)
+                use_clause(f, template, part)
             }
             StmtKind::Levels {
                 first,
@@ -1193,9 +1203,10 @@ impl Display for StmtKind {
                 from,
                 step,
                 template,
+                part,
             } => {
                 write!(f, "levels {first}..{last} from {from} step {step}")?;
-                use_clause(f, template)
+                use_clause(f, template, part)
             }
             StmtKind::Type { kind, name, props } => {
                 write!(f, "type {kind} {name}")?;
