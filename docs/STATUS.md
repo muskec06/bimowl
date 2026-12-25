@@ -43,12 +43,12 @@ Rules: CLAUDE.md → "Session routine".
 | [04f-towers-with-enough-lifts](steps/phase-13/04f-towers-with-enough-lifts.md) | done | 0eb2e81 |
 | [05a-split-levels](steps/phase-13/05a-split-levels.md) | done | 73af298 |
 | [05b-leaning-walls](steps/phase-13/05b-leaning-walls.md) | done | 2b4358a |
-| [06-foundations](steps/phase-13/06-foundations.md) | done | QQW |
+| [06-foundations](steps/phase-13/06-foundations.md) | done | 8c277ad |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-13/06-foundations — done (QQW)
+### phase-13/06-foundations — done (8c277ad)
 - What exists: `footing P18 under column *`, `footing S9 under wall …`, `footing R12 within … margin 1500` (`Footing`, `Base` in model/element.rs; resolve/footings.rs), solids in crates/bimowl-geom/src/footings.rs (under the slab of the level, strips meet at corners and stop at pads)
 - `structure`: pressure on the soil (`pressed`, `bare` in crates/bimowl-structure/src/soil.rs), `rule footing pressure max 200` (no default), W0550, W0551; `draw --level L00 --foundations`; IfcFooting, a raft as IfcSlab BASESLAB; `bimowl forms foundations`
 - tower-30 has a raft 59.7 x 39.0 x 2.0 m: 4,656.6 m3; by hand (1,028,204 + 4,656.6 x 24.525) kN / 2,328.3 m2 = 491 kN/m2, as printed
