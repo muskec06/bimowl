@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Office 4, core"
+prices "sample.prices"
+require levels = 5
+require grid x spacing <= 7.2 m
+require space type office area >= 730 m2
+require level L00..L02 count stair >= 1
+require elements lift >= 1
+require structure warnings = 0

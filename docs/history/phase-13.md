@@ -92,3 +92,31 @@
 - Run: `bimowl people examples/tower-30`
 - Decision: D-143
 - Open: a lobby at the ground floor for each group; the emergency lift; headroom under stairs
+
+### phase-13/05a-split-levels — done (73af298)
+- What exists: `level E01 at 1500 use living part east` (`Level.part`), `project::next` (level over one of the same part, else of the main), `between` in resolve/elements.rs (ranges keep to a part), `stair … up half`
+- Checks and drawings look at the half beside: wall ends (W0502), outer side of walls (`Floors::beside`), ways in (`paint`), stairs without a void (W0506), plans in grey (`half_beside`); IFC keeps the part in the storey's Description
+- Example: tests/fixtures/split (house on a slope, no warning, no clash); form `bimowl forms split`
+- Next step will use: `WallPath`, `Column.lean` as the model of a lean, `Item.pitched` for walls that are no prism
+- Run: `bimowl draw tests/fixtures/split --level L00 -o l00.svg`
+- Decision: D-144
+- Open: ways out (`ways`) walk level by level and do not look at the part
+
+## Phase 13
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01a-stairs-with-landings](../steps/phase-13/01a-stairs-with-landings.md) | done | e36fe18 |
+| [01b-stairs-in-the-examples](../steps/phase-13/01b-stairs-in-the-examples.md) | done | 9aaadfa |
+| [02-examples-by-the-rules](../steps/phase-13/02-examples-by-the-rules.md) | done | 18bd8c2 |
+| [03-ways-out](../steps/phase-13/03-ways-out.md) | done | ffec9e6 |
+| [04a-turned-grid](../steps/phase-13/04a-turned-grid.md) | done | b0b9852 |
+| [04b-wing-in-drawings](../steps/phase-13/04b-wing-in-drawings.md) | done | 58e04f9 |
+| [04c-wing-example](../steps/phase-13/04c-wing-example.md) | done | b4da252 |
+| [04d-lifts](../steps/phase-13/04d-lifts.md) | done | 20669c3 |
+| [04e-people-and-stairs](../steps/phase-13/04e-people-and-stairs.md) | done | 05587a9 |
+| [04f-towers-with-enough-lifts](../steps/phase-13/04f-towers-with-enough-lifts.md) | done | 0eb2e81 |
+| [05a-split-levels](../steps/phase-13/05a-split-levels.md) | done | 73af298 |
+| [05b-leaning-walls](../steps/phase-13/05b-leaning-walls.md) | done | 2b4358a |
+| [06-foundations](../steps/phase-13/06-foundations.md) | done | 8c277ad |
+| [07-phase-end](../steps/phase-13/07-phase-end.md) | done | QQX |

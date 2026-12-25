@@ -1,0 +1,6 @@
+{"start": null, "model": ".", "max_calls": 30,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["draw --level L00 -o /dev/stdout", "(?:rotate\\(-25 [\\s\\S]*?){3}"],
+  ["ways", "^(?![\\s\\S]*no way)"]
+ ]}

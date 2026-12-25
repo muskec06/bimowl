@@ -1,0 +1,7 @@
+{"start": "start", "model": ".", "max_calls": 25,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["people", "(?m)^stair .*: up 3 storeys, 10\\.8 m"],
+  ["people", "(?m)^lift .*8 persons.*, 4 stops"],
+  ["ways", "(?m)^L03: [4-9] rooms"]
+ ]}

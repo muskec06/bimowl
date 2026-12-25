@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Health centre with a wing"
+prices "sample.prices"
+require levels = 2
+require height <= 4 m
+require space type consulting area >= 100 m2
+require space type treatment area >= 100 m2
+require space type corridor area >= 70 m2
+require space type hall area >= 10 m2
+require elements window >= 6
+require structure warnings = 0
+require cost <= 2000000

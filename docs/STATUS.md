@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/07-phase-end
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-25-phase-13-interim-3.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
+**Next step:** phase-14/01-fewer-round-trips
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-25-phase-13-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 
 ## Phases
 
@@ -25,28 +25,31 @@ Rules: CLAUDE.md → "Session routine".
 | 10 | Bridges (Revit MCP, AutoLISP, DWG, renderer export) | done |
 | 11 | Building services (room for them, main runs) | done |
 | 12 | Productization | done |
-| 13 | Real buildings (stairs, ways out, angles, half storeys, foundations) | in progress |
+| 13 | Real buildings (stairs, ways out, angles, half storeys, foundations) | done |
+| 14 | Whole buildings, fewer mistakes (round trips, foundations, loads of services, schedule) | in progress |
 
-## Phase 13
+## Phase 14
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-stairs-with-landings](steps/phase-13/01a-stairs-with-landings.md) | done | e36fe18 |
-| [01b-stairs-in-the-examples](steps/phase-13/01b-stairs-in-the-examples.md) | done | 9aaadfa |
-| [02-examples-by-the-rules](steps/phase-13/02-examples-by-the-rules.md) | done | 18bd8c2 |
-| [03-ways-out](steps/phase-13/03-ways-out.md) | done | ffec9e6 |
-| [04a-turned-grid](steps/phase-13/04a-turned-grid.md) | done | b0b9852 |
-| [04b-wing-in-drawings](steps/phase-13/04b-wing-in-drawings.md) | done | 58e04f9 |
-| [04c-wing-example](steps/phase-13/04c-wing-example.md) | done | b4da252 |
-| [04d-lifts](steps/phase-13/04d-lifts.md) | done | 20669c3 |
-| [04e-people-and-stairs](steps/phase-13/04e-people-and-stairs.md) | done | 05587a9 |
-| [04f-towers-with-enough-lifts](steps/phase-13/04f-towers-with-enough-lifts.md) | done | 0eb2e81 |
-| [05a-split-levels](steps/phase-13/05a-split-levels.md) | done | 73af298 |
-| [05b-leaning-walls](steps/phase-13/05b-leaning-walls.md) | done | 2b4358a |
-| [06-foundations](steps/phase-13/06-foundations.md) | done | 8c277ad |
-| [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
+| [01-fewer-round-trips](steps/phase-14/01-fewer-round-trips.md) | pending | |
+| [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | pending | |
+| [03-loads-of-services](steps/phase-14/03-loads-of-services.md) | pending | |
+| [04-schedule](steps/phase-14/04-schedule.md) | pending | |
+| [05-cladding-and-domes](steps/phase-14/05-cladding-and-domes.md) | pending | |
+| [06-loose-ends](steps/phase-14/06-loose-ends.md) | pending | |
+| [07-phase-end](steps/phase-14/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/07-phase-end — done (QQX)
+- What exists: evals/tasks/{core-stair,wing-new} with reference runs and live runs (Sonnet 2 of 2, Haiku 0 of 2: 41 and 31 calls); `bimowl forms wing`; docs/reports/2026-12-25-phase-13-phase-end.md
+- scripts/wasm-check.mjs runs its models side by side (6 min → 2 min)
+- Live runs need `cargo build --release` first: scripts/eval-live.py takes target/release/bimowl
+- Next step will use: evals/runs/*/*.jsonl, scripts/eval-live.py, `check`, `test --final` in crates/bimowl-cli/src/main.rs
+- Run: `python3 scripts/eval.py`
+- Decision: D-147 (order of phase 14; the owner may change it)
+- Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
 
 ### phase-13/06-foundations — done (8c277ad)
 - What exists: `footing P18 under column *`, `footing S9 under wall …`, `footing R12 within … margin 1500` (`Footing`, `Base` in model/element.rs; resolve/footings.rs), solids in crates/bimowl-geom/src/footings.rs (under the slab of the level, strips meet at corners and stop at pads)
@@ -65,15 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw tests/fixtures/leaning --section S1 -o s1.svg`
 - Decision: D-145
 - Open: openings and curtain walls that lean; structure takes a leaning wall as an upright one at its head
-
-### phase-13/05a-split-levels — done (73af298)
-- What exists: `level E01 at 1500 use living part east` (`Level.part`), `project::next` (level over one of the same part, else of the main), `between` in resolve/elements.rs (ranges keep to a part), `stair … up half`
-- Checks and drawings look at the half beside: wall ends (W0502), outer side of walls (`Floors::beside`), ways in (`paint`), stairs without a void (W0506), plans in grey (`half_beside`); IFC keeps the part in the storey's Description
-- Example: tests/fixtures/split (house on a slope, no warning, no clash); form `bimowl forms split`
-- Next step will use: `WallPath`, `Column.lean` as the model of a lean, `Item.pitched` for walls that are no prism
-- Run: `bimowl draw tests/fixtures/split --level L00 -o l00.svg`
-- Decision: D-144
-- Open: ways out (`ways`) walk level by level and do not look at the part
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

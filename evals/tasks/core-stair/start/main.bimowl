@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Four storeys of offices round a tight core. The stair and the lift are still to come.
+building "Office 4"
+rules tr
+rule stair width min 1500 by "PAİY 31(1)a, buildings other than homes"
+rule stair landing min 1500 by "PAİY 31(1)a, buildings other than homes"
+
+grid x A..D every 7200
+grid y 1..3 every 7200
+
+level L00 at 0 use storey
+levels L01..L03 from 3600 step 3600 use storey
+level RF at 14400 use roof
+
+type wall   W20 thickness 200 material concrete
+type wall   CW  thickness 150 material glass mullion 50 every 1800
+type column C50 section 500x500 material concrete
+type beam   B40 section 400x550 material concrete
+type slab   S24 thickness 240 material concrete
+type door   D100 size 1000x2200
+type door   D200 size 2000x2200
+
+load office live 3.0 dead 1.5
+load * live 3.0 dead 1.0
+
+region core within B/2 .. C/3 inset 350
+people 10 m2 for office
+
+template storey
+  slab S24 within A/1 .. D/3
+  column C50 at */*
+  beam B40 along *
+  wall CW along 1, 3
+  wall CW along A, D
+  wall W20 loop core as core
+  space office within A/1 .. B/3 as west
+  space office within C/1 .. D/3 as east
+  space office within B/1 .. C/2 as south
+
+template roof
+  slab S24 within A/1 .. D/3
+  beam B40 along *
+
+override L00
+  door D200 on 1 between B and C as entrance

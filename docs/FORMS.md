@@ -289,3 +289,46 @@ template roof
   slab S25 within A/1 .. D/3
 ```
 The top is under the slab of the level. `structure` prints the pressure on the soil; `draw --level L00 --foundations` the plan.
+
+## wing
+A part of the building at an angle: a second grid `turned` round a point of the first.
+```bimowl
+building "Wing"
+grid x A..C every 6000
+grid y 1 2 at 0 7000
+grid x P..R every 6000 turned 30 at C/2        # 30 degrees to the left (counterclockwise); P runs through C/2
+grid y 11 12 at -7000 0 turned 30 at C/2       # 12 through C/2, 11 south of it: other names than the first grid
+level L00 at 0 use ground
+level RF at 3500 use roof
+type wall W25 thickness 250 material concrete
+type wall W15 thickness 150 material masonry
+type wall GL thickness 150 material glass mullion 60 every 1500
+type slab S25 thickness 250 material concrete
+type door D100 size 1000x2200
+type door D200 size 2000x2200
+type window F18 size 1800x1500 sill 900
+template ground
+  slab S25 within A/1 .. C/2 as main
+  slab S25 within P/11 .. R/12 as wing         # both corners on the same grid
+  slab S25 outline C/1 P/11 C/2 as joint       # the wedge between the parts
+  wall W25 along 1, 2
+  wall W25 along A
+  wall W25 along 11, 12                        # `along` ends where its own grid ends
+  wall W25 along R
+  wall W15 along C from 1 to 2
+  wall W15 along P from 11 to 12
+  wall GL from C/1 to P/11 as front
+  door D200 in front at 500 as entrance
+  door D100 on C between 1 and 2 at 3000
+  door D100 on P between 11 and 12 at 3000
+  window F18 on 1 between A and C each bay
+  window F18 on 11 between P and R each bay
+  space office within A/1 .. C/2 as west
+  space office within P/11 .. R/12 as east
+  space hall outline C/1 P/11 C/2 as hall
+template roof
+  slab S25 within A/1 .. C/2 as main
+  slab S25 within P/11 .. R/12 as wing
+  slab S25 outline C/1 P/11 C/2 as joint
+```
+Columns the same way: `column C40 at A..C/1..2`, then `column C40 at P..R/11, Q..R/12`: C/2 is a corner of both, one column there.
