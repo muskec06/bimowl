@@ -54,13 +54,15 @@ type Warn<'a> = dyn FnMut(usize, &'static str, String, &str) + 'a;
 fn front(shape: &str) -> Mm {
     match shape {
         // a walkway (NKBA: 36 in, and 42 in for one cook at work)
-        "kitchen" => 900.0,
+        "kitchen" | "corner-kitchen" => 900.0,
         // IRC R307.1: 21 in before a toilet and a lavatory; the same before bath and shower
         "toilet" | "basin" | "bath" | "shower" => 530.0,
         // NKBA: 32 in from the edge of the table to the wall behind a seat; the chair takes 570
-        "chair" => 240.0,
-        // its door, bimowl's own guess
-        "wardrobe" => 500.0,
+        "chair" | "office-chair" => 240.0,
+        // its door or what hangs in it, bimowl's own guess
+        "wardrobe" | "open-wardrobe" => 500.0,
+        // to kneel and load it, bimowl's own guess
+        "washer" => 700.0,
         _ => 0.0,
     }
 }
@@ -186,11 +188,10 @@ pub(crate) fn usable(p: &Project, g: &Geometry, warn: &mut Warn) {
         let e = &p.elements[at];
         let shape = e.type_name().and_then(|n| p.types.piece(n));
         if let (Ok(frame), Some(t)) = (f, shape) {
-            let w = frame.width / 2.0;
             placed.entry(e.level.as_str()).or_default().push(Stands {
                 at,
                 shape: t.shape,
-                ring: rect(&frame, (-w, w), (0.0, frame.depth)),
+                ring: furniture::outline(t.shape, &frame, 0.0),
                 frame,
             });
         }
@@ -343,8 +344,7 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
     let mut wrong = Vec::new();
     let id = |i: usize| p.elements[i].id();
     for (k, x) in on.pieces.iter().enumerate() {
-        let (w, d) = (x.frame.width / 2.0 - SKIN, x.frame.depth - SKIN);
-        let core = rect(&x.frame, (-w, w), (SKIN, d));
+        let core = furniture::outline(x.shape, &x.frame, SKIN);
         let me = extent(&core);
         let hits = |r: &[Point2]| near(&me, &extent(r)) && overlap(&core, r);
         let body = &g.items[x.at].solids[0];
@@ -484,7 +484,8 @@ fn fronts(p: &Project, on: &Level, wrong: &[usize], warn: &mut Warn) {
         let all = || rule(&|t| t.is_empty()).filter(|_| usual > 0.0);
         let need = named.or_else(all).unwrap_or(usual);
         // a chair is pulled out from what it stands at
-        let chair = x.shape == "chair";
+        let chair = matches!(x.shape, "chair" | "office-chair");
+        let frame = furniture::open(x.shape, &x.frame);
         let sits = matches!(
             piece.place,
             PiecePlace::Before { .. } | PiecePlace::Beside { .. } | PiecePlace::Around { .. }
@@ -492,7 +493,7 @@ fn fronts(p: &Project, on: &Level, wrong: &[usize], warn: &mut Warn) {
         if need <= SKIN || chair && !sits {
             continue;
         }
-        let w = (x.frame.width / 2.0 - 50.0).max(20.0);
+        let w = (frame.width / 2.0 - 50.0).max(20.0);
         // one gets into a bath anywhere along it; the others are used over their whole width
         let part = if x.shape == "bath" {
             (WALK / 2.0).min(w)
@@ -504,13 +505,17 @@ fn fronts(p: &Project, on: &Level, wrong: &[usize], warn: &mut Warn) {
             let mid = (part - w) + (w - part) * 2.0 * k as f64 / n.max(1) as f64;
             let across = (mid - part, mid + part);
             match chair {
-                true => rect(&x.frame, across, (-l, -SKIN)),
-                false => rect(&x.frame, across, (x.frame.depth + SKIN, x.frame.depth + l)),
+                true => rect(&frame, across, (-l, -SKIN)),
+                false => rect(&frame, across, (frame.depth + SKIN, frame.depth + l)),
             }
         };
         let me = extent(&[strip(0, need), strip(n, need)].concat());
         let built = on.built.iter().map(|b| (b.of, &b.ring));
-        let loose = |y: &&Stands| y.at != x.at && !flat(y.shape) && (chair || y.shape != "chair");
+        let loose = |y: &&Stands| {
+            y.at != x.at
+                && !flat(y.shape)
+                && (chair || !matches!(y.shape, "chair" | "office-chair"))
+        };
         let pieces = on.pieces.iter().filter(loose).map(|y| (y.at, &y.ring));
         let close: Vec<_> = built
             .chain(pieces)
@@ -708,14 +713,17 @@ fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, tel
     }
     goals.retain(|g| g.door || !mine.is_empty());
     for x in &mine {
-        let w = x.frame.width / 2.0;
-        let d = x.frame.depth;
+        let frame = furniture::open(x.shape, &x.frame);
+        let (w, d) = (frame.width / 2.0, frame.depth);
         // one opens these from the front; to the others one may come from any side
         let ring = match x.shape {
-            "coffee-table" | "nightstand" | "round-table" | "floor-lamp" | "plant" => continue,
+            "coffee-table" | "nightstand" | "round-table" | "floor-lamp" | "plant" | "planter" => {
+                continue;
+            }
             s if flat(s) => continue,
-            "kitchen" | "wardrobe" | "shelf" | "lowboard" | "toilet" | "basin" | "shower" => {
-                vec![x.frame.at(-w, d), x.frame.at(w, d)]
+            "kitchen" | "corner-kitchen" | "wardrobe" | "open-wardrobe" | "shelf" | "lowboard"
+            | "washer" | "toilet" | "basin" | "shower" => {
+                vec![frame.at(-w, d), frame.at(w, d)]
             }
             _ => x.ring.clone(),
         };

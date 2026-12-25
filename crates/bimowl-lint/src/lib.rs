@@ -115,7 +115,9 @@ pub fn overlap(a: &[Point2], b: &[Point2]) -> bool {
             p.iter().map(|q| q.y).sum::<f64>() / n,
         )
     };
-    inside(c(a), b) || inside(c(b), a)
+    // the mean of the corners of an L may lie in its notch, where others stand
+    let (p, q) = (c(a), c(b));
+    inside(p, b) && inside(p, a) || inside(q, a) && inside(q, b)
 }
 
 /// Whether `p` has no grid: it was imported, and its lines end where the bodies do.

@@ -246,7 +246,8 @@ and what makes it, and the holes per wall type, bearing walls first; sections sh
 by their `finish … floor` with `--by finish`; furniture, shadows, names and areas where nothing stands, a
 legend. Names come from assets/rooms.txt in the `language` of the model; `label` replaces one; a use that is
 not listed is written as it stands. `render --plan L00` puts the level itself, cut and in daylight, under the
-same names, doors and legend; floors show their finish, or the colour of the use with `--by use`. Errors: E0033 unknown language, E0102 said twice, W0005 a use no space has.
+same names, doors and legend; every piece has its drawing from above, floors of boards, tiles, stone, carpet or deck
+their pattern in true size, laid along the longest side of the room; floors show their finish, or the colour of the use with `--by use`. Errors: E0033 unknown language, E0102 said twice, W0005 a use no space has.
 
 `draw --level L00 --services` puts the runs of a level over its plan in grey, each once with type, size
 and the height of its underside over the level (`SUP 400x150 +2930`); `draw --all` adds one per level with
@@ -326,13 +327,15 @@ into rooms: into the space of that name, or the only one that ends in it (`livin
 `gap` is the distance to the wall or piece; the usual one is taken without it (400 before a sofa, 50 at
 a table). Pieces are called `<room>.<piece>` (`.1`, `.2` with `x2`, or the `as` name). Known pieces:
 sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk,
-toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
+toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
 is one of your own: `size` is width x depth; `type piece sofa size 2600x950` changes the known one.
 A `panel` (upright slats with a line of light above) and a `curtain` line a wall up to the ceiling at
 most; what stands `on` or `along` that wall stands before them. A curtain hangs open beside each
 window of its wall, or closed where there is none. `art` hangs with its middle at 1500, a `pendant`
 1600 above the floor on a cord. `floor-lamp`, `pendant` and the line of a panel shine in pictures
 with `mood dusk` or `overcast`. A `round-table` under 600 high is a coffee table.
+A `corner-sofa` and a `corner-kitchen` turn a corner: the short arm stands at the end that `from <side>` names
+(`corner-kitchen on north from east 0`), and what is `before` them stands before the long arm.
 They are in plans (layers A-FURN, P-FIXT), GLB, pictures, IFC and the takeoff (count), and bear and
 weigh nothing. IFC import leaves them out. Errors: E0111 no such room, E0142 no such piece before it
 in the room, or one removed that others go by; W0540 no place (no wall to that side, too many chairs):

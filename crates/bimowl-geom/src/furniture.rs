@@ -34,6 +34,43 @@ pub struct Frame {
     pub front: Point2,
     pub width: Mm,
     pub depth: Mm,
+    /// The short arm of a piece that turns a corner is at its left hand, else at its right.
+    pub left: bool,
+}
+
+/// The arms of a piece that turns a corner, never deeper than it is.
+fn arm(shape: &str, f: &Frame) -> Option<Mm> {
+    let a = PieceType::built_in(shape)?.arm()?;
+    Some(a.min(f.depth).min(f.width))
+}
+
+/// What a piece covers, `inset` within its edges, counter-clockwise.
+pub fn outline(shape: &str, f: &Frame, inset: Mm) -> Vec<Point2> {
+    let (w, d) = (f.width / 2.0 - inset, f.depth - inset);
+    let Some(a) = arm(shape, f) else {
+        return f.rect((-w, w), (inset, d));
+    };
+    let (y, x) = (a - inset, w - a + 2.0 * inset);
+    let v = [(-w, inset), (w, inset), (w, d), (x, d), (x, y), (-w, y)];
+    let s = if f.left { -1.0 } else { 1.0 };
+    let mut v: Vec<Point2> = v.iter().map(|(x, y)| f.at(s * x, *y)).collect();
+    if f.left {
+        v.reverse();
+    }
+    v
+}
+
+/// The part of a piece one stands or sits before: of one that turns a corner its long arm, beside
+/// the short one.
+pub fn open(shape: &str, f: &Frame) -> Frame {
+    let Some(a) = arm(shape, f) else { return *f };
+    let k = if f.left { 0.5 } else { -0.5 };
+    Frame {
+        back: f.at(k * a, 0.0),
+        width: f.width - a,
+        depth: a,
+        ..*f
+    }
 }
 
 impl Frame {
@@ -217,6 +254,7 @@ fn stand(
         front: Point2::new(-u.y, u.x),
         width,
         depth,
+        left: false,
     };
     let gone = || "the piece it goes by has no place either".to_string();
     match &x.place {
@@ -236,7 +274,10 @@ fn stand(
                 return Err(msg.replace("{end}", end.name()));
             }
             let k = way.signum() * (l / 2.0 - d - width / 2.0);
-            Ok(facing(go(mid, u, k), u, width))
+            Ok(Frame {
+                left: way < 0.0,
+                ..facing(go(mid, u, k), u, width)
+            })
         }
         PiecePlace::Centre { look } => {
             let front = look.dir();
@@ -246,10 +287,12 @@ fn stand(
                 front,
                 width,
                 depth,
+                left: false,
             })
         }
         PiecePlace::Before { .. } => {
             let (f, of) = by.ok_or_else(gone)?;
+            let f = open(of.shape, &f);
             let gap = x.gap.unwrap_or_else(|| usual(t, of));
             let near = f.at(0.0, f.depth + gap);
             let turned = t.seat();
@@ -262,6 +305,7 @@ fn stand(
                 front: if turned { neg(f.front) } else { f.front },
                 width,
                 depth,
+                left: false,
             })
         }
         PiecePlace::Over { .. } => {
@@ -271,6 +315,7 @@ fn stand(
                 front: f.front,
                 width,
                 depth,
+                left: false,
             })
         }
         PiecePlace::Beside { side, nth, .. } => {
@@ -294,6 +339,7 @@ fn stand(
                     front: go(Point2::default(), f.right(), -k),
                     width,
                     depth,
+                    left: false,
                 }
             } else {
                 Frame {
@@ -301,6 +347,7 @@ fn stand(
                     front: f.front,
                     width,
                     depth,
+                    left: false,
                 }
             })
         }
@@ -329,6 +376,7 @@ fn stand(
                 front,
                 width,
                 depth,
+                left: false,
             })
         }
     }
@@ -796,6 +844,181 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
                 m.add("leaf", true, Profile::poly(leaf.to_vec()), (pot, top));
             }
         }
+        "corner-sofa" => {
+            let a = arm(t.shape, f).unwrap_or(d);
+            let (back, seat) = ((a * 0.24).min(230.0), h * 0.52);
+            let side: Mm = 160.0_f64.min(w / 6.0);
+            let s = if f.left { -1.0 } else { 1.0 };
+            let span = |a: Mm, b: Mm| ((s * a).min(s * b), (s * a).max(s * b));
+            m.main("fabric", all, (0.0, back), (60.0, h));
+            m.main("fabric", span(w - back, w), (back, d), (60.0, h));
+            m.main("fabric", span(-w, side - w), (back, a), (60.0, h * 0.75));
+            m.main(
+                "fabric",
+                span(side - w, w - back),
+                (back, a),
+                (60.0, seat - 130.0),
+            );
+            m.main(
+                "fabric",
+                span(w - a, w - back),
+                (a, d),
+                (60.0, seat - 130.0),
+            );
+            let long = span(side - w, w - a);
+            m.cushions("fabric", long, (back, a), (seat - 130.0, seat));
+            let wing = span(w - a, w - back);
+            m.main(
+                "fabric",
+                (wing.0 + 5.0, wing.1 - 5.0),
+                (back, d),
+                (seat - 130.0, seat),
+            );
+            m.extra("wood", (90.0 - w, w - 90.0), (90.0, a - 90.0), (0.0, 60.0));
+            m.extra(
+                "wood",
+                span(w - a + 90.0, w - 90.0),
+                (a - 90.0, d - 90.0),
+                (0.0, 60.0),
+            );
+        }
+        "corner-kitchen" => {
+            let a = arm(t.shape, f).unwrap_or(d);
+            let s = if f.left { -1.0 } else { 1.0 };
+            let span = |a: Mm, b: Mm| ((s * a).min(s * b), (s * a).max(s * b));
+            let z = (100.0, h - 40.0);
+            m.extra("steel", all, (0.0, a - 60.0), (0.0, 100.0));
+            m.extra("steel", span(w - a + 60.0, w), (a - 60.0, d), (0.0, 100.0));
+            m.main("wood", all, (0.0, a - 20.0), z);
+            m.main("wood", span(w - a + 20.0, w), (a - 20.0, d), z);
+            let fronts = |l: Mm| (l / 600.0).round().max(1.0) as usize;
+            let (long, short) = (2.0 * w - a, d - a);
+            for i in 0..fronts(long) {
+                let step = long / fronts(long) as f64;
+                let x = -w + step * i as f64;
+                let x = span(x + 2.0, x + step - 2.0);
+                m.main("wood", x, (a - 20.0, a), (z.0 + 2.0, z.1 - 2.0));
+            }
+            for i in 0..fronts(short) {
+                let step = short / fronts(short) as f64;
+                let y = a + step * i as f64;
+                let x = span(w - a, w - a + 20.0);
+                m.main("wood", x, (y + 2.0, y + step - 2.0), (z.0 + 2.0, z.1 - 2.0));
+            }
+            m.add(
+                "stone",
+                true,
+                Profile::poly(outline(t.shape, f, 0.0)),
+                (h - 40.0, h),
+            );
+            // the sink in the long arm, the hob in the short one
+            let x = -a / 2.0;
+            m.extra(
+                "steel",
+                span(x - 250.0, x + 250.0),
+                (90.0, a - 90.0),
+                (h, h + 3.0),
+            );
+            if short >= 600.0 {
+                let y = (a + d) / 2.0;
+                let x = span(w - a + 60.0, w - 60.0);
+                m.extra("membrane", x, (y - 290.0, y + 290.0), (h, h + 6.0));
+            }
+        }
+        "office-chair" => {
+            let (r, mid) = (w.min(d / 2.0), (0.0, d / 2.0));
+            m.disc("steel", mid, r * 0.95, (30.0, 60.0));
+            m.disc("steel", mid, 28.0, (60.0, h * 0.47));
+            m.main(
+                "fabric",
+                (60.0 - w, w - 60.0),
+                (90.0, d - 20.0),
+                (h * 0.47, h * 0.54),
+            );
+            m.main("fabric", (90.0 - w, w - 90.0), (30.0, 90.0), (h * 0.5, h));
+        }
+        "open-wardrobe" => {
+            for x in [(-w, 25.0 - w), (w - 25.0, w)] {
+                m.main("wood", x, (0.0, d), (0.0, h));
+            }
+            let inner = (25.0 - w, w - 25.0);
+            m.main("wood", inner, (0.0, 12.0), (0.0, h));
+            for z in [(60.0, 85.0), (h - 25.0, h), (h * 0.84, h * 0.84 + 25.0)] {
+                m.main("wood", inner, (12.0, d), z);
+            }
+            let rail = h * 0.78;
+            m.extra(
+                "steel",
+                inner,
+                (d / 2.0 - 12.0, d / 2.0 + 12.0),
+                (rail, rail + 24.0),
+            );
+            let stuffs = ["linen", "clay", "steel", "carpet", "leaf"];
+            let n = ((2.0 * w - 160.0) / 75.0).max(1.0) as usize;
+            for i in 0..n {
+                let x = 80.0 - w + 75.0 * i as f64;
+                let low = rail - [650.0, 820.0, 700.0, 980.0][i % 4];
+                let z = (low.max(100.0), rail - 30.0);
+                m.extra(stuffs[i * 3 % 5], (x, x + 38.0), (d * 0.12, d * 0.88), z);
+            }
+        }
+        "washer" => {
+            m.main("ceramic", all, (0.0, d - 15.0), (0.0, h));
+            m.extra(
+                "steel",
+                (110.0 - w, w - 110.0),
+                (d - 15.0, d),
+                (h * 0.25, h * 0.7),
+            );
+            m.extra(
+                "membrane",
+                (20.0 - w, w - 20.0),
+                (d - 15.0, d),
+                (h * 0.82, h * 0.95),
+            );
+        }
+        "balcony-set" => {
+            let mid = (0.0, d / 2.0);
+            m.round("wood", mid, (d / 2.0).min(w * 0.4), (h - 25.0, h));
+            m.disc("steel", mid, 25.0, (20.0, h - 25.0));
+            m.disc("steel", mid, d * 0.3, (0.0, 20.0));
+            // a chair on either side, looking at the table
+            for s in [-1.0, 1.0] {
+                let span = |a: Mm, b: Mm| ((s * a).min(s * b), (s * a).max(s * b));
+                let y = (d / 2.0 - 210.0, d / 2.0 + 210.0);
+                m.main("wood", span(w - 420.0, w), y, (h * 0.58, h * 0.62));
+                m.main("wood", span(w - 25.0, w), y, (h * 0.62, h * 1.1));
+                for x in [span(w - 420.0, w - 395.0), span(w - 25.0, w)] {
+                    for y in [(y.0, y.0 + 25.0), (y.1 - 25.0, y.1)] {
+                        m.extra("steel", x, y, (0.0, h * 0.58));
+                    }
+                }
+            }
+        }
+        "planter" => {
+            let pot = (h * 0.45).min(450.0);
+            m.main("clay", all, (0.0, d), (0.0, pot));
+            m.extra(
+                "earth",
+                (25.0 - w, w - 25.0),
+                (25.0, d - 25.0),
+                (pot, pot + 4.0),
+            );
+            let n = (2.0 * w / 45.0) as usize;
+            for i in 0..n {
+                let k = f64::from(i as u32);
+                let x = -w + 50.0 + (2.0 * w - 100.0) * k / (n.max(2) - 1) as f64;
+                let y = d / 2.0 + (d / 2.0 - 60.0) * (2.4 * k).sine();
+                let (s, c) = (1.9 * k).sine_cosine();
+                let leaf = [(1.0, 0.0), (0.0, 0.14), (-1.0, 0.0), (0.0, -0.14)];
+                let leaf = leaf.map(|(u, v)| {
+                    let (u, v) = (u * 40.0, v * 40.0);
+                    m.f.at(x + u * c - v * s, y + u * s + v * c)
+                });
+                let top = h - (h - pot) * 0.4 * (3.1 * k).sine().abs();
+                m.add("leaf", true, Profile::poly(leaf.to_vec()), (pot, top));
+            }
+        }
         "art" => {
             let (a, b) = heights(t, room.height);
             for (x, z) in [
@@ -877,10 +1100,9 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
 
 /// The whole of a piece as a box, for whatever keeps clear of it.
 pub fn body(t: &PieceType, f: &Frame, floor: Mm, height: Mm) -> Prism {
-    let w = f.width / 2.0;
     let (z0, z1) = heights(t, height);
     Prism {
-        profile: Profile::poly(f.rect((-w, w), (0.0, f.depth))),
+        profile: Profile::poly(outline(t.shape, f, 0.0)),
         z0: floor + z0,
         z1: floor + z1,
     }
@@ -889,13 +1111,14 @@ pub fn body(t: &PieceType, f: &Frame, floor: Mm, height: Mm) -> Prism {
 /// What most of a piece is made of.
 pub fn material(types: &Types, name: &str) -> &'static str {
     match types.piece(name).map_or("", |t| t.shape) {
-        "sofa" | "armchair" | "chair" | "bed" => "fabric",
-        "toilet" | "basin" | "bath" | "shower" => "ceramic",
+        "sofa" | "corner-sofa" | "armchair" | "chair" | "office-chair" | "bed" => "fabric",
+        "toilet" | "basin" | "bath" | "shower" | "washer" => "ceramic",
         "rug" => "carpet",
         "curtain" => "sheer",
         "round-table" => "stone",
         "floor-lamp" | "pendant" => "shade",
         "plant" => "leaf",
+        "planter" => "clay",
         _ => "wood",
     }
 }

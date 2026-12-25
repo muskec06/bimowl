@@ -123,7 +123,16 @@ impl Types {
     /// The look the style gives a stuff in a piece of that shape: the word of the shape counts
     /// for what the piece is mostly made of, before the word of the stuff.
     pub fn stuff(&self, shape: &str, main: bool, material: &str) -> Option<&str> {
-        let whole = self.style.get(shape).filter(|_| main);
+        // a piece of a kind goes with its kind
+        let kind = match shape {
+            "corner-sofa" => "sofa",
+            "corner-kitchen" => "kitchen",
+            "open-wardrobe" => "wardrobe",
+            "office-chair" => "chair",
+            x => x,
+        };
+        let of = self.style.get(shape).or_else(|| self.style.get(kind));
+        let whole = of.filter(|_| main);
         let look = whole.or_else(|| self.style.get(material));
         look.filter(|_| material != "glass").map(String::as_str)
     }

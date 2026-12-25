@@ -37,6 +37,13 @@
 - Decision: D-152 (flat faces of 10 degrees, upright thickness; a screen is its blades)
 - Open: no voids in round roofs; brackets of a facade are not modelled; faces of a dome are not read back from IFC
 
+### phase-14/06-loose-ends — done (70649b7)
+- What exists: W0553 (`access::through`), W0554 (`over_steps`, `rule stair headroom min`), `people::Press` (persons a metre of stair), every open line of phase 13 answered in docs/history/phase-13.md
+- Next step will use: scripts/eval-live.py, docs/reports/TEMPLATE.md
+- Run: `cargo run -q -p bimowl-cli -- people examples/tower-30`
+- Decision: D-153
+- Open: footings at two depths, punching, the floor on a raft (phase-16/02)
+
 ## Phase 14 steps
 
 | Step | Status | Commit |

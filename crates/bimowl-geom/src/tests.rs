@@ -876,3 +876,58 @@ fn pads_lie_under_the_beams_of_their_level() {
         5.5 * 0.8 * 0.4,
     );
 }
+
+#[test]
+fn a_piece_turns_a_corner_and_every_shape_has_parts() {
+    use crate::furniture::{Frame, open, outline, parts};
+    use bimowl_core::model::{PIECES, PieceType};
+    let at = |left| Frame {
+        back: Point2::new(0.0, 0.0),
+        front: Point2::new(0.0, 1.0),
+        width: 2700.0,
+        depth: 1700.0,
+        left,
+    };
+    // 2700 x 950 and a wing of 950 x 750
+    for left in [false, true] {
+        let f = at(left);
+        let ring = outline("corner-sofa", &f, 0.0);
+        let area = Profile::poly(ring.clone()).area();
+        assert!(
+            (area - (2700.0 * 950.0 + 950.0 * 750.0)).abs() < 1.0,
+            "{area}"
+        );
+        // counter-clockwise either way
+        let turn = |(a, b): (&Point2, &Point2)| a.x * b.y - b.x * a.y;
+        let next = ring.iter().cycle().skip(1);
+        assert!(ring.iter().zip(next).map(turn).sum::<f64>() > 0.0);
+        // what stands before it stands before the long arm
+        let o = open("corner-sofa", &f);
+        assert_eq!((o.width, o.depth), (1750.0, 950.0));
+        let wing = if left {
+            f.at(-1350.0, 0.0)
+        } else {
+            f.at(1350.0, 0.0)
+        };
+        let gap = (o.back.x - wing.x).abs() - o.width / 2.0;
+        assert!((gap - 950.0).abs() < 1e-6, "{gap}");
+    }
+    let room = crate::furniture::Around {
+        height: 2700.0,
+        floor: 0.0,
+        windows: Vec::new(),
+    };
+    for (shape, size) in PIECES {
+        let t = PieceType::built_in(shape).unwrap();
+        let f = Frame {
+            width: size[0],
+            depth: size[1],
+            ..at(false)
+        };
+        let all = parts(&t, &f, &room);
+        assert!(!all.is_empty(), "{shape}");
+        for s in all.iter().flat_map(|x| &x.solids) {
+            assert!(s.z0 < s.z1 && s.profile.area() > 0.0, "{shape}");
+        }
+    }
+}

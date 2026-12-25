@@ -26,6 +26,7 @@ pub mod colour;
 pub mod labels;
 pub mod section;
 pub mod svg;
+mod symbols;
 
 /// Default cut height above the level elevation (mm).
 pub const CUT: Mm = 1200.0;

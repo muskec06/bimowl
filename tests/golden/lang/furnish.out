@@ -9,9 +9,9 @@
 21:1 rule piece front min 1070 for kitchen, HOCKER
 --- diagnostics
 furnish.bimowl:3:31 error E0017 type piece HOCKER needs `shape`
-  hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain
+  hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter
 furnish.bimowl:4:20 error E0016 unknown shape "pouffe"
-  hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain
+  hint: shapes: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter
 furnish.bimowl:9:3 error E0010 a piece is written with `furnish`
   hint: e.g. furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table
 furnish.bimowl:10:17 error E0011 expected `:`, found end of line

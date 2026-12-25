@@ -24,8 +24,8 @@ pub(crate) fn piece(shape: &str) -> (&'static str, &'static str) {
     const F: &str = "IFCFURNITURE";
     const S: &str = "IFCSANITARYTERMINAL";
     match shape {
-        "sofa" => (F, ".SOFA."),
-        "armchair" | "chair" => (F, ".CHAIR."),
+        "sofa" | "corner-sofa" => (F, ".SOFA."),
+        "armchair" | "chair" | "office-chair" => (F, ".CHAIR."),
         "coffee-table" | "table" | "round-table" => (F, ".TABLE."),
         "desk" => (F, ".DESK."),
         "bed" => (F, ".BED."),

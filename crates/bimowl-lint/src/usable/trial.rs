@@ -3,7 +3,7 @@
 //! One room, asked again and again: would these pieces do here? The same checks as `usable`, for
 //! whoever looks for a place.
 
-use super::{Hole, Level, Stands, Tell, fronts, level, rect, ring, stands, swings, ways};
+use super::{Hole, Level, Stands, Tell, fronts, level, ring, stands, swings, ways};
 use bimowl_core::model::{Element, ElementData, Kind, Mm, Piece, PieceType, Point2, Project};
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::{Geometry, Item};
@@ -132,11 +132,10 @@ impl Trial {
             let Some(t) = self.p.types.piece(&x.piece_type) else {
                 continue;
             };
-            let w = frame.width / 2.0;
             self.on.pieces.push(Stands {
                 at,
                 shape: t.shape,
-                ring: rect(&frame, (-w, w), (0.0, frame.depth)),
+                ring: furniture::outline(t.shape, &frame, 0.0),
                 frame,
             });
             let id = self.p.elements[at].id();

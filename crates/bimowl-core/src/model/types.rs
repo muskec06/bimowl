@@ -288,7 +288,7 @@ pub struct FootingType {
 }
 
 /// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
-pub const PIECES: [(&str, [Mm; 3]); 24] = [
+pub const PIECES: [(&str, [Mm; 3]); 31] = [
     ("sofa", [2200.0, 950.0, 800.0]),
     ("armchair", [850.0, 850.0, 800.0]),
     ("coffee-table", [1100.0, 600.0, 400.0]),
@@ -313,6 +313,13 @@ pub const PIECES: [(&str, [Mm; 3]); 24] = [
     ("art", [700.0, 30.0, 900.0]),
     ("panel", [2400.0, 50.0, 2700.0]),
     ("curtain", [2400.0, 150.0, 2700.0]),
+    ("corner-sofa", [2700.0, 1700.0, 800.0]),
+    ("corner-kitchen", [2700.0, 1800.0, 900.0]),
+    ("office-chair", [620.0, 620.0, 950.0]),
+    ("open-wardrobe", [1800.0, 600.0, 2200.0]),
+    ("washer", [600.0, 600.0, 850.0]),
+    ("balcony-set", [1500.0, 650.0, 740.0]),
+    ("planter", [1000.0, 350.0, 800.0]),
 ];
 
 /// A piece of furniture or sanitary ware.
@@ -341,7 +348,7 @@ impl PieceType {
 
     /// Whether one sits on it.
     pub fn seat(&self) -> bool {
-        ["sofa", "armchair", "chair"].contains(&self.shape)
+        ["sofa", "corner-sofa", "armchair", "chair", "office-chair"].contains(&self.shape)
     }
 
     /// Whether seats turn to it.
@@ -359,9 +366,18 @@ impl PieceType {
         ["panel", "curtain"].contains(&self.shape)
     }
 
+    /// How deep the two arms are of a piece that turns a corner.
+    pub fn arm(&self) -> Option<Mm> {
+        match self.shape {
+            "corner-sofa" => Some(950.0),
+            "corner-kitchen" => Some(600.0),
+            _ => None,
+        }
+    }
+
     /// Joined to water or drain.
     pub fn sanitary(&self) -> bool {
-        ["toilet", "basin", "bath", "shower"].contains(&self.shape)
+        ["toilet", "basin", "bath", "shower", "washer"].contains(&self.shape)
     }
 }
 

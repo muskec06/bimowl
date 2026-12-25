@@ -862,6 +862,12 @@ fn rooms_can_be_used() {
             "W0544 L0/piece/living.chair.1 has 130 mm free behind it, min 240: L0/wall/2.A-C is there",
             "furnish living: table on north gap 900, chair x4 around table",
         ),
+        (
+            // the short arm stands at the end it is placed from; the notch is free
+            "furnish living: corner-sofa on north from west 0, armchair on west from north 1200",
+            "W0541 L0/piece/living.armchair stands in L0/piece/living.corner-sofa",
+            "furnish living: corner-sofa on north from east 0, armchair on west from north 1200, coffee-table before corner-sofa",
+        ),
     ] {
         let found = said(&format!("  {wrong}\n"));
         assert!(

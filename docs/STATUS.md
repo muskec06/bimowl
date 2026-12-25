@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/02-drawn-furniture
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-15/03-sales-plan
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-14-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 
@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-homes](steps/phase-15/01-homes.md) | done | d633d27 |
-| [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | pending | |
+| [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | done | P1502 |
 | [03-sales-plan](steps/phase-15/03-sales-plan.md) | pending | |
 | [04-pdf](steps/phase-15/04-pdf.md) | pending | |
 | [05-catalogue](steps/phase-15/05-catalogue.md) | pending | |
@@ -46,6 +46,13 @@ Rules: CLAUDE.md → "Session routine".
 | [10-phase-end](steps/phase-15/10-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-15/02-drawn-furniture — done (P1502)
+- What exists: bimowl-draw symbols.rs (`symbol(shape, size, side, colours)` -> drawing and shadow), colour.rs (`define`, `lay`, `laid`, patterns), seven new shapes, `Frame.left`, `furniture::outline`/`open`, `PieceType::arm`
+- Next step will use: `colour::sheet` (rooms, pieces, `define`), `bimowl_homes::homes`/`measure`
+- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/flat --level L00 --colour warm --by finish --style japandi -o flat.svg`
+- Decision: D-157
+- Open: the layout search (bimowl-layout sets.rs) does not choose the new shapes yet
 
 ### phase-15/01-homes — done (d633d27)
 - What exists: crates/bimowl-homes (`homes`, `measure` -> `Size`, `same`, `strays`), `home` lines (`Project.homes`), `room_group`, `poly::without`, CLI homes.rs, `Subject::Home`, W0555/W0556, one IfcZone per home (`zones` in ifc-validate.py)
@@ -60,13 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py hall-new`
 - Decision: D-154, D-155 (order of phases 15 and 16)
 - Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
-
-### phase-14/06-loose-ends — done (70649b7)
-- What exists: W0553 (`access::through`), W0554 (`over_steps`, `rule stair headroom min`), `people::Press` (persons a metre of stair), every open line of phase 13 answered in docs/history/phase-13.md
-- Next step will use: scripts/eval-live.py, docs/reports/TEMPLATE.md
-- Run: `cargo run -q -p bimowl-cli -- people examples/tower-30`
-- Decision: D-153
-- Open: footings at two depths, punching, the floor on a raft (phase-16/02)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -5,11 +5,11 @@
 //! plan ([`crate::plan`]) gives walls, doors and windows, so both show the same building.
 
 use crate::svg::{SCALES, SHEET, esc, f};
-use crate::{CUT, Drawing, Shape, area, circle_points, outline, plan};
+use crate::{CUT, Drawing, Shape, area, circle_points, outline, plan, symbols};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Finish, Kind, LANGUAGES, Mm, Point2, Project};
 use bimowl_geom::poly::{covers, inside};
-use bimowl_geom::{Geometry, Item, Profile, doors};
+use bimowl_geom::{Geometry, Item, Profile, doors, furniture};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
@@ -452,6 +452,8 @@ fn base64(bytes: &[u8]) -> String {
 /// The sheet of a plan.
 struct Sheet<'a> {
     s: String,
+    /// Drawings and floors that are used by name: what they are, and their text.
+    defs: Vec<(String, String)>,
     marks: Vec<Mark>,
     floors: Vec<Floor>,
     pal: &'a Palette,
@@ -481,6 +483,27 @@ impl Sheet<'_> {
     fn fill(&mut self, rings: &[&[Point2]], more: &str) {
         let d = self.path(rings);
         let _ = writeln!(self.s, "<path d=\"{d}\"{more}/>");
+    }
+
+    /// The name of a definition that `make` writes with it the first time.
+    fn define(&mut self, letter: char, key: String, make: impl FnOnce(&str) -> String) -> String {
+        if let Some(k) = self.defs.iter().position(|d| d.0 == key) {
+            return format!("{letter}{k}");
+        }
+        let name = format!("{letter}{}", self.defs.len());
+        let text = make(&name);
+        self.defs.push((key, text));
+        name
+    }
+
+    /// A pattern turned with a room and laid from one of its corners.
+    fn lay(&mut self, pattern: &str, ring: &[Point2]) -> String {
+        let (turn, from) = laid(ring);
+        let (x, y) = self.xy(&from);
+        let how = format!("translate({} {}) rotate({})", f(x), f(y), f(turn));
+        self.define('f', format!("{pattern} {how}"), |id| {
+            format!("<pattern id=\"{id}\" href=\"#{pattern}\" patternTransform=\"{how}\"/>")
+        })
     }
 
     fn mark(&mut self, m: Mark) {
@@ -591,14 +614,41 @@ fn light(x: Finish) -> String {
         .map(|c| (f64::from(c) + (255.0 - f64::from(c)) * 0.5).round() as u8))
 }
 
-/// What marks a floor of some stuff.
-fn pattern(stuff: Option<&str>) -> Option<&'static str> {
-    match stuff? {
-        "wood" | "timber" => Some("planks"),
-        "tile" | "stone" => Some("tiles"),
-        "paving" => Some("slabs"),
-        _ => None,
+/// What marks a floor of some stuff: its look says boards, else its name does.
+fn pattern(p: &Project, stuff: Option<&str>) -> Option<&'static str> {
+    let w = stuff?;
+    let has = |all: &[&str]| all.iter().any(|x| w.contains(x));
+    let wood = p.types.finish(w).texture == Some("wood");
+    Some(if has(&["deck", "decking"]) {
+        "deck"
+    } else if wood || has(&["wood", "timber", "parquet", "boards", "laminate"]) {
+        "planks"
+    } else if has(&["carpet"]) {
+        "pile"
+    } else if has(&["paving"]) {
+        "slabs"
+    } else if has(&["stone", "marble", "travertine", "granite", "slate"]) {
+        "stones"
+    } else if has(&["tile", "ceramic"]) {
+        "tiles"
+    } else {
+        return None;
+    })
+}
+
+/// The way the longest side of a room runs, in whole degrees of the paper from 0 to 179, and
+/// where that side starts: boards and tiles are laid from there.
+fn laid(ring: &[Point2]) -> (f64, Point2) {
+    let mut best = (0.0, Point2::new(0.0, 0.0), 0.0);
+    for (a, b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+        let (dx, dy) = (b.x - a.x, b.y - a.y);
+        let l = dx.hypotenuse(dy);
+        if l > best.2 + 1.0 {
+            best = ((-dy).arctangent2(dx).to_degrees(), *a, l);
+        }
     }
+    let turn = (best.0 * 10.0).round() / 10.0;
+    (turn.rem_euclid(180.0), best.1)
 }
 
 /// The coloured plan of a level; `None` if there is no such level or nothing on it.
@@ -655,6 +705,7 @@ fn sheet(
     let n = *steps.iter().find(fits).unwrap_or(&steps[steps.len() - 1]);
     let mut o = Sheet {
         s: String::new(),
+        defs: Vec::new(),
         marks: Vec::new(),
         floors: Vec::new(),
         pal,
@@ -743,7 +794,8 @@ fn sheet(
             &[r.ring],
             &format!(" fill=\"#{c}\" data-id=\"{}\"", esc(&r.id)),
         );
-        if let Some(x) = pattern(stuff(r)).filter(|_| !r.whole) {
+        if let Some(x) = pattern(p, stuff(r)).filter(|_| !r.whole) {
+            let x = o.lay(x, r.ring);
             o.fill(&[r.ring], &format!(" fill=\"url(#{x})\""));
         }
     }
@@ -767,10 +819,16 @@ fn sheet(
         .map(|x| x.1)
         .collect();
     let flat = |it: &Item| it.solids.iter().all(|s| s.z1 - s.z0 < 50.0);
-    pieces.sort_by_key(|it| !flat(it));
+    // a rug lies under all, a lamp hangs over all
+    let base = |it: &Item| it.solids.iter().map(|s| s.z0).fold(Mm::MAX, Mm::min);
+    pieces.sort_by(|a, b| {
+        let key = |it: &Item| (!flat(it), base(it) - lv.elevation > 1000.0);
+        key(a).cmp(&key(b))
+    });
+    let drawn: Vec<Drawn> = drawn(&mut o, p, g, &pieces, by);
     o.open("piece");
-    for it in pieces.iter().filter(|it| flat(it)) {
-        piece(&mut o, p, it, by);
+    for (it, x) in pieces.iter().zip(&drawn).filter(|(it, _)| flat(it)) {
+        piece(&mut o, p, it, x, by);
     }
     o.close();
     // shadows of walls and pieces on what lies below
@@ -784,15 +842,27 @@ fn sheet(
             o.fill(&[&moved(r)], "");
         }
     }
-    for it in pieces.iter().filter(|it| !flat(it)) {
-        for r in it.solids.iter().filter_map(|s| outline(&s.profile)) {
-            o.fill(&[&moved(r)], "");
+    let fall = (FALL.0 / n, -FALL.1 / n);
+    for (it, x) in pieces.iter().zip(&drawn).filter(|(it, _)| !flat(it)) {
+        match x {
+            Some((name, at)) => {
+                let shadow = o.defs.iter().any(|d| d.0 == format!("shadow {name}"));
+                if shadow {
+                    let at = placed(at, fall);
+                    let _ = writeln!(o.s, "<use href=\"#{name}s\" transform=\"{at}\"/>");
+                }
+            }
+            None => {
+                for r in it.solids.iter().filter_map(|s| outline(&s.profile)) {
+                    o.fill(&[&moved(r)], "");
+                }
+            }
         }
     }
     o.close();
     o.open("piece");
-    for it in pieces.iter().filter(|it| !flat(it)) {
-        piece(&mut o, p, it, by);
+    for (it, x) in pieces.iter().zip(&drawn).filter(|(it, _)| !flat(it)) {
+        piece(&mut o, p, it, x, by);
     }
     o.close();
 
@@ -901,6 +971,11 @@ fn sheet(
         let _ = writeln!(o.s, "<!-- {left_out} rooms too small for a name -->");
     }
     o.s.push_str("</svg>\n");
+    if !o.defs.is_empty() {
+        let all: Vec<&str> = o.defs.iter().map(|d| d.1.as_str()).collect();
+        o.s =
+            o.s.replacen("</defs>", &format!("\n{}</defs>", all.join("\n")), 1);
+    }
     // whole mm of paper round the building, so that its pixels are those of the sheet
     let (x0, y0) = o.xy(&Point2::new(b[0], b[3]));
     let (x1, y1) = o.xy(&Point2::new(b[2], b[1]));
@@ -972,30 +1047,85 @@ fn head(o: &mut Sheet, title: &str, language: &str) {
     let c = |w: &str| o.pal.sheet(w);
     let (wall, line, text) = (c("wall"), c("line"), c("text"));
     let blur = 60.0 / o.n;
-    // boards of 180 mm, tiles of 600, slabs of 1000
-    let mark = |id: &str, w: Mm, h: Mm, d: String| {
-        let (w, h) = (f(w / o.n), f(h / o.n));
+    // each in the size of the real thing; a shade over the colour of the floor
+    let m = |v: Mm| f(v / o.n);
+    let fill = |x: Mm, y: Mm, w: Mm, h: Mm, k: f64| {
+        let c = if k < 0.0 { "000" } else { "fff" };
+        let k = f(k.abs());
         format!(
-            "<pattern id=\"{id}\" width=\"{w}\" height=\"{h}\" patternUnits=\"userSpaceOnUse\"><path d=\"{d}\" fill=\"none\" stroke=\"#{line}\" stroke-width=\".08\" stroke-opacity=\".35\"/></pattern>"
+            "<path d=\"M{},{}h{}v{}h-{}Z\" fill=\"#{c}\" fill-opacity=\"{k}\"/>",
+            m(x),
+            m(y),
+            m(w),
+            m(h),
+            m(w)
         )
     };
-    let m = |v: Mm| f(v / o.n);
-    let planks = format!(
-        "M0,0H{}M0,{}H{}M{},0V{}M{},{}V{}",
-        m(2400.0),
-        m(180.0),
-        m(2400.0),
-        m(700.0),
-        m(180.0),
-        m(1900.0),
-        m(180.0),
-        m(360.0)
-    );
-    let net = |v: Mm| format!("M0,0H{}M0,0V{}", m(v), m(v));
+    let mark = |id: &str, w: Mm, h: Mm, shades: String, d: String, k: f64| {
+        format!(
+            "<pattern id=\"{id}\" width=\"{}\" height=\"{}\" patternUnits=\"userSpaceOnUse\">{shades}<path d=\"{d}\" fill=\"none\" stroke=\"#{line}\" stroke-width=\".07\" stroke-opacity=\"{k}\"/></pattern>",
+            m(w),
+            m(h)
+        )
+    };
+    // rows of boards `wide` whose ends never meet, each a little lighter or darker
+    let boards = |id: &str, long: Mm, wide: Mm, k: f64| {
+        let ends = [0.0, 0.55, 0.25, 0.8, 0.4, 0.68];
+        let tones = [
+            0.07, -0.03, 0.02, -0.045, 0.09, -0.015, 0.05, -0.035, 0.0, 0.07, -0.025, 0.03,
+        ];
+        let (mut shades, mut d) = (String::new(), String::new());
+        for (r, e) in ends.iter().enumerate() {
+            let (y, half) = (r as f64 * wide, long / 2.0);
+            // two boards in a row
+            let from = e * half;
+            let (a, b) = (tones[2 * r], tones[2 * r + 1]);
+            shades += &fill(from, y, half, wide, a);
+            shades += &fill(0.0, y, from, wide, b);
+            shades += &fill(from + half, y, half - from, wide, b);
+            let _ = write!(
+                d,
+                "M0,{y}H{}M{},{y}v{w}M{},{y}v{w}",
+                m(long),
+                m(from),
+                m(from + half),
+                y = m(y),
+                w = m(wide)
+            );
+        }
+        mark(id, long, 6.0 * wide, shades, d, k)
+    };
+    let net = |id: &str, w: Mm, h: Mm, tones: [f64; 4], k: f64| {
+        let mut shades = String::new();
+        for (i, t) in tones.iter().enumerate() {
+            let (x, y) = ((i % 2) as f64 * w, (i / 2) as f64 * h);
+            shades += &fill(x, y, w, h, *t);
+        }
+        let d = format!(
+            "M0,0H{0}M0,{2}H{0}M0,0V{1}M{3},0V{1}",
+            m(2.0 * w),
+            m(2.0 * h),
+            m(h),
+            m(w)
+        );
+        mark(id, 2.0 * w, 2.0 * h, shades, d, k)
+    };
+    // a loose weave of short threads
+    let pile = {
+        let mut d = String::new();
+        for i in 0..24 {
+            let (x, y) = (f64::from(i * 37 % 24) * 12.5, f64::from(i) * 12.5);
+            let _ = write!(d, "M{},{}h{}", m(x), m(y), m(18.0));
+        }
+        mark("pile", 300.0, 300.0, String::new(), d, 0.35)
+    };
     let marks = [
-        mark("planks", 2400.0, 360.0, planks),
-        mark("tiles", 600.0, 600.0, net(600.0)),
-        mark("slabs", 1000.0, 1000.0, net(1000.0)),
+        boards("planks", 3600.0, 180.0, 0.45),
+        boards("deck", 4800.0, 140.0, 0.8),
+        net("tiles", 600.0, 600.0, [0.05, 0.0, 0.02, 0.04], 0.45),
+        net("stones", 1200.0, 600.0, [0.05, -0.02, 0.01, 0.04], 0.4),
+        net("slabs", 1000.0, 1000.0, [0.05, 0.0, -0.03, 0.03], 0.5),
+        pile,
     ];
     o.s = format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\" xml:lang=\"{language}\">\n\
@@ -1006,7 +1136,7 @@ fn head(o: &mut Sheet, title: &str, language: &str) {
          .low path{{fill:#{wall};fill-opacity:.35}}\n\
          .wall path{{fill:#{wall};stroke:#{wall};stroke-width:.12}}\n\
          .wall .glass,.window path{{fill:#{glass};stroke:#{wall};stroke-width:.13}}\n\
-         .piece path{{stroke:#{line};stroke-width:.08;stroke-linejoin:round}}\n\
+         .piece{{stroke:#{line};stroke-width:.08;stroke-linejoin:round;stroke-linecap:round}}\n\
          .shade{{fill:#{shadow};fill-opacity:.3;filter:url(#soft)}}\n\
          </style>\n<defs><filter id=\"soft\" x=\"-5%\" y=\"-5%\" width=\"110%\" height=\"110%\"><feGaussianBlur stdDeviation=\"{}\"/></filter>\n{}</defs>\n\
          <rect width=\"{w}\" height=\"{h}\" fill=\"#{paper}\"/>\n",
@@ -1021,8 +1151,98 @@ fn head(o: &mut Sheet, title: &str, language: &str) {
     );
 }
 
-/// A piece from above: its parts from the lowest top to the highest.
-fn piece(o: &mut Sheet, p: &Project, it: &Item, by: By) {
+/// The drawing of a piece and where it goes: right hand and front on the paper, and its origin.
+type Drawn = Option<(String, [f64; 6])>;
+
+fn placed(m: &[f64; 6], (x, y): (f64, f64)) -> String {
+    let k = |v: f64| {
+        let s = format!("{v:.6}");
+        let s = s.trim_end_matches('0').trim_end_matches('.');
+        if s == "-0" {
+            "0".to_string()
+        } else {
+            s.to_string()
+        }
+    };
+    let [a, b, c, d, e, g] = m;
+    let turn = format!("{} {} {} {}", k(*a), k(*b), k(*c), k(*d));
+    format!("matrix({turn} {} {})", f(e + x), f(g + y))
+}
+
+/// The drawing of each piece that has one of its own.
+fn drawn(o: &mut Sheet, p: &Project, g: &Geometry, pieces: &[&Item], by: By) -> Vec<Drawn> {
+    if pieces.is_empty() {
+        return Vec::new();
+    }
+    let frames: BTreeMap<String, furniture::Frame> = furniture::frames(p, &g.items)
+        .into_iter()
+        .filter_map(|(i, x)| Some((g.items[i].id.to_string(), x.ok()?)))
+        .collect();
+    let of = |it: &Item| p.elements.iter().find(|e| e.id() == it.id);
+    let mut out = Vec::new();
+    for it in pieces {
+        let shape = of(it).and_then(|e| p.types.piece(e.type_name()?));
+        let (Some(t), Some(at)) = (shape, frames.get(&it.id.to_string())) else {
+            out.push(None);
+            continue;
+        };
+        let pal = o.pal;
+        let colour = |stuff: &str| -> String {
+            let look = match by {
+                By::Use => None,
+                By::Finish => {
+                    let part = it.parts.iter().find(|x| x.material == stuff);
+                    let own = part.map(|x| it.shown(x)).filter(|w| *w != stuff);
+                    own.or_else(|| {
+                        let set = p.types.style.iter().find(|x| x.0 == stuff);
+                        set.map(|x| x.1.as_str())
+                    })
+                }
+            };
+            match look {
+                Some(w) => hex(p.types.finish(w).colour),
+                None => pal.get("piece", stuff).to_string(),
+            }
+        };
+        let colours = symbols::Colours(&colour);
+        let (w, d) = (at.width, at.depth);
+        let Some((text, shadow)) = symbols::symbol(
+            t.shape,
+            (w, d, t.height),
+            if at.left { -1.0 } else { 1.0 },
+            &colours,
+        ) else {
+            out.push(None);
+            continue;
+        };
+        let line = f(0.08 * o.n);
+        let name = o.define('p', text.clone(), |id| {
+            format!("<g id=\"{id}\" stroke-width=\"{line}\">{text}</g>")
+        });
+        if !shadow.is_empty() {
+            o.define('s', format!("shadow {name}"), |_| {
+                format!("<path id=\"{name}s\" d=\"{shadow}\"/>")
+            });
+        }
+        let (r, front, k) = (at.right(), at.front, 1.0 / o.n);
+        let (x, y) = o.xy(&at.back);
+        let m = [r.x * k, -r.y * k, front.x * k, -front.y * k, x, y];
+        out.push(Some((name, m)));
+    }
+    out
+}
+
+/// A piece from above: its drawing, or its parts from the lowest top to the highest.
+fn piece(o: &mut Sheet, p: &Project, it: &Item, x: &Drawn, by: By) {
+    if let Some((name, at)) = x {
+        let id = esc(&it.id.to_string());
+        let at = placed(at, (0.0, 0.0));
+        let _ = writeln!(
+            o.s,
+            "<use href=\"#{name}\" transform=\"{at}\" data-id=\"{id}\"/>"
+        );
+        return;
+    }
     let mut tops: Vec<(Mm, &Profile, String)> = Vec::new();
     for part in &it.parts {
         // the looks of the author and of the style count where the finishes are shown
@@ -1075,7 +1295,7 @@ fn side(
         let sw = row * 0.62;
         let swatch = round((x, y - sw / 2.0, sw * 1.4, sw), 0.6);
         o.area(swatch.clone(), c, Some((line, 0.1)));
-        if let Some(m) = pattern(*stuff) {
+        if let Some(m) = pattern(p, *stuff) {
             // the marks of a floor are a pattern, which only the drawing has
             let d = Mark::Area {
                 ring: swatch,
@@ -1141,6 +1361,50 @@ fn side(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_drawing_is_made_once_and_every_floor_is_laid_along_its_room() {
+        let text = include_str!("../../../tests/fixtures/flat/main.bimowl");
+        let mut l = bimowl_core::resolve::MemLoader::default();
+        l.0.insert("main.bimowl".to_string(), text.to_string());
+        let p = bimowl_core::resolve::load_sources("main.bimowl", &l)
+            .project
+            .unwrap();
+        let g = bimowl_geom::build(&p);
+        let s = plan_svg(&p, &g, "L00", &palettes()[0], By::Finish).unwrap();
+        assert!(s.len() < 60_000, "{}", s.len());
+        let count = |w: &str| s.matches(w).count();
+        // six chairs, one drawing; each is there with its id
+        let chair = s
+            .lines()
+            .find(|l| l.contains("L00/piece/kitchen.chair.1"))
+            .unwrap();
+        let name = chair.split('"').nth(1).unwrap();
+        assert_eq!(count(&format!("<use href=\"{name}\"")), 6);
+        assert_eq!(count(&format!("<g id=\"{}\"", &name[1..])), 1);
+        assert_eq!(count("data-id=\"L00/piece/"), 21);
+        // all that is used is there
+        for w in s.split("href=\"#").skip(1) {
+            let id = w.split('"').next().unwrap();
+            assert_eq!(count(&format!(" id=\"{id}\"")), 1, "{id}");
+        }
+    }
+
+    #[test]
+    fn a_floor_starts_at_the_longest_side() {
+        let (turn, from) = laid(&square_ring(0.0, 0.0, 3000.0, 5000.0));
+        assert_eq!(turn, 90.0);
+        assert_eq!(from.x, 3000.0);
+        let slanted = [
+            (0.0, 0.0),
+            (4000.0, 4000.0),
+            (3000.0, 5000.0),
+            (-1000.0, 1000.0),
+        ];
+        let slanted = slanted.map(|(x, y)| Point2::new(x, y));
+        // up on the page is down in SVG
+        assert_eq!(laid(&slanted).0, 135.0);
+    }
 
     fn square_ring(x: Mm, y: Mm, w: Mm, h: Mm) -> Vec<Point2> {
         boxed(Point2::new(x + w / 2.0, y + h / 2.0), w, h)

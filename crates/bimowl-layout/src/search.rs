@@ -166,6 +166,7 @@ impl Room {
             front: Point2::new(-u.y, u.x),
             width: l,
             depth: 0.0,
+            left: false,
         };
         let strip = rect(&f, 0.0, (-150.0, 0.0));
         let mut ways = self.gaps.iter().filter(|g| g.way == way);

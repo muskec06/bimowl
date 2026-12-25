@@ -29,6 +29,10 @@ piece stone e6e1d8
 piece carpet e3d3bd
 piece steel 9a9692
 piece glass d5e6ea
+piece leaf 7f9468
+piece clay b9744f
+piece accent c98b5e
+piece shade f1dfb6
 
 palette fresh
 paper ffffff
@@ -59,6 +63,10 @@ piece stone dfe6ea
 piece carpet dbe5ea
 piece steel 8b98a1
 piece glass cfe9f3
+piece leaf 5fa777
+piece clay e08a5f
+piece accent f2b04a
+piece shade fff0c2
 
 palette grey
 paper ffffff
@@ -89,3 +97,7 @@ piece stone e7e7e6
 piece carpet dedcd8
 piece steel a3a6a9
 piece glass e2eaed
+piece leaf a9b0a4
+piece clay b5aeaa
+piece accent a7a9ac
+piece shade f0eee8

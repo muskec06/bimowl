@@ -1,7 +1,7 @@
 err-furnish.bimowl:10:34 error E0142 a.living.armchair.1 on L01 goes by a.living.sofa, which was removed (×2)
   hint: remove a.living.armchair.1 too, or both: remove piece a.living.sofa, a.living.armchair.1
 err-furnish.bimowl:10:59 error E0104 unknown piece type "divan" (×2)
-  hint: own: STOOL; built in: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain
+  hint: own: STOOL; built in: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter
 err-furnish.bimowl:10:88 error E0142 no piece "table" in a.living (×2)
   hint: before it on this level: sofa, armchair.1, armchair.2, divan
 err-furnish.bimowl:11:11 error E0111 no room "bedroom" on L00 (×2)

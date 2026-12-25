@@ -408,7 +408,7 @@ def dress(piece, bare):
     (w, d, h), seed = piece["size"], 10 * chance(*piece["at"][:2])
     half = w / 2
     clay = lambda: stuff("clay", (0.41, 0.12, 0.055))
-    if shape in ("sofa", "armchair", "chair", "bed"):
+    if shape in ("sofa", "corner-sofa", "armchair", "chair", "office-chair", "bed"):
         names = {b[0] for b in blocks if b[0] in piece["soft"]}
         if not names:
             return
