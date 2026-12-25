@@ -124,7 +124,7 @@ fn plain(w: &str) -> String {
 }
 
 /// What the author calls a use, or its name in the language of the project.
-pub(crate) fn called(p: &Project, usage: &str) -> String {
+pub fn called(p: &Project, usage: &str) -> String {
     let own = p.labels.iter().find(|l| l.0 == usage).map(|l| l.1.clone());
     let known = || word(usage, &p.language).map(|w| w.1.to_string());
     own.or_else(known).unwrap_or_else(|| plain(usage))
@@ -462,7 +462,7 @@ impl Picture {
     }
 }
 
-pub(crate) fn base64(bytes: &[u8]) -> String {
+pub fn base64(bytes: &[u8]) -> String {
     const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for c in bytes.chunks(3) {
@@ -780,7 +780,7 @@ pub fn home_svg(
 }
 
 /// Plans of floors that are drawn already, by level.
-pub(crate) type Plans = BTreeMap<String, crate::Drawing>;
+pub type Plans = BTreeMap<String, crate::Drawing>;
 
 /// The same for a home that stands for all of its type.
 pub(crate) fn home_sheets(
@@ -803,13 +803,14 @@ pub(crate) fn home_alone(
     level: &str,
     pal: &Palette,
     by: By,
+    plans: Option<&Plans>,
 ) -> Option<(String, Picture, Vec<String>)> {
     let cut = sales::cut(p, g, one, level);
     let only = Only {
         cut: &cut,
         logo: None,
         series: None,
-        plan: None,
+        plan: plans.and_then(|v| v.get(level)),
     };
     let (svg, seen) = sheet(p, g, level, pal, by, false, Some(&only))?;
     let mut rooms: Vec<(usize, String)> = (one.0.rooms.iter())

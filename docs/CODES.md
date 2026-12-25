@@ -116,6 +116,7 @@ stops nothing.
 | E0207 | two currencies |
 | E0208 | a book that cannot be read |
 | E0209 | `schedule` with a book without `work` lines |
+| E0210 | a line of `homes.state` that cannot be read |
 
 ## Reading IFC (E06, W06)
 | Code | When |
@@ -148,6 +149,7 @@ stops nothing.
 | W0203 | items with quantities that no `work` line does |
 | W0204 | a home that no `price home` line has a price for a m2 of |
 | W0205 | a `price home` line that fits no home |
+| W0206 | a line of `homes.state` for a home that is not there |
 | W0301 | a brief without a name |
 
 ## How the building fits together (W05, C00)

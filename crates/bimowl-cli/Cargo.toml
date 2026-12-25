@@ -34,6 +34,7 @@ bimowl-mcp = { path = "../bimowl-mcp" }
 bimowl-draw = { path = "../bimowl-draw" }
 bimowl-dwg = { path = "../bimowl-dwg" }
 bimowl-pdf = { path = "../bimowl-pdf" }
+bimowl-page = { path = "../bimowl-page" }
 bimowl-dxf = { path = "../bimowl-dxf" }
 bimowl-ifcin = { path = "../bimowl-ifcin" }
 

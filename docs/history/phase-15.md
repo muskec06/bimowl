@@ -34,3 +34,11 @@
 - Run: `cargo run -q -p bimowl-cli -- catalogue examples/bend -o flats.pdf`
 - Decision: D-160
 - Open: `rooms`, `door … between` and `balcony` now work on turned grids (golden turned-rooms); the picture `bend-street` is made by CI after the push
+
+### phase-15/06-boards — done (2787b87)
+- What exists: `board <name> [calm|modern] [A3|A1] [title "…"]: shot …, plan …, home …, section …, view south, figures` (core `Project.boards`, E0148); bimowl-draw `board.rs` (`Shown`, `rows`, `board`); bimowl-glb `svg::write_side` on `shots::straight`; CLI `board <model> [name] [--pictures folder] [-o x.pdf|x.svg|folder]`.
+- Boards stand in examples/bend (sales, drawings), examples/office, tests/fixtures/flat and hall; `gallery.json` key `board`.
+- Next step will use: a `board` line in the villa, `board` in its gallery entry.
+- Run: `bimowl board examples/bend sales -o sales.pdf`
+- Decision: D-161. PDF: drawings inside a drawing keep names of their own (furniture was mixed up).
+- Open: a rendered picture must be JPEG or PNG; the gallery has WebP, so its board shows the drawn shot. Sections on boards are lines only.

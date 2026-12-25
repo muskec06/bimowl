@@ -3,7 +3,9 @@
 //! `board`: one sheet that shows a project, made of what a line of the model names. Where things
 //! go follows from what they are and how wide they are; nobody types a place.
 
-use crate::colour::{By, Mark, Palette, Sheet, base64, called_in, home_alone, sheet, square};
+use crate::colour::{
+    By, Mark, Palette, Plans, Sheet, base64, called_in, home_alone, sheet, square,
+};
 use crate::svg::{SHEET, esc, f};
 use crate::{Drawing, svg};
 use bimowl_core::model::{Board, Project};
@@ -44,6 +46,11 @@ fn cut_out(sheet: &str, [x, y, w, h]: [f64; 4]) -> String {
     sheet.replacen(&whole, &part, 1)
 }
 
+/// What a buyer calls a home: `Home 1`.
+pub fn title(p: &Project, h: &Home) -> String {
+    crate::sales::name(p, h)
+}
+
 /// The coloured plan of a floor without its legend.
 pub fn floor(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -> Option<Shown> {
     let (s, seen) = sheet(p, g, level, pal, by, false, None)?;
@@ -60,6 +67,15 @@ pub fn floor(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -> O
     })
 }
 
+/// The floors with homes on them, drawn once for all their homes.
+pub fn floors(p: &Project, g: &Geometry, homes: &[(Home, Size)]) -> Plans {
+    let with = |l: &&bimowl_core::model::Level| homes.iter().any(|h| h.0.levels.contains(&l.name));
+    let one = |l: &bimowl_core::model::Level| {
+        Some((l.name.clone(), crate::plan(p, g, &l.name, crate::CUT)?))
+    };
+    p.levels.iter().filter(with).filter_map(one).collect()
+}
+
 /// The sales plans of a home, one for each of its levels, with its name and its numbered rooms.
 pub fn home(
     p: &Project,
@@ -67,9 +83,10 @@ pub fn home(
     (home, size): (&Home, &Size),
     pal: &Palette,
     by: By,
+    plans: Option<&Plans>,
 ) -> Vec<Shown> {
     let one = |(k, level): (usize, &String)| {
-        let (s, seen, rooms) = home_alone(p, g, (home, size), level, pal, by)?;
+        let (s, seen, rooms) = home_alone(p, g, (home, size), level, pal, by, plans)?;
         let [x, y, w, h] = seen.place.map(f64::from);
         // the doors and the arrow of the entrance stand out of the walls
         let round = 9.0;

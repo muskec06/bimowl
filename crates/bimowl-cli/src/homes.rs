@@ -645,6 +645,93 @@ fn book(path: &str, [palette, by, cover, out]: [Option<&str>; 4]) -> Result<(), 
     crate::Pages(Some(sheets)).write(out, &stem, &p.name)
 }
 
+/// `catalogue --web`: one HTML file to choose a home on.
+pub(crate) fn web(path: &str, flags: [Option<&str>; 4], more: [Option<&str>; 2]) -> ExitCode {
+    match page(path, flags, more) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            println!("bimowl catalogue: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn page(
+    path: &str,
+    [palette, by, cover, out]: [Option<&str>; 4],
+    [prices, state]: [Option<&str>; 2],
+) -> Result<(), String> {
+    use bimowl_homes::state::{FILE, State, states};
+    let pal = crate::palette(palette)?;
+    let asked = by.map(|b| crate::colours_by(Some(b))).transpose()?;
+    if asked == Some(By::Home) {
+        return Err("a plan shows one home\n  hint: --by use or --by finish".into());
+    }
+    if cover.is_some() {
+        return Err("a page has no cover\n  hint: leave out --web, or --cover".into());
+    }
+    let book = prices.map(sales_book).transpose()?;
+    let Some((p, g)) = crate::load_ok(path, false) else {
+        return Err("the model has errors".into());
+    };
+    let all = sized(&p, &g);
+    let logo = logo(&p, path)?;
+    let mut diags = Vec::new();
+    let beside = bimowl_core::resolve::join(&crate::load::entry(path), FILE);
+    let file = state.map_or(beside, str::to_string);
+    let known: Vec<Home> = all.iter().map(|h| h.0.clone()).collect();
+    let states = match std::fs::read_to_string(&file) {
+        Ok(text) => {
+            let (s, d) = states(&file, &text, &known);
+            diags.extend(d);
+            Some(s)
+        }
+        Err(e) if state.is_some() => return Err(format!("cannot read {file}: {e}")),
+        Err(_) => None,
+    };
+    let sale = book.map(|b| {
+        let (s, d) = sale(&b, &units(&p, &all));
+        diags.extend(d);
+        (b.currency, s)
+    });
+    diags.iter().for_each(|d| println!("{d}"));
+    if diags.iter().any(|d| d.severity == Severity::Error) {
+        return Err("no page".into());
+    }
+    let sun = bimowl_homes::sun::hours(&p, &g, &all);
+    let extra = bimowl_page::Extra {
+        logo: logo.as_deref(),
+        palette: &pal,
+        by: &|h| asked.unwrap_or_else(|| usual(&p, h)),
+        sun: sun.as_deref(),
+        prices: sale.as_ref().map(|(c, s)| {
+            let all = s.offers.iter().map(|o| o.as_ref().map(|o| o.price));
+            (c.as_str(), all.collect())
+        }),
+        states: states.as_ref(),
+    };
+    let Some(html) = bimowl_page::write(&p, &g, &all, &extra) else {
+        return Err(
+            "no homes in this model\n  hint: name rooms by their home: space living within … as flat-1.living"
+                .into(),
+        );
+    };
+    let stem = crate::default_out(path, "svg");
+    let to = format!("{}-homes.html", stem.trim_end_matches(".svg"));
+    let to = out.unwrap_or(&to);
+    if !crate::write_out(to, html.as_bytes()) {
+        return Err(format!("{to} not written"));
+    }
+    let counts = states.map_or(String::new(), |s| {
+        let n = |w: State| s.all.iter().filter(|x| **x == w).count();
+        let each = State::ALL.map(|(w, name)| format!("{} {name}", n(w)));
+        format!("; {}", each.join(", "))
+    });
+    let kb = html.len() / 1000;
+    println!("wrote {to}: {} homes, {kb} KB{counts}", all.len());
+    Ok(())
+}
+
 fn sales(
     path: &str,
     [home, palette, by, out]: [Option<&str>; 4],

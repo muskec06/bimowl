@@ -78,6 +78,33 @@ python3 scripts/gallery.py pictures house
 renders the missing ones (Blender, some minutes each; without a name: of all buildings). A new building is an entry with `name`,
 `title`, `about`, `shots`, the level of `plan` and either `model` (a folder) or `run` (a recorded agent run).
 
+## A page to choose a home on
+
+```bash
+bimowl catalogue examples/bend --web -o homes.html
+```
+
+One HTML file to send or to put on any site: the building in 3D, a list with filters for rooms, storey and gross area, and for each
+home its plan, areas, sides and hours of sun. A finger on the building opens the home behind it; a storey cuts the building there; a
+finger on a plan brings it nearer. `#L02/flat-4` after the address opens that home. The words are those of the `language` of the model.
+
+- It needs no server and asks none for anything (its Content-Security-Policy forbids it): no accounts, no forms, nobody is counted.
+- Prices are in it only with `--prices <book>`; then everybody who has the file has them. Free, held and sold come from `homes.state`
+  beside the model (docs/LANGUAGE.md, Homes). The file does not change by itself: make it again when something is sold.
+- `homes.state`:
+
+```text
+as of 2026-12-25
+L01/flat-1 sold
+L02/*      held        # free, held or sold
+```
+
+- Without WebGL2 the list and the plans still work. It needs a browser from 2023 on (`DecompressionStream`).
+- The program in the page is `web/viewer.mjs` and `crates/bimowl-page`, under the AGPL like the rest; the page names the source.
+- examples/bend, 20 furnished homes: 1.2 MB.
+
+`scripts/viewer-check.mjs` opens the page of the gallery at the size of a phone, taps a home, and tries every filter.
+
 ## The documents
 
 `docs/` on the site: docs/*.md as pages, by `scripts/docs.py` (part of `scripts/site.sh`), nothing written twice.

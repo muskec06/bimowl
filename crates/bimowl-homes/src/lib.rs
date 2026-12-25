@@ -9,6 +9,7 @@
 //! middle of what is shared.
 
 mod area;
+pub mod state;
 pub mod sun;
 #[cfg(test)]
 mod tests;

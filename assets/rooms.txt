@@ -100,3 +100,25 @@ flat | home | Flat | Daire | Wohnung
 @brief | - | Requirements met | Karşılanan istek | Anforderungen erfüllt
 @total | - | Total | Toplam | Gesamt
 @none | - | No finish given | Kaplaması belirtilmedi | Ohne Angabe
+# words of the page to choose a home on (`catalogue --web`)
+@free | - | Free | Boş | Frei
+@held | - | Held | Opsiyonlu | Reserviert
+@sold | - | Sold | Satıldı | Verkauft
+@onlyfree | - | Free ones only | Yalnız boşlar | Nur freie
+@any | - | All | Tümü | Alle
+@storey | - | Storey | Kat | Geschoss
+@balconies | - | Balcony | Balkon | Balkon
+@price | - | Price | Fiyat | Preis
+@sun | - | Sun in the living room | Salonda güneş | Sonne im Wohnzimmer
+@sunnote | - | Clear sky, from the shape of the building and its neighbours; trees left out | Açık gökte, binanın ve komşularının biçiminden; ağaçlar hesapta yok | Bei klarem Himmel, aus der Form des Hauses und der Nachbarn; ohne Bäume
+@hours | - | h | sa | Std.
+@dec | - | 21 Dec | 21 Ara | 21. Dez.
+@mar | - | 21 Mar | 21 Mar | 21. März
+@jun | - | 21 Jun | 21 Haz | 21. Juni
+@back | - | All homes | Tüm daireler | Alle Wohnungen
+@nofit | - | No home fits. Ask for less. | Uyan daire yok. Süzgeci gevşetin. | Keine Wohnung passt. Weniger verlangen.
+@touch | - | Touch a home in the picture or in the list | Resimde veya listede bir daireye dokunun | Eine Wohnung im Bild oder in der Liste antippen
+@no3d | - | No 3D in this browser; list and plans work. | Bu tarayıcıda 3B yok; liste ve planlar çalışır. | Kein 3D in diesem Browser; Liste und Pläne gehen.
+@asof | - | As of | Tarih | Stand
+@building | - | Building | Bina | Gebäude
+@fromtop | - | From above | Üstten | Von oben

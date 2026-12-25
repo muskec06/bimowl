@@ -3,7 +3,7 @@
 // Opens every example of target/site (scripts/site.sh) in a browser, clicks a known element and
 // finds its id, type and source line; cuts, hides, taps on a narrow screen. Then writes in the text
 // and looks at plan, quantities, brief, link and downloads. Nothing may be asked of another server.
-//   NODE_PATH=<where playwright or playwright-core is> node scripts/viewer-check.mjs [--quick] [--time] [--shots <dir>]
+//   NODE_PATH=<where playwright or playwright-core is> node scripts/viewer-check.mjs [--quick] [--only choose] [--time] [--shots <dir>]
 // --quick: one example instead of all
 // BROWSER_CHANNEL=chrome takes the installed Chrome instead of playwright's own browser.
 import { createServer } from "node:http";
@@ -267,6 +267,48 @@ async function gallery() {
   }
 }
 
+/** The page to choose a home on, at the size of a phone: list, picture, filters, one home. */
+async function choose() {
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true });
+  page.on("pageerror", (e) => must(false, `choose: ${e.message}`));
+  const url = `${home}gallery/bend-homes.html`;
+  page.on("request", (r) => must(r.url() === url || /^(data|blob):/.test(r.url()), `choose: asks ${r.url()}`));
+  must((await page.goto(url)).ok(), `choose: no ${url}`);
+  await page.waitForFunction(() => window.page, null, { timeout: 60000 });
+  const count = () => page.locator("#list button").count(), title = () => page.textContent("h2");
+  const all = await count();
+  must(all === 20, `choose: ${all} homes`);
+  must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && !!window.page.view()), "choose: too wide, or no picture");
+  must(!/TRY/.test(await page.textContent("body")), "choose: a price nobody asked for");
+  // a finger on the front of a home opens that home
+  const [x, y] = await page.evaluate(() => {
+    const view = window.page.view(), h = window.page.data.homes.find((h) => h.id === "L02/flat-4");
+    view.from("south");
+    const b = h.bodies.find((b) => b.ring.some((v, i) => i % 2 && v < 500)), n = b.ring.length / 2;
+    const [px, py] = [0, 1].map((k) => b.ring.filter((_, i) => i % 2 === k).reduce((s, v) => s + v, 0) / n / 1000);
+    const [u, v] = view.project([px, (b.z[0] + b.z[1]) / 2000, -py]), r = document.getElementById("view").getBoundingClientRect();
+    return [u + r.left, v + r.top];
+  });
+  await page.touchscreen.tap(x, y);
+  must((await title()) === "Home 4" && page.url().endsWith("#L02%2Fflat-4"), `choose: the picture opens ${await title()} at ${page.url()}`);
+  const one = await page.textContent("#about");
+  must(/132 m²/.test(one) && /21 Dec8\.1 h/.test(one) && /Free/.test(one), `choose: Home 4 says ${one}`);
+  must(await page.locator("figure img").evaluate((i) => i.decode().then(() => i.naturalWidth > 0)), "choose: no plan");
+  await page.tap("#back");
+  // two rooms and a living room on L03, then what is not sold
+  await page.locator("#ask select").nth(0).selectOption("2+1");
+  must((await count()) === 1, `choose: ${await count()} homes of 2+1`);
+  await page.locator("#ask select").nth(0).selectOption("");
+  await page.locator("#ask select").nth(1).selectOption("L00");
+  must((await count()) === 5, `choose: ${await count()} homes on L00`);
+  await page.locator(".tick input").check();
+  must((await count()) === 3, `choose: ${await count()} free homes on L00`);
+  await page.locator('#ask input[type="range"]').fill("150");
+  must((await count()) === 0 && (await page.locator("#none").isVisible()), "choose: nothing fits, and nobody says so");
+  must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "choose: wider than the screen");
+  await page.close();
+}
+
 /** The documents: every link leads somewhere, nothing wider than the screen, every step of the tutorial opens. */
 async function docs() {
   const page = await browser.newPage({ viewport: { width: 390, height: 780 } });
@@ -310,11 +352,13 @@ function given_by(args, change) {
 const known = JSON.parse(await readFile(`${ROOT}/examples.json`));
 const all = Object.keys(known).filter((n) => known[n].entry.startsWith("examples/"));
 const names = process.argv.includes("--quick") ? all.slice(0, 1) : all;
-const jobs = [written, narrow, own, gallery, docs].map((f) => [f.name, f]);
+const jobs = [written, narrow, own, gallery, choose, docs].map((f) => [f.name, f]);
 for (const name of names) {
   if (!KNOWN[name]) must(false, `${name}: no element in scripts/viewer-check.json`);
   else jobs.push([name, () => wide(name)]);
 }
+if (given("--only")) jobs.splice(0, Infinity, ...jobs.filter(([name]) => name === given("--only")));
+must(jobs.length, `nothing to do for ${given("--only")}`);
 // two pages at once, but one alone where time is measured
 const work = async () => {
   for (let job; (job = jobs.shift()); ) await job[1]().catch((e) => must(false, `${job[0]}: ${e.message}`));
@@ -322,5 +366,5 @@ const work = async () => {
 await Promise.all(given("--time") ? [work()] : [work(), work()]);
 await browser.close();
 server.close();
-if (!bad) console.log(`viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, the gallery and the documents, ok`);
+if (!bad) console.log(given("--only") ? `viewer: ${given("--only")}, ok` : `viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, the gallery, a page of homes and the documents, ok`);
 process.exit(bad ? 1 : 0);

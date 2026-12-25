@@ -67,6 +67,10 @@ Commands:
                      What an office sends to buyers, as one PDF (or SVG pages in
                      a folder): a cover, a page for each type of home with the
                      names and levels of all homes of it, a table of all homes.
+  catalogue <file|dir> --web [--prices <book>] [--state homes.state] [--colour <palette>] [--by use|finish] [-o page.html]
+                     The same as one page for a phone, without a server: the building
+                     in 3D, a plan, areas and sun of each home, filters; prices only
+                     if asked for; free, held or sold from homes.state beside the model.
   board <file|dir> [<name>] [--colour <palette>] [--by use|finish] [--pictures dir] [-o file.pdf|file.svg|dir]
                      The sheets of the `board` lines, A3 or A1: pictures, plans,
                      sections and figures. A shot is street.jpg or .png of the
@@ -536,6 +540,10 @@ fn main() -> ExitCode {
         Some("catalogue") => match positional(&args) {
             Some(path) => {
                 let flags = ["--colour", "--by", "--cover", "-o"].map(|w| flag(&args, w));
+                if args.iter().any(|a| a == "--web") {
+                    let more = ["--prices", "--state"].map(|w| flag(&args, w));
+                    return homes::web(path, flags, more);
+                }
                 homes::catalogue(path, flags)
             }
             None => {

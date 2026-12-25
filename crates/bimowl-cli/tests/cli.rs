@@ -1295,6 +1295,58 @@ fn a_catalogue_has_a_page_for_each_type_and_a_table_of_all_homes() {
 }
 
 #[test]
+fn a_page_to_choose_a_home_on() {
+    let dir = std::env::temp_dir().join(format!("bimowl-web-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = |name: &str| dir.join(name).to_str().unwrap().to_string();
+    let run = |args: &[&str]| {
+        let out = bimowl(args);
+        let said = String::from_utf8_lossy(&out.stdout).into_owned();
+        (out.status.success(), said)
+    };
+    let (model, book) = (
+        golden("../../examples/residential-6"),
+        golden("../../examples/homes.prices"),
+    );
+    std::fs::write(to("ok.state"), "flat-1 sold\nL05/flat-3 held\n").unwrap();
+    std::fs::write(to("bad.state"), "flat-1 gone\n").unwrap();
+    let (a, b, ok, bad) = (to("a.html"), to("b.html"), to("ok.state"), to("bad.state"));
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            let (good, said) = run(&["catalogue", &model, "--web", "--state", &ok, "-o", &a]);
+            assert!(good && said.contains("25 homes, "), "{said}");
+            assert!(said.ends_with("; 19 free, 1 held, 5 sold\n"), "{said}");
+        });
+        s.spawn(|| run(&["catalogue", &model, "--web", "--state", &ok, "-o", &b]));
+        s.spawn(|| {
+            let (good, said) = run(&["catalogue", &model, "--web", "--state", &bad]);
+            assert!(
+                !good && said.contains("bad.state:1:1 error E0210"),
+                "{said}"
+            );
+        });
+        s.spawn(|| {
+            let c = to("c.html");
+            let (good, said) = run(&["catalogue", &model, "--web", "--prices", &book, "-o", &c]);
+            assert!(good && !said.contains("sold"), "{said}");
+        });
+        s.spawn(|| {
+            let office = golden("../../examples/office");
+            let (good, said) = run(&["catalogue", &office, "--web"]);
+            assert!(!good && said.contains("hint: name rooms"), "{said}");
+        });
+    });
+    let page = std::fs::read_to_string(&a).unwrap();
+    assert!(page == std::fs::read_to_string(&b).unwrap());
+    assert!(page.contains("default-src 'none'") && !page.contains("{{"));
+    // nothing is fetched: no source, no style, no import from elsewhere
+    for word in ["src=\"", "<link rel=\"style", "import ", "fetch("] {
+        assert!(!page.contains(word), "{word}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn boards_show_what_their_lines_name() {
     let dir = std::env::temp_dir().join(format!("bimowl-boards-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

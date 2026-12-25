@@ -150,6 +150,7 @@ bimowl structure examples/tower-30   # what everything rests on, and gaps in the
 bimowl services examples/residential-6     # which shaft each wet room is on, and rooms that reach none
 bimowl draw examples/residential-6 --home L02/flat-1  # the sales plan of one home: rooms numbered, net and gross area
 bimowl catalogue examples/bend -o flats.pdf    # cover, a page for each type of home, a table of all homes
+bimowl catalogue examples/bend --web -o homes.html   # one page for a phone: 3D, filters, plan, areas and sun of each home
 bimowl board examples/bend sales -o sales.pdf # one sheet that shows the project: pictures, plans, views, figures
 bimowl homes examples/residential-6        # flats by type: rooms, net and gross area, balconies, sides they look to
 bimowl homes examples/bend --sun --prices examples/homes.prices   # hours of sun in each living room, a price list from your own numbers

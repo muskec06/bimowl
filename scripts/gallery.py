@@ -205,6 +205,10 @@ def section(e, files):
         book = (f'<a class="more" href="gallery/{e["name"]}.pdf"><img src="{sheet}" width="420" height="297" loading="lazy" '
                 f'alt="Page of the catalogue"></a>')
     link = f' · <a href="gallery/{e["name"]}.pdf">Catalogue of the homes (PDF)</a>' if book else ""
+    if book:
+        # a page of its own; made-up prices would only confuse here
+        run("catalogue", folder, "--web", "-o", SITE / f"gallery/{e['name']}-homes.html")
+        link = f' · <a href="gallery/{e["name"]}-homes.html">Choose a home (3D, for a phone)</a>' + link
     got = [picture(e, s, not i) for i, s in enumerate(e["shots"])]
     if e.get("board"):
         sheet = f"gallery/{e['name']}-board"

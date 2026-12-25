@@ -1,0 +1,20 @@
+[package]
+name = "bimowl-page"
+description = "One HTML file to choose a home on: the building in 3D, plans, areas, sun, prices, without a server. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-draw = { path = "../bimowl-draw" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-glb = { path = "../bimowl-glb" }
+bimowl-homes = { path = "../bimowl-homes" }
+
+[lints]
+workspace = true

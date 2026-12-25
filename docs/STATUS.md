@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/09-choose-a-home
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-15/10-phase-end
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-15-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 
@@ -42,10 +42,17 @@ Rules: CLAUDE.md → "Session routine".
 | [06-boards](steps/phase-15/06-boards.md) | done | 2787b87 |
 | [07-villa](steps/phase-15/07-villa.md) | done | 574894a |
 | [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | done | 22f6904 |
-| [09-choose-a-home](steps/phase-15/09-choose-a-home.md) | pending | |
+| [09-choose-a-home](steps/phase-15/09-choose-a-home.md) | done | P1509 |
 | [10-phase-end](steps/phase-15/10-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-15/09-choose-a-home — done (P1509)
+- What exists: `bimowl catalogue <model> --web [--prices <book>] [--state <file>]`; crate bimowl-page (`write(p, g, &[(Home, Size)], &Extra)`, `deflate`, page.html, page.mjs); `bimowl_homes::state` (homes.state, E0210, W0206); web/viewer.mjs `mark(list, through)` and the place in `onpick`; bimowl-draw `board::floors` (each floor drawn once), `board::title`; words of the page in assets/rooms.txt.
+- Next step will use: `node scripts/viewer-check.mjs --only choose` for one part of the browser check.
+- Run: `bimowl catalogue examples/bend --web -o homes.html`
+- Decision: D-163
+- Open: the page carries the viewer under the AGPL (notice and link in it); whether made pages get an exception is the owner's decision. The program was not tried on a real phone. A home at the back is seen through the building, the camera does not turn to it.
 
 ### phase-15/08-prices-and-sun — done (22f6904)
 - What exists: `bimowl_homes::sun::hours(p, g, &[(Home, Size)])` (days `DAYS`), `Size.lights`; `bimowl_cost::sale` (`Unit`, `Rule`, `Offer`, `sale`), `Book.sales/round`; CLI `homes --sun --prices <book>`, also in `--csv` and `--json`; sums in `cost`, `schedule`, `compare` (homes.rs `offered`, `beside`); examples/homes.prices.
@@ -61,14 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl board examples/villa -o villa.pdf`
 - Decision: a railing of glass has `material glass`; masonry, not brick, for bearing walls: `structure` counts brick as a facing.
 - Open: plans do not show pool and paving; the coloured plan of an upper floor shows a stair well empty (no steps from below); depth of a pool is not modelled.
-
-### phase-15/06-boards — done (2787b87)
-- What exists: `board <name> [calm|modern] [A3|A1] [title "…"]: shot …, plan …, home …, section …, view south, figures` (core `Project.boards`, E0148); bimowl-draw `board.rs` (`Shown`, `rows`, `board`); bimowl-glb `svg::write_side` on `shots::straight`; CLI `board <model> [name] [--pictures folder] [-o x.pdf|x.svg|folder]`.
-- Boards stand in examples/bend (sales, drawings), examples/office, tests/fixtures/flat and hall; `gallery.json` key `board`.
-- Next step will use: a `board` line in the villa, `board` in its gallery entry.
-- Run: `bimowl board examples/bend sales -o sales.pdf`
-- Decision: D-161. PDF: drawings inside a drawing keep names of their own (furniture was mixed up).
-- Open: a rendered picture must be JPEG or PNG; the gallery has WebP, so its board shows the drawn shot. Sections on boards are lines only.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

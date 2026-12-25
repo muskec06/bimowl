@@ -195,6 +195,9 @@ area, and where it lies on the floor. A home on two levels gives two sheets. Flo
 of a whole floor. The entrance is the door from outside the home whose name has `entr` or `main` in it, else one from a hall of the building, else the widest.
 `bimowl catalogue <model> [--cover street.jpg] [-o flats.pdf | folder]` puts them together: a cover (your picture, or the building drawn), a page for each type with all homes
 of it and the mirrored ones, a table of all homes with areas, balconies, sides and page. An example with six types: examples/bend.
+`bimowl catalogue <model> --web [--prices <book>] [--state <file>] [-o page.html]` makes the same as one page for a phone (docs/WEB.md, A page to choose a home on).
+`homes.state` beside the model says what is sold, a home (or `flat-1`, `L02/*`) a line, as `L01/flat-1 sold`; the last line that fits counts, all others are free.
+E0210 a line that cannot be read, W0206 a line for a home that is not there. The model itself never says it: a sale is no part of the building.
 E0147 a mark that is no SVG file. `-o name.pdf` (or `--pdf`) writes any drawing as PDF at true scale, several sheets as pages of one file.
 E0111 no room of that name, E0102 a home in two lines, W0555 two homes of one type that differ (sizes by more than 0.05 m2 and half a per cent, or distances
 between their rooms by 60 mm), W0556 a room to live or sleep in that belongs to no home. The warnings come only in a model with `home` lines.

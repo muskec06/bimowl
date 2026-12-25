@@ -1,0 +1,108 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Mustafa Keceli -->
+<!-- Made with bimowl, https://github.com/muskec06/bimowl: the program of this page (viewer.mjs, page.mjs, page.html) is there as source. -->
+<html lang="{{language}}">
+<head>
+<meta charset="utf-8">
+<!-- the page asks nobody for anything -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --ink: #20262b; --soft: #626b73; --line: #dcdfe1; --paper: #fff; --blue: #1c5fd4; --wash: #edf3fd;
+  --free: #1f6b3a; --held: #8a5a00; --sold: #8b2f27;
+  color-scheme: light;
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
+body { display: grid; height: 100dvh; grid-template: "head" auto "show" 42dvh "side" minmax(0, 1fr) / minmax(0, 1fr); }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+header { grid-area: head; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 19px; line-height: 1.25; font-weight: 650; margin: 0; }
+header p { margin: 0; color: var(--soft); font-size: 14px; }
+header div { min-width: 0; margin-right: auto; }
+#logo { height: 32px; max-width: 120px; }
+
+#show { grid-area: show; position: relative; background: #d4d9dc; min-height: 0; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
+#look { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; }
+#look button { min-height: 40px; padding: 0 14px; background: #fffffff0; border: 1px solid var(--line); border-radius: 20px; cursor: pointer; font-size: 14px; }
+#no3d { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; margin: 0; color: var(--soft); }
+
+#side { grid-area: side; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+#ask { position: sticky; top: 0; z-index: 1; background: var(--paper); border-bottom: 1px solid var(--line); padding: 10px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; align-items: end; }
+#ask label { display: grid; gap: 2px; font-size: 13px; color: var(--soft); min-width: 0; }
+#ask select { height: 40px; width: 100%; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font-size: 16px; }
+#ask input[type="range"] { height: 32px; width: 100%; margin: 0; accent-color: var(--blue); }
+#ask label.tick { grid-auto-flow: column; justify-content: start; align-items: center; gap: 8px; min-height: 32px; color: var(--ink); font-size: 14px; }
+.tick input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
+#list { list-style: none; margin: 0; padding: 0; }
+#list button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; width: 100%; min-height: 60px; align-content: center; padding: 8px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+#list button:hover { background: #f5f6f7; }
+#list b { font-weight: 600; }
+#list small { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+#list .end { text-align: right; font-variant-numeric: tabular-nums; }
+.gone { color: var(--soft); }
+.state::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+.state { font-size: 14px; white-space: nowrap; }
+.free { color: var(--free); } .held { color: var(--held); } .sold { color: var(--sold); }
+#none, .note { color: var(--soft); font-size: 14px; padding: 0 16px; }
+#none { padding: 24px 16px; margin: 0; }
+
+#one { padding: 0 16px 24px; }
+#back { position: sticky; top: 0; z-index: 1; display: block; width: calc(100% + 32px); margin: 0 -16px; min-height: 44px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--line); background: var(--paper); color: var(--blue); text-align: left; cursor: pointer; }
+#back::before { content: "‹ "; }
+h2 { font-size: 22px; line-height: 1.2; margin: 16px 0 2px; outline: none; }
+h3 { font-size: 16px; margin: 24px 0 4px; }
+.sub { margin: 0; color: var(--soft); }
+.cost { font-size: 20px; font-weight: 600; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+figure { margin: 16px 0 0; }
+figure button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; overflow: auto; }
+figure img { display: block; width: 100%; height: auto; }
+figure .near { cursor: zoom-out; max-height: 70dvh; }
+figure .near img { width: 260%; max-width: none; }
+figcaption { padding-top: 4px; color: var(--soft); font-size: 14px; }
+dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0; font-variant-numeric: tabular-nums; }
+dt, dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); }
+dd { text-align: right; padding-left: 16px; }
+#one .note { padding: 6px 0 0; margin: 0; }
+footer { padding: 16px; color: var(--soft); font-size: 13px; }
+
+@media (min-width: 860px) {
+  body { grid-template: "head head" auto "show side" minmax(0, 1fr) / minmax(0, 1fr) 420px; }
+  #side { border-left: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+<header><div><h1 id="name"></h1><p id="sum"></p></div><img id="logo" alt="" hidden></header>
+<div id="show">
+  <canvas id="view" tabindex="-1"></canvas>
+  <p id="no3d" hidden></p>
+  <div id="look"><button id="whole" type="button"></button><button id="top" type="button"></button></div>
+</div>
+<main id="side">
+  <div id="all">
+    <form id="ask"></form>
+    <ul id="list"></ul>
+    <p id="none" hidden></p>
+    <footer id="foot"></footer>
+  </div>
+  <div id="one" hidden><button id="back" type="button"></button><div id="about"></div></div>
+</main>
+<script type="text/plain" id="homes">{{homes}}</script>
+<script type="text/plain" id="model">{{model}}</script>
+<script type="module">
+{{code}}
+</script>
+</body>
+</html>

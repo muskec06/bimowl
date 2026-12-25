@@ -113,7 +113,8 @@ void main() {
 }`;
 const CLIP = "uniform float top; in vec3 world; in vec3 side; flat in float id;\n";
 const DARK = `${HEAD}${CLIP}void main() { if (world.y > top) discard; }`;
-const GHOST = `${HEAD}${CLIP}out vec4 light; void main() { if (world.y > top) discard; light = vec4(0.15, 0.45, 0.95, 0.4); }`;
+const GHOST = `${HEAD}${CLIP}uniform vec4 ink; out vec4 light; void main() { if (world.y > top) discard; light = ink; }`;
+const BLUE = [0.15, 0.45, 0.95, 0.4];
 const PACK = "vec3 pack(float v) { vec3 p = fract(v * vec3(1.0, 255.0, 65025.0)); return p - p.yzz * vec3(1.0/255.0, 1.0/255.0, 0.0); }\n";
 const NUMBER = "vec3 number(float i) { return vec3(mod(i, 256.0), mod(floor(i / 256.0), 256.0), floor(i / 65536.0)) / 255.0; }\n";
 const TOUCH = `${HEAD}${CLIP}${PACK}${NUMBER}uniform vec3 eye; uniform float far;
@@ -207,7 +208,7 @@ function spread(i, base) {
   return out;
 }
 
-/** `onpick(id | null)` when somebody clicks; `onlost()` when the graphics card gives up. */
+/** `onpick(id | null, [x, y, z] | null)` when somebody clicks, with the place; `onlost()` when the graphics card gives up. */
 export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
   if (!gl) throw new Error("this browser has no WebGL2");
@@ -294,6 +295,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
 
   let model = null, draws = [], bounds = null, floor = null;
   let chosen = 0, top = 1e9, level = null;
+  let marks = [], over = true;
   let buried = false; // the cut runs below the ground, which would hide it
   const camera = { yaw: 0.7, pitch: 0.42, away: 50, target: [0, 0, 0] };
   let rest = 0, wanted = false, last = 0, slow = 0, coarse = false, sunFresh = false;
@@ -492,6 +494,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
       paint(d, lit);
     }
     gl.disable(gl.DEPTH_TEST);
+    if (marks.length) marked(s.view, shake);
     if (chosen) through(s.view, shake);
     gl.disable(gl.BLEND);
     gl.depthMask(true);
@@ -537,6 +540,23 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     again();
   };
 
+  /** Bodies that are not of the model, one skin of them over the picture. */
+  function marked(view, shake) {
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE]);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    if (over) gl.clear(gl.DEPTH_BUFFER_BIT);
+    for (const m of marks) {
+      ghost.set({ view, shake, spot: [1, 1, 0, 0], top, ink: m.colour });
+      gl.bindVertexArray(m.array);
+      gl.vertexAttrib4f(2, 0, 0, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, m.size);
+    }
+    gl.disable(gl.DEPTH_TEST);
+  }
+
   /** The chosen element once more, seen through everything. */
   function through(view, shake) {
     const e = model.elements[chosen - 1];
@@ -545,7 +565,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.CULL_FACE);
-    ghost.set({ view, shake, spot: [1, 1, 0, 0], top });
+    ghost.set({ view, shake, spot: [1, 1, 0, 0], top, ink: BLUE });
     for (const d of draws) {
       if (!d.all.some(([other]) => other === e)) continue;
       gl.bindVertexArray(d.array);
@@ -651,7 +671,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
       }
       twice = e.timeStamp;
       api.select(id);
-      onpick(id);
+      onpick(id, at);
     },
     pointercancel: (e) => fingers.delete(e.pointerId),
     contextmenu: (e) => e.preventDefault(),
@@ -715,6 +735,25 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
       chosen = id === null ? 0 : (model?.elements.findIndex((e) => e.id === id) ?? -1) + 1;
       again();
       return chosen > 0;
+    },
+    /** Bodies to show in a colour, `{ at: [x, y, z, …] corners of triangles in metres, colour: [r, g, b, a] }`;
+     *  seen through the building, or only where nothing stands before them. */
+    mark(list, through = true) {
+      for (const m of marks) {
+        gl.deleteVertexArray(m.array);
+        gl.deleteBuffer(m.buffer);
+      }
+      over = through;
+      marks = list.map(({ at, colour }) => {
+        const array = gl.createVertexArray(), buffer = gl.createBuffer();
+        gl.bindVertexArray(array);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(at), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
+        return { array, buffer, colour, size: at.length / 3 };
+      });
+      again();
     },
     /** From one of `iso`, `top`, `south`, `east`, `north`, `west`, all of it. */
     from(where) {

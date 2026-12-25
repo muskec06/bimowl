@@ -260,3 +260,20 @@ fn no_place_no_sun() {
     let all: Vec<(Home, Size)> = h.into_iter().zip(s).collect();
     assert!(crate::sun::hours(&p, &g, &all).is_none());
 }
+
+#[test]
+fn a_file_says_what_is_sold() {
+    use crate::state::{State::*, states};
+    let (_, _, h, _) = model(HOUSE);
+    let text = "as of 2026-12-25   # a note\nwest held\nL02/* sold\nL02/east free\n";
+    let (s, d) = states("homes.state", text, &h);
+    assert!(d.is_empty(), "{d:?}");
+    // west and east on L00, L01, L02
+    let of = |id: &str| s.all[h.iter().position(|h| h.id() == id).unwrap()];
+    assert_eq!([of("L00/west"), of("L00/east")], [Held, Free]);
+    assert_eq!([of("L02/west"), of("L02/east")], [Sold, Free]);
+    assert_eq!(s.date.as_deref(), Some("2026-12-25"));
+    let (_, d) = states("homes.state", "north sold\neast gone\n", &h);
+    let d: Vec<String> = d.iter().map(|d| format!("{}:{}", d.line, d.code)).collect();
+    assert_eq!(d, ["1:W0206", "2:E0210"]);
+}

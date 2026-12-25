@@ -27,6 +27,7 @@ The first version.
 - IFC4, GLB, plans, sections and elevations (SVG, DXF, AutoLISP, DWG through a converter of yours), coloured plans.
 - Quantities, facade shares, homes with net and gross area, hours of sun and a price list, a budget from your price book (CSV, XLSX).
 - IFC of other programs read in, without editing them.
+- One page for a phone to choose a home on, without a server.
 - Pictures through Blender, if you have it.
 - `bimowl ways`: how far one walks from each room to a stair or outside, and `rule room way max`; a stair without a door is told.
 - A wing at an angle with axes of its own: `grid x P..R every 6000 turned 30 at D/3`.

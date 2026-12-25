@@ -117,7 +117,7 @@ fn one(
                 ));
             };
             let by = by.unwrap_or_else(|| usual(p, h));
-            return Ok(home(p, g, (h, size), pal, by));
+            return Ok(home(p, g, (h, size), pal, by, None));
         }
         OnBoard::Section(name) => bimowl_draw::section::section(p, g, name)
             .and_then(|d| lines(&d, pal, format!("{} {name}", called_in(p, "@section")))),
