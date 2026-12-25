@@ -184,6 +184,11 @@ among them or a line names them. A space `flat` that has no rooms yet is one too
 names a home gives its type. `2+1` is counted, never typed: bedrooms and studies, then living rooms.
 `bimowl homes <model> [--json] [--csv out.csv]` prints for each type how many there are and on which levels, net and gross area, balconies and the sides they
 look to (glass and outer doors by true north, those with a tenth of it or more), then the mix, net to gross and the share of the floor. How areas are measured: docs/RULES.md.
+`homes --sun` adds the hours of sun in the living rooms on 21 December, 21 March and 21 June, from `site latitude … longitude … north …`. A room has
+sun while the middle of one metre of its glass has it, at the inner face of the wall, 1.2 m over the floor (0.3 m over a higher sill); looked at every five
+minutes. In the way are the building itself and the `site neighbour` lines; the sky is clear, the horizon open; trees, railings and screens are left out.
+A high summer sun that only falls on the floor just behind the glass does not count, so a south window in a thick wall can have nine hours in December and none in June.
+Geometry only: no glare, no energy, no proof for an authority. `homes --prices <book>` lists a price for each home (docs/PRICEBOOK.md, What a home is offered for).
 `draw <model> --home flat-1` (`L02/flat-1` where several levels have one) is the sales plan: the home cut out of its floor, columns, concrete and (in a building without
 them) brick from 190 mm black, other walls grey, shafts white and crossed, its rooms numbered from the entrance with an arrow at that door, net and gross
 area, and where it lies on the floor. A home on two levels gives two sheets. Floors show their finish if they have one, or `--by use`. `draw --level L02 --colour warm --by home` tints the homes

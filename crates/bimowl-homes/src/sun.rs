@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Hours of sun in the living rooms, by geometry alone: a clear sky, an open horizon, and in the
+//! way the building itself and its neighbours. A room has sun while the middle of one metre of its
+//! glass has it, at the inner face of the wall, 1.2 m over the floor or 0.3 m over the sill, much as
+//! EN 17037 looks at sunlight (which takes one point for an opening). A high sun that only falls on
+//! the floor behind the glass is not in it. Trees, railings and sun screens are left out.
+
+use crate::{Home, LIVING, Light, Size, ring};
+use bimowl_core::math::Exact;
+use bimowl_core::model::{Element, ElementData, Kind, Mm, Point2, Project};
+use bimowl_geom::shots::YEAR;
+use bimowl_geom::sun::position;
+use bimowl_geom::{Geometry, Prism, Profile};
+
+/// The days asked for: month, day.
+pub const DAYS: [(u32, u32); 3] = [(12, 21), (3, 21), (6, 21)];
+/// Minutes between two looks at the sun.
+pub const STEP: u32 = 5;
+const EYE: Mm = 1200.0;
+const OVER_SILL: Mm = 300.0;
+
+/// Whether light comes through a door, a window or a wall.
+pub(crate) fn clear(p: &Project, e: &Element, material: &str) -> bool {
+    match &e.data {
+        ElementData::Window(_) => true,
+        ElementData::Door(d) => p
+            .types
+            .door
+            .get(&d.door_type)
+            .is_some_and(|t| t.frame.glass),
+        ElementData::Wall(_) => material == "glass" || p.types.screen(&e.data),
+        _ => false,
+    }
+}
+
+/// What the sun does not come through, with the box around it.
+struct Block {
+    solids: Vec<Solid>,
+    voids: Vec<Solid>,
+}
+
+struct Solid {
+    /// Lowest and highest of x, y and z.
+    lo: [Mm; 3],
+    hi: [Mm; 3],
+    ring: Vec<Point2>,
+    holes: Vec<Vec<Point2>>,
+}
+
+impl Solid {
+    fn new(s: &Prism) -> Solid {
+        let ring = ring(s);
+        let holes = match &s.profile {
+            Profile::Polygon { holes, .. } => holes.clone(),
+            Profile::Circle { .. } => Vec::new(),
+        };
+        let of = |f: fn(&Point2) -> Mm, by: fn(Mm, Mm) -> Mm, from: Mm| {
+            ring.iter().map(f).fold(from, by)
+        };
+        let lo = [
+            of(|q| q.x, f64::min, f64::MAX),
+            of(|q| q.y, f64::min, f64::MAX),
+            s.z0,
+        ];
+        let hi = [
+            of(|q| q.x, f64::max, f64::MIN),
+            of(|q| q.y, f64::max, f64::MIN),
+            s.z1,
+        ];
+        Solid {
+            lo,
+            hi,
+            ring,
+            holes,
+        }
+    }
+
+    /// Whether any of it lies out of the wall and higher than the eye.
+    fn before(&self, eye: [Mm; 3], out: Point2) -> bool {
+        let far = |q: &Point2| (q.x - eye[0]) * out.x + (q.y - eye[1]) * out.y;
+        self.hi[2] > eye[2] && self.ring.iter().any(|q| far(q) > 1.0)
+    }
+
+    /// The stretches of a ray that lie in it.
+    fn along(&self, eye: [Mm; 3], d: [f64; 3], out: &mut Vec<(f64, f64)>) {
+        let (mut from, mut to) = (0.0f64, f64::MAX);
+        for k in 0..3 {
+            if d[k].abs() < 1e-12 {
+                if eye[k] <= self.lo[k] || eye[k] >= self.hi[k] {
+                    return;
+                }
+                continue;
+            }
+            let (a, b) = ((self.lo[k] - eye[k]) / d[k], (self.hi[k] - eye[k]) / d[k]);
+            from = from.max(a.min(b));
+            to = to.min(a.max(b));
+        }
+        if from >= to {
+            return;
+        }
+        let mut cuts = vec![from, to];
+        for v in std::iter::once(&self.ring).chain(&self.holes) {
+            for (i, a) in v.iter().enumerate() {
+                let b = v[(i + 1) % v.len()];
+                let (ex, ey) = (b.x - a.x, b.y - a.y);
+                let by = d[0] * ey - d[1] * ex;
+                if by.abs() < 1e-9 {
+                    continue;
+                }
+                let (ax, ay) = (a.x - eye[0], a.y - eye[1]);
+                let (t, s) = ((ax * ey - ay * ex) / by, (ax * d[1] - ay * d[0]) / by);
+                if from < t && t < to && (-1e-9..=1.0 + 1e-9).contains(&s) {
+                    cuts.push(t);
+                }
+            }
+        }
+        cuts.sort_by(f64::total_cmp);
+        for w in cuts.windows(2).filter(|w| w[1] - w[0] > 1e-6) {
+            let t = (w[0] + w[1]) / 2.0;
+            let q = Point2::new(eye[0] + d[0] * t, eye[1] + d[1] * t);
+            let is = |v: &[Point2]| bimowl_geom::poly::inside(q, v);
+            if is(&self.ring) && !self.holes.iter().any(|h| is(h)) {
+                out.push((w[0], w[1]));
+            }
+        }
+    }
+}
+
+impl Block {
+    fn stops(&self, eye: [Mm; 3], d: [f64; 3]) -> bool {
+        let mut within = Vec::new();
+        self.solids
+            .iter()
+            .for_each(|s| s.along(eye, d, &mut within));
+        if within.is_empty() {
+            return false;
+        }
+        let mut free = Vec::new();
+        self.voids.iter().for_each(|s| s.along(eye, d, &mut free));
+        free.sort_by(|a, b| a.0.total_cmp(&b.0));
+        // a millimetre of what is left counts
+        within.iter().any(|(a, b)| {
+            let mut at = *a;
+            for (c, e) in &free {
+                if c - at > 1.0 {
+                    break;
+                }
+                at = at.max(*e);
+            }
+            b - at > 1.0
+        })
+    }
+}
+
+fn blocks(p: &Project, g: &Geometry) -> Vec<Block> {
+    let solid = |k: Kind| {
+        use Kind::*;
+        matches!(k, Wall | Slab | Column | Beam | Door | Stair | Ramp)
+    };
+    let of = |v: &[Prism]| v.iter().map(Solid::new).collect();
+    let own = p.elements.iter().zip(&g.items);
+    let own = own
+        .filter(|(e, i)| solid(e.kind()) && !clear(p, e, &i.material))
+        .map(|(_, i)| Block {
+            solids: of(&i.solids),
+            voids: of(&i.voids),
+        });
+    let around = bimowl_geom::site::site(p, g).into_iter();
+    let around = around
+        .filter(|b| b.name.starts_with("neighbour."))
+        .map(|b| Block {
+            solids: vec![Solid::new(&b.solid)],
+            voids: Vec::new(),
+        });
+    own.chain(around).collect()
+}
+
+/// The way to the sun at each look, minutes after midnight, while it is up.
+fn day(p: &Project, (month, day): (u32, u32)) -> Option<Vec<[f64; 3]>> {
+    let at = p.site.place?;
+    let looks = (0..24 * 60 / STEP).filter_map(|i| {
+        let hours = f64::from(i * STEP) / 60.0 + f64::from(STEP) / 120.0;
+        let s = position(
+            (YEAR, month, day),
+            hours,
+            at.zone(),
+            (at.latitude, at.longitude),
+        );
+        let (up, flat) = s.altitude.to_radians().sine_cosine();
+        let (x, y) = (s.azimuth + at.north).to_radians().sine_cosine();
+        (s.altitude > 0.0).then_some([x * flat, y * flat, up])
+    });
+    Some(looks.collect())
+}
+
+/// Hours of sun on `DAYS` in the living rooms of each home; `None` for one that has none yet.
+/// Nothing at all without a `site latitude … longitude …`.
+pub fn hours(p: &Project, g: &Geometry, homes: &[(Home, Size)]) -> Option<Vec<Option<[f64; 3]>>> {
+    let days: Vec<Vec<[f64; 3]>> = DAYS.iter().map(|d| day(p, *d)).collect::<Option<_>>()?;
+    let blocks = blocks(p, g);
+    let living = |i: &usize| matches!(&p.elements[*i].data, ElementData::Space(s) if LIVING.contains(&s.usage.as_str()));
+    let one = |(h, s): &(Home, Size)| {
+        if !h.rooms.iter().any(living) {
+            return None;
+        }
+        let lights = s.lights.iter().filter(|l| l.glass && living(&l.room));
+        let eyes: Vec<([Mm; 3], Point2, Vec<&Block>)> = lights
+            .map(|l| {
+                let eye = eye(p, l);
+                let near = |b: &&Block| b.solids.iter().any(|s| s.before(eye, l.out));
+                (eye, l.out, blocks.iter().filter(near).collect())
+            })
+            .collect();
+        let sunny = |d: &&[f64; 3]| {
+            eyes.iter().any(|(eye, out, near)| {
+                d[0] * out.x + d[1] * out.y > 0.0 && !near.iter().any(|b| b.stops(*eye, **d))
+            })
+        };
+        let of = |d: &Vec<[f64; 3]>| f64::from(d.iter().filter(sunny).count() as u32 * STEP) / 60.0;
+        Some([of(&days[0]), of(&days[1]), of(&days[2])])
+    };
+    Some(homes.iter().map(one).collect())
+}
+
+/// Where the sun is looked at from.
+fn eye(p: &Project, l: &Light) -> [Mm; 3] {
+    let floor = p.level(&p.elements[l.room].level);
+    let z = (floor.map_or(l.z0, |f| f.elevation) + EYE).max(l.z0 + OVER_SILL);
+    let z = if z < l.z1 { z } else { (l.z0 + l.z1) / 2.0 };
+    [l.at.x, l.at.y, z]
+}

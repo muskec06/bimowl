@@ -79,6 +79,10 @@ pub struct Book {
     pub works: Vec<Work>,
     /// Working days a week (`week 6`); 5 if nothing says.
     pub week: Option<u32>,
+    /// `price home` lines.
+    pub sales: Vec<crate::sale::Rule>,
+    /// Prices of homes end on whole multiples of so many minor units.
+    pub round: Option<i64>,
     /// The entry file, where book-wide diagnostics point.
     pub file: String,
 }
@@ -148,7 +152,7 @@ pub fn words(line: &str) -> Result<Vec<(usize, String)>, usize> {
 }
 
 /// `4200`, `4200.5`, `4200.50` → minor units; at most two decimals, not negative.
-fn money(s: &str) -> Option<i64> {
+pub(crate) fn hundredths(s: &str) -> Option<i64> {
     let (int, frac) = s.split_once('.').unwrap_or((s, ""));
     if int.is_empty() || frac.len() > 2 || !int.bytes().all(|b| b.is_ascii_digit()) {
         return None;
@@ -162,7 +166,7 @@ fn money(s: &str) -> Option<i64> {
 
 #[cfg(test)]
 pub(crate) fn money_for_tests(s: &str) -> Option<i64> {
-    money(s)
+    hundredths(s)
 }
 
 fn unit(s: &str) -> Option<&'static str> {
@@ -269,7 +273,7 @@ impl Parser<'_> {
                     );
                     return;
                 };
-                let Some(price) = money(arg(6).unwrap_or_default()) else {
+                let Some(price) = hundredths(arg(6).unwrap_or_default()) else {
                     self.diags.push(
                         err(
                             col(6),
@@ -314,10 +318,42 @@ impl Parser<'_> {
                     .with_hint("week 6"),
                 ),
             },
+            "price" => self.price(file, ln, &w, text.len() + 1),
             other => self.diags.push(
                 err(*c0, "E0201", format!("unknown statement \"{other}\""))
-                    .with_hint("statements: currency, import, item, map, work, week"),
+                    .with_hint("statements: currency, import, item, map, work, week, price"),
             ),
+        }
+    }
+
+    /// `price home …`.
+    fn price(&mut self, file: &str, ln: u32, w: &[(usize, String)], eol: usize) {
+        let col = |i: usize| w.get(i).map_or(eol, |x| x.0) as u32;
+        let bad = |i: usize, code: &'static str, msg: String| {
+            Diagnostic::error(file, ln, col(i), code, msg).with_hint(
+                "price home 60000 gross | 20000 balcony | +1% storey | +5% looks s [type A] [level L0*] [rooms 2+1] | round 1000",
+            )
+        };
+        let words: Vec<&str> = w.iter().map(|x| x.1.as_str()).collect();
+        match words[1..] {
+            ["home", "round", to] => match hundredths(to) {
+                Some(1..) if self.book.round.is_some() => {
+                    let msg = "second `price home round` line".to_string();
+                    self.diags.push(bad(0, "E0202", msg));
+                }
+                Some(v @ 1..) => self.book.round = Some(v),
+                _ => self
+                    .diags
+                    .push(bad(3, "E0201", format!("cannot round to {to}"))),
+            },
+            ["home", ref rest @ ..] => match crate::sale::rule(rest, file, ln) {
+                Ok(r) => self.book.sales.push(r),
+                Err((i, msg)) => self.diags.push(bad(i + 2, "E0201", msg)),
+            },
+            _ => {
+                let msg = "only a home has a `price` line".to_string();
+                self.diags.push(bad(1, "E0201", msg));
+            }
         }
     }
 

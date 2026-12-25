@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/08-prices-and-sun
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-25-phase-15-interim.md
+**Next step:** phase-15/09-choose-a-home
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-25-phase-15-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 
 ## Phases
@@ -41,11 +41,18 @@ Rules: CLAUDE.md → "Session routine".
 | [05-catalogue](steps/phase-15/05-catalogue.md) | done | 66d893b |
 | [06-boards](steps/phase-15/06-boards.md) | done | 2787b87 |
 | [07-villa](steps/phase-15/07-villa.md) | done | 574894a |
-| [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | pending | |
+| [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | done | P1508 |
 | [09-choose-a-home](steps/phase-15/09-choose-a-home.md) | pending | |
 | [10-phase-end](steps/phase-15/10-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-15/08-prices-and-sun — done (P1508)
+- What exists: `bimowl_homes::sun::hours(p, g, &[(Home, Size)])` (days `DAYS`), `Size.lights`; `bimowl_cost::sale` (`Unit`, `Rule`, `Offer`, `sale`), `Book.sales/round`; CLI `homes --sun --prices <book>`, also in `--csv` and `--json`; sums in `cost`, `schedule`, `compare` (homes.rs `offered`, `beside`); examples/homes.prices.
+- Next step will use: `homes --json --sun --prices` for the data of the page; `homes::sized`, `asked`.
+- Run: `bimowl homes examples/bend --sun --prices examples/homes.prices`
+- Decision: D-162
+- Open: sun only for living rooms; ground that rises (it is flat in the model) and trees do not shade; boards and catalogue do not show sun or price yet.
 
 ### phase-15/07-villa — done (574894a)
 - What exists: `site pool|paving <side> gap … size …x… [at …] [rim …]` (core `Patch`, `Project::patch`; bodies `pool.1`, `pool.1.rim`, `paving.1` in bimowl-geom site.rs; look `pool`; E0031 beyond the plot or across the edge of a paving); examples/villa (two storeys, furnished, brief 9/9, no warnings, no clashes); gallery entry `villa` with its board (the one after the Villa Savoye is `savoye` now).
@@ -62,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl board examples/bend sales -o sales.pdf`
 - Decision: D-161. PDF: drawings inside a drawing keep names of their own (furniture was mixed up).
 - Open: a rendered picture must be JPEG or PNG; the gallery has WebP, so its board shows the drawn shot. Sections on boards are lines only.
-
-### phase-15/05-catalogue — done (66d893b)
-- What exists: `bimowl_draw::catalogue::catalogue(p, g, pal, &Extra{logo, cover, by}) -> Vec<(name, svg)>`, CLI `catalogue` (homes.rs `catalogue`, `book`), `bimowl_homes::groups`, pictures in PDFs (picture.rs), example examples/bend (six types at a bend) with its catalogue in the gallery
-- Next step will use: `Sheet::blank/done/office` (colour.rs), `Pages`/`book` for the PDF, `Extra.cover` as the way a picture gets in
-- Run: `cargo run -q -p bimowl-cli -- catalogue examples/bend -o flats.pdf`
-- Decision: D-160
-- Open: `rooms`, `door … between` and `balcony` now work on turned grids (golden turned-rooms); the picture `bend-street` is made by CI after the push
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

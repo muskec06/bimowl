@@ -36,10 +36,29 @@ pub struct Size {
     pub rooms: Vec<f64>,
     /// Glass and doors to the open air by true compass point (`s`, `sw`), the largest first.
     pub sides: Vec<(&'static str, f64)>,
+    /// Windows, glass walls and doors to the open air, a metre each.
+    pub lights: Vec<Light>,
+}
+
+/// A metre of what daylight can come through.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Light {
+    /// The room behind it, as a place in `Project::elements`.
+    pub room: usize,
+    /// Where its middle meets the inner face of the wall.
+    pub at: Point2,
+    /// Straight out.
+    pub out: Point2,
+    pub z0: Mm,
+    pub z1: Mm,
+    /// A door without a pane lets no light in.
+    pub glass: bool,
 }
 
 type Ring = Vec<Point2>;
 type Extent = [Mm; 4];
+/// Glass and doors of a home: area by compass point, and where they are.
+type Seen = (BTreeMap<usize, f64>, Vec<Light>);
 
 fn extent(v: &[Point2]) -> Extent {
     v.iter()
@@ -291,6 +310,8 @@ impl Floor {
 /// A room, or a space that is of nobody's home, on one level.
 struct Part {
     home: Option<usize>,
+    /// Its place in `Project::elements`.
+    space: usize,
     clear: Ring,
     extent: Extent,
 }
@@ -304,7 +325,7 @@ pub fn measure(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Size> {
             ..Size::default()
         })
         .collect();
-    let mut glass: Vec<BTreeMap<usize, f64>> = vec![BTreeMap::new(); homes.len()];
+    let mut glass: Vec<Seen> = vec![Seen::default(); homes.len()];
     for l in &p.levels {
         let here: Vec<usize> = (0..homes.len())
             .filter(|h| homes[*h].levels.contains(&l.name))
@@ -314,13 +335,14 @@ pub fn measure(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Size> {
         }
         level(p, g, homes, &here, &l.name, &mut out, &mut glass);
     }
-    for ((s, sides), h) in out.iter_mut().zip(glass).zip(homes) {
+    for ((s, (sides, lights)), h) in out.iter_mut().zip(glass).zip(homes) {
         let counts = h.rooms.iter().zip(&s.rooms).filter(|x| in_net(p, *x.0));
         s.net = counts.map(|x| x.1).sum();
         s.gross += s.rooms.iter().sum::<f64>();
         let all: f64 = sides.values().sum();
         let mut list: Vec<(usize, f64)> = sides.into_iter().filter(|x| x.1 > 0.1 * all).collect();
         list.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        s.lights = lights;
         s.sides = list.iter().map(|(k, a)| (POINTS[*k], *a)).collect();
     }
     out
@@ -336,7 +358,7 @@ fn level(
     here: &[usize],
     name: &str,
     out: &mut [Size],
-    glass: &mut [BTreeMap<usize, f64>],
+    glass: &mut [Seen],
 ) {
     let outline = |i: usize| g.items[i].solids.first().map(ring);
     let mut mine: Vec<(usize, usize, usize, Ring)> = Vec::new();
@@ -359,7 +381,7 @@ fn level(
     let rings: Vec<Ring> = mine.iter().map(|x| x.3.clone()).collect();
     let f = Floor::new(p, g, name, &rings);
     let mut parts: Vec<Part> = Vec::new();
-    for (h, k, _, v) in &mine {
+    for (h, k, i, v) in &mine {
         let e = extent(v);
         let near = |b: &&Ring| !apart(&extent(b), &e, 0.0);
         let taken: f64 = f.built.iter().filter(near).map(|b| shared(v, b)).sum();
@@ -373,6 +395,7 @@ fn level(
         let clear = f.clear(v);
         parts.push(Part {
             home: Some(*h),
+            space: *i,
             extent: extent(&clear),
             clear,
         });
@@ -395,6 +418,7 @@ fn level(
         let clear = f.clear(&v);
         parts.push(Part {
             home: None,
+            space: i,
             extent: extent(&clear),
             clear,
         });
@@ -565,13 +589,7 @@ fn balconies(p: &Project, g: &Geometry, name: &str, parts: &[Part], out: &mut [S
 }
 
 /// Windows, outer doors and glass walls by where they look to.
-fn looks(
-    p: &Project,
-    g: &Geometry,
-    name: &str,
-    (f, parts): (&Floor, &[Part]),
-    glass: &mut [BTreeMap<usize, f64>],
-) {
+fn looks(p: &Project, g: &Geometry, name: &str, (f, parts): (&Floor, &[Part]), glass: &mut [Seen]) {
     let north = p.site.place.map_or(0.0, |x| x.north);
     let near: Vec<&Part> = parts.iter().collect();
     for (e, it) in p.elements.iter().zip(&g.items) {
@@ -583,6 +601,7 @@ fn looks(
         if !clear || e.level != name {
             continue;
         }
+        let panes = crate::sun::clear(p, e, &it.material);
         for s in &it.solids {
             let v = ring(s);
             if v.len() != 4 {
@@ -613,7 +632,15 @@ fn looks(
                 let turn = u.x.arctangent2(u.y).to_degrees() - north;
                 let point = (turn / 45.0).round().rem_euclid(8.0) as usize % 8;
                 if let Some(h) = near[x].home {
-                    *glass[h].entry(point).or_default() += area;
+                    *glass[h].0.entry(point).or_default() += area;
+                    glass[h].1.push(Light {
+                        room: near[x].space,
+                        at: on,
+                        out: u,
+                        z0: s.z0,
+                        z1: s.z1,
+                        glass: panes,
+                    });
                 }
             }
         }

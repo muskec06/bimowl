@@ -131,3 +131,63 @@ fn a_layer_map_says_what_it_takes() {
     assert!(bad("map A layer measure height").contains("measures: area, volume, length"));
     assert!(bad("map A wall on slab measure area").contains("unknown map clause \"on\""));
 }
+
+#[test]
+fn homes_by_hand() {
+    use sale::{Unit, sale};
+    let (b, d) = mem(
+        "currency TRY\nprice home 60000 gross\nprice home 80000 net type P*\n\
+        price home 20000 balcony\nprice home +1.5% storey\nprice home +5% looks s*\n\
+        price home -4% level L00 rooms 1+1\nprice home round 1000\n",
+    );
+    assert!(d.is_empty(), "{d:?}");
+    let unit = |name: &str, kind: &str, storey: i64, looks: &str| Unit {
+        name: name.into(),
+        kind: kind.into(),
+        rooms: "1+1".into(),
+        levels: vec![format!("L0{storey}")],
+        storey,
+        gross: 100_000,
+        net: 80_500,
+        balcony: 5_250,
+        looks: vec![looks.into()],
+    };
+    let units = [
+        unit("a", "A", 0, "sw"),
+        unit("b", "A", 2, "n"),
+        unit("c", "PH", 3, "s"),
+    ];
+    let (s, d) = sale(&b, &units);
+    assert!(d.is_empty(), "{d:?}");
+    let got: Vec<i64> = s
+        .offers
+        .iter()
+        .map(|o| o.as_ref().unwrap().price / 100)
+        .collect();
+    // 100 x 60,000 + 5.25 x 20,000 = 6,105,000: 1 % more, 3 % more;
+    // 80.5 x 80,000 + 105,000 = 6,545,000: 9.5 % more; to the nearest thousand
+    assert_eq!(got, [6_166_000, 6_288_000, 7_167_000]);
+    assert_eq!(s.total, got.iter().sum::<i64>() * 100);
+
+    let (b, d) = mem(
+        "currency TRY\nprice home 80000 net type P\nprice home 2% looks s\n\
+        price flat 3\nprice home 5000\nprice home +1% side s\nprice home round 0\n",
+    );
+    let d: Vec<String> = d
+        .iter()
+        .map(|d| format!("{}:{} {}", d.line, d.col, d.code))
+        .collect();
+    assert_eq!(
+        d,
+        [
+            "3:12 E0201",
+            "4:7 E0201",
+            "5:16 E0201",
+            "6:16 E0201",
+            "7:18 E0201"
+        ]
+    );
+    let (s, d) = sale(&b, &units);
+    assert_eq!((s.total, d.len()), (0, 2));
+    assert_eq!((d[0].code, d[1].code), ("W0204", "W0205"));
+}

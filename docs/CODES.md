@@ -146,6 +146,8 @@ stops nothing.
 | W0201 | an element without a price |
 | W0202 | a `map` line that matches nothing |
 | W0203 | items with quantities that no `work` line does |
+| W0204 | a home that no `price home` line has a price for a m2 of |
+| W0205 | a `price home` line that fits no home |
 | W0301 | a brief without a name |
 
 ## How the building fits together (W05, C00)

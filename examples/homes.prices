@@ -1,0 +1,9 @@
+# SAMPLE DATA: made-up round numbers, like sample.prices. What homes are worth is yours to say.
+import sample.prices
+
+price home 60000 gross                  # a m2 of gross area
+price home 20000 balcony                # a m2 of balcony or terrace
+price home +1.5% storey                 # for each storey over the lowest one with homes
+price home +5% looks s*                 # s, se or sw among the sides it looks to
+price home -5% level L00                # on the ground
+price home round 1000

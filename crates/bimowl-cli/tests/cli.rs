@@ -1406,6 +1406,60 @@ fn homes_by_type_with_their_areas() {
     let _ = std::fs::remove_file(to);
 }
 
+#[test]
+fn homes_have_sun_and_a_price() {
+    let (model, book) = (
+        golden("../../examples/residential-6"),
+        golden("../../examples/homes.prices"),
+    );
+    let run = |args: &[&str]| {
+        let out = bimowl(args);
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let to = std::env::temp_dir().join(format!("bimowl-prices-{}.csv", std::process::id()));
+    let to = to.to_str().unwrap();
+    run(&["homes", &model, "--sun", "--prices", &book, "--csv", to]);
+    let csv = std::fs::read_to_string(to).unwrap();
+    let _ = std::fs::remove_file(to);
+    let north = csv.lines().find(|l| l.starts_with("flat-3,L05")).unwrap();
+    assert!(north.contains(",n+w,0.0,"), "{north}");
+    // the list adds up, and every command has the same sum
+    let price = |l: &str| -> i64 {
+        let v = l.rsplit(',').next().unwrap();
+        v.replace('.', "").parse().unwrap()
+    };
+    let sum = bimowl_cost::money(csv.lines().skip(1).map(price).sum());
+    let whole = sum.trim_end_matches(".00");
+    let (list, by) = (
+        format!("sum of 25 homes: TRY {whole}\n"),
+        format!("homes: 25 for TRY {sum} by"),
+    );
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            let out = run(&["homes", &model, "--sun", "--prices", &book]);
+            assert!(out.contains(&list), "{list}\n{out}");
+            let dark = "sun: 5 of 10 living rooms have none on 21 December";
+            assert!(out.contains(dark), "{out}");
+        });
+        s.spawn(|| assert!(run(&["cost", &model, "--prices", &book]).contains(&by)));
+        s.spawn(|| assert!(run(&["schedule", &model, "--prices", &book]).contains(&by)));
+        s.spawn(|| {
+            let out = run(&["compare", &model, &model, "--prices", &book]);
+            let row = |name: &str| {
+                let l = out.lines().find(|l| l.starts_with(name)).unwrap();
+                l[name.len()..]
+                    .split_whitespace()
+                    .next()
+                    .unwrap()
+                    .to_string()
+            };
+            let got = [row("homes  "), row("homes net %"), row("homes TRY")];
+            assert_eq!(got, ["25", "89.9", whole], "{out}");
+        });
+    });
+}
+
 /// The sums of the schedule are those of the budget, and a week shows part of the building.
 #[test]
 fn schedule_agrees_with_cost() {

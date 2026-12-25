@@ -6,6 +6,7 @@
 
 pub mod book;
 pub mod export;
+pub mod sale;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Project};

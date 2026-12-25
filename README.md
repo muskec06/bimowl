@@ -152,6 +152,7 @@ bimowl draw examples/residential-6 --home L02/flat-1  # the sales plan of one ho
 bimowl catalogue examples/bend -o flats.pdf    # cover, a page for each type of home, a table of all homes
 bimowl board examples/bend sales -o sales.pdf # one sheet that shows the project: pictures, plans, views, figures
 bimowl homes examples/residential-6        # flats by type: rooms, net and gross area, balconies, sides they look to
+bimowl homes examples/bend --sun --prices examples/homes.prices   # hours of sun in each living room, a price list from your own numbers
 bimowl people examples/tower-30            # persons by level, lifts on a busy morning, steps of each stair
 bimowl ways examples/tower-30              # how far one walks from the farthest room to a stair or outside
 bimowl structure examples/residential-6 --loads   # rough unfactored load per column, for pre-sizing

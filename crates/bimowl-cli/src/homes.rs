@@ -3,11 +3,15 @@
 //! `bimowl homes`: the homes of a building, their types, areas and sides (docs/LANGUAGE.md, Homes).
 
 use crate::load;
+use bimowl_core::diag::{Diagnostic, Severity};
 use bimowl_core::json::Json;
 use bimowl_core::model::{ElementData, Kind, Project};
+use bimowl_cost::sale::{Offer, Sale, Unit, sale};
+use bimowl_cost::{Book, decimal, money};
 use bimowl_draw::catalogue::Extra;
 use bimowl_draw::colour::{By, home_svg};
 use bimowl_geom::Geometry;
+use bimowl_homes::sun::DAYS;
 use bimowl_homes::{Group, Home, Size, groups, homes, in_net, measure, same};
 use std::process::ExitCode;
 
@@ -67,11 +71,76 @@ fn storeys(p: &Project, all: &[(&Home, &Size)]) -> String {
     p.level_ranges(&v)
 }
 
-fn csv(p: &Project, homes: &[Home], sizes: &[Size]) -> String {
-    let mut out = String::from("home,levels,type,rooms,net_m2,gross_m2,balcony_m2,sides\n");
-    for (h, s) in homes.iter().zip(sizes) {
+/// The homes as the price book sees them.
+fn units(p: &Project, all: &[(Home, Size)]) -> Vec<Unit> {
+    let with: Vec<&str> = p
+        .levels
+        .iter()
+        .map(|l| l.name.as_str())
+        .filter(|l| all.iter().any(|(h, _)| h.levels.iter().any(|x| x == l)))
+        .collect();
+    // to the hundredth that every list shows
+    let area = |v: f64| (v * 100.0).round() as i64 * 10;
+    let one = |(h, s): &(Home, Size)| Unit {
+        name: h.id(),
+        kind: h.kind.clone().unwrap_or_default(),
+        rooms: h.plan(),
+        levels: h.levels.clone(),
+        storey: with
+            .iter()
+            .position(|l| h.levels.iter().any(|x| x == l))
+            .unwrap_or(0) as i64,
+        gross: area(s.gross),
+        net: area(s.net),
+        balcony: area(s.open),
+        looks: s.sides.iter().map(|x| x.0.to_string()).collect(),
+    };
+    all.iter().map(one).collect()
+}
+
+/// What the homes are offered for by the `price home` lines; `None` if there are none.
+pub(crate) fn offered(
+    p: &Project,
+    g: &Geometry,
+    book: &Book,
+) -> Option<(usize, Sale, Vec<Diagnostic>)> {
+    if book.sales.is_empty() {
+        return None;
+    }
+    let all = sized(p, g);
+    let (s, d) = sale(book, &units(p, &all));
+    Some((all.len(), s, d))
+}
+
+/// What comes in beside what goes out, for `cost` and `schedule`.
+pub(crate) fn beside(n: usize, s: &Sale, cost: i64, currency: &str) -> String {
+    format!(
+        "homes: {n} for {currency} {} by the `price home` lines; this cost taken off, {} is left\n  an estimate from the book, no valuation: no land, fees, taxes or interest in it",
+        money(s.total),
+        money(s.total - cost)
+    )
+}
+
+/// What was asked for beside the areas, home by home.
+#[derive(Default)]
+struct Asked {
+    /// Hours on `DAYS`.
+    sun: Option<Vec<Option<[f64; 3]>>>,
+    sale: Option<(String, Sale)>,
+}
+
+fn csv(p: &Project, homes: &[Home], sizes: &[Size], asked: &Asked) -> String {
+    let mut out = String::from("home,levels,type,rooms,net_m2,gross_m2,balcony_m2,sides");
+    if asked.sun.is_some() {
+        out += ",sun_21_dec_h,sun_21_mar_h,sun_21_jun_h";
+    }
+    if let Some((currency, _)) = &asked.sale {
+        out += &format!(",price_m2,more_percent,price_{currency}");
+    }
+    out.push('\n');
+    for (i, (h, s)) in homes.iter().zip(sizes).enumerate() {
         out += &format!(
-            "{},{},{},{},{:.2},{:.2},{:.2},{}\n",
+            "{},{},{},{},{:.2},{:.2},{:.2},{}",
             h.name,
             p.level_ranges(&h.levels.iter().map(String::as_str).collect::<Vec<_>>()),
             h.kind.as_deref().unwrap_or(""),
@@ -81,6 +150,18 @@ fn csv(p: &Project, homes: &[Home], sizes: &[Size]) -> String {
             s.open,
             sides(s)
         );
+        if let Some(sun) = &asked.sun {
+            out += &sun[i].map_or(",,,".into(), |v| {
+                v.iter().map(|h| format!(",{h:.1}")).collect::<String>()
+            });
+        }
+        if let Some((_, sale)) = &asked.sale {
+            out += &sale.offers[i].as_ref().map_or(",,,".into(), |o| {
+                let all = [o.rate, o.more, o.price].map(decimal);
+                format!(",{}", all.join(","))
+            });
+        }
+        out.push('\n');
     }
     out
 }
@@ -89,9 +170,35 @@ fn quoted(s: &str) -> String {
     Json::str(s).to_string()
 }
 
-fn json(p: &Project, homes: &[Home], sizes: &[Size], floor: f64) -> String {
+fn json(p: &Project, homes: &[Home], sizes: &[Size], floor: f64, asked: &Asked) -> String {
     let list = |v: Vec<String>| v.join(",");
-    let one = |(h, s): (&Home, &Size)| {
+    let one = |(n, (h, s)): (usize, (&Home, &Size))| {
+        let mut more = String::new();
+        if let Some(sun) = &asked.sun {
+            let hours = |v: [f64; 3]| {
+                let v: Vec<String> = DAYS
+                    .iter()
+                    .zip(v)
+                    .map(|((m, d), h)| format!("\"{m:02}-{d:02}\":{h:.2}"))
+                    .collect();
+                format!("{{{}}}", v.join(","))
+            };
+            more += &format!(",\"sun_h\":{}", sun[n].map_or("null".into(), hours));
+        }
+        if let Some((_, sale)) = &asked.sale {
+            let offer = |o: &Offer| {
+                format!(
+                    "{{\"area_m2\":{},\"per_m2\":{},\"balcony_per_m2\":{},\"more_percent\":{},\"price\":{}}}",
+                    decimal(o.area / 10),
+                    decimal(o.rate),
+                    decimal(o.balcony_rate),
+                    decimal(o.more),
+                    decimal(o.price)
+                )
+            };
+            let offer = sale.offers[n].as_ref().map_or("null".into(), offer);
+            more += &format!(",\"offer\":{offer}");
+        }
         let rooms = h.rooms.iter().zip(&s.rooms).map(|(i, a)| {
             format!(
                 "{{\"id\":{},\"use\":{},\"net_m2\":{a:.2},\"in_net\":{}}}",
@@ -102,7 +209,7 @@ fn json(p: &Project, homes: &[Home], sizes: &[Size], floor: f64) -> String {
         });
         let sides = s.sides.iter().map(|x| format!("\"{}\":{:.1}", x.0, x.1));
         format!(
-            "{{\"id\":{},\"levels\":[{}],\"type\":{},\"rooms\":{},\"net_m2\":{:.2},\"gross_m2\":{:.2},\"balcony_m2\":{:.2},\"glass_m2\":{{{}}},\"spaces\":[{}]}}",
+            "{{\"id\":{},\"levels\":[{}],\"type\":{},\"rooms\":{},\"net_m2\":{:.2},\"gross_m2\":{:.2},\"balcony_m2\":{:.2},\"glass_m2\":{{{}}},\"spaces\":[{}]{more}}}",
             quoted(&h.id()),
             list(h.levels.iter().map(|l| quoted(l)).collect()),
             h.kind.as_ref().map_or("null".into(), |k| quoted(k)),
@@ -114,11 +221,113 @@ fn json(p: &Project, homes: &[Home], sizes: &[Size], floor: f64) -> String {
             list(rooms.collect())
         )
     };
-    let all = homes.iter().zip(sizes).map(one).collect();
-    format!("{{\"homes\":[{}],\"floor_m2\":{floor:.2}}}", list(all))
+    let all = homes.iter().zip(sizes).enumerate().map(one).collect();
+    let sum = asked.sale.as_ref().map_or(String::new(), |(currency, s)| {
+        let (currency, sum) = (quoted(currency), decimal(s.total));
+        format!(",\"currency\":{currency},\"sum\":{sum}")
+    });
+    format!("{{\"homes\":[{}],\"floor_m2\":{floor:.2}{sum}}}", list(all))
 }
 
-pub(crate) fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
+/// Homes in a list before it says that there are more.
+const LISTED: usize = 60;
+
+/// What a price is made of, a line for each home.
+fn price_list(homes: &[Home], sale: &Sale, currency: &str) {
+    println!(
+        "price of each home, {currency}: an estimate from the owner's price book, no valuation"
+    );
+    let short = |v: i64| money(v).trim_end_matches(".00").to_string();
+    let area = |v: i64| decimal(v / 10);
+    let row = |(h, o): (&Home, &Option<Offer>)| -> [String; 5] {
+        let kind = h
+            .kind
+            .as_deref()
+            .map_or(String::new(), |k| format!(" type {k}"));
+        let Some(o) = o else {
+            return [
+                h.id(),
+                h.plan() + &kind,
+                "-".into(),
+                String::new(),
+                "-".into(),
+            ];
+        };
+        let mut of = format!("{} m2 x {}", area(o.area), short(o.rate));
+        if o.balcony > 0 && o.balcony_rate > 0 {
+            of += &format!(" + {} x {}", area(o.balcony), short(o.balcony_rate));
+        }
+        let more = match o.more {
+            0 => String::new(),
+            v => {
+                let sign = if v > 0 { "+" } else { "" };
+                format!(
+                    "{sign}{}%",
+                    decimal(v).trim_end_matches('0').trim_end_matches('.')
+                )
+            }
+        };
+        [h.id(), h.plan() + &kind, of, more, short(o.price)]
+    };
+    let rows: Vec<[String; 5]> = homes.iter().zip(&sale.offers).map(row).collect();
+    let wide = |k: usize| rows.iter().map(|r| r[k].chars().count()).max().unwrap_or(0);
+    let w = [0, 1, 2, 3, 4].map(wide);
+    for r in rows.iter().take(LISTED) {
+        println!(
+            "  {:a$}  {:b$}  {:c$}  {:>d$}  {:>e$}",
+            r[0],
+            r[1],
+            r[2],
+            r[3],
+            r[4],
+            a = w[0],
+            b = w[1],
+            c = w[2],
+            d = w[3],
+            e = w[4]
+        );
+    }
+    if rows.len() > LISTED {
+        println!("  and {} more: --csv list.csv", rows.len() - LISTED);
+    }
+    println!(
+        "sum of {} homes: {currency} {}",
+        rows.len(),
+        short(sale.total)
+    );
+}
+
+pub(crate) struct Flags<'a> {
+    pub json: bool,
+    pub csv: Option<&'a str>,
+    pub sun: bool,
+    pub prices: Option<&'a str>,
+}
+
+/// The price book of `homes`. `Err`: why not.
+fn sales_book(file: &str) -> Result<Book, String> {
+    let (book, d) = bimowl_cost::parse(file, &bimowl_core::resolve::FsLoader);
+    if d.iter().any(|d| d.severity == Severity::Error) {
+        let v: Vec<String> = d.iter().map(ToString::to_string).collect();
+        return Err(v.join("\n"));
+    }
+    match book.sales.is_empty() {
+        true => Err(format!(
+            "bimowl homes: {file} has no `price home` line\n  hint: price home 60000 gross"
+        )),
+        false => Ok(book),
+    }
+}
+
+pub(crate) fn run(path: &str, flags: Flags) -> ExitCode {
+    let (as_json, to) = (flags.json, flags.csv);
+    let book = match flags.prices.map(sales_book).transpose() {
+        Ok(b) => b,
+        Err(e) => {
+            println!("{e}");
+            return ExitCode::from(1);
+        }
+    };
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
         return loaded.fail();
@@ -126,8 +335,29 @@ pub(crate) fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
     let g = loaded.geometry(p);
     let all = homes(p, &g);
     let sizes = measure(p, &g, &all);
+    let pairs: Vec<(Home, Size)> = all.iter().cloned().zip(sizes.iter().cloned()).collect();
+    let mut asked = Asked::default();
+    if flags.sun {
+        asked.sun = bimowl_homes::sun::hours(p, &g, &pairs);
+        if asked.sun.is_none() {
+            println!(
+                "bimowl homes: no place on earth, so no sun\n  hint: site latitude 41.03 longitude 29.02 zone 3 north 10"
+            );
+            return ExitCode::from(1);
+        }
+    }
+    if let Some(book) = &book {
+        let (s, d) = sale(book, &units(p, &pairs));
+        for d in &d {
+            match as_json {
+                true => eprintln!("{d}"),
+                false => println!("{d}"),
+            }
+        }
+        asked.sale = Some((book.currency.clone(), s));
+    }
     if let Some(to) = to {
-        if let Err(e) = std::fs::write(to, csv(p, &all, &sizes)) {
+        if let Err(e) = std::fs::write(to, csv(p, &all, &sizes, &asked)) {
             println!("bimowl homes: cannot write {to}: {e}");
             return ExitCode::from(1);
         }
@@ -136,7 +366,7 @@ pub(crate) fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
     }
     let floor = bimowl_qto::summary::summary(p, &g, &bimowl_qto::takeoff(p, &g)).gross;
     if as_json {
-        println!("{}", json(p, &all, &sizes, floor));
+        println!("{}", json(p, &all, &sizes, floor, &asked));
         return ExitCode::SUCCESS;
     }
     if all.is_empty() {
@@ -199,6 +429,20 @@ pub(crate) fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
                 .collect();
             println!("  {}", rooms.join(", "));
         }
+        if let Some(sun) = &asked.sun {
+            let mine = pairs.iter().zip(sun);
+            let mine = mine.filter(|(h, _)| x.all.iter().any(|a| *a.0 == h.0));
+            let mine: Vec<[f64; 3]> = mine.filter_map(|(_, s)| *s).collect();
+            if !mine.is_empty() {
+                let of = |k: usize| range(mine.iter().map(|s| s[k]));
+                println!(
+                    "  sun in the living room: {} h on 21 December, {} on 21 March, {} on 21 June",
+                    of(0),
+                    of(1),
+                    of(2)
+                );
+            }
+        }
     }
     let mut mix: Vec<(String, usize)> = Vec::new();
     for h in &all {
@@ -217,6 +461,30 @@ pub(crate) fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
         format!("{k} {n} ({part:.0} %)")
     });
     println!("mix: {}", mix.collect::<Vec<_>>().join(", "));
+    if let Some(sun) = &asked.sun {
+        let mut v: Vec<(String, f64)> = all
+            .iter()
+            .zip(sun)
+            .filter_map(|(h, s)| Some((h.id(), (*s)?[0])))
+            .collect();
+        v.sort_by(|a, b| a.1.total_cmp(&b.1));
+        let less = v.iter().filter(|x| x.1 == 0.0).count();
+        let least: Vec<String> = v
+            .iter()
+            .take(3)
+            .map(|x| format!("{} {:.1}", x.0, x.1))
+            .collect();
+        if !v.is_empty() {
+            println!(
+                "sun: {less} of {} living rooms have none on 21 December; least {}\n  by geometry: clear sky, open horizon, the building and its neighbours in the way; trees, railings and screens left out\n  counted 1.2 m up at the inner face of the wall: a high summer sun that falls on the floor just behind the glass is not in it",
+                v.len(),
+                least.join(", ")
+            );
+        }
+    }
+    if let Some((currency, s)) = &asked.sale {
+        price_list(&all, s, currency);
+    }
     ExitCode::SUCCESS
 }
 

@@ -9,10 +9,11 @@
 //! middle of what is shared.
 
 mod area;
+pub mod sun;
 #[cfg(test)]
 mod tests;
 
-pub use area::{Size, measure};
+pub use area::{Light, Size, measure};
 
 use bimowl_core::model::{ElementData, HomeLine, Kind, Point2, Project, room_group};
 use bimowl_geom::poly::inside;
@@ -20,7 +21,7 @@ use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::BTreeMap;
 
 /// Uses that make a home of the rooms around them.
-const LIVING: [&str; 3] = ["living", "lounge", "day"];
+pub(crate) const LIVING: [&str; 3] = ["living", "lounge", "day"];
 /// Uses of a building that is no house, beside offices, shops and schools.
 const PUBLIC: [&str; 4] = ["cafe", "restaurant", "gallery", "auditorium"];
 /// Rooms of a home that its net area leaves out, as the regulation says.

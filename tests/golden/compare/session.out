@@ -77,8 +77,8 @@ exit 0
 
 $ compare compare/options.bimowl --options taller --option wide --json
 {"building":"Options","currency":"","variants":[
-{"name":"wide","levels":2,"gross_m2":75.000,"net_m2":75.000,"balcony_m2":0.000,"facade_m2":120.000,"concrete_m3":56.880,"cost":null,"brief":null,"clashes":0,"open":""},
-{"name":"taller","levels":3,"gross_m2":120.000,"net_m2":120.000,"balcony_m2":0.000,"facade_m2":204.000,"concrete_m3":82.560,"cost":null,"brief":null,"clashes":0,"open":""}
+{"name":"wide","levels":2,"gross_m2":75.000,"net_m2":75.000,"balcony_m2":0.000,"facade_m2":120.000,"concrete_m3":56.880,"cost":null,"homes":0,"homes_net_m2":0.000,"homes_gross_m2":0.000,"homes_sum":null,"brief":null,"clashes":0,"open":""},
+{"name":"taller","levels":3,"gross_m2":120.000,"net_m2":120.000,"balcony_m2":0.000,"facade_m2":204.000,"concrete_m3":82.560,"cost":null,"homes":0,"homes_net_m2":0.000,"homes_gross_m2":0.000,"homes_sum":null,"brief":null,"clashes":0,"open":""}
 ]}
 exit 0
 

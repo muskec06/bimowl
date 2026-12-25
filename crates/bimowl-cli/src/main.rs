@@ -108,9 +108,11 @@ Commands:
                      Which shaft each room is on for what it `needs`, rooms that reach
                      none, wet rooms that do not lie over each other. No sizing. Its
                      warnings are also in `check`. --json lists every room.
-  homes <file|dir> [--json] [--csv out.csv]
+  homes <file|dir> [--sun] [--prices <book>] [--json] [--csv out.csv]
                      Flats and houses: type, rooms as 2+1, net and gross area, balconies,
                      storeys, the sides they look to; the mix, and their share of the floor.
+                     --sun: hours of sun in the living room on 21 December, 21 March and
+                     21 June. --prices: a price for each from the `price home` lines.
   people <file|dir> [--json]
   ways <file|dir> [--rooms] [--json]
                      How far it is from the farthest point of each room to a stair or
@@ -546,7 +548,13 @@ fn main() -> ExitCode {
         Some("homes") => match positional(&args) {
             Some(path) => {
                 let json = args.iter().any(|a| a == "--json");
-                homes::run(path, json, flag(&args, "--csv"))
+                let flags = homes::Flags {
+                    json,
+                    csv: flag(&args, "--csv"),
+                    sun: args.iter().any(|a| a == "--sun"),
+                    prices: flag(&args, "--prices"),
+                };
+                homes::run(path, flags)
             }
             None => {
                 eprintln!(
@@ -1703,6 +1711,20 @@ fn planned(
     None
 }
 
+/// `"homes":{"count":20,"sum":1.00},` or nothing.
+fn homes_json(
+    x: &Option<(
+        usize,
+        bimowl_cost::sale::Sale,
+        Vec<bimowl_core::diag::Diagnostic>,
+    )>,
+) -> String {
+    x.as_ref().map_or(String::new(), |(n, s, _)| {
+        let sum = bimowl_cost::decimal(s.total);
+        format!("\"homes\":{{\"count\":{n},\"sum\":{sum}}},")
+    })
+}
+
 /// What stands when: a bar for each work, and money by month.
 fn schedule(path: &str, prices: &str, json: bool, out: Option<&str>) -> ExitCode {
     use bimowl_cost::{decimal, money};
@@ -1720,6 +1742,7 @@ fn schedule(path: &str, prices: &str, json: bool, out: Option<&str>) -> ExitCode
         eprintln!("wrote {out}");
     }
     let total: i64 = s.tasks.iter().map(|t| t.amount).sum();
+    let homes = homes::offered(&p, &g, &book);
     if json {
         let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
         let tasks = s.tasks.iter().map(|t| {
@@ -1733,8 +1756,9 @@ fn schedule(path: &str, prices: &str, json: bool, out: Option<&str>) -> ExitCode
         });
         let tasks: Vec<String> = tasks.collect();
         let paid: Vec<String> = s.money().iter().map(|m| decimal(*m)).collect();
+        let homes = homes_json(&homes);
         println!(
-            "{{\"weeks\":{},\"days\":{},\"days_a_week\":{},\"currency\":\"{}\",\"total\":{},\"unplanned\":{},\"money_every_4_weeks\":[{}],\"tasks\":[{}]}}",
+            "{{{homes}\"weeks\":{},\"days\":{},\"days_a_week\":{},\"currency\":\"{}\",\"total\":{},\"unplanned\":{},\"money_every_4_weeks\":[{}],\"tasks\":[{}]}}",
             s.weeks(),
             s.days(),
             s.week,
@@ -1786,6 +1810,13 @@ fn schedule(path: &str, prices: &str, json: bool, out: Option<&str>) -> ExitCode
     if s.left > 0 {
         println!("not in it: {} {}", book.currency, money(s.left));
     }
+    if let Some((n, sale, more)) = &homes {
+        println!(
+            "{}",
+            homes::beside(*n, sale, total + s.left, &book.currency)
+        );
+        more.iter().for_each(|d| println!("{d}"));
+    }
     for d in &diags {
         println!("{d}");
     }
@@ -1810,6 +1841,7 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
     let book = bimowl_cost::with_products(&book, &p, &t);
     let (c, more) = bimowl_cost::cost(&book, &t);
     diags.extend(more);
+    let homes = homes::offered(&p, &g, &book);
     if let Some(out) = files.0 {
         if !write_out(out, bimowl_cost::export::csv(&c).as_bytes()) {
             return ExitCode::from(1);
@@ -1854,7 +1886,8 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
             }))
             .collect();
         println!(
-            "{{\"building\":\"{}\",\"currency\":\"{}\",\"total\":{},\"lines\":[\n{}\n],\"unpriced\":[{}]}}",
+            "{{{}\"building\":\"{}\",\"currency\":\"{}\",\"total\":{},\"lines\":[\n{}\n],\"unpriced\":[{}]}}",
+            homes_json(&homes),
             p.name.replace('"', "'"),
             c.currency,
             decimal(c.total),
@@ -1884,6 +1917,10 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
             money(l.amount),
             l.description
         );
+    }
+    if let Some((n, sale, more)) = &homes {
+        println!("{}", homes::beside(*n, sale, c.total, &c.currency));
+        more.iter().for_each(|d| println!("{d}"));
     }
     for d in &diags {
         println!("{d}");

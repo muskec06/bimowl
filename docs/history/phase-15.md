@@ -27,3 +27,10 @@
 - Run: `cargo run -q -p bimowl-cli -- draw examples/house --all -o house.pdf`
 - Decision: D-159
 - Open: blurred shadows are plain ones in a PDF; the file is not compressed (30-page tower 0.7 MB); text is searchable, letters like ş by /ActualText
+
+### phase-15/05-catalogue — done (66d893b)
+- What exists: `bimowl_draw::catalogue::catalogue(p, g, pal, &Extra{logo, cover, by}) -> Vec<(name, svg)>`, CLI `catalogue` (homes.rs `catalogue`, `book`), `bimowl_homes::groups`, pictures in PDFs (picture.rs), example examples/bend (six types at a bend) with its catalogue in the gallery
+- Next step will use: `Sheet::blank/done/office` (colour.rs), `Pages`/`book` for the PDF, `Extra.cover` as the way a picture gets in
+- Run: `cargo run -q -p bimowl-cli -- catalogue examples/bend -o flats.pdf`
+- Decision: D-160
+- Open: `rooms`, `door … between` and `balcony` now work on turned grids (golden turned-rooms); the picture `bend-street` is made by CI after the push

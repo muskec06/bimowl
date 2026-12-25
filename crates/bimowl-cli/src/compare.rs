@@ -19,6 +19,10 @@ struct Column {
     open: String,
     /// Total in minor units.
     cost: Option<i64>,
+    /// How many, their net and gross area.
+    homes: Option<(usize, f64, f64)>,
+    /// What they are offered for, in minor units.
+    sale: Option<i64>,
     brief: Option<Judged>,
     clashes: Option<usize>,
 }
@@ -63,6 +67,7 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
         }
     });
     let book = rules.book.as_ref().filter(|_| !foreign);
+    let homes = (!foreign).then(|| crate::homes::sized(&p, &g));
     Some(Column {
         name: name.to_string(),
         s: summary(&p, &g, &t),
@@ -71,6 +76,13 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
             let b = bimowl_cost::with_products(b, &p, &t);
             bimowl_cost::cost(&b, &t).0.total
         }),
+        homes: homes.map(|v| {
+            let sum = |f: fn(&bimowl_homes::Size) -> f64| v.iter().map(|x| f(&x.1)).sum::<f64>();
+            (v.len(), sum(|s| s.net), sum(|s| s.gross))
+        }),
+        sale: book
+            .and_then(|b| crate::homes::offered(&p, &g, b))
+            .map(|x| x.1.total),
         brief,
         clashes: (!foreign).then(|| bimowl_lint::clashes(&p, &g).len()),
     })
@@ -262,6 +274,27 @@ fn to_text(building: &str, currency: &str, columns: &[Column]) -> String {
             },
         );
     }
+    if columns.iter().any(|c| c.homes.is_some_and(|h| h.0 > 0)) {
+        row("homes", &|c| match (c.homes, base.homes) {
+            (Some(h), Some(b)) => step(h.0, b.0),
+            (Some(h), None) => h.0.to_string(),
+            _ => "-".into(),
+        });
+        row("homes net %", &|c| match c.homes {
+            Some((_, net, gross)) if gross > 0.0 => format!("{:.1}", net / gross * 100.0),
+            _ => "-".into(),
+        });
+    }
+    if columns.iter().any(|c| c.sale.is_some()) {
+        row(&format!("homes {currency}"), &|c| match c.sale {
+            Some(v) => {
+                let v = v as f64;
+                let of = base.sale.map_or(String::new(), |b| percent(v, b as f64));
+                whole(v / 100.0) + &of
+            }
+            None => "-".into(),
+        });
+    }
     if columns.iter().any(|c| c.brief.is_some()) {
         row("brief", &|c| match &c.brief {
             Some(j) => {
@@ -329,7 +362,7 @@ fn to_json(building: &str, currency: &str, columns: &[Column]) -> String {
                 )
             });
             format!(
-                "{{\"name\":\"{}\",\"levels\":{},\"gross_m2\":{},\"net_m2\":{},\"balcony_m2\":{},\"facade_m2\":{},\"concrete_m3\":{},\"cost\":{},\"brief\":{brief},\"clashes\":{},\"open\":\"{}\"}}",
+                "{{\"name\":\"{}\",\"levels\":{},\"gross_m2\":{},\"net_m2\":{},\"balcony_m2\":{},\"facade_m2\":{},\"concrete_m3\":{},\"cost\":{},\"homes\":{},\"homes_net_m2\":{},\"homes_gross_m2\":{},\"homes_sum\":{},\"brief\":{brief},\"clashes\":{},\"open\":\"{}\"}}",
                 text(&c.name),
                 c.s.levels,
                 bimowl_qto::fmt3(c.s.gross),
@@ -338,6 +371,10 @@ fn to_json(building: &str, currency: &str, columns: &[Column]) -> String {
                 bimowl_qto::fmt3(c.s.facade),
                 bimowl_qto::fmt3(c.s.concrete),
                 c.cost.map_or_else(null, bimowl_cost::decimal),
+                c.homes.map_or_else(null, |h| h.0.to_string()),
+                c.homes.map_or_else(null, |h| bimowl_qto::fmt3(h.1)),
+                c.homes.map_or_else(null, |h| bimowl_qto::fmt3(h.2)),
+                c.sale.map_or_else(null, bimowl_cost::decimal),
                 c.clashes.map_or_else(null, |n| n.to_string()),
                 c.open
             )

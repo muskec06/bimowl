@@ -19,7 +19,7 @@ const PAST: Mm = 150.0;
 const DEEP: Mm = 250.0;
 const LENSES: (Mm, Mm) = (18.0, 32.0);
 /// The year of sun positions: a shot names none, and the difference is under 0.3 degrees.
-const YEAR: i32 = 2026;
+pub const YEAR: i32 = 2026;
 
 pub type P3 = [f64; 3];
 

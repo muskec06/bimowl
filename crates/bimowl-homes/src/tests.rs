@@ -201,3 +201,62 @@ fn a_garage_is_not_in_net_and_an_office_is_no_home() {
     assert_eq!(with("bedroom"), Some((1, 72.0, 24.0, 72.0)));
     assert_eq!(with("office"), None);
 }
+
+/// One room of 4 x 5 m behind a wall of 300 mm on 1, a window of a metre in it, 2.4 m to its head.
+/// The clock runs with the sun: 30 degrees east, two hours.
+fn sun(more: &str) -> [f64; 3] {
+    let src = format!(
+        "grid x A B at 0 4000\ngrid y 0 1 2 at -1450 0 5000\nlevel L at 0 use t\nlevel R at 3000 use r\n\
+         type wall W thickness 300 material concrete\ntype slab S thickness 200 material concrete\n\
+         type window F size 1000x1500 sill 900\ntype door D size 1000x2100\n{more}\ntemplate t\n  \
+         wall W along A, B from 1 to 2\n  wall W along 1, 2\n  window F on 1 between A and B at 1500 as south\n  \
+         door D on 2 between A and B at 1500 as entry\n  space living within A/1 .. B/2 as flat.living\n"
+    );
+    let src = match more.contains("template r") {
+        true => src,
+        false => src + "template r\n  slab S within A/1 .. B/2\n",
+    };
+    let (p, g, h, s) = model(&src);
+    let all: Vec<(Home, Size)> = h.into_iter().zip(s).collect();
+    crate::sun::hours(&p, &g, &all).unwrap()[0].unwrap()
+}
+
+fn close(got: [f64; 3], hand: [f64; 3]) {
+    // two looks at the sun, one at each end
+    let ok = got.iter().zip(hand).all(|(a, b)| (a - b).abs() < 0.17);
+    assert!(ok, "{got:?}, by hand {hand:?}");
+}
+
+/// With H the hour angle, 15 degrees an hour, and D the declination (-23.44, 0, 23.44) at 41
+/// degrees north: up = sin 41 sin D + cos 41 cos D cos H, south = sin 41 cos D cos H - cos 41 sin D,
+/// west = cos D sin H.
+#[test]
+fn hours_of_sun_by_hand() {
+    let place = "site latitude 41 longitude 30 zone 2";
+    // out of a hole a metre wide in 300 mm the middle sees 500/300, 59 degrees to each side of south.
+    // December: the sun rises 58 degrees from south, so all day: cos H = tan 41 tan 23.44, 67.9
+    // March: tan H = 5/3 sin 41, 47.6; June: 1.0935 cos H - sin H = 0.5454, 26.0
+    let free = [67.9, 47.6, 26.0].map(|h: f64| 2.0 * h / 15.0);
+    close(sun(place), free);
+    // a wall 0.4 as high over the eye as it is far: December until 0.4516 cos H = 0.3811, 32.4.
+    // The eye is 1.2 m up at y 150, the neighbour 5.2 m high at y -1450 - 7400 - 1000: 10 m away
+    let wide = format!(
+        "{place}\nsite ground 7400 at 0\nsite neighbour south gap 1000 size 90000x5000 height 5200"
+    );
+    let near = [2.0 * 32.4 / 15.0, free[1], free[2]];
+    close(sun(&wide), near);
+    // a roof 1.6 m over the eye that comes out 1.6 m from it: up/south is 1.15 all day in March
+    // and more in June
+    let roof = format!("{place}\ntemplate r\n  slab S within A/0+(-9000,0) .. B/2+(9000,0)");
+    close(sun(&roof), [free[0], 0.0, 0.0]);
+    // north to the south of the sheet: nothing in December and March
+    let away = sun(&format!("{place} north 180"));
+    assert_eq!(away[0], 0.0);
+}
+
+#[test]
+fn no_place_no_sun() {
+    let (p, g, h, s) = model(&HOUSE.replace("site latitude 41 longitude 29 zone 3 north 90\n", ""));
+    let all: Vec<(Home, Size)> = h.into_iter().zip(s).collect();
+    assert!(crate::sun::hours(&p, &g, &all).is_none());
+}

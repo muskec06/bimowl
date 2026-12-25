@@ -47,6 +47,23 @@ Arithmetic: each element's quantity is rounded to 0.001 of its unit; an item's a
 quantity × price, rounded to 0.01 once per item. Openings are already deducted from their
 hosts and are never reported as unpriced.
 
+## What a home is offered for
+```
+price home 60000 gross                       # a m2 of gross area, or of `net`
+price home 75000 gross type E                # the last line that fits a home counts
+price home 20000 balcony                     # a m2 of balcony or terrace; without it they are not counted
+price home +1.5% storey                      # for each storey over the lowest one with homes
+price home +5% looks s*                      # s, se or sw is among the sides it looks to
+price home -5% level L00
+price home round 1000                        # to the nearest thousand
+```
+Every line takes `type`, `level`, `rooms` (`rooms 2+1`) and `looks`, with `*` for any text; a home on two levels is on both. Price = (area × price + balcony ×
+price) × (100 + all per cents that fit) / 100: per cents are added up, not multiplied. Areas are those of `bimowl homes`, to 0.01 m2.
+`bimowl homes <model> --prices <book>` lists every home with what its price is made of, and the sum; `--csv` and `--json` have the same. `cost` and `schedule`
+print the sum beside what the building costs, `compare` a row for each variant.
+It is an estimate from your numbers and no valuation: bimowl has no prices, and what is left after the cost has no land, fees, taxes or interest in it.
+Example with made-up numbers: examples/homes.prices.
+
 ## What stands when
 ```
 week 6                                        # working days; 5 if nothing says
@@ -69,7 +86,8 @@ holidays, weather, curing or cranes.
 Diagnostics: E0209 no `work` line, W0203 items that no work does; E0201 syntax, E0202 duplicate item, E0203 unknown item, E0204 unknown kind,
 E0205 measure not available for the kind, E0206 unit mismatch or unknown unit, E0207
 currency missing or conflicting, E0208 unreadable file; W0201 elements no map prices (one
-per kind and type, or layer, with a count), W0202 a map that matches no element.
+per kind and type, or layer, with a count), W0202 a map that matches no element, W0204 homes without a price
+for a m2, W0205 a `price home` line that fits no home.
 
 Export: `bimowl cost <model> --prices <book> --csv budget.csv --xlsx budget.xlsx`. The CSV
 is UTF-8 with a byte-order mark and CRLF line ends (one row per item and a TOTAL row); the
