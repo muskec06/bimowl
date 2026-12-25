@@ -148,6 +148,9 @@ impl Ifc<'_> {
 
     /// A leaning column: its level cut, extruded along its axis.
     fn raking(&mut self, r: &Rake, base: f64) -> Ref {
+        if r.head.is_some() {
+            return self.faced(r, base);
+        }
         let prof = self.profile(&r.foot, &[]);
         let pt = self.st.add(
             "IFCCARTESIANPOINT",
@@ -162,6 +165,35 @@ impl Ifc<'_> {
             &format!("{prof},{pos},{way},{}", real(l)),
         );
         self.swept(&[solid])
+    }
+
+    /// A leaning wall by its faces: foot, head and sides.
+    fn faced(&mut self, r: &Rake, base: f64) -> Ref {
+        let edges = r.edges();
+        let n = edges.len();
+        let mut points = Vec::new();
+        for up in [false, true] {
+            for e in &edges {
+                let (q, z) = if up { (e.1, r.z1) } else { (e.0, r.z0) };
+                points.push(list([q.x, q.y, z - base].map(real)));
+            }
+        }
+        let points = list(points);
+        let points = self.st.add("IFCCARTESIANPOINTLIST3D", &points);
+        let mut faces = vec![(1..=n).rev().collect::<Vec<_>>(), (n + 1..=2 * n).collect()];
+        faces.extend((0..n).map(|i| {
+            let j = (i + 1) % n;
+            vec![i + 1, j + 1, n + j + 1, n + i + 1]
+        }));
+        let faces: Vec<Ref> = faces
+            .into_iter()
+            .map(|f| self.st.add("IFCINDEXEDPOLYGONALFACE", &list(f)))
+            .collect();
+        let body = self.st.add(
+            "IFCPOLYGONALFACESET",
+            &format!("{points},.T.,{},$", list(&faces)),
+        );
+        self.bodies("Tessellation", &[body])
     }
 
     /// Pieces under planes that fall.
@@ -247,9 +279,13 @@ impl Ifc<'_> {
     }
 
     fn swept(&mut self, solids: &[Ref]) -> Ref {
+        self.bodies("SweptSolid", solids)
+    }
+
+    fn bodies(&mut self, how: &str, solids: &[Ref]) -> Ref {
         let rep = self.st.add(
             "IFCSHAPEREPRESENTATION",
-            &format!("{},'Body','SweptSolid',{}", self.body, list(solids)),
+            &format!("{},'Body','{how}',{}", self.body, list(solids)),
         );
         self.st
             .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({rep})"))

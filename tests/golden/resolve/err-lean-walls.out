@@ -1,0 +1,11 @@
+err-lean-walls.bimowl:5:7 warning W0101 level RF has no template and no override
+  hint: add `use <template>` to the level
+err-lean-walls.bimowl:10:3 error E0110 a wall leans across its line, not along it
+  hint: a wall from west to east leans north or south
+err-lean-walls.bimowl:11:3 error E0110 a straight wall has no out and in
+  hint: say the side: lean 500 south; `out` is for a loop, a circle or an arc
+err-lean-walls.bimowl:13:3 error E0110 L00/door/entrance is in wall A.1-2, which leans
+  hint: put it in an upright wall; a leaning one can stop beside it
+err-lean-walls.bimowl:14:3 error E0110 a curtain wall stands upright
+  hint: lean a wall of one material or of layers, e.g. type wall G10 thickness 100 material glass
+4 errors, 1 warning

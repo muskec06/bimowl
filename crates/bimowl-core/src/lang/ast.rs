@@ -565,6 +565,8 @@ pub enum Clause {
     Aisle(Look, Option<f64>),
     /// `lean 1500 south`: the head beside the foot, one or two ways (columns)
     Lean(Vec<(f64, Look)>),
+    /// `lean 500 out`: the head of a round wall or of one in a loop; `in` is below 0.
+    LeanOut(f64),
     /// `fall 33 north south`: percent, and the sides it falls to (roof slabs)
     Fall(f64, Vec<Look>),
     Eaves(f64),
@@ -620,7 +622,7 @@ impl Clause {
             Clause::Riser(_) => "riser",
             Clause::Turn(_) => "turn",
             Clause::Aisle(..) => "aisle",
-            Clause::Lean(..) => "lean",
+            Clause::Lean(..) | Clause::LeanOut(..) => "lean",
             Clause::Fall(..) => "fall",
             Clause::Eaves(_) => "eaves",
             Clause::UnderRoof => "under",
@@ -781,6 +783,8 @@ impl Display for Clause {
             }
             Clause::Eaves(v) => write!(f, "eaves {v}"),
             Clause::UnderRoof => f.write_str("under roof"),
+            Clause::LeanOut(v) if *v < 0.0 => write!(f, "lean {} in", 0.0 - v),
+            Clause::LeanOut(v) => write!(f, "lean {v} out"),
             Clause::Lean(ways) => {
                 f.write_str("lean")?;
                 ways.iter()

@@ -23,10 +23,11 @@ pub mod frames;
 pub mod furniture;
 pub mod joins;
 pub mod layers;
+pub mod leans;
 pub mod parking;
 pub mod passes;
 pub mod poly;
-pub mod rake;
+mod rake;
 pub mod roof;
 pub mod runs;
 pub mod shots;
@@ -120,7 +121,7 @@ pub struct Item {
     pub sides: Option<Sides>,
     /// The exact body of a ramp; `solids` are then its slices. A curved one is `pitched` too.
     pub slope: Option<Slope>,
-    /// The exact body of a leaning column; `solids` are then its slices, from the foot up.
+    /// The exact body of a leaning column or wall; `solids` are then its slices, from the foot up.
     pub rake: Option<Rake>,
     /// The exact body of a roof slab that falls or of a wall under one; `solids` are then its
     /// slices.
@@ -507,7 +508,16 @@ pub fn build(p: &Project) -> Geometry {
                         pitched = r.and_then(|r| r.wall(&line, th / 2.0, &pieces, z));
                         solids = pitched.as_ref().map(Pitched::slices).unwrap_or_default();
                     }
-                    for (u0, u1) in pieces.into_iter().filter(|_| !w.under) {
+                    if w.lean != 0.0 {
+                        let top = z + w.height.unwrap_or(storey);
+                        let ends = leans::ends(p, &walls, i);
+                        let body = leans::wall(&line, th, (z, top), w.lean, &pieces, ends);
+                        arcs.extend(body.1);
+                        solids = body.0.slices();
+                        rake = Some(body.0);
+                    }
+                    let upright = !w.under && w.lean == 0.0;
+                    for (u0, u1) in pieces.into_iter().filter(|_| upright) {
                         let (ring, round) = line.strip((-th / 2.0, th / 2.0), u0, u1);
                         arcs.extend(round);
                         solids.push(Prism {
@@ -550,6 +560,7 @@ pub fn build(p: &Project) -> Geometry {
                     let body = Rake {
                         foot: profile,
                         lean: c.lean,
+                        head: None,
                         z0: z,
                         z1,
                     };
@@ -829,7 +840,10 @@ pub fn build(p: &Project) -> Geometry {
             }
             _ => continue,
         };
-        let Some((line, ..)) = walls.get(&i).filter(|_| items[i].pitched.is_none()) else {
+        let Some((line, ..)) = walls
+            .get(&i)
+            .filter(|_| items[i].pitched.is_none() && items[i].rake.is_none())
+        else {
             continue;
         };
         // the first layer is outside; between rooms it is on the left
@@ -852,7 +866,7 @@ pub fn build(p: &Project) -> Geometry {
             worn.outside.is_some() || worn.inside.is_some(),
             walls.get(&i),
         ) {
-            if items[i].pitched.is_some() {
+            if items[i].pitched.is_some() || items[i].rake.is_some() {
                 continue;
             }
             let &(line, thickness, z) = w;

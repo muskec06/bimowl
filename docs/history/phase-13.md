@@ -72,3 +72,13 @@
 - Run: `bimowl draw examples/tower-30 --level L05 -o plan.svg`
 - Decision: D-141
 - Open: number of lifts, free space before the doors, stair risers by storeys: 04e; the school's risers are 173, fine with a lift
+
+### phase-13/04e-people-and-stairs — done (05587a9)
+- What exists: `people 10 m2 for office` / `people 30 for classroom` (`Project.people`), `bimowl people` (crates/bimowl-lint/src/people.rs `traffic`), `Project::{ground, storeys}`, `Climb::flight`
+- Rules `from 4 storeys` and `without lift` (`When` in lang/ast.rs, chosen in `limits` of resolve/mod.rs), `for one|half` of lifts, `rule lift count|landing|interval|peak`, `rule stair flight|rise`
+- Stairs take `riser 160` (steps no higher); `rules tr`: PAİY 34(1), (2), (4), (5), 31(2)a without lift, BYKHY 41(3), (6); residential-6 and school keep them
+- Found by it: tower-30 lifts 2 % of its 4,400 people in five minutes, podium-tower 6 %, round-tower 7 %: 04f
+- Next step will use: `Group` and `Traffic::peak`; people of a floor count for all lifts, a group has no floors of its own yet
+- Run: `bimowl people examples/tower-30`
+- Decision: D-142
+- Open: headroom under stairs, people per width of stair, the emergency lift

@@ -119,6 +119,8 @@ pub struct Wall {
     pub height: Option<Mm>,
     /// Up to the roof slab that falls over it, instead of a height.
     pub under: bool,
+    /// How far its head is to the right of its line, seen along its way; below 0 to the left.
+    pub lean: Mm,
 }
 
 /// How a roof slab falls. It sits on its level: that is where its underside is at the lowest

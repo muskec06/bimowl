@@ -23,8 +23,9 @@ look limestone colour "d3c8b2" rough 0.8
 look white-plaster colour "f7f5f0" rough 0.9
 look terrazzo colour "d9d3c6" rough 0.4
 type wall ROT thickness 250 material concrete look gunite inside white-plaster
-# The turns: a closed gunite band over a strip of glass. Written as a curtain wall, because no wall has bands;
-# so the takeoff calls all of it glass, and it stands upright where the real one leans out.
+# The turns: a gunite band that leans out, and over it a strip of glass. The strip is a curtain wall behind the
+# band (its closed part is hidden), because no wall has bands; the takeoff counts both.
+type wall GUN thickness 100 material concrete look gunite
 type wall SPIRAL thickness 250 material glass mullion 50 every 2400 spandrel 3000 look gunite
 type wall WEB thickness 200 material concrete look white-plaster
 type wall PAR thickness 150 material concrete look gunite
@@ -135,6 +136,7 @@ template towertop
 override L00                       # turn 1: outer radius 14500, centre line 11750
   ramp width 5500 from C/2+(11579,g) arc 23329 to C/2+(11579,-g) thickness 200 as spiral
   wall SPIRAL from C/2+(14361,g) arc 28861 to C/2+(14361,-g) as rot
+  wall GUN from C/2+(14563,g) arc 29263 to C/2+(14563,-g) height 3000 lean 450 out as apron
   opening in tw.4 at 34250 size 2400x2400 sill 0 as link
   wall WEB from C/2+(10625,2847) to C/2+(14006,3753) as web1
   wall WEB from C/2+(7778,7778) to C/2+(10253,10253) as web2
@@ -152,6 +154,7 @@ override L00                       # turn 1: outer radius 14500, centre line 117
 override L01                       # turn 2: outer radius 15000, centre line 12000
   ramp width 6000 from C/2+(11832,g) arc 23832 to C/2+(11832,-g) thickness 200 as spiral
   wall SPIRAL from C/2+(14866,g) arc 29866 to C/2+(14866,-g) as rot
+  wall GUN from C/2+(15068,g) arc 30268 to C/2+(15068,-g) height 3000 lean 450 out as apron
   opening in tw.4 at 34250 size 2400x2400 sill 0 as link
   slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
   wall WEB from C/2+(11108,2976) to C/2+(14489,3882) as web1
@@ -170,6 +173,7 @@ override L01                       # turn 2: outer radius 15000, centre line 120
 override L02                       # turn 3: outer radius 15500, centre line 12250
   ramp width 6500 from C/2+(12086,g) arc 24336 to C/2+(12086,-g) thickness 200 as spiral
   wall SPIRAL from C/2+(15370,g) arc 30870 to C/2+(15370,-g) as rot
+  wall GUN from C/2+(15572,g) arc 31271 to C/2+(15572,-g) height 3000 lean 450 out as apron
   opening in tw.4 at 34250 size 2400x2400 sill 0 as link
   slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
   wall WEB from C/2+(11591,3106) to C/2+(14972,4012) as web1
@@ -188,6 +192,7 @@ override L02                       # turn 3: outer radius 15500, centre line 122
 override L03                       # turn 4: outer radius 16000, centre line 12500
   ramp width 7000 from C/2+(12339,g) arc 24839 to C/2+(12339,-g) thickness 200 as spiral
   wall SPIRAL from C/2+(15875,g) arc 31875 to C/2+(15875,-g) as rot
+  wall GUN from C/2+(16077,g) arc 32277 to C/2+(16077,-g) height 3000 lean 450 out as apron
   opening in tw.4 at 34250 size 2400x2400 sill 0 as link
   slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
   wall WEB from C/2+(12074,3235) to C/2+(15455,4141) as web1
@@ -206,6 +211,7 @@ override L03                       # turn 4: outer radius 16000, centre line 125
 override L04                       # turn 5: outer radius 16500, centre line 12750
   ramp width 7500 from C/2+(12592,g) arc 25342 to C/2+(12592,-g) thickness 200 as spiral
   wall SPIRAL from C/2+(16378,g) arc 32878 to C/2+(16378,-g) as rot
+  wall GUN from C/2+(16579,g) arc 33279 to C/2+(16579,-g) height 3000 lean 450 out as apron
   opening in tw.4 at 34250 size 2400x2400 sill 0 as link
   slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
   wall WEB from C/2+(12557,3365) to C/2+(15938,4271) as web1
@@ -224,6 +230,7 @@ override L04                       # turn 5: outer radius 16500, centre line 127
 override L05                       # turn 6: outer radius 17000, centre line 13000
   ramp width 8000 from C/2+(12845,g) arc 25845 to C/2+(12845,-g) thickness 200 as spiral
   wall SPIRAL from C/2+(16882,g) arc 33882 to C/2+(16882,-g) as rot
+  wall GUN from C/2+(17083,g) arc 34283 to C/2+(17083,-g) height 3000 lean 450 out as apron
   opening in tw.4 at 34250 size 2400x2400 sill 0 as link
   slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
   wall WEB from C/2+(13040,3494) to C/2+(16421,4400) as web1
@@ -246,6 +253,7 @@ override L01                       # the low bridge along Fifth Avenue
 override L06
   slab S25 outline C/2+(ri,-g) D/2+(-550,-g) D/2+(-550,g) C/2+(ri,g) as landing
   wall SPIRAL circle C/2 radius 17500 as rot
+  wall GUN circle C/2 radius 17700 height 3000 lean 450 out as apron
   opening in tw.4 at 34250 size 2400x2400 sill 0 as link
   wall WEB from C/2+(13523,3623) to C/2+(16904,4529) as web1
   wall WEB from C/2+(9899,9899) to C/2+(12374,12374) as web2

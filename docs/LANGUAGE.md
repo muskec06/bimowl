@@ -434,6 +434,7 @@ and kind and must not contain `/`.
 | --- | --- |
 | `column C60 at */* [lean 1500 south] [rotate 45] [height 2800]` | `A-1` per intersection |
 | `wall W30 along 1, 6 from A to H [offset -150] [height 1100]` | `1.A-H` per axis |
+| `wall W20 along 1 lean 500 south`, `loop …` or `circle … lean 500 out` (or `in`) | as the wall |
 | `wall W20 from B/1+(0,1000) to B/2 [to C/2 …] as hall` | needs `as` |
 | `wall W30 loop C/3 D/3 D/4 C/4 as core` (closed) | segments `core.1`, `core.2`, … |
 | `wall W20 from A/1 arc 2000 to D/1 as front`, `loop A/1 arc 2000 D/1 D/3 A/3` | needs `as` |
@@ -468,6 +469,9 @@ Meaning of the clauses:
   in (one slab per wing); voids are not possible yet.
 - `under roof` (straight walls, on the level of the roof): up to the roof, as a gable or a ridge
   wall. The walls under the eaves are those of the storey below.
+- `lean 500 south`, or `out`/`in` for a loop, a circle or an arc (walls): the head is that far beside the foot, over the
+  height of the wall. Thickness is square to the faces, corners of a loop meet all the way up, quantities are those of the
+  slanted wall. It takes one material or layers, no curtain wall, no door or window, not `under roof` (E0110).
 - `lean 1500 south [600 east]` (columns): the head is that far beside the foot. The foot is at the
   point; put what the head carries, and a column above it, at the head yourself:
   `at B/1+(0,-1500)`. The `section` is the level cut. `structure` says how hard it pushes its

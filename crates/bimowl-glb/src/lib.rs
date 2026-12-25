@@ -14,7 +14,7 @@ mod view;
 
 use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
 use bimowl_geom::roof::{Face, Foot};
-use bimowl_geom::{Geometry, Item, Part, Prism, Profile, Tube};
+use bimowl_geom::{Geometry, Item, Part, Prism, Profile, Rake, Tube};
 use std::collections::HashSet;
 
 /// Half the thickness of the sheet behind the panes of a curtain wall seen from afar.
@@ -36,6 +36,8 @@ pub struct Solid {
     pub lean: Option<(Point2, Point2)>,
     /// How far the upper face is beside the lower one.
     pub shift: Point2,
+    /// The corners of the upper face, one for each of `outer`, where `shift` does not say it.
+    pub head: Option<Vec<Point2>>,
     /// Only the upper face leans.
     pub level_foot: bool,
     /// Laid down: all of the above is then to the left of a way (x), up (y) and along it (z).
@@ -70,6 +72,13 @@ impl Solid {
         self.lean.map_or(0.0, up)
     }
 
+    /// The corner of the upper face over the corner `q`.
+    pub fn over(&self, q: Point2) -> Point2 {
+        let own = self.outer.iter().position(|c| *c == q);
+        let head = self.head.as_ref().zip(own).map(|(h, i)| h[i]);
+        head.unwrap_or(Point2::new(q.x + self.shift.x, q.y + self.shift.y))
+    }
+
     /// The point of the lower face at the corner `q`.
     pub fn low(&self, q: Point2) -> (Point2, Mm) {
         let lift = if self.level_foot { 0.0 } else { self.lift(q) };
@@ -78,8 +87,7 @@ impl Solid {
 
     /// The point of the upper face over the corner `q`.
     pub fn high(&self, q: Point2) -> (Point2, Mm) {
-        let up = Point2::new(q.x + self.shift.x, q.y + self.shift.y);
-        self.placed(up, self.z1 + self.lift(q))
+        self.placed(self.over(q), self.z1 + self.lift(q))
     }
 
     fn placed(&self, q: Point2, z: Mm) -> (Point2, Mm) {
@@ -127,7 +135,9 @@ impl Solid {
     pub fn side(&self, a: Point2, b: Point2) -> [f64; 3] {
         let len = (b.x - a.x).hypotenuse(b.y - a.y);
         let (x, y) = ((b.y - a.y) / len, -(b.x - a.x) / len);
-        let z = -(x * self.shift.x + y * self.shift.y) / (self.z1 - self.z0).max(1e-9);
+        // the face over a side is level at its foot and its head
+        let up = self.over(a);
+        let z = -(x * (up.x - a.x) + y * (up.y - a.y)) / (self.z1 - self.z0).max(1e-9);
         let l = (1.0 + z * z).sqrt();
         let n = [x / l, y / l, z / l];
         self.laid.map_or(n, |t| t.turn(n))
@@ -164,8 +174,18 @@ fn solid(p: &Prism) -> Solid {
         z1: p.z1,
         lean: None,
         shift: Point2::default(),
+        head: None,
         level_foot: false,
         laid: None,
+    }
+}
+
+fn raked(r: &Rake) -> Solid {
+    let (profile, z0, z1) = (r.foot.clone(), r.z0, r.z1);
+    Solid {
+        shift: r.lean,
+        head: r.head.clone(),
+        ..solid(&Prism { profile, z0, z1 })
     }
 }
 
@@ -270,6 +290,7 @@ fn band_pieces(w: &Prism, p: &[Point2; 4], along: bool, voids: &[Prism]) -> Vec<
             z1,
             lean: None,
             shift: Point2::default(),
+            head: None,
             level_foot: false,
             laid: None,
         }
@@ -336,6 +357,7 @@ fn under_roof(f: &Face, voids: &[Prism]) -> Vec<Solid> {
             z1: f.z,
             lean: Some((f.at, f.climb)),
             shift: Point2::default(),
+            head: None,
             level_foot,
             laid: None,
         }
@@ -462,6 +484,9 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         let look = look.unwrap_or_else(|| worn(&item.material));
         let faces = p.faces.iter().flat_map(|f| under_roof(f, &item.voids));
         vec![(look, faces.collect())]
+    } else if let (Kind::Wall, Some(r)) = (item.kind, &item.rake) {
+        let look = item.worn.outside.clone();
+        vec![(look.unwrap_or_else(|| worn(&item.material)), vec![raked(r)])]
     } else if item.kind == Kind::Wall {
         let all = worn(&item.material);
         let side = |look: &Option<String>| look.clone().unwrap_or_else(|| all.clone());
@@ -506,14 +531,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
             _ => worn(&item.material),
         };
         let solids = match (&item.slope, &item.rake) {
-            (None, Some(r)) => vec![Solid {
-                shift: r.lean,
-                ..solid(&Prism {
-                    profile: r.foot.clone(),
-                    z0: r.z0,
-                    z1: r.z1,
-                })
-            }],
+            (None, Some(r)) => vec![raked(r)],
             (Some(s), _) => vec![Solid {
                 outer: s.outline(),
                 holes: Vec::new(),
@@ -521,6 +539,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
                 z1: s.za,
                 lean: Some((s.line.a, s.lean())),
                 shift: Point2::default(),
+                head: None,
                 level_foot: false,
                 laid: None,
             }],

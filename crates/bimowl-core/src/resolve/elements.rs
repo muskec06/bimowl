@@ -456,6 +456,7 @@ impl B<'_, '_> {
                             },
                             height: None,
                             under: false,
+                            lean: 0.0,
                         });
                         let own = format!("{}.{}", name.text, k + 1);
                         let ty = Some(w.text.clone());
@@ -1234,6 +1235,10 @@ impl B<'_, '_> {
                         "e.g. from A to F, or from A/1 to B/1",
                     );
                 }
+                if has("under") && has("lean") {
+                    let hint = "give it a height, or leave the lean out";
+                    return combo(self, "a wall under a roof is upright", hint);
+                }
                 if has("offset") && along.is_none() {
                     return combo(
                         self,
@@ -1281,6 +1286,7 @@ impl B<'_, '_> {
                             path,
                             height: num("height"),
                             under: has("under"),
+                            lean: 0.0,
                         })
                     } else {
                         ElementData::Beam(Beam {
@@ -1401,7 +1407,11 @@ impl B<'_, '_> {
                     }
                     let derived = made.iter().map(|m| m.0.clone()).collect();
                     let names = self.names(as_name, derived);
-                    for ((_, refs, data), name) in made.into_iter().zip(names) {
+                    for ((_, refs, mut data), name) in made.into_iter().zip(names) {
+                        let ends = [&refs[0], &refs[1]].map(|r| Anchor::at(r.clone()));
+                        if !self.leaning(loc, e, &mut data, [&ends[0], &ends[1]], None) {
+                            return;
+                        }
                         self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
                     }
                     return;
@@ -1484,7 +1494,11 @@ impl B<'_, '_> {
                     let Some(path) = self.bowed(loc, s, en, rise) else {
                         return;
                     };
-                    let data = mk(path, s, en);
+                    let mut data = mk(path, s, en);
+                    let way = closed.then(|| self.left_round(&pts));
+                    if !self.leaning(loc, e, &mut data, [s, en], way) {
+                        return;
+                    }
                     self.push(li, e.kind, name, loc, head.clone(), refs, Body::Ready(data));
                 }
             }
@@ -1967,6 +1981,104 @@ impl B<'_, '_> {
         Some((out, edges))
     }
 
+    /// Whether the way through the points turns left.
+    fn left_round(&self, pts: &[Anchor]) -> bool {
+        let q: Vec<Point2> = (pts.iter())
+            .filter_map(|a| self.cx.grid.resolve(a))
+            .collect();
+        turns_left(&q)
+    }
+
+    /// Puts the `lean` of the statement on a wall from one end to the other. `round`: it is part of a
+    /// loop, and whether that turns left. False if it was told.
+    fn leaning(
+        &mut self,
+        loc: Loc,
+        e: &ElemStmt,
+        data: &mut ElementData,
+        ends: [&Anchor; 2],
+        round: Option<bool>,
+    ) -> bool {
+        let ElementData::Wall(w) = data else {
+            return true;
+        };
+        let out = match (&w.path, round) {
+            (_, Some(left)) => Some(if left { 1.0 } else { -1.0 }),
+            (WallPath::Arc { rise, .. }, _) => Some(rise.signum()),
+            _ => None,
+        };
+        let q = ends.map(|a| self.cx.grid.resolve(a).unwrap_or_default());
+        let (dx, dy) = (q[1].x - q[0].x, q[1].y - q[0].y);
+        let l = dx.hypotenuse(dy).max(EPS);
+        for c in &e.clauses {
+            let lean = match (c, out) {
+                (Clause::LeanOut(v), Some(out)) => v * out,
+                (Clause::LeanOut(_), None) => 0.0,
+                // the part of it across the wall
+                (Clause::Lean(ways), _) => (ways.iter())
+                    .map(|(far, side)| (side.dir(), *far))
+                    .map(|(d, far)| (d.x * dy - d.y * dx) / l * far)
+                    .sum(),
+                _ => continue,
+            };
+            if lean.abs() < 1.0 {
+                let (msg, hint) = match c {
+                    Clause::LeanOut(_) => (
+                        "a straight wall has no out and in".to_string(),
+                        "say the side: lean 500 south; `out` is for a loop, a circle or an arc",
+                    ),
+                    _ => (
+                        "a wall leans across its line, not along it".to_string(),
+                        "a wall from west to east leans north or south",
+                    ),
+                };
+                self.cx.error(loc, "E0110", msg, Some(hint.into()));
+                return false;
+            }
+            w.lean = lean;
+        }
+        true
+    }
+
+    /// Walls that lean are plain ones: no curtain, no doors or windows.
+    fn leans(&mut self, all: &[Element]) {
+        let from = self.cx.origins.len() - all.len();
+        let mut walls: HashSet<(&str, &str)> = HashSet::new();
+        for (i, e) in all.iter().enumerate() {
+            let ElementData::Wall(w) = &e.data else {
+                continue;
+            };
+            if w.lean == 0.0 {
+                continue;
+            }
+            walls.insert((&e.level, &e.name));
+            let ty = self.cx.types.wall.get(&w.wall_type);
+            if ty.is_some_and(|t| t.curtain.is_some()) {
+                let msg = "a curtain wall stands upright".to_string();
+                let hint = "lean a wall of one material or of layers, e.g. type wall G10 thickness 100 material glass";
+                self.cx
+                    .error(self.cx.origins[from + i], "E0110", msg, Some(hint.into()));
+            }
+        }
+        for (i, e) in all.iter().enumerate() {
+            let wall = match &e.data {
+                ElementData::Door(x) => &x.wall,
+                ElementData::Window(x) => &x.wall,
+                ElementData::Opening(x) => match &x.host {
+                    OpeningHost::Wall { wall, .. } => wall,
+                    OpeningHost::Slab { .. } => continue,
+                },
+                _ => continue,
+            };
+            if walls.contains(&(e.level.as_str(), wall.as_str())) {
+                let msg = format!("{} is in wall {wall}, which leans", e.id());
+                let hint = "put it in an upright wall; a leaning one can stop beside it";
+                self.cx
+                    .error(self.cx.origins[from + i], "E0110", msg, Some(hint.into()));
+            }
+        }
+    }
+
     fn hosted(&mut self, li: usize, file: usize, loc: Loc, e: &ElemStmt, as_name: Option<&Name>) {
         let kw = e.kind.as_str();
         let get = |k: &str| e.clauses.iter().find(|c| c.keyword() == k);
@@ -2311,6 +2423,7 @@ impl B<'_, '_> {
             out.push(el);
         }
         self.roofs(&out);
+        self.leans(&out);
         out
     }
 
@@ -2803,6 +2916,10 @@ pub(super) fn dump(p: &Project) -> String {
                     .map_or((None, None), |(a, b)| (Some(a), Some(b)));
                 let under = if w.under { " under roof" } else { "" };
                 format!("{} {}-{}{}{under}", w.wall_type, pt(a), pt(b), bow(&w.path))
+                    + &match w.lean == 0.0 {
+                        true => String::new(),
+                        false => format!(" lean {}", mm(w.lean)),
+                    }
             }
             ElementData::Slab(sl) => {
                 let fall = sl.pitch.as_ref().map(|f| {

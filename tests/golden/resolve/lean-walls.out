@@ -1,0 +1,21 @@
+building "Lean walls"
+grid x A=0 B=6000 C=12000
+grid y 1=0 2=6000
+level L00 0
+level RF 3000
+L00/wall/1.A-B W20 (0,0)-(6000,0) lean 500
+L00/wall/A.1-2 W20 (0,0)-(0,6000) lean 300
+L00/wall/box.1 W20 (6000,0)-(12000,0) lean 400
+L00/wall/box.2 W20 (12000,0)-(12000,6000) lean 400
+L00/wall/box.3 W20 (12000,6000)-(6000,6000) lean 400
+L00/wall/box.4 W20 (6000,6000)-(6000,0) lean 400
+L00/wall/bow W20 (0,6000)-(6000,6000) arc 2000 lean -200
+L00/wall/cone.1 W20 (8000,15000)-(6000,17000) arc 585.786 lean -100
+L00/wall/cone.2 W20 (6000,17000)-(4000,15000) arc 585.786 lean -100
+L00/wall/cone.3 W20 (4000,15000)-(6000,13000) arc 585.786 lean -100
+L00/wall/cone.4 W20 (6000,13000)-(8000,15000) arc 585.786 lean -100
+lean-walls.bimowl:5:7 warning W0101 level RF has no template and no override
+  hint: add `use <template>` to the level
+lean-walls.bimowl:12:19 warning W0102 B/2+(0,9000) is outside the grid at (6000,15000)
+  hint: check the sign of the offset
+ok with 2 warnings: 2 levels, 11 walls

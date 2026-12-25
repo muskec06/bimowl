@@ -173,7 +173,11 @@ fn faces(s: &Shape) -> Vec<Face> {
                     .map(|(q, z)| screen(q, z))
                     .to_vec();
                 let mid = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
-                let half = Point2::new(mid.x + so.shift.x / 2.0, mid.y + so.shift.y / 2.0);
+                let half = {
+                    let (a, b) = (so.over(a), so.over(b));
+                    let up = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+                    Point2::new((mid.x + up.x) / 2.0, (mid.y + up.y) / 2.0)
+                };
                 out.push(Face {
                     rings: vec![quad],
                     depth: depth(
@@ -803,6 +807,7 @@ mod tests {
             z1: 4800.0,
             lean: None,
             shift: at(300.0, -1500.0),
+            head: None,
             level_foot: false,
             laid: None,
         };
@@ -840,6 +845,7 @@ mod tests {
             z1: -3000.0,
             lean: Some((at(1e3, 2e3), at(0.15, -0.05))),
             shift: Point2::default(),
+            head: None,
             level_foot: false,
             laid: None,
         };

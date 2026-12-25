@@ -1,0 +1,12 @@
+building "Lean walls"
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use typ
+level RF at 3000
+type wall W20 thickness 200 material concrete
+template typ
+  wall W20 along 1 from A to B lean 500 south
+  wall W20 along A lean 300 east
+  wall W20 loop B/1 C/1 C/2 B/2 lean 400 out as box
+  wall W20 from A/2 arc 2000 to B/2 lean 200 in as bow
+  wall W20 circle B/2+(0,9000) radius 2000 lean 100 in as cone

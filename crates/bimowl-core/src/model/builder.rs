@@ -218,6 +218,7 @@ impl ProjectBuilder {
             wall_type: wall_type.into(),
             path,
             height: None,
+            lean: 0.0,
             under: false,
         };
         self.element(level, name, ElementData::Wall(w))

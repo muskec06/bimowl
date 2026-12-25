@@ -1,0 +1,14 @@
+building "Lean wall faults"
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use typ
+level RF at 3000
+type wall W20 thickness 200 material concrete
+type wall CW thickness 150 material glass mullion 50 every 1500
+type door D90 size 900x2100
+template typ
+  wall W20 along 1 lean 500 east
+  wall W20 from A/2 to B/2 lean 500 out as straight
+  wall W20 along A lean 300 east
+  door D90 on A between 1 and 2 as entrance
+  wall CW along C lean 300 east

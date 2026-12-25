@@ -717,6 +717,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             let mut body = Rake {
                 foot: s.profile.clone(),
                 lean: c.lean,
+                head: None,
                 z0,
                 z1,
             };

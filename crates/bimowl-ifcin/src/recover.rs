@@ -155,6 +155,35 @@ fn lean(solids: &[Prism]) -> Point2 {
     }
 }
 
+/// A wall cut into layers that lie beside each other all the way up: its lowest layer, and how far
+/// its head is beside its foot, to the right of the given line in it.
+fn leaning(solids: &[Prism]) -> Option<(&Prism, impl Fn(&Track) -> Mm)> {
+    let mut up: Vec<&Prism> = solids.iter().collect();
+    up.sort_by(|a, b| a.z0.total_cmp(&b.z0));
+    let level = up.windows(2).all(|w| (w[0].z1 - w[1].z0).abs() < 1.0);
+    let (Some(low), Some(high), true) = (up.first().copied(), up.last().copied(), level) else {
+        return None;
+    };
+    let wide = |s: &Prism| match bow(std::slice::from_ref(s)) {
+        Some((_, t)) => t,
+        None => long_band(std::slice::from_ref(s)).width(),
+    };
+    if up.len() < 2 || (wide(low) - wide(high)).abs() > 1.0 {
+        return None;
+    }
+    let k = (high.z1 - low.z0) / ((high.z0 + high.z1 - low.z0 - low.z1) / 2.0);
+    let of = high.clone();
+    let across = move |line: &Track| {
+        let q = match bow(std::slice::from_ref(&of)) {
+            Some((t, _)) => t.at(t.length() / 2.0, 0.0).0,
+            None => middle(&points(&of.profile)),
+        };
+        let to = line.local(q).1;
+        ((0.0 - to) * k).round()
+    };
+    Some((low, across))
+}
+
 /// Box along the longest edge of the solids, its longer side along `u`.
 fn long_band(solids: &[Prism]) -> Band {
     let mut best = (0.0, Point2::new(1.0, 0.0));
@@ -589,8 +618,11 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
     let mut bows: BTreeMap<usize, (Track, Mm)> = BTreeMap::new();
     for (i, it) in g.items.iter().enumerate() {
         if it.kind == Kind::Wall {
-            walls.insert(i, wall_band(&it.solids, said[i].layers).0);
-            bows.extend(bow(&it.solids).map(|b| (i, b)));
+            // one that leans by its foot
+            let foot = leaning(&it.solids).map(|x| std::slice::from_ref(x.0));
+            let foot = foot.unwrap_or(&it.solids);
+            walls.insert(i, wall_band(foot, said[i].layers).0);
+            bows.extend(bow(foot).map(|b| (i, b)));
         }
     }
     for (i, it) in g.items.iter().enumerate() {
@@ -631,10 +663,17 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
         let t = &mut p.types;
         let data = match it.kind {
             Kind::Wall => {
-                let (b, thickness) = wall_band(&it.solids, s.layers);
+                let tilt = leaning(&it.solids);
+                let foot = tilt.as_ref().map(|x| std::slice::from_ref(x.0));
+                let (b, thickness) = wall_band(foot.unwrap_or(&it.solids), s.layers);
                 let (start, end) = b.ends();
                 let bent = bows.get(&i);
                 let thickness = bent.map_or(thickness, |x| x.1);
+                let line = bent.map_or(Track::line(start, end), |x| x.0);
+                let lean = tilt.map_or(0.0, |x| x.1(&line));
+                let lean = if lean.abs() < 20.0 { 0.0 } else { lean };
+                // the cut is level, the thickness square to the faces
+                let thickness = thickness / (lean / (z1 - z0).max(1.0)).hypotenuse(1.0);
                 ElementData::Wall(Wall {
                     wall_type: file_type(
                         &mut t.wall,
@@ -649,6 +688,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     ),
                     path: path_of(bent.map(|x| &x.0), (start, end)),
                     under: false,
+                    lean,
                     height: Some(z1 - z0),
                 })
             }

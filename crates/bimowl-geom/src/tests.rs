@@ -744,3 +744,32 @@ fn a_wing_stands_at_its_angle() {
         .rem_euclid(90.0);
     assert!((turn - 30.0).abs() < 1e-6, "{turn}");
 }
+
+/// Four walls that open outwards by 600 on 3000: each head corner moves both ways, no volume is lost or
+/// counted twice, and the thickness is square to the faces.
+#[test]
+fn walls_that_lean_meet_at_their_corners() {
+    let src = "building \"L\"\ngrid x A..B every 6000\ngrid y 1..2 every 6000\nlevel L00 at 0 use t\n\
+               level RF at 3000\ntype wall W20 thickness 200 material concrete\ntemplate t\n  \
+               wall W20 loop A/1 B/1 B/2 A/2 lean 600 out as box\n";
+    let l = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let p = bimowl_core::resolve::load("m.bimowl", &l)
+        .0
+        .expect("resolves");
+    let g = build(&p);
+    // a frustum shell: the line grows from 6000 to 7200 a side, the level cut is 200 x sqrt(1.04)
+    let cut = 200.0 * 1.04f64.sqrt();
+    let want = 4.0 * 6600.0 * cut * 3000.0;
+    let have: f64 = g
+        .items
+        .iter()
+        .flat_map(|i| &i.solids)
+        .map(Prism::volume)
+        .sum();
+    assert!((have / want - 1.0).abs() < 1e-3, "{have} {want}");
+    let heads: Vec<Point2> = (g.items.iter())
+        .flat_map(|i| i.rake.as_ref().unwrap().head.clone().unwrap())
+        .collect();
+    let low = heads.iter().map(|q| q.x).fold(f64::MAX, f64::min);
+    assert!((low + 600.0 + cut / 2.0).abs() < 1e-6, "{low}");
+}

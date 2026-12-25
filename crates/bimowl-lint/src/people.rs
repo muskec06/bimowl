@@ -111,7 +111,7 @@ impl Traffic {
             let up = groups.filter(|(i, _)| k & (1 << i) != 0);
             let up: f64 = up.map(|(_, g)| g.carries(p)).sum();
             let people = served(k);
-            (people > 0.0).then(|| 100.0 * up / people)
+            (people > 0.0).then_some(100.0 * up / people)
         });
         share.reduce(f64::min)
     }

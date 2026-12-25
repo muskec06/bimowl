@@ -339,6 +339,18 @@ fn foot(it: &Item) -> Option<Mm> {
     even.then(|| a.2 + first * (mid(a) - a.0))
 }
 
+/// Plan area at the foot of an imported wall that leans, by its lowest and its highest layer.
+fn leaning_foot(it: &Item) -> Mm {
+    let by = |a: &&Prism, b: &&Prism| a.z0.total_cmp(&b.z0);
+    let (low, high) = (it.solids.iter().min_by(by), it.solids.iter().max_by(by));
+    let (Some(low), Some(high)) = (low, high) else {
+        return 0.0;
+    };
+    let mid = |s: &Prism| (s.z0 + s.z1) / 2.0;
+    let grows = (high.profile.area() - low.profile.area()) / (mid(high) - mid(low)).max(1.0);
+    low.profile.area() - grows * (mid(low) - low.z0)
+}
+
 /// Steps of a stair, if its solids are equal steps on top of each other.
 fn risers(it: &Item) -> Option<usize> {
     let rise = |i: usize| it.solids[i].z1 - it.solids[i].z0;
@@ -377,7 +389,14 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 let th = wt.map_or(0.0, |x| x.thickness);
                 let h = height(it);
                 let (length, gross) = if th > 0.0 {
-                    (foot(it).unwrap_or(plan(it).0) / th, vol(&it.solids) / th)
+                    // the level cut of one that leans is thicker than the wall
+                    let cut = th * (w.lean / h.max(1.0)).hypotenuse(1.0);
+                    let area = match it.rake.as_ref().map(|r| r.foot.area()) {
+                        Some(a) => a,
+                        None if w.lean != 0.0 => leaning_foot(it),
+                        None => foot(it).unwrap_or(plan(it).0),
+                    };
+                    (area / cut, vol(&it.solids) / th)
                 } else {
                     (0.0, 0.0)
                 };

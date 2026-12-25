@@ -2097,7 +2097,8 @@ fn elem_rules(
         Wall => (
             true,
             &[
-                "along", "from", "to", "arc", "loop", "circle", "offset", "height", "under", "as",
+                "along", "from", "to", "arc", "loop", "circle", "offset", "height", "lean",
+                "under", "as",
             ],
             &[&["along", "from", "loop", "circle"]],
         ),
@@ -2632,6 +2633,14 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
                     let hint =
                         "column C60 at B/1 lean 1500 south, or two ways: lean 500 north 300 west";
                     return Err(err(from, "E0011", msg).hint(hint));
+                }
+                if kind == ElemKind::Wall && ways.is_empty() {
+                    if c.eat_word("out") {
+                        return Ok(Clause::LeanOut(far));
+                    }
+                    if c.eat_word("in") {
+                        return Ok(Clause::LeanOut(0.0 - far));
+                    }
                 }
                 let (w, span) = c.ident("the side it leans to: north, south, east or west")?;
                 let Some(side) = Look::parse(&w) else {

@@ -669,7 +669,7 @@ fn short_of_bays_says_why() {
 fn famous_buildings_still_resolve() {
     for (model, clashes) in [
         ("savoye", "124 elements, 0 clashes"),
-        ("guggenheim", "748 elements"),
+        ("guggenheim", "758 elements"),
     ] {
         let model = golden(&format!("../fixtures/{model}"));
         let out = bimowl(&["check", &model]);

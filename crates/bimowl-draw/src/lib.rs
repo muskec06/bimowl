@@ -16,7 +16,7 @@ use bimowl_core::model::{
 use bimowl_core::resolve::count;
 use bimowl_geom::poly::covers;
 use bimowl_geom::roof::{Face, Pitched};
-use bimowl_geom::{Geometry, Item, Profile};
+use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -762,7 +762,18 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
         };
         let solids = match &it.pitched {
             Some(r) => r.at(z),
-            None => it.solids.clone(),
+            // one that leans: the cut, over the line of its foot
+            None => match &it.rake {
+                Some(r) => {
+                    if let Profile::Polygon { outer, .. } = &r.foot {
+                        d.push("A-WALL-PRJ", Some(&id), Shape::Polygon(outer.clone()));
+                    }
+                    let (z0, z1) = (r.z0, r.z1);
+                    let profile = r.at(z.min(z1));
+                    vec![Prism { profile, z0, z1 }]
+                }
+                None => it.solids.clone(),
+            },
         };
         for s in &solids {
             let Some(band) = outline(&s.profile) else {

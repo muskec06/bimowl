@@ -127,7 +127,8 @@ impl Plane {
                 let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
                 let (da, db) = (self.depth(a), self.depth(b));
                 // half-open rule: a vertex on the plane counts on the positive side
-                if (da >= 0.0) != (db >= 0.0) {
+                // (or within a hair of it, so that the foot and the head of a round wall agree)
+                if (da > -1e-6) != (db > -1e-6) {
                     let t = da / (da - db);
                     xs.push(self.s(a) + (self.s(b) - self.s(a)) * t);
                 }
@@ -427,6 +428,29 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
                 zmin = shape.iter().map(|q| q.y).fold(zmin, f64::min);
                 zmax = shape.iter().map(|q| q.y).fold(zmax, f64::max);
                 let filled = Shape::Hatch(shape.clone(), material.clone());
+                d.push(fill, Some(&id), filled);
+                d.push(line, Some(&id), Shape::Polygon(shape));
+            }
+            continue;
+        }
+        if let (Some(r), Some((line, fill))) = (&it.rake, cut_layers(it.kind)) {
+            // the foot and the head cut the plane as often: a round wall twice
+            let (foot, head) = (pl.cut(&r.at(r.z0)), pl.cut(&r.at(r.z1)));
+            for (a, b) in foot.iter().zip(&head).filter(|_| foot.len() == head.len()) {
+                let inside = |s: f64| s > lo - 1e-6 && s < hi + 1e-6;
+                if ![a.0, a.1, b.0, b.1].into_iter().all(inside) {
+                    continue;
+                }
+                cut[k] = true;
+                zmin = zmin.min(r.z0);
+                zmax = zmax.max(r.z1);
+                let shape = vec![
+                    Point2::new(a.0, r.z0),
+                    Point2::new(a.1, r.z0),
+                    Point2::new(b.1, r.z1),
+                    Point2::new(b.0, r.z1),
+                ];
+                let filled = Shape::Hatch(shape.clone(), it.material.clone());
                 d.push(fill, Some(&id), filled);
                 d.push(line, Some(&id), Shape::Polygon(shape));
             }

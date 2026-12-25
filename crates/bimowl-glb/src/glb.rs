@@ -224,6 +224,11 @@ impl Mesh {
                 };
                 for p in tri {
                     self.pos.push(at(p, up));
+                    // a head of its own has its own size
+                    let p = match s.head {
+                        Some(_) if up => s.high(p).0,
+                        _ => p,
+                    };
                     // seen from above north is up; from below too
                     self.uv
                         .push(metres((p.x - from.0.x) * wide, p.y - from.0.y));
@@ -245,14 +250,23 @@ impl Mesh {
                 // measured along the way of the side, so that pieces of one wall go on evenly
                 let l = dist2(a, c).sqrt().max(1e-9);
                 let (dx, dy) = ((c.x - a.x) / l, (c.y - a.y) / l);
+                // up the slope of a wall that leans
+                let h = (s.high(a).0, s.high(a).1 - s.low(a).1);
+                let off = (h.0.x - a.x) * dy - (h.0.y - a.y) * dx;
+                let steep = s.head.as_ref().map(|_| (off / h.1).hypotenuse(1.0));
                 for (p, up) in [(a, false), (c, false), (c, true), (a, true)] {
                     let z = if up {
                         stands.high(p).1
                     } else {
                         stands.low(p).1
                     };
+                    let p = if up && steep.is_some() {
+                        s.high(p).0
+                    } else {
+                        p
+                    };
                     let u = (p.x - from.0.x) * dx + (p.y - from.0.y) * dy;
-                    self.uv.push(metres(u, z - from.1));
+                    self.uv.push(metres(u, (z - from.1) * steep.unwrap_or(1.0)));
                 }
                 self.idx.extend([b, b + 1, b + 2, b, b + 2, b + 3]);
             }
