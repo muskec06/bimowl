@@ -837,6 +837,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     lift_type: file_type(&mut t.lift, named, lift, same),
                     shaft: String::new(),
                     car,
+                    passes: Vec::new(),
                 })
             }
             Kind::Parking => {

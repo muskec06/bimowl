@@ -11,12 +11,10 @@ site street west width 14000
 site neighbour east gap 12000 size 30000x40000 height 42000
 site neighbour west gap 8000 size 40000x25000 height 60000
 site neighbour south gap 10000 size 50000x30000 height 24000
-
 level B01 at -4000 use basement
 level L00 at 0 use ground
 levels L01..L29 from 5400 step 3400 use typical
 level RF at 104000 use roof
-
 look anthracite colour "383e42" rough 0.4 metal 0.8
 look glass      colour "7fa3b5" rough 0.05 opacity 0.5     # tinted, wherever glass is
 
@@ -33,12 +31,20 @@ type column C60 section 600x600 material concrete
 type beam   B50 section 500x700 material concrete
 rule column stress max 24           # C60 concrete: 0.4 x 60, a rule of thumb
 load * live 3.0 dead 1.5            # kN/m2, example values
-
 type door   D90 size 900x2100
 type door   D120 size 1200x2100
 type door   L110 size 1200x2150 opens slide material steel  # to the lifts: 1100 clear, for a stretcher
+type door   L90 size 1000x2150 opens slide material steel
+type lift   P16 size 1600x1500 door L90 persons 16 speed 5.0
 type lift   P21 size 1400x2400 door L110 persons 21 speed 4.0
 
+# Between the cores three groups of six lifts, two rows across a lobby, for the lower, middle and upper floors.
+region low-w within B/3 .. C/4 west 2700 inset 350x600
+region low-e within B/3 .. C/4 east 2700 inset 350x600
+region mid-w within D/3 .. E/4 west 2700 inset 350x600
+region mid-e within D/3 .. E/4 east 2700 inset 350x600
+region high-w within F/3 .. G/4 west 2700 inset 350x600
+region high-e within F/3 .. G/4 east 2700 inset 350x600
 # West core, inside the bay: a stair well along the north wall, the lifts south of it; east the same.
 region core-w within C/3 .. D/4 inset 400
 region stair-well-w of core-w north 2700
@@ -47,11 +53,14 @@ region lift-w of core-w without stair-well-w west 3400
 region core-e within E/3 .. F/4 inset 400
 region stair-well-e of core-e north 2700
 region flight-e of stair-well-e west 5550 inset 150
-region lift-e of core-e without stair-well-e west 3400
-# Openings through the floors; lifts end below the roof.
 people 10 m2 for office                 # an assumption of this project
 shaft lift-w within lift-w levels B01..L29 cars 2 P21 doors east
-shaft lift-e within lift-e levels B01..L29 cars 2 P21 doors east
+shaft low-w within low-w levels B01..L10 cars 3 P16 doors east stops L00..L10 walls W20
+shaft low-e within low-e levels B01..L10 cars 3 P16 doors west stops L00..L10 walls W20
+shaft mid-w within mid-w levels B01..L20 cars 3 P16 doors east stops L00, L11..L20 walls W20
+shaft mid-e within mid-e levels B01..L20 cars 3 P16 doors west stops L00, L11..L20 walls W20
+shaft high-w within high-w levels B01..L29 cars 3 P16 doors east stops L00, L21..L29 walls W20
+shaft high-e within high-e levels B01..L29 cars 3 P16 doors west stops L00, L21..L29 walls W20
 shaft stair-well-w within flight-w levels B01..RF
 shaft stair-well-e within flight-e levels L00..RF
 region meeting within C/2 .. F/3 south 2400
@@ -99,7 +108,6 @@ override B01..L29                   # both cores, all the way down
   wall W30 loop core-w
   wall W30 loop core-e
   wall W20 from lift-w.se to lift-w.ne as core-w-mid
-  wall W20 from lift-e.se to lift-e.ne as core-e-mid
   wall W20 from stair-well-w.sw to stair-well-w.se as well-w
   wall W20 from stair-well-e.sw to stair-well-e.se as well-e
   stair within flight-w from east turn right tread 270 as stair-w
@@ -125,8 +133,7 @@ override L15                        # plant floor: louvres instead of offices
 
 section S1 along C offset 5000 from 1 to 6     # through the west core, seen towards east
 
-# Variants: bimowl compare examples/tower-30
-option wide-bay                     # fewer columns, longer beams
+option wide-bay                     # bimowl compare examples/tower-30: fewer columns, longer beams
   let bay = 9000
 option low-floors                   # 200 mm less per storey, same areas
   levels L01..L29 from 5400 step 3200 use typical

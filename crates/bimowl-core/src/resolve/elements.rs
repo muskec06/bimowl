@@ -357,6 +357,7 @@ impl B<'_, '_> {
                 levels,
                 media,
                 cars,
+                walls,
             } = &s.kind
             else {
                 continue;
@@ -425,6 +426,45 @@ impl B<'_, '_> {
                         slab: Some(slab),
                     };
                     self.push(li, ElemKind::Void, own, loc, None, Vec::new(), body);
+                }
+            }
+            if let Some(w) = walls {
+                if !self.type_exists(Kind::Wall, &w.text) {
+                    let at = Loc {
+                        file: s.file,
+                        span: w.span,
+                    };
+                    let msg = format!("unknown wall type \"{w}\"");
+                    let hint = self.type_hint(Kind::Wall);
+                    self.cx.error(at, "E0104", msg, Some(hint));
+                    continue;
+                }
+                // none on the last level, there is nothing over it
+                let end = top.min(self.cx.levels.len().saturating_sub(2));
+                for li in foot..=end {
+                    for k in 0..boundary.len() {
+                        let to = boundary[(k + 1) % boundary.len()].clone();
+                        let data = ElementData::Wall(Wall {
+                            wall_type: String::new(),
+                            path: WallPath::Between {
+                                start: boundary[k].clone(),
+                                end: to,
+                            },
+                            height: None,
+                            under: false,
+                        });
+                        let own = format!("{}.{}", name.text, k + 1);
+                        let ty = Some(w.text.clone());
+                        self.push(
+                            li,
+                            ElemKind::Wall,
+                            own,
+                            loc,
+                            ty,
+                            Vec::new(),
+                            Body::Ready(data),
+                        );
+                    }
                 }
             }
             if let Some(c) = cars {
@@ -532,7 +572,7 @@ impl B<'_, '_> {
         }
     }
 
-    fn level_items(&mut self, file: usize, items: &[NameItem]) -> Vec<usize> {
+    pub(super) fn level_items(&mut self, file: usize, items: &[NameItem]) -> Vec<usize> {
         let mut out = Vec::new();
         for it in items {
             match it {

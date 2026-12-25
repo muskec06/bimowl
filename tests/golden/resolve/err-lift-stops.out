@@ -1,0 +1,5 @@
+err-lift-stops.bimowl:14:1 error E0132 shaft lift does not go to RF
+  hint: `stops` names levels of the shaft
+err-lift-stops.bimowl:15:57 error E0104 unknown wall type "W9"
+  hint: wall types: W20
+2 errors

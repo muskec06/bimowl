@@ -52,7 +52,10 @@ pub(crate) fn lifts(p: &Project, warn: &mut Warn) {
         }
         let stops = p.stops(&e.name, x);
         let rooms = |l: &str| p.elements_on(l).any(|e| e.kind() == Kind::Space);
-        let mut none = shaft.levels.iter().filter(|l| !stops.contains(&l.as_str()));
+        let mut none = shaft
+            .levels
+            .iter()
+            .filter(|l| !stops.contains(&l.as_str()) && !x.passes.contains(l));
         if let Some(l) = none.find(|l| rooms(l)) {
             let msg = format!("{} has no door on {l}: no wall stands before it", e.id());
             let hint = "a wall along the side of the shaft that `doors` names, or other levels";

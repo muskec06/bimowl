@@ -40,10 +40,10 @@ fn lifts_are_transport_elements() {
     let (p, _) = load(main, &FsLoader);
     let text = bimowl_ifc::write(&p.expect("example resolves"), "round-tower.ifc");
     let count = |what: &str| text.lines().filter(|l| l.contains(what)).count();
-    assert_eq!(count("=IFCTRANSPORTELEMENT("), 3);
+    assert_eq!(count("=IFCTRANSPORTELEMENT("), 4);
     assert_eq!(count("=IFCTRANSPORTELEMENTTYPE("), 1);
-    assert!(count("'CapacityPeople',$,IFCCOUNTMEASURE(13") >= 1);
+    assert!(count("'CapacityPeople',$,IFCCOUNTMEASURE(21") >= 1);
     // a door on each of the twenty levels, for each car
     let doors = |l: &&str| l.contains("=IFCDOOR(") && l.contains("SLIDING");
-    assert_eq!(text.lines().filter(doors).count(), 60);
+    assert_eq!(text.lines().filter(doors).count(), 80);
 }

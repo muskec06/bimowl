@@ -30,7 +30,8 @@ The first version.
 - Pictures through Blender, if you have it.
 - `bimowl ways`: how far one walks from each room to a stair or outside, and `rule room way max`; a stair without a door is told.
 - A wing at an angle with axes of its own: `grid x P..R every 6000 turned 30 at D/3`.
-- Lifts: `shaft lift within lift levels L00..L05 cars P8 doors south` puts the cars and a door on every level; rules for their size.
+- Lifts: `shaft lift within lift levels L00..L05 cars P8 doors south` puts the cars and a door on every level
+  (`stops L00, L15..L29`: on some), `walls W20` the walls of any shaft; rules for their size.
 - `people 10 m2 for office` and `bimowl people`: persons by level, lift traffic on a morning, storeys and steps of each stair;
   stairs with `riser 160`; rules `from 4 storeys` and `without lift`, number of lifts, steps without a landing.
 - Stairs with a landing, fitted into a region: `stair within well from south turn right as st`.

@@ -1,63 +1,72 @@
 $ bimowl check
-ok: 32 levels, 584 walls, 32 slabs, 1,488 columns, 2,460 beams, 141 openings, 277 doors, 171 spaces, 61 stairs, 4 lifts
+ok: 32 levels, 1,073 walls, 32 slabs, 1,488 columns, 2,460 beams, 235 openings, 407 doors, 171 spaces, 61 stairs, 20 lifts
 options: wide-bay, low-floors, slim
 $ bimowl stats
-Tower 30: 32 levels, 5,218 elements, 142 source lines in 1 file, resolved in <t> ms
-  wall             584
+Tower 30: 32 levels, 5,947 elements, 149 source lines in 1 file, resolved in <t> ms
+  wall           1,073
   slab              32
   column         1,488
   beam           2,460
-  opening          141
-  door             277
+  opening          235
+  door             407
   space            171
   stair             61
-  lift               4
+  lift              20
   shaft lift-w B01..L29
-  shaft lift-e B01..L29
+  shaft low-w B01..L10
+  shaft low-e B01..L10
+  shaft mid-w B01..L20
+  shaft mid-e B01..L20
+  shaft high-w B01..L29
+  shaft high-e B01..L29
   shaft stair-well-w B01..RF
   shaft stair-well-e L00..RF
   site: ground 6,589 m2, 2 streets, 3 neighbours, 9 trees
-  B01               79
-  L00              162
-  L01..L14         171 each
-  L15              182
-  L16..L29         171 each
+  B01              116
+  L00              206
+  L01..L10         203 each
+  L11..L14         193 each
+  L15              204
+  L16..L20         193 each
+  L21..L29         183 each
   RF                 7
 $ bimowl qto
-Tower 30: quantities by type, 5,218 elements (22 lines)
+Tower 30: quantities by type, 5,947 elements (24 lines)
 wall CW x120: length 5562.000 m, gross_side_area 19281.600 m2, net_side_area 19207.080 m2, glass_area 14168.642 m2, mullion_length 31348.750 m, volume 2881.062 m3
 wall W10 x84: length 814.800 m, gross_side_area 2199.960 m2, net_side_area 2147.040 m2, volume 214.704 m3
-wall W20 x128: length 833.300 m, gross_side_area 2461.140 m2, net_side_area 2024.040 m2, volume 404.808 m3
+wall W20 x617: length 2806.350 m, gross_side_area 9410.140 m2, net_side_area 8720.200 m2, volume 1744.040 m3
 wall W30 x252: length 1884.200 m, gross_side_area 6660.000 m2, net_side_area 6542.820 m2, volume 1962.846 m3
-slab S25 x29: area 57734.360 m2, perimeter 5376.600 m, volume 14433.590 m3
-slab S30 x3: area 6060.640 m2, perimeter 556.200 m, volume 1818.192 m3
+slab S25 x29: area 56683.180 m2, perimeter 5376.600 m, volume 14170.795 m3
+slab S30 x3: area 6001.220 m2, perimeter 556.200 m, volume 1800.366 m3
 column C105 x480: count 480, length 1632.000 m, volume 1799.280 m3
 column C110 x96: count 96, length 451.200 m, volume 545.952 m3
 column C60 x432: count 432, length 1468.800 m, volume 528.768 m3
 column C85 x480: count 480, length 1632.000 m, volume 1179.120 m3
 beam B50 x2460: count 2460, length 18846.000 m, volume 6596.100 m3
-opening - x141: count 141, area 1595.400 m2
+opening - x235: count 235, area 2706.000 m2
 door D120 x1: count 1, area 2.520 m2
 door D90 x152: count 152, area 287.280 m2
-door L110 x124: count 124, area 319.920 m2
+door L110 x62: count 62, area 159.960 m2
+door L90 x192: count 192, area 412.800 m2
 space lobby x1: area 2041.200 m2, perimeter 185.400 m, volume 11022.480 m3
 space meeting x28: area 1632.960 m2, perimeter 1495.200 m, volume 5552.064 m3
 space office x140: area 44089.920 m2, perimeter 11810.400 m, volume 149905.728 m3
 space parking x1: area 2041.200 m2, perimeter 185.400 m, volume 8164.800 m3
 space plant x1: area 2041.200 m2, perimeter 185.400 m, volume 6940.080 m3
 stair - x61: count 61, length 545.460 m, risers 1245
-lift P21 x4: count 4
+lift P16 x18: count 18
+lift P21 x2: count 2
 $ bimowl cost --prices examples/sample.prices
-Tower 30: cost from sample.prices, 10 items, total TRY 277,211,877.60
-CONC-WALL        2367.654 m3  x     4,000.00 =     9,470,616.00  Reinforced concrete walls
+Tower 30: cost from sample.prices, 10 items, total TRY 296,552,445.80
+CONC-WALL        3706.886 m3  x     4,000.00 =    14,827,544.00  Reinforced concrete walls
 GYP-WALL         2147.040 m2  x       600.00 =     1,288,224.00  Gypsum board partitions
 CURTAIN         19281.600 m2  x     6,000.00 =   115,689,600.00  Curtain wall, glazed
-CONC-SLAB       16251.782 m3  x     3,800.00 =    61,756,771.60  Reinforced concrete slabs
+CONC-SLAB       15971.161 m3  x     3,800.00 =    60,690,411.80  Reinforced concrete slabs
 CONC-COL         4053.600 m3  x     4,200.00 =    17,025,120.00  Reinforced concrete columns
 CONC-BEAM        6596.100 m3  x     4,100.00 =    27,044,010.00  Reinforced concrete beams
-DOOR              277.000 pcs x     5,000.00 =     1,385,000.00  Doors, supply and fit
+DOOR              407.000 pcs x     5,000.00 =     2,035,000.00  Doors, supply and fit
 STAIR              61.000 pcs x    60,000.00 =     3,660,000.00  Stair flight, concrete
-LIFT                4.000 pcs x   900,000.00 =     3,600,000.00  Lift, installed (whatever its stops)
+LIFT               20.000 pcs x   900,000.00 =    18,000,000.00  Lift, installed (whatever its stops)
 SCREED          51846.480 m2  x       700.00 =    36,292,536.00  Floor screed and finish
 examples/sample.prices:24:1 warning W0202 map MAS-WALL wall matches no element
 examples/sample.prices:31:1 warning W0202 map WINDOW window matches no element

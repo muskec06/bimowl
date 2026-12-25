@@ -1,0 +1,19 @@
+building "Lift stop faults"
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use typ
+levels L01..L03 from 3000 step 3000 use typ
+level RF at 12000 use top
+type wall W20 thickness 200 material concrete
+type slab S20 thickness 200 material concrete
+type door L90 size 1000x2150 opens slide
+type lift P8 size 1200x1500 door L90 persons 8 speed 1.0
+region strip within A/1 .. B/2 west 4000
+region well of strip south 2200
+region pipes within B/1 .. C/2 east 1000 inset 200x2000
+shaft lift within well levels L00..L03 cars 2 P8 doors north stops L00, RF walls W20
+shaft pipes within pipes levels L00..RF for water walls W9
+template typ
+  slab S20 within A/1 .. C/2
+template top
+  slab S20 within A/1 .. C/2

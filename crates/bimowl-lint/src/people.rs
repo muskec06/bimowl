@@ -34,8 +34,8 @@ pub struct Group {
     pub lift_type: String,
     pub stops: usize,
     pub rise: Mm,
-    /// Stops over the ground floor that have people.
-    pub up: usize,
+    /// Levels over the ground floor with people where it stops.
+    pub up: Vec<String>,
     /// Seconds from one start at the ground floor to the next of the same car.
     pub trip: f64,
 }
@@ -49,7 +49,11 @@ impl Group {
     /// Persons the group takes up in five minutes.
     pub fn carries(&self, p: &Project) -> f64 {
         let t = p.types.lift.get(&self.lift_type);
-        300.0 * FULL * t.map_or(0.0, |t| f64::from(t.persons)) / self.interval()
+        let load = FULL * t.map_or(0.0, |t| f64::from(t.persons));
+        match self.trip > 0.0 {
+            true => 300.0 * load / self.interval(),
+            false => 0.0,
+        }
     }
 }
 
@@ -77,10 +81,39 @@ impl Traffic {
         up.skip(1).map(|c| c.persons).sum()
     }
 
-    /// The share of them all lifts together take up in five minutes, in percent.
+    /// The share of the people over the ground floor the lifts take up in five minutes, in percent, when the
+    /// shafts that stop at a floor share its people as well as they can: the least there is for any
+    /// floors, over the shafts that stop at one of them. Floors without a lift do not count.
     pub fn peak(&self, p: &Project) -> Option<f64> {
-        let all: f64 = self.groups.iter().map(|g| g.carries(p)).sum();
-        (self.above() > 0.0 && !self.groups.is_empty()).then(|| 100.0 * all / self.above())
+        let served = |k: u32| {
+            // the people of the floors only the shafts of `k` stop at
+            let mut n = 0.0;
+            for c in &self.crowds {
+                let stop = |(_, g): &(usize, &Group)| g.up.contains(&c.level);
+                let mut who = self.groups.iter().enumerate().filter(stop).peekable();
+                if who.peek().is_some() && who.all(|(i, _)| k & (1 << i) != 0) {
+                    n += c.persons;
+                }
+            }
+            n
+        };
+        let n = self.groups.len();
+        let whole = (1u64 << n.min(32)) as u32;
+        let some: Vec<u32> = match n {
+            0 => return None,
+            1..=12 => (1..whole).collect(),
+            // too many ways to share: all of them together
+            13..=31 => vec![whole - 1],
+            _ => return None,
+        };
+        let share = some.into_iter().filter_map(|k| {
+            let groups = self.groups.iter().enumerate();
+            let up = groups.filter(|(i, _)| k & (1 << i) != 0);
+            let up: f64 = up.map(|(_, g)| g.carries(p)).sum();
+            let people = served(k);
+            (people > 0.0).then(|| 100.0 * up / people)
+        });
+        share.reduce(f64::min)
     }
 }
 
@@ -192,10 +225,10 @@ fn group(p: &Project, crowds: &[Crowd], of: (usize, &Lift), name: &str, ground: 
         let here = crowds.iter().find(|c| c.level == l);
         !counted || here.is_some_and(|c| c.persons > 0.0)
     };
-    let up: Vec<Mm> = (stops.iter())
+    let floors: Vec<&str> = (stops.iter().copied())
         .filter(|l| at(l) > ground && lives(l))
-        .map(|l| at(l) - ground)
         .collect();
+    let up: Vec<Mm> = floors.iter().map(|l| at(l) - ground).collect();
     let t = p.types.lift.get(&x.lift_type);
     let (speed, load) = t.map_or((1.0, 0.0), |t| (t.speed, FULL * f64::from(t.persons)));
     let n = up.len() as f64;
@@ -223,7 +256,7 @@ fn group(p: &Project, crowds: &[Crowd], of: (usize, &Lift), name: &str, ground: 
         lift_type: x.lift_type.clone(),
         stops: stops.len(),
         rise,
-        up: up.len(),
+        up: floors.into_iter().map(String::from).collect(),
         trip,
     }
 }

@@ -787,12 +787,17 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 true => c.names("what it is for, such as air")?,
                 false => Vec::new(),
             };
+            let walls = match c.eat_word("walls") {
+                true => Some(c.name("a wall type")?),
+                false => None,
+            };
             StmtKind::Shaft {
                 name,
                 within,
                 levels,
                 media,
                 cars,
+                walls,
             }
         }
         "people" => {
@@ -1107,7 +1112,16 @@ fn cars(c: &mut Cursor) -> R<Cars> {
     let lift = c.name("a lift type").map_err(|e| e.hint(form))?;
     c.word("doors").map_err(|e| e.hint(form))?;
     let doors = side(c)?;
-    Ok(Cars { count, lift, doors })
+    let stops = match c.eat_word("stops") {
+        true => c.name_items("a level or level range")?,
+        false => Vec::new(),
+    };
+    Ok(Cars {
+        count,
+        lift,
+        doors,
+        stops,
+    })
 }
 
 fn side(c: &mut Cursor) -> R<Look> {

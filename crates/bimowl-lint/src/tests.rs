@@ -1150,3 +1150,24 @@ fn a_morning_in_the_lifts() {
     let w = &t.walks[0];
     assert_eq!((w.storeys, w.steps), (6, 108));
 }
+
+/// Two shafts for different floors: the share is that of the floors with the least, not of all together.
+#[test]
+fn floors_with_few_lifts_count() {
+    let src = block(
+        6,
+        "cars P10 doors west stops L00..L02",
+        "people 10 m2 for office\nregion other of strip north 2200\n\
+         shaft far within other levels L00..L05 cars P10 doors west stops L00, L03..L05 walls W20",
+    );
+    let l = MemLoader([("m.bimowl".to_string(), src.clone())].into());
+    let p = load_sources("m.bimowl", &l).project.expect("resolves");
+    let t = crate::people::traffic(&p, &bimowl_geom::build(&p));
+    let far = t.groups.iter().find(|g| g.name == "far").unwrap();
+    assert_eq!(far.up, ["L03", "L04", "L05"]);
+    // three floors of 3.6 persons have only this one
+    let want = 100.0 * far.carries(&p) / 10.8;
+    assert!((t.peak(&p).unwrap() - want).abs() < 1e-6);
+    let quiet = run(&src).into_iter().filter(|d| d.code == "W0549");
+    assert_eq!(quiet.count(), 0, "a level it passes on purpose is no fault");
+}

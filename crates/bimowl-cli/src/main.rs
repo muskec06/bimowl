@@ -2381,7 +2381,7 @@ fn people(path: &str, json: bool) -> ExitCode {
     }
     if let Some(v) = peak {
         println!(
-            "all lifts: {v:.1} % of the people over {} in 5 minutes",
+            "all lifts: {v:.1} % of the people over {} in 5 minutes, shared as well as the stops allow",
             t.ground
         );
     }

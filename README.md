@@ -81,10 +81,10 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | [office](examples/office) | 3 | 136 | 100 (1) | 51 beams, 24 columns, 19 walls |
 | [residential-6](examples/residential-6) | 7 | 781 | 180 (4) | 163 walls, 127 beams, 95 doors |
 | [courtyard](examples/courtyard) | 6 | 1,704 | 279 (1) | 570 beams, 340 columns, 266 windows |
-| [podium-tower](examples/podium-tower) | 16 | 1,300 | 185 (1) | 560 beams, 357 columns, 164 walls |
-| [round-tower](examples/round-tower) | 21 | 793 | 120 (1) | 280 columns, 200 walls, 122 doors |
+| [podium-tower](examples/podium-tower) | 16 | 1,499 | 195 (1) | 560 beams, 357 columns, 254 walls |
+| [round-tower](examples/round-tower) | 21 | 894 | 125 (1) | 280 columns, 220 walls, 162 doors |
 | [school](examples/school) | 4 | 653 | 181 (1) | 174 beams, 118 windows, 105 columns |
-| [tower-30](examples/tower-30) | 32 | 5,218 | 142 (1) | 2,460 beams, 1,488 columns, 584 walls |
+| [tower-30](examples/tower-30) | 32 | 5,947 | 149 (1) | 2,460 beams, 1,488 columns, 1,073 walls |
 <!-- numbers:end -->
 
 ## How well agents do

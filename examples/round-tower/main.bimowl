@@ -29,20 +29,22 @@ type column C60 diameter 600 material concrete
 type beam   B50 section 500x650 material concrete
 type door   D90 size 900x2100
 type door   D180 size 1800x2400 infill glass panes 2x1 material steel
-type door   L90 size 1000x2150 opens slide material steel   # to the lifts: 900 clear
-type lift   P13 size 1600x1400 door L90 persons 13 speed 2.5
+type door   L110 size 1200x2150 opens slide material steel  # to the lifts: 1100 clear, for a stretcher
+type lift   P21 size 1400x2400 door L110 persons 21 speed 2.5
 type railing R11 height 1100 infill glass material steel
 rule column stress max 16           # C40 concrete: 0.4 x 40, a rule of thumb
 load * live 3.0 dead 1.5            # kN/m2, example values
 load parking live 2.5 dead 0.5
 
-region core within D/4+(-5000,-5000) .. D/4+(5000,5000)
+region core within D/4+(-5000,-7000) .. D/4+(5000,7000)
 region lift of core west 3000
 region stair-well of core east 3200
-region flight of stair-well north 5650 inset 300x200    # the rest is floor, with the door
+region flight-n of stair-well north 5650 inset 300x200  # floor between the two stairs, and a wall across it
+region flight-s of stair-well south 5650 inset 300x200
 people 10 m2 for office                 # an assumption of this project
-shaft lift within lift levels B2..L17 cars 3 P13 doors east
-shaft stair-well within flight levels B2..RF
+shaft lift within lift levels B2..L17 cars 4 P21 doors east
+shaft stair-n within flight-n levels B2..RF
+shaft stair-s within flight-s levels B2..RF
 
 let f = 14300                       # the edge of the floors: the glass runs in front of the columns
 
@@ -103,8 +105,11 @@ override B2..L17
   wall W30 loop core
   wall W20 from lift.se to lift.ne as lifts
   wall W20 from stair-well.sw to stair-well.nw as well
-  stair within flight from south turn left tread 270 as st
-  door D90 in well at 300 as st
+  wall W20 from stair-well.w to stair-well.e as well-mid
+  stair within flight-n from south turn left tread 270 as st-n
+  stair within flight-s from north turn right tread 270 as st-s
+  door D90 in well at 7300 as st-n
+  door D90 in well at 5800 as st-s
   door D180 in core.1 at 4100 as south
   door D180 in core.3 at 4100 as north
   space service within core

@@ -41,6 +41,19 @@ impl B<'_, '_> {
             self.cx.error(at(cars.lift.span), "E0104", msg, Some(hint));
             return;
         };
+        let mut stops = levels.clone().collect::<Vec<_>>();
+        if !cars.stops.is_empty() {
+            stops = self.level_items(loc.file, &cars.stops);
+            if let Some(li) = stops.iter().find(|li| !levels.contains(li)) {
+                let l = &self.cx.levels[*li].0.name;
+                let msg = format!("shaft {} does not go to {l}", shaft.text);
+                let hint = "`stops` names levels of the shaft";
+                self.cx.error(loc, "E0132", msg, Some(hint.into()));
+                return;
+            }
+        }
+        let passes = levels.clone().filter(|li| !stops.contains(li));
+        let passes: Vec<String> = passes.map(|li| self.cx.levels[li].0.name.clone()).collect();
         let grid = Project {
             grid: self.cx.grid.clone(),
             ..Project::default()
@@ -89,6 +102,7 @@ impl B<'_, '_> {
                 lift_type: String::new(),
                 shaft: shaft.text.clone(),
                 car,
+                passes: passes.clone(),
             });
             self.push(
                 *levels.start(),
@@ -99,7 +113,7 @@ impl B<'_, '_> {
                 Vec::new(),
                 Body::Ready(data),
             );
-            for li in levels.clone() {
+            for li in stops.iter().copied() {
                 let Some((wall, mid)) = self.before(&grid, li, middle, way) else {
                     continue;
                 };

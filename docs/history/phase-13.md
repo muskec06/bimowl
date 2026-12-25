@@ -53,3 +53,12 @@
 - Run: `bimowl draw tests/fixtures/wing --section s -o section.svg`
 - Decision: none
 - Open: facade chains (openings) only on the straight sides; elevations look along the plan, not square to the wing
+
+### phase-13/04c-wing-example — done (b4da252)
+- What exists: examples/school (3 storeys, wing `turned 30 at E/4`, triangular entrance hall with a round hole, `rules tr`, `rule room way max 45000`), in every list of checks, tests, README, gallery (shots over, entrance, hall)
+- Found by it and fixed: `Project::plot` reaches round turned grids; W0528/W0529 take a shaft along its own sides (`shafts` in crates/bimowl-lint/src/lib.rs); names of turned shafts beside them in plans
+- The IFC reader takes thin strips along an arc (a round rail came back a third as long; `uneven` in recover.rs)
+- E0133 for runs from a shaft at an angle (`route_shaft` in resolve/routes.rs); `needs` works
+- Next step will use: `level`, `slab … within`, stairs with a landing; nothing of this step
+- Run: `bimowl ways examples/school`
+- Decision: none; open: the name of shaft stair-e lies on a dimension line of the wing; ducts at an angle

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/04f-towers-with-enough-lifts
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-13/05-split-levels
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-13-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
@@ -40,12 +40,22 @@ Rules: CLAUDE.md → "Session routine".
 | [04c-wing-example](steps/phase-13/04c-wing-example.md) | done | b4da252 |
 | [04d-lifts](steps/phase-13/04d-lifts.md) | done | 20669c3 |
 | [04e-people-and-stairs](steps/phase-13/04e-people-and-stairs.md) | done | 05587a9 |
-| [04f-towers-with-enough-lifts](steps/phase-13/04f-towers-with-enough-lifts.md) | pending | |
+| [04f-towers-with-enough-lifts](steps/phase-13/04f-towers-with-enough-lifts.md) | done | QQT |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/04f-towers-with-enough-lifts — done (QQT)
+- What exists: `shaft … cars 3 P16 doors east stops L00, L21..L29 walls W20` (`Lift.passes`, walls in `shafts` of resolve/elements.rs); `Traffic::peak` takes the worst served floors
+- tower-30: 20 lifts in three groups between the cores, 11.7 % in five minutes (was 2 %), 149 source lines; podium-tower: a second core, 17.9 %; round-tower: a longer core with two stairs and four lifts, 13.6 %
+- Briefs: podium-tower asks for 6,900 m2 office, 95 places and 87 M (its second core takes room); both towers for two stairs on each storey
+- Plans say the type of the first landing door of a shaft only
+- Next step will use: `level`, `slab … within`, stairs with a landing; nothing of this step
+- Run: `bimowl people examples/tower-30`
+- Decision: D-143
+- Open: a lobby at the ground floor for each group; the emergency lift; headroom under stairs
 
 ### phase-13/04e-people-and-stairs — done (05587a9)
 - What exists: `people 10 m2 for office` / `people 30 for classroom` (`Project.people`), `bimowl people` (crates/bimowl-lint/src/people.rs `traffic`), `Project::{ground, storeys}`, `Climb::flight`
@@ -66,15 +76,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/tower-30 --level L05 -o plan.svg`
 - Decision: D-141
 - Open: number of lifts, free space before the doors, stair risers by storeys: 04e; the school's risers are 173, fine with a lift
-
-### phase-13/04c-wing-example — done (b4da252)
-- What exists: examples/school (3 storeys, wing `turned 30 at E/4`, triangular entrance hall with a round hole, `rules tr`, `rule room way max 45000`), in every list of checks, tests, README, gallery (shots over, entrance, hall)
-- Found by it and fixed: `Project::plot` reaches round turned grids; W0528/W0529 take a shaft along its own sides (`shafts` in crates/bimowl-lint/src/lib.rs); names of turned shafts beside them in plans
-- The IFC reader takes thin strips along an arc (a round rail came back a third as long; `uneven` in recover.rs)
-- E0133 for runs from a shaft at an angle (`route_shaft` in resolve/routes.rs); `needs` works
-- Next step will use: `level`, `slab … within`, stairs with a landing; nothing of this step
-- Run: `bimowl ways examples/school`
-- Decision: none; open: the name of shaft stair-e lies on a dimension line of the wing; ducts at an angle
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

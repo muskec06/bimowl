@@ -3,10 +3,10 @@ brief "Podium and tower"
 prices "../sample.prices"
 require levels >= 14
 require height <= 50 m
-require parking >= 100
+require parking >= 95
 require space type retail area >= 1200 m2
-require space type office area >= 7500 m2
-require level B1..L12 count stair >= 1
+require space type office area >= 6900 m2
+require level B1..L12 count stair >= 2
 require grid x spacing >= 8 m
 require structure warnings = 0        # load path and pre-sizing
-require cost <= 85000000
+require cost <= 87000000

@@ -26,8 +26,8 @@ type beam   B50 section 500x650 material concrete
 type beam   B60 section 500x800 material concrete
 type beam   T70 section 700x1000 material concrete      # carries the columns of the top floors
 type door   D90 size 900x2100
-type door   L90 size 1000x2150 opens slide material steel   # to the lifts: 900 clear
-type lift   P13 size 1600x1400 door L90 persons 13 speed 2.5
+type door   L110 size 1200x2150 opens slide material steel  # to the lifts: 1100 clear, for a stretcher
+type lift   P21 size 1400x2400 door L110 persons 21 speed 2.5
 type railing R11 height 1100 infill glass material steel
 rule column stress max 16           # C40 concrete: 0.4 x 40, a rule of thumb
 load * live 3.0 dead 1.5            # kN/m2, example values
@@ -37,11 +37,17 @@ region core within D/3 .. E/4 inset 600
 region stair-well of core north 2700
 region flight of stair-well west 5550 inset 150           # the rest is floor, with the door
 region lift of core without stair-well west 3400
+region core-e within E/3 .. F/4 inset 600                 # a second one like it beside it
+region stair-well-e of core-e north 2700
+region flight-e of stair-well-e west 5550 inset 150
+region lift-e of core-e without stair-well-e west 3400
 region drive within A/1 .. H/2 south 4100
 region service within A/1 .. H/2 north 4100
 people 10 m2 for office                 # an assumption of this project
-shaft lift within lift levels B2..L12 cars 2 P13 doors east
+shaft lift within lift levels B2..L12 cars 2 P21 doors east
+shaft lift-e within lift-e levels B2..L12 cars 2 P21 doors east
 shaft stair-well within flight levels B2..RF
+shaft stair-well-e within flight-e levels B2..RF
 
 # A ramp along the south wall goes up from B to E on both levels; cars go round in between.
 template parking
@@ -80,7 +86,6 @@ template tower
   wall CW along C from 2 to 5
   space office within C/2 .. F/3
   space office within C/3 .. D/4
-  space office within E/3 .. F/4
   space office outline C/4 F/4 E/5 C/5 as north
 
 # The top two floors stand half a bay back from the south.
@@ -101,7 +106,6 @@ template top
   wall CW from C/5 to C/2+(0,4100) as west
   space office within C/2+(0,4100) .. F/3 as south
   space office within C/3 .. D/4
-  space office within E/3 .. F/4
   space office outline C/4 F/4 E/5 C/5 as north
 
 template roof
@@ -120,6 +124,13 @@ override B2..L12                    # the core goes all the way up
   door D90 in core.1 at 5000 as hall
   door D90 in well at 6000 as st
   space service within D/3 .. E/4
+  wall W30 loop core-e
+  wall W20 from lift-e.se to lift-e.ne as core-e-mid
+  wall W20 from stair-well-e.sw to stair-well-e.se as well-e
+  stair within flight-e from east turn right as st-e
+  door D90 in core-e.1 at 5000 as hall-e
+  door D90 in well-e at 6000 as st-e
+  space service within E/3 .. F/4 as service-e
 
 override B2..B1                     # thicker columns where the tower stands
   replace column at C..F/2..5 with C90
@@ -143,12 +154,11 @@ override L00
   space lobby within C/4 .. F/6
   space retail within C/2 .. F/3 as south
   space lobby within C/3 .. D/4 as passage-w
-  space lobby within E/3 .. F/4 as passage-e
 override L01
   replace column at C..F/2..5 with C90
   space office within A/1 .. H/3 as south
   space office within A/3 .. D/4 as west
-  space office within E/3 .. H/4 as east
+  space office within F/3 .. H/4 as east
   space office within A/4 .. H/6 as north
 
 override L02                        # the podium roof is a terrace around the tower

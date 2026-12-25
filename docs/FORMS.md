@@ -208,4 +208,6 @@ template top
 ```
 `check` tells what misses a limit (W0547, with the article). What a storey of 3 m needs by `rules tr`: a stair region 2400 x 3810 with
 1200 of floor before it, homes 5.8 m wide between walls for a living room beside a bedroom, doors of 1000. From 4 storeys on it asks for a lift, from 10 on for two.
-`people 10 m2 for office` or `people 3 for flat`, then `bimowl people` shows how many wait for the lifts and how far others walk. It proves no compliance.
+`people 10 m2 for office` or `people 3 for flat`, then `bimowl people` shows how many wait for the lifts and how far others walk.
+A tower needs groups: `shaft low within low levels B1..L10 cars 3 P16 doors east stops L00..L10 walls W20`, `shaft high within high levels
+B1..L20 cars 3 P16 doors east stops L00, L11..L20 walls W20` (walls and doors are made, a lobby 2500 wide before them is yours). It proves no compliance.

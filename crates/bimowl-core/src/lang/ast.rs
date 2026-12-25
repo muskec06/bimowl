@@ -317,6 +317,8 @@ pub enum StmtKind {
         levels: Vec<NameItem>,
         media: Vec<Name>,
         cars: Option<Cars>,
+        /// `walls W20`: a wall along each side, on every level of it.
+        walls: Option<Name>,
     },
     /// `region lift of core [without hall, ...] [west 3400] [inset 200 | 200x0]`
     Region {
@@ -355,6 +357,8 @@ pub struct Cars {
     pub count: u32,
     pub lift: Name,
     pub doors: Look,
+    /// `stops L00, L15..L29`: levels with a door; empty: all.
+    pub stops: Vec<NameItem>,
 }
 
 /// A statement inside a `template` or `override` block.
@@ -1225,6 +1229,7 @@ impl Display for StmtKind {
                 levels,
                 media,
                 cars,
+                walls,
             } => {
                 write!(f, "shaft {name} within {} .. {} levels ", r.0, r.1)?;
                 list(f, levels, ", ")?;
@@ -1234,10 +1239,17 @@ impl Display for StmtKind {
                         write!(f, "{} ", c.count)?;
                     }
                     write!(f, "{} doors {}", c.lift, c.doors.name())?;
+                    if !c.stops.is_empty() {
+                        f.write_str(" stops ")?;
+                        list(f, &c.stops, ", ")?;
+                    }
                 }
                 if !media.is_empty() {
                     f.write_str(" for ")?;
                     list(f, media, ", ")?;
+                }
+                if let Some(w) = walls {
+                    write!(f, " walls {w}")?;
                 }
                 Ok(())
             }

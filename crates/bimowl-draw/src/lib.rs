@@ -1408,8 +1408,19 @@ fn annotate(
             v.iter().map(|q| q.y).sum::<f64>() / n,
         )
     };
+    // cars side by side have the same doors: the first one says it
+    let first = |name: &str| {
+        let shaft = name.rsplit_once('.').filter(|n| n.1 != "1");
+        shaft.is_none_or(|n| {
+            let mut lifts = p.elements.iter();
+            !lifts.any(
+                |e| matches!(&e.data, ElementData::Lift(x) if x.shaft == n.0 && e.name == name),
+            )
+        })
+    };
     for (i, it) in on {
         let ty = match &p.elements[*i].data {
+            ElementData::Door(_) if !first(&p.elements[*i].name) => continue,
             ElementData::Door(x) => &x.door_type,
             ElementData::Window(x) => &x.window_type,
             _ => continue,

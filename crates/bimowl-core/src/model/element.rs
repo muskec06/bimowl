@@ -375,6 +375,8 @@ pub struct Lift {
     pub shaft: String,
     /// The car in plan from inside; the edge from the first point to the second is its door side.
     pub car: Vec<Anchor>,
+    /// Levels of the shaft it passes without a door, as the model says.
+    pub passes: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

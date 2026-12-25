@@ -124,14 +124,17 @@ type into the wall before each car on every level of the shaft: write the walls,
 (`lift`, its doors `L03/door/lift`), several `lift.1`, `lift.2`. Without `cars` the shaft is only a hole. The pit and the head
 room are not modelled. W0549: the shaft is too small for its cars (each needs 400 more than its width and 350 more than its
 depth, bimowl's own values, take the maker's; D-141), or a level with rooms has no door to one. Plans show the car crossed on
-`A-LIFT`, IFC gets an IfcTransportElement, `qto` counts them. Limits are yours or a pack's:
+`A-LIFT`, IFC gets an IfcTransportElement, `qto` counts them. `stops L00, L15..L29` after the side of the doors gives a door on those
+levels only; the shaft passes the others. That makes groups for the lower and the upper floors of a tower. At the end of any
+shaft line `walls W20` puts a wall along each side on every level of it (`lift.1` south, `.2` east, `.3` north, `.4` west), so nothing is left to write.
+Limits are yours or a pack's:
 ```
 rule lift width min 1200 [for P13]        # the narrow side of the car, mm; also door (clear), area in m2
 rule lift area min 1.8 for half by "…"    # half of the building's lifts, one at least, must keep it; `for one`: one of them
 rule lift landing min 1200                # free floor before its doors, to the next wall or column, where it is least
 rule lift count min 2 from 10 storeys     # `from`: storeys with rooms, from the ground floor up; the line with most wins
 rule lift interval max 40                 # seconds between two cars of a shaft on a busy morning, see People
-rule lift peak min 12                     # % of the people over the ground floor all lifts take up in 5 minutes
+rule lift peak min 12                     # % of the people over the ground floor the lifts take up in 5 minutes
 ```
 
 ## People
@@ -140,8 +143,8 @@ people 10 m2 for office, meeting      # floor for each person; none is bimowl's 
 people 30 for classroom               # or so many in each room
 ```
 `bimowl people <model> [--json]` counts them by level and says who rides and who walks: for each shaft its cars, stops, one round on
-a morning when all start on the ground floor, the time between two cars and the persons up in five minutes; the share of all
-lifts together; for each stair its storeys, height and steps. The ground floor is the lowest level from 0 up, or up to 1200 under it.
+a morning when all start on the ground floor, the time between two cars and the persons up in five minutes; the share of the
+people all lifts take up when the shafts that stop at a floor share its people as well as they can (so the worst served floors count); for each stair its storeys, height and steps. The ground floor is the lowest level from 0 up, or up to 1200 under it.
 The round is the usual early estimate: `2 H / v + (S + 1) (doors + v / a) + 2 P t`, with P = 80 % of the persons of the car, S the stops
 likely for P passengers who go to any floor alike, H the mean of the highest floor called, doors 6 s, a = 1 m/s2, t = 1.2 s a person.
 These four values are bimowl's assumptions and printed with the answer. No verdict, no simulation: a designer of lifts has the last word.
