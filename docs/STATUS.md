@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 | [03-sales-plan](steps/phase-15/03-sales-plan.md) | done | 1c414a7 |
 | [04-pdf](steps/phase-15/04-pdf.md) | done | 783b0d7 |
 | [05-catalogue](steps/phase-15/05-catalogue.md) | done | 66d893b |
-| [06-boards](steps/phase-15/06-boards.md) | done | P1506 |
+| [06-boards](steps/phase-15/06-boards.md) | done | 2787b87 |
 | [07-villa](steps/phase-15/07-villa.md) | pending | |
 | [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | pending | |
 | [09-choose-a-home](steps/phase-15/09-choose-a-home.md) | pending | |
@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-15/06-boards — done (P1506)
+### phase-15/06-boards — done (2787b87)
 - What exists: `board <name> [calm|modern] [A3|A1] [title "…"]: shot …, plan …, home …, section …, view south, figures` (core `Project.boards`, E0148); bimowl-draw `board.rs` (`Shown`, `rows`, `board`); bimowl-glb `svg::write_side` on `shots::straight`; CLI `board <model> [name] [--pictures folder] [-o x.pdf|x.svg|folder]`.
 - Boards stand in examples/bend (sales, drawings), examples/office, tests/fixtures/flat and hall; `gallery.json` key `board`.
 - Next step will use: a `board` line in the villa, `board` in its gallery entry.
