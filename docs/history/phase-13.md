@@ -119,4 +119,4 @@
 | [05a-split-levels](../steps/phase-13/05a-split-levels.md) | done | 73af298 |
 | [05b-leaning-walls](../steps/phase-13/05b-leaning-walls.md) | done | 2b4358a |
 | [06-foundations](../steps/phase-13/06-foundations.md) | done | 8c277ad |
-| [07-phase-end](../steps/phase-13/07-phase-end.md) | done | QQX |
+| [07-phase-end](../steps/phase-13/07-phase-end.md) | done | 4aaba29 |

@@ -10,7 +10,7 @@ tasks too, but needed more calls than allowed. The next phase starts there.
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | 06-foundations | 8c277ad | pads, strips and rafts by what stands on them; pressure on the soil against the rule of the model |
-| 07-phase-end | QQX | two new agent tasks with live runs, this report, the plan of phase 14 |
+| 07-phase-end | 4aaba29 | two new agent tasks with live runs, this report, the plan of phase 14 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-13/07-phase-end — done (QQX)
+### phase-13/07-phase-end — done (4aaba29)
 - What exists: evals/tasks/{core-stair,wing-new} with reference runs and live runs (Sonnet 2 of 2, Haiku 0 of 2: 41 and 31 calls); `bimowl forms wing`; docs/reports/2026-12-25-phase-13-phase-end.md
 - scripts/wasm-check.mjs runs its models side by side (6 min → 2 min)
 - Live runs need `cargo build --release` first: scripts/eval-live.py takes target/release/bimowl
