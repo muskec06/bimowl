@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-homes](steps/phase-15/01-homes.md) | done | HASH1501 |
+| [01-homes](steps/phase-15/01-homes.md) | done | d633d27 |
 | [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | pending | |
 | [03-sales-plan](steps/phase-15/03-sales-plan.md) | pending | |
 | [04-pdf](steps/phase-15/04-pdf.md) | pending | |
@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-15/01-homes — done (HASH1501)
+### phase-15/01-homes — done (d633d27)
 - What exists: crates/bimowl-homes (`homes`, `measure` -> `Size`, `same`, `strays`), `home` lines (`Project.homes`), `room_group`, `poly::without`, CLI homes.rs, `Subject::Home`, W0555/W0556, one IfcZone per home (`zones` in ifc-validate.py)
 - Next step will use: `Home.rooms`/`open` as places in `Project::elements`; assets/rooms.txt groups
 - Run: `cargo run -q -p bimowl-cli -- homes examples/residential-6`
