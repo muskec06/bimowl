@@ -11,7 +11,7 @@ fonts, so a Turkish brochure would have had holes; bimowl puts these letters tog
 | 15/01 | d633d27 | `bimowl homes`: which rooms are one home, net and gross area, sides, mix, equal types that differ |
 | 15/02 | 1e44c28 | Coloured plans with drawn furniture, planks, tiles and stone; seven new shapes |
 | 15/03 | 1c414a7 | `draw --home`: one home cut out of its floor, rooms numbered from the entrance; `office` with its mark |
-| 15/04 | P1504 | `draw … -o x.pdf`: any drawing at true scale, several sheets in one file, read back by pdfium |
+| 15/04 | 783b0d7 | `draw … -o x.pdf`: any drawing at true scale, several sheets in one file, read back by pdfium |
 
 ## Metrics
 | Metric | Value | Previous | Target |

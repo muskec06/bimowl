@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-homes](steps/phase-15/01-homes.md) | done | d633d27 |
 | [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | done | 1e44c28 |
 | [03-sales-plan](steps/phase-15/03-sales-plan.md) | done | 1c414a7 |
-| [04-pdf](steps/phase-15/04-pdf.md) | done | P1504 |
+| [04-pdf](steps/phase-15/04-pdf.md) | done | 783b0d7 |
 | [05-catalogue](steps/phase-15/05-catalogue.md) | pending | |
 | [06-boards](steps/phase-15/06-boards.md) | pending | |
 | [07-villa](steps/phase-15/07-villa.md) | pending | |
@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-15/04-pdf — done (P1504)
+### phase-15/04-pdf — done (783b0d7)
 - What exists: crate bimowl-pdf (`pdf(&[svg], title) -> Pdf{bytes, missing, skipped}`; font.rs, path.rs, style.rs, xml.rs), CLI `Pages` (`draw … --pdf` or `-o x.pdf`, also --colour and --home), scripts/pdf-check.py (pdfium)
 - Next step will use: `Pages`, `bimowl_pdf::pdf` with sheets of `colour::home_svg` and new cover and table sheets
 - Run: `cargo run -q -p bimowl-cli -- draw examples/house --all -o house.pdf`
