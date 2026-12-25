@@ -257,7 +257,7 @@ async function gallery() {
     return all.filter((i) => !i.naturalWidth).map((i) => i.src);
   });
   must(!broken.length, `gallery: no picture at ${broken}`);
-  const links = await page.$$eval(".go a", (all) => all.map((a) => a.hash.slice(1)));
+  const links = await page.$$eval(".go a[href*='#model=']", (all) => all.map((a) => a.hash.slice(1)));
   must(links.length > 5, `gallery: ${links.length} buildings`);
   await page.close();
   for (const l of process.argv.includes("--quick") ? links.slice(1, 2) : links) {

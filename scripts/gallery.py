@@ -260,6 +260,10 @@ def page():
         for f in files[e["name"]]:
             (SITE / at(f)).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(f, SITE / at(f))
+        # the same building, or one that takes it in; not another that hides it in the list of the page
+        twin = Path("examples") / e["name"] / "main.bimowl"
+        if twin.exists() and twin.resolve() not in [f.resolve() for f in files[e["name"]]]:
+            sys.exit(f"gallery: {e['name']} is the name of an example and of another model")
         known[e["name"]] = {"entry": str(at(folder)), "files": [str(at(f)) for f in files[e["name"]]]}
     (SITE / "examples.json").write_text(json.dumps(known))
     with ThreadPoolExecutor(4) as pool:

@@ -48,7 +48,7 @@ Rules: CLAUDE.md → "Session routine".
 ## Handoff notes (last 3)
 
 ### phase-15/07-villa — done (574894a)
-- What exists: `site pool|paving <side> gap … size …x… [at …] [rim …]` (core `Patch`, `Project::patch`; bodies `pool.1`, `pool.1.rim`, `paving.1` in bimowl-geom site.rs; look `pool`; E0031 beyond the plot or across the edge of a paving); examples/villa (two storeys, furnished, brief 9/9, no warnings, no clashes); gallery entry `garden-villa` with its board.
+- What exists: `site pool|paving <side> gap … size …x… [at …] [rim …]` (core `Patch`, `Project::patch`; bodies `pool.1`, `pool.1.rim`, `paving.1` in bimowl-geom site.rs; look `pool`; E0031 beyond the plot or across the edge of a paving); examples/villa (two storeys, furnished, brief 9/9, no warnings, no clashes); gallery entry `villa` with its board (the one after the Villa Savoye is `savoye` now).
 - `home` on a board shows every level of a home, each with its own rooms.
 - Next step will use: `Home`, `Size.sides`, price books for prices of homes; `shots`' sun for hours of sun.
 - Run: `bimowl board examples/villa -o villa.pdf`

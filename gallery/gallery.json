@@ -25,7 +25,7 @@
     "shots": ["fifth", "over"], "plan": "L03"
   },
   {
-    "name": "villa", "title": "After the Villa Savoye, Poissy", "model": "gallery/villa",
+    "name": "savoye", "title": "After the Villa Savoye, Poissy", "model": "gallery/villa",
     "about": "Written by an agent from memory, not from drawings of the real house. The main floor is furnished with bimowl's own pieces, not the ones of the house.",
     "shots": ["approach", "living", "bedroom"], "plan": "L01"
   },
@@ -45,7 +45,7 @@
     "shots": ["street", "balconies"], "plan": "L03"
   },
   {
-    "name": "garden-villa", "title": "A villa with a garden", "model": "examples/villa",
+    "name": "villa", "title": "A villa with a garden", "model": "examples/villa",
     "about": "Two storeys, a long balcony, a terrace and a pool. The house, its furniture, the garden and the board below are one short text.",
     "shots": ["garden", "evening", "living"], "plan": "L00", "board": "sales"
   },
