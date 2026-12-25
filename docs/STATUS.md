@@ -41,13 +41,13 @@ Rules: CLAUDE.md → "Session routine".
 | [05-catalogue](steps/phase-15/05-catalogue.md) | done | 66d893b |
 | [06-boards](steps/phase-15/06-boards.md) | done | 2787b87 |
 | [07-villa](steps/phase-15/07-villa.md) | done | 574894a |
-| [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | done | P1508 |
+| [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | done | 22f6904 |
 | [09-choose-a-home](steps/phase-15/09-choose-a-home.md) | pending | |
 | [10-phase-end](steps/phase-15/10-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-15/08-prices-and-sun — done (P1508)
+### phase-15/08-prices-and-sun — done (22f6904)
 - What exists: `bimowl_homes::sun::hours(p, g, &[(Home, Size)])` (days `DAYS`), `Size.lights`; `bimowl_cost::sale` (`Unit`, `Rule`, `Offer`, `sale`), `Book.sales/round`; CLI `homes --sun --prices <book>`, also in `--csv` and `--json`; sums in `cost`, `schedule`, `compare` (homes.rs `offered`, `beside`); examples/homes.prices.
 - Next step will use: `homes --json --sun --prices` for the data of the page; `homes::sized`, `asked`.
 - Run: `bimowl homes examples/bend --sun --prices examples/homes.prices`

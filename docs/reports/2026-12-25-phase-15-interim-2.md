@@ -12,7 +12,7 @@ reads the zero as a dark room.
 | 15/05 | 66d893b | `bimowl catalogue`: cover, a page for each type of home, a table of all homes, one PDF |
 | 15/06 | 2787b87 | `board` and `bimowl board`: one sheet with pictures, plans, views and figures, placed by the program |
 | 15/07 | 574894a | A furnished villa from a brief, with pool, paving and garden, in the gallery |
-| 15/08 | P1508 | `homes --sun` and `price home`: hours of sun, a price for each home, the sum beside cost, schedule and variants |
+| 15/08 | 22f6904 | `homes --sun` and `price home`: hours of sun, a price for each home, the sum beside cost, schedule and variants |
 
 ## Metrics
 | Metric | Value | Previous | Target |
