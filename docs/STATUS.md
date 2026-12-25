@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-fewer-round-trips](steps/phase-14/01-fewer-round-trips.md) | done | c529cc8 |
 | [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | done | d8d0968 |
-| [03-loads-of-services](steps/phase-14/03-loads-of-services.md) | done | RRZ |
+| [03-loads-of-services](steps/phase-14/03-loads-of-services.md) | done | e3e3dbb |
 | [04-schedule](steps/phase-14/04-schedule.md) | pending | |
 | [05-cladding-and-domes](steps/phase-14/05-cladding-and-domes.md) | pending | |
 | [06-loose-ends](steps/phase-14/06-loose-ends.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-14/03-loads-of-services — done (RRZ)
+### phase-14/03-loads-of-services — done (e3e3dbb)
 - What exists: `demand <use> air|water|drain|power N per person|m2|room|<furniture>` (model `Demand`, `Project::persons`), `rule duct|pipe speed max N [for T]`, crates/bimowl-services/src/loads.rs (`takes`, `carried`, `flows`, W0552)
 - Next step will use: price book lines and `qto` rows per level (bimowl-cost `amount`)
 - Run: `cargo run -q -p bimowl-cli -- services examples/office`
