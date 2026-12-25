@@ -9,7 +9,7 @@ use bimowl_geom::poly::{inside, shared};
 use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::BTreeMap;
 
-type Warn<'a> = dyn FnMut(usize, &'static str, String, &str) + 'a;
+pub(crate) type Warn<'a> = dyn FnMut(usize, &'static str, String, &str) + 'a;
 
 /// Rounding is no fault: mm, and m² of a room.
 const TOL: Mm = 1.0;
@@ -127,7 +127,7 @@ fn rule<'a>(p: &'a Project, kind: Kind, measure: &str, word: &str) -> Option<&'a
 
 /// What an element has against its rules: one message for each.
 #[derive(Default)]
-struct Found(BTreeMap<usize, Miss>);
+pub(crate) struct Found(BTreeMap<usize, Miss>);
 
 #[derive(Default)]
 struct Miss {
@@ -139,7 +139,14 @@ struct Miss {
 
 impl Found {
     /// Compares a value of element `i` with the rule for `word`; `who` says it in words.
-    fn look(&mut self, p: &Project, i: usize, of: (Kind, &str, &str), v: (&str, f64), who: &str) {
+    pub(crate) fn look(
+        &mut self,
+        p: &Project,
+        i: usize,
+        of: (Kind, &str, &str),
+        v: (&str, f64),
+        who: &str,
+    ) {
         let (kind, measure, word) = of;
         let Some(r) = rule(p, kind, measure, word) else {
             return;
@@ -288,7 +295,10 @@ fn members(p: &Project, g: &Geometry, warn: &mut Warn) {
         Kind::Ramp,
         Kind::Parking,
     ];
+    let mut found = Found::default();
+    crate::lifts::cars(p, &mut found);
     if !p.rules.iter().any(|r| kinds.contains(&r.kind)) {
+        found.tell(warn);
         return;
     }
     // a door to get at the pipes is not one for people
@@ -303,7 +313,6 @@ fn members(p: &Project, g: &Geometry, warn: &mut Warn) {
             r.len() > 2 && (inside(q, &r) || to_edges(q, &r) < 300.0)
         })
     };
-    let mut found = Found::default();
     let mut types: BTreeMap<(Kind, &str), (usize, usize)> = BTreeMap::new();
     for (i, e) in p.elements.iter().enumerate() {
         let mut look = |measure: &str, v: f64, what: &str| {

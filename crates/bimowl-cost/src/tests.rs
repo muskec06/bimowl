@@ -77,8 +77,8 @@ fn house_cost_by_hand() {
     assert_eq!(line("CONC-SLAB").amount, 15_923_520);
     assert_eq!(c.total, c.lines.iter().map(|l| l.amount).sum::<i64>());
     assert!(c.unpriced.is_empty());
-    // the house has no concrete walls, curtain walls, columns, beams, railings, ramps, ducts, pipes or trays
-    assert_eq!(d.iter().filter(|d| d.code == "W0202").count(), 9);
+    // the house has no concrete walls, curtain walls, columns, beams, railings, ramps, lifts, ducts, pipes or trays
+    assert_eq!(d.iter().filter(|d| d.code == "W0202").count(), 10);
 }
 
 #[test]

@@ -4,7 +4,7 @@
 
 use super::Anchor;
 use super::{
-    AxisDir, Beam, Element, ElementData, ElementId, Grid, Kind, Mm, Point2, Shot, Site, Tour,
+    AxisDir, Beam, Element, ElementData, ElementId, Grid, Kind, Lift, Mm, Point2, Shot, Site, Tour,
     Track, Types, WallPath,
 };
 use crate::math::Exact;
@@ -167,6 +167,27 @@ impl Shaft {
     }
 }
 
+impl Project {
+    /// The shaft of a lift.
+    pub fn shaft(&self, x: &Lift) -> Option<&Shaft> {
+        self.shafts.iter().find(|s| s.name == x.shaft)
+    }
+
+    /// The levels a lift stops at: those of its shaft with a door to it, lowest first.
+    pub fn stops(&self, name: &str, x: &Lift) -> Vec<&str> {
+        let levels = self.shaft(x).map_or(&[][..], |s| &s.levels);
+        let door = |l: &str| {
+            let mut on = self.elements_on(l);
+            on.any(|e| e.name == name && matches!(e.data, ElementData::Door(_)))
+        };
+        levels
+            .iter()
+            .filter(|l| door(l))
+            .map(String::as_str)
+            .collect()
+    }
+}
+
 /// What a `rule` can limit, by the kind of member.
 pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
     match kind {
@@ -179,6 +200,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         Kind::Railing => &["height"],
         Kind::Space => &["area", "width", "way"],
         Kind::Piece => &["front"],
+        Kind::Lift => &["width", "area", "door"],
         _ => &["stress", "push"],
     }
 }
@@ -217,7 +239,7 @@ pub struct Rule {
     pub min: Option<f64>,
     /// Types it is for; empty: all of the kind.
     pub types: Vec<String>,
-    /// `for one`: a home needs one such room, the others may be smaller.
+    /// `for one`: a home needs one such room, the others may be smaller. Of lifts, `for half`.
     pub one: bool,
 }
 

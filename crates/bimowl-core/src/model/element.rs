@@ -26,10 +26,12 @@ pub enum Kind {
     Tray,
     /// Furniture and sanitary ware.
     Piece,
+    /// The car of a lift, at the foot of its shaft.
+    Lift,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 16] = [
+    pub const ALL: [Kind; 17] = [
         Kind::Wall,
         Kind::Slab,
         Kind::Column,
@@ -46,6 +48,7 @@ impl Kind {
         Kind::Pipe,
         Kind::Tray,
         Kind::Piece,
+        Kind::Lift,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -66,6 +69,7 @@ impl Kind {
             Kind::Pipe => "pipe",
             Kind::Tray => "tray",
             Kind::Piece => "piece",
+            Kind::Lift => "lift",
         }
     }
 
@@ -360,6 +364,16 @@ pub struct Piece {
     pub gap: Option<Mm>,
 }
 
+/// A lift: one car in a shaft. It stands on the lowest level it serves; the doors to it are doors
+/// of their own on every level, with its name.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lift {
+    pub lift_type: String,
+    pub shaft: String,
+    /// The car in plan from inside; the edge from the first point to the second is its door side.
+    pub car: Vec<Anchor>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ElementData {
     Wall(Wall),
@@ -376,6 +390,7 @@ pub enum ElementData {
     Parking(Parking),
     Run(Run),
     Piece(Piece),
+    Lift(Lift),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -405,6 +420,7 @@ impl Element {
             ElementData::Parking(_) => Kind::Parking,
             ElementData::Run(r) => r.kind,
             ElementData::Piece(_) => Kind::Piece,
+            ElementData::Lift(_) => Kind::Lift,
         }
     }
 
@@ -425,6 +441,7 @@ impl Element {
             ElementData::Railing(r) => Some(&r.railing_type),
             ElementData::Run(r) => Some(&r.run_type),
             ElementData::Piece(x) => Some(&x.piece_type),
+            ElementData::Lift(x) => Some(&x.lift_type),
             ElementData::Opening(_)
             | ElementData::Space(_)
             | ElementData::Stair(_)

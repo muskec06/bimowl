@@ -29,3 +29,21 @@ fn house_matches_golden_and_is_deterministic() {
         "BLESS=1 to update"
     );
 }
+
+/// Each car is one transport element of kind elevator, with the persons and the size of its type.
+#[test]
+fn lifts_are_transport_elements() {
+    let main = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/round-tower/main.bimowl"
+    );
+    let (p, _) = load(main, &FsLoader);
+    let text = bimowl_ifc::write(&p.expect("example resolves"), "round-tower.ifc");
+    let count = |what: &str| text.lines().filter(|l| l.contains(what)).count();
+    assert_eq!(count("=IFCTRANSPORTELEMENT("), 3);
+    assert_eq!(count("=IFCTRANSPORTELEMENTTYPE("), 1);
+    assert!(count("'CapacityPeople',$,IFCCOUNTMEASURE(13") >= 1);
+    // a door on each of the twenty levels, for each car
+    let doors = |l: &&str| l.contains("=IFCDOOR(") && l.contains("SLIDING");
+    assert_eq!(text.lines().filter(doors).count(), 60);
+}

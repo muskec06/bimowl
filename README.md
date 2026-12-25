@@ -79,12 +79,12 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 78 (1) | 16 walls, 11 windows, 7 spaces |
 | [office](examples/office) | 3 | 136 | 100 (1) | 51 beams, 24 columns, 19 walls |
-| [residential-6](examples/residential-6) | 7 | 780 | 179 (4) | 163 walls, 127 beams, 95 doors |
-| [courtyard](examples/courtyard) | 6 | 1,684 | 272 (1) | 570 beams, 340 columns, 266 windows |
-| [podium-tower](examples/podium-tower) | 16 | 1,284 | 183 (1) | 560 beams, 357 columns, 164 walls |
-| [round-tower](examples/round-tower) | 21 | 751 | 118 (1) | 280 columns, 200 walls, 82 doors |
-| [school](examples/school) | 4 | 635 | 168 (1) | 174 beams, 118 windows, 105 columns |
-| [tower-30](examples/tower-30) | 32 | 5,136 | 149 (1) | 2,460 beams, 1,488 columns, 576 walls |
+| [residential-6](examples/residential-6) | 7 | 781 | 179 (4) | 163 walls, 127 beams, 95 doors |
+| [courtyard](examples/courtyard) | 6 | 1,704 | 278 (1) | 570 beams, 340 columns, 266 windows |
+| [podium-tower](examples/podium-tower) | 16 | 1,300 | 184 (1) | 560 beams, 357 columns, 164 walls |
+| [round-tower](examples/round-tower) | 21 | 793 | 119 (1) | 280 columns, 200 walls, 122 doors |
+| [school](examples/school) | 4 | 653 | 180 (1) | 174 beams, 118 windows, 105 columns |
+| [tower-30](examples/tower-30) | 32 | 5,218 | 141 (1) | 2,460 beams, 1,488 columns, 584 walls |
 <!-- numbers:end -->
 
 ## How well agents do
@@ -96,7 +96,7 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 <!-- evals:start -->
 - claude haiku (subagent): 13/24 runs pass, median 20 tool calls, median 96,841 tokens per task.
 - claude sonnet (subagent): 16/24 runs pass, median 19 tool calls, median 77,537 tokens per task.
-- reference (hand-written): 14/14 runs pass, median 5.5 tool calls, median 3,786 tokens per task.
+- reference (hand-written): 14/14 runs pass, median 5.5 tool calls, median 3,796 tokens per task.
 <!-- evals:end -->
 
 Small samples, one to three runs of a task: they show where it breaks, not a rate to rely on.

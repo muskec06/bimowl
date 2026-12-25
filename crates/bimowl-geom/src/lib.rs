@@ -705,6 +705,14 @@ pub fn build(p: &Project) -> Geometry {
             // after everything it has to keep clear of
             // their place depends on what is above
             ElementData::Parking(_) => {}
+            ElementData::Lift(x) => {
+                material = "steel".into();
+                solids.push(Prism {
+                    profile: Profile::poly(cx.polygon(&x.car)),
+                    z0: z,
+                    z1: z + t.lift.get(&x.lift_type).map_or(2200.0, |t| t.height),
+                });
+            }
             ElementData::Piece(x) => {
                 material = furniture::material(t, &x.piece_type).to_string();
             }

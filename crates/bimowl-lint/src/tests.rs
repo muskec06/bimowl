@@ -1013,3 +1013,52 @@ fn a_shaft_at_an_angle_is_no_box() {
     let got = of("wall W20 from P/11+(0,3000) to R/11+(0,3000) as low");
     assert_eq!(got, ["W0528 L01/wall/low stands in shaft lift"]);
 }
+
+/// Lifts: room in the shaft, a door on every level with rooms, and rules for half of them (W0549, W0547).
+#[test]
+fn lifts_fit_their_shaft_and_open_on_every_level() {
+    let base = "grid x A B at 0 6000\ngrid y 1 2 at 0 6000\n\
+        level L00 at 0 use typ\nlevel L01 at 3000 use typ\nlevel RF at 6000 use top\n\
+        type wall W20 thickness 200 material concrete\n\
+        type slab S20 thickness 200 material concrete\n\
+        type door L90 size 1000x2150 opens slide\ntype door L70 size 800x2150 opens slide\n\
+        type lift P8 size 1200x1500 door L90 persons 8 speed 1.0\n\
+        type lift P4 size 900x1200 door L70 persons 4 speed 1.0\n\
+        region strip within A/1 .. B/2 west 4000\nregion well of strip south 2200\n\
+        template top\n  slab S20 within A/1 .. B/2\n\
+        template typ\n  slab S20 within A/1 .. B/2\n  wall W20 loop well as core\n\
+        \x20 space hall within strip.sw+(0,2200) .. strip.ne as hall\n";
+    let said = |shaft: &str, more: &str| {
+        let d = run(&format!(
+            "{base}{more}\nshaft lift within well levels {shaft}\n"
+        ));
+        let d = d
+            .into_iter()
+            .filter(|d| matches!(d.code, "W0549" | "W0547"));
+        d.map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(said("L00..L01 cars 2 P8 doors north", ""), [""; 0]);
+    let tight = said("L00..L01 cars 3 P8 doors north", "");
+    assert!(
+        tight.iter().any(|m| m.contains("in the shaft")),
+        "{tight:?}"
+    );
+    // the wall before the car is gone on one level
+    let open = said(
+        "L00..L01 cars P8 doors north",
+        "override L01\n  remove wall core.3",
+    );
+    assert_eq!(open.len(), 1, "{open:?}");
+    assert!(open[0].contains("has no door on L01"), "{open:?}");
+    // a small lift is told, and beside a large one it may be small
+    let half = "rule lift width min 1200 for half\nrule lift door min 900 for half";
+    let small = said("L00..L01 cars P4 doors north", half);
+    assert_eq!(small.len(), 1, "{small:?}");
+    assert!(small[0].contains("900 mm (min 1200)"), "{small:?}");
+    let two = format!(
+        "{half}\nregion east within A/1 .. B/2 east 1900\nregion other of east south 2200\n\
+         shaft small within other levels L00..L01 cars P4 doors north"
+    );
+    let two = said("L00..L01 cars P8 doors north", &two);
+    assert!(two.iter().all(|m| !m.contains("min 1200")), "{two:?}");
+}

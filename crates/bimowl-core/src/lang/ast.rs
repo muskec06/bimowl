@@ -296,12 +296,13 @@ pub enum StmtKind {
         levels: Vec<NameItem>,
         name: Option<Name>,
     },
-    /// `shaft air within A/1 .. B/2 levels L00..RF [for air, water]`
+    /// `shaft air within A/1 .. B/2 levels L00..RF [for air, water]`, `… levels B1..L12 cars 2 P13 doors south`
     Shaft {
         name: Name,
         within: Box<(AnchorPat, AnchorPat)>,
         levels: Vec<NameItem>,
         media: Vec<Name>,
+        cars: Option<Cars>,
     },
     /// `region lift of core [without hall, ...] [west 3400] [inset 200 | 200x0]`
     Region {
@@ -332,6 +333,14 @@ pub enum PropValue {
     Of(f64, String),
     /// Panels of a curtain wall in a row, how many of each, and `shift`.
     Panels(Vec<(String, u32)>, u32),
+}
+
+/// `cars 2 P13 doors south`: the lifts of a shaft, side by side.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cars {
+    pub count: u32,
+    pub lift: Name,
+    pub doors: Look,
 }
 
 /// A statement inside a `template` or `override` block.
@@ -432,6 +441,8 @@ pub enum ElemKind {
     Tray,
     /// Written by `furnish`.
     Piece,
+    /// Made by a `shaft … cars` line, never written in a block.
+    Lift,
     /// A slab and railings outside the facade.
     Balcony,
 }
@@ -477,6 +488,7 @@ impl ElemKind {
             ElemKind::Pipe => "pipe",
             ElemKind::Tray => "tray",
             ElemKind::Piece => "piece",
+            ElemKind::Lift => "lift",
             ElemKind::Balcony => "balcony",
         }
     }
@@ -1023,6 +1035,8 @@ impl Display for StmtKind {
                     let names: Vec<&str> = types.iter().map(|n| n.text.as_str()).collect();
                     let one = if *one { "one " } else { "" };
                     write!(f, " for {one}{}", names.join(", "))?;
+                } else if *one {
+                    f.write_str(" for half")?;
                 }
                 Ok(())
             }
@@ -1178,9 +1192,17 @@ impl Display for StmtKind {
                 within: r,
                 levels,
                 media,
+                cars,
             } => {
                 write!(f, "shaft {name} within {} .. {} levels ", r.0, r.1)?;
                 list(f, levels, ", ")?;
+                if let Some(c) = cars {
+                    f.write_str(" cars ")?;
+                    if c.count > 1 {
+                        write!(f, "{} ", c.count)?;
+                    }
+                    write!(f, "{} doors {}", c.lift, c.doors.name())?;
+                }
                 if !media.is_empty() {
                     f.write_str(" for ")?;
                     list(f, media, ", ")?;

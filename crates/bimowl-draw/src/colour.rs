@@ -757,7 +757,7 @@ fn sheet(
     }
     o.close();
     o.open("thin");
-    o.lines(&d, &["A-STAIR", "A-PRKG", "A-HRAL"]);
+    o.lines(&d, &["A-STAIR", "A-LIFT", "A-PRKG", "A-HRAL"]);
     o.close();
 
     // furniture, from the floor up; rugs lie flat

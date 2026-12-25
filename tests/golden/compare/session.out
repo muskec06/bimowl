@@ -5,8 +5,8 @@ levels                32                    32                    32            
 gross m2          61,779      68,810 (+11.4 %)                61,779       57,092 (-7.6 %)
 net m2            51,846      57,607 (+11.1 %)                51,846       48,006 (-7.4 %)
 facade m2         19,486       20,810 (+6.8 %)       18,410 (-5.5 %)       18,603 (-4.5 %)
-concrete m3       29,273       31,688 (+8.3 %)       28,947 (-1.1 %)       27,663 (-5.5 %)
-cost TRY     273,278,998  294,627,772 (+7.8 %)  265,480,201 (-2.9 %)  259,046,482 (-5.2 %)
+concrete m3       29,269       31,687 (+8.3 %)       28,943 (-1.1 %)       27,656 (-5.5 %)
+cost TRY     277,211,878  298,574,188 (+7.7 %)  269,413,081 (-2.8 %)  262,970,338 (-5.1 %)
 brief              12/12                 10/12                 11/12                 10/12
 clashes                0                     0                    54                     0
 wide-bay fails: require grid x spacing <= 8.1 m (now 9 m)
@@ -17,7 +17,7 @@ slim fails: require wall type CW gross_side_area >= 19000 m2 (now 18,408 m2)
 exit 0
 
 $ check examples/tower-30
-ok: 32 levels, 576 walls, 32 slabs, 1,488 columns, 2,460 beams, 141 openings, 207 doors, 171 spaces, 61 stairs
+ok: 32 levels, 584 walls, 32 slabs, 1,488 columns, 2,460 beams, 141 openings, 277 doors, 171 spaces, 61 stairs, 4 lifts
 options: wide-bay, low-floors, slim
 exit 0
 

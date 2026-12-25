@@ -1,6 +1,6 @@
 --- diagnostics
 err-types.bimowl:1:6 error E0015 unknown type kind "roof"
-  hint: type kinds: wall, slab, column, beam, door, window, railing, duct, pipe, tray, piece
+  hint: type kinds: wall, slab, column, beam, door, window, railing, duct, pipe, tray, piece, lift
 err-types.bimowl:2:15 error E0016 unknown property "thick" for type wall
   hint: wall properties: thickness, layers, material, look, mullion, every, spandrel, panels, density, outside, inside
 err-types.bimowl:3:32 error E0017 type wall W30 needs `thickness` or `layers`

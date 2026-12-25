@@ -210,6 +210,8 @@ pub struct DoorType {
     pub width: Mm,
     pub height: Mm,
     pub frame: Frame,
+    /// Two leaves that slide apart instead of one or two that turn.
+    pub slides: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -249,6 +251,20 @@ pub struct RailingType {
     pub every: Mm,
     pub infill: Infill,
     pub material: String,
+}
+
+/// A lift: what its maker's sheet says.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LiftType {
+    /// The car from inside: along its door, and into it.
+    pub width: Mm,
+    pub depth: Mm,
+    pub height: Mm,
+    /// Type of the doors on the floors.
+    pub door: String,
+    pub persons: u32,
+    /// Metres a second.
+    pub speed: f64,
 }
 
 /// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
@@ -474,6 +490,7 @@ pub struct Types {
     pub door: BTreeMap<String, DoorType>,
     pub window: BTreeMap<String, WindowType>,
     pub railing: BTreeMap<String, RailingType>,
+    pub lift: BTreeMap<String, LiftType>,
     /// Ducts, pipes and trays.
     pub run: BTreeMap<(Kind, String), RunType>,
     /// Declared ones; see [`Types::piece`].

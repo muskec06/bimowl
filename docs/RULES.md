@@ -25,14 +25,17 @@ is said to touch article 10 and hospitals only; not read).
 | doors 0.90 m wide, 2.10 m high | PAİY 39(1)a, c | "diğer mahallerin kapılarında 0.90 metreden az olamaz" | the size of the type less its frame |
 | shared stairs and their landings 1.20 m | PAİY 31(1)a | "1.20 metreden, diğer yapılarda 1.50 metreden" | `width`, and the depth of the landing; a stair inside a home may be 1.00 m: write your own line |
 | riser at most 180, tread at least 270, 2a+b 600 to 640 | PAİY 31(2)a, b | "2a+b= 60 ila 64 formülüne göre hesaplanır" | the flight as drawn; without a lift the riser is 160 at most |
+| half of the lifts, one at least: car 1.20 m on its narrow side, 1.8 m2, door 0.90 m clear | PAİY 34(2) | "asansör kabininin dar kenarı 1.20 metre ve alanı 1.80 m2'den" | the type of the lift; the clear door is its size less the frame |
 | railings 1.10 m | PAİY 38(1) | "en az 1.10 metre yüksekliğe kadar" | the type |
 | ramps for cars 20 %, 2.75 m wide, 2.10 m under beams | OY 5(1)h 4 to 6 | "rampa eğimi % 20'den fazla olamaz" | a public car park: 15 % |
 | bays 2.40 x 4.90 m, aisle 6.00 m | OY 5(1)h 7, 9 | "bu ölçü 6,00 metreden az olamaz" | the row as written; the text asks the aisle of 6.00 m where cars turn |
 
 ## What it does not judge
-- From the same texts, but the model does not say enough: entrance doors 1.50 m and doors of flats 1.00 m (39(1)b, c), lifts from four storeys on (34),
+- From the same texts, but the model does not say enough: entrance doors 1.50 m and doors of flats 1.00 m (39(1)b, c), which buildings need a lift and how
+  many (34(1), (4): from four storeys on, two from ten storeys on), one for stretchers from ten storeys on (34(5): 1.20 m, 2.52 m2, door 1.10 m),
+  1.20 m free before its door (34(2)),
   ramps for people (30(12)), light shafts and air shafts (32), storey heights at most (28(1)), daylight for living rooms and bedrooms (32(1)),
-  the number of parking places (OY annex 1), stretcher lifts, winders.
+  the number of parking places (OY annex 1), winders.
 - Fire (Binaların Yangından Korunması Hakkında Yönetmelik): second stairs, protected stairs, doors, corridors that end nowhere.
   How far it is to a stair bimowl measures, see below, but the pack has no limit for it: which one holds hangs on sprinklers and on
   whether there are two ways. A new regulation was published on 27.11.2026; its text was not read.

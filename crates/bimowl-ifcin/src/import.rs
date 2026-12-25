@@ -60,6 +60,7 @@ fn kind_of(class: &str) -> Option<Kind> {
         "IFCSTAIR" => Kind::Stair,
         "IFCRAMP" => Kind::Ramp,
         "IFCRAILING" => Kind::Railing,
+        "IFCTRANSPORTELEMENT" => Kind::Lift,
         "IFCDUCTSEGMENT" => Kind::Duct,
         "IFCPIPESEGMENT" => Kind::Pipe,
         "IFCCABLECARRIERSEGMENT" => Kind::Tray,

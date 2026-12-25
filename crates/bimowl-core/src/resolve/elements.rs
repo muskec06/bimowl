@@ -99,6 +99,7 @@ pub(super) fn kind_of(ek: ElemKind) -> Kind {
         ElemKind::Pipe => Kind::Pipe,
         ElemKind::Tray => Kind::Tray,
         ElemKind::Piece => Kind::Piece,
+        ElemKind::Lift => Kind::Lift,
     }
 }
 
@@ -355,6 +356,7 @@ impl B<'_, '_> {
                 within,
                 levels,
                 media,
+                cars,
             } = &s.kind
             else {
                 continue;
@@ -424,6 +426,9 @@ impl B<'_, '_> {
                     };
                     self.push(li, ElemKind::Void, own, loc, None, Vec::new(), body);
                 }
+            }
+            if let Some(c) = cars {
+                self.lifts(loc, name, c, &boundary, foot..=top);
             }
             let named = |li: usize| self.cx.levels[li].0.name.clone();
             out.push(Shaft {
@@ -754,6 +759,7 @@ impl B<'_, '_> {
             Kind::Door => t.door.contains_key(name),
             Kind::Window => t.window.contains_key(name),
             Kind::Railing => t.railing.contains_key(name),
+            Kind::Lift => t.lift.contains_key(name),
             Kind::Piece => t.piece(name).is_some(),
             k if k.is_run() => t.run.contains_key(&(k, name.to_string())),
             _ => true,
@@ -773,6 +779,7 @@ impl B<'_, '_> {
             Kind::Door => t.door.keys().collect(),
             Kind::Window => t.window.keys().collect(),
             Kind::Railing => t.railing.keys().collect(),
+            Kind::Lift => t.lift.keys().collect(),
             k if k.is_run() => {
                 let own = t.run.keys().filter(|x| x.0 == k);
                 own.map(|x| &x.1).collect()
@@ -784,6 +791,7 @@ impl B<'_, '_> {
                 Kind::Wall | Kind::Slab => "thickness 200",
                 Kind::Column | Kind::Beam => "section 600x600",
                 Kind::Railing => "height 1100",
+                Kind::Lift => "size 1100x2100 door D90 persons 13 speed 1.6",
                 k if k.is_run() => "section 500x300 medium air",
                 _ => "size 900x2100",
             };
@@ -1495,7 +1503,7 @@ impl B<'_, '_> {
                 }
             }
             // the parser takes it from `furnish` only
-            ElemKind::Piece => {}
+            ElemKind::Piece | ElemKind::Lift => {}
             ElemKind::Balcony => self.balcony(li, file, loc, e),
             ElemKind::Door | ElemKind::Window | ElemKind::Opening => {
                 self.hosted(li, file, loc, e, as_name)
@@ -2626,6 +2634,7 @@ fn set_type(data: &mut ElementData, t: &str) {
         ElementData::Railing(r) => &mut r.railing_type,
         ElementData::Run(r) => &mut r.run_type,
         ElementData::Piece(x) => &mut x.piece_type,
+        ElementData::Lift(x) => &mut x.lift_type,
         ElementData::Opening(_)
         | ElementData::Space(_)
         | ElementData::Stair(_)
@@ -2799,6 +2808,18 @@ pub(super) fn dump(p: &Project) -> String {
                 };
                 let gap = x.gap.map_or(String::new(), |g| format!(" gap {g}"));
                 format!("{} in {} {place}{gap}", x.piece_type, x.room)
+            }
+            ElementData::Lift(x) => {
+                let at = |i: usize| pt(x.car.get(i).and_then(|a| g.resolve(a)));
+                format!(
+                    "{} in {} {}-{} doors {}-{}",
+                    x.lift_type,
+                    x.shaft,
+                    at(0),
+                    at(2),
+                    at(0),
+                    at(1)
+                )
             }
             ElementData::Parking(x) => {
                 let (a, b) = p

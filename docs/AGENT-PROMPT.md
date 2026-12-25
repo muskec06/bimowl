@@ -112,18 +112,18 @@ row, declared first: `look clear colour "9ec9e2" opacity 0.4` is glass), ribbon 
 rooms `finish wc floor tile walls tile`, `finish office ceiling board drop 400`. `facade` and `qto --by layer` list them.
 More forms: `grid x A B C at 0 7500 16500`, `column C60 at B..G/2..5 rotate 45`,
 `column C60 at B/1+(0,1500) lean 1500 south` (foot at the point, head 1500 further south; two of them make a V),
-`slab S25 outline A/1 C/1 C/3 A/3 as odd`, `outline A/1 arc 2000 C/1 C/3 A/3` (the edge after A/1 bows
+`slab S25 outline A/1 C/1 C/3 A/3`, `outline A/1 arc 2000 C/1 C/3 A/3` (the edge after A/1 bows
 2000 mm outwards; `arc -500` inwards), `circle B/2 radius 9000`; walls, railings and beams too:
-`wall CW from A/1 arc 2000 to D/1 as front` (bows to the right of the way), `wall W20 circle B/2 radius 6000 as drum`
-(4 quarters `drum.1` ..), doors there: `door D90 in front at 4000`; `beam B50 from A/1 to C/3 as diag` (`drop 100`),
+`wall CW from A/1 arc 2000 to D/1 as front` (right), `wall W20 circle B/2 radius 6000 as drum`
+doors there: `door D90 in front at 4000`; `beam B50 from A/1 to C/3 as diag` (`drop 100`),
 `stair ... up to L02`,
 `ramp width 3500 from B/1+(0,2200) to E/1+(0,2200) as car` (up to the next level, `arc 7000` before `to` bends it, at most 15 %, 2100 mm
 clear above it: give it a void and keep beams away), `parking along 2 from B to G aisle north [6000]
 [offset -4000]` (a row of 2500x5000 bays; those that fit between columns are counted for you), `void within ... in A-1.H-6 as lift`, `import "types.bimowl"`,
 `remove column at B..G/2..5`, `remove space off` (names: `core` matches `core.1`, `1` matches
 `1.A-D`). A stair needs a slab void above it. Doors and windows need a wall on their axis.
-A column may start on a beam where a floor is set back: give that beam a deeper type, on the level
-the column stands on.
+A column may start on a beam where a floor is set back: give that beam a deeper type.
+Lifts: `type lift P8 size 1200x1500 door L90 persons 8 speed 1.6`, `shaft lift within lift levels L00..L05 cars P8 doors east`.
 Other topics, each printed with its forms by `forms <topic>`: `services` (shafts, what rooms need, ducts,
 pipes, trays, clear heights), `interiors` (furnish rooms, styles), `furniture`, `site` (plot, street, neighbours, trees, sun, `shot` cameras). Read one
 before you write any of it.

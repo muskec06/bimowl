@@ -13,6 +13,6 @@ err-loads.bimowl:7:5 error E0011 expected a use such as office, or *, found end 
   hint: load office live 3.0 dead 1.5 on L01..L05 (kN/m2; `load *` for the rest)
 err-loads.bimowl:8:55 error E0031 density 0: it goes from 1 to 25000
 err-loads.bimowl:9:29 error E0016 unknown property "density" for type door
-  hint: door properties: size, frame, panes, infill, material, look
+  hint: door properties: size, frame, panes, infill, opens, material, look
 err-loads.bimowl:11:3 error E0022 `load` inside a block
   hint: write it at the start of the line, not indented

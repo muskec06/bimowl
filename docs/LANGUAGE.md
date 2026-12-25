@@ -33,6 +33,8 @@ type door   D90 size 900x2100                     # [infill glass] [frame 50] [p
 type window F15 size 1500x1800 sill 900           # sill: default height above the level
 type window F24 size 2400x1500 sill 900 frame 70 panes 3x2 material wood   # panes across x up
 type window RB height 1100 every 1500 sill 900      # ribbon: as wide as its stretch of wall
+type door   L90 size 1000x2150 opens slide           # two leaves that slide apart; `turn` (default) swings
+type lift   P13 size 1600x1400 door L90 persons 13 speed 1.6   # car: along the doors x deep; [height 2200]; speed in m/s
 type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
 site latitude 41.01 longitude 28.98 zone 3 north 15   # hours ahead of UTC; true north, degrees clockwise from +y
 site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [look grass]
@@ -106,7 +108,8 @@ region or a `without` that leaves no rectangle, E0124 depends on itself.
 ## Shafts
 ```
 shaft riser within bay levels B1..RF for air, water      # start of line; a region name or A/1 .. B/2
-shaft lift within lift levels B1..L12                    # lifts, stair well: without `for`
+shaft stair within flight levels B1..RF                  # stair well: without `for`
+shaft lift within lift levels B1..L12 cars 2 P13 doors east   # lifts: how many, which type, the side of the doors
 ```
 A shaft stands on the first level and opens every slab above it up to the last one
 (`L03/opening/riser`), so write no `void` there. Its walls stay yours: `wall W10 loop bay as r`.
@@ -114,6 +117,18 @@ Plans show it with a cross and its name. `for` takes any words; air, water, powe
 fire are the usual ones. `check` warns of what stands in it or opens the floor twice (W0528), and
 with `for` of storeys without a door or opening into it (W0529). E0132: one level only, or named
 twice.
+
+### Lifts
+`cars [2] P13 doors east` puts the cars side by side in the shaft, 200 from its door side and from each other, and a door of the
+type into the wall before each car on every level of the shaft: write the walls, no doors. One car is called after the shaft
+(`lift`, its doors `L03/door/lift`), several `lift.1`, `lift.2`. Without `cars` the shaft is only a hole. The pit and the head
+room are not modelled. W0549: the shaft is too small for its cars (each needs 400 more than its width and 350 more than its
+depth, bimowl's own values, take the maker's; D-141), or a level with rooms has no door to one. Plans show the car crossed on
+`A-LIFT`, IFC gets an IfcTransportElement, `qto` counts them. Limits are yours or a pack's:
+```
+rule lift width min 1200 [for P13]        # the narrow side of the car, mm; also door (clear), area in m2
+rule lift area min 1.8 for half by "…"    # half of the building's lifts, one at least, must keep it
+```
 
 ## Services
 ```

@@ -7,9 +7,9 @@
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Anchor, Arc, Back, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData, Frame,
-    GridRef, Hang, Infill, Kind, Layer, Level, Look, Mm, Opening, OpeningHost, Parking, Point2,
-    Project, Railing, RailingType, Ramp, Run, RunType, Section, Slab, SlabType, Space, Stair,
-    Track, Wall, WallPath, WallType, Window, WindowType,
+    GridRef, Hang, Infill, Kind, Layer, Level, Lift, LiftType, Look, Mm, Opening, OpeningHost,
+    Parking, Point2, Project, Railing, RailingType, Ramp, Run, RunType, Section, Slab, SlabType,
+    Space, Stair, Track, Wall, WallPath, WallType, Window, WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -724,6 +724,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         width: size.0,
                         height: size.1,
                         frame: Frame::glazed(size.0, size.1, s.glazing, false),
+                        slides: false,
                     },
                     |a, b| close(a.width, b.width) && close(a.height, b.height),
                 ),
@@ -801,6 +802,32 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             }
             // the reader leaves furniture out
             Kind::Piece => continue,
+            // the car; its shaft and what it carries are not read
+            Kind::Lift => {
+                let car = outline(&it.solids);
+                let at: Vec<Point2> = car.iter().map(|a| Point2::new(a.dx, a.dy)).collect();
+                let long = |i: usize, j: usize| match (at.get(i), at.get(j)) {
+                    (Some(a), Some(b)) => (a.x - b.x).hypotenuse(a.y - b.y),
+                    _ => 0.0,
+                };
+                let (width, depth, height) = (long(0, 1), long(1, 2), z1 - z0);
+                let lift = LiftType {
+                    width,
+                    depth,
+                    height,
+                    door: String::new(),
+                    persons: 0,
+                    speed: 0.0,
+                };
+                let named = (it.kind, &*s.ty, format!("{width:.0}x{depth:.0}"));
+                let same =
+                    |a: &LiftType, b: &LiftType| close(a.width, b.width) && close(a.depth, b.depth);
+                ElementData::Lift(Lift {
+                    lift_type: file_type(&mut t.lift, named, lift, same),
+                    shaft: String::new(),
+                    car,
+                })
+            }
             Kind::Parking => {
                 let (aisle, aisle_width) = s.aisle.unwrap_or((Look::North, 0.0));
                 let first = it.solids.first().map(|s| points(&s.profile));

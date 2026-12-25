@@ -1,0 +1,37 @@
+building "Lifts"
+grid x A=0 B=6000 C=12000
+grid y 1=0 2=6000
+level L00 0
+level L01 3000
+level RF 6000
+L00/slab/A-1.C-2 S20 [(0,0) (12000,0) (12000,6000) (0,6000)]
+L00/wall/core.1 W20 (0,0)-(4000,0)
+L00/wall/core.2 W20 (4000,0)-(4000,2200)
+L00/wall/core.3 W20 (4000,2200)-(0,2200)
+L00/wall/core.4 W20 (0,2200)-(0,0)
+L00/wall/other.1 W20 (9600,3600)-(12000,3600)
+L00/wall/other.2 W20 (12000,3600)-(12000,6000)
+L00/wall/other.3 W20 (12000,6000)-(9600,6000)
+L00/wall/other.4 W20 (9600,6000)-(9600,3600)
+L00/lift/lift.1 P8 in lift (3600,2000)-(2400,500) doors (3600,2000)-(2400,2000)
+L00/door/lift.1 L90 in core.3 at 500
+L00/lift/lift.2 P8 in lift (1600,2000)-(400,500) doors (1600,2000)-(400,2000)
+L00/door/lift.2 L90 in core.3 at 2500
+L00/lift/big P13 in big (9800,5600)-(11200,4000) doors (9800,5600)-(9800,4000)
+L00/door/big L90 in other.4 at 700
+L01/slab/A-1.C-2 S20 [(0,0) (12000,0) (12000,6000) (0,6000)]
+L01/wall/core.1 W20 (0,0)-(4000,0)
+L01/wall/core.2 W20 (4000,0)-(4000,2200)
+L01/wall/core.3 W20 (4000,2200)-(0,2200)
+L01/wall/core.4 W20 (0,2200)-(0,0)
+L01/wall/other.1 W20 (9600,3600)-(12000,3600)
+L01/wall/other.2 W20 (12000,3600)-(12000,6000)
+L01/wall/other.3 W20 (12000,6000)-(9600,6000)
+L01/wall/other.4 W20 (9600,6000)-(9600,3600)
+L01/opening/lift in A-1.C-2 [(0,0) (4000,0) (4000,2200) (0,2200)]
+L01/door/lift.1 L90 in core.3 at 500
+L01/door/lift.2 L90 in core.3 at 2500
+L01/opening/big in A-1.C-2 [(9600,3600) (12000,3600) (12000,6000) (9600,6000)]
+L01/door/big L90 in other.4 at 700
+RF/slab/A-1.C-2 S20 [(0,0) (12000,0) (12000,6000) (0,6000)]
+ok: 3 levels, 16 walls, 3 slabs, 2 openings, 6 doors, 3 lifts

@@ -32,6 +32,8 @@ type beam   B75 section 400x750 material concrete
 type door   D100 size 1000x2200
 type door   D160 size 1600x2200 infill glass panes 2x1 look bronze
 type door   D240 size 2400x2400 infill glass panes 2x1 look bronze
+type door   L90 size 1000x2150 opens slide look bronze      # to the lift: 900 clear
+type lift   P8  size 1200x1500 door L90 persons 8 speed 1.0
 type window F18 size 1800x1900 sill 900 frame 70 panes 2x1 look bronze
 type window F09 size 900x900 sill 1900 frame 70 look bronze
 type railing R11 height 1100 infill bars material steel look bronze
@@ -42,6 +44,10 @@ region flight-w of stair-w north 5000 inset 225x250
 region wet of end-w east 3700
 region girls of wet south 6500
 region riser-w of wet north 700 inset 100
+region bay-d within D/3 .. E/4                 # a lift beside the hall, the teachers next to it
+region lift-bay of bay-d east 2600
+region lift of lift-bay south 2400 inset 100
+region store of lift-bay north 4800
 region end-e within R/13 .. S/14                # the same at the end of the wing
 region stair-e of end-e east 3500
 region flight-e of stair-e north 5000 inset 225x250
@@ -50,6 +56,7 @@ region boys of wet-e south 6500
 region riser-e of wet-e north 700 inset 100
 shaft stair-w within flight-w levels L00..L02
 shaft stair-e within flight-e levels L00..L02
+shaft lift within lift levels L00..L02 cars P8 doors south
 shaft riser-w within riser-w levels L00..RF for water, drain
 shaft riser-e within riser-e levels L00..RF for water, drain
 needs wc water, drain
@@ -86,7 +93,11 @@ template storey
   opening in riser-e at 300 size 600x900 sill 900 as panel-e
   door D100 on 3 between A and B at 4800 as girls
   door D100 on 2 between A and E each bay at 800
-  door D100 on 3 between B and E each bay at 800
+  door D100 on 3 between B and D each bay at 800
+  door D100 on 3 between D and E at 800 as teachers
+  wall W20 from lift-bay.sw to lift-bay.nw as lift
+  wall W20 from store.sw to store.se as lift-back
+  door D100 in lift at 5500 as store
   door D100 on 12 between P and S each bay at 800
   door D100 on 13 between P and R each bay at 800
   door D100 on 13 between R and S at 1300 as boys
@@ -104,7 +115,8 @@ template storey
   space classroom within D/1 .. E/2 as c4
   space classroom within B/3 .. C/4 as c5
   space classroom within C/3 .. D/4 as c6
-  space classroom within D/3 .. E/4 as c7
+  space office within bay-d.sw .. lift-bay.nw as teachers
+  space store within store as store
   space classroom within P/11 .. Q/12 as c8
   space classroom within Q/11 .. R/12 as c9
   space classroom within R/11 .. S/12 as c10

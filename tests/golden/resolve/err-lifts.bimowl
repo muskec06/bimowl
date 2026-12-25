@@ -1,0 +1,26 @@
+building "Lift faults"
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use typ
+level L01 at 3000 use typ
+level RF at 6000 use top
+type wall W20 thickness 200 material concrete
+type slab S20 thickness 200 material concrete
+type door L90 size 1000x2150 opens slide
+type lift P8 size 1200x1500 door L90 persons 8 speed 1.0
+region strip within A/1 .. B/2 west 4000
+region well of strip south 2200
+type lift P9 size 1200x1500 door X1 persons 8 speed 1.0
+type lift P1 size 1200x1500 door L90
+type door T1 size 900x2100 opens up
+shaft a within well levels L00..L01 cars 2 P7 doors north
+shaft b within well levels L00..L01 cars 0 P8 doors north
+shaft c within well levels L00..L01 cars P8 doors up
+shaft d within well levels L00..L01 cars P8
+shaft e within well levels L00..L01 for air cars P8 doors north
+rule lift width min 1200 for half, P8
+rule lift persons min 8
+template typ
+  slab S20 within A/1 .. C/2
+template top
+  slab S20 within A/1 .. C/2

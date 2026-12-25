@@ -1,0 +1,23 @@
+building "Lifts"
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L00 at 0 use typ
+level L01 at 3000 use typ
+level RF at 6000 use top
+type wall W20 thickness 200 material concrete
+type slab S20 thickness 200 material concrete
+type door L90 size 1000x2150 opens slide
+type lift P8 size 1200x1500 door L90 persons 8 speed 1.0
+region strip within A/1 .. B/2 west 4000
+region well of strip south 2200
+type lift P13 size 1600x1400 height 2300 door L90 persons 13 speed 2.5
+region end within B/1 .. C/2 east 2400
+region other of end north 2400
+shaft lift within well levels L00..L01 cars 2 P8 doors north
+shaft big within other levels L00..L01 cars P13 doors west
+template typ
+  slab S20 within A/1 .. C/2
+  wall W20 loop well as core
+  wall W20 loop other as other
+template top
+  slab S20 within A/1 .. C/2

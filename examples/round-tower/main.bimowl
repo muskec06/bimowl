@@ -29,6 +29,8 @@ type column C60 diameter 600 material concrete
 type beam   B50 section 500x650 material concrete
 type door   D90 size 900x2100
 type door   D180 size 1800x2400 infill glass panes 2x1 material steel
+type door   L90 size 1000x2150 opens slide material steel   # to the lifts: 900 clear
+type lift   P13 size 1600x1400 door L90 persons 13 speed 2.5
 type railing R11 height 1100 infill glass material steel
 rule column stress max 16           # C40 concrete: 0.4 x 40, a rule of thumb
 load * live 3.0 dead 1.5            # kN/m2, example values
@@ -38,7 +40,7 @@ region core within D/4+(-5000,-5000) .. D/4+(5000,5000)
 region lift of core west 3000
 region stair-well of core east 3200
 region flight of stair-well north 5650 inset 300x200    # the rest is floor, with the door
-shaft lift within lift levels B2..RF
+shaft lift within lift levels B2..L17 cars 3 P13 doors east
 shaft stair-well within flight levels B2..RF
 
 let f = 14300                       # the edge of the floors: the glass runs in front of the columns
@@ -101,7 +103,6 @@ override B2..L17
   wall W20 from lift.se to lift.ne as lifts
   wall W20 from stair-well.sw to stair-well.nw as well
   stair within flight from south turn left tread 270 as st
-  door D90 in lifts at 4000 as lift
   door D90 in well at 300 as st
   door D180 in core.1 at 4100 as south
   door D180 in core.3 at 4100 as north

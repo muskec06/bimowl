@@ -121,6 +121,7 @@ impl ProjectBuilder {
                 width,
                 height,
                 frame: Frame::door(width, height),
+                slides: false,
             },
         );
         self

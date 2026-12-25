@@ -779,7 +779,11 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 return Err(c.expected("`levels`").hint(form));
             }
             let levels = c.name_items("a level range")?;
-            let media = match c.eat_word("for") {
+            let cars = match c.eat_word("cars") {
+                true => Some(cars(c)?),
+                false => None,
+            };
+            let media = match cars.is_none() && c.eat_word("for") {
                 true => c.names("what it is for, such as air")?,
                 false => Vec::new(),
             };
@@ -788,6 +792,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 within,
                 levels,
                 media,
+                cars,
             }
         }
         "needs" => {
@@ -1074,6 +1079,26 @@ fn look(c: &mut Cursor) -> R<StmtKind> {
 }
 
 /// A side of the plot: north, south, east or west.
+/// What comes after `cars`: how many, a lift type and the side of the doors.
+fn cars(c: &mut Cursor) -> R<Cars> {
+    let form = "shaft lift within lift levels B1..L12 cars 2 P13 doors south";
+    let count = match c.peek_at(0) {
+        Some(Tok::Num(..)) => {
+            let span = c.peek().map_or(c.eol, |t| t.span);
+            let n = between(c, "cars", 1.0, 8.0)?;
+            if n.fract() != 0.0 {
+                return Err(err(span, "E0011", format!("{n} cars")).hint(form));
+            }
+            n as u32
+        }
+        _ => 1,
+    };
+    let lift = c.name("a lift type").map_err(|e| e.hint(form))?;
+    c.word("doors").map_err(|e| e.hint(form))?;
+    let doors = side(c)?;
+    Ok(Cars { count, lift, doors })
+}
+
 fn side(c: &mut Cursor) -> R<Look> {
     let (w, span) = c.ident("north, south, east or west")?;
     Look::parse(&w).ok_or_else(|| {
@@ -1230,7 +1255,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
                 rule column stress max 10 [min 1] [for C40], rule ramp slope max 15";
     let (w, span) = c
-        .ident("beam, slab, column, stair, ramp, door, railing, parking, piece, room or wet")
+        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room or wet")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
         let form = "rule room height min 2500 [for corridor]; also area, width, passage; rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
@@ -1296,7 +1321,8 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             | Kind::Piece
             | Kind::Stair
             | Kind::Door
-            | Kind::Railing),
+            | Kind::Railing
+            | Kind::Lift),
         ) => k,
         _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
     };
@@ -1315,6 +1341,9 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         Kind::Door => "rule door width min 900 [for D90], rule door height min 2100",
         Kind::Railing => "rule railing height min 1100 [for R11]",
         Kind::Piece => "rule piece front min 900 [for kitchen]",
+        Kind::Lift => {
+            "rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half]"
+        }
         _ => form,
     };
     let known = rule_measures(kind);
@@ -1328,20 +1357,25 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     }
     // heights are in mm
     let most = match measure {
-        "headroom" | "aisle" | "front" | "width" | "depth" | "height" | "riser" | "tread"
-        | "step" | "landing" => 10_000.0,
+        "headroom" | "aisle" | "front" | "width" | "depth" | "door" | "height" | "riser"
+        | "tread" | "step" | "landing" => 10_000.0,
         _ => 1000.0,
     };
-    let (mut max, mut min, mut types) = (None, None, Vec::new());
+    let (mut max, mut min, mut types, mut one) = (None, None, Vec::new(), false);
     while c.peek().is_some() && !c.is_word("by") {
         if max.is_none() && c.eat_word("max") {
             max = Some(between(c, "max", 0.0, most)?);
         } else if min.is_none() && c.eat_word("min") {
             min = Some(between(c, "min", 0.0, most)?);
         } else if types.is_empty()
+            && !one
             && !matches!(kind, Kind::Ramp | Kind::Parking | Kind::Stair)
             && c.eat_word("for")
         {
+            if kind == Kind::Lift && c.eat_word("half") {
+                one = true;
+                continue;
+            }
             types.push(c.name("a type name")?);
             while c.eat(&Tok::Comma) {
                 types.push(c.name("a type name")?);
@@ -1360,7 +1394,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         max,
         min,
         types,
-        one: false,
+        one,
     })
 }
 
@@ -1727,6 +1761,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("frame", false),
             ("panes", true),
             ("infill", false),
+            ("opens", false),
             ("material", false),
             ("look", false),
         ],
@@ -1746,6 +1781,14 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("every", false),
             ("infill", false),
             ("material", false),
+            ("look", false),
+        ],
+        Kind::Lift => &[
+            ("size", true),
+            ("height", false),
+            ("door", false),
+            ("persons", false),
+            ("speed", false),
             ("look", false),
         ],
         Kind::Duct | Kind::Pipe | Kind::Tray => &[
@@ -1784,7 +1827,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         _ => {
             return Err(
                 err(span, "E0015", format!("unknown type kind \"{k}\"")).hint(
-                    "type kinds: wall, slab, column, beam, door, window, railing, duct, pipe, tray, piece",
+                    "type kinds: wall, slab, column, beam, door, window, railing, duct, pipe, tray, piece, lift",
                 ),
             );
         }
@@ -1839,6 +1882,25 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
                 return Err(err(wspan, "E0016", msg).hint(shapes()));
             }
             PropValue::Word(w)
+        } else if key == "opens" {
+            let (w, wspan) = c.ident("turn or slide")?;
+            if !["turn", "slide"].contains(&w.as_str()) {
+                return Err(err(wspan, "E0016", format!("unknown way to open \"{w}\""))
+                    .hint("opens: turn, slide"));
+            }
+            PropValue::Word(w)
+        } else if key == "door" {
+            PropValue::Word(c.name("a door type")?.text)
+        } else if key == "persons" {
+            let v = between(c, "persons", 1.0, 100.0)?;
+            if v.fract() != 0.0 {
+                return Err(err(kspan, "E0011", format!("persons {v}")));
+            }
+            PropValue::Number(v)
+        } else if key == "speed" {
+            let v = between(c, "speed", 0.1, 20.0)
+                .map_err(|e| e.hint("in metres a second, e.g. 1.6"))?;
+            PropValue::Number(v)
         } else if key == "medium" {
             PropValue::Word(c.name("a medium such as air")?.text)
         } else if key == "layers" {
@@ -1924,6 +1986,14 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
     if kind.is_run() && !has("medium") {
         let msg = format!("type {kind} {name} needs `medium`");
         let hint = "what is in it, as in `shaft … for`: air, water, power, drain, gas, fire";
+        return Err(err(c.eol, "E0017", msg).hint(hint));
+    }
+    let of_lift = ["door", "persons", "speed"];
+    if kind == Kind::Lift
+        && let Some(k) = of_lift.iter().find(|k| !has(k))
+    {
+        let msg = format!("type lift {name} needs `{k}`");
+        let hint = "e.g. type lift P13 size 1100x2100 door D90 persons 13 speed 1.6";
         return Err(err(c.eol, "E0017", msg).hint(hint));
     }
     // a window has a size, or a height and runs along its wall
@@ -2063,6 +2133,7 @@ fn elem_rules(
         ),
         // `furnish` writes them
         Piece => (true, &["as"], &[]),
+        Lift => (true, &[], &[]),
         Parking => (
             false,
             &["along", "from", "to", "offset", "aisle", "size", "as"],
@@ -2397,6 +2468,7 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Pipe => "e.g. pipe CW along B from 1 to 3 offset 1500 under slab",
         ElemKind::Tray => "e.g. tray T30 along B from 1 to 3 offset 1500 above ceiling",
         ElemKind::Piece => FURNISH,
+        ElemKind::Lift => "e.g. shaft lift within lift levels B1..L12 cars 2 P13 doors south",
         ElemKind::Parking => "e.g. parking along 1 from A to F aisle north 6000 size 2500x5000",
         ElemKind::Ramp => "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
         ElemKind::Stair => {

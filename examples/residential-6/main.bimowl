@@ -20,7 +20,7 @@ level L00 at 0 use typical
 levels L01..L05 from 4000 step 3000 use typical
 level RF at 19000 use roof
 shaft stairwell within flight levels L00..RF
-shaft lift within lift levels L00..L05
+shaft lift within lift levels L00..L05 cars P8 doors south
 shaft riser-1 within riser-1 levels L00..RF for water, drain
 shaft riser-3 within riser-3 levels L00..RF for water, drain
 # The baths; flats 2, 4 and 5 have no rooms yet. The distance is this project's own choice.
@@ -41,7 +41,6 @@ override L00
   door D200 on 1 between D and E as shop-2
   door D100 on 3 between C and D as lobby
   door D100 in core.4 at 4850 as core
-  door D100 in lift at 800 as lift
   window SF on 1 between B and D each bay
   window SF on 3 between A and C each bay
   space shop within A/1 .. B/3 as shop-1

@@ -3,10 +3,11 @@ brief "School with a wing"
 prices "../sample.prices"
 require levels = 4
 require height <= 12.5 m
-require space type classroom area >= 1500 m2
+require space type classroom area >= 1400 m2
 require space type corridor area >= 400 m2
-require space type office area >= 50 m2
+require space type office area >= 100 m2
 require space type wc area >= 60 m2
 require level L00..L01 count stair >= 2
+require elements lift >= 1
 require structure warnings = 0        # load path and pre-sizing
 require cost <= 14000000

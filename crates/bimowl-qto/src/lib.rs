@@ -116,7 +116,7 @@ impl Measure {
             Kind::Stair => &[Count, Risers, Length],
             Kind::Railing => &[Length, Height],
             Kind::Parking => &[Count, Area],
-            Kind::Piece => &[Count],
+            Kind::Piece | Kind::Lift => &[Count],
             Kind::Duct | Kind::Pipe => &[Length, Surface],
             Kind::Tray => &[Length],
             Kind::Ramp => &[Count, Length, Area, Volume],
@@ -487,7 +487,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 }
                 q
             }
-            ElementData::Piece(_) => vec![(Count, 1.0)],
+            ElementData::Piece(_) | ElementData::Lift(_) => vec![(Count, 1.0)],
             ElementData::Parking(_) => {
                 vec![(Count, it.solids.len() as f64), (Area, plan(it).0 * M2)]
             }

@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/05-split-levels
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-24-phase-13-interim-1.md
+**Next step:** phase-13/04e-people-and-stairs
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-25-phase-13-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 
 ## Phases
@@ -38,11 +38,23 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-turned-grid](steps/phase-13/04a-turned-grid.md) | done | b0b9852 |
 | [04b-wing-in-drawings](steps/phase-13/04b-wing-in-drawings.md) | done | 58e04f9 |
 | [04c-wing-example](steps/phase-13/04c-wing-example.md) | done | b4da252 |
+| [04d-lifts](steps/phase-13/04d-lifts.md) | done | QQR |
+| [04e-people-and-stairs](steps/phase-13/04e-people-and-stairs.md) | pending | |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-13/04d-lifts — done (QQR)
+- What exists: `type lift`, `shaft … cars 2 P13 doors east` (crates/bimowl-core/src/resolve/lifts.rs makes cars and landing doors), `Kind::Lift`, `Project::{shaft, stops}`, doors with `opens slide`
+- Car in 3D, plan (layer A-LIFT), section, IFC (IfcTransportElement, read back as a car), takeoff and cost (sample price)
+- W0549 fit and doors; `rule lift width|area|door … [for half]` in crates/bimowl-lint/src/lifts.rs, PAİY 34(2) in `rules tr`
+- Examples: 1 to 4 cars in six of them; courtyard and school got lifts they did not have; tower-30 writes its cores once (141 lines)
+- Next step will use: `Lift.persons`, `speed` of its type, `Project::stops`, crates/bimowl-lint/src/lifts.rs `cars`
+- Run: `bimowl draw examples/tower-30 --level L05 -o plan.svg`
+- Decision: D-141
+- Open: number of lifts, free space before the doors, stair risers by storeys: 04e; the school's risers are 173, fine with a lift
 
 ### phase-13/04c-wing-example — done (b4da252)
 - What exists: examples/school (3 storeys, wing `turned 30 at E/4`, triangular entrance hall with a round hole, `rules tr`, `rule room way max 45000`), in every list of checks, tests, README, gallery (shots over, entrance, hall)
@@ -60,15 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw tests/fixtures/wing --section s -o section.svg`
 - Decision: none
 - Open: facade chains (openings) only on the straight sides; elevations look along the plan, not square to the wing
-
-### phase-13/04a-turned-grid — done (b0b9852)
-- What exists: `grid x P..R every 6000 turned 30 at D/3` (`Grid.turned`, `Turned {at, degrees, x, y}` with `place`, `local`, `turn` in crates/bimowl-core/src/model/grid.rs); `Grid::{part, beside, local, degrees}`; E0146 for axes that do not cross
-- `Grid::resolve` turns anchors, so walls, slabs, beams, openings, regions, rooms, furniture, stairs, IFC and quantities follow; columns take the angle of their axes; a second IfcGrid, bubbles in the plan
-- tests/fixtures/wing goes through every script of check; a column of it by hand (`a_wing_stands_at_its_angle`)
-- Next step will use: `dimensions` in crates/bimowl-draw/src/lib.rs (reads `p.grid.x`, `p.grid.y`), `sections` in resolve/mod.rs
-- Run: `bimowl draw tests/fixtures/wing --level L00 -o plan.svg`
-- Decision: D-140
-- Open: dimensions and sections along the wing, an example with pictures: 04b; reading a turned IfcGrid back gives plain coordinates
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

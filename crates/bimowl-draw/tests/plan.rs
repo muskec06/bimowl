@@ -404,3 +404,22 @@ fn a_wing_has_dimensions_of_its_own() {
     far.sort_unstable();
     assert_eq!(far, [6000, 6000, 6000, 6000, 12000]);
 }
+
+/// The car of a lift is crossed on every level it serves, with sliding doors that draw no arcs, and the
+/// hole of its shaft has no cross of its own.
+#[test]
+fn a_lift_is_drawn_on_every_level() {
+    let (p, g) = load("residential-6");
+    for level in ["L00", "L03", "L05"] {
+        let d = plan(&p, &g, level, CUT).unwrap();
+        let on = |layer: &str| d.prims.iter().filter(|p| p.layer == layer).count();
+        assert_eq!(on("A-LIFT"), 3, "{level}: the car and its cross");
+        let door = format!("{level}/door/lift");
+        let leaves = d.prims.iter().filter(|p| p.id.as_deref() == Some(&door));
+        let leaves: Vec<_> = leaves.filter(|p| p.layer == "A-DOOR").collect();
+        assert_eq!(leaves.len(), 2, "{level}");
+        assert!(leaves.iter().all(|p| matches!(p.shape, Shape::Polygon(_))));
+    }
+    let roof = plan(&p, &g, "RF", CUT).unwrap();
+    assert!(roof.prims.iter().all(|p| p.layer != "A-LIFT"));
+}

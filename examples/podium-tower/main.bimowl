@@ -26,6 +26,8 @@ type beam   B50 section 500x650 material concrete
 type beam   B60 section 500x800 material concrete
 type beam   T70 section 700x1000 material concrete      # carries the columns of the top floors
 type door   D90 size 900x2100
+type door   L90 size 1000x2150 opens slide material steel   # to the lifts: 900 clear
+type lift   P13 size 1600x1400 door L90 persons 13 speed 2.5
 type railing R11 height 1100 infill glass material steel
 rule column stress max 16           # C40 concrete: 0.4 x 40, a rule of thumb
 load * live 3.0 dead 1.5            # kN/m2, example values
@@ -37,7 +39,7 @@ region flight of stair-well west 5550 inset 150           # the rest is floor, w
 region lift of core without stair-well west 3400
 region drive within A/1 .. H/2 south 4100
 region service within A/1 .. H/2 north 4100
-shaft lift within lift levels B2..RF
+shaft lift within lift levels B2..L12 cars 2 P13 doors east
 shaft stair-well within flight levels B2..RF
 
 # A ramp along the south wall goes up from B to E on both levels; cars go round in between.
@@ -114,7 +116,6 @@ override B2..L12                    # the core goes all the way up
   wall W20 from lift.se to lift.ne as core-mid
   wall W20 from stair-well.sw to stair-well.se as well
   stair within flight from east turn right as st
-  door D90 in core.1 at 1400 as lift
   door D90 in core.1 at 5000 as hall
   door D90 in well at 6000 as st
   space service within D/3 .. E/4

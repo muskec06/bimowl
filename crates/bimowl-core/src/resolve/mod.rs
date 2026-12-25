@@ -8,6 +8,7 @@ mod balconies;
 mod elements;
 mod files;
 mod furnish;
+mod lifts;
 mod regions;
 mod rooms;
 mod routes;
@@ -19,9 +20,9 @@ use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandP
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
-    Grid, GridRef, Infill, Kind, Layer, Level, Load, Look, Mm, OWN, PieceType, Point2, Product,
-    Project, RailingType, Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType,
-    Stand, Style, Tour, Turned, Types, WallType, WindowType, Worn, styles,
+    Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, PieceType, Point2,
+    Product, Project, RailingType, Rule, RunType, Section, SectionCut, Services, Shot, Site,
+    SlabType, Stand, Style, Tour, Turned, Types, WallType, WindowType, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -835,6 +836,9 @@ impl<'a> Ctx<'a> {
                             width,
                             height,
                             frame,
+                            slides: props.iter().any(|p| {
+                                p.key == "opens" && p.value == PropValue::Word("slide".into())
+                            }),
                         },
                     )
                     .is_some()
@@ -879,6 +883,22 @@ impl<'a> Ctx<'a> {
                         },
                     )
                     .is_some()
+            }
+            Kind::Lift => {
+                let (width, depth) = size("size").unwrap_or_default();
+                let door = props.iter().find_map(|p| match (&p.key, &p.value) {
+                    (&"door", PropValue::Word(w)) => Some(w.clone()),
+                    _ => None,
+                });
+                let lift = LiftType {
+                    width,
+                    depth,
+                    height: num("height").unwrap_or(2200.0),
+                    door: door.unwrap_or_default(),
+                    persons: num("persons").unwrap_or_default() as u32,
+                    speed: num("speed").unwrap_or_default(),
+                };
+                t.lift.insert(n, lift).is_some()
             }
             Kind::Duct | Kind::Pipe | Kind::Tray => {
                 let (width, depth) = size("section").unwrap_or_default();
@@ -1314,6 +1334,7 @@ impl<'a> Ctx<'a> {
                 }
                 Kind::Door => t.door.keys().cloned().collect(),
                 Kind::Railing => t.railing.keys().cloned().collect(),
+                Kind::Lift => t.lift.keys().cloned().collect(),
                 Kind::Space => {
                     let usage = |e: &Element| match &e.data {
                         ElementData::Space(s) => Some(s.usage.clone()),

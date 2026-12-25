@@ -1,0 +1,15 @@
+err-lifts.bimowl:14:37 error E0017 type lift P1 needs `persons`
+  hint: e.g. type lift P13 size 1100x2100 door D90 persons 13 speed 1.6
+err-lifts.bimowl:15:34 error E0016 unknown way to open "up"
+  hint: opens: turn, slide
+err-lifts.bimowl:17:42 error E0031 cars 0: it goes from 1 to 8
+err-lifts.bimowl:18:51 error E0031 "up" is not a side
+  hint: sides: north, south, east, west
+err-lifts.bimowl:19:44 error E0011 expected `doors`, found end of line
+  hint: shaft lift within lift levels B1..L12 cars 2 P13 doors south
+err-lifts.bimowl:20:45 error E0012 unexpected "cars" after the statement
+err-lifts.bimowl:21:34 error E0011 expected `max`, `min` or `for`, once each, found `,`
+  hint: rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half]
+err-lifts.bimowl:22:11 error E0011 expected `width` or `area` or `door`, found "persons"
+  hint: rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half]
+8 errors

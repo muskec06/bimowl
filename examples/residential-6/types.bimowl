@@ -12,6 +12,8 @@ type wall   W25 thickness 250 material masonry outside brick-red inside plaster
 type wall   W20 thickness 200 material concrete
 type wall   W12 thickness 120 material gypsum
 type door   D100 size 1000x2200                         # 900 wide in the clear
+type door   L90 size 1000x2150 opens slide material steel   # to the lifts: 900 clear
+type lift   P8  size 1200x1500 door L90 persons 8 speed 1.0
 type door   D180 size 1800x2200 infill glass look anthracite          # balcony doors
 type door   D200 size 2000x2400
 type window F15 size 1500x1500 sill 900 look anthracite

@@ -13,6 +13,7 @@ item DOOR       "Doors, supply and fit"            unit pcs price 5000
 item WINDOW     "Windows, supply and fit"          unit m2  price 3500
 item RAMP       "Car ramp, concrete slab"          unit m3  price 5000
 item STAIR      "Stair flight, concrete"           unit pcs price 60000
+item LIFT       "Lift, installed (whatever its stops)" unit pcs price 900000
 item SCREED     "Floor screed and finish"          unit m2  price 700
 item RAILING    "Steel railings"                   unit m   price 2500
 item DUCT       "Sheet steel ducts (surface)"      unit m2  price 1800
@@ -30,6 +31,7 @@ map DOOR       door   measure count
 map WINDOW     window measure area
 map RAMP       ramp   measure volume
 map STAIR      stair  measure count
+map LIFT       lift   measure count
 map RAILING    railing measure length
 map DUCT       duct   measure surface
 map PIPE       pipe   measure length

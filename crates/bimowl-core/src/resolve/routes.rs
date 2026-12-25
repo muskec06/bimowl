@@ -593,7 +593,7 @@ fn middle(ring: &[Point2], a: usize, v: Mm, from: Mm, way: f64) -> Option<Mm> {
 }
 
 /// A point as its distance from the nearest grid crossing.
-fn anchor(p: &Project, at: Point2) -> Option<Anchor> {
+pub(super) fn anchor(p: &Project, at: Point2) -> Option<Anchor> {
     let near = |all: &[crate::model::Axis], v: Mm| {
         let d = |x: &&crate::model::Axis| (x.position - v).abs();
         let one = all.iter().min_by(|x, y| d(x).total_cmp(&d(y)))?;

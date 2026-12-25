@@ -845,6 +845,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     shafts(p, g, &mut warn);
+    lifts::lifts(p, &mut warn);
     fit::fit(p, g, &mut warn);
     access::access(p, g, &mut warn);
     usable::usable(p, g, &mut warn);
@@ -935,6 +936,7 @@ fn middle(s: &Prism) -> Option<Point2> {
 
 mod access;
 mod fit;
+mod lifts;
 mod limits;
 mod usable;
 mod ways;

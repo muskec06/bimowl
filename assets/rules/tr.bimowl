@@ -33,6 +33,11 @@ rule stair riser max 180 by "PAİY 31(2)a"
 rule stair tread min 270 by "PAİY 31(2)b"
 rule stair step min 600 max 640 by "PAİY 31(2)b"
 
+# lifts: half of them, one at least; which buildings need one is in docs/RULES.md
+rule lift width min 1200 for half by "PAİY 34(2)"
+rule lift area min 1.8 for half by "PAİY 34(2)"
+rule lift door min 900 for half by "PAİY 34(2)"
+
 rule railing height min 1100 by "PAİY 38(1)"
 
 # cars in a building's own car park; a public one: slope max 15

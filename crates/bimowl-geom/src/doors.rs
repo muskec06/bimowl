@@ -35,8 +35,11 @@ impl Leaf {
     }
 }
 
-/// The leaves of a door: one, or two that meet in the middle.
+/// The leaves of a door that turn: one, or two that meet in the middle; none if they slide.
 pub fn leaves(t: &Types, door: &Door, it: &Item) -> Vec<Leaf> {
+    if t.door.get(&door.door_type).is_some_and(|t| t.slides) {
+        return Vec::new();
+    }
     let Some(Profile::Polygon { outer, .. }) = it.solids.first().map(|s| &s.profile) else {
         return Vec::new();
     };

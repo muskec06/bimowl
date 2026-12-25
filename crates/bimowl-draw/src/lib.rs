@@ -36,7 +36,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 26] = [
+pub const LAYERS: [&str; 27] = [
     "A-BGND",
     "S-GRID",
     "S-SLAB-EDGE",
@@ -52,6 +52,7 @@ pub const LAYERS: [&str; 26] = [
     "A-DOOR",
     "A-GLAZ",
     "A-STAIR",
+    "A-LIFT",
     "A-HRAL",
     "A-PRKG",
     "A-FURN",
@@ -682,6 +683,7 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
         .collect();
     d.arcs
         .extend(on.iter().flat_map(|(_, it)| it.arcs.iter().copied()));
+    let cars = cars(p);
     // slab edges and slab voids, in projection
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Slab) {
         if let Some(r) = &it.pitched {
@@ -694,7 +696,8 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
                 d.push("S-SLAB-EDGE", id.as_deref(), Shape::Polygon(outer.clone()));
                 for h in holes {
                     d.push("S-SLAB-EDGE", id.as_deref(), Shape::Polygon(h.clone()));
-                    if h.len() == 4 {
+                    // the cars of a lift have a cross of their own
+                    if h.len() == 4 && !cars.iter().any(|c| labels::inside(h, *c)) {
                         d.push("S-SLAB-EDGE", id.as_deref(), Shape::Line(h[0], h[2]));
                         d.push("S-SLAB-EDGE", id.as_deref(), Shape::Line(h[1], h[3]));
                     }
@@ -833,6 +836,18 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
         };
         match &p.elements[*i].data {
             ElementData::Door(door) => {
+                if p.types.door.get(&door.door_type).is_some_and(|t| t.slides) {
+                    // two leaves, one behind the other half way
+                    let ((u0, u1), v) = (f.u, (f.v.0 + f.v.1) / 2.0);
+                    for (a, b, v) in [
+                        (u0, u0 + (u1 - u0) * 0.52, v),
+                        (u0 + (u1 - u0) * 0.48, u1, v + 30.0),
+                    ] {
+                        let ring = [(a, v), (b, v), (b, v + 30.0), (a, v + 30.0)];
+                        let ring = ring.map(|(u, v)| f.at(u, v)).to_vec();
+                        d.push("A-DOOR", Some(&id), Shape::Polygon(ring));
+                    }
+                }
                 for l in bimowl_geom::doors::leaves(&p.types, door, it) {
                     let (hinge, w) = (l.hinge, l.width);
                     let end = Point2::new(hinge.x + l.open.x * w, hinge.y + l.open.y * w);
@@ -922,6 +937,24 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
         let id = it.id.to_string();
         for o in it.solids.iter().filter_map(|s| outline(&s.profile)) {
             d.push("A-PRKG", Some(&id), Shape::Polygon(o.to_vec()));
+        }
+    }
+
+    // lifts on every floor of their shaft: the car, crossed
+    for e in &p.elements {
+        let ElementData::Lift(x) = &e.data else {
+            continue;
+        };
+        let here = |s: &bimowl_core::model::Shaft| s.levels.iter().any(|l| l == level);
+        if !p.shaft(x).is_some_and(here) {
+            continue;
+        }
+        let car: Vec<Point2> = x.car.iter().filter_map(|a| p.grid.resolve(a)).collect();
+        let id = e.id().to_string();
+        if let [a, b, c, q] = car[..] {
+            d.push("A-LIFT", Some(&id), Shape::Polygon(car));
+            d.push("A-LIFT", Some(&id), Shape::Line(a, c));
+            d.push("A-LIFT", Some(&id), Shape::Line(b, q));
         }
     }
 
@@ -1271,8 +1304,10 @@ fn annotate(
         let [a, _, c, _] = ring[..] else { continue };
         if s.levels.first().map(String::as_str) == level {
             d.push("S-SLAB-EDGE", None, Shape::Polygon(ring.clone()));
-            d.push("S-SLAB-EDGE", None, Shape::Line(ring[0], ring[2]));
-            d.push("S-SLAB-EDGE", None, Shape::Line(ring[1], ring[3]));
+            if !cars(p).iter().any(|c| labels::inside(&ring, *c)) {
+                d.push("S-SLAB-EDGE", None, Shape::Line(ring[0], ring[2]));
+                d.push("S-SLAB-EDGE", None, Shape::Line(ring[1], ring[3]));
+            }
         }
         let (h, mid) = (
             TEXT * 0.7,
@@ -1564,6 +1599,21 @@ fn grid(p: &Project, out: &[Point2], d: &mut Drawing) {
             line(q(x0), q(far), q(far + BUBBLE), &a.name);
         }
     }
+}
+
+/// The middle of each car of a lift.
+fn cars(p: &Project) -> Vec<Point2> {
+    let of = |e: &bimowl_core::model::Element| {
+        let ElementData::Lift(x) = &e.data else {
+            return None;
+        };
+        let (a, c) = (
+            p.grid.resolve(x.car.first()?)?,
+            p.grid.resolve(x.car.get(2)?)?,
+        );
+        Some(Point2::new((a.x + c.x) / 2.0, (a.y + c.y) / 2.0))
+    };
+    p.elements.iter().filter_map(of).collect()
 }
 
 #[cfg(test)]

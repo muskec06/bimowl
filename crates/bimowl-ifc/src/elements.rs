@@ -451,6 +451,18 @@ impl Ifc<'_> {
                     let key = (Kind::Piece, x.piece_type.clone());
                     typed.entry(key).or_default().push(r);
                 }
+                ElementData::Lift(_) => {
+                    let pl = self.placement(Some(pl_storey), 0.0);
+                    let shape = self.shape(&it.solids, &it.arcs, base);
+                    let r = self.st.add(
+                        "IFCTRANSPORTELEMENT",
+                        &format!("{gid},$,{name},$,$,{pl},{shape},{tag},.ELEVATOR."),
+                    );
+                    products.insert(id.to_string(), r);
+                    contained[li].push(r);
+                    let ty = e.type_name().unwrap_or_default().to_string();
+                    typed.entry((Kind::Lift, ty)).or_default().push(r);
+                }
                 ElementData::Parking(x) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
                     let shape = self.shape(&it.solids, &it.arcs, base);
@@ -546,11 +558,12 @@ impl Ifc<'_> {
                 self.st.add(
                     "IFCDOOR",
                     &format!(
-                        "{gid},$,{},$,$,{pl},{shape},{},{},{},.DOOR.,.NOTDEFINED.,$",
+                        "{gid},$,{},$,$,{pl},{shape},{},{},{},.DOOR.,{},$",
                         s(&e.name),
                         s(id.as_str()),
                         real(h),
-                        real(w)
+                        real(w),
+                        opens(t, &tn)
                     ),
                 )
             } else {
@@ -735,7 +748,7 @@ impl Ifc<'_> {
                 ),
                 Kind::Door => ("Qto_DoorBaseQuantities", &[(Area, "Area")]),
                 Kind::Window => ("Qto_WindowBaseQuantities", &[(Area, "Area")]),
-                Kind::Piece => continue,
+                Kind::Piece | Kind::Lift => continue,
                 Kind::Parking => ("Qto_SpaceBaseQuantities", &[(Area, "GrossFloorArea")]),
                 Kind::Space => (
                     "Qto_SpaceBaseQuantities",
@@ -891,6 +904,38 @@ impl Ifc<'_> {
         format!("({set})")
     }
 
+    /// How many a lift carries, and its car.
+    fn lift(&mut self, name: &str) -> String {
+        let Some(t) = self.p.types.lift.get(name).cloned() else {
+            return "$".into();
+        };
+        let people = format!("IFCCOUNTMEASURE({})", t.persons);
+        let long = |v: f64| format!("IFCPOSITIVELENGTHMEASURE({})", real(v));
+        let sets = [
+            ("Common", vec![("CapacityPeople", people)]),
+            (
+                "Elevator",
+                vec![
+                    ("ClearWidth", long(t.width)),
+                    ("ClearDepth", long(t.depth)),
+                    ("ClearHeight", long(t.height)),
+                ],
+            ),
+        ];
+        let mut all = Vec::new();
+        for (set, said) in sets {
+            let one = said.iter().map(|(n, v)| {
+                let line = format!("'{n}',$,{v},$");
+                self.st.add("IFCPROPERTYSINGLEVALUE", &line).to_string()
+            });
+            let one: Vec<String> = one.collect();
+            let g = self.gid(&format!("type/lift/{name}/{set}"));
+            let line = format!("{g},$,'Pset_TransportElement{set}',$,({})", one.join(","));
+            all.push(self.st.add("IFCPROPERTYSET", &line).to_string());
+        }
+        format!("({})", all.join(","))
+    }
+
     /// Who makes a piece, and what they call it.
     fn product(&mut self, name: &str) -> String {
         let Some(x) = self.p.types.products.get(name) else {
@@ -924,6 +969,7 @@ impl Ifc<'_> {
             let g = self.gid(&path);
             let sets = match kind {
                 Kind::Piece => self.product(&name),
+                Kind::Lift => self.lift(&name),
                 k if k.is_run() => self.section(kind, &name),
                 _ => self.glazing(kind, &name),
             };
@@ -977,7 +1023,10 @@ impl Ifc<'_> {
                 ),
                 Kind::Door => (
                     "IFCDOORTYPE",
-                    ".DOOR.,.NOTDEFINED.,$,$",
+                    {
+                        place = format!(".DOOR.,{},$,$", opens(t, &name));
+                        place.as_str()
+                    },
                     String::new(),
                     None,
                 ),
@@ -1012,6 +1061,12 @@ impl Ifc<'_> {
                     let of = bimowl_geom::furniture::material(t, &name);
                     (ent, sort, of.to_string(), None)
                 }
+                Kind::Lift => (
+                    "IFCTRANSPORTELEMENTTYPE",
+                    ".ELEVATOR.",
+                    "steel".into(),
+                    None,
+                ),
                 _ => continue,
             };
             let ty = self.st.add(ent, &format!("{head},{rest}"));
@@ -1121,5 +1176,13 @@ impl Ifc<'_> {
         let g = self.gid(path);
         self.st
             .add(entity, &format!("{g},$,$,$,{},{target}", list(objects)));
+    }
+}
+
+/// How the leaves of a door move, as the standard says it.
+fn opens(t: &bimowl_core::model::Types, name: &str) -> &'static str {
+    match t.door.get(name).is_some_and(|d| d.slides) {
+        true => ".DOUBLE_DOOR_SLIDING.",
+        false => ".NOTDEFINED.",
     }
 }

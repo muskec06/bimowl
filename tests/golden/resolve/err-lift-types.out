@@ -1,0 +1,5 @@
+err-lift-types.bimowl:17:47 error E0104 unknown lift type "P7"
+  hint: lift types: P13, P8, P9
+err-lift-types.bimowl:18:45 error E0104 lift type P9: unknown door type "X1"
+  hint: door types: L90
+2 errors
