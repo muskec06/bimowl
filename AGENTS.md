@@ -51,8 +51,9 @@ Find and change things without reading whole files:
 - `show` (`bimowl show my-building 'L05/column/*'`): kind, type, source `file:line:col`, its
   template/override, quantities.
 - `where` (`bimowl where my-building main.bimowl:29`): what one line makes, per level.
-- `edit` (`bimowl edit main.bimowl --line 29 --old '<line>' --new '<line>' --check .`):
-  replaces the line (by one or several) only if it still reads `old`, then runs check, in one call.
+- `edit` (`bimowl edit main.bimowl --line 29 --old '<line>' --new '<line>' [--line … --old … --new …] --check . --final`):
+  replaces lines (by one or several) only if they still read `old`, all places or none, then runs
+  check, or with `--final` `test --final`, in one call.
 Every tool takes `json: true` where the command has `--json`.
 
 MCP: `bimowl mcp --root <project dir>` (stdio); every path argument is relative to the root.

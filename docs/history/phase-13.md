@@ -102,6 +102,15 @@
 - Decision: D-144
 - Open: ways out (`ways`) walk level by level and do not look at the part
 
+### phase-13/05b-leaning-walls — done (2b4358a)
+- What exists: `wall … lean 500 south|out|in` (`Wall.lean`, right of its line; `leaning`, `leans` in resolve/elements.rs), body in crates/bimowl-geom/src/leans.rs (`Rake.head`: foot and head outline, corners of a loop meet)
+- IFC as IfcPolygonalFaceSet, read back with its lean (`leaning` in ifcin/recover.rs); plan cut over the foot line; sections; GLB (`Solid.head`)
+- tests/fixtures/leaning; tests/fixtures/guggenheim: gunite bands lean out before the strips of glass
+- Next step will use: `structure --loads` (`crates/bimowl-structure/src/loads.rs`), `site ground`
+- Run: `bimowl draw tests/fixtures/leaning --section S1 -o s1.svg`
+- Decision: D-145
+- Open: openings and curtain walls that lean; structure takes a leaning wall as an upright one at its head
+
 ## Phase 13
 
 | Step | Status | Commit |

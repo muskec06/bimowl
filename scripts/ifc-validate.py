@@ -11,12 +11,15 @@
 
 One line per file; exit 1 on any failure. Needs `ifcopenshell` (pinned in CI).
 """
+import contextlib
+import io
 import json
 import math
 import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 
 import ifcopenshell
 import ifcopenshell.validate
@@ -296,6 +299,14 @@ def check_example(d, tmp):
     return True
 
 
+def aside(d, tmp, detail):
+    """`check_example` in a process of its own: (fine, what it printed)."""
+    DETAIL[:] = detail
+    with contextlib.redirect_stdout(io.StringIO()) as said:
+        fine = check_example(d, tmp)
+    return fine, said.getvalue()
+
+
 def main(args):
     if args[:1] == ["--expect-invalid"]:
         bad = [p for p in args[1:] if not issues(p)]
@@ -308,9 +319,11 @@ def main(args):
         DETAIL[:] = args[:2]
         args = args[2:]
     ok = True
-    with tempfile.TemporaryDirectory() as tmp:
-        for d in args:
-            ok &= check_example(d, tmp)
+    # a process for each model, a few at a time; what they say comes in the order given
+    with tempfile.TemporaryDirectory() as tmp, ProcessPoolExecutor(min(3, os.cpu_count() or 1)) as pool:
+        for fine, said in pool.map(aside, args, [tmp] * len(args), [DETAIL] * len(args)):
+            print(said, end="")
+            ok &= fine
     return 0 if ok and args else 1
 
 

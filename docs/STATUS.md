@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-14/01-fewer-round-trips
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-14/02-foundations-in-the-examples
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-13-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 
@@ -32,7 +32,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-fewer-round-trips](steps/phase-14/01-fewer-round-trips.md) | pending | |
+| [01-fewer-round-trips](steps/phase-14/01-fewer-round-trips.md) | done | QQY |
 | [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | pending | |
 | [03-loads-of-services](steps/phase-14/03-loads-of-services.md) | pending | |
 | [04-schedule](steps/phase-14/04-schedule.md) | pending | |
@@ -41,6 +41,15 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-14/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-14/01-fewer-round-trips — done (QQY)
+- What exists: `edit` with many places in one call, all or none, lines counted as before the call, a line that moved ≤ 15 lines is found (`swaps`, `place` in crates/bimowl-cli/src/main.rs; `edits` in the MCP tool), `--final` ends it with `test --final`
+- docs/AGENT-PROMPT.md: write whole → `test --final` → one `edit` for all it lists; scripts/ifc-validate.py takes three models at a time
+- Runs `*-4`: office-frame 4 and 4 calls (19 to 21 before), office-interior 14 and 17 (36 to 90), flat-interior 14 and 21 (31 to 45); all six designs complete, two of Haiku fail by the name of one type
+- Next step will use: `footing`, W0550 in crates/bimowl-structure/src/presize.rs, examples/*/main.bimowl
+- Run: `python3 scripts/eval.py office-frame`
+- Decision: D-148
+- Open: a type of one's own that does not keep the word of its shape could be said by `check`
 
 ### phase-13/07-phase-end — done (4aaba29)
 - What exists: evals/tasks/{core-stair,wing-new} with reference runs and live runs (Sonnet 2 of 2, Haiku 0 of 2: 41 and 31 calls); `bimowl forms wing`; docs/reports/2026-12-25-phase-13-phase-end.md
@@ -59,15 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/tower-30 --level B01 --foundations -o raft.svg`
 - Decision: D-146
 - Open: piles, footings at another depth, the floor on the ground in the pressure of a raft; only tower-30 has foundations
-
-### phase-13/05b-leaning-walls — done (2b4358a)
-- What exists: `wall … lean 500 south|out|in` (`Wall.lean`, right of its line; `leaning`, `leans` in resolve/elements.rs), body in crates/bimowl-geom/src/leans.rs (`Rake.head`: foot and head outline, corners of a loop meet)
-- IFC as IfcPolygonalFaceSet, read back with its lean (`leaning` in ifcin/recover.rs); plan cut over the foot line; sections; GLB (`Solid.head`)
-- tests/fixtures/leaning; tests/fixtures/guggenheim: gunite bands lean out before the strips of glass
-- Next step will use: `structure --loads` (`crates/bimowl-structure/src/loads.rs`), `site ground`
-- Run: `bimowl draw tests/fixtures/leaning --section S1 -o s1.svg`
-- Decision: D-145
-- Open: openings and curtain walls that lean; structure takes a leaning wall as an upright one at its head
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

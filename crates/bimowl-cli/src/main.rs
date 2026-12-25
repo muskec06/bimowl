@@ -109,9 +109,12 @@ Commands:
   where <file|dir> <file:line>
                      Which elements one source line makes: count per level and
                      the first ids (see the effect of editing a template line).
-  edit <file> --line N --old <text> --new <text> [--check <file|dir>]
-                     Replace one line, by one or several, if it still reads <text>,
-                     then run check.
+  edit <file> [--line N] --old <text> --new <text> [[--line N] --old … --new …]
+       [--check <file|dir> [--final]]
+                     Replace lines that still read <text>, by one or several; many
+                     places in one call, all or none, counted as before the call.
+                     A line that moved is found if it reads so only once. Then
+                     run check, or test --final.
   furnish <file|dir> [<room> ...] [--for <n>] [--as living[,dining]] [--level L01] [--dressed]
           [--write]  A first layout for rooms, by name or usage (none: all that
                      have a set and no furniture), as `furnish` lines to change;
@@ -403,18 +406,14 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
-        Some("edit") => match (
-            args.get(1),
-            flag(&args, "--line"),
-            flag(&args, "--old"),
-            flag(&args, "--new"),
-        ) {
-            (Some(file), Some(line), Some(old), Some(new)) if !file.starts_with('-') => {
-                edit(file, line, old, new, flag(&args, "--check"))
+        Some("edit") => match (args.get(1), swaps(&args)) {
+            (Some(file), Some(swaps)) if !file.starts_with('-') => {
+                let last = args.iter().any(|a| a == "--final");
+                edit(file, &swaps, flag(&args, "--check"), last)
             }
             _ => {
                 eprintln!(
-                    "bimowl edit: needs <file> --line N --old <text> --new <text>\n  hint: bimowl edit main.bimowl --line 29 --old '  column C60 at */*' --new '  column C70 at */*'"
+                    "bimowl edit: needs <file> --line N --old <text> --new <text>, as often as there are places\n  hint: bimowl edit main.bimowl --line 29 --old '  column C60 at */*' --new '  column C70 at */*' --check ."
                 );
                 ExitCode::from(2)
             }
@@ -3065,14 +3064,115 @@ fn where_line(path: &str, at: &str) -> ExitCode {
     }
 }
 
-fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>) -> ExitCode {
+/// One replacement of `edit`: the text as it stands, by the text to come. The line is where the
+/// caller saw it.
+struct Swap<'a> {
+    line: Option<usize>,
+    old: &'a str,
+    new: &'a str,
+}
+
+/// `--line N --old A --new B`, as often as wanted; `None` when one of a pair is missing.
+fn swaps(args: &[String]) -> Option<Vec<Swap<'_>>> {
+    let (mut out, mut line, mut old) = (vec![], None, None);
+    let mut i = 2;
+    while i < args.len() {
+        if args[i] == "--final" {
+            i += 1;
+            continue;
+        }
+        let value = args.get(i + 1)?;
+        match args[i].as_str() {
+            "--line" if line.is_none() => line = Some(value.parse::<usize>().ok()?),
+            "--old" if old.is_none() => old = Some(value.as_str()),
+            "--new" => out.push(Swap {
+                line: line.take(),
+                old: old.take()?,
+                new: value,
+            }),
+            "--check" => {}
+            _ => return None,
+        }
+        i += 2;
+    }
+    (line.is_none() && old.is_none() && !out.is_empty()).then_some(out)
+}
+
+/// The lines without their ends; one line end after the last line is not one more line.
+fn lines_of(text: &str) -> Vec<&str> {
+    text.strip_suffix('\n').unwrap_or(text).lines().collect()
+}
+
+/// How far a line may have moved from where `edit` looks for it.
+const MOVED: usize = 15;
+
+/// Where `old` stands in `lines` (from 0): at the line given, else at the only place that reads so.
+fn place(lines: &[&str], s: &Swap) -> Result<usize, String> {
+    let old = match lines_of(s.old) {
+        v if v.is_empty() => vec![""],
+        v => v,
+    };
+    let reads = |at: usize| {
+        lines.get(at..at + old.len()).is_some_and(|l| {
+            l.iter()
+                .zip(&old)
+                .all(|(a, b)| a.trim_end() == b.trim_end())
+        })
+    };
+    if let Some(n) = s.line
+        && n > 0
+        && reads(n - 1)
+    {
+        return Ok(n - 1);
+    }
+    let all: Vec<usize> = (0..lines.len()).filter(|&i| reads(i)).collect();
+    match (all.as_slice(), s.line) {
+        ([one], None) => Ok(*one),
+        // moved by edits before this one; farther off it is more likely a line of another floor
+        ([one], Some(n)) if one.abs_diff(n) <= MOVED && !s.old.trim().is_empty() => Ok(*one),
+        (_, Some(n)) if n == 0 || n > lines.len() => Err(format!(
+            "{n}:1 error E0902 no line {n} (file has {} lines)",
+            lines.len()
+        )),
+        ([], Some(n)) => Err(format!(
+            "{n}:1 error E0903 line {n} reads \"{}\", not the --old text, which stands nowhere in the file\n  hint: copy the line as it is, indentation included",
+            lines[n - 1]
+        )),
+        ([one], Some(n)) => Err(format!(
+            "{n}:1 error E0903 line {n} reads \"{}\", not the --old text\n  hint: line {} reads so: --line {}, if you mean that one",
+            lines[n - 1],
+            one + 1,
+            one + 1
+        )),
+        ([], None) => {
+            let near = lines.iter().position(|l| l.trim() == old[0].trim());
+            let hint = match near {
+                Some(i) => format!("line {} reads \"{}\"", i + 1, lines[i]),
+                None => "copy the line as it is, indentation included".to_string(),
+            };
+            Err(format!(
+                "1:1 error E0903 the --old text \"{}\" stands nowhere in the file\n  hint: {hint}",
+                old[0]
+            ))
+        }
+        (many, _) => Err(format!(
+            "{}:1 error E0903 the --old text \"{}\" stands on lines {}\n  hint: say which: --line {}",
+            many[0] + 1,
+            old[0],
+            many.iter()
+                .map(|i| (i + 1).to_string())
+                .collect::<Vec<_>>()
+                .join(", "),
+            many[0] + 1
+        )),
+    }
+}
+
+/// Replaces lines of a file, all or none, then runs `check` or `test --final`.
+fn edit(file: &str, swaps: &[Swap], model: Option<&str>, last: bool) -> ExitCode {
     if load::refuse_ifc("edit", file) {
         return ExitCode::from(1);
     }
-    let Ok(n) = line.parse::<usize>() else {
-        eprintln!("bimowl edit: --line {line} is not a line number");
-        return ExitCode::from(2);
-    };
     let src = match std::fs::read_to_string(file) {
         Ok(s) => s,
         Err(e) => {
@@ -3080,45 +3180,67 @@ fn edit(file: &str, line: &str, old: &str, new: &str, check_model: Option<&str>)
             return ExitCode::from(1);
         }
     };
-    let mut lines: Vec<&str> = src.split('\n').collect();
-    let current = lines
-        .get(n.wrapping_sub(1))
-        .map(|l| l.trim_end_matches('\r'));
-    if n == 0 || current.is_none() || n > src.lines().count() {
-        println!(
-            "{file}:{n}:1 error E0902 no line {n} (file has {} lines)",
-            src.lines().count()
-        );
+    let lines: Vec<&str> = src.lines().collect();
+    let mut places: Vec<(usize, usize, &Swap)> = vec![];
+    let mut bad = 0;
+    for s in swaps {
+        match place(&lines, s) {
+            Ok(at) => places.push((at, lines_of(s.old).len().max(1), s)),
+            Err(e) => {
+                println!("{file}:{e}");
+                bad += 1;
+            }
+        }
+    }
+    places.sort_by_key(|p| p.0);
+    for w in places.windows(2) {
+        if w[0].0 + w[0].1 > w[1].0 {
+            println!("{file}:{}:1 error E0903 two edits of one line", w[1].0 + 1);
+            bad += 1;
+        }
+    }
+    if bad > 0 {
+        if swaps.len() > 1 {
+            println!(
+                "edit: nothing replaced, {bad} of {} do not fit",
+                swaps.len()
+            );
+        }
         return ExitCode::from(1);
     }
-    let current = current.unwrap_or_default();
-    if current != old {
-        println!(
-            "{file}:{n}:1 error E0903 line {n} reads \"{current}\", not the --old text\n  hint: read the line again (it may have moved) and retry"
-        );
+    let (mut out, mut from) = (String::new(), 0);
+    let mut raw = src.split_inclusive('\n');
+    for (at, n, s) in &places {
+        out.extend(raw.by_ref().take(at - from));
+        let gone: Vec<&str> = raw.by_ref().take(*n).collect();
+        let end = |l: &str| l[l.trim_end_matches(['\r', '\n']).len()..].to_string();
+        let (first, close) = (end(gone[0]), end(gone[gone.len() - 1]));
+        let between = if first.is_empty() { "\n" } else { &first };
+        out += &lines_of(s.new).join(between);
+        out += &close;
+        from = at + n;
+    }
+    out.extend(raw);
+    if !write_out(file, out.as_bytes()) {
         return ExitCode::from(1);
     }
-    let cr = if lines[n - 1].ends_with('\r') {
-        "\r"
-    } else {
-        ""
-    };
-    // several lines may stand in for one; a line end after the last is not one more line
-    let new: Vec<&str> = new.strip_suffix('\n').unwrap_or(new).lines().collect();
-    let count = new.len().max(1);
-    let replaced = format!("{}{cr}", new.join(&format!("{cr}\n")));
-    lines[n - 1] = &replaced;
-    if !write_out(file, lines.join("\n").as_bytes()) {
-        return ExitCode::from(1);
+    for (at, n, s) in &places {
+        let moved = match s.line {
+            Some(l) if l != at + 1 => format!(" (not at {l}, where it was looked for)"),
+            _ => String::new(),
+        };
+        match (*n, lines_of(s.new).len().max(1)) {
+            (a, b) if a == b => println!("edit: {file}:{} replaced{moved}", at + 1),
+            (_, b) => println!(
+                "edit: {file}:{} replaced{moved} by {b} lines; later lines moved {} by {}",
+                at + 1,
+                if b > *n { "down" } else { "up" },
+                b.abs_diff(*n)
+            ),
+        }
     }
-    match count {
-        1 => println!("edit: {file}:{n} replaced"),
-        c => println!(
-            "edit: {file}:{n} replaced by {c} lines; later lines moved down by {}",
-            c - 1
-        ),
-    }
-    match check_model {
+    match model {
+        Some(m) if last => test(m, None, false, true),
         Some(m) => check(m, true),
         None => ExitCode::SUCCESS,
     }

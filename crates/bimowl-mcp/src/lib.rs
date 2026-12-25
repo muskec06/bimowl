@@ -22,7 +22,7 @@ pub type Runner<'a> = dyn Fn(&[String]) -> (String, bool) + 'a;
 /// One argument of a tool.
 struct Arg {
     name: &'static str,
-    kind: &'static str, // "string" | "boolean"
+    kind: &'static str, // "string" | "boolean" | "array" (of edits)
     about: &'static str,
     required: bool,
     /// CLI flag; `None` for the positional model path.
@@ -279,8 +279,8 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "edit",
-        about: "Replace one line of a model file if it still reads `old`, then run check on \
-                `check` (one round trip). Copy `old` exactly, indentation included.",
+        about: "Replace lines of a model file that still read `old`, then run check on `check` \
+                (with `final`: test --final). Several places go into `edits`, in one call.",
         args: &[
             Arg {
                 name: "file",
@@ -290,31 +290,30 @@ const TOOLS: &[Tool] = &[
                 flag: None,
                 path: true,
             },
+            opt(
+                "line",
+                "--line",
+                "Line number (1-based); not needed when the text stands there once",
+                false,
+            ),
+            opt(
+                "old",
+                "--old",
+                "The current text, indentation included; may be several lines",
+                false,
+            ),
+            opt("new", "--new", "Its new text; may be several lines", false),
             Arg {
-                name: "line",
-                kind: "string",
-                about: "Line number (1-based)",
-                required: true,
-                flag: Some("--line"),
-                path: false,
-            },
-            Arg {
-                name: "old",
-                kind: "string",
-                about: "The line's current text",
-                required: true,
-                flag: Some("--old"),
-                path: false,
-            },
-            Arg {
-                name: "new",
-                kind: "string",
-                about: "Its new text; several lines may replace it",
-                required: true,
-                flag: Some("--new"),
+                name: "edits",
+                kind: "array",
+                about: "Several places: [{\"line\": 12, \"old\": \"…\", \"new\": \"…\"}, …], lines counted as \
+                        before the call; all are replaced or none",
+                required: false,
+                flag: None,
                 path: false,
             },
             opt("check", "--check", "Model to check after the edit", true),
+            switch("final", "--final", "Run test --final instead of check"),
         ],
     },
     Tool {
@@ -455,13 +454,17 @@ fn schema(t: &Tool) -> Json {
         .args
         .iter()
         .map(|a| {
-            (
-                a.name.to_string(),
-                Json::obj([
-                    ("type", Json::str(a.kind)),
-                    ("description", Json::str(a.about)),
-                ]),
-            )
+            let mut said = vec![
+                ("type".to_string(), Json::str(a.kind)),
+                ("description".to_string(), Json::str(a.about)),
+            ];
+            if a.kind == "array" {
+                said.push((
+                    "items".to_string(),
+                    Json::obj([("type", Json::str("object"))]),
+                ));
+            }
+            (a.name.to_string(), Json::Obj(said))
         })
         .collect();
     let required = t
@@ -531,6 +534,23 @@ fn command(t: &Tool, args: &Json) -> Result<Vec<String>, String> {
                     line.push(f.to_string());
                 }
                 line.push(s.clone());
+            }
+            ("array", Some(Json::Arr(all))) => {
+                for e in all {
+                    let text = |k: &str| match e.get(k) {
+                        Some(Json::Str(s)) => Ok(s.clone()),
+                        _ => Err(format!("each of \"{}\" needs \"{k}\", a string", a.name)),
+                    };
+                    match e.get("line") {
+                        None | Some(Json::Null) => {}
+                        Some(Json::Num(n)) => {
+                            line.extend(["--line".into(), format!("{}", *n as u64)])
+                        }
+                        Some(Json::Str(n)) => line.extend(["--line".into(), n.clone()]),
+                        _ => return Err("\"line\" must be a number".into()),
+                    }
+                    line.extend(["--old".into(), text("old")?, "--new".into(), text("new")?]);
+                }
             }
             _ => return Err(format!("argument \"{}\" must be a {}", a.name, a.kind)),
         }

@@ -58,7 +58,7 @@ def prepare(task, run, agent, ws):
     seen_file(ws).write_text(json.dumps(models(ws)))
     log = RUNS / task / f"{run}.jsonl"
     log.parent.mkdir(parents=True, exist_ok=True)
-    log.write_text(json.dumps({"type": "meta", "task": task, "agent": agent}) + "\n")
+    log.write_text(json.dumps({"type": "meta", "task": task, "agent": agent, "moved": True}) + "\n")
     bw = ws / "bw"
     bw.write_text(f'#!/bin/sh\nexec python3 "{Path(__file__).resolve()}" shim "{log}" "$@"\n')
     bw.chmod(0o755)
@@ -67,10 +67,10 @@ def prepare(task, run, agent, ws):
 Your only tool is the command `./bw`, run from the directory {ws}
 (always `cd {ws} && ./bw ...`). Do not read, write or run anything else.
 - `./bw read <file>` prints a file; `./bw write <file> <<'EOF' ... EOF` writes one.
-- `./bw check .`, `./bw test .`, `./bw test . --final` (are you done?), `./bw clash .`,
+- `./bw test . --final` (check, brief and clash in one: are you done?), `./bw check .`,
   `./bw forms <topic>`, `./bw furnish . <room> --write`, `./bw shots .`, `./bw structure .`, `./bw services .`,
   `./bw cost . --prices sample.prices`, `./bw qto .`, `./bw show . '<id glob>'`, `./bw where . main.bimowl:<n>`,
-  `./bw edit <file> --line N --old '<exact line>' --new '<line>' --check .`
+  `./bw edit <file> --line N --old '<exact line>' --new '<line>' [--line M --old … --new …] --check . --final`
 Paths are relative to that directory. Use as few calls as you can.
 
 ## Task

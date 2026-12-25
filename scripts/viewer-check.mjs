@@ -25,6 +25,11 @@ const ROOT = "target/site";
 const TYPES = { html: "text/html", mjs: "text/javascript", wasm: "application/wasm", json: "application/json", svg: "image/svg+xml", webp: "image/webp" };
 // something in an outer wall, the side it is seen from, its type and source line
 const KNOWN = JSON.parse(await readFile(new URL("viewer-check.json", import.meta.url)));
+// the line is looked up: an example may get lines above it
+for (const [name, k] of Object.entries(KNOWN)) {
+  const lines = readFileSync(new URL(`../examples/${name}/main.bimowl`, import.meta.url), "utf8").split("\n");
+  k.line = `main.bimowl:${lines.findIndex((l) => l.trim() === k.source) + 1}`;
+}
 const given = (name) => (process.argv.includes(name) ? (process.argv[process.argv.indexOf(name) + 1] ?? true) : null);
 const shots = given("--shots");
 const WIDE = { viewport: { width: 1200, height: 760 } };

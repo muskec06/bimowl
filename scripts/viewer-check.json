@@ -1,10 +1,10 @@
 {
-  "house": { "id": "L00/door/entrance", "side": "south", "type": "D100", "line": "main.bimowl:36" },
-  "office": { "id": "L00/door/entrance", "side": "south", "type": "E18", "line": "main.bimowl:52" },
-  "courtyard": { "id": "L03/wall/cut-sw", "side": "south", "type": "BR", "line": "main.bimowl:251" },
-  "round-tower": { "id": "L08/wall/glass.3", "side": "south", "type": "CW", "line": "main.bimowl:82" },
-  "podium-tower": { "id": "L01/wall/1.A-H", "side": "south", "type": "CW", "line": "main.bimowl:70" },
-  "residential-6": { "id": "L00/door/shop-1", "side": "south", "type": "D200", "line": "main.bimowl:41" },
-  "school": { "id": "L00/door/entrance", "side": "south", "type": "D240", "line": "main.bimowl:138" },
-  "tower-30": { "id": "L00/door/entrance", "side": "iso", "type": "D120", "line": "main.bimowl:92" }
+  "house": { "id": "L00/door/entrance", "side": "south", "type": "D100", "source": "door D100 on 1 between A and B as entrance" },
+  "office": { "id": "L00/door/entrance", "side": "south", "type": "E18", "source": "door E18 on 1 between A and B as entrance" },
+  "courtyard": { "id": "L03/wall/cut-sw", "side": "south", "type": "BR", "source": "wall BR from A/2 to B/1 as cut-sw" },
+  "round-tower": { "id": "L08/wall/glass.3", "side": "south", "type": "CW", "source": "wall CW circle D/4 radius f as glass" },
+  "podium-tower": { "id": "L01/wall/1.A-H", "side": "south", "type": "CW", "source": "wall CW along 1, 6" },
+  "residential-6": { "id": "L00/door/shop-1", "side": "south", "type": "D200", "source": "door D200 on 1 between A and B as shop-1" },
+  "school": { "id": "L00/door/entrance", "side": "south", "type": "D240", "source": "door D240 in front at 3300 as entrance" },
+  "tower-30": { "id": "L00/door/entrance", "side": "iso", "type": "D120", "source": "door D120 on 1 between D and E as entrance" }
 }

@@ -15,18 +15,18 @@ coordinates. Name a rectangle inside a bay with `region` and use its points (`co
 
 Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 1. Read the brief (`brief.req`: the client's requirements) and any start model.
-2. Write or edit the model: grid, levels, types, one template per repeated floor, overrides
-   for floors that differ. Prefer changing one template line to copying floors. To change an
-   existing model, `show <id glob>` or `where <file:line>` finds the line, `edit` replaces it
-   (give the old text exactly; the new one may be several lines) and checks in the same call.
-3. `check` — fix every error, then warnings (W05xx are geometry mistakes; W0504 and
-   W0515 to W0519 a gap or a slender member in the frame: `structure` shows the worst per type).
-4. `test` — the brief; each failure names its line and the value found, the summary the cost.
-5. `test --final` — check, brief and clash in one call. It ends with `done: …` or what is left;
-   after `done` run nothing more. `cost --prices <book>`, `qto`: details.
+2. Write the model whole: grid, levels, types, one template per repeated floor, overrides
+   for floors that differ. Prefer changing one template line to copying floors.
+3. `test --final` after every round: check, brief and clash in one answer. It ends with
+   `done: …` or what is left; after `done` run nothing more. (`check` alone: errors, then
+   warnings, W05xx are geometry mistakes; `structure` shows the worst member per type;
+   `cost --prices <book>`, `qto`: details.)
+4. Repair everything the answer lists in one `edit`: several places in one call
+   (`--line N --old … --new …` for each, the text exactly; a new one may be several lines), with
+   `--check . --final` it answers as step 3. `show <id glob>` or `where <file:line>` finds a line.
 Write a number that drives the design once, as `let`; `check --set bay=7000` tries another value
 without an edit. Several variants: `option <name>` blocks, then `compare` for one table.
-A new building goes in stages, each checked before the next (`check` names the stage; `test`
+A large new building goes in stages, each checked before the next (`check` names the stage; `test`
 lists what it cannot judge yet as `later`): (a) `massing` lines until areas, height and levels
 pass; (b) templates with columns, slabs, core, stairs; (c) one typical floor with spaces, walls,
 doors; (d) the other floors and the roof.

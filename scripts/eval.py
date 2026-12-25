@@ -107,8 +107,25 @@ def read_file(ws, args):
         return f"read_file: {e}", True
 
 
-def cli(ws, argv):
+def strays(ws, argv):
+    """Whether --line does not read the --old text. `edit` refused that until it learnt to find lines
+    that moved; the agent then tried again, so a run recorded before is replayed with the refusal."""
+    if argv[:1] != ["edit"] or "--line" not in argv or "--old" not in argv:
+        return False
+    try:
+        at = int(argv[argv.index("--line") + 1])
+        lines = (ws / argv[1]).read_text(encoding="utf-8").splitlines()
+        return lines[at - 1].rstrip() != argv[argv.index("--old") + 1].split("\n")[0].rstrip()
+    except IndexError:
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def cli(ws, argv, moved=True):
     """A bimowl command line recorded by scripts/eval-live.py, run in the workspace."""
+    if not moved and strays(ws, argv):
+        return "refused: the line reads otherwise", True
     text = {i + 1 for i, a in enumerate(argv) if a in ("--old", "--new")}  # line text, not paths
     paths = [a for i, a in enumerate(argv) if i not in text]
     if not argv or argv[0] == "mcp" or any(os.path.isabs(a) or ".." in Path(a).parts
@@ -135,6 +152,7 @@ def replay(task, run, tmp, keep=None):
     nbytes = len(PROMPT.read_bytes()) + len((TASKS / task / "task.md").read_bytes())
     usage = [x for x in lines if x.get("type") == "usage"]
     calls, errors = 0, 0
+    moved = any(x.get("moved") for x in lines if x.get("type") == "meta")
     mcp = Mcp(ws)
     for x in lines:
         if x.get("type") == "message":
@@ -147,7 +165,7 @@ def replay(task, run, tmp, keep=None):
             elif x["tool"] == "read_file":
                 out, err = read_file(ws, args)
             elif "argv" in x:
-                out, err = cli(ws, x["argv"])
+                out, err = cli(ws, x["argv"], moved)
             else:
                 out, err = mcp.call(x["tool"], args)
             errors += err

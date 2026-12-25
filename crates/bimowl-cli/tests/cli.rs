@@ -550,6 +550,50 @@ fn edit_puts_several_lines_for_one() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+#[test]
+fn edit_takes_many_places_and_finds_lines_that_moved() {
+    let dir = std::env::temp_dir().join(format!("bimowl-edit-many-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("m.bimowl");
+    let f = file.to_str().unwrap();
+    let edit = |args: &[&str]| {
+        let o = bimowl(&[&["edit", f], args].concat());
+        (
+            o.status.success(),
+            String::from_utf8_lossy(&o.stdout).into_owned(),
+        )
+    };
+    let now = || std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, "a\nb\nc\nb\nd\ne").unwrap();
+    // lines count as before the call: the first edit adds one, the second still finds its line 4
+    let (ok, said) = edit(&[
+        "--line", "1", "--old", "a", "--new", "a1\na2", "--line", "4", "--old", "b", "--new", "B",
+        "--old", "d\ne", "--new", "D",
+    ]);
+    assert!(ok, "{said}");
+    assert_eq!(now(), "a1\na2\nb\nc\nB\nD");
+    assert!(said.contains("later lines moved up by 1"), "{said}");
+    // the line has moved, the text stands there once
+    let (ok, said) = edit(&["--line", "2", "--old", "c", "--new", "C"]);
+    assert!(ok && said.contains(":4 replaced (not at 2"), "{said}");
+    // one of two does not fit: nothing changes
+    let before = now();
+    let (ok, said) = edit(&["--old", "C", "--new", "x", "--old", "q", "--new", "y"]);
+    assert!(
+        !ok && said.contains("E0903") && said.contains("nothing replaced"),
+        "{said}"
+    );
+    std::fs::write(&file, "b\nb\n").unwrap();
+    let (ok, said) = edit(&["--old", "b", "--new", "x"]);
+    assert!(!ok && said.contains("stands on lines 1, 2"), "{said}");
+    let (ok, said) = edit(&[
+        "--line", "1", "--old", "b", "--new", "x", "--old", "b\nb", "--new", "y",
+    ]);
+    assert!(!ok && said.contains("two edits of one line"), "{said}");
+    assert_ne!(before, now());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// `test --final` is the one verdict: a brief that is met is not enough while `check` or
 /// `clash` finds something.
 #[test]
