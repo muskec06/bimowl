@@ -115,6 +115,24 @@ fn left_of(v: &[Point2], a: Point2, b: Point2) -> Vec<Point2> {
     out
 }
 
+/// What is left of a convex polygon without another convex one, in convex pieces; both
+/// counter-clockwise.
+pub fn without(a: &[Point2], b: &[Point2]) -> Vec<Vec<Point2>> {
+    let (mut rest, mut out) = (a.to_vec(), Vec::new());
+    for i in 0..b.len() {
+        let (p, q) = (b[i], b[(i + 1) % b.len()]);
+        let off = left_of(&rest, q, p);
+        if off.len() > 2 && signed(&off).abs() > 1.0 {
+            out.push(off);
+        }
+        rest = left_of(&rest, p, q);
+        if rest.len() < 3 || signed(&rest).abs() <= 1.0 {
+            return out;
+        }
+    }
+    out
+}
+
 /// Outer outlines of what the polygons cover together, counter-clockwise; courts inside are left
 /// out. `None` if their edges run too close to each other to say.
 pub fn union(polys: &[&[Point2]]) -> Option<Vec<Vec<Point2>>> {

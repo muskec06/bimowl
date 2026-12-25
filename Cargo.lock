@@ -9,6 +9,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-cost",
  "bimowl-geom",
+ "bimowl-homes",
  "bimowl-qto",
 ]
 
@@ -25,6 +26,7 @@ dependencies = [
  "bimowl-finish",
  "bimowl-geom",
  "bimowl-glb",
+ "bimowl-homes",
  "bimowl-ifc",
  "bimowl-ifcin",
  "bimowl-layout",
@@ -96,11 +98,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "bimowl-homes"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+]
+
+[[package]]
 name = "bimowl-ifc"
 version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
+ "bimowl-homes",
  "bimowl-qto",
  "bimowl-structure",
 ]
@@ -131,6 +142,7 @@ version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
+ "bimowl-homes",
 ]
 
 [[package]]

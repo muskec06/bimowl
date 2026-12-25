@@ -17,3 +17,6 @@ require elements column >= 2 % of gross
 require slab area >= 2 % of net
 require slab area >= x% of gross
 require slab area >= 2 % of gross area
+require home 2+1 >= 4
+require home material wood count >= 4
+require home net >= 60

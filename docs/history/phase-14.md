@@ -30,6 +30,13 @@
 - Decision: D-151 (the order of works is in the price book; line of balance, one crew per work)
 - Open: no tool of `mcp` for it yet; no holidays, no levelling of crews; the sums equal those of `cost`
 
+### phase-14/05-cladding-and-domes — done (fd93fc5)
+- What exists: `Pitch.curve` (`Curve::Vault|Dome`) as strips of planes in bimowl-geom roof.rs, `Clause::Out`, `loop A/1 .. D/3 out 600`, `Curtain.blades` (`fins`, `louvres`), `frames::screen`, `Types::screen`; tests/fixtures/hall in all script checks
+- Next step will use: `Climb`, `access::Raster`, `people::Traffic`
+- Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/hall -o /tmp/hall.svg`
+- Decision: D-152 (flat faces of 10 degrees, upright thickness; a screen is its blades)
+- Open: no voids in round roofs; brackets of a facade are not modelled; faces of a dome are not read back from IFC
+
 ## Phase 14 steps
 
 | Step | Status | Commit |

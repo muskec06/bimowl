@@ -5,7 +5,7 @@ err.req:1:1 warning W0301 brief has no name
   hint: first line: brief "<project>"
 err.req:2:1 error E0308 prices is given twice
 err.req:3:9 error E0301 unknown subject "floors"
-  hint: require levels >= 30 | height <= 110 m | elements column >= 100 | space type office area >= 4000 m2 | level L01..L09 count door >= 4 | grid x spacing <= 9 m | structure warnings = 0 | cost <= 1000000
+  hint: require levels >= 30 | height <= 110 m | elements column >= 100 | space type office area >= 4000 m2 | level L01..L09 count door >= 4 | home 2+1 count >= 12 | home type A net >= 60 m2 | grid x spacing <= 9 m | structure warnings = 0 | cost <= 1000000
 err.req:4:16 error E0302 expected a comparison, got "about"
   hint: one of = != < <= > >=
 err.req:5:19 error E0304 needs a length (mm, cm, m), got no unit
@@ -30,4 +30,9 @@ err.req:17:29 error E0303 expected `of gross` after %
   hint: require space type plant area >= 2 % of gross
 err.req:18:22 error E0303 bad number "x%"
 err.req:19:35 error E0301 unexpected text after the value
-17 errors, 1 warning
+err.req:20:18 error E0306 home has no measure ">="
+  hint: measures: count, net, gross, balcony; require home 2+1 count >= 12 | require home type A net >= 60 m2
+err.req:21:9 error E0301 a home has no material
+  hint: require home 2+1 count >= 12 | require home type A net >= 60 m2
+err.req:22:21 error E0304 needs an area (m2), got no unit
+20 errors, 1 warning

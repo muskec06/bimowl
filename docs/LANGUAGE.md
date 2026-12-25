@@ -171,6 +171,21 @@ The round is the usual early estimate: `2 H / v + (S + 1) (doors + v / a) + 2 P 
 likely for P passengers who go to any floor alike, H the mean of the highest floor called, doors 6 s, a = 1 m/s2, t = 1.2 s a person.
 These four values are bimowl's assumptions and printed with the answer. No verdict, no simulation: a designer of lifts has the last word.
 
+## Homes
+```
+space living within A/1 .. B/2 as flat-1.living     # rooms with one name before the dot are one home
+home flat-1, flat-3 type A                          # the same rooms, turned or mirrored
+home loft type D joins L04..L05                     # one home on two levels
+home * type B                                       # all others
+```
+A home needs no line of its own: rooms with one name before the last dot on one level are one, if a living room (`living`, `lounge`, `day`) is
+among them or a line names them. A space `flat` that has no rooms yet is one too, and so is a whole house whose rooms have no dots. The last line that
+names a home gives its type. `2+1` is counted, never typed: bedrooms and studies, then living rooms.
+`bimowl homes <model> [--json] [--csv out.csv]` prints for each type how many there are and on which levels, net and gross area, balconies and the sides they
+look to (glass and outer doors by true north, those with a tenth of it or more), then the mix, net to gross and the share of the floor. How areas are measured: docs/RULES.md.
+E0111 no room of that name, E0102 a home in two lines, W0555 two homes of one type that differ (sizes by more than 0.05 m2 and half a per cent, or distances
+between their rooms by 60 mm), W0556 a room to live or sleep in that belongs to no home. The warnings come only in a model with `home` lines.
+
 ## Services
 ```
 needs bath, wc water, drain               # uses, then what they need from a shaft
@@ -671,7 +686,7 @@ than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
-a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair.
+a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
 beam goes to the nearest column or bearing wall below, to about 125 mm; unfactored, in kN. Own

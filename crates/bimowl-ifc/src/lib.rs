@@ -10,6 +10,7 @@
 use bimowl_core::math::Exact;
 mod analytical;
 mod elements;
+mod homes;
 mod runs;
 pub mod step;
 
@@ -304,6 +305,7 @@ pub fn write(p: &Project, file_name: &str) -> String {
     let mut w = Ifc::new(p);
     let products = w.elements(&g);
     w.quantities(&t, &products);
+    w.homes(&g, &products);
     w.finish(file_name)
 }
 
@@ -320,6 +322,7 @@ pub fn write_detailed(p: &Project, file_name: &str, detail: bool) -> (String, us
     w.detail = detail;
     let products = w.elements(&g);
     w.quantities(&t, &products);
+    w.homes(&g, &products);
     let n = w.st.len();
     (w.finish(file_name), n)
 }

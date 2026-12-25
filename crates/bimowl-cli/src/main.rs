@@ -5,6 +5,7 @@
 use bimowl_core::math::Exact;
 mod compare;
 mod furnish;
+mod homes;
 mod load;
 
 use bimowl_core::diag::Diagnostic;
@@ -92,6 +93,9 @@ Commands:
                      Which shaft each room is on for what it `needs`, rooms that reach
                      none, wet rooms that do not lie over each other. No sizing. Its
                      warnings are also in `check`. --json lists every room.
+  homes <file|dir> [--json] [--csv out.csv]
+                     Flats and houses: type, rooms as 2+1, net and gross area, balconies,
+                     storeys, the sides they look to; the mix, and their share of the floor.
   people <file|dir> [--json]
   ways <file|dir> [--rooms] [--json]
                      How far it is from the farthest point of each room to a stair or
@@ -480,6 +484,18 @@ fn main() -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl services: missing <file|dir>\n  hint: bimowl services examples/residential-6"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("homes") => match positional(&args) {
+            Some(path) => {
+                let json = args.iter().any(|a| a == "--json");
+                homes::run(path, json, flag(&args, "--csv"))
+            }
+            None => {
+                eprintln!(
+                    "bimowl homes: missing <file|dir>\n  hint: bimowl homes examples/residential-6"
                 );
                 ExitCode::from(2)
             }
@@ -1940,7 +1956,8 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
     }
     let structure = || bimowl_structure::warnings(&p, &g, &loaded.origins).len();
     let gross = || bimowl_qto::summary::summary(&p, &g, &t).gross;
-    let out = bimowl_brief::eval::evaluate(&b, &p, &t, total, &structure, &gross);
+    let flats = || crate::homes::sized(&p, &g);
+    let out = bimowl_brief::eval::evaluate(&b, &p, &t, total, &structure, &gross, &flats);
     let later = out.iter().filter(|o| o.later).count();
     let failed = out.iter().filter(|o| !o.pass).count() - later;
     let met = out.len() - failed - later;

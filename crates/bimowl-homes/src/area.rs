@@ -1,0 +1,617 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Net and gross area of homes, their balconies, and the sides they look to.
+//!
+//! Net is a room less walls, columns and holes in its floor. Gross adds the walls: all of what
+//! only the home or the open air touches, half of what it shares with a neighbour, a corridor or
+//! a shaft. Walls are shared out in small squares by which side is nearer; a square on the middle
+//! line is split where the line runs, so that straight walls come out exact.
+
+use crate::{Home, in_net, ring};
+use bimowl_core::math::Exact;
+use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project};
+use bimowl_geom::Geometry;
+use bimowl_geom::poly::{inside, shared, without};
+use std::collections::BTreeMap;
+
+/// Walls count between these heights over the floor.
+const FOOT: Mm = 100.0;
+const HEAD: Mm = 2000.0;
+/// Side of a square.
+const CELL: Mm = 50.0;
+/// So far behind a wall lies a square that is not half in it.
+const PAST: Mm = 100.0;
+/// No wall is thicker than this.
+const REACH: Mm = 700.0;
+
+/// m².
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Size {
+    /// Sum of `rooms`, without a garage and a plant room (`in_net`).
+    pub net: f64,
+    pub gross: f64,
+    /// Balconies and terraces.
+    pub open: f64,
+    /// Net area of each room of the home, in its order.
+    pub rooms: Vec<f64>,
+    /// Glass and doors to the open air by true compass point (`s`, `sw`), the largest first.
+    pub sides: Vec<(&'static str, f64)>,
+}
+
+type Ring = Vec<Point2>;
+type Extent = [Mm; 4];
+
+fn extent(v: &[Point2]) -> Extent {
+    v.iter()
+        .fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |e, q| {
+            [e[0].min(q.x), e[1].min(q.y), e[2].max(q.x), e[3].max(q.y)]
+        })
+}
+
+fn apart(a: &Extent, b: &Extent, by: Mm) -> bool {
+    a[0] > b[2] + by || b[0] > a[2] + by || a[1] > b[3] + by || b[1] > a[3] + by
+}
+
+/// The nearest point of the edges of a ring, and how far it is; below 0 inside.
+fn nearest(q: Point2, v: &[Point2]) -> (Mm, Point2) {
+    let mut best = (f64::MAX, q);
+    for i in 0..v.len() {
+        let (a, b) = (v[i], v[(i + 1) % v.len()]);
+        let (dx, dy) = (b.x - a.x, b.y - a.y);
+        let l = (dx * dx + dy * dy).max(1e-9);
+        let t = (((q.x - a.x) * dx + (q.y - a.y) * dy) / l).clamp(0.0, 1.0);
+        let on = Point2::new(a.x + dx * t, a.y + dy * t);
+        let d = (q.x - on.x).hypotenuse(q.y - on.y);
+        if d < best.0 {
+            best = (d, on);
+        }
+    }
+    if inside(q, v) {
+        best.0 = -best.0;
+    }
+    best
+}
+
+/// How far the way from `q` along the unit vector `u` leads out of the bodies in `built`.
+fn out_of(built: &[Ring], q: Point2, u: Point2) -> Mm {
+    let mut t = 0.0;
+    for _ in 0..20 {
+        let at = Point2::new(q.x + u.x * (t + 3.0), q.y + u.y * (t + 3.0));
+        let Some(v) = built.iter().find(|v| inside(at, v)) else {
+            break;
+        };
+        let mut next = f64::MAX;
+        for i in 0..v.len() {
+            let (a, b) = (v[i], v[(i + 1) % v.len()]);
+            let (dx, dy) = (b.x - a.x, b.y - a.y);
+            let by = u.x * dy - u.y * dx;
+            if by.abs() < 1e-9 {
+                continue;
+            }
+            let s = ((a.x - at.x) * dy - (a.y - at.y) * dx) / by;
+            let on = ((a.x - at.x) * u.y - (a.y - at.y) * u.x) / by;
+            if s > 0.0 && (-1e-9..=1.0 + 1e-9).contains(&on) {
+                next = next.min(s);
+            }
+        }
+        if next == f64::MAX {
+            break;
+        }
+        t += 3.0 + next;
+    }
+    t
+}
+
+/// One level: what is built on it, and which squares are open air.
+struct Floor {
+    /// Walls and columns in convex pieces that do not lie over each other.
+    built: Vec<Ring>,
+    walls: Vec<Ring>,
+    holes: Vec<Ring>,
+    /// Lower left corner and size of the field of squares.
+    at: Point2,
+    nx: usize,
+    ny: usize,
+    /// Reached from outside without crossing a wall.
+    air: Vec<bool>,
+}
+
+impl Floor {
+    fn new(p: &Project, g: &Geometry, level: &str, rooms: &[Ring]) -> Floor {
+        let z = p.level(level).map_or(0.0, |l| l.elevation);
+        let (mut walls, mut posts, mut holes): (Vec<Ring>, Vec<Ring>, Vec<Ring>) =
+            (Vec::new(), Vec::new(), Vec::new());
+        for (e, it) in p
+            .elements
+            .iter()
+            .zip(&g.items)
+            .filter(|(e, _)| e.level == level)
+        {
+            let here = it
+                .solids
+                .iter()
+                .filter(|s| s.z0 < z + HEAD && s.z1 > z + FOOT);
+            match &e.data {
+                ElementData::Wall(_) if !p.types.screen(&e.data) => {
+                    walls.extend(here.map(ring).flat_map(strips));
+                }
+                ElementData::Column(_) => posts.extend(here.map(ring)),
+                ElementData::Opening(o) if matches!(o.host, OpeningHost::Slab { .. }) => {
+                    holes.extend(it.solids.iter().map(ring));
+                }
+                _ => {}
+            }
+        }
+        let mut built: Vec<Ring> = Vec::new();
+        for v in walls.iter().chain(&posts) {
+            let left = less(v, built.iter());
+            built.extend(left);
+        }
+        let all: Vec<Point2> = built.iter().chain(rooms).flatten().copied().collect();
+        let e = extent(&all);
+        let at = Point2::new(
+            ((e[0] / CELL).floor() - 2.0) * CELL,
+            ((e[1] / CELL).floor() - 2.0) * CELL,
+        );
+        let (nx, ny) = match all.is_empty() {
+            true => (0, 0),
+            false => (
+                ((e[2] - at.x) / CELL).ceil() as usize + 3,
+                ((e[3] - at.y) / CELL).ceil() as usize + 3,
+            ),
+        };
+        let mut f = Floor {
+            built,
+            walls,
+            holes,
+            at,
+            nx,
+            ny,
+            air: Vec::new(),
+        };
+        f.breathe();
+        f
+    }
+
+    fn middle(&self, i: usize, j: usize) -> Point2 {
+        Point2::new(
+            self.at.x + (i as f64 + 0.5) * CELL,
+            self.at.y + (j as f64 + 0.5) * CELL,
+        )
+    }
+
+    /// The squares a ring can touch.
+    fn span(&self, v: &[Point2]) -> (std::ops::Range<usize>, std::ops::Range<usize>) {
+        let e = extent(v);
+        let of = |x: Mm, o: Mm, n: usize| (((x - o) / CELL).max(0.0) as usize).min(n);
+        (
+            of(e[0], self.at.x, self.nx)..of(e[2] + CELL, self.at.x, self.nx),
+            of(e[1], self.at.y, self.ny)..of(e[3] + CELL, self.at.y, self.ny),
+        )
+    }
+
+    fn breathe(&mut self) {
+        let (nx, ny) = (self.nx, self.ny);
+        let mut shut = vec![false; nx * ny];
+        for v in &self.built {
+            let (xs, ys) = self.span(v);
+            for i in xs {
+                for j in ys.clone() {
+                    let q = self.middle(i, j);
+                    // beside the middle: an edge between two pieces of a wall is in neither
+                    let q = Point2::new(q.x + 3.1, q.y + 2.3);
+                    if !shut[j * nx + i] && inside(q, v) {
+                        shut[j * nx + i] = true;
+                    }
+                }
+            }
+        }
+        self.air = vec![false; nx * ny];
+        if nx == 0 {
+            return;
+        }
+        let mut todo = vec![0usize];
+        self.air[0] = true;
+        while let Some(k) = todo.pop() {
+            let (i, j) = (k % nx, k / nx);
+            let mut go = |ok: bool, to: usize| {
+                if ok && !shut[to] && !self.air[to] {
+                    self.air[to] = true;
+                    todo.push(to);
+                }
+            };
+            go(i > 0, k.wrapping_sub(1));
+            go(i + 1 < nx, k + 1);
+            go(j > 0, k.wrapping_sub(nx));
+            go(j + 1 < ny, k + nx);
+        }
+    }
+
+    /// Whether a point is in the open air.
+    fn open(&self, q: Point2) -> bool {
+        let (i, j) = ((q.x - self.at.x) / CELL, (q.y - self.at.y) / CELL);
+        if i < 0.0 || j < 0.0 || i as usize >= self.nx || j as usize >= self.ny {
+            return true;
+        }
+        self.air[j as usize * self.nx + i as usize]
+    }
+
+    /// A room to the faces of the walls that its outline runs in.
+    fn clear(&self, room: &[Point2]) -> Ring {
+        let n = room.len();
+        let e = extent(room);
+        let walls: Vec<Ring> = self
+            .walls
+            .iter()
+            .filter(|w| !apart(&extent(w), &e, 0.0))
+            .cloned()
+            .collect();
+        let lines: Vec<(Point2, Point2)> = (0..n)
+            .map(|i| {
+                let (a, b) = (room[i], room[(i + 1) % n]);
+                let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
+                let u = Point2::new(-(b.y - a.y) / l, (b.x - a.x) / l);
+                let k = ((l / 200.0) as usize).clamp(3, 60);
+                let mut deep: Vec<Mm> = (0..k)
+                    .map(|j| {
+                        let t = (j as f64 + 0.5) / k as f64;
+                        let q = Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+                        out_of(&walls, q, u)
+                    })
+                    .collect();
+                deep.sort_by(f64::total_cmp);
+                let d = deep[k / 2];
+                // an inner wall that starts at this edge is not one along it
+                let d = if d > REACH { 0.0 } else { d };
+                let to = |q: Point2| Point2::new(q.x + u.x * d, q.y + u.y * d);
+                (to(a), to(b))
+            })
+            .collect();
+        let mut out = Vec::new();
+        for i in 0..n {
+            let ((a, b), (c, d)) = (lines[(i + n - 1) % n], lines[i]);
+            let (r, s) = (
+                Point2::new(b.x - a.x, b.y - a.y),
+                Point2::new(d.x - c.x, d.y - c.y),
+            );
+            let by = r.x * s.y - r.y * s.x;
+            let size = r.x.hypotenuse(r.y) * s.x.hypotenuse(s.y);
+            if by.abs() < 0.01 * size {
+                out.push(b);
+                out.push(c);
+            } else {
+                let t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / by;
+                out.push(Point2::new(a.x + r.x * t, a.y + r.y * t));
+            }
+        }
+        out
+    }
+}
+
+/// A room, or a space that is of nobody's home, on one level.
+struct Part {
+    home: Option<usize>,
+    clear: Ring,
+    extent: Extent,
+}
+
+/// The size of every home, in their order.
+pub fn measure(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Size> {
+    let mut out: Vec<Size> = homes
+        .iter()
+        .map(|h| Size {
+            rooms: vec![0.0; h.rooms.len()],
+            ..Size::default()
+        })
+        .collect();
+    let mut glass: Vec<BTreeMap<usize, f64>> = vec![BTreeMap::new(); homes.len()];
+    for l in &p.levels {
+        let here: Vec<usize> = (0..homes.len())
+            .filter(|h| homes[*h].levels.contains(&l.name))
+            .collect();
+        if here.is_empty() {
+            continue;
+        }
+        level(p, g, homes, &here, &l.name, &mut out, &mut glass);
+    }
+    for ((s, sides), h) in out.iter_mut().zip(glass).zip(homes) {
+        let counts = h.rooms.iter().zip(&s.rooms).filter(|x| in_net(p, *x.0));
+        s.net = counts.map(|x| x.1).sum();
+        s.gross += s.rooms.iter().sum::<f64>();
+        let all: f64 = sides.values().sum();
+        let mut list: Vec<(usize, f64)> = sides.into_iter().filter(|x| x.1 > 0.1 * all).collect();
+        list.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        s.sides = list.iter().map(|(k, a)| (POINTS[*k], *a)).collect();
+    }
+    out
+}
+
+/// Clockwise from north.
+const POINTS: [&str; 8] = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+
+fn level(
+    p: &Project,
+    g: &Geometry,
+    homes: &[Home],
+    here: &[usize],
+    name: &str,
+    out: &mut [Size],
+    glass: &mut [BTreeMap<usize, f64>],
+) {
+    let outline = |i: usize| g.items[i].solids.first().map(ring);
+    let mut mine: Vec<(usize, usize, usize, Ring)> = Vec::new();
+    for &h in here {
+        for (k, &i) in homes[h].rooms.iter().enumerate() {
+            if let (true, Some(v)) = (p.elements[i].level == name, outline(i)) {
+                mine.push((h, k, i, v));
+            }
+        }
+        for &i in homes[h]
+            .open
+            .iter()
+            .filter(|i| p.elements[**i].level == name)
+        {
+            if let Some(v) = outline(i) {
+                out[h].open += shared(&v, &v) / 1e6;
+            }
+        }
+    }
+    let rings: Vec<Ring> = mine.iter().map(|x| x.3.clone()).collect();
+    let f = Floor::new(p, g, name, &rings);
+    let mut parts: Vec<Part> = Vec::new();
+    for (h, k, _, v) in &mine {
+        let e = extent(v);
+        let near = |b: &&Ring| !apart(&extent(b), &e, 0.0);
+        let taken: f64 = f.built.iter().filter(near).map(|b| shared(v, b)).sum();
+        // a hole in the floor, without the walls that stand in it
+        let mut gone = 0.0;
+        for x in f.holes.iter().filter(near) {
+            let left = less(x, f.built.iter().filter(near));
+            gone += left.iter().map(|x| shared(v, x)).sum::<f64>();
+        }
+        out[*h].rooms[*k] = ((shared(v, v) - taken - gone) / 1e6).max(0.0);
+        let clear = f.clear(v);
+        parts.push(Part {
+            home: Some(*h),
+            extent: extent(&clear),
+            clear,
+        });
+    }
+    // everybody else on the level
+    let owned: Vec<usize> = mine.iter().map(|x| x.2).collect();
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Space(s) = &e.data else {
+            continue;
+        };
+        if e.level != name || s.massing || owned.contains(&i) {
+            continue;
+        }
+        let Some(v) = outline(i) else { continue };
+        // the outline of a home that has its rooms, and what is open to the air, share nothing
+        let whole = mine.iter().any(|m| inside(crate::centre(&m.3), &v));
+        if whole || bimowl_core::model::room_group(&s.usage) == Some("out") {
+            continue;
+        }
+        let clear = f.clear(&v);
+        parts.push(Part {
+            home: None,
+            extent: extent(&clear),
+            clear,
+        });
+    }
+    walls(&f, &parts, out);
+    balconies(p, g, name, &parts, out);
+    looks(p, g, name, (&f, &parts), glass);
+}
+
+/// Whether a counter-clockwise ring turns left at every corner.
+fn convex(v: &[Point2]) -> bool {
+    let n = v.len();
+    (0..n).all(|i| {
+        let (a, b, c) = (v[i], v[(i + 1) % n], v[(i + 2) % n]);
+        (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) > -1.0
+    })
+}
+
+/// A curved wall, out along one face and back along the other, as quads.
+fn strips(v: Ring) -> Vec<Ring> {
+    let n = v.len();
+    if n < 6 || n % 2 != 0 || convex(&v) {
+        return vec![v];
+    }
+    let area = |v: &[Point2]| shared(v, v);
+    // the end of the wall may lie between any two corners
+    for turn in [0, 1, n - 1] {
+        let at = |i: usize| v[(i + turn) % n];
+        let quad = |i: usize| vec![at(i), at(i + 1), at(n - 2 - i), at(n - 1 - i)];
+        let all: Vec<Ring> = (0..n / 2 - 1).map(quad).collect();
+        let sum: f64 = all.iter().map(|q| area(q)).sum();
+        if all.iter().all(|q| convex(q)) && (sum - area(&v)).abs() < 1e-6 * sum {
+            return all;
+        }
+    }
+    vec![v]
+}
+
+/// What is left of a ring without the convex ones among `off`.
+fn less<'a>(v: &Ring, off: impl Iterator<Item = &'a Ring>) -> Vec<Ring> {
+    let mut left = vec![v.clone()];
+    if convex(v) {
+        for b in off.filter(|b| convex(b) && !apart(&extent(b), &extent(v), 0.0)) {
+            left = left.iter().flat_map(|x| without(x, b)).collect();
+        }
+    }
+    left
+}
+
+/// The nearest part to a point and its distance, for the parts that `of` takes.
+fn closest(parts: &[&Part], q: Point2, of: impl Fn(&Part) -> bool) -> Option<(usize, Mm, Point2)> {
+    let mut best: Option<(usize, Mm, Point2)> = None;
+    for (k, x) in parts.iter().enumerate().filter(|(_, x)| of(x)) {
+        let (d, on) = nearest(q, &x.clear);
+        if best.is_none_or(|b| d < b.1) {
+            best = Some((k, d, on));
+        }
+    }
+    best
+}
+
+/// Shares the walls out.
+fn walls(f: &Floor, parts: &[Part], out: &mut [Size]) {
+    for v in &f.built {
+        let e = extent(v);
+        let near: Vec<&Part> = parts
+            .iter()
+            .filter(|x| !apart(&x.extent, &e, REACH))
+            .collect();
+        if !near.iter().any(|x| x.home.is_some()) {
+            continue;
+        }
+        let around: Vec<Ring> = f
+            .built
+            .iter()
+            .filter(|b| !apart(&extent(b), &e, REACH))
+            .cloned()
+            .collect();
+        let (xs, ys) = f.span(v);
+        for i in xs {
+            for j in ys.clone() {
+                let q = f.middle(i, j);
+                let h = CELL / 2.0;
+                let square = [
+                    Point2::new(q.x - h, q.y - h),
+                    Point2::new(q.x + h, q.y - h),
+                    Point2::new(q.x + h, q.y + h),
+                    Point2::new(q.x - h, q.y + h),
+                ];
+                let area = shared(v, &square);
+                if area < 1e-6 {
+                    continue;
+                }
+                let Some((k, d, on)) = closest(&near, q, |x| x.home.is_some()) else {
+                    continue;
+                };
+                let Some(own) = near[k].home.filter(|_| d < REACH) else {
+                    continue;
+                };
+                let mut other =
+                    closest(&near, q, |x| x.home != Some(own)).map_or(f64::MAX, |x| x.1);
+                // what lies beyond the wall: a shaft or a hall without a name counts as a neighbour
+                if d > 0.0 {
+                    let u = Point2::new((q.x - on.x) / d, (q.y - on.y) / d);
+                    // beside the middle: an edge between two pieces of a wall is in neither
+                    let q = Point2::new(q.x + 3.1, q.y + 2.3);
+                    let t = out_of(&around, q, u);
+                    let beyond = Point2::new(q.x + u.x * (t + PAST), q.y + u.y * (t + PAST));
+                    let room = near.iter().any(|x| inside(beyond, &x.clear));
+                    let solid = around.iter().any(|b| inside(beyond, b));
+                    if t < REACH && !room && !solid && !f.open(beyond) {
+                        other = other.min(t);
+                    }
+                }
+                let part =
+                    |mine: Mm, theirs: Mm| (0.5 + (theirs - mine) / (2.0 * CELL)).clamp(0.0, 1.0);
+                out[own].gross += area * part(d, other) / 1e6;
+                // the rest of a square on the middle line is another home's
+                if let Some((k, d2, _)) = closest(&near, q, |x| x.home.is_some_and(|h| h != own))
+                    && let Some(h) = near[k].home
+                {
+                    out[h].gross += area * part(d2, d) / 1e6;
+                }
+            }
+        }
+    }
+}
+
+/// Balcony slabs go to the home behind them.
+fn balconies(p: &Project, g: &Geometry, name: &str, parts: &[Part], out: &mut [Size]) {
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        let ElementData::Slab(s) = &e.data else {
+            continue;
+        };
+        if !s.balcony || e.level != name {
+            continue;
+        }
+        let Some(v) = it.solids.first().map(ring) else {
+            continue;
+        };
+        let near = |x: &&Part| {
+            let one = |q: &Point2| nearest(*q, &x.clear).0;
+            let other = |q: &Point2| nearest(*q, &v).0;
+            let a = v.iter().map(one).fold(f64::MAX, f64::min);
+            x.clear.iter().map(other).fold(a, f64::min)
+        };
+        let best = parts
+            .iter()
+            .filter(|x| x.home.is_some())
+            .map(|x| (near(&x), x.home))
+            .min_by(|a, b| a.0.total_cmp(&b.0));
+        if let Some((d, Some(h))) = best
+            && d < REACH
+        {
+            out[h].open += it
+                .solids
+                .iter()
+                .map(ring)
+                .map(|v| shared(&v, &v))
+                .sum::<f64>()
+                / 1e6;
+        }
+    }
+}
+
+/// Windows, outer doors and glass walls by where they look to.
+fn looks(
+    p: &Project,
+    g: &Geometry,
+    name: &str,
+    (f, parts): (&Floor, &[Part]),
+    glass: &mut [BTreeMap<usize, f64>],
+) {
+    let north = p.site.place.map_or(0.0, |x| x.north);
+    let near: Vec<&Part> = parts.iter().collect();
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        let clear = match e.kind() {
+            Kind::Window | Kind::Door => true,
+            Kind::Wall => it.material == "glass" && !p.types.screen(&e.data),
+            _ => false,
+        };
+        if !clear || e.level != name {
+            continue;
+        }
+        for s in &it.solids {
+            let v = ring(s);
+            if v.len() != 4 {
+                continue;
+            }
+            let d = |i: usize| (v[i].x - v[(i + 1) % 4].x).hypotenuse(v[i].y - v[(i + 1) % 4].y);
+            let k = if d(0) >= d(1) { 0 } else { 1 };
+            let half = |a: Point2, b: Point2| Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+            // along its middle, a piece a metre
+            let (a, b) = (half(v[k], v[(k + 3) % 4]), half(v[k + 1], v[k + 2]));
+            let n = (d(k) / 1000.0).ceil().max(1.0) as usize;
+            let area = d(k) * (s.z1 - s.z0) / 1e6 / n as f64;
+            for j in 0..n {
+                let t = (j as f64 + 0.5) / n as f64;
+                let q = Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+                let Some((x, far, on)) = closest(&near, q, |x| x.home.is_some()) else {
+                    continue;
+                };
+                if !(1.0..REACH).contains(&far) {
+                    continue;
+                }
+                let u = Point2::new((q.x - on.x) / far, (q.y - on.y) / far);
+                let t = out_of(&f.built, q, u);
+                let beyond = Point2::new(q.x + u.x * (t + PAST), q.y + u.y * (t + PAST));
+                if !f.open(beyond) {
+                    continue;
+                }
+                let turn = u.x.arctangent2(u.y).to_degrees() - north;
+                let point = (turn / 45.0).round().rem_euclid(8.0) as usize % 8;
+                if let Some(h) = near[x].home {
+                    *glass[h].entry(point).or_default() += area;
+                }
+            }
+        }
+    }
+}

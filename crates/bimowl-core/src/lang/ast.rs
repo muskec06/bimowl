@@ -187,6 +187,16 @@ pub enum StmtKind {
         uses: Vec<Name>,
         finish: RoomFinish,
     },
+    /// `home flat-1, flat-3 type A joins L04..L05`: rooms that are one home, by the words before
+    /// their last dot.
+    Home {
+        names: Vec<Name>,
+        /// `home * …`: every home.
+        all: bool,
+        kind: Option<Name>,
+        /// Levels whose rooms of the same name are one home.
+        joins: Vec<NameItem>,
+    },
     /// `people 10 m2 for office`, `people 30 for classroom`: m² for each person, or persons in each room.
     People {
         each: f64,
@@ -1109,6 +1119,26 @@ impl Display for StmtKind {
             }
             StmtKind::By { rule, by } => write!(f, "{rule} by \"{by}\""),
             StmtKind::Rules(n) => write!(f, "rules {n}"),
+            StmtKind::Home {
+                names,
+                all,
+                kind,
+                joins,
+            } => {
+                f.write_str("home ")?;
+                if *all {
+                    f.write_str("*")?;
+                }
+                list(f, names, ", ")?;
+                if let Some(k) = kind {
+                    write!(f, " type {k}")?;
+                }
+                if !joins.is_empty() {
+                    f.write_str(" joins ")?;
+                    list(f, joins, ", ")?;
+                }
+                Ok(())
+            }
             StmtKind::People {
                 each,
                 by_area,

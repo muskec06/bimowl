@@ -1,0 +1,11 @@
+building "Homes"
+grid x A B C at 0 6000 12000
+grid y 1 2 at 0 8000
+levels L00..L02 from 0 step 3000 use floor
+level RF at 9000
+template floor
+  space living within A/1 .. B/2 as flat-1.living
+  space living within B/1 .. C/2 as flat-2.living
+home flat-1, flat-7 type A
+home flat-1 type B
+home flat-2 joins L00..L09

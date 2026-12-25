@@ -210,6 +210,30 @@ def runs(f):
     return errs[:5], len(segments)
 
 
+def zones(f, d):
+    """One IfcZone for each home of `bimowl homes`, with its rooms and areas; the rooms of the
+    kernel hold at least the net area."""
+    import ifcopenshell.util.element
+    homes = json.loads(subprocess.run([BIMOWL, "homes", d, "--json"],
+                                      check=True, capture_output=True, text=True).stdout)["homes"]
+    found = {z.Name: z for z in f.by_type("IfcZone")}
+    errs = [] if len(found) == len(homes) else [f"{len(found)} zones, {len(homes)} homes"]
+    for h in homes:
+        z = found.get(h["id"])
+        if z is None:
+            errs.append(f"{h['id']}: no zone")
+            continue
+        rooms = {x.GlobalId for r in z.IsGroupedBy for x in r.RelatedObjects
+                 if x.is_a("IfcSpace")}
+        if len(rooms) < len(h["spaces"]):
+            errs.append(f"{h['id']}: {len(rooms)} rooms in the zone, {len(h['spaces'])} in the home")
+        got = ifcopenshell.util.element.get_psets(z).get("Bimowl_HomeQuantities", {})
+        for key, name in (("net_m2", "NetFloorArea"), ("gross_m2", "GrossFloorArea")):
+            if abs(got.get(name, 0.0) - h[key]) > 0.0051:
+                errs.append(f"{h['id']}: {name} {got.get(name)}, {h[key]} in the model")
+    return errs[:5], len(homes)
+
+
 def laid(f):
     """The thickness of layered walls and slabs lies where the layer set usage says (mm)."""
     import ifcopenshell.geom
@@ -266,8 +290,9 @@ def check_example(d, tmp):
     rows = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "element", "--json"],
                                      check=True, capture_output=True, text=True).stdout)["rows"]
     qerrs, nq = stored_quantities(f, rows)
-    errs += qerrs
-    note = f", {nq} quantities"
+    zerrs, nz = zones(f, d)
+    errs += qerrs + zerrs
+    note = f", {nq} quantities" + (f", {nz} homes" if nz else "")
     if stats["elements"] <= VOLUME_MAX_ELEMENTS:
         totals = {}
         for r in rows:

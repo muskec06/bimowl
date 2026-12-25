@@ -184,7 +184,10 @@ pub(super) fn point(
     b.anchor(file, p)
 }
 
-pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<Load>, Vec<Shaft>) {
+/// Elements, loads, shafts and homes.
+type Built = (Vec<Element>, Vec<Load>, Vec<Shaft>, Vec<project::HomeLine>);
+
+pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Built {
     let mut b = B {
         cx,
         drafts: Vec::new(),
@@ -348,7 +351,8 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> (Vec<Element>, Vec<
     }
     let loads = b.loads(stmts);
     let shafts = b.shafts(stmts);
-    (b.finish(&shafts), loads, shafts)
+    let homes = b.homes(stmts);
+    (b.finish(&shafts), loads, shafts, homes)
 }
 
 impl B<'_, '_> {

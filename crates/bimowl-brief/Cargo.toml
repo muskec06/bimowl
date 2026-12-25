@@ -11,6 +11,7 @@ publish = false
 
 [dependencies]
 bimowl-core = { path = "../bimowl-core" }
+bimowl-homes = { path = "../bimowl-homes" }
 bimowl-qto = { path = "../bimowl-qto" }
 bimowl-cost = { path = "../bimowl-cost" }
 

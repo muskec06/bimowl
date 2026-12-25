@@ -9,6 +9,7 @@ mod elements;
 mod files;
 mod footings;
 mod furnish;
+mod homes;
 mod lifts;
 mod regions;
 mod rooms;
@@ -415,6 +416,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Massing { .. }
                 | StmtKind::Shaft { .. }
                 | StmtKind::Needs { .. }
+                | StmtKind::Home { .. }
                 | StmtKind::People { .. }
                 | StmtKind::Demand { .. }
                 | StmtKind::RoomShaft { .. }
@@ -1202,7 +1204,7 @@ impl<'a> Ctx<'a> {
     fn build(&mut self, stmts: &'a [FileStmt]) -> Project {
         self.check_looks();
         self.check_site();
-        let (elements, loads, shafts) = elements::build(self, stmts);
+        let (elements, loads, shafts, homes) = elements::build(self, stmts);
         self.check_outside(&elements);
         self.check_finishes(&elements);
         if !self.types.style.is_empty() {
@@ -1222,6 +1224,7 @@ impl<'a> Ctx<'a> {
         let rules = self.rules(&limits, &elements);
         let people = self.people(&limits, &elements);
         let demand = self.demand(&limits, &elements);
+        self.check_homes(stmts, &elements);
         for d in demand
             .iter()
             .filter(|d| crate::model::unit(&d.medium).is_some())
@@ -1245,6 +1248,7 @@ impl<'a> Ctx<'a> {
             tours,
             loads,
             rules,
+            homes,
             people,
             demand,
             by,

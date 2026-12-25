@@ -98,6 +98,8 @@ pub struct Project {
     pub loads: Vec<Load>,
     /// `rule` lines, in source order.
     pub rules: Vec<Rule>,
+    /// `home` lines, in source order.
+    pub homes: Vec<HomeLine>,
     /// `people` lines: how many are in the rooms of a use.
     pub people: Vec<People>,
     /// `demand` lines: what rooms take of a medium.
@@ -371,6 +373,38 @@ impl Climb {
         let legs = self.walk.windows(2);
         legs.map(|w| (w[1].x - w[0].x).hypotenuse(w[1].y - w[0].y))
             .sum()
+    }
+}
+
+/// The group of a use in assets/rooms.txt: `day`, `night`, `wet`, `move`, `out`, `home`, …
+pub fn room_group(usage: &str) -> Option<&'static str> {
+    const ROOMS: &str = include_str!("../../../../assets/rooms.txt");
+    ROOMS.lines().filter(|l| !l.starts_with('#')).find_map(|l| {
+        let mut w = l.split('|').map(str::trim);
+        (w.next()? == usage).then(|| w.next())?
+    })
+}
+
+/// `home flat-1, flat-3 type A joins L04..L05`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HomeLine {
+    /// Words before the last dot of the names of rooms; empty: every home.
+    pub names: Vec<String>,
+    pub kind: Option<String>,
+    /// Levels whose rooms of the same name are one home.
+    pub joins: Vec<String>,
+}
+
+impl HomeLine {
+    /// Whether it speaks of the home `name`: `flat` also of `flat.2`.
+    pub fn names(&self, name: &str) -> bool {
+        let one = |n: &String| {
+            name == n
+                || name
+                    .strip_prefix(n.as_str())
+                    .is_some_and(|r| r.starts_with('.'))
+        };
+        self.names.is_empty() || self.names.iter().any(one)
     }
 }
 

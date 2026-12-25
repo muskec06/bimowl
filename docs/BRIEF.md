@@ -17,12 +17,16 @@ require level L01..L29 count door >= 4    # per level: every matching level must
 require parking >= 60                     # bays that fit, not rows (docs/LANGUAGE.md)
 require grid x spacing <= 8.1 m           # every spacing between neighbouring axes
 require space type plant area >= 2 % of gross       # share of the gross floor area (see `compare`)
+require home 2+1 count >= 12              # homes with two bedrooms and a living room
+require home type A net >= 60 m2          # every home of the type; also gross, balcony
 require structure warnings = 0            # load path and pre-sizing (docs/LANGUAGE.md)
 require cost <= 320000000                 # budget total in the book's currency
 ```
 - Comparisons: `= != < <= > >=`.
 - `<number> % of gross` after an area compares it with the gross floor area of the model, the
   one `compare` shows. bimowl has no shares of its own: the number is the client's (D-094).
+- `home [<n>+<n>] [type <glob>] [level <glob>] count|net|gross|balcony` asks for homes as `bimowl homes` finds them
+  (docs/LANGUAGE.md "Homes"). An area must hold for each of them, and there must be one.
 - An area sum counts a space inside another counted one (a room of a flat) once.
 - Filters after a kind: `type <glob>` (for spaces `usage` is the same), `level <glob>`,
   `material <glob>`; `*` matches any text. Levels in `level …` take a glob or a range

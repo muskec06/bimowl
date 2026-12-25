@@ -16,4 +16,9 @@ require cost <= 320000000
 require parking level B* count >= 60
 require space type plant area >= 2 % of gross
 require space type plant area <= 7.5 % of gross
+require home count >= 24
+require home 2+1 count >= 12
+require home 3+1 type B level L0* net >= 90 m2
+require home gross <= 140 m2
+require home balcony > 0 m2
 ok

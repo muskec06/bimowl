@@ -1242,7 +1242,7 @@ impl Ifc<'_> {
     }
 
     /// `IfcRelDefinesByType(…, (objects), type)`: the related objects come first.
-    fn rel_many(&mut self, entity: &str, path: &str, objects: &[Ref], target: Ref) {
+    pub(crate) fn rel_many(&mut self, entity: &str, path: &str, objects: &[Ref], target: Ref) {
         let g = self.gid(path);
         self.st
             .add(entity, &format!("{g},$,$,$,{},{target}", list(objects)));

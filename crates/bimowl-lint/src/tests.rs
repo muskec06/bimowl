@@ -1221,3 +1221,27 @@ fn floors_with_few_lifts_count() {
     let quiet = run(&src).into_iter().filter(|d| d.code == "W0549");
     assert_eq!(quiet.count(), 0, "a level it passes on purpose is no fault");
 }
+
+/// Two homes of one type that are not the same (W0555), and a bedroom of nobody (W0556).
+#[test]
+fn homes_of_a_type_are_the_same() {
+    let told = |line: &str| {
+        let all = run(&format!(
+            "grid x A B C at 0 6000 12000\ngrid y 1 2 at 0 8000\nlevel L00 at 0\nlevel L01 at 3000\n\
+             {line}override L00\n  space living within A/1 .. B/1+(0,5000) as f-1.living\n  \
+             space bedroom within A/1+(0,5000) .. B/2 as f-1.bed\n  \
+             space living within B/1 .. C/1+(0,4000) as f-2.living\n  \
+             space bedroom within B/1+(0,4000) .. C/1+(0,7000) as f-2.bed\n  \
+             space bedroom within B/1+(0,7000) .. C/2 as spare\n"
+        ));
+        let all = all
+            .into_iter()
+            .filter(|d| ["W0555", "W0556"].contains(&d.code));
+        all.map(|d| d.message).collect::<Vec<_>>()
+    };
+    assert_eq!(told(""), [""; 0]);
+    let stray = "spare belongs to no home";
+    let differ = "f-2 and L00/f-1 are both type A: living 24.0 m2, there 30.0";
+    assert_eq!(told("home f-1, f-2 type A\n"), [differ, stray]);
+    assert_eq!(told("home f-1 type A\nhome f-2 type B\n"), [stray]);
+}

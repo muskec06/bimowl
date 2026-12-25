@@ -113,6 +113,30 @@ pub enum Subject {
     Cost,
     /// Lines with a warning about load path or pre-sizing.
     Structure,
+    /// Homes with these rooms (`2+1`), of a type or on levels: how many, or the area of each.
+    Home(Option<String>, Filter, HomeMeasure),
+}
+
+/// What is asked of homes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HomeMeasure {
+    Count,
+    Net,
+    Gross,
+    Balcony,
+}
+
+impl HomeMeasure {
+    const ALL: [(&'static str, HomeMeasure); 4] = [
+        ("count", HomeMeasure::Count),
+        ("net", HomeMeasure::Net),
+        ("gross", HomeMeasure::Gross),
+        ("balcony", HomeMeasure::Balcony),
+    ];
+
+    pub fn name(self) -> &'static str {
+        Self::ALL[self as usize].0
+    }
 }
 
 /// Unit a requirement value is given in; values are stored in m, m2, m3 or plain numbers.
@@ -131,7 +155,9 @@ impl Subject {
             | Subject::Elements(..)
             | Subject::PerLevel(..)
             | Subject::Cost
+            | Subject::Home(_, _, HomeMeasure::Count)
             | Subject::Structure => Unit::None,
+            Subject::Home(..) => Unit::Area,
             Subject::Height | Subject::GridSpacing(_) => Unit::Length,
             Subject::Sum(_, _, m) => match m.unit() {
                 "m" => Unit::Length,
@@ -154,6 +180,10 @@ impl fmt::Display for Subject {
             Subject::GridSpacing(a) => write!(f, "grid {a} spacing"),
             Subject::Cost => write!(f, "cost"),
             Subject::Structure => write!(f, "structure warnings"),
+            Subject::Home(plan, fl, m) => {
+                let plan = plan.as_ref().map_or(String::new(), |p| format!(" {p}"));
+                write!(f, "home{plan}{fl} {}", m.name())
+            }
         }
     }
 }
@@ -219,7 +249,7 @@ impl fmt::Display for Brief {
 
 const HINT: &str = "require levels >= 30 | height <= 110 m | elements column >= 100 | \
                     space type office area >= 4000 m2 | level L01..L09 count door >= 4 | \
-                    grid x spacing <= 9 m | structure warnings = 0 | cost <= 1000000";
+                    home 2+1 count >= 12 | home type A net >= 60 m2 | grid x spacing <= 9 m | structure warnings = 0 | cost <= 1000000";
 
 /// `110`, `7.5` → number; `110m`, `25cm` style suffixes split off.
 fn split_unit(s: &str) -> (&str, &str) {
@@ -300,6 +330,28 @@ impl P<'_> {
                         .with_hint("require structure warnings = 0"));
                 }
                 Subject::Structure
+            }
+            "home" => {
+                let rooms = |w: &str| {
+                    let n = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+                    w.split_once('+').is_some_and(|(a, b)| n(a) && n(b))
+                };
+                let plan = self.peek().filter(|w| rooms(w)).map(str::to_string);
+                self.i += usize::from(plan.is_some());
+                let f = self.filter()?;
+                let mcol = self.col();
+                let m = self.next().unwrap_or_default();
+                let hint = "require home 2+1 count >= 12 | require home type A net >= 60 m2";
+                if f.material_pat.is_some() {
+                    let e = self.err(col, "E0301", "a home has no material");
+                    return Err(e.with_hint(hint));
+                }
+                let Some((_, m)) = HomeMeasure::ALL.iter().find(|x| x.0 == m) else {
+                    let e = format!("home has no measure \"{m}\"");
+                    let hint = format!("measures: count, net, gross, balcony; {hint}");
+                    return Err(self.err(mcol, "E0306", e).with_hint(hint));
+                };
+                Subject::Home(plan, f, *m)
             }
             "elements" => {
                 let k = self.kind()?;

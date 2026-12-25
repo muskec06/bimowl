@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/bimowl-core", "crates/bimowl-geom", "crates/bimowl-ifc", "crates/bimowl-glb", "crates/bimowl-qto", "crates/bimowl-cost", "crates/bimowl-brief", "crates/bimowl-lint", "crates/bimowl-layout", "crates/bimowl-product", "crates/bimowl-finish", "crates/bimowl-structure", "crates/bimowl-services", "crates/bimowl-schedule", "crates/bimowl-mcp", "crates/bimowl-draw", "crates/bimowl-dxf", "crates/bimowl-dwg", "crates/bimowl-ifcin", "crates/bimowl-render", "crates/bimowl-cli"]
+members = ["crates/bimowl-core", "crates/bimowl-geom", "crates/bimowl-ifc", "crates/bimowl-glb", "crates/bimowl-qto", "crates/bimowl-cost", "crates/bimowl-brief", "crates/bimowl-lint", "crates/bimowl-layout", "crates/bimowl-product", "crates/bimowl-finish", "crates/bimowl-structure", "crates/bimowl-services", "crates/bimowl-schedule", "crates/bimowl-homes", "crates/bimowl-mcp", "crates/bimowl-draw", "crates/bimowl-dxf", "crates/bimowl-dwg", "crates/bimowl-ifcin", "crates/bimowl-render", "crates/bimowl-cli"]
 
 [workspace.package]
 version = "0.1.0"

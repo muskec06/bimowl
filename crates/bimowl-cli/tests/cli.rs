@@ -1094,6 +1094,39 @@ fn people_say_who_rides_and_who_walks() {
     assert!(json.contains("\"above\":75,"), "{json}");
 }
 
+/// Flats of residential-6 by type; the numbers are those worked out by hand in docs/RULES.md.
+#[test]
+fn homes_by_type_with_their_areas() {
+    let model = golden("../../examples/residential-6");
+    let run = |args: &[&str]| {
+        let out = bimowl(args);
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let out = run(&["homes", &model]);
+    for part in [
+        "homes: 25 on L01..L05; net ",
+        "type A 1+1: 10 on L01..L05, 5 mirrored; net 32.3, gross 37.4, balcony 4.1; looks n+w or s+w",
+        "type B -: 10 on L01..L05;",
+        "mix: 1+1 10 (40 %), not divided 15 (60 %)",
+    ] {
+        assert!(out.contains(part), "{part}\n{out}");
+    }
+    let json = run(&["homes", &model, "--json"]);
+    let flat = "\"id\":\"L01/flat-1\",\"levels\":[\"L01\"],\"type\":\"A\",\"rooms\":\"1+1\",\
+                \"net_m2\":32.26,\"gross_m2\":37.45,\"balcony_m2\":4.12,";
+    assert!(json.contains(flat), "{json}");
+    let to = std::env::temp_dir().join(format!("bimowl-homes-{}.csv", std::process::id()));
+    let to = to.to_str().unwrap();
+    assert!(run(&["homes", &model, "--csv", to]).ends_with("25 homes\n"));
+    let csv = std::fs::read_to_string(to).unwrap();
+    assert!(
+        csv.contains("\nflat-1,L01,A,1+1,32.26,37.45,4.12,s+w\n"),
+        "{csv}"
+    );
+    let _ = std::fs::remove_file(to);
+}
+
 /// The sums of the schedule are those of the budget, and a week shows part of the building.
 #[test]
 fn schedule_agrees_with_cost() {

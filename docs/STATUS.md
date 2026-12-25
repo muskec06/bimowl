@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/01-homes
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-15/02-drawn-furniture
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-14-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 
@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-homes](steps/phase-15/01-homes.md) | pending | |
+| [01-homes](steps/phase-15/01-homes.md) | done | HASH1501 |
 | [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | pending | |
 | [03-sales-plan](steps/phase-15/03-sales-plan.md) | pending | |
 | [04-pdf](steps/phase-15/04-pdf.md) | pending | |
@@ -46,6 +46,13 @@ Rules: CLAUDE.md → "Session routine".
 | [10-phase-end](steps/phase-15/10-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-15/01-homes — done (HASH1501)
+- What exists: crates/bimowl-homes (`homes`, `measure` -> `Size`, `same`, `strays`), `home` lines (`Project.homes`), `room_group`, `poly::without`, CLI homes.rs, `Subject::Home`, W0555/W0556, one IfcZone per home (`zones` in ifc-validate.py)
+- Next step will use: `Home.rooms`/`open` as places in `Project::elements`; assets/rooms.txt groups
+- Run: `cargo run -q -p bimowl-cli -- homes examples/residential-6`
+- Decision: D-156 (areas by PAİY 4(1)ğ)
+- Open: not in docs/AGENT-PROMPT.md (full; runs of the evals hang on it) nor an MCP tool; plaster is not taken off
 
 ### phase-14/07-phase-end — done (2f197a7)
 - What exists: agent task hall-new with a reference and two live runs, second runs of wing-new, report, docs/steps/phase-15/
@@ -60,13 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- people examples/tower-30`
 - Decision: D-153
 - Open: footings at two depths, punching, the floor on a raft (phase-16/02)
-
-### phase-14/05-cladding-and-domes — done (fd93fc5)
-- What exists: `Pitch.curve` (`Curve::Vault|Dome`) as strips of planes in bimowl-geom roof.rs, `Clause::Out`, `loop A/1 .. D/3 out 600`, `Curtain.blades` (`fins`, `louvres`), `frames::screen`, `Types::screen`; tests/fixtures/hall in all script checks
-- Next step will use: `Climb`, `access::Raster`, `people::Traffic`
-- Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/hall -o /tmp/hall.svg`
-- Decision: D-152 (flat faces of 10 degrees, upright thickness; a screen is its blades)
-- Open: no voids in round roofs; brackets of a facade are not modelled; faces of a dome are not read back from IFC
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

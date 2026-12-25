@@ -1,0 +1,8 @@
+building "Homes"
+home flat-1, flat-3 type A
+home * type B
+home flat-9, attic joins L04..L05, L07
+home
+home flat-1 type
+home flat-1 joins
+home flat-1 colour red

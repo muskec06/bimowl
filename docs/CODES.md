@@ -202,6 +202,8 @@ stops nothing.
 | W0552 | what goes through a duct or pipe goes faster than `rule duct speed` or `rule pipe speed` allows |
 | W0553 | a corridor one reaches only through an office, a bedroom or another room of somebody |
 | W0554 | too low over the steps of a stair: 2000 mm, or `rule stair headroom min` |
+| W0555 | two homes of one type (`home … type A`) are not the same; the first room that differs is named |
+| W0556 | a room to live or sleep in that belongs to no home, in a model with `home` lines |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

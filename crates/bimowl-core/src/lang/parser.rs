@@ -39,7 +39,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, people, demand, massing, option, language, label";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, option, language, label";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -800,6 +800,28 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 media,
                 cars,
                 walls,
+            }
+        }
+        "home" => {
+            let form = "home flat-1, flat-3 type A, or home flat-9 type D joins L04..L05";
+            let all = c.eat(&Tok::Star);
+            let names = match all {
+                true => Vec::new(),
+                false => c.names("a home such as flat-1").map_err(|e| e.hint(form))?,
+            };
+            let kind = match c.eat_word("type") {
+                true => Some(c.name("a word for the type").map_err(|e| e.hint(form))?),
+                false => None,
+            };
+            let joins = match c.eat_word("joins") {
+                true => c.name_items("a level range").map_err(|e| e.hint(form))?,
+                false => Vec::new(),
+            };
+            StmtKind::Home {
+                names,
+                all,
+                kind,
+                joins,
             }
         }
         "people" => {
@@ -2289,7 +2311,8 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
         }
         "building" | "language" | "label" | "import" | "let" | "grid" | "level" | "levels"
         | "type" | "template" | "load" | "rule" | "rules" | "finish" | "style" | "override"
-        | "section" | "region" | "shaft" | "needs" | "people" | "demand" | "massing" | "option" => {
+        | "section" | "region" | "shaft" | "needs" | "home" | "people" | "demand" | "massing"
+        | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

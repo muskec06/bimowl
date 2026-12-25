@@ -912,6 +912,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     access::access(p, g, &mut warn);
     usable::usable(p, g, &mut warn);
     limits::limits(p, g, &mut warn);
+    homes::homes_of_a_type(p, g, &mut warn);
     // W0507: outside the grid
     let ext = |v: &[bimowl_core::model::Axis]| {
         v.iter().fold((f64::MAX, f64::MIN), |(a, b), x| {
@@ -1000,6 +1001,7 @@ fn middle(s: &Prism) -> Option<Point2> {
 
 mod access;
 mod fit;
+mod homes;
 mod lifts;
 mod limits;
 pub mod people;

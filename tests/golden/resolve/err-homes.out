@@ -1,0 +1,9 @@
+err-homes.bimowl:5:7 warning W0101 level RF has no template and no override
+  hint: add `use <template>` to the level
+err-homes.bimowl:9:14 error E0111 no room is called flat-7 or flat-7.<something>
+  hint: a home is named by its rooms: space living within … as flat-1.living
+err-homes.bimowl:10:6 error E0102 home flat-1 given twice
+  hint: write one line
+err-homes.bimowl:11:24 error E0103 unknown level "L09"
+  hint: levels: L00 … RF (4)
+3 errors, 1 warning

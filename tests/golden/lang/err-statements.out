@@ -1,6 +1,6 @@
 --- diagnostics
 err-statements.bimowl:1:1 error E0010 unknown statement "buildng"
-  hint: statements: building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, people, demand, massing, option, language, label
+  hint: statements: building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, option, language, label
 err-statements.bimowl:2:6 error E0011 expected `x` or `y`, found "z"
   hint: grid x A..F every 7500 / grid y 1..4 every 6000
 err-statements.bimowl:3:12 error E0011 expected `every` or `at`, found end of line

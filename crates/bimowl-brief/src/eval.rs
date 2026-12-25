@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Evaluates a brief against a model, its takeoff and (for `cost`) its budget.
 
-use crate::{Brief, Filter, Op, Req, Subject, Unit, num};
+use crate::{Brief, Filter, HomeMeasure, Op, Req, Subject, Unit, num};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Project};
 use bimowl_cost::book::glob;
+use bimowl_homes::{Home, Size};
 use bimowl_qto::{Row, Takeoff};
 
 /// Result of one requirement.
@@ -70,7 +71,8 @@ fn with_unit(v: f64, u: Unit) -> String {
 }
 
 /// Evaluates every requirement. `cost_total` is the budget total in currency units, when
-/// the brief names a price book that loaded; `gross` is the gross floor area in m2.
+/// the brief names a price book that loaded; `gross` is the gross floor area in m2, `homes` are
+/// the homes with their sizes.
 pub fn evaluate(
     b: &Brief,
     p: &Project,
@@ -78,8 +80,15 @@ pub fn evaluate(
     cost_total: Option<f64>,
     structure: &dyn Fn() -> usize,
     gross: &dyn Fn() -> f64,
+    homes: &dyn Fn() -> Vec<(Home, Size)>,
 ) -> Vec<Outcome> {
     let open = p.open_levels();
+    let asked = |r: &Req| matches!(r.subject, Subject::Home(..));
+    let homes = if b.reqs.iter().any(asked) {
+        homes()
+    } else {
+        Vec::new()
+    };
     b.reqs
         .iter()
         .map(|r| {
@@ -148,9 +157,64 @@ pub fn evaluate(
                 },
                 Subject::PerLevel(pat, k, f) => per_level(p, t, r, pat, *k, f, &open),
                 Subject::GridSpacing(a) => spacing(p, r, *a),
+                Subject::Home(plan, f, m) => {
+                    let ok = |p: &Option<String>, v: &str| p.as_ref().is_none_or(|p| glob(p, v));
+                    let on = f.level_pat.as_ref().map(|l| select_levels(p, l));
+                    let of = |h: &Home| {
+                        plan.as_ref()
+                            .is_none_or(|x| h.mix.is_some() && h.plan() == *x)
+                            && ok(&f.type_pat, h.kind.as_deref().unwrap_or_default())
+                            && on.as_ref().is_none_or(|on| {
+                                h.levels.first().is_some_and(|l| on.contains(&l.as_str()))
+                            })
+                    };
+                    let all: Vec<_> = homes.iter().filter(|x| of(&x.0)).collect();
+                    match m {
+                        HomeMeasure::Count => growing(all.len() as f64),
+                        _ => sizes(r, &all, *m, !open.is_empty()),
+                    }
+                }
             }
         })
         .collect()
+}
+
+/// The area of every home that is meant; those that miss are named.
+fn sizes(r: &Req, all: &[&(Home, Size)], m: HomeMeasure, open: bool) -> Outcome {
+    let area = |s: &Size| match m {
+        HomeMeasure::Net => s.net,
+        HomeMeasure::Gross => s.gross,
+        _ => s.open,
+    };
+    // two decimals, as `bimowl homes --csv` prints them
+    let of: Vec<(String, f64)> = all
+        .iter()
+        .map(|(h, s)| (h.id(), (area(s) * 100.0).round() / 100.0))
+        .collect();
+    let bad: Vec<_> = of.iter().filter(|x| !r.op.holds(x.1, r.value)).collect();
+    let shown: Vec<_> = if bad.is_empty() {
+        of.iter().collect()
+    } else {
+        bad.clone()
+    };
+    let lo = shown.iter().map(|x| x.1).fold(f64::MAX, f64::min);
+    let hi = shown.iter().map(|x| x.1).fold(f64::MIN, f64::max);
+    let range = if lo == hi {
+        with_unit(lo, Unit::Area)
+    } else {
+        format!("{}..{}", grouped(lo), with_unit(hi, Unit::Area))
+    };
+    let got = match (of.len(), bad.len()) {
+        (0, _) => "of no home".to_string(),
+        (n, 0) => format!("{range} in {n} homes"),
+        (n, k) => format!("{range} in {k} of {n} homes, as {}", bad[0].0),
+    };
+    Outcome {
+        line: r.line,
+        pass: !of.is_empty() && bad.is_empty() && !open,
+        later: open && bad.is_empty(),
+        got,
+    }
 }
 
 /// An area as a share of the gross area.

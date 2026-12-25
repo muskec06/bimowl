@@ -46,6 +46,23 @@ is said to touch article 10 and hospitals only; not read).
   whether there are two ways. A new regulation was published on 27.11.2026; its text was not read.
 - Accessibility (TS 9111) is a standard one has to buy; not read. Earthquake, energy, zoning plans: nothing.
 
+## Net and gross area of a home
+`bimowl homes` measures by the definitions of PAİY 4(1)ğ, whether `rules tr` is in the model or not:
+
+- **Gross**, 4(1)ğ 1: "Şaftlar, ışıklıklar, hava bacaları, galeri boşlukları hariç, bağımsız bölümün dış konturlarının çevrelediği alanı (Dış cephe
+  haricindeki bölümlerdeki dış kontur, duvar orta aksı olarak belirlenir." So: to the outside of the facade, to the middle of a wall it shares with a
+  neighbour, a corridor or a shaft beside it; holes in the floor are taken off. A column that stands out of the facade belongs to its outline.
+- **Net**, 4(1)ğ 3: "İçerden bağlantılı piyesleri ile birlikte bağımsız bölümün içerisindeki boşluklar hariç, duvarlar arasında kalan temiz alanı".
+  So: rooms less walls, columns, shafts and holes. The rooms add up to it; a garage and a plant room are measured
+  but not in it, as the text says. Levels that a line joins are added, as the text says.
+- Balconies and terraces are in neither and are printed on their own.
+
+Not taken off, though the text does: plaster (up to 25 mm a face), what lies under 1.80 m below a stair. Walls are shared out in squares of
+50 mm: straight ones come out exact, slanted ones within about 0.03 m2. The two sums with shares of common areas and with stores (2 and 4) are not computed.
+
+By hand, flat-1 of examples/residential-6: 6.125 x 6.125 m from the outside of two facades to the middle of two walls, 0.125 m2 of columns
+outside, less a shaft of 0.500 x 0.390 m: 37.45 m2 gross, as printed.
+
 ## Examples
 examples/residential-6 has `rules tr` in its model, and `check` finds nothing against it: flats of 6 m by 6 m with a living room of 12.2 m2,
 doors of 1000 mm (900 in the clear), a stair with a landing, a lift. Before that step it had 5.1 m deep flats and a stair of one steep flight.

@@ -1,0 +1,12 @@
+1:1 building "Homes"
+2:1 home flat-1, flat-3 type A
+3:1 home * type B
+4:1 home flat-9, attic joins L04..L05, L07
+--- diagnostics
+homes.bimowl:5:5 error E0011 expected a home such as flat-1, found end of line
+  hint: home flat-1, flat-3 type A, or home flat-9 type D joins L04..L05
+homes.bimowl:6:17 error E0011 expected a word for the type, found end of line
+  hint: home flat-1, flat-3 type A, or home flat-9 type D joins L04..L05
+homes.bimowl:7:18 error E0011 expected a level range, found end of line
+  hint: home flat-1, flat-3 type A, or home flat-9 type D joins L04..L05
+homes.bimowl:8:13 error E0012 unexpected "colour" after the statement
