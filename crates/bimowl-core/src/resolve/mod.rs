@@ -409,6 +409,7 @@ impl<'a> Ctx<'a> {
                 StmtKind::Import(_)
                 | StmtKind::Let { .. }
                 | StmtKind::Language(_)
+                | StmtKind::Office { .. }
                 | StmtKind::Label { .. }
                 | StmtKind::Style { .. }
                 | StmtKind::Override { .. }
@@ -1234,6 +1235,7 @@ impl<'a> Ctx<'a> {
             }
         }
         let (language, labels) = self.words(stmts, &elements);
+        let office = self.office(stmts);
         Project {
             name: self.name.clone().unwrap_or_default(),
             language,
@@ -1249,6 +1251,7 @@ impl<'a> Ctx<'a> {
             loads,
             rules,
             homes,
+            office,
             people,
             demand,
             by,
@@ -1593,6 +1596,33 @@ impl<'a> Ctx<'a> {
                 self.error(at(s.span), "E0102", msg, Some("write one line".into()));
             }
             out.push(rule);
+        }
+        out
+    }
+
+    /// `office`: said once, its mark an SVG file.
+    fn office(&mut self, stmts: &[FileStmt]) -> Option<crate::model::Office> {
+        let mut out = None;
+        for s in stmts {
+            let StmtKind::Office { name, logo } = &s.kind else {
+                continue;
+            };
+            let loc = Loc {
+                file: s.file,
+                span: s.span,
+            };
+            if out.is_some() {
+                let hint = "a project has one office".to_string();
+                self.error(loc, "E0102", "second `office` line", Some(hint));
+            }
+            if let Some(l) = logo.as_ref().filter(|l| !l.ends_with(".svg")) {
+                let hint = "write the mark as an SVG file: logo \"mark.svg\"".to_string();
+                self.error(loc, "E0147", format!("no SVG file: \"{l}\""), Some(hint));
+            }
+            out = Some(crate::model::Office {
+                name: name.clone(),
+                logo: logo.clone(),
+            });
         }
         out
     }

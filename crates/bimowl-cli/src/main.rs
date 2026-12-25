@@ -52,10 +52,14 @@ Commands:
                      every plan, section and elevation. --services: the ducts,
                      pipes and trays of the level over its plan in grey (--all
                      has it for each level with any).
-  draw <file|dir> (--level L01 [-o file] | --all [-o dir]) --colour <palette> [--by use|finish]
+  draw <file|dir> (--level L01 [-o file] | --all [-o dir]) --colour <palette> [--by use|finish|home]
                      Coloured plans for a brochure (SVG, A3): floors by use or
                      by finish, shadows, furniture, names, areas and a legend in
                      the `language` of the model. Palettes: warm, fresh, grey.
+                     --by home: each home in a tint of its own.
+  draw <file|dir> --home flat-1 [--colour <palette>] [--by use|finish] [-o file]
+                     The sales plan of one home (SVG, A3): it alone, its rooms
+                     numbered from the entrance, net and gross area.
   qto <file|dir> [--by type|level|element|use|layer] [--json]
   facade <file|dir> [--json]            outer walls by side and type: area, share of glass, cladding
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
@@ -276,6 +280,14 @@ fn main() -> ExitCode {
                 (None, None, None, true) => Some(View::All),
                 _ => None,
             };
+            if args.iter().any(|a| a == "--home") {
+                let Some(path) = positional(&args) else {
+                    eprintln!("bimowl draw: missing <file|dir>");
+                    return ExitCode::from(2);
+                };
+                let flags = ["--home", "--colour", "--by", "-o"].map(|w| flag(&args, w));
+                return homes::drawn(path, flags);
+            }
             let views = match (flag(&args, "--colour"), views) {
                 (None, v) if !args.iter().any(|a| a == "--colour") => v,
                 (pal, v) => {
@@ -3630,7 +3642,7 @@ impl Format {
 
 /// Writes drawings; `named` is the converter the user wants for DWG.
 /// The palette asked for, or the usual one.
-fn palette(asked: Option<&str>) -> Result<bimowl_draw::colour::Palette, String> {
+pub(crate) fn palette(asked: Option<&str>) -> Result<bimowl_draw::colour::Palette, String> {
     let all = bimowl_draw::colour::palettes();
     let names: Vec<&str> = all.iter().map(|p| p.name).collect();
     let names = names.join(", ");
@@ -3645,13 +3657,14 @@ fn palette(asked: Option<&str>) -> Result<bimowl_draw::colour::Palette, String> 
 }
 
 /// What colours the floors of a plan.
-fn colours_by(asked: Option<&str>) -> Result<bimowl_draw::colour::By, String> {
+pub(crate) fn colours_by(asked: Option<&str>) -> Result<bimowl_draw::colour::By, String> {
     use bimowl_draw::colour::By;
     match asked {
         None | Some("use") => Ok(By::Use),
         Some("finish") => Ok(By::Finish),
+        Some("home") => Ok(By::Home),
         Some(w) => Err(format!(
-            "colours by \"{w}\"?\n  hint: --by use or --by finish"
+            "colours by \"{w}\"?\n  hint: --by use, --by finish or --by home"
         )),
     }
 }

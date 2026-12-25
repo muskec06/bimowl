@@ -5,11 +5,12 @@
 //! plan ([`crate::plan`]) gives walls, doors and windows, so both show the same building.
 
 use crate::svg::{SCALES, SHEET, esc, f};
-use crate::{CUT, Drawing, Shape, area, circle_points, outline, plan, symbols};
+use crate::{CUT, Drawing, Shape, area, circle_points, outline, plan, sales, symbols};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Finish, Kind, LANGUAGES, Mm, Point2, Project};
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Item, Profile, doors, furniture};
+use bimowl_homes::{Home, Size};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
@@ -17,10 +18,12 @@ const PALETTES: &str = include_str!("../../../assets/palettes.txt");
 const ROOMS: &str = include_str!("../../../assets/rooms.txt");
 
 /// Paper (mm): the edge, and the column of title and legend on the right.
-const EDGE: f64 = 14.0;
+pub(crate) const EDGE: f64 = 14.0;
 const SIDE: f64 = 70.0;
 /// Names and areas in paper mm, and what a letter takes of its height.
 const NAME: f64 = 3.6;
+/// Tints of homes in a palette.
+const TINTS: usize = 8;
 const SMALL: f64 = 0.76;
 const LETTER: f64 = 0.56;
 /// Free paper round a text.
@@ -45,7 +48,7 @@ impl Palette {
         find((sort, word)).or_else(other).unwrap_or("cccccc")
     }
 
-    fn sheet(&self, word: &str) -> &'static str {
+    pub(crate) fn sheet(&self, word: &str) -> &'static str {
         self.get("", word)
     }
 }
@@ -79,10 +82,12 @@ pub fn palettes() -> Vec<Palette> {
 pub enum By {
     Use,
     Finish,
+    /// Each home in a tint of its own.
+    Home,
 }
 
 /// Group and name of a word of assets/rooms.txt.
-fn word(key: &str, language: &str) -> Option<(&'static str, &'static str)> {
+pub(crate) fn word(key: &str, language: &str) -> Option<(&'static str, &'static str)> {
     let col = LANGUAGES.iter().position(|l| *l == language).unwrap_or(0);
     let mut rows = ROOMS.lines().filter(|l| !l.starts_with('#'));
     rows.find_map(|l| {
@@ -119,14 +124,14 @@ fn plain(w: &str) -> String {
 }
 
 /// What the author calls a use, or its name in the language of the project.
-fn called(p: &Project, usage: &str) -> String {
+pub(crate) fn called(p: &Project, usage: &str) -> String {
     let own = p.labels.iter().find(|l| l.0 == usage).map(|l| l.1.clone());
     let known = || word(usage, &p.language).map(|w| w.1.to_string());
     own.or_else(known).unwrap_or_else(|| plain(usage))
 }
 
 /// m2 with one decimal, as the language writes it.
-fn square(p: &Project, mm2: f64) -> String {
+pub(crate) fn square(p: &Project, mm2: f64) -> String {
     let s = format!("{:.1}", mm2 / 1e6);
     let s = s.strip_suffix(".0").map_or(s.clone(), str::to_string);
     match p.language.as_str() {
@@ -136,6 +141,8 @@ fn square(p: &Project, mm2: f64) -> String {
 }
 
 struct Room<'a> {
+    /// Its place in `Project::elements`.
+    at: usize,
     id: String,
     usage: &'a str,
     /// Number behind its name, when a level has several of a use.
@@ -163,6 +170,7 @@ fn rooms<'a>(p: &'a Project, on: &[(usize, &'a Item)]) -> Vec<Room<'a>> {
         // `A-1.C-2` is a place, not a number
         let own = !crate::auto_name(&e.name) && end != e.name;
         Some(Room {
+            at: *i,
             id: it.id.to_string(),
             usage: &s.usage,
             number: if digits && own {
@@ -249,9 +257,24 @@ fn place(
         false => format!("{} {}", called(p, r.usage), r.number),
     };
     let size = square(p, r.area());
-    let c = crate::centroid(r.ring);
+    let ways = [1.0, 0.85, 0.7, 0.58].map(|k| {
+        let two = vec![(name.clone(), NAME * k), (size.clone(), NAME * SMALL * k)];
+        let one = vec![(format!("{name}  {size}"), NAME * SMALL * k)];
+        [two, one]
+    });
+    seat(r.ring, ways.as_flattened(), (busy, rugs), n)
+}
+
+/// The place nearest the middle of a room for the first of some texts that fits.
+fn seat(
+    ring: &[Point2],
+    ways: &[Vec<(String, f64)>],
+    (busy, rugs): (&[Vec<Point2>], &[Vec<Point2>]),
+    n: f64,
+) -> Option<Label> {
+    let c = crate::centroid(ring);
     let (mut lo, mut hi) = (c, c);
-    for q in r.ring {
+    for q in ring {
         lo = Point2::new(lo.x.min(q.x), lo.y.min(q.y));
         hi = Point2::new(hi.x.max(q.x), hi.y.max(q.y));
     }
@@ -276,15 +299,14 @@ fn place(
     }
     let far = |q: &Point2| (q.x - c.x).hypotenuse(q.y - c.y);
     spots.sort_by(|a, b| far(a).total_cmp(&far(b)));
-    for k in [1.0, 0.85, 0.7, 0.58] {
-        let two = vec![(name.clone(), NAME * k), (size.clone(), NAME * SMALL * k)];
-        let one = vec![(format!("{name}  {size}"), NAME * SMALL * k)];
-        for (lines, rugs) in [(&two, &rugs[..]), (&two, &[]), (&one, &[])] {
+    for lines in ways {
+        // on a rug only where nothing else is free
+        for rugs in [&rugs[..], &[]] {
             let (w, h) = paper(lines);
             let free = |q: &&Point2| {
                 let b = boxed(**q, w * n, h * n);
                 let wide = boxed(**q, (w + 2.0 * CLEAR) * n, (h + 2.0 * CLEAR) * n);
-                wide.iter().all(|x| inside(*x, r.ring))
+                wide.iter().all(|x| inside(*x, ring))
                     && busy.iter().chain(rugs).all(|o| apart(&b, o, CLEAR * n))
             };
             if let Some(at) = spots.iter().find(free) {
@@ -325,7 +347,7 @@ pub enum Mark {
 }
 
 impl Mark {
-    fn svg(&self) -> String {
+    pub(crate) fn svg(&self) -> String {
         let trace = |v: &[(f64, f64)]| {
             let mut d = String::new();
             for (i, (x, y)) in v.iter().enumerate() {
@@ -450,21 +472,21 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 /// The sheet of a plan.
-struct Sheet<'a> {
-    s: String,
+pub(crate) struct Sheet<'a> {
+    pub s: String,
     /// Drawings and floors that are used by name: what they are, and their text.
     defs: Vec<(String, String)>,
     marks: Vec<Mark>,
     floors: Vec<Floor>,
-    pal: &'a Palette,
+    pub pal: &'a Palette,
     /// Model to paper.
-    n: f64,
+    pub n: f64,
     ox: f64,
     oy: f64,
 }
 
 impl Sheet<'_> {
-    fn xy(&self, q: &Point2) -> (f64, f64) {
+    pub(crate) fn xy(&self, q: &Point2) -> (f64, f64) {
         (self.ox + q.x / self.n, self.oy - q.y / self.n)
     }
 
@@ -506,12 +528,12 @@ impl Sheet<'_> {
         })
     }
 
-    fn mark(&mut self, m: Mark) {
+    pub(crate) fn mark(&mut self, m: Mark) {
         self.s += &m.svg();
         self.marks.push(m);
     }
 
-    fn text(&mut self, at: (f64, f64), height: f64, (side, bold): (f64, bool), t: &str) {
+    pub(crate) fn text(&mut self, at: (f64, f64), height: f64, (side, bold): (f64, bool), t: &str) {
         self.mark(Mark::Text {
             text: t.to_string(),
             at,
@@ -523,7 +545,7 @@ impl Sheet<'_> {
         });
     }
 
-    fn area(&mut self, ring: Vec<(f64, f64)>, colour: &str, edge: Option<(&str, f64)>) {
+    pub(crate) fn area(&mut self, ring: Vec<(f64, f64)>, colour: &str, edge: Option<(&str, f64)>) {
         self.mark(Mark::Area {
             ring,
             colour: colour.to_string(),
@@ -651,14 +673,54 @@ fn laid(ring: &[Point2]) -> (f64, Point2) {
     (turn.rem_euclid(180.0), best.1)
 }
 
+/// What carries, by the layer, stuff and element of a hatch: columns and concrete; brick from
+/// 190 mm where the level has neither.
+fn heavy(p: &Project, level: &str) -> impl Fn(&str, &str, &str) -> bool {
+    let on = || p.elements.iter().filter(move |e| e.level == level);
+    let concrete = |e: &bimowl_core::model::Element| {
+        let t = e.type_name().and_then(|t| p.types.wall.get(t));
+        e.kind() == Kind::Wall && t.is_some_and(|t| t.material == "concrete")
+    };
+    let frame = on().any(|e| e.kind() == Kind::Column || concrete(e));
+    let brick = on().filter(|e| {
+        let t = e.type_name().and_then(|t| p.types.wall.get(t));
+        e.kind() == Kind::Wall
+            && !frame
+            && t.is_some_and(|t| t.material == "masonry" && t.thickness >= 190.0)
+    });
+    let brick: BTreeSet<String> = brick.map(|e| e.id().to_string()).collect();
+    move |layer, stuff, id| {
+        let carries = stuff == "concrete" || stuff == "masonry" && brick.contains(id);
+        layer == "S-COLS-HATCH" || carries
+    }
+}
+
 /// The coloured plan of a level; `None` if there is no such level or nothing on it.
 pub fn plan_svg(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -> Option<String> {
-    sheet(p, g, level, pal, by, false).map(|x| x.0)
+    sheet(p, g, level, pal, by, false, None).map(|x| x.0)
+}
+
+/// The sales plan of a home, a sheet for each of its levels: the home alone, its rooms numbered
+/// from the entrance. `logo` is the text of the SVG file of the office.
+pub fn home_svg(
+    p: &Project,
+    g: &Geometry,
+    (home, size): (&Home, &Size),
+    pal: &Palette,
+    by: By,
+    logo: Option<&str>,
+) -> Vec<(String, String)> {
+    let one = |level: &String| {
+        let cut = sales::cut(p, g, (home, size), level);
+        let sheet = sheet(p, g, level, pal, by, false, Some((&cut, logo)))?;
+        Some((level.clone(), sheet.0))
+    };
+    home.levels.iter().filter_map(one).collect()
 }
 
 /// The same plan for a renderer: names, doors and legend apart from what is seen.
 pub fn picture(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) -> Option<Picture> {
-    sheet(p, g, level, pal, by, true).map(|x| x.1)
+    sheet(p, g, level, pal, by, true, None).map(|x| x.1)
 }
 
 /// The drawing, and what a picture needs; with `seen` the marks are those over a picture.
@@ -669,17 +731,49 @@ fn sheet(
     pal: &Palette,
     by: By,
     seen: bool,
+    only: Option<(&sales::Cut, Option<&str>)>,
 ) -> Option<(String, Picture)> {
     let lv = p.levels.iter().find(|l| l.name == level)?;
-    let d = plan(p, g, level, CUT)?;
-    let on: Vec<(usize, &Item)> = (g.items.iter().enumerate())
+    let mut d = plan(p, g, level, CUT)?;
+    let mut on: Vec<(usize, &Item)> = (g.items.iter().enumerate())
         .filter(|(i, _)| p.elements[*i].level == level)
         .collect();
+    let (office, only) = (only, only.map(|x| x.0));
+    // what carries is black, what only divides is grey, on all that is made to sell
+    let sale = only.is_some() || by == By::Home;
+    let heavy = heavy(p, level);
+    // the whole floor in small, beside the home
+    let floor_of = |x: &crate::Prim| match &x.shape {
+        Shape::Hatch(r, _) => Some(r.clone()),
+        _ => None,
+    };
+    let whole: Vec<Vec<Point2>> = d.prims.iter().filter_map(floor_of).collect();
+    let all_rooms: Vec<(usize, Vec<Point2>)> = (on.iter())
+        .filter(|(_, it)| it.kind == Kind::Space)
+        .filter_map(|(i, it)| Some((*i, outline(&it.solids.first()?.profile)?.to_vec())))
+        .collect();
+    if let Some(c) = only {
+        on.retain(|(i, _)| c.keep.contains(i));
+        let ids: BTreeSet<String> = on.iter().map(|(_, it)| it.id.to_string()).collect();
+        d.prims
+            .retain(|x| x.id.as_ref().is_some_and(|i| ids.contains(i)));
+    }
+    let homes = match by {
+        By::Home => bimowl_homes::homes(p, g),
+        _ => Vec::new(),
+    };
+    let homes: Vec<Home> = (homes.into_iter())
+        .filter(|h| h.levels.iter().any(|l| l == level))
+        .collect();
+    let sizes = bimowl_homes::measure(p, g, &homes);
     let rooms = rooms(p, &on);
     let cut = |x: &&crate::Prim| ["A-WALL-HATCH", "S-COLS-HATCH"].contains(&x.layer);
-    let cut: Vec<(&Vec<Point2>, &str)> = (d.prims.iter().filter(cut))
+    let cut: Vec<(&Vec<Point2>, &str, bool)> = (d.prims.iter().filter(cut))
         .filter_map(|x| match &x.shape {
-            Shape::Hatch(r, stuff) => Some((r, stuff.as_str())),
+            Shape::Hatch(r, stuff) => {
+                let id = x.id.as_deref().unwrap_or_default();
+                Some((r, stuff.as_str(), heavy(x.layer, stuff, id)))
+            }
             _ => None,
         })
         .collect();
@@ -689,7 +783,12 @@ fn sheet(
         .flat_map(|(_, it)| &it.solids)
         .filter_map(|s| outline(&s.profile));
     let all = cut.iter().map(|c| c.0.as_slice()).chain(floors);
-    for q in all.chain(rooms.iter().map(|r| r.ring)).flatten() {
+    let all = all.chain(rooms.iter().map(|r| r.ring));
+    let all: Vec<&[Point2]> = match only {
+        Some(c) => c.rings.iter().map(Vec::as_slice).collect(),
+        None => all.collect(),
+    };
+    for q in all.into_iter().flatten() {
         b = [b[0].min(q.x), b[1].min(q.y), b[2].max(q.x), b[3].max(q.y)];
     }
     if b[0] > b[2] {
@@ -722,6 +821,13 @@ fn sheet(
     head(&mut o, &title, language);
     let front = o.s.clone();
 
+    if let Some(c) = only {
+        let d: String = c.rings.iter().map(|r| o.path(&[r])).collect();
+        let _ = writeln!(
+            o.s,
+            "<clipPath id=\"home\"><path d=\"{d}\"/></clipPath>\n<g clip-path=\"url(#home)\">"
+        );
+    }
     // floors: the slab, flats, rooms
     o.open("floor");
     let ground = cut.iter().map(|c| c.0.as_slice());
@@ -767,7 +873,18 @@ fn sheet(
         let f = p.types.finishes.get(r.usage);
         f.and_then(|f| f.floor.as_deref())
     };
+    let home = |r: &Room| {
+        let own = |h: &Home| {
+            let mut all = h.rooms.iter().chain(&h.open);
+            all.any(|i| r.at == *i)
+        };
+        homes.iter().position(own)
+    };
     let colour = |r: &Room| match (by, stuff(r)) {
+        (By::Home, _) => match home(r) {
+            Some(k) => pal.get("tint", &(k % TINTS + 1).to_string()).to_string(),
+            None => pal.sheet("floor").to_string(),
+        },
         (By::Use, _) => shade(p, pal, r.usage),
         (By::Finish, Some(m)) if seen => hex(p.types.finish(m).colour),
         (By::Finish, Some(m)) => light(p.types.finish(m)),
@@ -794,7 +911,7 @@ fn sheet(
             &[r.ring],
             &format!(" fill=\"#{c}\" data-id=\"{}\"", esc(&r.id)),
         );
-        if let Some(x) = pattern(p, stuff(r)).filter(|_| !r.whole) {
+        if let Some(x) = pattern(p, stuff(r)).filter(|_| !r.whole && by != By::Home) {
             let x = o.lay(x, r.ring);
             o.fill(&[r.ring], &format!(" fill=\"url(#{x})\""));
         }
@@ -805,6 +922,24 @@ fn sheet(
             let c = o.pal.sheet("outside");
             o.fill(&[hole], &format!(" fill=\"#{c}\""));
             o.floor(std::slice::from_ref(hole), c, None, -900.0);
+        }
+    }
+    let shafts: Vec<Vec<Point2>> = match only {
+        Some(c) => c.shafts.clone(),
+        None if by == By::Home => sales::shafts(p, level),
+        None => Vec::new(),
+    };
+    for r in &shafts {
+        let (c, edge) = (pal.sheet("shaft"), pal.sheet("line"));
+        o.fill(&[r], &format!(" fill=\"#{c}\""));
+        let q: Vec<(f64, f64)> = r.iter().map(|q| o.xy(q)).collect();
+        let n = q.len();
+        for (a, b) in [(q[0], q[n / 2]), (q[n / 4], q[n / 4 + n / 2])] {
+            let d = format!("M{},{}L{},{}", f(a.0), f(a.1), f(b.0), f(b.1));
+            let _ = writeln!(
+                o.s,
+                "<path d=\"{d}\" fill=\"none\" stroke=\"#{edge}\" stroke-width=\".13\"/>"
+            );
         }
     }
     o.close();
@@ -837,7 +972,7 @@ fn sheet(
         r.iter().map(to).collect()
     };
     o.open("shade");
-    for (r, m) in &cut {
+    for (r, m, _) in &cut {
         if *m != "glass" {
             o.fill(&[&moved(r)], "");
         }
@@ -871,13 +1006,17 @@ fn sheet(
     o.lines(&d, &["A-WALL-PRJ"]);
     o.close();
     o.open("wall");
-    for (r, m) in &cut {
-        let more = if *m == "glass" {
-            " class=\"glass\""
-        } else {
-            ""
-        };
-        o.fill(&[r], more);
+    // what carries lies over what only stands beside it
+    for black in [false, true] {
+        for (r, m, _) in cut.iter().filter(|c| c.2 == black) {
+            let more = match (*m, sale, black) {
+                ("glass", ..) => " class=\"glass\"",
+                (_, true, true) => " class=\"heavy\"",
+                (_, true, false) => " class=\"slight\"",
+                _ => "",
+            };
+            o.fill(&[r], more);
+        }
     }
     o.close();
     o.open("window");
@@ -894,9 +1033,24 @@ fn sheet(
     }
     o.lines(&d, &["A-GLAZ"]);
     o.close();
-    o.open("thin");
-    o.lines(&d, &["A-DOOR"]);
-    o.close();
+    if only.is_some() {
+        o.close();
+    }
+    let (bows, leaves): (Vec<_>, Vec<_>) = (d.prims.iter())
+        .filter(|x| x.layer == "A-DOOR")
+        .cloned()
+        .partition(|x| sale && matches!(x.shape, Shape::Arc(..)));
+    for (class, prims) in [("thin", leaves), ("thin swing", bows)] {
+        if !prims.is_empty() {
+            o.open(class);
+            let doors = Drawing {
+                prims,
+                ..Drawing::default()
+            };
+            o.lines(&doors, &["A-DOOR"]);
+            o.close();
+        }
+    }
     if seen {
         swings(&mut o, &d);
     }
@@ -919,7 +1073,42 @@ fn sheet(
     o.open("name");
     let mut left_out = 0;
     for r in rooms.iter().filter(|r| !r.whole) {
-        let Some(l) = place(p, r, (&busy, &rugs), n) else {
+        if let Some(k) = only.and_then(|c| c.number(r.at)) {
+            let disc = [vec![("00".to_string(), 3.6)], vec![("00".to_string(), 2.6)]];
+            let l = seat(r.ring, &disc, (&busy, &rugs), n);
+            let (at, size) = match &l {
+                Some(l) => (l.at, l.lines[0].1),
+                None => (crate::centroid(r.ring), 2.6),
+            };
+            let at = o.xy(&at);
+            sales::chip(&mut o, at, size * 0.72, k);
+            continue;
+        }
+        let l = match home(r) {
+            // a home is named once, in its largest room
+            Some(k) => {
+                let h = &homes[k];
+                let most = (rooms.iter()).filter(|x| home(x) == Some(k));
+                let most = most.max_by(|a, b| a.area().total_cmp(&b.area()));
+                if most.is_none_or(|x| x.at != r.at) {
+                    continue;
+                }
+                let name = sales::name(p, h);
+                let all = sizes[k].net * 1e6;
+                let small = match sales::kind(p, h) {
+                    k if k.is_empty() => square(p, all),
+                    k => format!("{k} · {}", square(p, all)),
+                };
+                let lines = |k: f64| {
+                    let small = (small.clone(), NAME * SMALL * k);
+                    vec![(name.clone(), NAME * 1.3 * k), small]
+                };
+                let ways = [1.0, 0.85, 0.7, 0.55].map(lines);
+                seat(r.ring, &ways, (&busy, &rugs), n)
+            }
+            None => place(p, r, (&busy, &rugs), n),
+        };
+        let Some(l) = l else {
             left_out += 1;
             continue;
         };
@@ -950,6 +1139,10 @@ fn sheet(
     let mut sums: Vec<(String, String, Option<&str>, f64)> = Vec::new();
     for r in rooms.iter().filter(|r| !r.whole) {
         let t = match by {
+            By::Home => match home(r) {
+                Some(k) => sales::name(p, &homes[k]),
+                None => say("@rest").to_string(),
+            },
             By::Use => called(p, r.usage),
             By::Finish => match stuff(r) {
                 Some(m) => {
@@ -960,13 +1153,46 @@ fn sheet(
                 None => say("@none").to_string(),
             },
         };
+        // a home counts once, with its net area on all its levels
+        let own = home(r);
+        let a = own.map_or(r.area(), |k| sizes[k].net * 1e6);
         match sums.iter_mut().find(|s| s.0 == t) {
-            Some(s) => s.3 += r.area(),
-            None => sums.push((t, colour(r), stuff(r).filter(|_| !seen), r.area())),
+            Some(_) if own.is_some() => {}
+            Some(s) => s.3 += a,
+            None => {
+                let stuff = stuff(r).filter(|_| !seen && by != By::Home);
+                sums.push((t, colour(r), stuff, a));
+            }
         }
     }
     sums.sort_by(|a, b| b.3.total_cmp(&a.3).then_with(|| a.0.cmp(&b.0)));
-    side(&mut o, p, lv, &sums, say);
+    if let Some((c, logo)) = office {
+        let (x, end) = (SHEET.0 - EDGE - SIDE + 8.0, SHEET.0 - EDGE);
+        let mut bottom = SHEET.1 - EDGE - 12.0;
+        if let Some(who) = &p.office {
+            bottom -= 14.0;
+            let mut from = x;
+            if let Some(svg) = logo {
+                let _ = writeln!(
+                    o.s,
+                    "<image x=\"{x}\" y=\"{}\" width=\"11\" height=\"11\" href=\"data:image/svg+xml;base64,{}\"/>",
+                    f(bottom - 1.0),
+                    base64(svg.as_bytes())
+                );
+                from += 14.0;
+            }
+            let long = who.name.chars().count().max(1) as f64;
+            let h = 4.0_f64.min((end - from) / (long * LETTER));
+            o.text((from, bottom + 4.5), h, (0.0, true), &who.name);
+        }
+        sales::beside(&mut o, p, (x, end, bottom), c, level, &whole, &all_rooms);
+        if let Some(way) = c.entrance {
+            sales::arrow(&mut o, way, c.out);
+        }
+        foot(&mut o, p, (x, end));
+    } else {
+        side(&mut o, p, lv, &sums, say);
+    }
     if left_out > 0 {
         let _ = writeln!(o.s, "<!-- {left_out} rooms too small for a name -->");
     }
@@ -990,7 +1216,7 @@ fn sheet(
         cut: lv.elevation + CUT,
         floors: o.floors,
         tops: (cut.iter())
-            .map(|(r, m)| {
+            .map(|(r, m, _)| {
                 let c = if *m == "glass" { "glass" } else { "wall" };
                 ((*r).clone(), pal.sheet(c).to_string())
             })
@@ -1025,7 +1251,7 @@ fn swings(o: &mut Sheet, d: &Drawing) {
 }
 
 /// A box (left, top, width, height) with round corners.
-fn round((x, y, w, h): (f64, f64, f64, f64), r: f64) -> Vec<(f64, f64)> {
+pub(crate) fn round((x, y, w, h): (f64, f64, f64, f64), r: f64) -> Vec<(f64, f64)> {
     let r = r.min(w / 2.0).min(h / 2.0);
     let corners = [
         (x + w - r, y + r, -90.0),
@@ -1136,6 +1362,8 @@ fn head(o: &mut Sheet, title: &str, language: &str) {
          .low path{{fill:#{wall};fill-opacity:.35}}\n\
          .wall path{{fill:#{wall};stroke:#{wall};stroke-width:.12}}\n\
          .wall .glass,.window path{{fill:#{glass};stroke:#{wall};stroke-width:.13}}\n\
+         .wall .heavy{{fill:#{heavy};stroke:#{heavy}}}.wall .slight{{fill:#{slight};stroke:#{slight}}}\n\
+         .swing{{stroke-dasharray:.9 .7}}\n\
          .piece{{stroke:#{line};stroke-width:.08;stroke-linejoin:round;stroke-linecap:round}}\n\
          .shade{{fill:#{shadow};fill-opacity:.3;filter:url(#soft)}}\n\
          </style>\n<defs><filter id=\"soft\" x=\"-5%\" y=\"-5%\" width=\"110%\" height=\"110%\"><feGaussianBlur stdDeviation=\"{}\"/></filter>\n{}</defs>\n\
@@ -1147,6 +1375,8 @@ fn head(o: &mut Sheet, title: &str, language: &str) {
         h = SHEET.1,
         glass = c("glass"),
         shadow = c("shadow"),
+        heavy = c("bearing"),
+        slight = c("partition"),
         paper = c("paper"),
     );
 }
@@ -1189,7 +1419,7 @@ fn drawn(o: &mut Sheet, p: &Project, g: &Geometry, pieces: &[&Item], by: By) -> 
         let pal = o.pal;
         let colour = |stuff: &str| -> String {
             let look = match by {
-                By::Use => None,
+                By::Use | By::Home => None,
                 By::Finish => {
                     let part = it.parts.iter().find(|x| x.material == stuff);
                     let own = part.map(|x| it.shown(x)).filter(|w| *w != stuff);
@@ -1323,6 +1553,11 @@ fn side(
         let total: f64 = sums.iter().map(|s| s.3).sum();
         o.text((end, y), h, (1.0, true), &square(p, total));
     }
+    foot(o, p, (x, end));
+}
+
+/// Scale bar, scale and north.
+fn foot(o: &mut Sheet, p: &Project, (x, end): (f64, f64)) {
     // scale bar: whole metres, about a third of the column long
     let step = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0];
     let most = |m: &&f64| **m * 1000.0 / o.n <= 24.0;
@@ -1440,6 +1675,7 @@ mod tests {
     fn a_name_stands_beside_what_is_in_the_room() {
         let ring = square_ring(0.0, 0.0, 4000.0, 3000.0);
         let r = Room {
+            at: 0,
             id: String::new(),
             usage: "living",
             number: String::new(),

@@ -8,6 +8,18 @@ wall 3f3a35
 line 7a7067
 text 2e2925
 shadow 2a2018
+bearing 1d1a18
+partition 8d847a
+shaft ffffff
+arrow c8372d
+tint 1 f0c9a4
+tint 2 cfe0c3
+tint 3 c9d8ea
+tint 4 eed6e0
+tint 5 f3e3a8
+tint 6 bfe0dc
+tint 7 dccfe8
+tint 8 e2d3bd
 glass a9c8d2
 room day f2ddb8
 room night d3d7e4
@@ -42,6 +54,18 @@ wall 24343f
 line 5f7480
 text 1c2a33
 shadow 10202a
+bearing 0f1a22
+partition 7f929c
+shaft ffffff
+arrow e0402f
+tint 1 ffc79a
+tint 2 bfe6b0
+tint 3 b3d4f7
+tint 4 f7c6dc
+tint 5 ffe58f
+tint 6 a6e3e0
+tint 7 d3c4f5
+tint 8 d9dfe3
 glass 8fc4dc
 room day ffe2a0
 room night c5d4f2
@@ -76,6 +100,18 @@ wall 2f3133
 line 83868a
 text 2a2c2e
 shadow 101214
+bearing 141414
+partition 9a9a9a
+shaft ffffff
+arrow c8372d
+tint 1 d2d2d2
+tint 2 e6e6e6
+tint 3 c4c8cc
+tint 4 dcd8d2
+tint 5 ccd2cc
+tint 6 e0dce2
+tint 7 c9c4be
+tint 8 eceae4
 glass b9c3c9
 room day e9e6e0
 room night dcdfe3

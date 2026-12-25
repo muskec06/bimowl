@@ -44,6 +44,13 @@
 - Decision: D-153
 - Open: footings at two depths, punching, the floor on a raft (phase-16/02)
 
+### phase-14/07-phase-end — done (2f197a7)
+- What exists: agent task hall-new with a reference and two live runs, second runs of wing-new, report, docs/steps/phase-15/
+- Next step will use: `Home`-like grouping by the dot in bimowl-lint limits.rs, `qto --by use`
+- Run: `python3 scripts/eval.py hall-new`
+- Decision: D-154, D-155 (order of phases 15 and 16)
+- Open: docs/RELEASE.md (owner); AutoCAD and Revit trials (owner)
+
 ## Phase 14 steps
 
 | Step | Status | Commit |

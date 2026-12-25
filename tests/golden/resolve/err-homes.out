@@ -6,4 +6,8 @@ err-homes.bimowl:10:6 error E0102 home flat-1 given twice
   hint: write one line
 err-homes.bimowl:11:24 error E0103 unknown level "L09"
   hint: levels: L00 … RF (4)
-3 errors, 1 warning
+err-homes.bimowl:12:1 error E0147 no SVG file: "mark.png"
+  hint: write the mark as an SVG file: logo "mark.svg"
+err-homes.bimowl:13:1 error E0102 second `office` line
+  hint: a project has one office
+5 errors, 1 warning

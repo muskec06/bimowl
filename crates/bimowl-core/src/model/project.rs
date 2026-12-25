@@ -100,6 +100,8 @@ pub struct Project {
     pub rules: Vec<Rule>,
     /// `home` lines, in source order.
     pub homes: Vec<HomeLine>,
+    /// Whose drawings these are.
+    pub office: Option<Office>,
     /// `people` lines: how many are in the rooms of a use.
     pub people: Vec<People>,
     /// `demand` lines: what rooms take of a medium.
@@ -171,6 +173,14 @@ fn limit(lines: &[(Vec<String>, Mm)], word: &str) -> Option<Mm> {
     let named = lines.iter().find(|r| r.0.iter().any(|m| m == word));
     let line = named.or_else(|| lines.iter().find(|r| r.0.is_empty()));
     line.map(|r| r.1)
+}
+
+/// `office "…" logo "mark.svg"`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Office {
+    pub name: String,
+    /// An SVG file beside the model.
+    pub logo: Option<String>,
 }
 
 /// A shaft through several storeys. The slabs above its foot have an opening for it.

@@ -9,3 +9,5 @@ template floor
 home flat-1, flat-7 type A
 home flat-1 type B
 home flat-2 joins L00..L09
+office "North" logo "mark.png"
+office "South"

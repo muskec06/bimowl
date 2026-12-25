@@ -10,6 +10,7 @@ under them (spaces only). Full example: tests/golden/lang/tower-30.bimowl.
 building "Tower 30"                 # project name (also seeds IFC GlobalIds)
 language tr                         # names on coloured plans: en (usual), tr, de
 label living "Lounge"               # what coloured plans call a use or a floor finish, in any language
+office "North Studio" logo "north.svg"    # whose sales plans these are; the mark is optional and lies beside the model
 import "types.bimowl"               # another file, relative to this one
 grid x A..H every 8100              # x axes are lines x = const, first at 0
 grid x A B C at 0 7500 16500        # or explicit positions; `every 7500 from 3000` shifts
@@ -183,6 +184,11 @@ among them or a line names them. A space `flat` that has no rooms yet is one too
 names a home gives its type. `2+1` is counted, never typed: bedrooms and studies, then living rooms.
 `bimowl homes <model> [--json] [--csv out.csv]` prints for each type how many there are and on which levels, net and gross area, balconies and the sides they
 look to (glass and outer doors by true north, those with a tenth of it or more), then the mix, net to gross and the share of the floor. How areas are measured: docs/RULES.md.
+`draw <model> --home flat-1` (`L02/flat-1` where several levels have one) is the sales plan: the home cut out of its floor, columns, concrete and (in a building without
+them) brick from 190 mm black, other walls grey, shafts white and crossed, its rooms numbered from the entrance with an arrow at that door, net and gross
+area, and where it lies on the floor. A home on two levels gives two sheets. Floors show their finish if they have one, or `--by use`. `draw --level L02 --colour warm --by home` tints the homes
+of a whole floor. The entrance is the door from outside the home whose name has `entr` or `main` in it, else one from a hall of the building, else the widest.
+E0147 a mark that is no SVG file.
 E0111 no room of that name, E0102 a home in two lines, W0555 two homes of one type that differ (sizes by more than 0.05 m2 and half a per cent, or distances
 between their rooms by 60 mm), W0556 a room to live or sleep in that belongs to no home. The warnings come only in a model with `home` lines.
 

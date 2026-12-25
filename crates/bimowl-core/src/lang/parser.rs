@@ -691,6 +691,13 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
             }
             StmtKind::Language(w)
         }
+        "office" => StmtKind::Office {
+            name: string(c, "the name of the office")?,
+            logo: match c.eat_word("logo") {
+                true => Some(string(c, "an SVG file")?),
+                false => None,
+            },
+        },
         "label" => StmtKind::Label {
             usage: c.name("a use such as living")?,
             text: string(c, "what plans call it")?,
@@ -2309,10 +2316,10 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             c.pos -= 1;
             BodyKind::Element(elem_stmt(c)?)
         }
-        "building" | "language" | "label" | "import" | "let" | "grid" | "level" | "levels"
-        | "type" | "template" | "load" | "rule" | "rules" | "finish" | "style" | "override"
-        | "section" | "region" | "shaft" | "needs" | "home" | "people" | "demand" | "massing"
-        | "option" => {
+        "building" | "language" | "office" | "label" | "import" | "let" | "grid" | "level"
+        | "levels" | "type" | "template" | "load" | "rule" | "rules" | "finish" | "style"
+        | "override" | "section" | "region" | "shaft" | "needs" | "home" | "people" | "demand"
+        | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

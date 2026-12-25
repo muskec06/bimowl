@@ -243,3 +243,105 @@ pub(crate) fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
     println!("mix: {}", mix.collect::<Vec<_>>().join(", "));
     ExitCode::SUCCESS
 }
+
+/// `draw --home flat-1`: the sales plan of a home, a sheet for each of its levels.
+pub(crate) fn drawn(path: &str, [home, palette, by, out]: [Option<&str>; 4]) -> ExitCode {
+    match sales(path, [home, palette, by, out]) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            println!("bimowl draw: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// The homes a name can mean: `flat-1`, `L02/flat-1`.
+fn called<'a>(all: &'a [(Home, Size)], name: &str) -> Result<&'a (Home, Size), String> {
+    let is = |h: &Home| {
+        let on = |l: &String| format!("{l}/{}", h.name) == name;
+        h.name == name || h.id() == name || h.levels.iter().any(on)
+    };
+    let found: Vec<&(Home, Size)> = all.iter().filter(|x| is(&x.0)).collect();
+    let list = |v: &mut dyn Iterator<Item = String>| {
+        let v: Vec<String> = v.collect();
+        match v.len() {
+            0..=8 => v.join(", "),
+            n => format!("{} and {} more", v[..6].join(", "), n - 6),
+        }
+    };
+    match found[..] {
+        [one] => Ok(one),
+        [] if all.is_empty() => Err(
+            "no homes in this model\n  hint: name rooms by their home: space living within … as flat-1.living"
+                .into(),
+        ),
+        [] => {
+            let known = list(&mut all.iter().map(|x| x.0.id()));
+            Err(format!("no home \"{name}\"\n  hint: homes: {known}"))
+        }
+        _ => {
+            let known = list(&mut found.iter().map(|x| x.0.id()));
+            Err(format!("{name} is on several levels\n  hint: one of {known}"))
+        }
+    }
+}
+
+fn sales(path: &str, [home, palette, by, out]: [Option<&str>; 4]) -> Result<(), String> {
+    use bimowl_draw::colour::{By, home_svg};
+    let pal = crate::palette(palette)?;
+    let asked = by.map(|b| crate::colours_by(Some(b))).transpose()?;
+    if asked == Some(By::Home) {
+        return Err(
+            "--by home is for a whole floor\n  hint: --level L00 --colour warm --by home".into(),
+        );
+    }
+    let Some((p, g)) = crate::load_ok(path, false) else {
+        return Err("the model has errors".into());
+    };
+    let all = sized(&p, &g);
+    let name = home.filter(|h| !h.starts_with('-')).unwrap_or_default();
+    let one = called(&all, name)?;
+    // the floors as they are finished, if anybody said so
+    let finished = |i: &usize| {
+        let f = p.types.finishes.get(usage(&p, *i));
+        f.is_some_and(|f| f.floor.is_some())
+    };
+    let usual = match one.0.rooms.iter().any(finished) {
+        true => By::Finish,
+        false => By::Use,
+    };
+    let logo = match p.office.as_ref().and_then(|o| o.logo.as_ref()) {
+        Some(file) => {
+            let at = std::path::Path::new(path);
+            let dir = match at.is_dir() {
+                true => at,
+                false => at.parent().unwrap_or(at),
+            };
+            let text = std::fs::read_to_string(dir.join(file));
+            Some(text.map_err(|e| format!("logo {file}: {e}"))?)
+        }
+        None => None,
+    };
+    let by = asked.unwrap_or(usual);
+    let sheets = home_svg(&p, &g, (&one.0, &one.1), &pal, by, logo.as_deref());
+    let stem = crate::default_out(path, "svg");
+    let stem = stem.trim_end_matches(".svg");
+    let many = sheets.len() > 1;
+    for (level, svg) in &sheets {
+        let file = match (out, many) {
+            (Some(o), false) => o.to_string(),
+            (Some(o), true) => format!("{}-{level}.svg", o.trim_end_matches(".svg")),
+            (None, _) => format!("{stem}-{level}-{}.svg", one.0.name),
+        };
+        if !crate::write_out(&file, svg.as_bytes()) {
+            return Err(format!("{file} not written"));
+        }
+        println!(
+            "wrote {file}: {} palette {}, {} bytes",
+            one.0.id(),
+            pal.name,
+            svg.len()
+        );
+    }
+    Ok(())
+}

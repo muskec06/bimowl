@@ -24,6 +24,7 @@ use labels::{Field, Rect};
 
 pub mod colour;
 pub mod labels;
+mod sales;
 pub mod section;
 pub mod svg;
 mod symbols;

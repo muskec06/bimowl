@@ -87,6 +87,7 @@ stops nothing.
 | E0144 | unknown pack of rules |
 | E0145 | the region is too small for a stair of two flights |
 | E0146 | two axes, or two corners, on grids at different angles |
+| E0147 | the mark of an `office` is not an SVG file |
 
 ## Briefs (E03, T00)
 | Code | When |

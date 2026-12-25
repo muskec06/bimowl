@@ -160,6 +160,11 @@ pub enum StmtKind {
     Building(String),
     /// `language tr`
     Language(String),
+    /// `office "…" logo "mark.svg"`: whose drawings these are.
+    Office {
+        name: String,
+        logo: Option<String>,
+    },
     /// `label living "Lounge"`
     Label {
         usage: Name,
@@ -1005,6 +1010,10 @@ impl Display for StmtKind {
         match self {
             StmtKind::Building(n) => write!(f, "building \"{n}\""),
             StmtKind::Language(l) => write!(f, "language {l}"),
+            StmtKind::Office { name, logo } => {
+                write!(f, "office \"{name}\"")?;
+                logo.iter().try_for_each(|l| write!(f, " logo \"{l}\""))
+            }
             StmtKind::Label { usage, text } => write!(f, "label {usage} \"{text}\""),
             StmtKind::Import(p) => write!(f, "import \"{p}\""),
             StmtKind::Let { name, value } => write!(f, "let {name} = {value}"),

@@ -145,6 +145,7 @@ bimowl qto other.ifc                          # check, cost, clash, draw, … ta
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl structure examples/tower-30   # what everything rests on, and gaps in the load path
 bimowl services examples/residential-6     # which shaft each wet room is on, and rooms that reach none
+bimowl draw examples/residential-6 --home L02/flat-1  # the sales plan of one home: rooms numbered, net and gross area
 bimowl homes examples/residential-6        # flats by type: rooms, net and gross area, balconies, sides they look to
 bimowl people examples/tower-30            # persons by level, lifts on a busy morning, steps of each stair
 bimowl ways examples/tower-30              # how far one walks from the farthest room to a stair or outside

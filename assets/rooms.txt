@@ -68,5 +68,10 @@ flat | home | Flat | Daire | Wohnung
 =sage-carpet | - | Sage carpet | Adaçayı yeşili halı | Salbeigrüner Teppich
 # words of the sheet
 @level | - | Level | Kat | Geschoss
+@home | - | Home | Daire | Wohnung
+@type | - | Type | Tip | Typ
+@net | - | Net area | Net alan | Nettofläche
+@gross | - | Gross area | Brüt alan | Bruttofläche
+@rest | - | Shared | Ortak alan | Gemeinsam
 @total | - | Total | Toplam | Gesamt
 @none | - | No finish given | Kaplaması belirtilmedi | Ohne Angabe

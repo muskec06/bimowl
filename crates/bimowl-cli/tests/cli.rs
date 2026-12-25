@@ -1016,6 +1016,86 @@ fn a_furnished_flat_reaches_every_output() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The sales plan: one home alone, numbered from its entrance, and a floor with homes in tints.
+#[test]
+fn a_home_is_drawn_to_be_sold() {
+    let dir = std::env::temp_dir().join(format!("bimowl-sale-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let out = |name: &str| dir.join(name).to_str().unwrap().to_string();
+    let draw = |model: &str, more: &[&str]| {
+        let args = [&["draw", model][..], more].concat();
+        let o = bimowl(&args);
+        String::from_utf8_lossy(&o.stdout).to_string()
+    };
+    let block = golden("../../examples/residential-6");
+    let said = draw(&block, &["--home", "flat-1"]);
+    assert!(said.contains("one of L01/flat-1, L02/flat-1"), "{said}");
+    let said = draw(&block, &["--home", "attic"]);
+    assert!(
+        said.contains("no home \"attic\"\n  hint: homes: "),
+        "{said}"
+    );
+    let file = out("a.svg");
+    draw(&block, &["--home", "L02/flat-1", "-o", &file]);
+    let svg = std::fs::read_to_string(&file).unwrap();
+    // nothing of the neighbours but the small plan of the floor
+    for w in ["flat-3", "flat.2", "corridor"] {
+        assert!(!svg.contains(w), "{w}");
+    }
+    let at = |w: &str| svg.find(w).unwrap_or_else(|| panic!("{w}"));
+    // the entrance leads into the hall; the balcony is a slab without a number
+    assert!(at(">Hall<") < at(">Bathroom<") && at(">Bedroom<") < at(">Balcony<"));
+    for w in [
+        "Home 1<",
+        "Type A · 1+1 · Level L02<",
+        ">32.3 m²<",
+        ">37.4 m²<",
+        "class=\"heavy\"",
+        "class=\"slight\"",
+        "class=\"thin swing\"",
+        "clip-path=\"url(#home)\"",
+    ] {
+        at(w);
+    }
+    let first = svg.clone();
+    draw(&block, &["--home", "L02/flat-1", "-o", &file]);
+    assert_eq!(first, std::fs::read_to_string(&file).unwrap());
+    // a house on two levels, with an office and its mark, in Turkish
+    let house = golden("../../examples/house");
+    for f in std::fs::read_dir(&house).unwrap().flatten() {
+        if f.path().is_file() {
+            std::fs::copy(f.path(), dir.join(f.file_name())).unwrap();
+        }
+    }
+    let main = std::fs::read_to_string(dir.join("main.bimowl")).unwrap();
+    let more = "\nlanguage tr\noffice \"Kuzey\" logo \"mark.svg\"\n";
+    std::fs::write(dir.join("main.bimowl"), main + more).unwrap();
+    let model = dir.to_str().unwrap();
+    let said = draw(model, &["--home", "home", "-o", &out("h.svg")]);
+    assert!(said.contains("logo mark.svg: "), "{said}");
+    let mark = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 9 9\"><path d=\"M0,0H9V9Z\"/></svg>";
+    std::fs::write(dir.join("mark.svg"), mark).unwrap();
+    draw(model, &["--home", "home", "-o", &out("h.svg")]);
+    for (level, room) in [("L00", "Salon (L00)"), ("L01", "Yatak odası (L01)")] {
+        let svg = std::fs::read_to_string(out(&format!("h-{level}.svg"))).unwrap();
+        for w in ["Kuzey", "image/svg+xml", "Brüt alan", room] {
+            assert!(svg.contains(w), "{level}: {w}");
+        }
+    }
+    let file = out("floor.svg");
+    draw(
+        &block,
+        &[
+            "--level", "L02", "--colour", "warm", "--by", "home", "-o", &file,
+        ],
+    );
+    let svg = std::fs::read_to_string(&file).unwrap();
+    for w in ["Home 5<", "Type A · 1+1 · 32.3 m²", "Shared<"] {
+        assert!(svg.contains(w), "{w}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A product of a catalogue is compared with its file, counted, priced and named in the IFC.
 #[test]
 fn products_are_checked_counted_priced_and_exported() {
