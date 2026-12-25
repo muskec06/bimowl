@@ -245,8 +245,8 @@ pub(crate) fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
 }
 
 /// `draw --home flat-1`: the sales plan of a home, a sheet for each of its levels.
-pub(crate) fn drawn(path: &str, [home, palette, by, out]: [Option<&str>; 4]) -> ExitCode {
-    match sales(path, [home, palette, by, out]) {
+pub(crate) fn drawn(path: &str, flags: [Option<&str>; 4], pages: crate::Pages) -> ExitCode {
+    match sales(path, flags, pages) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             println!("bimowl draw: {e}");
@@ -286,7 +286,11 @@ fn called<'a>(all: &'a [(Home, Size)], name: &str) -> Result<&'a (Home, Size), S
     }
 }
 
-fn sales(path: &str, [home, palette, by, out]: [Option<&str>; 4]) -> Result<(), String> {
+fn sales(
+    path: &str,
+    [home, palette, by, out]: [Option<&str>; 4],
+    mut pages: crate::Pages,
+) -> Result<(), String> {
     use bimowl_draw::colour::{By, home_svg};
     let pal = crate::palette(palette)?;
     let asked = by.map(|b| crate::colours_by(Some(b))).transpose()?;
@@ -327,7 +331,10 @@ fn sales(path: &str, [home, palette, by, out]: [Option<&str>; 4]) -> Result<(), 
     let stem = crate::default_out(path, "svg");
     let stem = stem.trim_end_matches(".svg");
     let many = sheets.len() > 1;
-    for (level, svg) in &sheets {
+    for (level, svg) in sheets {
+        let Some(svg) = pages.keep(svg) else {
+            continue;
+        };
         let file = match (out, many) {
             (Some(o), false) => o.to_string(),
             (Some(o), true) => format!("{}-{level}.svg", o.trim_end_matches(".svg")),
@@ -343,5 +350,6 @@ fn sales(path: &str, [home, palette, by, out]: [Option<&str>; 4]) -> Result<(), 
             svg.len()
         );
     }
-    Ok(())
+    let name = format!("{stem}-{}", one.0.id().replace('/', "-"));
+    pages.write(out, &name, &p.name)
 }

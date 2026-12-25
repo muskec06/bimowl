@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/04-pdf
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-25-phase-14-phase-end.md
+**Next step:** phase-15/05-catalogue
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-25-phase-15-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 
 ## Phases
@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-homes](steps/phase-15/01-homes.md) | done | d633d27 |
 | [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | done | 1e44c28 |
 | [03-sales-plan](steps/phase-15/03-sales-plan.md) | done | 1c414a7 |
-| [04-pdf](steps/phase-15/04-pdf.md) | pending | |
+| [04-pdf](steps/phase-15/04-pdf.md) | done | P1504 |
 | [05-catalogue](steps/phase-15/05-catalogue.md) | pending | |
 | [06-boards](steps/phase-15/06-boards.md) | pending | |
 | [07-villa](steps/phase-15/07-villa.md) | pending | |
@@ -46,6 +46,13 @@ Rules: CLAUDE.md → "Session routine".
 | [10-phase-end](steps/phase-15/10-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-15/04-pdf — done (P1504)
+- What exists: crate bimowl-pdf (`pdf(&[svg], title) -> Pdf{bytes, missing, skipped}`; font.rs, path.rs, style.rs, xml.rs), CLI `Pages` (`draw … --pdf` or `-o x.pdf`, also --colour and --home), scripts/pdf-check.py (pdfium)
+- Next step will use: `Pages`, `bimowl_pdf::pdf` with sheets of `colour::home_svg` and new cover and table sheets
+- Run: `cargo run -q -p bimowl-cli -- draw examples/house --all -o house.pdf`
+- Decision: D-159
+- Open: blurred shadows are plain ones in a PDF; the file is not compressed (30-page tower 0.7 MB); text is searchable, letters like ş by /ActualText
 
 ### phase-15/03-sales-plan — done (1c414a7)
 - What exists: bimowl-draw sales.rs (`cut` -> `Cut` with clip polygons, order, entrance; `beside`, `plan_of_floor`), `colour::home_svg`, `By::Home`, CLI `draw --home`, `office "…" logo "….svg"` (`Project.office`), E0147
@@ -60,13 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/flat --level L00 --colour warm --by finish --style japandi -o flat.svg`
 - Decision: D-157
 - Open: the layout search (bimowl-layout sets.rs) does not choose the new shapes yet
-
-### phase-15/01-homes — done (d633d27)
-- What exists: crates/bimowl-homes (`homes`, `measure` -> `Size`, `same`, `strays`), `home` lines (`Project.homes`), `room_group`, `poly::without`, CLI homes.rs, `Subject::Home`, W0555/W0556, one IfcZone per home (`zones` in ifc-validate.py)
-- Next step will use: `Home.rooms`/`open` as places in `Project::elements`; assets/rooms.txt groups
-- Run: `cargo run -q -p bimowl-cli -- homes examples/residential-6`
-- Decision: D-156 (areas by PAİY 4(1)ğ)
-- Open: not in docs/AGENT-PROMPT.md (full; runs of the evals hang on it) nor an MCP tool; plaster is not taken off
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

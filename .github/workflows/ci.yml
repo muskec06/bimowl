@@ -53,6 +53,8 @@ jobs:
         run: python3 scripts/foreign-ifc.py
       - name: DXF plans of every example pass the ezdxf audit
         run: python3 scripts/dxf-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/ tests/fixtures/leaning tests/fixtures/hall/ tests/fixtures/footings/ tests/fixtures/flat/
+      - name: PDF sheets of every example are read by pdfium at true scale
+        run: python3 scripts/pdf-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/ tests/fixtures/leaning tests/fixtures/hall/ tests/fixtures/footings/ tests/fixtures/flat/
       - name: AutoLISP files draw what the DXF holds, and replace only their own
         run: python3 scripts/lisp-check.py examples/*/ tests/fixtures/ramp/ tests/fixtures/round/ tests/fixtures/raking/ tests/fixtures/roofs/ tests/fixtures/winding/ tests/fixtures/wing/ tests/fixtures/runs/ tests/fixtures/split/ tests/fixtures/leaning tests/fixtures/hall/ tests/fixtures/footings/ tests/fixtures/flat/
       - uses: actions/cache@v4
@@ -68,7 +70,7 @@ jobs:
       - name: eval runs replay and pass; README eval table is current
         run: python3 scripts/eval.py --readme-check
       - name: keep the IFC files as artifacts
-        run: mkdir -p out && cp target/wasm32-wasip1/web/bimowl.wasm web/bimowl.mjs out/ && for d in examples/*/; do target/release/bimowl build "$d" -o "out/$(basename "$d").ifc" --glb "out/$(basename "$d").glb" --analytical "out/$(basename "$d")-analytical.ifc"; target/release/bimowl draw "$d" --all -o out/plans; target/release/bimowl draw "$d" --all --dxf -o out/plans; done
+        run: mkdir -p out && cp target/wasm32-wasip1/web/bimowl.wasm web/bimowl.mjs out/ && for d in examples/*/; do target/release/bimowl build "$d" -o "out/$(basename "$d").ifc" --glb "out/$(basename "$d").glb" --analytical "out/$(basename "$d")-analytical.ifc"; target/release/bimowl draw "$d" --all -o out/plans; target/release/bimowl draw "$d" --all --dxf -o out/plans; target/release/bimowl draw "$d" --all --pdf -o out/plans; done
       - uses: actions/upload-artifact@v4
         with:
           name: ifc-${{ github.sha }}

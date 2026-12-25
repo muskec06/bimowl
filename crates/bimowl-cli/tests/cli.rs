@@ -1082,6 +1082,22 @@ fn a_home_is_drawn_to_be_sold() {
             assert!(svg.contains(w), "{level}: {w}");
         }
     }
+    // the same as one file with a page for each level
+    let file = out("h.pdf");
+    let said = draw(model, &["--home", "home", "-o", &file]);
+    assert!(
+        said.contains("h.pdf: 2 pages, ") && !said.contains("note"),
+        "{said}"
+    );
+    let pdf = std::fs::read(&file).unwrap();
+    assert!(pdf.starts_with(b"%PDF-1.4") && pdf.ends_with(b"%%EOF\n"));
+    draw("--pdf", &[model, "--home", "home", "-o", &file]);
+    assert_eq!(pdf, std::fs::read(&file).unwrap());
+    let said = draw(model, &["--all", "--pdf", "-o", model]);
+    assert!(
+        said.contains(" pages, ") && !said.contains(".svg"),
+        "{said}"
+    );
     let file = out("floor.svg");
     draw(
         &block,

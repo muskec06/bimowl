@@ -87,6 +87,11 @@ dxf() {
   python3 scripts/dxf-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/school examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/split tests/fixtures/leaning tests/fixtures/hall tests/fixtures/footings tests/fixtures/flat >/tmp/bimowl-dxf.log 2>&1 \
     || { grep -v ": ok$" /tmp/bimowl-dxf.log | head -8; return 1; }
 }
+# PDF sheets read by pdfium (D-159)
+pdf() {
+  python3 scripts/pdf-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/school examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/split tests/fixtures/leaning tests/fixtures/hall tests/fixtures/footings tests/fixtures/flat >/tmp/bimowl-pdf.log 2>&1 \
+    || { grep -v ": ok$" /tmp/bimowl-pdf.log | head -8; return 1; }
+}
 
 # AutoLISP files run by a small evaluator against the DXF (D-092)
 lisp() {
@@ -134,7 +139,7 @@ fi
 # one whose module is not installed is skipped here and runs in the CI job ifc-validate.
 export BIMOWL=target/debug/bimowl
 out=$(mktemp -d); names=""
-for c in readme: clash: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf lisp: dwg:ezdxf glb: wasm: viewer:; do
+for c in readme: clash: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf pdf:pypdfium2 lisp: dwg:ezdxf glb: wasm: viewer:; do
   n=${c%%:*}; m=${c#*:}; names="$names $n"
   if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
     echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"

@@ -40,7 +40,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --foundations] | --section S1 | --elevation north [-o file]
-                  | --all [-o dir]) [--dxf | --lisp | --dwg [--converter program]]
+                  | --all [-o dir]) [--pdf | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -51,7 +51,9 @@ Commands:
                      replaces it on the next run. --all:
                      every plan, section and elevation. --services: the ducts,
                      pipes and trays of the level over its plan in grey (--all
-                     has it for each level with any).
+                     has it for each level with any). --pdf, or -o with a name
+                     that ends in .pdf: PDF at true scale, with --all every
+                     sheet as a page of one file; also for the two below.
   draw <file|dir> (--level L01 [-o file] | --all [-o dir]) --colour <palette> [--by use|finish|home]
                      Coloured plans for a brochure (SVG, A3): floors by use or
                      by finish, shadows, furniture, names, areas and a legend in
@@ -286,7 +288,7 @@ fn main() -> ExitCode {
                     return ExitCode::from(2);
                 };
                 let flags = ["--home", "--colour", "--by", "-o"].map(|w| flag(&args, w));
-                return homes::drawn(path, flags);
+                return homes::drawn(path, flags, Pages::of(&args));
             }
             let views = match (flag(&args, "--colour"), views) {
                 (None, v) if !args.iter().any(|a| a == "--colour") => v,
@@ -305,7 +307,14 @@ fn main() -> ExitCode {
                         eprintln!("bimowl draw: missing <file|dir>");
                         return ExitCode::from(2);
                     };
-                    return coloured(path, level, pal, flag(&args, "--by"), flag(&args, "-o"));
+                    return coloured(
+                        path,
+                        level,
+                        pal,
+                        flag(&args, "--by"),
+                        flag(&args, "-o"),
+                        Pages::of(&args),
+                    );
                 }
             };
             match (positional(&args), views) {
@@ -317,6 +326,7 @@ fn main() -> ExitCode {
                         Some(f) => f,
                         None => Format::Svg,
                     },
+                    Pages::of(&args),
                     flag(&args, "--converter"),
                 ),
                 _ => {
@@ -752,7 +762,8 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 13] = [
+const SWITCHES: [&str; 14] = [
+    "--pdf",
     "--bare",
     "--write",
     "--estimate",
@@ -3640,7 +3651,62 @@ impl Format {
     }
 }
 
-/// Writes drawings; `named` is the converter the user wants for DWG.
+/// The sheets of one PDF, if that is what `draw` shall write (`--pdf`, or a name that ends so).
+pub(crate) struct Pages(Option<Vec<String>>);
+
+impl Pages {
+    fn of(args: &[String]) -> Pages {
+        let asked = args.iter().any(|a| a == "--pdf")
+            || flag(args, "-o").is_some_and(|o| o.ends_with(".pdf"));
+        Pages(asked.then(Vec::new))
+    }
+
+    /// Keeps a sheet; gives it back when single files are written.
+    pub(crate) fn keep(&mut self, svg: String) -> Option<String> {
+        match &mut self.0 {
+            Some(all) => {
+                all.push(svg);
+                None
+            }
+            None => Some(svg),
+        }
+    }
+
+    /// Writes the file, `name` being its usual one without the ending.
+    pub(crate) fn write(self, out: Option<&str>, name: &str, title: &str) -> Result<(), String> {
+        let Some(all) = self.0.filter(|a| !a.is_empty()) else {
+            return Ok(());
+        };
+        let file = match out {
+            Some(o) if o.ends_with(".pdf") => o.to_string(),
+            Some(dir) => {
+                let name = std::path::Path::new(name).file_name();
+                let name = name.map_or("plan".into(), |s| s.to_string_lossy());
+                format!("{}/{name}.pdf", dir.trim_end_matches('/'))
+            }
+            None => format!("{name}.pdf"),
+        };
+        let pdf = bimowl_pdf::pdf(&all, title)?;
+        if !write_out(&file, &pdf.bytes) {
+            return Err(format!("{file} not written"));
+        }
+        println!(
+            "wrote {file}: {} page{}, {} bytes",
+            all.len(),
+            if all.len() == 1 { "" } else { "s" },
+            bimowl_core::resolve::thousands(pdf.bytes.len())
+        );
+        if !pdf.missing.is_empty() {
+            let letters: String = pdf.missing.iter().collect();
+            println!("note: letters the font of a PDF lacks, left out as ?: {letters}");
+        }
+        if !pdf.skipped.is_empty() {
+            println!("note: left out of the PDF: {}", pdf.skipped.join(", "));
+        }
+        Ok(())
+    }
+}
+
 /// The palette asked for, or the usual one.
 pub(crate) fn palette(asked: Option<&str>) -> Result<bimowl_draw::colour::Palette, String> {
     let all = bimowl_draw::colour::palettes();
@@ -3676,6 +3742,7 @@ fn coloured(
     palette: Option<&str>,
     by: Option<&str>,
     out: Option<&str>,
+    mut pages: Pages,
 ) -> ExitCode {
     use bimowl_draw::colour::plan_svg;
     let (pal, by) = match (self::palette(palette), colours_by(by)) {
@@ -3703,6 +3770,9 @@ fn coloured(
             println!("note: {name} left out, it has nothing to colour");
             continue;
         };
+        let Some(svg) = pages.keep(svg) else {
+            continue;
+        };
         let file = match (out, level) {
             (Some(o), Some(_)) => o.to_string(),
             (Some(dir), None) => {
@@ -3717,14 +3787,30 @@ fn coloured(
         }
         println!("wrote {file}: palette {}, {} bytes", pal.name, svg.len());
     }
-    ExitCode::SUCCESS
+    let name = match level {
+        Some(l) => format!("{stem}-{l}-colour"),
+        None => format!("{stem}-colour"),
+    };
+    paged(pages.write(out, &name, &p.name))
 }
 
+fn paged(done: Result<(), String>) -> ExitCode {
+    match done {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            println!("bimowl draw: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// Writes drawings; `named` is the converter the user wants for DWG.
 fn draw(
     path: &str,
     view: View,
     out: Option<&str>,
     format: Format,
+    mut pages: Pages,
     named: Option<&str>,
 ) -> ExitCode {
     // before any drawing: is there a converter?
@@ -3860,7 +3946,10 @@ fn draw(
                 bimowl_dxf::lisp(&d, &entry(path), &key)
             }
             Format::Dxf => bimowl_dxf::dxf(&d, &entry(path)),
-            _ => bimowl_draw::svg::svg(&d, &entry(path)),
+            _ => match pages.keep(bimowl_draw::svg::svg(&d, &entry(path))) {
+                Some(text) => text,
+                None => continue,
+            },
         };
         if !write_out(&file, text.as_bytes()) {
             return ExitCode::from(1);
@@ -3872,5 +3961,9 @@ fn draw(
             bimowl_core::resolve::thousands(text.len())
         );
     }
-    ExitCode::SUCCESS
+    let name = match &jobs[..] {
+        [(one, _)] if !all => format!("{stem}-{one}"),
+        _ => stem.to_string(),
+    };
+    paged(pages.write(out, &name, &p.name))
 }

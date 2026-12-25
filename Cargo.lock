@@ -32,6 +32,7 @@ dependencies = [
  "bimowl-layout",
  "bimowl-lint",
  "bimowl-mcp",
+ "bimowl-pdf",
  "bimowl-product",
  "bimowl-qto",
  "bimowl-render",
@@ -148,6 +149,13 @@ dependencies = [
 
 [[package]]
 name = "bimowl-mcp"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+]
+
+[[package]]
+name = "bimowl-pdf"
 version = "0.1.0"
 dependencies = [
  "bimowl-core",

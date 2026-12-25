@@ -188,7 +188,7 @@ look to (glass and outer doors by true north, those with a tenth of it or more),
 them) brick from 190 mm black, other walls grey, shafts white and crossed, its rooms numbered from the entrance with an arrow at that door, net and gross
 area, and where it lies on the floor. A home on two levels gives two sheets. Floors show their finish if they have one, or `--by use`. `draw --level L02 --colour warm --by home` tints the homes
 of a whole floor. The entrance is the door from outside the home whose name has `entr` or `main` in it, else one from a hall of the building, else the widest.
-E0147 a mark that is no SVG file.
+E0147 a mark that is no SVG file. `-o name.pdf` (or `--pdf`) writes any drawing as PDF at true scale, several sheets as pages of one file.
 E0111 no room of that name, E0102 a home in two lines, W0555 two homes of one type that differ (sizes by more than 0.05 m2 and half a per cent, or distances
 between their rooms by 60 mm), W0556 a room to live or sleep in that belongs to no home. The warnings come only in a model with `home` lines.
 
