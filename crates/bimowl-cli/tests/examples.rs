@@ -43,6 +43,7 @@ fn examples_check_stats_and_qto_match_golden() {
     assert_eq!(
         names,
         [
+            "bend",
             "courtyard",
             "house",
             "office",

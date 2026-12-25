@@ -148,6 +148,7 @@ fn floors_and_loads_add_up() {
     for name in [
         "courtyard",
         "house",
+        "bend",
         "podium-tower",
         "residential-6",
         "round-tower",
@@ -157,10 +158,12 @@ fn floors_and_loads_add_up() {
         let (p, g) = example(name);
         let t = take_down(&p, &g);
         let way = path(&p, &g);
+        // a balcony goes with the floor it hangs on; on the lowest level it is a terrace
+        let low = &p.levels[0].name;
         let on_ground = |i: usize| {
-            way.slabs
-                .iter()
-                .any(|s| s.slab == i && s.on == [On::Ground])
+            let e = &p.elements[i];
+            let terrace = matches!(&e.data, ElementData::Slab(s) if s.balcony) && &e.level == low;
+            terrace || (way.slabs.iter()).any(|s| s.slab == i && s.on == [On::Ground])
         };
         let slabs: f64 = (0..g.items.len())
             .filter(|&i| g.items[i].kind == Kind::Slab && !on_ground(i))

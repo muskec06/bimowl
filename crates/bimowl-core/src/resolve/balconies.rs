@@ -110,7 +110,7 @@ impl B<'_, '_> {
                 to: from + width,
             });
         }
-        let face = self.half_on(li, d, pos, (lo, hi));
+        let face = self.half_on(li, (d, &on.text), pos, (lo, hi));
         for s in spans {
             // `u` along the axis from the span start, `v` outwards from the axis
             let at = |u: Mm, v: Mm| {

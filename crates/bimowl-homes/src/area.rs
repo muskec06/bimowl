@@ -477,6 +477,10 @@ fn walls(f: &Floor, parts: &[Part], out: &mut [Size]) {
         for i in xs {
             for j in ys.clone() {
                 let q = f.middle(i, j);
+                // a long wall at an angle: most of the squares round it are nowhere near
+                if nearest(q, v).0 > CELL {
+                    continue;
+                }
                 let h = CELL / 2.0;
                 let square = [
                     Point2::new(q.x - h, q.y - h),

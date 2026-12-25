@@ -1191,6 +1191,109 @@ fn people_say_who_rides_and_who_walks() {
 }
 
 /// Flats of residential-6 by type; the numbers are those worked out by hand in docs/RULES.md.
+/// The texts of a sheet and about where they stand: left, right, top, bottom.
+fn text_boxes(svg: &str) -> Vec<(&str, [f64; 4])> {
+    let of = |l: &str, key: &str| -> f64 {
+        let from = l.find(key).unwrap() + key.len();
+        let rest = &l[from..];
+        rest[..rest.find('"').unwrap()].parse().unwrap()
+    };
+    let lines = svg.lines().filter(|l| l.starts_with("<text "));
+    lines
+        .map(|l| {
+            let t = &l[l.find('>').unwrap() + 1..l.rfind("</text>").unwrap()];
+            let (x, y, h) = (of(l, " x=\""), of(l, " y=\""), of(l, "font-size=\""));
+            let w = t.chars().count() as f64 * h * 0.52;
+            let left = match &l[..l.find('>').unwrap()] {
+                l if l.contains("end") => x - w,
+                l if l.contains("mid") => x - w / 2.0,
+                _ => x,
+            };
+            (t, [left, left + w, y - h * 0.4, y + h * 0.4])
+        })
+        .collect()
+}
+
+#[test]
+fn a_catalogue_has_a_page_for_each_type_and_a_table_of_all_homes() {
+    let dir = std::env::temp_dir().join(format!("bimowl-catalogue-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = |name: &str| dir.join(name).to_str().unwrap().to_string();
+    let run = |args: &[&str]| {
+        let out = bimowl(args);
+        let said = [out.stdout, out.stderr].concat();
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&said).into_owned(),
+        )
+    };
+    let bend = golden("../../examples/bend");
+    // the same bytes twice: a cover, six types and the table
+    let (a, b) = (to("a.pdf"), to("b.pdf"));
+    let (ok, said) = run(&["catalogue", &bend, "-o", &a]);
+    assert!(ok && said.contains(": 8 pages"), "{said}");
+    run(&["catalogue", &bend, "-o", &b]);
+    assert!(std::fs::read(&a).unwrap() == std::fs::read(&b).unwrap());
+    // the pages as drawings, with the numbers of `homes`
+    let pages = to("pages");
+    let (ok, said) = run(&["catalogue", &bend, "-o", &pages]);
+    assert!(ok, "{said}");
+    let mut files: Vec<_> = std::fs::read_dir(&pages)
+        .unwrap()
+        .map(|f| f.unwrap().path())
+        .collect();
+    files.sort();
+    assert_eq!(files.len(), 8, "{files:?}");
+    let all: Vec<String> = files
+        .iter()
+        .map(|f| std::fs::read_to_string(f).unwrap())
+        .collect();
+    let (_, homes) = run(&["homes", &bend]);
+    assert!(homes.contains("homes: 20 on L00..L03; net 1606.4 m2, gross 1876.3"));
+    let with = |w: &str| all.iter().filter(|p| p.contains(w)).count();
+    assert_eq!(with(">1606.4<"), 1);
+    assert_eq!(with(">1876.3<"), 1);
+    for t in ["A", "B", "C", "D", "E", "F"] {
+        assert_eq!(with(&format!(">Type {t}<")), 1, "{t}");
+    }
+    assert_eq!(with(", mirrored<"), 2);
+    // no text runs over another, or off the paper
+    for (f, page) in files.iter().zip(&all) {
+        let boxes = text_boxes(page);
+        assert!(!boxes.is_empty());
+        for (i, a) in boxes.iter().enumerate() {
+            assert!(a.1[0] > 0.0 && a.1[1] < 420.0, "{f:?}: {a:?}");
+            for b in &boxes[i + 1..] {
+                let ([x0, x1, y0, y1], [u0, u1, v0, v1]) = (a.1, b.1);
+                let over = x0 < u1 && u0 < x1 && y0 < v1 && v0 < y1;
+                assert!(!over, "{f:?}: {a:?} and {b:?}");
+            }
+        }
+    }
+    // a picture for the cover, or a word about what is wrong with it
+    let jpg = to("street.jpg");
+    std::fs::write(
+        &jpg,
+        [
+            0xFF, 0xD8, 0xFF, 0xC0, 0, 17, 8, 0, 9, 0, 16, 3, 1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0,
+            0xFF, 0xD9,
+        ],
+    )
+    .unwrap();
+    let (ok, said) = run(&["catalogue", &bend, "--cover", &jpg, "-o", &a]);
+    assert!(ok, "{said}");
+    let pdf = std::fs::read(&a).unwrap();
+    assert!(pdf.windows(9).any(|w| w == b"DCTDecode"));
+    let bad = to("notes.txt");
+    std::fs::write(&bad, "no picture").unwrap();
+    let (ok, said) = run(&["catalogue", &bend, "--cover", &bad, "-o", &a]);
+    assert!(!ok && said.contains("hint: "), "{said}");
+    // a building without homes has nothing to show
+    let (ok, said) = run(&["catalogue", &golden("../../examples/office"), "-o", &a]);
+    assert!(!ok && said.contains("hint: "), "{said}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 #[test]
 fn homes_by_type_with_their_areas() {
     let model = golden("../../examples/residential-6");

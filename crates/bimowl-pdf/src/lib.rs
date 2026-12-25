@@ -4,11 +4,12 @@
 //! sheet, everything as vectors, patterns and symbols kept once. The same bytes each time.
 //!
 //! It reads the part of SVG that our own writers use (and the plain marks of offices): paths and
-//! simple shapes, groups, `use`, patterns, clip paths, texts, rules by tag and class. A blurred
-//! shadow is drawn as a plain one. What it does not know it leaves out and tells.
+//! simple shapes, groups, `use`, patterns, clip paths, texts, pictures, rules by tag and
+//! class. A blurred shadow is drawn as a plain one. What it does not know it leaves out and tells.
 
 mod font;
 mod path;
+pub mod picture;
 mod style;
 #[cfg(test)]
 mod tests;
@@ -232,6 +233,7 @@ struct Out {
     /// Key, then the object without its number.
     tiles: Vec<(String, String)>,
     forms: Vec<(String, String)>,
+    pictures: Vec<picture::Picture>,
     missing: Vec<char>,
     skipped: Vec<String>,
 }
@@ -437,7 +439,16 @@ impl Out {
             "use" => return self.symbol(d, n, st, ctm, c),
             "image" => return self.image(n, d.page, ctm, c),
             "path" => path::path(n.get("d").unwrap_or_default()),
-            "rect" => path::rect((v("x"), v("y"), v("width"), v("height")), v("rx")),
+            "rect" => {
+                // `100%` of the drawing
+                let all = view(d.root);
+                let part = |w: &str, of: f64| match n.get(w) {
+                    Some(x) if x.ends_with('%') => v(w) / 100.0 * of,
+                    _ => v(w),
+                };
+                let size = (part("width", all[2]), part("height", all[3]));
+                path::rect((v("x"), v("y"), size.0, size.1), v("rx"))
+            }
             "circle" => path::oval((v("cx"), v("cy")), (v("r"), v("r"))),
             "ellipse" => path::oval((v("cx"), v("cy")), (v("rx"), v("ry"))),
             "line" => vec![Seg::Move(v("x1"), v("y1")), Seg::Line(v("x2"), v("y2"))],
@@ -478,40 +489,40 @@ impl Out {
         let _ = writeln!(c.s, "q 1 0 0 1 {} {} cm /G0 gs /F{k} Do Q", f(x), f(y));
     }
 
-    /// The mark of an office: an SVG in the SVG.
+    /// A picture, or a drawing in the drawing: the mark of an office.
     fn image(&mut self, n: &Node, page: usize, ctm: &Matrix, c: &mut Canvas) {
-        let data = n
-            .get("href")
-            .and_then(|h| h.strip_prefix("data:image/svg+xml;base64,"));
-        let text = data
-            .and_then(base64)
-            .and_then(|b| String::from_utf8(b).ok());
+        let data = n.get("href").and_then(|h| h.split_once(";base64,"));
+        let Some(data) = data.and_then(|d| base64(d.1)) else {
+            return self.skip("image");
+        };
+        if let Some(own) = picture::picture(&data) {
+            let (w, h) = (f64::from(own.size.0), f64::from(own.size.1));
+            let (m, clip) = placed(n, [0.0, 0.0, w, h]);
+            self.pictures.push(own);
+            // the square of a picture stands on its foot
+            let m = times(&m, &[w, 0.0, 0.0, -h, 0.0, h]);
+            let k = self.pictures.len() - 1;
+            let _ = writeln!(c.s, "q {clip}{} cm /G0 gs /P{k} Do Q", matrix(&m));
+            return;
+        }
+        let text = String::from_utf8(data).ok();
         let Some(root) = text.and_then(|t| xml::parse(&t).ok()) else {
             return self.skip("image");
         };
         let sheet = Sheet::read(&root);
-        let [x, y, w, h] = view(&root);
-        let (tw, th) = (n.number("width"), n.number("height"));
-        if w <= 0.0 || h <= 0.0 {
+        let all = view(&root);
+        if all[2] <= 0.0 || all[3] <= 0.0 {
             return self.skip("image");
         }
-        let k = (tw / w).min(th / h);
-        let (dx, dy) = ((tw - w * k) / 2.0, (th - h * k) / 2.0);
-        let m = [
-            k,
-            0.0,
-            0.0,
-            k,
-            n.number("x") + dx - x * k,
-            n.number("y") + dy - y * k,
-        ];
+        let (m, clip) = placed(n, all);
+
         let doc = Doc {
             root: &root,
             sheet: &sheet,
             // apart from the names of the sheet itself
             page: page + 1_000_000,
         };
-        c.within(&format!("{} cm", matrix(&m)), |c| {
+        c.within(&format!("{clip}{} cm", matrix(&m)), |c| {
             c.now = None;
             for x in &root.children {
                 self.node(&doc, &mut vec![&root], x, &State::new(), &times(ctm, &m), c);
@@ -576,6 +587,24 @@ fn trace(s: &mut String, segs: &[Seg]) {
             Seg::Close => write!(s, "h "),
         };
     }
+}
+
+/// How the box `[x, y, w, h]` comes to lie in the place of an image, and what cuts it.
+fn placed(n: &Node, [x, y, w, h]: [f64; 4]) -> (Matrix, String) {
+    let at = ["x", "y", "width", "height"].map(|k| n.number(k));
+    let how = n.get("preserveAspectRatio").unwrap_or_default();
+    let (a, b) = (at[2] / w, at[3] / h);
+    let full = how.ends_with("slice");
+    let k = if full { a.max(b) } else { a.min(b) };
+    let (dx, dy) = ((at[2] - w * k) / 2.0, (at[3] - h * k) / 2.0);
+    let clip = match full {
+        true => format!("{} re W n ", at.map(f).join(" ")),
+        false => String::new(),
+    };
+    (
+        [k, 0.0, 0.0, k, at[0] + dx - x * k, at[1] + dy - y * k],
+        clip,
+    )
 }
 
 /// Left, top, width and height of what a drawing shows.
@@ -668,7 +697,8 @@ pub fn pdf(sheets: &[String], title: &str) -> Result<Pdf, String> {
 fn file(out: &Out, pages: &[([f64; 2], String)], title: &str) -> Vec<u8> {
     let tile = |k: usize| 9 + k;
     let form = |k: usize| tile(out.tiles.len()) + k;
-    let page = |k: usize| form(out.forms.len()) + 2 * k;
+    let picture = |k: usize| form(out.forms.len()) + k;
+    let page = |k: usize| picture(out.pictures.len()) + 2 * k;
     let refs = |v: &mut dyn Iterator<Item = String>| v.collect::<Vec<_>>().join("");
     let kids = refs(&mut (0..pages.len()).map(|k| format!("{} 0 R ", page(k))));
     let covers = refs(&mut out.covers.iter().enumerate().map(|(k, c)| {
@@ -677,10 +707,12 @@ fn file(out: &Out, pages: &[([f64; 2], String)], title: &str) -> Vec<u8> {
     }));
     let tiles = refs(&mut (0..out.tiles.len()).map(|k| format!("/T{k} {} 0 R", tile(k))));
     let forms = refs(&mut (0..out.forms.len()).map(|k| format!("/F{k} {} 0 R", form(k))));
+    let forms =
+        forms + &refs(&mut (0..out.pictures.len()).map(|k| format!("/P{k} {} 0 R", picture(k))));
     let title: String = title.encode_utf16().map(|u| format!("{u:04X}")).collect();
     let small = format!("/Font<</R 4 0 R/B 5 0 R>>/ExtGState<<{covers}>>");
     let font = |name: &str| format!("<</Type/Font/Subtype/Type1/BaseFont/{name}/Encoding 6 0 R>>");
-    let mut objects = vec![
+    let objects = vec![
         "<</Type/Catalog/Pages 2 0 R>>".to_string(),
         format!("<</Type/Pages/Kids[{kids}]/Count {}>>", pages.len()),
         format!("<</Title<FEFF{title}>/Producer(bimowl)>>"),
@@ -693,22 +725,32 @@ fn file(out: &Out, pages: &[([f64; 2], String)], title: &str) -> Vec<u8> {
         format!("<<{small}/Pattern<<{tiles}>>/XObject<<{forms}>>>>"),
         format!("<<{small}>>"),
     ];
-    objects.extend(out.tiles.iter().chain(&out.forms).map(|x| x.1.clone()));
+    let mut objects: Vec<Vec<u8>> = objects.into_iter().map(String::into_bytes).collect();
+    objects.extend(
+        out.tiles
+            .iter()
+            .chain(&out.forms)
+            .map(|x| x.1.clone().into_bytes()),
+    );
+    objects.extend(out.pictures.iter().map(|x| x.object.clone()));
     for (k, ([w, h], content)) in pages.iter().enumerate() {
-        objects.push(format!(
+        let own = format!(
             "<</Type/Page/Parent 2 0 R/MediaBox[0 0 {} {}]/Resources 7 0 R/Contents {} 0 R>>",
             digits(*w, 3),
             digits(*h, 3),
             page(k) + 1
-        ));
-        objects.push(stream("", content));
+        );
+        objects.push(own.into_bytes());
+        objects.push(stream("", content).into_bytes());
     }
     // the second line tells programs that this is no plain text
     let mut b = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n".to_vec();
     let mut places = Vec::new();
     for (i, o) in objects.iter().enumerate() {
         places.push(b.len());
-        b.extend(format!("{} 0 obj\n{o}\nendobj\n", i + 1).bytes());
+        b.extend(format!("{} 0 obj\n", i + 1).bytes());
+        b.extend(o);
+        b.extend(b"\nendobj\n");
     }
     let xref = b.len();
     let mut end = format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1);

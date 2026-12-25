@@ -45,6 +45,11 @@
     "shots": ["street", "balconies"], "plan": "L03"
   },
   {
+    "name": "bend", "title": "Flats on the bend", "model": "examples/bend",
+    "about": "Four storeys of flats that turn with the street, six types of home. The sales catalogue comes from the same text with one command.",
+    "shots": ["street"], "plan": "L00", "catalogue": "L00/flat-4"
+  },
+  {
     "name": "tower-30", "title": "Thirty-storey tower", "model": "examples/tower-30",
     "about": "A concrete frame round a core, a lobby, a plant storey behind louvres. Thirty storeys come from four templates.",
     "shots": ["skyline", "plaza"], "plan": "L05"

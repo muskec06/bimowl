@@ -300,6 +300,9 @@ fn walk(p: &Project, g: &Geometry, home: &Home) -> (Vec<usize>, Entrance) {
         let spaces = p.elements.iter().enumerate();
         let spaces = spaces.filter(|(_, e)| e.level == *level && e.kind() == Kind::Space);
         let spaces: Vec<Vec<Point2>> = spaces.filter_map(|(i, _)| ring_of(g, i)).collect();
+        let slabs = p.elements.iter().enumerate();
+        let slabs = slabs.filter(|(_, e)| e.level == *level && e.kind() == Kind::Slab);
+        let slabs: Vec<Vec<Point2>> = slabs.filter_map(|(i, _)| ring_of(g, i)).collect();
         let mut ways: Vec<(usize, usize, Point2)> = Vec::new();
         let mut doors: Vec<(i64, usize, usize, Point2, Point2)> = Vec::new();
         for (i, e) in p.elements.iter().enumerate() {
@@ -322,8 +325,12 @@ fn walk(p: &Project, g: &Geometry, home: &Home) -> (Vec<usize>, Entrance) {
                         ElementData::Space(s) => word(&s.usage, "").map_or("", |w| w.0),
                         _ => "",
                     };
-                    let score =
-                        i64::from(named) * 8 + i64::from(hall) * 4 + i64::from(usage == "move") * 2;
+                    // nobody comes in over a balcony: a slab that ends at the door
+                    let balcony = slabs.iter().any(|r| inside(outer, r) && !inside(inner, r));
+                    let score = -i64::from(balcony && !named && !hall) * 16
+                        + i64::from(named) * 8
+                        + i64::from(hall) * 4
+                        + i64::from(usage == "move") * 2;
                     let glass = matches!(usage, "wet" | "night" | "cook");
                     doors.push((
                         score * 10_000 - i64::from(glass) * 9000 + wide as i64,
@@ -455,6 +462,22 @@ pub(crate) fn name(p: &Project, h: &Home) -> String {
     }
 }
 
+/// The walls of a floor, and its rooms with their places in the model.
+pub(crate) type FloorPlan<'a> = (&'a [Vec<Point2>], &'a [(usize, Vec<Point2>)]);
+
+/// What a home stands for on a page of a catalogue.
+pub(crate) struct Series {
+    /// `Type A`.
+    pub title: String,
+    /// `10 homes`.
+    pub head: String,
+    /// A line for each home of the type: its name, its levels.
+    pub notes: Vec<String>,
+    /// Rooms of the others.
+    pub also: Vec<usize>,
+    pub page: usize,
+}
+
 /// The column beside the plan: what it is, its size, its rooms and where it lies on the floor.
 pub(crate) fn beside(
     o: &mut Sheet,
@@ -462,8 +485,8 @@ pub(crate) fn beside(
     (x, end, bottom): (f64, f64, f64),
     c: &Cut,
     level: &str,
-    whole: &[Vec<Point2>],
-    rooms: &[(usize, Vec<Point2>)],
+    (whole, rooms): FloorPlan,
+    series: Option<&Series>,
 ) {
     let say = |w: &'static str| word(w, &p.language).map_or(w, |x| x.1);
     let line = o.pal.sheet("line");
@@ -472,11 +495,18 @@ pub(crate) fn beside(
     let mut y = crate::colour::EDGE + 3.0;
     o.text((x, y), fit(&p.name, 3.4, wide), (0.0, false), &p.name);
     y += 8.5;
-    let t = name(p, c.home);
+    let t = series.map_or_else(|| name(p, c.home), |s| s.title.clone());
     o.text((x, y), fit(&t, 7.5, wide), (0.0, true), &t);
     y += 7.5;
-    let t = kind(p, c.home);
     let lv = format!("{} {level}", say("@level"));
+    let (t, lv) = match series {
+        // the type is the title already
+        Some(_) => (
+            c.home.mix.map_or(String::new(), |_| c.home.plan()),
+            format!("{} · {lv}", name(p, c.home)),
+        ),
+        None => (kind(p, c.home), lv),
+    };
     let t = if t.is_empty() {
         lv
     } else {
@@ -510,7 +540,9 @@ pub(crate) fn beside(
     rule(o, y);
     y += 2.0;
     let key = 46.0;
-    let row = (6.6_f64).min((bottom - key - 14.0 - y) / (c.order.len() as f64 + 0.5));
+    let notes = series.map_or(0.0, |s| s.notes.len() as f64 * 4.4 + 13.0);
+    let free = bottom - key - 14.0 - y - notes;
+    let row = (6.6_f64).min(free / (c.order.len() as f64 + 0.5));
     let h = (row * 0.48).min(3.1);
     for (k, i) in c.order.iter().enumerate() {
         y += row;
@@ -543,13 +575,19 @@ pub(crate) fn beside(
         let a = square(p, c.size.open * 1e6);
         o.text((end, y - row * 0.1), h, (1.0, false), &a);
     }
-    plan_of_floor(
-        o,
-        (x, bottom - key + 4.0, wide, key - 14.0),
-        c,
-        whole,
-        rooms,
-    );
+    if let Some(s) = series {
+        y += 6.0;
+        rule(o, y);
+        y += 5.0;
+        o.text((x, y), 3.1, (0.0, true), &s.head);
+        for t in &s.notes {
+            y += 4.4;
+            o.text((x, y), fit(t, 2.8, wide), (0.0, false), t);
+        }
+    }
+    let also = series.map_or(&[][..], |s| &s.also);
+    let place = (x, bottom - key + 4.0, wide, key - 14.0);
+    plan_of_floor(o, place, c, whole, rooms, also);
 }
 
 /// The floor in small with the home in colour.
@@ -559,6 +597,7 @@ fn plan_of_floor(
     c: &Cut,
     walls: &[Vec<Point2>],
     rooms: &[(usize, Vec<Point2>)],
+    also: &[usize],
 ) {
     let all = || walls.iter().chain(rooms.iter().map(|r| &r.1)).flatten();
     let (mut lo, mut hi) = (Point2::new(Mm::MAX, Mm::MAX), Point2::new(Mm::MIN, Mm::MIN));
@@ -585,13 +624,20 @@ fn plan_of_floor(
         o.pal.sheet("arrow"),
         o.pal.sheet("line"),
     );
-    for (paint, ours) in [(floor, false), (mark, true)] {
-        let d: String = rooms
-            .iter()
-            .filter(|r| own(&r.0) == ours)
-            .map(|r| path(&r.1))
-            .collect();
-        let _ = writeln!(o.s, "<path fill=\"#{paint}\" d=\"{d}\"/>");
+    // the home, and paler those that are like it
+    let part = |i: &usize| match (own(i), also.contains(i)) {
+        (true, _) => 2,
+        (_, true) => 1,
+        _ => 0,
+    };
+    for (k, paint) in [(0, floor), (1, mark), (2, mark)] {
+        let some = rooms.iter().filter(|r| part(&r.0) == k);
+        let d: String = some.map(|r| path(&r.1)).collect();
+        if k == 1 && d.is_empty() {
+            continue;
+        }
+        let pale = if k == 1 { " fill-opacity=\".35\"" } else { "" };
+        let _ = writeln!(o.s, "<path fill=\"#{paint}\"{pale} d=\"{d}\"/>");
     }
     let d: String = walls.iter().map(|r| path(r)).collect();
     let _ = writeln!(o.s, "<path fill=\"#{wall}\" d=\"{d}\"/>");

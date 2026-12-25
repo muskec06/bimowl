@@ -188,7 +188,9 @@ fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
         | (Slab, Column)
         | (Slab, Beam)
         | (Slab, Stair)
-        | (Slab, Ramp) => true,
+        | (Slab, Ramp)
+        // footings that meet at an angle are cast as one
+        | (Footing, Footing) => true,
         // a ramp rests on what runs across its foot or head
         (Wall | Beam, Ramp) => match (si, sj) {
             (Shape::Line(w), Shape::Line(r)) => {

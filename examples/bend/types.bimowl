@@ -1,0 +1,24 @@
+type wall   W20 thickness 200 material concrete
+type wall   BR  layers brick 110, wool 90, masonry 190, plaster 10 outside brick-pale
+type wall   GAB layers brick 110, wool 90, concrete 200 outside brick-pale
+type wall   W10 thickness 100 material gypsum
+type slab   S24 thickness 240 material concrete
+type slab   S15 thickness 150 material concrete
+type column C30 section 300x300 material concrete
+type beam   B30 section 300x450 material concrete
+type footing ST23 width 2300 thickness 500 material concrete      # under the walls that carry
+type footing ST12 width 1200 thickness 500 material concrete
+type footing P22 size 2200x2200 thickness 500 material concrete
+type railing R11 height 1100 infill bars material steel look anthracite
+type door   D100 size 1000x2200 look oak               # to the homes, 900 clear
+type door   D90  size 900x2100 look white
+type door   D180 size 1800x2250 infill glass panes 2x1 look anthracite
+type door   L90  size 1000x2150 opens slide material steel
+type lift   P8   size 1200x1500 door L90 persons 8 speed 1.0
+type window F18 size 1800x1500 sill 750 panes 2x1 look anthracite
+type window F12 size 1200x1200 sill 1050 look anthracite
+type window F6  size 600x600 sill 1650 look anthracite
+look brick-pale colour "d8c3a5" rough 0.9 texture brick
+look anthracite colour "383e42" rough 0.5 metal 0.6
+look oak        colour "b08a5b" rough 0.6
+look white      colour "f4f2ee" rough 0.5

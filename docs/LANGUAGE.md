@@ -188,6 +188,8 @@ look to (glass and outer doors by true north, those with a tenth of it or more),
 them) brick from 190 mm black, other walls grey, shafts white and crossed, its rooms numbered from the entrance with an arrow at that door, net and gross
 area, and where it lies on the floor. A home on two levels gives two sheets. Floors show their finish if they have one, or `--by use`. `draw --level L02 --colour warm --by home` tints the homes
 of a whole floor. The entrance is the door from outside the home whose name has `entr` or `main` in it, else one from a hall of the building, else the widest.
+`bimowl catalogue <model> [--cover street.jpg] [-o flats.pdf | folder]` puts them together: a cover (your picture, or the building drawn), a page for each type with all homes
+of it and the mirrored ones, a table of all homes with areas, balconies, sides and page. An example with six types: examples/bend.
 E0147 a mark that is no SVG file. `-o name.pdf` (or `--pdf`) writes any drawing as PDF at true scale, several sheets as pages of one file.
 E0111 no room of that name, E0102 a home in two lines, W0555 two homes of one type that differ (sizes by more than 0.05 m2 and half a per cent, or distances
 between their rooms by 60 mm), W0556 a room to live or sleep in that belongs to no home. The warnings come only in a model with `home` lines.
@@ -707,7 +709,7 @@ column or beam type; a panel of a curtain wall named by a look counts as glass; 
 column overlap, all count. Floors add
 `load <use>|* live 3.0 dead 1.5 [on L01..L05]` in kN/m2; bimowl has no values of its own. A room
 without a line takes that of the space around it, then `*`; a line with `on` beats one without.
-Balconies and roofs take `*`. Not in it: live load on stairs and ramps, wind, earthquake, anything on the
+Balconies and roofs take `*`. Furniture weighs nothing of its own: it is part of the live load. Not in it: live load on stairs and ramps, wind, earthquake, anything on the
 lowest level's ground. W0005 a use no space has.
 
 Pre-sizing (W0518 slim, W0519 all of a type thick) compares concrete beams, slabs and columns with
@@ -769,5 +771,5 @@ both have them, the side from which one sees out past all walls of the level.
 1 mm (C0001, located on the first element). These contacts are how a building is made and are
 not clashes: wall joins and wall overlaps (W0501), slabs on walls, columns, beams and stairs,
 a column on a beam's line, on a wall's line or holding a wall's end, a beam along a wall or with an end on it,
-a wall ending under a beam, beams meeting at an end, a duct, pipe or tray that crosses a wall. A partition crossing a beam mid-span is
+a wall ending under a beam, beams meeting at an end, footings that run into each other, a duct, pipe or tray that crosses a wall. A partition crossing a beam mid-span is
 a clash: give it `height` up to the beam's underside, or remove the beam.

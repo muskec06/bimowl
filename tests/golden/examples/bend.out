@@ -1,0 +1,126 @@
+$ bimowl check
+ok: 5 levels, 183 walls, 30 slabs, 32 columns, 32 beams, 44 openings, 115 doors, 90 windows, 124 spaces, 3 stairs, 69 railings, 361 pieces, 1 lift, 27 footings
+$ bimowl stats
+Flats on the bend: 5 levels, 1,111 elements, 342 source lines in 3 files, resolved in <t> ms
+  wall             183
+  slab              30
+  column            32
+  beam              32
+  opening           44
+  door             115
+  window            90
+  space            124
+  stair              3
+  railing           69
+  piece            361
+  lift               1
+  footing           27
+  shaft stairwell L00..L03
+  shaft lift L00..L03
+  site: ground 2,418 m2, 0 streets, 0 neighbours, 6 trees
+  L00              288
+  L01..L02         273 each
+  L03              260
+  RF                17
+$ bimowl qto
+Flats on the bend: quantities by type, 1,111 elements (43 lines)
+wall BR x20: length 355.106 m, gross_side_area 1065.317 m2, net_side_area 786.327 m2, volume 314.531 m3, core_volume 149.402 m3
+wall GAB x8: length 83.200 m, gross_side_area 249.600 m2, net_side_area 228.000 m2, volume 91.200 m3, core_volume 45.600 m3
+wall W10 x100: length 483.039 m, gross_side_area 1449.116 m2, net_side_area 1221.236 m2, volume 122.124 m3
+wall W20 x55: length 474.465 m, gross_side_area 1188.059 m2, net_side_area 1153.499 m2, volume 230.700 m3
+slab S15 x20: area 86.360 m2, perimeter 169.600 m, volume 12.954 m3
+slab S24 x10: area 2725.717 m2, perimeter 680.327 m, volume 654.172 m3
+column C30 x32: count 32, length 96.000 m, volume 8.640 m3
+beam B30 x32: count 32, length 181.156 m, volume 24.456 m3
+opening - x44: count 44, area 164.400 m2
+door D100 x24: count 24, area 52.800 m2
+door D180 x21: count 21, area 85.050 m2, glass_area 69.401 m2
+door D90 x66: count 66, area 124.740 m2
+door L90 x4: count 4, area 8.600 m2
+window F12 x27: count 27, area 38.880 m2, glass_area 31.493 m2
+window F18 x47: count 47, area 126.900 m2, glass_area 105.073 m2
+window F6 x16: count 16, area 5.760 m2, glass_area 3.686 m2
+space bath x20: area 150.120 m2, perimeter 232.400 m, volume 450.360 m3
+space bedroom x35: area 459.970 m2, perimeter 520.800 m, volume 1379.910 m3
+space entrance x12: area 128.030 m2, perimeter 155.753 m, volume 384.090 m3
+space hall x19: area 148.720 m2, perimeter 258.400 m, volume 446.160 m3
+space kitchen x18: area 223.770 m2, perimeter 260.200 m, volume 671.310 m3
+space living x20: area 522.660 m2, perimeter 412.458 m, volume 1567.980 m3
+stair - x3: count 3, length 22.920 m, risers 54
+railing R11 x69: length 212.757 m
+piece SOFA2 x6: count 6
+piece armchair x20: count 20
+piece basin x20: count 20
+piece bath x20: count 20
+piece bed x35: count 35
+piece chair x42: count 42
+piece coffee-table x20: count 20
+piece kitchen x18: count 18
+piece lowboard x14: count 14
+piece nightstand x65: count 65
+piece rug x20: count 20
+piece sofa x14: count 14
+piece table x12: count 12
+piece toilet x20: count 20
+piece wardrobe x35: count 35
+lift P8 x1: count 1
+footing P22 x8: count 8, area 38.720 m2, volume 19.360 m3
+footing ST12 x5: count 5, length 82.529 m, area 99.035 m2, volume 49.517 m3
+footing ST23 x14: count 14, length 104.800 m, area 241.040 m2, volume 120.520 m3
+$ bimowl cost --prices examples/sample.prices
+Flats on the bend: cost from sample.prices, 13 items, total TRY 9,829,684.70
+CONC-WALL         276.300 m3  x     4,000.00 =     1,105,200.00  Reinforced concrete walls
+MAS-WALL          786.326 m2  x       900.00 =       707,693.40  Masonry walls (one face area)
+GYP-WALL         1221.236 m2  x       600.00 =       732,741.60  Gypsum board partitions
+CONC-FOOT         189.397 m3  x     3,600.00 =       681,829.20  Foundations, reinforced concrete
+CONC-SLAB         667.125 m3  x     3,800.00 =     2,535,075.00  Reinforced concrete slabs
+CONC-COL            8.640 m3  x     4,200.00 =        36,288.00  Reinforced concrete columns
+CONC-BEAM          24.460 m3  x     4,100.00 =       100,286.00  Reinforced concrete beams
+DOOR              115.000 pcs x     5,000.00 =       575,000.00  Doors, supply and fit
+WINDOW            171.540 m2  x     3,500.00 =       600,390.00  Windows, supply and fit
+STAIR               3.000 pcs x    60,000.00 =       180,000.00  Stair flight, concrete
+LIFT                1.000 pcs x   900,000.00 =       900,000.00  Lift, installed (whatever its stops)
+SCREED           1633.270 m2  x       700.00 =     1,143,289.00  Floor screed and finish
+RAILING           212.757 m   x     2,500.00 =       531,892.50  Steel railings
+examples/sample.prices:1:1 warning W0201 no price for 6 pieces of type SOFA2
+  hint: map <item> piece type SOFA2 measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 20 pieces of type armchair
+  hint: map <item> piece type armchair measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 20 pieces of type basin
+  hint: map <item> piece type basin measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 20 pieces of type bath
+  hint: map <item> piece type bath measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 35 pieces of type bed
+  hint: map <item> piece type bed measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 42 pieces of type chair
+  hint: map <item> piece type chair measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 20 pieces of type coffee-table
+  hint: map <item> piece type coffee-table measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 18 pieces of type kitchen
+  hint: map <item> piece type kitchen measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 14 pieces of type lowboard
+  hint: map <item> piece type lowboard measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 65 pieces of type nightstand
+  hint: map <item> piece type nightstand measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 20 pieces of type rug
+  hint: map <item> piece type rug measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 14 pieces of type sofa
+  hint: map <item> piece type sofa measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 12 pieces of type table
+  hint: map <item> piece type table measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 20 pieces of type toilet
+  hint: map <item> piece type toilet measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 35 pieces of type wardrobe
+  hint: map <item> piece type wardrobe measure <...>
+examples/sample.prices:1:1 warning W0201 no price for brick on wall in 28 elements
+  hint: map <item> layer on wall material brick measure area
+examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 20 elements
+  hint: map <item> layer on wall material plaster measure area
+examples/sample.prices:1:1 warning W0201 no price for wool on wall in 28 elements
+  hint: map <item> layer on wall material wool measure area
+examples/sample.prices:27:1 warning W0202 map CURTAIN wall matches no element
+examples/sample.prices:34:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:38:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:39:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:40:1 warning W0202 map TRAY tray matches no element
+23 warnings

@@ -62,6 +62,10 @@ Commands:
   draw <file|dir> --home flat-1 [--colour <palette>] [--by use|finish] [-o file]
                      The sales plan of one home (SVG, A3): it alone, its rooms
                      numbered from the entrance, net and gross area.
+  catalogue <file|dir> [--colour <palette>] [--by use|finish] [--cover picture.jpg] [-o file.pdf|dir]
+                     What an office sends to buyers, as one PDF (or SVG pages in
+                     a folder): a cover, a page for each type of home with the
+                     names and levels of all homes of it, a table of all homes.
   qto <file|dir> [--by type|level|element|use|layer] [--json]
   facade <file|dir> [--json]            outer walls by side and type: area, share of glass, cladding
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
@@ -506,6 +510,18 @@ fn main() -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl services: missing <file|dir>\n  hint: bimowl services examples/residential-6"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("catalogue") => match positional(&args) {
+            Some(path) => {
+                let flags = ["--colour", "--by", "--cover", "-o"].map(|w| flag(&args, w));
+                homes::catalogue(path, flags)
+            }
+            None => {
+                eprintln!(
+                    "bimowl catalogue: missing <file|dir>\n  hint: bimowl catalogue examples/residential-6 -o flats.pdf"
                 );
                 ExitCode::from(2)
             }
@@ -3652,7 +3668,7 @@ impl Format {
 }
 
 /// The sheets of one PDF, if that is what `draw` shall write (`--pdf`, or a name that ends so).
-pub(crate) struct Pages(Option<Vec<String>>);
+pub(crate) struct Pages(pub(crate) Option<Vec<String>>);
 
 impl Pages {
     fn of(args: &[String]) -> Pages {

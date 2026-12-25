@@ -84,6 +84,7 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | [podium-tower](examples/podium-tower) | 16 | 1,500 | 200 (1) | 560 beams, 357 columns, 254 walls |
 | [round-tower](examples/round-tower) | 21 | 915 | 134 (1) | 280 columns, 220 walls, 162 doors |
 | [school](examples/school) | 4 | 682 | 191 (1) | 174 beams, 118 windows, 105 columns |
+| [bend](examples/bend) | 5 | 1,111 | 342 (3) | 361 pieces, 183 walls, 124 spaces |
 | [tower-30](examples/tower-30) | 32 | 5,948 | 149 (1) | 2,460 beams, 1,488 columns, 1,073 walls |
 <!-- numbers:end -->
 
@@ -147,6 +148,7 @@ bimowl test examples/tower-30     # check the model against examples/tower-30/br
 bimowl structure examples/tower-30   # what everything rests on, and gaps in the load path
 bimowl services examples/residential-6     # which shaft each wet room is on, and rooms that reach none
 bimowl draw examples/residential-6 --home L02/flat-1  # the sales plan of one home: rooms numbered, net and gross area
+bimowl catalogue examples/bend -o flats.pdf    # cover, a page for each type of home, a table of all homes
 bimowl homes examples/residential-6        # flats by type: rooms, net and gross area, balconies, sides they look to
 bimowl people examples/tower-30            # persons by level, lifts on a busy morning, steps of each stair
 bimowl ways examples/tower-30              # how far one walks from the farthest room to a stair or outside

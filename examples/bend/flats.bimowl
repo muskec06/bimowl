@@ -1,0 +1,232 @@
+# The homes. Living rooms look to the street, kitchens and baths to the gallery. The walls on 3 and 13 run
+# from east to west, so that the entrance doors open inwards: `at` counts from their east end.
+region flat-1 within A/1 .. B/3
+region flat-2 within B/1 .. C/3
+region flat-3 within C/1 .. D/3
+region flat-4 within D/1 .. E/3                         # its other half lies round the corner
+region flat-5 within Q/11 .. S/13
+region flat-6 within A/1 .. C/3
+region flat-7 within Q/11 .. R/13
+region flat-8 within R/11 .. S/13
+
+override L00..L03
+  # B: 1+1, the living room goes through from the street to the gallery
+  rooms in flat-3 along x wall W10: night 2800, day rest
+  rooms in flat-3.night along y wall W10: bedroom rest, bath 2300, entrance 2400
+  rooms in flat-3.day along y wall W10: living rest, kitchen 3600
+  door D100 on 3 between C and D at 4100 as flat-3
+  door D90 between flat-3.entrance and flat-3.bath
+  door D90 between flat-3.living and flat-3.bedroom
+  opening between flat-3.entrance and flat-3.kitchen size 1200x2200
+  opening between flat-3.kitchen and flat-3.living size 1800x2300
+  window F18 on 1 between C and D at 600
+  door D180 on 1 between C and D at 3600
+  balcony S15 on 1 between C and D at 3300 width 2400 depth 1500 railing R11
+  window F12 on 3 between C and D at 900
+
+  # C: 3+1 round the bend, the living room in the corner
+  rooms in flat-4 along y wall W10: night rest, hall 1200, back 3500
+  rooms in flat-4.night along x wall W10: bedroom 3000, bedroom rest as bed-2
+  rooms in flat-4.back along x wall W10: bath 2200, bedroom rest as bed-3
+  door D90 between flat-4.hall and flat-4.bedroom
+  door D90 between flat-4.hall and flat-4.bed-2
+  door D90 between flat-4.hall and flat-4.bath
+  door D90 between flat-4.hall and flat-4.bed-3
+  space living outline E/1 P/11 Q/11 Q/12 P/12 E/2 as flat-4.living
+  space entrance outline E/2 P/12 P/12+(2250,0) P/13+(2250,0) E/3 as flat-4.entrance
+  space kitchen outline P/12+(2250,0) Q/12 Q/13 P/13+(2250,0) as flat-4.kitchen
+  wall W10 from E/2 to P/12 as flat-4.mid
+  wall W10 along 12 from P to Q
+  wall W10 from P/12+(2250,0) to P/13+(2250,0) as flat-4.kitchen
+  opening on E between 2 and 3 at 150 size 950x2200
+  opening in flat-4.mid at 600 size 1300x2300 as flat-4.living
+  opening on 12 between P and Q at 3000 size 2000x2300
+  door D100 on 13 between P and Q at 4300 as flat-4
+  window F18 on 1 between D and E at 700
+  window F18 on 1 between D and E at 3700 as flat-4.bed-2
+  window F18 in front count 2 as front
+  door D180 on 11 between P and Q at 2100
+  balcony S15 on 11 between P and Q at 1800 width 2400 depth 1500 railing R11
+  window F12 on 13 between P and Q at 1100
+  window F6 on 3 between D and E at 4500 as flat-4.bath
+  window F12 on 3 between D and E at 1200
+  furnish flat-3.bedroom: bed on north, nightstand x2 beside bed
+  furnish flat-3.bedroom: wardrobe on east from south 0
+  furnish flat-3.bath: bath on east from south 0
+  furnish flat-3.bath: toilet on south from east 1000
+  furnish flat-3.bath: basin on south from west 500
+  furnish flat-3.living: sofa on east, rug before sofa gap 100, coffee-table before sofa
+  furnish flat-3.living: lowboard on west from north 1400
+  furnish flat-3.kitchen: kitchen along north
+  furnish flat-3.kitchen: table on north gap 1700, chair x2 around table
+  furnish flat-4.bedroom: bed on south, nightstand x2 beside bed
+  furnish flat-4.bedroom: wardrobe on east from north 0
+  furnish flat-4.bed-2: bed on south, nightstand x2 beside bed
+  furnish flat-4.bed-2: wardrobe on east from north 0
+  furnish flat-4.bath: bath on north from west 0
+  furnish flat-4.bath: toilet on west from north 1000
+  furnish flat-4.bath: basin on west from south 1300
+  furnish flat-4.bed-3: bed on east, nightstand x2 beside bed
+  furnish flat-4.bed-3: wardrobe along west
+  furnish flat-4.living: sofa on north, rug before sofa gap 100, coffee-table before sofa, armchair x2 beside coffee-table
+  furnish flat-4.living: lowboard on south from west 200
+  furnish flat-4.kitchen: kitchen along north
+  furnish flat-4.kitchen: table centre look south, chair x4 around table
+
+type piece SOFA2 shape sofa size 1600x900 height 800
+override L00..L02
+  wall W20 along B from 1 to 3
+  # A: 1+1, and its mirror
+  rooms in flat-1 along y wall W10: day rest, back 4600
+  rooms in flat-1.day along x wall W10: bedroom 2900, living rest
+  rooms in flat-1.back along x wall W10: bath 1700, hall 2200, kitchen rest
+  rooms in flat-2 along y wall W10: day rest, back 4600
+  rooms in flat-2.day along x wall W10: living rest, bedroom 2900
+  rooms in flat-2.back along x wall W10: kitchen rest, hall 2200, bath 1700
+  door D90 between flat-1.hall and flat-1.bath
+  door D90 between flat-1.hall and flat-1.bedroom
+  door D90 between flat-1.hall and flat-1.living
+  opening between flat-1.kitchen and flat-1.living size 1200x2200
+  door D90 between flat-2.hall and flat-2.bath
+  door D90 between flat-2.hall and flat-2.bedroom
+  door D90 between flat-2.hall and flat-2.living
+  opening between flat-2.kitchen and flat-2.living size 1200x2200
+  door D100 on 3 between A and B at 2600 as flat-1
+  door D100 on 3 between B and C at 2500 as flat-2
+  window F18 on 1 between A and B at 700
+  window F18 on 1 between B and C at 3500
+  door D180 on 1 between A and B at 3600
+  door D180 on 1 between B and C at 600
+  balcony S15 on 1 between A and B at 3300 width 2400 depth 1500 railing R11
+  balcony S15 on 1 between B and C at 300 width 2400 depth 1500 railing R11
+  window F12 on 3 between A and B at 400
+  window F12 on 3 between B and C at 4500
+  window F6 on 3 between A and B at 4700 as flat-1.bath
+  window F6 on 3 between B and C at 800 as flat-2.bath
+  window F18 on A between 1 and 2
+
+  # D: 3+1 at the end
+  rooms in flat-5 along x wall W20: west 5800, east rest
+  rooms in flat-5.west along y wall W10: living rest, hall 1200, back 3500
+  rooms in flat-5.back along x wall W10: kitchen rest, entrance 1800
+  rooms in flat-5.east along y wall W10: night rest, hall 1200 as pass, rear 3500
+  rooms in flat-5.night along x wall W10: bedroom 2900, bedroom rest as bed-2
+  rooms in flat-5.rear along x wall W10: bath 2200, bedroom rest as bed-3
+  opening between flat-5.entrance and flat-5.hall size 1200x2200
+  opening between flat-5.hall and flat-5.living size 1800x2300
+  door D90 between flat-5.hall and flat-5.kitchen
+  opening between flat-5.hall and flat-5.pass size 1000x2200
+  door D90 between flat-5.pass and flat-5.bedroom
+  door D90 between flat-5.pass and flat-5.bed-2
+  door D90 between flat-5.pass and flat-5.bath
+  door D90 between flat-5.pass and flat-5.bed-3
+  door D100 on 13 between Q and R at 600 as flat-5
+  window F12 on 13 between Q and R at 3600
+  window F6 on 13 between R and S at 4600 as flat-5.bath
+  window F12 on 13 between R and S at 1300
+  window F18 on 11 between Q and R at 800
+  door D180 on 11 between Q and R at 3400
+  balcony S15 on 11 between Q and R at 3100 width 2400 depth 1500 railing R11
+  window F18 on 11 between R and S at 600
+  window F18 on 11 between R and S at 3700 as flat-5.bed-2
+  window F18 on S between 11 and 12
+  furnish flat-1.bedroom: bed on east, nightstand x2 beside bed
+  furnish flat-1.bedroom: wardrobe on north from west 0
+  furnish flat-1.living: SOFA2 on east as sofa, rug before sofa gap 100, coffee-table before sofa
+  furnish flat-1.bath: bath on north
+  furnish flat-1.bath: toilet on west from north 1000
+  furnish flat-1.bath: basin on west from north 1700
+  furnish flat-1.kitchen: kitchen along east
+  furnish flat-2.living: SOFA2 on east as sofa, rug before sofa gap 100, coffee-table before sofa
+  furnish flat-2.bedroom: bed on east, nightstand x2 beside bed
+  furnish flat-2.bedroom: wardrobe on north from east 0
+  furnish flat-2.kitchen: kitchen along east
+  furnish flat-2.bath: bath on north
+  furnish flat-2.bath: toilet on east from north 1000
+  furnish flat-2.bath: basin on east from north 1700
+  furnish flat-5.living: sofa on west from south 1000, rug before sofa gap 100, coffee-table before sofa, armchair x2 beside coffee-table
+  furnish flat-5.living: lowboard on east from south 1200
+  furnish flat-5.kitchen: kitchen along east
+  furnish flat-5.kitchen: table on west gap 1400, chair x4 around table
+  furnish flat-5.bedroom: bed on south, nightstand x2 beside bed
+  furnish flat-5.bedroom: wardrobe on west from north 0
+  furnish flat-5.bed-2: bed on south from west 400, nightstand beside bed east
+  furnish flat-5.bed-2: wardrobe on west from north 0
+  furnish flat-5.bath: bath on north from west 0
+  furnish flat-5.bath: toilet on west from north 1000
+  furnish flat-5.bath: basin on west from south 1300
+  furnish flat-5.bed-3: bed on east, nightstand x2 beside bed
+  furnish flat-5.bed-3: wardrobe along west
+
+override L03
+  # E: 2+1 over two homes, the living room as wide as a bay
+  rooms in flat-6 along x wall W20: west 5800, east rest
+  rooms in flat-6.west along y wall W10: living rest, kitchen 3300
+  rooms in flat-6.east along y wall W10: night rest, hall 1200, back 3500
+  rooms in flat-6.night along x wall W10: bedroom 2900, bedroom rest as bed-2
+  rooms in flat-6.back along x wall W10: bath 2200, entrance rest
+  opening between flat-6.kitchen and flat-6.living size 2400x2300
+  opening between flat-6.entrance and flat-6.hall size 1800x2200
+  opening between flat-6.hall and flat-6.living size 1000x2200
+  door D90 between flat-6.hall and flat-6.bath
+  door D90 between flat-6.hall and flat-6.bedroom
+  door D90 between flat-6.hall and flat-6.bed-2
+  door D100 on 3 between B and C at 1400 as flat-6
+  door D180 on 1 between A and B at 700
+  door D180 on 1 between A and B at 3500 as living-2
+  balcony S15 on 1 between A and B at 400 width 5200 depth 1500 railing R11
+  window F18 on A between 1 and 2 count 2
+  window F12 on 3 between A and B at 2500
+  window F18 on 1 between B and C at 700
+  window F18 on 1 between B and C at 3700 as flat-6.bed-2
+  window F6 on 3 between B and C at 4500 as flat-6.bath
+
+  # F: 1+1, the living room over the whole front, and its mirror
+  wall W20 along R from 11 to 13
+  rooms in flat-7 along y wall W10: living rest, back 4400
+  rooms in flat-7.back along x wall W10: bedroom rest, hall 1300, bath 1800
+  rooms in flat-8 along y wall W10: living rest, back 4400
+  rooms in flat-8.back along x wall W10: bath 1800, hall 1300, bedroom rest
+  door D90 between flat-7.hall and flat-7.living
+  door D90 between flat-7.hall and flat-7.bedroom
+  door D90 between flat-7.hall and flat-7.bath
+  door D90 between flat-8.hall and flat-8.living
+  door D90 between flat-8.hall and flat-8.bedroom
+  door D90 between flat-8.hall and flat-8.bath
+  door D100 on 13 between Q and R at 2200 as flat-7
+  door D100 on 13 between R and S at 2900 as flat-8
+  window F12 on 13 between Q and R at 4100
+  window F12 on 13 between R and S at 800
+  window F6 on 13 between Q and R at 700 as flat-7.bath
+  window F6 on 13 between R and S at 4800 as flat-8.bath
+  door D180 on 11 between Q and R at 600
+  door D180 on 11 between R and S at 3600
+  window F18 on 11 between Q and R at 3300
+  window F18 on 11 between R and S at 900
+  balcony S15 on 11 between Q and R at 300 width 2400 depth 1500 railing R11
+  balcony S15 on 11 between R and S at 3300 width 2400 depth 1500 railing R11
+  furnish flat-6.living: sofa on east, rug before sofa gap 100, coffee-table before sofa, armchair x2 beside coffee-table
+  furnish flat-6.living: lowboard on west
+  furnish flat-6.kitchen: kitchen along east
+  furnish flat-6.kitchen: table centre look south, chair x6 around table
+  furnish flat-6.bedroom: bed on south, nightstand x2 beside bed
+  furnish flat-6.bedroom: wardrobe on east from north 0
+  furnish flat-6.bed-2: bed on south, nightstand x2 beside bed
+  furnish flat-6.bed-2: wardrobe on east from north 0
+  furnish flat-6.bath: bath on north from west 0
+  furnish flat-6.bath: toilet on west from north 1000
+  furnish flat-6.bath: basin on west from south 1300
+  furnish flat-7.living: sofa on east, rug before sofa gap 100, coffee-table before sofa, armchair x2 beside coffee-table
+  furnish flat-7.living: lowboard on west
+  furnish flat-7.bedroom: bed on north from west 200, nightstand beside bed east
+  furnish flat-7.bedroom: wardrobe along south
+  furnish flat-7.bath: bath on north from west 0
+  furnish flat-7.bath: toilet on east from north 1000
+  furnish flat-7.bath: basin on east from north 1700
+  furnish flat-8.living: sofa on west, rug before sofa gap 100, coffee-table before sofa, armchair x2 beside coffee-table
+  furnish flat-8.living: lowboard on east
+  furnish flat-8.bath: bath on north from west 0
+  furnish flat-8.bath: toilet on west from north 1000
+  furnish flat-8.bath: basin on west from north 1700
+  furnish flat-8.bedroom: bed on south from west 400, nightstand beside bed east
+  furnish flat-8.bedroom: wardrobe on east from north 0

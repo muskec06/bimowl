@@ -22,6 +22,7 @@ use std::fmt::Write;
 
 use labels::{Field, Rect};
 
+pub mod catalogue;
 pub mod colour;
 pub mod labels;
 mod sales;

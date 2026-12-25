@@ -73,5 +73,21 @@ flat | home | Flat | Daire | Wohnung
 @net | - | Net area | Net alan | Nettofläche
 @gross | - | Gross area | Brüt alan | Bruttofläche
 @rest | - | Shared | Ortak alan | Gemeinsam
+@homes | - | Homes | Daire | Wohnungen
+@types | - | Types | Tip | Typen
+@all | - | All homes | Tüm daireler | Alle Wohnungen
+@rooms | - | Rooms | Oda | Zimmer
+@looks | - | Looks to | Yön | Blick nach
+@page | - | Page | Sayfa | Seite
+@mirrored | - | mirrored | aynalı | gespiegelt
+@m2 | - | Areas in m² | Alanlar m² olarak | Flächen in m²
+@n | - | N | K | N
+@ne | - | NE | KD | NO
+@e | - | E | D | O
+@se | - | SE | GD | SO
+@s | - | S | G | S
+@sw | - | SW | GB | SW
+@w | - | W | B | W
+@nw | - | NW | KB | NW
 @total | - | Total | Toplam | Gesamt
 @none | - | No finish given | Kaplaması belirtilmedi | Ohne Angabe

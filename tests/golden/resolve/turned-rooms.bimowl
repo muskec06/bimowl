@@ -1,0 +1,28 @@
+building "Rooms on a grid at an angle"
+grid x A..B every 6000
+grid y 1..2 every 6000
+grid x P..Q every 6000 turned 30 at B/2
+grid y 11..12 every 6000 from -6000 turned 30 at B/2
+level L00 at 0 use t
+type wall W20 thickness 200 material concrete
+type wall W10 thickness 100 material gypsum
+type slab S20 thickness 200 material concrete
+type door D9 size 900x2100
+region left within A/1 .. B/2
+region flat within P/11 .. Q/12
+template t
+  wall W20 along A, B from 1 to 2
+  wall W20 along 1, 2 from A to B
+  wall W20 along P, Q from 11 to 12
+  wall W20 along 11, 12 from P to Q
+  # the same rooms twice: clear widths and doors are those of the straight part
+  rooms in left along x wall W10: bath 2400, day rest
+  rooms in left.day along y wall W10: hall 1500, living rest
+  rooms in flat along x wall W10: bath 2400, day rest
+  rooms in flat.day along y wall W10: hall 1500, living rest
+  door D9 between left.bath and left.hall
+  door D9 between flat.bath and flat.hall
+  opening between left.hall and left.living size 1000x2300
+  opening between flat.hall and flat.living size 1000x2300
+  balcony S20 on 1 between A and B depth 1500
+  balcony S20 on 11 between P and Q depth 1500

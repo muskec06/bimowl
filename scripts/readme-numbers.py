@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 START, END = "<!-- numbers:start -->", "<!-- numbers:end -->"
-EXAMPLES = ["house", "office", "residential-6", "courtyard", "podium-tower", "round-tower", "school", "tower-30"]
+EXAMPLES = ["house", "office", "residential-6", "courtyard", "podium-tower", "round-tower", "school", "bend", "tower-30"]
 
 
 def stats(name):

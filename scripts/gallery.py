@@ -196,6 +196,15 @@ def section(e, files):
     folder = model(e)
     plan = f"gallery/{e['name']}-plan.svg"
     run("draw", folder, "--level", e["plan"], "--colour", "warm", "-o", SITE / plan)
+    book = ""
+    if e.get("catalogue"):
+        # every page as a drawing for the PDF, one of them to look at here
+        run("catalogue", folder, "-o", SITE / f"gallery/{e['name']}.pdf")
+        sheet = f"gallery/{e['name']}-home.svg"
+        run("draw", folder, "--home", e["catalogue"], "-o", SITE / sheet)
+        book = (f'<a class="more" href="gallery/{e["name"]}.pdf"><img src="{sheet}" width="420" height="297" loading="lazy" '
+                f'alt="Page of the catalogue"></a>')
+    link = f' · <a href="gallery/{e["name"]}.pdf">Catalogue of the homes (PDF)</a>' if book else ""
     got = [picture(e, s, not i) for i, s in enumerate(e["shots"])]
     facts = "".join(f'<div><dt>{esc(k)}</dt><dd class="{c}">{esc(str(v))}</dd></div>' for k, v, c in numbers(e, folder))
     texts = "".join(f"<h4>{esc(str(f))}</h4><pre>{esc(f.read_text())}</pre>" for f in files if f.suffix in (".bimowl", ".req"))
@@ -205,8 +214,8 @@ def section(e, files):
 <p class="about">{esc(e['about'])}</p>
 {got[0]}
 <dl>{facts}</dl>
-<div class="more-of">{''.join(got[1:])}<a class="more" href="{plan}"><img src="{plan}" width="420" height="297" loading="lazy" alt="Coloured plan of {e['plan']}"></a></div>
-<p class="go"><a href="./#model={e['name']}">Open it in the editor</a></p>
+<div class="more-of">{''.join(got[1:])}<a class="more" href="{plan}"><img src="{plan}" width="420" height="297" loading="lazy" alt="Coloured plan of {e['plan']}"></a>{book}</div>
+<p class="go"><a href="./#model={e['name']}">Open it in the editor</a>{link}</p>
 <details><summary>The whole text, {lines} lines</summary>{texts}</details>
 </section>"""
 

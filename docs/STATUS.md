@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/05-catalogue
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-15/06-boards
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-15-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | done | 1e44c28 |
 | [03-sales-plan](steps/phase-15/03-sales-plan.md) | done | 1c414a7 |
 | [04-pdf](steps/phase-15/04-pdf.md) | done | 783b0d7 |
-| [05-catalogue](steps/phase-15/05-catalogue.md) | pending | |
+| [05-catalogue](steps/phase-15/05-catalogue.md) | done | P1505 |
 | [06-boards](steps/phase-15/06-boards.md) | pending | |
 | [07-villa](steps/phase-15/07-villa.md) | pending | |
 | [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | pending | |
@@ -46,6 +46,13 @@ Rules: CLAUDE.md → "Session routine".
 | [10-phase-end](steps/phase-15/10-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-15/05-catalogue — done (P1505)
+- What exists: `bimowl_draw::catalogue::catalogue(p, g, pal, &Extra{logo, cover, by}) -> Vec<(name, svg)>`, CLI `catalogue` (homes.rs `catalogue`, `book`), `bimowl_homes::groups`, pictures in PDFs (picture.rs), example examples/bend (six types at a bend) with its catalogue in the gallery
+- Next step will use: `Sheet::blank/done/office` (colour.rs), `Pages`/`book` for the PDF, `Extra.cover` as the way a picture gets in
+- Run: `cargo run -q -p bimowl-cli -- catalogue examples/bend -o flats.pdf`
+- Decision: D-160
+- Open: `rooms`, `door … between` and `balcony` now work on turned grids (golden turned-rooms); the picture `bend-street` is made by CI after the push
 
 ### phase-15/04-pdf — done (783b0d7)
 - What exists: crate bimowl-pdf (`pdf(&[svg], title) -> Pdf{bytes, missing, skipped}`; font.rs, path.rs, style.rs, xml.rs), CLI `Pages` (`draw … --pdf` or `-o x.pdf`, also --colour and --home), scripts/pdf-check.py (pdfium)
@@ -60,13 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --home L02/flat-1 -o flat.svg`
 - Decision: D-158
 - Open: homes of one floor get eight tints in turn; a name on two levels needs `L02/flat-1`
-
-### phase-15/02-drawn-furniture — done (1e44c28)
-- What exists: bimowl-draw symbols.rs (`symbol(shape, size, side, colours)` -> drawing and shadow), colour.rs (`define`, `lay`, `laid`, patterns), seven new shapes, `Frame.left`, `furniture::outline`/`open`, `PieceType::arm`
-- Next step will use: `colour::sheet` (rooms, pieces, `define`), `bimowl_homes::homes`/`measure`
-- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/flat --level L00 --colour warm --by finish --style japandi -o flat.svg`
-- Decision: D-157
-- Open: the layout search (bimowl-layout sets.rs) does not choose the new shapes yet
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

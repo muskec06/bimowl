@@ -14,7 +14,7 @@ use std::collections::HashMap;
 /// A line on the plan: an axis and the distance from it.
 #[derive(Debug, Clone)]
 pub(super) struct Edge {
-    axis: String,
+    pub(super) axis: String,
     off: Mm,
     /// Position on the plan.
     pub(super) at: Mm,

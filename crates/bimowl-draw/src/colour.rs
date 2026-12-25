@@ -19,7 +19,7 @@ const ROOMS: &str = include_str!("../../../assets/rooms.txt");
 
 /// Paper (mm): the edge, and the column of title and legend on the right.
 pub(crate) const EDGE: f64 = 14.0;
-const SIDE: f64 = 70.0;
+pub(crate) const SIDE: f64 = 70.0;
 /// Names and areas in paper mm, and what a letter takes of its height.
 const NAME: f64 = 3.6;
 /// Tints of homes in a palette.
@@ -457,7 +457,7 @@ impl Picture {
     }
 }
 
-fn base64(bytes: &[u8]) -> String {
+pub(crate) fn base64(bytes: &[u8]) -> String {
     const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for c in bytes.chunks(3) {
@@ -485,7 +485,68 @@ pub(crate) struct Sheet<'a> {
     oy: f64,
 }
 
-impl Sheet<'_> {
+impl<'a> Sheet<'a> {
+    fn new(pal: &'a Palette, n: f64) -> Sheet<'a> {
+        Sheet {
+            s: String::new(),
+            defs: Vec::new(),
+            marks: Vec::new(),
+            floors: Vec::new(),
+            pal,
+            n,
+            ox: 0.0,
+            oy: 0.0,
+        }
+    }
+
+    /// A sheet without a plan: paper and texts, no floors to be laid.
+    pub(crate) fn blank(pal: &'a Palette, title: &str, language: &str) -> Sheet<'a> {
+        let mut o = Sheet::new(pal, 1.0);
+        head(&mut o, title, language);
+        if let (Some(a), Some(b)) = (o.s.find("<defs>"), o.s.find("</defs>\n")) {
+            o.s.replace_range(a..b + 8, "");
+        }
+        o
+    }
+
+    pub(crate) fn done(self) -> String {
+        self.s + "</svg>\n"
+    }
+
+    /// The number of a page in the corner.
+    pub(crate) fn page(&mut self, number: usize) {
+        let at = (SHEET.0 - EDGE, SHEET.1 - 7.0);
+        self.text(at, 2.6, (1.0, false), &number.to_string());
+    }
+
+    /// Whose sheets these are, above `bottom`; gives back what is left above it.
+    pub(crate) fn office(
+        &mut self,
+        p: &Project,
+        logo: Option<&str>,
+        (x, end): (f64, f64),
+        bottom: f64,
+    ) -> f64 {
+        let Some(who) = &p.office else {
+            return bottom;
+        };
+        let bottom = bottom - 14.0;
+        let mut from = x;
+        if let Some(svg) = logo {
+            let _ = writeln!(
+                self.s,
+                "<image x=\"{x}\" y=\"{}\" width=\"11\" height=\"11\" href=\"data:image/svg+xml;base64,{}\"/>",
+                f(bottom - 1.0),
+                base64(svg.as_bytes())
+            );
+            from += 14.0;
+        }
+        let long = who.name.chars().count().max(1) as f64;
+        let h = 4.0_f64.min((end - from) / (long * LETTER));
+        self.text((from, bottom + 4.5), h, (0.0, true), &who.name);
+        bottom
+    }
+
     pub(crate) fn xy(&self, q: &Point2) -> (f64, f64) {
         (self.ox + q.x / self.n, self.oy - q.y / self.n)
     }
@@ -710,12 +771,56 @@ pub fn home_svg(
     by: By,
     logo: Option<&str>,
 ) -> Vec<(String, String)> {
-    let one = |level: &String| {
-        let cut = sales::cut(p, g, (home, size), level);
-        let sheet = sheet(p, g, level, pal, by, false, Some((&cut, logo)))?;
+    drawn_home(p, g, (home, size), pal, by, logo, None)
+}
+
+/// Plans of floors that are drawn already, by level.
+pub(crate) type Plans = BTreeMap<String, crate::Drawing>;
+
+/// The same for a home that stands for all of its type.
+pub(crate) fn home_sheets(
+    p: &Project,
+    g: &Geometry,
+    one: (&Home, &Size),
+    pal: &Palette,
+    by: By,
+    logo: Option<&str>,
+    (series, plans): (&sales::Series, &Plans),
+) -> Vec<(String, String)> {
+    drawn_home(p, g, one, pal, by, logo, Some((series, plans)))
+}
+
+fn drawn_home(
+    p: &Project,
+    g: &Geometry,
+    one: (&Home, &Size),
+    pal: &Palette,
+    by: By,
+    logo: Option<&str>,
+    series: Option<(&sales::Series, &Plans)>,
+) -> Vec<(String, String)> {
+    let sheet = |(k, level): (usize, &String)| {
+        let cut = sales::cut(p, g, one, level);
+        let only = Only {
+            cut: &cut,
+            logo,
+            series: series.map(|(s, _)| (s, s.page + k)),
+            plan: series.and_then(|(_, plans)| plans.get(level)),
+        };
+        let sheet = sheet(p, g, level, pal, by, false, Some(&only))?;
         Some((level.clone(), sheet.0))
     };
-    home.levels.iter().filter_map(one).collect()
+    one.0.levels.iter().enumerate().filter_map(sheet).collect()
+}
+
+/// A sheet about one home.
+struct Only<'a> {
+    cut: &'a sales::Cut<'a>,
+    logo: Option<&'a str>,
+    /// What it stands for in a catalogue, and the page.
+    series: Option<(&'a sales::Series, usize)>,
+    /// The plan of the floor, if it is drawn already.
+    plan: Option<&'a crate::Drawing>,
 }
 
 /// The same plan for a renderer: names, doors and legend apart from what is seen.
@@ -731,14 +836,17 @@ fn sheet(
     pal: &Palette,
     by: By,
     seen: bool,
-    only: Option<(&sales::Cut, Option<&str>)>,
+    only: Option<&Only>,
 ) -> Option<(String, Picture)> {
     let lv = p.levels.iter().find(|l| l.name == level)?;
-    let mut d = plan(p, g, level, CUT)?;
+    let mut d = match only.and_then(|x| x.plan) {
+        Some(d) => d.clone(),
+        None => plan(p, g, level, CUT)?,
+    };
     let mut on: Vec<(usize, &Item)> = (g.items.iter().enumerate())
         .filter(|(i, _)| p.elements[*i].level == level)
         .collect();
-    let (office, only) = (only, only.map(|x| x.0));
+    let (office, only) = (only, only.map(|x| x.cut));
     // what carries is black, what only divides is grey, on all that is made to sell
     let sale = only.is_some() || by == By::Home;
     let heavy = heavy(p, level);
@@ -802,23 +910,12 @@ fn sheet(
         .chain(SCALES.into_iter().filter(|n| *n > 150.0))
         .collect();
     let n = *steps.iter().find(fits).unwrap_or(&steps[steps.len() - 1]);
-    let mut o = Sheet {
-        s: String::new(),
-        defs: Vec::new(),
-        marks: Vec::new(),
-        floors: Vec::new(),
-        pal,
-        n,
-        ox: EDGE + w / 2.0 - (b[0] + b[2]) / 2.0 / n,
-        oy: EDGE + h / 2.0 + (b[1] + b[3]) / 2.0 / n,
-    };
-    let language = match p.language.is_empty() {
-        true => LANGUAGES[0],
-        false => &p.language,
-    };
+    let mut o = Sheet::new(pal, n);
+    o.ox = EDGE + w / 2.0 - (b[0] + b[2]) / 2.0 / n;
+    o.oy = EDGE + h / 2.0 + (b[1] + b[3]) / 2.0 / n;
     let say = |w: &'static str| word(w, &p.language).map_or(w, |x| x.1);
     let title = format!("{} · {} {level}", p.name, say("@level"));
-    head(&mut o, &title, language);
+    head(&mut o, &title, &p.language);
     let front = o.s.clone();
 
     if let Some(c) = only {
@@ -1166,30 +1263,19 @@ fn sheet(
         }
     }
     sums.sort_by(|a, b| b.3.total_cmp(&a.3).then_with(|| a.0.cmp(&b.0)));
-    if let Some((c, logo)) = office {
+    if let (Some(c), Some(office)) = (only, office) {
         let (x, end) = (SHEET.0 - EDGE - SIDE + 8.0, SHEET.0 - EDGE);
-        let mut bottom = SHEET.1 - EDGE - 12.0;
-        if let Some(who) = &p.office {
-            bottom -= 14.0;
-            let mut from = x;
-            if let Some(svg) = logo {
-                let _ = writeln!(
-                    o.s,
-                    "<image x=\"{x}\" y=\"{}\" width=\"11\" height=\"11\" href=\"data:image/svg+xml;base64,{}\"/>",
-                    f(bottom - 1.0),
-                    base64(svg.as_bytes())
-                );
-                from += 14.0;
-            }
-            let long = who.name.chars().count().max(1) as f64;
-            let h = 4.0_f64.min((end - from) / (long * LETTER));
-            o.text((from, bottom + 4.5), h, (0.0, true), &who.name);
-        }
-        sales::beside(&mut o, p, (x, end, bottom), c, level, &whole, &all_rooms);
+        let bottom = o.office(p, office.logo, (x, end), SHEET.1 - EDGE - 12.0);
+        let series = office.series.map(|s| s.0);
+        let floor = (&whole[..], &all_rooms[..]);
+        sales::beside(&mut o, p, (x, end, bottom), c, level, floor, series);
         if let Some(way) = c.entrance {
             sales::arrow(&mut o, way, c.out);
         }
         foot(&mut o, p, (x, end));
+        if let Some((_, page)) = office.series {
+            o.page(page);
+        }
     } else {
         side(&mut o, p, lv, &sums, say);
     }
@@ -1270,6 +1356,10 @@ pub(crate) fn round((x, y, w, h): (f64, f64, f64, f64), r: f64) -> Vec<(f64, f64
 
 /// Styles, the filter of the shadows and the marks of floors.
 fn head(o: &mut Sheet, title: &str, language: &str) {
+    let language = match language.is_empty() {
+        true => LANGUAGES[0],
+        false => language,
+    };
     let c = |w: &str| o.pal.sheet(w);
     let (wall, line, text) = (c("wall"), c("line"), c("text"));
     let blur = 60.0 / o.n;

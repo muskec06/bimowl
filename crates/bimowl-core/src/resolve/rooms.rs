@@ -9,6 +9,7 @@ use super::elements::{B, Body, Draft, EPS};
 use super::regions::{Edge, Region, round};
 use crate::lang::ast::{Corner, ElemKind, Name, RoomsStmt, Span};
 use crate::lang::near;
+use crate::math::Exact;
 use crate::model::{AxisDir, ElementData, GridRef, Mm, Point2, Project, Space, Wall, WallPath};
 use std::collections::HashMap;
 
@@ -248,6 +249,8 @@ impl B<'_, '_> {
             let Some((a, b)) = wall_line(&p, d) else {
                 continue;
             };
+            // edges count along the axes of the region, which may be turned
+            let (a, b) = (along_axes(&p, &r.w.axis, a), along_axes(&p, &r.w.axis, b));
             let half = self.half(d);
             let along =
                 |lo: Mm, hi: Mm, u: Mm, v: Mm| u.max(v).min(hi) - u.min(v).max(lo) > ON_EDGE;
@@ -268,7 +271,13 @@ impl B<'_, '_> {
     }
 
     /// Half the thickness of the wall that stands on the axis at `pos` over a part of `lo..hi`.
-    pub(super) fn half_on(&self, li: usize, d: AxisDir, pos: Mm, (lo, hi): (Mm, Mm)) -> Mm {
+    pub(super) fn half_on(
+        &self,
+        li: usize,
+        (d, axis): (AxisDir, &str),
+        pos: Mm,
+        (lo, hi): (Mm, Mm),
+    ) -> Mm {
         let p = Project {
             grid: self.cx.grid.clone(),
             ..Project::default()
@@ -282,6 +291,7 @@ impl B<'_, '_> {
         walls
             .filter_map(|w| {
                 let (a, b) = wall_line(&p, w)?;
+                let (a, b) = (along_axes(&p, axis, a), along_axes(&p, axis, b));
                 let ((ua, va), (ub, vb)) = (uv(a), uv(b));
                 let here = (va - pos).abs() < ON_EDGE && (vb - pos).abs() < ON_EDGE;
                 let shared = ua.max(ub).min(hi) - ua.min(ub).max(lo);
@@ -307,8 +317,8 @@ impl B<'_, '_> {
         level: &str,
     ) -> Option<(String, Mm, Mm)> {
         let [a, b] = [
-            self.room(grid, drafts, d, rooms[0], level)?,
-            self.room(grid, drafts, d, rooms[1], level)?,
+            self.room_ring(grid, drafts, d, rooms[0], level)?,
+            self.room_ring(grid, drafts, d, rooms[1], level)?,
         ];
         let mut best: Option<(String, Mm, Mm)> = None;
         for w in drafts.iter().filter(|w| w.level == d.level) {
@@ -318,20 +328,28 @@ impl B<'_, '_> {
             let reach = self.half(w) + ON_EDGE;
             // (position across the wall, extent along it) of the wall and of both rooms
             let upright = (p.x - q.x).abs() < EPS;
-            if !upright && (p.y - q.y).abs() > EPS {
+            let level = (p.y - q.y).abs() < EPS;
+            let l = (q.x - p.x).hypotenuse(q.y - p.y);
+            if l < EPS {
                 continue;
             }
-            let (at, from, to) = if upright {
-                (p.x, p.y, q.y)
-            } else {
-                (p.y, p.x, q.x)
-            };
-            let side = |r: &(Point2, Point2)| {
-                if upright {
-                    (r.0.x, r.1.x, r.0.y, r.1.y)
-                } else {
-                    (r.0.y, r.1.y, r.0.x, r.1.x)
+            // (across, along) for a point of the plan; a wall at an angle has a frame of its own
+            let frame = |v: Point2| match (upright, level) {
+                (true, _) => (v.x, v.y),
+                (_, true) => (v.y, v.x),
+                _ => {
+                    let (x, y) = (v.x - p.x, v.y - p.y);
+                    let (ux, uy) = ((q.x - p.x) / l, (q.y - p.y) / l);
+                    (round(y * ux - x * uy), round(x * ux + y * uy))
                 }
+            };
+            let ((at, from), (_, to)) = (frame(p), frame(q));
+            let side = |ring: &[Point2]| {
+                let none = (Mm::MAX, Mm::MIN, Mm::MAX, Mm::MIN);
+                ring.iter().fold(none, |r, v| {
+                    let (c, u) = frame(*v);
+                    (r.0.min(c), r.1.max(c), r.2.min(u), r.3.max(u))
+                })
             };
             let (a, b) = (side(&a), side(&b));
             let parts = |l: (Mm, Mm, Mm, Mm), r: (Mm, Mm, Mm, Mm)| {
@@ -356,25 +374,6 @@ impl B<'_, '_> {
             self.cx.error(d.loc, "E0111", msg, Some(hint.into()));
         }
         best
-    }
-
-    /// The extent of the space called `n`.
-    fn room(
-        &mut self,
-        grid: &Project,
-        drafts: &[Draft],
-        d: &Draft,
-        n: &Name,
-        level: &str,
-    ) -> Option<(Point2, Point2)> {
-        let ring = self.room_ring(grid, drafts, d, n, level)?;
-        ring.into_iter().fold(None, |r, p| {
-            let (lo, hi) = r.unwrap_or((p, p));
-            Some((
-                Point2::new(lo.x.min(p.x), lo.y.min(p.y)),
-                Point2::new(hi.x.max(p.x), hi.y.max(p.y)),
-            ))
-        })
     }
 
     /// The outline of the space called `n`, or ending in `.n` if only one does.
@@ -432,6 +431,11 @@ impl B<'_, '_> {
 
 fn refs(r: &Region, corners: &[Corner]) -> Vec<GridRef> {
     corners.iter().map(|c| r.point(*c).grid).collect()
+}
+
+/// A point of the plan along the axes that `axis` belongs to.
+fn along_axes(p: &Project, axis: &str, q: Point2) -> Point2 {
+    p.grid.part(axis).map_or(q, |t| t.local(q))
 }
 
 /// Centre line of a wall draft.

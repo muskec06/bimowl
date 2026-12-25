@@ -19,6 +19,7 @@ fn reads_our_examples() {
     for ex in [
         "courtyard",
         "house",
+        "bend",
         "podium-tower",
         "residential-6",
         "round-tower",

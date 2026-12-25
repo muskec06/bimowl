@@ -6,5 +6,6 @@
   "podium-tower": { "id": "L01/wall/1.A-H", "side": "south", "type": "CW", "source": "wall CW along 1, 6" },
   "residential-6": { "id": "L00/door/shop-1", "side": "south", "type": "D200", "source": "door D200 on 1 between A and B as shop-1" },
   "school": { "id": "L00/door/entrance", "side": "south", "type": "D240", "source": "door D240 in front at 3300 as entrance" },
+  "bend": { "id": "L01/wall/front", "side": "south", "type": "BR", "source": "wall BR from E/1 to P/11 as front" },
   "tower-30": { "id": "L00/door/entrance", "side": "iso", "type": "D120", "source": "door D120 on 1 between D and E as entrance" }
 }

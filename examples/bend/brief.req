@@ -1,0 +1,12 @@
+# What the flats were designed for; `bimowl test examples/bend`.
+brief "Flats on the bend"
+prices "../sample.prices"
+require levels = 5
+require height <= 13 m
+require home 1+1 count >= 10
+require home 3+1 count >= 6
+require home type A net >= 50 m2         # between the walls; `bimowl homes` lists them
+require home type A balcony >= 3 m2
+require home type C net >= 120 m2        # the one round the bend
+require elements lift >= 1
+require structure warnings = 0           # load path and pre-sizing

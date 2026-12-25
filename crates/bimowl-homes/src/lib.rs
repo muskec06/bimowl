@@ -251,6 +251,37 @@ pub fn strays(p: &Project, homes: &[Home]) -> Vec<usize> {
         .collect()
 }
 
+/// Homes of one type; without a type, those that are the same.
+pub struct Group<'a> {
+    pub kind: Option<&'a str>,
+    /// At least one.
+    pub all: Vec<(&'a Home, &'a Size)>,
+}
+
+/// The types of a building, in the order in which their first home comes.
+pub fn groups<'a>(
+    p: &Project,
+    g: &Geometry,
+    homes: &'a [Home],
+    sizes: &'a [Size],
+) -> Vec<Group<'a>> {
+    let mut out: Vec<Group> = Vec::new();
+    for one in homes.iter().zip(sizes) {
+        let kind = one.0.kind.as_deref();
+        let is = |x: &&mut Group| {
+            x.kind == kind && (kind.is_some() || same(p, g, x.all[0], one).is_ok())
+        };
+        match out.iter_mut().find(is) {
+            Some(x) => x.all.push(one),
+            None => out.push(Group {
+                kind,
+                all: vec![one],
+            }),
+        }
+    }
+    out
+}
+
 /// Whether two homes are the same, turned and mirrored allowed: the first room that says no.
 /// `Ok(true)`: mirrored.
 pub fn same(

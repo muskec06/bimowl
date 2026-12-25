@@ -97,6 +97,39 @@ fn arcs_end_where_they_should() {
 }
 
 #[test]
+fn pictures_go_in_as_they_are() {
+    // a head of a PNG 2 x 1 and one of a JPEG 3 x 5: only their shape is read
+    let chunk = |k: &[u8], d: &[u8]| [&(d.len() as u32).to_be_bytes()[..], k, d, &[0; 4]].concat();
+    let png = |colour: u8| {
+        let head = [0, 0, 0, 2, 0, 0, 0, 1, 8, colour, 0, 0, 0];
+        let own = [
+            chunk(b"IHDR", &head),
+            chunk(b"IDAT", b"da"),
+            chunk(b"IDAT", b"ta"),
+        ];
+        [
+            b"\x89PNG\r\n\x1a\n".to_vec(),
+            own.concat(),
+            chunk(b"IEND", b""),
+        ]
+        .concat()
+    };
+    let p = picture::picture(&png(2)).unwrap();
+    assert_eq!(p.size, (2, 1));
+    let s = String::from_utf8_lossy(&p.object).to_string();
+    assert!(
+        s.contains("/Colors 3/") && s.ends_with("stream\ndata\nendstream"),
+        "{s}"
+    );
+    // alpha
+    assert!(picture::picture(&png(6)).is_none());
+    let jpeg =
+        b"\xff\xd8\xff\xe0\x00\x04ab\xff\xc0\x00\x0b\x08\x00\x05\x00\x03\x03\x01\x22\x00\xff\xd9";
+    assert_eq!(picture::picture(jpeg).unwrap().size, (3, 5));
+    assert!(picture::picture(&jpeg[..9]).is_none());
+}
+
+#[test]
 fn broken_files_are_told() {
     for bad in ["", "<svg", "<svg><g></svg>", "<html></html>", "</svg>"] {
         assert!(pdf(&[bad.to_string()], "").is_err(), "{bad}");

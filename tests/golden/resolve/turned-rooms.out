@@ -1,0 +1,30 @@
+building "Rooms on a grid at an angle"
+grid x A=0 B=6000
+grid y 1=0 2=6000
+grid turned 30 at (6000,6000) x P=0 Q=6000 y 11=-6000 12=0
+level L00 0
+L00/wall/A.1-2 W20 (0,0)-(0,6000)
+L00/wall/B.1-2 W20 (6000,0)-(6000,6000)
+L00/wall/1.A-B W20 (0,0)-(6000,0)
+L00/wall/2.A-B W20 (0,6000)-(6000,6000)
+L00/wall/P.11-12 W20 (9000,803.848)-(6000,6000)
+L00/wall/Q.11-12 W20 (14196.152,3803.848)-(11196.152,9000)
+L00/wall/11.P-Q W20 (9000,803.848)-(14196.152,3803.848)
+L00/wall/12.P-Q W20 (6000,6000)-(11196.152,9000)
+L00/door/left.bath-hall D9 in left.bath-day at 400
+L00/door/flat.bath-hall D9 in flat.bath-day at 400
+L00/opening/left.hall-living in left.hall-living at 1200 1000x2300 sill 0
+L00/opening/flat.hall-living in flat.hall-living at 1200 1000x2300 sill 0
+L00/space/left.bath bath [(100,100) (2500,100) (2500,5900) (100,5900)]
+L00/wall/left.bath-day W10 (2550,0)-(2550,6000)
+L00/space/left.hall hall [(2600,100) (5900,100) (5900,1600) (2600,1600)]
+L00/wall/left.hall-living W10 (2550,1650)-(6000,1650)
+L00/space/left.living living [(2600,1700) (5900,1700) (5900,5900) (2600,5900)]
+L00/space/flat.bath bath [(9036.603,940.45) (11115.064,2140.45) (8215.064,7163.397) (6136.603,5963.397)]
+L00/wall/flat.bath-day W10 (11208.365,2078.848)-(8208.365,7275)
+L00/space/flat.hall hall [(11201.666,2190.45) (14059.55,3840.45) (13309.55,5139.488) (10451.666,3489.488)]
+L00/wall/flat.hall-living W10 (10383.365,3507.789)-(13371.152,5232.789)
+L00/space/flat.living living [(10401.666,3576.091) (13259.55,5226.091) (11159.55,8863.397) (8301.666,7213.397)]
+L00/slab/balcony.1.A-B S20 [(0,0) (6000,0) (6000,-1600) (0,-1600)]
+L00/slab/balcony.11.P-Q S20 [(9000,803.848) (14196.152,3803.848) (14996.152,2418.207) (9800,-581.793)]
+ok: 1 level, 12 walls, 2 slabs, 2 openings, 2 doors, 6 spaces

@@ -4,52 +4,28 @@
 
 use crate::load;
 use bimowl_core::json::Json;
-use bimowl_core::model::{ElementData, Project};
+use bimowl_core::model::{ElementData, Kind, Project};
+use bimowl_draw::catalogue::Extra;
+use bimowl_draw::colour::{By, home_svg};
 use bimowl_geom::Geometry;
-use bimowl_homes::{Home, Size, homes, in_net, measure, same};
+use bimowl_homes::{Group, Home, Size, groups, homes, in_net, measure, same};
 use std::process::ExitCode;
 
-/// Homes of one type; without a type, those that are the same.
-struct Group<'a> {
-    kind: Option<&'a str>,
-    all: Vec<(&'a Home, &'a Size)>,
-}
-
-impl Group<'_> {
-    /// `type A`, or the names: `flat-1, flat-3`.
-    fn name(&self) -> String {
-        if let Some(k) = self.kind {
-            return format!("type {k}");
-        }
-        let mut v: Vec<&str> = Vec::new();
-        for (h, _) in &self.all {
-            if !v.contains(&h.name.as_str()) {
-                v.push(&h.name);
-            }
-        }
-        match v.len() {
-            0..=6 => v.join(", "),
-            n => format!("{} and {} more", v[..4].join(", "), n - 4),
+/// `type A`, or the names: `flat-1, flat-3`.
+fn title(x: &Group) -> String {
+    if let Some(k) = x.kind {
+        return format!("type {k}");
+    }
+    let mut v: Vec<&str> = Vec::new();
+    for (h, _) in &x.all {
+        if !v.contains(&h.name.as_str()) {
+            v.push(&h.name);
         }
     }
-}
-
-fn groups<'a>(p: &Project, g: &Geometry, homes: &'a [Home], sizes: &'a [Size]) -> Vec<Group<'a>> {
-    let mut out: Vec<Group> = Vec::new();
-    for one in homes.iter().zip(sizes) {
-        let kind = one.0.kind.as_deref();
-        let is = |x: &&mut Group| {
-            x.kind == kind && (kind.is_some() || same(p, g, x.all[0], one).is_ok())
-        };
-        match out.iter_mut().find(is) {
-            Some(x) => x.all.push(one),
-            None => out.push(Group {
-                kind,
-                all: vec![one],
-            }),
-        }
+    match v.len() {
+        0..=6 => v.join(", "),
+        n => format!("{} and {} more", v[..4].join(", "), n - 4),
     }
-    out
 }
 
 /// Every home with its size.
@@ -201,7 +177,7 @@ pub(crate) fn run(path: &str, as_json: bool, to: Option<&str>) -> ExitCode {
         };
         println!(
             "{} {}: {} on {}{mirrored}; net {}, gross {}, balcony {}{}",
-            x.name(),
+            title(&x),
             first.plan(),
             x.all.len(),
             storeys(p, &x.all),
@@ -286,12 +262,122 @@ fn called<'a>(all: &'a [(Home, Size)], name: &str) -> Result<&'a (Home, Size), S
     }
 }
 
+/// Floors as they are finished, if anybody said so for one of the rooms.
+fn usual(p: &Project, home: &Home) -> By {
+    let finished = |i: &usize| {
+        let f = p.types.finishes.get(usage(p, *i));
+        f.is_some_and(|f| f.floor.is_some())
+    };
+    match home.rooms.iter().any(finished) {
+        true => By::Finish,
+        false => By::Use,
+    }
+}
+
+/// The text of the mark of the office.
+fn logo(p: &Project, path: &str) -> Result<Option<String>, String> {
+    let Some(file) = p.office.as_ref().and_then(|o| o.logo.as_ref()) else {
+        return Ok(None);
+    };
+    let at = std::path::Path::new(path);
+    let dir = match at.is_dir() {
+        true => at,
+        false => at.parent().unwrap_or(at),
+    };
+    let text = std::fs::read_to_string(dir.join(file));
+    text.map(Some).map_err(|e| format!("logo {file}: {e}"))
+}
+
+/// `bimowl catalogue`: a cover, a page for each type of home, a table of all.
+pub(crate) fn catalogue(path: &str, flags: [Option<&str>; 4]) -> ExitCode {
+    match book(path, flags) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            println!("bimowl catalogue: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn book(path: &str, [palette, by, cover, out]: [Option<&str>; 4]) -> Result<(), String> {
+    let pal = crate::palette(palette)?;
+    let asked = by.map(|b| crate::colours_by(Some(b))).transpose()?;
+    if asked == Some(By::Home) {
+        return Err("a page shows one home\n  hint: --by use or --by finish".into());
+    }
+    let Some((p, g)) = crate::load_ok(path, false) else {
+        return Err("the model has errors".into());
+    };
+    let logo = logo(&p, path)?;
+    let picture = match cover {
+        Some(file) => {
+            let bytes = std::fs::read(file).map_err(|e| format!("cover {file}: {e}"))?;
+            if bimowl_pdf::picture::picture(&bytes).is_none() {
+                return Err(format!(
+                    "cover {file}: not a JPEG or a PNG of 8 bit without transparency\n  hint: bimowl shots {path} renders one; without --cover the building is drawn"
+                ));
+            }
+            let kind = match bytes.starts_with(&[0xff, 0xd8]) {
+                true => "image/jpeg",
+                false => "image/png",
+            };
+            (kind, bytes)
+        }
+        None => {
+            // the building as it stands: what is in the ground stays there
+            let mut seen = g.clone();
+            for (e, it) in p.elements.iter().zip(&mut seen.items) {
+                if e.kind() == Kind::Footing {
+                    *it = bimowl_geom::Item::empty(e.id(), e.kind());
+                }
+            }
+            let drawn = bimowl_glb::svg::write_geometry(&p, &seen, None, false);
+            ("image/svg+xml", drawn.svg.into_bytes())
+        }
+    };
+    let extra = Extra {
+        logo: logo.as_deref(),
+        cover: (picture.0, &picture.1),
+        by: &|h| asked.unwrap_or_else(|| usual(&p, h)),
+    };
+    let sheets = bimowl_draw::catalogue::catalogue(&p, &g, &pal, &extra);
+    if sheets.is_empty() {
+        return Err(
+            "no homes in this model\n  hint: name rooms by their home: space living within … as flat-1.living"
+                .into(),
+        );
+    }
+    let stem = crate::default_out(path, "svg");
+    let stem = format!("{}-catalogue", stem.trim_end_matches(".svg"));
+    // a folder: a drawing for each page
+    if let Some(dir) = out.filter(|o| !o.ends_with(".pdf")) {
+        let name = std::path::Path::new(&stem).file_name();
+        let name = name.map_or("catalogue".into(), |s| s.to_string_lossy());
+        for (k, (page, svg)) in sheets.iter().enumerate() {
+            let file = format!(
+                "{}/{name}-{:02}-{page}.svg",
+                dir.trim_end_matches('/'),
+                k + 1
+            );
+            if !crate::write_out(&file, svg.as_bytes()) {
+                return Err(format!("{file} not written"));
+            }
+        }
+        println!(
+            "wrote {} pages to {dir}: {name}-01-cover.svg …",
+            sheets.len()
+        );
+        return Ok(());
+    }
+    let sheets = sheets.into_iter().map(|x| x.1).collect();
+    crate::Pages(Some(sheets)).write(out, &stem, &p.name)
+}
+
 fn sales(
     path: &str,
     [home, palette, by, out]: [Option<&str>; 4],
     mut pages: crate::Pages,
 ) -> Result<(), String> {
-    use bimowl_draw::colour::{By, home_svg};
     let pal = crate::palette(palette)?;
     let asked = by.map(|b| crate::colours_by(Some(b))).transpose()?;
     if asked == Some(By::Home) {
@@ -305,27 +391,8 @@ fn sales(
     let all = sized(&p, &g);
     let name = home.filter(|h| !h.starts_with('-')).unwrap_or_default();
     let one = called(&all, name)?;
-    // the floors as they are finished, if anybody said so
-    let finished = |i: &usize| {
-        let f = p.types.finishes.get(usage(&p, *i));
-        f.is_some_and(|f| f.floor.is_some())
-    };
-    let usual = match one.0.rooms.iter().any(finished) {
-        true => By::Finish,
-        false => By::Use,
-    };
-    let logo = match p.office.as_ref().and_then(|o| o.logo.as_ref()) {
-        Some(file) => {
-            let at = std::path::Path::new(path);
-            let dir = match at.is_dir() {
-                true => at,
-                false => at.parent().unwrap_or(at),
-            };
-            let text = std::fs::read_to_string(dir.join(file));
-            Some(text.map_err(|e| format!("logo {file}: {e}"))?)
-        }
-        None => None,
-    };
+    let usual = usual(&p, &one.0);
+    let logo = logo(&p, path)?;
     let by = asked.unwrap_or(usual);
     let sheets = home_svg(&p, &g, (&one.0, &one.1), &pal, by, logo.as_deref());
     let stem = crate::default_out(path, "svg");

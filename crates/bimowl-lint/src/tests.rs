@@ -72,6 +72,7 @@ fn examples_lint_clean() {
     for ex in [
         "courtyard",
         "house",
+        "bend",
         "podium-tower",
         "residential-6",
         "round-tower",
@@ -160,6 +161,7 @@ fn examples_are_clash_free() {
     for ex in [
         "courtyard",
         "house",
+        "bend",
         "podium-tower",
         "residential-6",
         "round-tower",
