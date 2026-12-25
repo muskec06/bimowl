@@ -42,12 +42,12 @@ Rules: CLAUDE.md → "Session routine".
 | [06-boards](steps/phase-15/06-boards.md) | done | 2787b87 |
 | [07-villa](steps/phase-15/07-villa.md) | done | 574894a |
 | [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | done | 22f6904 |
-| [09-choose-a-home](steps/phase-15/09-choose-a-home.md) | done | P1509 |
+| [09-choose-a-home](steps/phase-15/09-choose-a-home.md) | done | 02d97ae |
 | [10-phase-end](steps/phase-15/10-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-15/09-choose-a-home — done (P1509)
+### phase-15/09-choose-a-home — done (02d97ae)
 - What exists: `bimowl catalogue <model> --web [--prices <book>] [--state <file>]`; crate bimowl-page (`write(p, g, &[(Home, Size)], &Extra)`, `deflate`, page.html, page.mjs); `bimowl_homes::state` (homes.state, E0210, W0206); web/viewer.mjs `mark(list, through)` and the place in `onpick`; bimowl-draw `board::floors` (each floor drawn once), `board::title`; words of the page in assets/rooms.txt.
 - Next step will use: `node scripts/viewer-check.mjs --only choose` for one part of the browser check.
 - Run: `bimowl catalogue examples/bend --web -o homes.html`
