@@ -11,7 +11,7 @@ none, and nothing in the tool said so. It still does not say how many a building
 | 04a-turned-grid | b0b9852 | `grid x P..R every 6000 turned 30 at D/3`, everything placed by axes follows |
 | 04b-wing-in-drawings | 58e04f9 | dimensions and sections along the wing |
 | 04c-wing-example | b4da252 | a school with a wing, `rules tr` and a limit for the way out |
-| 04d-lifts | QQR | `shaft lift … cars 2 P13 doors east`: cars, landing doors, checks, IFC, cost |
+| 04d-lifts | 20669c3 | `shaft lift … cars 2 P13 doors east`: cars, landing doors, checks, IFC, cost |
 
 ## Metrics
 | Metric | Value | Previous | Target |

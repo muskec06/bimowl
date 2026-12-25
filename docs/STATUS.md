@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-turned-grid](steps/phase-13/04a-turned-grid.md) | done | b0b9852 |
 | [04b-wing-in-drawings](steps/phase-13/04b-wing-in-drawings.md) | done | 58e04f9 |
 | [04c-wing-example](steps/phase-13/04c-wing-example.md) | done | b4da252 |
-| [04d-lifts](steps/phase-13/04d-lifts.md) | done | QQR |
+| [04d-lifts](steps/phase-13/04d-lifts.md) | done | 20669c3 |
 | [04e-people-and-stairs](steps/phase-13/04e-people-and-stairs.md) | pending | |
 | [05-split-levels](steps/phase-13/05-split-levels.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
@@ -46,7 +46,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-13/04d-lifts — done (QQR)
+### phase-13/04d-lifts — done (20669c3)
 - What exists: `type lift`, `shaft … cars 2 P13 doors east` (crates/bimowl-core/src/resolve/lifts.rs makes cars and landing doors), `Kind::Lift`, `Project::{shaft, stops}`, doors with `opens slide`
 - Car in 3D, plan (layer A-LIFT), section, IFC (IfcTransportElement, read back as a car), takeoff and cost (sample price)
 - W0549 fit and doors; `rule lift width|area|door … [for half]` in crates/bimowl-lint/src/lifts.rs, PAİY 34(2) in `rules tr`
