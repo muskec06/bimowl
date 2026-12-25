@@ -653,6 +653,56 @@ fn members_fit_each_other_and_the_ground() {
     assert_eq!(of("mid"), None);
 }
 
+/// 3000 mm are 18 risers of 166.7: under a slab of 200 the fifth step has 1967 mm, the fourth 2133.
+#[test]
+fn stairs_have_headroom() {
+    let told = |from: u32, more: &str| {
+        let all = run(&format!(
+            "grid x A..B every 9000\ngrid y 1..2 every 4000\nlevel L00 at 0\nlevel L01 at 3000\n\
+             type slab S20 thickness 200 material concrete\n{more}override L00\n  \
+             slab S20 within A/1 .. B/2\n  stair from A/1+(1000,2000) to A/1+(6040,2000) as st\n\
+             override L01\n  slab S20 within A/1 .. B/2 as floor\n  \
+             void in floor within A/1+({from},1300) .. A/1+(6800,2700) as hole\n"
+        ));
+        let all = all.into_iter().filter(|d| d.code == "W0554");
+        all.map(|d| d.message).collect::<Vec<_>>()
+    };
+    let four = 1000 + 4 * 280;
+    assert_eq!(told(four, ""), [""; 0]);
+    let said = told(four + 280, "");
+    let want = "stair L00/stair/st has 1967 mm over its steps under L01/slab/floor, min 2000";
+    assert_eq!(said, [want]);
+    assert_eq!(told(four + 280, "rule stair headroom min 1900\n"), [""; 0]);
+    assert_eq!(told(four, "rule stair headroom min 2200\n").len(), 1);
+}
+
+/// A corridor behind an office (W0553), and with a door of its own to the outside.
+#[test]
+fn a_corridor_behind_a_room_is_told() {
+    let house = |door: &str| {
+        run(&format!(
+            "grid x A..D every 5000\ngrid y 1..2 every 4000\nlevel L00 at 0\nlevel L01 at 3000\n\
+             type wall W20 thickness 200 material masonry\ntype door D90 size 900x2100\n\
+             type slab S20 thickness 200 material concrete\noverride L00\n  \
+             slab S20 within A/1 .. D/2\n  wall W20 along 1, 2\n  wall W20 along A..D\n  \
+             door D90 on 1 between A and B\n  door D90 on B between 1 and 2\n  \
+             door D90 on C between 1 and 2\n  {door}\n  space office within A/1 .. B/2\n  \
+             space corridor within B/1 .. C/2\n  space wc within C/1 .. D/2\n"
+        ))
+    };
+    let told = |door: &str| {
+        let all = house(door).into_iter().filter(|d| d.code == "W0553");
+        all.map(|d| d.message).collect::<Vec<_>>()
+    };
+    let said = told("");
+    assert_eq!(said.len(), 1);
+    assert!(
+        said[0].ends_with("is reached only through L00/space/A-1.B-2"),
+        "{said:?}"
+    );
+    assert!(told("door D90 on 2 between B and C").is_empty());
+}
+
 /// Rooms nobody can enter (W0539).
 #[test]
 fn rooms_can_be_entered() {

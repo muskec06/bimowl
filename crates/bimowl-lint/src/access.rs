@@ -313,6 +313,79 @@ pub(crate) fn paint(
     Some(r)
 }
 
+/// Uses of rooms nobody should have to cross on the way to a corridor. A hall, a living room or
+/// an open office may well lie before one.
+const OWN: [&str; 9] = [
+    "bath",
+    "bedroom",
+    "classroom",
+    "kitchen",
+    "meeting",
+    "office",
+    "store",
+    "study",
+    "wc",
+];
+
+/// W0553: a corridor with no way out but through somebody's room.
+fn through<I: Iterator<Item = Vec<Point2>>>(
+    p: &Project,
+    r: &Raster,
+    plan: &impl Fn(usize) -> I,
+    own: &[(usize, u32)],
+    out: &[bool],
+    warn: &mut Warn,
+) {
+    let usage = |i: usize| match &p.elements[i].data {
+        ElementData::Space(s) => s.usage.as_str(),
+        _ => "",
+    };
+    let halls: Vec<_> = own
+        .iter()
+        .filter(|(i, k)| ["corridor", "hallway"].contains(&usage(*i)) && out[*k as usize])
+        .collect();
+    if halls.is_empty() {
+        return;
+    }
+    let cells = |i: usize| plan(i).flat_map(|f| r.within(&f)).collect::<Vec<_>>();
+    let mut shut = Raster {
+        v: r.v.clone(),
+        ..*r
+    };
+    let rooms = own.iter().filter(|(i, _)| OWN.contains(&usage(*i)));
+    let rooms: Vec<(usize, Vec<usize>)> = rooms.map(|(i, _)| (*i, cells(*i))).collect();
+    for (_, c) in &rooms {
+        // a way out inside a room is no way out of the corridor
+        shut.set(c, SHUT);
+    }
+    let (of, free) = shut.regions();
+    let leads = |i: usize| cells(i).iter().any(|c| free[of[*c] as usize]);
+    for (i, _) in halls {
+        if leads(*i) {
+            continue;
+        }
+        // the room which alone would do
+        let by = rooms.iter().find(|(_, c)| {
+            let mut one = Raster {
+                v: shut.v.clone(),
+                ..*r
+            };
+            for k in c {
+                one.v[*k] = r.v[*k];
+            }
+            let (of, free) = one.regions();
+            cells(*i).iter().any(|c| free[of[*c] as usize])
+        });
+        let by = by.map_or("other rooms".to_string(), |(k, _)| {
+            p.elements[*k].id().to_string()
+        });
+        let msg = format!("{} is reached only through {by}", p.elements[*i].id());
+        let hint =
+            "a door from the corridor to a stair, a hall or outside; or move the wall between";
+        warn(*i, "W0553", msg, hint);
+    }
+}
+
 fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &mut Warn) {
     let Some(r) = paint(p, g, name, z, rooms, false) else {
         return;
@@ -366,6 +439,7 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &m
             warn(i, "W0548", msg, hint);
         }
     }
+    through(p, &r, &plan, &own, &out, warn);
     // no stair yet: the largest part is where people will be
     if !out.iter().any(|x| *x)
         && let Some((k, _)) = size

@@ -72,6 +72,23 @@ pub struct Traffic {
     pub crowds: Vec<Crowd>,
     pub groups: Vec<Group>,
     pub walks: Vec<Walk>,
+    pub press: Option<Press>,
+}
+
+/// The floor with the most people for the width of the stairs one leaves it by.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Press {
+    pub level: String,
+    pub persons: f64,
+    /// All stairs down from it together.
+    pub width: Mm,
+}
+
+impl Press {
+    /// Persons a metre of stair.
+    pub fn by_metre(&self) -> f64 {
+        self.persons * 1000.0 / self.width
+    }
 }
 
 impl Traffic {
@@ -196,11 +213,26 @@ pub fn traffic(p: &Project, g: &Geometry) -> Traffic {
             }
         }
     }
+    let up = crowds.iter().skip_while(|c| c.level != ground).skip(1);
+    let press = up.filter(|c| c.persons > 0.0).filter_map(|c| {
+        let down = p.elements.iter().filter_map(|e| match &e.data {
+            ElementData::Stair(s) if s.to_level == c.level => Some(s.width),
+            _ => None,
+        });
+        let width: Mm = down.sum();
+        (width > 0.0).then(|| Press {
+            level: c.level.clone(),
+            persons: c.persons,
+            width,
+        })
+    });
+    let press = press.reduce(|a, b| if b.by_metre() > a.by_metre() { b } else { a });
     Traffic {
         ground,
         crowds,
         groups,
         walks,
+        press,
     }
 }
 

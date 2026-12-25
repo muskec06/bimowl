@@ -165,7 +165,8 @@ people 30 for classroom               # or so many in each room
 ```
 `bimowl people <model> [--json]` counts them by level and says who rides and who walks: for each shaft its cars, stops, one round on
 a morning when all start on the ground floor, the time between two cars and the persons up in five minutes; the share of the
-people all lifts take up when the shafts that stop at a floor share its people as well as they can (so the worst served floors count); for each stair its storeys, height and steps. The ground floor is the lowest level from 0 up, or up to 1200 under it.
+people all lifts take up when the shafts that stop at a floor share its people as well as they can (so the worst served floors count); for each stair its storeys, height and steps; and the floor with the
+most people for the width of the stairs that lead down from it (persons a metre, one floor at a time, no limit). The ground floor is the lowest level from 0 up, or up to 1200 under it.
 The round is the usual early estimate: `2 H / v + (S + 1) (doors + v / a) + 2 P t`, with P = 80 % of the persons of the car, S the stops
 likely for P passengers who go to any floor alike, H the mean of the highest floor called, doors 6 s, a = 1 m/s2, t = 1.2 s a person.
 These four values are bimowl's assumptions and printed with the answer. No verdict, no simulation: a designer of lifts has the last word.
@@ -641,6 +642,7 @@ rule room way max 30000 for office              # to a stair or outside, walked 
 rule door width min 900 [for D90]               # in the clear; also height
 rule stair width min 1200                       # also riser max, tread min, landing min, step min … max … (two risers and a tread)
 rule stair flight max 17                        # risers without a landing; `rise max 3000`: the height of them
+rule stair headroom min 2100                    # over the steps, under the floor above: 2000 without a rule (W0554)
 rule stair riser max 160 without lift           # only if the building has none; also `from 4 storeys`
 rule railing height min 1100 [for R11]
 rule ramp width min 2750                        # also slope, headroom
@@ -669,7 +671,7 @@ than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
-a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some.
+a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair.
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
 beam goes to the nearest column or bearing wall below, to about 125 mm; unfactored, in kN. Own

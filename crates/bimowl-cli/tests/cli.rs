@@ -1084,6 +1084,8 @@ fn people_say_who_rides_and_who_walks() {
         "people: 75 over L00; L01..L05 15 each",
         "lift lift: 1 x P8",
         "stair stair: up 6 storeys, 19.0 m, 113 steps",
+        // 15 persons and one stair of 1200
+        "for 1.2 m of stair down from it, 12 a metre",
         "no simulation",
     ] {
         assert!(out.contains(part), "{part}\n{out}");

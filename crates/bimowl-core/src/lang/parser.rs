@@ -1387,7 +1387,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         }
         Kind::Stair => {
             "rule stair width min 1200, rule stair riser max 180, rule stair tread min 270, \
-             rule stair step min 600 max 640 (two risers and a tread), rule stair landing min 1200"
+             rule stair step min 600 max 640 (two risers and a tread), rule stair landing min 1200, rule stair headroom min 2000"
         }
         Kind::Door => "rule door width min 900 [for D90], rule door height min 2100",
         Kind::Railing => "rule railing height min 1100 [for R11]",

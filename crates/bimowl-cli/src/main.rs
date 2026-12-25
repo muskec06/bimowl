@@ -2486,13 +2486,20 @@ fn people(path: &str, json: bool) -> ExitCode {
             )
         });
         println!(
-            "{{\"ground\":\"{}\",\"levels\":{{{}}},\"above\":{:.0},\"lifts\":[{}],\"peak\":{},\"stairs\":[{}]}}",
+            "{{\"ground\":\"{}\",\"levels\":{{{}}},\"above\":{:.0},\"lifts\":[{}],\"peak\":{},\"stairs\":[{}],\"press\":{}}}",
             t.ground,
             list(levels.collect()),
             t.above(),
             list(lifts.collect()),
             peak.map_or("null".into(), |v| format!("{v:.1}")),
-            list(stairs.collect())
+            list(stairs.collect()),
+            t.press.as_ref().map_or("null".into(), |x| format!(
+                "{{\"level\":\"{}\",\"persons\":{:.0},\"width\":{:.0},\"per_m\":{:.0}}}",
+                x.level,
+                x.persons,
+                x.width,
+                x.by_metre()
+            ))
         );
         return ExitCode::SUCCESS;
     }
@@ -2563,6 +2570,15 @@ fn people(path: &str, json: bool) -> ExitCode {
             w.storeys,
             m(w.rise),
             w.steps
+        );
+    }
+    if let Some(x) = &t.press {
+        println!(
+            "stairs: {:.0} persons on {} for {} m of stair down from it, {:.0} a metre: the fullest floor, one floor at a time",
+            x.persons,
+            x.level,
+            m(x.width),
+            x.by_metre()
         );
     }
     if !t.groups.is_empty() {

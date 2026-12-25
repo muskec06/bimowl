@@ -40,12 +40,15 @@ use bimowl_core::model::{
 };
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Prism, Profile, Slope, furniture, outward, parking, shots};
+use std::collections::BTreeMap;
 use std::collections::{HashMap, HashSet};
 
 /// A ramp is steep above this (per cent), and low under less than this (mm), unless a `rule`
 /// says otherwise.
 const MAX_SLOPE: f64 = 15.0;
 const HEADROOM: Mm = 2100.0;
+/// The same over the steps of a stair.
+const OVER_STEPS: Mm = 2000.0;
 /// Narrowest aisle a car turns from into a bay square to it, a rule of thumb (`rule parking aisle`).
 const AISLE: Mm = 5000.0;
 
@@ -555,6 +558,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     // W0506: stairs without a slab opening above
+    let mut told = Vec::new();
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Stair(s) = &e.data else {
             continue;
@@ -596,6 +600,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 _ => false,
             });
         if !holed {
+            told.push(i);
             warn(
                 i,
                 "W0506",
@@ -607,6 +612,45 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 "add `void in <slab> within …` over the stair on that level",
             );
         }
+    }
+    // W0554: low over a stair; one without a hole is told above
+    let mut low: BTreeMap<(&str, i64, String), (usize, usize, String)> = BTreeMap::new();
+    for (i, e) in p.elements.iter().enumerate() {
+        if e.kind() != Kind::Stair || told.contains(&i) {
+            continue;
+        }
+        let need = p
+            .rules
+            .iter()
+            .find(|r| r.kind == Kind::Stair && r.measure == "headroom")
+            .map_or(OVER_STEPS, |r| r.min.unwrap_or(0.0));
+        if let Some((free, j)) = over_steps(g, i).filter(|f| f.0 < need - 1.0) {
+            let over = &g.items[j];
+            let msg = format!(
+                "stair {} has {free:.0} mm over its steps under {}, min {need:.0}",
+                e.id(),
+                over.id
+            );
+            // the same stair on each storey is one line
+            let key = (
+                e.name.as_str(),
+                free.round() as i64,
+                over.id.name().to_string(),
+            );
+            low.entry(key).or_insert((i, 0, msg)).1 += 1;
+        }
+    }
+    for (i, n, msg) in low.into_values() {
+        let more = if n > 1 {
+            format!(" (×{n})")
+        } else {
+            String::new()
+        };
+        let hint = format!(
+            "let the hole in the floor above begin nearer to the first step; or set: rule stair headroom min …{}",
+            p.by("stair headroom", "")
+        );
+        warn(i, "W0554", msg + &more, &hint);
     }
     // W0522, W0523: parking rows
     let narrow = p
@@ -1104,6 +1148,50 @@ fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, 
 }
 
 /// The least height between a ramp and a slab or beam above it, and that element.
+/// Least height over the steps of stair `i` under slabs, beams and other stairs, and which.
+fn over_steps(g: &Geometry, i: usize) -> Option<(Mm, usize)> {
+    let mut points = Vec::new();
+    for s in &g.items[i].solids {
+        let Profile::Polygon { outer, .. } = &s.profile else {
+            continue;
+        };
+        let n = outer.len().max(1) as f64;
+        let sum = |f: fn(&Point2) -> f64| outer.iter().map(f).sum::<f64>() / n;
+        let mid = Point2::new(sum(|q| q.x), sum(|q| q.y));
+        points.push((mid, s.z1));
+        // a little inside: the edge of the hole may stand right over the edge of the step
+        let near = |q: &Point2| {
+            let k = 1.0 - 20.0 / (q.x - mid.x).hypotenuse(q.y - mid.y).max(21.0);
+            Point2::new(mid.x + (q.x - mid.x) * k, mid.y + (q.y - mid.y) * k)
+        };
+        points.extend(outer.iter().map(|q| (near(q), s.z1)));
+    }
+    let top = points.iter().map(|x| x.1).fold(0.0, f64::max);
+    let mut best: Option<(Mm, usize)> = None;
+    for (j, it) in g.items.iter().enumerate() {
+        let over = matches!(it.kind, Kind::Slab | Kind::Beam | Kind::Stair);
+        if j == i || !over || it.pitched.is_some() {
+            continue;
+        }
+        for s in it.solids.iter().filter(|s| s.z0 < top + OVER_STEPS * 2.0) {
+            let Profile::Polygon { outer, holes } = &s.profile else {
+                continue;
+            };
+            for (q, z) in &points {
+                let free = s.z0 - z;
+                if free >= 0.0
+                    && best.is_none_or(|b| free < b.0)
+                    && inside(*q, outer)
+                    && !holes.iter().any(|h| inside(*q, h))
+                {
+                    best = Some((free, j));
+                }
+            }
+        }
+    }
+    best
+}
+
 fn headroom(g: &Geometry, r: &Slope) -> Option<(Mm, usize)> {
     let l = r.length().max(1.0);
     let half = r.width / 2.0 - 10.0;

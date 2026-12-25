@@ -147,3 +147,14 @@
 | [05b-leaning-walls](../steps/phase-13/05b-leaning-walls.md) | done | 2b4358a |
 | [06-foundations](../steps/phase-13/06-foundations.md) | done | 8c277ad |
 | [07-phase-end](../steps/phase-13/07-phase-end.md) | done | 4aaba29 |
+
+## Open lines looked at again (phase-14/06)
+- Done: headroom over stairs (W0554), a corridor behind a room (W0553), persons a metre of stair (`people`), foundations in every
+  example (14/02).
+- Held already, now tried: `structure` with a leaning wall reads its foot below and its head above; `ways` over half storeys counts
+  the flight to the other half as a stair, as from any floor; a door or window in a leaning wall and a leaning curtain wall are errors (E0110).
+- The word of the shape in the name of a type is a rule of two agent tasks, not of the language: the shape stands in the statement.
+- A lobby for each group of lifts: a design choice; `rule lift landing` measures the free floor before the doors.
+- The way of a flat from its door: `ways` measures from the farthest room, the longer and safer figure; no rule needs the other.
+- Left for a step of its own: footings at two depths (cellar, stepped slope) and punching of flat slabs; a turned IfcGrid read back
+  gives plain coordinates; a raft counts nothing for the floor on it.

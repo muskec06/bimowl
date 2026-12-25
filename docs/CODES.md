@@ -200,6 +200,8 @@ stops nothing.
 | W0550 | a footing that presses the soil harder than `rule footing pressure` allows |
 | W0551 | a column or bearing wall on the ground without a footing, in a model that has some |
 | W0552 | what goes through a duct or pipe goes faster than `rule duct speed` or `rule pipe speed` allows |
+| W0553 | a corridor one reaches only through an office, a bedroom or another room of somebody |
+| W0554 | too low over the steps of a stair: 2000 mm, or `rule stair headroom min` |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

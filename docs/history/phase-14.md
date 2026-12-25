@@ -15,3 +15,10 @@
 - Run: `target/debug/bimowl structure examples/round-tower`
 - Decision: D-149
 - Open: footings beside a cellar at their own depth, stepped slopes, punching (moved to 06)
+
+### phase-14/03-loads-of-services — done (e3e3dbb)
+- What exists: `demand <use> air|water|drain|power N per person|m2|room|<furniture>` (model `Demand`, `Project::persons`), `rule duct|pipe speed max N [for T]`, crates/bimowl-services/src/loads.rs (`takes`, `carried`, `flows`, W0552)
+- Next step will use: price book lines and `qto` rows per level (bimowl-cost `amount`)
+- Run: `cargo run -q -p bimowl-cli -- services examples/office`
+- Decision: D-150 (loads add up by the room a run serves and the shaft that feeds it; no default values)
+- Open: pressure loss, circuits and heating load stay out; devices are counted by `per room`, not placed
