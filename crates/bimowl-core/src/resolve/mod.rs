@@ -410,6 +410,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Let { .. }
                 | StmtKind::Language(_)
                 | StmtKind::Office { .. }
+                | StmtKind::Board { .. }
                 | StmtKind::Label { .. }
                 | StmtKind::Style { .. }
                 | StmtKind::Override { .. }
@@ -1236,6 +1237,7 @@ impl<'a> Ctx<'a> {
         }
         let (language, labels) = self.words(stmts, &elements);
         let office = self.office(stmts);
+        let boards = self.boards(stmts, &elements, &sections, &shots);
         Project {
             name: self.name.clone().unwrap_or_default(),
             language,
@@ -1252,6 +1254,7 @@ impl<'a> Ctx<'a> {
             rules,
             homes,
             office,
+            boards,
             people,
             demand,
             by,
@@ -1622,6 +1625,87 @@ impl<'a> Ctx<'a> {
             out = Some(crate::model::Office {
                 name: name.clone(),
                 logo: logo.clone(),
+            });
+        }
+        out
+    }
+
+    /// `board` lines: everything on them must be there.
+    fn boards(
+        &mut self,
+        stmts: &[FileStmt],
+        elements: &[Element],
+        sections: &[crate::model::SectionCut],
+        shots: &[crate::model::Shot],
+    ) -> Vec<crate::model::Board> {
+        use crate::model::{Look, OnBoard};
+        let mut out: Vec<crate::model::Board> = Vec::new();
+        for s in stmts {
+            let StmtKind::Board {
+                name,
+                title,
+                modern,
+                paper,
+                shows,
+            } = &s.kind
+            else {
+                continue;
+            };
+            let at = |span| Loc { file: s.file, span };
+            if out.iter().any(|b| b.name == name.text) {
+                let msg = format!("second board \"{}\"", name.text);
+                self.error(at(name.span), "E0102", msg, None);
+                continue;
+            }
+            let mut all = Vec::new();
+            for (what, which) in shows {
+                let Some(w) = which else {
+                    all.push(OnBoard::Figures);
+                    continue;
+                };
+                let t = || w.text.clone();
+                let homes = || {
+                    let rooms = elements.iter().filter(|e| e.kind() == Kind::Space);
+                    let mut v: Vec<String> = rooms
+                        .map(|e| e.name.split('.').next().unwrap_or_default().to_string())
+                        .collect();
+                    v.sort();
+                    v.dedup();
+                    v
+                };
+                let there: Vec<String> = match what.text.as_str() {
+                    "shot" => shots.iter().map(|x| x.name.clone()).collect(),
+                    "plan" => self.levels.iter().map(|l| l.0.name.clone()).collect(),
+                    "section" => sections.iter().map(|x| x.name.clone()).collect(),
+                    "home" => homes(),
+                    _ => Look::ALL.iter().map(|l| l.name().to_string()).collect(),
+                };
+                if !there.contains(&w.text) {
+                    let msg = format!("no {what} \"{}\"", w.text);
+                    let hint = match there.is_empty() {
+                        true => format!("the model has no {what}"),
+                        false => {
+                            let few: Vec<&str> = there.iter().take(8).map(String::as_str).collect();
+                            format!("there is: {}", few.join(", "))
+                        }
+                    };
+                    self.error(at(w.span), "E0148", msg, Some(hint));
+                    continue;
+                }
+                all.push(match what.text.as_str() {
+                    "shot" => OnBoard::Shot(t()),
+                    "plan" => OnBoard::Plan(t()),
+                    "section" => OnBoard::Section(t()),
+                    "home" => OnBoard::Home(t()),
+                    _ => OnBoard::View(Look::parse(&w.text).unwrap_or(Look::South)),
+                });
+            }
+            out.push(crate::model::Board {
+                name: name.text.clone(),
+                title: title.clone(),
+                modern: *modern,
+                paper: paper.clone(),
+                shows: all,
             });
         }
         out

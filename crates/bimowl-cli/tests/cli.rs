@@ -1295,6 +1295,86 @@ fn a_catalogue_has_a_page_for_each_type_and_a_table_of_all_homes() {
 }
 
 #[test]
+fn boards_show_what_their_lines_name() {
+    let dir = std::env::temp_dir().join(format!("bimowl-boards-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = |name: &str| dir.join(name).to_str().unwrap().to_string();
+    let run = |args: &[&str]| {
+        let out = bimowl(&[&["board"][..], args].concat());
+        let said = [out.stdout, out.stderr].concat();
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&said).into_owned(),
+        )
+    };
+    let office = golden("../../examples/office");
+    let (ok, said) = run(&[&office, "-o", &to("a.svg")]);
+    assert!(ok && said.contains("board floor A3"), "{said}");
+    run(&[&office, "floor", "-o", &to("b.svg")]);
+    let svg = std::fs::read_to_string(to("a.svg")).unwrap();
+    assert_eq!(svg, std::fs::read_to_string(to("b.svg")).unwrap());
+    // a plan, a section and two views, each at a scale of a ruler, under its name
+    assert_eq!(svg.matches("<image ").count(), 4);
+    let boxes = text_boxes(&svg);
+    let captions: Vec<&str> = boxes.iter().map(|b| b.0).collect();
+    for w in [
+        "Level L01 · 1:75 (A3)",
+        "Section S1 · 1:200 (A3)",
+        "South view · 1:200 (A3)",
+        "Storeys",
+        "378 m²",
+        "9 / 9",
+    ] {
+        assert!(captions.contains(&w), "{w}: {captions:?}");
+    }
+    for (i, a) in boxes.iter().enumerate() {
+        assert!(a.1[0] > 0.0 && a.1[1] < 420.0, "{a:?}");
+        for b in &boxes[i + 1..] {
+            let ([x0, x1, y0, y1], [u0, u1, v0, v1]) = (a.1, b.1);
+            let over = x0 < u1 && u0 < x1 && y0 < v1 && v0 < y1;
+            assert!(!over, "{a:?} and {b:?}");
+        }
+    }
+    // a shot is drawn until somebody has rendered it
+    let flat = golden("../../tests/fixtures/flat");
+    let (ok, said) = run(&[
+        &flat,
+        "--pictures",
+        dir.to_str().unwrap(),
+        "-o",
+        &to("f.svg"),
+    ]);
+    assert!(ok && said.contains("note: no living.jpg"), "{said}");
+    let jpg = [
+        0xFF, 0xD8, 0xFF, 0xC0, 0, 17, 8, 0, 9, 0, 16, 3, 1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0, 0xFF,
+        0xD9,
+    ];
+    std::fs::write(to("flat-living.jpg"), jpg).unwrap();
+    let (ok, said) = run(&[
+        &flat,
+        "--pictures",
+        dir.to_str().unwrap(),
+        "-o",
+        &to("f.pdf"),
+    ]);
+    assert!(ok && !said.contains("note"), "{said}");
+    let pdf = std::fs::read(to("f.pdf")).unwrap();
+    assert!(pdf.windows(9).any(|w| w == b"DCTDecode"));
+    // what is not there
+    let (ok, said) = run(&[&office, "roof"]);
+    assert!(
+        !ok && said.contains("no board \"roof\"\n  hint: boards: floor"),
+        "{said}"
+    );
+    let (ok, said) = run(&[&golden("../../examples/house")]);
+    assert!(
+        !ok && said.contains("the model has no board\n  hint: "),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn homes_by_type_with_their_areas() {
     let model = golden("../../examples/residential-6");
     let run = |args: &[&str]| {

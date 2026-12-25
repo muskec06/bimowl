@@ -89,5 +89,14 @@ flat | home | Flat | Daire | Wohnung
 @sw | - | SW | GB | SW
 @w | - | W | B | W
 @nw | - | NW | KB | NW
+@section | - | Section | Kesit | Schnitt
+@north | - | North view | Kuzey cephesi | Nordansicht
+@south | - | South view | Güney cephesi | Südansicht
+@east | - | East view | Doğu cephesi | Ostansicht
+@west | - | West view | Batı cephesi | Westansicht
+@storeys | - | Storeys | Kat | Geschosse
+@floors | - | Floor area | Kat alanı | Geschossfläche
+@facade | - | Facade | Cephe | Fassade
+@brief | - | Requirements met | Karşılanan istek | Anforderungen erfüllt
 @total | - | Total | Toplam | Gesamt
 @none | - | No finish given | Kaplaması belirtilmedi | Ohne Angabe

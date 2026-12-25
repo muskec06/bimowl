@@ -1,0 +1,12 @@
+err-boards.bimowl:10:7 error E0102 second board "good"
+err-boards.bimowl:11:17 error E0148 no shot "yard"
+  hint: there is: street
+err-boards.bimowl:11:28 error E0148 no plan "L01"
+  hint: there is: L00
+err-boards.bimowl:11:38 error E0148 no home "flat-2"
+  hint: there is: flat-1
+err-boards.bimowl:11:54 error E0148 no section "S2"
+  hint: there is: S1
+err-boards.bimowl:11:63 error E0148 no view "up"
+  hint: there is: north, south, east, west
+6 errors

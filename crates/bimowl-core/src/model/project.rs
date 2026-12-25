@@ -102,6 +102,8 @@ pub struct Project {
     pub homes: Vec<HomeLine>,
     /// Whose drawings these are.
     pub office: Option<Office>,
+    /// `board` lines, in source order.
+    pub boards: Vec<Board>,
     /// `people` lines: how many are in the rooms of a use.
     pub people: Vec<People>,
     /// `demand` lines: what rooms take of a medium.
@@ -181,6 +183,30 @@ pub struct Office {
     pub name: String,
     /// An SVG file beside the model.
     pub logo: Option<String>,
+}
+
+/// `board sales modern A1: shot street, plan L00, figures`: one sheet that shows the project.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Board {
+    pub name: String,
+    /// What stands over it instead of the name of the building.
+    pub title: Option<String>,
+    /// A dark band and a picture to the edges, or paper with wide margins.
+    pub modern: bool,
+    /// `A3` or `A1`, landscape.
+    pub paper: String,
+    pub shows: Vec<OnBoard>,
+}
+
+/// One thing a board shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OnBoard {
+    Shot(String),
+    Plan(String),
+    Home(String),
+    Section(String),
+    View(Look),
+    Figures,
 }
 
 /// A shaft through several storeys. The slabs above its foot have an opening for it.

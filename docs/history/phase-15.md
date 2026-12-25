@@ -13,3 +13,10 @@
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/flat --level L00 --colour warm --by finish --style japandi -o flat.svg`
 - Decision: D-157
 - Open: the layout search (bimowl-layout sets.rs) does not choose the new shapes yet
+
+### phase-15/03-sales-plan — done (1c414a7)
+- What exists: bimowl-draw sales.rs (`cut` -> `Cut` with clip polygons, order, entrance; `beside`, `plan_of_floor`), `colour::home_svg`, `By::Home`, CLI `draw --home`, `office "…" logo "….svg"` (`Project.office`), E0147
+- Next step will use: `colour::home_svg`/`plan_svg` and `svg::svg` texts as input of a PDF writer; subset: path, rect, use, pattern, clipPath, text, image
+- Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --home L02/flat-1 -o flat.svg`
+- Decision: D-158
+- Open: homes of one floor get eight tints in turn; a name on two levels needs `L02/flat-1`

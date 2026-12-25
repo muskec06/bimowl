@@ -103,6 +103,39 @@ fn bounds(p: &Project, g: &Geometry) -> Option<(P3, P3)> {
     (b.0[0] <= b.1[0] && b.0[2] < b.1[2]).then_some(b)
 }
 
+/// A camera that sees one side of the building straight on, from the ground to the top, so far away
+/// that nothing is larger for being nearer (20 m of depth: 0.1 %); and the width and height of what
+/// it sees.
+pub fn straight(
+    p: &Project,
+    g: &Geometry,
+    from: bimowl_core::model::Look,
+) -> Option<(Camera, Mm, Mm)> {
+    const FAR: Mm = 2e7;
+    const ROUND: Mm = 300.0;
+    let (lo, hi) = bounds(p, g)?;
+    let d = from.dir();
+    let mid = |k: usize| (lo[k] + hi[k]) / 2.0;
+    let wide = if d.x == 0.0 {
+        hi[0] - lo[0]
+    } else {
+        hi[1] - lo[1]
+    } + 2.0 * ROUND;
+    let high = hi[2] - lo[2] + ROUND;
+    let camera = Camera {
+        name: from.name().to_string(),
+        eye: [mid(0) + d.x * FAR, mid(1) + d.y * FAR, lo[2] + high / 2.0],
+        forward: [-d.x, -d.y, 0.0],
+        up: [0.0, 0.0, 1.0],
+        focal: FILM * FAR / wide,
+        shift: 0.0,
+        size: (2400, (2400.0 * high / wide).round() as u32),
+        sun: None,
+        mood: Mood::default(),
+    };
+    Some((camera, wide, high))
+}
+
 fn corners(s: &Prism) -> Vec<Point2> {
     match &s.profile {
         Profile::Polygon { outer, .. } => outer.clone(),

@@ -83,4 +83,7 @@ load * live 2.0 dead 1.5               # kN/m2, example values
 shot street from sw sun 06-21 17:00
 shot yard from ne sun 06-21 10:00
 
+board sales modern A1: shot street, plan L00, home flat-4, view south, figures
+board drawings A3: plan L00, plan L03, view south, view west, figures
+
 import "flats.bimowl"

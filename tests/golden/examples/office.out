@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 3 levels, 19 walls, 3 slabs, 24 columns, 51 beams, 3 openings, 10 doors, 9 windows, 9 spaces, 1 stair, 2 railings, 4 ducts, 1 tray, 12 footings
 $ bimowl stats
-Office: 3 levels, 148 elements, 111 source lines in 1 file, resolved in <t> ms
+Office: 3 levels, 148 elements, 112 source lines in 1 file, resolved in <t> ms
   wall              19
   slab               3
   column            24

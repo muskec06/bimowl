@@ -46,8 +46,8 @@
   },
   {
     "name": "bend", "title": "Flats on the bend", "model": "examples/bend",
-    "about": "Four storeys of flats that turn with the street, six types of home. The sales catalogue comes from the same text with one command.",
-    "shots": ["street"], "plan": "L00", "catalogue": "L00/flat-4"
+    "about": "Four storeys of flats that turn with the street, six types of home. The sales catalogue and the board come from the same text with one command each.",
+    "shots": ["street"], "plan": "L00", "catalogue": "L00/flat-4", "board": "sales"
   },
   {
     "name": "tower-30", "title": "Thirty-storey tower", "model": "examples/tower-30",

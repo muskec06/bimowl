@@ -109,3 +109,4 @@ template roof
   beam B30 along *
 
 section S1 along B offset 1500 from 1 to 3 look east
+board floor: plan L01, section S1, view south, view east, figures

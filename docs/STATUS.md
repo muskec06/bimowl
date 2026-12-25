@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/06-boards
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-15/07-villa
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-15-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 
@@ -38,8 +38,8 @@ Rules: CLAUDE.md → "Session routine".
 | [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | done | 1e44c28 |
 | [03-sales-plan](steps/phase-15/03-sales-plan.md) | done | 1c414a7 |
 | [04-pdf](steps/phase-15/04-pdf.md) | done | 783b0d7 |
-| [05-catalogue](steps/phase-15/05-catalogue.md) | done | P1505 |
-| [06-boards](steps/phase-15/06-boards.md) | pending | |
+| [05-catalogue](steps/phase-15/05-catalogue.md) | done | 66d893b |
+| [06-boards](steps/phase-15/06-boards.md) | done | P1506 |
 | [07-villa](steps/phase-15/07-villa.md) | pending | |
 | [08-prices-and-sun](steps/phase-15/08-prices-and-sun.md) | pending | |
 | [09-choose-a-home](steps/phase-15/09-choose-a-home.md) | pending | |
@@ -47,7 +47,15 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-15/05-catalogue — done (P1505)
+### phase-15/06-boards — done (P1506)
+- What exists: `board <name> [calm|modern] [A3|A1] [title "…"]: shot …, plan …, home …, section …, view south, figures` (core `Project.boards`, E0148); bimowl-draw `board.rs` (`Shown`, `rows`, `board`); bimowl-glb `svg::write_side` on `shots::straight`; CLI `board <model> [name] [--pictures folder] [-o x.pdf|x.svg|folder]`.
+- Boards stand in examples/bend (sales, drawings), examples/office, tests/fixtures/flat and hall; `gallery.json` key `board`.
+- Next step will use: a `board` line in the villa, `board` in its gallery entry.
+- Run: `bimowl board examples/bend sales -o sales.pdf`
+- Decision: D-161. PDF: drawings inside a drawing keep names of their own (furniture was mixed up).
+- Open: a rendered picture must be JPEG or PNG; the gallery has WebP, so its board shows the drawn shot. Sections on boards are lines only.
+
+### phase-15/05-catalogue — done (66d893b)
 - What exists: `bimowl_draw::catalogue::catalogue(p, g, pal, &Extra{logo, cover, by}) -> Vec<(name, svg)>`, CLI `catalogue` (homes.rs `catalogue`, `book`), `bimowl_homes::groups`, pictures in PDFs (picture.rs), example examples/bend (six types at a bend) with its catalogue in the gallery
 - Next step will use: `Sheet::blank/done/office` (colour.rs), `Pages`/`book` for the PDF, `Extra.cover` as the way a picture gets in
 - Run: `cargo run -q -p bimowl-cli -- catalogue examples/bend -o flats.pdf`
@@ -60,13 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw examples/house --all -o house.pdf`
 - Decision: D-159
 - Open: blurred shadows are plain ones in a PDF; the file is not compressed (30-page tower 0.7 MB); text is searchable, letters like ş by /ActualText
-
-### phase-15/03-sales-plan — done (1c414a7)
-- What exists: bimowl-draw sales.rs (`cut` -> `Cut` with clip polygons, order, entrance; `beside`, `plan_of_floor`), `colour::home_svg`, `By::Home`, CLI `draw --home`, `office "…" logo "….svg"` (`Project.office`), E0147
-- Next step will use: `colour::home_svg`/`plan_svg` and `svg::svg` texts as input of a PDF writer; subset: path, rect, use, pattern, clipPath, text, image
-- Run: `cargo run -q -p bimowl-cli -- draw examples/residential-6 --home L02/flat-1 -o flat.svg`
-- Decision: D-158
-- Open: homes of one floor get eight tints in turn; a name on two levels needs `L02/flat-1`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

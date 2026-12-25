@@ -1,0 +1,13 @@
+err-board-words.bimowl:5:9 error E0148 `loud` says nothing about a board
+  hint: board sales modern A1: shot street, plan L00, home flat-1, section long, view south, figures
+err-board-words.bimowl:6:9 error E0148 `A4` says nothing about a board
+  hint: board sales modern A1: shot street, plan L00, home flat-1, section long, view south, figures
+err-board-words.bimowl:7:10 error E0148 a board shows no `poem`
+  hint: board sales modern A1: shot street, plan L00, home flat-1, section long, view south, figures
+err-board-words.bimowl:8:14 error E0148 `modern` says nothing about a board
+  hint: board sales modern A1: shot street, plan L00, home flat-1, section long, view south, figures
+err-board-words.bimowl:9:8 error E0011 expected `calm`, `modern`, `A3`, `A1`, `title` or `:`, found end of line
+  hint: board sales modern A1: shot street, plan L00, home flat-1, section long, view south, figures
+err-board-words.bimowl:10:3 error E0013 indented line outside a block
+  hint: only lines under `template`, `override` or `option` are indented
+6 errors

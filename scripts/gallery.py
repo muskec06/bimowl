@@ -206,6 +206,13 @@ def section(e, files):
                 f'alt="Page of the catalogue"></a>')
     link = f' · <a href="gallery/{e["name"]}.pdf">Catalogue of the homes (PDF)</a>' if book else ""
     got = [picture(e, s, not i) for i, s in enumerate(e["shots"])]
+    if e.get("board"):
+        sheet = f"gallery/{e['name']}-board"
+        for end in ("svg", "pdf"):
+            run("board", folder, e["board"], "-o", SITE / f"{sheet}.{end}")
+        book += (f'<a class="more" href="{sheet}.pdf"><img src="{sheet}.svg" width="420" height="297" loading="lazy" '
+                 f'alt="Presentation board"></a>')
+        link += f' · <a href="{sheet}.pdf">Board, A1 (PDF)</a>'
     facts = "".join(f'<div><dt>{esc(k)}</dt><dd class="{c}">{esc(str(v))}</dd></div>' for k, v, c in numbers(e, folder))
     texts = "".join(f"<h4>{esc(str(f))}</h4><pre>{esc(f.read_text())}</pre>" for f in files if f.suffix in (".bimowl", ".req"))
     lines = sum(len(f.read_text().splitlines()) for f in files if f.suffix == ".bimowl")

@@ -213,17 +213,7 @@ fn cover(p: &Project, pal: &Palette, extra: &Extra, sizes: &[Size], kinds: &[Gro
     );
     let fit = |t: &str, h: f64| h.min((end - x) / (t.chars().count().max(1) as f64 * 0.6));
     // the name in as many lines as it needs
-    let mut lines: Vec<String> = vec![String::new()];
-    for w in p.name.split_whitespace() {
-        let last = lines.len() - 1;
-        let long = lines[last].chars().count() + w.chars().count();
-        if !lines[last].is_empty() && long > 14 {
-            lines.push(w.to_string());
-        } else {
-            let gap = if lines[last].is_empty() { "" } else { " " };
-            lines[last] = format!("{}{gap}{w}", lines[last]);
-        }
-    }
+    let lines = crate::board::broken(&p.name, 15);
     let h = lines.iter().map(|l| fit(l, 10.0)).fold(10.0, f64::min);
     let mut y = 62.0;
     for l in &lines {

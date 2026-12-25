@@ -194,6 +194,20 @@ E0147 a mark that is no SVG file. `-o name.pdf` (or `--pdf`) writes any drawing 
 E0111 no room of that name, E0102 a home in two lines, W0555 two homes of one type that differ (sizes by more than 0.05 m2 and half a per cent, or distances
 between their rooms by 60 mm), W0556 a room to live or sleep in that belongs to no home. The warnings come only in a model with `home` lines.
 
+### Boards
+
+```
+board sales modern A1 title "Living at the bend": shot street, plan L00, home flat-4, view south, figures
+board floor: plan L01, section S1, view east, figures
+```
+
+A board is one sheet that shows the project. The line names what stands on it, never where: the first `shot` is the large picture, the rest stands in rows
+below it, as large as the paper allows and at a scale one finds on a ruler. `calm` (default) is paper with wide margins, `modern` a dark band and a picture to
+the edges; `A3` (default) or `A1`. `shot` a shot of the model, `plan` a coloured floor, `home` the plan of one home with its rooms, `section`, `view north|south|east|west`
+one side straight on in its colours, `figures` storeys, floor and facade area, homes, and how many requirements of `brief.req` are met.
+`bimowl board <model> [<name>] [--pictures <folder>] [-o sales.pdf | sales.svg | folder]` writes them. Rendered pictures are taken from the folder by the name of the
+shot (`street.jpg`, `bend-street.png`); without one the shot is drawn. E0148 something the model does not have.
+
 ## Services
 ```
 needs bath, wc water, drain               # uses, then what they need from a shaft

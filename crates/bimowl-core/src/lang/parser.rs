@@ -698,6 +698,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 false => None,
             },
         },
+        "board" => board(c)?,
         "label" => StmtKind::Label {
             usage: c.name("a use such as living")?,
             text: string(c, "what plans call it")?,
@@ -928,6 +929,52 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
     };
     c.end()?;
     Ok(kind)
+}
+
+/// `board sales modern A1 title "…": shot street, plan L00, home flat-1, figures`
+fn board(c: &mut Cursor) -> R<StmtKind> {
+    let form = "board sales modern A1: shot street, plan L00, home flat-1, section long, view south, figures";
+    let name = c.name("a name for the board").map_err(|e| e.hint(form))?;
+    let (mut title, mut modern, mut paper) = (None, None, None);
+    while !c.eat(&Tok::Colon) {
+        let (w, span) = c
+            .ident("`calm`, `modern`, `A3`, `A1`, `title` or `:`")
+            .map_err(|e| e.hint(form))?;
+        match w.as_str() {
+            "calm" | "modern" if modern.is_none() => modern = Some(w == "modern"),
+            "A3" | "A1" if paper.is_none() => paper = Some(w),
+            "title" if title.is_none() => title = Some(string(c, "the title")?),
+            _ => {
+                let msg = format!("`{w}` says nothing about a board");
+                return Err(err(span, "E0148", msg).hint(form));
+            }
+        }
+    }
+    let mut shows = Vec::new();
+    loop {
+        let what = c.name("what the board shows").map_err(|e| e.hint(form))?;
+        let which = match what.text.as_str() {
+            "shot" | "plan" | "home" | "section" | "view" => {
+                Some(c.name(&format!("which {what}")).map_err(|e| e.hint(form))?)
+            }
+            "figures" => None,
+            w => {
+                let msg = format!("a board shows no `{w}`");
+                return Err(err(what.span, "E0148", msg).hint(form));
+            }
+        };
+        shows.push((what, which));
+        if !c.eat(&Tok::Comma) {
+            break;
+        }
+    }
+    Ok(StmtKind::Board {
+        name,
+        title,
+        modern: modern.unwrap_or(false),
+        paper: paper.unwrap_or_else(|| "A3".into()),
+        shows,
+    })
 }
 
 fn string(c: &mut Cursor, what: &str) -> R<String> {
@@ -2316,10 +2363,10 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             c.pos -= 1;
             BodyKind::Element(elem_stmt(c)?)
         }
-        "building" | "language" | "office" | "label" | "import" | "let" | "grid" | "level"
-        | "levels" | "type" | "template" | "load" | "rule" | "rules" | "finish" | "style"
-        | "override" | "section" | "region" | "shaft" | "needs" | "home" | "people" | "demand"
-        | "massing" | "option" => {
+        "building" | "language" | "office" | "board" | "label" | "import" | "let" | "grid"
+        | "level" | "levels" | "type" | "template" | "load" | "rule" | "rules" | "finish"
+        | "style" | "override" | "section" | "region" | "shaft" | "needs" | "home" | "people"
+        | "demand" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

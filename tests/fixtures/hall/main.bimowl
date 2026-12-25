@@ -52,3 +52,4 @@ template roof
   beam B30 along G..I
   beam B30 along 1..4 from G to I
   wall SKIN loop G/1 .. I/4 out 600 height 900 as skin
+board hall modern A3: view south, plan L00, section S1, section S2, figures

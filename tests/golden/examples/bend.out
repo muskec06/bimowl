@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 5 levels, 183 walls, 30 slabs, 32 columns, 32 beams, 44 openings, 115 doors, 90 windows, 124 spaces, 3 stairs, 69 railings, 361 pieces, 1 lift, 27 footings
 $ bimowl stats
-Flats on the bend: 5 levels, 1,111 elements, 342 source lines in 3 files, resolved in <t> ms
+Flats on the bend: 5 levels, 1,111 elements, 345 source lines in 3 files, resolved in <t> ms
   wall             183
   slab              30
   column            32

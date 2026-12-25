@@ -1,0 +1,11 @@
+building "Boards"
+grid x A B at 0 6000
+grid y 1 2 at 0 8000
+level L00 at 0 use floor
+template floor
+  space living within A/1 .. B/2 as flat-1.living
+section S1 along A offset 3000 from 1 to 2 look east
+shot street from sw
+board good modern A1 title "Good": shot street, plan L00, home flat-1, section S1, view south, figures
+board good: figures
+board bad: shot yard, plan L01, home flat-2, section S2, view up, figures

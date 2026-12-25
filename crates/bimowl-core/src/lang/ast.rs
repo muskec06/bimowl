@@ -165,6 +165,15 @@ pub enum StmtKind {
         name: String,
         logo: Option<String>,
     },
+    /// `board sales modern A1: shot street, plan L00, figures`
+    Board {
+        name: Name,
+        title: Option<String>,
+        modern: bool,
+        paper: String,
+        /// `shot`, `plan`, `home`, `section`, `view` or `figures`, and which one.
+        shows: Vec<(Name, Option<Name>)>,
+    },
     /// `label living "Lounge"`
     Label {
         usage: Name,
@@ -1013,6 +1022,26 @@ impl Display for StmtKind {
             StmtKind::Office { name, logo } => {
                 write!(f, "office \"{name}\"")?;
                 logo.iter().try_for_each(|l| write!(f, " logo \"{l}\""))
+            }
+            StmtKind::Board {
+                name,
+                title,
+                modern,
+                paper,
+                shows,
+            } => {
+                let layout = if *modern { "modern" } else { "calm" };
+                write!(f, "board {name} {layout} {paper}")?;
+                if let Some(t) = title {
+                    write!(f, " title \"{t}\"")?;
+                }
+                for (i, (what, which)) in shows.iter().enumerate() {
+                    write!(f, "{}{what}", if i == 0 { ": " } else { ", " })?;
+                    if let Some(w) = which {
+                        write!(f, " {w}")?;
+                    }
+                }
+                Ok(())
             }
             StmtKind::Label { usage, text } => write!(f, "label {usage} \"{text}\""),
             StmtKind::Import(p) => write!(f, "import \"{p}\""),

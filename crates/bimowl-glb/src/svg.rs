@@ -616,6 +616,20 @@ pub fn write_shot(p: &Project, g: &bimowl_geom::Geometry, c: &Camera) -> Preview
     paint(p, &shapes, scene, &format!(" {}", c.name), SKY)
 }
 
+/// One side of the building straight on, on paper of a colour, and what it shows in mm: width, height.
+pub fn write_side(
+    p: &Project,
+    g: &bimowl_geom::Geometry,
+    from: bimowl_core::model::Look,
+    paper: &str,
+) -> Option<(Preview, (f64, f64))> {
+    let (c, wide, high) = bimowl_geom::shots::straight(p, g, from)?;
+    let shapes = super::shapes(g, None, true);
+    let scene = arrange((view::seen(&shapes, &c), view::size(&c)));
+    let seen = paint(p, &shapes, scene, &format!(" {}", c.name), paper);
+    Some((seen, (wide, high)))
+}
+
 fn paint(p: &Project, shapes: &[Shape], scene: Scene, part: &str, paper: &str) -> Preview {
     let Scene { all, order, size } = scene;
     let (width, height) = size;

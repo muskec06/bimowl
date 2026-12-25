@@ -130,6 +130,40 @@ fn pictures_go_in_as_they_are() {
 }
 
 #[test]
+fn drawings_in_a_drawing_keep_their_own_names() {
+    let inner = |w: u32| {
+        let s = format!(
+            "<svg viewBox=\"0 0 9 9\"><defs><g id=\"a\"><rect width=\"{w}\" height=\"1\"/></g></defs><use href=\"#a\"/></svg>"
+        );
+        base64_of(s.as_bytes())
+    };
+    let sheet = format!(
+        "<svg width=\"90mm\" height=\"90mm\" viewBox=\"0 0 90 90\"><image x=\"0\" y=\"0\" width=\"9\" height=\"9\" href=\"data:image/svg+xml;base64,{}\"/><image x=\"20\" y=\"0\" width=\"9\" height=\"9\" href=\"data:image/svg+xml;base64,{}\"/></svg>",
+        inner(7),
+        inner(5)
+    );
+    let made = pdf(&[sheet], "t").unwrap();
+    let text = String::from_utf8_lossy(&made.bytes);
+    // both forms are there, not the first one twice
+    assert_eq!(text.matches("/Subtype/Form").count(), 2, "{text}");
+}
+
+fn base64_of(b: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for c in b.chunks(3) {
+        let n = c.iter().fold(0_u32, |n, x| n << 8 | u32::from(*x)) << (8 * (3 - c.len()));
+        for k in 0..4 {
+            match k <= c.len() {
+                true => out.push(char::from(T[(n >> (18 - 6 * k) & 63) as usize])),
+                false => out.push('='),
+            }
+        }
+    }
+    out
+}
+
+#[test]
 fn broken_files_are_told() {
     for bad in ["", "<svg", "<svg><g></svg>", "<html></html>", "</svg>"] {
         assert!(pdf(&[bad.to_string()], "").is_err(), "{bad}");

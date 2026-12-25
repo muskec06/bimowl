@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! `bimowl board`: the sheets that `board` lines of a model ask for.
+
+use crate::homes::{logo, read_picture, sized, usual};
+use bimowl_core::model::{Board, OnBoard, Project};
+use bimowl_draw::board::{Shown, floor, home, lines};
+use bimowl_draw::colour::{By, Palette, called_in};
+use bimowl_geom::Geometry;
+use std::process::ExitCode;
+
+pub(crate) fn run(path: &str, name: Option<&str>, flags: [Option<&str>; 4]) -> ExitCode {
+    match boards(path, name, flags) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            println!("bimowl board: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn boards(
+    path: &str,
+    name: Option<&str>,
+    [palette, by, pictures, out]: [Option<&str>; 4],
+) -> Result<(), String> {
+    let pal = crate::palette(palette)?;
+    let by = by.map(|b| crate::colours_by(Some(b))).transpose()?;
+    let Some((p, g, loaded)) = crate::load::load_all(path, false) else {
+        return Err("the model has errors".into());
+    };
+    let names: Vec<&str> = p.boards.iter().map(|b| b.name.as_str()).collect();
+    if names.is_empty() {
+        return Err(
+            "the model has no board\n  hint: board sales modern A1: shot street, plan L00, figures"
+                .into(),
+        );
+    }
+    let asked: Vec<&Board> = (p.boards.iter())
+        .filter(|b| name.is_none_or(|n| n == b.name))
+        .collect();
+    if asked.is_empty() {
+        let hint = names.join(", ");
+        let name = name.unwrap_or_default();
+        return Err(format!("no board \"{name}\"\n  hint: boards: {hint}"));
+    }
+    let logo = logo(&p, path)?;
+    let facts = facts(&p, &g, path, &loaded.origins);
+    let stem = crate::default_out(path, "svg");
+    let stem = stem.trim_end_matches(".svg");
+    for b in &asked {
+        let mut shown = Vec::new();
+        for x in &b.shows {
+            shown.extend(one(&p, &g, x, &pal, by, pictures)?);
+        }
+        let figures = match b.shows.contains(&OnBoard::Figures) {
+            true => &facts[..],
+            false => &[],
+        };
+        let svg = bimowl_draw::board::board(&p, b, &pal, &shown, figures, logo.as_deref());
+        let own = format!("{stem}-{}", b.name);
+        // one file is named, several go into a folder
+        let (pdf, file) = match out {
+            Some(o) if asked.len() == 1 && (o.ends_with(".pdf") || o.ends_with(".svg")) => {
+                (o.ends_with(".pdf"), o.to_string())
+            }
+            Some(o) if o.ends_with(".pdf") || o.ends_with(".svg") => {
+                return Err(format!(
+                    "{} boards do not fit one file\n  hint: name one of {}, or give a folder",
+                    asked.len(),
+                    names.join(", ")
+                ));
+            }
+            Some(dir) => {
+                let own = std::path::Path::new(&own).file_name();
+                let own = own.map_or("board".into(), |s| s.to_string_lossy());
+                (false, format!("{}/{own}.svg", dir.trim_end_matches('/')))
+            }
+            None => (false, format!("{own}.svg")),
+        };
+        if pdf {
+            crate::Pages(Some(vec![svg])).write(Some(&file), &own, &p.name)?;
+            continue;
+        }
+        if !crate::write_out(&file, svg.as_bytes()) {
+            return Err(format!("{file} not written"));
+        }
+        println!(
+            "wrote {file}: board {} {}, {} bytes",
+            b.name,
+            b.paper,
+            bimowl_core::resolve::thousands(svg.len())
+        );
+    }
+    Ok(())
+}
+
+/// What stands for a word of the line.
+fn one(
+    p: &Project,
+    g: &Geometry,
+    x: &OnBoard,
+    pal: &Palette,
+    by: Option<By>,
+    pictures: Option<&str>,
+) -> Result<Option<Shown>, String> {
+    Ok(match x {
+        OnBoard::Figures => None,
+        OnBoard::Shot(name) => Some(shot(p, g, name, pictures)?),
+        OnBoard::Plan(level) => floor(p, g, level, pal, by.unwrap_or(By::Use)),
+        OnBoard::Home(name) => {
+            let all = sized(p, g);
+            let found = all.iter().find(|h| h.0.name == *name);
+            let Some((h, size)) = found else {
+                return Err(format!(
+                    "{name} is no home\n  hint: bimowl homes lists them"
+                ));
+            };
+            home(p, g, (h, size), pal, by.unwrap_or_else(|| usual(p, h)))
+        }
+        OnBoard::Section(name) => bimowl_draw::section::section(p, g, name)
+            .and_then(|d| lines(&d, pal, format!("{} {name}", called_in(p, "@section")))),
+        OnBoard::View(look) => {
+            let paper = format!("#{}", pal.sheet("paper"));
+            bimowl_glb::svg::write_side(p, g, *look, &paper).map(|(seen, (w, h))| Shown {
+                picture: false,
+                kind: "image/svg+xml",
+                bytes: seen.svg.into_bytes(),
+                size: (w / 100.0, h / 100.0),
+                scale: Some(100.0),
+                caption: called_in(p, &format!("@{}", look.name())),
+                below: String::new(),
+                ground: true,
+            })
+        }
+    })
+}
+
+/// The picture of a shot: the file somebody rendered, else what the camera sees, drawn.
+fn shot(p: &Project, g: &Geometry, name: &str, pictures: Option<&str>) -> Result<Shown, String> {
+    let file = pictures.and_then(|dir| {
+        // `street.jpg`, or as `render` names it, `bend-street.png`
+        let mut all: Vec<_> = std::fs::read_dir(dir)
+            .ok()?
+            .filter_map(|f| Some(f.ok()?.path()))
+            .filter(|f| {
+                let is = |e: &str| f.extension().is_some_and(|x| x == e);
+                let stem = f.file_stem().map(|s| s.to_string_lossy().into_owned());
+                let own = |s: String| s == name || s.ends_with(&format!("-{name}"));
+                (is("jpg") || is("jpeg") || is("png")) && stem.is_some_and(own)
+            })
+            .collect();
+        all.sort();
+        all.into_iter().next()
+    });
+    if let Some(f) = file {
+        let (kind, bytes) = read_picture(&f.to_string_lossy())?;
+        let size = bimowl_pdf::picture::picture(&bytes)
+            .map_or((16.0, 9.0), |x| (f64::from(x.size.0), f64::from(x.size.1)));
+        return Ok(Shown {
+            picture: true,
+            kind,
+            bytes,
+            size,
+            scale: None,
+            caption: name.to_string(),
+            below: String::new(),
+            ground: false,
+        });
+    }
+    if let Some(dir) = pictures {
+        println!("note: no {name}.jpg or {name}.png in {dir}: the shot is drawn");
+    }
+    let found = p.shots.iter().find(|s| s.name == name);
+    let camera = found.and_then(|s| bimowl_geom::shots::camera(p, g, s));
+    let camera = camera.ok_or_else(|| format!("shot {name} has nothing to look at"))?;
+    let (w, h) = camera.size;
+    Ok(Shown {
+        picture: true,
+        kind: "image/svg+xml",
+        bytes: bimowl_glb::svg::write_shot(p, g, &camera).svg.into_bytes(),
+        size: (f64::from(w), f64::from(h)),
+        scale: None,
+        caption: name.to_string(),
+        below: String::new(),
+        ground: false,
+    })
+}
+
+/// Key figures: those of `qto`, `homes` and `test`.
+fn facts(
+    p: &Project,
+    g: &Geometry,
+    path: &str,
+    origins: &[(String, u32, u32)],
+) -> Vec<(String, String)> {
+    let t = bimowl_qto::takeoff(p, g);
+    let sum = bimowl_qto::summary::summary(p, g, &t);
+    let whole = |v: f64| format!("{} m²", bimowl_core::resolve::thousands(v.round() as usize));
+    // a roof is no storey
+    let lived = |l: &&bimowl_core::model::Level| {
+        let mut all = p.elements_on(&l.name);
+        all.any(|e| e.kind() == bimowl_core::model::Kind::Space)
+    };
+    let storeys = p.levels.iter().filter(lived).count();
+    let mut out = vec![
+        ("@storeys", storeys.to_string()),
+        ("@floors", whole(sum.gross)),
+        ("@facade", whole(sum.facade)),
+    ];
+    let homes = sized(p, g);
+    if !homes.is_empty() {
+        out.push(("@homes", homes.len().to_string()));
+        let net = homes.iter().map(|h| h.1.net);
+        let (a, b) = net.fold((f64::MAX, f64::MIN), |s, x| (s.0.min(x), s.1.max(x)));
+        let net = match b - a < 0.5 {
+            true => format!("{a:.0} m²"),
+            false => format!("{a:.0} – {b:.0} m²"),
+        };
+        out.push(("@net", net));
+    }
+    if let Some((met, all)) = crate::brief_met(p, g, path, &t, origins, homes) {
+        out.push(("@brief", format!("{met} / {all}")));
+    }
+    let named = out.into_iter().map(|(w, v)| (called_in(p, w), v));
+    named.collect()
+}

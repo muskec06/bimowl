@@ -19,8 +19,8 @@ mod types;
 pub use pack::{PACKS, Pack};
 pub(crate) use project::storeys;
 pub use project::{
-    Climb, Demand, HomeLine, LANGUAGES, Load, Office, Origin, People, Per, Rule, Services, Shaft,
-    room_group, rule_measures, unit,
+    Board, Climb, Demand, HomeLine, LANGUAGES, Load, Office, OnBoard, Origin, People, Per, Rule,
+    Services, Shaft, room_group, rule_measures, unit,
 };
 pub use style::{OWN, STYLED, Style, styled, styles};
 pub use types::{Layer, RoomFinish, core, density};

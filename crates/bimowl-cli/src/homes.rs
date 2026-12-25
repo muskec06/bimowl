@@ -263,7 +263,7 @@ fn called<'a>(all: &'a [(Home, Size)], name: &str) -> Result<&'a (Home, Size), S
 }
 
 /// Floors as they are finished, if anybody said so for one of the rooms.
-fn usual(p: &Project, home: &Home) -> By {
+pub(crate) fn usual(p: &Project, home: &Home) -> By {
     let finished = |i: &usize| {
         let f = p.types.finishes.get(usage(p, *i));
         f.is_some_and(|f| f.floor.is_some())
@@ -275,7 +275,7 @@ fn usual(p: &Project, home: &Home) -> By {
 }
 
 /// The text of the mark of the office.
-fn logo(p: &Project, path: &str) -> Result<Option<String>, String> {
+pub(crate) fn logo(p: &Project, path: &str) -> Result<Option<String>, String> {
     let Some(file) = p.office.as_ref().and_then(|o| o.logo.as_ref()) else {
         return Ok(None);
     };
@@ -286,6 +286,21 @@ fn logo(p: &Project, path: &str) -> Result<Option<String>, String> {
     };
     let text = std::fs::read_to_string(dir.join(file));
     text.map(Some).map_err(|e| format!("logo {file}: {e}"))
+}
+
+/// The kind and the bytes of a picture that a sheet can take as it is.
+pub(crate) fn read_picture(file: &str) -> Result<(&'static str, Vec<u8>), String> {
+    let bytes = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+    if bimowl_pdf::picture::picture(&bytes).is_none() {
+        return Err(format!(
+            "{file}: not a JPEG or a PNG of 8 bit without transparency\n  hint: save it as JPEG"
+        ));
+    }
+    let kind = match bytes.starts_with(&[0xff, 0xd8]) {
+        true => "image/jpeg",
+        false => "image/png",
+    };
+    Ok((kind, bytes))
 }
 
 /// `bimowl catalogue`: a cover, a page for each type of home, a table of all.
@@ -310,19 +325,8 @@ fn book(path: &str, [palette, by, cover, out]: [Option<&str>; 4]) -> Result<(), 
     };
     let logo = logo(&p, path)?;
     let picture = match cover {
-        Some(file) => {
-            let bytes = std::fs::read(file).map_err(|e| format!("cover {file}: {e}"))?;
-            if bimowl_pdf::picture::picture(&bytes).is_none() {
-                return Err(format!(
-                    "cover {file}: not a JPEG or a PNG of 8 bit without transparency\n  hint: bimowl shots {path} renders one; without --cover the building is drawn"
-                ));
-            }
-            let kind = match bytes.starts_with(&[0xff, 0xd8]) {
-                true => "image/jpeg",
-                false => "image/png",
-            };
-            (kind, bytes)
-        }
+        Some(file) => read_picture(file)
+            .map_err(|e| format!("cover {e}; bimowl shots {path} lists the views to render; without --cover the building is drawn"))?,
         None => {
             // the building as it stands: what is in the ground stays there
             let mut seen = g.clone();

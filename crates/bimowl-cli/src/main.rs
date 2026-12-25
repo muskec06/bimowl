@@ -3,6 +3,7 @@
 //! The `bimowl` command. Commands are added phase by phase (docs/PROJECT.md §5).
 
 use bimowl_core::math::Exact;
+mod board;
 mod compare;
 mod furnish;
 mod homes;
@@ -66,6 +67,10 @@ Commands:
                      What an office sends to buyers, as one PDF (or SVG pages in
                      a folder): a cover, a page for each type of home with the
                      names and levels of all homes of it, a table of all homes.
+  board <file|dir> [<name>] [--colour <palette>] [--by use|finish] [--pictures dir] [-o file.pdf|file.svg|dir]
+                     The sheets of the `board` lines, A3 or A1: pictures, plans,
+                     sections and figures. A shot is street.jpg or .png of the
+                     folder of pictures, or drawn if there is none.
   qto <file|dir> [--by type|level|element|use|layer] [--json]
   facade <file|dir> [--json]            outer walls by side and type: area, share of glass, cladding
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
@@ -514,6 +519,18 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("board") => match positional(&args) {
+            Some(path) => {
+                let flags = ["--colour", "--by", "--pictures", "-o"].map(|w| flag(&args, w));
+                board::run(path, second(&args), flags)
+            }
+            None => {
+                eprintln!(
+                    "bimowl board: missing <file|dir>\n  hint: bimowl board examples/bend sales -o sales.pdf"
+                );
+                ExitCode::from(2)
+            }
+        },
         Some("catalogue") => match positional(&args) {
             Some(path) => {
                 let flags = ["--colour", "--by", "--cover", "-o"].map(|w| flag(&args, w));
@@ -808,6 +825,10 @@ fn positionals(args: &[String]) -> Vec<&str> {
         i += 1;
     }
     out
+}
+
+fn second(args: &[String]) -> Option<&str> {
+    positionals(args).get(1).copied()
 }
 
 fn positional(args: &[String]) -> Option<&str> {
@@ -1964,6 +1985,31 @@ impl Finish {
             (false, format!("not done, left: {}", left.join(", ")))
         }
     }
+}
+
+/// How many requirements of the brief beside a model are met, and of how many.
+pub(crate) fn brief_met(
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+    path: &str,
+    t: &bimowl_qto::Takeoff,
+    origins: &[(String, u32, u32)],
+    homes: Vec<(bimowl_homes::Home, bimowl_homes::Size)>,
+) -> Option<(usize, usize)> {
+    let file = bimowl_core::resolve::join(&entry(path), "brief.req");
+    let src = std::fs::read_to_string(&file).ok()?;
+    let (b, wrong) = bimowl_brief::parse(&file, &src);
+    let (total, more) = brief_total(&b, &file, p, t);
+    let bad = |d: &bimowl_core::diag::Diagnostic| d.severity == bimowl_core::diag::Severity::Error;
+    if wrong.iter().chain(&more).any(bad) {
+        return None;
+    }
+    let structure = || bimowl_structure::warnings(p, g, origins).len();
+    let gross = || bimowl_qto::summary::summary(p, g, t).gross;
+    let flats = || homes.clone();
+    let out = bimowl_brief::eval::evaluate(&b, p, t, total, &structure, &gross, &flats);
+    let now = out.iter().filter(|o| !o.later);
+    Some((now.clone().filter(|o| o.pass).count(), now.count()))
 }
 
 fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {

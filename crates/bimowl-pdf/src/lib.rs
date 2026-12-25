@@ -236,6 +236,8 @@ struct Out {
     pictures: Vec<picture::Picture>,
     missing: Vec<char>,
     skipped: Vec<String>,
+    /// Drawings inside drawings: each has names of its own.
+    inner: usize,
 }
 
 fn stream(more: &str, content: &str) -> String {
@@ -437,7 +439,7 @@ impl Out {
             }
             "text" => return self.text(d, n, st, ctm, c),
             "use" => return self.symbol(d, n, st, ctm, c),
-            "image" => return self.image(n, d.page, ctm, c),
+            "image" => return self.image(n, ctm, c),
             "path" => path::path(n.get("d").unwrap_or_default()),
             "rect" => {
                 // `100%` of the drawing
@@ -490,7 +492,7 @@ impl Out {
     }
 
     /// A picture, or a drawing in the drawing: the mark of an office.
-    fn image(&mut self, n: &Node, page: usize, ctm: &Matrix, c: &mut Canvas) {
+    fn image(&mut self, n: &Node, ctm: &Matrix, c: &mut Canvas) {
         let data = n.get("href").and_then(|h| h.split_once(";base64,"));
         let Some(data) = data.and_then(|d| base64(d.1)) else {
             return self.skip("image");
@@ -516,11 +518,12 @@ impl Out {
         }
         let (m, clip) = placed(n, all);
 
+        self.inner += 1;
         let doc = Doc {
             root: &root,
             sheet: &sheet,
-            // apart from the names of the sheet itself
-            page: page + 1_000_000,
+            // apart from the names of the sheets themselves
+            page: usize::MAX - self.inner,
         };
         c.within(&format!("{clip}{} cm", matrix(&m)), |c| {
             c.now = None;
@@ -597,10 +600,9 @@ fn placed(n: &Node, [x, y, w, h]: [f64; 4]) -> (Matrix, String) {
     let full = how.ends_with("slice");
     let k = if full { a.max(b) } else { a.min(b) };
     let (dx, dy) = ((at[2] - w * k) / 2.0, (at[3] - h * k) / 2.0);
-    let clip = match full {
-        true => format!("{} re W n ", at.map(f).join(" ")),
-        false => String::new(),
-    };
+    // what lies outside the picture is not seen, nor outside its place
+    let all = [at[0] + dx, at[1] + dy, w * k, h * k];
+    let clip = format!("{} re W n ", if full { at } else { all }.map(f).join(" "));
     (
         [k, 0.0, 0.0, k, at[0] + dx - x * k, at[1] + dy - y * k],
         clip,

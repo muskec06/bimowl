@@ -162,6 +162,19 @@ fn dim(
     )
 }
 
+/// The drawing on paper of a colour without frame and title: the sheet, the place it takes on it
+/// (left, top, width, height in mm) and its scale.
+pub(crate) fn bare(d: &Drawing, paper: &str) -> (String, [f64; 4], f64) {
+    let s = svg(d, "");
+    let end = s.find("<g class=\"tb\">").unwrap_or(s.len());
+    let s = format!("{}</svg>\n", &s[..end]);
+    let s = s.replacen("fill=\"#fff\"/>", &format!("fill=\"#{paper}\"/>"), 1);
+    let (pl, (x0, y0, x1, y1)) = (place(d), d.bounds());
+    let (a, b) = (pl.xy(&Point2::new(x0, y1)), pl.xy(&Point2::new(x1, y0)));
+    let place = [a.0 - 1.0, a.1 - 1.0, b.0 - a.0 + 2.0, b.1 - a.1 + 2.0];
+    (s, place, pl.n)
+}
+
 /// SVG text of the sheet; `subtitle` goes into the title block (e.g. the model file).
 pub fn svg(d: &Drawing, subtitle: &str) -> String {
     let pl = place(d);

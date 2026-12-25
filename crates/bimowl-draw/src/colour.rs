@@ -48,7 +48,7 @@ impl Palette {
         find((sort, word)).or_else(other).unwrap_or("cccccc")
     }
 
-    pub(crate) fn sheet(&self, word: &str) -> &'static str {
+    pub fn sheet(&self, word: &str) -> &'static str {
         self.get("", word)
     }
 }
@@ -131,6 +131,11 @@ pub(crate) fn called(p: &Project, usage: &str) -> String {
 }
 
 /// m2 with one decimal, as the language writes it.
+/// A word of the sheets, such as `@net`, in the language of the model.
+pub fn called_in(p: &Project, key: &str) -> String {
+    word(key, &p.language).map_or(key, |x| x.1).to_string()
+}
+
 pub(crate) fn square(p: &Project, mm2: f64) -> String {
     let s = format!("{:.1}", mm2 / 1e6);
     let s = s.strip_suffix(".0").map_or(s.clone(), str::to_string);
@@ -790,6 +795,36 @@ pub(crate) fn home_sheets(
     drawn_home(p, g, one, pal, by, logo, Some((series, plans)))
 }
 
+/// The plan of a home for another sheet, with its rooms by number.
+pub(crate) fn home_alone(
+    p: &Project,
+    g: &Geometry,
+    one: (&Home, &Size),
+    pal: &Palette,
+    by: By,
+) -> Option<(String, Picture, Vec<String>)> {
+    let level = one.0.levels.first()?;
+    let cut = sales::cut(p, g, one, level);
+    let only = Only {
+        cut: &cut,
+        logo: None,
+        series: None,
+        plan: None,
+    };
+    let (svg, seen) = sheet(p, g, level, pal, by, false, Some(&only))?;
+    let mut rooms: Vec<(usize, String)> = (one.0.rooms.iter())
+        .filter_map(|i| {
+            let ElementData::Space(s) = &p.elements[*i].data else {
+                return None;
+            };
+            Some((cut.number(*i)?, called(p, &s.usage)))
+        })
+        .collect();
+    rooms.sort();
+    let rooms = rooms.into_iter().map(|(k, t)| format!("{k} {t}"));
+    Some((svg, seen, rooms.collect()))
+}
+
 fn drawn_home(
     p: &Project,
     g: &Geometry,
@@ -814,7 +849,7 @@ fn drawn_home(
 }
 
 /// A sheet about one home.
-struct Only<'a> {
+pub(crate) struct Only<'a> {
     cut: &'a sales::Cut<'a>,
     logo: Option<&'a str>,
     /// What it stands for in a catalogue, and the page.
@@ -829,7 +864,7 @@ pub fn picture(p: &Project, g: &Geometry, level: &str, pal: &Palette, by: By) ->
 }
 
 /// The drawing, and what a picture needs; with `seen` the marks are those over a picture.
-fn sheet(
+pub(crate) fn sheet(
     p: &Project,
     g: &Geometry,
     level: &str,
