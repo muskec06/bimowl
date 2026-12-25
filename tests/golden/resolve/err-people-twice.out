@@ -1,0 +1,6 @@
+err-people-twice.bimowl:10:26 warning W0005 no space is a shop
+err-people-twice.bimowl:11:14 error E0102 people for office given twice
+  hint: write one line
+err-people-twice.bimowl:13:1 error E0102 a second rule for the same stair types
+  hint: write one line
+2 errors, 1 warning

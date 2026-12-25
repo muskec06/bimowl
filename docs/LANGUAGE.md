@@ -127,8 +127,24 @@ depth, bimowl's own values, take the maker's; D-141), or a level with rooms has 
 `A-LIFT`, IFC gets an IfcTransportElement, `qto` counts them. Limits are yours or a pack's:
 ```
 rule lift width min 1200 [for P13]        # the narrow side of the car, mm; also door (clear), area in m2
-rule lift area min 1.8 for half by "…"    # half of the building's lifts, one at least, must keep it
+rule lift area min 1.8 for half by "…"    # half of the building's lifts, one at least, must keep it; `for one`: one of them
+rule lift landing min 1200                # free floor before its doors, to the next wall or column, where it is least
+rule lift count min 2 from 10 storeys     # `from`: storeys with rooms, from the ground floor up; the line with most wins
+rule lift interval max 40                 # seconds between two cars of a shaft on a busy morning, see People
+rule lift peak min 12                     # % of the people over the ground floor all lifts take up in 5 minutes
 ```
+
+## People
+```
+people 10 m2 for office, meeting      # floor for each person; none is bimowl's own (D-142)
+people 30 for classroom               # or so many in each room
+```
+`bimowl people <model> [--json]` counts them by level and says who rides and who walks: for each shaft its cars, stops, one round on
+a morning when all start on the ground floor, the time between two cars and the persons up in five minutes; the share of all
+lifts together; for each stair its storeys, height and steps. The ground floor is the lowest level from 0 up, or up to 1200 under it.
+The round is the usual early estimate: `2 H / v + (S + 1) (doors + v / a) + 2 P t`, with P = 80 % of the persons of the car, S the stops
+likely for P passengers who go to any floor alike, H the mean of the highest floor called, doors 6 s, a = 1 m/s2, t = 1.2 s a person.
+These four values are bimowl's assumptions and printed with the answer. No verdict, no simulation: a designer of lifts has the last word.
 
 ## Services
 ```
@@ -428,8 +444,8 @@ and kind and must not contain `/`.
 | `opening on 1 between B and C size 1200x600 sill 900` | `1.B-C` |
 | `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
 | `space office within A/1 .. H/3 as open-s` | `A-1.H-3` |
-| `stair [width 1200] within well from south turn right [tread 280] [up to L02] as st` | two flights and a landing, needs `as` |
-| `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [up to L02] as st` | needs `as` |
+| `stair [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02] as st` | two flights and a landing, needs `as` |
+| `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [riser 175] [up to L02] as st` | needs `as` |
 | `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [up to L02] as car` | needs `as` |
 | `furnish living: sofa on south, armchair x2 beside sofa` (see Furniture) | `living.sofa`, `living.armchair.1` |
 | `parking along 1 from A to F aisle north [6000] [size 2500x5000] [offset 2500]`, `from … to …` | `1.A-F` |
@@ -582,6 +598,8 @@ rule room width min 3000 for living, dining     # narrow side, mm net
 rule room way max 30000 for office              # to a stair or outside, walked from the farthest point: `bimowl ways`
 rule door width min 900 [for D90]               # in the clear; also height
 rule stair width min 1200                       # also riser max, tread min, landing min, step min … max … (two risers and a tread)
+rule stair flight max 17                        # risers without a landing; `rise max 3000`: the height of them
+rule stair riser max 160 without lift           # only if the building has none; also `from 4 storeys`
 rule railing height min 1100 [for R11]
 rule ramp width min 2750                        # also slope, headroom
 rule parking width min 2400                     # also depth, aisle

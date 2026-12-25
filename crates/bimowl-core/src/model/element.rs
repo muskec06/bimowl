@@ -229,6 +229,8 @@ pub struct Stair {
     pub width: Mm,
     pub to_level: String,
     pub back: Option<Back>,
+    /// Steps are no higher than this.
+    pub riser: Mm,
 }
 
 /// The second flight of a stair, as wide as the first one: from the landing back beside it.
@@ -241,11 +243,12 @@ pub struct Back {
 }
 
 impl Stair {
-    /// Steps are no higher than this.
+    /// Steps are no higher than this unless the model says so.
     pub const MAX_RISER: Mm = 175.0;
 
-    pub fn risers(rise: Mm) -> usize {
-        (rise / Stair::MAX_RISER).ceil().max(1.0) as usize
+    /// How many steps of at most `riser` it takes.
+    pub fn risers(rise: Mm, riser: Mm) -> usize {
+        (rise / riser - 1e-9).ceil().max(1.0) as usize
     }
 
     /// Risers of the flight up to the landing: half of them, the odd one too.

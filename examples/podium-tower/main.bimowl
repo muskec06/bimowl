@@ -39,6 +39,7 @@ region flight of stair-well west 5550 inset 150           # the rest is floor, w
 region lift of core without stair-well west 3400
 region drive within A/1 .. H/2 south 4100
 region service within A/1 .. H/2 north 4100
+people 10 m2 for office                 # an assumption of this project
 shaft lift within lift levels B2..L12 cars 2 P13 doors east
 shaft stair-well within flight levels B2..RF
 

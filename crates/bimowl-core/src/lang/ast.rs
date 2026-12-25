@@ -148,6 +148,13 @@ pub enum SiteStmt {
     Trees(Trees),
 }
 
+/// The buildings a rule is for: `from 4 storeys`, `without lift`.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct When {
+    pub storeys: Option<usize>,
+    pub no_lift: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum StmtKind {
     Building(String),
@@ -180,6 +187,12 @@ pub enum StmtKind {
         uses: Vec<Name>,
         finish: RoomFinish,
     },
+    /// `people 10 m2 for office`, `people 30 for classroom`: m² for each person, or persons in each room.
+    People {
+        each: f64,
+        by_area: bool,
+        uses: Vec<Name>,
+    },
     /// `site ground 8000`, `site street south width 12000`, …
     Site(SiteStmt),
     /// `rule beam span/depth max 14 min 5 for B50`
@@ -191,6 +204,7 @@ pub enum StmtKind {
         types: Vec<Name>,
         /// `for one bedroom`: a home needs one like that.
         one: bool,
+        when: When,
     },
     /// Any `rule` with `by "…"`: where it comes from.
     By {
@@ -536,6 +550,8 @@ pub enum Clause {
     Thickness(f64),
     /// `tread 280`: how far it is from step to step (stairs with a landing)
     Tread(f64),
+    /// `riser 160`: steps are no higher
+    Riser(f64),
     /// `turn right`: the side of the way back (stairs with a landing)
     Turn(bool),
     /// `aisle north 6000`
@@ -592,6 +608,7 @@ impl Clause {
             Clause::Width(_) => "width",
             Clause::Thickness(_) => "thickness",
             Clause::Tread(_) => "tread",
+            Clause::Riser(_) => "riser",
             Clause::Turn(_) => "turn",
             Clause::Aisle(..) => "aisle",
             Clause::Lean(..) => "lean",
@@ -741,6 +758,7 @@ impl Display for Clause {
             Clause::Width(v) => write!(f, "width {v}"),
             Clause::Thickness(v) => write!(f, "thickness {v}"),
             Clause::Tread(v) => write!(f, "tread {v}"),
+            Clause::Riser(v) => write!(f, "riser {v}"),
             Clause::Turn(right) => {
                 write!(f, "turn {}", if *right { "right" } else { "left" })
             }
@@ -1020,6 +1038,7 @@ impl Display for StmtKind {
                 min,
                 types,
                 one,
+                when,
             } => {
                 let word = match kind {
                     Kind::Space => "room".to_string(),
@@ -1035,13 +1054,26 @@ impl Display for StmtKind {
                     let names: Vec<&str> = types.iter().map(|n| n.text.as_str()).collect();
                     let one = if *one { "one " } else { "" };
                     write!(f, " for {one}{}", names.join(", "))?;
-                } else if *one {
-                    f.write_str(" for half")?;
+                }
+                if let Some(n) = when.storeys {
+                    write!(f, " from {n} storeys")?;
+                }
+                if when.no_lift {
+                    f.write_str(" without lift")?;
                 }
                 Ok(())
             }
             StmtKind::By { rule, by } => write!(f, "{rule} by \"{by}\""),
             StmtKind::Rules(n) => write!(f, "rules {n}"),
+            StmtKind::People {
+                each,
+                by_area,
+                uses,
+            } => {
+                let m2 = if *by_area { " m2" } else { "" };
+                write!(f, "people {each}{m2} for ")?;
+                list(f, uses, ", ")
+            }
             StmtKind::Needs { uses, media } => {
                 f.write_str("needs ")?;
                 list(f, uses, ", ")?;

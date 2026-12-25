@@ -795,6 +795,17 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 cars,
             }
         }
+        "people" => {
+            let form = "people 10 m2 for office, or people 30 for classroom";
+            let each = between(c, "people", 0.1, 100_000.0).map_err(|e| e.hint(form))?;
+            let by_area = c.eat_word("m2");
+            c.word("for").map_err(|e| e.hint(form))?;
+            StmtKind::People {
+                each,
+                by_area,
+                uses: c.names("a use such as office").map_err(|e| e.hint(form))?,
+            }
+        }
         "needs" => {
             let form = "needs wc, bath water, drain";
             StmtKind::Needs {
@@ -1278,6 +1289,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
                 min: (bound == "min").then_some(v),
                 types,
                 one,
+                when: When::default(),
             });
         }
         let height = c.eat_word("height");
@@ -1342,7 +1354,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         Kind::Railing => "rule railing height min 1100 [for R11]",
         Kind::Piece => "rule piece front min 900 [for kitchen]",
         Kind::Lift => {
-            "rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half]"
+            "rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half | for one] [from 4 storeys]; also count, landing, interval (s), peak (%)"
         }
         _ => form,
     };
@@ -1358,28 +1370,32 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     // heights are in mm
     let most = match measure {
         "headroom" | "aisle" | "front" | "width" | "depth" | "door" | "height" | "riser"
-        | "tread" | "step" | "landing" => 10_000.0,
+        | "tread" | "step" | "landing" | "rise" => 10_000.0,
         _ => 1000.0,
     };
-    let (mut max, mut min, mut types, mut one) = (None, None, Vec::new(), false);
+    let (mut max, mut min, mut types, mut when) = (None, None, Vec::new(), When::default());
     while c.peek().is_some() && !c.is_word("by") {
         if max.is_none() && c.eat_word("max") {
             max = Some(between(c, "max", 0.0, most)?);
         } else if min.is_none() && c.eat_word("min") {
             min = Some(between(c, "min", 0.0, most)?);
         } else if types.is_empty()
-            && !one
             && !matches!(kind, Kind::Ramp | Kind::Parking | Kind::Stair)
             && c.eat_word("for")
         {
-            if kind == Kind::Lift && c.eat_word("half") {
-                one = true;
-                continue;
-            }
             types.push(c.name("a type name")?);
             while c.eat(&Tok::Comma) {
                 types.push(c.name("a type name")?);
             }
+        } else if matches!(kind, Kind::Lift | Kind::Stair)
+            && when.storeys.is_none()
+            && c.eat_word("from")
+        {
+            when.storeys = Some(between(c, "storeys", 1.0, 1000.0)?.floor() as usize);
+            c.word("storeys").map_err(|e| e.hint(form))?;
+        } else if kind == Kind::Stair && !when.no_lift && c.eat_word("without") {
+            c.word("lift").map_err(|e| e.hint(form))?;
+            when.no_lift = true;
         } else {
             return Err(c.expected("`max`, `min` or `for`, once each").hint(form));
         }
@@ -1394,7 +1410,8 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         max,
         min,
         types,
-        one,
+        one: false,
+        when,
     })
 }
 
@@ -2116,7 +2133,9 @@ fn elem_rules(
         ),
         Stair => (
             false,
-            &["within", "from", "to", "width", "turn", "tread", "up", "as"],
+            &[
+                "within", "from", "to", "width", "turn", "tread", "riser", "up", "as",
+            ],
             &[&["from"], &["to", "within"]],
         ),
         Ramp => (
@@ -2177,7 +2196,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
         }
         "building" | "language" | "label" | "import" | "let" | "grid" | "level" | "levels"
         | "type" | "template" | "load" | "rule" | "rules" | "finish" | "style" | "override"
-        | "section" | "region" | "shaft" | "needs" | "massing" | "option" => {
+        | "section" | "region" | "shaft" | "needs" | "people" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }
@@ -2529,6 +2548,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "railing" => Clause::Railing(c.name("a railing type")?),
         "width" => Clause::Width(c.number("a width")?),
         "tread" => Clause::Tread(between(c, "tread", 200.0, 500.0)?),
+        "riser" => Clause::Riser(between(c, "riser", 100.0, 250.0)?),
         "turn" => match c.eat_word("right") {
             true => Clause::Turn(true),
             false if c.eat_word("left") => Clause::Turn(false),

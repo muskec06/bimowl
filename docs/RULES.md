@@ -11,6 +11,7 @@ municipality may ask for more, and texts change: read the article before you rel
 ## What `rules tr` judges
 Read on 24 December 2026 in the official consolidated texts:
 **PAİY** [Planlı Alanlar İmar Yönetmeliği](https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.23722.pdf), changes up to 24.12.2026;
+**BYKHY** [the fire regulation](https://www.mevzuat.gov.tr/MevzuatMetin/21.5.200712937.pdf), article 41 only, version of 1.7.2025;
 **OY** [Otopark Yönetmeliği](https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.24408.pdf), changes noted up to 12.8.2023 (one of 27.12.2025
 is said to touch article 10 and hospitals only; not read).
 
@@ -24,16 +25,20 @@ is said to touch article 10 and hospitals only; not read).
 | baths, wc, stores, passages 2.20 m | PAİY 28(5) | "iç yükseklik 2.20 metreye kadar düşürülebilir" | as above |
 | doors 0.90 m wide, 2.10 m high | PAİY 39(1)a, c | "diğer mahallerin kapılarında 0.90 metreden az olamaz" | the size of the type less its frame |
 | shared stairs and their landings 1.20 m | PAİY 31(1)a | "1.20 metreden, diğer yapılarda 1.50 metreden" | `width`, and the depth of the landing; a stair inside a home may be 1.00 m: write your own line |
-| riser at most 180, tread at least 270, 2a+b 600 to 640 | PAİY 31(2)a, b | "2a+b= 60 ila 64 formülüne göre hesaplanır" | the flight as drawn; without a lift the riser is 160 at most |
+| riser at most 180, tread at least 270, 2a+b 600 to 640 | PAİY 31(2)a, b | "2a+b= 60 ila 64 formülüne göre hesaplanır" | the flight as drawn |
+| riser at most 160 without a lift | PAİY 31(2)a | "Asansörü olmayan binalarda basamak yüksekliği 0.16 metreden" | whether the model has a lift |
+| at most 17 risers and 3.00 m without a landing | BYKHY 41(3), (6) | "17 basamaktan çok olmayan ve 4 basamaktan az olmayan aralıkla" | the longer flight; written for escape stairs, which shared stairs mostly are |
+| a lift from 4 storeys on, two from 10 on | PAİY 34(1), (4) | "4 ve daha fazla olan binalarda ise asansör tesisi zorunludur" | storeys with rooms from the ground floor up; a house of one home needs none |
+| 1.20 m free before its door | PAİY 34(2) | (sliding doors; 1.50 m before a leaf that swings out) | to the next wall or column, on every level |
+| one car for a stretcher from 10 storeys on: 1.20 m, 2.52 m2, door 1.10 m | PAİY 34(5) | "alanı 2.52 m2'den" | each measure alone, on the best car |
 | half of the lifts, one at least: car 1.20 m on its narrow side, 1.8 m2, door 0.90 m clear | PAİY 34(2) | "asansör kabininin dar kenarı 1.20 metre ve alanı 1.80 m2'den" | the type of the lift; the clear door is its size less the frame |
 | railings 1.10 m | PAİY 38(1) | "en az 1.10 metre yüksekliğe kadar" | the type |
 | ramps for cars 20 %, 2.75 m wide, 2.10 m under beams | OY 5(1)h 4 to 6 | "rampa eğimi % 20'den fazla olamaz" | a public car park: 15 % |
 | bays 2.40 x 4.90 m, aisle 6.00 m | OY 5(1)h 7, 9 | "bu ölçü 6,00 metreden az olamaz" | the row as written; the text asks the aisle of 6.00 m where cars turn |
 
 ## What it does not judge
-- From the same texts, but the model does not say enough: entrance doors 1.50 m and doors of flats 1.00 m (39(1)b, c), which buildings need a lift and how
-  many (34(1), (4): from four storeys on, two from ten storeys on), one for stretchers from ten storeys on (34(5): 1.20 m, 2.52 m2, door 1.10 m),
-  1.20 m free before its door (34(2)),
+- From the same texts, but the model does not say enough: entrance doors 1.50 m and doors of flats 1.00 m (39(1)b, c), that a public building needs a lift
+  from two storeys or 800 m2 on (34(4)), room left for a later lift with three storeys (34(1)), more than 20 flats, the emergency lift,
   ramps for people (30(12)), light shafts and air shafts (32), storey heights at most (28(1)), daylight for living rooms and bedrooms (32(1)),
   the number of parking places (OY annex 1), winders.
 - Fire (Binaların Yangından Korunması Hakkında Yönetmelik): second stairs, protected stairs, doors, corridors that end nowhere.
@@ -50,8 +55,8 @@ The small house with the same line, answers written by a test:
 ```text
 house/main.bimowl:37:3 warning W0547 door type D80 (5, first L00/door/to-kitchen) misses its rules: clear width 700 mm (min 900), clear height 2050 mm (min 2100)
   hint: change it, or write a line of your own: rule door width min …, rule door height min … (PAİY 39(1)c, rules tr) (PAİY 39(1)a, rules tr)
-house/main.bimowl:43:3 warning W0547 L00/stair/stair misses its rules: width 1000 mm (min 1200), landing 1000 mm (min 1200)
-  hint: change it, or write a line of your own: rule stair width min …, rule stair landing min … (PAİY 31(1)a, rules tr)
+house/main.bimowl:43:3 warning W0547 L00/stair/stair misses its rules: width 1000 mm (min 1200), riser 171 mm (max 160), landing 1000 mm (min 1200)
+  hint: change it, or write a line of your own: rule stair width min …, rule stair riser max …, rule stair landing min … (PAİY 31(1)a, rules tr) (PAİY 31(2)a, rules tr)
 ok with 2 warnings: 3 levels, 16 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair
 ```
 

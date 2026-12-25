@@ -16,13 +16,15 @@ mod routes;
 pub use files::{FsLoader, Loader, MemLoader, join};
 
 use crate::diag::{Diagnostic, Severity};
-use crate::lang::ast::{BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandPat, StmtKind};
+use crate::lang::ast::{
+    BodyStmt, Name, NameItem, SiteStmt, Spacing, Span, StandPat, StmtKind, When,
+};
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, ColumnType, Curtain, DoorType, Element, ElementData, Finish, Frame,
-    Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, PieceType, Point2,
-    Product, Project, RailingType, Rule, RunType, Section, SectionCut, Services, Shot, Site,
-    SlabType, Stand, Style, Tour, Turned, Types, WallType, WindowType, Worn, styles,
+    Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, People, PieceType,
+    Point2, Product, Project, RailingType, Rule, RunType, Section, SectionCut, Services, Shot,
+    Site, SlabType, Stand, Style, Tour, Turned, Types, WallType, WindowType, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -409,6 +411,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Massing { .. }
                 | StmtKind::Shaft { .. }
                 | StmtKind::Needs { .. }
+                | StmtKind::People { .. }
                 | StmtKind::RoomShaft { .. }
                 | StmtKind::RoomHeight { .. }
                 | StmtKind::RoomPassage { .. }
@@ -1190,6 +1193,7 @@ impl<'a> Ctx<'a> {
         let (limits, by) = self.limits(stmts, &elements);
         let services = self.services(&limits, &elements);
         let rules = self.rules(&limits, &elements);
+        let people = self.people(&limits, &elements);
         let (language, labels) = self.words(stmts, &elements);
         Project {
             name: self.name.clone().unwrap_or_default(),
@@ -1205,6 +1209,7 @@ impl<'a> Ctx<'a> {
             tours,
             loads,
             rules,
+            people,
             by,
             shafts,
             services,
@@ -1241,7 +1246,36 @@ impl<'a> Ctx<'a> {
         let (mut out, mut by, mut own) = (Vec::new(), Vec::new(), Vec::new());
         let words = |v: &[Name]| -> Vec<String> { v.iter().map(|n| n.text.clone()).collect() };
         let mut packs: Vec<(&FileStmt, &Name)> = Vec::new();
-        for s in stmts {
+        let storeys = crate::model::storeys(
+            &self.levels.iter().map(|l| l.0.clone()).collect::<Vec<_>>(),
+            elements,
+        );
+        let lifts = elements.iter().any(|e| e.kind() == Kind::Lift);
+        // which of the lines for one thing holds here: the one with the narrowest `from … storeys`
+        fn when(k: &StmtKind) -> Option<When> {
+            match k {
+                StmtKind::By { rule, .. } => when(rule),
+                StmtKind::Rule { when, .. } => Some(*when),
+                _ => None,
+            }
+        }
+        let rank = |w: When| (w.storeys.unwrap_or(0), w.no_lift);
+        let holds = |k: &StmtKind, all: &[&StmtKind]| {
+            let applies = |w: When| w.storeys.is_none_or(|n| storeys >= n) && !(w.no_lift && lifts);
+            let key = |k: &StmtKind| {
+                let mut k = match k {
+                    StmtKind::By { rule, .. } => (**rule).clone(),
+                    k => k.clone(),
+                };
+                says(&mut k).map(|(m, uses)| (m, words(uses)))
+            };
+            when(k).is_none_or(|w| {
+                let mut others = all.iter().filter_map(|o| Some((when(o)?, key(o))));
+                applies(w) && !others.any(|(o, k2)| applies(o) && rank(o) > rank(w) && k2 == key(k))
+            })
+        };
+        let mine: Vec<&StmtKind> = stmts.iter().map(|s| &s.kind).collect();
+        for s in stmts.iter().filter(|s| holds(&s.kind, &mine)) {
             let (mut kind, from) = match &s.kind {
                 StmtKind::By { rule, by } => ((**rule).clone(), Some(by)),
                 StmtKind::Rules(n) => {
@@ -1255,13 +1289,16 @@ impl<'a> Ctx<'a> {
                 if let Some(from) = from {
                     by.push((measure, words(uses), from.clone()));
                 }
-            } else if !matches!(kind, StmtKind::Needs { .. }) {
+            } else if !matches!(kind, StmtKind::Needs { .. } | StmtKind::People { .. }) {
                 continue;
             }
             let (file, span) = (s.file, s.span);
             out.push(FileStmt { file, span, kind });
         }
         let used = |u: &str| {
+            if matches!(u, "half" | "one") {
+                return true; // of the lifts
+            }
             let is = |e: &Element| matches!(&e.data, ElementData::Space(s) if s.usage == u);
             elements.iter().any(is)
         };
@@ -1287,7 +1324,9 @@ impl<'a> Ctx<'a> {
                 );
                 continue;
             }
-            for k in pack.rules() {
+            let lines = pack.rules();
+            let theirs: Vec<&StmtKind> = lines.iter().collect();
+            for k in lines.iter().filter(|k| holds(k, &theirs)) {
                 let StmtKind::By { rule, by: from } = k else {
                     continue;
                 };
@@ -1308,6 +1347,42 @@ impl<'a> Ctx<'a> {
         (out, by)
     }
 
+    /// `people` lines: a use counts once.
+    fn people(&mut self, stmts: &[FileStmt], elements: &[Element]) -> Vec<People> {
+        let mut out: Vec<People> = Vec::new();
+        for s in stmts {
+            let StmtKind::People {
+                each,
+                by_area,
+                uses,
+            } = &s.kind
+            else {
+                continue;
+            };
+            for u in uses {
+                let loc = Loc {
+                    file: s.file,
+                    span: u.span,
+                };
+                let is =
+                    |e: &Element| matches!(&e.data, ElementData::Space(s) if s.usage == u.text);
+                if !elements.iter().any(is) {
+                    self.warning(loc, "W0005", format!("no space is a {u}"), None);
+                }
+                if out.iter().any(|o| o.uses.contains(&u.text)) {
+                    let msg = format!("people for {u} given twice");
+                    self.error(loc, "E0102", msg, Some("write one line".into()));
+                }
+            }
+            out.push(People {
+                uses: uses.iter().map(|n| n.text.clone()).collect(),
+                each: *each,
+                by_area: *by_area,
+            });
+        }
+        out
+    }
+
     /// `rule` lines: their types must exist, and no two may speak about the same type.
     fn rules(&mut self, stmts: &[FileStmt], elements: &[Element]) -> Vec<Rule> {
         let mut out: Vec<Rule> = Vec::new();
@@ -1319,6 +1394,7 @@ impl<'a> Ctx<'a> {
                 min,
                 types,
                 one,
+                ..
             } = &s.kind
             else {
                 continue;
@@ -1334,7 +1410,10 @@ impl<'a> Ctx<'a> {
                 }
                 Kind::Door => t.door.keys().cloned().collect(),
                 Kind::Railing => t.railing.keys().cloned().collect(),
-                Kind::Lift => t.lift.keys().cloned().collect(),
+                Kind::Lift => {
+                    let part = ["half", "one"].map(String::from);
+                    t.lift.keys().cloned().chain(part).collect()
+                }
                 Kind::Space => {
                     let usage = |e: &Element| match &e.data {
                         ElementData::Space(s) => Some(s.usage.clone()),

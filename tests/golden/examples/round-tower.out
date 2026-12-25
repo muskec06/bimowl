@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 21 levels, 200 walls, 21 slabs, 280 columns, 36 beams, 41 openings, 122 doors, 56 spaces, 20 stairs, 6 railings, 2 ramps, 6 parking rows, 3 lifts
 $ bimowl stats
-Round tower: 21 levels, 793 elements, 119 source lines in 1 file, resolved in <t> ms
+Round tower: 21 levels, 793 elements, 120 source lines in 1 file, resolved in <t> ms
   wall             200
   slab              21
   column           280

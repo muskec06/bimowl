@@ -190,12 +190,12 @@ type slab S20 thickness 200 material concrete
 type door D100 size 1000x2200           # 900 x 2150 in the clear: the frame takes 50 on each side
 region home within A/1 .. B/2
 region stairs within B/1 .. C/2 west 2700
-region flight of stairs north 4200 inset 150    # the hole: 2400 wide, 8 x 280 + 1200 long at least
+region flight of stairs north 4300 inset 150    # the hole: 2400 wide, 9 x 290 + 1200 long at least
 template low
   slab S20 within A/1 .. C/2
   wall W20 along 1, 2
   wall W20 along A, B, C
-  stair within flight from south turn right as st
+  stair within flight from south turn right riser 160 tread 290 as st   # no lift: steps of 160 at most
   rooms in home along y wall W10: hall 1300, day rest
   rooms in home.day along x wall W10: bedroom 2500, living rest min 3000
   door D100 between home.hall and home.bedroom
@@ -206,5 +206,6 @@ template top
   slab S20 within A/1 .. C/2
   void within flight
 ```
-`check` tells what misses a limit (W0547, with the article). What a storey of 3 m needs by `rules tr`: a stair region 2400 x 3440 with
-1200 of floor before it, homes 5.8 m wide between walls for a living room beside a bedroom, doors of 1000. It proves no compliance.
+`check` tells what misses a limit (W0547, with the article). What a storey of 3 m needs by `rules tr`: a stair region 2400 x 3810 with
+1200 of floor before it, homes 5.8 m wide between walls for a living room beside a bedroom, doors of 1000. From 4 storeys on it asks for a lift, from 10 on for two.
+`people 10 m2 for office` or `people 3 for flat`, then `bimowl people` shows how many wait for the lifts and how far others walk. It proves no compliance.

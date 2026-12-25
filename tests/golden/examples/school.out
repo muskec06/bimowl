@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 4 levels, 100 walls, 12 slabs, 105 columns, 174 beams, 20 openings, 57 doors, 118 windows, 54 spaces, 4 stairs, 8 railings, 1 lift
 $ bimowl stats
-School with a wing: 4 levels, 653 elements, 180 source lines in 1 file, resolved in <t> ms
+School with a wing: 4 levels, 653 elements, 181 source lines in 1 file, resolved in <t> ms
   wall             100
   slab              12
   column           105

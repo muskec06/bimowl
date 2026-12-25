@@ -49,6 +49,7 @@ region stair-well-e of core-e north 2700
 region flight-e of stair-well-e west 5550 inset 150
 region lift-e of core-e without stair-well-e west 3400
 # Openings through the floors; lifts end below the roof.
+people 10 m2 for office                 # an assumption of this project
 shaft lift-w within lift-w levels B01..L29 cars 2 P21 doors east
 shaft lift-e within lift-e levels B01..L29 cars 2 P21 doors east
 shaft stair-well-w within flight-w levels B01..RF

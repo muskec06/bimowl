@@ -31,6 +31,8 @@ The first version.
 - `bimowl ways`: how far one walks from each room to a stair or outside, and `rule room way max`; a stair without a door is told.
 - A wing at an angle with axes of its own: `grid x P..R every 6000 turned 30 at D/3`.
 - Lifts: `shaft lift within lift levels L00..L05 cars P8 doors south` puts the cars and a door on every level; rules for their size.
+- `people 10 m2 for office` and `bimowl people`: persons by level, lift traffic on a morning, storeys and steps of each stair;
+  stairs with `riser 160`; rules `from 4 storeys` and `without lift`, number of lifts, steps without a landing.
 - Stairs with a landing, fitted into a region: `stair within well from south turn right as st`.
 - The limits of Turkish regulations that can be measured, with their articles (`rules tr`).
 - `bimowl mcp` for agents, a language card and small whole models (`forms`).

@@ -1,0 +1,9 @@
+err-people.bimowl:12:8 error E0031 people 0: it goes from 0.1 to 100000
+  hint: people 10 m2 for office, or people 30 for classroom
+err-people.bimowl:13:14 error E0011 expected `for`, found "office"
+  hint: people 10 m2 for office, or people 30 for classroom
+err-people.bimowl:18:29 error E0011 expected `storeys`, found end of line
+  hint: rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half | for one] [from 4 storeys]; also count, landing, interval (s), peak (%)
+err-people.bimowl:19:25 error E0011 expected `max`, `min` or `for`, once each, found "from"
+  hint: rule door width min 900 [for D90], rule door height min 2100
+4 errors

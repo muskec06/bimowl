@@ -45,3 +45,11 @@
 - Run: `bimowl draw tests/fixtures/wing --level L00 -o plan.svg`
 - Decision: D-140
 - Open: dimensions and sections along the wing, an example with pictures: 04b; reading a turned IfcGrid back gives plain coordinates
+
+### phase-13/04b-wing-in-drawings — done (58e04f9)
+- What exists: axis and overall dimensions along the two outer sides of a turned grid (`dimensions` in crates/bimowl-draw/src/lib.rs), the rows of the building start outside its bubbles; `section s along Q from 11 to 13 look east` on turned axes (`Plane` was general already)
+- `Grid::beside(axis, dir)` gives the axes that go together: use it instead of `grid.x` wherever an axis is named
+- Next step will use: `grid x … turned 30 at D/3`, tests/fixtures/wing as a pattern, `bimowl forms rules`
+- Run: `bimowl draw tests/fixtures/wing --section s -o section.svg`
+- Decision: none
+- Open: facade chains (openings) only on the straight sides; elevations look along the plan, not square to the wing

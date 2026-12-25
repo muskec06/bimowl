@@ -41,8 +41,6 @@ pub use slope::Slope;
 
 /// Height used for walls, columns and spaces on the top level when none is given.
 pub const TOP_STOREY: Mm = 3000.0;
-/// Maximum riser height used to divide a stair flight into steps.
-pub const MAX_RISER: Mm = bimowl_core::model::Stair::MAX_RISER;
 
 /// A plan profile.
 #[derive(Debug, Clone, PartialEq)]
@@ -743,7 +741,7 @@ pub fn build(p: &Project) -> Geometry {
             }
             ElementData::Stair(s) => {
                 let rise = cx.elevation(&s.to_level) - z;
-                let n = (rise / MAX_RISER).ceil().max(1.0);
+                let n = bimowl_core::model::Stair::risers(rise, s.riser) as Mm;
                 let (a, b) = (cx.pt(&s.start), cx.pt(&s.end));
                 let going = dist(a, b) / n;
                 for i in 0..n as usize {

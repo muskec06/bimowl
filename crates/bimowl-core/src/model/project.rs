@@ -88,6 +88,8 @@ pub struct Project {
     pub loads: Vec<Load>,
     /// `rule` lines, in source order.
     pub rules: Vec<Rule>,
+    /// `people` lines: how many are in the rooms of a use.
+    pub people: Vec<People>,
     pub by: Vec<Origin>,
     /// `shaft` lines, in source order.
     pub shafts: Vec<Shaft>,
@@ -168,6 +170,16 @@ impl Shaft {
 }
 
 impl Project {
+    /// The level one walks in on: the lowest from 0 up, or not more than 1200 under it.
+    pub fn ground(&self) -> Option<&Level> {
+        over(&self.levels).min_by(|a, b| a.elevation.total_cmp(&b.elevation))
+    }
+
+    /// Levels with rooms from the ground floor up.
+    pub fn storeys(&self) -> usize {
+        storeys(&self.levels, &self.elements)
+    }
+
     /// The shaft of a lift.
     pub fn shaft(&self, x: &Lift) -> Option<&Shaft> {
         self.shafts.iter().find(|s| s.name == x.shaft)
@@ -188,6 +200,19 @@ impl Project {
     }
 }
 
+fn over(levels: &[Level]) -> impl Iterator<Item = &Level> {
+    levels.iter().filter(|l| l.elevation >= -1200.0)
+}
+
+/// As [`Project::storeys`], before there is a project.
+pub(crate) fn storeys(levels: &[Level], elements: &[Element]) -> usize {
+    let room = |l: &&Level| {
+        let mut on = elements.iter().filter(|e| e.level == l.name);
+        on.any(|e| e.kind() == Kind::Space)
+    };
+    over(levels).filter(room).count()
+}
+
 /// What a `rule` can limit, by the kind of member.
 pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
     match kind {
@@ -195,12 +220,16 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         Kind::Slab => &["span/thickness"],
         Kind::Ramp => &["slope", "headroom", "width"],
         Kind::Parking => &["aisle", "width", "depth"],
-        Kind::Stair => &["width", "riser", "tread", "step", "landing"],
+        Kind::Stair => &[
+            "width", "riser", "tread", "step", "landing", "flight", "rise",
+        ],
         Kind::Door => &["width", "height"],
         Kind::Railing => &["height"],
         Kind::Space => &["area", "width", "way"],
         Kind::Piece => &["front"],
-        Kind::Lift => &["width", "area", "door"],
+        Kind::Lift => &[
+            "width", "area", "door", "landing", "count", "interval", "peak",
+        ],
         _ => &["stress", "push"],
     }
 }
@@ -216,11 +245,30 @@ pub struct Climb {
 }
 
 impl Climb {
+    /// Risers one takes without a landing in between, at most.
+    pub fn flight(&self) -> usize {
+        match self.walk.len() > 2 {
+            true => {
+                super::Stair::first(self.risers).max(self.risers - super::Stair::first(self.risers))
+            }
+            false => self.risers,
+        }
+    }
+
     pub fn length(&self) -> Mm {
         let legs = self.walk.windows(2);
         legs.map(|w| (w[1].x - w[0].x).hypotenuse(w[1].y - w[0].y))
             .sum()
     }
+}
+
+/// Persons in the rooms of these uses.
+#[derive(Debug, Clone, PartialEq)]
+pub struct People {
+    pub uses: Vec<String>,
+    /// m² for each, or persons in each room.
+    pub each: f64,
+    pub by_area: bool,
 }
 
 /// Where a limit comes from: measure, what it is `for`, and the words after `by`.
@@ -239,7 +287,7 @@ pub struct Rule {
     pub min: Option<f64>,
     /// Types it is for; empty: all of the kind.
     pub types: Vec<String>,
-    /// `for one`: a home needs one such room, the others may be smaller. Of lifts, `for half`.
+    /// `for one`: a home needs one such room, the others may be smaller.
     pub one: bool,
 }
 
@@ -416,7 +464,7 @@ impl Project {
     pub fn climb(&self, level: &str, s: &super::Stair) -> Option<Climb> {
         let rise = self.level(&s.to_level)?.elevation - self.level(level)?.elevation;
         let (a, b) = (self.grid.resolve(&s.start)?, self.grid.resolve(&s.end)?);
-        let risers = super::Stair::risers(rise);
+        let risers = super::Stair::risers(rise, s.riser);
         let far = (b.x - a.x).hypotenuse(b.y - a.y);
         let (treads, walk) = match &s.back {
             None => (risers, vec![a, b]),

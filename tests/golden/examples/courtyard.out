@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 6 levels, 196 walls, 6 slabs, 340 columns, 570 beams, 34 openings, 134 doors, 266 windows, 132 spaces, 8 stairs, 16 railings, 2 lifts
 $ bimowl stats
-Courtyard block: 6 levels, 1,704 elements, 278 source lines in 1 file, resolved in <t> ms
+Courtyard block: 6 levels, 1,704 elements, 279 source lines in 1 file, resolved in <t> ms
   wall             196
   slab               6
   column           340

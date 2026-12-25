@@ -214,6 +214,17 @@ fn turning(solids: &[Prism]) -> Option<(Point2, Point2, Mm, Back)> {
     (beside.abs() > width - 1.0).then_some((on(a, -tread / 2.0), on(b, tread / 2.0), width, back))
 }
 
+/// The most a step of the stair may have: bimowl's own unless there are more steps than that needs.
+fn riser(steps: &[Prism], rise: Mm) -> Mm {
+    let mut tops: Vec<Mm> = steps.iter().map(|s| s.z1).collect();
+    tops.sort_by(Mm::total_cmp);
+    let one = tops.windows(2).map(|w| w[1] - w[0]).find(|h| *h > 1.0);
+    match one {
+        Some(h) if (rise / h).round() as usize != Stair::risers(rise, Stair::MAX_RISER) => h + 0.01,
+        _ => Stair::MAX_RISER,
+    }
+}
+
 /// Centre band and thickness of a wall. A wall shorter than it is thick is told by its
 /// layers; one that is not straight gets the thickness of a strip with its area and outline.
 fn wall_band(solids: &[Prism], layers: Option<Mm>) -> (Band, Mm) {
@@ -897,6 +908,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     end: anchor(end),
                     width,
                     to_level: to.map_or(String::new(), |l| l.name.clone()),
+                    riser: riser(&it.solids, to.map_or(0.0, |l| l.elevation - elevation)),
                     back: Some(back),
                 })
             }
@@ -946,6 +958,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         end: anchor(end),
                         width: b.width(),
                         to_level,
+                        riser: riser(&it.solids, to.map_or(0.0, |l| l.elevation - elevation)),
                         back: None,
                     })
                 }

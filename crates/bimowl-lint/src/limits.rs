@@ -18,7 +18,7 @@ const TOL_AREA: f64 = 0.005;
 const FOOT: Mm = 100.0;
 const HEAD: Mm = 2000.0;
 
-fn ring(s: &Prism) -> Vec<Point2> {
+pub(crate) fn ring(s: &Prism) -> Vec<Point2> {
     match &s.profile {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle { center: c, radius } => (0..24)
@@ -151,18 +151,20 @@ impl Found {
         let Some(r) = rule(p, kind, measure, word) else {
             return;
         };
-        let (unit, tol) = if measure == "area" {
-            ("m2", TOL_AREA)
-        } else {
-            ("mm", TOL)
+        let (unit, tol) = match (kind, measure) {
+            (_, "area") => (" m2", TOL_AREA),
+            (_, "count" | "flight") => ("", 0.0),
+            (_, "interval") => (" s", 0.05),
+            (_, "peak") => (" %", 0.05),
+            _ => (" mm", TOL),
         };
         let low = r.min.filter(|m| v.1 < m - tol).map(|m| format!("min {m}"));
         let limit = low.or_else(|| r.max.filter(|m| v.1 > m + tol).map(|m| format!("max {m}")));
         let Some(limit) = limit else { return };
-        let is = if measure == "area" {
-            format!("{:.2}", v.1)
-        } else {
-            format!("{:.0}", v.1)
+        let is = match measure {
+            "area" => format!("{:.2}", v.1),
+            "interval" | "peak" => format!("{:.1}", v.1),
+            _ => format!("{:.0}", v.1),
         };
         let kind = if kind == Kind::Space {
             "room".to_string()
@@ -171,7 +173,7 @@ impl Found {
         };
         let m = self.0.entry(i).or_default();
         m.who = who.to_string();
-        m.what.push(format!("{} {is} {unit} ({limit})", v.0));
+        m.what.push(format!("{} {is}{unit} ({limit})", v.0));
         m.rules
             .push(format!("rule {kind} {measure} {} …", &limit[..3]));
         let by = p.by(&format!("{kind} {measure}"), word);
@@ -296,7 +298,8 @@ fn members(p: &Project, g: &Geometry, warn: &mut Warn) {
         Kind::Parking,
     ];
     let mut found = Found::default();
-    crate::lifts::cars(p, &mut found);
+    crate::lifts::cars(p, g, &mut found);
+    crate::people::rules(p, g, &mut found);
     if !p.rules.iter().any(|r| kinds.contains(&r.kind)) {
         found.tell(warn);
         return;
@@ -333,6 +336,8 @@ fn members(p: &Project, g: &Geometry, warn: &mut Warn) {
                 look("width", s.width, "width");
                 look("riser", rise, "riser");
                 look("tread", tread, "tread");
+                look("flight", c.flight() as f64, "risers without a landing");
+                look("rise", c.flight() as f64 * rise, "height without a landing");
                 look("step", 2.0 * rise + tread, "two risers and a tread");
                 if let Some(x) = &s.back {
                     look("landing", x.landing, "landing");

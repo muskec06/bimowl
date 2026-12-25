@@ -54,6 +54,7 @@ region flight-e of stair-e north 5000 inset 225x250
 region wet-e of end-e west 3700
 region boys of wet-e south 6500
 region riser-e of wet-e north 700 inset 100
+people 30 for classroom              # an assumption of this project
 shaft stair-w within flight-w levels L00..L02
 shaft stair-e within flight-e levels L00..L02
 shaft lift within lift levels L00..L02 cars P8 doors south

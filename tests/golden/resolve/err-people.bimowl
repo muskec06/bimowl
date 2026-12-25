@@ -1,0 +1,19 @@
+building "Rules by storeys"
+grid x A B at 0 6000
+grid y 1 2 at 0 6000
+level L00 at 0 use t
+levels L01..L04 from 3000 step 3000 use t
+type slab S20 thickness 200 material concrete
+template t
+  slab S20 within A/1 .. B/2
+  space office within A/1 .. B/2
+people 10 m2 for office, shop
+people 5 for office
+people 0 for office
+people 10 m2 office
+rule stair riser max 160 without lift
+rule stair riser max 170 without lift
+rule lift count min 1 from 4 storeys
+rule lift count min 2 from 10 storeys
+rule lift count min 1 from 4
+rule door width min 900 from 4 storeys

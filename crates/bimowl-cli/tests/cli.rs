@@ -249,8 +249,8 @@ fn show_and_where_on_the_tower() {
     for args in [
         vec!["show", &tower, "L05/column/B-2"],
         vec!["show", &tower, "RF/wall/*"],
-        vec!["where", &tower, "main.bimowl:60"],
-        vec!["where", &tower, "main.bimowl:104"],
+        vec!["where", &tower, "main.bimowl:61"],
+        vec!["where", &tower, "main.bimowl:105"],
     ] {
         let out = bimowl(&args);
         assert!(out.status.success(), "{out:?}");
@@ -1000,4 +1000,26 @@ fn products_are_checked_counted_priced_and_exported() {
         "{s}"
     );
     assert!(s.contains("drawn in centimetres: scale 0.01"), "{s}");
+}
+
+/// `people` on the block of flats: who rides, who walks, and what the numbers assume.
+#[test]
+fn people_say_who_rides_and_who_walks() {
+    let model = golden("../../examples/residential-6");
+    let run = |args: &[&str]| {
+        let out = bimowl(args);
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    let out = run(&["people", &model]);
+    for part in [
+        "people: 75 over L00; L01..L05 15 each",
+        "lift lift: 1 x P8",
+        "stair stair: up 6 storeys, 19.0 m, 113 steps",
+        "no simulation",
+    ] {
+        assert!(out.contains(part), "{part}\n{out}");
+    }
+    let json = run(&["people", &model, "--json"]);
+    assert!(json.contains("\"above\":75,"), "{json}");
 }

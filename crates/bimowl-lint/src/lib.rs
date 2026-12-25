@@ -938,6 +938,7 @@ mod access;
 mod fit;
 mod lifts;
 mod limits;
+pub mod people;
 mod usable;
 mod ways;
 

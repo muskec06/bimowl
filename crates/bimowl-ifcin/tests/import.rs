@@ -397,3 +397,29 @@ fn school_round_trip() {
     check("school");
     same_takeoff("school");
 }
+
+/// A stair with steps lower than bimowl's own keeps their number, with a landing and without.
+#[test]
+fn low_steps_round_trip() {
+    let src = "building \"Low steps\"\ngrid x A..C every 6000\ngrid y 1..2 every 6000\n\
+        level L00 at 0 use t\nlevel L01 at 3000\n\
+        type slab S20 thickness 200 material concrete\n\
+        region well within A/1 .. B/2 west 2400\n\
+        template t\n  slab S20 within A/1 .. C/2\n\
+        \x20 stair within well from south turn right riser 160 tread 290 as a\n\
+        \x20 stair from B/1+(1000,200) to B/1+(1000,5700) riser 155 as b\n\
+        \x20 stair from B/1+(3000,200) to B/1+(3000,5700) as c\n";
+    let l = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let p = bimowl_core::resolve::load_sources("m.bimowl", &l)
+        .project
+        .expect("resolves");
+    let m = import("m.ifc", &bimowl_ifc::write(&p, "m.ifc")).expect("reads back");
+    for (name, n) in [("a", 19), ("b", 20), ("c", 18)] {
+        let id = format!("L00/stair/{name}");
+        let e = m.project.elements.iter().find(|e| e.id().to_string() == id);
+        let ElementData::Stair(s) = &e.expect("is there").data else {
+            panic!("{id}")
+        };
+        assert_eq!(m.project.climb("L00", s).unwrap().risers, n, "{id}");
+    }
+}

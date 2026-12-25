@@ -40,6 +40,7 @@ region core within D/4+(-5000,-5000) .. D/4+(5000,5000)
 region lift of core west 3000
 region stair-well of core east 3200
 region flight of stair-well north 5650 inset 300x200    # the rest is floor, with the door
+people 10 m2 for office                 # an assumption of this project
 shaft lift within lift levels B2..L17 cars 3 P13 doors east
 shaft stair-well within flight levels B2..RF
 

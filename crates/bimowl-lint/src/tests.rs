@@ -1062,3 +1062,91 @@ fn lifts_fit_their_shaft_and_open_on_every_level() {
     let two = said("L00..L01 cars P8 doors north", &two);
     assert!(two.iter().all(|m| !m.contains("min 1200")), "{two:?}");
 }
+
+/// A block of `n` storeys of 3 m, 12 x 6 m of office, one stair and, if asked, a lift.
+fn block(n: usize, lift: &str, lines: &str) -> String {
+    let lift = match lift {
+        "" => String::new(),
+        cars => format!("shaft lift within well levels L00..L{:02} {cars}\n", n - 1),
+    };
+    format!(
+        "grid x A B C at 0 6000 12000\ngrid y 1 2 at 0 6000\n\
+         level L00 at 0 use typ\nlevels L01..L{:02} from 3000 step 3000 use typ\n\
+         level RF at {} use top\n\
+         type wall W20 thickness 200 material concrete\n\
+         type slab S20 thickness 200 material concrete\n\
+         type door L90 size 1000x2150 opens slide\n\
+         type lift P10 size 1200x1500 door L90 persons 10 speed 1.0\n\
+         region strip within A/1 .. C/2 east 2000\nregion well of strip south 2200\n\
+         {lift}{lines}\n\
+         template top\n  slab S20 within A/1 .. C/2\n\
+         template typ\n  slab S20 within A/1 .. C/2\n  wall W20 loop well as core\n\
+         \x20 stair width 1200 from A/1+(700,300) to A/1+(700,5000) as st\n\
+         \x20 space office within A/1 .. B/2\n",
+        n - 1,
+        n * 3000
+    )
+}
+
+fn misses(src: &str) -> Vec<String> {
+    let d = run(src).into_iter().filter(|d| d.code == "W0547");
+    d.map(|d| d.message).collect()
+}
+
+#[test]
+fn rules_hang_on_storeys_and_on_having_a_lift() {
+    let count = "rule lift count min 1 from 4 storeys\nrule lift count min 2 from 10 storeys";
+    assert_eq!(misses(&block(3, "", count)), [""; 0]);
+    let four = misses(&block(4, "", count));
+    assert_eq!(four.len(), 1, "{four:?}");
+    assert!(
+        four[0].contains("4 storeys, misses its rules: lifts 0 (min 1)"),
+        "{four:?}"
+    );
+    assert_eq!(misses(&block(9, "cars P10 doors west", count)), [""; 0]);
+    let ten = misses(&block(10, "cars P10 doors west", count));
+    assert!(ten[0].contains("lifts 1 (min 2)"), "{ten:?}");
+    // 3000 in 18 risers of 167 at a run without a landing
+    let riser = "rule stair riser max 180\nrule stair riser max 160 without lift";
+    let walk = misses(&block(4, "", riser));
+    assert!(walk[0].contains("riser 167 mm (max 160)"), "{walk:?}");
+    assert_eq!(misses(&block(4, "cars P10 doors west", riser)), [""; 0]);
+    let flight = misses(&block(2, "", "rule stair flight max 17"));
+    assert!(
+        flight[0].contains("risers without a landing 18 (max 17)"),
+        "{flight:?}"
+    );
+}
+
+#[test]
+fn free_floor_before_a_lift() {
+    let ask = |more: &str| {
+        misses(&(block(3, "cars P10 doors west", "rule lift landing min 1200") + more))
+    };
+    assert_eq!(ask(""), [""; 0]);
+    // a wall whose near face stands 900 before the face of the shaft wall
+    let near = ask("  wall W20 from C/1+(-3100,0) to C/2+(-3100,0) as near\n");
+    assert_eq!(near.len(), 1, "{near:?}");
+    assert!(
+        near[0].contains("free before the door 900 mm (min 1200)"),
+        "{near:?}"
+    );
+}
+
+/// The round trip by hand: 5 floors over the ground, 3 m apart, 10 persons at 80 %, 1 m/s.
+#[test]
+fn a_morning_in_the_lifts() {
+    let src = block(6, "cars P10 doors west", "people 10 m2 for office");
+    let l = MemLoader([("m.bimowl".to_string(), src)].into());
+    let p = load_sources("m.bimowl", &l).project.expect("resolves");
+    let t = crate::people::traffic(&p, &bimowl_geom::build(&p));
+    // 36 m2 a storey: 3.6 persons, on five of them 18
+    assert!((t.above() - 18.0).abs() < 1e-6, "{}", t.above());
+    // S = 5 (1 - 0.8^8) = 4.1611; H = 5 - (0.2^8 + 0.4^8 + 0.6^8 + 0.8^8) = 4.8148 storeys = 14.444 m
+    // 2 x 14.444 + 5.1611 x 7 + 2 x 8 x 1.2 = 28.889 + 36.128 + 19.2 = 84.217 s
+    let g = &t.groups[0];
+    assert!((g.trip - 84.217).abs() < 0.01, "{}", g.trip);
+    assert!((g.carries(&p) - 28.498).abs() < 0.01);
+    let w = &t.walks[0];
+    assert_eq!((w.storeys, w.steps), (6, 108));
+}

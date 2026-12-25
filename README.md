@@ -79,12 +79,12 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 45 | 78 (1) | 16 walls, 11 windows, 7 spaces |
 | [office](examples/office) | 3 | 136 | 100 (1) | 51 beams, 24 columns, 19 walls |
-| [residential-6](examples/residential-6) | 7 | 781 | 179 (4) | 163 walls, 127 beams, 95 doors |
-| [courtyard](examples/courtyard) | 6 | 1,704 | 278 (1) | 570 beams, 340 columns, 266 windows |
-| [podium-tower](examples/podium-tower) | 16 | 1,300 | 184 (1) | 560 beams, 357 columns, 164 walls |
-| [round-tower](examples/round-tower) | 21 | 793 | 119 (1) | 280 columns, 200 walls, 122 doors |
-| [school](examples/school) | 4 | 653 | 180 (1) | 174 beams, 118 windows, 105 columns |
-| [tower-30](examples/tower-30) | 32 | 5,218 | 141 (1) | 2,460 beams, 1,488 columns, 584 walls |
+| [residential-6](examples/residential-6) | 7 | 781 | 180 (4) | 163 walls, 127 beams, 95 doors |
+| [courtyard](examples/courtyard) | 6 | 1,704 | 279 (1) | 570 beams, 340 columns, 266 windows |
+| [podium-tower](examples/podium-tower) | 16 | 1,300 | 185 (1) | 560 beams, 357 columns, 164 walls |
+| [round-tower](examples/round-tower) | 21 | 793 | 120 (1) | 280 columns, 200 walls, 122 doors |
+| [school](examples/school) | 4 | 653 | 181 (1) | 174 beams, 118 windows, 105 columns |
+| [tower-30](examples/tower-30) | 32 | 5,218 | 142 (1) | 2,460 beams, 1,488 columns, 584 walls |
 <!-- numbers:end -->
 
 ## How well agents do
@@ -144,6 +144,7 @@ bimowl qto other.ifc                          # check, cost, clash, draw, … ta
 bimowl test examples/tower-30     # check the model against examples/tower-30/brief.req
 bimowl structure examples/tower-30   # what everything rests on, and gaps in the load path
 bimowl services examples/residential-6     # which shaft each wet room is on, and rooms that reach none
+bimowl people examples/tower-30            # persons by level, lifts on a busy morning, steps of each stair
 bimowl ways examples/tower-30              # how far one walks from the farthest room to a stair or outside
 bimowl structure examples/residential-6 --loads   # rough unfactored load per column, for pre-sizing
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing

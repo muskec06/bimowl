@@ -1621,12 +1621,17 @@ impl B<'_, '_> {
                         to_level,
                     })
                 } else {
+                    let riser = e.clauses.iter().find_map(|c| match c {
+                        Clause::Riser(v) => Some(*v),
+                        _ => None,
+                    });
                     ElementData::Stair(Stair {
                         start,
                         end,
                         width: num("width").unwrap_or(1200.0),
                         to_level,
                         back: None,
+                        riser: riser.unwrap_or(Stair::MAX_RISER),
                     })
                 };
                 self.push(li, e.kind, name, loc, None, refs, Body::Ready(data));
@@ -1639,7 +1644,7 @@ impl B<'_, '_> {
         let hint = "e.g. stair width 1200 within well from south turn right as st";
         let (name, to_level) = to;
         let (mut within, mut from, mut right) = (None, None, true);
-        let (mut width, mut tread) = (1200.0, 280.0);
+        let (mut width, mut tread, mut riser) = (1200.0, 280.0, Stair::MAX_RISER);
         for c in &e.clauses {
             match c {
                 Clause::Within(a, b) => within = Some((a, b)),
@@ -1647,6 +1652,7 @@ impl B<'_, '_> {
                 Clause::Turn(r) => right = *r,
                 Clause::Width(w) => width = *w,
                 Clause::Tread(t) => tread = *t,
+                Clause::Riser(r) => riser = *r,
                 _ => {}
             }
         }
@@ -1679,7 +1685,7 @@ impl B<'_, '_> {
         let (u, v) = (Point2::new(-side.x, -side.y), Point2::new(-side.y, side.x));
         let size = |d: Point2| (d.x * (hi.x - lo.x)).abs() + (d.y * (hi.y - lo.y)).abs();
         let (deep, across) = (size(u), size(v));
-        let first = Stair::first(Stair::risers(rise));
+        let first = Stair::first(Stair::risers(rise, riser));
         let going = (first.max(2) - 1) as Mm * tread;
         let landing = deep - going;
         let small = if width < 1.0 || first < 2 {
@@ -1724,6 +1730,7 @@ impl B<'_, '_> {
             width,
             to_level,
             back: Some(Back { beside, landing }),
+            riser,
         });
         let refs = vec![corners[0].grid.clone(), corners[2].grid.clone()];
         self.push(li, e.kind, name, loc, None, refs, Body::Ready(data));
@@ -2848,8 +2855,12 @@ pub(super) fn dump(p: &Project) -> String {
                 let back = st.back.map_or(String::new(), |b| {
                     format!(" back beside {} landing {}", mm(b.beside), mm(b.landing))
                 });
+                let steps = match st.riser == Stair::MAX_RISER {
+                    true => String::new(),
+                    false => format!(" riser {}", st.riser),
+                };
                 format!(
-                    "{}-{} width {} to {}{back}",
+                    "{}-{} width {} to {}{back}{steps}",
                     pt(g.resolve(&st.start)),
                     pt(g.resolve(&st.end)),
                     st.width,

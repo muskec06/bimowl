@@ -33,10 +33,22 @@ rule stair riser max 180 by "PAİY 31(2)a"
 rule stair tread min 270 by "PAİY 31(2)b"
 rule stair step min 600 max 640 by "PAİY 31(2)b"
 
-# lifts: half of them, one at least; which buildings need one is in docs/RULES.md
+rule stair riser max 160 without lift by "PAİY 31(2)a"
+# BYKHY: Binaların Yangından Korunması Hakkında Yönetmelik, as of 1 July 2025; written for escape stairs
+rule stair flight max 17 by "BYKHY 41(3)"
+rule stair rise max 3000 by "BYKHY 41(6)"
+
+# lifts by the number of storeys; a house of one home needs none. Sizes: half of them, one at least
+rule lift count min 1 from 4 storeys by "PAİY 34(1)"
+rule lift count min 2 from 10 storeys by "PAİY 34(4)"
+rule lift landing min 1200 by "PAİY 34(2)"
 rule lift width min 1200 for half by "PAİY 34(2)"
 rule lift area min 1.8 for half by "PAİY 34(2)"
 rule lift door min 900 for half by "PAİY 34(2)"
+# one takes a stretcher
+rule lift width min 1200 for one from 10 storeys by "PAİY 34(5)"
+rule lift area min 2.52 for one from 10 storeys by "PAİY 34(5)"
+rule lift door min 1100 for one from 10 storeys by "PAİY 34(5)"
 
 rule railing height min 1100 by "PAİY 38(1)"
 

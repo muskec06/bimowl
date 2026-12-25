@@ -19,6 +19,7 @@ site neighbour north gap 6000 size 26000x12000 height 18000
 level L00 at 0 use typical
 levels L01..L05 from 4000 step 3000 use typical
 level RF at 19000 use roof
+people 3 for flat                    # an assumption of this project
 shaft stairwell within flight levels L00..RF
 shaft lift within lift levels L00..L05 cars P8 doors south
 shaft riser-1 within riser-1 levels L00..RF for water, drain

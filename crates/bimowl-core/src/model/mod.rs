@@ -17,7 +17,8 @@ mod site;
 mod style;
 mod types;
 pub use pack::{PACKS, Pack};
-pub use project::{Climb, LANGUAGES, Load, Origin, Rule, Services, Shaft, rule_measures};
+pub(crate) use project::storeys;
+pub use project::{Climb, LANGUAGES, Load, Origin, People, Rule, Services, Shaft, rule_measures};
 pub use style::{OWN, STYLED, Style, styled, styles};
 pub use types::{Layer, RoomFinish, core, density};
 

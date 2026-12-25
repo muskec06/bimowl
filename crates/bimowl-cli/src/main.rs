@@ -90,6 +90,7 @@ Commands:
                      Which shaft each room is on for what it `needs`, rooms that reach
                      none, wet rooms that do not lie over each other. No sizing. Its
                      warnings are also in `check`. --json lists every room.
+  people <file|dir> [--json]
   ways <file|dir> [--rooms] [--json]
                      How far it is from the farthest point of each room to a stair or
                      outside, walked round walls; the longest of each level, --rooms:
@@ -449,6 +450,15 @@ fn main() -> ExitCode {
             None => {
                 eprintln!(
                     "bimowl services: missing <file|dir>\n  hint: bimowl services examples/residential-6"
+                );
+                ExitCode::from(2)
+            }
+        },
+        Some("people") => match positional(&args) {
+            Some(path) => people(path, args.iter().any(|a| a == "--json")),
+            None => {
+                eprintln!(
+                    "bimowl people: missing <file|dir>\n  hint: bimowl people examples/tower-30"
                 );
                 ExitCode::from(2)
             }
@@ -2277,6 +2287,127 @@ fn topics() -> Vec<(&'static str, &'static str)> {
 }
 
 /// The longest way out of each level, alike storeys in one line; or of every room.
+/// `bimowl people`: persons, lifts on a busy morning, stairs (docs/LANGUAGE.md, People).
+fn people(path: &str, json: bool) -> ExitCode {
+    use bimowl_lint::people as crowd;
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    let g = loaded.geometry(p);
+    let t = crowd::traffic(p, &g);
+    let peak = t.peak(p);
+    if json {
+        let list = |v: Vec<String>| v.join(",");
+        let levels = t.crowds.iter().filter(|c| c.persons > 0.0);
+        let levels = levels.map(|c| format!("\"{}\":{:.0}", c.level, c.persons));
+        let lifts = t.groups.iter().map(|x| {
+            format!(
+                "{{\"shaft\":\"{}\",\"type\":\"{}\",\"cars\":{},\"stops\":{},\"rise\":{:.0},\"interval\":{:.1},\"carries\":{:.1}}}",
+                x.name, x.lift_type, x.cars, x.stops, x.rise, x.interval(),
+                if x.trip > 0.0 { x.carries(p) } else { 0.0 }
+            )
+        });
+        let stairs = t.walks.iter().map(|w| {
+            format!(
+                "{{\"stair\":\"{}\",\"storeys\":{},\"rise\":{:.0},\"steps\":{}}}",
+                w.name, w.storeys, w.rise, w.steps
+            )
+        });
+        println!(
+            "{{\"ground\":\"{}\",\"levels\":{{{}}},\"above\":{:.0},\"lifts\":[{}],\"peak\":{},\"stairs\":[{}]}}",
+            t.ground,
+            list(levels.collect()),
+            t.above(),
+            list(lifts.collect()),
+            peak.map_or("null".into(), |v| format!("{v:.1}")),
+            list(stairs.collect())
+        );
+        return ExitCode::SUCCESS;
+    }
+    let m = |mm: f64| format!("{:.1}", mm / 1000.0);
+    if p.people.is_empty() {
+        println!("people: not said; write e.g. people 10 m2 for office");
+    } else {
+        let mut lines: Vec<(&str, &str, String)> = Vec::new();
+        for c in &t.crowds {
+            let text = format!("{:.0}", c.persons);
+            match lines.last_mut() {
+                Some((_, last, n)) if *n == text => *last = &c.level,
+                _ => lines.push((&c.level, &c.level, text)),
+            }
+        }
+        let lines = lines.iter().filter(|l| l.2 != "0");
+        let each: Vec<String> = lines
+            .map(|(a, b, n)| match a == b {
+                true => format!("{a} {n}"),
+                false => format!("{a}..{b} {n} each"),
+            })
+            .collect();
+        println!(
+            "people: {:.0} over {}; {}",
+            t.above(),
+            t.ground,
+            each.join(", ")
+        );
+        let mut none: Vec<&str> = (t.crowds.iter())
+            .flat_map(|c| c.uncounted.iter().map(String::as_str))
+            .collect();
+        none.sort_unstable();
+        none.dedup();
+        if !none.is_empty() {
+            println!("not counted: {}", none.join(", "));
+        }
+    }
+    for x in &t.groups {
+        let ty = p.types.lift.get(&x.lift_type);
+        let (persons, speed) = ty.map_or((0, 0.0), |t| (t.persons, t.speed));
+        println!(
+            "lift {}: {} x {} ({persons} persons, {speed} m/s), {} stops, {} m",
+            x.name,
+            x.cars,
+            x.lift_type,
+            x.stops,
+            m(x.rise)
+        );
+        if x.trip > 0.0 {
+            println!(
+                "  morning: a round of {:.0} s, a car every {:.0} s, {:.0} persons up in 5 minutes",
+                x.trip,
+                x.interval(),
+                x.carries(p)
+            );
+        }
+    }
+    if let Some(v) = peak {
+        println!(
+            "all lifts: {v:.1} % of the people over {} in 5 minutes",
+            t.ground
+        );
+    }
+    for w in &t.walks {
+        println!(
+            "stair {}: up {} storeys, {} m, {} steps",
+            w.name,
+            w.storeys,
+            m(w.rise),
+            w.steps
+        );
+    }
+    if !t.groups.is_empty() {
+        println!(
+            "assumed: all start at {}, cars {:.0} % full, {} s for a door and {} s a person; no simulation",
+            t.ground,
+            crowd::FULL * 100.0,
+            crowd::DOORS,
+            crowd::STEP
+        );
+    } else if let Some(w) = t.walks.iter().map(|w| w.storeys).max() {
+        println!("no lift: everybody walks, storeys: {w}");
+    }
+    ExitCode::SUCCESS
+}
+
 fn ways(path: &str, rooms: bool, json: bool) -> ExitCode {
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {

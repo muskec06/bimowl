@@ -41,6 +41,7 @@ region stair-n of core-n west 3000
 region flight-n of stair-n inset 300x2600
 region lift-s of stair-s north 2500 inset 200
 region lift-n of stair-n south 2500 inset 200
+people 3 for flat                    # an assumption of this project
 shaft stairs-s within flight-s levels L00..L04
 shaft stairs-n within flight-n levels L00..L04
 shaft lift-s within lift-s levels L00..L04 cars P8 doors west
