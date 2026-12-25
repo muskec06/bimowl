@@ -41,14 +41,14 @@ Rules: CLAUDE.md → "Session routine".
 | [04d-lifts](steps/phase-13/04d-lifts.md) | done | 20669c3 |
 | [04e-people-and-stairs](steps/phase-13/04e-people-and-stairs.md) | done | 05587a9 |
 | [04f-towers-with-enough-lifts](steps/phase-13/04f-towers-with-enough-lifts.md) | done | 0eb2e81 |
-| [05a-split-levels](steps/phase-13/05a-split-levels.md) | done | QQU |
+| [05a-split-levels](steps/phase-13/05a-split-levels.md) | done | 73af298 |
 | [05b-leaning-walls](steps/phase-13/05b-leaning-walls.md) | pending | |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-13/05a-split-levels — done (QQU)
+### phase-13/05a-split-levels — done (73af298)
 - What exists: `level E01 at 1500 use living part east` (`Level.part`), `project::next` (level over one of the same part, else of the main), `between` in resolve/elements.rs (ranges keep to a part), `stair … up half`
 - Checks and drawings look at the half beside: wall ends (W0502), outer side of walls (`Floors::beside`), ways in (`paint`), stairs without a void (W0506), plans in grey (`half_beside`); IFC keeps the part in the storey's Description
 - Example: tests/fixtures/split (house on a slope, no warning, no clash); form `bimowl forms split`
