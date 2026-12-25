@@ -1,0 +1,15 @@
+err-round-roofs.bimowl:5:7 warning W0101 level L01 has no template and no override
+  hint: add `use <template>` to the level
+err-round-roofs.bimowl:8:11 error E0128 blades of 500 every 600 leave no room between them
+  hint: e.g. mullion 50 every 1500, or fins 50 every 600
+err-round-roofs.bimowl:10:3 error E0110 a roof 3900 high over a half span of 4000 is too steep
+  hint: up to 3200 here; higher up put it on walls of its own
+err-round-roofs.bimowl:11:3 error E0110 a roof is one of `fall`, `dome` and `vault`
+  hint: write one slab for each roof
+err-round-roofs.bimowl:12:3 error E0110 a slab with `fall` or `vault` needs straight sides and no corner that goes in
+  hint: write one slab for each wing
+err-round-roofs.bimowl:13:3 error E0110 `out` goes with `loop`
+  hint: e.g. loop A/1 .. D/3 out 600; elsewhere `offset` moves a line
+err-round-roofs.bimowl:14:3 error E0110 `out` moves straight sides, not arcs
+  hint: draw the loop where it is to stand
+6 errors, 1 warning

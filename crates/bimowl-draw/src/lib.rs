@@ -939,7 +939,7 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
             for (u0, u1) in subtract(f.u.0, f.u.1, &mut cuts) {
                 let r = f.rect(u0, u1);
                 fill_wall(&mut d, it, track.as_ref(), &r);
-                if it.pitched.is_none() {
+                if it.pitched.is_none() && !p.types.screen(&p.elements[*i].data) {
                     measured.push(r.clone());
                 }
                 cut_walls.push(r);
@@ -1257,9 +1257,14 @@ fn roof(r: &Pitched, id: &str, d: &mut Drawing) {
                     on(a, c, e) && on(b, c, e)
                 })
             });
-            if shared && len(sub(b, a)) > 1.0 {
+            // round the crown of a dome they would run into each other
+            let least = if r.curved { 400.0 } else { 1.0 };
+            if shared && len(sub(b, a)) > least {
                 d.push(layer, Some(id), Shape::Line(a, b));
             }
+        }
+        if r.curved {
+            continue;
         }
         let (tail, tip) = fall(f);
         d.push(layer, Some(id), Shape::Line(tail, tip));
@@ -1433,7 +1438,7 @@ fn annotate(
         for f in it
             .pitched
             .iter()
-            .filter(|_| it.kind == Kind::Slab)
+            .filter(|r| it.kind == Kind::Slab && !r.curved)
             .flat_map(|r| &r.faces)
         {
             let (tail, tip) = fall(f);

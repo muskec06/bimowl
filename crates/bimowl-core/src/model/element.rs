@@ -137,6 +137,36 @@ pub struct Pitch {
     pub to: Vec<super::Look>,
     /// How far it goes on past its outline, all round.
     pub eaves: Mm,
+    /// It is round instead: `percent` is 0 and `to` empty.
+    pub curve: Option<Curve>,
+}
+
+/// A roof that is round above its outline.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Curve {
+    /// A barrel so high at its crown, which runs along x or along y.
+    Vault { rise: Mm, along_x: bool },
+    /// Round to all sides, over the middle of the outline.
+    Dome { rise: Mm },
+}
+
+impl Curve {
+    pub fn rise(self) -> Mm {
+        match self {
+            Curve::Vault { rise, .. } | Curve::Dome { rise } => rise,
+        }
+    }
+}
+
+impl std::fmt::Display for Curve {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Curve::Dome { rise } => write!(f, "dome {rise}"),
+            Curve::Vault { rise, along_x } => {
+                write!(f, "vault {rise} along {}", if *along_x { "x" } else { "y" })
+            }
+        }
+    }
 }
 
 /// Floor slab; its top is at the level elevation. Voids are [`Opening`]s hosted on the slab.

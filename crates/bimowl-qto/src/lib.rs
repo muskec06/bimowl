@@ -389,7 +389,11 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 let wt = t.wall.get(&w.wall_type);
                 let th = wt.map_or(0.0, |x| x.thickness);
                 let h = height(it);
-                let (length, gross) = if th > 0.0 {
+                let (length, gross) = if t.screen(&e.data) {
+                    // what it covers, open or not
+                    let long = p.wall_track(&w.path).map_or(0.0, |l| l.length());
+                    (long, long * h)
+                } else if th > 0.0 {
                     // the level cut of one that leans is thicker than the wall
                     let cut = th * (w.lean / h.max(1.0)).hypotenuse(1.0);
                     let area = match it.rake.as_ref().map(|r| r.foot.area()) {
@@ -409,6 +413,10 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                     (Volume, it.net_volume() * M3),
                 ];
                 let curtain = t.wall.get(&w.wall_type).and_then(|x| x.curtain.as_ref());
+                if let Some(c) = curtain.filter(|c| c.blades.is_some()) {
+                    let long = it.net_volume() / (c.mullion * th).max(1.0);
+                    q.push((MullionLength, long * M));
+                }
                 if let (Some(c), false) = (curtain, it.parts.is_empty()) {
                     // members and panes have one thickness each
                     let sum = |f: &dyn Fn(&bimowl_geom::Part) -> bool| -> f64 {
@@ -424,7 +432,9 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             ElementData::Slab(x) => {
                 let st = t.slab.get(&x.slab_type);
                 let th = st.map_or(0.0, |x| x.thickness);
-                if stacked(it) && th > 0.0 {
+                if let Some(r) = it.pitched.as_ref().filter(|r| r.curved) {
+                    vec![(Area, r.surface() * M2), (Volume, it.net_volume() * M3)]
+                } else if stacked(it) && th > 0.0 {
                     // a pitched slab: its area along the slope; its outline is not known here
                     vec![
                         (Area, it.net_volume() / th * M2),

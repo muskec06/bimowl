@@ -8,3 +8,10 @@
 - Run: `python3 scripts/eval.py office-frame`
 - Decision: D-148
 - Open: a type of one's own that does not keep the word of its shape could be said by `check`
+
+### phase-14/02-foundations-in-the-examples — done (d8d0968)
+- What exists: pads and strips under the beams of their level, none on a raft (`contains`, `wall_ends` in crates/bimowl-core/src/resolve/footings.rs), strips end at rafts; foundations in house, office, residential-6, school, courtyard, podium-tower, round-tower; `soil::bare` also knows the footings of a foreign IFC
+- Next step will use: `people` lines, `bimowl_services::rooms`, runs
+- Run: `target/debug/bimowl structure examples/round-tower`
+- Decision: D-149
+- Open: footings beside a cellar at their own depth, stepped slopes, punching (moved to 06)

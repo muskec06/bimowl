@@ -19,7 +19,7 @@ runs.bimowl:7:39 error E0016 unknown property "thickness" for type pipe
 runs.bimowl:11:36 error E0019 `beams` is not allowed on duct
   hint: duct takes: along, from, through, to, offset, under, above, gap, as
 runs.bimowl:12:21 error E0019 `air` is not allowed on wall
-  hint: wall takes: along, from, to, arc, loop, circle, offset, height, lean, under, as
+  hint: wall takes: along, from, to, arc, loop, circle, out, offset, height, lean, under, as
 runs.bimowl:16:3 error E0020 duct needs `under` or `above`
   hint: e.g. duct SUP along B from 1 to 3 offset 1500 under beams
 runs.bimowl:17:3 error E0020 duct needs `along` or `from`

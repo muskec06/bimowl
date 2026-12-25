@@ -5,7 +5,7 @@
 
 use super::{Part, Prism, Profile, dist};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Curtain, Frame, Grid, Mm, Point2, Track, Turned, Types};
+use bimowl_core::model::{Blades, Curtain, Frame, Grid, Mm, Point2, Track, Turned, Types};
 
 /// Depth of a frame, and thickness of a glass pane and of a door leaf.
 pub(super) const DEPTH: Mm = 80.0;
@@ -167,23 +167,67 @@ fn without(r: Rect, hole: Rect) -> Vec<Rect> {
     all.into_iter().filter(some).collect()
 }
 
+/// The holes of doors, windows and openings on the face of a wall along `line`.
+fn holes(line: &Track, voids: &[Prism]) -> Vec<Rect> {
+    let along = |p: &Point2| line.local(*p).0;
+    let hole = |v: &Prism| match &v.profile {
+        Profile::Polygon { outer, .. } => {
+            let us = outer.iter().map(along);
+            let span = us.fold((f64::MAX, f64::MIN), |s, u| (s.0.min(u), s.1.max(u)));
+            Some([span, (v.z0, v.z1)])
+        }
+        Profile::Circle { .. } => None,
+    };
+    voids.iter().filter_map(hole).collect()
+}
+
+/// Longest level blade on an arc, which is made of straight ones.
+const BLADE: Mm = 1500.0;
+
+/// The blades of a screen, evenly from end to end of each piece, or from foot to head.
+pub(super) fn screen(w: &Facade, c: &Curtain, blades: Blades, voids: &[Prism]) -> Vec<Prism> {
+    let m = c.mullion;
+    let (z0, z1) = w.z;
+    let even = |(from, to): (Mm, Mm)| {
+        let n = ((to - from - m) / c.every - 1e-6).ceil().max(1.0) as usize;
+        let at = move |k: usize| from + (to - from - m) * k as f64 / n as f64;
+        (0..=n).map(move |k| (at(k), at(k) + m))
+    };
+    let mut rects: Vec<Rect> = Vec::new();
+    for &(from, to) in &w.pieces {
+        match blades {
+            Blades::Fins => rects.extend(even((from, to)).map(|u| [u, (z0, z1)])),
+            Blades::Louvres => {
+                let n = match w.line.arc {
+                    Some(_) => ((to - from) / BLADE).ceil().max(1.0) as usize,
+                    None => 1,
+                };
+                let at = |k: usize| from + (to - from) * k as f64 / n as f64;
+                for z in even((z0, z1)) {
+                    rects.extend((0..n).map(|k| [(at(k), at(k + 1)), z]));
+                }
+            }
+        }
+    }
+    let holes = holes(&w.line, voids);
+    let cut = holes.iter().fold(rects, |rs, h| {
+        rs.into_iter().flat_map(|r| without(r, *h)).collect()
+    });
+    cut.into_iter()
+        .map(|[u, z]| Prism {
+            profile: flat(&w.line, w.thickness, u.0, u.1),
+            z0: z.0,
+            z1: z.1,
+        })
+        .collect()
+}
+
 /// Mullions on the axes and between them, transoms at foot, head and spandrel; glass, and
 /// spandrel panels at the head. `voids` are the holes of doors, windows and openings.
 pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism], types: &Types) -> Vec<Part> {
     let m = c.mullion;
     let len = w.line.length();
-    let along = |p: &Point2| w.line.local(*p).0;
-    let holes: Vec<Rect> = voids
-        .iter()
-        .filter_map(|v| match &v.profile {
-            Profile::Polygon { outer, .. } => {
-                let us = outer.iter().map(along);
-                let span = us.fold((f64::MAX, f64::MIN), |s, u| (s.0.min(u), s.1.max(u)));
-                Some([span, (v.z0, v.z1)])
-            }
-            Profile::Circle { .. } => None,
-        })
-        .collect();
+    let holes = holes(&w.line, voids);
     let (z0, z1) = w.z;
     // the glass ends at the transom under the spandrel
     let split = if c.spandrel > 0.0 {

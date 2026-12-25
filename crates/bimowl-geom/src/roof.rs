@@ -6,10 +6,12 @@
 
 use crate::{Mm, Point2, Prism, Profile, ccw};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Pitch, Track};
+use bimowl_core::model::{Curve, Pitch, Track};
 
 /// A slice climbs at most this much.
 const STEP: Mm = 50.0;
+/// The same on a round roof, which has many faces.
+const ROUND: Mm = 200.0;
 /// What is smaller than this (mm, mm²) is left out.
 const SMALL: Mm = 1.0;
 
@@ -43,6 +45,8 @@ pub struct Pitched {
     pub faces: Vec<Face>,
     /// The faces of a slab as far as its outline, without the eaves.
     pub inner: Vec<Face>,
+    /// A dome or a vault: its faces stand for a round one.
+    pub curved: bool,
 }
 
 fn dot(a: Point2, b: Point2) -> f64 {
@@ -121,58 +125,133 @@ fn wider(ring: &[Point2], d: Mm) -> Vec<Point2> {
         .collect()
 }
 
-/// The planes of a roof's top: over an outline with `z` at its lowest side.
-struct Planes {
-    /// Unit way down, how far the outline reaches that way, and its farthest corner.
-    sides: Vec<(Point2, Mm, Point2)>,
+/// One plane of a roof's top.
+struct Plane {
+    /// Unit way down.
+    way: Point2,
     slope: f64,
+    /// Height over the outline's lowest side where this is.
+    at: Point2,
+    up: Mm,
+}
+
+/// The planes of a roof's top: over an outline with `z` at its lowest side. The lowest of them
+/// counts, so a round roof is many planes, each on a strip of it.
+struct Planes {
+    planes: Vec<Plane>,
     z: Mm,
 }
+
+/// A round roof turns by at most this much from one strip to the next, in radians.
+const TURN: f64 = std::f64::consts::PI / 18.0;
 
 impl Planes {
     fn new(outline: &[Point2], pitch: &Pitch, z: Mm) -> Planes {
         let far = |d: Point2| {
             let by = |a: &&Point2, b: &&Point2| dot(**a, d).total_cmp(&dot(**b, d));
-            let q = outline.iter().max_by(by).copied().unwrap_or_default();
-            (d, dot(q, d), q)
+            outline.iter().max_by(by).copied().unwrap_or_default()
         };
-        Planes {
-            sides: pitch.to.iter().map(|l| far(l.dir())).collect(),
-            slope: pitch.percent / 100.0,
-            z,
+        let mut planes: Vec<Plane> = Vec::new();
+        if let Some(curve) = pitch.curve {
+            let wide = |of: fn(&Point2) -> f64| {
+                let lo = outline.iter().map(of).fold(f64::MAX, f64::min);
+                f64::midpoint(lo, outline.iter().map(of).fold(f64::MIN, f64::max))
+            };
+            let mid = Point2::new(wide(|q| q.x), wide(|q| q.y));
+            let ways: Vec<Point2> = match curve {
+                Curve::Vault { along_x: true, .. } => vec![(0.0, -1.0), (0.0, 1.0)],
+                Curve::Vault { .. } => vec![(-1.0, 0.0), (1.0, 0.0)],
+                Curve::Dome { .. } => {
+                    let side = |i: usize| {
+                        let (a, b) = (outline[i], outline[(i + 1) % outline.len()]);
+                        let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
+                        ((b.y - a.y) / l, -(b.x - a.x) / l)
+                    };
+                    (0..outline.len()).map(side).collect()
+                }
+            }
+            .into_iter()
+            .map(|(x, y)| Point2::new(x, y))
+            .collect();
+            for d in ways {
+                let half = dot(sub(far(d), mid), d);
+                for (r0, r1, up, slope) in strips(half, curve.rise()) {
+                    planes.push(Plane {
+                        way: d,
+                        slope,
+                        at: Point2::new(mid.x + d.x * r0, mid.y + d.y * r0),
+                        up,
+                    });
+                    debug_assert!(r1 < r0);
+                }
+            }
+        } else {
+            let slope = pitch.percent / 100.0;
+            planes.extend(pitch.to.iter().map(|l| Plane {
+                way: l.dir(),
+                slope,
+                at: far(l.dir()),
+                up: 0.0,
+            }));
         }
+        Planes { planes, z }
     }
 
     /// Height over the outline's lowest side by plane `i`.
     fn up(&self, i: usize, q: Point2) -> Mm {
-        self.slope * (self.sides[i].1 - dot(q, self.sides[i].0))
+        let p = &self.planes[i];
+        p.up - p.slope * dot(sub(q, p.at), p.way)
     }
 
     /// The lowest plane over `q`.
     fn over(&self, q: Point2) -> usize {
         let by = |a: &usize, b: &usize| self.up(*a, q).total_cmp(&self.up(*b, q));
-        (0..self.sides.len()).min_by(by).unwrap_or(0)
+        (0..self.planes.len()).min_by(by).unwrap_or(0)
     }
 
     fn faces(&self, plan: &[Point2], foot: Foot) -> Vec<Face> {
-        let n = self.sides.len();
+        let n = self.planes.len();
         (0..n)
             .filter_map(|i| {
                 let mut ring = plan.to_vec();
                 for j in (0..n).filter(|j| *j != i) {
                     ring = clip(&ring, |q| self.up(j, q) - self.up(i, q));
                 }
-                let (d, _, at) = self.sides[i];
+                // where many strips meet, corners all but fall together
+                let short = |a: Point2, b: Point2| (a.x - b.x).hypotenuse(a.y - b.y) < SMALL;
+                ring.dedup_by(|a, b| short(*a, *b));
+                while ring.len() > 1 && short(ring[0], ring[ring.len() - 1]) {
+                    ring.pop();
+                }
+                let Plane { way, slope, at, up } = self.planes[i];
                 (area(&ring) > SMALL).then(|| Face {
                     ring,
                     at,
-                    z: self.z,
-                    climb: Point2::new(-d.x * self.slope, -d.y * self.slope),
+                    z: self.z + up,
+                    climb: Point2::new(-way.x * slope, -way.y * slope),
                     foot,
                 })
             })
             .collect()
     }
+}
+
+/// A round roof from its foot to its crown, as strips that rise straight: the distance of both ends
+/// of each from the middle, how high it starts and how steep it is.
+fn strips(half: Mm, rise: Mm) -> Vec<(Mm, Mm, Mm, f64)> {
+    let r = (half * half + rise * rise) / (2.0 * rise);
+    let turn = 2.0 * (rise / half).arctangent();
+    let n = (turn / TURN - 1e-9).ceil().max(2.0) as usize;
+    let at = |i: usize| {
+        let (sin, cos) = (turn * (n - i) as f64 / n as f64).sine_cosine();
+        (r * sin, r * cos - (r - rise))
+    };
+    (0..n)
+        .map(|i| {
+            let ((r0, h0), (r1, h1)) = (at(i), at(i + 1));
+            (r0, r1, h0, (h1 - h0) / (r0 - r1))
+        })
+        .collect()
 }
 
 /// A roof slab as walls under it see it.
@@ -188,12 +267,14 @@ impl Roof {
     /// square to the faces.
     pub fn new(outline: Vec<Point2>, pitch: &Pitch, thickness: Mm, z: Mm) -> Roof {
         let outline = ccw(outline);
+        // a round roof is as thick upright everywhere, so that its strips meet below too
         let under = thickness * (pitch.percent / 100.0).hypotenuse(1.0);
         let planes = Planes::new(&outline, pitch, z + under);
         let plan = wider(&outline, pitch.eaves);
         let slab = Pitched {
             faces: planes.faces(&plan, Foot::Under(under)),
             inner: planes.faces(&outline, Foot::Under(under)),
+            curved: pitch.curve.is_some(),
             plan: Profile::poly(plan),
         };
         Roof {
@@ -238,16 +319,26 @@ impl Roof {
                 out.push(u0 + (u1 - u0) * a / (a - b));
             }
         };
-        for i in 0..self.planes.sides.len() {
+        for i in 0..self.planes.planes.len() {
             let (a, b) = (self.planes.up(i, p), self.planes.up(i, q));
             cross(a - floor, b - floor);
-            for j in i + 1..self.planes.sides.len() {
+            for j in i + 1..self.planes.planes.len() {
                 cross(a - self.planes.up(j, p), b - self.planes.up(j, q));
             }
         }
         out.sort_by(f64::total_cmp);
         out.dedup_by(|a, b| (*a - *b).abs() < SMALL);
-        out
+        // planes also cross where another one is lower: no break in the roof
+        let over = |a: Mm, b: Mm| self.planes.over(line.at((a + b) / 2.0, 0.0).0);
+        let lies = |u: Mm| (self.underside(line.at(u, 0.0).0) - z0).abs() < SMALL;
+        let mut kept = vec![out[0]];
+        for w in out.windows(3) {
+            if lies(w[1]) || over(w[0], w[1]) != over(w[1], w[2]) {
+                kept.push(w[1]);
+            }
+        }
+        kept.extend(out.last().filter(|_| out.len() > 1));
+        kept
     }
 
     /// A straight wall from `z0` up to the roof, in the given pieces along its line; `None` if
@@ -261,9 +352,9 @@ impl Roof {
                     continue;
                 }
                 let i = self.planes.over(mid);
-                let way = self.planes.sides[i].0;
+                let Plane { way, slope, .. } = self.planes.planes[i];
                 // its top is level across the wall
-                let k = -self.planes.slope * dot(way, dir);
+                let k = -slope * dot(way, dir);
                 let at = line.at(w[0], 0.0).0;
                 faces.push(Face {
                     ring: ccw(line.strip((-half, half), w[0], w[1]).0),
@@ -279,6 +370,7 @@ impl Roof {
             plan: Profile::poly(line.strip((-half, half), a, b).0),
             faces,
             inner: Vec::new(),
+            curved: false,
         })
     }
 }
@@ -307,11 +399,11 @@ impl Face {
     }
 
     /// The same body as upright prisms in small steps.
-    fn slices(&self) -> Vec<Prism> {
+    fn slices(&self, step: Mm) -> Vec<Prism> {
         let up = |q: &Point2| dot(self.climb, sub(*q, self.at));
         let lo = self.ring.iter().map(up).fold(f64::MAX, f64::min);
         let hi = self.ring.iter().map(up).fold(f64::MIN, f64::max);
-        let n = ((hi - lo) / STEP - 1e-9).ceil().max(1.0) as usize;
+        let n = ((hi - lo) / step - 1e-9).ceil().max(1.0) as usize;
         let at = |i: usize| lo + (hi - lo) * i as f64 / n as f64;
         (0..n)
             .filter_map(|i| {
@@ -336,7 +428,8 @@ impl Face {
 
 impl Pitched {
     pub fn slices(&self) -> Vec<Prism> {
-        self.faces.iter().flat_map(Face::slices).collect()
+        let step = if self.curved { ROUND } else { STEP };
+        self.faces.iter().flat_map(|f| f.slices(step)).collect()
     }
 
     /// A wall as a plan cut at `z` sees it: upright pieces that reach over `z` where it does,
@@ -369,6 +462,12 @@ impl Pitched {
     /// Height of the top at `q`.
     pub fn top(&self, q: Point2) -> Option<Mm> {
         self.faces.iter().map(|f| f.top(q)).reduce(f64::min)
+    }
+
+    /// Area of the faces along their slope.
+    pub fn surface(&self) -> f64 {
+        let face = |f: &Face| area(&f.ring) * (f.percent() / 100.0).hypotenuse(1.0);
+        self.faces.iter().map(face).sum()
     }
 
     /// Highest point of the top.

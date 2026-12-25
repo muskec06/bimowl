@@ -292,6 +292,43 @@ template roof
 ```
 A pad lies under the slab of the level and its ground beams. What stands on a raft gets no pad of its own. `structure` prints the pressure on the soil; `draw --level L00 --foundations` the plan.
 
+## roofs
+Round roofs, and a facade in front of the floors.
+```bimowl
+building "Hall"
+grid x A..F at 0 8000 16000 24000 31200 38400
+grid y 1..3 every 6000
+type wall W30 thickness 300 material concrete
+type wall GL thickness 150 material glass
+type wall SKIN thickness 120 material glass mullion 60 every 1800 spandrel 900
+type wall FN thickness 300 material aluminium fins 50 every 600       # upright blades; or louvres 40 every 300
+type slab S25 thickness 250 material concrete
+type slab V15 thickness 150 material concrete
+type column C50 section 500x500 material concrete
+type door D180 size 1800x2400
+level L00 at 0 use ground
+level L01 at 4500 use upper
+level RF at 8100 use roof
+template ground
+  slab S25 within A/1 .. C/3
+  wall W30 along 1, 3 from A to C
+  wall W30 along A, C
+  door D180 on 1 between A and B as entrance
+  space hall within A/1 .. C/3 as hall
+  slab S25 within D/1 .. F/3
+  column C50 at D..F/*
+template upper
+  slab V15 within A/1 .. C/3 vault 4000 along x eaves 300 as vault   # at most 0.8 of half the span high
+  wall GL along A, C under roof as gable                             # or: circle B/2 radius 6000 dome 4000
+  slab S25 within D/1 .. F/3 margin 520
+  column C50 at D..F/*
+  wall SKIN loop D/1 .. F/3 out 600 as skin      # past the slab edges, in front of the columns
+  wall FN along 1 from D to F offset -1000 as sun
+  space office within D/1 .. F/3 as open
+template roof
+  slab S25 within D/1 .. F/3 margin 520
+```
+
 ## wing
 A part of the building at an angle: a second grid `turned` round a point of the first.
 ```bimowl

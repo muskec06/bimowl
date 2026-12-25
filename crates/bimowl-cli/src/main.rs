@@ -3157,6 +3157,9 @@ fn shape_of(p: &bimowl_core::model::Project, i: usize) -> Option<String> {
         }
         ElementData::Slab(s) => {
             let x = s.pitch.as_ref()?;
+            if let Some(c) = x.curve {
+                return Some(format!("roof: {c}"));
+            }
             let to: Vec<&str> = x.to.iter().map(|t| t.name()).collect();
             return Some(format!("falls {} % {}", x.percent, to.join(" ")));
         }

@@ -4,8 +4,8 @@
 //! which the golden tests compare and a later `bimowl fmt` can reuse.
 
 use crate::model::{
-    AxisDir, Compass, Finish, Ground, Hang, Kind, Layer, Lens, Look, Mood, Neighbour, Per, Place,
-    RoomFinish, Street, Trees,
+    AxisDir, Compass, Curve, Finish, Ground, Hang, Kind, Layer, Lens, Look, Mood, Neighbour, Per,
+    Place, RoomFinish, Street, Trees,
 };
 use std::fmt::{self, Display, Formatter};
 
@@ -580,6 +580,10 @@ pub enum Clause {
     LeanOut(f64),
     /// `fall 33 north south`: percent, and the sides it falls to (roof slabs)
     Fall(f64, Vec<Look>),
+    /// `dome 4000`, `vault 3000 along x`: how high a round roof is
+    Round(Curve),
+    /// `loop … out 600`: so far outside the loop
+    Out(f64),
     Eaves(f64),
     /// `under roof`: up to the roof slab over it (walls)
     UnderRoof,
@@ -638,7 +642,10 @@ impl Clause {
             Clause::Turn(_) => "turn",
             Clause::Aisle(..) => "aisle",
             Clause::Lean(..) | Clause::LeanOut(..) => "lean",
+            Clause::Out(_) => "out",
             Clause::Fall(..) => "fall",
+            Clause::Round(Curve::Dome { .. }) => "dome",
+            Clause::Round(Curve::Vault { .. }) => "vault",
             Clause::Eaves(_) => "eaves",
             Clause::UnderRoof | Clause::Carries(..) => "under",
             Clause::Hang(Hang::AboveCeiling) => "above",
@@ -797,6 +804,8 @@ impl Display for Clause {
                 write!(f, "fall {v}")?;
                 to.iter().try_for_each(|l| write!(f, " {}", l.name()))
             }
+            Clause::Round(c) => write!(f, "{c}"),
+            Clause::Out(v) => write!(f, "out {v}"),
             Clause::Eaves(v) => write!(f, "eaves {v}"),
             Clause::Margin(v) => write!(f, "margin {v}"),
             Clause::UnderRoof => f.write_str("under roof"),

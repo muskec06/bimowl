@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-14/05-cladding-and-domes
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-14/06-loose-ends
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-14-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13
 
@@ -36,11 +36,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | done | d8d0968 |
 | [03-loads-of-services](steps/phase-14/03-loads-of-services.md) | done | e3e3dbb |
 | [04-schedule](steps/phase-14/04-schedule.md) | done | 8ba5599 |
-| [05-cladding-and-domes](steps/phase-14/05-cladding-and-domes.md) | pending | |
+| [05-cladding-and-domes](steps/phase-14/05-cladding-and-domes.md) | done | VVZ |
 | [06-loose-ends](steps/phase-14/06-loose-ends.md) | pending | |
 | [07-phase-end](steps/phase-14/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-14/05-cladding-and-domes — done (VVZ)
+- What exists: `Pitch.curve` (`Curve::Vault|Dome`) as strips of planes in bimowl-geom roof.rs, `Clause::Out`, `loop A/1 .. D/3 out 600`, `Curtain.blades` (`fins`, `louvres`), `frames::screen`, `Types::screen`; tests/fixtures/hall in all script checks
+- Next step will use: `Climb`, `access::Raster`, `people::Traffic`
+- Run: `cargo run -q -p bimowl-cli -- preview tests/fixtures/hall -o /tmp/hall.svg`
+- Decision: D-152 (flat faces of 10 degrees, upright thickness; a screen is its blades)
+- Open: no voids in round roofs; brackets of a facade are not modelled; faces of a dome are not read back from IFC
 
 ### phase-14/04-schedule — done (8ba5599)
 - What exists: crates/bimowl-schedule (`schedule`, `Schedule { works, tasks, week, left, stands }`, `money`, `stands`, svg.rs), bimowl-cost `Share`/`shares`, price book `work` lines and `week`, `preview --week N`
@@ -55,13 +62,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- services examples/office`
 - Decision: D-150 (loads add up by the room a run serves and the shaft that feeds it; no default values)
 - Open: pressure loss, circuits and heating load stay out; devices are counted by `per room`, not placed
-
-### phase-14/02-foundations-in-the-examples — done (d8d0968)
-- What exists: pads and strips under the beams of their level, none on a raft (`contains`, `wall_ends` in crates/bimowl-core/src/resolve/footings.rs), strips end at rafts; foundations in house, office, residential-6, school, courtyard, podium-tower, round-tower; `soil::bare` also knows the footings of a foreign IFC
-- Next step will use: `people` lines, `bimowl_services::rooms`, runs
-- Run: `target/debug/bimowl structure examples/round-tower`
-- Decision: D-149
-- Open: footings beside a cellar at their own depth, stepped slopes, punching (moved to 06)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

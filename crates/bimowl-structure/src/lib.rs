@@ -539,7 +539,12 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
             };
             if let Some(Profile::Polygon { outer, .. }) = b.plan.first() {
                 free = sides(outer, bay, |q| {
-                    carriers.iter().any(|o| o.near(q, OVERHANG))
+                    // the end of a vault hangs between its two feet
+                    let high = |r: &Pitched| {
+                        r.curved && r.underside(q).is_some_and(|z| z > b.z0 + OVERHANG)
+                    };
+                    roof.is_some_and(high)
+                        || carriers.iter().any(|o| o.near(q, OVERHANG))
                         || beside.iter().any(|o| o.near(q, BESIDE))
                         || slabs.iter().any(|o| lies_on(&o, q))
                         || earth.holds(q, b.z1)

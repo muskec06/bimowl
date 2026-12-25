@@ -810,7 +810,14 @@ pub fn build(p: &Project) -> Geometry {
                         axes: frames::crossings(&p.grid, &line),
                         storey: p.levels.iter().position(|l| l.name == e.level).unwrap_or(0),
                     };
-                    it.parts = frames::curtain(&facade, c, &it.voids, t);
+                    match c.blades {
+                        // what stands there is the blades, not the band they fill
+                        Some(b) => {
+                            it.solids = frames::screen(&facade, c, b, &it.voids);
+                            it.voids.clear();
+                        }
+                        None => it.parts = frames::curtain(&facade, c, &it.voids, t),
+                    }
                 }
             }
             Kind::Slab => {

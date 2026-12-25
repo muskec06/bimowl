@@ -41,7 +41,7 @@ fn forms_are_clean_models() {
         clean(t, &block(&text));
     }
     assert!(
-        forms(&["roofs"])
+        forms(&["ponds"])
             .contains("hint: topics: services, furniture, interiors, site, rules, split")
     );
 }

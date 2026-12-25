@@ -8,4 +8,4 @@ err-products.bimowl:7:25 error E0011 turn 45
   hint: turn 90, 180 or 270: how far to the left, seen from above
 err-products.bimowl:8:31 error E0031 price -3: it goes from 0 to 1000000000
 err-products.bimowl:9:27 error E0016 unknown property "price" for type wall
-  hint: wall properties: thickness, layers, material, look, mullion, every, spandrel, panels, density, outside, inside
+  hint: wall properties: thickness, layers, material, look, mullion, every, spandrel, panels, fins, louvres, density, outside, inside

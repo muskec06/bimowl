@@ -295,6 +295,58 @@ fn a_leaning_column_is_a_stack_with_its_volume() {
 }
 
 /// Roofs of one, two and four falls against sums by hand, and walls that reach up to them.
+/// A vault of rise 3 m over 8 m is a piece of a circle of radius 25/6 m, a dome of 4 m over a
+/// radius of 5 m a cap of a sphere: areas, volumes and heights against the round ones.
+#[test]
+fn round_roofs_are_round() {
+    let g = build(&project(
+        "grid x A..C every 5000\ngrid y 1..3 every 4000\nlevel L00 at 0\nlevel L01 at 3000\n\
+         type slab S15 thickness 150 material concrete\noverride L00\n  \
+         slab S15 within A/1 .. C/3 vault 3000 along x as vault\noverride L01\n  \
+         slab S15 circle B/2 radius 5000 dome 4000 as dome\n",
+    ));
+    let of = |name: &str| {
+        let it = g
+            .items
+            .iter()
+            .find(|x| x.id.to_string().ends_with(name))
+            .unwrap();
+        (it, it.pitched.as_ref().unwrap())
+    };
+    let near = |a: f64, b: f64, by: f64| assert!((a / b - 1.0).abs() < by, "{a} for {b}");
+    let pi = std::f64::consts::PI;
+    let (it, vault) = of("vault");
+    let r: f64 = (4.0 * 4.0 + 3.0 * 3.0) / 6.0;
+    let arc = 2.0 * r * (4.0 / r).arcsine();
+    near(vault.surface() / 1e6, arc * 10.0, 0.01);
+    near(it.net_volume() / 1e9, 8.0 * 10.0 * 0.15, 0.01);
+    let under = |r: &Pitched, x: f64, y: f64| r.underside(Point2::new(x, y)).unwrap();
+    near(under(vault, 5000.0, 4000.0), 3000.0, 0.01);
+    assert!(under(vault, 5000.0, 1.0).abs() < 5.0);
+    let (it, dome) = of("dome");
+    near(dome.surface() / 1e6, pi * (25.0 + 16.0), 0.01);
+    near(it.net_volume() / 1e9, pi * 25.0 * 0.15, 0.01);
+    near(under(dome, 5000.0, 4000.0), 3000.0 + 4000.0, 0.01);
+}
+
+/// Fins from end to end of 9 m, louvres from foot to head of 3 m.
+#[test]
+fn screens_are_blades() {
+    let g = build(&project(
+        "grid x A..B at 0 9000\ngrid y 1..2 every 4000\nlevel L00 at 0\nlevel L01 at 3000\n\
+         type wall FN thickness 300 material aluminium fins 50 every 600\n\
+         type wall LV thickness 200 material aluminium louvres 40 every 300\n\
+         override L00\n  wall FN along 1 offset -900\n  wall LV along 2 offset 900\n",
+    ));
+    let solids = |i: usize| &g.items[i].solids;
+    // 8950 / 600 and 2960 / 300, rounded up
+    assert_eq!((solids(0).len(), solids(1).len()), (15 + 1, 10 + 1));
+    assert_eq!(g.items[0].net_volume(), 16.0 * 50.0 * 300.0 * 3000.0);
+    assert!((g.items[1].net_volume() - 11.0 * 40.0 * 200.0 * 9000.0).abs() < 1.0);
+    let top = solids(1).iter().map(|s| s.z1).fold(0.0, f64::max);
+    assert_eq!((solids(1)[0].z0, top), (0.0, 3000.0));
+}
+
 #[test]
 fn roofs_have_their_volume() {
     let p = example("../tests/fixtures/roofs");

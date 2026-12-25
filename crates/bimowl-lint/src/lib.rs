@@ -270,7 +270,8 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 let it = &g.items[w.idx];
                 let layers = it.solids.iter().any(|s| s.z0 > it.solids[0].z0 + TOUCH);
                 let roofed = it.pitched.is_some() || free(p) && layers;
-                if !on_wall && !on_column && !on_ramp && !roofed {
+                let screen = p.types.screen(&p.elements[w.idx].data);
+                if !on_wall && !on_column && !on_ramp && !roofed && !screen {
                     warn(
                         w.idx,
                         "W0502",
@@ -929,7 +930,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 !slab && floors.iter().any(near)
             };
             // a raft goes on past the building
-            let base = it.kind == Kind::Footing;
+            let base = it.kind == Kind::Footing || p.types.screen(&p.elements[i].data);
             if !base && pts.iter().any(|q| beyond(q) && !on_floor(q)) {
                 warn(
                     i,

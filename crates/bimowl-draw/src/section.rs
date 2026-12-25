@@ -84,8 +84,9 @@ impl Plane {
                 f.ring.iter().flat_map(at).collect()
             };
             let faces = r.faces.iter().map(ends);
-            // the top of a wall under a roof never goes in
+            // the top of a wall under a roof never goes in; a round roof has no edges
             return Some(match it.kind {
+                _ if r.curved => vec![hull(faces.flatten().collect())],
                 Kind::Wall => vec![hull(faces.flatten().collect())],
                 _ => faces.map(hull).filter(|h| h.len() > 2).collect(),
             });

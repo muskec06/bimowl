@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Element types: named, reusable definitions that elements refer to by name.
 
-use super::{Kind, Mm};
+use super::{ElementData, Kind, Mm};
 use std::collections::BTreeMap;
 
 /// One layer of a wall, from outside to inside, or of a slab, from the top down.
@@ -56,6 +56,15 @@ pub struct WallType {
     pub curtain: Option<Curtain>,
 }
 
+/// Which way the blades of a screen run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Blades {
+    /// Upright.
+    Fins,
+    /// Level.
+    Louvres,
+}
+
 /// How a curtain wall is divided. Mullions stand on the axes that cross it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Curtain {
@@ -71,6 +80,8 @@ pub struct Curtain {
     pub panels: Vec<String>,
     /// By how many panels the row moves on with every storey.
     pub shift: usize,
+    /// Nothing but blades, `mullion` thick and `every` apart: a screen in front of a facade.
+    pub blades: Option<Blades>,
 }
 
 impl WallType {
@@ -520,6 +531,15 @@ pub struct Types {
 }
 
 impl Types {
+    /// A wall of blades, which stands free in front of a facade.
+    pub fn screen(&self, e: &ElementData) -> bool {
+        let ElementData::Wall(w) = e else {
+            return false;
+        };
+        let curtain = self.wall.get(&w.wall_type).and_then(|t| t.curtain.as_ref());
+        curtain.is_some_and(|c| c.blades.is_some())
+    }
+
     /// A declared piece, or the usual one of its word.
     pub fn piece(&self, name: &str) -> Option<PieceType> {
         let own = self.pieces.get(name).copied();

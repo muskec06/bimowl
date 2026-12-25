@@ -1,0 +1,8 @@
+1:1 building "T"
+--- diagnostics
+err-screens.bimowl:2:47 error E0018 `fins` needs `every`: how far apart the blades are
+  hint: e.g. type wall FN thickness 300 material aluminium fins 50 every 600
+err-screens.bimowl:3:47 error E0018 blades are `fins` or `louvres`, not both
+  hint: e.g. type wall FN thickness 300 material aluminium fins 50 every 600
+err-screens.bimowl:4:47 error E0018 a screen of blades has no `spandrel`
+  hint: e.g. type wall FN thickness 300 material aluminium fins 50 every 600

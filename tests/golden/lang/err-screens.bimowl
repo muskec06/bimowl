@@ -1,0 +1,4 @@
+building "T"
+type wall F1 thickness 300 material aluminium fins 50
+type wall F2 thickness 300 material aluminium fins 50 louvres 40 every 300
+type wall F3 thickness 300 material aluminium fins 50 every 600 spandrel 700

@@ -93,6 +93,7 @@ impl Slope {
         };
         Some(Pitched {
             plan: Profile::poly(self.outline()),
+            curved: false,
             faces: (0..n).flat_map(pair).collect(),
             inner: Vec::new(),
         })

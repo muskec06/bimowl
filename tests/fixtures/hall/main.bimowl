@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A market hall under a vault, a rotunda under a dome, and offices behind a glass skin that
+# runs in front of the columns and floors, with fins and louvres before it.
+building "Market hall"
+grid x A..I at 0 8000 16000 24000 32000 38000 44000 51200 58400
+grid y 1..4 every 6000
+type slab S20 thickness 200 material concrete
+type slab S25 thickness 250 material concrete
+type slab V15 thickness 150 material concrete
+type column C50 section 500x500 material concrete
+type beam B30 section 300x600 material concrete
+type wall W30 thickness 300 material concrete
+type wall CW thickness 150 material glass mullion 60 every 1500
+type wall SKIN thickness 120 material glass mullion 60 every 1800 spandrel 900
+type wall FINS thickness 300 material aluminium fins 50 every 600
+type wall LV thickness 200 material aluminium louvres 40 every 300
+type wall G15 thickness 150 material glass
+type door D180 size 1800x2400
+level L00 at 0 use ground
+level L01 at 4500 use upper
+level L02 at 8100 use upper
+level RF at 11700 use roof
+section S1 along B from 1 to 4 look west
+section S2 along 2 offset 3000 from A to I look north
+template ground
+  slab S20 within A/1 .. D/4
+  wall W30 along 1, 4 from A to D
+  wall CW along A, D from 1 to 4
+  door D180 on 1 between A and B as entrance
+  space market within A/1 .. D/4 as market
+  slab S20 circle F/2+(-3000,3000) radius 6000 as rotunda
+  wall W30 circle F/2+(-3000,3000) radius 6000 as drum
+  door D180 in drum.1 as way-in
+  slab S25 within G/1 .. I/4
+  column C50 at G..I/1..4
+template upper
+  slab S25 within G/1 .. I/4 margin 520
+  column C50 at G..I/1..4
+  beam B30 along G..I
+  beam B30 along 1..4 from G to I
+  wall SKIN loop G/1 .. I/4 out 600 as skin
+  wall FINS along I from 1 to 4 offset 1000 as fins
+  wall LV along 1 from G to I offset -900 as louvres
+  space office within G/1 .. I/4 margin 520 as open
+override L01
+  slab V15 within A/1 .. D/4 vault 5000 along x eaves 300 as vault
+  wall G15 along A, D from 1 to 4 under roof as gable
+  slab V15 circle F/2+(-3000,3000) radius 6000 dome 4000 as dome
+template roof
+  slab S25 within G/1 .. I/4 margin 520
+  beam B30 along G..I
+  beam B30 along 1..4 from G to I
+  wall SKIN loop G/1 .. I/4 out 600 height 900 as skin

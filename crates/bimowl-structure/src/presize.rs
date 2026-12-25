@@ -308,6 +308,10 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             continue;
         }
         let it = &g.items[s.slab];
+        // a shell carries by its shape, not by its depth
+        if it.pitched.as_ref().is_some_and(|r| r.curved) {
+            continue;
+        }
         let plan = it.pitched.as_ref().map(|r| &r.plan);
         let Some(plan) = plan.or(it.solids.first().map(|s| &s.profile)) else {
             continue;

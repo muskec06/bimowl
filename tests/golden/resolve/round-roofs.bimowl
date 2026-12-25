@@ -1,0 +1,16 @@
+building "T"
+grid x A..C every 5000
+grid y 1..3 every 4000
+level L00 at 0
+level L01 at 3000
+type slab S15 thickness 150 material concrete
+type wall SK thickness 120 material glass mullion 60 every 1800
+type wall FN thickness 300 material aluminium fins 50 every 600
+type wall LV thickness 200 material aluminium louvres 40 every 300
+override L00
+  slab S15 within A/1 .. C/3 vault 3000 along x eaves 300 as vault
+  wall SK loop A/1 .. C/3 out 600 as skin
+  wall FN along A offset -1200
+  wall LV loop A/1 C/1 C/3 out 900 as louvres
+override L01
+  slab S15 circle B/2 radius 4000 dome 3000 as dome

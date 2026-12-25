@@ -453,12 +453,14 @@ and kind and must not contain `/`.
 | `wall W30 loop C/3 D/3 D/4 C/4 as core` (closed) | segments `core.1`, `core.2`, … |
 | `wall W20 from A/1 arc 2000 to D/1 as front`, `loop A/1 arc 2000 D/1 D/3 A/3` | needs `as` |
 | `wall W20 circle C/2 radius 6000` | quarters `C-2.1` … `C-2.4` |
-| `slab S25 within A/1 .. H/6` | `A-1.H-6` |
+| `wall SKIN loop A/1 .. D/3 out 600 as skin` (or `loop` with corners, `out` moves every side) | `skin.1` … `skin.4` |
+| `slab S25 within A/1 .. H/6 [margin 500]` | `A-1.H-6` |
 | `footing P18 under column *`, `footing S9 under wall W30, core` (names or types) | as what is over it |
 | `footing R12 within A/1 .. H/6 [margin 1500] as raft` (or `outline`, `circle`) | as a slab |
 | `slab S25 outline A/1 C/1 C/3 A/3 as odd`, `outline A/1 arc 2000 C/1 C/3 A/3 as bow` | needs `as` |
 | `slab S25 circle B/2 radius 9000` (also `space`, `void`) | `B-2` |
 | `slab S20 within A/1 .. D/3 fall 33 north south [eaves 500]` (roof) | as for slabs |
+| `slab V15 within A/1 .. D/3 vault 3000 along x [eaves 300]`, `slab D15 circle C/2 radius 6000 dome 4000` | as for slabs |
 | `wall W20 along A, D under roof` | as for walls |
 | `beam B50 along * [drop 100]` | one per bay: `1.A-B` |
 | `beam B50 from A/1 to C/3 as diag` | needs `as` |
@@ -483,6 +485,12 @@ Meaning of the clauses:
   outline, and `eaves 500` carries it on past the outline, further down. `thickness` is square to
   the faces, `area` is that of the faces. The outline has straight sides and no corner that goes
   in (one slab per wing); voids are not possible yet.
+- `vault 3000 along x` and `dome 4000` (slabs): a roof that is round, its crown so high above the level: a barrel whose axis
+  runs along x or y, a cap over a circle or a rectangle. At most 0.8 of half the span high; stand it on walls of its own
+  for more. It is made of flat faces of about 10°. `thickness` is measured upright, `area` is that of the faces. How thick a
+  shell has to be is not looked at. Over a rectangle or a polygon a `dome` rises from every side, with an edge from each corner.
+- `out 600` (a `loop` of walls with straight sides): every side so far outside. With `margin` on the slab a curtain wall runs
+  past the slab edges, in front of columns: `slab S25 within A/1 .. D/3 margin 520`, `wall SKIN loop A/1 .. D/3 out 600`.
 - `under roof` (straight walls, on the level of the roof): up to the roof, as a gable or a ridge
   wall. The walls under the eaves are those of the storey below.
 - `lean 500 south`, or `out`/`in` for a loop, a circle or an arc (walls): the head is that far beside the foot, over the
@@ -507,6 +515,10 @@ Meaning of the clauses:
   start, looks or materials; `shift` moves the row on by so many panels per storey. `spandrel 700
   dark` names the panel at the head. A look with `opacity` under 1 is glass, all else a solid
   panel; `qto --by layer` lists them (`dark on glass`, `stone on panel`), `bimowl facade` sums up.
+- A wall type with `fins 50 every 600` or `louvres 40 every 300` is a screen of upright or level blades, so thick and at most
+  so far apart, as deep as `thickness`: `type wall FN thickness 300 material aluminium fins 50 every 600`. It stands free in
+  front of a facade (`wall FN along 1 offset -900`), carries nothing and is left out of `facade`. The takeoff gives the area
+  it covers, `mullion_length` for the length of its blades, and their volume.
 - A `look` is a surface: sRGB colour in quotes, `rough` (0.9), `metal` (0), `opacity` (1). Every
   type takes `look <name>`, a wall type also `outside` and `inside`; without one the surface looks
   like its material word (concrete, masonry, brick, glass, gypsum, plaster, wood, timber, steel,

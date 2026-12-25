@@ -10,6 +10,6 @@ err-railings.bimowl:3:29 error E0016 unknown property "width" for type railing
 err-railings.bimowl:6:3 error E0020 railing needs `along` or `from` or `loop` or `circle`
   hint: e.g. railing R11 along 1 from A to B offset -1500
 err-railings.bimowl:7:22 error E0019 `height` is not allowed on railing
-  hint: railing takes: along, from, to, arc, loop, circle, offset, as
+  hint: railing takes: along, from, to, arc, loop, circle, out, offset, as
 err-railings.bimowl:8:11 error E0020 railing needs a type name
   hint: e.g. railing R11 along 1 from A to B offset -1500

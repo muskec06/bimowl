@@ -40,6 +40,8 @@ The first version.
 - Loads of services: `demand` lines say what rooms take; `bimowl services` adds it up by shaft and run, with speeds.
 - Foundations: pads, strips and rafts by what stands on them, their plan, concrete and pressure on the soil;
   every example has some.
+- Round roofs: `vault 4000 along x` and `dome 4000`. Facades in front of the floors: `wall SKIN loop A/1 .. D/3 out 600`,
+  and screens of `fins 50 every 600` or `louvres 40 every 300`.
 - Walls that lean, straight and round: `wall C20 circle C/2 radius 14700 lean 450 out`.
 - Stairs with a landing, fitted into a region: `stair within well from south turn right as st`.
 - The limits of Turkish regulations that can be measured, with their articles (`rules tr`).

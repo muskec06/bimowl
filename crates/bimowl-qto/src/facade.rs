@@ -128,6 +128,10 @@ pub fn facade(p: &Project, g: &Geometry, rows: &[Row]) -> Facade {
         let (Some(line), Some(ty)) = (p.wall_track(&w.path), t.wall.get(&w.wall_type)) else {
             continue;
         };
+        // the air goes through a screen: what is behind it is the facade
+        if t.screen(&e.data) {
+            continue;
+        }
         walls.insert((&e.level, &e.name), (line, left, &w.wall_type));
         let n = match line.arc {
             // pieces of about 5°, an even number for halves alike

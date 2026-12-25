@@ -17,7 +17,7 @@ use crate::model::Back;
 use crate::model::Level;
 use crate::model::project;
 use crate::model::{
-    Anchor, Arc, ArcEdge, AxisDir, Base, Beam, Column, Door, Element, ElementData, Footing,
+    Anchor, Arc, ArcEdge, AxisDir, Base, Beam, Column, Curve, Door, Element, ElementData, Footing,
     GridRef, Hang, Kind, Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch, Point2,
     Project, Railing, Ramp, Run, Shaft, Slab, Space, Stair, Wall, WallPath, Window,
 };
@@ -1036,6 +1036,7 @@ impl B<'_, '_> {
         let num = |k: &str| {
             e.clauses.iter().find_map(|c| match (k, c) {
                 ("height", Clause::Height(v))
+                | ("out", Clause::Out(v))
                 | ("offset", Clause::Offset(v))
                 | ("rotate", Clause::Rotate(v))
                 | ("sill", Clause::Sill(v))
@@ -1201,6 +1202,10 @@ impl B<'_, '_> {
                     bow.0 = 0;
                 }
                 let twice = bows.windows(2).any(|w| w[0].0 == w[1].0);
+                if has("out") && lp.is_none() {
+                    let hint = "e.g. loop A/1 .. D/3 out 600; elsewhere `offset` moves a line";
+                    return combo(self, "`out` goes with `loop`", hint);
+                }
                 let ways = [
                     along.is_some() || from.is_some(),
                     lp.is_some(),
@@ -1453,6 +1458,13 @@ impl B<'_, '_> {
                     let q: Vec<Point2> = pts.iter().filter_map(|a| g.resolve(a)).collect();
                     let k = if turns_left(&q) { 1.0 } else { -1.0 };
                     bows = arcs.iter().map(|(i, rise)| (*i, rise * k)).collect();
+                    if let Some(out) = num("out") {
+                        if !arcs.is_empty() {
+                            let hint = "draw the loop where it is to stand";
+                            return combo(self, "`out` moves straight sides, not arcs", hint);
+                        }
+                        pts = self.outwards(&q, out * k);
+                    }
                 } else {
                     for ep in from.into_iter().chain(tos) {
                         match ep {
@@ -1561,11 +1573,42 @@ impl B<'_, '_> {
                     Clause::Eaves(v) => Some(*v),
                     _ => None,
                 });
+                let curve = e.clauses.iter().find_map(|c| match c {
+                    Clause::Round(v) => Some(*v),
+                    _ => None,
+                });
+                if fall.is_some() && curve.is_some() || has("dome") && has("vault") {
+                    return combo(
+                        self,
+                        "a roof is one of `fall`, `dome` and `vault`",
+                        "write one slab for each roof",
+                    );
+                }
+                if let Some(c) = curve {
+                    let half = self.half_span(&boundary, c);
+                    if c.rise() > half * 0.8 {
+                        let msg = format!(
+                            "a roof {} high over a half span of {half:.0} is too steep",
+                            c.rise()
+                        );
+                        let hint = format!(
+                            "up to {:.0} here; higher up put it on walls of its own",
+                            (half * 0.8 / 100.0).floor() * 100.0
+                        );
+                        return combo(self, &msg, &hint);
+                    }
+                }
                 let pitch = match (fall, eaves) {
+                    (None, eaves) if curve.is_some() => Some(Pitch {
+                        percent: 0.0,
+                        to: Vec::new(),
+                        eaves: eaves.unwrap_or(0.0).max(0.0),
+                        curve,
+                    }),
                     (None, Some(_)) => {
                         return combo(
                             self,
-                            "`eaves` belongs to a slab with `fall`",
+                            "`eaves` belongs to a slab with `fall`, `dome` or `vault`",
                             "e.g. slab S20 within A/1 .. D/3 fall 33 north south eaves 600",
                         );
                     }
@@ -1573,12 +1616,14 @@ impl B<'_, '_> {
                         percent,
                         to,
                         eaves: eaves.unwrap_or(0.0).max(0.0),
+                        curve: None,
                     }),
                 };
-                if pitch.is_some() && (!arcs.is_empty() || !self.convex(&boundary)) {
+                let round = matches!(curve, Some(Curve::Dome { .. }));
+                if pitch.is_some() && (!arcs.is_empty() && !round || !self.convex(&boundary)) {
                     return combo(
                         self,
-                        "a slab with `fall` needs straight sides and no corner that goes in",
+                        "a slab with `fall` or `vault` needs straight sides and no corner that goes in",
                         "write one slab for each wing",
                     );
                 }
@@ -1958,6 +2003,43 @@ impl B<'_, '_> {
             super::routes::anchor(&grid, at)
         };
         (0..n).filter_map(moved).collect()
+    }
+
+    /// The corners of a closed way with every side `m` to its right.
+    fn outwards(&self, q: &[Point2], m: Mm) -> Vec<Anchor> {
+        let grid = Project {
+            grid: self.cx.grid.clone(),
+            ..Project::default()
+        };
+        let n = q.len();
+        let right = |i: usize| {
+            let (a, b) = (q[i % n], q[(i + 1) % n]);
+            let l = (b.x - a.x).hypotenuse(b.y - a.y).max(EPS);
+            Point2::new((b.y - a.y) / l, -(b.x - a.x) / l)
+        };
+        let moved = |i: usize| {
+            let (u, v) = (right(i + n - 1), right(i));
+            // where the two moved sides meet; sides in one line move straight out
+            let k = m / (1.0 + u.x * v.x + u.y * v.y).max(0.1);
+            let at = Point2::new(q[i].x + (u.x + v.x) * k, q[i].y + (u.y + v.y) * k);
+            super::routes::anchor(&grid, at)
+        };
+        (0..n).filter_map(moved).collect()
+    }
+
+    /// From the middle of an outline to its nearest side, the way the roof bends.
+    fn half_span(&self, b: &[Anchor], c: Curve) -> Mm {
+        let q: Vec<Point2> = b.iter().filter_map(|a| self.cx.grid.resolve(a)).collect();
+        let wide = |of: fn(&Point2) -> f64| {
+            let lo = q.iter().map(of).fold(f64::MAX, f64::min);
+            (q.iter().map(of).fold(f64::MIN, f64::max) - lo) / 2.0
+        };
+        let (x, y) = (wide(|q| q.x), wide(|q| q.y));
+        match c {
+            Curve::Vault { along_x: true, .. } => y,
+            Curve::Vault { .. } => x,
+            Curve::Dome { .. } => x.min(y),
+        }
     }
 
     /// Whether an outline turns one way only.
@@ -2988,6 +3070,9 @@ pub(super) fn dump(p: &Project) -> String {
                 let fall = sl.pitch.as_ref().map(|f| {
                     let to: Vec<&str> = f.to.iter().map(|l| l.name()).collect();
                     let (percent, eaves) = (f.percent, mm(f.eaves));
+                    if let Some(c) = f.curve {
+                        return format!(" {c} eaves {eaves}");
+                    }
                     format!(" fall {percent} {} eaves {eaves}", to.join(" "))
                 });
                 let fall = fall.unwrap_or_default();

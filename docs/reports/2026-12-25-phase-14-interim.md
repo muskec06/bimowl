@@ -11,7 +11,7 @@ models also ran on imported IFC and warned there without reason (soil pressure);
 | 01-fewer-round-trips | c529cc8 | `edit` takes several places, finds moved lines and ends with the final test |
 | 02-foundations-in-the-examples | d8d0968 | rafts, pads and strips in every example, pressed within the rule of each |
 | 03-loads-of-services | e3e3dbb | `demand` lines, loads by shaft and run, speed in ducts and pipes (W0552) |
-| 04-schedule | with this report | `bimowl schedule`: line of balance from quantities, money by month, the site at a week |
+| 04-schedule | 8ba5599 | `bimowl schedule`: line of balance from quantities, money by month, the site at a week |
 
 ## Metrics
 | Metric | Value | Previous | Target |

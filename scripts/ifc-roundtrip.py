@@ -17,6 +17,14 @@ import tempfile
 
 BIMOWL = os.environ.get("BIMOWL", "target/release/bimowl")
 LIMIT = 0.5  # per cent
+# measures that do not come back
+KNOWN = {
+    # the faces of domes and vaults: the area read is that on the plan
+    ("hall", "slab", "V15"): ["area"],
+    # what blades cover: the walls read are the blades
+    ("hall", "wall", "FINS"): ["length", "gross_side_area", "net_side_area", "mullion_length"],
+    ("hall", "wall", "LV"): ["length", "gross_side_area", "net_side_area", "mullion_length"],
+}
 
 
 def run(*args):
@@ -58,6 +66,8 @@ def main():
                     for m, v in q.items():
                         # a curtain wall comes back as one glass wall
                         if kind == "wall" and m in ("glass_area", "mullion_length"):
+                            continue
+                        if m in KNOWN.get((name, *key), ()):
                             continue
                         w = back[key].get(m)
                         diff = 100.0 if w is None else abs(v - w) / max(abs(v), 1e-9) * 100

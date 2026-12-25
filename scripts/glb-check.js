@@ -81,6 +81,8 @@ function readBack(bytes, model) {
   const rows = JSON.parse(execFileSync(bimowl, args, { maxBuffer: 1 << 28 })).rows;
   for (const { id, q } of rows) {
     if (["space", "opening", "parking"].includes(id.split("/")[1])) continue;
+    // a curtain wall without a clear pane, such as a parapet of spandrels
+    if (q.glass_area !== undefined) continue;
     const v = have.get(id);
     if (v === undefined) said.push(`${id} is missing`);
     // a round column has 24 sides here

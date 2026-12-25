@@ -22,9 +22,9 @@ use crate::lang::ast::{
 };
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, ColumnType, Curtain, Demand, DoorType, Element, ElementData, Finish,
-    FootingType, Frame, Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN,
-    People, Per, PieceType, Point2, Product, Project, RailingType, Rule, RunType, Section,
+    Axis, AxisDir, BeamType, Blades, ColumnType, Curtain, Demand, DoorType, Element, ElementData,
+    Finish, FootingType, Frame, Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look,
+    Mm, OWN, People, Per, PieceType, Point2, Product, Project, RailingType, Rule, RunType, Section,
     SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Turned, Types, WallType,
     WindowType, Worn, styles,
 };
@@ -687,11 +687,15 @@ impl<'a> Ctx<'a> {
             PropValue::Panels(all, shift) => Some((all, *shift)),
             _ => None,
         });
+        let blades = [("fins", Blades::Fins), ("louvres", Blades::Louvres)]
+            .into_iter()
+            .find_map(|(k, b)| num(k).map(|thick| (thick, b)));
         let is = curtain.iter().any(Option::is_some) || row.is_some();
         let curtain = (kind == Kind::Wall && is).then(|| {
             let [mullion, every, spandrel] = curtain;
             Curtain {
-                mullion: mullion.unwrap_or(50.0),
+                mullion: blades.map(|b| b.0).or(mullion).unwrap_or(50.0),
+                blades: blades.map(|b| b.1),
                 every: every.unwrap_or(1500.0),
                 spandrel: spandrel.unwrap_or(0.0),
                 head,
@@ -704,6 +708,14 @@ impl<'a> Ctx<'a> {
             }
         });
         if let Some(c) = &curtain
+            && c.blades.is_some()
+            && (c.mullion <= 0.0 || c.every < 1.5 * c.mullion)
+        {
+            tight = Some(format!(
+                "blades of {} every {} leave no room between them",
+                c.mullion, c.every
+            ));
+        } else if let Some(c) = &curtain
             && (c.mullion <= 0.0 || c.every < 3.0 * c.mullion)
         {
             tight = Some(format!(
@@ -982,7 +994,7 @@ impl<'a> Ctx<'a> {
                 "E0128",
                 msg,
                 Some(if kind == Kind::Wall {
-                    "e.g. mullion 50 every 1500 spandrel 700".into()
+                    "e.g. mullion 50 every 1500, or fins 50 every 600".into()
                 } else if kind == Kind::Piece {
                     "millimetres: size width x depth, e.g. size 2200x950 height 800".into()
                 } else {

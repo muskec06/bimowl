@@ -8,9 +8,9 @@ use super::lexer::{Line, Tok, Token, lex};
 use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
-    AxisDir, Compass, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer, Lens, Look, Mood,
-    Neighbour, PIECES, Per, PieceType, Place, RoomFinish, STYLED, Street, SunTime, TEXTURES, Trees,
-    rule_measures, styled,
+    AxisDir, Compass, Curve, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer, Lens, Look,
+    Mood, Neighbour, PIECES, Per, PieceType, Place, RoomFinish, STYLED, Street, SunTime, TEXTURES,
+    Trees, rule_measures, styled,
 };
 
 /// A parse error before the file name is attached.
@@ -1797,6 +1797,8 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("every", false),
             ("spandrel", false),
             ("panels", false),
+            ("fins", false),
+            ("louvres", false),
             ("density", false),
             ("outside", false),
             ("inside", false),
@@ -2085,6 +2087,25 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             return Err(err(kspan_of(&props, span), "E0018", msg).hint(hint));
         }
     }
+    if let (Kind::Wall, Some(p)) = (
+        kind,
+        props.iter().find(|p| ["fins", "louvres"].contains(&p.key)),
+    ) {
+        let other = ["mullion", "spandrel", "panels", "outside", "inside"];
+        let msg = if has("fins") && has("louvres") {
+            "blades are `fins` or `louvres`, not both".to_string()
+        } else if let Some(k) = other.into_iter().find(|k| has(k)) {
+            format!("a screen of blades has no `{k}`")
+        } else if !has("every") {
+            format!("`{}` needs `every`: how far apart the blades are", p.key)
+        } else {
+            String::new()
+        };
+        if !msg.is_empty() {
+            let hint = "e.g. type wall FN thickness 300 material aluminium fins 50 every 600";
+            return Err(err(p.span, "E0018", msg).hint(hint));
+        }
+    }
     // the layers say it already
     for key in [
         "thickness",
@@ -2093,6 +2114,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         "every",
         "spandrel",
         "panels",
+        "fins",
+        "louvres",
     ] {
         if let (true, Some(p)) = (has("layers"), props.iter().find(|p| p.key == key)) {
             let (msg, hint) = match key {
@@ -2136,14 +2159,16 @@ fn elem_rules(
         Wall => (
             true,
             &[
-                "along", "from", "to", "arc", "loop", "circle", "offset", "height", "lean",
+                "along", "from", "to", "arc", "loop", "circle", "out", "offset", "height", "lean",
                 "under", "as",
             ],
             &[&["along", "from", "loop", "circle"]],
         ),
         Slab => (
             true,
-            &["within", "outline", "circle", "fall", "eaves", "as"],
+            &[
+                "within", "outline", "circle", "margin", "fall", "dome", "vault", "eaves", "as",
+            ],
             &[&["within", "outline", "circle"]],
         ),
         Beam => (
@@ -2177,7 +2202,7 @@ fn elem_rules(
         ),
         Space => (
             true,
-            &["within", "outline", "circle", "as"],
+            &["within", "outline", "circle", "margin", "as"],
             &[&["within", "outline", "circle"]],
         ),
         Balcony => (
@@ -2190,7 +2215,7 @@ fn elem_rules(
         Railing => (
             true,
             &[
-                "along", "from", "to", "arc", "loop", "circle", "offset", "as",
+                "along", "from", "to", "arc", "loop", "circle", "out", "offset", "as",
             ],
             &[&["along", "from", "loop", "circle"]],
         ),
@@ -2596,7 +2621,19 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             Clause::Circle(at, c.number("a radius").map_err(|e| e.hint(hint))?)
         }
         "loop" => {
-            let (corners, arcs) = c.outline()?;
+            let from = c.pos;
+            let first = c.anchor(false);
+            let (corners, arcs) = match first {
+                // all round a rectangle
+                Ok(a) if c.eat(&Tok::DotDot) => {
+                    let b = c.anchor(false)?;
+                    (around(a, b)?, Vec::new())
+                }
+                _ => {
+                    c.pos = from;
+                    c.outline()?
+                }
+            };
             Clause::Loop(corners, arcs)
         }
         "arc" => {
@@ -2652,6 +2689,20 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             }
             Clause::Fall(percent, to)
         }
+        "dome" => Clause::Round(Curve::Dome {
+            rise: between(c, "dome", 100.0, 100_000.0)?,
+        }),
+        "vault" => {
+            let hint = "e.g. slab V15 within A/1 .. F/3 vault 3000 along x";
+            let rise = between(c, "vault", 100.0, 100_000.0).map_err(|e| e.hint(hint))?;
+            c.word("along").map_err(|e| e.hint(hint))?;
+            let along_x = c.eat_word("x");
+            if !along_x {
+                c.word("y").map_err(|e| e.hint(hint))?;
+            }
+            Clause::Round(Curve::Vault { rise, along_x })
+        }
+        "out" => Clause::Out(between(c, "out", 0.0, 20_000.0)?),
         "margin" => Clause::Margin(between(c, "margin", 0.0, 10_000.0)?),
         "eaves" => Clause::Eaves(c.number("how far the roof goes on past its outline")?),
         "under" if matches!(kind, ElemKind::Duct | ElemKind::Pipe | ElemKind::Tray) => {
@@ -2745,4 +2796,24 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "as" => Clause::As(c.name("an element name")?),
         _ => unreachable!("allow-list and match agree"),
     })
+}
+
+/// The corners of `A/1 .. D/3`, round to the left.
+fn around(a: AnchorPat, b: AnchorPat) -> R<Vec<AnchorPat>> {
+    let (PointPat::Grid(ax, ay), PointPat::Grid(bx, by)) = (&a.at, &b.at) else {
+        let msg = "a rectangle to go round is between two grid references";
+        return Err(err(a.span, "E0011", msg).hint("e.g. loop A/1 .. D/3, or loop <region>"));
+    };
+    let (o, p) = (a.offset.unwrap_or_default(), b.offset.unwrap_or_default());
+    let at = |x: &NameItem, y: &NameItem, dx: f64, dy: f64| AnchorPat {
+        at: PointPat::Grid(x.clone(), y.clone()),
+        offset: (dx != 0.0 || dy != 0.0).then_some((dx, dy)),
+        span: a.span,
+    };
+    Ok(vec![
+        at(ax, ay, o.0, o.1),
+        at(bx, ay, p.0, o.1),
+        at(bx, by, p.0, p.1),
+        at(ax, by, o.0, p.1),
+    ])
 }

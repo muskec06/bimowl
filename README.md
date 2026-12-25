@@ -108,7 +108,7 @@ Small samples, one to three runs of a task: they show where it breaks, not a rat
 - **Not tried:** our IFC in Revit or Archicad (it is checked with IfcOpenShell and against what Revit's importer reads), our DWG in
   AutoCAD, our GLB in Twinmotion, D5 or Lumion, IFC files of commercial programs in our reader. Three DXF plans were
   opened in AutoCAD 2024.
-- **Cannot say yet:** a rotated part of the grid, split levels, leaning walls, domes and free forms.
+- **Cannot say yet:** free forms, doors and windows in leaning walls, voids in pitched and round roofs.
 - Prices in the examples are made up.
 - Before 1.0 the language may still change; [CHANGELOG.md](CHANGELOG.md) says what 0.1 promises.
 
