@@ -35,14 +35,14 @@ Rules: CLAUDE.md → "Session routine".
 | [01-fewer-round-trips](steps/phase-14/01-fewer-round-trips.md) | done | c529cc8 |
 | [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | done | d8d0968 |
 | [03-loads-of-services](steps/phase-14/03-loads-of-services.md) | done | e3e3dbb |
-| [04-schedule](steps/phase-14/04-schedule.md) | done | UUZ |
+| [04-schedule](steps/phase-14/04-schedule.md) | done | 8ba5599 |
 | [05-cladding-and-domes](steps/phase-14/05-cladding-and-domes.md) | pending | |
 | [06-loose-ends](steps/phase-14/06-loose-ends.md) | pending | |
 | [07-phase-end](steps/phase-14/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-14/04-schedule — done (UUZ)
+### phase-14/04-schedule — done (8ba5599)
 - What exists: crates/bimowl-schedule (`schedule`, `Schedule { works, tasks, week, left, stands }`, `money`, `stands`, svg.rs), bimowl-cost `Share`/`shares`, price book `work` lines and `week`, `preview --week N`
 - Next step will use: `Pitched` of bimowl-geom (roof.rs) for round roofs, `Curtain` for screens
 - Run: `cargo run -q -p bimowl-cli -- schedule examples/tower-30 --prices examples/sample.prices`
