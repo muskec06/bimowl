@@ -32,7 +32,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-fewer-round-trips](steps/phase-14/01-fewer-round-trips.md) | done | QQY |
+| [01-fewer-round-trips](steps/phase-14/01-fewer-round-trips.md) | done | c529cc8 |
 | [02-foundations-in-the-examples](steps/phase-14/02-foundations-in-the-examples.md) | pending | |
 | [03-loads-of-services](steps/phase-14/03-loads-of-services.md) | pending | |
 | [04-schedule](steps/phase-14/04-schedule.md) | pending | |
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-14/01-fewer-round-trips — done (QQY)
+### phase-14/01-fewer-round-trips — done (c529cc8)
 - What exists: `edit` with many places in one call, all or none, lines counted as before the call, a line that moved ≤ 15 lines is found (`swaps`, `place` in crates/bimowl-cli/src/main.rs; `edits` in the MCP tool), `--final` ends it with `test --final`
 - docs/AGENT-PROMPT.md: write whole → `test --final` → one `edit` for all it lists; scripts/ifc-validate.py takes three models at a time
 - Runs `*-4`: office-frame 4 and 4 calls (19 to 21 before), office-interior 14 and 17 (36 to 90), flat-interior 14 and 21 (31 to 45); all six designs complete, two of Haiku fail by the name of one type
