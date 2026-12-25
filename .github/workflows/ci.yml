@@ -160,13 +160,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --target wasm32-wasip1
+      - uses: Swatinem/rust-cache@v2
+      # after the cache: it empties target/ when it finds only an older one
       - uses: actions/download-artifact@v4
         with:
           pattern: pictures-*
           path: target/pictures
           merge-multiple: true
-      - run: rustup toolchain install stable --profile minimal --target wasm32-wasip1
-      - uses: Swatinem/rust-cache@v2
       - run: bash scripts/site.sh
         env:
           # what is published has all its pictures
