@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-homes](steps/phase-15/01-homes.md) | done | d633d27 |
-| [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | done | P1502 |
+| [02-drawn-furniture](steps/phase-15/02-drawn-furniture.md) | done | 1e44c28 |
 | [03-sales-plan](steps/phase-15/03-sales-plan.md) | pending | |
 | [04-pdf](steps/phase-15/04-pdf.md) | pending | |
 | [05-catalogue](steps/phase-15/05-catalogue.md) | pending | |
@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-15/02-drawn-furniture — done (P1502)
+### phase-15/02-drawn-furniture — done (1e44c28)
 - What exists: bimowl-draw symbols.rs (`symbol(shape, size, side, colours)` -> drawing and shadow), colour.rs (`define`, `lay`, `laid`, patterns), seven new shapes, `Frame.left`, `furniture::outline`/`open`, `PieceType::arm`
 - Next step will use: `colour::sheet` (rooms, pieces, `define`), `bimowl_homes::homes`/`measure`
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/flat --level L00 --colour warm --by finish --style japandi -o flat.svg`
