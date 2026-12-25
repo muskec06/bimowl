@@ -10,7 +10,7 @@ people in five minutes with 4 cars and carries 11.7 % with 20. Floors can stand 
 | 04e-people-and-stairs | 05587a9 | persons by level, lift traffic on a morning, stair rules by the number of storeys |
 | 04f-towers-with-enough-lifts | 0eb2e81 | groups for low and high floors; a second stair in both smaller towers |
 | 05a-split-levels | 73af298 | `level … part east`: half storeys as levels of a part, a house on a slope |
-| 05b-leaning-walls | QQV | `wall … lean 450 out`: straight, mitred and conical walls; the museum is written with it |
+| 05b-leaning-walls | 2b4358a | `wall … lean 450 out`: straight, mitred and conical walls; the museum is written with it |
 
 ## Metrics
 | Metric | Value | Previous | Target |

@@ -42,13 +42,13 @@ Rules: CLAUDE.md → "Session routine".
 | [04e-people-and-stairs](steps/phase-13/04e-people-and-stairs.md) | done | 05587a9 |
 | [04f-towers-with-enough-lifts](steps/phase-13/04f-towers-with-enough-lifts.md) | done | 0eb2e81 |
 | [05a-split-levels](steps/phase-13/05a-split-levels.md) | done | 73af298 |
-| [05b-leaning-walls](steps/phase-13/05b-leaning-walls.md) | done | QQV |
+| [05b-leaning-walls](steps/phase-13/05b-leaning-walls.md) | done | 2b4358a |
 | [06-foundations](steps/phase-13/06-foundations.md) | pending | |
 | [07-phase-end](steps/phase-13/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-13/05b-leaning-walls — done (QQV)
+### phase-13/05b-leaning-walls — done (2b4358a)
 - What exists: `wall … lean 500 south|out|in` (`Wall.lean`, right of its line; `leaning`, `leans` in resolve/elements.rs), body in crates/bimowl-geom/src/leans.rs (`Rake.head`: foot and head outline, corners of a loop meet)
 - IFC as IfcPolygonalFaceSet, read back with its lean (`leaning` in ifcin/recover.rs); plan cut over the foot line; sections; GLB (`Solid.head`)
 - tests/fixtures/leaning; tests/fixtures/guggenheim: gunite bands lean out before the strips of glass
