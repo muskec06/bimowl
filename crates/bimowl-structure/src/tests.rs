@@ -189,10 +189,10 @@ fn floors_and_loads_add_up() {
 /// residential-6, corner column A-1 of L05, under the roof, by hand:
 /// - floor: half a bay each way, 3.0 × 3.0 = 9.0 m²
 /// - slab 9.0 × 0.25 = 2.25 m³; column 0.45 × 0.45 × 3.0 = 0.608 m³
-/// - beams of 300 x 600 along 1 and A, under the slab and up to the column, whole: 0.3 × 0.6 × 2 × 2.775
+/// - beam of 300 x 600 along 1, whole: 0.3 × 0.6 × 3.0 from the axis
 /// - parapets 1.1 × 0.2, along 1 from the corner at -0.1 to 3.0 and along A from 0.1 to 3.0:
 ///   0.22 × (3.1 + 2.9) = 1.32 m³
-/// - own weight 5.177 m³ × 2500 kg/m³ × 9.81 N/kg = 127.0 kN
+/// - own weight 4.718 m³ × 2500 kg/m³ × 9.81 N/kg = 115.7 kN
 /// - `load * live 1.0 dead 2.0 on RF`: dead 18 kN, live 9 kN
 #[test]
 fn a_column_worked_by_hand() {
@@ -201,7 +201,7 @@ fn a_column_worked_by_hand() {
     let f = foot(&p, &t, "L05/column/A-1");
     let near = |a: f64, b: f64| (a - b).abs() < 0.02 * b;
     assert!(near(f.area, 9.0) && !f.on_ground, "{f:?}");
-    let own = (2.25 + 0.6075 + 0.999 + 1.32) * 2500.0 * 9.81 / 1000.0;
+    let own = (2.25 + 0.6075 + 0.54 + 1.32) * 2500.0 * 9.81 / 1000.0;
     assert!(near(f.load.own, own), "{own} {f:?}");
     assert!(near(f.load.dead, 18.0) && near(f.load.live, 9.0), "{f:?}");
 }

@@ -28,6 +28,15 @@ clash() {
   return $bad
 }
 
+# as the CI step "every example meets its brief"
+briefs() {
+  local d bad=0
+  for d in examples/*/; do
+    "$BIMOWL" test "$d" >/tmp/bimowl-brief.log 2>&1 || { grep T00 /tmp/bimowl-brief.log | head -5; bad=1; }
+  done
+  return $bad
+}
+
 # recorded agent runs replay and pass, README table (docs/EVALS.md)
 evals() {
   python3 scripts/eval.py --readme-check >/tmp/bimowl-evals.log 2>&1 \
@@ -139,7 +148,7 @@ fi
 # one whose module is not installed is skipped here and runs in the CI job ifc-validate.
 export BIMOWL=target/debug/bimowl
 out=$(mktemp -d); names=""
-for c in readme: clash: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf pdf:pypdfium2 lisp: dwg:ezdxf glb: wasm: viewer:; do
+for c in readme: briefs: clash: evals: roundtrip: ifc:ifcopenshell analytical:ifcopenshell foreign:ifcopenshell xlsx:openpyxl ids:ifctester revit:ifctester dxf:ezdxf pdf:pypdfium2 lisp: dwg:ezdxf glb: wasm: viewer:; do
   n=${c%%:*}; m=${c#*:}; names="$names $n"
   if [ -n "$m" ] && ! python3 -c "import $m" 2>/dev/null; then
     echo "$n: skipped ($m not installed; CI job ifc-validate checks it)" >"$out/$n"; echo 0 >"$out/$n.code"
