@@ -503,6 +503,7 @@ impl Maker<'_> {
                 material: material.to_string(),
                 look: None,
                 solids: vec![solid],
+                faces: Vec::new(),
             }),
         }
     }

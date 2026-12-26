@@ -28,7 +28,7 @@ pub use types::{Layer, RoomFinish, core, density};
 pub use arc::{Arc, ArcEdge, Edge, Track};
 pub use builder::ProjectBuilder;
 pub use element::{
-    Back, Base, Beam, Column, Curve, Door, Element, ElementData, Footing, Hang, Kind, Lift,
+    Back, Base, Beam, Column, Curve, Door, Element, ElementData, Footing, Hang, Kind, Lies, Lift,
     Opening, OpeningHost, Parking, Piece, Pitch, Place as PiecePlace, Railing, Ramp, Run, Slab,
     Space, Stair, Wall, WallPath, Window,
 };

@@ -519,6 +519,7 @@ and kind and must not contain `/`.
 | `door D90 on 1 between A and B [at 1200] [each bay]` | `1.A-B` |
 | `door D90 in hall at 500` | needs `as` |
 | `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-H`; `each bay`: `1.A-B`, …; `count`: `.1`, `.2` |
+| `window SK9 at B/2+(0,-1500), C/2 [in roof]` (a skylight) | `B-2`, `C-2` |
 | `window RB along 1, D [sill 1000]` (ribbon types only) | `1`, `D` |
 | `opening on 1 between B and C size 1200x600 sill 900` | `1.B-C` |
 | `void within C/3 .. D/4 [in A-1.H-6] as lift` | needs `as` |
@@ -534,7 +535,7 @@ Meaning of the clauses:
   two for a gable, four for a hipped roof. It sits on its level: its underside is there at the
   outline, and `eaves 500` carries it on past the outline, further down. `thickness` is square to
   the faces, `area` is that of the faces. The outline has straight sides and no corner that goes
-  in (one slab per wing); voids are not possible yet.
+  in (one slab per wing). A `void` in it has none either; it goes through upright.
 - `vault 3000 along x` and `dome 4000` (slabs): a roof that is round, its crown so high above the level: a barrel whose axis
   runs along x or y, a cap over a circle or a rectangle. At most 0.8 of half the span high; stand it on walls of its own
   for more. It is made of flat faces of about 10°. `thickness` is measured upright, `area` is that of the faces. How thick a
@@ -550,6 +551,9 @@ Meaning of the clauses:
   point; put what the head carries, and a column above it, at the head yourself:
   `at B/1+(0,-1500)`. The `section` is the level cut. `structure` says how hard it pushes its
   floors sideways; what holds that push is not looked at.
+- `window SK9 at B/2` (no wall): a skylight, its middle over that point of the slab there, flat or falling. It lies in the
+  slope, its `height` up it and its `width` level; its hole goes through upright. No `sill`, `count` or ribbon type. W0559 if
+  it reaches over a ridge, a hip or the edge. Rooms get no daylight from it in `homes` yet.
 - `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`
   the element spans the whole axis, split into one element per bay for beams.
 - `offset` moves a wall perpendicular to its axis (+x for x axes, +y for y axes); a wall is
@@ -721,7 +725,7 @@ that made the element: W0501 collinear walls overlap, W0502 wall end on nothing 
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column on no
 column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
-W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side, W0510 element beyond the plot,
+W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side, W0559 skylight over a ridge, a hip or the edge of its roof, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0558 footing that presses on the soil beside a deeper one, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.

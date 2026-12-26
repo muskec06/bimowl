@@ -846,24 +846,30 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
     d.arcs
         .extend(on.iter().flat_map(|(_, it)| it.arcs.iter().copied()));
     let cars = cars(p);
+    let lights = on.iter().filter(|(_, it)| it.kind == Kind::Window);
+    let lights: Vec<&[Point2]> = lights
+        .filter_map(|(_, it)| outline(&it.pitched.as_ref()?.plan))
+        .collect();
+    // a void has a cross; the cars of a lift have one of their own, a skylight has its panes
+    let crossed = |h: &[Point2]| {
+        let lit = |l: &&[Point2]| l.iter().zip(h).all(|(a, b)| len(sub(*a, *b)) < 1.0);
+        h.len() == 4 && !cars.iter().any(|c| labels::inside(h, *c)) && !lights.iter().any(lit)
+    };
     // slab edges and slab voids, in projection
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Slab) {
         if let Some(r) = &it.pitched {
-            roof(r, &it.id.to_string(), &mut d);
+            let id = it.id.to_string();
+            roof(r, &id, &mut d);
+            if let Profile::Polygon { holes, .. } = &r.plan {
+                holes.iter().for_each(|h| hole(h, crossed(h), &id, &mut d));
+            }
             continue;
         }
         for s in &it.solids {
             if let Profile::Polygon { outer, holes } = &s.profile {
-                let id = Some(it.id.to_string());
-                d.push("S-SLAB-EDGE", id.as_deref(), Shape::Polygon(outer.clone()));
-                for h in holes {
-                    d.push("S-SLAB-EDGE", id.as_deref(), Shape::Polygon(h.clone()));
-                    // the cars of a lift have a cross of their own
-                    if h.len() == 4 && !cars.iter().any(|c| labels::inside(h, *c)) {
-                        d.push("S-SLAB-EDGE", id.as_deref(), Shape::Line(h[0], h[2]));
-                        d.push("S-SLAB-EDGE", id.as_deref(), Shape::Line(h[1], h[3]));
-                    }
-                }
+                let id = it.id.to_string();
+                d.push("S-SLAB-EDGE", Some(&id), Shape::Polygon(outer.clone()));
+                holes.iter().for_each(|h| hole(h, crossed(h), &id, &mut d));
             }
         }
     }
@@ -1034,6 +1040,18 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
                         (lo, hi)
                     };
                     d.push("A-DOOR", Some(&id), Shape::Arc(hinge, w, from, to));
+                }
+            }
+            // it lies in the roof: seen from above, whatever the cut
+            ElementData::Window(w) if w.lies.is_some() => {
+                let whole = it.pitched.iter().flat_map(|r| &r.faces);
+                let panes = it.parts.iter().filter(|x| x.pane).flat_map(|x| &x.faces);
+                for f in whole.chain(panes) {
+                    d.push("A-GLAZ", Some(&id), Shape::Polygon(f.ring.clone()));
+                }
+                // one that was read from a file
+                if let (None, Some(o)) = (&it.pitched, outline(&s.profile)) {
+                    d.push("A-GLAZ", Some(&id), Shape::Polygon(o.to_vec()));
                 }
             }
             ElementData::Window(_) if s.z0 <= z && s.z1 > z => {
@@ -1239,6 +1257,16 @@ fn run_text(p: &Project, i: usize, it: &Item) -> Option<String> {
     Some(format!("{} {size} {foot:+.0}", r.run_type))
 }
 
+/// A hole in a floor or a roof, with a cross if nothing stands or lies in it.
+fn hole(h: &[Point2], crossed: bool, id: &str, d: &mut Drawing) {
+    let layer = "S-SLAB-EDGE";
+    d.push(layer, Some(id), Shape::Polygon(h.to_vec()));
+    if crossed {
+        d.push(layer, Some(id), Shape::Line(h[0], h[2]));
+        d.push(layer, Some(id), Shape::Line(h[1], h[3]));
+    }
+}
+
 /// A roof from below: its edge, its ridges and hips, and an arrow down each face.
 fn roof(r: &Pitched, id: &str, d: &mut Drawing) {
     let layer = "S-SLAB-EDGE";
@@ -1249,12 +1277,12 @@ fn roof(r: &Pitched, id: &str, d: &mut Drawing) {
         let l = len(sub(b, a)).max(1e-9);
         ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)).abs() / l < 1.0
     };
-    for (i, f) in r.faces.iter().enumerate() {
+    for (i, f) in r.whole().iter().enumerate() {
         let n = f.ring.len();
         for k in 0..n {
             let (a, b) = (f.ring[k], f.ring[(k + 1) % n]);
             // an edge that a face before this one has too
-            let shared = r.faces[..i].iter().any(|o| {
+            let shared = r.whole()[..i].iter().any(|o| {
                 let m = o.ring.len();
                 (0..m).any(|j| {
                     let (c, e) = (o.ring[j], o.ring[(j + 1) % m]);
@@ -1443,7 +1471,7 @@ fn annotate(
             .pitched
             .iter()
             .filter(|r| it.kind == Kind::Slab && !r.curved)
-            .flat_map(|r| &r.faces)
+            .flat_map(|r| r.whole())
         {
             let (tail, tip) = fall(f);
             let l = len(sub(tip, tail)).max(1e-9);

@@ -21,6 +21,7 @@ LIMIT = 0.5  # per cent
 KNOWN = {
     # the faces of domes and vaults: the area read is that on the plan
     ("hall", "slab", "V15"): ["area"],
+    ("skylights", "slab", "V20"): ["area"],
     # what blades cover: the walls read are the blades
     ("hall", "wall", "FINS"): ["length", "gross_side_area", "net_side_area", "mullion_length"],
     ("hall", "wall", "LV"): ["length", "gross_side_area", "net_side_area", "mullion_length"],

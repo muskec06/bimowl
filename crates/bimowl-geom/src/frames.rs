@@ -3,7 +3,9 @@
 //! What stands in the hole of a window or door: the frame around and between the panes, and
 //! the panes (glass, or the leaves of a door); and what a curtain wall is made of.
 
+use super::skylight::Skylight;
 use super::{Part, Prism, Profile, dist};
+use crate::roof::Face;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Blades, Curtain, Frame, Grid, Mm, Point2, Track, Turned, Types};
 
@@ -44,9 +46,29 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
         z0: h.z + z0,
         z1: h.z + z1,
     };
+    let own = |solids| (solids, Vec::new());
+    laid((h.width, h.height), f, sill, part, own)
+}
+
+/// The parts of a skylight.
+pub(super) fn skylight(s: &Skylight, f: &Frame) -> Vec<Part> {
+    let h = (s.width, s.height);
+    let own = |faces| (Vec::new(), faces);
+    laid(h, f, true, |depth, u, v| s.piece(depth, u, v), own)
+}
+
+/// Lays out a frame and its panes in a hole of this width and height: pieces of so much depth
+/// between two places across and two places up.
+fn laid<T>(
+    (width, height): (Mm, Mm),
+    f: &Frame,
+    sill: bool,
+    part: impl Fn(Mm, (Mm, Mm), (Mm, Mm)) -> T,
+    own: impl Fn(Vec<T>) -> (Vec<Prism>, Vec<Face>),
+) -> Vec<Part> {
     let (cols, rows) = f.panes;
     let foot = if sill { f.width } else { 0.0 };
-    let (pw, ph) = f.pane(h.width, h.height, sill);
+    let (pw, ph) = f.pane(width, height, sill);
     if pw <= 0.0 || ph <= 0.0 {
         return Vec::new();
     }
@@ -56,7 +78,7 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
     if f.width > 0.0 {
         for c in 0..=cols {
             let u = left(c);
-            frame.push(part(DEPTH, (u - f.width, u), (0.0, h.height)));
+            frame.push(part(DEPTH, (u - f.width, u), (0.0, height)));
         }
     }
     for c in 0..cols {
@@ -75,8 +97,9 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
     }
     let fill = if f.glass { "glass" } else { &f.material };
     let mut out = Vec::new();
-    for (pane, material, solids) in [(false, &*f.material, frame), (true, fill, panes)] {
-        if !solids.is_empty() {
+    for (pane, material, all) in [(false, &*f.material, frame), (true, fill, panes)] {
+        if !all.is_empty() {
+            let (solids, faces) = own(all);
             out.push(Part {
                 pane,
                 glass: pane && f.glass,
@@ -84,6 +107,7 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
                 material: material.to_string(),
                 look: None,
                 solids,
+                faces,
             });
         }
     }
@@ -304,6 +328,7 @@ pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism], types: &Types) -
                     z1: z.1,
                 })
                 .collect(),
+            faces: Vec::new(),
         }
     };
     let mut out = vec![part((false, false), frame, "aluminium")];

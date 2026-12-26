@@ -14,6 +14,7 @@
 //! - W0508 railing has no floor under it
 //! - W0509 balcony has no door to it
 //! - W0557 balcony behind doors without glass, from a room without another window to that side
+//! - W0559 skylight over a ridge, a hip or the edge of its roof
 //! - W0510 element reaches beyond the plot (`site ground`)
 //! - W0511 camera stands inside something or outside its room
 //! - W0512 shot does not show the building
@@ -822,6 +823,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     dark_balconies(p, g, &mut warn);
+    bent_skylights(p, g, &mut warn);
     // W0511, W0512, W0513: cameras in the way of things, looking past the building, at night
     for (i, shot) in p.shots.iter().enumerate() {
         let i = p.elements.len() + i;
@@ -991,6 +993,52 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
     }
     bimowl_core::resolve::finish_diags(out)
+}
+
+/// W0559: a flat window cannot lie where its roof turns down, nor past its edge.
+fn bent_skylights(
+    p: &Project,
+    g: &Geometry,
+    warn: &mut impl FnMut(usize, &'static str, String, &str),
+) {
+    // as far out as the frame is thick, a round roof lets it lie
+    const BENT: Mm = 60.0;
+    for (i, e) in p.elements.iter().enumerate() {
+        let (ElementData::Window(w), Some(pane)) = (&e.data, &g.items[i].pitched) else {
+            continue;
+        };
+        let (Some(l), Profile::Polygon { outer: hole, .. }) = (&w.lies, &pane.plan) else {
+            continue;
+        };
+        let mut on = p.elements.iter().zip(&g.items);
+        let host =
+            on.find(|(x, _)| x.kind() == Kind::Slab && x.level == e.level && x.name == l.slab);
+        let Some((_, roof)) = host else {
+            continue;
+        };
+        let plan = match &roof.pitched {
+            Some(r) => Some(&r.plan),
+            None => roof.solids.first().map(|s| &s.profile),
+        };
+        let past = match plan {
+            Some(Profile::Polygon { outer, .. }) => !covers(outer, hole),
+            _ => false,
+        };
+        let n = hole.len() as f64;
+        let mid = |of: fn(&Point2) -> Mm| hole.iter().map(of).sum::<Mm>() / n;
+        let c = Point2::new(mid(|q| q.x), mid(|q| q.y));
+        let bent = roof.pitched.as_ref().is_some_and(|r| {
+            let gap = |q: Point2| Some(pane.top(q)? - r.top(q)?);
+            let far = |q: &Point2| Some((gap(*q)? - gap(c)?).abs() > BENT);
+            hole.iter().any(|q| far(q).unwrap_or(false))
+        });
+        if past || bent {
+            let over = if past { "the edge" } else { "a ridge or a hip" };
+            let msg = format!("skylight {} reaches over {over} of slab {}", e.id(), l.slab);
+            let hint = "move its point into one face of the roof, or use a smaller type";
+            warn(i, "W0559", msg, hint);
+        }
+    }
 }
 
 /// W0557: a balcony one reaches only by doors without glass, from a room that has no window to that

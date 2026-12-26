@@ -308,6 +308,7 @@ type slab S25 thickness 250 material concrete
 type slab V15 thickness 150 material concrete
 type column C50 section 500x500 material concrete
 type door D180 size 1800x2400
+type window SK9 size 900x1400
 level L00 at 0 use ground
 level L01 at 4500 use upper
 level RF at 8100 use roof
@@ -329,6 +330,7 @@ template upper
   space office within D/1 .. F/3 as open
 template roof
   slab S25 within D/1 .. F/3 margin 520
+  window SK9 at E/1+(-2500,2500)                 # a skylight: no wall; under `fall` or in a vault it lies in the slope
 ```
 
 ## wing

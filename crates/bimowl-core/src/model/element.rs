@@ -234,7 +234,14 @@ pub struct Door {
     pub at: Mm,
 }
 
-/// Window in a wall of the same level; `at` as for [`Door`].
+/// Where a skylight lies: in the plane of a slab of its level, its middle over a point.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lies {
+    pub slab: String,
+    pub at: Anchor,
+}
+
+/// Window in a wall of the same level; `at` as for [`Door`]. A skylight has no wall.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Window {
     pub window_type: String,
@@ -245,6 +252,7 @@ pub struct Window {
     /// Start and end of a ribbon that goes round the corner there and holds its post: whether the
     /// other wall is to the left.
     pub corner: [Option<bool>; 2],
+    pub lies: Option<Lies>,
 }
 
 /// A room or zone bounded by a polygon of anchors.

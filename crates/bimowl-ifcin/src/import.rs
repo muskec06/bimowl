@@ -14,7 +14,7 @@
 //!
 //! A door or window has the shape of the opening it fills, as in our own models.
 
-use crate::recover::{Said, SaidRun, recover, slices};
+use crate::recover::{Said, SaidRun, hull, points, recover, slices};
 use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
@@ -531,8 +531,10 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         // too, as in our own models
         let hole = rels.fills.get(&e.id).and_then(|o| {
             let v = openings.get(o)?.as_ref().ok()?;
-            let host = rels.voids.get(o).and_then(|h| f.get(*h));
-            let host = host.and_then(|h| geo.body(h).ok()).unwrap_or_default();
+            let host_of = |o| rels.voids.get(o).and_then(|h| f.get(*h));
+            let host = host_of(o)
+                .and_then(|h| geo.body(h).ok())
+                .unwrap_or_default();
             let part = |o| host.solids.iter().map(move |h| inside(o, h));
             let mut cut: Vec<Prism> = v
                 .iter()
@@ -540,6 +542,10 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                 .filter_map(|r| r.ok().flatten())
                 .collect();
             join(&mut cut);
+            let slab = host_of(o).is_some_and(|h| kind_of(&h.name) == Some(Kind::Slab));
+            if slab {
+                upright(&mut cut, v);
+            }
             Some(if cut.is_empty() { v.clone() } else { cut })
         });
         let made = segment.as_mut().map(|s| std::mem::take(&mut s.1));
@@ -695,6 +701,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         join(&mut cuts);
         it.voids.append(&mut cuts);
         join(&mut inner);
+        if let (Kind::Slab, Ok(v)) = (it.kind, body) {
+            upright(&mut inner, v);
+        }
         if let Some(&o) = index.get(&e.id) {
             said[o].host = Some(host);
             // what sticks out of the host is not part of the hole
@@ -767,6 +776,25 @@ fn join(all: &mut Vec<Prism>) {
         }
     }
     *all = out;
+}
+
+/// A hole through a roof that falls comes in pieces, for each layer of it: one again, if all of
+/// `hole` goes through.
+fn upright(all: &mut Vec<Prism>, hole: &[Prism]) {
+    let ([first, _, ..], [hole]) = (&all[..], hole) else {
+        return;
+    };
+    let steps = all.iter().any(|s| (s.z0 - first.z0).abs() > 0.01);
+    // a layer is cut at half its height: the hole's own end, if it is that near
+    let end = |cut: f64, own: f64| if (cut - own).abs() < 50.0 { own } else { cut };
+    let ring = hull(all.iter().flat_map(|s| points(&s.profile)).collect());
+    if steps && (Profile::poly(ring).area() / hole.profile.area() - 1.0).abs() < 0.01 {
+        *all = vec![Prism {
+            profile: hole.profile.clone(),
+            z0: end(all.iter().map(|s| s.z0).fold(f64::MAX, f64::min), hole.z0),
+            z1: end(all.iter().map(|s| s.z1).fold(f64::MIN, f64::max), hole.z1),
+        }];
+    }
 }
 
 /// Whether two outlines are the same, corner by corner.

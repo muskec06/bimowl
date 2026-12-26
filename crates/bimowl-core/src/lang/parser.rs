@@ -668,8 +668,13 @@ impl<'a> Cursor<'a> {
         Ok(v)
     }
 
+    /// Whether a point comes next, not an axis or a number.
+    fn point_starts(&self) -> bool {
+        matches!(self.peek_at(1), Some(Tok::Slash)) || self.region_point().is_some()
+    }
+
     fn endpoint(&mut self) -> R<Endpoint> {
-        if matches!(self.peek_at(1), Some(Tok::Slash)) || self.region_point().is_some() {
+        if self.point_starts() {
             Ok(Endpoint::Anchor(self.anchor(false)?))
         } else {
             Ok(Endpoint::Axis(self.name("an axis or a grid reference")?))
@@ -2299,7 +2304,7 @@ fn elem_rules(
             &[
                 "on", "between", "in", "along", "at", "sill", "each", "count", "as",
             ],
-            &[&["on", "in", "between", "along"]],
+            &[&["on", "in", "between", "along", "at"]],
         ),
         Opening => (
             false,
@@ -2711,6 +2716,8 @@ fn example(k: ElemKind) -> &'static str {
 fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
     Ok(match w {
         "at" if kind == ElemKind::Column => Clause::At(c.anchors(true)?),
+        // a skylight, over a point; everything else, along its wall
+        "at" if kind == ElemKind::Window && c.point_starts() => Clause::At(c.anchors(true)?),
         "at" => Clause::AtDist(c.number("a distance along the wall")?),
         "along" => Clause::Along(c.name_items("an axis, axis range or `*`")?),
         "from"

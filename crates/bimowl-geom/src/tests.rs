@@ -347,6 +347,41 @@ fn screens_are_blades() {
     assert_eq!((solids(1)[0].z0, top), (0.0, 3000.0));
 }
 
+/// tests/fixtures/skylights by hand: plan less the holes, times the upright thickness.
+#[test]
+fn holes_in_roofs_go_through_upright() {
+    let p = example("../tests/fixtures/skylights");
+    let g = build(&p);
+    let of = |id: &str| g.items.iter().find(|i| i.id.to_string() == id).unwrap();
+    let near = |a: f64, b: f64, by: f64| assert!((a / b - 1.0).abs() < by, "{a} {b}");
+    // a slope of 75 %: 5 along it for 4 in the plan
+    let steep = 1.25;
+    let lights = 3.0 * 900.0 * 1400.0 / steep;
+    let gable = 11e3 * 9e3 - lights - 600.0 * 600.0 - 1e6;
+    near(
+        of("RF/slab/gable").net_volume(),
+        gable * 200.0 * steep,
+        1e-9,
+    );
+    near(
+        of("RF/slab/flat").net_volume(),
+        (3.5e3 * 8e3 - 600.0 * 600.0) * 200.0,
+        1e-9,
+    );
+    let vault = 4e3 * 8e3 - 1e6;
+    near(of("RF/slab/vault").net_volume(), vault * 200.0, 1e-9);
+    // the hole over the ridge starts at the lower underside, 500 beside the ridge, up to the top
+    let hole = &of("RF/opening/ridge").solids[0];
+    near(hole.z0, 3000.0 + 3500.0 * 0.75, 1e-9);
+    near(hole.z1, 3000.0 + 4000.0 * 0.75 + 250.0, 1e-9);
+    // the frame stands 40 out of the slope and lies in it
+    let body = of("RF/window/south.1").pitched.as_ref().unwrap();
+    let top = body.top(Point2::new(2500.0, 2000.0)).unwrap();
+    near(top, 3000.0 + 1500.0 + 250.0 + 40.0 * steep, 1e-9);
+    let roof = of("RF/slab/gable").pitched.as_ref().unwrap();
+    assert_eq!((roof.whole().len(), roof.faces.len() > 2), (2, true));
+}
+
 #[test]
 fn roofs_have_their_volume() {
     let p = example("../tests/fixtures/roofs");

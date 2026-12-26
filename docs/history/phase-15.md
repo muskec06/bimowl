@@ -65,6 +65,13 @@
 - Decision: D-163
 - Open: the page carries the viewer under the AGPL (notice and link in it); settled by D-164. The program was not tried on a real phone. A home at the back is seen through the building, the camera does not turn to it.
 
+### phase-15/10-phase-end — done (278d6b2)
+- What exists: agent task homes-new (six homes to sell) with a reference and two live runs, second runs of residential-sales; `forms homes` (also `forms board`); E0105 says how a second bedroom keeps its use; a drawn shot on a board is widened, no longer cut above and below (bimowl-cli board.rs `shot`); NOTICE.md permission for made pages; docs/steps/phase-16/ 01 to 05.
+- Next step will use: `test` in crates/bimowl-cli, `Size` of bimowl-homes, scripts/eval-live.py
+- Run: `python3 scripts/eval.py homes-new`
+- Decision: D-164 (pages written by `catalogue --web` may be published under any terms)
+- Open: docs/RELEASE.md (owner); AutoCAD, Revit and phone trials (owner); a balcony door without glass is not noticed (put into phase-16/01)
+
 ## Phase 15 steps
 
 | Step | Status | Commit |

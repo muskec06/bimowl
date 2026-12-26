@@ -198,7 +198,8 @@ impl Ifc<'_> {
 
     /// Pieces under planes that fall.
     fn pitched(&mut self, p: &Pitched, base: f64) -> Ref {
-        let faces = p.faces.iter();
+        // holes are openings, as in other hosts
+        let faces = p.whole().iter();
         let solids: Vec<Ref> = faces.map(|f| self.face(f, base)).collect();
         self.swept(&solids)
     }
@@ -213,7 +214,10 @@ impl Ifc<'_> {
                 let l = g.hypotenuse(1.0);
                 let z = [-f.climb.x / l, -f.climb.y / l, 1.0 / l];
                 // level, square to the way up
-                let x = [f.climb.y / g.max(1e-9), -f.climb.x / g.max(1e-9), 0.0];
+                let x = match g > 1e-9 {
+                    true => [f.climb.y / g, -f.climb.x / g, 0.0],
+                    false => [1.0, 0.0, 0.0],
+                };
                 let y = [-z[2] * x[1], z[2] * x[0], z[0] * x[1] - z[1] * x[0]];
                 let o = [f.at.x, f.at.y, f.z - t];
                 let local = |q: &Point2| {
@@ -345,8 +349,14 @@ impl Ifc<'_> {
     /// Shape of an element: its parts if they are wanted and there are any.
     fn detailed(&mut self, it: &Item, base: f64) -> Ref {
         if self.detail && !it.parts.is_empty() {
-            let parts = it.parts.iter().flat_map(|p| &p.solids);
-            self.shape(&parts.cloned().collect::<Vec<_>>(), &[], base)
+            let mut all: Vec<Ref> = Vec::new();
+            for part in &it.parts {
+                all.extend(part.solids.iter().map(|s| self.solid(s, &[], base)));
+                all.extend(part.faces.iter().map(|f| self.face(f, base)));
+            }
+            self.swept(&all)
+        } else if let Some(p) = &it.pitched {
+            self.pitched(p, base)
         } else {
             self.shape(&it.solids, &it.arcs, base)
         }
@@ -557,7 +567,10 @@ impl Ifc<'_> {
             let id = e.id();
             let host_name = match &e.data {
                 ElementData::Door(d) => d.wall.clone(),
-                ElementData::Window(w) => w.wall.clone(),
+                ElementData::Window(w) => match &w.lies {
+                    Some(l) => l.slab.clone(),
+                    None => w.wall.clone(),
+                },
                 ElementData::Opening(o) => match &o.host {
                     OpeningHost::Wall { wall, .. } => wall.clone(),
                     OpeningHost::Slab { slab, .. } => slab.clone(),

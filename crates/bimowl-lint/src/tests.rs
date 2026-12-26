@@ -241,6 +241,26 @@ fn a_balcony_needs_a_door() {
 }
 
 #[test]
+fn a_skylight_lies_in_one_face() {
+    let codes = |line: &str| -> Vec<String> {
+        let src = format!(
+            "grid x A..C every 5000\ngrid y 1..3 every 4000\nlevel L at 0\n\
+             type slab R thickness 200 material concrete\ntype window SK size 900x1400\n\
+             override L\n  {line}\n"
+        );
+        let all = run(&src).into_iter().map(|d| d.code.to_string());
+        all.filter(|c| c == "W0559").collect()
+    };
+    let roof = "slab R within A/1 .. C/3 fall 50 north south as roof\n  window SK at B/2";
+    assert!(codes(&format!("{roof}+(0,-1500)")).is_empty());
+    assert_eq!(codes(roof), ["W0559"]);
+    assert_eq!(codes(&format!("{roof}+(0,-3800)")), ["W0559"]);
+    let flat = "slab R within A/1 .. C/3 as roof\n  window SK at";
+    assert!(codes(&format!("{flat} B/2")).is_empty());
+    assert_eq!(codes(&format!("{flat} A/2+(200,0)")), ["W0559"]);
+}
+
+#[test]
 fn a_plot_smaller_than_the_building_is_reported() {
     let src = |margin: u32| {
         format!(

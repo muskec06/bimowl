@@ -18,8 +18,8 @@ use crate::model::Level;
 use crate::model::project;
 use crate::model::{
     Anchor, Arc, ArcEdge, AxisDir, Base, Beam, Column, Curve, Door, Element, ElementData, Footing,
-    GridRef, Hang, Kind, Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch, Point2,
-    Project, Railing, Ramp, Run, Shaft, Slab, Space, Stair, Wall, WallPath, Window,
+    GridRef, Hang, Kind, Lies, Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch,
+    Point2, Project, Railing, Ramp, Run, Shaft, Slab, Space, Stair, Wall, WallPath, Window,
 };
 use std::collections::HashSet;
 
@@ -55,6 +55,11 @@ pub(super) enum Body {
     },
     Void {
         boundary: Vec<Anchor>,
+        slab: Option<Name>,
+    },
+    /// A window that lies in a slab, its middle over a point.
+    Skylight {
+        at: Anchor,
         slab: Option<Name>,
     },
     /// A footing under each of the columns or walls of its level that the line names.
@@ -2282,6 +2287,39 @@ impl B<'_, '_> {
                 "e.g. window RB on 1 between A and C, or window RB along 1, D",
             );
         }
+        if let Some(Clause::At(pats)) = get("at") {
+            let lone = ["on", "between", "along", "each", "sill", "count"];
+            if ribbon || lone.iter().any(|k| get(k).is_some()) {
+                return err(
+                    self,
+                    "a window `at` a grid point lies in the roof there: only `in <slab>` and `as` go with it",
+                    "e.g. window SK9 at B/2 in roof, or window F15 on 1 between A and B at 1200",
+                );
+            }
+            let slab = match get("in") {
+                Some(Clause::In(n)) => Some(n.clone()),
+                _ => None,
+            };
+            let (mut at, mut derived) = (Vec::new(), Vec::new());
+            for p in pats {
+                let Some(v) = self.anchors_of(file, p) else {
+                    return;
+                };
+                derived.extend(v.iter().map(|a| match &p.at {
+                    PointPat::Grid(..) => a.grid.id_name(),
+                    at @ PointPat::Region(..) => at.to_string(),
+                }));
+                at.extend(v);
+            }
+            let names = self.names(as_name, derived);
+            for (at, name) in at.into_iter().zip(names) {
+                let refs = vec![at.grid.clone()];
+                let slab = slab.clone();
+                let body = Body::Skylight { at, slab };
+                self.push(li, e.kind, name, loc, head.clone(), refs, body);
+            }
+            return;
+        }
         if let Some(Clause::Along(items)) = get("along") {
             let alone = ["on", "between", "in", "each"]
                 .iter()
@@ -2557,8 +2595,29 @@ impl B<'_, '_> {
                 ),
                 Body::Route(_) => self.route(&grid, &drafts, &placed, i),
                 Body::Under(..) => None,
-                Body::Void { boundary, slab } => {
-                    self.void_host(&grid, &drafts, d, boundary, slab.as_ref(), &level_name)
+                Body::Void { boundary, slab } => self
+                    .slab_under(&grid, &drafts, d, boundary, slab.as_ref(), &level_name)
+                    .map(|slab| {
+                        let boundary = boundary.clone();
+                        let host = OpeningHost::Slab { slab, boundary };
+                        ElementData::Opening(Opening { host })
+                    }),
+                Body::Skylight { at, slab } => {
+                    let one = std::slice::from_ref(at);
+                    self.slab_under(&grid, &drafts, d, one, slab.as_ref(), &level_name)
+                        .map(|slab| {
+                            ElementData::Window(Window {
+                                window_type: d.type_name.clone().unwrap_or_default(),
+                                wall: String::new(),
+                                at: 0.0,
+                                sill: None,
+                                corner: [None; 2],
+                                lies: Some(Lies {
+                                    slab,
+                                    at: at.clone(),
+                                }),
+                            })
+                        })
                 }
             };
             let Some(mut data) = data else { continue };
@@ -2631,10 +2690,11 @@ impl B<'_, '_> {
                     self.cx.error(loc, "E0110", msg, Some(hint.into()));
                 }
                 ElementData::Opening(Opening {
-                    host: OpeningHost::Slab { slab, .. },
-                }) if roof(&e.level).contains(&slab.as_str()) => {
-                    let msg = format!("slab {slab} falls and takes no void yet");
-                    let hint = "write the roof as slabs beside the void";
+                    host: OpeningHost::Slab { slab, boundary },
+                }) if roof(&e.level).contains(&slab.as_str()) && !self.convex(boundary) => {
+                    let msg =
+                        format!("a void in the falling slab {slab} has no corner that goes in");
+                    let hint = "write one void for each part of it";
                     self.cx.error(loc, "E0110", msg, Some(hint.into()));
                 }
                 _ => {}
@@ -2750,6 +2810,7 @@ impl B<'_, '_> {
             at: u[0],
             sill,
             corner,
+            lies: None,
         }))
     }
 
@@ -2842,6 +2903,7 @@ impl B<'_, '_> {
                 at,
                 sill,
                 corner: [None; 2],
+                lies: None,
             }),
             _ => {
                 let (width, height) = size?;
@@ -2858,7 +2920,8 @@ impl B<'_, '_> {
         })
     }
 
-    fn void_host(
+    /// The slab named, or the one under the middle of these points.
+    fn slab_under(
         &mut self,
         grid: &Project,
         drafts: &[Draft],
@@ -2866,7 +2929,7 @@ impl B<'_, '_> {
         boundary: &[Anchor],
         slab: Option<&Name>,
         level: &str,
-    ) -> Option<ElementData> {
+    ) -> Option<String> {
         let slabs = drafts
             .iter()
             .filter(|s| s.level == d.level && s.ek == ElemKind::Slab);
@@ -2897,10 +2960,10 @@ impl B<'_, '_> {
                 })
             }
         };
-        let Some(slab) = found else {
+        if found.is_none() {
             let msg = match slab {
                 Some(n) => format!("no slab \"{}\" on {level}", n.text),
-                None => format!("no slab under void {} on {level}", d.name),
+                None => format!("no slab under {} {} on {level}", d.ek.as_str(), d.name),
             };
             self.cx.error(
                 d.loc,
@@ -2908,14 +2971,8 @@ impl B<'_, '_> {
                 msg,
                 Some("add a slab that covers it, or `in <slab>`".into()),
             );
-            return None;
-        };
-        Some(ElementData::Opening(Opening {
-            host: OpeningHost::Slab {
-                slab,
-                boundary: boundary.to_vec(),
-            },
-        }))
+        }
+        found
     }
 }
 
@@ -3127,6 +3184,11 @@ pub(super) fn dump(p: &Project) -> String {
                 b.top_offset
             ),
             ElementData::Door(d) => format!("{} in {} at {}", d.door_type, d.wall, mm(d.at)),
+            ElementData::Window(Window {
+                window_type,
+                lies: Some(x),
+                ..
+            }) => format!("{window_type} in {} at {}", x.slab, pt(g.resolve(&x.at))),
             ElementData::Window(w) => format!(
                 "{} in {} at {}{}",
                 w.window_type,

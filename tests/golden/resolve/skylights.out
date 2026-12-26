@@ -1,0 +1,13 @@
+building "Skylights"
+grid x A=0 B=5000 C=10000
+grid y 1=0 2=4000 3=8000
+level L00 0
+level RF 3000
+RF/slab/roof R20 [(0,0) (10000,0) (10000,8000) (0,8000)] fall 50 north south eaves 0
+RF/window/A-1 SK9 in roof at (2500,2000)
+RF/window/B-1 SK9 in roof at (7500,2000)
+RF/window/north SK9 in roof at (5000,6000)
+RF/opening/chimney in roof [(5500,5000) (6500,5000) (6500,6000) (5500,6000)]
+skylights.bimowl:4:7 warning W0101 level L00 has no template and no override
+  hint: add `use <template>` to the level
+ok with 1 warning: 2 levels, 1 slab, 1 opening, 3 windows

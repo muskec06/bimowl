@@ -96,6 +96,7 @@ impl Slope {
             curved: false,
             faces: (0..n).flat_map(pair).collect(),
             inner: Vec::new(),
+            uncut: Vec::new(),
         })
     }
 

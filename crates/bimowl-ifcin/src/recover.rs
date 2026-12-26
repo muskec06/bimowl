@@ -7,9 +7,10 @@
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Anchor, Arc, Back, Base, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData,
-    Footing, FootingType, Frame, GridRef, Hang, Infill, Kind, Layer, Level, Lift, LiftType, Look,
-    Mm, Opening, OpeningHost, Parking, Point2, Project, Railing, RailingType, Ramp, Run, RunType,
-    Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath, WallType, Window, WindowType,
+    Footing, FootingType, Frame, GridRef, Hang, Infill, Kind, Layer, Level, Lies, Lift, LiftType,
+    Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing, RailingType, Ramp, Run,
+    RunType, Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath, WallType, Window,
+    WindowType,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -57,7 +58,7 @@ fn dot(a: Point2, b: Point2) -> f64 {
 }
 
 /// Corner points of a profile; a circle gives its square box.
-fn points(p: &Profile) -> Vec<Point2> {
+pub(crate) fn points(p: &Profile) -> Vec<Point2> {
     match p {
         Profile::Polygon { outer, .. } => outer.clone(),
         Profile::Circle { center: c, radius } => {
@@ -576,7 +577,7 @@ fn outline(solids: &[Prism]) -> Vec<Anchor> {
 }
 
 /// Convex outline around points, counter-clockwise.
-fn hull(mut p: Vec<Point2>) -> Vec<Point2> {
+pub(crate) fn hull(mut p: Vec<Point2>) -> Vec<Point2> {
     p.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
     let mut half = |back: bool| {
         let mut h: Vec<Point2> = Vec::new();
@@ -660,6 +661,20 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             )
         });
         let sized = format!("{:.0}x{:.0}", size.0, size.1);
+        // a skylight: the slab it lies in and its middle there
+        let lies = s
+            .host
+            .map(|h| &p.elements[h])
+            .filter(|e| it.kind == Kind::Window && e.kind() == Kind::Slab && e.level == level)
+            .map(|e| Lies {
+                slab: e.name.clone(),
+                at: {
+                    let ring = hull(it.solids.iter().flat_map(|s| points(&s.profile)).collect());
+                    let n = ring.len().max(1) as f64;
+                    let mid = |of: fn(&Point2) -> Mm| ring.iter().map(of).sum::<Mm>() / n;
+                    anchor(Point2::new(mid(|q| q.x), mid(|q| q.y)))
+                },
+            });
         let (wall, at) = hosted.clone().map_or_else(Default::default, |h| (h.0, h.1));
         let material = it.material.clone();
         let t = &mut p.types;
@@ -799,8 +814,9 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 ),
                 wall,
                 at,
-                sill: Some(z0 - elevation),
+                sill: lies.is_none().then_some(z0 - elevation),
                 corner: [None; 2],
+                lies,
             }),
             Kind::Opening => ElementData::Opening(Opening {
                 host: match hosted {

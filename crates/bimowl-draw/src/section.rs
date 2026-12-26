@@ -83,7 +83,7 @@ impl Plane {
                 let at = |q: &Point2| [f.bottom(*q), f.top(*q)].map(|z| Point2::new(self.s(*q), z));
                 f.ring.iter().flat_map(at).collect()
             };
-            let faces = r.faces.iter().map(ends);
+            let faces = r.whole().iter().map(ends);
             // the top of a wall under a roof never goes in; a round roof has no edges
             return Some(match it.kind {
                 _ if r.curved => vec![hull(faces.flatten().collect())],
@@ -400,6 +400,27 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
             }
             continue;
         }
+        // a skylight: its frame and its panes
+        if let (Kind::Window, Some(_)) = (it.kind, &it.pitched) {
+            for f in it.parts.iter().flat_map(|x| &x.faces) {
+                let ring = Profile::poly(f.ring.clone());
+                for (a, b) in pl.cut(&ring) {
+                    let (a, b) = clip(a, b);
+                    if b - a > 1e-6 {
+                        cut[k] = true;
+                        let (p, q) = (pl.at(a), pl.at(b));
+                        let shape = vec![
+                            Point2::new(a, f.bottom(p)),
+                            Point2::new(b, f.bottom(q)),
+                            Point2::new(b, f.top(q)),
+                            Point2::new(a, f.top(p)),
+                        ];
+                        d.push("A-GLAZ", Some(&id), Shape::Polygon(shape));
+                    }
+                }
+            }
+            continue;
+        }
         if let (Some(r), Some((line, fill))) = (&it.pitched, cut_layers(it.kind)) {
             let mut pieces: Vec<Piece> = Vec::new();
             for f in &r.faces {
@@ -601,6 +622,12 @@ impl Behind<'_> {
         let Some(layer) = line_layer(it.kind) else {
             return;
         };
+        // a skylight edge-on is behind the slope it lies in
+        if let (Kind::Window, Some(f)) = (it.kind, it.pitched.as_ref().map(|r| &r.faces[0]))
+            && (f.climb.x * self.pl.look.x + f.climb.y * self.pl.look.y).abs() < 0.05
+        {
+            return;
+        }
         let id = it.id.to_string();
         if let Some(shapes) = self.pl.exact(it) {
             let ((d0, d1), s) = self.pl.whole(it);
@@ -759,7 +786,7 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
         pane: bool,
     }
     let mut seen: Vec<Seen> = Vec::new();
-    for it in &g.items {
+    for (e, it) in p.elements.iter().zip(&g.items) {
         let opaque = matches!(it.kind, Kind::Wall | Kind::Column | Kind::Slab);
         if line_layer(it.kind).is_none() && it.kind != Kind::Slab {
             continue;
@@ -788,7 +815,25 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
             _ => None,
         };
         if let Some((z0, z1)) = heights {
-            let ((near, _), (s0, s1)) = pl.whole(it);
+            let ((mut near, _), (s0, s1)) = pl.whole(it);
+            if it.kind == Kind::Window {
+                // a skylight is seen in a slope that comes down towards us, in front of its roof
+                let f = it.pitched.as_ref().and_then(|r| r.faces.first());
+                let climb = f.map_or(0.0, |f| f.climb.x * look.x + f.climb.y * look.y);
+                if climb < 0.05 {
+                    continue;
+                }
+                let of = p.elements.iter().zip(&g.items);
+                let mut roof = of.filter(|(x, _)| match &e.data {
+                    ElementData::Window(w) => w.lies.as_ref().is_some_and(|l| {
+                        x.kind() == Kind::Slab && x.level == e.level && x.name == l.slab
+                    }),
+                    _ => false,
+                });
+                if let Some((_, roof)) = roof.next() {
+                    near = pl.whole(roof).0.0 - 2.0;
+                }
+            }
             seen.push(Seen {
                 it,
                 rect: (s0, z0, s1, z1),

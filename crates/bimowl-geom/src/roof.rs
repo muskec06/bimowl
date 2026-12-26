@@ -47,6 +47,8 @@ pub struct Pitched {
     pub inner: Vec<Face>,
     /// A dome or a vault: its faces stand for a round one.
     pub curved: bool,
+    /// The faces before holes were cut in them; empty without any. See [`Pitched::whole`].
+    pub uncut: Vec<Face>,
 }
 
 fn dot(a: Point2, b: Point2) -> f64 {
@@ -275,6 +277,7 @@ impl Roof {
             faces: planes.faces(&plan, Foot::Under(under)),
             inner: planes.faces(&outline, Foot::Under(under)),
             curved: pitch.curve.is_some(),
+            uncut: Vec::new(),
             plan: Profile::poly(plan),
         };
         Roof {
@@ -286,6 +289,17 @@ impl Roof {
 
     pub fn slab(&self) -> &Pitched {
         &self.slab
+    }
+
+    /// See [`Pitched::cut`].
+    pub fn cut(&mut self, hole: &[Point2]) -> Option<(Mm, Mm)> {
+        self.slab.cut(hole)
+    }
+
+    /// The face over `q`, also where a hole has taken it.
+    pub fn face(&self, q: Point2) -> Option<&Face> {
+        let by = |a: &&Face, b: &&Face| a.top(q).total_cmp(&b.top(q));
+        self.slab.whole().iter().min_by(by)
     }
 
     /// Whether `q` lies under the roof or on its edge.
@@ -371,6 +385,7 @@ impl Roof {
             faces,
             inner: Vec::new(),
             curved: false,
+            uncut: Vec::new(),
         })
     }
 }
@@ -426,7 +441,63 @@ impl Face {
     }
 }
 
+/// A convex ring without what lies in a convex hole, as convex pieces, and what the hole takes.
+fn less(ring: &[Point2], hole: &[Point2]) -> (Vec<Vec<Point2>>, Vec<Point2>) {
+    let mut left = Vec::new();
+    let mut rest = ring.to_vec();
+    for (i, a) in hole.iter().enumerate() {
+        let b = hole[(i + 1) % hole.len()];
+        let inward = Point2::new(a.y - b.y, b.x - a.x);
+        let past = |q: Point2| -dot(sub(q, *a), inward);
+        let out = clip(&rest, past);
+        if area(&out) > 1e-3 {
+            left.push(out);
+        }
+        rest = clip(&rest, |q| -past(q));
+        if area(&rest) < 1e-3 {
+            return (vec![ring.to_vec()], Vec::new());
+        }
+    }
+    (left, rest)
+}
+
 impl Pitched {
+    /// Takes a convex hole, counter-clockwise, out of the faces, upright. Says how low and how
+    /// high they reach there; `None` if it is beside them.
+    pub fn cut(&mut self, hole: &[Point2]) -> Option<(Mm, Mm)> {
+        let mut reach: Option<(Mm, Mm)> = None;
+        let whole = self.whole().to_vec();
+        for f in &whole {
+            for q in less(&f.ring, hole).1 {
+                let (a, b) = reach.unwrap_or((Mm::MAX, Mm::MIN));
+                reach = Some((a.min(f.bottom(q)), b.max(f.top(q))));
+            }
+        }
+        reach?;
+        let pieces = |all: &[Face]| -> Vec<Face> {
+            let of = |f: &Face| {
+                let left = less(&f.ring, hole).0.into_iter();
+                let f = f.clone();
+                left.map(move |ring| Face { ring, ..f.clone() })
+            };
+            all.iter().flat_map(of).collect()
+        };
+        (self.faces, self.inner) = (pieces(&self.faces), pieces(&self.inner));
+        self.uncut = whole;
+        if let Profile::Polygon { holes, .. } = &mut self.plan {
+            holes.push(hole.to_vec());
+        }
+        reach
+    }
+
+    /// The faces as if there were no holes.
+    pub fn whole(&self) -> &[Face] {
+        match self.uncut.is_empty() {
+            true => &self.faces,
+            false => &self.uncut,
+        }
+    }
+
     pub fn slices(&self) -> Vec<Prism> {
         let step = if self.curved { ROUND } else { STEP };
         self.faces.iter().flat_map(|f| f.slices(step)).collect()
@@ -455,13 +526,13 @@ impl Pitched {
     /// Height of the underside at `q`, by the face over it or else the nearest one.
     pub fn underside(&self, q: Point2) -> Option<Mm> {
         // the faces of a roof are the lowest of their planes
-        let at = self.faces.iter().map(|f| f.bottom(q));
+        let at = self.whole().iter().map(|f| f.bottom(q));
         at.reduce(f64::min)
     }
 
     /// Height of the top at `q`.
     pub fn top(&self, q: Point2) -> Option<Mm> {
-        self.faces.iter().map(|f| f.top(q)).reduce(f64::min)
+        self.whole().iter().map(|f| f.top(q)).reduce(f64::min)
     }
 
     /// Area of the faces along their slope.

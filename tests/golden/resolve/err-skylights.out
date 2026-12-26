@@ -1,0 +1,19 @@
+err-skylights.bimowl:4:7 warning W0101 level L00 has no template and no override
+  hint: add `use <template>` to the level
+err-skylights.bimowl:11:3 error E0110 a window `at` a grid point lies in the roof there: only `in <slab>` and `as` go with it
+  hint: e.g. window SK9 at B/2 in roof, or window F15 on 1 between A and B at 1200
+err-skylights.bimowl:12:3 error E0110 a window `at` a grid point lies in the roof there: only `in <slab>` and `as` go with it
+  hint: e.g. window SK9 at B/2 in roof, or window F15 on 1 between A and B at 1200
+err-skylights.bimowl:13:3 error E0110 a window `at` a grid point lies in the roof there: only `in <slab>` and `as` go with it
+  hint: e.g. window SK9 at B/2 in roof, or window F15 on 1 between A and B at 1200
+err-skylights.bimowl:14:3 error E0111 no slab "lid" on RF
+  hint: add a slab that covers it, or `in <slab>`
+err-skylights.bimowl:15:3 error E0111 no slab under window far on RF
+  hint: add a slab that covers it, or `in <slab>`
+err-skylights.bimowl:15:17 warning W0102 C/3+(3000,0) is outside the grid at (13000,8000)
+  hint: check the sign of the offset
+err-skylights.bimowl:16:3 error E0110 use either `on <axis> between A and B` or `in <wall>`
+  hint: not both
+err-skylights.bimowl:17:3 error E0110 a void in the falling slab roof has no corner that goes in
+  hint: write one void for each part of it
+7 errors, 2 warnings

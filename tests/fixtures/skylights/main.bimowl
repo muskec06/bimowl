@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Holes in roofs: skylights and a chimney's void in a gable, one void over its ridge, a skylight in
+# a flat roof, in a vault and in a dome.
+building "Skylights"
+grid x A..F at 0 5000 10000 14000 18000 26000
+grid y 1..3 at 0 4000 8000
+
+level L00 at 0
+level RF at 3000
+
+look tile colour "a5533a" rough 0.8
+type wall W25 thickness 250 material masonry
+type slab S20 thickness 200 material concrete
+type slab R20 thickness 200 material concrete look tile
+type slab V20 thickness 200 material concrete
+type window SK9 size 900x1400
+type window SK6 size 600x600
+load * live 1
+rule slab span/thickness max 40
+
+override L00
+  slab S20 within A/1 .. F/3 as ground
+  wall W25 along 1, 3 from A to C
+  wall W25 along A, C from 1 to 3
+  wall W25 loop D/1 E/1 E/3 D/3 as round
+  wall W25 circle E/2+(4000,0) radius 4000 as drum
+
+override RF
+  slab R20 within A/1 .. C/3 fall 75 north south eaves 500 as gable
+  window SK9 at A/1+(2500,2000), B/1+(2500,2000) as south
+  window SK9 at B/3+(0,-2000) in gable as north
+  void within B/3+(1500,-2600) .. B/3+(2100,-2000) as chimney
+  void within A/2+(1000,-500) .. A/2+(2000,500) as ridge
+  slab S20 within C/1+(500,0) .. D/3 as flat
+  window SK6 at C/2+(2000,0) as flat
+  slab V20 within D/1 .. E/3 vault 1500 along y as vault
+  void within D/2+(1000,-500) .. D/2+(2000,500) as vault
+  slab V20 circle E/2+(4000,0) radius 4000 dome 2000 as dome
+  window SK6 at E/2+(4000,-2000) as dome
+
+section S along A offset 2500 from 1 to 3

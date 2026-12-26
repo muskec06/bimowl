@@ -48,7 +48,10 @@ fn check(ex: &str) {
         if it.slope.is_none() && it.rake.is_none() && it.pitched.is_none() {
             assert_eq!(b.solids.len(), it.solids.len(), "{ex}: {id}");
         }
-        assert_eq!(b.voids.len(), it.voids.len(), "{ex}: {id}");
+        // the holes of a pitched slab are cut in its faces, in the file in each of its layers
+        if !(it.kind == Kind::Slab && it.pitched.is_some()) {
+            assert_eq!(b.voids.len(), it.voids.len(), "{ex}: {id}");
+        }
         assert_eq!(b.material, it.material, "{ex}: {id}");
         let el = m.project.element(&it.id);
         if ex == "house" {
@@ -298,6 +301,7 @@ fn leaning_columns_round_trip() {
 #[test]
 fn roofs_round_trip() {
     check("../tests/fixtures/roofs");
+    check("../tests/fixtures/skylights");
     same_takeoff("../tests/fixtures/roofs");
 }
 

@@ -12,8 +12,10 @@
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Anchor, Arc, ArcEdge, Back, Climb, Element, ElementData, ElementId, Frame, Infill, Kind, Level,
-    Mm, Opening, OpeningHost, Point2, Project, RailingType, Section, Stair, Track, Wall, Worn,
+    Mm, Opening, OpeningHost, Point2, Project, RailingType, Section, Stair, Track, Wall, Window,
+    Worn,
 };
+use skylight::Skylight;
 use std::collections::{BTreeMap, HashMap};
 
 pub mod doors;
@@ -33,12 +35,13 @@ pub mod roof;
 pub mod runs;
 pub mod shots;
 pub mod site;
+mod skylight;
 pub mod slope;
 pub mod sun;
 
 pub use layers::Strip;
 pub use rake::Rake;
-pub use roof::{Pitched, Roof};
+pub use roof::{Face, Pitched, Roof};
 pub use slope::Slope;
 
 /// Height used for walls, columns and spaces on the top level when none is given.
@@ -159,6 +162,8 @@ pub struct Part {
     /// The look the style of the project gives it.
     pub look: Option<String>,
     pub solids: Vec<Prism>,
+    /// What lies in a slope instead: the frame and the panes of a skylight.
+    pub faces: Vec<Face>,
 }
 
 impl Item {
@@ -454,7 +459,7 @@ pub fn build(p: &Project) -> Geometry {
     let mut wall_voids: HashMap<(String, String), Vec<Prism>> = HashMap::new();
     let mut slab_holes: HashMap<(String, String), Vec<Vec<Point2>>> = HashMap::new();
     // (level, roof) of every slab that falls
-    let roofs: Vec<(&str, usize, Roof)> = p
+    let mut roofs: Vec<(&str, usize, Roof)> = p
         .elements
         .iter()
         .enumerate()
@@ -468,6 +473,50 @@ pub fn build(p: &Project) -> Geometry {
             Some((e.level.as_str(), i, Roof::new(ring, pitch, th, z)))
         })
         .collect();
+    // the holes in them, with how low and how high they reach, and the windows that lie in slabs
+    let mut through: HashMap<usize, (Mm, Mm)> = HashMap::new();
+    let mut skylights: HashMap<usize, Skylight> = HashMap::new();
+    for (i, e) in p.elements.iter().enumerate() {
+        let (slab, light) = match &e.data {
+            ElementData::Opening(Opening {
+                host: OpeningHost::Slab { slab, .. },
+            }) => (slab, None),
+            ElementData::Window(w) => match &w.lies {
+                Some(l) => (&l.slab, Some((l, t.window.get(&w.window_type)))),
+                None => continue,
+            },
+            _ => continue,
+        };
+        let host = |r: &&mut (&str, usize, Roof)| r.0 == e.level && p.elements[r.1].name == *slab;
+        let mut roof = roofs.iter_mut().find(host).map(|r| &mut r.2);
+        let hole = match (&e.data, light) {
+            (_, Some((l, ty))) => {
+                let size = ty.map_or((0.0, 0.0), |x| (x.width, x.height));
+                let z = cx.elevation(&e.level);
+                let s = Skylight::new(roof.as_deref(), cx.pt(&l.at), z, size);
+                let hole = s.hole();
+                skylights.insert(i, s);
+                hole
+            }
+            (ElementData::Opening(o), _) => match &o.host {
+                OpeningHost::Slab { boundary, .. } => ccw(cx.polygon(boundary)),
+                OpeningHost::Wall { .. } => continue,
+            },
+            _ => continue,
+        };
+        if let Some(z) = roof.as_mut().and_then(|r| r.cut(&hole)) {
+            through.insert(i, z);
+        }
+    }
+    // how deep the slab of a name is
+    let depth = |level: &str, slab: &str| {
+        let mut on = p.elements_on(level);
+        let ty = on.find_map(|s| match &s.data {
+            ElementData::Slab(x) if s.name == slab => Some(&x.slab_type),
+            _ => None,
+        });
+        ty.and_then(|n| t.slab.get(n)).map_or(0.0, |x| x.thickness)
+    };
     // the one over the middle of a wall that goes up to it
     let roof_over = |e: &Element, w: &Wall, line: &Track| {
         let mid = line.at(line.length() / 2.0, 0.0).0;
@@ -632,6 +681,30 @@ pub fn build(p: &Project) -> Geometry {
                         .push(v);
                 }
             }
+            ElementData::Window(Window {
+                window_type,
+                lies: Some(lies),
+                ..
+            }) => {
+                if let Some(s) = skylights.get(&i) {
+                    let (z0, z1) =
+                        (through.get(&i).copied()).unwrap_or((z - depth(&e.level, &lies.slab), z));
+                    let hole = s.hole();
+                    solids.push(Prism {
+                        profile: Profile::poly(hole.clone()),
+                        z0,
+                        z1,
+                    });
+                    if let Some(ty) = t.window.get(window_type) {
+                        parts = frames::skylight(s, &ty.frame);
+                    }
+                    pitched = Some(s.body());
+                    slab_holes
+                        .entry((e.level.clone(), lies.slab.clone()))
+                        .or_default()
+                        .push(hole);
+                }
+            }
             ElementData::Window(win) => {
                 let wt = t.window.get(&win.window_type);
                 let (w, h, s) = wt.map_or((0.0, 0.0, 0.0), |x| (x.width, x.height, x.sill));
@@ -692,16 +765,12 @@ pub fn build(p: &Project) -> Geometry {
                 }
                 OpeningHost::Slab { slab, boundary } => {
                     let poly = ccw(cx.polygon(boundary));
-                    let th = p.elements_on(&e.level).find_map(|s| match &s.data {
-                        ElementData::Slab(sl) if s.name == *slab => {
-                            t.slab.get(&sl.slab_type).map(|x| x.thickness)
-                        }
-                        _ => None,
-                    });
+                    let flat = || (z - depth(&e.level, slab), z);
+                    let (z0, z1) = through.get(&i).copied().unwrap_or_else(flat);
                     solids.push(Prism {
                         profile: Profile::poly(poly.clone()),
-                        z0: z - th.unwrap_or(0.0),
-                        z1: z,
+                        z0,
+                        z1,
                     });
                     slab_holes
                         .entry((e.level.clone(), slab.clone()))
@@ -826,6 +895,8 @@ pub fn build(p: &Project) -> Geometry {
                     }
                 }
             }
+            // the faces of a pitched one have their holes already
+            Kind::Slab if it.pitched.is_some() => {}
             Kind::Slab => {
                 if let (
                     Some(h),

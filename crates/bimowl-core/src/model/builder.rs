@@ -251,6 +251,7 @@ impl ProjectBuilder {
             at,
             sill: None,
             corner: [None; 2],
+            lies: None,
         };
         self.element(level, name, ElementData::Window(w))
     }

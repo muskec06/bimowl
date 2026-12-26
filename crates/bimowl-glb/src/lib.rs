@@ -463,7 +463,10 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         look.unwrap_or(material).to_string()
     };
     let framed = |p: &Part| item.shown(p).to_string();
-    let drawn = |p: &Part| (framed(p), p.solids.iter().map(solid).collect());
+    let drawn = |p: &Part| {
+        let laid = p.faces.iter().flat_map(|f| under_roof(f, &[]));
+        (framed(p), p.solids.iter().map(solid).chain(laid).collect())
+    };
     let pieces = |w: Vec<Prism>| w.iter().flat_map(|w| wall_pieces(w, &item.voids)).collect();
     let curtain = item.kind == Kind::Wall && !item.parts.is_empty();
     let parts: Vec<(String, Vec<Solid>)> = if curtain && !detail {
@@ -479,6 +482,7 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
     } else if let Some(p) = &item.pitched {
         let look = match item.kind {
             Kind::Wall => item.worn.outside.clone(),
+            Kind::Window => Some("glass".to_string()),
             _ => None,
         };
         let look = look.unwrap_or_else(|| worn(&item.material));

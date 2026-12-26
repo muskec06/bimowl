@@ -8,10 +8,8 @@ err-roofs.bimowl:15:3 error E0110 a slab with `fall` or `vault` needs straight s
   hint: write one slab for each wing
 err-roofs.bimowl:16:3 error E0110 a slab with `fall` or `vault` needs straight sides and no corner that goes in
   hint: write one slab for each wing
-err-roofs.bimowl:19:3 error E0110 slab lid falls and takes no void yet
-  hint: write the roof as slabs beside the void
 err-roofs.bimowl:20:3 error E0110 a wall under a roof is straight
   hint: give the curved one a height
 err-roofs.bimowl:21:3 error E0110 a curtain wall does not reach up to a roof
   hint: give it a height, or use another type
-8 errors
+7 errors

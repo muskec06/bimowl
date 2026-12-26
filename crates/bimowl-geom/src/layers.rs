@@ -170,6 +170,7 @@ pub(crate) fn ceilings(p: &Project, items: &[Item]) -> Vec<(usize, Part)> {
                     material,
                     look: None,
                     solids,
+                    faces: Vec::new(),
                 },
             ));
         }
