@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-nobody-warned-of](steps/phase-17/01-what-nobody-warned-of.md) | done | b4da193 |
 | [02-plot-rules](steps/phase-17/02-plot-rules.md) | done | daa191a |
-| [03-lists](steps/phase-17/03-lists.md) | done | @@A03@@ |
+| [03-lists](steps/phase-17/03-lists.md) | done | 2efe2b3 |
 | [04-drawing-set](steps/phase-17/04-drawing-set.md) | pending | |
 | [05-sloping-ground](steps/phase-17/05-sloping-ground.md) | pending | |
 | [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
@@ -45,7 +45,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-17/03-lists — done (@@A03@@)
+### phase-17/03-lists — done (2efe2b3)
 - What exists: crates/bimowl-draw/src/lists.rs (`lists(p, g) -> Vec<List { name, sheets, csv }>`; rows from `takeoff`), `draw --lists [--csv]`, also in `--all`; layer A-OPNG; `opens turn|tilt|tilt-turn|slide|fixed` on window types (`WINDOW_OPENS`); bimowl-draw now depends on bimowl-qto
 - Next step will use: `jobs` in `draw` of main.rs (name, kind) as the order of the set; `Sheet::table` for a list of sheets; the title block at the end of `svg::svg`
 - Run: `target/release/bimowl draw examples/villa --lists -o out`
