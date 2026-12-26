@@ -40,14 +40,14 @@ Rules: CLAUDE.md → "Session routine".
 | [03-lists](steps/phase-17/03-lists.md) | done | 2efe2b3 |
 | [04-drawing-set](steps/phase-17/04-drawing-set.md) | done | df0beaf |
 | [05a-ground-that-falls](steps/phase-17/05a-ground-that-falls.md) | done | ac23dbd |
-| [05b-slopes-in-drawings-and-checks](steps/phase-17/05b-slopes-in-drawings-and-checks.md) | done | @@A05B@@ |
+| [05b-slopes-in-drawings-and-checks](steps/phase-17/05b-slopes-in-drawings-and-checks.md) | done | 931b154 |
 | [05c-slopes-in-pictures](steps/phase-17/05c-slopes-in-pictures.md) | pending | |
 | [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-17/05b-slopes-in-drawings-and-checks — done (@@A05B@@)
+### phase-17/05b-slopes-in-drawings-and-checks — done (931b154)
 - What exists: bimowl-geom site.rs `earth_on` (lowest, highest ground of a level), `meets`, `Piece::top`; section.rs `soil` (ground in a section), `above` (elevation cut at the ground of each face); outside.rs `open`, `trees_at`, heights at the edges of the site plan
 - Checks: `paint` (doors lead out where the ground is within 1.5 m), W0565 (door or window into the ground) in fit.rs, `plot::built`, facade and `Earth` of bimowl-structure take the ground at the place
 - Next step will use: `Around.z` and `lawns` in crates/bimowl-render/src/around.rs, scripts of Blender in the same crate, `Project::earth(q)`
