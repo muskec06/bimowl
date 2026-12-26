@@ -35,14 +35,14 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-size-before-shape](steps/phase-16/01-size-before-shape.md) | done | 4305848 |
-| [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | done | P1602 |
+| [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | done | 9fb110b |
 | [03-openings-in-slopes](steps/phase-16/03-openings-in-slopes.md) | pending | |
 | [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | pending | |
 | [05-phase-end](steps/phase-16/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-16/02-depths-and-punching — done (P1602)
+### phase-16/02-depths-and-punching — done (9fb110b)
 - What exists: `deep` on `footing … under` (`Footing::deep`, stems in crates/bimowl-geom/src/footings.rs, `Item::soles`); no footing over a floor of a lower level (resolve/footings.rs); W0558 (`soil::steps`, `rule footing slope`); punching (crates/bimowl-structure/src/punch.rs, `rule slab punching`, reported as W0518); `TakeDown::on_rafts`; every step of a slope is ground (`Earth`).
 - tests/fixtures/halfcellar agrees with a hand calculation; roofs of tower-30 and residential-6 got beams, the raft of the tower 2200 of margin.
 - Next step will use: `Pitched` in crates/bimowl-geom/src/roof.rs, `Item::voids`
