@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-what-nobody-warned-of](steps/phase-17/01-what-nobody-warned-of.md) | done | b4da193 |
-| [02-plot-rules](steps/phase-17/02-plot-rules.md) | done | @@A02@@ |
+| [02-plot-rules](steps/phase-17/02-plot-rules.md) | done | daa191a |
 | [03-lists](steps/phase-17/03-lists.md) | pending | |
 | [04-drawing-set](steps/phase-17/04-drawing-set.md) | pending | |
 | [05-sloping-ground](steps/phase-17/05-sloping-ground.md) | pending | |
@@ -45,7 +45,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-17/02-plot-rules — done (@@A02@@)
+### phase-17/02-plot-rules — done (daa191a)
 - What exists: `bimowl_geom::plot::built(p, g) -> Option<Built>` (plot, covered, storeys, free per side; exact, by a sweep over the outlines); a line in `stats`; briefs take `coverage`, `floor ratio`, `setback [side]` (`Brief::limits`, `eval::Ask`); `draw --site` has a table and the line up to which one may build (`bimowl_draw::Allowed`, layer C-SETB)
 - By hand: villa 15.305 x 10.505 m twice, bend by the corners of its plate; both in tests of plot.rs
 - Next step will use: the table of `draw --site` (`table` in outside.rs) as a pattern for lists on sheets
