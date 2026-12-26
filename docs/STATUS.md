@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-16/05-phase-end
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-26-phase-16-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+**Next step:** phase-17/01-what-nobody-warned-of
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-26-phase-16-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 
 ## Phases
 
@@ -28,20 +28,29 @@ Rules: CLAUDE.md → "Session routine".
 | 13 | Real buildings (stairs, ways out, angles, half storeys, foundations) | done |
 | 14 | Whole buildings, fewer mistakes (round trips, foundations, loads of services, schedule, round roofs) | done |
 | 15 | To show and to sell (homes, sales plans, PDF, catalogue, boards, a villa, prices and sun, a page to choose on) | done |
-| 16 | Checks and shapes left over (size before shape, footings at two depths, holes in slopes, the garden on plans) | in progress |
+| 16 | Checks and shapes left over (size before shape, footings at two depths, holes in slopes, the garden on plans) | done |
+| 17 | The plot and a set of drawings (unnoticed mistakes, what the plot allows, lists, one numbered set, ground that falls) | in progress |
 
-## Phase 16
+## Phase 17
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-size-before-shape](steps/phase-16/01-size-before-shape.md) | done | 4305848 |
-| [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | done | 9fb110b |
-| [03a-holes-in-roofs](steps/phase-16/03a-holes-in-roofs.md) | done | b751fd2 |
-| [03b-openings-in-leaning-walls](steps/phase-16/03b-openings-in-leaning-walls.md) | done | 7a9b455 |
-| [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | done | 71c5210 |
-| [05-phase-end](steps/phase-16/05-phase-end.md) | pending | |
+| [01-what-nobody-warned-of](steps/phase-17/01-what-nobody-warned-of.md) | pending | |
+| [02-plot-rules](steps/phase-17/02-plot-rules.md) | pending | |
+| [03-lists](steps/phase-17/03-lists.md) | pending | |
+| [04-drawing-set](steps/phase-17/04-drawing-set.md) | pending | |
+| [05-sloping-ground](steps/phase-17/05-sloping-ground.md) | pending | |
+| [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
+| [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-16/05-phase-end — done (@@H05@@)
+- What exists: agent task villa-new (villa with pool, trees and skylight) with a reference and two live runs, third runs of homes-new; W0560 columns on the highest level that carry nothing (`bare_columns` in crates/bimowl-lint/src/lib.rs); `stats` counts pools and terraces; pool and paving in `forms site`; the word skylight in the prompt; docs/steps/phase-17/ 01 to 07
+- Next step will use: `ways` and crates/bimowl-lint/src/access.rs (doors, rooms), `bent_skylights`, runs homes-new/haiku-3 and villa-new/haiku-1
+- Run: `python3 scripts/eval.py villa-new homes-new`
+- Decision: D-170 (what phase 17 is)
+- Open: docs/RELEASE.md (owner); AutoCAD, Revit and phone trials (owner)
 
 ### phase-16/04-outside-on-plans — done (71c5210)
 - What exists: `outside.rs` in bimowl-draw (`site` the plot sheet, `add` garden under the ground-floor plan, `garden` part and scale for coloured sheets, `below` stair from the storey below), layers C-PROP C-ROAD C-BLDG L-PVMT L-POOL L-TREE A-OVHD, `Drawing.within`, `poly::both`
@@ -58,14 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `target/debug/bimowl draw tests/fixtures/leaning --all -o /tmp/ln`
 - Decision: D-168
 - Open: round leaning walls take no openings (E0110); the preview shows joints of the pieces a wall is cut into
-
-### phase-16/03a-holes-in-roofs — done (b751fd2)
-- What exists: `window SK9 at B/2 [in roof]` (`Window::lies`, `Body::Skylight` and `slab_under` in resolve/elements.rs; crates/bimowl-geom/src/skylight.rs); voids in falling and round slabs (`Pitched::cut`, `Pitched::whole` in roof.rs); `Part::faces` for frames and panes in a slope; W0559 (`bent_skylights` in crates/bimowl-lint/src/lib.rs); plan, section, elevation, IFC out and back (`upright` in crates/bimowl-ifcin/src/import.rs).
-- tests/fixtures/skylights agrees with a hand calculation and IfcOpenShell. check.sh now runs the briefs of the examples as CI does (residential-6 was over its budget after 02).
-- Next step will use: crates/bimowl-geom/src/rake.rs, `leans::wall`, E0110 in `leans` of resolve/elements.rs, `Part::faces`
-- Run: `target/debug/bimowl draw tests/fixtures/skylights --all -o /tmp/sk`
-- Decision: D-167
-- Open: `homes` counts no daylight from skylights; the SVG preview shows the joints of the pieces a roof is cut into
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

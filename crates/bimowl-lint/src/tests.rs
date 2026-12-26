@@ -1306,3 +1306,26 @@ fn homes_of_a_type_are_the_same() {
     assert_eq!(told("home f-1, f-2 type A\n"), [differ, stray]);
     assert_eq!(told("home f-1 type A\nhome f-2 type B\n"), [stray]);
 }
+
+#[test]
+fn a_column_on_the_roof_carries_something() {
+    let model = |room: &str, more: &str| -> Vec<String> {
+        let src = format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nlevel R at 3000 use r\n\
+             type slab S thickness 200 material concrete\ntype column C section 300x300 material concrete\n\
+             template t\n  slab S within A/1 .. B/2\n  column C at */*\n{room}\
+             template r\n  slab S within A/1 .. B/2\n{more}"
+        );
+        run(&src).into_iter().map(|d| d.code.to_string()).collect()
+    };
+    let codes = |more: &str| model("  space office within A/1 .. B/2 as off\n", more);
+    assert!(codes("").is_empty());
+    assert!(
+        model("", "  column C at */*\n").is_empty(),
+        "a frame, no roof yet"
+    );
+    // four columns of one statement: said once
+    assert_eq!(codes("  column C at */*\n"), ["W0560"]);
+    let roof = "  column C at */*\nlevel Q at 6000\noverride Q\n  slab S within A/1 .. B/2\n";
+    assert!(codes(roof).is_empty());
+}

@@ -213,6 +213,7 @@ stops nothing.
 | W0557 | a balcony whose doors have no glass, from a room without a window to that side |
 | W0558 | a footing so near a deeper one that it presses on the soil beside it (`rule footing slope`) |
 | W0559 | a skylight over a ridge, a hip or the edge of its roof |
+| W0560 | a column on the highest level that carries nothing |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

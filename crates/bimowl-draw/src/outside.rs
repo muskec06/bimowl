@@ -381,6 +381,17 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) {
     let size = TEXT.max(1.25 * n);
     let tall = crate::svg::text_size(size, n) * n;
     let wide = |t: &str| t.chars().count() as f64 * tall * 0.6;
+    let edges: Vec<Mm> = d
+        .prims
+        .iter()
+        .filter(|x| x.layer == "A-OVHD")
+        .filter_map(|x| match &x.shape {
+            Shape::Line(a, b) => Some(vec![a.y, b.y]),
+            Shape::Polygon(r) => Some(r.iter().map(|q| q.y).collect()),
+            _ => None,
+        })
+        .flatten()
+        .collect();
     let mut put = |at: Point2, t: String| d.push("A-ANNO", None, Shape::Text(at, size, t));
     for x in all {
         let Some(own) = outline_of(x).map(|r| extent(r.iter())) else {
@@ -420,7 +431,9 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) {
                             || at.y < c.y - tall
                             || at.y > e.y + tall
                     };
-                    pools.iter().all(off)
+                    // nor on the edge of a balcony above
+                    let clear = |y: &Mm| (at.y - y).abs() > tall;
+                    pools.iter().all(off) && edges.iter().all(clear)
                 };
                 let edge = 1.2 * tall;
                 let places = [mid.y, q.y + edge, r.y - edge].map(|y| Point2::new(mid.x, y));

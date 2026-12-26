@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Villa with a pool"
+prices "sample.prices"
+require levels = 3
+require height <= 7 m
+require home 3+1 count = 1
+require home 3+1 net >= 170 m2
+require home 3+1 gross <= 280 m2
+require home 3+1 balcony >= 10 m2
+require space type living area >= 35 m2
+require space type kitchen area >= 14 m2
+require space type bath area >= 6 m2
+require elements space type bedroom >= 3
+require elements footing >= 1
+require structure warnings = 0

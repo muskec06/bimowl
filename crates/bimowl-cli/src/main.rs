@@ -780,12 +780,26 @@ fn stats(path: &str, json: bool) -> ExitCode {
         println!("  shaft {} {}..{}{what}", s.name, ends[0], ends[1]);
     }
     if let Some((a, b)) = p.plot() {
+        // only where there are any
+        let laid = |n: usize, what: &str| match n {
+            0 => String::new(),
+            _ => format!(", {}", count(n, what)),
+        };
+        let patches = |pool: bool| {
+            p.site
+                .patches
+                .iter()
+                .filter(|x| x.rim.is_some() == pool)
+                .count()
+        };
         println!(
-            "  site: ground {} m2, {}, {}, {}",
+            "  site: ground {} m2, {}, {}, {}{}{}",
             thousands(((b.x - a.x) * (b.y - a.y) / 1e6).round() as usize),
             count(p.site.streets.len(), "street"),
             count(p.site.neighbours.len(), "neighbour"),
             count(bimowl_geom::site::trees(&p).len(), "tree"),
+            laid(patches(true), "pool"),
+            laid(patches(false), "terrace"),
         );
     }
     // runs of consecutive levels with identical counts print as one row

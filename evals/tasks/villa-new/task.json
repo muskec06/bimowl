@@ -1,0 +1,8 @@
+{"start": null, "model": ".", "max_calls": 30,
+ "expect": [
+  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["stats", "site: .*1 street.*, [1-9][0-9]* trees, 1 pool, [1-9][0-9]* terrace"],
+  ["show RF/window/*", "(?m)^RF/window/\\S+ window "],
+  ["shots", "(?m)^  garden +from s[ew]?: "],
+  ["draw --site -o site.svg", "^wrote "]
+ ]}

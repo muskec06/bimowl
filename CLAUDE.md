@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 16 — Checks and shapes left over (size before shape, footings at two depths and punching, holes in roofs and leaning walls, the garden on plans; D-155).
+Phase 17 — The plot and a set of drawings (mistakes nothing warned of, what the plot allows, lists of doors and rooms, one numbered PDF set, ground that falls; D-170).

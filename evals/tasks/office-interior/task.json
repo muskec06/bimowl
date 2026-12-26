@@ -1,6 +1,6 @@
 {"start": "start", "model": ".", "max_calls": 30,
  "expect": [
-  ["check", "^ok(?![\\s\\S]*warning)"],
+  ["check", "(?m)\\A(?![\\s\\S]*warning W(?!0560))[\\s\\S]*^ok"],
   ["qto --by element", "(?mi)^(?:\\S+/open\\.\\S+ \\S*desk\\S*: [^\\n]*\\n(?:(?!\\S+/open\\.\\S+ \\S*desk\\S*: [^\\n]*\\n)[^\\n]*\\n)*){14}"],
   ["qto --by element", "(?mi)^(?:\\S+/open\\.\\S+ \\S*chair\\S*: [^\\n]*\\n(?:(?!\\S+/open\\.\\S+ \\S*chair\\S*: [^\\n]*\\n)[^\\n]*\\n)*){14}"],
   ["qto --by element", "(?mi)^(?:\\S+/open\\.\\S+ \\S*plant\\S*: [^\\n]*\\n(?:(?!\\S+/open\\.\\S+ \\S*plant\\S*: [^\\n]*\\n)[^\\n]*\\n)*){2}"],

@@ -15,6 +15,7 @@
 //! - W0509 balcony has no door to it
 //! - W0557 balcony behind doors without glass, from a room without another window to that side
 //! - W0559 skylight over a ridge, a hip or the edge of its roof
+//! - W0560 column above the highest level that carries nothing
 //! - W0510 element reaches beyond the plot (`site ground`)
 //! - W0511 camera stands inside something or outside its room
 //! - W0512 shot does not show the building
@@ -831,6 +832,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     }
     dark_balconies(p, g, &mut warn);
     bent_skylights(p, g, &mut warn);
+    bare_columns(p, g, origins, &mut warn);
     // W0511, W0512, W0513: cameras in the way of things, looking past the building, at night
     for (i, shot) in p.shots.iter().enumerate() {
         let i = p.elements.len() + i;
@@ -1139,6 +1141,100 @@ fn dark_balconies(
             let hint = format!("give the door type glass: type door {door} … infill glass");
             warn(i, "W0557", msg, &hint);
         }
+    }
+}
+
+/// W0560: a column on the highest level with nothing on its head: the columns of a floor repeated
+/// on the roof, over columns below. One warning for each statement.
+fn bare_columns(
+    p: &Project,
+    g: &Geometry,
+    origins: &[(String, u32, u32)],
+    warn: &mut impl FnMut(usize, &'static str, String, &str),
+) {
+    let Some(top) = p.levels.iter().map(|l| l.elevation).reduce(f64::max) else {
+        return;
+    };
+    // rooms below and none up here: a roof, not a frame that is still being drawn
+    let rooms = |high: bool| {
+        p.elements.iter().any(|e| {
+            e.kind() == Kind::Space
+                && p.level(&e.level)
+                    .is_some_and(|l| (l.elevation >= top) == high)
+        })
+    };
+    if rooms(true) || !rooms(false) {
+        return;
+    }
+    let mut bare: Vec<(usize, usize)> = Vec::new();
+    for (i, e) in p.elements.iter().enumerate() {
+        let high = p.level(&e.level).is_some_and(|l| l.elevation >= top);
+        if e.kind() != Kind::Column || !high {
+            continue;
+        }
+        let Some(head) = g.items[i]
+            .solids
+            .iter()
+            .max_by(|a, b| a.z1.total_cmp(&b.z1))
+        else {
+            continue;
+        };
+        let Some(at) = middle(head) else { continue };
+        let reach = |v: &[Point2]| {
+            let side = |of: fn(&Point2) -> f64, x: f64| {
+                let (lo, hi) = v
+                    .iter()
+                    .map(of)
+                    .fold((f64::MAX, f64::MIN), |(a, b), q| (a.min(q), b.max(q)));
+                x > lo - BESIDE && x < hi + BESIDE
+            };
+            side(|q| q.x, at.x) && side(|q| q.y, at.y)
+        };
+        let carried = |j: usize| {
+            let it = &g.items[j];
+            let on = |s: &Prism| match &s.profile {
+                Profile::Polygon { outer, .. } => {
+                    s.z1 > head.z1 - 1.0 && s.z0 < head.z1 + 50.0 && reach(outer)
+                }
+                _ => false,
+            };
+            let kind = p.elements[j].kind();
+            j != i
+                && matches!(kind, Kind::Beam | Kind::Slab | Kind::Column | Kind::Wall)
+                && (it.solids.iter().any(on) || kind == Kind::Slab && it.pitched.is_some())
+        };
+        // a storey repeated, not columns of the roof's own
+        let below = |j: usize| {
+            let foot = g.items[j].solids.first();
+            p.elements[j].kind() == Kind::Column
+                && p.level(&p.elements[j].level)
+                    .is_some_and(|l| l.elevation < top)
+                && foot
+                    .and_then(middle)
+                    .is_some_and(|q| (q.x - at.x).hypotenuse(q.y - at.y) < BESIDE)
+        };
+        let all = 0..g.items.len();
+        if !all.clone().any(below) || all.clone().any(carried) {
+            continue;
+        }
+        let same = |j: usize| origins.get(j) == origins.get(i);
+        match bare.iter_mut().find(|(j, _)| same(*j)) {
+            Some((_, n)) => *n += 1,
+            None => bare.push((i, 1)),
+        }
+    }
+    for (i, n) in bare {
+        let more = match n {
+            1 => String::new(),
+            _ => format!(" and {} more", n - 1),
+        };
+        let verb = if n == 1 { "carries" } else { "carry" };
+        let msg = format!(
+            "column {}{more} on the highest level {verb} nothing",
+            p.elements[i].id()
+        );
+        let hint = "leave them out of the roof's template; if they carry a roof, give it a level of its own";
+        warn(i, "W0560", msg, hint);
     }
 }
 
