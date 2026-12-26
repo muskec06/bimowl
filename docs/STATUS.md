@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02-plot-rules](steps/phase-17/02-plot-rules.md) | done | daa191a |
 | [03-lists](steps/phase-17/03-lists.md) | done | 2efe2b3 |
 | [04-drawing-set](steps/phase-17/04-drawing-set.md) | done | df0beaf |
-| [05a-ground-that-falls](steps/phase-17/05a-ground-that-falls.md) | done | @@A05@@ |
+| [05a-ground-that-falls](steps/phase-17/05a-ground-that-falls.md) | done | ac23dbd |
 | [05b-slopes-in-drawings-and-checks](steps/phase-17/05b-slopes-in-drawings-and-checks.md) | pending | |
 | [05c-slopes-in-pictures](steps/phase-17/05c-slopes-in-pictures.md) | pending | |
 | [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-17/05a-ground-that-falls — done (@@A05@@)
+### phase-17/05a-ground-that-falls — done (ac23dbd)
 - What exists: `site ground … at H falls D side` (`Ground.falls`), `Project::earth(q)`, `earth_ends()`, `lie()` (point and climb); crates/bimowl-geom/src/site.rs `Body.pieces` (`Piece`, `Lean`; empty on level ground), `Body::slices()`, `under` (storeys in the ground); GLB, previews, cameras, `stats`
 - By hand: tests/fixtures/slope, 2764.8 less 384 less 91.8 m3 of ground, in tests of site.rs
 - Next step will use: `p.earth(q)` in place of `site.ground.elevation` in access.rs:221, fit.rs:90, facade.rs:114, structure lib.rs:266, plot.rs:101, outside.rs:87 and section.rs:993
