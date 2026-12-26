@@ -38,12 +38,12 @@ Rules: CLAUDE.md → "Session routine".
 | [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | done | 9fb110b |
 | [03a-holes-in-roofs](steps/phase-16/03a-holes-in-roofs.md) | done | b751fd2 |
 | [03b-openings-in-leaning-walls](steps/phase-16/03b-openings-in-leaning-walls.md) | done | 7a9b455 |
-| [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | done | @@H04@@ |
+| [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | done | 71c5210 |
 | [05-phase-end](steps/phase-16/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-16/04-outside-on-plans — done (@@H04@@)
+### phase-16/04-outside-on-plans — done (71c5210)
 - What exists: `outside.rs` in bimowl-draw (`site` the plot sheet, `add` garden under the ground-floor plan, `garden` part and scale for coloured sheets, `below` stair from the storey below), layers C-PROP C-ROAD C-BLDG L-PVMT L-POOL L-TREE A-OVHD, `Drawing.within`, `poly::both`
 - Goldens: house-L00 has its plot and street, nothing else moved; tower-L05 lost 4 lines, the crosses over its two stairs (a well with a stair has none)
 - Next step will use: `draw --site`, also in `--all` when the model has `site ground`; the report is the phase report
