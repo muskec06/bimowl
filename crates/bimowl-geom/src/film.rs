@@ -71,7 +71,9 @@ impl Obstacles {
         let solid = |k: Kind| !matches!(k, Kind::Space | Kind::Opening);
         let items = g.items.iter().filter(|i| solid(i.kind));
         let built = items.flat_map(|i| i.solids.iter().map(|s| (s.clone(), i.voids.clone())));
-        let around = site(p, g).into_iter().map(|b| (b.solid, Vec::new()));
+        let around = site(p, g);
+        let around = around.iter().flat_map(crate::site::Body::slices);
+        let around = around.map(|s| (s, Vec::new()));
         Obstacles {
             solids: built.chain(around).collect(),
         }

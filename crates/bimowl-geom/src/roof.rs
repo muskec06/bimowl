@@ -60,7 +60,7 @@ fn sub(a: Point2, b: Point2) -> Point2 {
 }
 
 /// The part of a convex ring where `keep` is not below 0; `keep` is linear.
-fn clip(ring: &[Point2], keep: impl Fn(Point2) -> f64) -> Vec<Point2> {
+pub(crate) fn clip(ring: &[Point2], keep: impl Fn(Point2) -> f64) -> Vec<Point2> {
     let mut out: Vec<Point2> = Vec::new();
     for (i, a) in ring.iter().enumerate() {
         let b = ring[(i + 1) % ring.len()];

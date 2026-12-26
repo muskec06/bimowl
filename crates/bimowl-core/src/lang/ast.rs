@@ -1258,7 +1258,11 @@ impl Display for StmtKind {
                 for (side, m) in Look::ALL.iter().zip(g.margins) {
                     write!(f, " {} {m}", side.name())?;
                 }
-                write!(f, " at {} look {}", g.elevation, g.look)
+                write!(f, " at {}", g.elevation)?;
+                if let Some(x) = &g.falls {
+                    write!(f, " falls {} {}", x.by, x.to.name())?;
+                }
+                write!(f, " look {}", g.look)
             }
             StmtKind::Site(SiteStmt::Street(s)) => write!(
                 f,

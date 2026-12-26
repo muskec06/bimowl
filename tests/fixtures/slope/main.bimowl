@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A house on ground that falls to the south: its cellar is in the ground on the street side and a
+# storey with doors to a terrace on the other.
+building "House on a slope"
+site ground 8000 east 6000 at -150 falls 9000 south
+site street north width 6000
+site street east width 5000
+site paving south size 9000x4000
+site neighbour west gap 3000 size 9000x8000 height 6000
+site trees south every 7000 height 6000
+grid x A..C every 5000
+grid y 1..3 every 4000
+level B1 at -3000 use cellar
+level L00 at 0 use floor
+level RF at 3000 use roof
+type wall W25 thickness 250 material concrete
+type wall P12 thickness 120 material masonry
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+type door T24 size 2400x2300 look glass
+type window F15 size 1500x1300 sill 900
+template cellar
+  slab S20 within A/1 .. C/3
+  wall W25 along 1 from A to C as south
+  wall W25 along 3 from A to C as north
+  wall W25 along A from 1 to 3 as west
+  wall W25 along C from 1 to 3 as east
+  wall P12 along 2 from A to C as middle
+  door T24 on 1 between A and B as terrace
+  window F15 on 1 between B and C
+  door D90 on 2 between B and C
+  space living within A/1 .. C/2 as den
+  space storage within A/2 .. C/3 as store
+template floor
+  slab S20 within A/1 .. C/3
+  wall W25 along 1 from A to C as south
+  wall W25 along 3 from A to C as north
+  wall W25 along A from 1 to 3 as west
+  wall W25 along C from 1 to 3 as east
+  door D90 on 3 between A and B as entrance
+  window F15 on 1 between B and C
+  space living within A/1 .. C/3 as room
+template roof
+  slab S20 within A/1 .. C/3
+section S1 along B from 1 to 3 look west
+shot low from se
+shot high from nw

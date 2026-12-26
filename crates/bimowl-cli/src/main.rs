@@ -719,6 +719,30 @@ fn options_ok(path: &str, options: &[String], known: &[Diagnostic]) -> Option<(b
     Some((ok, lines))
 }
 
+/// How ground falls, and its height along the outer axes on both sides; nothing for level ground.
+fn falling(p: &bimowl_core::model::Project) -> String {
+    let fall = p.site.ground.as_ref().and_then(|g| g.falls);
+    let (Some(f), Some((at, k))) = (fall, p.lie()) else {
+        return String::new();
+    };
+    let ends = |v: &[bimowl_core::model::Axis]| {
+        v.iter().fold((f64::MAX, f64::MIN), |e, a| {
+            (e.0.min(a.position), e.1.max(a.position))
+        })
+    };
+    let (x, y) = (ends(&p.grid.x), ends(&p.grid.y));
+    let deep = if k.x == 0.0 { y.1 - y.0 } else { x.1 - x.0 };
+    let high = p.earth(at);
+    let low = high - deep * (k.x.abs() + k.y.abs());
+    format!(
+        " falling {} mm {} ({:+.2} to {:+.2} m at the building)",
+        f.by,
+        f.to.name(),
+        high / 1000.0,
+        low / 1000.0
+    )
+}
+
 fn stats(path: &str, json: bool) -> ExitCode {
     use bimowl_core::model::Kind;
     use bimowl_core::resolve::{count, thousands};
@@ -809,8 +833,9 @@ fn stats(path: &str, json: bool) -> ExitCode {
                 .count()
         };
         println!(
-            "  site: ground {} m2, {}, {}, {}{}{}",
+            "  site: ground {} m2{}, {}, {}, {}{}{}",
             thousands(((b.x - a.x) * (b.y - a.y) / 1e6).round() as usize),
+            falling(&p),
             count(p.site.streets.len(), "street"),
             count(p.site.neighbours.len(), "neighbour"),
             count(bimowl_geom::site::trees(&p).len(), "tree"),

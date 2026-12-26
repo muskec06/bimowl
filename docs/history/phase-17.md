@@ -7,3 +7,11 @@
 - Run: `target/release/bimowl check examples/house`
 - Decision: D-171
 - Open: evals/tasks/house-clash still starts with the old house (W0563), its score does not ask for that
+
+### phase-17/02-plot-rules — done (daa191a)
+- What exists: `bimowl_geom::plot::built(p, g) -> Option<Built>` (plot, covered, storeys, free per side; exact, by a sweep over the outlines); a line in `stats`; briefs take `coverage`, `floor ratio`, `setback [side]` (`Brief::limits`, `eval::Ask`); `draw --site` has a table and the line up to which one may build (`bimowl_draw::Allowed`, layer C-SETB)
+- By hand: villa 15.305 x 10.505 m twice, bend by the corners of its plate; both in tests of plot.rs
+- Next step will use: the table of `draw --site` (`table` in outside.rs) as a pattern for lists on sheets
+- Run: `target/release/bimowl test examples/villa`, `target/release/bimowl draw examples/villa --site -o site.svg`
+- Decision: D-172
+- Open: towns count balconies, cellars and shafts otherwise; no switches for that

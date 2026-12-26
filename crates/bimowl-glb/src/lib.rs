@@ -593,10 +593,21 @@ pub fn finishes(p: &Project, g: &Geometry, shapes: &mut Vec<Shape>) {
 /// Render shapes of the site: ground, streets and neighbours.
 pub fn site(p: &Project, g: &Geometry) -> Vec<Shape> {
     let bodies = bimowl_geom::site::site(p, g).into_iter();
-    let shape = |b: bimowl_geom::site::Body| Shape {
-        id: ElementId::new("site", Kind::Space, &b.name),
-        kind: Kind::Space,
-        parts: vec![(b.look, vec![solid(&b.solid)])],
+    let shape = |b: bimowl_geom::site::Body| {
+        let piece = |x: &bimowl_geom::site::Piece| Solid {
+            lean: x.lean,
+            level_foot: x.lean.is_some(),
+            ..solid(&x.solid)
+        };
+        let solids = match b.pieces.is_empty() {
+            true => vec![solid(&b.solid)],
+            false => b.pieces.iter().map(piece).collect(),
+        };
+        Shape {
+            id: ElementId::new("site", Kind::Space, &b.name),
+            kind: Kind::Space,
+            parts: vec![(b.look, solids)],
+        }
     };
     bodies.map(shape).collect()
 }

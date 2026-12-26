@@ -41,7 +41,7 @@ type lift   P13 size 1600x1400 door L90 persons 13 speed 1.6   # car: along the 
 type footing P18 size 1800x1800 thickness 500   # a pad; a strip has `width 900`, a raft neither; [material] [density]
 type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
 site latitude 41.01 longitude 28.98 zone 3 north 15   # hours ahead of UTC; true north, degrees clockwise from +y
-site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [look grass]
+site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [falls 3000 south] [look grass]
 site street south width 12000                     # along that side of the plot; [look asphalt]
 site neighbour west gap 3000 size 15000x20000 height 18000   # [at 2000] [look massing]
 shot street from sw sun 06-21 17:00               # from outside; [distance 40000] [eye 1700] [lens 28] [mood dusk]
@@ -616,7 +616,11 @@ Meaning of the clauses:
   west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).
   Its depth is not modelled. The plan of the ground floor shows plot, paving, pools, streets and trees, cut at the edge of its sheet
   (whole in DXF); `draw --site` is a sheet of the whole plot with neighbours, distances to its edges and north.
-  Ground is cut out where a floor passes through it. `preview --site` and GLB show it, `stats`
+  `site ground 8000 at -150 falls 3000 south` is a plane that falls 3000 mm from the north edge of the plot to the
+  south edge; `at` is then its height along the outer axis on the high side, and `stats` says how high it is on both sides of
+  the building. Trees and neighbours stand on it, streets run down with it, pools and paving are level at the height of the ground
+  next to the building; past the plot it goes on level. Contours are not modelled.
+  Ground is cut out where a floor passes through it, and where it falls, through whole storeys. `preview --site` and GLB show it, `stats`
   gives its area; location and north go to the IFC. More looks: grass, earth, asphalt, paving. Errors:
   E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.
 - A `shot` is a camera; directions are n, ne, e, se, s, sw, w, nw in plan. From outside it looks at

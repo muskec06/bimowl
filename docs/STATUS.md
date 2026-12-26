@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-17/05-sloping-ground
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-17/05b-slopes-in-drawings-and-checks
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-26-phase-17-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 
@@ -39,11 +39,21 @@ Rules: CLAUDE.md → "Session routine".
 | [02-plot-rules](steps/phase-17/02-plot-rules.md) | done | daa191a |
 | [03-lists](steps/phase-17/03-lists.md) | done | 2efe2b3 |
 | [04-drawing-set](steps/phase-17/04-drawing-set.md) | done | df0beaf |
-| [05-sloping-ground](steps/phase-17/05-sloping-ground.md) | pending | |
+| [05a-ground-that-falls](steps/phase-17/05a-ground-that-falls.md) | done | @@A05@@ |
+| [05b-slopes-in-drawings-and-checks](steps/phase-17/05b-slopes-in-drawings-and-checks.md) | pending | |
+| [05c-slopes-in-pictures](steps/phase-17/05c-slopes-in-pictures.md) | pending | |
 | [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-17/05a-ground-that-falls — done (@@A05@@)
+- What exists: `site ground … at H falls D side` (`Ground.falls`), `Project::earth(q)`, `earth_ends()`, `lie()` (point and climb); crates/bimowl-geom/src/site.rs `Body.pieces` (`Piece`, `Lean`; empty on level ground), `Body::slices()`, `under` (storeys in the ground); GLB, previews, cameras, `stats`
+- By hand: tests/fixtures/slope, 2764.8 less 384 less 91.8 m3 of ground, in tests of site.rs
+- Next step will use: `p.earth(q)` in place of `site.ground.elevation` in access.rs:221, fit.rs:90, facade.rs:114, structure lib.rs:266, plot.rs:101, outside.rs:87 and section.rs:993
+- Run: `target/release/bimowl preview tests/fixtures/slope --shot low -o low.svg`
+- Decision: D-175; step 05 split in 05a, 05b (drawings, checks) and 05c (surroundings in rendered pictures)
+- Open: until 05b drawings and checks take the ground as level at `at`, until 05c pictures by Blender put the surroundings at one height
 
 ### phase-17/04-drawing-set — done (df0beaf)
 - What exists: crates/bimowl-draw/src/set.rs (`View`, `draw`, `together` one paper and scale, `Entry`, `words`, `cover`); `svg::Paper` (A3, A2, A1; `scale` if given) on every `Drawing`, `svg::stamped` with a `Stamp`; statement `title` (`Project.title`); `draw --all [--paper A1] [--cover picture]`, a cover in folder and PDF
@@ -59,14 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `target/release/bimowl draw examples/villa --lists -o out`
 - Decision: D-173
 - Open: `opens` of windows does not go to the IFC; rooms stand in the order of the model, not of the names
-
-### phase-17/02-plot-rules — done (daa191a)
-- What exists: `bimowl_geom::plot::built(p, g) -> Option<Built>` (plot, covered, storeys, free per side; exact, by a sweep over the outlines); a line in `stats`; briefs take `coverage`, `floor ratio`, `setback [side]` (`Brief::limits`, `eval::Ask`); `draw --site` has a table and the line up to which one may build (`bimowl_draw::Allowed`, layer C-SETB)
-- By hand: villa 15.305 x 10.505 m twice, bend by the corners of its plate; both in tests of plot.rs
-- Next step will use: the table of `draw --site` (`table` in outside.rs) as a pattern for lists on sheets
-- Run: `target/release/bimowl test examples/villa`, `target/release/bimowl draw examples/villa --site -o site.svg`
-- Decision: D-172
-- Open: towns count balconies, cellars and shafts otherwise; no switches for that
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

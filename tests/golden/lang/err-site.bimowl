@@ -10,3 +10,5 @@ site neighbour west gap 3000 size 15000x20000 height 18000 at 2000
 site river north
 site trees south every 100
 site trees south every 9000 wide 3
+site ground 8000 falls south
+site ground 8000 falls 3000 south look paving

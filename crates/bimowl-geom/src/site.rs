@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Bodies of the site: ground with a hole for the building, streets and neighbours.
 
+use crate::roof::clip;
 use crate::{Geometry, Prism, Profile};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Look, Mm, Patch, Point2, Project};
@@ -18,6 +19,8 @@ const FREE: Mm = 80.0;
 const COURT: Mm = 12e6;
 /// How far a street runs on past the plot.
 const RUN: Mm = 20_000.0;
+/// A slice of ground that falls climbs at most this much.
+const STEP: Mm = 100.0;
 
 /// How far the land around the plot reaches: from eye height its edge looks like the horizon.
 const LAND: Mm = 500_000.0;
@@ -30,7 +33,89 @@ pub struct Body {
     /// `ground`, `court.1`, `around`, `street.south`, `neighbour.1`
     pub name: String,
     pub look: String,
+    /// Its outline; on ground that falls from its lowest to its highest point.
     pub solid: Prism,
+    /// What it is made of where its top is not level; else empty.
+    pub pieces: Vec<Piece>,
+}
+
+/// A point of a plane, and how much it climbs per millimetre to the east and to the north; `None`: level.
+pub type Lean = Option<(Point2, Point2)>;
+
+/// A part of a body with a level foot under one plane.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Piece {
+    /// `z1` is the height of its top at the first point of `lean`.
+    pub solid: Prism,
+    /// A point of the top, and how much it climbs per millimetre to the east and to the north.
+    pub lean: Lean,
+}
+
+impl Body {
+    /// The body as upright prisms, in small steps where its top is not level.
+    pub fn slices(&self) -> Vec<Prism> {
+        if self.pieces.is_empty() {
+            return vec![self.solid.clone()];
+        }
+        self.pieces.iter().flat_map(Piece::slices).collect()
+    }
+}
+
+impl Piece {
+    fn slices(&self) -> Vec<Prism> {
+        let (Some((at, k)), Profile::Polygon { outer, holes }) = (self.lean, &self.solid.profile)
+        else {
+            return vec![self.solid.clone()];
+        };
+        let up = |q: Point2| k.x * (q.x - at.x) + k.y * (q.y - at.y);
+        let (lo, hi) = ends(outer.iter().map(|q| up(*q)));
+        let n = ((hi - lo) / STEP - 1e-9).ceil().max(1.0) as usize;
+        let slice = |i: usize| {
+            let at = |i: usize| lo + (hi - lo) * i as f64 / n as f64;
+            let (from, to) = (at(i), at(i + 1));
+            let cut = |v: &Vec<Point2>| clip(&clip(v, |q| up(q) - from), |q| to - up(q));
+            Prism {
+                profile: Profile::Polygon {
+                    outer: cut(outer),
+                    holes: holes.iter().map(cut).filter(|h| h.len() > 2).collect(),
+                },
+                z0: self.solid.z0,
+                z1: self.solid.z1 + f64::midpoint(from, to),
+            }
+        };
+        (0..n).map(slice).collect()
+    }
+}
+
+fn ends(all: impl Iterator<Item = Mm>) -> (Mm, Mm) {
+    all.fold((Mm::MAX, Mm::MIN), |e, v| (e.0.min(v), e.1.max(v)))
+}
+
+/// `outline` with its top `under` the ground, level where the ground around the plot is.
+fn lying(p: &Project, outline: &[Point2], under: Mm, z0: Mm) -> Vec<Piece> {
+    let (Some((at, k)), Some((a, b))) = (p.lie(), p.plot()) else {
+        return Vec::new();
+    };
+    let up = |q: Point2| k.x * (q.x - at.x) + k.y * (q.y - at.y);
+    let (lo, hi) = (up(a).min(up(b)), up(a).max(up(b)));
+    let z = p.earth(at) - under;
+    let parts = [
+        (clip(outline, |q| lo - up(q)), z + lo, None),
+        (
+            clip(&clip(outline, |q| up(q) - lo), |q| hi - up(q)),
+            z,
+            Some((at, k)),
+        ),
+        (clip(outline, |q| up(q) - hi), z + hi, None),
+    ];
+    let made = |(v, z1, lean): (Vec<Point2>, Mm, Lean)| {
+        let profile = Profile::poly(v);
+        (profile.area() > 1.0).then_some(Piece {
+            solid: Prism { profile, z0, z1 },
+            lean,
+        })
+    };
+    parts.into_iter().filter_map(made).collect()
 }
 
 fn rect(a: Point2, b: Point2) -> Vec<Point2> {
@@ -48,9 +133,13 @@ fn outer(p: &Project, x: &Patch) -> Option<Vec<Point2>> {
 /// Where floors, pools and paving pass through the ground: their outlines, together; none if they would reach the
 /// plot's edge.
 fn holes(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Vec<Vec<Point2>> {
-    let mut through: Vec<&[Point2]> = Vec::new();
+    let sunk = match p.lie() {
+        Some(_) => under(p, g),
+        None => Vec::new(),
+    };
+    let mut through: Vec<&[Point2]> = sunk.iter().map(Vec::as_slice).collect();
     for (e, it) in p.elements.iter().zip(&g.items) {
-        if !matches!(&e.data, ElementData::Slab(s) if !s.balcony) {
+        if p.lie().is_some() || !matches!(&e.data, ElementData::Slab(s) if !s.balcony) {
             continue;
         }
         through.extend(it.solids.iter().filter_map(|s| match &s.profile {
@@ -83,21 +172,61 @@ fn holes(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Vec<Vec<
     }
 }
 
+/// Where ground that falls runs through the storeys of a building: over each floor as far as the ground is
+/// between its underside and the next floor over it.
+fn under(p: &Project, g: &Geometry) -> Vec<Vec<Point2>> {
+    let mut slabs: Vec<(&[Point2], Mm, Mm)> = Vec::new();
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        if it.pitched.is_none() && matches!(&e.data, ElementData::Slab(s) if !s.balcony) {
+            slabs.extend(it.solids.iter().filter_map(|s| match &s.profile {
+                Profile::Polygon { outer, .. } => Some((outer.as_slice(), s.z0, s.z1)),
+                Profile::Circle { .. } => None,
+            }));
+        }
+    }
+    let over = |x: &(&[Point2], Mm, Mm)| {
+        let above = slabs.iter().filter(|o| o.1 >= x.2);
+        let above = above.filter(|o| crate::poly::shared(o.0, x.0) > 1.0);
+        // a little more, so that two storeys meet
+        above.map(|o| o.1 + 1.0).fold(Mm::MAX, Mm::min)
+    };
+    let cut = |x: &(&[Point2], Mm, Mm)| {
+        let top = match over(x) {
+            Mm::MAX => x.2,
+            z => z,
+        };
+        clip(&clip(x.0, |q| p.earth(q) - x.1), |q| top - p.earth(q))
+    };
+    let all = slabs.iter().map(cut);
+    all.filter(|v| v.len() > 2 && Profile::poly(v.clone()).area() > 1.0)
+        .collect()
+}
+
 /// Holes of the floors that pass through the ground, with no floor below: courts, where the ground
 /// goes on. Shafts and stairs have something below or are too small to be one.
-fn courts(p: &Project, g: &Geometry, top: Mm) -> Vec<Vec<Point2>> {
-    let slabs = || {
+fn courts(p: &Project, g: &Geometry) -> Vec<(Vec<Point2>, Mm)> {
+    let slabs = |top: Mm| {
         let all = p.elements.iter().zip(&g.items);
         let all = all.filter(|(e, _)| matches!(&e.data, ElementData::Slab(s) if !s.balcony));
-        all.flat_map(|(_, it)| &it.solids).filter(|s| s.z0 < top)
+        all.flat_map(|(_, it)| &it.solids)
+            .filter(move |s| s.z0 < top)
     };
-    let mut out: Vec<Vec<Point2>> = Vec::new();
-    for s in slabs().filter(|s| s.z1 > top - THICK) {
+    let mut out: Vec<(Vec<Point2>, Mm)> = Vec::new();
+    for s in slabs(Mm::MAX) {
         let Profile::Polygon { holes, .. } = &s.profile else {
             continue;
         };
         for hole in holes {
-            let below = slabs().any(|o| match &o.profile {
+            let (x, y) = (
+                ends(hole.iter().map(|q| q.x)),
+                ends(hole.iter().map(|q| q.y)),
+            );
+            let middle = Point2::new(f64::midpoint(x.0, x.1), f64::midpoint(y.0, y.1));
+            let top = p.earth(middle);
+            if s.z0 >= top || s.z1 <= top - THICK {
+                continue;
+            }
+            let below = slabs(top).any(|o| match &o.profile {
                 Profile::Polygon { outer, holes } => {
                     crate::poly::shared(outer, hole) > 1.0
                         && !holes.iter().any(|h| crate::poly::covers(h, hole))
@@ -105,8 +234,8 @@ fn courts(p: &Project, g: &Geometry, top: Mm) -> Vec<Vec<Point2>> {
                 Profile::Circle { .. } => true,
             });
             let large = Profile::poly(hole.clone()).area() >= COURT;
-            if large && !below && !out.contains(hole) {
-                out.push(hole.clone());
+            if large && !below && !out.iter().any(|o| o.0 == *hole) {
+                out.push((hole.clone(), top));
             }
         }
     }
@@ -160,13 +289,14 @@ impl Tree {
                 z0: self.z + z0 * h,
                 z1: self.z + z1 * h,
             },
+            pieces: Vec::new(),
         })
     }
 }
 
 /// The trees of `p`: as many per side as fit, the row in its middle.
 pub fn trees(p: &Project) -> Vec<Tree> {
-    let (Some(ground), Some((a, b))) = (&p.site.ground, p.plot()) else {
+    let Some((a, b)) = p.plot() else {
         return Vec::new();
     };
     let mut out = Vec::new();
@@ -188,7 +318,7 @@ pub fn trees(p: &Project) -> Vec<Tree> {
             out.push(Tree {
                 name: format!("tree.{}", out.len() + 1),
                 at,
-                z: ground.elevation,
+                z: p.earth(at),
                 height: t.height,
                 side: t.side,
             });
@@ -202,7 +332,8 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
     let (Some(ground), Some((a, b))) = (&p.site.ground, p.plot()) else {
         return Vec::new();
     };
-    let top = ground.elevation;
+    let (low, top) = p.earth_ends();
+    let falls = p.lie().is_some();
     let street = |side: Look| {
         let on = p.site.streets.iter().find(|s| s.side == side);
         on.map_or(0.0, |s| s.width)
@@ -215,24 +346,46 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
             z0,
             z1,
         },
+        pieces: Vec::new(),
     };
-    let mut plot = body("ground".into(), &ground.look, rect(a, b), top - THICK, top);
+    // where the ground falls it is a wedge down to a level foot
+    let mut plot = body("ground".into(), &ground.look, rect(a, b), low - THICK, top);
     if let Profile::Polygon { holes: cut, .. } = &mut plot.solid.profile {
         *cut = holes(p, g, (a, b), top);
     }
+    if let Some((at, climb)) = p.lie() {
+        let solid = Prism {
+            z1: p.earth(at),
+            ..plot.solid.clone()
+        };
+        let lean = Some((at, climb));
+        plot.pieces = vec![Piece { solid, lean }];
+    }
     // just under the streets, with a hole for the plot
-    let (far, z) = (Point2::new(LAND, LAND), top - KERB - 10.0);
-    let edge = rect(
+    let (far, under) = (Point2::new(LAND, LAND), KERB + 10.0);
+    let z = top - under;
+    let (c, d) = (
         Point2::new(a.x - far.x, a.y - far.y),
         Point2::new(b.x + far.x, b.y + far.y),
     );
-    let mut land = body(AROUND.into(), "earth", edge, z - THICK, z);
+    let foot = low - under - THICK;
+    let mut land = body(AROUND.into(), "earth", rect(c, d), foot, z);
     if let Profile::Polygon { holes, .. } = &mut land.solid.profile {
         holes.push(rect(a, b));
     }
+    if falls {
+        let round = [
+            rect(c, Point2::new(d.x, a.y)),
+            rect(Point2::new(c.x, a.y), Point2::new(a.x, b.y)),
+            rect(Point2::new(b.x, a.y), Point2::new(d.x, b.y)),
+            rect(Point2::new(c.x, b.y), d),
+        ];
+        let all = round.iter().flat_map(|r| lying(p, r, under, foot));
+        land.pieces = all.collect();
+    }
     let mut out = vec![plot, land];
     if !matches!(&out[0].solid.profile, Profile::Polygon { holes, .. } if holes.is_empty()) {
-        for (i, q) in courts(p, g, top).into_iter().enumerate() {
+        for (i, (q, top)) in courts(p, g).into_iter().enumerate() {
             let name = format!("court.{}", i + 1);
             out.push(body(name, &ground.look, q, top - THICK, top));
         }
@@ -255,8 +408,16 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
             Look::East => (Point2::new(b.x, y0), Point2::new(b.x + s.width, y1)),
         };
         let name = format!("street.{}", s.side.name());
-        let z = top - KERB;
-        out.push(body(name, &s.look, rect(from, to), z - THICK, z));
+        let q = rect(from, to);
+        let (lo, hi) = ends(q.iter().map(|q| p.earth(*q) - KERB));
+        let mut lane = body(name, &s.look, q, lo - THICK, hi);
+        if falls && hi - lo > 1.0 {
+            let Profile::Polygon { outer, .. } = &lane.solid.profile else {
+                continue;
+            };
+            lane.pieces = lying(p, outer, KERB, lo - THICK);
+        }
+        out.push(lane);
     }
     for (i, n) in p.site.neighbours.iter().enumerate() {
         let (along, deep) = n.size;
@@ -274,21 +435,38 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
         };
         let to = Point2::new(from.x + size.0, from.y + size.1);
         let name = format!("neighbour.{}", i + 1);
-        let (z0, z1) = (top - THICK, top + n.height);
-        out.push(body(name, &n.look, rect(from, to), z0, z1));
+        let q = rect(from, to);
+        let middle = Point2::new(f64::midpoint(from.x, to.x), f64::midpoint(from.y, to.y));
+        let (low, _) = ends(q.iter().map(|q| p.earth(*q)));
+        out.push(body(
+            name,
+            &n.look,
+            q,
+            low - THICK,
+            p.earth(middle) + n.height,
+        ));
     }
     let (mut pools, mut places) = (0, 0);
     for x in &p.site.patches {
         let (Some((c, d)), Some(edge)) = (p.patch(x), outer(p, x)) else {
             continue;
         };
+        // level, at the height of the ground where it is nearest to the building
+        let near = match x.side {
+            Look::South => Point2::new(f64::midpoint(c.x, d.x), d.y),
+            Look::North => Point2::new(f64::midpoint(c.x, d.x), c.y),
+            Look::West => Point2::new(d.x, f64::midpoint(c.y, d.y)),
+            Look::East => Point2::new(c.x, f64::midpoint(c.y, d.y)),
+        };
+        let top = p.earth(near);
+        let foot = ends(edge.iter().map(|q| p.earth(*q))).0 - THICK;
         if x.rim.is_some() {
             pools += 1;
             let mut rim = body(
                 format!("pool.{pools}.rim"),
                 "paving",
                 edge,
-                top - THICK,
+                foot,
                 top + PROUD,
             );
             if let Profile::Polygon { holes, .. } = &mut rim.solid.profile {
@@ -298,7 +476,7 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
                 format!("pool.{pools}"),
                 &x.look,
                 rect(c, d),
-                top - THICK,
+                foot,
                 top - FREE,
             );
             out.extend([water, rim]);
@@ -306,7 +484,7 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
         }
         places += 1;
         let name = format!("paving.{places}");
-        let mut plate = body(name, &x.look, edge, top - THICK, top + PROUD);
+        let mut plate = body(name, &x.look, edge, foot, top + PROUD);
         if let Profile::Polygon { outer: o, holes } = &mut plate.solid.profile {
             let all = p.site.patches.iter().filter(|q| q.rim.is_some());
             let all = all.filter_map(|q| outer(p, q));
@@ -483,5 +661,66 @@ mod tests {
             "no ground beside it"
         );
         assert!(bodies("").is_empty());
+    }
+
+    /// tests/fixtures/slope: 24 x 24 m falling 9 m to the south, a house of 10 x 8 m with a cellar.
+    #[test]
+    fn ground_that_falls_is_a_wedge_round_the_storeys() {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/slope");
+        let (p, d) = load(
+            &format!("{root}/main.bimowl"),
+            &bimowl_core::resolve::FsLoader,
+        );
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let all = site(&p, &crate::build(&p));
+        let of = |n: &str| all.iter().find(|b| b.name == n).unwrap();
+        // 3 m in 8 m: as given at the axis 3, a storey lower at the axis 1; level past the plot
+        let at = |x: f64, y: f64| p.earth(Point2::new(x, y));
+        assert_eq!((at(0.0, 8e3), at(5e3, 0.0)), (-150.0, -3150.0));
+        assert_eq!((at(0.0, 16e3), at(0.0, 99e3)), (2850.0, 2850.0));
+        assert_eq!((at(0.0, -8e3), at(0.0, -99e3)), (-6150.0, -6150.0));
+        // 24 x 24 x (0.3 + 9 / 2) = 2764.8 m3 less the house, 10 x 8 x (6.45 - 1.65) = 384, and the
+        // terrace, 9 x 4 x (6.45 - 3.9) = 91.8
+        let volume = |b: &Body| b.slices().iter().map(Prism::volume).sum::<f64>() / 1e9;
+        let ground = volume(of("ground"));
+        assert!((ground - 2289.0).abs() < 1.5, "{ground}");
+        // the terrace lies where the doors open, the neighbour stands where the ground is at its middle
+        assert_eq!(of("paving.1").solid.z1, -3150.0 + PROUD);
+        assert_eq!(of("neighbour.1").solid.z1, at(-14e3, 4e3) + 6000.0);
+        assert!(trees(&p).iter().all(|t| t.z == at(0.0, -6e3)));
+        // the street up the slope is three planes, the one across it is level
+        let parts = |n: &str| {
+            of(n)
+                .pieces
+                .iter()
+                .map(|x| x.lean.is_some())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(parts("street.east"), [false, true]);
+        assert!(parts("street.north").is_empty());
+        assert_eq!(of("street.north").solid.z1, 2850.0 - KERB);
+    }
+
+    #[test]
+    fn ground_that_falls_covers_what_is_under_it_and_passes_below_what_is_over_it() {
+        // the floor lies over the ground everywhere: no hole; from -100 at the high side: a strip
+        let hole = |lines: &str| {
+            let all = bodies(lines);
+            match &all[0].solid.profile {
+                Profile::Polygon { holes, .. } => {
+                    holes
+                        .iter()
+                        .map(|h| Profile::poly(h.clone()).area())
+                        .sum::<f64>()
+                        / 1e6
+                }
+                Profile::Circle { .. } => 0.0,
+            }
+        };
+        assert_eq!(hole("site ground 5000 at -300 falls 1500 south\n"), 0.0);
+        // 100 lower after 1 m of 5, on 6 m
+        assert!((hole("site ground 5000 at -100 falls 1500 south\n") - 6.0).abs() < 1e-6);
+        // a floor under the ground, with nothing over it, is no room
+        assert_eq!(hole("site ground 5000 at 3000 falls 1500 south\n"), 0.0);
     }
 }

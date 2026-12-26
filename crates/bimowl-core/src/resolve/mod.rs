@@ -1085,6 +1085,20 @@ impl<'a> Ctx<'a> {
         } else if self.grid.x.is_empty() || self.grid.y.is_empty() {
             let msg = "the plot is measured from the outer axes, and there is no grid";
             self.error(l, "E0130", msg, None);
+        } else if let (Some(f), Some((a, b))) = (
+            self.site.ground.as_ref().and_then(|g| g.falls),
+            self.site.plot(&self.grid),
+        ) {
+            let way = f.to.dir();
+            let deep = way.x.abs() * (b.x - a.x) + way.y.abs() * (b.y - a.y);
+            if f.by > deep {
+                let msg = format!(
+                    "ground that falls {} on {deep} mm is steeper than 45 degrees",
+                    f.by
+                );
+                let hint = "`falls` is the height from edge to edge of the plot, in mm";
+                self.error(l, "E0031", msg, Some(hint.into()));
+            }
         }
         self.check_patches();
     }

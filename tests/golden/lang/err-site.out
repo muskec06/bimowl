@@ -2,11 +2,12 @@
 5:1 site ground north 8000 south 12000 east 8000 west 8000 at -150 look paving
 7:1 site street south width 12000 look asphalt
 9:1 site neighbour west gap 3000 size 15000x20000 height 18000 at 2000 look massing
+14:1 site ground north 8000 south 8000 east 8000 west 8000 at 0 falls 3000 south look paving
 --- diagnostics
 err-site.bimowl:1:15 error E0031 latitude 91: it goes from -90 to 90
 err-site.bimowl:3:13 error E0031 ground -5: it cannot be less than 0
 err-site.bimowl:4:18 error E0011 expected a clause of `site`, found "up"
-  hint: ground takes north, south, east, west, at, look
+  hint: ground takes north, south, east, west, at, falls, look
 err-site.bimowl:6:13 error E0031 "up" is not a side
   hint: sides: north, south, east, west
 err-site.bimowl:8:29 error E0031 a neighbour needs `size` and `height`
@@ -16,3 +17,4 @@ err-site.bimowl:10:6 error E0031 unknown `site` line "river"
 err-site.bimowl:11:24 error E0031 every 100: it cannot be less than 1000
 err-site.bimowl:12:29 error E0011 expected a clause of `site`, found "wide"
   hint: trees takes every, height, gap
+err-site.bimowl:13:24 error E0011 expected a number for `falls`, found "south"

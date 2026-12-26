@@ -146,21 +146,18 @@ fn corners(s: &Prism) -> Vec<Point2> {
     }
 }
 
-/// Height of the ground around the building.
+/// Height of the lowest ground around the building.
 pub fn ground(p: &Project) -> Mm {
-    p.site.ground.as_ref().map_or(0.0, |g| g.elevation)
+    p.earth_ends().0
 }
 
 /// Camera outside at `distance` from the building in the box `b`.
-fn around(shot: &Shot, dir: Point2, distance: Mm, b: &(P3, P3), ground: Mm) -> Camera {
+fn around(shot: &Shot, dir: Point2, distance: Mm, b: &(P3, P3), p: &Project) -> Camera {
     let mid = |k: usize| (b.0[k] + b.1[k]) / 2.0;
     let half = |k: usize| (b.1[k] - b.0[k]) / 2.0;
     let off = half(0) * dir.x.abs() + half(1) * dir.y.abs() + distance;
-    let eye = [
-        mid(0) + dir.x * off,
-        mid(1) + dir.y * off,
-        ground + shot.lens.eye,
-    ];
+    let at = Point2::new(mid(0) + dir.x * off, mid(1) + dir.y * off);
+    let eye = [at.x, at.y, p.earth(at) + shot.lens.eye];
     let mut c = level(shot, eye, Point2::new(-dir.x, -dir.y));
     if eye[2] > b.1[2] {
         // from above: look at the middle of the building
@@ -213,9 +210,9 @@ fn level(shot: &Shot, eye: P3, dir: Point2) -> Camera {
 }
 
 /// The shortest distance from which the whole building is in the picture.
-fn fitting(shot: &Shot, dir: Point2, b: &(P3, P3), ground: Mm) -> Mm {
+fn fitting(shot: &Shot, dir: Point2, b: &(P3, P3), p: &Project) -> Mm {
     let fits = |d: Mm| {
-        let c = around(shot, dir, d, b, ground);
+        let c = around(shot, dir, d, b, p);
         let seen = box_corners(b).map(|q| c.project(q));
         let wide = FILL / 2.0;
         let high = c.aspect() * wide;
@@ -276,9 +273,9 @@ fn suited(mut c: Camera, shot: &Shot, deep: Mm) -> Camera {
 pub fn camera(p: &Project, g: &Geometry, shot: &Shot) -> Option<Camera> {
     let mut c = match &shot.stand {
         Stand::Around { from, distance } => {
-            let (b, z, dir) = (bounds(p, g)?, ground(p), from.dir());
-            let d = distance.unwrap_or_else(|| fitting(shot, dir, &b, z));
-            around(shot, dir, d, &b, z)
+            let (b, dir) = (bounds(p, g)?, from.dir());
+            let d = distance.unwrap_or_else(|| fitting(shot, dir, &b, p));
+            around(shot, dir, d, &b, p)
         }
         Stand::Room { space, look } => {
             let (z, (mx, my), (dx, dy)) = extent(g, space)?;

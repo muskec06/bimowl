@@ -30,9 +30,20 @@ impl Place {
 pub struct Ground {
     /// In the order of [`Look::ALL`].
     pub margins: [Mm; 4],
-    /// Top of the ground above project zero.
+    /// Top of the ground above project zero; where it falls, along the outer axis on its high side.
     pub elevation: Mm,
+    pub falls: Option<Fall>,
     pub look: String,
+}
+
+/// Ground that falls evenly from one side of the plot to the other; around the plot it goes on, level
+/// above and below.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fall {
+    /// From edge to edge of the plot.
+    pub by: Mm,
+    /// The low side.
+    pub to: Look,
 }
 
 /// A street along one side of the plot.
@@ -98,6 +109,40 @@ impl Project {
     /// South-west and north-east corner of the plot; `None` without ground or grid.
     pub fn plot(&self) -> Option<(Point2, Point2)> {
         self.site.plot(&self.grid)
+    }
+
+    /// Top of the ground at `q`; 0 without ground.
+    pub fn earth(&self, q: Point2) -> Mm {
+        let Some(g) = &self.site.ground else {
+            return 0.0;
+        };
+        let (Some((at, climb)), Some((a, b))) = (self.lie(), self.plot()) else {
+            return g.elevation;
+        };
+        let q = Point2::new(q.x.clamp(a.x, b.x), q.y.clamp(a.y, b.y));
+        g.elevation + climb.x * (q.x - at.x) + climb.y * (q.y - at.y)
+    }
+
+    /// Lowest and highest ground of the plot.
+    pub fn earth_ends(&self) -> (Mm, Mm) {
+        let all = self.plot().map(|(a, b)| (self.earth(a), self.earth(b)));
+        let (x, y) = all.unwrap_or((self.earth(Point2::default()), self.earth(Point2::default())));
+        (x.min(y), x.max(y))
+    }
+
+    /// Where ground that falls has its given height, and how much it climbs per millimetre to the
+    /// east and to the north; `None` for level ground.
+    pub fn lie(&self) -> Option<(Point2, Point2)> {
+        let f = self.site.ground.as_ref()?.falls?;
+        let ((a, b), (c, d)) = (self.plot()?, extent(&self.grid)?);
+        let way = f.to.dir();
+        let deep = way.x.abs() * (b.x - a.x) + way.y.abs() * (b.y - a.y);
+        let k = f.by / deep.max(1.0);
+        let at = Point2::new(
+            if way.x < 0.0 { d.x } else { c.x },
+            if way.y < 0.0 { d.y } else { c.y },
+        );
+        Some((at, Point2::new(-way.x * k, -way.y * k)))
     }
 
     /// South-west and north-east corner of a pool, without its rim, or of paving.

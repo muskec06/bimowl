@@ -8,9 +8,9 @@ use super::lexer::{Line, Tok, Token, lex};
 use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
 use crate::model::{
-    AxisDir, Compass, Curve, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer, Lens, Look,
-    Mood, Neighbour, PIECES, Patch, Per, PieceType, Place, RoomFinish, STYLED, Street, SunTime,
-    TEXTURES, Trees, rule_measures, styled,
+    AxisDir, Compass, Curve, Fall, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer, Lens,
+    Look, Mood, Neighbour, PIECES, Patch, Per, PieceType, Place, RoomFinish, STYLED, Street,
+    SunTime, TEXTURES, Trees, rule_measures, styled,
 };
 
 /// A parse error before the file name is attached.
@@ -1316,18 +1316,22 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             let mut g = Ground {
                 margins: [between(c, "ground", 0.0, MM)?; 4],
                 elevation: 0.0,
+                falls: None,
                 look: "grass".into(),
             };
             while c.peek().is_some() {
                 if c.eat_word("at") {
                     g.elevation = c.number("the height of the ground")?;
+                } else if c.eat_word("falls") {
+                    let by = between(c, "falls", 1.0, MM)?;
+                    g.falls = Some(Fall { by, to: side(c)? });
                 } else if c.eat_word("look") {
                     g.look = look(c)?;
                 } else if Look::ALL.iter().any(|l| c.is_word(l.name())) {
                     let s = side(c)?;
                     g.margins[s as usize] = between(c, s.name(), 0.0, MM)?;
                 } else {
-                    return Err(unknown(c, "north, south, east, west, at, look"));
+                    return Err(unknown(c, "north, south, east, west, at, falls, look"));
                 }
             }
             Ok(SiteStmt::Ground(g))
