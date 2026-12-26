@@ -38,14 +38,14 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-nobody-warned-of](steps/phase-17/01-what-nobody-warned-of.md) | done | b4da193 |
 | [02-plot-rules](steps/phase-17/02-plot-rules.md) | done | daa191a |
 | [03-lists](steps/phase-17/03-lists.md) | done | 2efe2b3 |
-| [04-drawing-set](steps/phase-17/04-drawing-set.md) | done | @@A04@@ |
+| [04-drawing-set](steps/phase-17/04-drawing-set.md) | done | df0beaf |
 | [05-sloping-ground](steps/phase-17/05-sloping-ground.md) | pending | |
 | [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-17/04-drawing-set — done (@@A04@@)
+### phase-17/04-drawing-set — done (df0beaf)
 - What exists: crates/bimowl-draw/src/set.rs (`View`, `draw`, `together` one paper and scale, `Entry`, `words`, `cover`); `svg::Paper` (A3, A2, A1; `scale` if given) on every `Drawing`, `svg::stamped` with a `Stamp`; statement `title` (`Project.title`); `draw --all [--paper A1] [--cover picture]`, a cover in folder and PDF
 - Mended: on the site plan dimensions stand clear of the name of a neighbour; a title block holds no absolute path
 - Next step will use: `site_on` and `section_on` for the line of the ground; `on_ground` in outside.rs, `plot::built` and `ways` for which storey is above ground

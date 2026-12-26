@@ -11,7 +11,7 @@ as one PDF. What is still missing in this phase is ground that falls.
 | 01 what nobody warned of | b4da193 | Rooms without a way in, ways through bedrooms, open roofs and overlapping openings are warnings |
 | 02 plot rules | daa191a | Covered area, floor ratio and distances to the edges, measured, checked by a brief and shown on the site plan |
 | 03 lists | 2efe2b3 | Doors and windows by type with a picture, and the rooms, as sheets and CSV |
-| 04 drawing set | @@A04@@ | `draw --all` is a numbered set with a cover; plans in one scale; paper up to A1; `title` fills the title block |
+| 04 drawing set | df0beaf | `draw --all` is a numbered set with a cover; plans in one scale; paper up to A1; `title` fills the title block |
 
 ## Metrics
 | Metric | Value | Previous | Target |
