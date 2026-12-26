@@ -37,6 +37,7 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "P-PIPE" => (3, "Continuous", 25),
         "E-TRAY" => (30, "Continuous", 25),
         "C-PROP" => (8, "CENTER", 25),
+        "C-SETB" => (1, "DASHED", 18),
         "C-ROAD" | "C-BLDG" => (8, "Continuous", 25),
         "L-PVMT" => (9, "Continuous", 13),
         "L-POOL" => (5, "Continuous", 18),

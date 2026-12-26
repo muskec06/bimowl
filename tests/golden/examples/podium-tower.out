@@ -20,6 +20,7 @@ Podium and tower: 16 levels, 1,500 elements, 200 source lines in 1 file, resolve
   shaft stair-well B2..RF
   shaft stair-well-e B2..RF
   site: ground 5,382 m2, 0 streets, 0 neighbours, 0 trees
+  plot: 2404.2 m2 covered (44.7 %), 10867.4 m2 of floor in 13 storeys (ratio 2.02), free north 11.70, south 11.70, east 11.70, west 11.70 m
   B2                89
   B1               169
   L00              173

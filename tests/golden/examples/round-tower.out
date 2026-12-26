@@ -19,6 +19,7 @@ Round tower: 21 levels, 915 elements, 134 source lines in 1 file, resolved in <t
   shaft stair-n B2..RF
   shaft stair-s B2..RF
   site: ground 3,969 m2, 1 street, 0 neighbours, 0 trees
+  plot: 621.9 m2 covered (15.7 %), 11180.3 m2 of floor in 18 storeys (ratio 2.82), free north 17.12, south 17.12, east 17.12, west 17.12 m
   B2                85
   B1                64
   L00               43

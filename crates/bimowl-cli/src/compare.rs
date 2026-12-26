@@ -54,7 +54,18 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
         let total = crate::brief_total(b, file, &p, &t).0;
         let gross = || summary(&p, &g, &t).gross;
         let flats = || crate::homes::sized(&p, &g);
-        let out = evaluate(b, &p, &t, total, &structure, &gross, &flats);
+        let out = evaluate(
+            b,
+            &p,
+            &t,
+            total,
+            &bimowl_brief::eval::Ask {
+                structure: &structure,
+                gross: &gross,
+                homes: &flats,
+                plot: &|| bimowl_geom::plot::built(&p, &g),
+            },
+        );
         let bad = |o: &&bimowl_brief::eval::Outcome| !o.pass && !o.later;
         let all = b.reqs.iter().zip(&out);
         Judged {

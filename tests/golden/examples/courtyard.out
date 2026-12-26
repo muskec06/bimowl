@@ -19,6 +19,7 @@ Courtyard block: 6 levels, 1,762 elements, 285 source lines in 1 file, resolved 
   shaft lift-s L00..L04
   shaft lift-n L00..L04
   site: ground 3,364 m2, 2 streets, 0 neighbours, 7 trees
+  plot: 1694.7 m2 covered (50.4 %), 8450.3 m2 of floor in 5 storeys (ratio 2.51), free north 4.72, south 4.72, east 4.72, west 4.72 m
   L00              190
   L01              294
   L02..L03         384 each

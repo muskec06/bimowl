@@ -4,8 +4,9 @@
 
 use crate::{Brief, Filter, HomeMeasure, Op, Req, Subject, Unit, num};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{Kind, Project};
+use bimowl_core::model::{Kind, Look, Project};
 use bimowl_cost::book::glob;
+use bimowl_geom::plot::Built;
 use bimowl_homes::{Home, Size};
 use bimowl_qto::{Measure, Row, Takeoff};
 
@@ -67,28 +68,44 @@ fn with_unit(v: f64, u: Unit) -> String {
         Unit::Length => format!("{} m", grouped(v)),
         Unit::Area => format!("{} m2", grouped(v)),
         Unit::Volume => format!("{} m3", grouped(v)),
+        Unit::Percent => format!("{} %", grouped(v)),
     }
 }
 
+/// The measures a brief may ask for that the model and its takeoff do not hold; each is worked out
+/// only if a line asks.
+pub struct Ask<'a> {
+    /// Lines with a warning about load path or pre-sizing.
+    pub structure: &'a dyn Fn() -> usize,
+    /// Gross floor area in m2.
+    pub gross: &'a dyn Fn() -> f64,
+    pub homes: &'a dyn Fn() -> Vec<(Home, Size)>,
+    pub plot: &'a dyn Fn() -> Option<Built>,
+}
+
 /// Evaluates every requirement. `cost_total` is the budget total in currency units, when
-/// the brief names a price book that loaded; `gross` is the gross floor area in m2, `homes` are
-/// the homes with their sizes.
+/// the brief names a price book that loaded.
 pub fn evaluate(
     b: &Brief,
     p: &Project,
     t: &Takeoff,
     cost_total: Option<f64>,
-    structure: &dyn Fn() -> usize,
-    gross: &dyn Fn() -> f64,
-    homes: &dyn Fn() -> Vec<(Home, Size)>,
+    ask: &Ask,
 ) -> Vec<Outcome> {
     let open = p.open_levels();
     let asked = |r: &Req| matches!(r.subject, Subject::Home(..));
     let homes = if b.reqs.iter().any(asked) {
-        homes()
+        (ask.homes)()
     } else {
         Vec::new()
     };
+    let on_plot = |r: &Req| {
+        matches!(
+            r.subject,
+            Subject::Coverage | Subject::FloorRatio | Subject::Setback(_)
+        )
+    };
+    let plot = b.reqs.iter().any(on_plot).then(|| (ask.plot)()).flatten();
     b.reqs
         .iter()
         .map(|r| {
@@ -128,7 +145,7 @@ pub fn evaluate(
                     let rows: Vec<&Row> = t.outer(|x| x.kind == *k && row_matches(f, x)).collect();
                     let v = rows.iter().filter_map(|x| x.of_material(*m)).sum();
                     if r.of_gross {
-                        return share(r, v, gross(), !open.is_empty());
+                        return share(r, v, (ask.gross)(), !open.is_empty());
                     }
                     // massing says how large a use is
                     if *k == Kind::Space && !rows.is_empty() {
@@ -138,12 +155,13 @@ pub fn evaluate(
                     }
                 }
                 Subject::Structure => {
-                    let holds = r.op.holds(structure() as f64, r.value);
+                    let n = (ask.structure)();
+                    let holds = r.op.holds(n as f64, r.value);
                     Outcome {
                         line: r.line,
                         pass: holds && open.is_empty(),
                         later: !open.is_empty(),
-                        got: structure().to_string(),
+                        got: n.to_string(),
                     }
                 }
                 Subject::Cost => match cost_total {
@@ -155,6 +173,43 @@ pub fn evaluate(
                         got: "unknown (no price book)".into(),
                     },
                 },
+                Subject::Coverage | Subject::FloorRatio | Subject::Setback(_) => {
+                    let Some(b) = &plot else {
+                        return Outcome {
+                            line: r.line,
+                            pass: false,
+                            later: !open.is_empty(),
+                            got: "unknown (no `site ground`, or nothing above it)".into(),
+                        };
+                    };
+                    let mut out = match &r.subject {
+                        // as it is printed: 40.004 % is 40 %
+                        Subject::Coverage => growing((b.coverage() * 100.0).round() / 100.0),
+                        Subject::FloorRatio => growing((b.ratio() * 1000.0).round() / 1000.0),
+                        Subject::Setback(Some(l)) => single(b.free[*l as usize].round() / 1000.0),
+                        _ => {
+                            single(b.free.iter().copied().fold(f64::MAX, f64::min).round() / 1000.0)
+                        }
+                    };
+                    match &r.subject {
+                        Subject::Coverage => {
+                            let m2 = |v: f64| with_unit((v * 100.0).round() / 100.0, Unit::Area);
+                            out.got += &format!(" ({} of {})", m2(b.covered), m2(b.plot));
+                        }
+                        Subject::FloorRatio => {
+                            let m2 = |v: f64| with_unit((v * 100.0).round() / 100.0, Unit::Area);
+                            out.got += &format!(" ({} on {})", m2(b.floor()), m2(b.plot));
+                        }
+                        Subject::Setback(None) => {
+                            let near = Look::ALL
+                                .into_iter()
+                                .min_by(|x, y| b.free[*x as usize].total_cmp(&b.free[*y as usize]));
+                            out.got += &near.map_or(String::new(), |l| format!(" {}", l.name()));
+                        }
+                        _ => {}
+                    }
+                    out
+                }
                 Subject::PerLevel(pat, k, f) => per_level(p, t, r, pat, *k, f, &open),
                 Subject::GridSpacing(a) => spacing(p, r, *a),
                 Subject::Home(plan, f, m) => {

@@ -21,4 +21,8 @@ require home 2+1 count >= 12
 require home 3+1 type B level L0* net >= 90 m2
 require home gross <= 140 m2
 require home balcony > 0 m2
+require coverage <= 40 %
+require floor ratio <= 1.5
+require setback north >= 5 m
+require setback >= 3 m
 ok

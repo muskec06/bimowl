@@ -11,6 +11,7 @@ House: 3 levels, 51 elements, 82 source lines in 1 file, resolved in <t> ms
   stair              1
   footing            5
   site: ground 462 m2, 1 street, 1 neighbour, 0 trees
+  plot: 77.2 m2 covered (16.7 %), 154.4 m2 of floor in 2 storeys (ratio 0.33), free north 5.85, south 7.85, east 5.85, west 5.85 m
   L00               25
   L01               21
   RF                 5

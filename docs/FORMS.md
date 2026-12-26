@@ -177,7 +177,8 @@ template r
   slab S20 within A/1 .. B/2
 ```
 `preview --shot street` draws what the camera sees; `shots` says it in words; `preview --site`.
-`draw --site` is the plot as a sheet, `stats` counts what stands on it.
+`draw --site` is the plot as a sheet, `stats` counts what stands on it and what it takes: coverage, floor ratio, setbacks.
+In brief.req: `require coverage <= 40 %`, `require floor ratio <= 1.5`, `require setback north >= 5 m` (no side: all).
 
 ## rules
 ```bimowl

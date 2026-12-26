@@ -32,6 +32,14 @@
 - Decision: D-168
 - Open: round leaning walls take no openings (E0110); the preview shows joints of the pieces a wall is cut into
 
+### phase-16/04-outside-on-plans — done (71c5210)
+- What exists: `outside.rs` in bimowl-draw (`site` the plot sheet, `add` garden under the ground-floor plan, `garden` part and scale for coloured sheets, `below` stair from the storey below), layers C-PROP C-ROAD C-BLDG L-PVMT L-POOL L-TREE A-OVHD, `Drawing.within`, `poly::both`
+- Goldens: house-L00 has its plot and street, nothing else moved; tower-L05 lost 4 lines, the crosses over its two stairs (a well with a stair has none)
+- Next step will use: `draw --site`, also in `--all` when the model has `site ground`; the report is the phase report
+- Run: target/release/bimowl draw examples/villa --site -o site.svg
+- Decision: D-169
+- Open: a tree at the edge of a full sheet may be cut by it
+
 ## Phase 16 steps
 
 | Step | Status | Commit |

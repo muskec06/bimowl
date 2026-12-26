@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-17/02-plot-rules
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-17/03-lists
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-26-phase-16-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 
@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-what-nobody-warned-of](steps/phase-17/01-what-nobody-warned-of.md) | done | b4da193 |
-| [02-plot-rules](steps/phase-17/02-plot-rules.md) | pending | |
+| [02-plot-rules](steps/phase-17/02-plot-rules.md) | done | @@A02@@ |
 | [03-lists](steps/phase-17/03-lists.md) | pending | |
 | [04-drawing-set](steps/phase-17/04-drawing-set.md) | pending | |
 | [05-sloping-ground](steps/phase-17/05-sloping-ground.md) | pending | |
@@ -44,6 +44,14 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-17/02-plot-rules — done (@@A02@@)
+- What exists: `bimowl_geom::plot::built(p, g) -> Option<Built>` (plot, covered, storeys, free per side; exact, by a sweep over the outlines); a line in `stats`; briefs take `coverage`, `floor ratio`, `setback [side]` (`Brief::limits`, `eval::Ask`); `draw --site` has a table and the line up to which one may build (`bimowl_draw::Allowed`, layer C-SETB)
+- By hand: villa 15.305 x 10.505 m twice, bend by the corners of its plate; both in tests of plot.rs
+- Next step will use: the table of `draw --site` (`table` in outside.rs) as a pattern for lists on sheets
+- Run: `target/release/bimowl test examples/villa`, `target/release/bimowl draw examples/villa --site -o site.svg`
+- Decision: D-172
+- Open: towns count balconies, cellars and shafts otherwise; no switches for that
 
 ### phase-17/01-what-nobody-warned-of — done (b4da193)
 - What exists: crates/bimowl-lint/src/rooms.rs (`Plan`: the rooms and gaps of a level and which touch, `way`; W0562 no entrance, W0563 through a bedroom or bath), `open_roofs` (W0564) and W0561 overlapping openings in lib.rs; `foot` in access.rs
@@ -59,14 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py villa-new homes-new`
 - Decision: D-170 (what phase 17 is)
 - Open: docs/RELEASE.md (owner); AutoCAD, Revit and phone trials (owner)
-
-### phase-16/04-outside-on-plans — done (71c5210)
-- What exists: `outside.rs` in bimowl-draw (`site` the plot sheet, `add` garden under the ground-floor plan, `garden` part and scale for coloured sheets, `below` stair from the storey below), layers C-PROP C-ROAD C-BLDG L-PVMT L-POOL L-TREE A-OVHD, `Drawing.within`, `poly::both`
-- Goldens: house-L00 has its plot and street, nothing else moved; tower-L05 lost 4 lines, the crosses over its two stairs (a well with a stair has none)
-- Next step will use: `draw --site`, also in `--all` when the model has `site ground`; the report is the phase report
-- Run: target/release/bimowl draw examples/villa --site -o site.svg
-- Decision: D-169
-- Open: a tree at the edge of a full sheet may be cut by it
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -132,16 +132,17 @@ first.
 ## Brief and price book
 
 ```
-brief "House"                         # brief.req, next to main.bimowl
-prices "../sample.prices"             # relative to the brief
+brief "House"  # brief.req, next to main.bimowl
+prices "../sample.prices"  # relative to the brief
 require levels = 3
-require height <= 6 m                 # top level elevation
+require height <= 6 m  # of the top level
 require space type bedroom area >= 50 m2
 require elements door >= 6
 require level L00..L01 count window >= 4
 require wall material masonry net_side_area >= 200 m2
-require parking >= 60                 # bays that fit, not rows
-require structure warnings = 0        # load path and pre-sizing
+require parking >= 60  # bays, not rows
+require structure warnings = 0  # load path and pre-sizing
+require coverage <= 40 %  # of the plot; also floor ratio <= 1.5, setback north >= 5 m
 require cost <= 700000
 ```
 Price book (docs/PRICEBOOK.md): `currency TRY`, `item CONC-WALL "Concrete walls" unit m3 price 4000`,

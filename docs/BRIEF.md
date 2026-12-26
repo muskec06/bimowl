@@ -19,6 +19,9 @@ require grid x spacing <= 8.1 m           # every spacing between neighbouring a
 require space type plant area >= 2 % of gross       # share of the gross floor area (see `compare`)
 require home 2+1 count >= 12              # homes with two bedrooms and a living room
 require home type A net >= 60 m2          # every home of the type; also gross, balcony
+require coverage <= 40 %                  # of the plot, `site ground`
+require floor ratio <= 1.5                # floor area above ground for each m2 of plot
+require setback north >= 5 m              # from the building to that side of the plot; without a side: to each
 require structure warnings = 0            # load path and pre-sizing (docs/LANGUAGE.md)
 require cost <= 320000000                 # budget total in the book's currency
 ```
@@ -27,6 +30,13 @@ require cost <= 320000000                 # budget total in the book's currency
   one `compare` shows. bimowl has no shares of its own: the number is the client's (D-094).
 - `home [<n>+<n>] [type <glob>] [level <glob>] count|net|gross|balcony` asks for homes as `bimowl homes` finds them
   (docs/LANGUAGE.md "Homes"). An area must hold for each of them, and there must be one.
+- `coverage`, `floor ratio` and `setback` measure what the building takes of its plot; `bimowl stats` prints them,
+  `draw --site` shows them in a table with what this brief allows and the line up to which one may build. The limits are
+  the town's or the client's, bimowl has none (D-172). A storey counts to the outside of its walls and columns, as far as a
+  floor or roof lies over it: stair wells and shafts count, a hole of more than 12 m2 does not, nor a balcony, a
+  terrace under the sky, paving or a pool, nor a storey more than 1 m under the ground. `coverage` is the ground under all
+  storeys together, `floor ratio` their sum. Towns count otherwise in places (balconies, cellars, lift shafts): compare first. It is not
+  the gross area of `compare`, which goes to the edges of the slabs without wells.
 - An area sum counts a space inside another counted one (a room of a flat) once.
 - Filters after a kind: `type <glob>` (for spaces `usage` is the same), `level <glob>`,
   `material <glob>`; `*` matches any text. Levels in `level …` take a glob or a range

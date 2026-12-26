@@ -29,6 +29,7 @@ pub mod layers;
 pub mod leans;
 pub mod parking;
 pub mod passes;
+pub mod plot;
 pub mod poly;
 mod rake;
 pub mod roof;

@@ -10,3 +10,6 @@ require elements space type bedroom >= 3
 require space type living area >= 50 m2
 require space type kitchen area >= 20 m2
 require home 4+1 balcony >= 20 m2
+require coverage <= 25 %                 # of the plot; example values, yours come from the town
+require floor ratio <= 0.5               # floor area above ground for each m2 of plot
+require setback >= 5 m                   # on every side; `setback north` for one

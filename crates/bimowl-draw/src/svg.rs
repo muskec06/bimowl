@@ -49,7 +49,7 @@ const FURNITURE: &str =
 const OUTSIDE: &str = "\n.C-PROP *{stroke:#555;stroke-width:.25;stroke-dasharray:8 1.5 1 1.5 1 1.5}
 .C-ROAD *{stroke:#777;stroke-width:.25}.C-BLDG *{stroke:#777;stroke-width:.25}
 .L-PVMT *{stroke:#999;stroke-width:.13}.L-POOL *{stroke:#1c7fa8;stroke-width:.18}
-.L-TREE *{stroke:#4d8a4a;stroke-width:.13}.A-OVHD *{stroke-width:.18;stroke-dasharray:2 1}
+.L-TREE *{stroke:#4d8a4a;stroke-width:.13}.A-OVHD *{stroke-width:.18;stroke-dasharray:2 1}.C-SETB *{stroke:#b03030;stroke-width:.18;stroke-dasharray:3 1.5}
 .A-ANNO line{stroke-width:.25}";
 
 /// The first scale 1:N in [`SCALES`] at which a `w` × `h` mm drawing fits the sheet.

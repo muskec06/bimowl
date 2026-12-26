@@ -19,6 +19,7 @@ Residential 6: 7 levels, 771 elements, 188 source lines in 4 files, resolved in 
   shaft riser-1 L00..RF for water, drain
   shaft riser-3 L00..RF for water, drain
   site: ground 877 m2, 2 streets, 2 neighbours, 4 trees
+  plot: 341.6 m2 covered (38.9 %), 2048.6 m2 of floor in 6 storeys (ratio 2.34), free north 4.75, south 6.75, east 4.75, west 4.75 m
   L00               52
   L01..L05         140 each
   RF                19

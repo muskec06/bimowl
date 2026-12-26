@@ -1584,3 +1584,32 @@ fn schedule_agrees_with_cost() {
     assert!(0 < elements("6") && elements("6") < elements("30"));
     let _ = std::fs::remove_file(svg);
 }
+
+/// What the villa takes of its plot, against briefs that allow less (docs/BRIEF.md).
+#[test]
+fn a_brief_limits_what_is_built_on_the_plot() {
+    let dir = std::env::temp_dir().join(format!("bimowl-plot-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let brief = dir.join("less.req");
+    let lines = "brief \"Less\"\nrequire coverage <= 15 %\nrequire floor ratio <= 0.3\nrequire setback south >= 15 m\n\
+                 require setback >= 7 m\n";
+    std::fs::write(&brief, lines).unwrap();
+    let brief = brief.to_str().unwrap();
+    let test = |model: &str| {
+        let out = bimowl(&["test", &golden(model), "--brief", brief]);
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    let s = test("../../examples/villa");
+    for line in [
+        "coverage is 16.21 % (160.78 m2 of 991.8 m2), required <= 15 %",
+        "floor ratio is 0.324 (321.56 m2 on 991.8 m2), required <= 0.3",
+        "setback is 6.848 m",
+        "1 passed, 3 failed",
+    ] {
+        assert!(s.contains(line), "{line} in {s}");
+    }
+    // a model without a plot
+    let s = test("../fixtures/wing");
+    assert!(s.contains("coverage is unknown (no `site ground`"), "{s}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -10,13 +10,24 @@ use bimowl_geom::site::{Body, site as bodies, trees};
 use bimowl_geom::{Geometry, Profile};
 
 /// The layers of what lies outside.
-pub(crate) const LAYERS: [&str; 7] = [
-    "C-PROP", "C-ROAD", "C-BLDG", "L-PVMT", "L-POOL", "L-TREE", "A-OVHD",
+pub(crate) const LAYERS: [&str; 8] = [
+    "C-PROP", "C-SETB", "C-ROAD", "C-BLDG", "L-PVMT", "L-POOL", "L-TREE", "A-OVHD",
 ];
 /// The ground floor lies at most this far from the ground.
 const NEAR: Mm = 1600.0;
 /// How far a site plan shows what is beyond the plot and its streets.
 const BEYOND: Mm = 5000.0;
+
+/// What the brief allows on the plot; the site plan shows it beside what is built.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Allowed {
+    /// Kept free along each side, in mm, in the order of `Look::ALL`.
+    pub back: [Option<Mm>; 4],
+    /// Covered share of the plot, in per cent.
+    pub coverage: Option<f64>,
+    /// Floor area for each m2 of plot.
+    pub ratio: Option<f64>,
+}
 
 /// South-west and north-east corner.
 type Area = (Point2, Point2);
@@ -318,8 +329,9 @@ pub(crate) fn add(p: &Project, g: &Geometry, level: &str, d: &mut Drawing) {
 }
 
 /// The site plan: the ground floor in its plot, streets, neighbours, pools, paving and trees, and how far
-/// the building stands from the edges. `None` without `site ground`.
-pub fn site(p: &Project, g: &Geometry) -> Option<Drawing> {
+/// the building stands from the edges; a table of what it takes of the plot and what is `allowed`, and the
+/// line up to which one may build. `None` without `site ground`.
+pub fn site(p: &Project, g: &Geometry, allowed: &Allowed) -> Option<Drawing> {
     let (a, b) = p.plot()?;
     let level = p.levels.iter().find(|l| on_ground(p, g, &l.name));
     let level = level.map(|l| l.name.as_str());
@@ -357,7 +369,11 @@ pub fn site(p: &Project, g: &Geometry) -> Option<Drawing> {
             walls.extend(r.iter());
         }
     }
-    notes(p, &all, (a, b), &mut d);
+    limit((a, b), allowed, &mut d);
+    let under = notes(p, &all, (a, b), &mut d);
+    if let Some(under) = under {
+        table(p, g, allowed, under, &mut d);
+    }
     if !walls.is_empty() {
         let (c, e) = extent(walls.iter());
         chains(p, &all, (a, b), (c, e), &mut d);
@@ -365,11 +381,111 @@ pub fn site(p: &Project, g: &Geometry) -> Option<Drawing> {
     Some(d)
 }
 
-/// Names and sizes of streets, neighbours, paving and pools, the plot's area, and north.
-fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) {
-    let Some(seen) = window(p, BEYOND) else {
+/// Where the table goes: its top, its near edge and whether that is the right one, and the size of text.
+struct Place {
+    top: Mm,
+    edge: Mm,
+    left: bool,
+    size: Mm,
+    tall: Mm,
+}
+
+/// The sides of the plot up to which one may build.
+fn limit((a, b): Area, allowed: &Allowed, d: &mut Drawing) {
+    let back = |l: Look| allowed.back[l as usize];
+    let of = |l: Look| back(l).unwrap_or(0.0);
+    let c = Point2::new(a.x + of(Look::West), a.y + of(Look::South));
+    let e = Point2::new(b.x - of(Look::East), b.y - of(Look::North));
+    if c.x >= e.x || c.y >= e.y {
+        return;
+    }
+    let q = rect((c, e));
+    for (l, i) in [
+        (Look::South, 0),
+        (Look::East, 1),
+        (Look::North, 2),
+        (Look::West, 3),
+    ] {
+        if back(l).is_some_and(|x| x > 0.0) {
+            d.push("C-SETB", None, Shape::Line(q[i], q[(i + 1) % 4]));
+        }
+    }
+}
+
+/// What the building takes of the plot beside what is allowed, as a table with ruled lines.
+fn table(p: &Project, g: &Geometry, allowed: &Allowed, at: Place, d: &mut Drawing) {
+    let Some(x) = bimowl_geom::plot::built(p, g) else {
         return;
     };
+    let r = |v: f64, n: usize| format!("{v:.n$}");
+    let short = |v: f64| format!("{}", (v * 1000.0).round() / 1000.0);
+    let most = |v: Option<f64>, unit: &str| v.map(|v| format!("max {}{unit}", short(v)));
+    let mut rows = vec![
+        [
+            "plot".to_string(),
+            format!("{} m2", r(x.plot, 1)),
+            String::new(),
+        ],
+        [
+            "covered".into(),
+            format!("{} m2, {} %", r(x.covered, 1), r(x.coverage(), 1)),
+            most(allowed.coverage, " %").unwrap_or_default(),
+        ],
+        [
+            "floor area".into(),
+            format!("{} m2, ratio {}", r(x.floor(), 1), r(x.ratio(), 2)),
+            most(allowed.ratio, "").unwrap_or_default(),
+        ],
+    ];
+    for l in Look::ALL {
+        let least = allowed.back[l as usize].map(|v| format!("min {} m", short(v / 1000.0)));
+        rows.push([
+            format!("free {}", l.name()),
+            format!("{} m", r(x.free[l as usize] / 1000.0, 2)),
+            least.unwrap_or_default(),
+        ]);
+    }
+    let asked = rows.iter().any(|r| !r[2].is_empty());
+    let n = if asked { 3 } else { 2 };
+    if asked {
+        rows.insert(0, [String::new(), "built".into(), "allowed".into()]);
+    }
+    let wide = |i: usize| {
+        let long = rows.iter().map(|r| r[i].chars().count()).max();
+        (long.unwrap_or(0) as f64 * 0.6 + 2.0) * at.tall
+    };
+    let widths: Vec<Mm> = (0..n).map(wide).collect();
+    let all: Mm = widths.iter().sum();
+    let left = if at.left { at.edge - all } else { at.edge };
+    let row = 1.8 * at.tall;
+    let low = at.top - row * rows.len() as f64;
+    let mut line = |a: Point2, b: Point2| d.push("A-ANNO", None, Shape::Line(a, b));
+    for i in 0..=rows.len() {
+        let y = at.top - row * i as f64;
+        line(Point2::new(left, y), Point2::new(left + all, y));
+    }
+    let mut x = left;
+    line(Point2::new(x, low), Point2::new(x, at.top));
+    for w in &widths {
+        x += w;
+        line(Point2::new(x, low), Point2::new(x, at.top));
+    }
+    for (i, r) in rows.iter().enumerate() {
+        let y = at.top - row * (i as f64 + 0.5);
+        let mut x = left;
+        for (t, w) in r.iter().zip(&widths) {
+            if !t.is_empty() {
+                let mid = Point2::new(x + w / 2.0, y);
+                d.push("A-ANNO", None, Shape::Text(mid, at.size, t.clone()));
+            }
+            x += w;
+        }
+    }
+}
+
+/// Names and sizes of streets, neighbours, paving and pools, the plot's area, and north.
+fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Place> {
+    let seen = window(p, BEYOND)?;
     let m = |v: Mm| crate::r1(v / 1000.0);
     let pools: Vec<Area> = all
         .iter()
@@ -473,12 +589,22 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) {
     };
     let at = *places.iter().find(free).unwrap_or(&places[0]);
     put(at, long);
-    // north: an arrow beside the plot
+    // north: an arrow beside the plot, where the dimensions are not
+    let r = 5.0 * tall;
+    let left = beside(all, (a, b)).0;
+    let place = Place {
+        top: match p.site.place {
+            Some(_) => seen.1.y - 2.0 * r - 2.0 * tall,
+            None => seen.1.y,
+        },
+        edge: if left { seen.0.x - r } else { seen.1.x + r },
+        left,
+        size,
+        tall,
+    };
     if let Some(place) = &p.site.place {
         let (s, c) = place.north.to_radians().sine_cosine();
-        let r = 5.0 * tall;
-        // where the dimensions are not
-        let x = match beside(all, (a, b)).0 {
+        let x = match left {
             true => seen.0.x - 2.0 * r,
             false => seen.1.x + 2.0 * r,
         };
@@ -494,6 +620,7 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) {
         let at = to(r + 1.2 * tall, 0.0);
         d.push("A-ANNO", None, Shape::Text(at, size, "N".into()));
     }
+    Some(place)
 }
 
 fn outline_of(x: &Body) -> Option<&[Point2]> {

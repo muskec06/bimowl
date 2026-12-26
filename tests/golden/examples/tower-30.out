@@ -23,6 +23,7 @@ Tower 30: 32 levels, 6,030 elements, 149 source lines in 1 file, resolved in <t>
   shaft stair-well-w B01..RF
   shaft stair-well-e L00..RF
   site: ground 6,589 m2, 2 streets, 3 neighbours, 9 trees
+  plot: 2043.7 m2 covered (31.0 %), 60842.1 m2 of floor in 30 storeys (ratio 9.23), free north 14.45, south 24.45, east 14.45, west 14.45 m
   B01              117
   L00              206
   L01..L10         203 each

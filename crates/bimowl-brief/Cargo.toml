@@ -11,12 +11,10 @@ publish = false
 
 [dependencies]
 bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
 bimowl-homes = { path = "../bimowl-homes" }
 bimowl-qto = { path = "../bimowl-qto" }
 bimowl-cost = { path = "../bimowl-cost" }
-
-[dev-dependencies]
-bimowl-geom = { path = "../bimowl-geom" }
 
 [lints]
 workspace = true

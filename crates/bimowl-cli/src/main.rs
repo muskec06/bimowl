@@ -175,7 +175,8 @@ Commands:
                      whether they are downloaded; fetch downloads the missing ones.
   stats <file|dir> [--json]
                      Element counts per kind and per level, source lines and
-                     resolve time; --json for scripts.
+                     resolve time; with `site ground` what the building takes
+                     of its plot. --json for scripts.
 
 Every command that loads a model also takes
   --set <name>=<number>[,...]
@@ -801,6 +802,23 @@ fn stats(path: &str, json: bool) -> ExitCode {
             laid(patches(true), "pool"),
             laid(patches(false), "terrace"),
         );
+        if let Some(x) = bimowl_geom::plot::built(&p, &loaded.geometry(&p)) {
+            let r = |v: f64, n: usize| format!("{v:.n$}");
+            println!(
+                "  plot: {} m2 covered ({} %), {} m2 of floor in {} (ratio {}), free {}",
+                r(x.covered, 1),
+                r(x.coverage(), 1),
+                r(x.floor(), 1),
+                count(x.storeys.len(), "storey"),
+                r(x.ratio(), 2),
+                Look::ALL
+                    .iter()
+                    .map(|l| format!("{} {}", l.name(), r(x.free[*l as usize] / 1000.0, 2)))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+                    + " m"
+            );
+        }
     }
     // runs of consecutive levels with identical counts print as one row
     let mut i = 0;
@@ -2049,6 +2067,20 @@ impl Finish {
     }
 }
 
+/// What the brief beside a model allows on the plot; nothing without one, or with one that has errors.
+fn allowed(path: &str) -> bimowl_draw::Allowed {
+    let file = bimowl_core::resolve::join(&entry(path), "brief.req");
+    let Ok(src) = std::fs::read_to_string(&file) else {
+        return Default::default();
+    };
+    let l = bimowl_brief::parse(&file, &src).0.limits();
+    bimowl_draw::Allowed {
+        back: l.back,
+        coverage: l.coverage,
+        ratio: l.ratio,
+    }
+}
+
 /// How many requirements of the brief beside a model are met, and of how many.
 pub(crate) fn brief_met(
     p: &bimowl_core::model::Project,
@@ -2069,7 +2101,18 @@ pub(crate) fn brief_met(
     let structure = || bimowl_structure::warnings(p, g, origins).len();
     let gross = || bimowl_qto::summary::summary(p, g, t).gross;
     let flats = || homes.clone();
-    let out = bimowl_brief::eval::evaluate(&b, p, t, total, &structure, &gross, &flats);
+    let out = bimowl_brief::eval::evaluate(
+        &b,
+        p,
+        t,
+        total,
+        &bimowl_brief::eval::Ask {
+            structure: &structure,
+            gross: &gross,
+            homes: &flats,
+            plot: &|| bimowl_geom::plot::built(p, g),
+        },
+    );
     let now = out.iter().filter(|o| !o.later);
     Some((now.clone().filter(|o| o.pass).count(), now.count()))
 }
@@ -2105,7 +2148,18 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
     let gross = || bimowl_qto::summary::summary(&p, &g, &t).gross;
     let flats = || crate::homes::sized(&p, &g);
     let size = || bimowl_brief::eval::size(&b, &t, gross());
-    let out = bimowl_brief::eval::evaluate(&b, &p, &t, total, &structure, &gross, &flats);
+    let out = bimowl_brief::eval::evaluate(
+        &b,
+        &p,
+        &t,
+        total,
+        &bimowl_brief::eval::Ask {
+            structure: &structure,
+            gross: &gross,
+            homes: &flats,
+            plot: &|| bimowl_geom::plot::built(&p, &g),
+        },
+    );
     let later = out.iter().filter(|o| o.later).count();
     let failed = out.iter().filter(|o| !o.pass).count() - later;
     let met = out.len() - failed - later;
@@ -4001,7 +4055,7 @@ fn draw(
             2 => Look::parse(name).and_then(|l| bimowl_draw::section::elevation(&p, &g, l)),
             3 => bimowl_draw::services(&p, &g, name),
             4 => bimowl_draw::foundations(&p, &g, name),
-            5 => bimowl_draw::site(&p, &g),
+            5 => bimowl_draw::site(&p, &g, &allowed(path)),
             _ => bimowl_draw::plan(&p, &g, name, bimowl_draw::CUT),
         };
         let Some(d) = drawing else {

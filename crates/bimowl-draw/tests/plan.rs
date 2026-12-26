@@ -463,7 +463,7 @@ fn a_balcony_over_one_of_the_same_size_is_drawn_once() {
 #[test]
 fn site_plan_measures_the_plot() {
     let (p, g) = load("villa");
-    let d = bimowl_draw::site(&p, &g).unwrap();
+    let d = bimowl_draw::site(&p, &g, &Default::default()).unwrap();
     let texts: Vec<&str> = d
         .prims
         .iter()
@@ -474,6 +474,20 @@ fn site_plan_measures_the_plot() {
         .collect();
     for t in ["street 7.0 m", "pool 10.0 x 4.0 m", "plot 991.8 m2", "N"] {
         assert!(texts.contains(&t), "{t} in {texts:?}");
+    }
+    // the table; what is allowed only with limits
+    assert!(texts.contains(&"160.8 m2, 16.2 %") && !texts.contains(&"allowed"));
+    assert_eq!(count(&d, "C-SETB"), 0);
+    let less = bimowl_draw::Allowed {
+        back: [Some(5000.0), None, Some(3000.0), None],
+        coverage: Some(20.0),
+        ratio: None,
+    };
+    let limited = bimowl_draw::site(&p, &g, &less).unwrap();
+    assert_eq!(count(&limited, "C-SETB"), 2);
+    for t in ["allowed", "max 20 %", "min 5 m", "min 3 m"] {
+        let is = |x: &bimowl_draw::Prim| matches!(&x.shape, Shape::Text(_, _, s) if s == t);
+        assert!(limited.prims.iter().any(is), "{t}");
     }
     let mut dims: Vec<i64> = Vec::new();
     for x in &d.prims {
@@ -486,5 +500,8 @@ fn site_plan_measures_the_plot() {
     let sum = dims.iter().sum::<i64>();
     assert!((sum - 2 * (29000 + 34200)).abs() < 5, "{dims:?}");
     let (p, g) = load("office");
-    assert_eq!(bimowl_draw::site(&p, &g).is_none(), p.site.ground.is_none());
+    assert_eq!(
+        bimowl_draw::site(&p, &g, &Default::default()).is_none(),
+        p.site.ground.is_none()
+    );
 }
