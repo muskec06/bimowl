@@ -127,6 +127,8 @@ pub struct Item {
     pub slope: Option<Slope>,
     /// The exact body of a leaning column or wall; `solids` are then its slices, from the foot up.
     pub rake: Option<Rake>,
+    /// The exact holes of a wall that leans; its `voids` are slices of them.
+    pub holes: Vec<Rake>,
     /// The exact body of a roof slab that falls or of a wall under one; `solids` are then its
     /// slices.
     pub pitched: Option<Pitched>,
@@ -164,6 +166,8 @@ pub struct Part {
     pub solids: Vec<Prism>,
     /// What lies in a slope instead: the frame and the panes of a skylight.
     pub faces: Vec<Face>,
+    /// … and that of a window or a door in a leaning wall.
+    pub rakes: Vec<Rake>,
 }
 
 impl Item {
@@ -196,6 +200,7 @@ impl Item {
             material: String::new(),
             solids: Vec::new(),
             voids: Vec::new(),
+            holes: Vec::new(),
             parts: Vec::new(),
             layers: Vec::new(),
             worn: Worn::default(),
@@ -289,6 +294,62 @@ impl Ctx<'_> {
         Some((line, t, self.elevation(level)))
     }
 
+    /// A door, a window or an opening, if its wall leans.
+    fn in_leaning(&self, e: &Element) -> Option<InLeaning> {
+        let t = &self.p.types;
+        let (name, at, size, sill, frame) = match &e.data {
+            ElementData::Door(d) => {
+                let ty = t.door.get(&d.door_type)?;
+                (&d.wall, d.at, (ty.width, ty.height), 0.0, Some(&ty.frame))
+            }
+            ElementData::Window(w) => {
+                let ty = t.window.get(&w.window_type)?;
+                let sill = w.sill.unwrap_or(ty.sill);
+                (&w.wall, w.at, (ty.width, ty.height), sill, Some(&ty.frame))
+            }
+            ElementData::Opening(Opening {
+                host:
+                    OpeningHost::Wall {
+                        wall,
+                        at,
+                        width,
+                        height,
+                        sill,
+                    },
+            }) => (wall, *at, (*width, *height), *sill, None),
+            _ => return None,
+        };
+        let mut on = self.p.elements_on(&e.level);
+        let wall = on.find_map(|x| match &x.data {
+            ElementData::Wall(w) if x.name == *name => Some(w),
+            _ => None,
+        });
+        let wall = wall.filter(|w| w.lean != 0.0)?;
+        let (line, thickness, z) = self.wall(&e.level, name)?;
+        if line.arc.is_some() {
+            return None;
+        }
+        let tilt = leans::Tilt {
+            line,
+            thickness,
+            z: (z, z + wall.height.unwrap_or_else(|| self.storey(&e.level))),
+            lean: wall.lean,
+        };
+        let foot = z + sill;
+        let window = e.kind() == Kind::Window;
+        Some(InLeaning {
+            wall: name.clone(),
+            body: tilt.piece(
+                thickness,
+                (at, at + size.0),
+                (foot, foot + size.1 / tilt.steep()),
+            ),
+            parts: frame.map_or_else(Vec::new, |f| {
+                frames::tilted(&tilt, (at, foot), size, f, window)
+            }),
+        })
+    }
+
     /// Void prism of a rectangular hole in a wall, and the arcs in its plan.
     fn wall_hole(
         &self,
@@ -352,6 +413,13 @@ impl Ctx<'_> {
     fn polygon(&self, b: &[Anchor]) -> Vec<Point2> {
         b.iter().map(|a| self.pt(a)).collect()
     }
+}
+
+/// What stands in a leaning wall: the wall, the hole through it and what fills it.
+struct InLeaning {
+    wall: String,
+    body: Rake,
+    parts: Vec<Part>,
 }
 
 /// Height of a hand rail and of the lower rail.
@@ -457,6 +525,7 @@ pub fn build(p: &Project) -> Geometry {
     let mut items: Vec<Item> = Vec::with_capacity(p.elements.len());
     // (level, wall name) → voids to cut; (level, slab name) → holes
     let mut wall_voids: HashMap<(String, String), Vec<Prism>> = HashMap::new();
+    let mut wall_holes: HashMap<(String, String), Vec<Rake>> = HashMap::new();
     let mut slab_holes: HashMap<(String, String), Vec<Vec<Point2>>> = HashMap::new();
     // (level, roof) of every slab that falls
     let mut roofs: Vec<(&str, usize, Roof)> = p
@@ -551,6 +620,26 @@ pub fn build(p: &Project) -> Geometry {
         let mut pitched = None;
         let mut parts = Vec::new();
         let mut arcs = cx.arcs(e);
+        if let Some(x) = cx.in_leaning(e) {
+            let mid = (x.body.z0 + x.body.z1) / 2.0;
+            // for all that reads plain holes: one of the same size, where it is half way up
+            let plain = Prism {
+                profile: x.body.at(mid),
+                z0: x.body.z0,
+                z1: x.body.z1,
+            };
+            let key = (e.level.clone(), x.wall);
+            let voids = wall_voids.entry(key.clone()).or_default();
+            voids.extend(x.body.slices());
+            wall_holes.entry(key).or_default().push(x.body.clone());
+            items.push(Item {
+                solids: vec![plain],
+                parts: x.parts,
+                rake: Some(x.body),
+                ..Item::empty(e.id(), e.kind())
+            });
+            continue;
+        }
         match &e.data {
             ElementData::Wall(w) => {
                 let wt = t.wall.get(&w.wall_type);
@@ -855,6 +944,7 @@ pub fn build(p: &Project) -> Geometry {
             material,
             solids,
             voids: Vec::new(),
+            holes: Vec::new(),
             parts,
             layers: Vec::new(),
             worn: Worn::default(),
@@ -871,6 +961,7 @@ pub fn build(p: &Project) -> Geometry {
         match it.kind {
             Kind::Wall => {
                 it.voids = wall_voids.remove(&key).unwrap_or_default();
+                it.holes = wall_holes.remove(&key).unwrap_or_default();
                 let ElementData::Wall(w) = &e.data else {
                     continue;
                 };

@@ -861,6 +861,38 @@ fn walls_that_lean_meet_at_their_corners() {
     assert!((low + 600.0 + cut / 2.0).abs() < 1e-6, "{low}");
 }
 
+/// Holes in leaning walls are square to them: width x height up the slant x thickness is what the
+/// wall loses, and what stands in the hole lies in the plane of the wall.
+#[test]
+fn a_hole_in_a_leaning_wall_is_square_to_it() {
+    let g = build(&example("../tests/fixtures/leaning"));
+    let of = |n: &str| g.items.iter().find(|i| i.id == id(n)).expect("is there");
+    let lost = |it: &Item| it.voids.iter().map(Prism::volume).sum::<f64>();
+    for (wall, area) in [
+        ("L00/wall/pavilion.1", 2000.0 * 1200.0),
+        ("L00/wall/pavilion.2", 900.0 * 2100.0),
+        ("L00/wall/D.1-2", 2000.0 * 1200.0 + 1000.0 * 1000.0),
+    ] {
+        let it = of(wall);
+        assert!((lost(it) / (area * 200.0) - 1.0).abs() < 1e-9, "{wall}");
+        // the exact pieces lose as much
+        let whole = it.rake.as_ref().unwrap();
+        let sum = |all: Vec<Rake>| -> f64 {
+            let slices = all.iter().flat_map(Rake::slices);
+            slices.map(|s| s.volume()).sum()
+        };
+        let left = sum(leans::less(whole, &it.holes));
+        let gone = sum(vec![whole.clone()]) - left;
+        assert!((gone / (area * 200.0) - 1.0).abs() < 1e-6, "{wall} {gone}");
+    }
+    // 1200 up a wall that leans 600 on 3000
+    let front = of("L00/window/front");
+    let r = front.rake.as_ref().unwrap();
+    assert!((r.z1 - r.z0 - 1200.0 / 1.04f64.sqrt()).abs() < 1e-6 && r.z0 == 900.0);
+    let panes = front.parts.iter().filter(|x| x.pane);
+    assert!(panes.flat_map(|x| &x.rakes).count() > 0);
+}
+
 /// Strips meet at the corner as walls do and stop at pads, all under the slab.
 #[test]
 fn strips_stop_at_pads_and_lie_under_the_slab() {

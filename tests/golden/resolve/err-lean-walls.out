@@ -4,8 +4,10 @@ err-lean-walls.bimowl:10:3 error E0110 a wall leans across its line, not along i
   hint: a wall from west to east leans north or south
 err-lean-walls.bimowl:11:3 error E0110 a straight wall has no out and in
   hint: say the side: lean 500 south; `out` is for a loop, a circle or an arc
-err-lean-walls.bimowl:13:3 error E0110 L00/door/entrance is in wall A.1-2, which leans
-  hint: put it in an upright wall; a leaning one can stop beside it
 err-lean-walls.bimowl:14:3 error E0110 a curtain wall stands upright
   hint: lean a wall of one material or of layers, e.g. type wall G10 thickness 100 material glass
-4 errors, 1 warning
+err-lean-walls.bimowl:15:19 warning W0102 B/2+(0,9000) is outside the grid at (6000,15000)
+  hint: check the sign of the offset
+err-lean-walls.bimowl:16:3 error E0110 L00/door/round is in wall cone.1, which leans and is round
+  hint: put it in a straight or an upright wall
+4 errors, 2 warnings

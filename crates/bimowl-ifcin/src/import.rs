@@ -658,6 +658,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             sides: None,
             slope: None,
             rake: None,
+            holes: Vec::new(),
             pitched: None,
             tubes: Vec::new(),
             arcs: Vec::new(),
@@ -699,6 +700,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         // one hole through a body in layers is still one hole
         let mut cuts = it.voids.split_off(before);
         join(&mut cuts);
+        if let (Kind::Wall, Ok(v)) = (it.kind, body) {
+            slanted(&mut cuts, &mut inner, v);
+        }
         it.voids.append(&mut cuts);
         join(&mut inner);
         if let (Kind::Slab, Ok(v)) = (it.kind, body) {
@@ -794,6 +798,16 @@ fn upright(all: &mut Vec<Prism>, hole: &[Prism]) {
             z0: end(all.iter().map(|s| s.z0).fold(f64::MAX, f64::min), hole.z0),
             z1: end(all.iter().map(|s| s.z1).fold(f64::MIN, f64::max), hole.z1),
         }];
+    }
+}
+
+/// A hole square to a wall that leans: both come in layers, but not in the same ones. The hole is
+/// whole if no more is lost than at the edges of the layers.
+fn slanted(cuts: &mut Vec<Prism>, inner: &mut Vec<Prism>, hole: &[Prism]) {
+    let sum = |all: &[Prism]| all.iter().map(Prism::volume).sum::<f64>();
+    if hole.len() > 1 && cuts.len() > 1 && (sum(cuts) / sum(hole) - 1.0).abs() < 0.1 {
+        *cuts = hole.to_vec();
+        *inner = hole.to_vec();
     }
 }
 

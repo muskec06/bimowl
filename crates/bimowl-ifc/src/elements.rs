@@ -169,6 +169,11 @@ impl Ifc<'_> {
 
     /// A leaning wall by its faces: foot, head and sides.
     fn faced(&mut self, r: &Rake, base: f64) -> Ref {
+        let body = self.faces(r, base);
+        self.bodies("Tessellation", &[body])
+    }
+
+    fn faces(&mut self, r: &Rake, base: f64) -> Ref {
         let edges = r.edges();
         let n = edges.len();
         let mut points = Vec::new();
@@ -189,11 +194,10 @@ impl Ifc<'_> {
             .into_iter()
             .map(|f| self.st.add("IFCINDEXEDPOLYGONALFACE", &list(f)))
             .collect();
-        let body = self.st.add(
+        self.st.add(
             "IFCPOLYGONALFACESET",
             &format!("{points},.T.,{},$", list(&faces)),
-        );
-        self.bodies("Tessellation", &[body])
+        )
     }
 
     /// Pieces under planes that fall.
@@ -350,13 +354,21 @@ impl Ifc<'_> {
     fn detailed(&mut self, it: &Item, base: f64) -> Ref {
         if self.detail && !it.parts.is_empty() {
             let mut all: Vec<Ref> = Vec::new();
+            let mut rakes = Vec::new();
             for part in &it.parts {
                 all.extend(part.solids.iter().map(|s| self.solid(s, &[], base)));
                 all.extend(part.faces.iter().map(|f| self.face(f, base)));
+                rakes.extend(&part.rakes);
+            }
+            if !rakes.is_empty() {
+                let all: Vec<Ref> = rakes.into_iter().map(|r| self.faces(r, base)).collect();
+                return self.bodies("Tessellation", &all);
             }
             self.swept(&all)
         } else if let Some(p) = &it.pitched {
             self.pitched(p, base)
+        } else if let Some(r) = &it.rake {
+            self.raking(r, base)
         } else {
             self.shape(&it.solids, &it.arcs, base)
         }
@@ -587,7 +599,10 @@ impl Ifc<'_> {
                 id.to_string()
             };
             let pl = self.placement(Some(pl_storey), 0.0);
-            let shape = self.shape(&it.solids, &it.arcs, base);
+            let shape = match &it.rake {
+                Some(r) => self.raking(r, base),
+                None => self.shape(&it.solids, &it.arcs, base),
+            };
             let og = self.gid(&opath);
             let oname = if is_fill {
                 s(&format!("{} opening", e.name))

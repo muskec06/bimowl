@@ -1009,6 +1009,13 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
     // doors (leaf and swing) and windows (glazing) at the cut
     for (i, it) in &on {
         let id = it.id.to_string();
+        // in a leaning wall: where the cut meets it
+        let moved = it.rake.as_ref().filter(|r| r.z0 <= z && r.z1 > z).map(|r| {
+            let mut it = Item::clone(it);
+            it.solids[0].profile = r.at(z);
+            it
+        });
+        let it = moved.as_ref().unwrap_or(it);
         let Some(s) = it.solids.first() else { continue };
         let Some(f) = outline(&s.profile).and_then(|o| Frame::round(o, &it.arcs)) else {
             continue;

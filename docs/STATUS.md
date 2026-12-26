@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-16/03b-openings-in-leaning-walls
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-25-phase-15-phase-end.md
+**Next step:** phase-16/04-outside-on-plans
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-26-phase-16-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
 
 ## Phases
@@ -37,11 +37,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01-size-before-shape](steps/phase-16/01-size-before-shape.md) | done | 4305848 |
 | [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | done | 9fb110b |
 | [03a-holes-in-roofs](steps/phase-16/03a-holes-in-roofs.md) | done | b751fd2 |
-| [03b-openings-in-leaning-walls](steps/phase-16/03b-openings-in-leaning-walls.md) | pending | |
+| [03b-openings-in-leaning-walls](steps/phase-16/03b-openings-in-leaning-walls.md) | done | PHASH |
 | [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | pending | |
 | [05-phase-end](steps/phase-16/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-16/03b-openings-in-leaning-walls — done (PHASH)
+- What exists: `Tilt::piece` and `less` in crates/bimowl-geom/src/leans.rs (`less`: the wall as exact pieces around its holes), `Item::holes`, `Part::rakes`, `in_leaning` in crates/bimowl-geom/src/lib.rs; W0503 at every height of a leaning wall; plan at the cut, section, elevation, IFC out and back (`slanted` in crates/bimowl-ifcin/src/import.rs).
+- tests/fixtures/leaning (window, door, opening) agrees with a hand calculation and IfcOpenShell, round trip without a difference.
+- Next step will use: plan drawings in crates/bimowl-draw/src/lib.rs, `Earth` and site elements
+- Run: `target/debug/bimowl draw tests/fixtures/leaning --all -o /tmp/ln`
+- Decision: D-168
+- Open: round leaning walls take no openings (E0110); the preview shows joints of the pieces a wall is cut into
 
 ### phase-16/03a-holes-in-roofs — done (b751fd2)
 - What exists: `window SK9 at B/2 [in roof]` (`Window::lies`, `Body::Skylight` and `slab_under` in resolve/elements.rs; crates/bimowl-geom/src/skylight.rs); voids in falling and round slabs (`Pitched::cut`, `Pitched::whole` in roof.rs); `Part::faces` for frames and panes in a slope; W0559 (`bent_skylights` in crates/bimowl-lint/src/lib.rs); plan, section, elevation, IFC out and back (`upright` in crates/bimowl-ifcin/src/import.rs).
@@ -58,14 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `target/debug/bimowl structure tests/fixtures/halfcellar`
 - Decision: D-166
 - Open: columns on pads and rafts are not checked for punching; a strip does not step down to a deeper one by itself (W0558 says so)
-
-### phase-16/01-size-before-shape — done (4305848)
-- What exists: `bimowl_brief::eval::size` (hint under a cost over the budget: floor against rooms asked for); W0557 (`dark_balconies` in crates/bimowl-lint/src/lib.rs); `schedule` and `people` in bimowl-mcp; the prompt sizes a new building before it is drawn; `unnumbered` in resolve/rooms.rs (`bedroom-2` is a bedroom); `bimowl_homes::home_of` (two bedrooms in one `rooms` line belong to their home; they were lost before).
-- Six live runs: wing-new at 1.6 to 1.9 M of 2 M in all four (3.6 M once before), Sonnet 2/2, Haiku 1/2; homes-new Haiku 1/1 in 16 calls, Sonnet 0/1 (33 calls of 30).
-- Next step will use: footings in crates/bimowl-core/src/resolve/footings.rs, W0550/W0551 in crates/bimowl-structure/src/presize.rs
-- Run: `python3 scripts/eval.py wing-new homes-new`
-- Decision: D-165
-- Open: Sonnet writes the whole file again instead of using `edit` and asks for `check` and `clash` after `test --final`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

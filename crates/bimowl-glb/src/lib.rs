@@ -13,6 +13,7 @@ pub mod svg;
 mod view;
 
 use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
+use bimowl_geom::leans::less;
 use bimowl_geom::roof::{Face, Foot};
 use bimowl_geom::{Geometry, Item, Part, Prism, Profile, Rake, Tube};
 use std::collections::HashSet;
@@ -465,7 +466,9 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
     let framed = |p: &Part| item.shown(p).to_string();
     let drawn = |p: &Part| {
         let laid = p.faces.iter().flat_map(|f| under_roof(f, &[]));
-        (framed(p), p.solids.iter().map(solid).chain(laid).collect())
+        let tilted = p.rakes.iter().map(raked);
+        let all = p.solids.iter().map(solid).chain(laid).chain(tilted);
+        (framed(p), all.collect())
     };
     let pieces = |w: Vec<Prism>| w.iter().flat_map(|w| wall_pieces(w, &item.voids)).collect();
     let curtain = item.kind == Kind::Wall && !item.parts.is_empty();
@@ -490,7 +493,10 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
         vec![(look, faces.collect())]
     } else if let (Kind::Wall, Some(r)) = (item.kind, &item.rake) {
         let look = item.worn.outside.clone();
-        vec![(look.unwrap_or_else(|| worn(&item.material)), vec![raked(r)])]
+        vec![(
+            look.unwrap_or_else(|| worn(&item.material)),
+            less(r, &item.holes).iter().map(raked).collect(),
+        )]
     } else if item.kind == Kind::Wall {
         let all = worn(&item.material);
         let side = |look: &Option<String>| look.clone().unwrap_or_else(|| all.clone());

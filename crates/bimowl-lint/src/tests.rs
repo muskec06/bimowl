@@ -37,6 +37,22 @@ fn run(src: &str) -> Vec<Diagnostic> {
     lint(&p, &bimowl_geom::build(&p), &loaded.origins)
 }
 
+/// Four walls that lean inwards are shorter at the head: a window that fits at the foot may not.
+#[test]
+fn a_window_stays_clear_of_a_corner_that_closes_in() {
+    let src = |at: u32, way: &str| {
+        format!(
+            "building \"L\"\ngrid x A..B every 6000\ngrid y 1..2 every 6000\nlevel L00 at 0 use t\n\
+             level RF at 3000\ntype wall W20 thickness 200 material concrete\n\
+             type window F12 size 1200x1200 sill 900\ntemplate t\n  \
+             wall W20 loop A/1 B/1 B/2 A/2 lean 900 {way} as box\n  window F12 in box.1 at {at} as w\n"
+        )
+    };
+    let past = |at, way| run(&src(at, way)).iter().any(|d| d.code == "W0503");
+    assert!(past(300, "in"));
+    assert!(!past(900, "in") && !past(300, "out"));
+}
+
 #[test]
 fn every_rule_fires_on_its_line() {
     let d = run(BAD);

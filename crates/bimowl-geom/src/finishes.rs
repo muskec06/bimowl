@@ -40,6 +40,7 @@ pub fn coats(p: &Project, g: &Geometry) -> Vec<(usize, Vec<Part>)> {
             look: None,
             solids,
             faces: Vec::new(),
+            rakes: Vec::new(),
         };
         let mut parts = Vec::new();
         if let (Some(m), Profile::Polygon { outer, holes }) = (&finish.floor, &body.profile) {

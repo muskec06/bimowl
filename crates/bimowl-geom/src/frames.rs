@@ -5,7 +5,7 @@
 
 use super::skylight::Skylight;
 use super::{Part, Prism, Profile, dist};
-use crate::roof::Face;
+use crate::leans::Tilt;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Blades, Curtain, Frame, Grid, Mm, Point2, Track, Turned, Types};
 
@@ -46,15 +46,29 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
         z0: h.z + z0,
         z1: h.z + z1,
     };
-    let own = |solids| (solids, Vec::new());
+    let own = |part: &mut Part, all| part.solids = all;
     laid((h.width, h.height), f, sill, part, own)
 }
 
 /// The parts of a skylight.
 pub(super) fn skylight(s: &Skylight, f: &Frame) -> Vec<Part> {
     let h = (s.width, s.height);
-    let own = |faces| (Vec::new(), faces);
+    let own = |part: &mut Part, all| part.faces = all;
     laid(h, f, true, |depth, u, v| s.piece(depth, u, v), own)
+}
+
+/// What stands in a hole of a leaning wall: `at` along it, `z` its foot.
+pub(super) fn tilted(
+    t: &Tilt,
+    (at, z): (Mm, Mm),
+    size: (Mm, Mm),
+    f: &Frame,
+    sill: bool,
+) -> Vec<Part> {
+    let up = |s: Mm| z + s / t.steep();
+    let part =
+        |depth, u: (Mm, Mm), s: (Mm, Mm)| t.piece(depth, (at + u.0, at + u.1), (up(s.0), up(s.1)));
+    laid(size, f, sill, part, |x: &mut Part, all| x.rakes = all)
 }
 
 /// Lays out a frame and its panes in a hole of this width and height: pieces of so much depth
@@ -64,7 +78,7 @@ fn laid<T>(
     f: &Frame,
     sill: bool,
     part: impl Fn(Mm, (Mm, Mm), (Mm, Mm)) -> T,
-    own: impl Fn(Vec<T>) -> (Vec<Prism>, Vec<Face>),
+    own: impl Fn(&mut Part, Vec<T>),
 ) -> Vec<Part> {
     let (cols, rows) = f.panes;
     let foot = if sill { f.width } else { 0.0 };
@@ -99,16 +113,18 @@ fn laid<T>(
     let mut out = Vec::new();
     for (pane, material, all) in [(false, &*f.material, frame), (true, fill, panes)] {
         if !all.is_empty() {
-            let (solids, faces) = own(all);
-            out.push(Part {
+            let mut one = Part {
                 pane,
                 glass: pane && f.glass,
                 own: false,
                 material: material.to_string(),
                 look: None,
-                solids,
-                faces,
-            });
+                solids: Vec::new(),
+                faces: Vec::new(),
+                rakes: Vec::new(),
+            };
+            own(&mut one, all);
+            out.push(one);
         }
     }
     out
@@ -329,6 +345,7 @@ pub(super) fn curtain(w: &Facade, c: &Curtain, voids: &[Prism], types: &Types) -
                 })
                 .collect(),
             faces: Vec::new(),
+            rakes: Vec::new(),
         }
     };
     let mut out = vec![part((false, false), frame, "aluminium")];

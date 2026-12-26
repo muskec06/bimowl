@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Mustafa Keceli
-# Walls that lean: a pavilion whose four walls open outwards, a drum like a cone, and a wall against one side.
+# Walls that lean: a pavilion whose four walls open outwards, a drum like a cone, and a wall against one side;
+# a window, a door and an opening in the straight ones.
 building "Leaning walls"
 grid x A..D every 6000
 grid y 1..2 every 6000
@@ -8,6 +9,8 @@ level L00 at 0 use ground
 level RF at 3000 use roof
 type wall C20 thickness 200 material concrete
 type wall M20 thickness 200 material masonry outside render
+type window F20 size 2000x1200 sill 900
+type door D90 size 900x2100
 type slab S20 thickness 200 material concrete
 look render colour "ece6d8" rough 0.9 texture plaster
 template ground
@@ -15,8 +18,13 @@ template ground
   wall C20 loop A/1 B/1 B/2 A/2 lean 600 out as pavilion
   wall M20 circle C/1+(0,3000) radius 2500 lean 500 out as drum
   wall C20 along D from 1 to 2 lean 800 west
+  window F20 in pavilion.1 at 2000 as front
+  door D90 in pavilion.2 at 1000 as way
+  window F20 on D between 1 and 2 at 600
+  opening on D between 1 and 2 at 4000 size 1000x1000 sill 1200
 template roof
   slab S20 within A/1 .. D/2
+section S2 along A offset 3000 from 1 to 2 look west
 section S1 along 1 offset 3000 from A to D look north
 site latitude 41.01 longitude 28.98 zone 3
 shot front from sw sun 06-21 17:00

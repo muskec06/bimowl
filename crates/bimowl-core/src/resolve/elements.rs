@@ -2209,6 +2209,7 @@ impl B<'_, '_> {
     fn leans(&mut self, all: &[Element]) {
         let from = self.cx.origins.len() - all.len();
         let mut walls: HashSet<(&str, &str)> = HashSet::new();
+        let mut leaning: HashSet<(&str, &str)> = HashSet::new();
         for (i, e) in all.iter().enumerate() {
             let ElementData::Wall(w) = &e.data else {
                 continue;
@@ -2216,7 +2217,10 @@ impl B<'_, '_> {
             if w.lean == 0.0 {
                 continue;
             }
-            walls.insert((&e.level, &e.name));
+            if matches!(w.path, WallPath::Arc { .. }) {
+                walls.insert((&e.level, &e.name));
+            }
+            leaning.insert((&e.level, &e.name));
             let ty = self.cx.types.wall.get(&w.wall_type);
             if ty.is_some_and(|t| t.curtain.is_some()) {
                 let msg = "a curtain wall stands upright".to_string();
@@ -2236,8 +2240,15 @@ impl B<'_, '_> {
                 _ => continue,
             };
             if walls.contains(&(e.level.as_str(), wall.as_str())) {
-                let msg = format!("{} is in wall {wall}, which leans", e.id());
-                let hint = "put it in an upright wall; a leaning one can stop beside it";
+                let msg = format!("{} is in wall {wall}, which leans and is round", e.id());
+                let hint = "put it in a straight or an upright wall";
+                self.cx
+                    .error(self.cx.origins[from + i], "E0110", msg, Some(hint.into()));
+            }
+            let round = matches!(&e.data, ElementData::Window(x) if x.corner != [None; 2]);
+            if round && leaning.contains(&(e.level.as_str(), wall.as_str())) {
+                let msg = format!("{} goes round a corner of walls that lean", e.id());
+                let hint = "end it before the corner: on <axis> between … and …, or a plain window";
                 self.cx
                     .error(self.cx.origins[from + i], "E0110", msg, Some(hint.into()));
             }

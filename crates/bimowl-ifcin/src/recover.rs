@@ -619,12 +619,22 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
     // walls first: doors and openings are measured along them
     let mut walls: BTreeMap<usize, Band> = BTreeMap::new();
     let mut bows: BTreeMap<usize, (Track, Mm)> = BTreeMap::new();
+    // a millimetre up a wall that leans is less upright
+    let mut steep: BTreeMap<usize, f64> = BTreeMap::new();
     for (i, it) in g.items.iter().enumerate() {
         if it.kind == Kind::Wall {
             // one that leans by its foot
             let foot = leaning(&it.solids).map(|x| std::slice::from_ref(x.0));
             let foot = foot.unwrap_or(&it.solids);
-            walls.insert(i, wall_band(foot, said[i].layers).0);
+            let band = wall_band(foot, said[i].layers).0;
+            if let Some((low, across)) = leaning(&it.solids) {
+                let a = middle(&points(&low.profile));
+                let b = Point2::new(a.x + band.u.x, a.y + band.u.y);
+                let (z0, z1) = heights(&it.solids);
+                let lean = across(&Track::line(a, b));
+                steep.insert(i, (lean / (z1 - z0)).hypotenuse(1.0));
+            }
+            walls.insert(i, band);
             bows.extend(bow(foot).map(|b| (i, b)));
         }
     }
@@ -635,6 +645,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
         let elevation = p.level(&level).map_or(0.0, |l| l.elevation);
         // the wall this element sits in, and where along it
         let host = s.host.and_then(|h| Some((h, walls.get(&h)?)));
+        let up = (s.host.and_then(|h| steep.get(&h))).map_or(z1 - z0, |k| (z1 - z0) * k);
         let hosted = host.map(|(h, w)| {
             let own = Band::new(&it.solids, w.u);
             let e = &p.elements[h];
@@ -655,10 +666,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
         });
         let size = s.size.unwrap_or_else(|| {
             let along = hosted.as_ref().map(|h| h.2);
-            (
-                along.unwrap_or_else(|| long_band(&it.solids).length()),
-                z1 - z0,
-            )
+            (along.unwrap_or_else(|| long_band(&it.solids).length()), up)
         });
         let sized = format!("{:.0}x{:.0}", size.0, size.1);
         // a skylight: the slab it lies in and its middle there
@@ -824,7 +832,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         wall,
                         at,
                         width,
-                        height: z1 - z0,
+                        height: up,
                         sill: z0 - elevation,
                     },
                     None => OpeningHost::Slab {

@@ -12,6 +12,7 @@ use super::{BUBBLE, Drawing, Labels, Shape, TEXT, circle_points};
 use bimowl_core::model::{
     AxisDir, ElementData, Kind, Look, Mm, Point2, Project, Section, SectionCut,
 };
+use bimowl_geom::leans::less;
 use bimowl_geom::poly::covers as covers_all;
 use bimowl_geom::roof::Face;
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
@@ -457,9 +458,15 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
             continue;
         }
         if let (Some(r), Some((line, fill))) = (&it.rake, cut_layers(it.kind)) {
+            let pieces = less(r, &it.holes);
             // the foot and the head cut the plane as often: a round wall twice
-            let (foot, head) = (pl.cut(&r.at(r.z0)), pl.cut(&r.at(r.z1)));
-            for (a, b) in foot.iter().zip(&head).filter(|_| foot.len() == head.len()) {
+            let both = pieces.iter().flat_map(|r| {
+                let (foot, head) = (pl.cut(&r.at(r.z0)), pl.cut(&r.at(r.z1)));
+                let same = foot.len() == head.len();
+                let all: Vec<_> = foot.into_iter().zip(head).filter(|_| same).collect();
+                all.into_iter().map(move |(a, b)| (r, a, b))
+            });
+            for (r, a, b) in both {
                 let inside = |s: f64| s > lo - 1e-6 && s < hi + 1e-6;
                 if ![a.0, a.1, b.0, b.1].into_iter().all(inside) {
                     continue;
@@ -486,9 +493,14 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
                 cut[k] = true;
                 zmin = zmin.min(r.z0);
                 zmax = zmax.max(r.z1);
-                let fill = Shape::Hatch(shape.clone(), it.material.clone());
-                d.push("S-COLS-HATCH", Some(&id), fill);
-                d.push("S-COLS", Some(&id), Shape::Polygon(shape));
+                // a window or a door in a leaning wall is no more than its outline
+                if let Some((line, layer)) = cut_layers(it.kind) {
+                    let fill = Shape::Hatch(shape.clone(), it.material.clone());
+                    d.push(layer, Some(&id), fill);
+                    d.push(line, Some(&id), Shape::Polygon(shape));
+                } else if let Some(l) = line_layer(it.kind) {
+                    d.push(l, Some(&id), Shape::Polygon(shape));
+                }
             }
             continue;
         }
@@ -842,6 +854,22 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
                 opaque: false,
                 pane: false,
             });
+            for r in it.parts.iter().filter(|q| q.pane).flat_map(|q| &q.rakes) {
+                let ends = r.edges().into_iter().flat_map(|e| [e.0, e.1]);
+                let s = ends.map(|q| pl.s(q));
+                let (s0, s1) = s.fold((f64::MAX, f64::MIN), |(a, b), s| (a.min(s), b.max(s)));
+                // seen from the front
+                let (a, b) = r.edges()[0];
+                if (pl.s(b) - pl.s(a)).abs() < 1.0 && s1 - s0 > 50.0 {
+                    seen.push(Seen {
+                        it,
+                        rect: (s0, r.z0, s1, r.z1),
+                        near,
+                        opaque: false,
+                        pane: true,
+                    });
+                }
+            }
             continue;
         }
         for Prism { profile, z0, z1 } in &it.solids {

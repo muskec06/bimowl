@@ -504,6 +504,7 @@ impl Maker<'_> {
                 look: None,
                 solids: vec![solid],
                 faces: Vec::new(),
+                rakes: Vec::new(),
             }),
         }
     }

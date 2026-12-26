@@ -546,7 +546,9 @@ Meaning of the clauses:
   wall. The walls under the eaves are those of the storey below.
 - `lean 500 south`, or `out`/`in` for a loop, a circle or an arc (walls): the head is that far beside the foot, over the
   height of the wall. Thickness is square to the faces, corners of a loop meet all the way up, quantities are those of the
-  slanted wall. It takes one material or layers, no curtain wall, no door or window, not `under roof` (E0110).
+  slanted wall. It takes one material or layers, no curtain wall, not `under roof` (E0110). Doors, windows and openings stand
+  in straight ones only, square to the wall: `width` is along it, `height` up its slant, `sill` upright from the floor; one
+  that reaches past a corner that closes in is W0503.
 - `lean 1500 south [600 east]` (columns): the head is that far beside the foot. The foot is at the
   point; put what the head carries, and a column above it, at the head yourself:
   `at B/1+(0,-1500)`. The `section` is the level cut. `structure` says how hard it pushes its

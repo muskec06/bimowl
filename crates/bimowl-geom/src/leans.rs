@@ -84,3 +84,112 @@ pub(crate) fn wall(
     };
     (body, arcs)
 }
+
+/// A straight wall that leans, for what stands in its holes: foot and head of a hole are level,
+/// its sides are square to the wall (D-168).
+pub(crate) struct Tilt {
+    pub line: Track,
+    pub thickness: Mm,
+    /// Foot and head of the wall.
+    pub z: (Mm, Mm),
+    /// How far the head is to the right of the foot.
+    pub lean: Mm,
+}
+
+impl Tilt {
+    /// A millimetre up the wall is a millimetre upright times this.
+    pub fn steep(&self) -> f64 {
+        (self.lean / (self.z.1 - self.z.0).max(1e-9)).hypotenuse(1.0)
+    }
+
+    /// A piece `depth` thick, square to the faces, in the middle of the wall: from one height to
+    /// another and between two places along it.
+    pub fn piece(&self, depth: Mm, (u0, u1): (Mm, Mm), (z0, z1): (Mm, Mm)) -> Rake {
+        let half = depth.min(self.thickness) / 2.0 * self.steep();
+        let ring = |z: Mm| {
+            let v = -self.lean * (z - self.z.0) / (self.z.1 - self.z.0).max(1e-9);
+            self.line.strip((v - half, v + half), u0, u1).0
+        };
+        Rake {
+            foot: Profile::poly(ring(z0)),
+            lean: Point2::default(),
+            head: Some(ring(z1)),
+            z0,
+            z1,
+        }
+    }
+}
+
+/// A straight leaning wall less its holes, as pieces of the same kind.
+pub fn less(whole: &Rake, holes: &[Rake]) -> Vec<Rake> {
+    let edges = whole.edges();
+    let n = edges.len();
+    let side = |i: usize| {
+        let (a, b) = (edges[i].0, edges[(i + 1) % n].0);
+        (
+            Point2::new(b.x - a.x, b.y - a.y),
+            (b.x - a.x).hypotenuse(b.y - a.y),
+        )
+    };
+    let longest = (0..n).map(side).max_by(|a, b| a.1.total_cmp(&b.1));
+    let Some((d, l)) = longest.filter(|x| x.1 > 0.0 && !holes.is_empty()) else {
+        return vec![whole.clone()];
+    };
+    let o = edges[0].0;
+    let u = Point2::new(d.x / l, d.y / l);
+    let left = Point2::new(-u.y, u.x);
+    let from = |q: Point2| Point2::new(q.x - o.x, q.y - o.y);
+    // a level cut as a box: along the wall and across it
+    let cut = |r: &Rake, z: Mm| -> ((Mm, Mm), (Mm, Mm)) {
+        let Profile::Polygon { outer, .. } = r.at(z) else {
+            return ((0.0, 0.0), (0.0, 0.0));
+        };
+        let of = |v: Point2| {
+            let all = outer.iter().map(|q| dot(from(*q), v));
+            all.fold((Mm::MAX, Mm::MIN), |(a, b), x| (a.min(x), b.max(x)))
+        };
+        (of(u), of(left))
+    };
+    let mut stops = vec![whole.z0, whole.z1];
+    let ends = holes.iter().flat_map(|h| [h.z0, h.z1]);
+    stops.extend(ends.filter(|z| *z > whole.z0 && *z < whole.z1));
+    stops.sort_by(f64::total_cmp);
+    stops.dedup_by(|a, b| (*a - *b).abs() < 1e-3);
+    let mut out = Vec::new();
+    for w in stops.windows(2) {
+        let (z0, z1) = (w[0], w[1]);
+        let mid = (z0 + z1) / 2.0;
+        let ((low, across0), (high, across1)) = (cut(whole, z0), cut(whole, z1));
+        let mut gaps: Vec<(Mm, Mm)> = holes
+            .iter()
+            .filter(|h| h.z0 < mid && h.z1 > mid)
+            .map(|h| cut(h, mid).0)
+            .collect();
+        gaps.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut piece = |a: (Mm, Mm), b: (Mm, Mm)| {
+            if b.0 - a.0 < 1e-3 && b.1 - a.1 < 1e-3 {
+                return;
+            }
+            let ring = |(a, b): (Mm, Mm), (v0, v1): (Mm, Mm)| -> Vec<Point2> {
+                let at = |(s, t): (Mm, Mm)| {
+                    Point2::new(o.x + u.x * s + left.x * t, o.y + u.y * s + left.y * t)
+                };
+                [(a, v0), (b, v0), (b, v1), (a, v1)].map(at).to_vec()
+            };
+            out.push(Rake {
+                foot: Profile::poly(ring((a.0, b.0.max(a.0)), across0)),
+                lean: Point2::default(),
+                head: Some(ring((a.1, b.1.max(a.1)), across1)),
+                z0,
+                z1,
+            });
+        };
+        let mut at = (low.0, high.0);
+        for g in gaps {
+            piece(at, (g.0, g.0));
+            at = (at.0.max(g.1), at.1.max(g.1));
+        }
+        piece(at, (low.1, high.1));
+    }
+    out
+}

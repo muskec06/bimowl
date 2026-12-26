@@ -357,10 +357,17 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 warn(i, "W0525", msg, hint);
             }
         }
-        if !pieces
-            .iter()
-            .any(|(p0, p1)| lo >= p0 - TOUCH && hi <= p1 + TOUCH)
-        {
+        let fits = |(p0, p1): &(f64, f64)| lo >= p0 - TOUCH && hi <= p1 + TOUCH;
+        // the ends of a wall that leans move: at every height of the hole
+        let fits = match (&g.items[wi].rake, it.solids.first()) {
+            (Some(_), Some(h)) => {
+                let all = g.items[wi].solids.iter();
+                let mut beside = all.filter(|s| s.z0 < h.z1 - TOUCH && s.z1 > h.z0 + TOUCH);
+                beside.all(|s| span(&s.profile).is_none_or(|x| fits(&x)))
+            }
+            _ => pieces.iter().any(fits),
+        };
+        if !fits {
             warn(
                 i,
                 "W0503",

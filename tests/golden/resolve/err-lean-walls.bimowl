@@ -12,3 +12,5 @@ template typ
   wall W20 along A lean 300 east
   door D90 on A between 1 and 2 as entrance
   wall CW along C lean 300 east
+  wall W20 circle B/2+(0,9000) radius 2000 lean 100 in as cone
+  door D90 in cone.1 at 500 as round
