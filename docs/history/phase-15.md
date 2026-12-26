@@ -58,6 +58,13 @@
 - Decision: D-162
 - Open: sun only for living rooms; ground that rises (it is flat in the model) and trees do not shade; boards and catalogue do not show sun or price yet.
 
+### phase-15/09-choose-a-home — done (02d97ae)
+- What exists: `bimowl catalogue <model> --web [--prices <book>] [--state <file>]`; crate bimowl-page (`write(p, g, &[(Home, Size)], &Extra)`, `deflate`, page.html, page.mjs); `bimowl_homes::state` (homes.state, E0210, W0206); web/viewer.mjs `mark(list, through)` and the place in `onpick`; bimowl-draw `board::floors` (each floor drawn once), `board::title`; words of the page in assets/rooms.txt.
+- Next step will use: `node scripts/viewer-check.mjs --only choose` for one part of the browser check.
+- Run: `bimowl catalogue examples/bend --web -o homes.html`
+- Decision: D-163
+- Open: the page carries the viewer under the AGPL (notice and link in it); settled by D-164. The program was not tried on a real phone. A home at the back is seen through the building, the camera does not turn to it.
+
 ## Phase 15 steps
 
 | Step | Status | Commit |

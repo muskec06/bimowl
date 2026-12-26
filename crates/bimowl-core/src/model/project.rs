@@ -365,7 +365,7 @@ pub(crate) fn storeys(levels: &[Level], elements: &[Element]) -> usize {
 pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
     match kind {
         Kind::Beam => &["span/depth", "bending"],
-        Kind::Slab => &["span/thickness"],
+        Kind::Slab => &["span/thickness", "punching"],
         Kind::Ramp => &["slope", "headroom", "width"],
         Kind::Parking => &["aisle", "width", "depth"],
         Kind::Stair => &[
@@ -378,7 +378,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         Kind::Lift => &[
             "width", "area", "door", "landing", "count", "interval", "peak",
         ],
-        Kind::Footing => &["pressure"],
+        Kind::Footing => &["pressure", "slope"],
         Kind::Duct | Kind::Pipe => &["speed"],
         _ => &["stress", "push"],
     }

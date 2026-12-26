@@ -95,15 +95,15 @@ template ground                     # lobby, double-height entrance, bigger colu
 template basement                   # parking, retaining walls, no facade
   column C110 at */*
   slab S30 within A/1 .. H/6
-  footing RAFT within A/1 .. H/6 margin 1500 as raft
+  footing RAFT within A/1 .. H/6 margin 2200 as raft
   wall W30 along 1, 6 from A to H
   wall W30 along A, H from 1 to 6
   space parking within A/1 .. H/6 as parking
 template roof
   slab S30 within A/1 .. H/6
+  beam B50 along *
   wall W20 along 1, 6 from A to H height 1100
   wall W20 along A, H from 1 to 6 height 1100
-
 override B01..L29                   # both cores, all the way down
   wall W30 loop core-w
   wall W30 loop core-e

@@ -614,6 +614,8 @@ pub enum Clause {
     UnderRoof,
     /// `under column *`, `under wall W30, core`: names of elements or of their types (footings)
     Carries(ElemKind, Selector),
+    /// `deep 1500`: how far the underside of a footing is below its level.
+    Deep(f64),
     /// `margin 1500`: past its rectangle on every side (rafts)
     Margin(f64),
     /// `depth 1500`: how far a balcony reaches out
@@ -680,6 +682,7 @@ impl Clause {
             Clause::Through(_) => "through",
             Clause::ToRooms(_) => "to",
             Clause::Margin(_) => "margin",
+            Clause::Deep(_) => "deep",
             Clause::Depth(_) => "depth",
             Clause::Railing(_) => "railing",
             Clause::Count(_) => "count",
@@ -833,6 +836,7 @@ impl Display for Clause {
             Clause::Out(v) => write!(f, "out {v}"),
             Clause::Eaves(v) => write!(f, "eaves {v}"),
             Clause::Margin(v) => write!(f, "margin {v}"),
+            Clause::Deep(v) => write!(f, "deep {v}"),
             Clause::UnderRoof => f.write_str("under roof"),
             Clause::Carries(k, sel) => write!(f, "under {} {sel}", k.as_str()),
             Clause::LeanOut(v) if *v < 0.0 => write!(f, "lean {} in", 0.0 - v),

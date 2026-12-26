@@ -6,10 +6,12 @@
 //! - W0518 member slimmer than its rule allows
 //! - W0519 every member of a type thicker than its rule needs
 //! - W0550 a footing that presses the soil harder than the `rule` of the model allows
+//! - W0558 a footing so near a deeper one that it presses on the soil beside it
 //! - W0551 a column or bearing wall on the ground without a footing, in a model that has some
 
 use crate::loads::{TILE, away_from, pieces};
-use crate::soil::{bare, pressed};
+use crate::punch;
+use crate::soil::{bare, pressed, steps};
 use crate::transfer::{Beams, moments};
 use crate::{Body, Earth, On, Path, STEP, TakeDown, body};
 use bimowl_core::diag::Diagnostic;
@@ -29,7 +31,7 @@ pub struct Default {
 }
 
 /// Rules of thumb for concrete members. The lower limits are bimowl's own guess at waste.
-pub const DEFAULTS: [Default; 5] = [
+pub const DEFAULTS: [Default; 7] = [
     Default {
         kind: Kind::Beam,
         measure: "span/depth",
@@ -67,6 +69,21 @@ pub const DEFAULTS: [Default; 5] = [
         min: 0.0,
         source: "0.167 of 25 N/mm2 concrete (tension steel only) at 0.9 of the depth, by 1.4 for the loads",
     },
+    // only for floors that lie on a column without a beam
+    Default {
+        kind: Kind::Slab,
+        measure: "punching",
+        max: 0.6,
+        min: 0.0,
+        source: "EN 1992-1-1 6.4.4 for 25 N/mm2 concrete with 0.5 % of steel, by 1.5 for links or studs, by 1.4 for the loads",
+    },
+    Default {
+        kind: Kind::Footing,
+        measure: "slope",
+        max: 58.0,
+        min: 0.0,
+        source: "IBC 1809.6: a line between the lower edges at 30 degrees at most, in per cent",
+    },
 ];
 
 /// The other side of a slab's span is looked for this many times as far as the near one.
@@ -81,6 +98,8 @@ const CANTILEVER: f64 = 2.0;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Checked {
     pub element: usize,
+    /// The column a floor is punched by, the deeper footing beside one.
+    pub by: Option<usize>,
     /// What the rule limits: `span/depth`, `stress`, …
     pub measure: &'static str,
     /// Span by depth or thickness, or stress in N/mm².
@@ -89,6 +108,8 @@ pub struct Checked {
     pub from: f64,
     pub max: f64,
     pub min: f64,
+    /// Underside of a footing beside a deeper one.
+    pub z0: Option<Mm>,
 }
 
 fn type_of(p: &Project, i: usize) -> &str {
@@ -201,11 +222,13 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             let min = if deep { 0.0 } else { min };
             out.push(Checked {
                 element: i,
+                by: None,
                 measure,
                 value,
                 from,
                 max,
                 min,
+                z0: None,
             });
         }
     };
@@ -394,12 +417,45 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             }
         }
     }
+    for x in punch::all(p, g, path, down) {
+        let name = type_of(p, x.slab);
+        let material = &g.items[x.slab].material;
+        if let Some((max, min)) = limits(p, Kind::Slab, "punching", name, material) {
+            out.push(Checked {
+                element: x.slab,
+                by: Some(x.column),
+                measure: "punching",
+                value: x.stress,
+                from: x.load,
+                max,
+                min,
+                z0: None,
+            });
+        }
+    }
+    for x in steps(p, g) {
+        let name = type_of(p, x.upper);
+        // soil, whatever the footing is made of
+        if let Some((max, min)) = limits(p, Kind::Footing, "slope", name, "concrete") {
+            out.push(Checked {
+                element: x.upper,
+                by: Some(x.lower),
+                measure: "slope",
+                value: x.drop / x.away.max(1.0) * 100.0,
+                from: x.drop,
+                max,
+                min,
+                z0: g.items[x.upper].soles().next().map(|s| s.z0),
+            });
+        }
+    }
     // no rule of thumb knows the soil: only the model does
     let all = pressed(p, g, down);
     for x in &all {
         let name = type_of(p, x.footing);
         let rule = |own: bool| {
-            let mut of = p.rules.iter().filter(|r| r.kind == Kind::Footing);
+            let of = p.rules.iter().filter(|r| r.kind == Kind::Footing);
+            let mut of = of.filter(|r| r.measure == "pressure");
             of.find(|r| match own {
                 true => r.types.iter().any(|t| t == name),
                 false => r.types.is_empty(),
@@ -408,22 +464,31 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
         let r = rule(true).or_else(|| rule(false));
         out.push(Checked {
             element: x.footing,
+            by: None,
             measure: "pressure",
             value: x.pressure(),
-            from: x.load,
+            from: x.load + x.floor,
             max: r.and_then(|r| r.max).unwrap_or(f64::INFINITY),
             min: r.and_then(|r| r.min).unwrap_or(0.0),
+            z0: None,
         });
     }
     out.extend(bare(p, g, down, &all).into_iter().map(|element| Checked {
         element,
+        by: None,
         measure: BARE,
         value: 0.0,
         from: 0.0,
         max: f64::INFINITY,
         min: 0.0,
+        z0: None,
     }));
     out
+}
+
+/// Whether a floor is measured where a column stands under it.
+fn what_of(c: &Checked) -> bool {
+    c.measure == "punching"
 }
 
 /// The measure of a column or wall that lacks a footing: there is nothing to compare.
@@ -475,6 +540,13 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
         false => ((v / by + 1e-6).floor() * by).max(by),
     };
     match &p.elements[c.element].data {
+        ElementData::Slab(x) if c.measure == "punching" => {
+            let layered = p.types.slab.get(&x.slab_type);
+            let layered = layered.filter(|t| !t.layers.is_empty());
+            let word = layered.map_or("thickness", |t| t.material.as_str());
+            let now = p.types.slab.get(&x.slab_type).map_or(0.0, |t| t.core());
+            format!("{word} {}", step(punch::thick(p, c, now, limit), 10.0))
+        }
         ElementData::Slab(x) => {
             let layered = p.types.slab.get(&x.slab_type);
             let layered = layered.filter(|t| !t.layers.is_empty());
@@ -518,7 +590,8 @@ fn size(p: &Project, c: &Checked, limit: f64, up: bool) -> String {
 pub fn shown(c: &Checked) -> String {
     match c.measure {
         "push" => format!("{:.2}", c.value),
-        "pressure" => format!("{:.0}", c.value),
+        "pressure" | "slope" => format!("{:.0}", c.value),
+        "punching" => format!("{:.2}", c.value),
         _ => format!("{:.1}", c.value),
     }
 }
@@ -557,6 +630,7 @@ pub(crate) fn findings(
                 format!("{:.0} kN of own weight only, no `load` lines", c.from)
             }
             Kind::Column => format!("{:.0} kN", c.from),
+            _ if what_of(c) => format!("{:.0} kN of this floor", c.from),
             _ if c.measure == "bending" => {
                 format!("{:.0} kNm from the columns or walls it carries", c.from)
             }
@@ -570,27 +644,35 @@ pub(crate) fn findings(
         };
         let word = if up { "max" } else { "min" };
         let msg = format!(
-            "pre-sizing: {} {name} is {how}: {what} {}{unit}, {word} {limit} ({from})",
+            "pre-sizing: {} {name} is {how}{}: {what} {}{unit}, {word} {limit} ({from})",
             e.id(),
+            c.by.map_or(String::new(), |i| format!(" at {}", p.elements[i].id())),
             shown(c)
         );
         let next = size(p, c, limit, up);
-        let hint =
-            format!("try {next}, or set your own limit: rule {kind} {what} {word} … for {name}");
+        let hint = format!(
+            "try {next}{}, or set your own limit: rule {kind} {what} {word} … for {name}",
+            if what_of(c) {
+                ", a larger column or beams"
+            } else {
+                ""
+            }
+        );
         let (f, l, col) = origins.get(c.element).cloned().unwrap_or_default();
         out.push(Diagnostic::warning(f, l, col, code, msg).with_hint(hint));
     };
-    let (mut hard, mut open) = (Vec::new(), Vec::new());
+    let (mut hard, mut open, mut near) = (Vec::new(), Vec::new(), Vec::new());
     for c in all {
         match c.measure {
             "pressure" if c.value > c.max * 1.0001 => hard.push(c),
             BARE => open.push(c),
+            "slope" if c.value > c.max * 1.0001 => near.push(c),
             _ => {}
         }
     }
     let members = all
         .iter()
-        .filter(|c| c.measure != "pressure" && c.measure != BARE);
+        .filter(|c| !["pressure", "slope", BARE].contains(&c.measure));
     let members: Vec<Checked> = members.cloned().collect();
     let all = &members[..];
     // the worst first: lines of several members keep the first message
@@ -625,6 +707,35 @@ pub(crate) fn findings(
         let hint = format!("try {next}; the soil report and an engineer have the last word");
         let (f, l, col) = at(c.element);
         out.push(Diagnostic::warning(f, l, col, "W0550", msg).with_hint(hint));
+    }
+    near.sort_by(|a, b| (b.value / b.max).total_cmp(&(a.value / a.max)));
+    for c in near {
+        let Some(lower) = c.by else { continue };
+        let (x, m) = (&p.elements[c.element], |v: Mm| {
+            format!("{:.1} m", v / 1000.0)
+        });
+        let away = c.from / c.value * 100.0;
+        let msg = format!(
+            "pre-sizing: {} presses on the soil beside {}: {} higher and {} away, slope {:.0} %, max {}",
+            x.id(),
+            p.elements[lower].id(),
+            m(c.from),
+            m(away),
+            c.value.min(999.0),
+            c.max
+        );
+        let deeper = c.from - away * c.max / 100.0;
+        let now = match &x.data {
+            ElementData::Footing(f) => f.deep.or_else(|| {
+                let low = c.z0?;
+                Some(p.level(&x.level)?.elevation - low)
+            }),
+            _ => None,
+        };
+        let by = ((now.unwrap_or(0.0) + deeper) / 100.0 - 1e-6).ceil() * 100.0;
+        let hint = format!("put it as deep: footing … under … deep {by}, or farther away");
+        let (f, l, col) = at(c.element);
+        out.push(Diagnostic::warning(f, l, col, "W0558", msg).with_hint(hint));
     }
     for c in open {
         let msg = format!(

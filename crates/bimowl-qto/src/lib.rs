@@ -519,7 +519,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             }
             ElementData::Piece(_) | ElementData::Lift(_) => vec![(Count, 1.0)],
             ElementData::Footing(x) => {
-                let area: f64 = it.solids.iter().map(|s| s.profile.area()).sum();
+                let area: f64 = it.soles().map(|s| s.profile.area()).sum();
                 let mut q = vec![
                     (Count, 1.0),
                     (Area, area * M2),

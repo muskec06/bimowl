@@ -7,7 +7,7 @@
 use crate::transfer::{Beams, OnBeam, Way};
 use crate::{Body, Earth, Few, On, Path, SEAT, Storeys, TOUCH, away, body, posts};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, density};
+use bimowl_core::model::{Base, ElementData, Kind, Mm, Point2, Project, density};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -77,6 +77,9 @@ pub struct TakeDown {
     pub total: Weight,
     /// What has no column or bearing wall below at all.
     pub lost: Weight,
+    /// What lies on the ground over a raft, by raft: floors with their loads, walls that do not
+    /// bear. It is in no foot and not in `total`.
+    pub on_rafts: BTreeMap<usize, Weight>,
     /// Floor without a `load` line, m² by use; "" is floor outside every space.
     pub bare: BTreeMap<String, f64>,
     /// Material words without a density; they weigh nothing here.
@@ -302,6 +305,20 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
         };
         of(true).or_else(|| of(false))
     };
+    let rafts: Vec<(usize, &str, &Prism)> = (p.elements.iter().zip(&g.items).enumerate())
+        .filter(|(_, (e, _))| {
+            matches!(&e.data, ElementData::Footing(x) if matches!(x.base, Base::Raft(_)))
+        })
+        .filter_map(|(i, (e, it))| Some((i, e.level.as_str(), it.solids.first()?)))
+        .collect();
+    let of_floor = |level: &str, q: Point2| {
+        let here = spaces.get(level).map_or(&[][..], Vec::as_slice);
+        let mut uses = here.iter().filter(|x| x.holds(q)).map(|x| x.usage);
+        let first = uses.next();
+        let mut all = first.into_iter().chain(uses);
+        let l = all.find_map(|u| rate(Some(u), level));
+        (first, l.or_else(|| rate(None, level)))
+    };
     for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
         let own = weight(p, i, it, &mut out.unknown);
         if let Some(&k) = rank.get(&i) {
@@ -315,9 +332,34 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
         };
         let slab = e.kind() == Kind::Slab;
         // a floor or a wall on the lowest level rests on the ground, not on a column
-        if matches!(e.kind(), Kind::Space | Kind::Footing)
-            || grounded(if slab { b.z1 } else { b.z0 })
-        {
+        if matches!(e.kind(), Kind::Space | Kind::Footing) {
+            continue;
+        }
+        let foot_at = if slab { b.z1 } else { b.z0 };
+        let whole: f64 = it.solids.iter().map(Prism::volume).sum();
+        let here = || rafts.iter().filter(|r| r.1 == e.level);
+        // one that lies on a raft presses the soil under it
+        if here().next().is_some() && whole > 0.0 {
+            let all = it.solids.iter().flat_map(|s| {
+                let of = pieces(&s.profile).into_iter();
+                of.map(move |(q, a)| (q, a, s.z1 - s.z0))
+            });
+            for (q, a, high) in all.filter(|x| grounded(foot_at) || earth.holds(x.0, foot_at)) {
+                let under = |r: &&(usize, &str, &Prism)| away(q, &r.2.profile) <= 0.0;
+                let Some(r) = here().find(under) else {
+                    continue;
+                };
+                let l = of_floor(&e.level, q).1.filter(|_| slab);
+                let (dead, live) = l.map_or((0.0, 0.0), |l| (l.dead, l.live));
+                let w = Weight {
+                    own: own * a * high / whole,
+                    dead: dead * a / 1e6,
+                    live: live * a / 1e6,
+                };
+                out.on_rafts.entry(r.0).or_default().add(w, 1.0);
+            }
+        }
+        if grounded(foot_at) {
             continue;
         }
         // a roof that falls stands on what the load path says
@@ -340,11 +382,10 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
                 .entry((b.z0.to_bits(), seat.to_bits()))
                 .or_insert_with(|| Near::new(&posts, below(b.z0, seat).to_vec())),
         };
-        let whole: f64 = it.solids.iter().map(Prism::volume).sum();
         let mut shares: BTreeMap<Option<usize>, Weight> = BTreeMap::new();
         for s in &it.solids {
             for (q, a) in pieces(&s.profile) {
-                if earth.holds(q, if slab { b.z1 } else { b.z0 }) {
+                if earth.holds(q, foot_at) {
                     continue;
                 }
                 let mut w = Weight {
@@ -353,14 +394,7 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
                 };
                 let m2 = a / 1e6;
                 if slab {
-                    let here = spaces.get(e.level.as_str()).map_or(&[][..], Vec::as_slice);
-                    let mut uses = here.iter().filter(|x| x.holds(q)).map(|x| x.usage);
-                    let first = uses.next();
-                    let l = first
-                        .into_iter()
-                        .chain(uses)
-                        .find_map(|u| rate(Some(u), &e.level))
-                        .or_else(|| rate(None, &e.level));
+                    let (first, l) = of_floor(&e.level, q);
                     match l {
                         Some(l) => (w.dead, w.live) = (l.dead * m2, l.live * m2),
                         None => *out.bare.entry(first.unwrap_or("").into()).or_default() += m2,

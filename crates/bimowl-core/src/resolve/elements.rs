@@ -58,7 +58,7 @@ pub(super) enum Body {
         slab: Option<Name>,
     },
     /// A footing under each of the columns or walls of its level that the line names.
-    Under(ElemKind, Selector),
+    Under(ElemKind, Selector, Option<Mm>),
     /// A run through rooms.
     Route(Route),
 }
@@ -1532,14 +1532,26 @@ impl B<'_, '_> {
                     let msg = format!("a footing is `under` something or has `{k}`, not both");
                     return combo(self, &msg, "write a line for each");
                 }
+                let deep = e.clauses.iter().find_map(|c| match c {
+                    Clause::Deep(v) => Some(*v),
+                    _ => None,
+                });
                 for c in &e.clauses {
                     if let Clause::Carries(what, sel) = c {
                         // the names come with what is above
                         let name = as_name.map_or(String::new(), |n| n.text.clone());
-                        let body = Body::Under(*what, sel.clone());
+                        let body = Body::Under(*what, sel.clone(), deep);
                         self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
                     }
                 }
+            }
+            ElemKind::Footing if has("deep") => {
+                let msg = "`deep` is for a footing `under` something";
+                combo(
+                    self,
+                    msg,
+                    "a raft lies under its floor: give a deeper part a level",
+                );
             }
             ElemKind::Slab | ElemKind::Space | ElemKind::Void | ElemKind::Footing => {
                 let (mut boundary, arcs, derived) = match self.boundary(file, loc, e) {
@@ -1642,6 +1654,7 @@ impl B<'_, '_> {
                         footing_type: String::new(),
                         base: Base::Raft(boundary),
                         under: None,
+                        deep: None,
                     })),
                     ElemKind::Space => Body::Ready(ElementData::Space(Space {
                         usage: super::rooms::unnumbered(head.as_deref().unwrap_or_default())
@@ -3157,6 +3170,7 @@ pub(super) fn dump(p: &Project) -> String {
             ElementData::Footing(x) => {
                 let under = x.under.as_ref();
                 let under = under.map_or(String::new(), |(k, n)| format!(" under {k} {n}"));
+                let deep = x.deep.map_or(String::new(), |d| format!(" deep {d}"));
                 let place = match &x.base {
                     Base::Pad { at, rotation } if *rotation != 0.0 => {
                         format!("{} rotate {rotation}", pt(g.resolve(at)))
@@ -3171,7 +3185,7 @@ pub(super) fn dump(p: &Project) -> String {
                         all.join(" ")
                     }
                 };
-                format!("{} {place}{under}", x.footing_type)
+                format!("{} {place}{under}{deep}", x.footing_type)
             }
             ElementData::Lift(x) => {
                 let at = |i: usize| pt(x.car.get(i).and_then(|a| g.resolve(a)));

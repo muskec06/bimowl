@@ -5,13 +5,12 @@ levels                32                    32                    32            
 gross m2          60,668      67,699 (+11.6 %)                60,668       55,981 (-7.7 %)
 net m2            51,846      57,607 (+11.1 %)                51,846       48,006 (-7.4 %)
 facade m2         19,486       20,810 (+6.8 %)       18,410 (-5.5 %)       18,603 (-4.5 %)
-concrete m3       34,984       37,894 (+8.3 %)       34,586 (-1.1 %)       33,044 (-5.5 %)
-cost TRY     313,316,206  336,447,556 (+7.4 %)  305,231,337 (-2.6 %)  297,895,306 (-4.9 %)
-brief              12/12                  9/12                 11/12                  9/12
-clashes                0                     0                    54                     0
+concrete m3       35,484       38,425 (+8.3 %)       35,087 (-1.1 %)       33,523 (-5.5 %)
+cost TRY     315,226,681  338,475,778 (+7.4 %)  307,141,812 (-2.6 %)  299,727,283 (-4.9 %)
+brief              12/12                 10/12                 11/12                  9/12
+clashes                0                     0                    56                     0
 wide-bay fails: require grid x spacing <= 8.1 m (now 9 m)
-wide-bay fails: require structure warnings = 0 (now 1)
-wide-bay fails: require cost <= 320000000 (now 336,447,555.8)
+wide-bay fails: require cost <= 320000000 (now 338,475,777.8)
 low-floors fails: require wall type CW gross_side_area >= 19000 m2 (now 18,206.28 m2)
 slim fails: require space type office area >= 44000 m2 (now 40,824 m2)
 slim fails: require slab material concrete volume >= 15000 m3 (now 14,738.881 m3)
@@ -19,7 +18,7 @@ slim fails: require wall type CW gross_side_area >= 19000 m2 (now 18,408 m2)
 exit 0
 
 $ check examples/tower-30
-ok: 32 levels, 1,073 walls, 32 slabs, 1,488 columns, 2,460 beams, 235 openings, 407 doors, 171 spaces, 61 stairs, 20 lifts, 1 footing
+ok: 32 levels, 1,073 walls, 32 slabs, 1,488 columns, 2,542 beams, 235 openings, 407 doors, 171 spaces, 61 stairs, 20 lifts, 1 footing
 options: wide-bay, low-floors, slim
 exit 0
 

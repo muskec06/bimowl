@@ -1502,7 +1502,9 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         }
         Kind::Door => "rule door width min 900 [for D90], rule door height min 2100",
         Kind::Railing => "rule railing height min 1100 [for R11]",
-        Kind::Footing => "rule footing pressure max 250 [for P25] (kN/m2 on the soil)",
+        Kind::Footing => {
+            "rule footing pressure max 250 [for P25] (kN/m2 on the soil), rule footing slope max 58 (per cent, from the edge of a deeper one up to a higher one)"
+        }
         Kind::Duct | Kind::Pipe => "rule duct speed max 6 [for SUP] (m/s), rule pipe speed max 1.5",
         Kind::Piece => "rule piece front min 900 [for kitchen]",
         Kind::Lift => {
@@ -2354,7 +2356,9 @@ fn elem_rules(
         Lift => (true, &[], &[]),
         Footing => (
             true,
-            &["under", "within", "outline", "circle", "margin", "as"],
+            &[
+                "under", "within", "outline", "circle", "margin", "deep", "as",
+            ],
             &[&["under", "within", "outline", "circle"]],
         ),
         Parking => (
@@ -2815,6 +2819,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             Clause::Round(Curve::Vault { rise, along_x })
         }
         "out" => Clause::Out(between(c, "out", 0.0, 20_000.0)?),
+        "deep" => Clause::Deep(between(c, "deep", 0.0, 50_000.0)?),
         "margin" => Clause::Margin(between(c, "margin", 0.0, 10_000.0)?),
         "eaves" => Clause::Eaves(c.number("how far the roof goes on past its outline")?),
         "under" if matches!(kind, ElemKind::Duct | ElemKind::Pipe | ElemKind::Tray) => {

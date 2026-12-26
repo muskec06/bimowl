@@ -1,11 +1,11 @@
 $ bimowl check
-ok: 7 levels, 163 walls, 32 slabs, 90 columns, 105 beams, 40 openings, 95 doors, 79 windows, 73 spaces, 6 stairs, 75 railings, 1 lift, 1 footing
+ok: 7 levels, 163 walls, 32 slabs, 90 columns, 126 beams, 40 openings, 95 doors, 79 windows, 73 spaces, 6 stairs, 75 railings, 1 lift, 1 footing
 $ bimowl stats
-Residential 6: 7 levels, 760 elements, 187 source lines in 4 files, resolved in <t> ms
+Residential 6: 7 levels, 781 elements, 188 source lines in 4 files, resolved in <t> ms
   wall             163
   slab              32
   column            90
-  beam             105
+  beam             126
   opening           40
   door              95
   window            79
@@ -21,9 +21,9 @@ Residential 6: 7 levels, 760 elements, 187 source lines in 4 files, resolved in 
   site: ground 877 m2, 2 streets, 2 neighbours, 4 trees
   L00               52
   L01..L05         140 each
-  RF                 8
+  RF                29
 $ bimowl qto
-Residential 6: quantities by type, 760 elements (28 lines)
+Residential 6: quantities by type, 781 elements (28 lines)
 wall W10 x68: length 139.400 m, gross_side_area 375.000 m2, net_side_area 308.280 m2, volume 30.828 m3
 wall W12 x25: length 250.000 m, gross_side_area 675.900 m2, net_side_area 616.400 m2, volume 73.968 m3
 wall W20 x46: length 268.680 m, gross_side_area 694.580 m2, net_side_area 657.480 m2, volume 131.496 m3
@@ -32,7 +32,7 @@ slab S15 x25: area 102.938 m2, perimeter 211.250 m, volume 15.441 m3
 slab S25 x7: area 2226.768 m2, perimeter 529.200 m, volume 556.692 m3
 column C45 x75: count 75, length 225.000 m, volume 45.563 m3
 column C50 x15: count 15, length 60.000 m, volume 15.000 m3
-beam B30 x105: count 105, length 675.000 m, volume 121.500 m3
+beam B30 x126: count 126, length 810.000 m, volume 145.800 m3
 opening - x40: count 40, area 107.852 m2
 door D100 x62: count 62, area 136.400 m2
 door D180 x25: count 25, area 99.000 m2, glass_area 80.707 m2
@@ -53,14 +53,14 @@ railing R11 x75: length 132.500 m
 lift P8 x1: count 1
 footing R6 x1: count 1, area 378.000 m2, volume 226.800 m3
 $ bimowl cost --prices examples/sample.prices
-Residential 6: cost from sample.prices, 13 items, total TRY 9,733,726.60
+Residential 6: cost from sample.prices, 13 items, total TRY 9,833,356.60
 CONC-WALL         131.496 m3  x     4,000.00 =       525,984.00  Reinforced concrete walls
 MAS-WALL         1115.250 m2  x       900.00 =     1,003,725.00  Masonry walls (one face area)
 GYP-WALL          924.680 m2  x       600.00 =       554,808.00  Gypsum board partitions
 CONC-FOOT         226.800 m3  x     3,600.00 =       816,480.00  Foundations, reinforced concrete
 CONC-SLAB         572.142 m3  x     3,800.00 =     2,174,139.60  Reinforced concrete slabs
 CONC-COL           60.600 m3  x     4,200.00 =       254,520.00  Reinforced concrete columns
-CONC-BEAM         121.500 m3  x     4,100.00 =       498,150.00  Reinforced concrete beams
+CONC-BEAM         145.800 m3  x     4,100.00 =       597,780.00  Reinforced concrete beams
 DOOR               95.000 pcs x     5,000.00 =       475,000.00  Doors, supply and fit
 WINDOW            210.350 m2  x     3,500.00 =       736,225.00  Windows, supply and fit
 STAIR               6.000 pcs x    60,000.00 =       360,000.00  Stair flight, concrete

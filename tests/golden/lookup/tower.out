@@ -1,17 +1,17 @@
 $ bimowl show examples/tower-30 L05/column/B-2
 L05/column/B-2 column C105 at examples/tower-30/main.bimowl:72:3 (template typical)
   count 1, length 3.400 m, volume 3.749 m3
-show: 1 of 5948 elements match L05/column/B-2
+show: 1 of 6030 elements match L05/column/B-2
 $ bimowl show examples/tower-30 RF/wall/*
-RF/wall/1.A-H wall W20 at examples/tower-30/main.bimowl:104:3 (template roof)
+RF/wall/1.A-H wall W20 at examples/tower-30/main.bimowl:105:3 (template roof)
   length 56.900 m, height 1.100 m, gross_side_area 62.590 m2, net_side_area 62.590 m2, volume 12.518 m3
-RF/wall/6.A-H wall W20 at examples/tower-30/main.bimowl:104:3 (template roof)
+RF/wall/6.A-H wall W20 at examples/tower-30/main.bimowl:105:3 (template roof)
   length 56.900 m, height 1.100 m, gross_side_area 62.590 m2, net_side_area 62.590 m2, volume 12.518 m3
-RF/wall/A.1-6 wall W20 at examples/tower-30/main.bimowl:105:3 (template roof)
+RF/wall/A.1-6 wall W20 at examples/tower-30/main.bimowl:106:3 (template roof)
   length 35.800 m, height 1.100 m, gross_side_area 39.380 m2, net_side_area 39.380 m2, volume 7.876 m3
-RF/wall/H.1-6 wall W20 at examples/tower-30/main.bimowl:105:3 (template roof)
+RF/wall/H.1-6 wall W20 at examples/tower-30/main.bimowl:106:3 (template roof)
   length 35.800 m, height 1.100 m, gross_side_area 39.380 m2, net_side_area 39.380 m2, volume 7.876 m3
-show: 4 of 5948 elements match RF/wall/*
+show: 4 of 6030 elements match RF/wall/*
 $ bimowl where examples/tower-30 main.bimowl:72
 examples/tower-30/main.bimowl:72: column C60 at */* (in template typical)
   L01..L29      48 each
@@ -21,7 +21,7 @@ examples/tower-30/main.bimowl:72: column C60 at */* (in template typical)
   L01/column/A-4
   L01/column/A-5
   ... 1387 more
-where: main.bimowl:72 makes 1,392 of 5,948 elements on 29 levels
+where: main.bimowl:72 makes 1,392 of 6,030 elements on 29 levels
 $ bimowl where examples/tower-30 main.bimowl:113
 examples/tower-30/main.bimowl:113: stair within flight-w from east turn right tread 270 as stair-w (in override B01..L29)
   B01..L29       1 each
@@ -31,4 +31,4 @@ examples/tower-30/main.bimowl:113: stair within flight-w from east turn right tr
   L02/stair/stair-w
   L03/stair/stair-w
   ... 26 more
-where: main.bimowl:113 makes 31 of 5,948 elements on 31 levels
+where: main.bimowl:113 makes 31 of 6,030 elements on 31 levels

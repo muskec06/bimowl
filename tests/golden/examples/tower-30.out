@@ -1,12 +1,12 @@
 $ bimowl check
-ok: 32 levels, 1,073 walls, 32 slabs, 1,488 columns, 2,460 beams, 235 openings, 407 doors, 171 spaces, 61 stairs, 20 lifts, 1 footing
+ok: 32 levels, 1,073 walls, 32 slabs, 1,488 columns, 2,542 beams, 235 openings, 407 doors, 171 spaces, 61 stairs, 20 lifts, 1 footing
 options: wide-bay, low-floors, slim
 $ bimowl stats
-Tower 30: 32 levels, 5,948 elements, 149 source lines in 1 file, resolved in <t> ms
+Tower 30: 32 levels, 6,030 elements, 149 source lines in 1 file, resolved in <t> ms
   wall           1,073
   slab              32
   column         1,488
-  beam           2,460
+  beam           2,542
   opening          235
   door             407
   space            171
@@ -30,9 +30,9 @@ Tower 30: 32 levels, 5,948 elements, 149 source lines in 1 file, resolved in <t>
   L15              204
   L16..L20         193 each
   L21..L29         183 each
-  RF                 7
+  RF                89
 $ bimowl qto
-Tower 30: quantities by type, 5,948 elements (25 lines)
+Tower 30: quantities by type, 6,030 elements (25 lines)
 wall CW x120: length 5562.000 m, gross_side_area 19281.600 m2, net_side_area 19207.080 m2, glass_area 14168.642 m2, mullion_length 31348.750 m, volume 2881.062 m3
 wall W10 x84: length 814.800 m, gross_side_area 2199.960 m2, net_side_area 2147.040 m2, volume 214.704 m3
 wall W20 x617: length 2806.350 m, gross_side_area 9410.140 m2, net_side_area 8720.200 m2, volume 1744.040 m3
@@ -43,7 +43,7 @@ column C105 x480: count 480, length 1632.000 m, volume 1799.280 m3
 column C110 x96: count 96, length 451.200 m, volume 545.952 m3
 column C60 x432: count 432, length 1468.800 m, volume 528.768 m3
 column C85 x480: count 480, length 1632.000 m, volume 1179.120 m3
-beam B50 x2460: count 2460, length 18846.000 m, volume 6596.100 m3
+beam B50 x2542: count 2542, length 19474.200 m, volume 6815.970 m3
 opening - x235: count 235, area 2706.000 m2
 door D120 x1: count 1, area 2.520 m2
 door D90 x152: count 152, area 287.280 m2
@@ -57,16 +57,16 @@ space plant x1: area 2041.200 m2, perimeter 185.400 m, volume 6940.080 m3
 stair - x61: count 61, length 545.460 m, risers 1245
 lift P16 x18: count 18
 lift P21 x2: count 2
-footing RAFT x1: count 1, area 2328.300 m2, volume 4656.600 m3
+footing RAFT x1: count 1, area 2468.440 m2, volume 4936.880 m3
 $ bimowl cost --prices examples/sample.prices
-Tower 30: cost from sample.prices, 11 items, total TRY 313,316,205.80
+Tower 30: cost from sample.prices, 11 items, total TRY 315,226,680.80
 CONC-WALL        3706.886 m3  x     4,000.00 =    14,827,544.00  Reinforced concrete walls
 GYP-WALL         2147.040 m2  x       600.00 =     1,288,224.00  Gypsum board partitions
 CURTAIN         19281.600 m2  x     6,000.00 =   115,689,600.00  Curtain wall, glazed
-CONC-FOOT        4656.600 m3  x     3,600.00 =    16,763,760.00  Foundations, reinforced concrete
+CONC-FOOT        4936.880 m3  x     3,600.00 =    17,772,768.00  Foundations, reinforced concrete
 CONC-SLAB       15971.161 m3  x     3,800.00 =    60,690,411.80  Reinforced concrete slabs
 CONC-COL         4053.600 m3  x     4,200.00 =    17,025,120.00  Reinforced concrete columns
-CONC-BEAM        6596.100 m3  x     4,100.00 =    27,044,010.00  Reinforced concrete beams
+CONC-BEAM        6815.970 m3  x     4,100.00 =    27,945,477.00  Reinforced concrete beams
 DOOR              407.000 pcs x     5,000.00 =     2,035,000.00  Doors, supply and fit
 STAIR              61.000 pcs x    60,000.00 =     3,660,000.00  Stair flight, concrete
 LIFT               20.000 pcs x   900,000.00 =    18,000,000.00  Lift, installed (whatever its stops)

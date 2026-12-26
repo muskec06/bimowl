@@ -434,6 +434,9 @@ pub struct Footing {
     pub base: Base,
     /// The column or wall of its level that it is under.
     pub under: Option<(Kind, String)>,
+    /// How far the underside is below the level; `None`: right under the floor. What stands on it
+    /// goes down to it.
+    pub deep: Option<Mm>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

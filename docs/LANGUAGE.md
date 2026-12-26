@@ -505,6 +505,7 @@ and kind and must not contain `/`.
 | `wall SKIN loop A/1 .. D/3 out 600 as skin` (or `loop` with corners, `out` moves every side) | `skin.1` … `skin.4` |
 | `slab S25 within A/1 .. H/6 [margin 500]` | `A-1.H-6` |
 | `footing P18 under column *`, `footing S9 under wall W30, core` (names or types) | as what is over it |
+| `footing P18 under column D-1 deep 1500` (underside 1500 below the level) | as what is over it |
 | `footing R12 within A/1 .. H/6 [margin 1500] as raft` (or `outline`, `circle`) | as a slab |
 | `slab S25 outline A/1 C/1 C/3 A/3 as odd`, `outline A/1 arc 2000 C/1 C/3 A/3 as bow` | needs `as` |
 | `slab S25 circle B/2 radius 9000` (also `space`, `void`) | `B-2` |
@@ -723,7 +724,7 @@ than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
-a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.
+a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0558 footing that presses on the soil beside a deeper one, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
 beam goes to the nearest column or bearing wall below, to about 125 mm; unfactored, in kN. Own
@@ -747,14 +748,23 @@ or for some types (then also for other materials):
 | `rule beam span/depth max 14 min 5 [for B50]` | 5..14 | EN 1992-1-1 table 7.4N (max) |
 | `rule beam bending max 2.4` (transfer beams) | 0..2.4 N/mm2 | 0.167 of 25 N/mm2 concrete at 0.9 of the depth, by 1.4 for the loads |
 | `rule slab span/thickness max 30 min 12` | 12..30 | EN 1992-1-1 table 7.4N (max) |
+| `rule slab punching max 0.6` (floors on columns without beams) | 0..0.6 N/mm2 | EN 1992-1-1 6.4.4 for 25 N/mm2 concrete with 0.5 % of steel, by 1.5 for links or studs, by 1.4 for the loads |
 | `rule column push max 0.35` (leaning columns) | 0..0.35 | lean by height, about 19 degrees; bimowl's own guess |
 | `rule footing pressure max 200 [for P18]` | none: W0550 needs it | the soil report |
+| `rule footing slope max 58` | 0..58 % | IBC 1809.6: 30 degrees between the lower edges of two footings |
 | `rule column stress max 10 min 1` | 1..10 N/mm2 | 0.4 of 25 N/mm2 concrete, load of `--loads` (max) |
 
 A pad or a strip lies under the slab of its level and under the beams that cross it, a raft under
-the slab. What stands on a raft gets no pad or strip from `under column *`, and a strip ends at it.
+the slab. What stands on a raft, or has a floor of a lower level under it, gets no pad or strip from
+`under column *`, and a strip ends at a raft. With `deep 1500` the underside lies 1500 below the level;
+the column or wall goes on down to the footing and counts as part of it. Beside a deeper footing (a
+cellar, a step of the ground) W0558 says how deep. A slope is built in steps: a level for each, with a
+floor and footings of its own; what has no lower floor under it stands on the ground.
+Punching: what a floor hands to a column that carries it without a beam, by 1.15 (inside), 1.4 (edge)
+or 1.5 (corner), over the thickness less 40 along a line around the column at twice that depth.
 Footings (W0550): the load of `--loads` on them and their own weight over their area, evenly, in
-kN/m2; the slab on the ground, moments, water and settlement are not in it.
+kN/m2, on a raft with the floor and light walls that lie over it; moments, water and settlement are
+not in it.
 
 The lower limits are bimowl's own guess. Spans are clear: between supports for a beam (an overhang
 counts twice), for a slab the way across at the point farthest from its supports; whole depths,

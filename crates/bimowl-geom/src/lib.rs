@@ -162,6 +162,12 @@ pub struct Part {
 }
 
 impl Item {
+    /// The lowest solids: what of a footing lies on the soil, without a wall going down to it.
+    pub fn soles(&self) -> impl Iterator<Item = &Prism> + Clone {
+        let low = self.solids.iter().map(|s| s.z0).fold(f64::MAX, f64::min);
+        self.solids.iter().filter(move |s| s.z0 < low + 1.0)
+    }
+
     /// The look or material a part shows: that of its type, else that of the style.
     pub fn shown<'a>(&'a self, part: &'a Part) -> &'a str {
         let own = self.worn.look.as_deref();

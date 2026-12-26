@@ -5,7 +5,8 @@
 
 use crate::loads::weight;
 use crate::{Body, TakeDown, body};
-use bimowl_core::model::{Base, Element, ElementData, Kind, Point2, Project};
+use crate::{len, sub, to_segment};
+use bimowl_core::model::{Base, Element, ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeSet, HashMap};
@@ -19,6 +20,8 @@ pub struct Pressed {
     pub on: Vec<usize>,
     /// From what stands on it, in kN.
     pub load: f64,
+    /// From the floor and light walls that lie on a raft, in kN.
+    pub floor: f64,
     /// Its own weight, in kN.
     pub own: f64,
     /// In m².
@@ -28,7 +31,7 @@ pub struct Pressed {
 impl Pressed {
     /// In kN/m².
     pub fn pressure(&self) -> f64 {
-        (self.load + self.own) / self.area.max(1e-9)
+        (self.load + self.floor + self.own) / self.area.max(1e-9)
     }
 }
 
@@ -69,13 +72,9 @@ pub fn pressed(p: &Project, g: &Geometry, down: &TakeDown) -> Vec<Pressed> {
             footing: i,
             load: on.iter().map(|f| f.load.sum()).sum(),
             on: on.iter().map(|f| f.element).collect(),
+            floor: down.on_rafts.get(&i).map_or(0.0, |w| w.sum()),
             own: weight(p, i, it, &mut unknown),
-            area: it
-                .solids
-                .iter()
-                .map(|s: &Prism| s.profile.area())
-                .sum::<f64>()
-                / 1e6,
+            area: it.soles().map(|s: &Prism| s.profile.area()).sum::<f64>() / 1e6,
         });
     }
     out
@@ -83,7 +82,7 @@ pub fn pressed(p: &Project, g: &Geometry, down: &TakeDown) -> Vec<Pressed> {
 
 /// Whether a footing is under a point.
 fn covers(it: &Item, q: Point2) -> bool {
-    it.solids.iter().any(|s| match &s.profile {
+    it.soles().any(|s| match &s.profile {
         Profile::Polygon { outer, .. } => inside(q, outer),
         Profile::Circle { .. } => false,
     })
@@ -111,4 +110,85 @@ pub fn bare(p: &Project, g: &Geometry, down: &TakeDown, all: &[Pressed]) -> Vec<
             !p.elements.iter().zip(&g.items).any(on)
         })
         .collect()
+}
+
+/// A footing and a deeper one so near that it stands in the slope of what the upper one presses.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Beside {
+    pub upper: usize,
+    pub lower: usize,
+    /// How much deeper the underside of `lower` is.
+    pub drop: Mm,
+    /// From edge to edge in plan.
+    pub away: Mm,
+}
+
+/// Up to this two footings lie at the same depth: no more than one digs too deep anyway (mm).
+const LEVEL: Mm = 150.0;
+
+/// A footing: its element, underside and top, and outlines.
+type Sole<'a> = (usize, (Mm, Mm), Vec<&'a Vec<Point2>>);
+
+/// Pairs of footings at two depths, for each upper one the steepest; not one over the other.
+pub fn steps(p: &Project, g: &Geometry) -> Vec<Beside> {
+    let all: Vec<Sole> = (p.elements.iter().zip(&g.items).enumerate())
+        .filter(|(_, (e, _))| e.kind() == Kind::Footing)
+        .filter_map(|(i, (_, it))| {
+            let rings = it.soles().filter_map(|s| match &s.profile {
+                Profile::Polygon { outer, .. } => Some(outer),
+                Profile::Circle { .. } => None,
+            });
+            let sole = it.soles().next()?;
+            Some((i, (sole.z0, sole.z1), rings.collect()))
+        })
+        .collect();
+    let steep = |b: &Beside| b.drop / b.away.max(1.0);
+    all.iter()
+        .filter_map(|(i, z, rings)| {
+            let lower = all.iter().filter(|o| o.1.0 < z.0 - LEVEL);
+            let beside = lower.filter_map(|(k, low, others)| {
+                let gaps = rings.iter().flat_map(|a| others.iter().map(|b| gap(a, b)));
+                let away = gaps.reduce(f64::min)?;
+                // a thicker one that a thinner one runs into is cast with it
+                if away <= 1.0 && low.1 >= z.0 {
+                    return None;
+                }
+                Some(Beside {
+                    upper: *i,
+                    lower: *k,
+                    drop: z.0 - low.0,
+                    away,
+                })
+            });
+            beside.reduce(|a, b| if steep(&b) > steep(&a) { b } else { a })
+        })
+        .collect()
+}
+
+/// From edge to edge; 0 where they overlap.
+fn gap(a: &[Point2], b: &[Point2]) -> Mm {
+    let far = |a: &[Point2], b: &[Point2]| {
+        let to = |q: &Point2| match inside(*q, b) {
+            true => 0.0,
+            false => (0..b.len())
+                .map(|i| to_segment(*q, b[i], b[(i + 1) % b.len()]))
+                .fold(f64::MAX, f64::min),
+        };
+        a.iter().map(to).fold(f64::MAX, f64::min)
+    };
+    // two strips that cross have no corner in each other
+    let cross = (0..a.len()).any(|i| {
+        let (p, q) = (a[i], a[(i + 1) % a.len()]);
+        let side = |u: Point2, v: Point2, w: Point2| {
+            let (d, e) = (sub(v, u), sub(w, u));
+            d.x * e.y - d.y * e.x
+        };
+        (0..b.len()).any(|k| {
+            let (r, s) = (b[k], b[(k + 1) % b.len()]);
+            len(sub(p, q)) > 0.0
+                && side(p, q, r) * side(p, q, s) < 0.0
+                && side(r, s, p) * side(r, s, q) < 0.0
+        })
+    });
+    if cross { 0.0 } else { far(a, b).min(far(b, a)) }
 }

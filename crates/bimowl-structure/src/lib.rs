@@ -257,8 +257,8 @@ fn at2(a: Point2, b: Point2) -> Point2 {
 /// The earth beside a basement that lies under a part of the building only.
 pub(crate) struct Earth<'a> {
     top: Mm,
-    /// Floors under it.
-    dug: Vec<&'a Profile>,
+    /// Floors under it, with their tops.
+    dug: Vec<(&'a Profile, Mm)>,
 }
 
 impl<'a> Earth<'a> {
@@ -268,19 +268,20 @@ impl<'a> Earth<'a> {
         let deep = slabs
             .flat_map(|it| &it.solids)
             .filter(|s| s.z1 < top - PLINTH);
-        let dug = deep.map(|s| &s.profile).collect();
+        let dug = deep.map(|s| (&s.profile, s.z1)).collect();
         Earth { top, dug }
     }
 
-    /// Whether there is such earth at this height.
+    /// Whether there is such earth at this height: beside a basement, or on a step of the ground.
     pub(crate) fn reaches(&self, z: Mm) -> bool {
-        !self.dug.is_empty() && (z - self.top).abs() <= PLINTH
+        !self.dug.is_empty() && z <= self.top + PLINTH
     }
 
     /// Whether something at `z` over `q` stands on it: no basement below, and not up in the air.
     /// Without any basement the lowest level says where the ground is.
     pub(crate) fn holds(&self, q: Point2, z: Mm) -> bool {
-        self.reaches(z) && self.dug.iter().all(|s| away(q, s) > BESIDE)
+        let mut under = self.dug.iter().filter(|s| s.1 < z - PLINTH);
+        self.reaches(z) && under.all(|s| away(q, s.0) > BESIDE)
     }
 }
 
@@ -767,6 +768,7 @@ mod analytical;
 mod loads;
 pub use analytical::{Analytical, CASES, Load, Member, Node, On3, Surface, analytical};
 mod presize;
+mod punch;
 mod soil;
 pub use soil::{Pressed, bare, pressed};
 mod transfer;

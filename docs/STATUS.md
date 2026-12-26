@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-16/02-depths-and-punching
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-16/03-openings-in-slopes
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-25-phase-15-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
 
@@ -35,12 +35,20 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-size-before-shape](steps/phase-16/01-size-before-shape.md) | done | 4305848 |
-| [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | pending | |
+| [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | done | P1602 |
 | [03-openings-in-slopes](steps/phase-16/03-openings-in-slopes.md) | pending | |
 | [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | pending | |
 | [05-phase-end](steps/phase-16/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-16/02-depths-and-punching — done (P1602)
+- What exists: `deep` on `footing … under` (`Footing::deep`, stems in crates/bimowl-geom/src/footings.rs, `Item::soles`); no footing over a floor of a lower level (resolve/footings.rs); W0558 (`soil::steps`, `rule footing slope`); punching (crates/bimowl-structure/src/punch.rs, `rule slab punching`, reported as W0518); `TakeDown::on_rafts`; every step of a slope is ground (`Earth`).
+- tests/fixtures/halfcellar agrees with a hand calculation; roofs of tower-30 and residential-6 got beams, the raft of the tower 2200 of margin.
+- Next step will use: `Pitched` in crates/bimowl-geom/src/roof.rs, `Item::voids`
+- Run: `target/debug/bimowl structure tests/fixtures/halfcellar`
+- Decision: D-166
+- Open: columns on pads and rafts are not checked for punching; a strip does not step down to a deeper one by itself (W0558 says so)
 
 ### phase-16/01-size-before-shape — done (4305848)
 - What exists: `bimowl_brief::eval::size` (hint under a cost over the budget: floor against rooms asked for); W0557 (`dark_balconies` in crates/bimowl-lint/src/lib.rs); `schedule` and `people` in bimowl-mcp; the prompt sizes a new building before it is drawn; `unnumbered` in resolve/rooms.rs (`bedroom-2` is a bedroom); `bimowl_homes::home_of` (two bedrooms in one `rooms` line belong to their home; they were lost before).
@@ -56,13 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py homes-new`
 - Decision: D-164 (pages written by `catalogue --web` may be published under any terms)
 - Open: docs/RELEASE.md (owner); AutoCAD, Revit and phone trials (owner); a balcony door without glass is not noticed (put into phase-16/01)
-
-### phase-15/09-choose-a-home — done (02d97ae)
-- What exists: `bimowl catalogue <model> --web [--prices <book>] [--state <file>]`; crate bimowl-page (`write(p, g, &[(Home, Size)], &Extra)`, `deflate`, page.html, page.mjs); `bimowl_homes::state` (homes.state, E0210, W0206); web/viewer.mjs `mark(list, through)` and the place in `onpick`; bimowl-draw `board::floors` (each floor drawn once), `board::title`; words of the page in assets/rooms.txt.
-- Next step will use: `node scripts/viewer-check.mjs --only choose` for one part of the browser check.
-- Run: `bimowl catalogue examples/bend --web -o homes.html`
-- Decision: D-163
-- Open: the page carries the viewer under the AGPL (notice and link in it); settled by D-164. The program was not tried on a real phone. A home at the back is seen through the building, the camera does not turn to it.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

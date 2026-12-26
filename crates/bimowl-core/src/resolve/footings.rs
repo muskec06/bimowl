@@ -5,8 +5,12 @@
 
 use super::elements::{B, Body, Draft, contains};
 use crate::lang::ast::{ElemKind, Selector};
+use crate::math::Exact;
 use crate::model::project::wall_ends;
-use crate::model::{Base, ElementData, Footing, Kind, Point2};
+use crate::model::{Base, ElementData, Footing, Kind, Mm, Point2};
+
+/// As far from the edge of a floor as half of a thick wall.
+const RIM: Mm = 300.0;
 
 impl B<'_, '_> {
     /// `drafts` with one footing for each thing over it, in place of the line that asks for them.
@@ -35,8 +39,8 @@ impl B<'_, '_> {
             self.cx.error(d.loc, "E0110", msg, Some(hint.into()));
             Vec::new()
         };
-        let (what, sel) = match (&d.body, &ty) {
-            (Body::Under(what, sel), _) => (*what, sel),
+        let (what, sel, deep) = match (&d.body, &ty) {
+            (Body::Under(what, sel, deep), _) => (*what, sel, *deep),
             (Body::Ready(ElementData::Footing(_)), Some((t, x)))
                 if x.size.is_some() || x.width.is_some() =>
             {
@@ -58,6 +62,15 @@ impl B<'_, '_> {
                 let msg = format!("{t} has no `width`, a footing under a wall needs one");
                 return wrong(msg, "e.g. type footing S10 width 1000 thickness 400");
             }
+        }
+        if let (Some((t, x)), Some(deep)) = (&ty, deep)
+            && deep < x.thickness
+        {
+            let msg = format!("{t} is {} thick, deeper than `deep {deep}`", x.thickness);
+            return wrong(
+                msg,
+                "`deep` is from the level down to the underside of the footing",
+            );
         }
         let grid_refs = match sel {
             Selector::At(pats) => {
@@ -99,6 +112,21 @@ impl B<'_, '_> {
                 _ => None,
             })
             .collect();
+        // nor does what has a floor of a lower level under it: beside a cellar only the rest does
+        let z = |l: usize| self.cx.levels[l].0.elevation;
+        let below: Vec<Vec<Point2>> = (all.iter())
+            .filter(|o| z(o.level) < z(d.level))
+            .filter_map(|o| match &o.body {
+                Body::Ready(ElementData::Slab(s)) if !s.balcony => Some(
+                    s.boundary
+                        .iter()
+                        .filter_map(|a| self.cx.grid.resolve(a))
+                        .collect(),
+                ),
+                _ => None,
+            })
+            .collect();
+        let named = on.len();
         let on: Vec<&Draft> = (on.into_iter())
             .filter(|o| {
                 let at: Vec<Point2> = match &o.body {
@@ -114,6 +142,33 @@ impl B<'_, '_> {
                 !rafts.iter().any(|r| at.iter().all(|p| contains(r, *p)))
             })
             .collect();
+        let free = on.len();
+        let on: Vec<&Draft> = (on.into_iter())
+            .filter(|o| {
+                let at: Vec<Point2> = match &o.body {
+                    Body::Ready(ElementData::Column(c)) => {
+                        self.cx.grid.resolve(&c.at).into_iter().collect()
+                    }
+                    Body::Ready(ElementData::Wall(w)) => match wall_ends(&self.cx.grid, &w.path) {
+                        Some((a, b)) => {
+                            vec![a, Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0), b]
+                        }
+                        None => return true,
+                    },
+                    _ => return true,
+                };
+                let over = |p: &Point2| below.iter().any(|r| contains(r, *p) || rim(r, *p));
+                !at.iter().all(over)
+            })
+            .collect();
+        if on.is_empty() && free > 0 && free == named {
+            let msg = format!(
+                "every {} here has a floor of a lower level under it",
+                what.as_str()
+            );
+            let hint = "put the footings on the lowest level, under what stands there";
+            self.cx.error(d.loc, "E0111", msg, Some(hint.into()));
+        }
         let one = on.len() == 1;
         let of = on.into_iter().filter_map(|o| {
             let (base, kind) = match &o.body {
@@ -133,6 +188,7 @@ impl B<'_, '_> {
                 footing_type: String::new(),
                 base,
                 under: Some((kind, o.name.clone())),
+                deep,
             });
             Some(Draft {
                 level: d.level,
@@ -149,4 +205,15 @@ impl B<'_, '_> {
         });
         of.collect()
     }
+}
+
+/// Whether `p` is at the edge of an outline: a wall there stands on the wall below.
+fn rim(poly: &[Point2], p: Point2) -> bool {
+    (0..poly.len()).any(|i| {
+        let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
+        let (dx, dy) = (b.x - a.x, b.y - a.y);
+        let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy).max(1e-9);
+        let t = t.clamp(0.0, 1.0);
+        (a.x + dx * t - p.x).hypotenuse(a.y + dy * t - p.y) < RIM
+    })
 }

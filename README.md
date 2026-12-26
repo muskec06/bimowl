@@ -79,14 +79,14 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | --- | ---: | ---: | ---: | --- |
 | [house](examples/house) | 3 | 50 | 81 (1) | 16 walls, 11 windows, 7 spaces |
 | [office](examples/office) | 3 | 148 | 112 (1) | 51 beams, 24 columns, 19 walls |
-| [residential-6](examples/residential-6) | 7 | 760 | 187 (4) | 163 walls, 105 beams, 95 doors |
+| [residential-6](examples/residential-6) | 7 | 781 | 188 (4) | 163 walls, 126 beams, 95 doors |
 | [courtyard](examples/courtyard) | 6 | 1,762 | 285 (1) | 570 beams, 340 columns, 266 windows |
 | [podium-tower](examples/podium-tower) | 16 | 1,500 | 200 (1) | 560 beams, 357 columns, 254 walls |
 | [round-tower](examples/round-tower) | 21 | 915 | 134 (1) | 280 columns, 220 walls, 162 doors |
 | [school](examples/school) | 4 | 682 | 191 (1) | 174 beams, 118 windows, 105 columns |
 | [bend](examples/bend) | 5 | 1,111 | 345 (3) | 361 pieces, 183 walls, 124 spaces |
 | [villa](examples/villa) | 3 | 142 | 170 (2) | 58 pieces, 23 walls, 15 doors |
-| [tower-30](examples/tower-30) | 32 | 5,948 | 149 (1) | 2,460 beams, 1,488 columns, 1,073 walls |
+| [tower-30](examples/tower-30) | 32 | 6,030 | 149 (1) | 2,542 beams, 1,488 columns, 1,073 walls |
 <!-- numbers:end -->
 
 ## How well agents do

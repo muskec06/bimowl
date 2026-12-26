@@ -277,7 +277,7 @@ type wall W25 thickness 250 material concrete
 type slab S25 thickness 250 material concrete
 type footing P18 size 1800x1800 thickness 500 material concrete   # a pad: size
 type footing S9 width 900 thickness 400 material concrete         # a strip: width
-type footing R8 thickness 800 material concrete                   # a raft: neither
+type footing R6 thickness 600 material concrete                   # a raft: neither
 load * live 2.0 dead 1.5
 rule footing pressure max 200                  # kN/m2, what the soil takes: from the soil report
 region core within C/2 .. D/3 inset 2000
@@ -288,11 +288,11 @@ template ground
   wall W25 loop core as core
   footing P18 under column *                   # or: under column C60, or at C/2
   footing S9 under wall gable                  # names of walls or of wall types
-  footing R8 within core margin 800 as raft    # past the walls on every side
+  footing R6 within core margin 800 as raft    # past the walls on every side
 template roof
   slab S25 within A/1 .. D/3
 ```
-A pad lies under the slab of the level and its ground beams. What stands on a raft gets no pad of its own. `structure` prints the pressure on the soil; `draw --level L00 --foundations` the plan.
+A pad lies under the slab of the level and its ground beams. What stands on a raft or over a floor of a lower level gets no pad of its own, so a level beside a cellar has the same line. `footing P18 under column D-1 deep 1500` puts the underside that far below the level and takes the column down to it (W0558 says how deep beside a cellar). `structure` prints the pressure on the soil; `draw --level L00 --foundations` the plan.
 
 ## roofs
 Round roofs, and a facade in front of the floors.

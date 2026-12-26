@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A cellar under half of the house: footings at three depths, the ones beside the cellar go down
+# far enough not to press on its wall.
+building "Half cellar"
+grid x A..E every 6000
+grid y 1..3 every 6000
+level B1 at -3300 use cellar
+level L00 at 0 use floor
+level L01 at 3300 use roof
+type wall W25 thickness 250 material concrete
+type slab S25 thickness 250 material concrete
+type column C40 section 400x400 material concrete
+type column R45 diameter 450 material concrete
+type footing P18 size 1800x1800 thickness 500 material concrete
+type footing S9 width 900 thickness 400 material concrete
+load * live 2.0 dead 1.5
+rule footing pressure max 250
+template cellar
+  slab S25 within A/1 .. C/3
+  wall W25 loop A/1 C/1 C/3 A/3 as cellar
+  column C40 at B/2
+  footing P18 under column *
+  footing S9 under wall cellar
+template floor
+  slab S25 within A/1 .. E/3
+  column C40 at A..C/*, E/1, E/3
+  column R45 at D/*
+  wall W25 along E
+  footing P18 under column R45 deep 1500      # 30 degrees up from the edge of the cellar's
+  footing P18 under column C40 deep 900       # none under those over the cellar
+  footing S9 under wall * deep 900
+template roof
+  slab S25 within A/1 .. E/3
+section S1 along 2 from A to E look north

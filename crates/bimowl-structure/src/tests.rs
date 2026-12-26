@@ -186,12 +186,13 @@ fn floors_and_loads_add_up() {
     }
 }
 
-/// residential-6, corner column A-1 of L05, under the roof (which has no beams), by hand:
+/// residential-6, corner column A-1 of L05, under the roof, by hand:
 /// - floor: half a bay each way, 3.0 × 3.0 = 9.0 m²
 /// - slab 9.0 × 0.25 = 2.25 m³; column 0.45 × 0.45 × 3.0 = 0.608 m³
+/// - beams of 300 x 600 along 1 and A, under the slab and up to the column, whole: 0.3 × 0.6 × 2 × 2.775
 /// - parapets 1.1 × 0.2, along 1 from the corner at -0.1 to 3.0 and along A from 0.1 to 3.0:
 ///   0.22 × (3.1 + 2.9) = 1.32 m³
-/// - own weight 4.178 m³ × 2500 kg/m³ × 9.81 N/kg = 102.5 kN
+/// - own weight 5.177 m³ × 2500 kg/m³ × 9.81 N/kg = 127.0 kN
 /// - `load * live 1.0 dead 2.0 on RF`: dead 18 kN, live 9 kN
 #[test]
 fn a_column_worked_by_hand() {
@@ -200,7 +201,7 @@ fn a_column_worked_by_hand() {
     let f = foot(&p, &t, "L05/column/A-1");
     let near = |a: f64, b: f64| (a - b).abs() < 0.02 * b;
     assert!(near(f.area, 9.0) && !f.on_ground, "{f:?}");
-    let own = (2.25 + 0.6075 + 1.32) * 2500.0 * 9.81 / 1000.0;
+    let own = (2.25 + 0.6075 + 0.999 + 1.32) * 2500.0 * 9.81 / 1000.0;
     assert!(near(f.load.own, own), "{own} {f:?}");
     assert!(near(f.load.dead, 18.0) && near(f.load.live, 9.0), "{f:?}");
 }
@@ -860,4 +861,161 @@ fn a_pad_presses_the_soil_with_what_it_carries() {
     let (_, bare) = all("template low\n  column C40 at */*\n  footing P10 under column A-1");
     assert_eq!(bare.len(), 1, "{bare:?}");
     assert!(bare[0].starts_with("W0551"), "{bare:?}");
+}
+
+/// tests/fixtures/halfcellar, by hand. The cellar's strips lie 3300 + 250 + 400 = 3950 down, the
+/// pads along D 1500: 2450 higher, with 6000 - 450 - 900 = 4650 between their edges, 53 %. The pads
+/// are 1.8 x 1.8 x 0.5 with a round stem of 450 from -1000 up to the floor at -250.
+#[test]
+fn footings_go_down_beside_a_cellar() {
+    let dir = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/halfcellar"
+    );
+    let src = std::fs::read_to_string(format!("{dir}/main.bimowl")).unwrap();
+    let all = |src: &str| {
+        let l = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+        let loaded = load_sources("m.bimowl", &l);
+        let p = loaded
+            .project
+            .unwrap_or_else(|| panic!("{:?}", loaded.diags));
+        let g = bimowl_geom::build(&p);
+        let found: Vec<String> = warnings(&p, &g, &loaded.origins)
+            .iter()
+            .map(|d| {
+                format!(
+                    "{} {} | {}",
+                    d.code,
+                    d.message,
+                    d.hint.as_deref().unwrap_or("")
+                )
+            })
+            .collect();
+        (p, g, found)
+    };
+    let (p, g, found) = all(&src);
+    assert_eq!(found, Vec::<String>::new());
+    let of = |id: &str| p.elements.iter().position(|e| e.id().to_string() == id);
+    // over the cellar nothing on L00 has a footing of its own
+    assert_eq!(of("L00/footing/B-2"), None);
+    assert_eq!(of("L00/footing/C-1"), None);
+    let d = of("L00/footing/D-2").unwrap();
+    let heights: Vec<_> = g.items[d].solids.iter().map(|s| (s.z0, s.z1)).collect();
+    assert_eq!(heights, [(-1500.0, -1000.0), (-1000.0, -250.0)]);
+    let stem = std::f64::consts::PI * 0.225 * 0.225 * 0.75;
+    let volume = g.items[d].net_volume() / 1e9;
+    assert!((volume - (1.62 + stem)).abs() < 1e-6, "{volume}");
+    let down = take_down(&p, &g);
+    let pads = pressed(&p, &g, &down);
+    let pad = pads.iter().find(|x| x.footing == d).unwrap();
+    assert!((pad.area - 3.24).abs() < 1e-9, "{pad:?}");
+    let beside = soil::steps(&p, &g);
+    let b = beside.iter().find(|b| b.upper == d).unwrap();
+    assert!(
+        (b.drop - 2450.0).abs() < 0.1 && (b.away - 4650.0).abs() < 0.1,
+        "{b:?}"
+    );
+    // the strip is 400 thick, with a wall of 250 on it from -500 up, 12 m long
+    let e = of("L00/footing/E.1-3").unwrap();
+    let zs: Vec<_> = g.items[e].solids.iter().map(|s| (s.z0, s.z1)).collect();
+    assert_eq!(zs, [(-900.0, -500.0), (-500.0, -250.0)]);
+
+    // right under the floor: 3200 above, 69 %; 3200 - 0.58 x 4650 = 503 deeper than 750
+    let near = src.replace(" deep 1500", "");
+    let (_, _, found) = all(&near);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("W0558") && found[0].contains("69 %"),
+        "{found:?}"
+    );
+    assert!(found[0].contains("deep 1300"), "{found:?}");
+    assert_eq!(
+        all(&format!("{near}rule footing slope max 100\n")).2.len(),
+        0
+    );
+}
+
+/// An inner column of 400 under a floor of 250, bays of 6 x 6 m: 36 m2 x (0.25 m x 24.5 + 3.5) =
+/// 347 kN, 210 of depth, a line of 4 x 400 + 4 pi x 210 around it, 1.15 for uneven spans.
+#[test]
+fn a_flat_floor_is_punched_by_its_columns() {
+    let src = HALF.to_string() + "load * live 2.0 dead 1.5\n";
+    let l = MemLoader([("m.bimowl".to_string(), src)].into());
+    let p = load_sources("m.bimowl", &l).project.unwrap();
+    let g = bimowl_geom::build(&p);
+    let way = path(&p, &g);
+    let down = take_down_on(&p, &g, &way);
+    let at = |id: &str| {
+        let i = p.elements.iter().position(|e| e.id().to_string() == id);
+        let all = check(&p, &g, &way, &down);
+        let hit = all.iter().find(|c| c.measure == "punching" && c.by == i);
+        hit.map(|c| c.value)
+    };
+    let load = 36.0 * (0.25 * 2500.0 * 9.81e-3 + 3.5);
+    let round = 1600.0 + 4.0 * std::f64::consts::PI * 210.0;
+    let hand = 1.15 * load * 1000.0 / (round * 210.0);
+    let inner = at("L00/column/C-2").unwrap();
+    assert!((inner / hand - 1.0).abs() < 0.01, "{inner} {hand}");
+    // at a corner a quarter of the line holds, for a quarter of the floor, with 1.5
+    let corner = at("L00/column/A-1").unwrap();
+    assert!(
+        (corner / (hand * 1.5 / 1.15) - 1.0).abs() < 0.06,
+        "{corner} {hand}"
+    );
+    // beams take the floor
+    let beams = HALF
+        .replace("template roof\n", "template roof\n  beam B along *\n")
+        .replace(
+            "type wall W ",
+            "type beam B section 300x600 material concrete\ntype wall W ",
+        );
+    let l = MemLoader([("m.bimowl".to_string(), beams)].into());
+    let p = load_sources("m.bimowl", &l).project.unwrap();
+    let g = bimowl_geom::build(&p);
+    let way = path(&p, &g);
+    let all = check(&p, &g, &way, &take_down_on(&p, &g, &way));
+    assert!(
+        !all.iter()
+            .any(|c| c.measure == "punching" && p.elements[c.element].level == "L01")
+    );
+}
+
+/// A slope in three steps: each part stands on the ground of its own step.
+#[test]
+fn every_step_of_a_slope_is_ground() {
+    let src = "building \"s\"\ngrid x A..D every 6000\ngrid y 1..2 every 6000\n\
+        level S2 at -3000 use low\nlevel S1 at -1500 use mid\nlevel L00 at 0 use top\nlevel RF at 3000 use roof\n\
+        type slab S thickness 200 material concrete\ntype column C section 400x400 material concrete\n\
+        type wall W thickness 200 material concrete\n\
+        type footing P size 1500x1500 thickness 500 material concrete\n\
+        template low\n  slab S within C/1 .. D/2\n  wall W along C height 1400\n  \
+        column C at D/* height 5800\n  footing P under column *\n\
+        template mid\n  slab S within B/1 .. C/2\n  wall W along B height 1400\n  \
+        column C at B/*+(3000,0) height 4300\n  footing P under column * deep 1500\n\
+        template top\n  slab S within A/1 .. B/2\n  column C at A/* height 2800\n  footing P under column *\n\
+        template roof\n  slab S within A/1 .. D/2\n";
+    let (_, way, found) = read(src);
+    assert_eq!(found, Vec::<String>::new());
+    assert!(
+        way.columns.iter().all(|c| c.1 == [On::Ground]),
+        "{:?}",
+        way.columns
+    );
+}
+
+/// A floor of 6 x 6 m on a raft of 7 x 7: 36 m2 x (0.2 m x 24.5 + 2 + 1) more on the soil.
+#[test]
+fn the_floor_on_a_raft_presses_the_soil_too() {
+    let src = "building \"r\"\ngrid x A..B every 6000\ngrid y 1..2 every 6000\nlevel L00 at 0 use low\n\
+        level RF at 3000 use top\ntype column C section 400x400 material concrete\n\
+        type slab S thickness 200 material concrete\ntype footing R thickness 500 material concrete\n\
+        load * live 1.0 dead 2.0\ntemplate low\n  slab S within A/1 .. B/2\n  column C at */*\n  \
+        footing R within A/1 .. B/2 margin 500 as raft\ntemplate top\n  slab S within A/1 .. B/2\n";
+    let l = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let p = load_sources("m.bimowl", &l).project.unwrap();
+    let g = bimowl_geom::build(&p);
+    let all = pressed(&p, &g, &take_down(&p, &g));
+    let hand = 36.0 * (0.2 * 2500.0 * 9.81e-3 + 3.0);
+    assert!((all[0].floor - hand).abs() < 1e-6, "{all:?} {hand}");
+    assert!((all[0].area - 49.0).abs() < 1e-9);
 }

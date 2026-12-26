@@ -855,10 +855,14 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             }
             // by its outline, whatever it is under; a strip keeps its width for its length
             Kind::Footing => {
+                // a deep one: what goes down to it is left out
+                let soles: Vec<_> = it.soles().cloned().collect();
+                let deep = soles.len() < it.solids.len();
+                let z1 = soles.first().map_or(z1, |s| s.z1);
                 let thickness = z1 - z0;
-                let all: Vec<Point2> = it.solids.iter().flat_map(|s| points(&s.profile)).collect();
+                let all: Vec<Point2> = soles.iter().flat_map(|s| points(&s.profile)).collect();
                 let strip = s.strip;
-                let (b, wide) = wall_band(&it.solids, None);
+                let (b, wide) = wall_band(&soles, None);
                 let sized = (it.kind, &*s.ty, format!("{thickness:.0}"));
                 let ty = FootingType {
                     size: None,
@@ -876,10 +880,11 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         true => Base::Strip(path_of(bows.get(&i).map(|x| &x.0), (start, end))),
                         false => Base::Raft(match all.is_empty() {
                             true => Vec::new(),
-                            false => outline(&it.solids),
+                            false => outline(&soles),
                         }),
                     },
                     under: None,
+                    deep: deep.then_some(elevation - z0),
                 })
             }
             // the reader leaves furniture out

@@ -27,5 +27,6 @@ override L00
   remove beam C.2-3, D.2-3
 template roof
   slab S32 within A/1 .. F/3
+  beam B50 along *
 section S along 2 offset 2500 from A to F look north
 section T along C offset 100 from 1 to 3 look east

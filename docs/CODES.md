@@ -172,7 +172,7 @@ stops nothing.
 | W0515 | a beam end on nothing |
 | W0516 | a side of a slab is free for more than a bay |
 | W0517 | a bearing wall on nothing |
-| W0518 | a slender member (pre-sizing) |
+| W0518 | a slender member, or a floor that a column would punch through (pre-sizing) |
 | W0519 | a type that is thick everywhere (pre-sizing) |
 | W0520 | a ramp steeper than the rule |
 | W0521 | too low above a ramp |
@@ -211,6 +211,7 @@ stops nothing.
 | W0555 | two homes of one type (`home … type A`) are not the same; the first room that differs is named |
 | W0556 | a room to live or sleep in that belongs to no home, in a model with `home` lines |
 | W0557 | a balcony whose doors have no glass, from a room without a window to that side |
+| W0558 | a footing so near a deeper one that it presses on the soil beside it (`rule footing slope`) |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

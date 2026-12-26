@@ -19,7 +19,27 @@ const HIGH: Mm = 1000.0;
 /// Outlines of every footing, by element.
 type Plans = BTreeMap<usize, Vec<Vec<Point2>>>;
 
-fn strips(p: &Project) -> Plans {
+/// Section of the column on a pad, thickness of the wall on a strip, where the footing is deep: it
+/// goes on down to it.
+fn stem(p: &Project, e: &Element) -> Option<Section> {
+    let ElementData::Footing(x) = &e.data else {
+        return None;
+    };
+    let (kind, name) = x.under.as_ref().filter(|_| x.deep.is_some())?;
+    let mut on = p.elements_on(&e.level);
+    let on = on.find(|o| o.kind() == *kind && o.name == *name)?;
+    match &on.data {
+        ElementData::Column(c) => p.types.column.get(&c.column_type).map(|t| t.section),
+        ElementData::Wall(w) => p.types.wall.get(&w.wall_type).map(|t| Section::Rect {
+            width: t.thickness,
+            depth: t.thickness,
+        }),
+        _ => None,
+    }
+}
+
+/// The outlines of the strips; of the walls that go down to them, if `stems`.
+fn strips(p: &Project, stems: bool) -> Plans {
     // walls as wide as the strips, and nothing else
     let mut types = Types::default();
     for (n, t) in &p.types.footing {
@@ -33,9 +53,8 @@ fn strips(p: &Project) -> Plans {
             },
         );
     }
-    let mut elements = p.elements.clone();
+    let mut elements = Vec::new();
     let mut at = Vec::new();
-    elements.clear();
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Footing(x) = &e.data else {
             continue;
@@ -43,10 +62,26 @@ fn strips(p: &Project) -> Plans {
         let Base::Strip(path) = &x.base else {
             continue;
         };
+        let mut ty = x.footing_type.clone();
+        if stems {
+            let Some(Section::Rect { width, .. }) = stem(p, e) else {
+                continue;
+            };
+            ty = format!("{width}");
+            let like = WallType {
+                thickness: width,
+                material: String::new(),
+                curtain: None,
+                layers: Vec::new(),
+            };
+            types.wall.insert(ty.clone(), like);
+        }
         at.push(i);
         elements.push(Element {
-            data: ElementData::Wall(wall(&x.footing_type, path)),
-            ..e.clone()
+            data: ElementData::Wall(wall(&ty, path)),
+            level: e.level.clone(),
+            name: e.name.clone(),
+            arcs: e.arcs.clone(),
         });
     }
     if at.is_empty() {
@@ -79,8 +114,18 @@ fn strips(p: &Project) -> Plans {
         },
         _ => None,
     };
-    let pads: Vec<(&str, Vec<Point2>)> = (p.elements.iter())
-        .filter_map(|e| Some((e.level.as_str(), pad(p, e).or_else(|| raft(e))?)))
+    let deep = |e: &Element| match &e.data {
+        ElementData::Footing(x) => x.deep,
+        _ => None,
+    };
+    let pads: Vec<(&str, Option<Mm>, Vec<Point2>)> = (p.elements.iter())
+        .filter_map(|e| {
+            let ring = match stems {
+                true => post(p, e),
+                false => pad(p, e).or_else(|| raft(e)),
+            };
+            Some((e.level.as_str(), deep(e), ring?))
+        })
         .collect();
     let plan = |(k, (line, th, _)): (&usize, &joins::WallLine)| {
         let whole = || vec![(0.0, line.length())];
@@ -90,8 +135,8 @@ fn strips(p: &Project) -> Plans {
         let level = walls.elements[*k].level.as_str();
         let on = pads
             .iter()
-            .filter(|x| x.0 == level)
-            .filter_map(|(_, ring)| {
+            .filter(|x| x.0 == level && x.1 == deep(&p.elements[at[*k]]))
+            .filter_map(|(_, _, ring)| {
                 let at = ring.iter().map(|q| line.local(*q));
                 let far = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
                 let (u0, u1, v0, v1) = at.fold(far, |b, (u, v)| {
@@ -115,14 +160,26 @@ fn strips(p: &Project) -> Plans {
 
 /// Outline of a pad.
 fn pad(p: &Project, e: &Element) -> Option<Vec<Point2>> {
+    let size = p.types.footing.get(e.type_name()?);
+    plate(p, e, size.and_then(|t| t.size).unwrap_or_default())
+}
+
+/// Outline of the column that goes down to a pad; a round one as its square.
+fn post(p: &Project, e: &Element) -> Option<Vec<Point2>> {
+    match stem(p, e)? {
+        Section::Rect { width, depth } => plate(p, e, (width, depth)),
+        Section::Circle { diameter } => plate(p, e, (diameter, diameter)),
+    }
+}
+
+/// A rectangle where a pad is, turned as it is.
+fn plate(p: &Project, e: &Element, (w, d): (Mm, Mm)) -> Option<Vec<Point2>> {
     let ElementData::Footing(x) = &e.data else {
         return None;
     };
     let Base::Pad { at, rotation } = &x.base else {
         return None;
     };
-    let size = p.types.footing.get(&x.footing_type);
-    let (w, d) = size.and_then(|t| t.size).unwrap_or_default();
     let at = p.grid.resolve(at).unwrap_or_default();
     let (s, c) = rotation.to_radians().sine_cosine();
     let corner = |(a, b): (f64, f64)| {
@@ -145,7 +202,8 @@ fn wall(ty: &str, path: &WallPath) -> Wall {
 
 /// The solids of every footing, by element.
 pub(crate) fn solids(p: &Project) -> BTreeMap<usize, Vec<Prism>> {
-    let mut plans = strips(p);
+    let mut plans = strips(p, false);
+    let stems = strips(p, true);
     let ring = |all: &[bimowl_core::model::Anchor]| {
         let at = all.iter().filter_map(|a| p.grid.resolve(a));
         crate::ccw(at.collect())
@@ -198,12 +256,40 @@ pub(crate) fn solids(p: &Project) -> BTreeMap<usize, Vec<Prism>> {
         let top = p.level(&e.level).map_or(0.0, |l| l.elevation) - floor;
         let deep = p.types.footing.get(&x.footing_type);
         let deep = deep.map_or(0.0, |t| t.thickness);
-        let all = plan.into_iter().map(|q| Prism {
-            profile: Profile::poly(q),
-            z0: top - deep,
-            z1: top,
-        });
-        out.insert(i, all.collect());
+        let level = p.level(&e.level).map_or(0.0, |l| l.elevation);
+        // not up into the floor
+        let low = x.deep.map_or(top - deep, |v| (level - v).min(top - deep));
+        // the footing first, then what goes down to it
+        let mut all: Vec<Prism> = (plan.into_iter())
+            .map(|q| Prism {
+                profile: Profile::poly(q),
+                z0: low,
+                z1: low + deep,
+            })
+            .collect();
+        if low + deep < top - 1.0 {
+            let round = match (&x.base, stem(p, e)) {
+                (Base::Pad { at, .. }, Some(Section::Circle { diameter })) => {
+                    let center = p.grid.resolve(at).unwrap_or_default();
+                    let radius = diameter / 2.0;
+                    Some(Profile::Circle { center, radius })
+                }
+                _ => None,
+            };
+            let more = match round {
+                Some(r) => vec![r],
+                None => {
+                    let walls = stems.get(&i).into_iter().flatten().cloned();
+                    walls.chain(post(p, e)).map(Profile::poly).collect()
+                }
+            };
+            all.extend(more.into_iter().map(|profile| Prism {
+                profile,
+                z0: low + deep,
+                z1: top,
+            }));
+        }
+        out.insert(i, all);
     }
     out
 }

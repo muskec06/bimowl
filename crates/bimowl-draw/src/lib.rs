@@ -736,7 +736,7 @@ pub fn foundations(p: &Project, g: &Geometry, level: &str) -> Option<Drawing> {
         let ty = &x.footing_type;
         let top = it.solids.first().map_or(base, |s| s.z1);
         *list.entry((ty.clone(), top.round() as i64)).or_default() += 1;
-        let rings = it.solids.iter().filter_map(|s| outline(&s.profile));
+        let rings = it.soles().filter_map(|s| outline(&s.profile));
         for r in rings.clone() {
             d.push("S-FNDN", Some(&id), Shape::Polygon(r.to_vec()));
         }

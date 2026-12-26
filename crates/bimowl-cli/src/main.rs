@@ -2578,6 +2578,8 @@ fn structure(path: &str, json: bool) -> ExitCode {
                 measure,
                 bimowl_structure::shown(c),
                 match (*kind, c.max.is_finite()) {
+                    _ if *measure == "slope" => format!(" %, rule {}..{}", c.min, c.max),
+                    _ if *measure == "punching" => format!(" N/mm2, rule {}..{}", c.min, c.max),
                     (Kind::Footing, true) => format!(" kN/m2, rule {}..{}", c.min, c.max),
                     (_, true) => format!(", rule {}..{}", c.min, c.max),
                     _ => " kN/m2; say what the soil takes: rule footing pressure max 200".into(),
