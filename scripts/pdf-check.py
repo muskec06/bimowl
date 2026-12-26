@@ -63,8 +63,11 @@ def check(model):
         os.mkdir(f"{d}/s")
         said = draw(model, "--all", "-o", f"{d}/s")
         files = re.findall(r"^wrote (\S+?):", said, re.M)
+        # the cover is written last, when all are known, and lies on top
+        files.sort(key=lambda f: 0 if re.search(r"-cover(-\d+)?\.svg$", f) else 1)
         jobs = [(files, ["--all"])]
-        level = re.search(r"-(\w+)\.svg", files[0])[1]
+        plans = [f for f in files if re.search(r">1\d\d</text></g>", open(f).read())]
+        level = re.search(r"-(\w+)\.svg", plans[0])[1]
         draw(model, "--level", level, "--colour", "warm", "-o", f"{d}/s/c.svg")
         jobs.append(([f"{d}/s/c.svg"], ["--level", level, "--colour", "warm"]))
         pages = 0

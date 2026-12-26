@@ -31,7 +31,9 @@ mod outside;
 pub use outside::{Allowed, site};
 mod sales;
 pub mod section;
+pub mod set;
 pub mod svg;
+pub use svg::Paper;
 mod symbols;
 
 /// Default cut height above the level elevation (mm).
@@ -120,6 +122,7 @@ pub struct Drawing {
     pub arcs: Vec<Arc>,
     /// The sheet shows the building; what lies outside runs on past its edge.
     pub within: bool,
+    pub paper: Paper,
 }
 
 impl Drawing {
@@ -324,7 +327,7 @@ fn dimensions(
     // rows are 700/1300/1900 mm at 1:100 and grow with the sheet scale, so they keep
     // their paper distance (the estimate uses the extent the grid bubbles give)
     let pad = 2.0 * (2000.0 + 2.0 * BUBBLE + DIM_ROWS[2]);
-    let k = (svg::fit_scale(x1 - x0 + pad, y1 - y0 + pad) / 100.0).max(1.0);
+    let k = (d.paper.fit(x1 - x0 + pad, y1 - y0 + pad) / 100.0).max(1.0);
     let row = |i: usize| DIM_ROWS[i] * k;
     // above and left the text of the row ends before the grid bubbles, which stay where they are
     let near = row(0).min((GRID_EXT - 300.0 * k).max(250.0 * k));
@@ -661,7 +664,17 @@ const HALF: Mm = 2500.0;
 
 /// Plan of `level`, cut `cut` mm above its elevation. `None` if there is no such level.
 pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> {
-    let mut d = drawn(p, g, level, cut, false)?;
+    plan_on(p, g, level, cut, &Paper::default())
+}
+
+pub(crate) fn plan_on(
+    p: &Project,
+    g: &Geometry,
+    level: &str,
+    cut: Mm,
+    paper: &Paper,
+) -> Option<Drawing> {
+    let mut d = drawn(p, g, level, cut, false, paper)?;
     half_beside(p, g, level, cut, &mut d);
     outside::add(p, g, level, &mut d);
     Some(d)
@@ -682,7 +695,7 @@ fn half_beside(p: &Project, g: &Geometry, level: &str, cut: Mm, d: &mut Drawing)
     let Some((room, _)) = rooms.find(|(it, e)| e.level == up.name && it.kind == Kind::Space) else {
         return;
     };
-    let Some(half) = drawn(p, g, &up.name, cut, false) else {
+    let Some(half) = drawn(p, g, &up.name, cut, false, &d.paper) else {
         return;
     };
     let at = room.solids.first().and_then(|s| outline(&s.profile));
@@ -720,7 +733,16 @@ pub fn has_footings(p: &Project, level: &str) -> bool {
 /// The pads, strips and rafts under `level` (layer `S-FNDN`) with their type, below the columns
 /// and walls on them in grey, and a list of the types. `None` if there is none.
 pub fn foundations(p: &Project, g: &Geometry, level: &str) -> Option<Drawing> {
-    let mut d = drawn(p, g, level, CUT, false).filter(|_| has_footings(p, level))?;
+    foundations_on(p, g, level, &Paper::default())
+}
+
+pub(crate) fn foundations_on(
+    p: &Project,
+    g: &Geometry,
+    level: &str,
+    paper: &Paper,
+) -> Option<Drawing> {
+    let mut d = drawn(p, g, level, CUT, false, paper).filter(|_| has_footings(p, level))?;
     d.title = format!("{} foundations {level}", p.name);
     d.prims.retain(|x| {
         let kept = ["S-GRID", "A-DIMS", "S-COLS", "A-WALL", "A-WALL-PRJ"];
@@ -827,7 +849,16 @@ pub fn foundations(p: &Project, g: &Geometry, level: &str) -> Option<Drawing> {
 /// The ducts, pipes and trays of `level` over its plan in grey (layer `A-BGND`), each with its
 /// type, size and the height of its underside over the level. `None` if nothing runs there.
 pub fn services(p: &Project, g: &Geometry, level: &str) -> Option<Drawing> {
-    let mut d = drawn(p, g, level, CUT, true).filter(|_| has_runs(p, level))?;
+    services_on(p, g, level, &Paper::default())
+}
+
+pub(crate) fn services_on(
+    p: &Project,
+    g: &Geometry,
+    level: &str,
+    paper: &Paper,
+) -> Option<Drawing> {
+    let mut d = drawn(p, g, level, CUT, true, paper).filter(|_| has_runs(p, level))?;
     d.title = format!("{} services {level}", p.name);
     d.prims.retain(|x| !matches!(x.shape, Shape::Hatch(..)));
     for x in &mut d.prims {
@@ -841,7 +872,14 @@ pub fn services(p: &Project, g: &Geometry, level: &str) -> Option<Drawing> {
     Some(d)
 }
 
-fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Option<Drawing> {
+fn drawn(
+    p: &Project,
+    g: &Geometry,
+    level: &str,
+    cut: Mm,
+    services: bool,
+    paper: &Paper,
+) -> Option<Drawing> {
     let lv = p.levels.iter().find(|l| l.name == level)?;
     let z = lv.elevation + cut;
     let mut d = Drawing {
@@ -853,6 +891,7 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
         prims: Vec::new(),
         arcs: Vec::new(),
         within: false,
+        paper: *paper,
     };
     let on: Vec<(usize, &Item)> = g
         .items

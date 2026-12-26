@@ -413,6 +413,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Let { .. }
                 | StmtKind::Language(_)
                 | StmtKind::Office { .. }
+                | StmtKind::Title(_)
                 | StmtKind::Board { .. }
                 | StmtKind::Label { .. }
                 | StmtKind::Style { .. }
@@ -1291,6 +1292,7 @@ impl<'a> Ctx<'a> {
         }
         let (language, labels) = self.words(stmts, &elements);
         let office = self.office(stmts);
+        let title = self.title(stmts);
         let boards = self.boards(stmts, &elements, &sections, &shots);
         Project {
             name: self.name.clone().unwrap_or_default(),
@@ -1308,6 +1310,7 @@ impl<'a> Ctx<'a> {
             rules,
             homes,
             office,
+            title,
             boards,
             people,
             demand,
@@ -1654,6 +1657,27 @@ impl<'a> Ctx<'a> {
             }
             out.push(rule);
         }
+        out
+    }
+
+    /// `title`: said once.
+    fn title(&mut self, stmts: &[FileStmt]) -> Vec<(&'static str, String)> {
+        let mut out = Vec::new();
+        for s in stmts {
+            let StmtKind::Title(all) = &s.kind else {
+                continue;
+            };
+            if !out.is_empty() {
+                let loc = Loc {
+                    file: s.file,
+                    span: s.span,
+                };
+                let hint = "all words stand on one line".to_string();
+                self.error(loc, "E0102", "second `title` line", Some(hint));
+            }
+            out.clone_from(all);
+        }
+        out.sort_by_key(|x| crate::model::TITLE_WORDS.iter().position(|w| *w == x.0));
         out
     }
 

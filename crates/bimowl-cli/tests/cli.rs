@@ -344,8 +344,31 @@ fn draw_plans_as_svg() {
         dir.to_str().unwrap(),
     ]);
     let text = String::from_utf8_lossy(&all.stdout);
-    // 32 level plans, the plot, the foundations, the declared section, four elevations, doors and rooms
-    assert!(all.status.success() && text.lines().count() == 41, "{text}");
+    // 32 level plans, the plot, the foundations, the declared section, four elevations, doors, rooms, cover
+    assert!(all.status.success() && text.lines().count() == 42, "{text}");
+    let plans: Vec<&str> = text.lines().filter(|l| l.contains("-30-L")).collect();
+    assert!(plans.iter().all(|l| l.contains(" 1:200,")), "{plans:?}");
+    let sheet = |n: &str| std::fs::read_to_string(dir.join(format!("tower-30-{n}.svg"))).unwrap();
+    for (name, number) in [
+        ("site", "001"),
+        ("B01", "101"),
+        ("RF", "132"),
+        ("west", "504"),
+    ] {
+        let number = format!(">{number}<");
+        assert!(
+            sheet(name).contains(&number) && sheet("cover").contains(&number),
+            "{name}"
+        );
+    }
+    let no = bimowl(&[
+        "draw",
+        &golden("../../examples/house"),
+        "--all",
+        "--paper",
+        "B2",
+    ]);
+    assert_eq!(no.status.code(), Some(2));
     assert!(dir.join("tower-30-north.svg").exists());
     assert!(dir.join("tower-30-site.svg").exists());
     let none = bimowl(&["draw", &golden("../fixtures/catalogue"), "--site"]);

@@ -231,7 +231,7 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 <rect class="frame" x="10" y="10" width="400" height="277" fill="none" stroke="#000"/>
 <rect class="frame" x="260" y="263" width="150" height="24" fill="none" stroke="#000"/>
 <text x="264" y="270" font-size="4">House plan L00 (cut +1200 mm)</text>
-<text x="264" y="277" font-size="2.5">Scale 1:100 (A3) · examples/house/main.bimowl</text>
+<text x="264" y="277" font-size="2.5">Scale 1:100 (A3) · house/main.bimowl</text>
 <text x="264" y="283" font-size="2">bimowl · generated from the model, do not edit</text>
 </g>
 </svg>

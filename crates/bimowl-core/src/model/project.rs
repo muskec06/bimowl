@@ -102,6 +102,8 @@ pub struct Project {
     pub homes: Vec<HomeLine>,
     /// Whose drawings these are.
     pub office: Option<Office>,
+    /// `title`: words of the title block of drawings, in the order of [`TITLE_WORDS`].
+    pub title: Vec<(&'static str, String)>,
     /// `board` lines, in source order.
     pub boards: Vec<Board>,
     /// `people` lines: how many are in the rooms of a use.
@@ -176,6 +178,9 @@ fn limit(lines: &[(Vec<String>, Mm)], word: &str) -> Option<Mm> {
     let line = named.or_else(|| lines.iter().find(|r| r.0.is_empty()));
     line.map(|r| r.1)
 }
+
+/// What a `title` line can say.
+pub const TITLE_WORDS: [&str; 4] = ["project", "client", "by", "date"];
 
 /// `office "…" logo "mark.svg"`.
 #[derive(Debug, Clone, PartialEq, Eq)]

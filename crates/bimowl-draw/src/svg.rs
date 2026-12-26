@@ -56,15 +56,58 @@ const OUTSIDE: &str = "\n.C-PROP *{stroke:#555;stroke-width:.25;stroke-dasharray
 const LIST: &str =
     "\n.A-OPNG *{stroke:#555;stroke-width:.13;stroke-dasharray:2 1}.A-ANNO line{stroke-width:.18}";
 
-/// The first scale 1:N in [`SCALES`] at which a `w` × `h` mm drawing fits the sheet.
-pub fn fit_scale(w: f64, h: f64) -> f64 {
-    let area_w = SHEET.0 - 2.0 * MARGIN - 10.0;
-    let area_h = SHEET.1 - 2.0 * MARGIN - TITLE_H - 10.0;
-    SCALES
-        .iter()
-        .copied()
-        .find(|n| w / n <= area_w && h / n <= area_h)
-        .unwrap_or(SCALES[SCALES.len() - 1])
+/// A landscape sheet, and the scale (1:N) of what is on it if that is given.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Paper {
+    pub name: &'static str,
+    pub size: (f64, f64),
+    pub scale: Option<f64>,
+}
+
+impl Paper {
+    /// From the smallest to the largest.
+    pub const ALL: [Paper; 3] = [
+        Paper::new("A3", SHEET),
+        Paper::new("A2", (594.0, 420.0)),
+        Paper::new("A1", (841.0, 594.0)),
+    ];
+
+    const fn new(name: &'static str, size: (f64, f64)) -> Paper {
+        Paper {
+            name,
+            size,
+            scale: None,
+        }
+    }
+
+    /// Room for a drawing between border and title.
+    fn room(&self) -> (f64, f64) {
+        let (w, h) = self.size;
+        (w - 2.0 * MARGIN - 10.0, h - 2.0 * MARGIN - TITLE_H - 10.0)
+    }
+
+    /// The given scale, else the first in [`SCALES`] at which a `w` × `h` mm drawing fits.
+    pub fn fit(&self, w: f64, h: f64) -> f64 {
+        let room = self.room();
+        let mut all = SCALES.iter().copied();
+        let last = SCALES[SCALES.len() - 1];
+        (self.scale)
+            .or_else(|| all.find(|n| w / n <= room.0 && h / n <= room.1))
+            .unwrap_or(last)
+    }
+}
+
+impl Default for Paper {
+    fn default() -> Paper {
+        Paper::ALL[0]
+    }
+}
+
+/// What the title block says beside the name of the drawing: its number, and words with their texts.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Stamp {
+    pub number: String,
+    pub words: Vec<(&'static str, String)>,
 }
 
 /// Paper placement of the drawing: 1:N and the transform from model mm to paper mm.
@@ -95,9 +138,8 @@ pub(crate) fn esc(s: &str) -> String {
 /// The scale and placement that fit the drawing in the sheet's drawing area.
 fn place(d: &Drawing) -> Place {
     let (x0, y0, x1, y1) = d.bounds();
-    let area_w = SHEET.0 - 2.0 * MARGIN - 10.0;
-    let area_h = SHEET.1 - 2.0 * MARGIN - TITLE_H - 10.0;
-    let n = fit_scale(x1 - x0, y1 - y0);
+    let (area_w, area_h) = d.paper.room();
+    let n = d.paper.fit(x1 - x0, y1 - y0);
     let cx = MARGIN + 5.0 + area_w / 2.0;
     let cy = MARGIN + 5.0 + area_h / 2.0;
     Place {
@@ -188,6 +230,11 @@ pub(crate) fn bare(d: &Drawing, paper: &str) -> (String, [f64; 4], f64) {
 
 /// SVG text of the sheet; `subtitle` goes into the title block (e.g. the model file).
 pub fn svg(d: &Drawing, subtitle: &str) -> String {
+    stamped(d, subtitle, &Stamp::default())
+}
+
+/// As [`svg`], with a number and more words in the title block.
+pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
     let pl = place(d);
     let mut s = String::new();
     let furnished = |x: &crate::Prim| ["A-FURN", "P-FIXT"].contains(&x.layer);
@@ -215,7 +262,7 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
     // a table has no scale
     let scale = match d.prims.iter().all(|x| x.layer == "A-ANNO") {
         true => String::new(),
-        false => format!("Scale 1:{} (A3) · ", pl.n),
+        false => format!("Scale 1:{} ({}) · ", pl.n, d.paper.name),
     };
     let _ = write!(
         s,
@@ -224,12 +271,12 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
          <defs><pattern id=\"masonry\" width=\"1.2\" height=\"1.2\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\">\
          <rect width=\"1.2\" height=\"1.2\" fill=\"#efe3d8\"/><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1.2\" stroke=\"#8a5a3c\" stroke-width=\".15\"/></pattern></defs>\n\
          <rect width=\"{w}\" height=\"{h}\" fill=\"#fff\"/>\n",
-        w = SHEET.0,
-        h = SHEET.1,
+        w = d.paper.size.0,
+        h = d.paper.size.1,
         t = esc(&d.title)
     );
     if d.within {
-        let (r, b) = (SHEET.0 - MARGIN, SHEET.1 - MARGIN);
+        let (r, b) = (d.paper.size.0 - MARGIN, d.paper.size.1 - MARGIN);
         let _ = writeln!(
             s,
             "<clipPath id=\"sheet\"><path d=\"M{MARGIN},{MARGIN}H{r}V{}H{}V{b}H{MARGIN}Z\"/></clipPath>",
@@ -334,16 +381,28 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
         }
         s.push_str("</g>\n");
     }
-    // border and title block
-    let (w, h) = SHEET;
+    s += &block(d.paper.size, &d.title, &format!("{scale}{subtitle}"), stamp);
+    s.push_str("</svg>\n");
+    s
+}
+
+/// Border and title block of a sheet of size `w` × `h`.
+pub(crate) fn block((w, h): (f64, f64), title: &str, below: &str, stamp: &Stamp) -> String {
     let (tx, ty) = (w - MARGIN - TITLE_W, h - MARGIN - TITLE_H);
-    let _ = write!(
-        s,
+    // columns of the words and of the number
+    let last = if stamp.number.is_empty() { 0.0 } else { 20.0 };
+    let more = if stamp.words.is_empty() { 0.0 } else { 52.0 };
+    let wide = TITLE_W - last - more;
+    let fit = |t: &str, most: f64, room: f64| {
+        let long = t.chars().count().max(1) as f64 * 0.55;
+        (room / long).min(most)
+    };
+    let mut s = format!(
         "<g class=\"tb\">\n<rect class=\"frame\" x=\"{m}\" y=\"{m}\" width=\"{iw}\" height=\"{ih}\" fill=\"none\" stroke=\"#000\"/>\n\
          <rect class=\"frame\" x=\"{tx}\" y=\"{ty}\" width=\"{TITLE_W}\" height=\"{TITLE_H}\" fill=\"none\" stroke=\"#000\"/>\n\
-         <text x=\"{x}\" y=\"{y1}\" font-size=\"4\">{title}</text>\n\
-         <text x=\"{x}\" y=\"{y2}\" font-size=\"2.5\">{scale}{sub}</text>\n\
-         <text x=\"{x}\" y=\"{y3}\" font-size=\"2\">bimowl · generated from the model, do not edit</text>\n</g>\n</svg>\n",
+         <text x=\"{x}\" y=\"{y1}\" font-size=\"{h1}\">{title}</text>\n\
+         <text x=\"{x}\" y=\"{y2}\" font-size=\"{h2}\">{below}</text>\n\
+         <text x=\"{x}\" y=\"{y3}\" font-size=\"2\">bimowl · generated from the model, do not edit</text>\n",
         m = MARGIN,
         iw = w - 2.0 * MARGIN,
         ih = h - 2.0 * MARGIN,
@@ -351,9 +410,49 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
         y1 = f(ty + 7.0),
         y2 = f(ty + 14.0),
         y3 = f(ty + 20.0),
-        title = esc(&d.title),
-        sub = esc(subtitle)
+        h1 = f(fit(title, 4.0, wide - 6.0)),
+        h2 = f(fit(below, 2.5, wide - 6.0)),
+        title = esc(title),
+        below = esc(below),
     );
+    let mut rule = |x: f64| {
+        let _ = writeln!(
+            s,
+            "<line x1=\"{0}\" y1=\"{1}\" x2=\"{0}\" y2=\"{2}\" stroke-width=\".25\"/>",
+            f(x),
+            f(ty),
+            f(ty + TITLE_H)
+        );
+    };
+    let at = tx + wide;
+    if more > 0.0 {
+        rule(at);
+    }
+    if last > 0.0 {
+        rule(at + more);
+    }
+    let row = TITLE_H / stamp.words.len().max(3) as f64;
+    for (i, (w, t)) in stamp.words.iter().enumerate() {
+        let y = f(ty + row * (i as f64 + 0.5));
+        let _ = writeln!(
+            s,
+            "<text x=\"{}\" y=\"{y}\" font-size=\"1.8\">{w}</text>\n<text x=\"{}\" y=\"{y}\" font-size=\"{}\">{}</text>",
+            f(at + 2.0),
+            f(at + 11.0),
+            f(fit(t, 2.5, more - 13.0)),
+            esc(t)
+        );
+    }
+    s.push_str("</g>\n");
+    if last > 0.0 {
+        let _ = writeln!(
+            s,
+            "<g><text x=\"{}\" y=\"{}\" font-size=\"8\">{}</text></g>",
+            f(at + more + last / 2.0),
+            f(ty + TITLE_H / 2.0),
+            esc(&stamp.number)
+        );
+    }
     s
 }
 

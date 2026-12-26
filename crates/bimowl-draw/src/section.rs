@@ -8,7 +8,7 @@
 //! axis of the cut's set are drawn in projection as outlines. Level lines with elevations,
 //! a level dimension chain and the crossing grid axes complete the sheet.
 
-use super::{BUBBLE, Drawing, Labels, Shape, TEXT, circle_points};
+use super::{BUBBLE, Drawing, Labels, Paper, Shape, TEXT, circle_points};
 use bimowl_core::model::{
     AxisDir, ElementData, Kind, Look, Mm, Point2, Project, Section, SectionCut,
 };
@@ -335,6 +335,10 @@ pub(crate) fn line_layer(kind: Kind) -> Option<&'static str> {
 
 /// The section named `name`, or `None` if the project declares no such section.
 pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
+    section_on(p, g, name, &Paper::default())
+}
+
+pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -> Option<Drawing> {
     let c = p.sections.iter().find(|c| c.name == name)?;
     // `look east` on turned axes is their east
     let part = p.grid.part(&c.axis);
@@ -358,6 +362,7 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
         prims: Vec::new(),
         arcs: Vec::new(),
         within: false,
+        paper: *paper,
     };
     let clip = |a: f64, b: f64| (a.max(lo), b.min(hi));
     let (mut zmin, mut zmax) = (f64::MAX, f64::MIN);
@@ -596,7 +601,7 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
     // sheet scale estimate (same extents the sheet will see), so annotations keep their
     // paper size
     let (zmin, zmax) = with_levels(p, zmin, zmax);
-    let n = super::svg::fit_scale(hi - lo + 6000.0, zmax - zmin + 4000.0);
+    let n = d.paper.fit(hi - lo + 6000.0, zmax - zmin + 4000.0);
     // under each run its type
     let mut labels = Labels::default();
     for x in d.prims.iter().filter(|x| x.layer == "A-CLNG") {
@@ -780,6 +785,15 @@ fn axes(
 /// (D-045). Slab edges, level lines, the ground line and the grid axes along the facade
 /// complete the sheet.
 pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
+    elevation_on(p, g, facing, &Paper::default())
+}
+
+pub(crate) fn elevation_on(
+    p: &Project,
+    g: &Geometry,
+    facing: Look,
+    paper: &Paper,
+) -> Option<Drawing> {
     if g.items.is_empty() {
         return None;
     }
@@ -954,6 +968,7 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
         prims: Vec::new(),
         arcs: Vec::new(),
         within: false,
+        paper: *paper,
     };
     for (i, v) in seen.iter().enumerate() {
         if !shown[i] {
@@ -973,7 +988,7 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
         }
     }
     let (zmin, zmax) = with_levels(p, zmin, zmax);
-    let n = super::svg::fit_scale(hi - lo + 6000.0, zmax - zmin + 4000.0);
+    let n = d.paper.fit(hi - lo + 6000.0, zmax - zmin + 4000.0);
     levels(p, (lo, hi), n, &mut d);
     let ground = p.level("L00").map_or(zmin, |l| l.elevation);
     let k = (n / 100.0).max(1.0);

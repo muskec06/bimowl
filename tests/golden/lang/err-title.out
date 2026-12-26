@@ -1,0 +1,11 @@
+1:1 building "T"
+2:1 title date "May" by "B. Drawer" project "House" client "A. Client"
+--- diagnostics
+err-title.bimowl:3:6 error E0011 expected one of project, client, by, date, each once, found end of line
+  hint: e.g. title client "A. Builder" by "M. Drawer" date "2026-05-12"
+err-title.bimowl:4:25 error E0011 expected one of project, client, by, date, each once, found string "B"
+  hint: e.g. title client "A. Builder" by "M. Drawer" date "2026-05-12"
+err-title.bimowl:5:7 error E0011 expected one of project, client, by, date, each once, found "drawn"
+  hint: e.g. title client "A. Builder" by "M. Drawer" date "2026-05-12"
+err-title.bimowl:6:10 error E0011 expected its text in quotes, found "B"
+  hint: e.g. title client "A. Builder" by "M. Drawer" date "2026-05-12"

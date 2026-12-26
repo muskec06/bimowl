@@ -332,19 +332,29 @@ pub(crate) fn add(p: &Project, g: &Geometry, level: &str, d: &mut Drawing) {
 /// the building stands from the edges; a table of what it takes of the plot and what is `allowed`, and the
 /// line up to which one may build. `None` without `site ground`.
 pub fn site(p: &Project, g: &Geometry, allowed: &Allowed) -> Option<Drawing> {
+    site_on(p, g, allowed, &crate::Paper::default())
+}
+
+pub(crate) fn site_on(
+    p: &Project,
+    g: &Geometry,
+    allowed: &Allowed,
+    paper: &crate::Paper,
+) -> Option<Drawing> {
     let (a, b) = p.plot()?;
     let level = p.levels.iter().find(|l| on_ground(p, g, &l.name));
     let level = level.map(|l| l.name.as_str());
     let all = bodies(p, g);
     let own: Vec<&[Point2]> = level.map_or_else(Vec::new, |l| floors(p, g, l).collect());
     let mut d = draw(p, &all, &own, Some(BEYOND));
+    d.paper = *paper;
     d.title = format!("{} site plan", p.name);
     let mut walls: Vec<Point2> = Vec::new();
     if let Some(l) = level {
         for (id, r) in over(p, g, l) {
             ring(&mut d, "A-OVHD", Some(&id), r, &own);
         }
-        let plan = drawn(p, g, l, CUT, false)?;
+        let plan = drawn(p, g, l, CUT, false, paper)?;
         for x in plan.prims {
             let kept = [
                 "A-WALL",
@@ -674,7 +684,7 @@ fn chains(p: &Project, all: &[Body], (a, b): Area, (c, e): Area, d: &mut Drawing
         true => shown[i],
         false => 0.0,
     };
-    let mut row = |v: &[Mm], off: Mm, along: bool| {
+    let row = |d: &mut Drawing, v: &[Mm], off: Mm, along: bool| {
         for w in v.windows(2).filter(|w| w[1] - w[0] > 1.0) {
             let (from, to, off) = match (along, along && above || !along && right) {
                 (true, false) => (Point2::new(w[0], a.y), Point2::new(w[1], a.y), -off),
@@ -689,10 +699,26 @@ fn chains(p: &Project, all: &[Body], (a, b): Area, (c, e): Area, d: &mut Drawing
         past(if above { 3 } else { 1 }),
         past(if right { 2 } else { 0 }),
     );
-    row(&[a.x, c.x, e.x, b.x], level + step, true);
-    row(&[a.x, b.x], level + 2.0 * step, true);
-    row(&[a.y, c.y, e.y, b.y], upright + step, false);
-    row(&[a.y, b.y], upright + 2.0 * step, false);
+    // and past the name of a neighbour there
+    let n = crate::svg::scale(d);
+    let names = d.prims.iter().filter_map(|x| match &x.shape {
+        Shape::Text(at, size, t) if t.starts_with("neighbour") => {
+            let half = t.chars().count() as f64 * crate::svg::text_size(*size, n) * n * 0.3;
+            let (x, y) = (at.x, at.y);
+            let far = if right {
+                x + half - b.x
+            } else {
+                a.x - x + half
+            };
+            (y > a.y && y < b.y && (x > b.x) == right).then_some(far)
+        }
+        _ => None,
+    });
+    let upright = names.fold(upright, f64::max);
+    row(d, &[a.x, c.x, e.x, b.x], level + step, true);
+    row(d, &[a.x, b.x], level + 2.0 * step, true);
+    row(d, &[a.y, c.y, e.y, b.y], upright + step, false);
+    row(d, &[a.y, b.y], upright + 2.0 * step, false);
 }
 
 /// A stair of the storey below that comes up in this floor, as it is seen in the well: its steps, cut

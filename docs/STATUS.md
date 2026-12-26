@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-17/04-drawing-set
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-26-phase-16-phase-end.md
+**Next step:** phase-17/05-sloping-ground
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-26-phase-17-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 
 ## Phases
@@ -38,12 +38,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-nobody-warned-of](steps/phase-17/01-what-nobody-warned-of.md) | done | b4da193 |
 | [02-plot-rules](steps/phase-17/02-plot-rules.md) | done | daa191a |
 | [03-lists](steps/phase-17/03-lists.md) | done | 2efe2b3 |
-| [04-drawing-set](steps/phase-17/04-drawing-set.md) | pending | |
+| [04-drawing-set](steps/phase-17/04-drawing-set.md) | done | @@A04@@ |
 | [05-sloping-ground](steps/phase-17/05-sloping-ground.md) | pending | |
 | [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-17/04-drawing-set — done (@@A04@@)
+- What exists: crates/bimowl-draw/src/set.rs (`View`, `draw`, `together` one paper and scale, `Entry`, `words`, `cover`); `svg::Paper` (A3, A2, A1; `scale` if given) on every `Drawing`, `svg::stamped` with a `Stamp`; statement `title` (`Project.title`); `draw --all [--paper A1] [--cover picture]`, a cover in folder and PDF
+- Mended: on the site plan dimensions stand clear of the name of a neighbour; a title block holds no absolute path
+- Next step will use: `site_on` and `section_on` for the line of the ground; `on_ground` in outside.rs, `plot::built` and `ways` for which storey is above ground
+- Run: `target/release/bimowl draw examples/villa --all -o villa.pdf`
+- Decision: D-174
+- Open: working drawings are in English also with `language tr`; DXF and DWG have no title block and no cover
 
 ### phase-17/03-lists — done (2efe2b3)
 - What exists: crates/bimowl-draw/src/lists.rs (`lists(p, g) -> Vec<List { name, sheets, csv }>`; rows from `takeoff`), `draw --lists [--csv]`, also in `--all`; layer A-OPNG; `opens turn|tilt|tilt-turn|slide|fixed` on window types (`WINDOW_OPENS`); bimowl-draw now depends on bimowl-qto
@@ -59,14 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `target/release/bimowl test examples/villa`, `target/release/bimowl draw examples/villa --site -o site.svg`
 - Decision: D-172
 - Open: towns count balconies, cellars and shafts otherwise; no switches for that
-
-### phase-17/01-what-nobody-warned-of — done (b4da193)
-- What exists: crates/bimowl-lint/src/rooms.rs (`Plan`: the rooms and gaps of a level and which touch, `way`; W0562 no entrance, W0563 through a bedroom or bath), `open_roofs` (W0564) and W0561 overlapping openings in lib.rs; `foot` in access.rs
-- Mended: examples/house (hall reaches the second bedroom; its brief asks 45 m2 of bedrooms), the tutorial, fixtures wing and savoye, the reference of podium-new (open lift shaft). curves and expand of tests/golden/resolve keep overlapping windows: they are not linted
-- Next step will use: `p.site.ground`, bimowl-homes `Size` for areas, `rules tr` (docs/RULES.md)
-- Run: `target/release/bimowl check examples/house`
-- Decision: D-171
-- Open: evals/tasks/house-clash still starts with the old house (W0563), its score does not ask for that
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

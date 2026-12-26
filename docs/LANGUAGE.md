@@ -10,7 +10,8 @@ under them (spaces only). Full example: tests/golden/lang/tower-30.bimowl.
 building "Tower 30"                 # project name (also seeds IFC GlobalIds)
 language tr                         # names on coloured plans: en (usual), tr, de
 label living "Lounge"               # what coloured plans call a use or a floor finish, in any language
-office "North Studio" logo "north.svg"    # whose sales plans these are; the mark is optional and lies beside the model
+office "North Studio" logo "north.svg"    # whose drawings these are; the mark (for sales plans) is optional and lies beside the model
+title client "A. Client" by "B. Drawer" date "2026-05-12"   # title block of drawings: project, client, by, date, those you have; `by` is the office if not said
 import "types.bimowl"               # another file, relative to this one
 grid x A..H every 8100              # x axes are lines x = const, first at 0
 grid x A B C at 0 7500 16500        # or explicit positions; `every 7500 from 3000` shifts
@@ -286,6 +287,12 @@ colour of its medium (air, water, drain, heating, gas, power, data; `look air co
 `look steel` on the type shows the metal).
 IFC has them as duct, pipe and cable carrier segments with an axis, a body, their section and length,
 in one distribution system per medium and shaft.
+
+`draw --all` writes the set of drawings, `draw --all --pdf` as one file: a cover with a picture (the building
+drawn, or `--cover picture.jpg`) and the list, 001 the plot, 101 … plans, 201 … services, 301 … foundations,
+401 … sections, 501 … elevations, 601 … lists. Plans share one scale, sections and elevations one that is no
+larger. Sheets are A3; `--paper A1` (or `A2`) allows larger ones where A3 is too small for 1:100. What `title`
+does not say is not on the sheet, and no date is made up. Errors: E0102 a second `title` line.
 
 ## Massing and stages
 ```

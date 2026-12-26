@@ -11,7 +11,7 @@
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Arc, Edge, Point2};
 use bimowl_draw::labels::{DIM_TEXT, dim_text_at};
-use bimowl_draw::svg::{fit_scale, text_size};
+use bimowl_draw::svg::{scale, text_size};
 use bimowl_draw::{Drawing, LAYERS, Shape, dim_text};
 use std::fmt::Write;
 
@@ -216,7 +216,7 @@ fn line(w: &mut W, owner: &str, layer: &str, a: Point2, b: Point2) {
 /// The DXF text of a drawing. `subtitle` (e.g. the model file) goes into the header comment.
 pub fn dxf(d: &Drawing, subtitle: &str) -> String {
     let (x0, y0, x1, y1) = d.bounds();
-    let n = fit_scale(x1 - x0, y1 - y0);
+    let n = scale(d);
     let dims: Vec<DimGeom> = d
         .prims
         .iter()

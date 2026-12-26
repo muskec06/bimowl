@@ -582,6 +582,18 @@ pub(crate) fn catalogue(path: &str, flags: [Option<&str>; 4]) -> ExitCode {
     }
 }
 
+/// The building as it stands, drawn as SVG: what is in the ground stays there.
+pub(crate) fn standing(p: &Project, g: &Geometry) -> Vec<u8> {
+    let mut seen = g.clone();
+    for (e, it) in p.elements.iter().zip(&mut seen.items) {
+        if e.kind() == Kind::Footing {
+            *it = bimowl_geom::Item::empty(e.id(), e.kind());
+        }
+    }
+    let drawn = bimowl_glb::svg::write_geometry(p, &seen, None, false);
+    drawn.svg.into_bytes()
+}
+
 fn book(path: &str, [palette, by, cover, out]: [Option<&str>; 4]) -> Result<(), String> {
     let pal = crate::palette(palette)?;
     let asked = by.map(|b| crate::colours_by(Some(b))).transpose()?;
@@ -595,17 +607,7 @@ fn book(path: &str, [palette, by, cover, out]: [Option<&str>; 4]) -> Result<(), 
     let picture = match cover {
         Some(file) => read_picture(file)
             .map_err(|e| format!("cover {e}; bimowl shots {path} lists the views to render; without --cover the building is drawn"))?,
-        None => {
-            // the building as it stands: what is in the ground stays there
-            let mut seen = g.clone();
-            for (e, it) in p.elements.iter().zip(&mut seen.items) {
-                if e.kind() == Kind::Footing {
-                    *it = bimowl_geom::Item::empty(e.id(), e.kind());
-                }
-            }
-            let drawn = bimowl_glb::svg::write_geometry(&p, &seen, None, false);
-            ("image/svg+xml", drawn.svg.into_bytes())
-        }
+        None => ("image/svg+xml", standing(&p, &g)),
     };
     let extra = Extra {
         logo: logo.as_deref(),

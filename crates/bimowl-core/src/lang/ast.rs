@@ -166,6 +166,8 @@ pub enum StmtKind {
         name: String,
         logo: Option<String>,
     },
+    /// `title client "…" by "…" date "…"`: words of the title block, each with its text.
+    Title(Vec<(&'static str, String)>),
     /// `board sales modern A1: shot street, plan L00, figures`
     Board {
         name: Name,
@@ -1027,6 +1029,10 @@ impl Display for StmtKind {
             StmtKind::Office { name, logo } => {
                 write!(f, "office \"{name}\"")?;
                 logo.iter().try_for_each(|l| write!(f, " logo \"{l}\""))
+            }
+            StmtKind::Title(all) => {
+                write!(f, "title")?;
+                all.iter().try_for_each(|(w, t)| write!(f, " {w} \"{t}\""))
             }
             StmtKind::Board {
                 name,

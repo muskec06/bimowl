@@ -6,7 +6,7 @@
 //! Plain AutoLISP without ActiveX, which AutoCAD LT has too.
 
 use bimowl_draw::Drawing;
-use bimowl_draw::svg::fit_scale;
+use bimowl_draw::svg::scale;
 use std::fmt::Write;
 
 type Group<'a> = (i32, &'a str);
@@ -172,8 +172,7 @@ pub fn lisp(d: &Drawing, subtitle: &str, key: &str) -> String {
         .iter()
         .map(|[code, v]| (code.trim().parse().unwrap_or(-1), *v))
         .collect();
-    let (x0, y0, x1, y1) = d.bounds();
-    let n = fit_scale(x1 - x0, y1 - y0);
+    let n = scale(d);
     let dims = format!("bimowl-{n}");
     let key = quoted(&crate::plain(key));
 

@@ -417,7 +417,13 @@ const TOOLS: &[Tool] = &[
             switch(
                 "all",
                 "--all",
-                "Every level, section and elevation, one file each",
+                "The whole numbered set with a cover, one file each",
+            ),
+            opt(
+                "paper",
+                "--paper",
+                "Largest paper, A3 (default), A2 or A1, where A3 is too small for 1:100",
+                false,
             ),
             switch("dxf", "--dxf", "Layered DXF (R2000) instead of SVG"),
             opt("out", "-o", "SVG/DXF file (or directory with all)", true),

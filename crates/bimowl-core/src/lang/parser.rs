@@ -39,7 +39,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, option, language, label";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, option, language, label, office, title, board";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -703,6 +703,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 false => None,
             },
         },
+        "title" => title(c)?,
         "board" => board(c)?,
         "label" => StmtKind::Label {
             usage: c.name("a use such as living")?,
@@ -990,6 +991,23 @@ fn string(c: &mut Cursor, what: &str) -> R<String> {
         }
         _ => Err(c.expected(&format!("{what} in quotes"))),
     }
+}
+
+/// `title project "…" client "…" by "…" date "…"`, any of them once.
+fn title(c: &mut Cursor) -> R<StmtKind> {
+    let form = "e.g. title client \"A. Builder\" by \"M. Drawer\" date \"2026-05-12\"";
+    let mut all: Vec<(&'static str, String)> = Vec::new();
+    while c.peek().is_some() || all.is_empty() {
+        let words = crate::model::TITLE_WORDS;
+        let word = words.into_iter().find(|w| c.eat_word(w));
+        let Some(word) = word.filter(|w| all.iter().all(|a| a.0 != *w)) else {
+            return Err(c
+                .expected("one of project, client, by, date, each once")
+                .hint(form));
+        };
+        all.push((word, string(c, "its text").map_err(|e| e.hint(form))?));
+    }
+    Ok(StmtKind::Title(all))
 }
 
 /// `style <name>[: <word> <look>[, …]]`
@@ -2412,10 +2430,10 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             c.pos -= 1;
             BodyKind::Element(elem_stmt(c)?)
         }
-        "building" | "language" | "office" | "board" | "label" | "import" | "let" | "grid"
-        | "level" | "levels" | "type" | "template" | "load" | "rule" | "rules" | "finish"
-        | "style" | "override" | "section" | "region" | "shaft" | "needs" | "home" | "people"
-        | "demand" | "massing" | "option" => {
+        "building" | "language" | "office" | "title" | "board" | "label" | "import" | "let"
+        | "grid" | "level" | "levels" | "type" | "template" | "load" | "rule" | "rules"
+        | "finish" | "style" | "override" | "section" | "region" | "shaft" | "needs" | "home"
+        | "people" | "demand" | "massing" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

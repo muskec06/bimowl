@@ -41,7 +41,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --foundations] | --section S1 | --elevation north | --site [-o file]
-                  | --lists [--csv] [-o dir] | --all [-o dir]) [--pdf | --dxf | --lisp | --dwg [--converter program]]
+                  | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--paper A1] [--pdf | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -54,7 +54,12 @@ Commands:
                      each type of door and window once, from outside with its
                      sizes, opening and number per level, and the rooms with
                      area, height and finishes (--csv: the rows). --all:
-                     every plan, section, elevation and list. --services: the ducts,
+                     the whole set: a cover with the list of drawings, the plot,
+                     plans, sections, elevations and lists, numbered, plans in one
+                     scale and sections and elevations in one; a `title` line
+                     of the model (client, by, date) fills the title block.
+                     --paper A2 or A1: up to that size where A3 is too small for
+                     1:100. --services: the ducts,
                      pipes and trays of the level over its plan in grey (--all
                      has it for each level with any). --pdf, or -o with a name
                      that ends in .pdf: PDF at true scale, with --all every
@@ -352,7 +357,11 @@ fn main() -> ExitCode {
                         None => Format::Svg,
                     },
                     Pages::of(&args),
-                    flag(&args, "--converter"),
+                    Wishes {
+                        converter: flag(&args, "--converter"),
+                        paper: flag(&args, "--paper"),
+                        cover: flag(&args, "--cover"),
+                    },
                 ),
                 _ => {
                     eprintln!(
@@ -3807,6 +3816,7 @@ fn import(path: &str, stats: bool) -> ExitCode {
 }
 
 /// What `bimowl draw` writes.
+#[derive(Clone)]
 enum View {
     Plan(String),
     Services(String),
@@ -4016,19 +4026,74 @@ fn beside(dir: Option<&str>, stem: &str, name: &str, ext: &str) -> String {
     format!("{}/{stem}-{name}.{ext}", dir.trim_end_matches('/'))
 }
 
-/// Writes drawings; `named` is the converter the user wants for DWG.
+/// What `draw` was asked beside the view: the converter for DWG, the largest paper, a picture for the cover.
+struct Wishes<'a> {
+    converter: Option<&'a str>,
+    paper: Option<&'a str>,
+    cover: Option<&'a str>,
+}
+
+/// The model as a set names it: a path from the root of the disk is nobody's business but the drawer's.
+fn source(path: &str) -> String {
+    let full = entry(path);
+    if !std::path::Path::new(&full).is_absolute() {
+        return full;
+    }
+    let parts: Vec<&str> = full.split(['/', '\\']).collect();
+    parts[parts.len().saturating_sub(2)..].join("/")
+}
+
+/// The cover of a set: the picture asked for, or the building drawn.
+fn cover(
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+    path: &str,
+    picture: Option<&str>,
+    list: &[bimowl_draw::set::Entry],
+) -> Result<Vec<String>, String> {
+    let (kind, bytes) = match picture {
+        Some(file) => homes::read_picture(file).map_err(|e| format!("cover {e}"))?,
+        None => ("image/svg+xml", homes::standing(p, g)),
+    };
+    let stamp = bimowl_draw::svg::Stamp {
+        number: "000".into(),
+        words: bimowl_draw::set::words(p),
+    };
+    let from = source(path);
+    Ok(bimowl_draw::set::cover(
+        p,
+        (kind, &bytes),
+        list,
+        &from,
+        &stamp,
+    ))
+}
+
+/// Writes drawings.
 fn draw(
     path: &str,
     view: View,
     out: Option<&str>,
     format: Format,
     mut pages: Pages,
-    named: Option<&str>,
+    wishes: Wishes,
 ) -> ExitCode {
+    use bimowl_draw::{Paper, set};
+    let papers = Paper::ALL.map(|x| x.name).join(", ");
+    let largest = match wishes.paper {
+        None => Paper::default(),
+        Some(w) => match Paper::ALL.into_iter().find(|x| x.name == w) {
+            Some(x) => x,
+            None => {
+                println!("bimowl draw: no paper \"{w}\"\n  hint: papers: {papers}");
+                return ExitCode::from(2);
+            }
+        },
+    };
     // before any drawing: is there a converter?
     let converter = if format == Format::Dwg {
         let dirs = std::env::var_os("PATH").unwrap_or_default();
-        match bimowl_dwg::Converter::find(named, &dirs) {
+        match bimowl_dwg::Converter::find(wishes.converter, &dirs) {
             Ok(c) => Some(c),
             Err(why) => {
                 println!("bimowl draw: {why}\n  hint: {}", bimowl_dwg::HINT);
@@ -4086,7 +4151,7 @@ fn draw(
         let all = p.levels.iter().map(|l| l.name.clone());
         all.filter(|l| bimowl_draw::has_runs(p, l)).collect()
     };
-    let jobs: Vec<(String, u8)> = match view {
+    let jobs: Vec<(String, u8)> = match view.clone() {
         View::Plan(l) => vec![(l, 0)],
         View::Services(l) => vec![(l, 3)],
         View::Foundations(l) => vec![(l, 4)],
@@ -4094,11 +4159,8 @@ fn draw(
         View::Elevation(e) => vec![(e, 2)],
         View::Site => vec![("site".into(), 5)],
         View::Lists => sheets.iter().map(|s| (s.0.clone(), 6)).collect(),
-        View::All => p
-            .levels
-            .iter()
-            .map(|l| (l.name.clone(), 0))
-            .chain(p.site.ground.iter().map(|_| ("site".into(), 5)))
+        View::All => (p.site.ground.iter().map(|_| ("site".into(), 5)))
+            .chain(p.levels.iter().map(|l| (l.name.clone(), 0)))
             .chain(served(&p).into_iter().map(|l| (l, 3)))
             .chain(founded(&p).into_iter().map(|l| (l, 4)))
             .chain(p.sections.iter().map(|s| (s.name.clone(), 1)))
@@ -4109,15 +4171,43 @@ fn draw(
     let ext = format.ending();
     let stem = default_out(path, ext);
     let stem = stem.trim_end_matches(&format!(".{ext}"));
-    for (name, kind) in &jobs {
+    // one paper and scale for the plans, one no larger than that of the plans for sections and facades
+    let limits = allowed(path);
+    let mut drawn: Vec<Option<bimowl_draw::Drawing>> = jobs.iter().map(|_| None).collect();
+    let mut least = 0.0;
+    for kinds in [&[5][..], &[0, 3, 4], &[1, 2]] {
+        let (at, views): (Vec<usize>, Vec<set::View>) = (jobs.iter().enumerate())
+            .filter(|(_, (_, kind))| kinds.contains(kind))
+            .filter_map(|(i, (name, kind))| {
+                let view = match kind {
+                    1 => set::View::Section(name),
+                    2 => set::View::Elevation(Look::parse(name)?),
+                    3 => set::View::Services(name),
+                    4 => set::View::Foundations(name),
+                    5 => set::View::Site(&limits),
+                    _ => set::View::Plan(name),
+                };
+                Some((i, view))
+            })
+            .unzip();
+        let some = set::together(&p, &g, &views, &largest, least);
+        if kinds.contains(&0) {
+            least = some
+                .iter()
+                .flatten()
+                .next()
+                .map_or(0.0, bimowl_draw::svg::scale);
+        }
+        for (i, d) in at.into_iter().zip(some) {
+            drawn[i] = d;
+        }
+    }
+    let mut count = [0; 7];
+    let mut list = Vec::new();
+    for ((name, kind), slot) in jobs.iter().zip(&mut drawn) {
         let drawing = match kind {
-            1 => bimowl_draw::section::section(&p, &g, name),
-            2 => Look::parse(name).and_then(|l| bimowl_draw::section::elevation(&p, &g, l)),
-            3 => bimowl_draw::services(&p, &g, name),
-            4 => bimowl_draw::foundations(&p, &g, name),
-            5 => bimowl_draw::site(&p, &g, &allowed(path)),
             6 => sheets.iter().find(|s| s.0 == *name).map(|s| s.1.clone()),
-            _ => bimowl_draw::plan(&p, &g, name, bimowl_draw::CUT),
+            _ => slot.take(),
         };
         let Some(d) = drawing else {
             if matches!(kind, 5) {
@@ -4155,6 +4245,21 @@ fn draw(
             };
             println!("bimowl draw: no {what} \"{name}\"\n  hint: {what}s: {known}");
             return ExitCode::from(1);
+        };
+        // 001 the plot, 101 … plans, 201 … services, 301 … foundations, 401 … sections, …
+        let of = usize::from(*kind);
+        count[of] += 1;
+        let hundred = [1, 4, 5, 2, 3, 0, 6][of];
+        let number = match all {
+            true => format!("{hundred}{:02}", count[of]),
+            false => String::new(),
+        };
+        if matches!(view, View::All) {
+            list.push(set::Entry::of(&p, &d, &number));
+        }
+        let stamp = bimowl_draw::svg::Stamp {
+            number,
+            words: set::words(&p),
         };
         let name = match kind {
             3 => &format!("{name}-services"),
@@ -4196,7 +4301,7 @@ fn draw(
                 bimowl_dxf::lisp(&d, &entry(path), &key)
             }
             Format::Dxf => bimowl_dxf::dxf(&d, &entry(path)),
-            _ => match pages.keep(bimowl_draw::svg::svg(&d, &entry(path))) {
+            _ => match pages.keep(bimowl_draw::svg::stamped(&d, &source(path), &stamp)) {
                 Some(text) => text,
                 None => continue,
             },
@@ -4210,6 +4315,28 @@ fn draw(
             bimowl_draw::svg::scale(&d),
             bimowl_core::resolve::thousands(text.len())
         );
+    }
+    if format == Format::Svg && !list.is_empty() {
+        let fronts = match cover(&p, &g, path, wishes.cover, &list) {
+            Ok(f) => f,
+            Err(e) => return paged(Err(e)),
+        };
+        for (i, svg) in fronts.into_iter().enumerate() {
+            let name = match i {
+                0 => "cover".to_string(),
+                _ => format!("cover-{}", i + 1),
+            };
+            if let Some(all) = &mut pages.0 {
+                all.insert(i, svg);
+                continue;
+            }
+            let file = beside(out, stem, &name, ext);
+            if !write_out(&file, svg.as_bytes()) {
+                return ExitCode::from(1);
+            }
+            let size = bimowl_core::resolve::thousands(svg.len());
+            println!("wrote {file}: {} drawings, {size} bytes", list.len());
+        }
     }
     let name = match &jobs[..] {
         [(one, _)] if !all => format!("{stem}-{one}"),
