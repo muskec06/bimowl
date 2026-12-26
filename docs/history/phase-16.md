@@ -33,4 +33,4 @@
 | [03a-holes-in-roofs](../steps/phase-16/03a-holes-in-roofs.md) | done | b751fd2 |
 | [03b-openings-in-leaning-walls](../steps/phase-16/03b-openings-in-leaning-walls.md) | done | 7a9b455 |
 | [04-outside-on-plans](../steps/phase-16/04-outside-on-plans.md) | done | 71c5210 |
-| [05-phase-end](../steps/phase-16/05-phase-end.md) | done | @@H05@@ |
+| [05-phase-end](../steps/phase-16/05-phase-end.md) | done | 4ea6c4f |
