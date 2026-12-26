@@ -23,12 +23,12 @@ Hand-written reference runs, and live runs of Claude Haiku and Sonnet as Claude 
 | hall-new | claude haiku (subagent) | 1 | 1/1 | 7 | 84,808 |
 | hall-new | claude sonnet (subagent) | 1 | 1/1 | 19 | 75,721 |
 | hall-new | reference (hand-written) | 1 | 1/1 | 2 | 3,284 (est.) |
-| homes-new | claude haiku (subagent) | 3 | 2/3 | 18 | 128,940 |
+| homes-new | claude haiku (subagent) | 3 | 0/3 | 18 | 128,940 |
 | homes-new | claude sonnet (subagent) | 3 | 0/3 | 33 | 82,867 |
 | homes-new | reference (hand-written) | 1 | 1/1 | 4 | 3,993 (est.) |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 65,771 |
-| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 2,754 (est.) |
+| house-clash | reference (hand-written) | 1 | 1/1 | 5 | 2,802 (est.) |
 | house-new | claude haiku (subagent) | 1 | 1/1 | 5 | 68,084 |
 | house-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 64,581 |
 | house-new | reference (hand-written) | 1 | 1/1 | 4 | 2,794 (est.) |
@@ -46,11 +46,11 @@ Hand-written reference runs, and live runs of Claude Haiku and Sonnet as Claude 
 | office-services | reference (hand-written) | 1 | 1/1 | 7 | 5,770 (est.) |
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | 158,526 |
 | podium-new | claude sonnet (subagent) | 3 | 2/3 | 21 | 91,502 |
-| podium-new | reference (hand-written) | 1 | 1/1 | 4 | 4,393 (est.) |
+| podium-new | reference (hand-written) | 1 | 1/1 | 4 | 4,388 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 65,588 |
 | residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 3,218 (est.) |
-| residential-sales | claude haiku (subagent) | 2 | 2/2 | 13 | 80,253 |
+| residential-sales | claude haiku (subagent) | 2 | 1/2 | 13 | 80,253 |
 | residential-sales | claude sonnet (subagent) | 2 | 2/2 | 19.5 | 75,722 |
 | residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3,939 (est.) |
 | shapes-new | claude haiku (subagent) | 2 | 0/2 | 59.5 | 136,640 |
@@ -69,7 +69,7 @@ Hand-written reference runs, and live runs of Claude Haiku and Sonnet as Claude 
 | wing-new | claude sonnet (subagent) | 4 | 4/4 | 9 | 72,317 |
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 3,394 (est.) |
 
-- claude haiku (subagent): 19/38 runs pass, median 15.5 tool calls, median 101,354 tokens per task.
+- claude haiku (subagent): 16/38 runs pass, median 15.5 tool calls, median 101,354 tokens per task.
 - claude sonnet (subagent): 27/38 runs pass, median 18 tool calls, median 76,280 tokens per task.
 - reference (hand-written): 19/19 runs pass, median 4 tool calls, median 3,649 tokens per task.
 

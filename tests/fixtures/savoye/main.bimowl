@@ -86,6 +86,7 @@ template first
   door DI on 4 between B and C
   wall PART along D from 3 to N height clear
   door DI on D between 3 and 4 at 3000
+  door DI on D between 4 and N at 200
   wall PART along 4 from D to E height clear
   door DI on 4 between D and E
   ramp width 1200 from C/2+(750,0) to C/4+(750,0) up to M1 as up3

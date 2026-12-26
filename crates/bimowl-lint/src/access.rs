@@ -386,6 +386,24 @@ fn through<I: Iterator<Item = Vec<Point2>>>(
     }
 }
 
+/// The cell before the first step of a stair, or past its last one, on a level it touches.
+pub(crate) fn foot(p: &Project, r: &Raster, stair: usize, level: &str) -> Option<usize> {
+    let e = &p.elements[stair];
+    let ElementData::Stair(s) = &e.data else {
+        return None;
+    };
+    let c = p.climb(&e.level, s)?;
+    let n = c.walk.len();
+    let (at, inner) = match (e.level == level, s.to_level == level) {
+        (true, _) => (c.walk[0], c.walk[1]),
+        (_, true) => (c.walk[n - 1], c.walk[n - 2]),
+        _ => return None,
+    };
+    let l = (at.x - inner.x).hypotenuse(at.y - inner.y).max(1e-9);
+    let by = |a: Mm, b: Mm| a + (a - b) / l * r.cell * 1.5;
+    r.at(Point2::new(by(at.x, inner.x), by(at.y, inner.y)))
+}
+
 fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &mut Warn) {
     let Some(r) = paint(p, g, name, z, rooms, false) else {
         return;
@@ -413,24 +431,10 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &m
     }
     // a stair behind walls without a door
     for (i, e) in p.elements.iter().enumerate() {
-        let ElementData::Stair(s) = &e.data else {
+        if e.kind() != Kind::Stair {
             continue;
-        };
-        let Some(c) = p.climb(&e.level, s) else {
-            continue;
-        };
-        let n = c.walk.len();
-        let end = match (e.level == name, s.to_level == name) {
-            (true, _) => Some((c.walk[0], c.walk[1])),
-            (_, true) => Some((c.walk[n - 1], c.walk[n - 2])),
-            _ => None,
-        };
-        let foot = end.and_then(|(at, inner)| {
-            let l = (at.x - inner.x).hypotenuse(at.y - inner.y).max(1e-9);
-            let by = |a: Mm, b: Mm| a + (a - b) / l * r.cell * 1.5;
-            r.at(Point2::new(by(at.x, inner.x), by(at.y, inner.y)))
-        });
-        let Some(k) = foot.map(|c| of[c]).filter(|k| *k != 0) else {
+        }
+        let Some(k) = foot(p, &r, i, name).map(|c| of[c]).filter(|k| *k != 0) else {
             continue;
         };
         if !own.is_empty() && own.iter().all(|(_, x)| *x != k) {

@@ -124,9 +124,10 @@ fn house_walls_join_at_corners_tees_and_crossings() {
         pieces(&g, "L00/wall/2.B-C", 100.0),
         [4500.0 - 100.0 - 150.0]
     );
-    // X: on L01 the wall along 2 crosses B and gets a 200 gap; it ends on A and C
+    // X: on L01 of an older house the wall along 2 crosses B and gets a 200 gap; it ends on A and C
+    let old = build(&example("../evals/tasks/house-clash/start"));
     assert_eq!(
-        pieces(&g, "L01/wall/2.A-C", 100.0),
+        pieces(&old, "L01/wall/2.A-C", 100.0),
         [4500.0 - 150.0 - 100.0, 4500.0 - 100.0 - 150.0]
     );
     // parapets on the roof join the same way (200 thick, 600 high)

@@ -214,6 +214,10 @@ stops nothing.
 | W0558 | a footing so near a deeper one that it presses on the soil beside it (`rule footing slope`) |
 | W0559 | a skylight over a ridge, a hip or the edge of its roof |
 | W0560 | a column on the highest level that carries nothing |
+| W0561 | two doors, windows or openings of one wall overlap |
+| W0562 | no way from outside to a stair on the ground floor, or only through somebody's home |
+| W0563 | a bedroom one reaches only through another bedroom, or a room only through a bath |
+| W0564 | a hole in the highest roof over a room, with no walls round it |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

@@ -16,3 +16,4 @@
 {"type": "call", "tool": "homes", "argv": ["homes", ".", "--sun"]}
 {"type": "call", "tool": "board", "argv": ["board", ".", "sales"]}
 {"type": "usage", "total_tokens": 136228}
+{"type": "outcome", "success": false, "why": "passed when it was run; W0563, made because of a later run, finds the second bedroom of each flat reached only through the first"}

@@ -77,7 +77,7 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 <!-- numbers:start -->
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
-| [house](examples/house) | 3 | 50 | 81 (1) | 16 walls, 11 windows, 7 spaces |
+| [house](examples/house) | 3 | 51 | 82 (1) | 17 walls, 11 windows, 7 spaces |
 | [office](examples/office) | 3 | 148 | 112 (1) | 51 beams, 24 columns, 19 walls |
 | [residential-6](examples/residential-6) | 7 | 771 | 188 (4) | 163 walls, 116 beams, 95 doors |
 | [courtyard](examples/courtyard) | 6 | 1,762 | 285 (1) | 570 beams, 340 columns, 266 windows |
@@ -96,7 +96,7 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 ([docs/EVALS.md](docs/EVALS.md) has each task, also the ones that fail):
 
 <!-- evals:start -->
-- claude haiku (subagent): 19/38 runs pass, median 15.5 tool calls, median 101,354 tokens per task.
+- claude haiku (subagent): 16/38 runs pass, median 15.5 tool calls, median 101,354 tokens per task.
 - claude sonnet (subagent): 27/38 runs pass, median 18 tool calls, median 76,280 tokens per task.
 - reference (hand-written): 19/19 runs pass, median 4 tool calls, median 3,649 tokens per task.
 <!-- evals:end -->

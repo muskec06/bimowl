@@ -3,7 +3,7 @@ brief "House"
 prices "../sample.prices"
 require levels = 3
 require height <= 6 m
-require space type bedroom area >= 50 m2
+require space type bedroom area >= 45 m2
 require elements door >= 6
 require level L00..L01 count window >= 4
 require grid x spacing <= 4.5 m

@@ -1307,6 +1307,92 @@ fn homes_of_a_type_are_the_same() {
     assert_eq!(told("home f-1 type A\nhome f-2 type B\n"), [stray]);
 }
 
+/// Codes of a model of two levels and a roof, 12 by 10 m, with outer walls and a stair in a hall.
+fn storeys(ground: &str, upper: &str, roof: &str) -> Vec<String> {
+    let src = format!(
+        "grid x A..C every 6000\ngrid y 1..3 every 5000\nlevel L at 0 use t\nlevel U at 3000 use u\n\
+         level R at 6000 use r\ntype slab S thickness 200 material concrete\n\
+         type wall W thickness 200 material masonry\ntype door D size 900x2100\n\
+         type window F size 1200x1200 sill 900\ntype window G size 1200x500 sill 2150\n\
+         region all within A/1 .. C/3\nregion light within B/2+(500,500) .. B/2+(2500,2500)\n\
+         region well within A/1 .. B/2 inset 300x1200\n\
+         template t\n  slab S within A/1 .. C/3\n  wall W loop all as out\n\
+         \x20 stair width 1000 within well from east turn left as st\n{ground}\
+         template u\n  slab S within A/1 .. C/3\n  void within well\n\
+         \x20 wall W loop all as out\n{upper}\
+         template r\n  slab S within A/1 .. C/3\n{roof}"
+    );
+    let codes = run(&src).into_iter().map(|d| d.code.to_string());
+    let mut codes: Vec<String> = codes.filter(|c| c.as_str() > "W0560").collect();
+    codes.dedup();
+    codes
+}
+
+const HALL: &str = "  space hall within A/1 .. C/3 as hall\n";
+const DOOR: &str = "  door D in out.3 at 500 as o1\n";
+
+#[test]
+fn a_building_has_an_entrance() {
+    assert_eq!(storeys(HALL, HALL, ""), ["W0562"]);
+    assert!(storeys(&format!("{HALL}{DOOR}"), HALL, "").is_empty());
+    // two homes on the ground floor: their garden doors are no entrance
+    let homes = |more: &str| {
+        format!(
+            "  wall W along 2\n  wall W along B from 2 to 3\n  space hall within A/1 .. C/2 as hall\n\
+             \x20 space living within A/2 .. B/3 as one.living\n  space living within B/2 .. C/3 as two.living\n\
+             \x20 door D on 2 between A and B at 4000\n  door D on 2 between B and C at 4000\n{DOOR}{more}"
+        )
+    };
+    assert_eq!(storeys(&homes(""), HALL, ""), ["W0562"]);
+    assert!(storeys(&homes("  door D in out.1 at 9000 as o2\n"), HALL, "").is_empty());
+}
+
+#[test]
+fn a_bedroom_is_no_corridor() {
+    let ground = format!("{HALL}{DOOR}");
+    let rooms = |doors: &str, last: &str| {
+        let upper = format!(
+            "  wall W along 2\n  wall W along B from 2 to 3\n  space hall within A/1 .. C/2 as hall\n\
+             \x20 space bedroom within A/2 .. B/3 as one\n  space {last} within B/2 .. C/3 as two\n{doors}"
+        );
+        storeys(&ground, &upper, "")
+    };
+    let through = "  door D on 2 between A and B at 4000\n  door D on B between 2 and 3\n";
+    assert_eq!(rooms(through, "bedroom"), ["W0563"]);
+    assert!(rooms(through, "bath").is_empty());
+    let own = "  door D on 2 between A and B at 4000\n  door D on 2 between B and C at 4000\n";
+    assert!(rooms(own, "bedroom").is_empty());
+    // the first room behind the bath
+    let back = "  door D on 2 between B and C at 4000\n  door D on B between 2 and 3\n";
+    assert_eq!(rooms(back, "bath"), ["W0563"]);
+}
+
+#[test]
+fn it_does_not_rain_in() {
+    let ground = format!("{HALL}{DOOR}");
+    let roof = |more: &str| storeys(&ground, HALL, more);
+    let hole = "  void within light\n";
+    assert_eq!(roof(hole), ["W0564"]);
+    // over the well of the stair as well: no stair comes up here
+    assert_eq!(roof("  void within well\n"), ["W0564"]);
+    let walls = "  wall W loop light height 1000\n";
+    assert!(roof(&format!("{hole}{walls}")).is_empty());
+}
+
+#[test]
+fn two_windows_need_two_places() {
+    let ground = |more: &str| storeys(&format!("{HALL}{DOOR}{more}"), HALL, "");
+    let one = "  window F in out.1 at 7000 as o3\n";
+    assert_eq!(
+        ground(&format!("{one}  window F in out.1 at 8100 as o4\n")),
+        ["W0561"]
+    );
+    // side by side, and one over the other
+    assert!(ground(&format!("{one}  window F in out.1 at 8200 as o5\n")).is_empty());
+    let over = "  window G in out.1 at 7000 as o6\n";
+    assert!(ground(&format!("{one}{over}")).is_empty());
+}
+
 #[test]
 fn a_column_on_the_roof_carries_something() {
     let model = |room: &str, more: &str| -> Vec<String> {

@@ -74,7 +74,7 @@ house/main.bimowl:40:3 warning W0547 door type D80 (5, first L00/door/to-kitchen
   hint: change it, or write a line of your own: rule door width min …, rule door height min … (PAİY 39(1)c, rules tr) (PAİY 39(1)a, rules tr)
 house/main.bimowl:46:3 warning W0547 L00/stair/stair misses its rules: width 1000 mm (min 1200), riser 171 mm (max 160), landing 1000 mm (min 1200)
   hint: change it, or write a line of your own: rule stair width min …, rule stair riser max …, rule stair landing min … (PAİY 31(1)a, rules tr) (PAİY 31(2)a, rules tr)
-ok with 2 warnings: 3 levels, 16 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair, 5 footings
+ok with 2 warnings: 3 levels, 17 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair, 5 footings
 ```
 
 The stair is one inside a home: 1000 is enough there, so the model of the house would say `rule stair width min 1000` and

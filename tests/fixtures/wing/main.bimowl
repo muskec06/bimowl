@@ -41,6 +41,8 @@ template r
   slab S20 within A/1 .. D/3
   slab S20 within P/11 .. R/13
   void within flight
+override L00
+  door D100 on 13 between Q and R at 3600 as entrance
 override L01
   void within flight
 section s along Q offset 1500 from 11 to 13 look east

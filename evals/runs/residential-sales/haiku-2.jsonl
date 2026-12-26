@@ -11,3 +11,4 @@
 {"type": "call", "tool": "shots", "argv": ["shots", "."]}
 {"type": "call", "tool": "stats", "argv": ["stats", "."]}
 {"type": "usage", "total_tokens": 77271}
+{"type": "outcome", "success": false, "why": "passed when it was run; W0561, made because of a later run, finds balcony doors that overlap windows for 100 mm"}

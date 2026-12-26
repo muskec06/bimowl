@@ -24,6 +24,14 @@
 - Decision: D-167
 - Open: `homes` counts no daylight from skylights; the SVG preview shows the joints of the pieces a roof is cut into
 
+### phase-16/03b-openings-in-leaning-walls — done (7a9b455)
+- What exists: `Tilt::piece` and `less` in crates/bimowl-geom/src/leans.rs (`less`: the wall as exact pieces around its holes), `Item::holes`, `Part::rakes`, `in_leaning` in crates/bimowl-geom/src/lib.rs; W0503 at every height of a leaning wall; plan at the cut, section, elevation, IFC out and back (`slanted` in crates/bimowl-ifcin/src/import.rs).
+- tests/fixtures/leaning (window, door, opening) agrees with a hand calculation and IfcOpenShell, round trip without a difference.
+- Next step will use: plan drawings in crates/bimowl-draw/src/lib.rs, `Earth` and site elements
+- Run: `target/debug/bimowl draw tests/fixtures/leaning --all -o /tmp/ln`
+- Decision: D-168
+- Open: round leaning walls take no openings (E0110); the preview shows joints of the pieces a wall is cut into
+
 ## Phase 16 steps
 
 | Step | Status | Commit |

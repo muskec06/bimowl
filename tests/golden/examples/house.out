@@ -1,8 +1,8 @@
 $ bimowl check
-ok: 3 levels, 16 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair, 5 footings
+ok: 3 levels, 17 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair, 5 footings
 $ bimowl stats
-House: 3 levels, 50 elements, 81 source lines in 1 file, resolved in <t> ms
-  wall              16
+House: 3 levels, 51 elements, 82 source lines in 1 file, resolved in <t> ms
+  wall              17
   slab               3
   opening            1
   door               6
@@ -12,11 +12,11 @@ House: 3 levels, 50 elements, 81 source lines in 1 file, resolved in <t> ms
   footing            5
   site: ground 462 m2, 1 street, 1 neighbour, 0 trees
   L00               25
-  L01               20
+  L01               21
   RF                 5
 $ bimowl qto
-House: quantities by type, 50 elements (16 lines)
-wall W10 x2: length 12.750 m, gross_side_area 36.975 m2, net_side_area 35.295 m2, volume 3.530 m3
+House: quantities by type, 51 elements (16 lines)
+wall W10 x3: length 12.750 m, gross_side_area 36.975 m2, net_side_area 35.295 m2, volume 3.530 m3
 wall W20 x6: length 49.400 m, gross_side_area 65.060 m2, net_side_area 58.340 m2, volume 11.668 m3
 wall W30 x8: length 68.000 m, gross_side_area 197.200 m2, net_side_area 179.160 m2, volume 53.748 m3
 slab S20 x3: area 209.520 m2, perimeter 102.000 m, volume 41.904 m3
@@ -26,8 +26,8 @@ door D80 x5: count 5, area 8.400 m2
 window F06 x2: count 2, area 0.720 m2, glass_area 0.461 m2
 window F12 x9: count 9, area 15.120 m2, glass_area 12.442 m2
 space bath x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
-space bedroom x3: area 54.000 m2, perimeter 51.000 m, volume 156.600 m3
-space hall x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
+space bedroom x3: area 48.600 m2, perimeter 48.600 m, volume 140.940 m3
+space hall x1: area 23.400 m2, perimeter 19.400 m, volume 67.860 m3
 space kitchen x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space living x1: area 36.000 m2, perimeter 25.000 m, volume 104.400 m3
 stair - x1: count 1, length 6.480 m, risers 17

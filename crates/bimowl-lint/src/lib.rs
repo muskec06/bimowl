@@ -16,6 +16,9 @@
 //! - W0557 balcony behind doors without glass, from a room without another window to that side
 //! - W0559 skylight over a ridge, a hip or the edge of its roof
 //! - W0560 column above the highest level that carries nothing
+//! - W0561 two doors, windows or openings of a wall that overlap
+//! - W0562 and W0563 stairs and rooms one gets to only through somebody's room (`rooms`)
+//! - W0564 hole in the highest roof with nothing round it
 //! - W0510 element reaches beyond the plot (`site ground`)
 //! - W0511 camera stands inside something or outside its room
 //! - W0512 shot does not show the building
@@ -295,7 +298,8 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             }
         }
     }
-    // W0503: hosted elements beyond their wall's pieces
+    // W0503: hosted elements beyond their wall's pieces, W0561: over each other
+    let mut holes: HashMap<usize, Vec<(usize, [Mm; 4])>> = HashMap::new();
     let index: HashMap<(&str, &str), usize> = p
         .elements
         .iter()
@@ -343,6 +347,26 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         let Some((lo, hi)) = it.solids.first().and_then(|s| span(&s.profile)) else {
             continue;
         };
+        if let Some(s) = it.solids.first() {
+            let before = holes.entry(wi).or_default();
+            let new = [lo, hi, s.z0, s.z1];
+            let over = |[a, b, c, d]: &[Mm; 4]| {
+                (hi.min(*b) - lo.max(*a)).min(s.z1.min(*d) - s.z0.max(*c)) > TOUCH
+            };
+            if let Some((j, [a, b, ..])) = before.iter().find(|(_, x)| over(x)) {
+                let msg = format!(
+                    "{} {} overlaps {} {} for {:.0} mm",
+                    e.kind().as_str(),
+                    e.id(),
+                    p.elements[*j].kind().as_str(),
+                    p.elements[*j].name,
+                    hi.min(*b) - lo.max(*a)
+                );
+                let hint = "move one along the wall (at), or count both from one axis";
+                warn(i, "W0561", msg, hint);
+            }
+            before.push((i, new));
+        }
         // W0525: a hole that the roof cuts off
         if let (Some(r), Some(s)) = (whole, it.solids.first()) {
             let up = |u: f64| r.top(line.at(u, 0.0).0).unwrap_or(s.z1);
@@ -832,6 +856,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     }
     dark_balconies(p, g, &mut warn);
     bent_skylights(p, g, &mut warn);
+    open_roofs(p, g, &mut warn);
     bare_columns(p, g, origins, &mut warn);
     // W0511, W0512, W0513: cameras in the way of things, looking past the building, at night
     for (i, shot) in p.shots.iter().enumerate() {
@@ -925,6 +950,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     lifts::lifts(p, &mut warn);
     fit::fit(p, g, &mut warn);
     access::access(p, g, &mut warn);
+    rooms::rooms(p, g, &mut warn);
     usable::usable(p, g, &mut warn);
     limits::limits(p, g, &mut warn);
     homes::homes_of_a_type(p, g, &mut warn);
@@ -1047,6 +1073,136 @@ fn bent_skylights(
             let hint = "move its point into one face of the roof, or use a smaller type";
             warn(i, "W0559", msg, hint);
         }
+    }
+}
+
+/// W0564: a hole in a slab with nothing over it, above a room: it rains in. A stair that comes up
+/// through it, a shaft or walls round it are a reason for it.
+fn open_roofs(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, String, &str)) {
+    // an import does not say which holes are shafts
+    if free(p) {
+        return;
+    }
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Opening(o) = &e.data else {
+            continue;
+        };
+        let (OpeningHost::Slab { slab, .. }, Some(hole)) = (&o.host, g.items[i].solids.first())
+        else {
+            continue;
+        };
+        let (Some(c), z) = (middle(hole), hole.z1) else {
+            continue;
+        };
+        let over = |s: &Prism| match &s.profile {
+            Profile::Polygon { outer, holes } => {
+                inside(c, outer) && !holes.iter().any(|h| inside(c, h))
+            }
+            Profile::Circle { center, radius } => {
+                (c.x - center.x).hypotenuse(c.y - center.y) < *radius
+            }
+        };
+        if p.shafts.iter().any(|s| inside(c, &s.outline(p))) {
+            continue;
+        }
+        let all = || p.elements.iter().zip(&g.items);
+        let near = |it: &bimowl_geom::Item| {
+            let round = |s: &Slope| match &hole.profile {
+                Profile::Polygon { outer, .. } => (0..=20)
+                    .any(|k| inside(s.line.at(s.length() * f64::from(k) / 20.0, 0.0).0, outer)),
+                Profile::Circle { center, radius } => (0..=20).any(|k| {
+                    let q = s.line.at(s.length() * f64::from(k) / 20.0, 0.0).0;
+                    (q.x - center.x).hypotenuse(q.y - center.y) < *radius
+                }),
+            };
+            it.slope.as_ref().is_some_and(round)
+        };
+        let reason = all().any(|(x, it)| match x.kind() {
+            // another floor or roof, however it lies
+            Kind::Slab => {
+                let z = |l: &str| p.level(l).map(|l| l.elevation);
+                let up = z(&x.level) > z(&e.level) || x.level == e.level && x.name != *slab;
+                let lies = it.pitched.as_ref().is_some_and(|r| match &r.plan {
+                    Profile::Polygon { outer, .. } => inside(c, outer),
+                    Profile::Circle { .. } => false,
+                });
+                up && (lies || it.solids.iter().any(over))
+            }
+            // it winds down, or runs through
+            Kind::Ramp => near(it),
+            Kind::Stair => {
+                matches!(&x.data, ElementData::Stair(s) if s.to_level == e.level)
+                    && it.solids.iter().any(|s| match &s.profile {
+                        Profile::Polygon { outer, .. } => match &hole.profile {
+                            Profile::Polygon { outer: h, .. } => overlap(outer, h),
+                            Profile::Circle { .. } => over(s),
+                        },
+                        Profile::Circle { .. } => false,
+                    })
+            }
+            // a skylight someone laid into it
+            Kind::Window => it.pitched.as_ref().is_some_and(|r| match &r.plan {
+                Profile::Polygon { outer, .. } => inside(c, outer),
+                Profile::Circle { .. } => false,
+            }),
+            _ => false,
+        });
+        let ring = |s: &Prism| match &s.profile {
+            Profile::Polygon { outer, .. } => outer.clone(),
+            Profile::Circle { .. } => Vec::new(),
+        };
+        let edge = ring(hole);
+        // walls that stand on two of its sides or more
+        let sides = (0..edge.len())
+            .map(|k| (edge[k], edge[(k + 1) % edge.len()]))
+            .map(|(a, b)| Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0))
+            .filter(|m| {
+                let out = |k: f64| Point2::new(m.x + (m.x - c.x) * k, m.y + (m.y - c.y) * k);
+                let d = (m.x - c.x).hypotenuse(m.y - c.y).max(1.0);
+                all().any(|(x, it)| {
+                    x.kind() == Kind::Wall
+                        && it.solids.iter().any(|s| {
+                            let v = ring(s);
+                            s.z1 > z + BESIDE
+                                && s.z0 < z + BESIDE
+                                && [-1.5, 0.5, 1.5]
+                                    .iter()
+                                    .any(|n| inside(out(n * BESIDE / d), &v))
+                        })
+                })
+            })
+            .count();
+        // what lies under it: the first floor or room below
+        let mut under: Vec<(Mm, usize)> = Vec::new();
+        for (j, (x, it)) in all().enumerate() {
+            let low = it.solids.iter().find(|s| s.z0 < hole.z0 - TOUCH && over(s));
+            if let (Kind::Space, Some(s)) = (x.kind(), low) {
+                under.push((s.z0, j));
+            }
+        }
+        let room = under.iter().max_by(|a, b| a.0.total_cmp(&b.0));
+        let (Some((_, room)), false) = (room, reason || sides >= 2) else {
+            continue;
+        };
+        let outside = [
+            "court",
+            "courtyard",
+            "garden",
+            "terrace",
+            "balcony",
+            "patio",
+        ];
+        if matches!(&p.elements[*room].data, ElementData::Space(s) if outside.contains(&s.usage.as_str()))
+        {
+            continue;
+        }
+        let msg = format!(
+            "{} leaves {} open to the rain: nothing lies over it",
+            e.id(),
+            p.elements[*room].id()
+        );
+        let hint = "leave it out over a lift; for a skylight, a window that lies in the slab instead: `forms roofs`";
+        warn(i, "W0564", msg, hint);
     }
 }
 
@@ -1254,6 +1410,7 @@ mod homes;
 mod lifts;
 mod limits;
 pub mod people;
+mod rooms;
 mod usable;
 mod ways;
 

@@ -18,3 +18,4 @@
 {"type": "call", "tool": "homes", "argv": ["homes", ".", "--sun"]}
 {"type": "call", "tool": "board", "argv": ["board", ".", "sales"]}
 {"type": "usage", "total_tokens": 116577}
+{"type": "outcome", "success": false, "why": "passed when it was run; W0562 and W0561, made because of it, find no entrance to the stairs and windows that overlap"}

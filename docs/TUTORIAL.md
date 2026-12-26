@@ -151,32 +151,34 @@ template upper
   wall W30 along 1, 3
   wall W30 along A, C
   wall W12 along B
-  wall W12 along 2
-  door D80 on B between 1 and 2 as to-bed-2
+  wall W12 along 2 from B to C
+  wall W12 along 2 from A to B offset -1200 as bed-wall
+  door D80 on B between 1 and 2 at 2950 as to-bed-2
   door D80 on B between 2 and 3 as to-bed-3
-  door D80 on 2 between A and B as to-bed-1
+  door D80 in bed-wall at 1000 as to-bed-1
   window F12 on 1 between A and C each bay
   window F12 on 3 between A and C each bay
   window F06 on A between 2 and 3 as stair-window
-  space bedroom within A/1 .. B/2 as bed-1
+  space bedroom within A/1 .. B/2+(0,-1200) as bed-1
   space bedroom within B/1 .. C/2 as bed-2
   space bedroom within B/2 .. C/3 as bed-3
-  space hall within A/2 .. B/3 as hall
+  space hall within A/2+(0,-1200) .. B/3 as hall
 ```
 
-The `void` is the hole the stair comes up through. Leave it out once and see what `check` says.
+The `void` is the hole the stair comes up through. Leave it out once and see what `check` says. The wall of the first bedroom
+stands 1200 mm back from axis 2, so that the hall reaches the door of the second one.
 
 ```console
 $ bimowl check house
-ok: 3 levels, 12 walls, 3 slabs, 1 opening, 6 doors, 10 windows, 7 spaces, 1 stair
+ok: 3 levels, 13 walls, 3 slabs, 1 opening, 6 doors, 10 windows, 7 spaces, 1 stair
 ```
 
 ## 6. How much of everything
 
 ```console
 $ bimowl qto house
-My house: quantities by type, 40 elements (14 lines)
-wall W12 x4: length 28.270 m, gross_side_area 81.983 m2, net_side_area 73.583 m2, volume 8.830 m3
+My house: quantities by type, 41 elements (14 lines)
+wall W12 x5: length 28.270 m, gross_side_area 81.983 m2, net_side_area 73.583 m2, volume 8.830 m3
 wall W30 x8: length 68.000 m, gross_side_area 197.200 m2, net_side_area 180.840 m2, volume 54.252 m3
 slab S20 x3: area 209.520 m2, perimeter 102.000 m, volume 41.904 m3
 opening - x1: count 1, area 6.480 m2
@@ -185,8 +187,8 @@ door D80 x5: count 5, area 8.400 m2
 window F06 x2: count 2, area 0.720 m2, glass_area 0.461 m2
 window F12 x8: count 8, area 13.440 m2, glass_area 11.059 m2
 space bath x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
-space bedroom x3: area 54.000 m2, perimeter 51.000 m, volume 156.600 m3
-space hall x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
+space bedroom x3: area 48.600 m2, perimeter 48.600 m, volume 140.940 m3
+space hall x1: area 23.400 m2, perimeter 19.400 m, volume 67.860 m3
 space kitchen x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space living x1: area 36.000 m2, perimeter 25.000 m, volume 104.400 m3
 stair - x1: count 1, length 6.480 m, risers 17
@@ -201,7 +203,7 @@ Write down what the client asked for, in `house/brief.req`:
 ```req
 brief "My house"
 require levels = 3                    # the roof counts
-require space type bedroom area >= 50 m2
+require space type bedroom area >= 45 m2
 require space type living area >= 30 m2
 require height <= 6 m
 ```

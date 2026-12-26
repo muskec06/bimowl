@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-17/01-what-nobody-warned-of
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-17/02-plot-rules
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-26-phase-16-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 
@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-nobody-warned-of](steps/phase-17/01-what-nobody-warned-of.md) | pending | |
+| [01-what-nobody-warned-of](steps/phase-17/01-what-nobody-warned-of.md) | done | @@A01@@ |
 | [02-plot-rules](steps/phase-17/02-plot-rules.md) | pending | |
 | [03-lists](steps/phase-17/03-lists.md) | pending | |
 | [04-drawing-set](steps/phase-17/04-drawing-set.md) | pending | |
@@ -44,6 +44,14 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-17/01-what-nobody-warned-of — done (@@A01@@)
+- What exists: crates/bimowl-lint/src/rooms.rs (`Plan`: the rooms and gaps of a level and which touch, `way`; W0562 no entrance, W0563 through a bedroom or bath), `open_roofs` (W0564) and W0561 overlapping openings in lib.rs; `foot` in access.rs
+- Mended: examples/house (hall reaches the second bedroom; its brief asks 45 m2 of bedrooms), the tutorial, fixtures wing and savoye, the reference of podium-new (open lift shaft). curves and expand of tests/golden/resolve keep overlapping windows: they are not linted
+- Next step will use: `p.site.ground`, bimowl-homes `Size` for areas, `rules tr` (docs/RULES.md)
+- Run: `target/release/bimowl check examples/house`
+- Decision: D-171
+- Open: evals/tasks/house-clash still starts with the old house (W0563), its score does not ask for that
 
 ### phase-16/05-phase-end — done (4ea6c4f)
 - What exists: agent task villa-new (villa with pool, trees and skylight) with a reference and two live runs, third runs of homes-new; W0560 columns on the highest level that carry nothing (`bare_columns` in crates/bimowl-lint/src/lib.rs); `stats` counts pools and terraces; pool and paving in `forms site`; the word skylight in the prompt; docs/steps/phase-17/ 01 to 07
@@ -59,14 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: target/release/bimowl draw examples/villa --site -o site.svg
 - Decision: D-169
 - Open: a tree at the edge of a full sheet may be cut by it
-
-### phase-16/03b-openings-in-leaning-walls — done (7a9b455)
-- What exists: `Tilt::piece` and `less` in crates/bimowl-geom/src/leans.rs (`less`: the wall as exact pieces around its holes), `Item::holes`, `Part::rakes`, `in_leaning` in crates/bimowl-geom/src/lib.rs; W0503 at every height of a leaning wall; plan at the cut, section, elevation, IFC out and back (`slanted` in crates/bimowl-ifcin/src/import.rs).
-- tests/fixtures/leaning (window, door, opening) agrees with a hand calculation and IfcOpenShell, round trip without a difference.
-- Next step will use: plan drawings in crates/bimowl-draw/src/lib.rs, `Earth` and site elements
-- Run: `target/debug/bimowl draw tests/fixtures/leaning --all -o /tmp/ln`
-- Decision: D-168
-- Open: round leaning walls take no openings (E0110); the preview shows joints of the pieces a wall is cut into
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
