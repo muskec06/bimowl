@@ -218,6 +218,7 @@ stops nothing.
 | W0562 | no way from outside to a stair on the ground floor, or only through somebody's home |
 | W0563 | a bedroom one reaches only through another bedroom, or a room only through a bath |
 | W0564 | a hole in the highest roof over a room, with no walls round it |
+| W0565 | a door or window that opens into the ground, on ground that falls |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

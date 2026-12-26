@@ -346,7 +346,7 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
             key.push(b.plan.len() as u64);
         }
         let top = it.solids.first().map_or(0.0, |s| s.z1);
-        key.push(u64::from(earth.reaches(top)));
+        key.push(earth.key(top));
         let span = *known.entry(key).or_insert_with(|| {
             // per square of 2 m, only what can matter to a point in it
             let mut tiles: HashMap<(i64, i64), Vec<&Body>> = HashMap::new();

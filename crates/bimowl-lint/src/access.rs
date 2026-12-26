@@ -218,10 +218,30 @@ pub(crate) fn paint(
     }
     let all: Vec<&[Point2]> = floors.iter().map(Vec::as_slice).collect();
     let mut r = Raster::over(&all)?;
-    let ground = p.site.ground.as_ref().map_or(0.0, |x| x.elevation);
-    if (z - ground).abs() <= STEP {
-        r.v.fill(if walk { OUT } else { FREE });
-        r.v[0] = OUT;
+    let out = if walk { OUT } else { FREE };
+    match p.lie() {
+        None if (z - p.earth(Point2::default())).abs() <= STEP => {
+            r.v.fill(out);
+            r.v[0] = OUT;
+        }
+        // where the ground is at this height, and the way round the building to the rest of it
+        Some(_) => {
+            let near: Vec<usize> = (0..r.v.len())
+                .filter(|c| (z - p.earth(r.middle(*c))).abs() <= STEP)
+                .collect();
+            if !near.is_empty() {
+                let (nx, ny) = (r.nx, r.ny);
+                let edge = |c: &usize| {
+                    let (i, j) = (c % nx, c / nx);
+                    i == 0 || j == 0 || i + 1 == nx || j + 1 == ny
+                };
+                let round: Vec<usize> = (0..r.v.len()).filter(edge).collect();
+                r.set(&near, out);
+                r.set(&round, out);
+                r.v[0] = OUT;
+            }
+        }
+        None => {}
     }
     for f in &floors {
         let c = r.within(f);

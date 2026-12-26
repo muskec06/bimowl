@@ -6,7 +6,7 @@
 use crate::{CUT, Drawing, Shape, TEXT, drawn, labels, outline};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project};
-use bimowl_geom::site::{Body, site as bodies, trees};
+use bimowl_geom::site::{Body, meets, site as bodies, trees};
 use bimowl_geom::{Geometry, Profile};
 
 /// The layers of what lies outside.
@@ -15,6 +15,8 @@ pub(crate) const LAYERS: [&str; 8] = [
 ];
 /// The ground floor lies at most this far from the ground.
 const NEAR: Mm = 1600.0;
+/// On ground that falls one steps out of a storey where the ground is no farther from its floor.
+const STEP: Mm = 600.0;
 /// How far a site plan shows what is beyond the plot and its streets.
 const BEYOND: Mm = 5000.0;
 
@@ -97,12 +99,40 @@ fn on_ground(p: &Project, g: &Geometry, level: &str) -> bool {
         .is_some_and(|l| off(l) <= least && floors(p, g, level).next().is_some())
 }
 
+/// Whether the garden goes with the plan of `level`: the ground floor, and on ground that falls every
+/// storey the ground comes up or down to.
+fn open(p: &Project, g: &Geometry, level: &str) -> bool {
+    match p.lie() {
+        Some(_) => floors(p, g, level).next().is_some() && meets(p, g, level, STEP),
+        None => on_ground(p, g, level),
+    }
+}
+
+/// Whether the ground at `q` lies under the cut of a plan at `z`: what stands higher up the slope is not
+/// in the plan of a storey below.
+fn under_cut(p: &Project, q: Point2, z: Mm) -> bool {
+    p.lie().is_none() || p.earth(q) < z + CUT
+}
+
+/// The trees one sees on the plan of a floor at `z`.
+pub(crate) fn trees_at(p: &Project, z: Mm) -> Vec<bimowl_geom::site::Tree> {
+    let mut all = trees(p);
+    all.retain(|t| under_cut(p, t.at, z));
+    all
+}
+
 /// The bodies of the site round `level`, if that is the ground floor.
 pub(crate) fn around(p: &Project, g: &Geometry, level: &str) -> Vec<Body> {
-    match on_ground(p, g, level) {
-        true => bodies(p, g),
-        false => Vec::new(),
+    if !open(p, g, level) {
+        return Vec::new();
     }
+    let mut all = bodies(p, g);
+    let z = p.level(level).map_or(0.0, |l| l.elevation);
+    all.retain(|b| {
+        let corners = outline(&b.solid.profile).unwrap_or_default();
+        corners.iter().any(|q| under_cut(p, *q, z))
+    });
+    all
 }
 
 /// What a coloured sheet shows of the site, all of it and round the building only, and its scale.
@@ -233,7 +263,7 @@ fn ring(d: &mut Drawing, layer: &'static str, id: Option<&str>, r: &[Point2], ov
 }
 
 /// Plot, streets, paving, pools and trees; `more`: with the neighbours, so far beyond.
-fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>) -> Drawing {
+fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>, z: Mm) -> Drawing {
     let mut d = Drawing::default();
     let (Some(plot), Some(seen)) = (p.plot(), window(p, more.unwrap_or(0.0))) else {
         return d;
@@ -272,7 +302,7 @@ fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>) -> Dr
             }
         }
     }
-    for t in trees(p) {
+    for t in trees_at(p, z) {
         d.push("L-TREE", None, Shape::Circle(t.at, t.crown()));
         d.push("L-TREE", None, Shape::Circle(t.at, 0.03 * t.height));
     }
@@ -303,7 +333,7 @@ pub(crate) fn over<'a>(
     level: &'a str,
 ) -> Vec<(String, &'a [Point2])> {
     match (p.level(level), p.level_above(level)) {
-        (Some(lv), Some(up)) if on_ground(p, g, level) => {
+        (Some(lv), Some(up)) if open(p, g, level) => {
             balconies(p, g, &up.name, lv.elevation + CUT).collect()
         }
         _ => Vec::new(),
@@ -317,7 +347,8 @@ pub(crate) fn add(p: &Project, g: &Geometry, level: &str, d: &mut Drawing) {
         return;
     }
     let own: Vec<&[Point2]> = floors(p, g, level).collect();
-    let mut under = draw(p, &all, &own, None);
+    let z = p.level(level).map_or(0.0, |l| l.elevation);
+    let mut under = draw(p, &all, &own, None, z);
     // one over another of the same size is not drawn twice
     let mut shown = own.clone();
     shown.extend(balconies(p, g, level, Mm::MIN).map(|x| x.1));
@@ -346,7 +377,7 @@ pub(crate) fn site_on(
     let level = level.map(|l| l.name.as_str());
     let all = bodies(p, g);
     let own: Vec<&[Point2]> = level.map_or_else(Vec::new, |l| floors(p, g, l).collect());
-    let mut d = draw(p, &all, &own, Some(BEYOND));
+    let mut d = draw(p, &all, &own, Some(BEYOND), Mm::MAX);
     d.paper = *paper;
     d.title = format!("{} site plan", p.name);
     let mut walls: Vec<Point2> = Vec::new();
@@ -536,7 +567,11 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
                 put(mid, format!("street {} m", m(wide)));
             }
             "neighbour" => {
-                let high = x.solid.z1 - p.site.ground.as_ref().map_or(0.0, |g| g.elevation);
+                let own = Point2::new(
+                    f64::midpoint(own.0.x, own.1.x),
+                    f64::midpoint(own.0.y, own.1.y),
+                );
+                let high = x.solid.z1 - p.earth(own);
                 let t = format!("neighbour, {} m high", m(high));
                 // clear of the plot, over the open end when only a strip of it is seen
                 let half = wide(&t) / 2.0 + tall;
@@ -599,6 +634,27 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
     };
     let at = *places.iter().find(free).unwrap_or(&places[0]);
     put(at, long);
+    // the ground at the high and the low edge of the plot, and which way it falls
+    if let Some((_, k)) = p.lie() {
+        for high in [false, true] {
+            // along the edge, where nothing else is
+            let on = |t: f64| {
+                let (x, y) = (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+                match (k.x == 0.0, high) {
+                    (true, false) => Point2::new(x, a.y + up),
+                    (true, true) => Point2::new(x, b.y - up),
+                    (false, false) => Point2::new(a.x + half + tall, y),
+                    (false, true) => Point2::new(b.x - half - tall, y),
+                }
+            };
+            let long = if k.x == 0.0 { b.x - a.x } else { b.y - a.y };
+            let corner = 1.0 - (half + tall) / long;
+            let q = [0.5, 0.6, 0.65, 0.7, 0.4, 0.35, 0.3, corner].map(on);
+            let z = p.earth(if high { b } else { a });
+            let q = *q.iter().find(free).unwrap_or(&q[0]);
+            put(q, format!("ground {:+.2}", z / 1000.0));
+        }
+    }
     // north: an arrow beside the plot, where the dimensions are not
     let r = 5.0 * tall;
     let left = beside(all, (a, b)).0;

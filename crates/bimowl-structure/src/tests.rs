@@ -1019,3 +1019,25 @@ fn the_floor_on_a_raft_presses_the_soil_too() {
     assert!((all[0].floor - hand).abs() < 1e-6, "{all:?} {hand}");
     assert!((all[0].area - 49.0).abs() < 1e-9);
 }
+
+/// Two halves of a house a storey apart on ground that falls: the upper one stands on it as well.
+#[test]
+fn a_house_steps_down_a_slope() {
+    let on = |site: &str| {
+        let src = format!(
+            "{site}\ngrid x A..B every 5000\ngrid y 1..3 every 5000\nlevel L00 at 0\nlevel L01 at 3000\nlevel L02 at 6000\n\
+             type slab S thickness 200 material concrete\ntype wall W thickness 200 material concrete\n\
+             override L00\n  slab S within A/1 .. B/2 as low\n  wall W along A, B from 1 to 2\n\
+             override L01\n  slab S within A/2 .. B/3 as high\n  wall W along A, B from 2 to 3\n"
+        );
+        let (p, path, _) = read(&src);
+        let i = p.elements.iter().position(|e| e.name == "high").unwrap();
+        path.slabs.iter().find(|s| s.slab == i).unwrap().on.clone()
+    };
+    // 3 m on 20 m of plot: level with the upper floor at the axis 3, 750 under it at the axis 2
+    assert_eq!(
+        on("site ground 5000 at 3000 falls 3000 south"),
+        [On::Ground]
+    );
+    assert_ne!(on("site ground 5000"), [On::Ground]);
+}

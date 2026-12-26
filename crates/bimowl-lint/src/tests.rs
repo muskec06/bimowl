@@ -1415,3 +1415,36 @@ fn a_column_on_the_roof_carries_something() {
     let roof = "  column C at */*\nlevel Q at 6000\noverride Q\n  slab S within A/1 .. B/2\n";
     assert!(codes(roof).is_empty());
 }
+
+/// Ground 3 m lower at the axis 1 than at 3, where it is level with the ground floor.
+#[test]
+fn a_cellar_on_a_slope_opens_to_one_side() {
+    let codes = |fall: &str, more: &str| -> Vec<String> {
+        let src = format!(
+            "site ground 8000 {fall}\ngrid x A..C every 5000\ngrid y 1..3 every 4000\nlevel B1 at -3000 use c\n\
+             level L00 at 0 use f\ntype wall W thickness 250 material concrete\n\
+             type slab S thickness 300 material concrete\ntype door D size 900x2100\n\
+             type window F size 1500x1300 sill 900\ntemplate c\n  slab S within A/1 .. C/3\n\
+             \x20 wall W along 1 from A to C as s\n  wall W along 3 from A to C as n\n\
+             \x20 wall W along A from 1 to 3 as w\n  wall W along C from 1 to 3 as e\n\
+             \x20 space living within A/1 .. C/3 as den\n{more}template f\n  slab S within A/1 .. C/3\n"
+        );
+        run(&src)
+            .into_iter()
+            .map(|d| format!("{} {}", d.code, d.message))
+            .filter(|t| t.starts_with("W0539") || t.starts_with("W0565"))
+            .collect()
+    };
+    let slope = "at -150 falls 9000 south";
+    // out to the low side
+    let low = "  door D on 1 between A and B\n  window F on C between 1 and 2\n";
+    assert!(codes(slope, low).is_empty(), "{:?}", codes(slope, low));
+    let high = codes(slope, "  door D on 3 between A and B\n");
+    assert!(high.iter().any(|t| t.starts_with("W0539")), "{high:?}");
+    // 125 mm of wall and 100 mm more up a slope of 3 in 8
+    let deep = "W0565 B1/door/3.A-B opens into the ground: its sill is 2934 mm under it";
+    assert!(high.iter().any(|t| t == deep), "{high:?}");
+    // a court with a floor of its own
+    let court = "  door D on 3 between A and B\n  slab S within A/3 .. C/3+(0,2000) as court\n";
+    assert!(!codes(slope, court).iter().any(|t| t.starts_with("W0565")));
+}

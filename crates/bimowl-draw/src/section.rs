@@ -19,6 +19,9 @@ use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
 
 /// Distance the drawing extends past the section ends (catches walls centred on the end axes).
 const END_MARGIN: Mm = 1000.0;
+/// How deep a section shows the ground, and paving on it.
+const SOIL: Mm = 300.0;
+const PAVING: Mm = 100.0;
 /// Depth of projection when no grid axis lies behind the cut.
 const DEFAULT_DEPTH: Mm = 8000.0;
 
@@ -595,6 +598,9 @@ pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -
             ctx.project(it, &mut d, &mut zmin, &mut zmax);
         }
     }
+    if let Some((a, b)) = soil(p, g, &pl, (lo, hi), &solid, &mut d) {
+        (zmin, zmax) = (zmin.min(a), zmax.max(b));
+    }
     if zmin > zmax {
         (zmin, zmax) = (0.0, 3000.0);
     }
@@ -624,6 +630,89 @@ pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -
     };
     axes(p, (family, &c.axis), &pl, (lo, hi), (zmin, zmax), &mut d);
     Some(d)
+}
+
+/// Ground that falls where the plane cuts it, with paving and pools: its top, and a band of it below. The
+/// lowest and the highest of it.
+fn soil(
+    p: &Project,
+    g: &Geometry,
+    pl: &Plane,
+    (lo, hi): (f64, f64),
+    solid: &[Rect],
+    d: &mut Drawing,
+) -> Option<(f64, f64)> {
+    p.lie()?;
+    let (lo, hi) = (lo - END_MARGIN, hi + END_MARGIN);
+    let mut ends: Option<(f64, f64)> = None;
+    for body in bimowl_geom::site::site(p, g) {
+        let ground = body.name == "ground";
+        if !ground && !["paving", "pool"].iter().any(|k| body.name.starts_with(k)) {
+            continue;
+        }
+        let level = bimowl_geom::site::Piece {
+            solid: body.solid.clone(),
+            lean: None,
+        };
+        let pieces = match body.pieces.is_empty() {
+            true => std::slice::from_ref(&level),
+            false => &body.pieces,
+        };
+        for x in pieces {
+            for (a, b) in pl.cut(&x.solid.profile) {
+                let (mut a, mut b) = (a.max(lo), b.min(hi));
+                let top = |s: f64| x.top(pl.at(s));
+                // up to the face of the wall that stands in it
+                for c in solid {
+                    let at = |s: f64| c.0 <= s && s <= c.2 && c.1 <= top(s) && top(s) <= c.3;
+                    if at(a + 1.0) {
+                        a = c.2;
+                    }
+                    if at(b - 1.0) {
+                        b = c.0;
+                    }
+                }
+                if b - a < 1.0 {
+                    continue;
+                }
+                let (za, zb) = (top(a), top(b));
+                let deep = if ground { SOIL } else { PAVING };
+                let shape = vec![
+                    Point2::new(a, za - deep),
+                    Point2::new(b, zb - deep),
+                    Point2::new(b, zb),
+                    Point2::new(a, za),
+                ];
+                if ground {
+                    d.push("S-SLAB-HATCH", None, Shape::Hatch(shape, "earth".into()));
+                    let line = Shape::Line(Point2::new(a, za), Point2::new(b, zb));
+                    d.push("S-SLAB", None, line);
+                } else {
+                    d.push("L-PVMT", None, Shape::Polygon(shape));
+                }
+                let (l, h) = ends.unwrap_or((f64::MAX, f64::MIN));
+                ends = Some((l.min(za.min(zb) - deep), h.max(za).max(zb)));
+            }
+        }
+    }
+    ends
+}
+
+/// The part of a convex ring where `keep`, a linear function, is not below 0.
+fn above(ring: &[Point2], keep: impl Fn(Point2) -> f64) -> Vec<Point2> {
+    let mut out = Vec::new();
+    for (i, a) in ring.iter().enumerate() {
+        let b = ring[(i + 1) % ring.len()];
+        let (ka, kb) = (keep(*a), keep(b));
+        if ka >= 0.0 {
+            out.push(*a);
+        }
+        if (ka > 0.0 && kb < 0.0) || (ka < 0.0 && kb > 0.0) {
+            let t = ka / (ka - kb);
+            out.push(Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t));
+        }
+    }
+    out
 }
 
 /// What lies behind the plane: up to `depth`, inside `range`, not hidden by `solid` cut pieces.
@@ -970,6 +1059,12 @@ pub(crate) fn elevation_on(
         within: false,
         paper: *paper,
     };
+    // the ground at a face of the building
+    let earth = |s: f64, near: f64| {
+        let q = pl.at(s);
+        p.earth(Point2::new(q.x + look.x * near, q.y + look.y * near))
+    };
+    let mut low = f64::MAX;
     for (i, v) in seen.iter().enumerate() {
         if !shown[i] {
             continue;
@@ -983,23 +1078,40 @@ pub(crate) fn elevation_on(
             k => line_layer(k).unwrap_or("A-WALL-PRJ"),
         };
         let exact = pl.exact(v.it).filter(|_| !v.pane);
-        for shape in exact.unwrap_or_else(|| vec![rect_pts(v.rect)]) {
+        for mut shape in exact.unwrap_or_else(|| vec![rect_pts(v.rect)]) {
+            // only what stands out of ground that falls is seen
+            if p.lie().is_some() {
+                shape = above(&shape, |q| q.y - earth(q.x, v.near));
+                if shape.len() < 3 {
+                    continue;
+                }
+                low = shape.iter().map(|q| q.y).fold(low, f64::min);
+            }
             d.push(layer, Some(&v.it.id.to_string()), Shape::Polygon(shape));
         }
+    }
+    if low < f64::MAX {
+        zmin = low;
     }
     let (zmin, zmax) = with_levels(p, zmin, zmax);
     let n = d.paper.fit(hi - lo + 6000.0, zmax - zmin + 4000.0);
     levels(p, (lo, hi), n, &mut d);
-    let ground = p.level("L00").map_or(zmin, |l| l.elevation);
     let k = (n / 100.0).max(1.0);
-    d.push(
-        "S-SLAB",
-        None,
-        Shape::Line(
-            Point2::new(lo - 1000.0 * k, ground),
-            Point2::new(hi + 1000.0 * k, ground),
-        ),
-    );
+    let (a, b) = (lo - 1000.0 * k, hi + 1000.0 * k);
+    let (za, zb) = match p.lie() {
+        Some(_) => {
+            // at the face of the building nearest to us
+            let faces = seen.iter().filter(|v| v.opaque).map(|v| v.near);
+            let face = faces.fold(f64::MAX, f64::min);
+            (earth(a, face), earth(b, face))
+        }
+        None => {
+            let z = p.level("L00").map_or(zmin, |l| l.elevation);
+            (z, z)
+        }
+    };
+    let line = Shape::Line(Point2::new(a, za), Point2::new(b, zb));
+    d.push("S-SLAB", None, line);
     let family = if look.x == 0.0 {
         AxisDir::X
     } else {

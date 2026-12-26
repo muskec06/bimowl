@@ -620,6 +620,9 @@ Meaning of the clauses:
   south edge; `at` is then its height along the outer axis on the high side, and `stats` says how high it is on both sides of
   the building. Trees and neighbours stand on it, streets run down with it, pools and paving are level at the height of the ground
   next to the building; past the plot it goes on level. Contours are not modelled.
+  Which storey is above such ground is decided beside its walls: a cellar open to one side counts as a storey (`stats`, `brief`),
+  its doors lead outside where the ground is within 1.5 m of its floor, and its plan shows the garden below the cut. Sections cut
+  the ground, elevations show what stands out of it at each face, the site plan says how high it is at both edges.
   Ground is cut out where a floor passes through it, and where it falls, through whole storeys. `preview --site` and GLB show it, `stats`
   gives its area; location and north go to the IFC. More looks: grass, earth, asphalt, paving. Errors:
   E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.
@@ -744,7 +747,7 @@ that made the element: W0501 collinear walls overlap, W0502 wall end on nothing 
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column on no
 column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
-W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side, W0559 skylight over a ridge, a hip or the edge of its roof, W0560 columns on the highest level that carry nothing, W0561 doors, windows or openings of a wall that overlap, W0562 no way from outside to a stair on the ground floor but through a home (a balcony is no entrance; in a model of one home any outer door will do), W0563 bedroom one reaches only through another bedroom or any room only through a bath (what lies behind a bath: another bath, a sauna, a dressing room, a plant room), W0564 hole with nothing over it above a room (a stair or ramp through it, or walls on two sides, are a reason for it), W0510 element beyond the plot,
+W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side, W0559 skylight over a ridge, a hip or the edge of its roof, W0560 columns on the highest level that carry nothing, W0561 doors, windows or openings of a wall that overlap, W0562 no way from outside to a stair on the ground floor but through a home (a balcony is no entrance; in a model of one home any outer door will do), W0563 bedroom one reaches only through another bedroom or any room only through a bath (what lies behind a bath: another bath, a sauna, a dressing room, a plant room), W0564 hole with nothing over it above a room (a stair or ramp through it, or walls on two sides, are a reason for it), W0565 door or window of an outer wall under ground that falls, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0558 footing that presses on the soil beside a deeper one, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.
@@ -814,7 +817,8 @@ floor, and a skylight or pad lie on one.
 `site ground` with no floor, beam or wall under them (a terrace slab is enough); W0537 columns that
 stand proud of the outside of a wall by less than 50 mm, more is taken as meant; W0538 beams wider than
 the column under them and their own depth together (our own sanity limit, no code's). Outside is the side of a wall without a floor, or without one over it; where
-both have them, the side from which one sees out past all walls of the level.
+both have them, the side from which one sees out past all walls of the level. On ground that falls W0565 names doors with their
+sill more than 300 mm, and windows with their sill at all, under the ground outside; a floor or a ramp in front of them is a court.
 
 `bimowl build --analytical frame.ifc` writes a starting point for an engineer's own program: an
 `IfcStructuralAnalysisModel` and the same as `frame-nodes.csv`, `-members`, `-surfaces` and

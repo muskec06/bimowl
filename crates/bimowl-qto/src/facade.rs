@@ -111,13 +111,16 @@ pub fn facade(p: &Project, g: &Geometry, rows: &[Row]) -> Facade {
     let mut all: BTreeMap<(usize, &str), Skin> = BTreeMap::new();
     let mut walls: HashMap<(&str, &str), (Track, bool, &str)> = HashMap::new();
     let out = outward(p, g);
-    let earth = p.site.ground.as_ref().map_or(0.0, |x| x.elevation);
     let of = |r: &Row, m| r.get(m).unwrap_or(0.0);
     for (((e, it), row), left) in p.elements.iter().zip(&g.items).zip(rows).zip(out) {
         let (ElementData::Wall(w), Some(left)) = (&e.data, left) else {
             continue;
         };
-        // a storey that is mostly under the ground
+        // a storey that is mostly under the ground at the middle of the wall
+        let earth = match p.wall_track(&w.path) {
+            Some(line) => p.earth(line.at(line.length() / 2.0, 0.0).0),
+            None => p.earth(Point2::default()),
+        };
         let foot = p.levels.iter().find(|l| l.name == e.level);
         let head = p.level_above(&e.level);
         if let (Some(a), Some(b)) = (foot, head)

@@ -62,6 +62,12 @@ impl Body {
 }
 
 impl Piece {
+    /// Height of its top at `q`.
+    pub fn top(&self, q: Point2) -> Mm {
+        let up = |(at, k): (Point2, Point2)| k.x * (q.x - at.x) + k.y * (q.y - at.y);
+        self.solid.z1 + self.lean.map_or(0.0, up)
+    }
+
     fn slices(&self) -> Vec<Prism> {
         let (Some((at, k)), Profile::Polygon { outer, holes }) = (self.lean, &self.solid.profile)
         else {
@@ -89,6 +95,37 @@ impl Piece {
 
 fn ends(all: impl Iterator<Item = Mm>) -> (Mm, Mm) {
     all.fold((Mm::MAX, Mm::MIN), |e, v| (e.0.min(v), e.1.max(v)))
+}
+
+/// Lowest and highest ground under and beside the walls, columns, floors and rooms of a level.
+pub fn earth_on(p: &Project, g: &Geometry, level: &str) -> (Mm, Mm) {
+    if p.lie().is_none() {
+        return p.earth_ends();
+    }
+    let stands = |e: &bimowl_core::model::Element| match &e.data {
+        ElementData::Slab(s) => !s.balcony,
+        ElementData::Wall(_) | ElementData::Column(_) | ElementData::Space(_) => true,
+        _ => false,
+    };
+    let on = p.elements.iter().zip(&g.items);
+    let on = on.filter(|(e, _)| e.level == level && stands(e));
+    let (lo, hi) = ends(on.flat_map(|(_, it)| &it.solids).flat_map(|s| {
+        let corners = match &s.profile {
+            Profile::Polygon { outer, .. } => outer.clone(),
+            Profile::Circle { center, .. } => vec![*center],
+        };
+        corners.into_iter().map(|q| p.earth(q))
+    }));
+    if lo > hi { p.earth_ends() } else { (lo, hi) }
+}
+
+/// Whether one may step out of a level onto the ground somewhere: it is no farther than `by` from the floor.
+pub fn meets(p: &Project, g: &Geometry, level: &str, by: Mm) -> bool {
+    let Some(z) = p.level(level).map(|l| l.elevation) else {
+        return false;
+    };
+    let (lo, hi) = earth_on(p, g, level);
+    z >= lo - by && z <= hi + by
 }
 
 /// `outline` with its top `under` the ground, level where the ground around the plot is.

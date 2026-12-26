@@ -505,3 +505,29 @@ fn site_plan_measures_the_plot() {
         p.site.ground.is_none()
     );
 }
+
+/// A cellar in the ground on one side: what the ground hides is not in an elevation, and a section cuts it.
+#[test]
+fn a_house_on_a_slope() {
+    let path = format!("{}/tests/fixtures/slope/main.bimowl", root());
+    let p = load_sources(&path, &FsLoader).project.unwrap();
+    let g = bimowl_geom::build(&p);
+    let views = [
+        section(&p, &g, "S1"),
+        elevation(&p, &g, Look::North),
+        elevation(&p, &g, Look::East),
+    ];
+    let all: Vec<String> = views.iter().map(|d| dump(d.as_ref().unwrap())).collect();
+    golden("slope.txt", &all.join("\n"));
+    // the garden goes with both floors one steps out of
+    let roads = |l: &str| {
+        let d = plan(&p, &g, l, CUT).unwrap();
+        let of = |layer: &str| d.prims.iter().filter(|x| x.layer == layer).count();
+        (of("L-PVMT") > 0, of("C-ROAD"))
+    };
+    let (low, high) = (roads("B1"), roads("L00"));
+    assert!(
+        low.0 && high.0 && low.1 > 0 && !roads("RF").0,
+        "{low:?} {high:?}"
+    );
+}

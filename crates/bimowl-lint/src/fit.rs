@@ -4,6 +4,7 @@
 //! element:
 //!
 //! - W0536 columns or walls end above the ground with no floor, beam or wall under them
+//! - W0565 a door or window of an outer wall that opens into the ground beside it
 //! - W0537 columns stand proud of the outside of a wall by less than anybody would build
 //! - W0538 beams wider than their column and their own depth together: a little wider is built
 
@@ -82,14 +83,15 @@ fn many(n: usize, kind: Kind) -> String {
 
 pub(crate) fn fit(p: &Project, g: &Geometry, warn: &mut Warn) {
     ground(p, g, warn);
+    buried(p, g, warn);
     proud(p, g, warn);
     beams(p, g, warn);
 }
 
 fn ground(p: &Project, g: &Geometry, warn: &mut Warn) {
-    let Some(ground) = p.site.ground.as_ref().map(|x| x.elevation) else {
+    if p.site.ground.is_none() {
         return;
-    };
+    }
     let mut loose: BTreeMap<(usize, Kind, i64), Vec<usize>> = BTreeMap::new();
     let holds = |x: &Item| matches!(x.kind, Kind::Slab | Kind::Beam | Kind::Column | Kind::Wall);
     for (i, it) in g.items.iter().enumerate() {
@@ -99,11 +101,12 @@ fn ground(p: &Project, g: &Geometry, warn: &mut Warn) {
         let Some(foot) = it.solids.iter().min_by(|a, b| a.z0.total_cmp(&b.z0)) else {
             continue;
         };
+        let plan = ring(foot);
+        let ground = plan.iter().map(|q| p.earth(*q)).fold(Mm::MAX, Mm::min);
         let above = foot.z0 - ground;
         if above <= TOUCH || above > NEAR {
             continue;
         }
-        let plan = ring(foot);
         let under = |x: &Item| {
             let mut all = x.solids.iter();
             all.any(|s| s.z0 < foot.z0 - TOUCH && s.z1 > foot.z0 - TOUCH && over(&plan, s))
@@ -125,6 +128,66 @@ fn ground(p: &Project, g: &Geometry, warn: &mut Warn) {
         );
         let hint = "put a slab under them, a terrace for example, or `site ground … at` their foot";
         warn(all[0], "W0536", msg, hint);
+    }
+}
+
+/// A door whose sill is this far under the ground outside opens into it.
+const SILL: Mm = 300.0;
+/// So far outside the face of the wall the ground is looked at.
+const BESIDE: Mm = 100.0;
+
+/// W0565, on ground that falls: on level ground a window of a cellar has a well in front of it.
+fn buried(p: &Project, g: &Geometry, warn: &mut Warn) {
+    if p.lie().is_none() {
+        return;
+    }
+    let faces = outward(p, g);
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
+        let name = match &e.data {
+            ElementData::Door(d) => &d.wall,
+            ElementData::Window(w) if w.lies.is_none() => &w.wall,
+            _ => continue,
+        };
+        let host = p.elements.iter().position(|x| {
+            x.level == e.level && x.name == *name && matches!(x.data, ElementData::Wall(_))
+        });
+        let Some((w, left)) = host.and_then(|w| Some((w, faces[w]?))) else {
+            continue;
+        };
+        let ElementData::Wall(wall) = &p.elements[w].data else {
+            continue;
+        };
+        let (Some(line), Some(s)) = (p.wall_track(&wall.path), it.solids.first()) else {
+            continue;
+        };
+        let off = crate::width(p, w) / 2.0 + BESIDE;
+        let u = line.local(middle(&ring(s))).0;
+        let at = line.at(u, if left { off } else { -off }).0;
+        // a court or a ramp down to it
+        let floor = p.level(&e.level).map_or(s.z0, |l| l.elevation);
+        let dug = g.items.iter().any(|x| match (&x.slope, x.kind) {
+            (Some(r), Kind::Ramp) => inside(at, &r.outline()),
+            (_, Kind::Slab) => {
+                let near = |s: &&Prism| (s.z1 - floor).abs() < NEAR;
+                x.solids.iter().filter(near).any(|s| inside(at, &ring(s)))
+            }
+            _ => false,
+        });
+        let deep = p.earth(at) - s.z0;
+        let most = match e.kind() {
+            Kind::Door => SILL,
+            _ => 0.0,
+        };
+        if dug || deep <= most + TOUCH {
+            continue;
+        }
+        let msg = format!(
+            "{} opens into the ground: its sill is {:.0} mm under it",
+            p.elements[i].id(),
+            deep
+        );
+        let hint = "put it where the ground is lower, or a floor in front of it for a court";
+        warn(i, "W0565", msg, hint);
     }
 }
 

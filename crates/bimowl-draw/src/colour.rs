@@ -987,7 +987,7 @@ pub(crate) fn sheet(
     let front = o.s.clone();
 
     if garden.is_some() {
-        grounds(&mut o, p, &site, b);
+        grounds(&mut o, p, &site, b, lv.elevation);
     }
     if let Some(c) = only {
         let d: String = c.rings.iter().map(|r| o.path(&[r])).collect();
@@ -1397,7 +1397,7 @@ pub(crate) fn sheet(
 }
 
 /// Grass, street, paving, water and trees inside the box `b`.
-fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4]) {
+fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4], z: Mm) {
     let edge = [(0, 1), (2, 1), (2, 3), (0, 3)].map(|(x, y)| Point2::new(b[x], b[y]));
     let d = o.path(&[&edge]);
     let _ = writeln!(
@@ -1431,7 +1431,7 @@ fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4]) {
             o.fill(&r, &format!(" fill=\"url(#{q})\" fill-rule=\"evenodd\""));
         }
     }
-    let mut trees = bimowl_geom::site::trees(p);
+    let mut trees = outside::trees_at(p, z);
     let seen = |q: Point2| q.x > b[0] && q.x < b[2] && q.y > b[1] && q.y < b[3];
     trees.retain(|t| seen(t.at));
     let round = |o: &mut Sheet, q: Point2, r: Mm, more: String| {

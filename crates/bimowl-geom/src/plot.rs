@@ -98,13 +98,12 @@ fn add<T: PartialEq>(to: &mut Vec<T>, x: T) {
 /// `None` without `site ground`, or without anything built above it.
 pub fn built(p: &Project, g: &Geometry) -> Option<Built> {
     let (a, b) = p.plot()?;
-    let ground = p.site.ground.as_ref()?.elevation;
-    let up = |l: &str| p.level(l).map_or(Mm::MIN, |l| l.elevation);
+    let height = |l: &str| p.level(l).map_or(Mm::MIN, |l| l.elevation);
     // floors and roofs with the height of their level
     let mut plates: Vec<(Mm, Shape)> = Vec::new();
     for (e, it) in p.elements.iter().zip(&g.items) {
         if matches!(&e.data, ElementData::Slab(s) if !s.balcony) {
-            let z = up(&e.level);
+            let z = height(&e.level);
             match &it.pitched {
                 Some(r) => plates.push((z, shape(&r.plan))),
                 None => plates.extend(it.solids.iter().map(|s| (z, shape(&s.profile)))),
@@ -112,7 +111,11 @@ pub fn built(p: &Project, g: &Geometry) -> Option<Built> {
         }
     }
     let mut storeys: Vec<(String, Storey, Vec<Shape>)> = Vec::new();
-    for l in p.levels.iter().filter(|l| l.elevation >= ground - UNDER) {
+    // on ground that falls a cellar open to one side is a storey
+    let up = |l: &&bimowl_core::model::Level| {
+        l.elevation >= crate::site::earth_on(p, g, &l.name).0 - UNDER
+    };
+    for l in p.levels.iter().filter(up) {
         let mut s = Storey::default();
         for (z, x) in &plates {
             if *z > l.elevation {
@@ -352,6 +355,19 @@ mod tests {
         // a cellar
         let deep = format!("level B1 at -3000 use t\n{TWO}");
         close(of(&house(&deep, "")).unwrap().floor(), 2.0 * 104.04);
+    }
+
+    #[test]
+    fn a_cellar_open_to_one_side_is_a_storey() {
+        // 10 m deep: the ground is 150 under the ground floor at the axis 3, at the axis 1 lower by the fall
+        let deep = |fall: u32| {
+            let falls = format!("at -150 falls {fall} south");
+            let src =
+                house(&format!("level B1 at -3000 use t\n{TWO}"), "").replace("at -150", &falls);
+            of(&src).unwrap().storeys.len()
+        };
+        // 1 m over the floor of the cellar is at -2000: 1850 in 10.1 m are 3664 in the 20 m of the plot
+        assert_eq!((deep(3500), deep(3700)), (2, 3));
     }
 
     #[test]

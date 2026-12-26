@@ -15,3 +15,10 @@
 - Run: `target/release/bimowl test examples/villa`, `target/release/bimowl draw examples/villa --site -o site.svg`
 - Decision: D-172
 - Open: towns count balconies, cellars and shafts otherwise; no switches for that
+
+### phase-17/03-lists — done (2efe2b3)
+- What exists: crates/bimowl-draw/src/lists.rs (`lists(p, g) -> Vec<List { name, sheets, csv }>`; rows from `takeoff`), `draw --lists [--csv]`, also in `--all`; layer A-OPNG; `opens turn|tilt|tilt-turn|slide|fixed` on window types (`WINDOW_OPENS`); bimowl-draw now depends on bimowl-qto
+- Next step will use: `jobs` in `draw` of main.rs (name, kind) as the order of the set; `Sheet::table` for a list of sheets; the title block at the end of `svg::svg`
+- Run: `target/release/bimowl draw examples/villa --lists -o out`
+- Decision: D-173
+- Open: `opens` of windows does not go to the IFC; rooms stand in the order of the model, not of the names

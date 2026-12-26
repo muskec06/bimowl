@@ -256,32 +256,52 @@ fn at2(a: Point2, b: Point2) -> Point2 {
 
 /// The earth beside a basement that lies under a part of the building only.
 pub(crate) struct Earth<'a> {
+    p: &'a Project,
+    /// Its highest place.
     top: Mm,
+    /// It is given with its slope: also a building without a basement stands on steps of it.
+    falls: bool,
     /// Floors under it, with their tops.
     dug: Vec<(&'a Profile, Mm)>,
 }
 
 impl<'a> Earth<'a> {
-    pub(crate) fn of(p: &Project, g: &'a Geometry) -> Self {
-        let top = p.site.ground.as_ref().map_or(0.0, |x| x.elevation);
+    pub(crate) fn of(p: &'a Project, g: &'a Geometry) -> Self {
+        let (top, falls) = (p.earth_ends().1, p.lie().is_some());
+        let over = |s: &Prism| match (&s.profile, falls) {
+            (Profile::Polygon { outer, .. }, true) => {
+                outer.iter().map(|q| p.earth(*q)).fold(Mm::MIN, Mm::max)
+            }
+            (Profile::Circle { center, .. }, true) => p.earth(*center),
+            _ => top,
+        };
         let slabs = g.items.iter().filter(|it| it.kind == Kind::Slab);
         let deep = slabs
             .flat_map(|it| &it.solids)
-            .filter(|s| s.z1 < top - PLINTH);
+            .filter(|s| s.z1 < over(s) - PLINTH);
         let dug = deep.map(|s| (&s.profile, s.z1)).collect();
-        Earth { top, dug }
+        Earth { p, top, falls, dug }
     }
 
-    /// Whether there is such earth at this height: beside a basement, or on a step of the ground.
+    /// Whether there is such earth at this height anywhere: beside a basement, or on a step of the ground.
     pub(crate) fn reaches(&self, z: Mm) -> bool {
-        !self.dug.is_empty() && z <= self.top + PLINTH
+        (self.falls || !self.dug.is_empty()) && z <= self.top + PLINTH
+    }
+
+    /// What tells two heights apart for `holds`.
+    pub(crate) fn key(&self, z: Mm) -> u64 {
+        match self.falls {
+            true => z.to_bits(),
+            false => u64::from(self.reaches(z)),
+        }
     }
 
     /// Whether something at `z` over `q` stands on it: no basement below, and not up in the air.
     /// Without any basement the lowest level says where the ground is.
     pub(crate) fn holds(&self, q: Point2, z: Mm) -> bool {
         let mut under = self.dug.iter().filter(|s| s.1 < z - PLINTH);
-        self.reaches(z) && under.all(|s| away(q, s.0) > BESIDE)
+        let here = !self.falls || z <= self.p.earth(q) + PLINTH;
+        self.reaches(z) && here && under.all(|s| away(q, s.0) > BESIDE)
     }
 }
 
