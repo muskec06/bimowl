@@ -26,8 +26,8 @@ use crate::model::{
     Axis, AxisDir, BeamType, Blades, ColumnType, Curtain, Demand, DoorType, Element, ElementData,
     Finish, FootingType, Frame, Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look,
     Mm, OWN, People, Per, PieceType, Point2, Product, Project, RailingType, Rule, RunType, Section,
-    SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Turned, Types, WallType,
-    WindowType, Worn, styles,
+    SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Turned, Types, WINDOW_OPENS,
+    WallType, WindowType, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -883,6 +883,10 @@ impl<'a> Ctx<'a> {
                     frame.panes = (1, 1);
                 }
                 let frame = framed(frame, true);
+                let opens = WINDOW_OPENS.into_iter().find(|w| {
+                    let said = PropValue::Word(w.to_string());
+                    props.iter().any(|p| p.key == "opens" && p.value == said)
+                });
                 t.window
                     .insert(
                         n,
@@ -892,6 +896,7 @@ impl<'a> Ctx<'a> {
                             every,
                             sill,
                             frame,
+                            opens,
                         },
                     )
                     .is_some()

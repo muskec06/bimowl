@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-17/03-lists
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-17/04-drawing-set
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-26-phase-16-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 
@@ -37,13 +37,20 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-nobody-warned-of](steps/phase-17/01-what-nobody-warned-of.md) | done | b4da193 |
 | [02-plot-rules](steps/phase-17/02-plot-rules.md) | done | daa191a |
-| [03-lists](steps/phase-17/03-lists.md) | pending | |
+| [03-lists](steps/phase-17/03-lists.md) | done | @@A03@@ |
 | [04-drawing-set](steps/phase-17/04-drawing-set.md) | pending | |
 | [05-sloping-ground](steps/phase-17/05-sloping-ground.md) | pending | |
 | [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-17/03-lists — done (@@A03@@)
+- What exists: crates/bimowl-draw/src/lists.rs (`lists(p, g) -> Vec<List { name, sheets, csv }>`; rows from `takeoff`), `draw --lists [--csv]`, also in `--all`; layer A-OPNG; `opens turn|tilt|tilt-turn|slide|fixed` on window types (`WINDOW_OPENS`); bimowl-draw now depends on bimowl-qto
+- Next step will use: `jobs` in `draw` of main.rs (name, kind) as the order of the set; `Sheet::table` for a list of sheets; the title block at the end of `svg::svg`
+- Run: `target/release/bimowl draw examples/villa --lists -o out`
+- Decision: D-173
+- Open: `opens` of windows does not go to the IFC; rooms stand in the order of the model, not of the names
 
 ### phase-17/02-plot-rules — done (daa191a)
 - What exists: `bimowl_geom::plot::built(p, g) -> Option<Built>` (plot, covered, storeys, free per side; exact, by a sweep over the outlines); a line in `stats`; briefs take `coverage`, `floor ratio`, `setback [side]` (`Brief::limits`, `eval::Ask`); `draw --site` has a table and the line up to which one may build (`bimowl_draw::Allowed`, layer C-SETB)
@@ -60,13 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `target/release/bimowl check examples/house`
 - Decision: D-171
 - Open: evals/tasks/house-clash still starts with the old house (W0563), its score does not ask for that
-
-### phase-16/05-phase-end — done (4ea6c4f)
-- What exists: agent task villa-new (villa with pool, trees and skylight) with a reference and two live runs, third runs of homes-new; W0560 columns on the highest level that carry nothing (`bare_columns` in crates/bimowl-lint/src/lib.rs); `stats` counts pools and terraces; pool and paving in `forms site`; the word skylight in the prompt; docs/steps/phase-17/ 01 to 07
-- Next step will use: `ways` and crates/bimowl-lint/src/access.rs (doors, rooms), `bent_skylights`, runs homes-new/haiku-3 and villa-new/haiku-1
-- Run: `python3 scripts/eval.py villa-new homes-new`
-- Decision: D-170 (what phase 17 is)
-- Open: docs/RELEASE.md (owner); AutoCAD, Revit and phone trials (owner)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

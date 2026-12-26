@@ -344,8 +344,8 @@ fn draw_plans_as_svg() {
         dir.to_str().unwrap(),
     ]);
     let text = String::from_utf8_lossy(&all.stdout);
-    // 32 level plans, the plot, the foundations, the declared section and four elevations
-    assert!(all.status.success() && text.lines().count() == 39, "{text}");
+    // 32 level plans, the plot, the foundations, the declared section, four elevations, doors and rooms
+    assert!(all.status.success() && text.lines().count() == 41, "{text}");
     assert!(dir.join("tower-30-north.svg").exists());
     assert!(dir.join("tower-30-site.svg").exists());
     let none = bimowl(&["draw", &golden("../fixtures/catalogue"), "--site"]);
@@ -1611,5 +1611,29 @@ fn a_brief_limits_what_is_built_on_the_plot() {
     // a model without a plot
     let s = test("../fixtures/wing");
     assert!(s.contains("coverage is unknown (no `site ground`"), "{s}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `draw --lists`: three sheets, or their rows.
+#[test]
+fn lists_are_sheets_and_rows() {
+    let dir = std::env::temp_dir().join(format!("bimowl-lists-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = dir.to_str().unwrap();
+    let villa = golden("../../examples/villa");
+    let run = |more: &[&str]| {
+        let out = bimowl(&[&["draw", &villa], more].concat());
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    assert_eq!(run(&["--lists", "-o", to]).lines().count(), 3);
+    assert!(run(&["--lists", "--csv", "-o", to]).contains("villa-windows.csv: 3 rows"));
+    let rows = std::fs::read_to_string(dir.join("villa-windows.csv")).unwrap();
+    assert!(
+        rows.contains("W18,1800,1300,1000,2,1,tilt-turn,aluminium,anthracite,1.912,4,3,1,0"),
+        "{rows}"
+    );
+    let pdf = format!("{to}/all.pdf");
+    assert!(run(&["--lists", "-o", &pdf]).contains("all.pdf: 3 pages"));
+    assert!(run(&["--site", "--csv"]).contains("--csv is for --lists"));
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -52,6 +52,10 @@ const OUTSIDE: &str = "\n.C-PROP *{stroke:#555;stroke-width:.25;stroke-dasharray
 .L-TREE *{stroke:#4d8a4a;stroke-width:.13}.A-OVHD *{stroke-width:.18;stroke-dasharray:2 1}.C-SETB *{stroke:#b03030;stroke-width:.18;stroke-dasharray:3 1.5}
 .A-ANNO line{stroke-width:.25}";
 
+/// The same for how doors and windows open, and for the rules of a list.
+const LIST: &str =
+    "\n.A-OPNG *{stroke:#555;stroke-width:.13;stroke-dasharray:2 1}.A-ANNO line{stroke-width:.18}";
+
 /// The first scale 1:N in [`SCALES`] at which a `w` × `h` mm drawing fits the sheet.
 pub fn fit_scale(w: f64, h: f64) -> f64 {
     let area_w = SHEET.0 - 2.0 * MARGIN - 10.0;
@@ -196,10 +200,27 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
         true => OUTSIDE,
         false => "",
     };
+    let on_list = [
+        "A-ANNO",
+        "A-DIMS",
+        "A-DOOR",
+        "A-GLAZ",
+        "A-OPNG",
+        "A-WALL-PRJ",
+    ];
+    let list = match d.prims.iter().all(|x| on_list.contains(&x.layer)) {
+        true => LIST,
+        false => "",
+    };
+    // a table has no scale
+    let scale = match d.prims.iter().all(|x| x.layer == "A-ANNO") {
+        true => String::new(),
+        false => format!("Scale 1:{} (A3) · ", pl.n),
+    };
     let _ = write!(
         s,
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\">\n\
-         <title>{t}</title>\n<style>\n{STYLE}{more}{site}\n</style>\n\
+         <title>{t}</title>\n<style>\n{STYLE}{more}{site}{list}\n</style>\n\
          <defs><pattern id=\"masonry\" width=\"1.2\" height=\"1.2\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\">\
          <rect width=\"1.2\" height=\"1.2\" fill=\"#efe3d8\"/><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1.2\" stroke=\"#8a5a3c\" stroke-width=\".15\"/></pattern></defs>\n\
          <rect width=\"{w}\" height=\"{h}\" fill=\"#fff\"/>\n",
@@ -321,7 +342,7 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
         "<g class=\"tb\">\n<rect class=\"frame\" x=\"{m}\" y=\"{m}\" width=\"{iw}\" height=\"{ih}\" fill=\"none\" stroke=\"#000\"/>\n\
          <rect class=\"frame\" x=\"{tx}\" y=\"{ty}\" width=\"{TITLE_W}\" height=\"{TITLE_H}\" fill=\"none\" stroke=\"#000\"/>\n\
          <text x=\"{x}\" y=\"{y1}\" font-size=\"4\">{title}</text>\n\
-         <text x=\"{x}\" y=\"{y2}\" font-size=\"2.5\">Scale 1:{n} (A3) · {sub}</text>\n\
+         <text x=\"{x}\" y=\"{y2}\" font-size=\"2.5\">{scale}{sub}</text>\n\
          <text x=\"{x}\" y=\"{y3}\" font-size=\"2\">bimowl · generated from the model, do not edit</text>\n</g>\n</svg>\n",
         m = MARGIN,
         iw = w - 2.0 * MARGIN,
@@ -331,7 +352,6 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
         y2 = f(ty + 14.0),
         y3 = f(ty + 20.0),
         title = esc(&d.title),
-        n = pl.n,
         sub = esc(subtitle)
     );
     s

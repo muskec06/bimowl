@@ -218,7 +218,7 @@ From here on you may change what you like: `test` tells whether it is still that
 ## Where to go on
 
 - Make it wider: change `9000` in the first grid line to `10500` and look again.
-- `bimowl build house -o out` writes IFC for other BIM programs, `draw --all` every drawing, DXF too.
+- `bimowl build house -o out` writes IFC for other BIM programs, `draw --all` every drawing and list, DXF too.
 - Furniture, looks and pictures: `bimowl forms interiors`, `bimowl forms site`.
 - The whole language: docs/LANGUAGE.md. Every message: docs/CODES.md.
 - Bigger buildings to read: examples/residential-6, examples/courtyard, examples/round-tower;

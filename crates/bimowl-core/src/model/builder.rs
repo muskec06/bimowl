@@ -135,6 +135,7 @@ impl ProjectBuilder {
             sill,
             every: None,
             frame: Frame::window(width, height),
+            opens: None,
         };
         self.p.types.window.insert(name.into(), t);
         self

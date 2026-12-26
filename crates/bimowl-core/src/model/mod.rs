@@ -39,8 +39,8 @@ pub use shot::{Compass, Lens, Mood, Shot, Stand, SunTime, Tour};
 pub use site::{Ground, Neighbour, Patch, Place, Site, Street, Trees};
 pub use types::{
     BeamType, Blades, ColumnType, Curtain, DoorType, Finish, FootingType, Frame, Infill, LiftType,
-    PIECES, PieceType, Product, RailingType, RunType, Section, SlabType, TEXTURES, Types, WallType,
-    WindowType, Worn,
+    PIECES, PieceType, Product, RailingType, RunType, Section, SlabType, TEXTURES, Types,
+    WINDOW_OPENS, WallType, WindowType, Worn,
 };
 
 /// A length in millimetres (D-005, D-018).

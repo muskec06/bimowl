@@ -40,6 +40,13 @@
 - Decision: D-169
 - Open: a tree at the edge of a full sheet may be cut by it
 
+### phase-16/05-phase-end — done (4ea6c4f)
+- What exists: agent task villa-new (villa with pool, trees and skylight) with a reference and two live runs, third runs of homes-new; W0560 columns on the highest level that carry nothing (`bare_columns` in crates/bimowl-lint/src/lib.rs); `stats` counts pools and terraces; pool and paving in `forms site`; the word skylight in the prompt; docs/steps/phase-17/ 01 to 07
+- Next step will use: `ways` and crates/bimowl-lint/src/access.rs (doors, rooms), `bent_skylights`, runs homes-new/haiku-3 and villa-new/haiku-1
+- Run: `python3 scripts/eval.py villa-new homes-new`
+- Decision: D-170 (what phase 17 is)
+- Open: docs/RELEASE.md (owner); AutoCAD, Revit and phone trials (owner)
+
 ## Phase 16 steps
 
 | Step | Status | Commit |

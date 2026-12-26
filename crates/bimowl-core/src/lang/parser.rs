@@ -1957,6 +1957,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("sill", false),
             ("frame", false),
             ("panes", true),
+            ("opens", false),
             ("material", false),
             ("look", false),
         ],
@@ -2076,10 +2077,14 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             }
             PropValue::Word(w)
         } else if key == "opens" {
-            let (w, wspan) = c.ident("turn or slide")?;
-            if !["turn", "slide"].contains(&w.as_str()) {
+            let known: &[&str] = match kind {
+                Kind::Window => &crate::model::WINDOW_OPENS,
+                _ => &["turn", "slide"],
+            };
+            let (w, wspan) = c.name("a way to open").map(|n| (n.text, n.span))?;
+            if !known.contains(&w.as_str()) {
                 return Err(err(wspan, "E0016", format!("unknown way to open \"{w}\""))
-                    .hint("opens: turn, slide"));
+                    .hint(format!("opens: {}", known.join(", "))));
             }
             PropValue::Word(w)
         } else if key == "door" {

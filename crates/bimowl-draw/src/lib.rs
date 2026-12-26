@@ -26,6 +26,7 @@ pub mod board;
 pub mod catalogue;
 pub mod colour;
 pub mod labels;
+pub mod lists;
 mod outside;
 pub use outside::{Allowed, site};
 mod sales;
@@ -42,7 +43,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 37] = [
+pub const LAYERS: [&str; 38] = [
     "C-PROP",
     "C-SETB",
     "C-ROAD",
@@ -67,6 +68,7 @@ pub const LAYERS: [&str; 37] = [
     "S-FNDN-HATCH",
     "A-DOOR",
     "A-GLAZ",
+    "A-OPNG",
     "A-STAIR",
     "A-LIFT",
     "A-HRAL",

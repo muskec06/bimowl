@@ -817,6 +817,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         sill: z0 - elevation,
                         every: None,
                         frame: Frame::glazed(size.0, size.1, s.glazing, true),
+                        opens: None,
                     },
                     |a, b| close(a.width, b.width) && close(a.height, b.height),
                 ),

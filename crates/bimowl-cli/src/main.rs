@@ -41,7 +41,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --foundations] | --section S1 | --elevation north | --site [-o file]
-                  | --all [-o dir]) [--pdf | --dxf | --lisp | --dwg [--converter program]]
+                  | --lists [--csv] [-o dir] | --all [-o dir]) [--pdf | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -50,8 +50,11 @@ Commands:
                      Converter or LibreDWG). --lisp: an AutoLISP file whose
                      command BIMOWL draws it into the open AutoCAD drawing and
                      replaces it on the next run. --site: the
-                     ground floor in its plot, with `site` lines. --all:
-                     every plan, section and elevation. --services: the ducts,
+                     ground floor in its plot, with `site` lines. --lists:
+                     each type of door and window once, from outside with its
+                     sizes, opening and number per level, and the rooms with
+                     area, height and finishes (--csv: the rows). --all:
+                     every plan, section, elevation and list. --services: the ducts,
                      pipes and trays of the level over its plan in grey (--all
                      has it for each level with any). --pdf, or -o with a name
                      that ends in .pdf: PDF at true scale, with --all every
@@ -299,6 +302,9 @@ fn main() -> ExitCode {
                 (None, None, Some(e), false) => Some(View::Elevation(e.to_string())),
                 (None, None, None, true) => Some(View::All),
                 (None, None, None, false) if args.iter().any(|a| a == "--site") => Some(View::Site),
+                (None, None, None, false) if args.iter().any(|a| a == "--lists") => {
+                    Some(View::Lists)
+                }
                 _ => None,
             };
             if args.iter().any(|a| a == "--home") {
@@ -350,7 +356,7 @@ fn main() -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations], --section <S>, --elevation <north|south|east|west>, --site or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations], --section <S>, --elevation <north|south|east|west>, --site, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -846,7 +852,8 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 14] = [
+const SWITCHES: [&str; 15] = [
+    "--lists",
     "--pdf",
     "--bare",
     "--write",
@@ -3807,7 +3814,9 @@ enum View {
     Section(String),
     Elevation(String),
     Site,
-    /// Every level plan, the site plan, every declared section and the four elevations.
+    /// Doors, windows and rooms.
+    Lists,
+    /// Every level plan, the site plan, every declared section, the four elevations and the lists.
     All,
 }
 
@@ -3818,6 +3827,8 @@ enum Format {
     Dxf,
     Dwg,
     Lisp,
+    /// The rows of the lists.
+    Csv,
 }
 
 impl Format {
@@ -3826,6 +3837,7 @@ impl Format {
             "--dxf" => Some(Format::Dxf),
             "--dwg" => Some(Format::Dwg),
             "--lisp" => Some(Format::Lisp),
+            "--csv" => Some(Format::Csv),
             _ => None,
         }
     }
@@ -3836,6 +3848,7 @@ impl Format {
             Format::Dxf => "dxf",
             Format::Dwg => "dwg",
             Format::Lisp => "lsp",
+            Format::Csv => "csv",
         }
     }
 }
@@ -3993,6 +4006,16 @@ fn paged(done: Result<(), String>) -> ExitCode {
     }
 }
 
+/// The file of one of several sheets: in the folder `dir`, else beside the model.
+fn beside(dir: Option<&str>, stem: &str, name: &str, ext: &str) -> String {
+    let Some(dir) = dir else {
+        return format!("{stem}-{name}.{ext}");
+    };
+    let stem = std::path::Path::new(stem).file_name();
+    let stem = stem.map_or("plan".into(), |s| s.to_string_lossy());
+    format!("{}/{stem}-{name}.{ext}", dir.trim_end_matches('/'))
+}
+
 /// Writes drawings; `named` is the converter the user wants for DWG.
 fn draw(
     path: &str,
@@ -4018,8 +4041,43 @@ fn draw(
     let Some((p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
-    let all = matches!(view, View::All);
-    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations, 5 site
+    let all = matches!(view, View::All | View::Lists);
+    let lists = match view {
+        View::Lists | View::All => bimowl_draw::lists::lists(&p, &g),
+        _ => Vec::new(),
+    };
+    if matches!(view, View::Lists) && lists.is_empty() {
+        println!("bimowl draw: the model has no doors, windows or rooms to list");
+        return ExitCode::from(1);
+    }
+    if format == Format::Csv {
+        if !matches!(view, View::Lists) {
+            println!("bimowl draw: --csv is for --lists\n  hint: bimowl draw {path} --lists --csv");
+            return ExitCode::from(2);
+        }
+        let stem = default_out(path, "csv");
+        let stem = stem.trim_end_matches(".csv");
+        for l in &lists {
+            let file = beside(out, stem, l.name, "csv");
+            if !write_out(&file, l.csv.as_bytes()) {
+                return ExitCode::from(1);
+            }
+            let rows = l.csv.lines().count().saturating_sub(1);
+            println!("wrote {file}: {rows} rows");
+        }
+        return ExitCode::SUCCESS;
+    }
+    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations, 5 site, 6 list
+    let sheets: Vec<(String, bimowl_draw::Drawing)> = lists
+        .into_iter()
+        .flat_map(|l| {
+            let name = move |i: usize| match i {
+                0 => l.name.to_string(),
+                _ => format!("{}-{}", l.name, i + 1),
+            };
+            (l.sheets.into_iter().enumerate()).map(move |(i, d)| (name(i), d))
+        })
+        .collect();
     let founded = |p: &bimowl_core::model::Project| -> Vec<String> {
         let all = p.levels.iter().map(|l| l.name.clone());
         all.filter(|l| bimowl_draw::has_footings(p, l)).collect()
@@ -4035,6 +4093,7 @@ fn draw(
         View::Section(s) => vec![(s, 1)],
         View::Elevation(e) => vec![(e, 2)],
         View::Site => vec![("site".into(), 5)],
+        View::Lists => sheets.iter().map(|s| (s.0.clone(), 6)).collect(),
         View::All => p
             .levels
             .iter()
@@ -4044,6 +4103,7 @@ fn draw(
             .chain(founded(&p).into_iter().map(|l| (l, 4)))
             .chain(p.sections.iter().map(|s| (s.name.clone(), 1)))
             .chain(Look::ALL.iter().map(|l| (l.name().to_string(), 2)))
+            .chain(sheets.iter().map(|s| (s.0.clone(), 6)))
             .collect(),
     };
     let ext = format.ending();
@@ -4056,6 +4116,7 @@ fn draw(
             3 => bimowl_draw::services(&p, &g, name),
             4 => bimowl_draw::foundations(&p, &g, name),
             5 => bimowl_draw::site(&p, &g, &allowed(path)),
+            6 => sheets.iter().find(|s| s.0 == *name).map(|s| s.1.clone()),
             _ => bimowl_draw::plan(&p, &g, name, bimowl_draw::CUT),
         };
         let Some(d) = drawing else {
@@ -4102,14 +4163,7 @@ fn draw(
         };
         let file = match (out, all) {
             (Some(o), false) => o.to_string(),
-            (Some(dir), true) => format!(
-                "{}/{}-{name}.{ext}",
-                dir.trim_end_matches('/'),
-                std::path::Path::new(stem)
-                    .file_name()
-                    .map_or("plan".into(), |s| s.to_string_lossy())
-            ),
-            (None, _) => format!("{stem}-{name}.{ext}"),
+            _ => beside(out, stem, name, ext),
         };
         if let Some(c) = &converter {
             let bytes = match c.convert(&bimowl_dxf::dxf(&d, &entry(path))) {
@@ -4159,6 +4213,7 @@ fn draw(
     }
     let name = match &jobs[..] {
         [(one, _)] if !all => format!("{stem}-{one}"),
+        [(_, 6), ..] => format!("{stem}-lists"),
         _ => stem.to_string(),
     };
     paged(pages.write(out, &name, &p.name))

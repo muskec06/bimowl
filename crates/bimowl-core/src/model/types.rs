@@ -235,7 +235,12 @@ pub struct WindowType {
     /// of types made from this one, named with their width (`RB-18600`).
     pub every: Option<Mm>,
     pub frame: Frame,
+    /// How its panes open, if the model says so: one of [`WINDOW_OPENS`].
+    pub opens: Option<&'static str>,
 }
+
+/// The ways the panes of a window open.
+pub const WINDOW_OPENS: [&str; 5] = ["turn", "tilt", "tilt-turn", "slide", "fixed"];
 
 /// What fills a railing between its posts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

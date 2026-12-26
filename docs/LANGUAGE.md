@@ -32,7 +32,7 @@ finish bath, wc floor tile walls tile ceiling board drop 400   # what rooms of a
 type column C60 section 600x600 material concrete # or: diameter 500
 type beam   B50 section 500x700 material concrete # width x depth
 type door   D90 size 900x2100                     # [infill glass] [frame 50] [panes 2x1] [material wood]
-type window F15 size 1500x1800 sill 900           # sill: default height above the level
+type window F15 size 1500x1800 sill 900           # sill: default height above the level; [opens tilt-turn]: turn, tilt, tilt-turn, slide, fixed
 type window F24 size 2400x1500 sill 900 frame 70 panes 3x2 material wood   # panes across x up
 type window RB height 1100 every 1500 sill 900      # ribbon: as wide as its stretch of wall
 type door   L90 size 1000x2150 opens slide           # two leaves that slide apart; `turn` (default) swings
@@ -640,6 +640,11 @@ Meaning of the clauses:
   1200 mm for windows, 50 mm wood and two leaves from 1400 mm on for doors. They show in GLB,
   preview, plans and elevations, and in the IFC with `build --detail high`; `glass_area` in the
   takeoff is the glass without the frames. E0128: the frame leaves no room for the panes.
+- `opens` on a window type says how each of its panes opens; without it nothing is said. Only the lists show it, not
+  the IFC nor the plans. `draw --lists` draws each type of door and window once, seen from outside, over a table with sizes, sill
+  (all that occur, the most common one drawn), leaves, panes, opening, material and number on each level; and a table of the rooms with area, clear
+  height and finishes, where the same room on several levels is one row. The numbers are those of `qto`. Dashed lines run from the hinges to the handle;
+  which side the hinges of a single door are on is not said. `--csv`: the rows, one for each type and one for each room. `--all` has the lists too.
 - A ribbon window has `height` and `every` (its widest pane) in place of `size` and fills its stretch
   of wall, past the columns: `window RB along 1, D` takes the whole wall on each axis, `on 1 between A
   and C` and `in <wall>` a part. No `at` or `count`. It stops at the wall that meets its end; where the

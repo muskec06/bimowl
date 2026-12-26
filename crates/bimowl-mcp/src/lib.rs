@@ -397,6 +397,11 @@ const TOOLS: &[Tool] = &[
                 "--site",
                 "The ground floor in its plot, with streets, neighbours and distances",
             ),
+            switch(
+                "lists",
+                "--lists",
+                "Doors and windows by type with a picture and their number, and the rooms",
+            ),
             opt(
                 "section",
                 "--section",
