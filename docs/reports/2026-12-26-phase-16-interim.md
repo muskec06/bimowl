@@ -11,7 +11,7 @@ budget by drawing up to three times the floor asked for, not by wrong prices; wi
 | 01 size before shape | 4305848 | A cost over the budget is explained by floor; dark rooms behind a balcony are a warning |
 | 02 depths and punching | 9fb110b | `deep` for footings, a check of slopes between footings, punching of slabs over columns |
 | 03a holes in roofs | b751fd2 | Skylights and openings in falling and round roofs |
-| 03b openings in leaning walls | PHASH | Doors, windows and openings square to straight walls that lean |
+| 03b openings in leaning walls | 7a9b455 | Doors, windows and openings square to straight walls that lean |
 
 ## Metrics
 | Metric | Value | Previous | Target |
