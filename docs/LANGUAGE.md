@@ -607,7 +607,8 @@ Meaning of the clauses:
   `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [look pool]` and `site paving south [gap 0] size 15000x5000
   [at 0] [look paving]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
   west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).
-  Its depth is not modelled; plans do not show it yet.
+  Its depth is not modelled. The plan of the ground floor shows plot, paving, pools, streets and trees, cut at the edge of its sheet
+  (whole in DXF); `draw --site` is a sheet of the whole plot with neighbours, distances to its edges and north.
   Ground is cut out where a floor passes through it. `preview --site` and GLB show it, `stats`
   gives its area; location and north go to the IFC. More looks: grass, earth, asphalt, paving. Errors:
   E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.

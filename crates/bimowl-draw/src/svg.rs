@@ -45,6 +45,13 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 const FURNITURE: &str =
     "\n.A-FURN *{stroke:#555;stroke-width:.13}.P-FIXT *{stroke:#1c5fae;stroke-width:.13}";
 
+/// The same for what lies outside the building.
+const OUTSIDE: &str = "\n.C-PROP *{stroke:#555;stroke-width:.25;stroke-dasharray:8 1.5 1 1.5 1 1.5}
+.C-ROAD *{stroke:#777;stroke-width:.25}.C-BLDG *{stroke:#777;stroke-width:.25}
+.L-PVMT *{stroke:#999;stroke-width:.13}.L-POOL *{stroke:#1c7fa8;stroke-width:.18}
+.L-TREE *{stroke:#4d8a4a;stroke-width:.13}.A-OVHD *{stroke-width:.18;stroke-dasharray:2 1}
+.A-ANNO line{stroke-width:.25}";
+
 /// The first scale 1:N in [`SCALES`] at which a `w` × `h` mm drawing fits the sheet.
 pub fn fit_scale(w: f64, h: f64) -> f64 {
     let area_w = SHEET.0 - 2.0 * MARGIN - 10.0;
@@ -184,10 +191,15 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
         true => FURNITURE,
         false => "",
     };
+    let outside = |x: &crate::Prim| crate::outside::LAYERS.contains(&x.layer);
+    let site = match d.prims.iter().any(outside) {
+        true => OUTSIDE,
+        false => "",
+    };
     let _ = write!(
         s,
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\">\n\
-         <title>{t}</title>\n<style>\n{STYLE}{more}\n</style>\n\
+         <title>{t}</title>\n<style>\n{STYLE}{more}{site}\n</style>\n\
          <defs><pattern id=\"masonry\" width=\"1.2\" height=\"1.2\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\">\
          <rect width=\"1.2\" height=\"1.2\" fill=\"#efe3d8\"/><line x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1.2\" stroke=\"#8a5a3c\" stroke-width=\".15\"/></pattern></defs>\n\
          <rect width=\"{w}\" height=\"{h}\" fill=\"#fff\"/>\n",
@@ -195,6 +207,15 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
         h = SHEET.1,
         t = esc(&d.title)
     );
+    if d.within {
+        let (r, b) = (SHEET.0 - MARGIN, SHEET.1 - MARGIN);
+        let _ = writeln!(
+            s,
+            "<clipPath id=\"sheet\"><path d=\"M{MARGIN},{MARGIN}H{r}V{}H{}V{b}H{MARGIN}Z\"/></clipPath>",
+            b - TITLE_H,
+            r - TITLE_W
+        );
+    }
     for layer in LAYERS {
         // lines a tenth of a millimetre apart on paper are a blot
         if layer == "A-WALL-LAYR" && pl.n > LAYERED {
@@ -204,7 +225,13 @@ pub fn svg(d: &Drawing, subtitle: &str) -> String {
         if prims.is_empty() {
             continue;
         }
-        let _ = writeln!(s, "<g class=\"{layer}\">");
+        // cut off at the edge of the sheet and round the title
+        let cut = d.within && crate::outside::LAYERS.contains(&layer);
+        let clip = match cut {
+            true => " clip-path=\"url(#sheet)\"",
+            false => "",
+        };
+        let _ = writeln!(s, "<g class=\"{layer}\"{clip}>");
         for p in prims {
             let id =
                 p.id.as_deref()

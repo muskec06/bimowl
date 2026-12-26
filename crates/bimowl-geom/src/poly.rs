@@ -115,6 +115,21 @@ fn left_of(v: &[Point2], a: Point2, b: Point2) -> Vec<Point2> {
     out
 }
 
+/// What two convex polygons have in common, counter-clockwise; empty if nothing.
+pub fn both(a: &[Point2], b: &[Point2]) -> Vec<Point2> {
+    let up = |v: &[Point2]| -> Vec<Point2> {
+        match signed(v) < 0.0 {
+            true => v.iter().rev().copied().collect(),
+            false => v.to_vec(),
+        }
+    };
+    let (mut rest, b) = (up(a), up(b));
+    for i in 0..b.len() {
+        rest = left_of(&rest, b[i], b[(i + 1) % b.len()]);
+    }
+    rest
+}
+
 /// What is left of a convex polygon without another convex one, in convex pieces; both
 /// counter-clockwise.
 pub fn without(a: &[Point2], b: &[Point2]) -> Vec<Vec<Point2>> {
@@ -278,5 +293,16 @@ mod tests {
             rect(80.0, 0.0, 100.0, 100.0),
         ];
         assert_eq!(sum(&court), [(4, 1e4)], "round a court");
+    }
+
+    #[test]
+    fn what_two_outlines_have_in_common() {
+        let a = rect(0.0, 0.0, 100.0, 100.0);
+        let mut b = rect(60.0, 20.0, 160.0, 60.0);
+        assert_eq!(signed(&both(&a, &b)).abs(), 40.0 * 40.0);
+        b.reverse();
+        assert_eq!(signed(&both(&a, &b)).abs(), 40.0 * 40.0);
+        let far = rect(300.0, 0.0, 400.0, 100.0);
+        assert!(signed(&both(&a, &far)).abs() < 1e-9);
     }
 }

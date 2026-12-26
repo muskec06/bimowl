@@ -26,6 +26,8 @@ pub mod board;
 pub mod catalogue;
 pub mod colour;
 pub mod labels;
+mod outside;
+pub use outside::site;
 mod sales;
 pub mod section;
 pub mod svg;
@@ -40,7 +42,14 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 29] = [
+pub const LAYERS: [&str; 36] = [
+    "C-PROP",
+    "C-ROAD",
+    "C-BLDG",
+    "L-PVMT",
+    "L-POOL",
+    "L-TREE",
+    "A-OVHD",
     "A-BGND",
     "S-GRID",
     "S-SLAB-EDGE",
@@ -106,6 +115,8 @@ pub struct Drawing {
     pub prims: Vec<Prim>,
     /// True curves behind runs of chords in the polygons.
     pub arcs: Vec<Arc>,
+    /// The sheet shows the building; what lies outside runs on past its edge.
+    pub within: bool,
 }
 
 impl Drawing {
@@ -137,7 +148,8 @@ impl Drawing {
                 b.3.max(p.y + r),
             );
         };
-        for pr in &self.prims {
+        let outside = |x: &&Prim| self.within && outside::LAYERS.contains(&x.layer);
+        for pr in self.prims.iter().filter(|x| !outside(x)) {
             match &pr.shape {
                 Shape::Line(a, c) => {
                     grow(a, 0.0);
@@ -648,6 +660,7 @@ const HALF: Mm = 2500.0;
 pub fn plan(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Option<Drawing> {
     let mut d = drawn(p, g, level, cut, false)?;
     half_beside(p, g, level, cut, &mut d);
+    outside::add(p, g, level, &mut d);
     Some(d)
 }
 
@@ -836,6 +849,7 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
         ),
         prims: Vec::new(),
         arcs: Vec::new(),
+        within: false,
     };
     let on: Vec<(usize, &Item)> = g
         .items
@@ -850,10 +864,20 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
     let lights: Vec<&[Point2]> = lights
         .filter_map(|(_, it)| outline(&it.pitched.as_ref()?.plan))
         .collect();
-    // a void has a cross; the cars of a lift have one of their own, a skylight has its panes
+    let below = outside::below(p, g, level, cut);
+    let own = on.iter().filter(|(_, it)| it.kind == Kind::Stair);
+    let own = own.flat_map(|(_, it)| it.solids.iter().filter_map(|s| outline(&s.profile)));
+    let steps: Vec<Point2> = below
+        .iter()
+        .flat_map(|b| b.steps.iter().map(Vec::as_slice))
+        .chain(own)
+        .map(centroid)
+        .collect();
+    // a void has a cross, but not over a stair; the cars of a lift have one of their own, a skylight has its panes
     let crossed = |h: &[Point2]| {
         let lit = |l: &&[Point2]| l.iter().zip(h).all(|(a, b)| len(sub(*a, *b)) < 1.0);
-        h.len() == 4 && !cars.iter().any(|c| labels::inside(h, *c)) && !lights.iter().any(lit)
+        let filled = |c: &Point2| labels::inside(h, *c);
+        h.len() == 4 && !cars.iter().chain(&steps).any(filled) && !lights.iter().any(lit)
     };
     // slab edges and slab voids, in projection
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Slab) {
@@ -1109,6 +1133,34 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
             ups.push((id, a, b, None));
         }
     }
+    // the stair that comes up in the well, from its head
+    for b in &below {
+        let id = p.elements[b.at].id().to_string();
+        for s in &b.steps {
+            d.push("A-STAIR", Some(&id), Shape::Polygon(s.clone()));
+        }
+        let ElementData::Stair(st) = &p.elements[b.at].data else {
+            continue;
+        };
+        let walk = match p
+            .climb(&p.elements[b.at].level, st)
+            .filter(|_| st.back.is_some())
+        {
+            Some(c) => c.walk.to_vec(),
+            None => [&st.start, &st.end]
+                .into_iter()
+                .filter_map(|a| p.grid.resolve(a))
+                .collect(),
+        };
+        let [.., q, head] = walk[..] else { continue };
+        // with its line, if all of it is seen
+        if b.whole {
+            for w in walk.windows(2) {
+                d.push("A-STAIR", Some(&id), Shape::Line(w[0], w[1]));
+            }
+        }
+        ups.push((id, head, q, Some((0.0, "DN".into()))));
+    }
     // ramps: whole, with an arrow up the slope
     for (_, it) in on.iter() {
         let Some(r) = &it.slope else { continue };
@@ -1205,6 +1257,7 @@ fn drawn(p: &Project, g: &Geometry, level: &str, cut: Mm, services: bool) -> Opt
 
     // grid bubbles and dimension rows keep clear of the balconies and the door leaves
     let mut out = balcony_points(p, level);
+    out.extend(outside::over(p, g, level).iter().flat_map(|x| x.1));
     let slabs = on.iter().filter(|(_, it)| it.kind == Kind::Slab);
     out.extend(slabs.flat_map(|(_, it)| it.arcs.iter().flat_map(|x| [x.a, x.mid, x.b])));
     for pr in d.prims.iter().filter(|pr| pr.layer == "A-DOOR") {
@@ -1327,7 +1380,8 @@ fn fall(f: &Face) -> (Point2, Point2) {
     (add(c, u, -down), add(c, u, down))
 }
 
-/// A stair or ramp from its foot to its head; width and text of a ramp.
+/// A stair or ramp from its foot to its head; width and text of a ramp, no width for a stair
+/// from below.
 type Way = (String, Point2, Point2, Option<(Mm, String)>);
 
 /// Space labels, "UP" marks and door and window tags, each where it covers least (D-078).
@@ -1445,7 +1499,7 @@ fn annotate(
         let s = size(TEXT);
         let mut at = Vec::new();
         // a ramp has room beside its arrow
-        if let Some((width, _)) = ramp {
+        if let Some((width, _)) = ramp.as_ref().filter(|r| r.0 > 0.0) {
             let b = labels::text_box(*a, TEXT, text, n);
             let foot = (b.2 - b.0) / 2.0 + s;
             for back in [0.0, 2.0 * s, 4.0 * s] {
@@ -1517,7 +1571,13 @@ fn annotate(
         let [a, _, c, _] = ring[..] else { continue };
         if s.levels.first().map(String::as_str) == level {
             d.push("S-SLAB-EDGE", None, Shape::Polygon(ring.clone()));
-            if !cars(p).iter().any(|c| labels::inside(&ring, *c)) {
+            let mid = |a: Point2, b: Point2| Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+            let feet: Vec<Point2> = ups.iter().map(|u| mid(u.1, u.2)).collect();
+            if !cars(p)
+                .iter()
+                .chain(&feet)
+                .any(|c| labels::inside(&ring, *c))
+            {
                 d.push("S-SLAB-EDGE", None, Shape::Line(ring[0], ring[2]));
                 d.push("S-SLAB-EDGE", None, Shape::Line(ring[1], ring[3]));
             }

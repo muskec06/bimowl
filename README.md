@@ -130,6 +130,7 @@ bimowl render examples/house --shot living           # a room, dressed for the p
 bimowl render examples/house --path tour --draft --estimate       # how long its film would take
 bimowl assets fetch                              # CC0 textures and skies for render, into ~/.cache/bimowl
 bimowl draw examples/tower-30 --all -o plans   # dimensioned floor plans as SVG on A3 sheets
+bimowl draw examples/villa --site        # the plot: garden, streets, neighbours, distances to its edges
 bimowl draw examples/tower-30 --level B01 --foundations  # pads, strips and rafts with their sizes
 bimowl draw examples/office --level L00 --services  # ducts, pipes and trays over the plan in grey
 bimowl furnish examples/house             # a first furniture layout for every room; --write puts it in

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-16/04-outside-on-plans
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-16/05-phase-end
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-26-phase-16-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
 
@@ -38,10 +38,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | done | 9fb110b |
 | [03a-holes-in-roofs](steps/phase-16/03a-holes-in-roofs.md) | done | b751fd2 |
 | [03b-openings-in-leaning-walls](steps/phase-16/03b-openings-in-leaning-walls.md) | done | 7a9b455 |
-| [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | pending | |
+| [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | done | @@H04@@ |
 | [05-phase-end](steps/phase-16/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-16/04-outside-on-plans — done (@@H04@@)
+- What exists: `outside.rs` in bimowl-draw (`site` the plot sheet, `add` garden under the ground-floor plan, `garden` part and scale for coloured sheets, `below` stair from the storey below), layers C-PROP C-ROAD C-BLDG L-PVMT L-POOL L-TREE A-OVHD, `Drawing.within`, `poly::both`
+- Goldens: house-L00 has its plot and street, nothing else moved; tower-L05 lost 4 lines, the crosses over its two stairs (a well with a stair has none)
+- Next step will use: `draw --site`, also in `--all` when the model has `site ground`; the report is the phase report
+- Run: target/release/bimowl draw examples/villa --site -o site.svg
+- Decision: D-169
+- Open: a tree at the edge of a full sheet may be cut by it
 
 ### phase-16/03b-openings-in-leaning-walls — done (7a9b455)
 - What exists: `Tilt::piece` and `less` in crates/bimowl-geom/src/leans.rs (`less`: the wall as exact pieces around its holes), `Item::holes`, `Part::rakes`, `in_leaning` in crates/bimowl-geom/src/lib.rs; W0503 at every height of a leaning wall; plan at the cut, section, elevation, IFC out and back (`slanted` in crates/bimowl-ifcin/src/import.rs).
@@ -58,14 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `target/debug/bimowl draw tests/fixtures/skylights --all -o /tmp/sk`
 - Decision: D-167
 - Open: `homes` counts no daylight from skylights; the SVG preview shows the joints of the pieces a roof is cut into
-
-### phase-16/02-depths-and-punching — done (9fb110b)
-- What exists: `deep` on `footing … under` (`Footing::deep`, stems in crates/bimowl-geom/src/footings.rs, `Item::soles`); no footing over a floor of a lower level (resolve/footings.rs); W0558 (`soil::steps`, `rule footing slope`); punching (crates/bimowl-structure/src/punch.rs, `rule slab punching`, reported as W0518); `TakeDown::on_rafts`; every step of a slope is ground (`Earth`).
-- tests/fixtures/halfcellar agrees with a hand calculation; roofs of tower-30 and residential-6 got beams, the raft of the tower 2200 of margin.
-- Next step will use: `Pitched` in crates/bimowl-geom/src/roof.rs, `Item::voids`
-- Run: `target/debug/bimowl structure tests/fixtures/halfcellar`
-- Decision: D-166
-- Open: columns on pads and rafts are not checked for punching; a strip does not step down to a deeper one by itself (W0558 says so)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

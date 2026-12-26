@@ -20,9 +20,22 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 .A-WALL-HATCH *,.S-COLS-HATCH *,.S-SLAB-HATCH *,.S-FNDN-HATCH *{stroke:none}
 .f-concrete{fill:#bdbdbd}.f-masonry{fill:url(#masonry)}.f-soft{fill:#f0e2a8}.f-other{fill:#d8d8d8}
 .frame{stroke-width:.5}.tb text{text-anchor:start}
+.C-PROP *{stroke:#555;stroke-width:.25;stroke-dasharray:8 1.5 1 1.5 1 1.5}
+.C-ROAD *{stroke:#777;stroke-width:.25}.C-BLDG *{stroke:#777;stroke-width:.25}
+.L-PVMT *{stroke:#999;stroke-width:.13}.L-POOL *{stroke:#1c7fa8;stroke-width:.18}
+.L-TREE *{stroke:#4d8a4a;stroke-width:.13}.A-OVHD *{stroke-width:.18;stroke-dasharray:2 1}
+.A-ANNO line{stroke-width:.25}
 </style>
 <defs><pattern id="masonry" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.2" height="1.2" fill="#efe3d8"/><line x1="0" y1="0" x2="0" y2="1.2" stroke="#8a5a3c" stroke-width=".15"/></pattern></defs>
 <rect width="420" height="297" fill="#fff"/>
+<clipPath id="sheet"><path d="M10,10H410V263H260V287H10Z"/></clipPath>
+<g class="C-PROP" clip-path="url(#sheet)">
+<polygon points="109.5,254.5 319.5,254.5 319.5,34.5 109.5,34.5"/>
+</g>
+<g class="C-ROAD" clip-path="url(#sheet)">
+<line x1="109.5" y1="324.5" x2="319.5" y2="324.5"/>
+<line x1="319.5" y1="254.5" x2="109.5" y2="254.5"/>
+</g>
 <g class="S-GRID">
 <line x1="169.5" y1="194.5" x2="169.5" y2="74.5"/>
 <circle cx="169.5" cy="70.5" r="4"/>

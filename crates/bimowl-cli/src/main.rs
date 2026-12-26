@@ -40,7 +40,7 @@ Commands:
                      level and volume per kind. The commands that only read
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
-  draw <file|dir> (--level L01 [--services | --foundations] | --section S1 | --elevation north [-o file]
+  draw <file|dir> (--level L01 [--services | --foundations] | --section S1 | --elevation north | --site [-o file]
                   | --all [-o dir]) [--pdf | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
@@ -49,7 +49,8 @@ Commands:
                      with --dwg by a converter you have installed: ODA File
                      Converter or LibreDWG). --lisp: an AutoLISP file whose
                      command BIMOWL draws it into the open AutoCAD drawing and
-                     replaces it on the next run. --all:
+                     replaces it on the next run. --site: the
+                     ground floor in its plot, with `site` lines. --all:
                      every plan, section and elevation. --services: the ducts,
                      pipes and trays of the level over its plan in grey (--all
                      has it for each level with any). --pdf, or -o with a name
@@ -296,6 +297,7 @@ fn main() -> ExitCode {
                 (None, Some(s), None, false) => Some(View::Section(s.to_string())),
                 (None, None, Some(e), false) => Some(View::Elevation(e.to_string())),
                 (None, None, None, true) => Some(View::All),
+                (None, None, None, false) if args.iter().any(|a| a == "--site") => Some(View::Site),
                 _ => None,
             };
             if args.iter().any(|a| a == "--home") {
@@ -347,7 +349,7 @@ fn main() -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations], --section <S>, --elevation <north|south|east|west> or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations], --section <S>, --elevation <north|south|east|west>, --site or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -3736,7 +3738,8 @@ enum View {
     Foundations(String),
     Section(String),
     Elevation(String),
-    /// Every level plan, every declared section and the four elevations.
+    Site,
+    /// Every level plan, the site plan, every declared section and the four elevations.
     All,
 }
 
@@ -3948,7 +3951,7 @@ fn draw(
         return ExitCode::from(1);
     };
     let all = matches!(view, View::All);
-    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations
+    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations, 5 site
     let founded = |p: &bimowl_core::model::Project| -> Vec<String> {
         let all = p.levels.iter().map(|l| l.name.clone());
         all.filter(|l| bimowl_draw::has_footings(p, l)).collect()
@@ -3963,10 +3966,12 @@ fn draw(
         View::Foundations(l) => vec![(l, 4)],
         View::Section(s) => vec![(s, 1)],
         View::Elevation(e) => vec![(e, 2)],
+        View::Site => vec![("site".into(), 5)],
         View::All => p
             .levels
             .iter()
             .map(|l| (l.name.clone(), 0))
+            .chain(p.site.ground.iter().map(|_| ("site".into(), 5)))
             .chain(served(&p).into_iter().map(|l| (l, 3)))
             .chain(founded(&p).into_iter().map(|l| (l, 4)))
             .chain(p.sections.iter().map(|s| (s.name.clone(), 1)))
@@ -3982,9 +3987,14 @@ fn draw(
             2 => Look::parse(name).and_then(|l| bimowl_draw::section::elevation(&p, &g, l)),
             3 => bimowl_draw::services(&p, &g, name),
             4 => bimowl_draw::foundations(&p, &g, name),
+            5 => bimowl_draw::site(&p, &g),
             _ => bimowl_draw::plan(&p, &g, name, bimowl_draw::CUT),
         };
         let Some(d) = drawing else {
+            if matches!(kind, 5) {
+                println!("bimowl draw: the model has no site\n  hint: site ground 8000");
+                return ExitCode::from(1);
+            }
             if matches!(kind, 3) && p.level(name).is_some() {
                 let hint = match served(&p).join(", ") {
                     s if s.is_empty() => "add one: duct SUP from shaft … through …".to_string(),

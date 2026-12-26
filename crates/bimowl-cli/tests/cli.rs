@@ -344,9 +344,16 @@ fn draw_plans_as_svg() {
         dir.to_str().unwrap(),
     ]);
     let text = String::from_utf8_lossy(&all.stdout);
-    // 32 level plans, the foundations, the declared section and four elevations
-    assert!(all.status.success() && text.lines().count() == 38, "{text}");
+    // 32 level plans, the plot, the foundations, the declared section and four elevations
+    assert!(all.status.success() && text.lines().count() == 39, "{text}");
     assert!(dir.join("tower-30-north.svg").exists());
+    assert!(dir.join("tower-30-site.svg").exists());
+    let none = bimowl(&["draw", &golden("../fixtures/catalogue"), "--site"]);
+    let text = String::from_utf8_lossy(&none.stdout);
+    assert!(
+        !none.status.success() && text.contains("has no site"),
+        "{text}"
+    );
     assert!(dir.join("tower-30-S1.svg").exists());
     let l05 = std::fs::metadata(dir.join("tower-30-L05.svg"))
         .unwrap()

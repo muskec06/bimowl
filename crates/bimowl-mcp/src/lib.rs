@@ -392,6 +392,11 @@ const TOOLS: &[Tool] = &[
                 "--services",
                 "With level: its ducts, pipes and trays over the plan in grey",
             ),
+            switch(
+                "site",
+                "--site",
+                "The ground floor in its plot, with streets, neighbours and distances",
+            ),
             opt(
                 "section",
                 "--section",

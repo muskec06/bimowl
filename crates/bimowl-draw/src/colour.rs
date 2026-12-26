@@ -5,10 +5,11 @@
 //! plan ([`crate::plan`]) gives walls, doors and windows, so both show the same building.
 
 use crate::svg::{SCALES, SHEET, esc, f};
-use crate::{CUT, Drawing, Shape, area, circle_points, outline, plan, sales, symbols};
+use crate::{CUT, Drawing, Shape, area, circle_points, outline, outside, plan, sales, symbols};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Finish, Kind, LANGUAGES, Mm, Point2, Project};
 use bimowl_geom::poly::{covers, inside};
+use bimowl_geom::site::Body;
 use bimowl_geom::{Geometry, Item, Profile, doors, furniture};
 use bimowl_homes::{Home, Size};
 use std::collections::{BTreeMap, BTreeSet};
@@ -695,11 +696,14 @@ fn hex(c: [u8; 3]) -> String {
     format!("{:02x}{:02x}{:02x}", c[0], c[1], c[2])
 }
 
+/// A colour so far on its way to white.
+fn paler(c: [u8; 3], k: f64) -> String {
+    hex(c.map(|c| (f64::from(c) + (255.0 - f64::from(c)) * k).round() as u8))
+}
+
 /// A lighter shade: floors are seen from above in full light.
 fn light(x: Finish) -> String {
-    hex(x
-        .colour
-        .map(|c| (f64::from(c) + (255.0 - f64::from(c)) * 0.5).round() as u8))
+    paler(x.colour, 0.5)
 }
 
 /// What marks a floor of some stuff: its look says boards, else its name does.
@@ -883,6 +887,16 @@ pub(crate) fn sheet(
     let mut on: Vec<(usize, &Item)> = (g.items.iter().enumerate())
         .filter(|(i, _)| p.elements[*i].level == level)
         .collect();
+    // the garden, round a whole floor and round a home that is the only one
+    let sole = only.is_none() || bimowl_homes::homes(p, g).len() == 1;
+    let site = match !seen && sole {
+        true => outside::around(p, g, level),
+        false => Vec::new(),
+    };
+    let overhead: Vec<crate::Prim> = (d.prims.iter())
+        .filter(|x| x.layer == "A-OVHD" && !site.is_empty())
+        .cloned()
+        .collect();
     let (office, only) = (only, only.map(|x| x.cut));
     // what carries is black, what only divides is grey, on all that is made to sell
     let sale = only.is_some() || by == By::Home;
@@ -897,11 +911,19 @@ pub(crate) fn sheet(
         .filter(|(_, it)| it.kind == Kind::Space)
         .filter_map(|(i, it)| Some((*i, outline(&it.solids.first()?.profile)?.to_vec())))
         .collect();
+    // stairs from the storey below, in the wells of this one
+    let stairs = outside::below(p, g, level, CUT);
+    let under: BTreeSet<String> = stairs
+        .iter()
+        .map(|b| p.elements[b.at].id().to_string())
+        .collect();
     if let Some(c) = only {
         on.retain(|(i, _)| c.keep.contains(i));
         let ids: BTreeSet<String> = on.iter().map(|(_, it)| it.id.to_string()).collect();
-        d.prims
-            .retain(|x| x.id.as_ref().is_some_and(|i| ids.contains(i)));
+        d.prims.retain(|x| {
+            x.id.as_ref()
+                .is_some_and(|i| ids.contains(i) || under.contains(i))
+        });
     }
     let homes = match by {
         By::Home => bimowl_homes::homes(p, g),
@@ -941,12 +963,21 @@ pub(crate) fn sheet(
     }
     // the paper to the left of the legend
     let (w, h) = (SHEET.0 - SIDE - 2.0 * EDGE, SHEET.1 - 2.0 * EDGE);
-    let fits = |n: &&f64| (b[2] - b[0]) / **n <= w && (b[3] - b[1]) / **n <= h;
     let steps: Vec<f64> = [50.0, 75.0, 100.0, 125.0, 150.0].into_iter().collect();
     let steps: Vec<f64> = (steps.into_iter())
         .chain(SCALES.into_iter().filter(|n| *n > 150.0))
         .collect();
-    let n = *steps.iter().find(fits).unwrap_or(&steps[steps.len() - 1]);
+    let scale = |b: &[Mm; 4]| {
+        let fits = |n: &&f64| (b[2] - b[0]) / **n <= w && (b[3] - b[1]) / **n <= h;
+        *steps.iter().find(fits).unwrap_or(&steps[steps.len() - 1])
+    };
+    let mut n = scale(&b);
+    let garden = outside::garden(p, &site, b, |b| (scale(b), (w, h)));
+    // a board shows less of the garden
+    let mut near = b;
+    if let Some(x) = garden {
+        (b, near, n) = x;
+    }
     let mut o = Sheet::new(pal, n);
     o.ox = EDGE + w / 2.0 - (b[0] + b[2]) / 2.0 / n;
     o.oy = EDGE + h / 2.0 + (b[1] + b[3]) / 2.0 / n;
@@ -955,6 +986,9 @@ pub(crate) fn sheet(
     head(&mut o, &title, &p.language);
     let front = o.s.clone();
 
+    if garden.is_some() {
+        grounds(&mut o, p, &site, b);
+    }
     if let Some(c) = only {
         let d: String = c.rings.iter().map(|r| o.path(&[r])).collect();
         let _ = writeln!(
@@ -1170,6 +1204,16 @@ pub(crate) fn sheet(
     if only.is_some() {
         o.close();
     }
+    if !overhead.is_empty() {
+        o.open("thin swing");
+        let prims = overhead;
+        let lines = Drawing {
+            prims,
+            ..Drawing::default()
+        };
+        o.lines(&lines, &["A-OVHD"]);
+        o.close();
+    }
     let (bows, leaves): (Vec<_>, Vec<_>) = (d.prims.iter())
         .filter(|x| x.layer == "A-DOOR")
         .cloned()
@@ -1192,6 +1236,7 @@ pub(crate) fn sheet(
     // names and areas
     let mut rugs: Vec<Vec<Point2>> = Vec::new();
     let mut busy: Vec<Vec<Point2>> = cut.iter().map(|c| c.0.clone()).collect();
+    busy.extend(stairs.iter().flat_map(|b| b.steps.iter().cloned()));
     for (i, it) in &on {
         let solids = it.solids.iter().filter_map(|s| outline(&s.profile));
         match &p.elements[*i].data {
@@ -1326,8 +1371,8 @@ pub(crate) fn sheet(
             o.s.replacen("</defs>", &format!("\n{}</defs>", all.join("\n")), 1);
     }
     // whole mm of paper round the building, so that its pixels are those of the sheet
-    let (x0, y0) = o.xy(&Point2::new(b[0], b[3]));
-    let (x1, y1) = o.xy(&Point2::new(b[2], b[1]));
+    let (x0, y0) = o.xy(&Point2::new(near[0], near[3]));
+    let (x1, y1) = o.xy(&Point2::new(near[2], near[1]));
     let (x0, y0) = ((x0 - 3.0).floor().max(0.0), (y0 - 3.0).floor().max(0.0));
     let (x1, y1) = ((x1 + 4.0).ceil(), (y1 + 4.0).ceil().min(SHEET.1));
     let model = |x: f64, y: f64| Point2::new((x - o.ox) * n, (o.oy - y) * n);
@@ -1349,6 +1394,76 @@ pub(crate) fn sheet(
         head: front,
     };
     Some((o.s, picture))
+}
+
+/// Grass, street, paving, water and trees inside the box `b`.
+fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4]) {
+    let edge = [(0, 1), (2, 1), (2, 3), (0, 3)].map(|(x, y)| Point2::new(b[x], b[y]));
+    let d = o.path(&[&edge]);
+    let _ = writeln!(
+        o.s,
+        "<clipPath id=\"garden\"><path d=\"{d}\"/></clipPath>\n<g clip-path=\"url(#garden)\">"
+    );
+    let shade = |look: &str| light(p.types.finish(look));
+    for x in all {
+        let kind = x.name.split('.').next().unwrap_or_default();
+        if !["ground", "street", "neighbour", "pool", "paving"].contains(&kind) {
+            continue;
+        }
+        let r = rings(&x.solid.profile);
+        // the ground goes on under the building
+        let r: Vec<&[Point2]> = match kind {
+            "ground" => vec![r[0].as_slice()],
+            _ => r.iter().map(Vec::as_slice).collect(),
+        };
+        let c = match kind {
+            // water keeps more of its colour
+            "pool" if !x.name.ends_with("rim") => paler(p.types.finish(&x.look).colour, 0.3),
+            _ => shade(&x.look),
+        };
+        let line = match kind {
+            "ground" | "street" => String::new(),
+            _ => format!(" stroke=\"#{}\" stroke-width=\".13\"", o.pal.sheet("line")),
+        };
+        o.fill(&r, &format!(" fill=\"#{c}\" fill-rule=\"evenodd\"{line}"));
+        if let Some(q) = pattern(p, Some(&x.look)).filter(|_| kind == "paving") {
+            let q = o.lay(q, r[0]);
+            o.fill(&r, &format!(" fill=\"url(#{q})\" fill-rule=\"evenodd\""));
+        }
+    }
+    let mut trees = bimowl_geom::site::trees(p);
+    let seen = |q: Point2| q.x > b[0] && q.x < b[2] && q.y > b[1] && q.y < b[3];
+    trees.retain(|t| seen(t.at));
+    let round = |o: &mut Sheet, q: Point2, r: Mm, more: String| {
+        let (x, y) = o.xy(&q);
+        let r = f(r / o.n);
+        let _ = writeln!(
+            o.s,
+            "<circle cx=\"{}\" cy=\"{}\" r=\"{r}\"{more}/>",
+            f(x),
+            f(y)
+        );
+    };
+    o.open("shade");
+    for t in &trees {
+        let at = Point2::new(t.at.x + 3.0 * FALL.0, t.at.y + 3.0 * FALL.1);
+        round(o, at, t.crown(), String::new());
+    }
+    o.close();
+    // lighter towards the sun
+    let sun = (-FALL.0, -FALL.1);
+    let far = sun.0.hypotenuse(sun.1).max(1.0);
+    let base = p.types.finish("leaves").colour;
+    for t in &trees {
+        for (size, pale) in [(1.0, 0.25), (0.72, 0.37), (0.42, 0.5)] {
+            let r = t.crown() * size;
+            let off = t.crown() * (1.0 - size) * 0.6;
+            let at = Point2::new(t.at.x + sun.0 / far * off, t.at.y + sun.1 / far * off);
+            let c = paler(base, pale);
+            round(o, at, r, format!(" fill=\"#{c}\" fill-opacity=\".9\""));
+        }
+    }
+    o.close();
 }
 
 /// Doors as marks: leaves and the way they swing.

@@ -313,7 +313,7 @@ fn office_shows_layers_and_ceilings() {
 }
 
 #[test]
-fn shafts_are_crossed_and_named_on_every_level() {
+fn shafts_are_named_on_every_level_and_crossed_without_a_stair() {
     let (p, g) = load("residential-6");
     for l in ["L00", "L03", "RF"] {
         let d = plan(&p, &g, l, CUT).unwrap();
@@ -322,12 +322,17 @@ fn shafts_are_crossed_and_named_on_every_level() {
             .iter()
             .any(|x| matches!(&x.shape, Shape::Text(_, _, t) if t == "stairwell"));
         assert!(named, "{l}");
-        let ring = p.shafts[0].outline(&p);
-        let cross = |x: &bimowl_draw::Prim| {
-            matches!(&x.shape, Shape::Line(a, b)
-                if ring.iter().any(|q| near(q, a)) && ring.iter().any(|q| near(q, b)))
-        };
-        assert_eq!(d.prims.iter().filter(|x| cross(x)).count(), 2, "{l}");
+        assert!(count(&d, "A-STAIR") > 0, "{l}");
+        // the stairwell and a riser for pipes
+        for (shaft, lines) in [(0, 0), (2, 2)] {
+            let ring = p.shafts[shaft].outline(&p);
+            let cross = |x: &bimowl_draw::Prim| {
+                matches!(&x.shape, Shape::Line(a, b)
+                    if ring.iter().any(|q| near(q, a)) && ring.iter().any(|q| near(q, b)))
+            };
+            let found = d.prims.iter().filter(|x| cross(x)).count();
+            assert_eq!(found, lines, "{l} {shaft}");
+        }
     }
 }
 
@@ -422,4 +427,64 @@ fn a_lift_is_drawn_on_every_level() {
     }
     let roof = plan(&p, &g, "RF", CUT).unwrap();
     assert!(roof.prims.iter().all(|p| p.layer != "A-LIFT"));
+}
+
+fn count(d: &bimowl_draw::Drawing, layer: &str) -> usize {
+    d.prims.iter().filter(|x| x.layer == layer).count()
+}
+
+#[test]
+fn the_garden_is_on_the_ground_floor_only() {
+    let (p, g) = load("villa");
+    let ground = plan(&p, &g, "L00", CUT).unwrap();
+    for layer in ["C-PROP", "C-ROAD", "L-PVMT", "L-POOL", "L-TREE", "A-OVHD"] {
+        assert!(count(&ground, layer) > 0, "{layer}");
+    }
+    let upper = plan(&p, &g, "L01", CUT).unwrap();
+    for layer in ["C-PROP", "C-ROAD", "L-PVMT", "L-POOL", "L-TREE", "A-OVHD"] {
+        assert_eq!(count(&upper, layer), 0, "{layer}");
+    }
+    // the stair from below comes up in the well, without a cross over it
+    let down = |d: &bimowl_draw::Drawing| {
+        let text = |x: &bimowl_draw::Prim| matches!(&x.shape, Shape::Text(_, _, t) if t == "DN");
+        d.prims.iter().any(text)
+    };
+    assert!(down(&upper) && !down(&ground));
+    assert!(count(&upper, "A-STAIR") > 10);
+}
+
+#[test]
+fn a_balcony_over_one_of_the_same_size_is_drawn_once() {
+    let (p, g) = load("bend");
+    let d = plan(&p, &g, "L00", CUT).unwrap();
+    assert_eq!(count(&d, "A-OVHD"), 0);
+}
+
+#[test]
+fn site_plan_measures_the_plot() {
+    let (p, g) = load("villa");
+    let d = bimowl_draw::site(&p, &g).unwrap();
+    let texts: Vec<&str> = d
+        .prims
+        .iter()
+        .filter_map(|x| match &x.shape {
+            Shape::Text(_, _, t) => Some(t.as_str()),
+            _ => None,
+        })
+        .collect();
+    for t in ["street 7.0 m", "pool 10.0 x 4.0 m", "plot 991.8 m2", "N"] {
+        assert!(texts.contains(&t), "{t} in {texts:?}");
+    }
+    let mut dims: Vec<i64> = Vec::new();
+    for x in &d.prims {
+        if let Shape::Dim(a, b, ..) = &x.shape {
+            dims.push(((b.x - a.x).abs() + (b.y - a.y).abs()).round() as i64);
+        }
+    }
+    // each chain adds up to the side of the plot
+    assert!(dims.contains(&29000) && dims.contains(&34200), "{dims:?}");
+    let sum = dims.iter().sum::<i64>();
+    assert!((sum - 2 * (29000 + 34200)).abs() < 5, "{dims:?}");
+    let (p, g) = load("office");
+    assert_eq!(bimowl_draw::site(&p, &g).is_none(), p.site.ground.is_none());
 }

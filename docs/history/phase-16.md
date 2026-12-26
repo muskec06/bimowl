@@ -7,3 +7,11 @@
 - Run: `python3 scripts/eval.py wing-new homes-new`
 - Decision: D-165
 - Open: Sonnet writes the whole file again instead of using `edit` and asks for `check` and `clash` after `test --final`
+
+### phase-16/02-depths-and-punching — done (9fb110b)
+- What exists: `deep` on `footing … under` (`Footing::deep`, stems in crates/bimowl-geom/src/footings.rs, `Item::soles`); no footing over a floor of a lower level (resolve/footings.rs); W0558 (`soil::steps`, `rule footing slope`); punching (crates/bimowl-structure/src/punch.rs, `rule slab punching`, reported as W0518); `TakeDown::on_rafts`; every step of a slope is ground (`Earth`).
+- tests/fixtures/halfcellar agrees with a hand calculation; roofs of tower-30 and residential-6 got beams, the raft of the tower 2200 of margin.
+- Next step will use: `Pitched` in crates/bimowl-geom/src/roof.rs, `Item::voids`
+- Run: `target/debug/bimowl structure tests/fixtures/halfcellar`
+- Decision: D-166
+- Open: columns on pads and rafts are not checked for punching; a strip does not step down to a deeper one by itself (W0558 says so)

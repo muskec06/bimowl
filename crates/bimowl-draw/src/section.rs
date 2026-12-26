@@ -357,6 +357,7 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
         ),
         prims: Vec::new(),
         arcs: Vec::new(),
+        within: false,
     };
     let clip = |a: f64, b: f64| (a.max(lo), b.min(hi));
     let (mut zmin, mut zmax) = (f64::MAX, f64::MIN);
@@ -952,6 +953,7 @@ pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
         title: format!("{} elevation {}", p.name, facing.name()),
         prims: Vec::new(),
         arcs: Vec::new(),
+        within: false,
     };
     for (i, v) in seen.iter().enumerate() {
         if !shown[i] {

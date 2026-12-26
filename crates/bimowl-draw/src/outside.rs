@@ -1,0 +1,649 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! What lies outside the building: the plot, streets, paving, pools and trees on the plan of the
+//! ground floor, balconies over the garden, and the site plan (D-169).
+
+use crate::{CUT, Drawing, Shape, TEXT, drawn, labels, outline};
+use bimowl_core::math::Exact;
+use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project};
+use bimowl_geom::site::{Body, site as bodies, trees};
+use bimowl_geom::{Geometry, Profile};
+
+/// The layers of what lies outside.
+pub(crate) const LAYERS: [&str; 7] = [
+    "C-PROP", "C-ROAD", "C-BLDG", "L-PVMT", "L-POOL", "L-TREE", "A-OVHD",
+];
+/// The ground floor lies at most this far from the ground.
+const NEAR: Mm = 1600.0;
+/// How far a site plan shows what is beyond the plot and its streets.
+const BEYOND: Mm = 5000.0;
+
+/// South-west and north-east corner.
+type Area = (Point2, Point2);
+
+fn rect((a, b): Area) -> [Point2; 4] {
+    [a, Point2::new(b.x, a.y), b, Point2::new(a.x, b.y)]
+}
+
+pub(crate) fn extent<'a>(all: impl Iterator<Item = &'a Point2>) -> Area {
+    let far = (Point2::new(Mm::MAX, Mm::MAX), Point2::new(Mm::MIN, Mm::MIN));
+    all.fold(far, |(a, b), q| {
+        (
+            Point2::new(a.x.min(q.x), a.y.min(q.y)),
+            Point2::new(b.x.max(q.x), b.y.max(q.y)),
+        )
+    })
+}
+
+/// What two boxes have in common.
+pub(crate) fn common((a, b): Area, (c, d): Area) -> Option<Area> {
+    let (a, b) = (
+        Point2::new(a.x.max(c.x), a.y.max(c.y)),
+        Point2::new(b.x.min(d.x), b.y.min(d.y)),
+    );
+    (a.x < b.x && a.y < b.y).then_some((a, b))
+}
+
+/// The plot with its streets, and so much more on every side.
+pub(crate) fn window(p: &Project, more: Mm) -> Option<Area> {
+    let (a, b) = p.plot()?;
+    let street = |l: Look| {
+        let s = p.site.streets.iter().find(|s| s.side == l);
+        more + s.map_or(0.0, |s| s.width)
+    };
+    Some((
+        Point2::new(a.x - street(Look::West), a.y - street(Look::South)),
+        Point2::new(b.x + street(Look::East), b.y + street(Look::North)),
+    ))
+}
+
+/// Outlines of the floors of `level`, without balconies.
+fn floors<'a>(
+    p: &'a Project,
+    g: &'a Geometry,
+    level: &'a str,
+) -> impl Iterator<Item = &'a [Point2]> {
+    let on = p.elements.iter().zip(&g.items);
+    on.filter(move |(e, _)| {
+        e.level == level && matches!(&e.data, ElementData::Slab(s) if !s.balcony)
+    })
+    .flat_map(|(_, it)| &it.solids)
+    .filter_map(|s| outline(&s.profile))
+}
+
+/// The levels whose floor is the nearest to the ground: one, or parts that lie at one height.
+fn on_ground(p: &Project, g: &Geometry, level: &str) -> bool {
+    let Some(top) = p.site.ground.as_ref().map(|x| x.elevation) else {
+        return false;
+    };
+    let off = |l: &bimowl_core::model::Level| (l.elevation - top).abs();
+    let with = p
+        .levels
+        .iter()
+        .filter(|l| floors(p, g, &l.name).next().is_some());
+    let least = with.map(off).fold(NEAR, Mm::min);
+    p.level(level)
+        .is_some_and(|l| off(l) <= least && floors(p, g, level).next().is_some())
+}
+
+/// The bodies of the site round `level`, if that is the ground floor.
+pub(crate) fn around(p: &Project, g: &Geometry, level: &str) -> Vec<Body> {
+    match on_ground(p, g, level) {
+        true => bodies(p, g),
+        false => Vec::new(),
+    }
+}
+
+/// What a coloured sheet shows of the site, all of it and round the building only, and its scale.
+pub(crate) type Garden = ([Mm; 4], [Mm; 4], f64);
+
+/// The part of the site a coloured sheet shows round a building that takes the box `b`, and the scale:
+/// all paving and pools if that is at most half as large as without, else what the paper holds.
+pub(crate) fn garden(
+    p: &Project,
+    all: &[Body],
+    b: [Mm; 4],
+    sheet: impl Fn(&[Mm; 4]) -> (f64, (f64, f64)),
+) -> Option<Garden> {
+    let seen = window(p, 0.0).filter(|_| !all.is_empty())?;
+    let grow = |(a, b): Area, by: Mm| {
+        (
+            Point2::new(a.x - by, a.y - by),
+            Point2::new(b.x + by, b.y + by),
+        )
+    };
+    let own = (Point2::new(b[0], b[1]), Point2::new(b[2], b[3]));
+    let laid = all.iter().filter(|x| {
+        let kind = x.name.split('.').next();
+        matches!(kind, Some("pool" | "paving"))
+    });
+    let laid = laid
+        .filter_map(outline_of)
+        .map(|r| grow(extent(r.iter()), 1500.0));
+    let (c, e) = grow(own, 2000.0);
+    let mut corners = vec![c, e];
+    corners.extend(laid.flat_map(|(c, e)| [c, e]));
+    let wish = common(extent(corners.iter()), seen)?;
+    let flat = |(c, e): Area| [c.x, c.y, e.x, e.y];
+    let (n, (w, h)) = sheet(&b);
+    let (more, _) = sheet(&flat(wish));
+    let (n, (c, e)) = match more <= 2.0 * n {
+        true => (more, wish),
+        false => (n, own),
+    };
+    // whole crowns: a tree cut in half looks like a mistake
+    let mut near = extent([c, e, own.0, own.1].iter());
+    for t in bimowl_geom::site::trees(p) {
+        let crown = grow((t.at, t.at), 1.15 * t.crown());
+        if common(near, crown).is_some_and(|(c, e)| e.x > c.x && e.y > c.y) {
+            near = extent([near.0, near.1, crown.0, crown.1].iter());
+        }
+    }
+    // then as much of the plot as the paper has room for
+    let mid = Point2::new((c.x + e.x) / 2.0, (c.y + e.y) / 2.0);
+    let paper = (
+        Point2::new(mid.x - w * n / 2.0, mid.y - h * n / 2.0),
+        Point2::new(mid.x + w * n / 2.0, mid.y + h * n / 2.0),
+    );
+    let (c, e) = common(seen, paper)?;
+    // the building stands whole on the sheet, also over the edge of the plot
+    let all = [c, e, own.0, own.1];
+    let all = extent(all.iter());
+    Some((flat(all), flat(common(near, all)?), n))
+}
+
+/// The parts of a line outside all of the outlines; what runs along an edge is not outside.
+fn clear(a: Point2, b: Point2, rings: &[&[Point2]]) -> Vec<(Point2, Point2)> {
+    let at = |t: f64| Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+    let long = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
+    let mut cuts = vec![0.0, 1.0];
+    let sides = |r: &[Point2]| -> Vec<(Point2, Point2)> {
+        (0..r.len()).map(|i| (r[i], r[(i + 1) % r.len()])).collect()
+    };
+    for (c, d) in rings.iter().flat_map(|r| sides(r)) {
+        let side =
+            |o: Point2, e: Point2, q: Point2| (e.x - o.x) * (q.y - o.y) - (e.y - o.y) * (q.x - o.x);
+        let (s, t) = (side(c, d, a), side(c, d, b));
+        if (s - t).abs() > 1e-6 {
+            cuts.push(s / (s - t));
+        }
+        // the ends of a side that lies on the line
+        for q in [c, d] {
+            if side(a, b, q).abs() / long < 1.0 {
+                let along = (q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y);
+                cuts.push(along / (long * long));
+            }
+        }
+    }
+    cuts.retain(|t| (0.0..=1.0).contains(t));
+    cuts.sort_by(f64::total_cmp);
+    let hidden = |q: Point2| {
+        let near = |(c, d): (Point2, Point2)| {
+            let l = (d.x - c.x).hypotenuse(d.y - c.y).max(1e-9);
+            let t = ((q.x - c.x) * (d.x - c.x) + (q.y - c.y) * (d.y - c.y)) / l / l;
+            let t = t.clamp(0.0, 1.0);
+            (c.x + (d.x - c.x) * t - q.x).hypotenuse(c.y + (d.y - c.y) * t - q.y) < 1.0
+        };
+        let mut all = rings.iter();
+        all.any(|r| labels::inside(r, q) || sides(r).into_iter().any(near))
+    };
+    let mut out: Vec<(Point2, Point2)> = Vec::new();
+    let mut open = false;
+    for w in cuts.windows(2).filter(|w| (w[1] - w[0]) * long > 1.0) {
+        let free = !hidden(at((w[0] + w[1]) / 2.0));
+        match out.last_mut() {
+            Some(l) if free && open => l.1 = at(w[1]),
+            _ if free => out.push((at(w[0]), at(w[1]))),
+            _ => {}
+        }
+        open = free;
+    }
+    out
+}
+
+/// Draws an outline where nothing covers it, whole if nothing does.
+fn ring(d: &mut Drawing, layer: &'static str, id: Option<&str>, r: &[Point2], over: &[&[Point2]]) {
+    let sides = (0..r.len()).map(|i| (r[i], r[(i + 1) % r.len()]));
+    let parts: Vec<_> = sides.clone().map(|(a, b)| clear(a, b, over)).collect();
+    let same = |((a, b), v): (&(Point2, Point2), &Vec<(Point2, Point2)>)| v[..] == [(*a, *b)];
+    if sides
+        .clone()
+        .collect::<Vec<_>>()
+        .iter()
+        .zip(&parts)
+        .all(same)
+    {
+        d.push(layer, id, Shape::Polygon(r.to_vec()));
+        return;
+    }
+    for (a, b) in parts.into_iter().flatten() {
+        d.push(layer, id, Shape::Line(a, b));
+    }
+}
+
+/// Plot, streets, paving, pools and trees; `more`: with the neighbours, so far beyond.
+fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>) -> Drawing {
+    let mut d = Drawing::default();
+    let (Some(plot), Some(seen)) = (p.plot(), window(p, more.unwrap_or(0.0))) else {
+        return d;
+    };
+    d.push("C-PROP", None, Shape::Polygon(rect(plot).to_vec()));
+    for b in all {
+        let layer = match b.name.split('.').next() {
+            Some("street") => "C-ROAD",
+            Some("neighbour") if more.is_some() => "C-BLDG",
+            Some("paving") => "L-PVMT",
+            Some("pool") => "L-POOL",
+            _ => continue,
+        };
+        let Profile::Polygon { outer, .. } = &b.solid.profile else {
+            continue;
+        };
+        if ["L-PVMT", "L-POOL"].contains(&layer) {
+            ring(&mut d, layer, None, outer, floors);
+            continue;
+        }
+        // cut off where the drawing ends, and open there
+        let Some(part) = common(extent(outer.iter()), seen) else {
+            continue;
+        };
+        let r = rect(part);
+        let edge = |a: f64, b: f64| (a - b).abs() < 1.0;
+        for i in 0..4 {
+            let (a, b) = (r[i], r[(i + 1) % 4]);
+            let x = |v: Mm| edge(a.x, v) && edge(b.x, v);
+            let y = |v: Mm| edge(a.y, v) && edge(b.y, v);
+            let end = x(seen.0.x) || x(seen.1.x) || y(seen.0.y) || y(seen.1.y);
+            let own = outer.iter().any(|q| edge(q.x, a.x) && edge(q.x, b.x))
+                || outer.iter().any(|q| edge(q.y, a.y) && edge(q.y, b.y));
+            if own || !end {
+                d.push(layer, None, Shape::Line(a, b));
+            }
+        }
+    }
+    for t in trees(p) {
+        d.push("L-TREE", None, Shape::Circle(t.at, t.crown()));
+        d.push("L-TREE", None, Shape::Circle(t.at, 0.03 * t.height));
+    }
+    d
+}
+
+/// Outlines of the balconies of `level` whose underside is over `z`.
+fn balconies<'a>(
+    p: &'a Project,
+    g: &'a Geometry,
+    level: &'a str,
+    z: Mm,
+) -> impl Iterator<Item = (String, &'a [Point2])> {
+    let on = p.elements.iter().zip(&g.items);
+    let on = on.filter(move |(e, _)| {
+        e.level == level && matches!(&e.data, ElementData::Slab(s) if s.balcony)
+    });
+    on.flat_map(move |(_, it)| {
+        let all = it.solids.iter().filter(move |s| s.z0 > z);
+        all.filter_map(|s| Some((it.id.to_string(), outline(&s.profile)?)))
+    })
+}
+
+/// Balconies of the storey above the ground floor `level`: they reach out over the garden.
+pub(crate) fn over<'a>(
+    p: &'a Project,
+    g: &'a Geometry,
+    level: &'a str,
+) -> Vec<(String, &'a [Point2])> {
+    match (p.level(level), p.level_above(level)) {
+        (Some(lv), Some(up)) if on_ground(p, g, level) => {
+            balconies(p, g, &up.name, lv.elevation + CUT).collect()
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// Puts what lies outside under the plan of the ground floor; other plans stay as they are.
+pub(crate) fn add(p: &Project, g: &Geometry, level: &str, d: &mut Drawing) {
+    let all = around(p, g, level);
+    if all.is_empty() {
+        return;
+    }
+    let own: Vec<&[Point2]> = floors(p, g, level).collect();
+    let mut under = draw(p, &all, &own, None);
+    // one over another of the same size is not drawn twice
+    let mut shown = own.clone();
+    shown.extend(balconies(p, g, level, Mm::MIN).map(|x| x.1));
+    for (id, r) in over(p, g, level) {
+        ring(&mut under, "A-OVHD", Some(&id), r, &shown);
+    }
+    d.prims.splice(0..0, under.prims);
+    d.within = true;
+}
+
+/// The site plan: the ground floor in its plot, streets, neighbours, pools, paving and trees, and how far
+/// the building stands from the edges. `None` without `site ground`.
+pub fn site(p: &Project, g: &Geometry) -> Option<Drawing> {
+    let (a, b) = p.plot()?;
+    let level = p.levels.iter().find(|l| on_ground(p, g, &l.name));
+    let level = level.map(|l| l.name.as_str());
+    let all = bodies(p, g);
+    let own: Vec<&[Point2]> = level.map_or_else(Vec::new, |l| floors(p, g, l).collect());
+    let mut d = draw(p, &all, &own, Some(BEYOND));
+    d.title = format!("{} site plan", p.name);
+    let mut walls: Vec<Point2> = Vec::new();
+    if let Some(l) = level {
+        for (id, r) in over(p, g, l) {
+            ring(&mut d, "A-OVHD", Some(&id), r, &own);
+        }
+        let plan = drawn(p, g, l, CUT, false)?;
+        for x in plan.prims {
+            let kept = [
+                "A-WALL",
+                "A-WALL-HATCH",
+                "A-WALL-PRJ",
+                "S-COLS",
+                "S-COLS-HATCH",
+                "A-GLAZ",
+                "A-DOOR",
+            ];
+            if !kept.contains(&x.layer) || matches!(x.shape, Shape::Text(..) | Shape::Dim(..)) {
+                continue;
+            }
+            if let Shape::Hatch(r, _) = &x.shape {
+                walls.extend(r);
+            }
+            d.prims.push(x);
+        }
+        d.arcs = plan.arcs;
+        for r in &own {
+            d.push("S-SLAB-EDGE", None, Shape::Polygon(r.to_vec()));
+            walls.extend(r.iter());
+        }
+    }
+    notes(p, &all, (a, b), &mut d);
+    if !walls.is_empty() {
+        let (c, e) = extent(walls.iter());
+        chains(p, &all, (a, b), (c, e), &mut d);
+    }
+    Some(d)
+}
+
+/// Names and sizes of streets, neighbours, paving and pools, the plot's area, and north.
+fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) {
+    let Some(seen) = window(p, BEYOND) else {
+        return;
+    };
+    let m = |v: Mm| crate::r1(v / 1000.0);
+    let pools: Vec<Area> = all
+        .iter()
+        .filter(|x| x.name.starts_with("pool") && x.name.ends_with("rim"))
+        .filter_map(|x| Some(extent(outline_of(x)?.iter())))
+        .collect();
+    let n = crate::svg::scale(d);
+    // as large on paper as the names of rooms on a plan
+    let size = TEXT.max(1.25 * n);
+    let tall = crate::svg::text_size(size, n) * n;
+    let wide = |t: &str| t.chars().count() as f64 * tall * 0.6;
+    let mut put = |at: Point2, t: String| d.push("A-ANNO", None, Shape::Text(at, size, t));
+    for x in all {
+        let Some(own) = outline_of(x).map(|r| extent(r.iter())) else {
+            continue;
+        };
+        let Some((q, r)) = common(own, seen) else {
+            continue;
+        };
+        let mid = Point2::new((q.x + r.x) / 2.0, (q.y + r.y) / 2.0);
+        let long = format!("{} x {} m", m(own.1.x - own.0.x), m(own.1.y - own.0.y));
+        let kind = x.name.split('.').next().unwrap_or_default();
+        match kind {
+            // under the middle, where trees and the way to the door are not in the way
+            "street" => {
+                let wide = (r.x - q.x).min(r.y - q.y);
+                put(mid, format!("street {} m", m(wide)));
+            }
+            "neighbour" => {
+                let high = x.solid.z1 - p.site.ground.as_ref().map_or(0.0, |g| g.elevation);
+                let t = format!("neighbour, {} m high", m(high));
+                // clear of the plot, over the open end when only a strip of it is seen
+                let half = wide(&t) / 2.0 + tall;
+                let mut at = mid;
+                if r.x <= a.x {
+                    at.x = at.x.min(r.x - half);
+                } else if q.x >= b.x {
+                    at.x = at.x.max(q.x + half);
+                }
+                put(at, t);
+            }
+            "pool" if !x.name.ends_with("rim") => put(mid, format!("pool {long}")),
+            "paving" => {
+                let free = |at: &Point2| {
+                    let off = |(c, e): &Area| {
+                        at.x < c.x - tall
+                            || at.x > e.x + tall
+                            || at.y < c.y - tall
+                            || at.y > e.y + tall
+                    };
+                    pools.iter().all(off)
+                };
+                let edge = 1.2 * tall;
+                let places = [mid.y, q.y + edge, r.y - edge].map(|y| Point2::new(mid.x, y));
+                let at = places.into_iter().find(free).unwrap_or(mid);
+                put(at, format!("paving {long}"));
+            }
+            _ => {}
+        }
+    }
+    let plot = (b.x - a.x) * (b.y - a.y) / 1e6;
+    let long = format!("plot {} m2", crate::r1(plot));
+    let (half, up) = (wide(&long) / 2.0, 1.2 * tall);
+    let (left, right) = (a.x + half + tall, b.x - half - tall);
+    let places = [
+        Point2::new(left, a.y + up),
+        Point2::new(left, b.y - up),
+        Point2::new(right, a.y + up),
+        Point2::new(right, b.y - up),
+    ];
+    let inside = all
+        .iter()
+        .filter(|x| x.name.starts_with("pool") || x.name.starts_with("paving"));
+    let mut taken: Vec<Area> = inside
+        .filter_map(|x| Some(extent(outline_of(x)?.iter())))
+        .collect();
+    for t in bimowl_geom::site::trees(p) {
+        let r = t.crown();
+        let c = Point2::new(t.at.x - r, t.at.y - r);
+        taken.push((c, Point2::new(t.at.x + r, t.at.y + r)));
+    }
+    let free = |at: &&Point2| {
+        let own = (
+            Point2::new(at.x - half, at.y - tall),
+            Point2::new(at.x + half, at.y + tall),
+        );
+        taken.iter().all(|x| common(*x, own).is_none())
+    };
+    let at = *places.iter().find(free).unwrap_or(&places[0]);
+    put(at, long);
+    // north: an arrow beside the plot
+    if let Some(place) = &p.site.place {
+        let (s, c) = place.north.to_radians().sine_cosine();
+        let r = 5.0 * tall;
+        // where the dimensions are not
+        let x = match beside(all, (a, b)).0 {
+            true => seen.0.x - 2.0 * r,
+            false => seen.1.x + 2.0 * r,
+        };
+        let o = Point2::new(x, seen.1.y - r);
+        let to = |along: f64, side: f64| {
+            Point2::new(o.x + s * along + c * side, o.y + c * along - s * side)
+        };
+        d.push("A-ANNO", None, Shape::Line(to(-r, 0.0), to(r, 0.0)));
+        for side in [-1.0, 1.0] {
+            let w = to(0.4 * r, side * 0.25 * r);
+            d.push("A-ANNO", None, Shape::Line(w, to(r, 0.0)));
+        }
+        let at = to(r + 1.2 * tall, 0.0);
+        d.push("A-ANNO", None, Shape::Text(at, size, "N".into()));
+    }
+}
+
+fn outline_of(x: &Body) -> Option<&[Point2]> {
+    outline(&x.solid.profile)
+}
+
+/// How far streets and neighbours reach over each side of the plot: west, south, east, north.
+fn reach(all: &[Body], (a, b): Area) -> [Mm; 4] {
+    let mut out = [0.0; 4];
+    let beyond = all
+        .iter()
+        .filter(|x| x.name.starts_with("street") || x.name.starts_with("neighbour"));
+    for (c, e) in beyond.filter_map(|x| Some(extent(outline_of(x)?.iter()))) {
+        // a corner of two streets lies over neither side
+        let (wide, deep) = (c.x < b.x && e.x > a.x, c.y < b.y && e.y > a.y);
+        let far = [a.x - c.x, a.y - c.y, e.x - b.x, e.y - b.y];
+        let on = [e.x <= a.x, e.y <= a.y, c.x >= b.x, c.y >= b.y];
+        for i in 0..4 {
+            // what stands farther off is not on the sheet
+            let near = [a.x - e.x, a.y - e.y, c.x - b.x, c.y - b.y][i] < BEYOND;
+            if on[i] && near && [deep, wide][i % 2] {
+                out[i] = far[i].max(out[i]);
+            }
+        }
+    }
+    out
+}
+
+/// Whether the dimensions go to the right of the plot and above it: where nothing lies beyond.
+fn beside(all: &[Body], plot: Area) -> (bool, bool) {
+    let r = reach(all, plot);
+    (r[0] > 0.0 && r[2] <= 0.0, r[1] > 0.0 && r[3] <= 0.0)
+}
+
+/// From the edges of the plot to the building and its size, below and to the left (or across from
+/// there, when a street or neighbour lies on that side only), and the whole.
+fn chains(p: &Project, all: &[Body], (a, b): Area, (c, e): Area, d: &mut Drawing) {
+    let Some(seen) = window(p, BEYOND) else {
+        return;
+    };
+    let step = 8.0 * crate::svg::scale(d);
+    let far = reach(all, (a, b));
+    let (right, above) = beside(all, (a, b));
+    let shown = [
+        a.x - seen.0.x,
+        a.y - seen.0.y,
+        seen.1.x - b.x,
+        seen.1.y - b.y,
+    ];
+    let past = |i: usize| match far[i] > 0.0 {
+        true => shown[i],
+        false => 0.0,
+    };
+    let mut row = |v: &[Mm], off: Mm, along: bool| {
+        for w in v.windows(2).filter(|w| w[1] - w[0] > 1.0) {
+            let (from, to, off) = match (along, along && above || !along && right) {
+                (true, false) => (Point2::new(w[0], a.y), Point2::new(w[1], a.y), -off),
+                (true, true) => (Point2::new(w[0], b.y), Point2::new(w[1], b.y), off),
+                (false, false) => (Point2::new(a.x, w[0]), Point2::new(a.x, w[1]), off),
+                (false, true) => (Point2::new(b.x, w[0]), Point2::new(b.x, w[1]), -off),
+            };
+            d.push("A-DIMS", None, Shape::Dim(from, to, off, Point2::default()));
+        }
+    };
+    let (level, upright) = (
+        past(if above { 3 } else { 1 }),
+        past(if right { 2 } else { 0 }),
+    );
+    row(&[a.x, c.x, e.x, b.x], level + step, true);
+    row(&[a.x, b.x], level + 2.0 * step, true);
+    row(&[a.y, c.y, e.y, b.y], upright + step, false);
+    row(&[a.y, b.y], upright + 2.0 * step, false);
+}
+
+/// A stair of the storey below that comes up in this floor, as it is seen in the well: its steps, cut
+/// at the edge of the well and hidden by the flights of the floor itself.
+pub(crate) struct Below {
+    pub at: usize,
+    pub steps: Vec<Vec<Point2>>,
+    /// Nothing of this floor stands over it.
+    pub whole: bool,
+}
+
+pub(crate) fn below(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Vec<Below> {
+    let Some(lv) = p.level(level) else {
+        return Vec::new();
+    };
+    let on = || p.elements.iter().zip(&g.items).enumerate();
+    let mut wells: Vec<Vec<Point2>> = Vec::new();
+    for (_, (_, it)) in on().filter(|(_, (e, _))| e.level == level && e.kind() == Kind::Slab) {
+        for s in it.solids.iter().filter(|_| it.pitched.is_none()) {
+            if let Profile::Polygon { holes, .. } = &s.profile {
+                wells.extend(holes.iter().cloned());
+            }
+        }
+    }
+    let mut own: Vec<&[Point2]> = Vec::new();
+    for (_, (e, it)) in on().filter(|(_, (e, _))| e.level == level) {
+        if let ElementData::Stair(s) = &e.data {
+            let seen = it
+                .solids
+                .iter()
+                .filter(|x| s.back.is_some() || x.z0 < lv.elevation + cut);
+            own.extend(seen.filter_map(|x| outline(&x.profile)));
+        }
+    }
+    let mut out = Vec::new();
+    for (i, (e, it)) in on().filter(|(_, (e, _))| e.level != level && e.kind() == Kind::Stair) {
+        let top = it.solids.iter().map(|s| s.z1).fold(Mm::MIN, Mm::max);
+        if (top - lv.elevation).abs() > 250.0 {
+            continue;
+        }
+        debug_assert_ne!(e.level, level);
+        let (mut steps, mut whole) = (Vec::new(), true);
+        for s in it.solids.iter().filter_map(|s| outline(&s.profile)) {
+            for w in &wells {
+                let seen = bimowl_geom::poly::both(s, w);
+                let size = crate::area(&seen).abs();
+                if seen.len() < 3 || size < 1e4 {
+                    continue;
+                }
+                let over: Mm = own
+                    .iter()
+                    .map(|o| bimowl_geom::poly::shared(o, &seen))
+                    .sum();
+                match over > 0.2 * size {
+                    true => whole = false,
+                    false => steps.push(seen),
+                }
+            }
+        }
+        if !steps.is_empty() {
+            out.push(Below {
+                at: i,
+                steps,
+                whole,
+            });
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_line_is_drawn_outside_the_floors_only() {
+        let q = |x: Mm, y: Mm| Point2::new(x, y);
+        let floor = [q(0.0, 0.0), q(10.0, 0.0), q(10.0, 10.0), q(0.0, 10.0)];
+        let len = |v: Vec<(Point2, Point2)>| -> Vec<Mm> {
+            v.iter().map(|(a, b)| (b.x - a.x) + (b.y - a.y)).collect()
+        };
+        // through the floor, along its edge, past it
+        assert_eq!(
+            len(clear(q(-5.0, 5.0), q(20.0, 5.0), &[&floor])),
+            [5.0, 10.0]
+        );
+        assert_eq!(
+            len(clear(q(-5.0, 0.0), q(20.0, 0.0), &[&floor])),
+            [5.0, 10.0]
+        );
+        assert_eq!(len(clear(q(-5.0, 11.0), q(20.0, 11.0), &[&floor])), [25.0]);
+        assert_eq!(len(clear(q(1.0, 1.0), q(9.0, 1.0), &[&floor])), [0.0; 0]);
+    }
+}
