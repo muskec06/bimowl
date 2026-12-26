@@ -36,14 +36,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-size-before-shape](steps/phase-16/01-size-before-shape.md) | done | 4305848 |
 | [02-depths-and-punching](steps/phase-16/02-depths-and-punching.md) | done | 9fb110b |
-| [03a-holes-in-roofs](steps/phase-16/03a-holes-in-roofs.md) | done | PLACEH03A |
+| [03a-holes-in-roofs](steps/phase-16/03a-holes-in-roofs.md) | done | b751fd2 |
 | [03b-openings-in-leaning-walls](steps/phase-16/03b-openings-in-leaning-walls.md) | pending | |
 | [04-outside-on-plans](steps/phase-16/04-outside-on-plans.md) | pending | |
 | [05-phase-end](steps/phase-16/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-16/03a-holes-in-roofs — done (PLACEH03A)
+### phase-16/03a-holes-in-roofs — done (b751fd2)
 - What exists: `window SK9 at B/2 [in roof]` (`Window::lies`, `Body::Skylight` and `slab_under` in resolve/elements.rs; crates/bimowl-geom/src/skylight.rs); voids in falling and round slabs (`Pitched::cut`, `Pitched::whole` in roof.rs); `Part::faces` for frames and panes in a slope; W0559 (`bent_skylights` in crates/bimowl-lint/src/lib.rs); plan, section, elevation, IFC out and back (`upright` in crates/bimowl-ifcin/src/import.rs).
 - tests/fixtures/skylights agrees with a hand calculation and IfcOpenShell. check.sh now runs the briefs of the examples as CI does (residential-6 was over its budget after 02).
 - Next step will use: crates/bimowl-geom/src/rake.rs, `leans::wall`, E0110 in `leans` of resolve/elements.rs, `Part::faces`
