@@ -44,12 +44,12 @@ Rules: CLAUDE.md → "Session routine".
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | done | 9c229af |
 | [05a-works-in-the-drawings](steps/phase-19/05a-works-in-the-drawings.md) | done | 571d5ac |
 | [05b-works-on-the-page](steps/phase-19/05b-works-on-the-page.md) | done | 833a08b |
-| [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | done | HASH1906 |
+| [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | done | 1acfb21 |
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-19/06-large-models-on-the-page — done (HASH1906)
+### phase-19/06-large-models-on-the-page — done (1acfb21)
 - What exists: scripts/page-times.mjs; viewer.mjs (`lean`, `hide`, `broad`, `drawn`), page.mjs (two workers, `check`); `glb::write_built`, `Solid::look`; `access::painted`; `elements::numbered`/`on_level`; usable.rs `Good`
 - Next step will use: docs/reports/2026-12-27-phase-19-interim-2.md for the phase report
 - Run: `NODE_PATH=$(npm root -g) node scripts/page-times.mjs` (after scripts/site.sh)
