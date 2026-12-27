@@ -93,6 +93,7 @@ template upper
   door D90 in riser-wall.1 as riser-door
   railing R11 from stairs.se to stairs.sw as stair-s
   railing R11 from stairs.nw to stairs.ne as stair-n
+  railing R11 from stairs.se to stairs.e as stair-e       # one comes up beside it
   window F18 on 1 between A and D each bay
   window F18 on 3 between A and D each bay
   space lobby within A/1 .. B/3

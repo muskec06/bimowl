@@ -225,6 +225,9 @@ stops nothing.
 | W0568 | a stair too steep to walk |
 | W0569 | paving higher or lower than the ground beside it, with nothing that holds the earth |
 | W0570 | an edge of paving one could fall down, without a guard |
+| W0571 | a door that leads over the hole of a stair, or into the air |
+| W0572 | an edge of a hole in the floor of a room, without a guard, a wall or a flight |
+| W0573 | no way on foot from the street to a door |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

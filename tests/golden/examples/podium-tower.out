@@ -1,7 +1,7 @@
 $ bimowl check
-ok: 16 levels, 254 walls, 16 slabs, 357 columns, 560 beams, 61 openings, 124 doors, 76 spaces, 30 stairs, 7 railings, 2 ramps, 8 parking rows, 4 lifts, 1 footing
+ok: 16 levels, 254 walls, 16 slabs, 357 columns, 560 beams, 61 openings, 124 doors, 76 spaces, 30 stairs, 9 railings, 2 ramps, 8 parking rows, 4 lifts, 1 footing
 $ bimowl stats
-Podium and tower: 16 levels, 1,500 elements, 200 source lines in 1 file, resolved in <t> ms
+Podium and tower: 16 levels, 1,502 elements, 201 source lines in 1 file, resolved in <t> ms
   wall             254
   slab              16
   column           357
@@ -10,7 +10,7 @@ Podium and tower: 16 levels, 1,500 elements, 200 source lines in 1 file, resolve
   door             124
   space             76
   stair             30
-  railing            7
+  railing            9
   ramp               2
   parking            8
   lift               4
@@ -23,7 +23,7 @@ Podium and tower: 16 levels, 1,500 elements, 200 source lines in 1 file, resolve
   plot: 2404.2 m2 covered (44.7 %), 10867.4 m2 of floor in 13 storeys (ratio 2.02), free north 11.70, south 11.70, east 11.70, west 11.70 m
   B2                89
   B1               169
-  L00              173
+  L00              175
   L01              167
   L02              140
   L03..L10          75 each
@@ -31,7 +31,7 @@ Podium and tower: 16 levels, 1,500 elements, 200 source lines in 1 file, resolve
   L12               69
   RF                14
 $ bimowl qto
-Podium and tower: quantities by type, 1,500 elements (26 lines)
+Podium and tower: quantities by type, 1,502 elements (26 lines)
 wall CW x63: length 1424.927 m, gross_side_area 5402.620 m2, net_side_area 5387.150 m2, glass_area 4221.643 m2, mullion_length 8239.831 m, volume 808.072 m3
 wall W20 x63: length 437.550 m, gross_side_area 1635.600 m2, net_side_area 1422.210 m2, volume 284.442 m3
 wall W30 x128: length 1251.200 m, gross_side_area 4367.520 m2, net_side_area 4310.820 m2, volume 1293.246 m3
@@ -53,13 +53,13 @@ space parking x2: area 4821.600 m2, perimeter 399.200 m, volume 15911.280 m3
 space retail x3: area 1308.720 m2, perimeter 265.200 m, volume 6543.600 m3
 space service x31: area 2307.480 m2, perimeter 1121.800 m, volume 8603.112 m3
 stair - x30: count 30, length 274.140 m, risers 628
-railing R11 x7: length 233.000 m
+railing R11 x9: length 255.300 m
 ramp - x2: count 2, length 50.400 m, area 171.360 m2, volume 34.272 m3
 parking - x8: count 96, area 1200.000 m2
 lift P21 x4: count 4
 footing R10 x1: count 1, area 2573.040 m2, volume 2573.040 m3
 $ bimowl cost --prices examples/sample.prices
-Podium and tower: cost from sample.prices, 12 items, total TRY 94,785,568.10
+Podium and tower: cost from sample.prices, 12 items, total TRY 94,841,318.10
 CONC-WALL        1577.688 m3  x     4,000.00 =     6,310,752.00  Reinforced concrete walls
 CURTAIN          5402.619 m2  x     6,000.00 =    32,415,714.00  Curtain wall, glazed
 CONC-FOOT        2573.040 m3  x     3,600.00 =     9,262,944.00  Foundations, reinforced concrete
@@ -71,7 +71,7 @@ RAMP               34.272 m3  x     5,000.00 =       171,360.00  Car ramp, concr
 STAIR              30.000 pcs x    60,000.00 =     1,800,000.00  Stair flight, concrete
 LIFT                4.000 pcs x   900,000.00 =     3,600,000.00  Lift, installed (whatever its stops)
 SCREED          15876.840 m2  x       700.00 =    11,113,788.00  Floor screed and finish
-RAILING           233.000 m   x     2,500.00 =       582,500.00  Steel railings
+RAILING           255.300 m   x     2,500.00 =       638,250.00  Steel railings
 examples/sample.prices:1:1 warning W0201 no price for 8 parkings
   hint: map <item> parking measure <...>
 examples/sample.prices:25:1 warning W0202 map MAS-WALL wall matches no element

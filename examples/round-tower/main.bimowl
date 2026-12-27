@@ -105,6 +105,7 @@ template roof
 
 override B1
   void within D/0+(-7000,300) .. D/0+(11500,3900) as car
+  railing R11 from D/0+(11500,4000) to D/0+(-7100,4000) as car
 override B2..L17
   wall W30 loop core
   wall W20 from lift.se to lift.ne as lifts

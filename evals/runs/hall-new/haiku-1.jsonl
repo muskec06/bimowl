@@ -7,3 +7,4 @@
 {"type": "call", "tool": "test", "argv": ["test", ".", "--final"]}
 {"type": "call", "tool": "edit", "argv": ["edit", "main.bimowl", "--line", "27", "--old", "  door D180 on 1 between A and B as entrance", "--new", "  door D180 on 1 between A and B as entrance\n  door D180 on A between 1 and 3 at 4000 as end", "--check", ".", "--final"]}
 {"type": "usage", "total_tokens": 84808}
+{"type": "outcome", "success": false, "why": "passed when it was run; fails a check that came later (phase-19/01): the hole of the stair has 45 m of edge without a guard (W0572)"}

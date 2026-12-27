@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-19/01-a-way-to-every-door
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-19/02-doors-as-one-means-them
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-18-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
 
@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-a-way-to-every-door](steps/phase-19/01-a-way-to-every-door.md) | pending | |
+| [01-a-way-to-every-door](steps/phase-19/01-a-way-to-every-door.md) | done | P01 |
 | [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | pending | |
 | [03-the-way-down-to-the-garden](steps/phase-19/03-the-way-down-to-the-garden.md) | pending | |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | pending | |
@@ -46,6 +46,14 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-19/01-a-way-to-every-door — done (P01)
+- What exists: bimowl-lint falls.rs (W0571 doors, W0572 edges of holes; `drop`: how far one falls at a point), street.rs (W0573; `Walk`: raster of the plot with all heights to stand on), stairs.rs (W0566 sees railings too)
+- Mended: five examples lacked guards (house, office, courtyard, podium-tower, round-tower), seven references, two blocks of docs/FORMS.md; four recorded runs fail now
+- Next step will use: `at` of doors on a `loop` (north and west count from the far end), `into`, bimowl-geom doors.rs `leaves`
+- Run: cargo test -p bimowl-lint falls; bimowl check examples/house
+- Decision: D-188
+- Open: paving with a level far from the storey is missing on its plan (slope-new/reference, L00); savoye fixture has open ramp edges, left as it is; no guard on the flights themselves
 
 ### phase-18/07-phase-end — done (9f461ef)
 - What exists: agent tasks standing-new (work on a standing house) and slope-new (house with a terrace on ground that falls), evals/start/standing-house, four live runs, docs/reports/2026-12-27-phase-18-phase-end.md, docs/steps/phase-19/
@@ -61,14 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cargo run -q -p bimowl-cli -- stats tests/fixtures/slope
 - Decision: D-186
 - Open: every side with a step gets a wall (no opening, no steps down to the garden, so no drive up to a street); the terraces are not in the price, the spreadsheet or IFC; ground beside a terrace on a neighbour's side of the plot is not looked at
-
-### phase-18/05-twenty-thousand — done (308bf42)
-- What exists: tests/fixtures/flats-40 (20,081 elements, 149 lines, no warnings); `Project::numbered_on(level)`; `labels::Field::near`; bimowl-homes keeps what the storey before had (`Last`); `rooms in flat-1, flat-2 …`, `door … between hall and bath of flat-1, flat-2`; `readme-numbers.py --times`
-- Measured: before → now, seconds: check 8.3 → 2.3, IFC 4 to 7 → 1.1, draw --all 24 → 6.6 (before: beside other work); outputs of all examples and fixtures are byte-identical
-- Next step will use: bimowl-geom `site.rs` (`outer`, `holes`, paving in `site`), `Patch` in bimowl-core `site.rs`, `check_patches` in resolve/mod.rs
-- Run: python3 scripts/readme-numbers.py --times
-- Decision: D-185
-- Open: the 3D page was not tried with this model (its GLB is 2.7 MB); the resolver still goes through all drafts (0.2 to 0.4 s)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

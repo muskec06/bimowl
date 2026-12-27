@@ -99,7 +99,7 @@ template roof
   wall W25 along 1, 3 height 1100           # parapets
   wall W25 along A, D height 1100
   void within flight as shaft               # the stair arrives here
-  railing R11 from core.sw to core.se as guard   # along, from/to, loop: as for walls
+  railing R11 from core.sw to core.se as guard   # every open edge needs one (W0572)
 override L00
   replace column at */* with C50            # change the type of matching elements
   remove window *

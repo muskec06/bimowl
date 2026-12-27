@@ -25,3 +25,4 @@
 {"type": "call", "tool": "test", "argv": ["test", ".", "--final"]}
 {"type": "call", "tool": "stats", "argv": ["stats", "."]}
 {"type": "usage", "total_tokens": 82425}
+{"type": "outcome", "success": false, "why": "passed when it was run; fails checks that came later (phase-19/01): no way from the street to the entrance, no guard round the stair (W0573, W0572)"}

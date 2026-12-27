@@ -146,6 +146,7 @@ override L00
   replace column at C..F/2..5 with C90
   remove beam C.1-2, D.1-2
   wall W20 along 2
+  railing R11 from E/1+(0,4050) to B/1+(6400,4050) to B/1+(6400,550) as car
   opening on H between 1 and 2 at 600 size 3500x2800 as gate
   door D90 on 2 between A and B as service
   door D90 on 6 between D and E as entrance

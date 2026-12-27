@@ -18,3 +18,4 @@
 {"type": "call", "tool": "shots", "argv": ["shots", "."]}
 {"type": "call", "tool": "check", "argv": ["check", "."]}
 {"type": "usage", "total_tokens": 82897}
+{"type": "outcome", "success": false, "why": "passed when it was run; fails a check that came later (phase-19/01): no guard round the hole of the stair (W0572)"}

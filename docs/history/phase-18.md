@@ -42,6 +42,14 @@
 - Run: cargo run -q -p bimowl-cli -- draw tests/fixtures/refit --level L00 --works -o /tmp/works.svg
 - Open: a level that the works take away altogether has no plan; furniture is left out; a label may touch the dashed arc of a door that goes; sections and elevations show the state after only
 
+### phase-18/05-twenty-thousand — done (308bf42)
+- What exists: tests/fixtures/flats-40 (20,081 elements, 149 lines, no warnings); `Project::numbered_on(level)`; `labels::Field::near`; bimowl-homes keeps what the storey before had (`Last`); `rooms in flat-1, flat-2 …`, `door … between hall and bath of flat-1, flat-2`; `readme-numbers.py --times`
+- Measured: before → now, seconds: check 8.3 → 2.3, IFC 4 to 7 → 1.1, draw --all 24 → 6.6 (before: beside other work); outputs of all examples and fixtures are byte-identical
+- Next step will use: bimowl-geom `site.rs` (`outer`, `holes`, paving in `site`), `Patch` in bimowl-core `site.rs`, `check_patches` in resolve/mod.rs
+- Run: python3 scripts/readme-numbers.py --times
+- Decision: D-185
+- Open: the 3D page was not tried with this model (its GLB is 2.7 MB); the resolver still goes through all drafts (0.2 to 0.4 s)
+
 ## Phase 18 steps
 
 | Step | Status | Commit |

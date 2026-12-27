@@ -31,4 +31,4 @@
 {"type": "call", "tool": "structure", "argv": ["structure", "."]}
 {"type": "call", "tool": "shots", "argv": ["shots", "."]}
 {"type": "usage", "total_tokens": 87420}
-{"type": "outcome", "success": false, "why": "31 calls, one more than allowed; the model itself is clean"}
+{"type": "outcome", "success": false, "why": "31 calls, one more than allowed; no guard beside the last flight, and one in the way of who comes up (W0572, W0566; checks that came later, phase-19/01)"}

@@ -5,6 +5,7 @@
 //! - W0568 a stair too steep to walk
 
 use super::{Level, SKIN, WALK, Warn, go};
+use crate::access::ring;
 use crate::overlap;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
@@ -60,8 +61,12 @@ pub(super) fn ends(p: &Project, g: &Geometry, on: &Level, name: &str, warn: &mut
             };
             let stairs = on.stairs.iter().filter(|b| b.of != i && !goes_on(b.of));
             let mut stairs = stairs.filter(|b| overlap(&b.ring, &strip));
-            let hit = hit.or_else(|| stairs.next());
-            hit.map(|b| b.of)
+            let hit = hit.or_else(|| stairs.next()).map(|b| b.of);
+            // a guard on the wrong side of the well
+            let rails = p.numbered_on(name);
+            let mut rails = rails.filter(|(_, e)| e.kind() == Kind::Railing);
+            let crosses = |i: usize| g.items[i].solids.iter().any(|s| overlap(&ring(s), &strip));
+            hit.or_else(|| rails.find(|(i, _)| crosses(*i)).map(|(i, _)| i))
         };
         let want = TURN.min(s.width);
         let paces = (want / PACE) as usize;

@@ -1334,7 +1334,9 @@ fn storeys(ground: &str, upper: &str, roof: &str) -> Vec<String> {
          template r\n  slab S within A/1 .. C/3\n{roof}"
     );
     let codes = run(&src).into_iter().map(|d| d.code.to_string());
-    let mut codes: Vec<String> = codes.filter(|c| c.as_str() > "W0560").collect();
+    let mut codes: Vec<String> = codes
+        .filter(|c| ("W0561".."W0570").contains(&c.as_str()))
+        .collect();
     codes.dedup();
     codes
 }
@@ -1554,4 +1556,121 @@ fn a_stair_is_no_ladder() {
     assert_eq!(steps(3700, ""), [msg]);
     assert!(steps(5700, "").is_empty());
     assert!(steps(3700, "rule stair tread min 140\n").is_empty());
+}
+
+/// W0566 and W0571 to W0573 with their message.
+fn falls(src: &str) -> Vec<String> {
+    let all = run(src).into_iter();
+    all.filter(|d| ["W0566", "W0571", "W0572", "W0573"].contains(&&*d.code.to_string()))
+        .map(|d| format!("{} {}", d.code, d.message))
+        .collect()
+}
+
+/// Two storeys of 12 x 10 m. The stair starts and ends in the east; its hole is 5000 x
+/// 2200, from 2 m of the west wall.
+fn over_a_stair(upper: &str) -> Vec<String> {
+    falls(&format!(
+        "grid x A..C every 6000\ngrid y 1..3 every 5000\nlevel L at 0 use t\nlevel U at 3000 use u\n\
+         type slab S thickness 200 material concrete\ntype wall W thickness 200 material masonry\n\
+         type door D size 900x2100\ntype railing R height 1000 infill bars material steel\n\
+         region all within A/1 .. C/3\nregion well within A/1+(2000,3000) .. A/1+(7000,5200)\n\
+         template t\n  slab S within A/1 .. C/3\n  wall W loop all as out\n\
+         \x20 stair width 1000 within well from east turn left as st\n\
+         template u\n  slab S within A/1 .. C/3\n  void within well as hole\n  wall W loop all as out\n\
+         \x20 space hall within all as hall\n{upper}"
+    ))
+}
+
+#[test]
+fn a_hole_in_the_floor_has_a_guard() {
+    // left of the way up is the south: one arrives in the south half of the east edge
+    let round = "  railing R from well.se to well.sw to well.nw to well.ne as round\n";
+    let end = "  railing R from well.ne to well.e as end\n";
+    let bare = over_a_stair("");
+    assert_eq!(bare.len(), 1, "{bare:?}");
+    assert!(bare[0].starts_with("W0572 U/opening/hole on U has "));
+    assert!(bare[0].ends_with(" one falls 2.8 m"), "{bare:?}");
+    // 2.2 m less the arriving flight; between the flights one falls on the floor below
+    assert_eq!(
+        over_a_stair(round),
+        [
+            "W0572 U/opening/hole on U has 1.2 m of edge without a guard, mostly in the east: one falls 3.0 m"
+        ]
+    );
+    assert!(over_a_stair(&format!("{round}{end}")).is_empty());
+    // on the wrong half: the edge is open, and who comes up runs into the railing
+    let wrong = over_a_stair(&format!(
+        "{round}  railing R from well.se to well.e as end\n"
+    ));
+    assert_eq!(wrong.len(), 2, "{wrong:?}");
+    assert!(
+        wrong[0].starts_with(
+            "W0566 L/stair/st has 0 mm of floor after its last step on U: U/railing/end"
+        )
+    );
+    assert!(wrong[1].starts_with("W0572"));
+}
+
+#[test]
+fn a_door_leads_to_a_floor() {
+    let round = "  railing R from well.se to well.sw to well.nw to well.ne to well.e as round\n";
+    // a wall along the north of the hole, and a door in it at the foot of the lower flight
+    let wall = "  wall W from A/1+(0,5300) to C/1+(0,5300) as mid\n";
+    let door = |at: u32| over_a_stair(&format!("{round}{wall}  door D in mid at {at} as d\n"));
+    let bad = door(5800);
+    // the guard on the line of the hole stands 0 mm from the wall: it keeps one back
+    assert!(bad.is_empty(), "{bad:?}");
+    let open = "  railing R from well.se to well.sw to well.nw as round\n  railing R from well.ne to well.e as end\n";
+    let all = over_a_stair(&format!("{open}{wall}  door D in mid at 5800 as d\n"));
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert!(
+        all[0].starts_with("W0571 U/door/d on U leads over the hole U/opening/hole: one falls ")
+    );
+    assert!(over_a_stair(&format!("{open}{wall}  door D in mid at 9000 as d\n")).is_empty());
+    // and one through the outer wall, 3 m over the ground
+    let out = over_a_stair(&format!(
+        "{round}{}  door D in out.1 at 9000 as d\n",
+        "  railing R from well.ne to well.e as end\n"
+    ));
+    assert_eq!(
+        out,
+        ["W0571 U/door/d on U leads over nothing: one falls 3.0 m"]
+    );
+}
+
+#[test]
+fn a_way_leads_from_the_street() {
+    let house = |site: &str| {
+        falls(&format!(
+            "grid x A..B every 8000\ngrid y 1..2 every 6000\n{site}level L at 0 use t\n\
+             type slab S thickness 200 material concrete\ntype wall W thickness 200 material masonry\n\
+             type door D size 900x2100\nregion all within A/1 .. B/2\n\
+             template t\n  slab S within A/1 .. B/2\n  wall W along 1, 2, A, B\n  space hall within all as hall\n\
+             \x20 door D on 2 between A and B as front\n"
+        ))
+    };
+    let street = "site street north width 6000\n";
+    assert!(house(&format!("site ground 4000 at -150\n{street}")).is_empty());
+    // no street, nothing to say
+    assert!(house("site ground 4000 at -600\n").is_empty());
+    let no = "W0573 no way leads from the street in the north to L/door/front on L";
+    assert_eq!(
+        house(&format!("site ground 4000 at -600\n{street}")),
+        [format!("{no}: the street is 0.6 m below its floor")]
+    );
+    // steps of 150 mm from -150 down to -450, then the ground; and one step too few
+    let step = |n: u32| {
+        let (gap, z) = (n * 500, 150 * (n + 1));
+        format!("site paving north gap {gap} size 2000x500 level -{z}\n")
+    };
+    let steps = |n: u32| (0..n).map(step).collect::<String>();
+    assert!(house(&format!("site ground 4000 at -600\n{street}{}", steps(3))).is_empty());
+    assert_eq!(
+        house(&format!("site ground 4000 at -600\n{street}{}", steps(2))).len(),
+        1
+    );
+    // ground that climbs 0.3 m a metre is no path, though no step of it is high
+    let slope = "site ground 4000 at -200 falls 4200 south\n";
+    let high = [format!("{no}: the street is 1.0 m above its floor")];
+    assert_eq!(house(&format!("{slope}{street}")), high);
 }

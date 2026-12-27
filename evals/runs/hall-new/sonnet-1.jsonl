@@ -19,3 +19,4 @@
 {"type": "call", "tool": "check", "argv": ["check", "."]}
 {"type": "call", "tool": "show", "argv": ["show", ".", "*/stair/*"]}
 {"type": "usage", "total_tokens": 75721}
+{"type": "outcome", "success": false, "why": "passed when it was run; fails a check that came later (phase-19/01): no guard beside the last flight (W0572)"}

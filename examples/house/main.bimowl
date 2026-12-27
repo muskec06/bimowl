@@ -24,6 +24,7 @@ type wall   W10 thickness 100 material gypsum
 type slab   S20 thickness 200 material concrete
 type footing S6 width 600 thickness 300 material concrete
 rule footing pressure max 150          # kN/m2, an example value: take yours from the soil report
+type railing R11 height 1100 infill bars material steel
 type door   D100 size 1000x2200 look oak
 type door   D80 size 800x2100
 type window F12 size 1200x1400 sill 900
@@ -51,6 +52,8 @@ template ground
 template upper
   slab S20 within A/1 .. C/3
   void within stairs as stair-well
+  railing R11 from stairs.sw to stairs.se as stair-side
+  railing R11 from stairs.ne to stairs.e as stair-end        # one comes up beside it
   wall W30 along 1, 3
   wall W30 along A, C
   wall W20 along B

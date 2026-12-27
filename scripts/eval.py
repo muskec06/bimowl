@@ -139,6 +139,8 @@ def cli(ws, argv, moved=True):
 def warnings(out):
     """The warnings of `check` without where, how often and on which level they stand."""
     found = re.findall(r"(?m)^\S+ warning (W\d+ .*?)(?: \(×\d+\))?$", out)
+    # a storey the task makes higher is a deeper fall, not another fault
+    found = [re.sub(r": one falls [\d.]+ m$", "", w) for w in found]
     return [re.sub(r"\b[A-Z]+\d*/|(?<= on )[A-Z]+\d*\b", "", w) for w in found]
 
 

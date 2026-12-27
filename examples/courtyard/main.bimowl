@@ -262,6 +262,9 @@ override L01..L04
   window F24 in cut-ne count 2 as cut-ne
   window F24 in cut-nw count 2 as cut-nw
   railing R11 loop C/3 G/3 G/7 C/7 as court
+override L04                       # beside the last flight, where nobody goes on up
+  railing R11 from flight-s.sw to flight-s.s as st-s
+  railing R11 from flight-n.ne to flight-n.n as st-n
 override L01..RF                   # no beam across the stairs: the walls beside them carry the floor
   remove beam 2.E-F, 8.D-E
 override L00

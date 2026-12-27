@@ -16,6 +16,8 @@ type slab S20 thickness 200 material concrete
 type beam B30 section 300x500 material concrete
 type wall W10 thickness 100 material gypsum
 type door D90 size 900x2100
+type door G90 size 900x2100 infill glass
+type railing R11 height 1100 infill bars material steel
 type duct SUP section 400x200 medium air          # width x height, or diameter 200; [sleeve 25]
 type duct EXH diameter 200 medium air
 type pipe WW diameter 110 medium drain material plastic
@@ -42,7 +44,8 @@ template typ
   door D90 in hatch-wall as hatch                   # each storey needs a way into the shaft
   door D90 on 2 between A and C each bay at 500      # and a way into every room (W0539)
   door D90 on B between 1 and 2
-  door D90 on A between 2 and 3
+  door G90 on A between 2 and 3
+  balcony S20 on A between 2 and 3 depth 1200 railing R11   # a door needs floor behind it (W0571)
   space office within A/1 .. B/2 as west
   space office within B/1 .. C/2 as east
   space corridor within A/2 .. riser.nw as hall
@@ -246,7 +249,6 @@ template west
   wall W30 along A
   wall W30 along 2 from B to C
   wall W30 along B from 2 to 3
-  door D100 on A between 2 and 3 as out
   door D100 on B between 2 and 3 as in
   stair width 900 from up-east.w to up-east.e up half as st     # `up half`: the next level of any part
 template east
@@ -260,6 +262,8 @@ template top-west
   slab S25 within A/1 .. C/3 as floor          # over the flights as well
 template top-east
   slab S25 within C/1 .. D/3 as floor
+override L00
+  door D100 on A between 2 and 3 as out
 override E00                                   # the foot of the lowest flight
   slab S25 within B/1 .. C/2 as foot
   wall W30 along 2 from B to C height 1500     # holds the earth under the west

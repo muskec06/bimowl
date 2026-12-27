@@ -134,6 +134,7 @@ The roof goes up, and a level comes in between. Change the line of `RF` to these
 level L01 at 2900 use upper
 level RF at 5800 use roof
 region stairs within A/2+(150,1850) .. A/2+(3390,3850)
+type railing R11 height 1100 infill bars material steel
 ```
 
 The `region` is a rectangle with a name, in the corner of the living room; `A/2+(150,1850)` is a point 150 mm to the right of
@@ -148,6 +149,8 @@ the region is too small, it says how large it has to be.
 template upper
   slab S20 within A/1 .. C/3
   void within stairs as stair-well
+  railing R11 from stairs.sw to stairs.se as stair-side
+  railing R11 from stairs.ne to stairs.e as stair-end
   wall W30 along 1, 3
   wall W30 along A, C
   wall W12 along B
@@ -165,19 +168,20 @@ template upper
   space hall within A/2+(0,-1200) .. B/3 as hall
 ```
 
-The `void` is the hole the stair comes up through. Leave it out once and see what `check` says. The wall of the first bedroom
+The `void` is the hole the stair comes up through, and the railings keep one from falling into it; the way up from the last
+step stays free. Leave one of the three lines out and see what `check` says. The wall of the first bedroom
 stands 1200 mm back from axis 2, so that the hall reaches the door of the second one.
 
 ```console
 $ bimowl check house
-ok: 3 levels, 13 walls, 3 slabs, 1 opening, 6 doors, 10 windows, 7 spaces, 1 stair
+ok: 3 levels, 13 walls, 3 slabs, 1 opening, 6 doors, 10 windows, 7 spaces, 1 stair, 2 railings
 ```
 
 ## 6. How much of everything
 
 ```console
 $ bimowl qto house
-My house: quantities by type, 41 elements (14 lines)
+My house: quantities by type, 43 elements (15 lines)
 wall W12 x5: length 28.270 m, gross_side_area 81.983 m2, net_side_area 73.583 m2, volume 8.830 m3
 wall W30 x8: length 68.000 m, gross_side_area 197.200 m2, net_side_area 180.840 m2, volume 54.252 m3
 slab S20 x3: area 209.520 m2, perimeter 102.000 m, volume 41.904 m3
@@ -192,6 +196,7 @@ space hall x1: area 23.400 m2, perimeter 19.400 m, volume 67.860 m3
 space kitchen x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space living x1: area 36.000 m2, perimeter 25.000 m, volume 104.400 m3
 stair - x1: count 1, length 6.480 m, risers 17
+railing R11 x2: length 4.240 m
 ```
 
 Ask again after any change. `--by element` lists the rooms; with a price book (docs/PRICEBOOK.md) `cost` gives money.

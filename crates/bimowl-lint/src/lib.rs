@@ -19,6 +19,8 @@
 //! - W0561 two doors, windows or openings of a wall that overlap
 //! - W0562 and W0563 stairs and rooms one gets to only through somebody's room (`rooms`)
 //! - W0564 hole in the highest roof with nothing round it
+//! - W0571 and W0572 doors and edges one falls from (`falls`)
+//! - W0573 no way from the street to a door (`street`)
 //! - W0510 element reaches beyond the plot (`site ground`)
 //! - W0511 camera stands inside something or outside its room
 //! - W0512 shot does not show the building
@@ -948,6 +950,8 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     access::access(p, g, &mut warn);
     rooms::rooms(p, g, &mut warn);
     usable::usable(p, g, &mut warn);
+    falls::falls(p, g, &mut warn);
+    street::street(p, g, &mut warn);
     limits::limits(p, g, &mut warn);
     homes::homes_of_a_type(p, g, &mut warn);
     // W0507: outside the grid
@@ -1407,12 +1411,14 @@ fn middle(s: &Prism) -> Option<Point2> {
 }
 
 mod access;
+mod falls;
 mod fit;
 mod homes;
 mod lifts;
 mod limits;
 pub mod people;
 mod rooms;
+mod street;
 mod usable;
 mod ways;
 
