@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-19/05-works-all-round
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-19/05b-works-on-the-page
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-19-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
 
@@ -42,11 +42,19 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-the-way-down-to-the-garden](steps/phase-19/03a-the-way-down-to-the-garden.md) | done | afa4c93 |
 | [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | bed2313 |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | done | 9c229af |
-| [05-works-all-round](steps/phase-19/05-works-all-round.md) | pending | |
+| [05a-works-in-the-drawings](steps/phase-19/05a-works-in-the-drawings.md) | done | HASH1905a |
+| [05b-works-on-the-page](steps/phase-19/05b-works-on-the-page.md) | pending | |
 | [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | pending | |
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-19/05a-works-in-the-drawings — done (HASH1905a)
+- What exists: bimowl-draw works.rs (`Worked::levels`, `Worked::upright`, `section`, `elevation`, `lost`), section.rs (`Reach`, `cut_on`, `facade`), `PieceType::fitted()`, fixture tests/fixtures/lower
+- Next step will use: `Worked::of(p, g)` and the state before (`build --before`) for the page
+- Run: `bimowl draw tests/fixtures/lower --all -o <folder>/`
+- Decision: D-193
+- Open: a shaft or lift cannot change below `works` (E0103 when its top level goes)
 
 ### phase-19/04-walls-of-a-room — done (9c229af)
 - What exists: `sheets rooms …` (`StmtKind::Sheets`, `Project.sheets`, `rooms_called`); bimowl-draw room.rs `sheets(p, g, words, largest)` (`View`, `Wall`, `Side`, layer `JOINTS`); cli `draw --room`, rooms from 801 in `--all`, `--since`; MCP `room`; geom `clear` ends rooms at walls under a roof
@@ -61,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cargo test -p bimowl-cli --test cli terraces; bimowl cost tests/fixtures/slope --prices examples/sample.prices
 - Decision: D-191
 - Open: terraces have no `Status` in the IFC of a model with `works`; an IFC read in shows no terraces in pictures; not tried in Revit
-
-### phase-19/03a-the-way-down-to-the-garden — done (afa4c93)
-- What exists: core model/site.rs `Way`, `Path`, `Tread`, `Project::path(patch, way)`; resolve `check_ways` (E0031); geom terraces.rs `paths`, `way` (treads, cheeks, guard), `Down` in `Terrace.ways`; draw outside.rs `parts`, `arrows`
-- Next step will use: `terraces::terraces(p)` (length, volume, guard, cut, fill, ways) and the bodies `terrace.<n>.<side>`, `steps.<n>.<side>`, `drive.<n>.<side>` of `site::site`
-- Run: cargo run -q -p bimowl-cli -- stats tests/fixtures/slope
-- Decision: D-190
-- Open: a plan shows paving with its walls when it lies under the cut, all of it or nothing; beside steps down the guard is a piece for each tread
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

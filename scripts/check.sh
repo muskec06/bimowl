@@ -93,7 +93,7 @@ roundtrip() {
 
 # DXF plans audited by ezdxf (D-043)
 dxf() {
-  python3 scripts/dxf-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/school examples/bend examples/villa examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/skylights tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/split tests/fixtures/leaning tests/fixtures/hall tests/fixtures/footings tests/fixtures/halfcellar tests/fixtures/slope tests/fixtures/flat tests/fixtures/refit >/tmp/bimowl-dxf.log 2>&1 \
+  python3 scripts/dxf-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/school examples/bend examples/villa examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/skylights tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/split tests/fixtures/leaning tests/fixtures/hall tests/fixtures/footings tests/fixtures/halfcellar tests/fixtures/slope tests/fixtures/flat tests/fixtures/refit tests/fixtures/lower >/tmp/bimowl-dxf.log 2>&1 \
     || { grep -v ": ok$" /tmp/bimowl-dxf.log | head -8; return 1; }
 }
 # PDF sheets read by pdfium (D-159)

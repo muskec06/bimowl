@@ -16,6 +16,9 @@ pub enum View<'a> {
     Foundations(&'a str),
     /// What comes down and what is new on a level.
     Works(&'a str, &'a crate::works::Worked),
+    /// The same in a section and in an elevation.
+    WorksSection(&'a str, &'a crate::works::Worked),
+    WorksElevation(Look, &'a crate::works::Worked),
     Section(&'a str),
     Elevation(Look),
     Site(&'a Allowed),
@@ -38,6 +41,8 @@ pub fn draw(p: &Project, g: &Geometry, view: &View, paper: &Paper) -> Option<Dra
         View::Services(l) => services_on(p, g, l, paper),
         View::Foundations(l) => foundations_on(p, g, l, paper),
         View::Works(l, w) => crate::works::plan(p, g, w, l, paper),
+        View::WorksSection(s, w) => crate::works::section(p, g, w, s, paper),
+        View::WorksElevation(look, w) => crate::works::elevation(p, g, w, *look, paper),
         View::Section(s) => section::section_on(p, g, s, paper),
         View::Elevation(look) => section::elevation_on(p, g, *look, paper),
         View::Site(allowed) => outside::site_on(p, g, allowed, paper),

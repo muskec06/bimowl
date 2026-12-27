@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! The plan of the works on a building that stands (D-184): what stands in black and grey, what
-//! comes down in yellow with a dashed edge, what is new in red.
+//! Plans, sections and elevations of the works on a building that stands (D-184, D-193): what stands
+//! in black and grey, what comes down in yellow with a dashed edge, what is new in red.
 
+use crate::section::{self, Front, Reach, Rect};
 use crate::{CUT, Drawing, Paper, Shape, area, bends, centroid, drawn, labels, len, sub};
-use crate::{TEXT, foot, merged_outline, say, svg};
+use crate::{Prim, TEXT, foot, merged_outline, say, svg};
 use bimowl_changes::works;
-use bimowl_core::model::{self, Arc, Kind, Point2, Project};
+use bimowl_core::model::{self, Arc, ElementData, Kind, Look, Point2, Project, SectionCut};
 use bimowl_geom::Geometry;
 use bimowl_geom::poly::{both, without};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Layers of what comes down and of what is new; drawings without works have none of them.
 pub const LAYERS: [&str; 4] = ["A-DEMO-HATCH", "A-NEWW-HATCH", "A-DEMO", "A-NEWW"];
@@ -45,7 +46,7 @@ impl Worked {
         })
     }
 
-    /// Levels of the state after on which something comes down or is new.
+    /// Levels on which something comes down or is new, from below; those that go altogether too.
     pub fn levels(&self, p: &Project, g: &Geometry) -> Vec<String> {
         let Some([(b, _), (a, _)]) = self.states(p, g) else {
             return Vec::new();
@@ -59,18 +60,120 @@ impl Worked {
         let has = |l: &&model::Level| {
             new.contains(&l.name) || level_of(b, l).is_some_and(|x| down.contains(&x.name))
         };
-        a.levels
-            .iter()
-            .filter(has)
-            .map(|l| l.name.clone())
-            .collect()
+        let kept = a.levels.iter().filter(has);
+        let mut all: Vec<_> = kept.map(|l| (l.elevation, l.name.clone())).collect();
+        let gone = lost(b, a).into_iter().filter(|l| down.contains(&l.0.name));
+        all.extend(gone.map(|(l, name)| (l.elevation, name)));
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        all.into_iter().map(|l| l.1).collect()
     }
+
+    /// Sections and elevations on which something comes down or is new.
+    pub fn upright(&self, p: &Project, g: &Geometry) -> (Vec<String>, Vec<Look>) {
+        let shows = |d: Option<Drawing>| {
+            // the key has two of each
+            let of = |x: &&Prim| LAYERS.contains(&x.layer);
+            d.is_some_and(|d| d.prims.iter().filter(of).count() > 4)
+        };
+        let paper = Paper::default();
+        let Some([_, (a, _)]) = self.states(p, g) else {
+            return (Vec::new(), Vec::new());
+        };
+        let names = a.sections.iter().map(|c| c.name.clone());
+        let looks = Look::ALL.into_iter();
+        (
+            names
+                .filter(|n| shows(section(p, g, self, n, &paper)))
+                .collect(),
+            looks
+                .filter(|l| shows(elevation(p, g, self, *l, &paper)))
+                .collect(),
+        )
+    }
+}
+
+/// Which elements there are, and how much of each comes down or is new.
+type Shares = HashMap<String, (Kind, f64)>;
+
+fn shares(p: &Project, v: &[f64]) -> Shares {
+    let all = p.elements.iter().zip(v);
+    all.map(|(e, v)| (e.id().to_string(), (e.kind(), *v)))
+        .collect()
+}
+
+/// Furniture one carries out: no part of the works. What is built in and what has water is.
+fn loose(p: &Project) -> HashSet<String> {
+    let fixed = |e: &model::Element| match &e.data {
+        ElementData::Piece(x) => {
+            (p.types.piece(&x.piece_type)).is_some_and(|t| t.sanitary() || t.fitted())
+        }
+        _ => true,
+    };
+    let all = p.elements.iter().filter(|e| !fixed(e));
+    all.map(|e| e.id().to_string()).collect()
+}
+
+/// A piece of something, and how much of all of it comes down or is new.
+type Cut = (f64, Vec<Point2>);
+
+/// The filled pieces on `layer`.
+fn cuts(x: &Drawing, layer: &str, share: &Shares) -> Vec<Cut> {
+    let all = x.prims.iter().filter(|q| q.layer == layer);
+    all.filter_map(|q| match (&q.shape, q.id.as_ref()) {
+        (Shape::Hatch(ring, _), Some(id)) => {
+            Some((share.get(id).map_or(0.0, |x| x.1), turned(ring.clone())))
+        }
+        _ => None,
+    })
+    .collect()
+}
+
+/// What of `was` comes down, what of `is` is new, and what stands.
+fn sorted(was: &[Cut], is: &[Cut]) -> [Vec<Vec<Point2>>; 3] {
+    let stays = |all: &[Cut]| -> Vec<Vec<Point2>> {
+        let all = all.iter().filter(|x| x.0 < 1.0);
+        all.map(|x| x.1.clone()).collect()
+    };
+    let (kept_was, kept_is) = (stays(was), stays(is));
+    let pieces = |all: &[Cut], others: &[Vec<Point2>]| {
+        let (mut moved, mut stands) = (Vec::new(), Vec::new());
+        for (v, ring) in all {
+            if *v == 0.0 {
+                stands.push(ring.clone());
+            } else if *v == 1.0 {
+                moved.push(ring.clone());
+            } else {
+                let (rest, common) = split(ring, &others.iter().collect::<Vec<_>>());
+                moved.extend(rest);
+                stands.extend(common);
+            }
+        }
+        (moved, stands)
+    };
+    let (gone, _) = pieces(was, &kept_is);
+    let (built, stands) = pieces(is, &kept_was);
+    [gone, built, stands]
 }
 
 /// The level of `p` that is where `l` of the other state is.
 fn level_of<'a>(p: &'a Project, l: &model::Level) -> Option<&'a model::Level> {
     let near = |x: &&model::Level| (x.elevation - l.elevation).abs() < 1.0 && x.part == l.part;
     p.levels.iter().find(near).or_else(|| p.level(&l.name))
+}
+
+/// Levels of the state before that no level of the one after stands for, with a name for their plan: a
+/// roof that comes to lie lower leaves `RF-before` where it was.
+fn lost<'a>(b: &'a Project, a: &Project) -> Vec<(&'a model::Level, String)> {
+    let kept: HashSet<&str> = (a.levels.iter())
+        .filter_map(|l| level_of(b, l))
+        .map(|l| l.name.as_str())
+        .collect();
+    let gone = b.levels.iter().filter(|l| !kept.contains(l.name.as_str()));
+    let named = |l: &'a model::Level| match a.level(&l.name) {
+        Some(_) => (l, format!("{}-before", l.name)),
+        None => (l, l.name.clone()),
+    };
+    gone.map(named).collect()
 }
 
 fn turned(mut ring: Vec<Point2>) -> Vec<Point2> {
@@ -135,16 +238,25 @@ pub(crate) fn plan(
     paper: &Paper,
 ) -> Option<Drawing> {
     let [(bp, bg), (ap, ag)] = worked.states(p, g)?;
-    let l = ap.level(level)?;
-    let after = drawn(ap, ag, level, CUT, false, paper)?;
-    let before = level_of(bp, l).and_then(|x| drawn(bp, bg, &x.name, CUT, false, paper));
-    let before = before.unwrap_or_default();
-    let shares = |p: &Project, v: &[f64]| -> HashMap<String, (Kind, f64)> {
-        let all = p.elements.iter().zip(v);
-        all.map(|(e, v)| (e.id().to_string(), (e.kind(), *v)))
-            .collect()
+    let after = drawn(ap, ag, level, CUT, false, paper);
+    let before = match ap.level(level) {
+        Some(l) => level_of(bp, l),
+        // it goes altogether
+        None => lost(bp, ap).into_iter().find(|l| l.1 == level).map(|l| l.0),
     };
+    let before = before.and_then(|x| drawn(bp, bg, &x.name, CUT, false, paper));
+    let lost = after.is_none();
+    let after = match after {
+        Some(x) => x,
+        None => Drawing {
+            prims: Vec::new(),
+            language: ap.language.clone(),
+            ..before.clone()?
+        },
+    };
+    let before = before.unwrap_or_default();
     let (new, down) = (shares(ap, &worked.w.new), shares(bp, &worked.w.down));
+    let (is_loose, was_loose) = (loose(ap), loose(bp));
     let mut d = Drawing {
         title: say::say(&ap.language, "{0} works {1}", &[&ap.name, level]),
         prims: Vec::new(),
@@ -153,47 +265,15 @@ pub(crate) fn plan(
     };
 
     // walls at the height of the cut, by piece
-    type Cut = (f64, Vec<Point2>);
-    let cut = |x: &Drawing, share: &HashMap<String, (Kind, f64)>| -> Vec<Cut> {
-        let all = x.prims.iter().filter(|q| q.layer == "A-WALL-HATCH");
-        all.filter_map(|q| match (&q.shape, q.id.as_ref()) {
-            (Shape::Hatch(ring, _), Some(id)) => {
-                Some((share.get(id).map_or(0.0, |x| x.1), turned(ring.clone())))
-            }
-            _ => None,
-        })
-        .collect()
-    };
-    let (was, is) = (cut(&before, &down), cut(&after, &new));
-    let stays = |all: &'_ [Cut]| -> Vec<Vec<Point2>> {
-        let all = all.iter().filter(|x| x.0 < 1.0);
-        all.map(|x| x.1.clone()).collect()
-    };
-    let (kept_was, kept_is) = (stays(&was), stays(&is));
-    let pieces = |all: &[Cut], others: &[Vec<Point2>]| {
-        let (mut moved, mut stands) = (Vec::new(), Vec::new());
-        for (v, ring) in all {
-            if *v == 0.0 {
-                stands.push(ring.clone());
-            } else if *v == 1.0 {
-                moved.push(ring.clone());
-            } else {
-                let (rest, common) = split(ring, &others.iter().collect::<Vec<_>>());
-                moved.extend(rest);
-                stands.extend(common);
-            }
-        }
-        (moved, stands)
-    };
-    let (gone, _) = pieces(&was, &kept_is);
-    let (built, stands) = pieces(&is, &kept_was);
+    let of = |x: &Drawing, share: &Shares| cuts(x, "A-WALL-HATCH", share);
+    let [gone, built, stands] = sorted(&of(&before, &down), &of(&after, &new));
     let arcs = d.arcs.clone();
     walls(&mut d, DOWN, &gone, &arcs);
     walls(&mut d, NEW, &built, &arcs);
     walls(&mut d, ("A-WALL-HATCH", "A-WALL"), &stands, &arcs);
 
     // all else by what became of its element; of a floor that stands, its edges and holes
-    const LEFT_OUT: [&str; 5] = ["A-WALL", "A-WALL-HATCH", "A-WALL-LAYR", "A-FURN", "A-DIMS"];
+    const LEFT_OUT: [&str; 4] = ["A-WALL", "A-WALL-HATCH", "A-WALL-LAYR", "A-DIMS"];
     let outer = |x: &Drawing| -> Vec<bool> {
         let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
         let all = x.prims.iter().map(|q| {
@@ -207,23 +287,27 @@ pub(crate) fn plan(
         });
         all.collect()
     };
-    for (now, x, other, share) in [
-        (true, &after, &before, &new),
-        (false, &before, &after, &down),
+    for (now, x, other, share, loose) in [
+        (true, &after, &before, &new, &is_loose),
+        (false, &before, &after, &down, &was_loose),
     ] {
+        // of a level that goes, all that is not taken down is as it was
+        let tells = now || lost;
         let edges: Vec<&Shape> = (other.prims.iter())
             .filter(|q| q.layer == "S-SLAB-EDGE")
             .map(|q| &q.shape)
             .collect();
         for (q, first) in x.prims.iter().zip(outer(x)) {
-            if LEFT_OUT.contains(&q.layer) && !(now && q.layer == "A-DIMS") {
+            if LEFT_OUT.contains(&q.layer) && !(tells && q.layer == "A-DIMS")
+                || q.id.as_ref().is_some_and(|id| loose.contains(id))
+            {
                 continue;
             }
             let (kind, v) = match q.id.as_ref().and_then(|id| share.get(id)) {
                 Some(x) => (Some(x.0), x.1),
                 None => (None, 0.0),
             };
-            let floor = kind == Some(Kind::Slab) && v < 1.0 && q.layer == "S-SLAB-EDGE";
+            let floor = !lost && kind == Some(Kind::Slab) && v < 1.0 && q.layer == "S-SLAB-EDGE";
             let other_edge = floor && !edges.iter().any(|e| same(e, &q.shape));
             let to = match (now, v == 1.0) {
                 // a hole that is new is a piece of the floor broken out
@@ -238,7 +322,7 @@ pub(crate) fn plan(
             };
             let text = matches!(q.shape, Shape::Text(..));
             match to {
-                Some((fill, line)) if now || !text => {
+                Some((fill, line)) if tells || !text => {
                     let layer = match (&q.shape, text) {
                         (Shape::Hatch(..), _) => fill,
                         (_, true) => q.layer,
@@ -246,7 +330,7 @@ pub(crate) fn plan(
                     };
                     d.push(layer, q.id.as_deref(), q.shape.clone());
                 }
-                None if now => d.push(q.layer, q.id.as_deref(), q.shape.clone()),
+                None if tells => d.push(q.layer, q.id.as_deref(), q.shape.clone()),
                 _ => {}
             }
         }
@@ -255,9 +339,205 @@ pub(crate) fn plan(
     Some(d)
 }
 
-/// What the colours mean, under everything else.
+/// Lines and texts of both states in a section or an elevation, but for what `filled` has drawn.
+fn lines(
+    d: &mut Drawing,
+    after: (&Drawing, &Shares, &HashSet<String>),
+    before: (&Drawing, &Shares, &HashSet<String>),
+    filled: impl Fn(&Prim, f64) -> bool,
+) {
+    for (now, (x, share, loose), (fill, line)) in [(true, after, NEW), (false, before, DOWN)] {
+        for q in &x.prims {
+            let (kind, v) = match q.id.as_ref().and_then(|id| share.get(id)) {
+                Some(x) => (Some(x.0), x.1),
+                None => (None, 0.0),
+            };
+            if filled(q, v) || q.id.as_ref().is_some_and(|id| loose.contains(id)) {
+                continue;
+            }
+            let text = matches!(q.shape, Shape::Text(..));
+            if v == 1.0 && !matches!(kind, Some(Kind::Space | Kind::Opening)) {
+                let layer = match (&q.shape, text) {
+                    (Shape::Hatch(..), _) => fill,
+                    (_, true) => q.layer,
+                    _ => line,
+                };
+                if now || !text {
+                    d.push(layer, q.id.as_deref(), q.shape.clone());
+                }
+            } else if now {
+                d.push(q.layer, q.id.as_deref(), q.shape.clone());
+            }
+        }
+    }
+}
+
+/// The heights of levels that are no longer there.
+fn lost_levels(d: &mut Drawing, before: &Drawing, bp: &Project, ap: &Project) {
+    let gone = bp.levels.iter().filter(|l| {
+        let near = |x: &model::Level| (x.elevation - l.elevation).abs() < 1.0;
+        !ap.levels.iter().any(near)
+    });
+    let gone: Vec<f64> = gone.map(|l| l.elevation).collect();
+    let lost = |y: f64| gone.iter().any(|z| (z - y).abs() < 1.0);
+    // each line has its text after it
+    for w in before.prims.windows(2).filter(|w| w[0].layer == "A-LEVEL") {
+        if let (Shape::Line(a, _), Shape::Text(..)) = (&w[0].shape, &w[1].shape)
+            && lost(a.y)
+        {
+            d.push(DOWN.1, None, w[0].shape.clone());
+            d.prims.push(w[1].clone());
+        }
+    }
+}
+
+/// A sheet for what both states show, named after `after`.
+fn sheet(ap: &Project, after: &Drawing) -> Drawing {
+    Drawing {
+        title: say::say(&ap.language, "{0}: works", &[&after.title]),
+        prims: Vec::new(),
+        ..after.clone()
+    }
+}
+
+/// The section `name` with the works on it.
+pub(crate) fn section(
+    p: &Project,
+    g: &Geometry,
+    worked: &Worked,
+    name: &str,
+    paper: &Paper,
+) -> Option<Drawing> {
+    let [(bp, bg), (ap, ag)] = worked.states(p, g)?;
+    let c: &SectionCut = ap.sections.iter().find(|c| c.name == name)?;
+    // as far as the one that goes farther
+    let (was, mut reach) = (Reach::of(bp, bg, c), Reach::of(ap, ag, c));
+    reach.range = (
+        reach.range.0.min(was.range.0),
+        reach.range.1.max(was.range.1),
+    );
+    for (p, g) in [(bp, bg), (ap, ag)] {
+        reach.heights = section::cut_on(p, g, c, &reach, paper).1;
+    }
+    let draw = |p, g| section::cut_on(p, g, c, &reach, paper).0;
+    let (before, after) = (draw(bp, bg), draw(ap, ag));
+    let (new, down) = (shares(ap, &worked.w.new), shares(bp, &worked.w.down));
+    let mut d = sheet(ap, &after);
+    const CUTS: [(&str, &str); 4] = [
+        ("S-FNDN-HATCH", "S-FNDN"),
+        ("S-SLAB-HATCH", "S-SLAB"),
+        ("S-COLS-HATCH", "S-COLS"),
+        ("A-WALL-HATCH", "A-WALL"),
+    ];
+    for as_is in CUTS {
+        let of = |x: &Drawing, share: &Shares| cuts(x, as_is.0, share);
+        let [gone, built, stands] = sorted(&of(&before, &down), &of(&after, &new));
+        walls(&mut d, DOWN, &gone, &[]);
+        walls(&mut d, NEW, &built, &[]);
+        walls(&mut d, as_is, &stands, &[]);
+    }
+    let filled = |q: &Prim, _| {
+        let cut = CUTS.iter().any(|c| q.layer == c.0 || q.layer == c.1);
+        q.id.is_some() && (cut || q.layer == "A-WALL-LAYR")
+    };
+    let (is_loose, was_loose) = (loose(ap), loose(bp));
+    lines(
+        &mut d,
+        (&after, &new, &is_loose),
+        (&before, &down, &was_loose),
+        filled,
+    );
+    lost_levels(&mut d, &before, bp, ap);
+    key(&mut d);
+    Some(d)
+}
+
+/// An outline without its holes, in pieces.
+fn net(f: &Front) -> Vec<Vec<Point2>> {
+    let holes: Vec<Vec<Point2>> = f.holes.iter().cloned().map(turned).collect();
+    split(&turned(f.shape.clone()), &holes.iter().collect::<Vec<_>>()).0
+}
+
+/// What one sees from the front of what comes down or is new: of each face the part that is not in the
+/// same plane in the other state, without what stands before it.
+fn faces(own: &[Front], share: &Shares, other: &[Front], others: &Shares) -> Vec<Vec<Point2>> {
+    let of = |f: &Front, share: &Shares| share.get(&f.id).map_or(0.0, |x| x.1);
+    let mut out = Vec::new();
+    for f in own {
+        let v = of(f, share);
+        let body = matches!(
+            f.kind,
+            Kind::Wall | Kind::Column | Kind::Beam | Kind::Slab | Kind::Stair | Kind::Ramp
+        );
+        if v == 0.0 || !body {
+            continue;
+        }
+        let mut rest = net(f);
+        if v < 1.0 {
+            let same = |x: &&Front| (x.near - f.near).abs() < 1.0 && of(x, others) < 1.0;
+            let kept: Vec<_> = other.iter().filter(same).flat_map(net).collect();
+            let kept: Vec<_> = kept.iter().collect();
+            rest = rest.iter().flat_map(|r| split(r, &kept).0).collect();
+        }
+        let before = |x: &&Front| x.opaque && x.near < f.near - 1.0;
+        let before = own.iter().filter(before).map(|x| turned(x.shape.clone()));
+        let before: Vec<_> = before.collect();
+        let before: Vec<_> = before.iter().collect();
+        out.extend(rest.iter().flat_map(|r| split(r, &before).0));
+    }
+    out
+}
+
+/// The elevation `facing` with the works on it.
+pub(crate) fn elevation(
+    p: &Project,
+    g: &Geometry,
+    worked: &Worked,
+    facing: Look,
+    paper: &Paper,
+) -> Option<Drawing> {
+    let [(bp, bg), (ap, ag)] = worked.states(p, g)?;
+    let all = |p, g| section::facade(p, g, facing, paper, None).map(|x| x.2);
+    let least: Option<Rect> = match (all(bp, bg), all(ap, ag)) {
+        (Some(a), Some(b)) => Some((a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3))),
+        (a, b) => a.or(b),
+    };
+    let (after, is, _) = section::facade(ap, ag, facing, paper, least)?;
+    let (before, was) = section::facade(bp, bg, facing, paper, least)
+        .map_or((Drawing::default(), Vec::new()), |x| (x.0, x.1));
+    let (new, down) = (shares(ap, &worked.w.new), shares(bp, &worked.w.down));
+    let mut d = sheet(ap, &after);
+    walls(&mut d, DOWN, &faces(&was, &down, &is, &new), &[]);
+    walls(&mut d, NEW, &faces(&is, &new, &was, &down), &[]);
+    // their lines go round what is seen of them
+    let filled = |q: &Prim, v: f64| {
+        v == 1.0 && ["A-WALL", "S-COLS", "S-SLAB", "S-SLAB-EDGE"].contains(&q.layer)
+    };
+    let (is_loose, was_loose) = (loose(ap), loose(bp));
+    lines(
+        &mut d,
+        (&after, &new, &is_loose),
+        (&before, &down, &was_loose),
+        filled,
+    );
+    lost_levels(&mut d, &before, bp, ap);
+    key(&mut d);
+    Some(d)
+}
+
+/// What the colours mean, under everything else; as large as it is on the sheet with it.
 fn key(d: &mut Drawing) {
+    let bare = d.prims.len();
     let n = svg::scale(d);
+    key_at(d, n);
+    let with = svg::scale(d);
+    if with != n {
+        d.prims.truncate(bare);
+        key_at(d, with);
+    }
+}
+
+fn key_at(d: &mut Drawing, n: f64) {
     let text = svg::text_size(TEXT, n) * n;
     let (mut x, y) = foot(d);
     let y = y - 2.0 * text;

@@ -384,6 +384,11 @@ impl PieceType {
     pub fn sanitary(&self) -> bool {
         ["toilet", "basin", "bath", "shower", "washer"].contains(&self.shape)
     }
+
+    /// Fitted to its place: one does not carry it from room to room.
+    pub fn fitted(&self) -> bool {
+        ["kitchen", "corner-kitchen", "wardrobe", "open-wardrobe"].contains(&self.shape)
+    }
 }
 
 /// What `type piece … model "togo.glb" maker "…"` says about a product one can buy. The file is

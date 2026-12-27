@@ -2688,7 +2688,7 @@ fn elem_kind(c: &mut Cursor) -> R<ElemKind> {
     let (w, span) = c.ident("an element kind")?;
     ElemKind::parse(&w).ok_or_else(|| {
         err(span, "E0010", format!("unknown element \"{w}\"")).hint(
-            "elements: column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking",
+            "elements: column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, footing, piece (furniture)",
         )
     })
 }

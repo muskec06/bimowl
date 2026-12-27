@@ -453,7 +453,7 @@ const TOOLS: &[Tool] = &[
             switch(
                 "works",
                 "--works",
-                "With `level`: what stands, comes down and is new on it, for a model with a `works` line",
+                "With `level`, `section` or `elevation`: what stands, comes down and is new on it, for a model with a `works` line",
             ),
             switch(
                 "site",

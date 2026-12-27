@@ -15,3 +15,10 @@
 - Run: cargo test -p bimowl-core --test resolve_golden; bimowl draw tests/golden/resolve/door-from.bimowl --level L
 - Decision: D-189
 - Open: a door in a leaning wall has no swing in the IFC; two leaves come back from IFC as one
+
+### phase-19/03a-the-way-down-to-the-garden — done (afa4c93)
+- What exists: core model/site.rs `Way`, `Path`, `Tread`, `Project::path(patch, way)`; resolve `check_ways` (E0031); geom terraces.rs `paths`, `way` (treads, cheeks, guard), `Down` in `Terrace.ways`; draw outside.rs `parts`, `arrows`
+- Next step will use: `terraces::terraces(p)` (length, volume, guard, cut, fill, ways) and the bodies `terrace.<n>.<side>`, `steps.<n>.<side>`, `drive.<n>.<side>` of `site::site`
+- Run: cargo run -q -p bimowl-cli -- stats tests/fixtures/slope
+- Decision: D-190
+- Open: a plan shows paving with its walls when it lies under the cut, all of it or nothing; beside steps down the guard is a piece for each tread

@@ -348,7 +348,9 @@ always: new elements, `remove`, `replace`, types, levels (a `level` that starts 
 of the old one). Doors, windows and voids that stand stay where they were, and go with their wall or slab; `replace window * with F15`
 puts the new one over the middle of the old one. Every command works on the state after; `--before`
 gives the state before. `draw --level L00 --works` is the plan of the works: grey stands, yellow with a dashed edge comes
-down, red is new; `draw --all` has one of each level with works (701 …), beside the plans of the state after. `bimowl works` lists what comes down and what is new, with quantities and cost of each; `cost` and `schedule` price only that.
+down, red is new; `--section S1 --works` and `--elevation north --works` show the same upright: a new window is a yellow piece of its wall with red lines
+in it, levels that go have a dashed line. A level that goes has its plan (one whose name another level takes on: `RF-before`). Furniture is left out but for
+what is fitted (kitchens, wardrobes) or has water. `draw --all` has one of each level, section and side with works (701 …), beside the drawings of the state after. `bimowl works` lists what comes down and what is new, with quantities and cost of each; `cost` and `schedule` price only that.
 
 An element stands if one of its kind and type is at the same place, whatever its name or level. A wall or slab of the
 same type in the same plane stands as far as both states have it: a new opening is a piece broken out, a door

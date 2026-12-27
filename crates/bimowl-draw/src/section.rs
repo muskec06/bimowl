@@ -29,7 +29,7 @@ const ROUND: Mm = 2500.0;
 const DEFAULT_DEPTH: Mm = 8000.0;
 
 /// Rectangle in section coordinates: (s0, z0, s1, z1).
-type Rect = (f64, f64, f64, f64);
+pub(crate) type Rect = (f64, f64, f64, f64);
 
 fn rings(p: &Profile) -> Vec<Vec<Point2>> {
     match p {
@@ -346,18 +346,53 @@ pub fn section(p: &Project, g: &Geometry, name: &str) -> Option<Drawing> {
 
 pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -> Option<Drawing> {
     let c = p.sections.iter().find(|c| c.name == name)?;
-    // `look east` on turned axes is their east
-    let part = p.grid.part(&c.axis);
-    let look = part.map_or(c.look.dir(), |t| t.turn(c.look.dir()));
-    let pl = Plane {
-        o: c.line.0,
-        look,
-        right: Point2::new(look.y, -look.x),
-    };
-    let (sa, sb) = (pl.s(c.line.0), pl.s(c.line.1));
-    let (lo, hi) = (sa.min(sb) - END_MARGIN, sa.max(sb) + END_MARGIN);
-    let (lo, hi) = out_to_pools(p, g, &pl, (lo, hi));
-    let depth = depth_limit(p, c);
+    Some(cut_on(p, g, c, &Reach::of(p, g, c), paper).0)
+}
+
+/// How far a section goes: along the cut, behind it, and from where to where at least in height.
+pub(crate) struct Reach {
+    pub range: (f64, f64),
+    look: Point2,
+    depth: f64,
+    pub heights: (f64, f64),
+}
+
+impl Reach {
+    pub fn of(p: &Project, g: &Geometry, c: &SectionCut) -> Reach {
+        // `look east` on turned axes is their east
+        let part = p.grid.part(&c.axis);
+        let look = part.map_or(c.look.dir(), |t| t.turn(c.look.dir()));
+        let mut out = Reach {
+            range: (0.0, 0.0),
+            look,
+            depth: depth_limit(p, c),
+            heights: (f64::MAX, f64::MIN),
+        };
+        let pl = out.plane(c);
+        let (sa, sb) = (pl.s(c.line.0), pl.s(c.line.1));
+        let ends = (sa.min(sb) - END_MARGIN, sa.max(sb) + END_MARGIN);
+        out.range = out_to_pools(p, g, &pl, ends);
+        out
+    }
+
+    fn plane(&self, c: &SectionCut) -> Plane {
+        Plane {
+            o: c.line.0,
+            look: self.look,
+            right: Point2::new(self.look.y, -self.look.x),
+        }
+    }
+}
+
+/// The section `c`, which may be that of another state of the building, and the heights it reaches.
+pub(crate) fn cut_on(
+    p: &Project,
+    g: &Geometry,
+    c: &SectionCut,
+    reach: &Reach,
+    paper: &Paper,
+) -> (Drawing, (f64, f64)) {
+    let (pl, (lo, hi), depth) = (reach.plane(c), reach.range, reach.depth);
     let mut d = Drawing {
         title: say::say(
             &p.language,
@@ -371,7 +406,7 @@ pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -
         language: p.language.clone(),
     };
     let clip = |a: f64, b: f64| (a.max(lo), b.min(hi));
-    let (mut zmin, mut zmax) = (f64::MAX, f64::MIN);
+    let (mut zmin, mut zmax) = reach.heights;
     // cut elements first; their pieces hide what lies behind them
     let mut solid: Vec<Rect> = Vec::new();
     let mut cut = vec![false; g.items.len()];
@@ -609,6 +644,7 @@ pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -
     }
     // sheet scale estimate (same extents the sheet will see), so annotations keep their
     // paper size
+    let heights = (zmin, zmax);
     let (zmin, zmax) = with_levels(p, zmin, zmax);
     let n = d.paper.fit(hi - lo + 6000.0, zmax - zmin + 4000.0);
     // under each run its type
@@ -632,7 +668,7 @@ pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -
         _ => AxisDir::X,
     };
     axes(p, (family, &c.axis), &pl, (lo, hi), (zmin, zmax), &mut d);
-    Some(d)
+    (d, heights)
 }
 
 /// The ends of a section that goes to the end of the building: as far as the pools that show their depth
@@ -967,6 +1003,27 @@ pub(crate) fn elevation_on(
     facing: Look,
     paper: &Paper,
 ) -> Option<Drawing> {
+    facade(p, g, facing, paper, None).map(|x| x.0)
+}
+
+/// What one sees of an element from the front: its outline, the holes in it, and how far off it is.
+pub(crate) struct Front {
+    pub id: String,
+    pub kind: Kind,
+    pub shape: Vec<Point2>,
+    pub holes: Vec<Vec<Point2>>,
+    pub near: f64,
+    pub opaque: bool,
+}
+
+/// An elevation with what is seen in it and the box round all of it; the box holds `least` too.
+pub(crate) fn facade(
+    p: &Project,
+    g: &Geometry,
+    facing: Look,
+    paper: &Paper,
+    least: Option<Rect>,
+) -> Option<(Drawing, Vec<Front>, Rect)> {
     if g.items.is_empty() {
         return None;
     }
@@ -1154,6 +1211,7 @@ pub(crate) fn elevation_on(
         p.earth(Point2::new(q.x + look.x * near, q.y + look.y * near))
     };
     let mut low = f64::MAX;
+    let mut fronts = Vec::new();
     for (i, v) in seen.iter().enumerate() {
         if !shown[i] {
             continue;
@@ -1176,12 +1234,30 @@ pub(crate) fn elevation_on(
                 }
                 low = shape.iter().map(|q| q.y).fold(low, f64::min);
             }
+            if !v.pane {
+                let holes = v.it.voids.iter().map(|h| {
+                    let (_, (a, b)) = pl.extent(&h.profile);
+                    rect_pts((a, h.z0, b, h.z1))
+                });
+                fronts.push(Front {
+                    id: v.it.id.to_string(),
+                    kind: v.it.kind,
+                    shape: shape.clone(),
+                    holes: holes.filter(|_| v.it.kind == Kind::Wall).collect(),
+                    near: v.near,
+                    opaque: v.opaque,
+                });
+            }
             d.push(layer, Some(&v.it.id.to_string()), Shape::Polygon(shape));
         }
     }
     if low < f64::MAX {
         zmin = low;
     }
+    if let Some(r) = least {
+        (lo, zmin, hi, zmax) = (lo.min(r.0), zmin.min(r.1), hi.max(r.2), zmax.max(r.3));
+    }
+    let all = (lo, zmin, hi, zmax);
     let (zmin, zmax) = with_levels(p, zmin, zmax);
     let n = d.paper.fit(hi - lo + 6000.0, zmax - zmin + 4000.0);
     levels(p, (lo, hi), n, &mut d);
@@ -1207,5 +1283,5 @@ pub(crate) fn elevation_on(
         AxisDir::Y
     };
     axes(p, (family, ""), &pl, (lo, hi), (zmin, zmax), &mut d);
-    Some(d)
+    Some((d, fronts, all))
 }

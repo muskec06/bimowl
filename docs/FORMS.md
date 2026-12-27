@@ -490,4 +490,4 @@ override L00
   space living within A/1+(0,4000) .. C/2 as living
 ```
 `remove` takes down, new lines are new, `replace wall x with W15` is both; doors go with their wall. `bimowl works . --prices book` lists
-both parts with quantities and cost, `--before` gives any command the state before.
+both parts with quantities and cost, `draw --level L00 --works` (or `--section S1`, `--elevation north`) shows them in colour, `--before` gives any command the state before.

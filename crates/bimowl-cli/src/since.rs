@@ -47,6 +47,8 @@ pub fn view<'a>(name: &'a str, kind: u8, (limits, worked): Known<'a>) -> Option<
         5 => View::Site(limits),
         6 | 8 => return None,
         7 => View::Works(name, worked?),
+        9 => View::WorksSection(name, worked?),
+        10 => View::WorksElevation(Look::parse(name)?, worked?),
         _ => View::Plan(name),
     })
 }
