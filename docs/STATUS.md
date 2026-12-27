@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | done | @@H1801@@ |
+| [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | done | 8ea1721 |
 | [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | pending | |
 | [03-what-changed](steps/phase-18/03-what-changed.md) | pending | |
 | [04-standing-and-new](steps/phase-18/04-standing-and-new.md) | pending | |
@@ -46,7 +46,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-18/01-doors-that-open — done (@@H1801@@)
+### phase-18/01-doors-that-open — done (8ea1721)
 - What exists: crates/bimowl-lint/src/usable/stairs.rs (`ends` W0566, `glass` W0567, `steep` W0568); usable.rs `swings` (W0542 also stairs and leaves that meet, on levels without rooms too); `into <room>` for doors (`Door.into`, `opens_to` in resolve/rooms.rs, `leaves` in bimowl-geom)
 - Evals: Opus runs of homes-new and plot-new (best plans so far, over the call limit); six older live runs now fail, six references mended; `given` in scripts/eval.py leaves out warnings the start has itself
 - Next step will use: `draw`/`set` text through one list of words per language
