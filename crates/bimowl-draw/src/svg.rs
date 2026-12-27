@@ -4,6 +4,7 @@
 //! fits, paper millimetres as user units, one `<g>` per layer with CSS line weights, hatch
 //! patterns per material, a border and a title block. Text keeps its paper size at any scale.
 
+use crate::revised::Cloud;
 use crate::{Drawing, LAYERS, Shape, labels, say};
 use bimowl_core::math::Exact;
 use bimowl_core::model::Point2;
@@ -11,14 +12,14 @@ use std::fmt::Write;
 
 /// Sheet size (mm), margin and title block.
 pub(crate) const SHEET: (f64, f64) = (420.0, 297.0);
-const MARGIN: f64 = 10.0;
-const TITLE_H: f64 = 24.0;
-const TITLE_W: f64 = 150.0;
+pub(crate) const MARGIN: f64 = 10.0;
+pub(crate) const TITLE_H: f64 = 24.0;
+pub(crate) const TITLE_W: f64 = 150.0;
 /// Scales tried in order (1:N).
 pub const SCALES: [f64; 7] = [50.0, 100.0, 200.0, 250.0, 500.0, 1000.0, 2000.0];
 
 /// The smallest scale at which a sheet shows the lines between the layers of walls and slabs.
-const LAYERED: f64 = 50.0;
+pub(crate) const LAYERED: f64 = 50.0;
 
 const STYLE: &str = "\
 line,polyline,polygon,circle,path{fill:none;stroke:#000;stroke-linecap:round;stroke-linejoin:round}
@@ -108,6 +109,8 @@ impl Default for Paper {
 pub struct Stamp {
     pub number: String,
     pub words: Vec<(&'static str, String)>,
+    /// Round what is not as it was: see [`crate::revised`].
+    pub clouds: Vec<Cloud>,
 }
 
 /// Paper placement of the drawing: 1:N and the transform from model mm to paper mm.
@@ -394,6 +397,18 @@ pub enum Mark {
         left: bool,
         text: String,
     },
+    Cloud(Cloud),
+}
+
+/// Radius of the bulges of a cloud, for each mm of their chord.
+const ROUND: f64 = 0.6;
+
+/// The same as DXF has it: the tangent of a quarter of the angle of the arc.
+pub fn bulge() -> f64 {
+    // the half chord over the radius is the sine of half that angle
+    let sine: f64 = 0.5 / ROUND;
+    let half = sine.arctangent2((1.0 - sine * sine).sqrt());
+    (half / 2.0).tangent()
 }
 
 /// Border and title block of a drawing.
@@ -407,7 +422,9 @@ pub fn title_block(d: &Drawing, subtitle: &str, stamp: &Stamp) -> Vec<Mark> {
         }
     };
     let below = format!("{scale}{subtitle}");
-    block(d.paper.size, &d.title, &below, stamp, &d.language)
+    let mut all = block(d.paper.size, &d.title, &below, stamp, &d.language);
+    all.extend(stamp.clouds.iter().cloned().map(Mark::Cloud));
+    all
 }
 
 /// Border and title block of a sheet of size `w` × `h`.
@@ -490,6 +507,18 @@ pub(crate) fn mark(m: &Mark, line: &str) -> String {
             f(*size),
             esc(text)
         ),
+        Mark::Cloud(all) => {
+            let mut s = String::from("<path d=\"");
+            for (i, a) in all.iter().enumerate() {
+                let b = all[(i + 1) % all.len()];
+                if i == 0 {
+                    let _ = write!(s, "M{},{}", f(a.0), f(a.1));
+                }
+                let r = ROUND * (b.0 - a.0).hypotenuse(b.1 - a.1);
+                let _ = write!(s, " A{r},{r} 0 0 1 {},{}", f(b.0), f(b.1), r = f(r));
+            }
+            s + " Z\"/>"
+        }
     }
 }
 
@@ -497,7 +526,8 @@ pub(crate) fn mark(m: &Mark, line: &str) -> String {
 pub(crate) fn drawn(all: &[Mark]) -> String {
     let mut s = String::from("<g class=\"tb\">\n");
     let middle = |m: &&Mark| matches!(m, Mark::Text { left: false, .. });
-    for m in all.iter().filter(|m| !middle(m)) {
+    let cloud = |m: &&Mark| matches!(m, Mark::Cloud(_));
+    for m in all.iter().filter(|m| !middle(m) && !cloud(m)) {
         s += &mark(m, " stroke-width=\".25\"");
         s.push('\n');
     }
@@ -505,7 +535,23 @@ pub(crate) fn drawn(all: &[Mark]) -> String {
     for m in all.iter().filter(middle) {
         let _ = writeln!(s, "<g>{}</g>", mark(m, ""));
     }
+    if all.iter().any(|m| cloud(&m)) {
+        s.push_str(
+            "<style>.cloud path{stroke:#c0282d;stroke-width:.4}</style>\n<g class=\"cloud\">\n",
+        );
+        for m in all.iter().filter(cloud) {
+            s += &mark(m, "");
+            s.push('\n');
+        }
+        s.push_str("</g>\n");
+    }
     s
+}
+
+/// A point of the drawing on the sheet, in mm from its upper left corner.
+pub(crate) fn onto_sheet(d: &Drawing) -> impl Fn(&Point2) -> (f64, f64) {
+    let pl = place(d);
+    move |q| pl.xy(q)
 }
 
 /// A point of the sheet (mm from its upper left corner) in the drawing, for writers that keep the

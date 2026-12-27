@@ -9,6 +9,7 @@ mod compare;
 mod furnish;
 mod homes;
 mod load;
+mod since;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Look, Stage};
@@ -42,7 +43,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --foundations] | --section S1 | --elevation north | --site [-o file]
-                  | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--paper A1] [--pdf | --dxf | --lisp | --dwg [--converter program]]
+                  | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--since <old>] [--paper A1] [--pdf | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -59,6 +60,10 @@ Commands:
                      plans, sections, elevations and lists, numbered, plans in one
                      scale and sections and elevations in one; a `title` line
                      of the model (client, by, date) fills the title block.
+                     --since: the issue before, a model as it was: a cloud round
+                     what each sheet shows otherwise, and on the cover the
+                     sheets that changed and those that did not; `title issue`
+                     names both.
                      --paper A2 or A1: up to that size where A3 is too small for
                      1:100. --services: the ducts,
                      pipes and trays of the level over its plan in grey (--all
@@ -319,6 +324,14 @@ fn main() -> ExitCode {
                 }
                 _ => None,
             };
+            if args.iter().any(|a| a == "--colour" || a == "--home")
+                && flag(&args, "--since").is_some()
+            {
+                println!(
+                    "bimowl draw: --since is for the drawings of the set\n  hint: without --colour and --home"
+                );
+                return ExitCode::from(2);
+            }
             if args.iter().any(|a| a == "--home") {
                 let Some(path) = positional(&args) else {
                     eprintln!("bimowl draw: missing <file|dir>");
@@ -368,6 +381,7 @@ fn main() -> ExitCode {
                         converter: flag(&args, "--converter"),
                         paper: flag(&args, "--paper"),
                         cover: flag(&args, "--cover"),
+                        since: flag(&args, "--since"),
                     },
                 ),
                 _ => {
@@ -4076,11 +4090,13 @@ fn beside(dir: Option<&str>, stem: &str, name: &str, ext: &str) -> String {
     format!("{}/{stem}-{name}.{ext}", dir.trim_end_matches('/'))
 }
 
-/// What `draw` was asked beside the view: the converter for DWG, the largest paper, a picture for the cover.
+/// What `draw` was asked beside the view.
 struct Wishes<'a> {
     converter: Option<&'a str>,
     paper: Option<&'a str>,
     cover: Option<&'a str>,
+    /// The issue before, to put clouds round what changed.
+    since: Option<&'a str>,
 }
 
 /// The model as a set names it: a path from the root of the disk is nobody's business but the drawer's.
@@ -4100,14 +4116,11 @@ fn cover(
     path: &str,
     picture: Option<&str>,
     list: &[bimowl_draw::set::Entry],
+    stamp: &bimowl_draw::svg::Stamp,
 ) -> Result<Vec<String>, String> {
     let (kind, bytes) = match picture {
         Some(file) => homes::read_picture(file).map_err(|e| format!("cover {e}"))?,
         None => ("image/svg+xml", homes::standing(p, g)),
-    };
-    let stamp = bimowl_draw::svg::Stamp {
-        number: "000".into(),
-        words: bimowl_draw::set::words(p),
     };
     let from = source(path);
     Ok(bimowl_draw::set::cover(
@@ -4115,7 +4128,7 @@ fn cover(
         (kind, &bytes),
         list,
         &from,
-        &stamp,
+        stamp,
     ))
 }
 
@@ -4155,6 +4168,20 @@ fn draw(
     };
     let Some((p, g)) = load_ok(path, false) else {
         return ExitCode::from(1);
+    };
+    if wishes.since.is_some() && matches!(format, Format::Csv | Format::Lisp) {
+        println!(
+            "bimowl draw: --since is for SVG, --pdf, --dxf and --dwg\n  hint: bimowl changes <old> {path} says what changed in words"
+        );
+        return ExitCode::from(2);
+    }
+    let mut since = match wishes.since.map(|old| since::Since::load(old, path)) {
+        Some(None) => return ExitCode::from(1),
+        s => s.flatten(),
+    };
+    let words = match &since {
+        Some(s) => s.words(&p),
+        None => set::words(&p),
     };
     let all = matches!(view, View::All | View::Lists);
     let lists = match view {
@@ -4228,17 +4255,7 @@ fn draw(
     for kinds in [&[5][..], &[0, 3, 4], &[1, 2]] {
         let (at, views): (Vec<usize>, Vec<set::View>) = (jobs.iter().enumerate())
             .filter(|(_, (_, kind))| kinds.contains(kind))
-            .filter_map(|(i, (name, kind))| {
-                let view = match kind {
-                    1 => set::View::Section(name),
-                    2 => set::View::Elevation(Look::parse(name)?),
-                    3 => set::View::Services(name),
-                    4 => set::View::Foundations(name),
-                    5 => set::View::Site(&limits),
-                    _ => set::View::Plan(name),
-                };
-                Some((i, view))
-            })
+            .filter_map(|(i, (name, kind))| Some((i, since::view(name, *kind, &limits)?)))
             .unzip();
         let some = set::together(&p, &g, &views, &largest, least);
         if kinds.contains(&0) {
@@ -4304,12 +4321,19 @@ fn draw(
             true => format!("{hundred}{:02}", count[of]),
             false => String::new(),
         };
+        let fate = since
+            .as_mut()
+            .map(|s| s.sheet((&p, &g, &limits), name, *kind, &d));
         if matches!(view, View::All) {
-            list.push(set::Entry::of(&p, &d, &number));
+            list.push(set::Entry {
+                change: fate.as_ref().map(|f| f.said.clone()),
+                ..set::Entry::of(&p, &d, &number)
+            });
         }
         let stamp = bimowl_draw::svg::Stamp {
             number,
-            words: set::words(&p),
+            words: words.clone(),
+            clouds: fate.map(|f| f.revised.clouds).unwrap_or_default(),
         };
         let name = match kind {
             3 => &format!("{name}-services"),
@@ -4367,8 +4391,26 @@ fn draw(
             bimowl_core::resolve::thousands(text.len())
         );
     }
+    if let (Some(s), Some(old)) = (&since, wishes.since) {
+        let gone = match list.is_empty() {
+            true => Vec::new(),
+            false => s.gone(&p),
+        };
+        println!("{}", s.summary(old, gone.len()));
+        list.extend(gone);
+        if s.unnamed(&p) {
+            println!(
+                "  hint: `title issue \"B\"` in the model names this issue in the title block"
+            );
+        }
+    }
+    let stamp = bimowl_draw::svg::Stamp {
+        number: "000".into(),
+        words,
+        ..Default::default()
+    };
     if format == Format::Svg && !list.is_empty() {
-        let fronts = match cover(&p, &g, path, wishes.cover, &list) {
+        let fronts = match cover(&p, &g, path, wishes.cover, &list, &stamp) {
             Ok(f) => f,
             Err(e) => return paged(Err(e)),
         };
@@ -4390,10 +4432,6 @@ fn draw(
         }
     }
     if matches!(format, Format::Dxf | Format::Dwg) && !list.is_empty() {
-        let stamp = bimowl_draw::svg::Stamp {
-            number: "000".into(),
-            words: set::words(&p),
-        };
         let fronts = set::cover_marks(&p, &list, &source(path), &stamp);
         for (i, (d, marks)) in fronts.iter().enumerate() {
             let name = match i {

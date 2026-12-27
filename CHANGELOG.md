@@ -25,7 +25,7 @@ The first version.
   shapes, pitched roofs, rooms, furniture, styles, shafts and services, a site.
 - `check` with located messages; `test` against a brief; `clash`; `structure` and `services` for pre-sizing.
 - A numbered set of drawings with title block and cover, in English, Turkish or German.
-- `changes`: what is different between two states of a model.
+- `changes`: what is different between two states of a model; `draw --since` puts clouds round it.
 - IFC4, GLB, plans, sections and elevations (SVG, DXF, AutoLISP, DWG through a converter of yours), coloured plans.
 - Quantities, facade shares, homes with net and gross area, hours of sun and a price list, a budget from your price book (CSV, XLSX).
 - IFC of other programs read in, without editing them.

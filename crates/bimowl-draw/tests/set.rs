@@ -90,9 +90,62 @@ fn a_cover_lists_every_drawing_and_invents_nothing() {
     let stamp = svg::Stamp {
         number: "101".into(),
         words: said,
+        ..Default::default()
     };
     let sheet = svg::stamped(&d, "m", &stamp);
     for t in [">A &amp; B<", ">North<", ">May<", ">101<"] {
         assert!(sheet.contains(t), "{t}");
+    }
+}
+
+/// Clouds are where one sees a difference: a line of the same place is none, another way round it neither.
+#[test]
+fn clouds_go_round_what_is_different() {
+    use bimowl_core::model::Point2;
+    use bimowl_draw::revised::revised;
+    use bimowl_draw::{Prim, Shape};
+    let load = |which: &str| {
+        let file = format!("{}/tests/golden/changes/{which}.bimowl", root());
+        let p = load_sources(&file, &FsLoader).project.expect("resolves");
+        let g = bimowl_geom::build(&p);
+        (p, g)
+    };
+    let ((p, g), (q, h)) = (load("old"), load("new"));
+    let paper = Paper::default();
+    let plan = |p: &Project, g: &Geometry, l: &str| draw(p, g, &View::Plan(l), &paper).unwrap();
+    let (old, new) = (plan(&p, &g, "L01"), plan(&q, &h, "L01"));
+    // one room of L01 is for something else; that is all
+    let r = revised(&old, &new, &new);
+    assert_eq!((r.places, r.clouds.len(), r.gone), (1, 1, 0));
+    // wall with its door, two windows, two rooms
+    let (old, new) = (plan(&p, &g, "L00"), plan(&q, &h, "L00"));
+    assert_eq!(revised(&old, &new, &new).places, 5);
+    assert!(revised(&new, &new, &new).is_same());
+
+    // the lines of the walls the other way round and in other pieces
+    let mut other = new.clone();
+    let halves: Vec<Prim> = (new.prims.iter())
+        .flat_map(|x| match &x.shape {
+            Shape::Line(a, b) => {
+                let m = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+                [(*b, m), (m, *a)]
+                    .map(|(a, b)| Prim {
+                        shape: Shape::Line(a, b),
+                        ..x.clone()
+                    })
+                    .to_vec()
+            }
+            _ => vec![x.clone()],
+        })
+        .collect();
+    other.prims = halves;
+    assert!(revised(&other, &new, &new).is_same());
+
+    // on the paper, clear of the title block, and all the way round each place
+    let (w, height) = paper.size;
+    for c in revised(&old, &new, &new).clouds {
+        assert!(c.len() >= 6);
+        assert!(c.iter().all(|q| q.0 > 10.0 && q.0 < w - 10.0));
+        assert!(c.iter().all(|q| q.1 > 10.0 && q.1 < height - 10.0));
     }
 }

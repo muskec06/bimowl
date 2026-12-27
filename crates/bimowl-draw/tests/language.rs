@@ -40,6 +40,7 @@ fn texts(p: &Project) -> Vec<String> {
     let stamp = Stamp {
         number: "101".into(),
         words: words(p),
+        ..Stamp::default()
     };
     let entries: Vec<Entry> = all.iter().map(|d| Entry::of(p, d, "101")).collect();
     let mut marks: Vec<Mark> = (cover_marks(p, &entries, "m", &stamp).into_iter())

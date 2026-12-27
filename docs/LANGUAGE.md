@@ -11,7 +11,7 @@ building "Tower 30"                 # project name (also seeds IFC GlobalIds)
 language tr                         # of everything written on drawings: en (usual), tr, de
 label living "Lounge"               # what drawings call a use, a finish or a material; working drawings only with `language tr` or `de`
 office "North Studio" logo "north.svg"    # whose drawings these are; the mark (for sales plans) is optional and lies beside the model
-title client "A. Client" by "B. Drawer" date "2026-05-12"   # title block of drawings: project, client, by, date, those you have; `by` is the office if not said
+title client "A. Client" by "B. Drawer" date "2026-05-12"   # title block of drawings: project, client, by, date, issue, those you have; `by` is the office if not said
 import "types.bimowl"               # another file, relative to this one
 grid x A..H every 8100              # x axes are lines x = const, first at 0
 grid x A B C at 0 7500 16500        # or explicit positions; `every 7500 from 3000` shifts
@@ -298,6 +298,12 @@ does not say is not on the sheet, and no date is made up. With `language tr` or 
 block and cover are in that language, with a decimal comma (words: assets/sheets.txt and rooms.txt; a name neither
 has stays as you wrote it, or give it a `label`); file names and CSV stay English. `--dxf` and `--dwg` have border and
 title block round the building in model space (layer A-ANNO-TTLB) and a cover without the picture. Errors: E0102 a second `title` line.
+
+`draw --all --since <old>` (or one sheet) puts a red cloud round what a sheet shows otherwise than the sheet of
+the model `<old>` did, in SVG, PDF, DXF and DWG (layer A-ANNO-REVS). The cover says for each drawing how many places
+changed, `none`, or that it is new or gone; `title issue "B"` in both models makes the title block say
+`B (since A)`. What counts is what one sees, not how it is written: dimensions, axes and moved texts alone make no
+cloud, and a change that no sheet shows (a load, a price) has none: `bimowl changes` tells it.
 
 ## Massing and stages
 ```

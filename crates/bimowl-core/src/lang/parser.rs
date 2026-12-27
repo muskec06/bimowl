@@ -1002,7 +1002,7 @@ fn title(c: &mut Cursor) -> R<StmtKind> {
         let word = words.into_iter().find(|w| c.eat_word(w));
         let Some(word) = word.filter(|w| all.iter().all(|a| a.0 != *w)) else {
             return Err(c
-                .expected("one of project, client, by, date, each once")
+                .expected("one of project, client, by, date, issue, each once")
                 .hint(form));
         };
         all.push((word, string(c, "its text").map_err(|e| e.hint(form))?));

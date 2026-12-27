@@ -11,7 +11,7 @@
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Arc, Edge, Point2};
 use bimowl_draw::labels::{DIM_TEXT, dim_text_at};
-use bimowl_draw::svg::{Mark, from_sheet, scale, text_size};
+use bimowl_draw::svg::{Mark, bulge, from_sheet, scale, text_size};
 use bimowl_draw::{Drawing, LAYERS, Shape, dim_text};
 use std::fmt::Write;
 
@@ -45,6 +45,7 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "A-OVHD" => (7, "DASHED", 18),
         "A-OPNG" => (8, "DASHED", 13),
         "A-DIMS" => (3, "Continuous", 13),
+        CLOUDS => (1, "Continuous", 35),
         _ => (7, "Continuous", 18),
     }
 }
@@ -215,6 +216,8 @@ fn line(w: &mut W, owner: &str, layer: &str, a: Point2, b: Point2) {
 
 /// The layer of border and title block, only in files that have one.
 const BLOCK: &str = "A-ANNO-TTLB";
+/// That of the clouds round what changed.
+const CLOUDS: &str = "A-ANNO-REVS";
 
 /// The DXF text of a drawing. `subtitle` (e.g. the model file) goes into the header comment.
 pub fn dxf(d: &Drawing, subtitle: &str) -> String {
@@ -239,7 +242,12 @@ pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
     } else {
         "arial.ttf"
     };
-    let extra = (!marks.is_empty()).then_some(BLOCK);
+    let cloudy = marks.iter().any(|m| matches!(m, Mark::Cloud(_)));
+    let extra: Vec<&str> = (!marks.is_empty())
+        .then_some(BLOCK)
+        .into_iter()
+        .chain(cloudy.then_some(CLOUDS))
+        .collect();
     let dims: Vec<DimGeom> = d
         .prims
         .iter()
@@ -359,9 +367,9 @@ pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
     t.p(0, "ENDTAB");
     // LAYER: "0" and every drawing layer, in the fixed order
     // ("Defpoints" holds dimension definition points in CAD programs and never plots)
-    let layers = LAYERS.len() + 2 + usize::from(extra.is_some());
+    let layers = LAYERS.len() + 2 + extra.len();
     table(&mut t, "LAYER", t_layer, layers);
-    for name in (["0", "Defpoints"].into_iter().chain(LAYERS)).chain(extra) {
+    for name in (["0", "Defpoints"].into_iter().chain(LAYERS)).chain(extra.iter().copied()) {
         record(&mut t, "LAYER", t_layer, "AcDbLayerTableRecord");
         let (c, lt, lw) = match name {
             "0" | "Defpoints" => (7, "Continuous", -3),
@@ -599,6 +607,19 @@ pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
                 for q in [(*x, *y), (x1, *y), (x1, y1), (*x, y1)].map(&at) {
                     w.f(10, q.x);
                     w.f(20, q.y);
+                }
+            }
+            Mark::Cloud(all) => {
+                w.ent("LWPOLYLINE", &ms, CLOUDS);
+                w.p(100, "AcDbPolyline");
+                w.p(90, all.len());
+                w.p(70, 1);
+                for q in all {
+                    let q = at(*q);
+                    w.f(10, q.x);
+                    w.f(20, q.y);
+                    // clockwise, as the cloud goes: outwards
+                    w.p(42, format!("{:.6}", -bulge()));
                 }
             }
             Mark::Rule(a, b) => line(&mut w, &ms, BLOCK, at(*a), at(*b)),

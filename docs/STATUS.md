@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-18/03b-clouds
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-27-phase-17-phase-end.md
+**Next step:** phase-18/04-standing-and-new
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-27-phase-18-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 
 ## Phases
@@ -39,13 +39,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | done | 8ea1721 |
 | [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | done | 99c6e99 |
 | [03a-what-changed](steps/phase-18/03a-what-changed.md) | done | d120311 |
-| [03b-clouds](steps/phase-18/03b-clouds.md) | pending | |
+| [03b-clouds](steps/phase-18/03b-clouds.md) | done | HASH1804 |
 | [04-standing-and-new](steps/phase-18/04-standing-and-new.md) | pending | |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
 | [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | pending | |
 | [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-18/03b-clouds — done (HASH1804)
+- What exists: bimowl-draw `revised.rs` (`revised(old, new, sheet)`, `listed` → `Revised { clouds, places, gone }`), `svg::Mark::Cloud`, `Stamp::clouds`, `set::Entry::change`; crates/bimowl-cli/src/since.rs (`Since`); DXF layer A-ANNO-REVS; `title issue "B"`; `since` in the MCP tool `draw`; tests/golden/changes has issue A and B
+- Next step will use: `LAYERS` and the styles in `svg.rs`, `layer_style` in bimowl-dxf for lines of what goes and what is new
+- Run: cargo run -q -p bimowl-cli -- draw tests/golden/changes/new.bimowl --all --since tests/golden/changes/old.bimowl --pdf -o /tmp/new.pdf
+- Decision: D-183 (clouds from the lines of two drawings, not from elements)
+- Open: a type in the lists of doors and windows gets its cloud round the text under the picture only; DXF garden lines run past the border
 
 ### phase-18/03a-what-changed — done (d120311)
 - What exists: crate bimowl-changes (`changes(State, State)` → `Changes` with levels, axes, defined, elements, same, quantities; `Change { was, now, renamed, notes }`, `Change::by_type`); `bimowl changes`, the MCP tool of that name; tests/golden/changes (two issues)
@@ -60,14 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cargo test -q -p bimowl-draw --test language
 - Decision: D-181 (English is the key of the table; border, title block and cover of DXF in model space)
 - Open: on DXF the garden runs past the border and under the title block (the PDF clips it); a room name no table knows (`pass-up`) stays in the list of rooms; German words not read by a German speaker
-
-### phase-18/01-doors-that-open — done (8ea1721)
-- What exists: crates/bimowl-lint/src/usable/stairs.rs (`ends` W0566, `glass` W0567, `steep` W0568); usable.rs `swings` (W0542 also stairs and leaves that meet, on levels without rooms too); `into <room>` for doors (`Door.into`, `opens_to` in resolve/rooms.rs, `leaves` in bimowl-geom)
-- Evals: Opus runs of homes-new and plot-new (best plans so far, over the call limit); six older live runs now fail, six references mended; `given` in scripts/eval.py leaves out warnings the start has itself
-- Next step will use: `draw`/`set` text through one list of words per language
-- Run: cargo test -q -p bimowl-lint --lib
-- Decision: D-179, D-180
-- Open: `at` counts from the wall's start, so on the north and west side of a `loop` it counts from the far end of `between A and B` (it misled our own references); the hinge side of a leaf cannot be chosen; IFC door swing does not follow `into`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

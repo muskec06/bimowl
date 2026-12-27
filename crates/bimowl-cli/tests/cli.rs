@@ -580,7 +580,12 @@ fn changes_lists_what_the_new_state_has() {
         got += &String::from_utf8_lossy(&out.stderr);
         got += &format!("exit {}\n\n", out.status.code().unwrap_or(-1));
     }
-    let got = got.replace(&golden("../../"), "").replace(&golden(""), "");
+    // the words of the system for a file that is not there
+    let windows = "The system cannot find the file specified.";
+    let got = got
+        .replace(windows, "No such file or directory")
+        .replace(&golden("../../"), "")
+        .replace(&golden(""), "");
     let path = golden("changes/session.out");
     if std::env::var_os("BLESS").is_some() {
         std::fs::write(&path, &got).unwrap();
@@ -1729,5 +1734,53 @@ fn lists_are_sheets_and_rows() {
     let pdf = format!("{to}/all.pdf");
     assert!(run(&["--lists", "-o", &pdf]).contains("all.pdf: 3 pages"));
     assert!(run(&["--site", "--csv"]).contains("--csv is for --lists"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `draw --since`: clouds, the issue in the title block, the sheets that are the same named so; and
+/// nothing of it without.
+#[test]
+fn a_set_shows_what_changed_since_the_last_issue() {
+    let dir = std::env::temp_dir().join(format!("bimowl-since-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = dir.to_str().unwrap();
+    let (old, new) = (golden("changes/old.bimowl"), golden("changes/new.bimowl"));
+    let run = |more: &[&str]| {
+        let out = bimowl(&[&["draw", &new], more].concat());
+        (
+            out.status.code(),
+            String::from_utf8_lossy(&out.stdout).to_string(),
+        )
+    };
+    let read = |f: &str| std::fs::read_to_string(dir.join(f)).unwrap();
+    let (code, s) = run(&["--all", "--since", &old, "-o", to]);
+    assert_eq!(code, Some(0), "{s}");
+    assert!(s.contains("9 of 10 sheets changed, 1 not"), "{s}");
+    let plan = read("new-L00.svg");
+    assert!(plan.contains("class=\"cloud\"") && plan.contains("B (since A)"));
+    assert!(!read("new-doors.svg").contains("class=\"cloud\""));
+    let cover = read("new-cover.svg");
+    for word in [">changes<", ">none<", ">5 places<", ">1 place<"] {
+        assert!(cover.contains(word), "{word}");
+    }
+    let (_, s) = run(&["--all", "--since", &old, "--dxf", "-o", to]);
+    assert!(s.contains("9 of 10"), "{s}");
+    assert!(read("new-L00.dxf").contains("A-ANNO-REVS"));
+    assert!(!read("new-doors.dxf").contains("A-ANNO-REVS"));
+
+    // the same model twice, and a set as ever
+    let (_, s) = run(&["--all", "--since", &new, "-o", to]);
+    assert!(
+        s.contains("0 of 10 sheets changed") && s.contains("title issue"),
+        "{s}"
+    );
+    run(&["--all", "-o", to]);
+    assert!(!read("new-L00.svg").contains("cloud"));
+    assert!(!read("new-cover.svg").contains(">changes<"));
+
+    let lisp = run(&["--level", "L00", "--lisp", "--since", &old]);
+    assert!(lisp.0 == Some(2) && lisp.1.contains("--since is for SVG"));
+    let ifc = run(&["--level", "L00", "--since", "old.ifc"]);
+    assert!(ifc.0 == Some(1) && ifc.1.contains("a model for a model"));
     let _ = std::fs::remove_dir_all(&dir);
 }

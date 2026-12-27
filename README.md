@@ -166,6 +166,7 @@ bimowl where examples/tower-30 main.bimowl:60   # what one source line makes
 bimowl qto examples/tower-30      # quantities per kind and type (--by level|element, --json)
 bimowl facade examples/tower-30   # outer walls by side: area, share of glass, cladding
 bimowl compare examples/tower-30  # the model and its `option` blocks side by side
+bimowl draw examples/house --all --since ../issue-1 -o house.pdf   # the set with clouds round what changed
 bimowl changes ../issue-1 examples/house   # two states: what is new, gone, moved or renamed, quantities, cost
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
 bimowl schedule examples/tower-30 --prices examples/sample.prices -o plan.svg   # weeks by level, money by month

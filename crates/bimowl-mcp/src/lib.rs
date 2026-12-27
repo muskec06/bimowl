@@ -451,6 +451,12 @@ const TOOLS: &[Tool] = &[
                 "The whole numbered set with a cover, one file each",
             ),
             opt(
+                "since",
+                "--since",
+                "The model as it was at the last issue: clouds round what changed, and the cover says which sheets",
+                true,
+            ),
+            opt(
                 "paper",
                 "--paper",
                 "Largest paper, A3 (default), A2 or A1, where A3 is too small for 1:100",

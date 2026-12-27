@@ -27,10 +27,20 @@ project | proje | Projekt
 client | işveren | Bauherr
 by | çizen | Planer
 date | tarih | Datum
+issue | revizyon | Index
+changes | değişen | Änderung
 no. | no. | Nr.
 drawing | pafta | Zeichnung
 scale | ölçek | Maßstab
 paper | kâğıt | Blatt
+# since the last issue
+none | yok | keine
+new | yeni | neu
+gone | kalktı | entfällt
+{0} place | {0} yer | {0} Stelle
+{0} places | {0} yer | {0} Stellen
+{0} gone | {0} kalktı | {0} entfallen
+{0} (since {1}) | {0} (önceki {1}) | {0} (seit {1})
 # plans
 {0} m2 | {0} m² | {0} m²
 {0} bay | {0} araç | {0} Stellplatz

@@ -180,7 +180,7 @@ fn limit(lines: &[(Vec<String>, Mm)], word: &str) -> Option<Mm> {
 }
 
 /// What a `title` line can say.
-pub const TITLE_WORDS: [&str; 4] = ["project", "client", "by", "date"];
+pub const TITLE_WORDS: [&str; 5] = ["project", "client", "by", "date", "issue"];
 
 /// `office "…" logo "mark.svg"`.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -101,6 +101,8 @@ pub struct Entry {
     /// Empty for a table.
     pub scale: String,
     pub paper: &'static str,
+    /// What is different since the last issue, if that was asked for.
+    pub change: Option<String>,
 }
 
 impl Entry {
@@ -119,6 +121,7 @@ impl Entry {
                 false => format!("1:{}", crate::svg::scale(d)),
             },
             paper: d.paper.name,
+            change: None,
         }
     }
 }
@@ -265,22 +268,32 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 /// Number, name, scale and paper of drawings between two edges, from the top of the sheet: the lines, and
 /// the texts.
 fn table(language: &str, (x, end): (f64, f64), rows: &[Entry]) -> (Vec<Mark>, Vec<Mark>) {
-    let columns = [x + 1.0, x + 14.0, end - 30.0, end - 8.0];
+    let more = rows.iter().any(|e| e.change.is_some());
+    let mut columns = vec![x + 1.0, x + 14.0, end - 30.0, end - 8.0];
+    let mut head = vec!["no.", "drawing", "scale", "paper"];
+    if more {
+        columns.insert(2, end - 56.0);
+        head.insert(2, "changes");
+    }
     let (mut texts, mut rules) = (Vec::new(), Vec::new());
     let mut y = 18.0;
-    let head = ["no.", "drawing", "scale", "paper"].map(|w| say::word(language, w).to_string());
+    let head = head.iter().map(|w| say::word(language, w).to_string());
     let rows = rows.iter().map(|e| {
         let paper = e.paper.to_string();
-        [e.number.clone(), e.title.clone(), e.scale.clone(), paper]
+        let mut row = vec![e.number.clone(), e.title.clone(), e.scale.clone(), paper];
+        if more {
+            row.insert(2, e.change.clone().unwrap_or_default());
+        }
+        row
     });
-    for row in [head].into_iter().chain(rows) {
-        for (i, (t, x)) in row.iter().zip(columns).enumerate() {
+    for row in [head.collect::<Vec<_>>()].into_iter().chain(rows) {
+        for (i, (t, x)) in row.iter().zip(&columns).enumerate() {
             if t.is_empty() {
                 continue;
             }
-            let room = columns.get(i + 1).map_or(9.0, |n| n - x - 2.0);
+            let room = columns.get(i + 1).map_or(9.0, |n| n - *x - 2.0);
             texts.push(Mark::Text {
-                at: (x, y),
+                at: (*x, y),
                 size: (room / (0.55 * t.chars().count() as f64)).min(2.8),
                 left: true,
                 text: t.clone(),

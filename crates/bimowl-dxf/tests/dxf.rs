@@ -117,6 +117,7 @@ fn a_sheet_has_its_title_block_and_letters_of_other_languages() {
     let stamp = Stamp {
         number: "101".into(),
         words: vec![("client", "Ayşe".into())],
+        clouds: vec![vec![(50.0, 50.0), (55.0, 50.0), (52.0, 55.0)]],
     };
     let marks = title_block(&d, "house", &stamp);
     let s = bimowl_dxf::stamped(&d, "house", &marks);
@@ -125,7 +126,14 @@ fn a_sheet_has_its_title_block_and_letters_of_other_languages() {
         .iter()
         .filter(|x| **x == (8, "A-ANNO-TTLB"))
         .count();
-    assert_eq!(on, marks.len());
+    // the cloud is on a layer of its own
+    assert_eq!(on, marks.len() - 1);
+    let bulges = pairs(&s)
+        .iter()
+        .filter(|x| **x == (42, "-0.536675"))
+        .count();
+    assert_eq!(bulges, 3);
+    assert!(s.contains("A-ANNO-REVS") && !plain.contains("A-ANNO-REVS"));
     for t in ["Ay\\U+015Fe", "i\\U+015Fveren", "101", "arial.ttf"] {
         assert!(s.lines().any(|l| l == t), "{t}");
     }
