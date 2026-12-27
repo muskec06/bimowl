@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-17/07-phase-end
+**Next step:** phase-18/01-doors-that-open
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-26-phase-17-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
+**Last report:** docs/reports/2026-12-27-phase-17-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 
 ## Phases
 
@@ -29,23 +29,30 @@ Rules: CLAUDE.md → "Session routine".
 | 14 | Whole buildings, fewer mistakes (round trips, foundations, loads of services, schedule, round roofs) | done |
 | 15 | To show and to sell (homes, sales plans, PDF, catalogue, boards, a villa, prices and sun, a page to choose on) | done |
 | 16 | Checks and shapes left over (size before shape, footings at two depths, holes in slopes, the garden on plans) | done |
-| 17 | The plot and a set of drawings (unnoticed mistakes, what the plot allows, lists, one numbered set, ground that falls) | in progress |
+| 17 | The plot and a set of drawings (unnoticed mistakes, what the plot allows, lists, one numbered set, ground that falls) | done |
+| 18 | Buildings that change (doors that open, sheets in the model's language, what changed, standing buildings, 20,000 elements, walls that hold earth) | in progress |
 
-## Phase 17
+## Phase 18
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-nobody-warned-of](steps/phase-17/01-what-nobody-warned-of.md) | done | b4da193 |
-| [02-plot-rules](steps/phase-17/02-plot-rules.md) | done | daa191a |
-| [03-lists](steps/phase-17/03-lists.md) | done | 2efe2b3 |
-| [04-drawing-set](steps/phase-17/04-drawing-set.md) | done | df0beaf |
-| [05a-ground-that-falls](steps/phase-17/05a-ground-that-falls.md) | done | ac23dbd |
-| [05b-slopes-in-drawings-and-checks](steps/phase-17/05b-slopes-in-drawings-and-checks.md) | done | 931b154 |
-| [05c-slopes-in-pictures](steps/phase-17/05c-slopes-in-pictures.md) | done | 5172254 |
-| [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | done | 27730ed |
-| [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
+| [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | pending | |
+| [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | pending | |
+| [03-what-changed](steps/phase-18/03-what-changed.md) | pending | |
+| [04-standing-and-new](steps/phase-18/04-standing-and-new.md) | pending | |
+| [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
+| [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | pending | |
+| [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-17/07-phase-end — done (HASH07)
+- What exists: agent task plot-new (house on a narrow plot, limits of a town) with a reference and two live runs, fourth runs of homes-new; steps of phase 18
+- Found by looking: three of the four runs pass and have stairs one cannot get on or a door under a landing (docs/EVALS.md, step phase-18/01)
+- Next step will use: `paint` and `foot` in crates/bimowl-lint/src/access.rs, rooms.rs `Plan`, runs homes-new/haiku-4, plot-new/haiku-1, plot-new/sonnet-1
+- Run: `python3 scripts/eval.py plot-new homes-new`
+- Decision: D-178 (what phase 18 is)
+- Open: docs/RELEASE.md (owner); AutoCAD, Revit and phone trials (owner)
 
 ### phase-17/06-shown-to-a-buyer — done (27730ed)
 - What exists: bimowl-draw offer.rs `Offer` (sun, prices) in catalogue.rs and board.rs, `--sun --prices` of `catalogue` and `board`; bimowl-homes `under` (room below a skylight), `Light.up`, side `up`; bimowl-geom site.rs `WATER`, `pool.N.basin`; section.rs `out_to_pools`
@@ -63,14 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `homes` (daylight), bimowl-draw catalogue.rs and sales.rs, `Patch` in site.rs (depth of a pool)
 - Run: `target/release/bimowl render tests/fixtures/slope --shot high --draft -o high.png`
 - Open: past the plot the land is level, so a street and the houses along it stand level there too; no retaining walls
-
-### phase-17/05b-slopes-in-drawings-and-checks — done (931b154)
-- What exists: bimowl-geom site.rs `earth_on` (lowest, highest ground of a level), `meets`, `Piece::top`; section.rs `soil` (ground in a section), `above` (elevation cut at the ground of each face); outside.rs `open`, `trees_at`, heights at the edges of the site plan
-- Checks: `paint` (doors lead out where the ground is within 1.5 m), W0565 (door or window into the ground) in fit.rs, `plot::built`, facade and `Earth` of bimowl-structure take the ground at the place
-- Next step will use: `Around.z` and `lawns` in crates/bimowl-render/src/around.rs, scripts of Blender in the same crate, `Project::earth(q)`
-- Run: `target/release/bimowl draw tests/fixtures/slope --all -o set.pdf`
-- Decision: D-176; W0558 compares footings with each other and needs no ground
-- Open: the garden on the plan of a cellar covers the uphill side too; a label of the site plan may stand on a tree
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

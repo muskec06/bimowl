@@ -23,8 +23,8 @@ Hand-written reference runs, and live runs of Claude Haiku and Sonnet as Claude 
 | hall-new | claude haiku (subagent) | 1 | 1/1 | 7 | 84,808 |
 | hall-new | claude sonnet (subagent) | 1 | 1/1 | 19 | 75,721 |
 | hall-new | reference (hand-written) | 1 | 1/1 | 2 | 3,285 (est.) |
-| homes-new | claude haiku (subagent) | 3 | 0/3 | 18 | 128,940 |
-| homes-new | claude sonnet (subagent) | 3 | 0/3 | 33 | 82,867 |
+| homes-new | claude haiku (subagent) | 4 | 1/4 | 18.5 | 122,758 |
+| homes-new | claude sonnet (subagent) | 4 | 1/4 | 26 | 82,506 |
 | homes-new | reference (hand-written) | 1 | 1/1 | 4 | 3,994 (est.) |
 | house-clash | claude haiku (subagent) | 1 | 1/1 | 7 | 67,823 |
 | house-clash | claude sonnet (subagent) | 1 | 1/1 | 5 | 65,771 |
@@ -44,6 +44,9 @@ Hand-written reference runs, and live runs of Claude Haiku and Sonnet as Claude 
 | office-services | claude haiku (subagent) | 2 | 2/2 | 19 | 108,299 |
 | office-services | claude sonnet (subagent) | 2 | 1/2 | 23.5 | 81,606 |
 | office-services | reference (hand-written) | 1 | 1/1 | 7 | 5,771 (est.) |
+| plot-new | claude haiku (subagent) | 1 | 1/1 | 15 | 118,620 |
+| plot-new | claude sonnet (subagent) | 1 | 1/1 | 16 | 78,606 |
+| plot-new | reference (hand-written) | 1 | 1/1 | 3 | 3,973 (est.) |
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | 158,526 |
 | podium-new | claude sonnet (subagent) | 3 | 2/3 | 21 | 91,502 |
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 4,389 (est.) |
@@ -69,9 +72,9 @@ Hand-written reference runs, and live runs of Claude Haiku and Sonnet as Claude 
 | wing-new | claude sonnet (subagent) | 4 | 4/4 | 9 | 72,317 |
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 3,395 (est.) |
 
-- claude haiku (subagent): 16/38 runs pass, median 15.5 tool calls, median 101,354 tokens per task.
-- claude sonnet (subagent): 27/38 runs pass, median 18 tool calls, median 76,280 tokens per task.
-- reference (hand-written): 19/19 runs pass, median 4 tool calls, median 3,651 tokens per task.
+- claude haiku (subagent): 18/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
+- claude sonnet (subagent): 29/40 runs pass, median 18 tool calls, median 76,942 tokens per task.
+- reference (hand-written): 20/20 runs pass, median 4 tool calls, median 3,796 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->
@@ -89,6 +92,8 @@ The workspace also gets `brief.req` and `examples/sample.prices` (as `sample.pri
 start must fail the brief, or the task measures nothing (the script checks this).
 
 In `office-interior` the start itself has columns on the roof (W0560, made later): that warning does not count there.
+`homes-new/haiku-4`, `plot-new/haiku-1` and `plot-new/sonnet-1` pass, but their plans show stairs one cannot get on or a door under
+a landing. No check says so yet (phase-18/01); until then they count as passed here.
 
 ## Runs: `evals/runs/<task>/<run>.jsonl`
 One JSON object per line:

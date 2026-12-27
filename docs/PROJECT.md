@@ -88,6 +88,7 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 15 | To show and to sell | Homes with net and gross areas, sales plans, PDF, a catalogue in one command, boards, a villa, sun and prices, a page to choose a home on |
 | 16 | Checks and shapes left over | Agents that size before they draw, footings at two depths and punching, holes in roofs and leaning walls, the garden on plans |
 | 17 | The plot and a set of drawings | What the plot allows (coverage, floor ratio, distances), lists of doors, windows and rooms, one numbered PDF set, ground that falls |
+| 18 | Buildings that change | Doors that open, sheets in the language of the model, what changed since the last issue, work on standing buildings, a model of 20,000 elements, walls that hold earth |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to
