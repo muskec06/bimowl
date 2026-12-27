@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | done | 99c6e99 |
 | [03a-what-changed](steps/phase-18/03a-what-changed.md) | done | d120311 |
 | [03b-clouds](steps/phase-18/03b-clouds.md) | done | 396e892 |
-| [04a-standing-and-new](steps/phase-18/04a-standing-and-new.md) | done | P04A |
+| [04a-standing-and-new](steps/phase-18/04a-standing-and-new.md) | done | ee4c178 |
 | [04b-demolition-plans](steps/phase-18/04b-demolition-plans.md) | pending | |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
 | [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | pending | |
@@ -48,7 +48,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-18/04a-standing-and-new — done (P04A)
+### phase-18/04a-standing-and-new — done (ee4c178)
 - What exists: `works` line (`StmtKind::Works`, `Variant::before`, `Project::works` = `Works::Before|After` the other state); bimowl-changes `works.rs` (`of(p, g)` → `Works { down, new, t }`: share of each element, takeoff with `Row::down`; `done(p, g)`: what costs money); `bimowl works`, `--before`, MCP; `map … down` in price books; bimowl-ifc `status.rs`; tests/fixtures/refit
 - Next step will use: `works::of`, `flat` in works.rs (outline and holes of a wall in its plane) for the pieces broken out and filled in; `LAYERS`, `STYLE` in svg.rs, `layer_style` in bimowl-dxf
 - Run: cargo run -q -p bimowl-cli -- works tests/fixtures/refit --prices tests/fixtures/refit/refit.prices
