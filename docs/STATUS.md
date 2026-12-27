@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-a-way-to-every-door](steps/phase-19/01-a-way-to-every-door.md) | done | P01 |
+| [01-a-way-to-every-door](steps/phase-19/01-a-way-to-every-door.md) | done | c1337eb |
 | [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | pending | |
 | [03-the-way-down-to-the-garden](steps/phase-19/03-the-way-down-to-the-garden.md) | pending | |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | pending | |
@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-19/01-a-way-to-every-door — done (P01)
+### phase-19/01-a-way-to-every-door — done (c1337eb)
 - What exists: bimowl-lint falls.rs (W0571 doors, W0572 edges of holes; `drop`: how far one falls at a point), street.rs (W0573; `Walk`: raster of the plot with all heights to stand on), stairs.rs (W0566 sees railings too)
 - Mended: five examples lacked guards (house, office, courtyard, podium-tower, round-tower), seven references, two blocks of docs/FORMS.md; four recorded runs fail now
 - Next step will use: `at` of doors on a `loop` (north and west count from the far end), `into`, bimowl-geom doors.rs `leaves`
