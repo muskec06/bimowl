@@ -43,12 +43,12 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-standing-and-new](steps/phase-18/04a-standing-and-new.md) | done | ee4c178 |
 | [04b-demolition-plans](steps/phase-18/04b-demolition-plans.md) | done | 997439a |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | done | 308bf42 |
-| [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | done | P06 |
+| [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | done | 1215ab9 |
 | [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-18/06-walls-that-hold-earth — done (P06)
+### phase-18/06-walls-that-hold-earth — done (1215ab9)
 - What exists: `Patch::{level, wall, guard}`, `Project::{beside, patch_top, earth_at}` in bimowl-core site.rs; bimowl-geom `terraces.rs` (`terraces(p) -> Vec<Terrace>`: walls, guard, cut, fill; bodies `terrace.1.south[.guard]`); layer L-WALL; W0569, W0570; fixture `slope` has a terrace and a level garden
 - Next step will use: scripts/eval.py and the evals folder for the live runs; `works` and `changes` for the task on a standing building
 - Run: cargo run -q -p bimowl-cli -- stats tests/fixtures/slope
