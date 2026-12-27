@@ -20,6 +20,7 @@ says itself that much of the import is inside Revit and not in that source.
 | beam | `IfcBeam` | structural framing |
 | slab, balcony; slab of the top level | `IfcSlab` FLOOR; ROOF | floor; roof |
 | stair, ramp, railing | `IfcStair`, `IfcRamp`, `IfcRailing` | stairs, ramps, railings |
+| terrace: wall, guard, steps, drive | `IfcWall` (RETAININGWALL), `IfcRailing`, `IfcStair`, `IfcRamp` in the `IfcSite` | not tried in Revit yet |
 | room, parking bays | `IfcSpace` | generic model, **not a room** |
 | duct; pipe; tray | `IfcDuctSegment`; `IfcPipeSegment`; `IfcCableCarrierSegment` | ducts; pipes; cable trays |
 | type | `Ifc…Type` | type of the same name |

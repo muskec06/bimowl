@@ -12,7 +12,7 @@ pub mod svg;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::Project;
-use bimowl_cost::{Book, Until, amount, shares};
+use bimowl_cost::{Book, Until, amount, shares, site_shares};
 use bimowl_qto::Takeoff;
 use std::collections::BTreeMap;
 
@@ -138,6 +138,13 @@ pub fn schedule(
         *paid = now;
     }
 
+    // terraces are done with the lowest level, each item rounded once there too
+    let mut plot: BTreeMap<&str, (i64, i64)> = BTreeMap::new();
+    for (code, (q, _)) in site_shares(book, t) {
+        let price = book.item(code).map_or(0, |i| i.price);
+        plot.insert(code, (q, amount(q, price)));
+    }
+
     // (level, end) of each work, from the lowest level up
     let mut ends: Vec<Vec<(usize, usize)>> = Vec::new();
     // when it is done up to a level, and what it waits for there too: also where it has nothing to do
@@ -157,8 +164,12 @@ pub fn schedule(
             });
             let start = waits.max().unwrap_or(0).max(free);
             let here = |i: &(String, f64)| {
-                let q = sums.get(&(i.0.as_str(), level))?;
-                Some(*q as f64 / 1000.0 / i.1)
+                let own = sums.get(&(i.0.as_str(), level));
+                let site = plot.get(i.0.as_str()).filter(|_| level == 0);
+                (own.is_some() || site.is_some()).then(|| {
+                    let q = own.unwrap_or(&0) + site.map_or(0, |x| x.0);
+                    q as f64 / 1000.0 / i.1
+                })
             };
             let days: Vec<f64> = w.items.iter().filter_map(here).collect();
             if days.is_empty() {
@@ -169,13 +180,16 @@ pub fn schedule(
             free = start + days;
             upto.push(free);
             mine.push((level, free));
-            let paid = |i: &(String, f64)| costs.get(&(i.0.as_str(), level)).copied();
+            let paid = |i: &(String, f64)| {
+                let site = plot.get(i.0.as_str()).filter(|_| level == 0);
+                costs.get(&(i.0.as_str(), level)).unwrap_or(&0) + site.map_or(0, |x| x.1)
+            };
             tasks.push(Task {
                 work: k,
                 level: name.to_string(),
                 start,
                 end: free,
-                amount: w.items.iter().filter_map(paid).sum(),
+                amount: w.items.iter().map(paid).sum(),
             });
         }
         ends.push(mine);
@@ -202,12 +216,13 @@ pub fn schedule(
     }
     let mut left: Vec<&str> = Vec::new();
     for i in &book.items {
-        let any = sums.keys().any(|k| k.0 == i.code);
+        let any = sums.keys().any(|k| k.0 == i.code) || plot.contains_key(i.code.as_str());
         if any && work_of(&i.code).is_none() {
             left.push(&i.code);
         }
     }
-    let rest = |code: &&str| spent.get(code).copied().unwrap_or(0);
+    let rest =
+        |code: &&str| spent.get(code).copied().unwrap_or(0) + plot.get(code).map_or(0, |x| x.1);
     let unplanned = left.iter().map(rest).sum();
     let mut diags = Vec::new();
     if !left.is_empty() {

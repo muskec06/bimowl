@@ -4,7 +4,7 @@
 //! byte-identical across runs. No dependencies.
 
 use crate::{Cost, decimal, milli};
-use bimowl_qto::{ALL, Takeoff, fmt3};
+use bimowl_qto::{ALL, Measure, Takeoff, fmt3};
 use std::fmt::Write;
 
 fn csv_field(s: &str) -> String {
@@ -223,6 +223,11 @@ pub fn xlsx(c: &Cost, t: &Takeoff) -> Vec<u8> {
         Cell::Empty,
         Cell::Formula(format!("SUM(F2:F{n})"), decimal(c.total), MONEY_BOLD),
     ]);
+    let number = |m: Measure, v: Option<f64>| match v {
+        Some(v) if m.unit() == "pcs" => Cell::Num(format!("{}", v.round()), 0),
+        Some(v) => Cell::Num(fmt3(v), QTY),
+        None => Cell::Empty,
+    };
     let mut names = vec!["Element", "Kind", "Type", "Level", "Material"];
     names.extend(ALL.iter().map(|m| m.name()));
     let mut takeoff = vec![head(&names)];
@@ -239,13 +244,19 @@ pub fn xlsx(c: &Cost, t: &Takeoff) -> Vec<u8> {
             Cell::Text(r.level.clone()),
             Cell::Text(r.material.clone()),
         ];
-        for m in ALL {
-            row.push(match r.get(m) {
-                Some(v) if m.unit() == "pcs" => Cell::Num(format!("{}", v.round()), 0),
-                Some(v) => Cell::Num(fmt3(v), QTY),
-                None => Cell::Empty,
-            });
-        }
+        row.extend(ALL.iter().map(|m| number(*m, r.get(*m))));
+        takeoff.push(row);
+    }
+    for x in &t.site {
+        let text = [
+            x.name.clone(),
+            format!("terrace {}", x.sort.name()),
+            x.number().to_string(),
+            "site".to_string(),
+            x.material.clone(),
+        ];
+        let mut row: Vec<Cell> = text.map(Cell::Text).into();
+        row.extend(ALL.iter().map(|m| number(*m, x.get(*m))));
         takeoff.push(row);
     }
     let mut widths = vec![28, 9, 10, 8, 10];

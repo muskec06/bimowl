@@ -222,6 +222,8 @@ pub struct Geometry {
     pub items: Vec<Item>,
     /// Holes for runs; they are among the `voids` of their walls. None in an import.
     pub passes: Vec<passes::Pass>,
+    /// Walls, guards, steps and earth of terraces: on the plot, not in the building.
+    pub site: Vec<terraces::Part>,
 }
 
 impl Geometry {
@@ -1116,7 +1118,11 @@ pub fn build(p: &Project) -> Geometry {
     for x in &passes {
         items[x.wall].voids.extend(x.bodies.iter().cloned());
     }
-    Geometry { items, passes }
+    Geometry {
+        items,
+        passes,
+        site: terraces::parts(p),
+    }
 }
 
 /// A wall split along its centre line into what is seen from outside and from inside.

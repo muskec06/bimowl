@@ -24,6 +24,7 @@ fn half(t: &Takeoff, down: bool) -> Takeoff {
             .filter(|(_, r)| r.down == down)
             .cloned()
             .collect(),
+        site: t.site.iter().filter(|x| x.down == down).cloned().collect(),
     }
 }
 
@@ -136,6 +137,10 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
         for ((material, face), t, _) in parts[i].by_layer() {
             println!("    {material} on {}: {}", face.name(), describe(&t.q));
         }
+        for x in &parts[i].site {
+            let q = describe(x.q.iter().map(|(m, v)| (m, v)));
+            println!("    {}: {q}", x.name);
+        }
         if let Some(c) = costs.as_ref().map(|c| &c[i]) {
             println!("  cost {} {}", c.currency, money(c.total));
             for l in &c.lines {
@@ -167,6 +172,10 @@ fn to_json(
             let q = q.collect::<Vec<_>>().join(",");
             format!("{{\"kind\":\"{k}\",\"type\":\"{ty}\",\"q\":{{{q}}}}}")
         });
+        let site = match parts[i].site.is_empty() {
+            true => String::new(),
+            false => format!("\"site\":[{}],\n", crate::site_json(&parts[i].site)),
+        };
         let cost = costs.map_or("null".into(), |c| {
             let lines = c[i].lines.iter().map(|l| {
                 format!(
@@ -185,7 +194,7 @@ fn to_json(
             )
         });
         out.push(format!(
-            "\"{name}\":{{\"elements\":[{}],\n\"quantities\":[{}],\n\"cost\":{cost}}}",
+            "\"{name}\":{{\"elements\":[{}],\n\"quantities\":[{}],\n{site}\"cost\":{cost}}}",
             all.collect::<Vec<_>>().join(",\n"),
             sums.collect::<Vec<_>>().join(",\n")
         ));

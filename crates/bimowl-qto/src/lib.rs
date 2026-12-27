@@ -27,6 +27,7 @@ pub mod summary;
 use bimowl_core::model::{ElementData, ElementId, Kind, Layer, Mm, Point2, Project, core};
 use bimowl_geom::frames::{GLASS, SPANDREL};
 use bimowl_geom::poly::covers;
+pub use bimowl_geom::terraces::Sort;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -233,6 +234,63 @@ pub struct Takeoff {
     /// Layers of walls and slabs beside the core, and finishes of rooms: one row per element,
     /// face and material, with the id, type and level of the wall, slab or space.
     pub layers: Vec<(Face, Row)>,
+    /// Terraces beside the building: they belong to the plot and to no storey.
+    pub site: Vec<Ground>,
+}
+
+/// Quantities of a part of a terrace.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ground {
+    /// As its body is called: `terrace.1.south`, `steps.1.east`, `terrace.1.cut`.
+    pub name: String,
+    pub sort: Sort,
+    /// Empty for earth.
+    pub material: String,
+    pub q: Vec<(Measure, f64)>,
+    pub down: bool,
+}
+
+impl Ground {
+    /// The measures of a sort.
+    pub fn measures(sort: Sort) -> &'static [Measure] {
+        use Measure::*;
+        match sort {
+            Sort::Wall => &[Length, Volume],
+            Sort::Guard => &[Length],
+            Sort::Steps => &[Count, Risers, Length, Area],
+            Sort::Drive => &[Count, Length, Area],
+            Sort::Cut | Sort::Fill => &[Volume],
+        }
+    }
+
+    pub fn get(&self, m: Measure) -> Option<f64> {
+        self.q.iter().find(|x| x.0 == m).map(|x| x.1)
+    }
+
+    /// `1` of `terrace.1.south`.
+    pub fn number(&self) -> &str {
+        self.name.split('.').nth(1).unwrap_or_default()
+    }
+}
+
+fn ground(x: &bimowl_geom::terraces::Part) -> Ground {
+    let q = Ground::measures(x.sort).iter().map(|m| {
+        let v = match m {
+            Measure::Count => 1.0,
+            Measure::Risers => x.risers as f64,
+            Measure::Length => x.length,
+            Measure::Area => x.area,
+            _ => x.volume,
+        };
+        (*m, v)
+    });
+    Ground {
+        name: x.name.clone(),
+        sort: x.sort,
+        material: x.look.clone(),
+        q: q.collect(),
+        down: false,
+    }
 }
 
 /// The layers of an element beside its core. `area` is one face of it, both in m.
@@ -619,7 +677,11 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
     }
     finishes::rows(p, g, &rows, &mut layers);
     nest(g, &mut rows);
-    Takeoff { rows, layers }
+    Takeoff {
+        rows,
+        layers,
+        site: g.site.iter().map(ground).collect(),
+    }
 }
 
 /// A space on a level: its row, outline and area.

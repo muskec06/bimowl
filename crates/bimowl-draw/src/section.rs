@@ -706,6 +706,7 @@ fn soil(
         let level = bimowl_geom::site::Piece {
             solid: body.solid.clone(),
             lean: None,
+            band: false,
         };
         let pieces = match body.pieces.is_empty() {
             true => std::slice::from_ref(&level),
@@ -743,11 +744,13 @@ fn soil(
                     (_, true) => x.solid.z1 - x.solid.z0,
                     _ => PAVING,
                 };
-                // walls and guards go down to a level foot
-                let foot = body.name.starts_with("terrace").then_some(x.solid.z0);
+                // walls and guards go down to a foot of their own
+                let own = body.name.starts_with("terrace");
+                let foot = |s: f64, z: f64| if own { x.foot(pl.at(s)) } else { z - deep };
+                let (fa, fb) = (foot(a, za), foot(b, zb));
                 let shape = vec![
-                    Point2::new(a, foot.unwrap_or(za - deep)),
-                    Point2::new(b, foot.unwrap_or(zb - deep)),
+                    Point2::new(a, fa),
+                    Point2::new(b, fb),
                     Point2::new(b, zb),
                     Point2::new(a, za),
                 ];
@@ -773,8 +776,7 @@ fn soil(
                     d.push("L-PVMT", None, Shape::Polygon(shape));
                 }
                 let (l, h) = ends.unwrap_or((f64::MAX, f64::MIN));
-                let under = foot.unwrap_or(za.min(zb) - deep);
-                ends = Some((l.min(under), h.max(za).max(zb)));
+                ends = Some((l.min(fa).min(fb), h.max(za).max(zb)));
             }
         }
     }

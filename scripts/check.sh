@@ -67,7 +67,7 @@ foreign() {
 
 # XLSX budget read back by openpyxl
 xlsx() {
-  python3 scripts/xlsx-check.py examples/sample.prices examples/house examples/office >/tmp/bimowl-xlsx.log 2>&1 \
+  python3 scripts/xlsx-check.py examples/sample.prices examples/house examples/office tests/fixtures/slope >/tmp/bimowl-xlsx.log 2>&1 \
     || { grep error /tmp/bimowl-xlsx.log | head -5; tail -3 /tmp/bimowl-xlsx.log; return 1; }
 }
 
@@ -80,7 +80,7 @@ ids() {
 
 # what Revit's importer needs of our IFC (D-093)
 revit() {
-  { python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/house examples/residential-6 examples/office \
+  { python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/house examples/residential-6 examples/office tests/fixtures/slope \
     && python3 scripts/revit-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/school examples/bend examples/villa examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/skylights tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/split tests/fixtures/leaning tests/fixtures/hall tests/fixtures/footings tests/fixtures/halfcellar tests/fixtures/slope tests/fixtures/flat tests/fixtures/refit; } \
     >/tmp/bimowl-revit.log 2>&1 || { grep -E "FAIL|error|Error" /tmp/bimowl-revit.log | head -8; return 1; }
 }

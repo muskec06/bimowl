@@ -48,13 +48,15 @@ pub struct Body {
 /// A point of a plane, and how much it climbs per millimetre to the east and to the north; `None`: level.
 pub type Lean = Option<(Point2, Point2)>;
 
-/// A part of a body with a level foot under one plane.
+/// A part of a body under one plane.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Piece {
     /// `z1` is the height of its top at the first point of `lean`.
     pub solid: Prism,
     /// A point of the top, and how much it climbs per millimetre to the east and to the north.
     pub lean: Lean,
+    /// Its foot goes with its top, `solid.z0` at the first point of `lean`; else it is level.
+    pub band: bool,
 }
 
 impl Body {
@@ -74,6 +76,16 @@ impl Piece {
         self.solid.z1 + self.lean.map_or(0.0, up)
     }
 
+    /// Height of its foot at `q`.
+    pub fn foot(&self, q: Point2) -> Mm {
+        let up = if self.band {
+            self.top(q) - self.solid.z1
+        } else {
+            0.0
+        };
+        self.solid.z0 + up
+    }
+
     fn slices(&self) -> Vec<Prism> {
         let (Some((at, k)), Profile::Polygon { outer, holes }) = (self.lean, &self.solid.profile)
         else {
@@ -91,7 +103,11 @@ impl Piece {
                     outer: cut(outer),
                     holes: holes.iter().map(cut).filter(|h| h.len() > 2).collect(),
                 },
-                z0: self.solid.z0,
+                z0: self.solid.z0
+                    + match self.band {
+                        true => f64::midpoint(from, to),
+                        false => 0.0,
+                    },
                 z1: self.solid.z1 + f64::midpoint(from, to),
             }
         };
@@ -156,6 +172,7 @@ fn lying(p: &Project, outline: &[Point2], under: Mm, z0: Mm) -> Vec<Piece> {
         (profile.area() > 1.0).then_some(Piece {
             solid: Prism { profile, z0, z1 },
             lean,
+            band: false,
         })
     };
     parts.into_iter().filter_map(made).collect()
@@ -415,7 +432,11 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
             ..plot.solid.clone()
         };
         let lean = Some((at, climb));
-        plot.pieces = vec![Piece { solid, lean }];
+        plot.pieces = vec![Piece {
+            solid,
+            lean,
+            band: false,
+        }];
     }
     // just under the streets, with a hole for the plot
     let (far, under) = (Point2::new(LAND, LAND), KERB + 10.0);
@@ -545,6 +566,7 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
                     z1,
                 },
                 lean: None,
+                band: false,
             };
             // its walls stand under the rim and carry it
             if let (Some(r), Profile::Polygon { outer, .. }) = (x.rim, &rim.solid.profile) {

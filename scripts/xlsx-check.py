@@ -7,7 +7,7 @@
 
 For each example: write the XLSX, open it, and compare the Budget total (cached value of the
 SUM formula, and the sum of the amount cells) with `bimowl cost --json`, and the Takeoff row
-count with the element count. One line per example; exit 1 on any failure.
+count with the element count, and the parts of terraces with `bimowl qto --by element`. One line per example; exit 1 on any failure.
 """
 import json
 import os
@@ -46,14 +46,22 @@ def check(prices, d, tmp):
     stats = json.loads(subprocess.run([BIMOWL, "stats", d, "--json"], check=True,
                                       capture_output=True, text=True).stdout)
     kinds = [r[1] for r in wb["Takeoff"].iter_rows(min_row=2, values_only=True)]
-    # layers and finishes come after the elements
-    rows = sum(not k.startswith("layer on ") for k in kinds)
+    # layers and finishes come after the elements, then what is on the plot
+    rows = sum(not k.startswith(("layer on ", "terrace ")) for k in kinds)
+    taken = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "element", "--json"], check=True,
+                                      capture_output=True, text=True).stdout).get("site", [])
+    head, *body = wb["Takeoff"].iter_rows(values_only=True)
+    plot = [{"id": r[0], "kind": r[1].removeprefix("terrace "),
+             "q": {h: v for h, v in zip(head[5:], r[5:]) if v is not None}}
+            for r in body if r[1].startswith("terrace ")]
+    if plot != taken:
+        errs.append(f"{len(plot)} parts of terraces differ from the {len(taken)} of qto")
     if rows != stats["elements"]:
         errs.append(f"takeoff rows {rows} vs {stats['elements']} elements")
     for e in errs:
         print(f"{name}: error {e}")
     if not errs:
-        print(f"{name}: ok (total {want['currency']} {want['total']}, {rows} takeoff rows)")
+        print(f"{name}: ok (total {want['currency']} {want['total']}, {rows} takeoff rows, {len(taken)} of terraces)")
     return not errs
 
 

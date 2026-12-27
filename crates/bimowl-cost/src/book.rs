@@ -13,7 +13,7 @@
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::Kind;
 use bimowl_core::resolve::Loader;
-use bimowl_qto::{Face, Measure};
+use bimowl_qto::{Face, Ground, Measure, Sort};
 use std::collections::BTreeSet;
 
 /// A cost item: what a unit of work costs.
@@ -34,10 +34,12 @@ pub struct Map {
     pub code: String,
     /// What is taken down, not what is built.
     pub down: bool,
-    /// `None` for layers and finishes.
+    /// `None` for layers and finishes, and for terraces.
     pub kind: Option<Kind>,
     /// What the layer or finish is on.
     pub face: Option<Face>,
+    /// A part of a terrace: `map X terrace wall …`.
+    pub site: Option<Sort>,
     pub type_pat: Option<String>,
     pub level_pat: Option<String>,
     pub material_pat: Option<String>,
@@ -465,24 +467,37 @@ impl Parser<'_> {
             false => w,
         };
         let layer = w[2].1 == "layer";
+        // `map WALLS terrace wall …`: the part stands where other maps have their first clause
+        let terrace = w[2].1 == "terrace";
+        let site = w.get(3).filter(|_| terrace).and_then(|x| Sort::parse(&x.1));
+        if terrace && site.is_none() {
+            let c = w.get(3).map_or(eol, |x| x.0);
+            let names: Vec<_> = Sort::ALL.iter().map(|x| x.name()).collect();
+            let msg = "terrace needs what of it is priced".to_string();
+            let hint = format!("map <item> terrace {} …", names.join("|"));
+            self.diags.push(err(c, "E0204", msg).with_hint(hint));
+            return;
+        }
         let kind = Kind::parse(&w[2].1);
-        if kind.is_none() && !layer {
+        if kind.is_none() && !layer && !terrace {
             self.diags.push(
                 err(w[2].0, "E0204", format!("unknown kind \"{}\"", w[2].1)).with_hint(
-                    "kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp, piece, parking, duct, pipe, tray, layer",
+                    "kinds: wall, slab, column, beam, opening, door, window, space, stair, railing, ramp, piece, parking, duct, pipe, tray, layer, terrace",
                 ),
             );
             return;
         }
-        let measures = kind.map_or(
-            &[Measure::Area, Measure::Volume, Measure::Length][..],
-            Measure::of,
-        );
+        let measures = match (kind, site) {
+            (Some(k), _) => Measure::of(k),
+            (_, Some(x)) => Ground::measures(x),
+            _ => &[Measure::Area, Measure::Volume, Measure::Length][..],
+        };
         let mut m = Map {
             code: w[1].1.clone(),
             down,
             kind,
             face: None,
+            site,
             type_pat: None,
             level_pat: None,
             material_pat: None,
@@ -491,7 +506,7 @@ impl Parser<'_> {
             line: ln,
         };
         let mut measure = None;
-        let mut i = 3;
+        let mut i = 3 + usize::from(terrace);
         while i < w.len() {
             let (c, key) = (w[i].0, w[i].1.as_str());
             let Some((vc, val)) = w.get(i + 1).map(|x| (x.0, x.1.clone())) else {
@@ -500,7 +515,7 @@ impl Parser<'_> {
                 return;
             };
             match key {
-                "type" => m.type_pat = Some(val),
+                "type" if !terrace => m.type_pat = Some(val),
                 "on" if layer => match Face::ALL.iter().find(|f| f.name() == val) {
                     Some(f) => m.face = Some(*f),
                     None => {
@@ -512,7 +527,7 @@ impl Parser<'_> {
                         return;
                     }
                 },
-                "level" => m.level_pat = Some(val),
+                "level" if !terrace => m.level_pat = Some(val),
                 "material" => m.material_pat = Some(val),
                 "measure" => match Measure::parse(&val) {
                     Some(x) if measures.contains(&x) => measure = Some(x),
@@ -527,12 +542,13 @@ impl Parser<'_> {
                 },
                 _ => {
                     self.diags.push(
-                        err(c, "E0201", format!("unknown map clause \"{key}\"")).with_hint(
-                            match layer {
-                                true => "clauses: on, type, level, material, measure",
-                                false => "clauses: type, level, material, measure",
-                            },
-                        ),
+                        err(c, "E0201", format!("unknown map clause \"{key}\"")).with_hint(match (
+                            layer, terrace,
+                        ) {
+                            (true, _) => "clauses: on, type, level, material, measure",
+                            (_, true) => "clauses: material, measure",
+                            _ => "clauses: type, level, material, measure",
+                        }),
                     );
                     return;
                 }

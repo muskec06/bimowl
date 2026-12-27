@@ -54,9 +54,55 @@ QTO_NAMES = {
 LENGTHS = {"length", "height", "perimeter"}
 
 
+# what stands on the plot, by the kinds `bimowl qto --by element` gives parts of terraces
+PLOT = {"wall": "IfcWall", "guard": "IfcRailing", "steps": "IfcStair", "drive": "IfcRamp"}
+PLOT_NAMES = {"length": "Length", "area": "NetArea", "volume": "NetVolume", "risers": "NumberOfRiser"}
+
+
+def on_plot(e):
+    """Whether a product is contained in the site, not in a storey."""
+    return any(r.RelatingStructure.is_a("IfcSite") for r in getattr(e, "ContainedInStructure", ()))
+
+
+def terraces(f, site):
+    """Parts of terraces on the plot: class, stored quantities and, for walls, the volume the
+    kernel finds, against `bimowl qto --by element` (m)."""
+    import ifcopenshell.geom
+    import ifcopenshell.util.element
+    import ifcopenshell.util.shape
+    settings = ifcopenshell.geom.settings()
+    by_tag = {e.Tag: e for e in f.by_type("IfcElement") if on_plot(e)}
+    earth = ifcopenshell.util.element.get_psets(f.by_type("IfcSite")[0], qtos_only=True)
+    earth = earth.get("Bimowl_EarthQuantities", {})
+    errs = []
+    for x in site:
+        name, q = x["id"], x["q"]
+        if x["kind"] in ("cut", "fill"):
+            if abs(earth.get(name, -1.0) - q["volume"]) > QTO_TOLERANCE:
+                errs.append(f"{name}: {earth.get(name)} m3 in IFC, {q['volume']} in qto")
+            continue
+        e = by_tag.pop(name, None)
+        if e is None or not e.is_a(PLOT[x["kind"]]):
+            errs.append(f"{name}: not on the plot as {PLOT[x['kind']]}")
+            continue
+        got = next(iter(ifcopenshell.util.element.get_psets(e, qtos_only=True).values()), {})
+        for m, v in q.items():
+            if m == "count":
+                continue
+            w = got.get(PLOT_NAMES[m], -1.0) / (1000.0 if m in LENGTHS else 1.0)
+            if abs(w - v) > QTO_TOLERANCE:
+                errs.append(f"{name}: {m} {w} in IFC, {v} in qto")
+        g = ifcopenshell.geom.create_shape(settings, e).geometry
+        v = ifcopenshell.util.shape.get_volume(g)
+        if v <= 0.0 or "volume" in q and abs(v - q["volume"]) > VOLUME_TOLERANCE * q["volume"]:
+            errs.append(f"{name}: kernel volume {v:.4f}, {q.get('volume')} in qto")
+    errs += [f"{t}: on the plot and not in qto" for t in by_tag]
+    return errs[:5], len(site)
+
+
 def of_kind(f, kind):
     """Products of a kind; a raft is a slab to IFC (BASESLAB) and a footing to us."""
-    found = list(f.by_type(CLASSES[kind], include_subtypes=False))
+    found = [e for e in f.by_type(CLASSES[kind], include_subtypes=False) if not on_plot(e)]
     if kind == "slab":
         return [e for e in found if e.PredefinedType != "BASESLAB"]
     if kind == "footing":
@@ -309,13 +355,16 @@ def check_example(d, tmp):
         got = len(found)
         if got != n:
             errs.append(f"{cls}: {got} in IFC, {n} in model")
-    rows = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "element", "--json"],
-                                     check=True, capture_output=True, text=True).stdout)["rows"]
+    taken = json.loads(subprocess.run([BIMOWL, "qto", d, "--by", "element", "--json"],
+                                      check=True, capture_output=True, text=True).stdout)
+    rows = taken["rows"]
+    terrs, nt = terraces(f, taken.get("site", []))
     qerrs, nq = stored_quantities(f, rows)
     zerrs, nz = zones(f, d)
     serrs, status = statuses(f, d, False)
-    errs += qerrs + zerrs + serrs
+    errs += qerrs + zerrs + serrs + terrs
     note = f", {nq} quantities" + (f", {nz} homes" if nz else "") + status
+    note += f", {nt} parts of terraces" if nt else ""
     if status:  # and the building as it stood
         was = os.path.join(tmp, name + "-before.ifc")
         subprocess.run([BIMOWL, "build", d, "--before", "-o", was], check=True, capture_output=True)

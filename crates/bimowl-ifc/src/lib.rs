@@ -10,6 +10,7 @@
 use bimowl_core::math::Exact;
 mod analytical;
 mod elements;
+pub mod ground;
 mod homes;
 mod runs;
 mod status;
@@ -38,6 +39,8 @@ pub struct Ifc<'a> {
     context: Ref,
     /// Sub-context of the axes of runs, made when the first one is written.
     axis: Option<Ref>,
+    /// The plot and its placement.
+    site: (Ref, Ref),
     building: Ref,
     pub building_placement: Ref,
     /// Per level (model order): storey entity and its placement.
@@ -160,6 +163,7 @@ impl<'a> Ifc<'a> {
             reference,
             context: ctx,
             axis: None,
+            site: (Ref(0), Ref(0)),
             building: Ref(0),
             building_placement: Ref(0),
             storeys: Vec::new(),
@@ -184,6 +188,7 @@ impl<'a> Ifc<'a> {
                 place.map_or("$".into(), |x| angle(x.longitude)),
             ),
         );
+        w.site = (site, site_pl);
         let bpl = w.placement(Some(site_pl), 0.0);
         w.building_placement = bpl;
         let g = w.gid("building");
@@ -315,6 +320,8 @@ pub fn write_detailed(p: &Project, file_name: &str, detail: bool) -> (String, us
     let t = bimowl_qto::takeoff(p, &g);
     let mut w = Ifc::new(p);
     w.detail = detail;
+    // its materials are written with those of the elements
+    w.ground(&g, &t);
     let products = w.elements(&g);
     w.quantities(&t, &products);
     w.homes(&g, &products);

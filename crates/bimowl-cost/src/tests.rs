@@ -56,6 +56,58 @@ fn book_errors_are_located() {
 }
 
 #[test]
+fn terraces_are_lines_of_their_own() {
+    let (_, d) = mem(concat!(
+        "currency TRY\nitem W \"w\" unit m3 price 10\n",
+        "map W terrace measure volume\n",
+        "map W terrace wall level L00 measure volume\n",
+        "map W terrace guard measure volume\n",
+        "map W terrace fill measure volume\n",
+    ));
+    let got: Vec<String> = d.iter().map(|d| format!("{} {}", d.line, d.code)).collect();
+    assert_eq!(got, ["3 E0204", "4 E0201", "5 E0205"]);
+
+    let (book, d) = mem(concat!(
+        "currency TRY\nitem CON \"Concrete\" unit m3 price 100\nitem G \"Guard\" unit m price 10\n",
+        "map CON wall material concrete measure volume\n",
+        "map CON terrace wall material concrete measure volume\n",
+        "map G terrace guard measure length\nmap G terrace drive measure length\n",
+    ));
+    assert!(d.is_empty(), "{d:?}");
+    let root = env!("CARGO_MANIFEST_DIR");
+    let (p, _) = load(
+        &format!("{root}/../../tests/fixtures/slope/main.bimowl"),
+        &FsLoader,
+    );
+    let p = p.unwrap();
+    let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
+    let (c, d) = cost(&book, &t);
+    let site: Vec<_> = c.lines.iter().filter(|l| l.site).collect();
+    // one item, twice: 10.373 + 9.629 + 8.348 m3 of walls that hold earth, to 0.001 each
+    assert_eq!(c.lines.iter().filter(|l| l.code == "CON").count(), 2);
+    assert!((site[0].quantity - 28_350).abs() < 10, "{site:?}");
+    assert_eq!((site[1].quantity, site[1].amount), (24_600, 24_600));
+    assert_eq!(c.site(), site[0].amount + site[1].amount);
+    assert_eq!(c.total, c.site() + c.lines[0].amount);
+    let said: Vec<&str> = d.iter().map(|d| d.message.as_str()).collect();
+    for w in [
+        "no price for terrace steps (2 parts)",
+        "no price for terrace cut (3 parts)",
+        "map G terrace drive matches no element",
+    ] {
+        assert!(said.contains(&w), "{w}: {said:?}");
+    }
+    // a building without terraces needs no price for one
+    let none = Takeoff {
+        site: Vec::new(),
+        ..t
+    };
+    let (c, d) = cost(&book, &none);
+    assert_eq!(c.site(), 0);
+    assert!(d.iter().all(|d| !d.message.contains("terrace")), "{d:?}");
+}
+
+#[test]
 fn house_cost_by_hand() {
     let path = format!("{}/../../examples", env!("CARGO_MANIFEST_DIR"));
     let (p, d) = load(&format!("{path}/house/main.bimowl"), &FsLoader);

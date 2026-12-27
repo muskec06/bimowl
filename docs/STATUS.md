@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-19/03b-terraces-in-price-and-ifc
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-27-phase-18-phase-end.md
+**Next step:** phase-19/04-walls-of-a-room
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-27-phase-19-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
 
 ## Phases
@@ -40,13 +40,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-a-way-to-every-door](steps/phase-19/01-a-way-to-every-door.md) | done | c1337eb |
 | [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | done | ad7bea2 |
 | [03a-the-way-down-to-the-garden](steps/phase-19/03a-the-way-down-to-the-garden.md) | done | afa4c93 |
-| [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | pending | |
+| [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | PENDING193B |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | pending | |
 | [05-works-all-round](steps/phase-19/05-works-all-round.md) | pending | |
 | [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | pending | |
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-19/03b-terraces-in-price-and-ifc — done (PENDING193B)
+- What exists: geom terraces.rs `parts` (`Part`, `Sort`) in `Geometry.site`, `Piece.band` (a foot that goes with the top), `rail`; qto `Takeoff.site` (`Ground`); cost `Map.site`, `site_shares`, `Line.site`, `Cost::site()`; ifc ground.rs, ifcin ground.rs; the scripts for IFC, round trip and XLSX check them too
+- Next step will use: `draw --lists` and boards (bimowl-draw), `coats` of bimowl-geom finishes.rs
+- Run: cargo test -p bimowl-cli --test cli terraces; bimowl cost tests/fixtures/slope --prices examples/sample.prices
+- Decision: D-191
+- Open: terraces have no `Status` in the IFC of a model with `works`; an IFC read in shows no terraces in pictures; not tried in Revit
 
 ### phase-19/03a-the-way-down-to-the-garden — done (afa4c93)
 - What exists: core model/site.rs `Way`, `Path`, `Tread`, `Project::path(patch, way)`; resolve `check_ways` (E0031); geom terraces.rs `paths`, `way` (treads, cheeks, guard), `Down` in `Terrace.ways`; draw outside.rs `parts`, `arrows`
@@ -62,14 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cargo test -p bimowl-core --test resolve_golden; bimowl draw tests/golden/resolve/door-from.bimowl --level L
 - Decision: D-189
 - Open: a door in a leaning wall has no swing in the IFC; two leaves come back from IFC as one
-
-### phase-19/01-a-way-to-every-door — done (c1337eb)
-- What exists: bimowl-lint falls.rs (W0571 doors, W0572 edges of holes; `drop`: how far one falls at a point), street.rs (W0573; `Walk`: raster of the plot with all heights to stand on), stairs.rs (W0566 sees railings too)
-- Mended: five examples lacked guards (house, office, courtyard, podium-tower, round-tower), seven references, two blocks of docs/FORMS.md; four recorded runs fail now
-- Next step will use: `at` of doors on a `loop` (north and west count from the far end), `into`, bimowl-geom doors.rs `leaves`
-- Run: cargo test -p bimowl-lint falls; bimowl check examples/house
-- Decision: D-188
-- Open: paving with a level far from the storey is missing on its plan (slope-new/reference, L00); savoye fixture has open ramp edges, left as it is; no guard on the flights themselves
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

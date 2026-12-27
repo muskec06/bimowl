@@ -10,7 +10,7 @@ pub mod sale;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Project};
-use bimowl_qto::{Face, Measure, Row, Takeoff};
+use bimowl_qto::{Face, Ground, Measure, Row, Sort, Takeoff};
 pub use book::{After, Book, Item, Map, Until, Work, glob, parse};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -28,6 +28,8 @@ pub struct Line {
     pub amount: i64,
     /// Elements that contributed.
     pub elements: usize,
+    /// Of the terraces on the plot, not of the building; its own line even if the item is the same.
+    pub site: bool,
 }
 
 /// The cost of a takeoff.
@@ -40,6 +42,16 @@ pub struct Cost {
     pub unpriced: Vec<(Kind, String, usize)>,
     /// Layers and finishes no map matched, per (material, face): count.
     pub unpriced_layers: Vec<(String, Face, usize)>,
+    /// Parts of terraces no map matched: count.
+    pub unpriced_site: Vec<(Sort, usize)>,
+}
+
+impl Cost {
+    /// How much of the total is the plot's and not the building's.
+    pub fn site(&self) -> i64 {
+        let own = self.lines.iter().filter(|l| l.site);
+        own.map(|l| l.amount).sum()
+    }
 }
 
 fn matches(m: &Map, r: &Row) -> bool {
@@ -58,7 +70,13 @@ fn matches_layer(m: &Map, face: Face, r: &Row) -> bool {
     };
     // skirting is counted in metres and nothing else is: wood on the floor is not its price
     let metres = (m.measure == Measure::Length) == (face == Face::Skirting);
-    metres && m.kind.is_none() && m.face.is_none_or(|f| f == face) && matches(&same, r)
+    let own = m.kind.is_none() && m.site.is_none();
+    metres && own && m.face.is_none_or(|f| f == face) && matches(&same, r)
+}
+
+fn matches_site(m: &Map, x: &Ground) -> bool {
+    let of = m.material_pat.as_ref();
+    m.down == x.down && m.site == Some(x.sort) && of.is_none_or(|p| glob(p, &x.material))
 }
 
 /// What a quantity in thousandths costs at a price in minor units, rounded as [`cost`] does.
@@ -104,6 +122,7 @@ pub fn with_products(book: &Book, p: &Project, t: &Takeoff) -> Book {
             down: false,
             kind: Some(Kind::Piece),
             face: None,
+            site: None,
             type_pat: Some(name.clone()),
             level_pat: None,
             material_pat: None,
@@ -151,6 +170,19 @@ pub fn shares<'a>(book: &'a Book, t: &'a Takeoff) -> Vec<Share<'a>> {
                 layer: true,
                 quantity: (v * 1000.0).round() as i64,
             });
+        }
+    }
+    out
+}
+
+/// What terraces count toward each item, and how many parts of them do.
+pub fn site_shares<'a>(book: &'a Book, t: &Takeoff) -> BTreeMap<&'a str, (i64, usize)> {
+    let mut out = BTreeMap::new();
+    for x in &t.site {
+        for m in book.maps.iter().filter(|m| matches_site(m, x)) {
+            let e = out.entry(m.code.as_str()).or_insert((0, 0));
+            e.0 += (x.get(m.measure).unwrap_or(0.0) * 1000.0).round() as i64;
+            e.1 += 1;
         }
     }
     out
@@ -215,20 +247,39 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
             *bare.entry((r.material.clone(), *face)).or_insert(0) += 1;
         }
     }
+    let plot = site_shares(book, t);
     let mut lines = Vec::new();
-    for it in &book.items {
-        let Some(&(q, n)) = qty.get(it.code.as_str()) else {
-            continue;
-        };
-        lines.push(Line {
-            code: it.code.clone(),
-            description: it.description.clone(),
-            unit: it.unit,
-            quantity: q,
-            price: it.price,
-            amount: mul_div(q, it.price, 1000),
-            elements: n,
-        });
+    for (all, site) in [(&qty, false), (&plot, true)] {
+        for it in &book.items {
+            let Some(&(q, n)) = all.get(it.code.as_str()) else {
+                continue;
+            };
+            lines.push(Line {
+                code: it.code.clone(),
+                description: match site {
+                    true => format!("{} (site)", it.description),
+                    false => it.description.clone(),
+                },
+                unit: it.unit,
+                quantity: q,
+                price: it.price,
+                amount: mul_div(q, it.price, 1000),
+                elements: n,
+                site,
+            });
+        }
+    }
+    let mut unpriced_site: BTreeMap<(bool, Sort), usize> = BTreeMap::new();
+    for x in &t.site {
+        let mut priced = false;
+        for (i, m) in book.maps.iter().enumerate() {
+            if matches_site(m, x) {
+                (used[i], priced) = (true, true);
+            }
+        }
+        if !priced {
+            *unpriced_site.entry((x.down, x.sort)).or_insert(0) += 1;
+        }
     }
     let mut diags = Vec::new();
     let unpriced: Vec<(bool, Kind, String, usize)> = unpriced
@@ -274,9 +325,24 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
         let hint = format!("map <item> layer on {on} material {m} measure area");
         diags.push(Diagnostic::warning(&book.file, 1, 1, "W0201", msg).with_hint(hint));
     }
+    for ((down, sort), n) in &unpriced_site {
+        let (word, down) = (sort.name(), if *down { "down " } else { "" });
+        let of = if down.is_empty() { "" } else { "taking down " };
+        let s = if *n == 1 { "" } else { "s" };
+        let msg = format!("no price for {of}terrace {word} ({n} part{s})");
+        let hint = format!(
+            "map <item> {down}terrace {word} measure {}",
+            Ground::measures(*sort)[0].name()
+        );
+        diags.push(Diagnostic::warning(&book.file, 1, 1, "W0201", msg).with_hint(hint));
+    }
     for (m, u) in book.maps.iter().zip(&used) {
+        // a book for many buildings: those without a terrace need no price for one
+        if m.site.is_some() && t.site.is_empty() {
+            continue;
+        }
         // prices of taking down wait for a building with works
-        if !u && (!m.down || t.rows.iter().any(|r| r.down)) {
+        if !u && (!m.down || t.rows.iter().any(|r| r.down) || t.site.iter().any(|x| x.down)) {
             diags.push(Diagnostic::warning(
                 &m.file,
                 m.line,
@@ -285,7 +351,10 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
                 format!(
                     "map {} {} matches no element",
                     m.code,
-                    m.kind.map_or("layer", Kind::as_str)
+                    match m.site {
+                        Some(x) => format!("terrace {}", x.name()),
+                        None => m.kind.map_or("layer", Kind::as_str).to_string(),
+                    }
                 ),
             ));
         }
@@ -300,6 +369,9 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
                 .map(|(_, k, ty, n)| (k, ty, n))
                 .collect(),
             unpriced_layers,
+            unpriced_site: (unpriced_site.into_iter())
+                .map(|((_, x), n)| (x, n))
+                .collect(),
         },
         diags,
     )

@@ -176,14 +176,15 @@ impl Ifc<'_> {
 
     fn faces(&mut self, r: &Rake, base: f64) -> Ref {
         let edges = r.edges();
-        let n = edges.len();
-        let mut points = Vec::new();
-        for up in [false, true] {
-            for e in &edges {
-                let (q, z) = if up { (e.1, r.z1) } else { (e.0, r.z0) };
-                points.push(list([q.x, q.y, z - base].map(real)));
-            }
-        }
+        let low = edges.iter().map(|e| [e.0.x, e.0.y, r.z0 - base]);
+        let high = edges.iter().map(|e| [e.1.x, e.1.y, r.z1 - base]);
+        self.between(low.chain(high).collect())
+    }
+
+    /// The body between a lower ring and an upper one of as many corners.
+    pub(crate) fn between(&mut self, corners: Vec<[f64; 3]>) -> Ref {
+        let n = corners.len() / 2;
+        let points: Vec<String> = corners.iter().map(|q| list(q.map(real))).collect();
         let points = list(points);
         let points = self.st.add("IFCCARTESIANPOINTLIST3D", &points);
         let mut faces = vec![(1..=n).rev().collect::<Vec<_>>(), (n + 1..=2 * n).collect()];
@@ -291,7 +292,7 @@ impl Ifc<'_> {
         self.bodies("SweptSolid", solids)
     }
 
-    fn bodies(&mut self, how: &str, solids: &[Ref]) -> Ref {
+    pub(crate) fn bodies(&mut self, how: &str, solids: &[Ref]) -> Ref {
         let rep = self.st.add(
             "IFCSHAPEREPRESENTATION",
             &format!("{},'Body','{how}',{}", self.body, list(solids)),
@@ -1301,6 +1302,11 @@ impl Ifc<'_> {
             let rel = format!("rel/material/finish/{word}");
             self.rel_many("IFCRELASSOCIATESMATERIAL", &rel, &on, m);
         }
+    }
+
+    /// `r` is of this material.
+    pub(crate) fn wears(&mut self, material: &str, r: Ref) {
+        self.worn.entry(material.to_string()).or_default().push(r);
     }
 
     /// `IfcRelDefinesByType(…, (objects), type)`: the related objects come first.

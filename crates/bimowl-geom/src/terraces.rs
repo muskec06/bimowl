@@ -61,49 +61,206 @@ pub fn paths(p: &Project, x: &Patch) -> Vec<(bool, Look, Path)> {
 /// Every paving with a wall or a `level`.
 pub fn terraces(p: &Project) -> Vec<Terrace> {
     let paving = p.site.patches.iter().filter(|x| x.rim.is_none());
-    let own = paving
-        .enumerate()
-        .filter(|(_, x)| x.wall.is_some() || x.level.is_some() || !x.ways.is_empty());
+    let own = paving.enumerate().filter(|(_, x)| own(x));
     own.filter_map(|(i, x)| terrace(p, x, i + 1)).collect()
 }
 
-fn terrace(p: &Project, x: &Patch, number: usize) -> Option<Terrace> {
-    let (top, all) = (p.patch_top(x)?, outer(p, x)?);
-    let over = |q: Point2| p.earth(q) - top;
-    let mut t = Terrace {
-        number,
-        cut: under(&clip(&all, over), over) / 1e9,
-        fill: under(&clip(&all, |q| -over(q)), |q| -over(q)) / 1e9,
-        ..Terrace::default()
-    };
-    for s in walls(p, x) {
-        t.sides.push(s.side);
-        t.length += s.length / 1000.0;
-        t.high = t.high.max(s.high);
-        let bodies = s.pieces.iter().map(|b| match &b.solid.profile {
-            Profile::Polygon { outer, .. } => under(outer, |q| b.top(q) - b.solid.z0),
-            Profile::Circle { .. } => 0.0,
-        });
-        t.volume += bodies.sum::<f64>() / 1e9;
-        t.guard += s.guard.iter().map(long).sum::<f64>() / 1000.0;
+/// What a part of a terrace is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Sort {
+    Wall,
+    Guard,
+    Steps,
+    Drive,
+    /// Earth dug away and filled in.
+    Cut,
+    Fill,
+}
+
+impl Sort {
+    pub const ALL: [Sort; 6] = [
+        Sort::Wall,
+        Sort::Guard,
+        Sort::Steps,
+        Sort::Drive,
+        Sort::Cut,
+        Sort::Fill,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Sort::Wall => "wall",
+            Sort::Guard => "guard",
+            Sort::Steps => "steps",
+            Sort::Drive => "drive",
+            Sort::Cut => "cut",
+            Sort::Fill => "fill",
+        }
     }
+
+    pub fn parse(s: &str) -> Option<Sort> {
+        Sort::ALL.into_iter().find(|x| x.name() == s)
+    }
+}
+
+/// One thing a terrace needs: the wall on a side, the guard on it, a way with its steps, or earth.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Part {
+    /// `terrace.1.south`, `terrace.1.south.guard`, `steps.1.east`, `terrace.1.cut`
+    pub name: String,
+    pub sort: Sort,
+    /// Material word; empty for earth.
+    pub look: String,
+    /// Its shape in plan; empty for earth and in an import.
+    pub strip: Vec<Point2>,
+    pub pieces: Vec<Piece>,
+    /// In m, m² in plan and m³; 0 where it is not counted.
+    pub length: f64,
+    pub area: f64,
+    pub volume: f64,
+    pub risers: usize,
+}
+
+/// The parts of every terrace.
+pub fn parts(p: &Project) -> Vec<Part> {
+    let paving = p.site.patches.iter().filter(|x| x.rim.is_none());
+    let all = paving.enumerate().filter(|(_, x)| own(x));
+    all.flat_map(|(i, x)| made(p, x, i + 1)).collect()
+}
+
+fn own(x: &Patch) -> bool {
+    x.wall.is_some() || x.level.is_some() || !x.ways.is_empty()
+}
+
+fn volume(b: &Piece) -> f64 {
+    match &b.solid.profile {
+        Profile::Polygon { outer, .. } => under(outer, |q| b.top(q) - b.foot(q)) / 1e9,
+        Profile::Circle { .. } => 0.0,
+    }
+}
+
+fn made(p: &Project, x: &Patch, number: usize) -> Vec<Part> {
+    let (Some(top), Some(all)) = (p.patch_top(x), outer(p, x)) else {
+        return Vec::new();
+    };
+    let mut out: Vec<Part> = Vec::new();
+    let mut put = |name: String, sort: Sort, look: &str, strip: &[Point2], pieces: Vec<Piece>| {
+        let bulk = pieces.iter().map(volume).sum();
+        let long = pieces.iter().map(long).sum::<f64>() / 1000.0;
+        let part = Part {
+            name,
+            sort,
+            look: look.to_string(),
+            strip: strip.to_vec(),
+            length: long,
+            area: 0.0,
+            volume: if sort == Sort::Wall { bulk } else { 0.0 },
+            risers: 0,
+            pieces,
+        };
+        if !part.pieces.is_empty() {
+            out.push(part);
+        }
+    };
+    let over = |q: Point2| p.earth(q) - top;
+    let mut cut = under(&clip(&all, over), over) / 1e9;
+    let mut fill = under(&clip(&all, |q| -over(q)), |q| -over(q)) / 1e9;
+    for s in walls(p, x) {
+        let name = format!("terrace.{number}.{}", s.side.name());
+        let guard = format!("{name}.guard");
+        put(name, Sort::Wall, "concrete", &s.strip, s.pieces);
+        put(guard, Sort::Guard, "glass", &s.strip, s.guard);
+    }
+    let look = if x.look == "grass" { "paving" } else { &x.look };
+    let mut ways = Vec::new();
+    let mut seen: Vec<Look> = Vec::new();
     for (drive, side, path) in paths(p, x) {
-        let w = way(p, x, &path);
-        for b in &w.treads {
+        seen.push(side);
+        let more = match seen.iter().filter(|s| **s == side).count() {
+            1 => String::new(),
+            n => format!(".{n}"),
+        };
+        let (word, sort) = match drive {
+            true => ("drive", Sort::Drive),
+            false => ("steps", Sort::Steps),
+        };
+        let name = format!("{number}.{}{more}", side.name());
+        let built = way(p, x, &path);
+        for b in &built.treads {
             let Profile::Polygon { outer, .. } = &b.solid.profile else {
                 continue;
             };
             let over = |q: Point2| p.earth(q) - (b.top(q) - PROUD);
-            t.cut += under(&clip(outer, over), over) / 1e9;
-            t.fill += under(&clip(outer, |q| -over(q)), |q| -over(q)) / 1e9;
+            cut += under(&clip(outer, over), over) / 1e9;
+            fill += under(&clip(outer, |q| -over(q)), |q| -over(q)) / 1e9;
         }
-        for b in &w.cheeks {
-            if let Profile::Polygon { outer, .. } = &b.solid.profile {
-                t.volume += under(outer, |q| b.top(q) - b.solid.z0) / 1e9;
-                t.length += long(b) / 1000.0;
+        let whole = path.ring((0.0, path.width), (path.sill, path.reach()));
+        let t = cheek(x);
+        let wide = path.ring((-t, path.width + t), (path.sill, path.reach()));
+        let own = format!("{word}.{name}");
+        put(own.clone(), sort, look, &whole, built.treads);
+        ways.push((own, path));
+        let name = format!("terrace.{name}.{word}");
+        put(name.clone(), Sort::Wall, "concrete", &wide, built.cheeks);
+        let name = format!("{name}.guard");
+        put(name, Sort::Guard, "glass", &wide, built.guard);
+    }
+    for (name, path) in ways {
+        // a single step has no treads: nothing is built outside the wall
+        if let Some(x) = out.iter_mut().find(|x| x.name == name) {
+            x.length = (path.reach() - path.sill) / 1000.0;
+            x.area = x.length * path.width / 1000.0;
+            x.risers = path.risers;
+        }
+    }
+    // a wall is as long as the side it stands on, in however many pieces
+    for s in walls(p, x) {
+        let name = format!("terrace.{number}.{}", s.side.name());
+        if let Some(x) = out.iter_mut().find(|x| x.name == name) {
+            x.length = s.length / 1000.0;
+        }
+    }
+    for (sort, volume) in [(Sort::Cut, cut), (Sort::Fill, fill)] {
+        if volume > 0.0 {
+            out.push(Part {
+                name: format!("terrace.{number}.{}", sort.name()),
+                sort,
+                look: String::new(),
+                strip: Vec::new(),
+                pieces: Vec::new(),
+                length: 0.0,
+                area: 0.0,
+                volume,
+                risers: 0,
+            });
+        }
+    }
+    out
+}
+
+fn terrace(p: &Project, x: &Patch, number: usize) -> Option<Terrace> {
+    p.patch_top(x)?;
+    let mut t = Terrace {
+        number,
+        ..Terrace::default()
+    };
+    for s in made(p, x, number) {
+        match s.sort {
+            Sort::Wall => {
+                t.length += s.length;
+                t.volume += s.volume;
             }
+            Sort::Guard => t.guard += s.length,
+            Sort::Cut => t.cut += s.volume,
+            Sort::Fill => t.fill += s.volume,
+            Sort::Steps | Sort::Drive => {}
         }
-        t.guard += w.guard.iter().map(long).sum::<f64>() / 1000.0;
+    }
+    for s in walls(p, x) {
+        t.sides.push(s.side);
+        t.high = t.high.max(s.high);
+    }
+    for (drive, side, path) in paths(p, x) {
         t.ways.push(Down {
             side,
             drive,
@@ -152,6 +309,38 @@ struct Built {
 /// The walls beside a way are as thick as that of the paving, or this.
 const CHEEK: Mm = 200.0;
 
+/// A guard on steps stands this far from their side.
+const INSET: Mm = 10.0;
+
+/// The line a hand follows down a way, over the edges of its treads, in as few straight pieces as
+/// it has: how far out, and how high.
+fn rail(path: &Path) -> Vec<((Mm, Mm), (Mm, Mm))> {
+    let mut out: Vec<((Mm, Mm), (Mm, Mm))> = Vec::new();
+    let mut add = |a: (Mm, Mm), b: (Mm, Mm)| {
+        if b.0 - a.0 < 1.0 {
+            return;
+        }
+        let k = |a: (Mm, Mm), b: (Mm, Mm)| (b.1 - a.1) / (b.0 - a.0);
+        match out.last_mut() {
+            Some(l) if (k(l.0, l.1) - k(a, b)).abs() < 1e-6 => l.1 = b,
+            _ => out.push((a, b)),
+        }
+    };
+    let mut z = path.top;
+    for t in &path.treads {
+        if path.risers == 0 {
+            add((t.from, t.z.0), (t.to, t.z.1));
+            continue;
+        }
+        // a landing is level after the length of a tread
+        let nose = t.to.min(t.from + path.going.max(GUARD));
+        add((t.from, z), (nose, t.z.0));
+        add((nose, t.z.0), (t.to, t.z.0));
+        z = t.z.0;
+    }
+    out
+}
+
 fn cheek(x: &Patch) -> Mm {
     x.wall.unwrap_or(CHEEK)
 }
@@ -175,50 +364,47 @@ fn way(p: &Project, x: &Patch, path: &Path) -> Built {
                 z1,
             },
             lean: at,
+            band: z0.is_none(),
         };
-        let head = |piece: &Piece| ends(ring.iter().map(|q| piece.top(*q))).0;
-        piece.solid.z0 = z0.unwrap_or_else(|| head(&piece) - x.guard.unwrap_or(0.0));
+        piece.solid.z0 = z0.unwrap_or_else(|| z1 - x.guard.unwrap_or(0.0));
         piece
     };
-    // beside a way that climbs one guard goes on from the first to the last such place
+    // one guard goes on from the first to the last such place
     let mut open: [Option<(Mm, Mm)>; 2] = [None; 2];
+    let line = match path.up() {
+        true => {
+            let u = (thick + GUARD) / 2.0;
+            [(-u, -u + GUARD), (w + u - GUARD, w + u)]
+        }
+        false => [(INSET, INSET + GUARD), (w - INSET - GUARD, w - INSET)],
+    };
+    let step = if path.risers > 0 { path.riser() } else { 0.0 };
     for t in &path.treads {
         let v = (t.from, t.to);
         let k = (t.z.1 - t.z.0) / (t.to - t.from).max(1.0);
         let at = path.point(0.0, t.from);
         let lean = (k != 0.0).then(|| (at, Point2::new(path.out.x * k, path.out.y * k)));
-        let on = |ring: Vec<Point2>, more: Mm, z0: Mm| Piece {
-            solid: Prism {
-                profile: Profile::poly(ring),
-                z0,
-                z1: t.z.0 + more,
-            },
-            lean,
-        };
         let ring = path.ring((0.0, w), v);
         let low = ends(ring.iter().map(|q| p.earth(*q))).0;
         let low = low.min(t.z.0).min(t.z.1) - crate::site::THICK;
-        let tread = on(ring, PROUD, low);
+        let tread = Piece {
+            solid: Prism {
+                profile: Profile::poly(ring),
+                z0: low,
+                z1: t.z.0 + PROUD,
+            },
+            lean,
+            band: false,
+        };
         // how far one falls beside it
         let over = |q: Point2| match path.up() {
             true => p.earth(q) - (tread.top(q) - PROUD) - FALL,
             false => (tread.top(q) - PROUD) - p.earth(q) - FALL,
         };
-        if let Some(h) = x.guard {
-            let line = match path.up() {
-                true => {
-                    let u = (thick + GUARD) / 2.0;
-                    [(-u, -u + GUARD), (w + u - GUARD, w + u)]
-                }
-                false => [(0.0, GUARD), (w - GUARD, w)],
-            };
+        if x.guard.is_some() {
             for (u, open) in line.into_iter().zip(&mut open) {
                 let far = clip(&path.ring(u, v), over);
                 if far.len() > 2 && Profile::poly(far.clone()).area() > 100.0 {
-                    if !path.up() {
-                        out.guard.push(on(far, h, t.z.0.min(t.z.1)));
-                        continue;
-                    }
                     let along = |q: &Point2| {
                         let (x, y) = (q.x - path.corner.x, q.y - path.corner.y);
                         x * path.out.x + y * path.out.y
@@ -230,11 +416,33 @@ fn way(p: &Project, x: &Patch, path: &Path) -> Built {
         }
         out.treads.push(tread);
     }
-    let u = (thick + GUARD) / 2.0;
-    for (u, v) in [-u, w + u - GUARD].into_iter().zip(open) {
-        if let (Some(v), Some(h)) = (v, x.guard) {
-            let ring = path.ring((u, u + GUARD), v);
-            out.guard.push(ground(ring, HEAD + h, None));
+    for (u, v) in line.into_iter().zip(open) {
+        let (Some(v), Some(h)) = (v, x.guard) else {
+            continue;
+        };
+        if path.up() {
+            out.guard.push(ground(path.ring(u, v), HEAD + h, None));
+            continue;
+        }
+        for (a, b) in rail(path) {
+            let (from, to) = (a.0.max(v.0), b.0.min(v.1));
+            if to - from < 1.0 {
+                continue;
+            }
+            let k = (b.1 - a.1) / (b.0 - a.0);
+            out.guard.push(Piece {
+                solid: Prism {
+                    profile: Profile::poly(path.ring(u, (from, to))),
+                    // into the steps, that no gap is left under it
+                    z0: a.1 - step,
+                    z1: a.1 + h,
+                },
+                lean: Some((
+                    path.point(0.0, a.0),
+                    Point2::new(path.out.x * k, path.out.y * k),
+                )),
+                band: true,
+            });
         }
     }
     if path.up() && path.reach() > path.sill {
@@ -338,19 +546,14 @@ fn walls(p: &Project, x: &Patch) -> Vec<Side> {
                     (true, None) => (p.earth(v[0]) + HEAD, None),
                     (false, _) => (top + PROUD, None),
                 };
-                let head = |q: &Point2| {
-                    z1 + lean.map_or(0.0, |(at, k): (Point2, Point2)| {
-                        k.x * (q.x - at.x) + k.y * (q.y - at.y)
-                    })
-                };
-                let z0 = z0.unwrap_or_else(|| ends(v.iter().map(head)).0);
                 Piece {
                     solid: Prism {
                         profile: Profile::poly(v),
-                        z0,
+                        z0: z0.unwrap_or(z1),
                         z1: z1 + more,
                     },
                     lean,
+                    band: z0.is_none(),
                 }
             });
             made.collect::<Vec<_>>()
@@ -383,6 +586,7 @@ fn walls(p: &Project, x: &Patch) -> Vec<Side> {
                         z1: top + PROUD,
                     },
                     lean: None,
+                    band: false,
                 });
             }
         } else {
@@ -400,69 +604,34 @@ fn walls(p: &Project, x: &Patch) -> Vec<Side> {
     made.collect()
 }
 
-/// The walls and guards of a paving as bodies of the site, called `terrace.<number>.<side>`.
+/// What stands of a terrace as bodies of the site.
 pub(crate) fn bodies(p: &Project, x: &Patch, number: usize) -> Vec<Body> {
-    let mut out = Vec::new();
-    let mut put = |name: String, look: &str, strip: &[Point2], pieces: Vec<Piece>| {
-        let heads = pieces.iter().flat_map(|b| {
-            let Profile::Polygon { outer, .. } = &b.solid.profile else {
-                return Vec::new();
-            };
-            outer.iter().map(|q| b.top(*q)).collect()
-        });
-        let (z0, z1) = (ends(pieces.iter().map(|b| b.solid.z0)).0, ends(heads).1);
-        if !pieces.is_empty() {
-            out.push(Body {
-                name,
-                look: look.to_string(),
-                solid: Prism {
-                    profile: Profile::poly(strip.to_vec()),
-                    z0,
-                    z1,
-                },
-                pieces,
-            });
-        }
-    };
-    for s in walls(p, x) {
-        let name = format!("terrace.{number}.{}", s.side.name());
-        put(name.clone(), "concrete", &s.strip, s.pieces);
-        put(format!("{name}.guard"), "glass", &s.strip, s.guard);
-    }
-    let look = if x.look == "grass" { "paving" } else { &x.look };
-    let mut seen: Vec<Look> = Vec::new();
-    for (drive, side, path) in paths(p, x) {
-        seen.push(side);
-        let more = match seen.iter().filter(|s| **s == side).count() {
-            1 => String::new(),
-            n => format!(".{n}"),
+    let standing = made(p, x, number);
+    let standing = standing.into_iter().filter(|s| !s.pieces.is_empty());
+    let body = standing.map(|s| {
+        let rim = |b: &Piece, f: fn(&Piece, Point2) -> Mm| match &b.solid.profile {
+            Profile::Polygon { outer, .. } => outer.iter().map(|q| f(b, *q)).collect(),
+            Profile::Circle { .. } => Vec::new(),
         };
-        let word = if drive { "drive" } else { "steps" };
-        let name = format!("{number}.{}{more}", side.name());
-        let built = way(p, x, &path);
-        let whole = path.ring((0.0, path.width), (path.sill, path.reach()));
-        let t = cheek(x);
-        let wide = path.ring((-t, path.width + t), (path.sill, path.reach()));
-        put(format!("{word}.{name}"), look, &whole, built.treads);
-        put(
-            format!("terrace.{name}.{word}"),
-            "concrete",
-            &wide,
-            built.cheeks,
-        );
-        put(
-            format!("terrace.{name}.{word}.guard"),
-            "glass",
-            &wide,
-            built.guard,
-        );
-    }
-    out
+        let all = |f: fn(&Piece, Point2) -> Mm| ends(s.pieces.iter().flat_map(|b| rim(b, f)));
+        Body {
+            solid: Prism {
+                profile: Profile::poly(s.strip.clone()),
+                z0: all(Piece::foot).0,
+                z1: all(Piece::top).1,
+            },
+            name: s.name,
+            look: s.look,
+            pieces: s.pieces,
+        }
+    });
+    body.collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bimowl_core::model::Tread;
     use bimowl_core::resolve::{MemLoader, load};
 
     /// Ground of 20 x 16 m that falls 4 m to the south, 0.25 m a metre, and is at 0 along the
@@ -555,6 +724,76 @@ mod tests {
         near(w.going, 450.0);
         // the front, both sides, and a wall on each side of the steps
         near(t.length, 2.4 + 2.0 + 2.0 * 1.8);
+    }
+
+    #[test]
+    fn a_guard_on_steps_is_one_line() {
+        let (p, codes) = plot(
+            "site paving west gap 500 size 3000x2000 level 0 wall 250 guard 1000 steps west at 900",
+        );
+        assert!(codes.is_empty(), "{codes:?}");
+        let all = parts(&p);
+        let of = |n: &str| all.iter().find(|x| x.name == n).unwrap();
+        let steps = of("steps.1.west");
+        assert_eq!(steps.pieces.len() + 1, steps.risers);
+        near(steps.length, 0.3 * (steps.risers as f64 - 1.0));
+        near(steps.area, 1.2 * steps.length);
+        let guard = of("terrace.1.west.steps.guard");
+        assert_eq!(guard.pieces.len(), 2, "one on each side");
+        for b in &guard.pieces {
+            let Profile::Polygon { outer, .. } = &b.solid.profile else {
+                panic!("a ring");
+            };
+            // a guard high over the edge of each tread, its foot in the steps
+            for q in outer {
+                near(b.top(*q) - b.foot(*q), 1000.0 + riser(&p));
+            }
+        }
+        // what stands is what is counted
+        let t = &terraces(&p)[0];
+        let sum =
+            |s: Sort, v: fn(&Part) -> f64| all.iter().filter(|x| x.sort == s).map(v).sum::<f64>();
+        near(sum(Sort::Wall, |x| x.volume), t.volume);
+        near(sum(Sort::Guard, |x| x.length), t.guard);
+        near(sum(Sort::Fill, |x| x.volume), t.fill);
+    }
+
+    fn riser(p: &Project) -> Mm {
+        terraces(p)[0].ways[0].riser
+    }
+
+    #[test]
+    fn a_guard_is_level_along_a_landing() {
+        let tread = |from: Mm, to: Mm, z: Mm| Tread {
+            from,
+            to,
+            z: (z, z),
+        };
+        let path = Path {
+            corner: Point2::new(0.0, 0.0),
+            along: Point2::new(1.0, 0.0),
+            out: Point2::new(0.0, -1.0),
+            width: 1200.0,
+            sill: 0.0,
+            treads: vec![
+                tread(0.0, 300.0, -150.0),
+                tread(300.0, 600.0, -300.0),
+                tread(600.0, 1800.0, -450.0),
+                tread(1800.0, 2100.0, -600.0),
+            ],
+            top: 0.0,
+            end: -750.0,
+            risers: 5,
+            going: 300.0,
+        };
+        assert_eq!(
+            rail(&path),
+            [
+                ((0.0, 0.0), (900.0, -450.0)),
+                ((900.0, -450.0), (1800.0, -450.0)),
+                ((1800.0, -450.0), (2100.0, -600.0)),
+            ]
+        );
     }
 
     #[test]

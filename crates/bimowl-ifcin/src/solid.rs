@@ -125,7 +125,10 @@ pub(crate) struct Solids<'a> {
 
 const UNREADABLE: &str = "unreadable geometry";
 
-impl Solids<'_> {
+/// The items of a body and where they stand.
+type Items<'a> = (Vec<&'a Entity>, Frame);
+
+impl<'a> Solids<'a> {
     /// The straight pieces of an `Axis` representation, in the world.
     pub fn axis(&mut self, e: &Entity) -> Option<Vec<(V3, V3)>> {
         let at = self.placement(e.arg(5))?;
@@ -736,26 +739,50 @@ impl Solids<'_> {
         Ok(())
     }
 
-    /// The `Body` solids of a product. Empty: it has no body representation.
-    pub fn body(&mut self, product: &Entity) -> Result<Body, String> {
+    /// The items of the `Body` of a product, and where it stands.
+    fn items(&mut self, product: &Entity) -> Result<Option<Items<'a>>, String> {
         let f = self.f;
-        let mut out = Body::default();
         let Some(shape) = f.follow(product.arg(6)) else {
-            return Ok(out);
+            return Ok(None);
         };
         let reps = shape.arg(2).as_list().unwrap_or_default();
-        let Some(body) = reps
-            .iter()
-            .filter_map(|r| f.follow(r))
-            .find(|r| r.arg(1).as_str() == Some("Body"))
-        else {
-            return Ok(out);
+        let mut reps = reps.iter().filter_map(|r| f.follow(r));
+        let Some(body) = reps.find(|r| r.arg(1).as_str() == Some("Body")) else {
+            return Ok(None);
         };
         let at = self
             .placement(product.arg(5))
             .ok_or("unsupported placement")?;
-        for i in body.arg(3).as_list().unwrap_or_default() {
-            self.item(f.follow(i).ok_or(UNREADABLE)?, &at, &mut out, 0)?;
+        let items = body.arg(3).as_list().unwrap_or_default();
+        let items: Option<Vec<_>> = items.iter().map(|i| f.follow(i)).collect();
+        Ok(Some((items.ok_or(UNREADABLE)?, at)))
+    }
+
+    /// Volume of a product by its own faces, without cutting it into layers.
+    pub fn volume(&mut self, product: &Entity) -> Result<f64, String> {
+        let mut sum = 0.0;
+        let Some((items, at)) = self.items(product)? else {
+            return Ok(0.0);
+        };
+        for i in items {
+            if i.name.ends_with("FACESET") {
+                sum += self.faces(i, &at).ok_or(UNREADABLE)?.volume();
+                continue;
+            }
+            let mut out = Body::default();
+            self.item(i, &at, &mut out, 0)?;
+            sum += out.solids.iter().map(Prism::volume).sum::<f64>();
+        }
+        Ok(sum)
+    }
+
+    /// The `Body` solids of a product. Empty: it has no body representation.
+    pub fn body(&mut self, product: &Entity) -> Result<Body, String> {
+        let mut out = Body::default();
+        if let Some((items, at)) = self.items(product)? {
+            for i in items {
+                self.item(i, &at, &mut out, 0)?;
+            }
         }
         Ok(out)
     }

@@ -26,6 +26,10 @@ map  PLASTER   wall type W2* level L0* measure net_side_area
 - `map <code> down <kind> …` (or `down layer …`) prices what is taken down in a model with a `works` line
   (docs/LANGUAGE.md), and only that; the other maps price what is built. A hole broken into a wall or slab is there
   twice, as that piece of the wall and as an `opening`: price one of them. Example: tests/fixtures/refit/refit.prices.
+- `map <code> terrace wall|guard|steps|drive|cut|fill [material <pat>] measure <measure>`: what terraces beside the
+  building need (`site paving … level …`): walls that hold earth, guards, steps, drives, earth dug and filled in. They are on the
+  plot: lines of their own marked `(site)`, even if the item is one of the building too, and `cost` says how much of the total
+  they are. A book may have these lines for buildings without a terrace; they are not reported then.
 - The measure's unit must equal the item's unit.
 
 A piece whose type says its own `price` (docs/LANGUAGE.md, Products) needs no lines here: it counts under
@@ -45,6 +49,11 @@ Measures per kind (from `bimowl qto`):
 | railing | length, height (m) |
 | duct, pipe | length (m), surface (m2) |
 | tray | length (m) |
+| terrace wall | length (m), volume (m3) |
+| terrace guard | length (m) |
+| terrace steps | count, risers (pcs), length (m, in plan), area (m2, in plan) |
+| terrace drive | count, length (m), area (m2, in plan) |
+| terrace cut, terrace fill | volume (m3), as it lies: not loosened |
 
 Arithmetic: each element's quantity is rounded to 0.001 of its unit; an item's amount is
 quantity × price, rounded to 0.01 once per item. Openings are already deducted from their
@@ -83,7 +92,7 @@ for itself. Two crews are two lines, or one line with twice the units.
 
 `bimowl schedule <model> --prices <book> [-o plan.svg] [--json]` prints a bar for each work and the money of every four weeks,
 which adds up to `bimowl cost`; the SVG has a row for each level. `bimowl preview <model> --week 20 --prices <book>` draws
-what stands at the end of that week. What has no price comes with the last work of its level. The units a day are yours: bimowl has none, and knows no
+what stands at the end of that week. Terraces are done with the lowest level. What has no price comes with the last work of its level. The units a day are yours: bimowl has none, and knows no
 holidays, weather, curing or cranes.
 
 Diagnostics: E0209 no `work` line, W0203 items that no work does; E0201 syntax, E0202 duplicate item, E0203 unknown item, E0204 unknown kind,
@@ -95,4 +104,4 @@ for a m2, W0205 a `price home` line that fits no home.
 Export: `bimowl cost <model> --prices <book> --csv budget.csv --xlsx budget.xlsx`. The CSV
 is UTF-8 with a byte-order mark and CRLF line ends (one row per item and a TOTAL row); the
 XLSX has a "Budget" sheet (total as a SUM formula) and a "Takeoff" sheet (one row per
-element, then one per layer or finish). Both are byte-identical across runs.
+element, then one per layer or finish, then one per part of a terrace). Both are byte-identical across runs.

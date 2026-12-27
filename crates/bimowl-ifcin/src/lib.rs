@@ -4,6 +4,7 @@
 //! reader: the fallback of any external reader adapter and the test oracle (D-046).
 //! [`import`] turns an IFC4 file into the elements and prism geometry our compiler makes.
 
+mod ground;
 pub mod import;
 mod mesh;
 mod recover;

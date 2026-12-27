@@ -38,7 +38,10 @@ def run(*args):
 def takeoff(path):
     """{(kind, type): {measure: value}} of `bimowl qto --json`."""
     out = run("qto", path, "--json")
-    rows = {(r["kind"], r["type"]): r["q"] for r in json.loads(out)["rows"]}
+    out = json.loads(out)
+    rows = {(r["kind"], r["type"]): r["q"] for r in out["rows"]}
+    # terraces, which are on the plot
+    rows.update({(r["kind"], r["type"]): r["q"] for r in out.get("site", [])})
     # the import reads the building, not its furniture
     rows = {k: q for k, q in rows.items() if k[0] != "piece"}
     # layers of walls and slabs; what rooms wear is not in the import yet

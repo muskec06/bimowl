@@ -392,10 +392,16 @@ fn unique<K: std::hash::Hash + Eq>(
 
 /// Warnings counted per message, placed at the first case.
 #[derive(Default)]
-struct Notes(BTreeMap<(&'static str, String, String), (usize, u32, u64)>);
+pub(crate) struct Notes(BTreeMap<(&'static str, String, String), (usize, u32, u64)>);
 
 impl Notes {
-    fn add(&mut self, code: &'static str, class: &str, why: impl Into<String>, e: &Entity) {
+    pub(crate) fn add(
+        &mut self,
+        code: &'static str,
+        class: &str,
+        why: impl Into<String>,
+        e: &Entity,
+    ) {
         let n = self
             .0
             .entry((code, class.to_string(), why.into()))
@@ -509,7 +515,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     let mut said: Vec<Said> = Vec::new();
     let mut used = HashSet::new();
     let mut index: HashMap<u64, usize> = HashMap::new();
-    for e in &f.entities {
+    let (terraces, mine) = crate::ground::terraces(&f, &mut geo, &rels.parent, &mut notes);
+    geometry.site = terraces;
+    for e in f.entities.iter().filter(|e| !mine.contains(&e.id)) {
         let kind = kind_of(&e.name);
         let mut segment = match kind {
             Some(k) if k.is_run() => run(&f, &mut geo, &rels, e),

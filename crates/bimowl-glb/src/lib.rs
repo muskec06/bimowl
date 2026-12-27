@@ -596,7 +596,7 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Shape> {
     let shape = |b: bimowl_geom::site::Body| {
         let piece = |x: &bimowl_geom::site::Piece| Solid {
             lean: x.lean,
-            level_foot: x.lean.is_some(),
+            level_foot: x.lean.is_some() && !x.band,
             ..solid(&x.solid)
         };
         let solids = match b.pieces.is_empty() {

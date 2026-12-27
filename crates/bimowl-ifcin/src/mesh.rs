@@ -120,6 +120,27 @@ fn nest(mut rings: Vec<Vec<Point2>>) -> Vec<Profile> {
 }
 
 impl Mesh {
+    /// What the faces enclose, if they turn outwards or all inwards.
+    pub(crate) fn volume(&self) -> f64 {
+        let Some(o) = self.points.first() else {
+            return 0.0;
+        };
+        let from = |i: usize| -> V3 { std::array::from_fn(|k| self.points[i][k] - o[k]) };
+        let six = self.faces.iter().flatten().map(|ring| {
+            let fan = (1..ring.len().saturating_sub(1)).map(|i| {
+                let [a, b, c] = [ring[0], ring[i], ring[i + 1]].map(from);
+                let n = [
+                    b[1] * c[2] - b[2] * c[1],
+                    b[2] * c[0] - b[0] * c[2],
+                    b[0] * c[1] - b[1] * c[0],
+                ];
+                dot(a, n)
+            });
+            fan.sum::<f64>()
+        });
+        six.sum::<f64>().abs() / 6.0
+    }
+
     fn vertex(&mut self, p: V3) -> usize {
         let key = p.map(|c| (c / WELD).round() as i64);
         *self.known.entry(key).or_insert_with(|| {

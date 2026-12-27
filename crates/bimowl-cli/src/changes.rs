@@ -84,8 +84,14 @@ fn items((a, b): &(Cost, Cost)) -> Vec<Item> {
                 amount: (0, 0),
             });
             match new {
-                false => (x.quantity.0, x.amount.0) = (l.quantity, l.amount),
-                true => (x.quantity.1, x.amount.1) = (l.quantity, l.amount),
+                false => {
+                    x.quantity.0 += l.quantity;
+                    x.amount.0 += l.amount;
+                }
+                true => {
+                    x.quantity.1 += l.quantity;
+                    x.amount.1 += l.amount;
+                }
             }
         }
     }

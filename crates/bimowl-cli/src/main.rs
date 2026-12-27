@@ -1740,7 +1740,7 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
     use bimowl_core::json::Json;
     use bimowl_core::model::Kind;
     use bimowl_core::resolve::count;
-    use bimowl_qto::{describe, fmt3};
+    use bimowl_qto::{Measure, Sort, describe, fmt3};
     if !["type", "level", "element", "use", "layer", "product"].contains(&by) {
         println!(
             "bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level, element, use, layer or product"
@@ -1895,21 +1895,44 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
     }
     // of the plot, not of the building: in JSON apart from its rows
     let terraces = bimowl_geom::terraces::terraces(&p);
-    let terraces = terraces.iter().filter(|_| by == "type");
+    let mut numbers: Vec<&str> = t.site.iter().map(|x| x.number()).collect();
+    numbers.dedup();
     let mut site: Vec<String> = Vec::new();
-    for t in terraces {
+    for n in numbers.iter().filter(|_| by == "type") {
+        let of = terraces.iter().find(|x| x.number.to_string() == *n);
+        if let (Some(x), false) = (of, json) {
+            lines.push(terrace(x));
+            continue;
+        }
+        // of an IFC only the parts are known
+        let sum = |sort: Sort, m: Measure| {
+            let parts = t.site.iter().filter(|x| x.number() == *n && x.sort == sort);
+            fmt3(parts.filter_map(|x| x.get(m)).sum())
+        };
+        let (length, volume) = (
+            sum(Sort::Wall, Measure::Length),
+            sum(Sort::Wall, Measure::Volume),
+        );
+        let guard = sum(Sort::Guard, Measure::Length);
+        let cut = sum(Sort::Cut, Measure::Volume);
+        let fill = sum(Sort::Fill, Measure::Volume);
         match json {
             true => site.push(format!(
-                "{{\"kind\":\"terrace\",\"type\":\"{}\",\"q\":{{\"length\":{},\"volume\":{},\"guard\":{},\"cut\":{},\"fill\":{}}}{}}}",
-                t.number,
-                fmt3(t.length),
-                fmt3(t.volume),
-                fmt3(t.guard),
-                fmt3(t.cut),
-                fmt3(t.fill),
-                ways_json(t)
+                "{{\"kind\":\"terrace\",\"type\":\"{n}\",\"q\":{{\"length\":{length},\"volume\":{volume},\"guard\":{guard},\"cut\":{cut},\"fill\":{fill}}}{}}}",
+                of.map_or(String::new(), ways_json)
             )),
-            false => lines.push(terrace(t)),
+            false => lines.push(format!(
+                "terrace {n}: walls {length} m, {volume} m3; guard {guard} m; earth {cut} m3 dug, {fill} m3 filled"
+            )),
+        }
+    }
+    if by == "element" && !t.site.is_empty() {
+        match json {
+            true => site.push(site_json(&t.site)),
+            false => lines.extend(t.site.iter().map(|x| {
+                let q = describe(x.q.iter().map(|(m, v)| (m, v)));
+                format!("{}: {q}", x.name)
+            })),
         }
     }
     let site = match site.is_empty() {
@@ -1965,6 +1988,23 @@ fn planned(
     }
     println!("{}", summary(&diags));
     None
+}
+
+/// Parts of terraces, one object each.
+fn site_json(parts: &[bimowl_qto::Ground]) -> String {
+    let one = |x: &bimowl_qto::Ground| {
+        let q = x.q.iter().map(|(m, v)| match m.unit() {
+            "pcs" => format!("\"{}\":{}", m.name(), v.round()),
+            _ => format!("\"{}\":{}", m.name(), bimowl_qto::fmt3(*v)),
+        });
+        format!(
+            "{{\"id\":\"{}\",\"kind\":\"{}\",\"q\":{{{}}}}}",
+            x.name,
+            x.sort.name(),
+            q.collect::<Vec<_>>().join(",")
+        )
+    };
+    parts.iter().map(one).collect::<Vec<_>>().join(",\n")
 }
 
 /// `"homes":{"count":20,"sum":1.00},` or nothing.
@@ -2116,14 +2156,15 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
             .iter()
             .map(|l| {
                 format!(
-                    "{{\"code\":\"{}\",\"description\":\"{}\",\"unit\":\"{}\",\"quantity\":{},\"price\":{},\"amount\":{},\"elements\":{}}}",
+                    "{{\"code\":\"{}\",\"description\":\"{}\",\"unit\":\"{}\",\"quantity\":{},\"price\":{},\"amount\":{},\"elements\":{}{}}}",
                     l.code,
                     l.description.replace('"', "'"),
                     l.unit,
                     milli(l.quantity),
                     decimal(l.price),
                     decimal(l.amount),
-                    l.elements
+                    l.elements,
+                    if l.site { ",\"site\":true" } else { "" }
                 )
             })
             .collect();
@@ -2140,13 +2181,21 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
                 let on = f.name();
                 format!("{{\"layer\":\"{m}\",\"on\":\"{on}\",\"elements\":{n}}}")
             }))
+            .chain(c.unpriced_site.iter().map(|(x, n)| {
+                let x = x.name();
+                format!("{{\"terrace\":\"{x}\",\"elements\":{n}}}")
+            }))
             .collect();
         println!(
-            "{{{}\"building\":\"{}\",\"currency\":\"{}\",\"total\":{},\"lines\":[\n{}\n],\"unpriced\":[{}]}}",
+            "{{{}\"building\":\"{}\",\"currency\":\"{}\",\"total\":{},{}\"lines\":[\n{}\n],\"unpriced\":[{}]}}",
             homes_json(&homes),
             p.name.replace('"', "'"),
             c.currency,
             decimal(c.total),
+            match c.site() {
+                0 => String::new(),
+                v => format!("\"site\":{},", decimal(v)),
+            },
             lines.join(",\n"),
             unpriced.join(",")
         );
@@ -2177,6 +2226,14 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
             money(l.price),
             money(l.amount),
             l.description
+        );
+    }
+    if c.site() != 0 {
+        println!(
+            "of it {} {} on the plot (terraces), {} the building",
+            c.currency,
+            money(c.site()),
+            money(c.total - c.site())
         );
     }
     if let Some((n, sale, more)) = &homes {

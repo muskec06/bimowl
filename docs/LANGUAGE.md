@@ -668,7 +668,8 @@ Meaning of the clauses:
   finds the length: risers of at most 170, treads of 300, a landing of 1200 after 16 risers, a drive of at most 15 % — its own guesses; `rule stair riser max 175`,
   `rule stair tread min …`, `landing min`, `flight max` and `rule ramp slope max 20` set yours. `to street` spreads them to the edge of the plot. The wall and the
   guard open there, a way that climbs has walls of its own beside it. E0031 when it does not fit or never meets the ground.
-  They are not in the price, the spreadsheet or the IFC, and whether such a wall holds is not checked. Doors, columns and footings beside the building go by the height of a terrace there. The plan of the ground floor shows plot, paving, pools, streets and trees, cut at the edge of its sheet
+  A price book has lines for them (`map … terrace wall`, docs/PRICEBOOK.md), apart from the building; `qto --by element` and the spreadsheet list each part,
+  and the IFC has them on the plot, in no storey. Whether such a wall holds is not checked. Doors, columns and footings beside the building go by the height of a terrace there. The plan of the ground floor shows plot, paving, pools, streets and trees, cut at the edge of its sheet
   (whole in DXF); `draw --site` is a sheet of the whole plot with neighbours, distances to its edges and north.
   `site ground 8000 at -150 falls 3000 south` is a plane that falls 3000 mm from the north edge of the plot to the
   south edge; `at` is then its height along the outer axis on the high side, and `stats` says how high it is on both sides of

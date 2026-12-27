@@ -1687,6 +1687,75 @@ fn homes_have_sun_and_a_price() {
     });
 }
 
+/// Terraces have the same numbers in the takeoff, the spreadsheet and the IFC read back.
+#[test]
+fn terraces_agree_everywhere() {
+    let slope = golden("../fixtures/slope");
+    let prices = golden("../../examples/sample.prices");
+    let dir = std::env::temp_dir().join(format!("bimowl-terraces-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = |name: &str| dir.join(name).to_str().unwrap().to_string();
+    let (ifc, xlsx) = (to("s.ifc"), to("s.xlsx"));
+    let text = |args: &[&str]| {
+        let out = bimowl(args);
+        assert!(out.status.success(), "{args:?}: {out:?}");
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let site = |path: &str, by: &str| {
+        let all = text(&["qto", path, "--by", by, "--json"]);
+        all.split_once("\"site\":[").unwrap().1.to_string()
+    };
+    text(&["build", &slope, "-o", &ifc]);
+    let parts = site(&slope, "element");
+    assert_eq!(parts, site(&ifc, "element"));
+    assert_eq!(parts.matches("\"id\":").count(), 27);
+    // counted by hand in phase 19/03a
+    let sums = site(&ifc, "type");
+    for w in [
+        "\"length\":17.500,\"volume\":10.373,\"guard\":14.000,\"cut\":0.002,\"fill\":32.986",
+        "\"length\":17.000,\"volume\":8.348,\"guard\":10.600,\"cut\":4.963,\"fill\":4.963",
+    ] {
+        assert!(sums.contains(w), "{w}: {sums}");
+    }
+    // the walls of the building are still its own
+    let walls = |path: &str| {
+        let all = text(&["qto", path]);
+        let all = all.lines().filter(|l| l.starts_with("wall "));
+        all.map(str::to_string).collect::<Vec<_>>()
+    };
+    assert_eq!(walls(&slope), walls(&ifc));
+
+    let cost = text(&["cost", &slope, "--prices", &prices, "--xlsx", &xlsx]);
+    assert!(
+        cost.contains("\nof it TRY 223,917.75 on the plot (terraces), 552,374.00 the building")
+    );
+    let sheet = std::fs::read(&xlsx).unwrap();
+    let sheet = String::from_utf8_lossy(&sheet);
+    for part in parts.split("{\"id\":\"").skip(1) {
+        let name = part.split('"').next().unwrap();
+        let row = sheet
+            .split("<row ")
+            .find(|r| r.contains(&format!(">{name}<")));
+        let row = row.unwrap_or_else(|| panic!("{name} is not in the spreadsheet"));
+        let q = part
+            .split_once("\"q\":{")
+            .unwrap()
+            .1
+            .split('}')
+            .next()
+            .unwrap();
+        for v in q.split(',').map(|x| x.split_once(':').unwrap().1) {
+            assert!(row.contains(&format!("<v>{v}</v>")), "{name} {v}: {row}");
+        }
+    }
+    // what is paid by week is what it costs
+    let total = cost.lines().next().unwrap().split("total ").nth(1).unwrap();
+    let plan = text(&["schedule", &slope, "--prices", &prices]);
+    assert!(plan.lines().next().unwrap().ends_with(total), "{plan}");
+    assert!(!plan.contains("not in it"), "{plan}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// The sums of the schedule are those of the budget, and a week shows part of the building.
 #[test]
 fn schedule_agrees_with_cost() {

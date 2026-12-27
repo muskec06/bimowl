@@ -12,7 +12,7 @@ use bimowl_core::model::{
 };
 use bimowl_geom::poly::shared;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
-use bimowl_qto::{Measure, Row, Takeoff, takeoff};
+use bimowl_qto::{Ground, Measure, Row, Sort, Takeoff, takeoff};
 use std::collections::{HashMap, HashSet};
 
 /// What is taken down and what is built.
@@ -305,9 +305,22 @@ pub fn works(before: State, after: State) -> Works {
     let mut t = Takeoff {
         rows: Vec::new(),
         layers: Vec::new(),
+        site: Vec::new(),
     };
     add(&mut t, after.t, &new, false);
     add(&mut t, before.t, &down, true);
+    // a terrace that stands as it stood is no work, whatever its number; earth is not put back
+    let same = |x: &Ground, y: &Ground| (x.sort, &x.material, &x.q) == (y.sort, &y.material, &y.q);
+    let mut stood = before.t.site.clone();
+    for x in &after.t.site {
+        match stood.iter().position(|y| same(x, y)) {
+            Some(i) => drop(stood.remove(i)),
+            None => t.site.push(x.clone()),
+        }
+    }
+    stood.retain(|x| !matches!(x.sort, Sort::Cut | Sort::Fill));
+    t.site
+        .extend(stood.into_iter().map(|x| Ground { down: true, ..x }));
     // breaking through is part of taking down, where the wall or floor stands
     let elements = &after.p.elements;
     let hosts: HashMap<_, f64> = (elements.iter().map(|e| e.id()))

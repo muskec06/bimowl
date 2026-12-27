@@ -72,11 +72,11 @@ DOOR              407.000 pcs x     5,000.00 =     2,035,000.00  Doors, supply a
 STAIR              61.000 pcs x    60,000.00 =     3,660,000.00  Stair flight, concrete
 LIFT               20.000 pcs x   900,000.00 =    18,000,000.00  Lift, installed (whatever its stops)
 SCREED          51846.480 m2  x       700.00 =    36,292,536.00  Floor screed and finish
-examples/sample.prices:25:1 warning W0202 map MAS-WALL wall matches no element
-examples/sample.prices:33:1 warning W0202 map WINDOW window matches no element
-examples/sample.prices:34:1 warning W0202 map RAMP ramp matches no element
-examples/sample.prices:37:1 warning W0202 map RAILING railing matches no element
-examples/sample.prices:38:1 warning W0202 map DUCT duct matches no element
-examples/sample.prices:39:1 warning W0202 map PIPE pipe matches no element
-examples/sample.prices:40:1 warning W0202 map TRAY tray matches no element
+examples/sample.prices:30:1 warning W0202 map MAS-WALL wall matches no element
+examples/sample.prices:38:1 warning W0202 map WINDOW window matches no element
+examples/sample.prices:39:1 warning W0202 map RAMP ramp matches no element
+examples/sample.prices:42:1 warning W0202 map RAILING railing matches no element
+examples/sample.prices:43:1 warning W0202 map DUCT duct matches no element
+examples/sample.prices:44:1 warning W0202 map PIPE pipe matches no element
+examples/sample.prices:45:1 warning W0202 map TRAY tray matches no element
 7 warnings
