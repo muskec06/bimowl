@@ -182,7 +182,7 @@ impl Plane {
 }
 
 /// Convex outline around points, counter-clockwise (monotone chain).
-fn hull(mut p: Vec<Point2>) -> Vec<Point2> {
+pub(crate) fn hull(mut p: Vec<Point2>) -> Vec<Point2> {
     p.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));
     let half = |it: &mut dyn Iterator<Item = &Point2>| {
         let mut h: Vec<Point2> = Vec::new();

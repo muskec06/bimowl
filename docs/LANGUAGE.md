@@ -12,6 +12,7 @@ language tr                         # of everything written on drawings: en (usu
 label living "Lounge"               # what drawings call a use, a finish or a material; working drawings only with `language tr` or `de`
 office "North Studio" logo "north.svg"    # whose drawings these are; the mark (for sales plans) is optional and lies beside the model
 title client "A. Client" by "B. Drawer" date "2026-05-12"   # title block of drawings: project, client, by, date, issue, those you have; `by` is the office if not said
+sheets rooms kitchen, L00/bath      # `draw --all` draws the walls of these rooms too, by name or by use (`draw --room`)
 import "types.bimowl"               # another file, relative to this one
 grid x A..H every 8100              # x axes are lines x = const, first at 0
 grid x A B C at 0 7500 16500        # or explicit positions; `every 7500 from 3000` shifts
@@ -715,6 +716,11 @@ Meaning of the clauses:
   (all that occur, the most common one drawn), leaves, panes, opening, material and number on each level; and a table of the rooms with area, clear
   height and finishes, where the same room on several levels is one row. The numbers are those of `qto`. Dashed lines run from the hinges to the handle;
   which side the hinges of a single door are on is not said. `--csv`: the rows, one for each type and one for each room. `--all` has the lists too.
+- `draw --room kitchen` (or `L00/bath`, `flat-1.bath`; a name or a use, all rooms it fits) draws a room at 1:20 or 1:25: its plan with a mark for each
+  wall, and each wall from inside with what stands at it, doors, windows, skirting and tiles, with sizes in both directions. What is too much for one sheet goes on
+  several; a room too large for A3 is at 1:50 (`--paper A2` or `A1`: larger, and more on one sheet). Rooms alike in everything are drawn once and named together. Joints are 600 x 600 from the left corner and the floor, as
+  in the pictures: a guess, not a laying plan. A round wall is not unrolled: a round room has its plan and width only. `sheets rooms kitchen, bath` in the model puts
+  such sheets into `--all`, numbered from 801; E0111 no such room, E0102 one twice.
 - A ribbon window has `height` and `every` (its widest pane) in place of `size` and fills its stretch
   of wall, past the columns: `window RB along 1, D` takes the whole wall on each axis, `on 1 between A
   and C` and `in <wall>` a part. No `at` or `count`. It stops at the wall that meets its end; where the

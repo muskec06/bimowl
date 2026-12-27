@@ -706,6 +706,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         },
         "title" => title(c)?,
         "board" => board(c)?,
+        "sheets" => sheets(c)?,
         "label" => StmtKind::Label {
             usage: c.name("a use such as living")?,
             text: string(c, "what plans call it")?,
@@ -983,6 +984,27 @@ fn board(c: &mut Cursor) -> R<StmtKind> {
         paper: paper.unwrap_or_else(|| "A3".into()),
         shows,
     })
+}
+
+/// `sheets rooms kitchen, L00/bath`
+fn sheets(c: &mut Cursor) -> R<StmtKind> {
+    let form = "sheets rooms kitchen, bath   # a use, a name or L00/kitchen";
+    c.word("rooms").map_err(|e| e.hint(form))?;
+    let mut rooms = Vec::new();
+    loop {
+        let mut room = c
+            .name("a use or the name of a room")
+            .map_err(|e| e.hint(form))?;
+        if c.eat(&Tok::Slash) {
+            let on = c.name("the room on that level").map_err(|e| e.hint(form))?;
+            room.text = format!("{}/{}", room.text, on.text);
+        }
+        rooms.push(room);
+        if !c.eat(&Tok::Comma) {
+            break;
+        }
+    }
+    Ok(StmtKind::Sheets { rooms })
 }
 
 fn string(c: &mut Cursor, what: &str) -> R<String> {
@@ -2488,8 +2510,8 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             c.pos -= 1;
             BodyKind::Element(elem_stmt(c)?)
         }
-        "building" | "language" | "office" | "title" | "board" | "label" | "import" | "let"
-        | "grid" | "level" | "levels" | "type" | "template" | "load" | "rule" | "rules"
+        "building" | "language" | "office" | "title" | "board" | "sheets" | "label" | "import"
+        | "let" | "grid" | "level" | "levels" | "type" | "template" | "load" | "rule" | "rules"
         | "finish" | "style" | "override" | "section" | "region" | "shaft" | "needs" | "home"
         | "people" | "demand" | "massing" | "works" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))

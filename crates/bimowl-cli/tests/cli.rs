@@ -1841,6 +1841,34 @@ fn lists_are_sheets_and_rows() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// `draw --room` and `sheets rooms`: named by what they are, numbered from 801 in the set.
+#[test]
+fn rooms_from_inside_are_sheets() {
+    let dir = std::env::temp_dir().join(format!("bimowl-rooms-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = dir.to_str().unwrap();
+    let villa = golden("../../examples/villa");
+    let run = |more: &[&str]| {
+        let out = bimowl(&[&["draw", &villa], more].concat());
+        let (a, b) = (out.stdout, out.stderr);
+        (String::from_utf8_lossy(&a) + String::from_utf8_lossy(&b)).to_string()
+    };
+    let one = run(&["--room", "L00/kitchen", "--paper", "A1", "--dxf", "-o", to]);
+    assert!(one.contains("villa-room-L00-villa.kitchen.dxf"), "{one}");
+    assert_eq!(one.lines().count(), 1, "{one}");
+    let none = run(&["--room", "pantry", "-o", to]);
+    assert!(
+        none.contains("pantry") && none.contains("kitchen"),
+        "{none}"
+    );
+
+    let all = run(&["--all", "-o", to]);
+    assert!(all.contains("villa-room-L01-villa.bath"), "{all}");
+    let cover = std::fs::read_to_string(dir.join("villa-cover.svg")).unwrap();
+    assert!(cover.contains(">801<"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// `draw --since`: clouds, the issue in the title block, the sheets that are the same named so; and
 /// nothing of it without.
 #[test]

@@ -25,6 +25,8 @@ The first version.
   shapes, pitched roofs, rooms, furniture, styles, shafts and services, a site.
 - `check` with located messages; `test` against a brief; `clash`; `structure` and `services` for pre-sizing.
 - A numbered set of drawings with title block and cover, in English, Turkish or German.
+- The walls of a room from inside, with finishes, doors, windows and furniture and their sizes: `draw --room kitchen`, and
+  `sheets rooms kitchen, bath` for the set.
 - `changes`: what is different between two states of a model; `draw --since` puts clouds round it.
 - Level terraces and gardens on ground that falls: `site paving … level -3000 wall 250 guard 1000`, with the walls that hold the earth, their guards, and the earth dug and filled in `stats` and `qto` (W0569, W0570);
   `steps east` or `drive north to street` lead from them to the ground or the street, with their risers or slope found by bimowl. Walls, guards, steps and earth have prices of their own (`map … terrace wall`),

@@ -1,0 +1,6 @@
+err-sheets-rooms.bimowl:7:23 error E0111 no room is called pantry or used as one
+  hint: rooms: bath, kitchen
+err-sheets-rooms.bimowl:8:24 error E0102 kitchen is on a sheet twice
+err-sheets-rooms.bimowl:8:33 error E0111 no room is called L07/kitchen or used as one
+  hint: rooms: bath, kitchen
+3 errors

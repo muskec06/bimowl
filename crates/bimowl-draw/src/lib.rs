@@ -30,6 +30,7 @@ pub mod offer;
 mod outside;
 pub use outside::{Allowed, site};
 pub mod revised;
+pub mod room;
 mod sales;
 pub mod say;
 pub mod section;
@@ -142,7 +143,7 @@ impl Drawing {
 
     /// Number of primitives per layer, in [`LAYERS`] order (layers without any are left out).
     pub fn counts(&self) -> Vec<(&'static str, usize)> {
-        (works::LAYERS.iter().chain(&LAYERS))
+        (works::LAYERS.iter().chain(&[room::JOINTS]).chain(&LAYERS))
             .map(|l| (*l, self.prims.iter().filter(|p| p.layer == *l).count()))
             .filter(|(_, n)| *n > 0)
             .collect()

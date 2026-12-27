@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Rooms that are not there, and one twice"
+grid x A..C every 5000
+grid y 1..2 every 5000
+levels L00..L01 from 0 step 3000 use t
+sheets rooms kitchen, pantry
+sheets rooms L00/bath, kitchen, L07/kitchen
+template t
+  space kitchen within A/1 .. B/2 as cook
+  space bath within B/1 .. C/2 as wet

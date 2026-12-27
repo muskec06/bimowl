@@ -7,8 +7,8 @@ use std::sync::{Arc, RwLock};
 
 use super::Anchor;
 use super::{
-    AxisDir, Beam, Element, ElementData, ElementId, Grid, Kind, Lift, Mm, Point2, Shot, Site, Tour,
-    Track, Types, WallPath,
+    AxisDir, Beam, Element, ElementData, ElementId, Grid, Kind, Lift, Mm, Point2, Shot, Site,
+    Space, Tour, Track, Types, WallPath,
 };
 use crate::math::Exact;
 
@@ -109,6 +109,9 @@ pub struct Project {
     pub title: Vec<(&'static str, String)>,
     /// `board` lines, in source order.
     pub boards: Vec<Board>,
+    /// `sheets rooms` lines: words for the rooms whose walls belong to the set, see
+    /// [`Project::rooms_called`].
+    pub sheets: Vec<String>,
     /// `people` lines: how many are in the rooms of a use.
     pub people: Vec<People>,
     /// `demand` lines: what rooms take of a medium.
@@ -368,6 +371,47 @@ impl std::fmt::Display for Per {
 }
 
 impl Project {
+    /// The rooms a word stands for, by their numbers: `L00/kitchen` or the name of one, else the last part
+    /// of names (`bath` of `flat-1.bath`), else a use.
+    pub fn rooms_called(&self, word: &str) -> Vec<usize> {
+        let (level, word) = match word.split_once('/') {
+            Some((l, w)) => (Some(l), w),
+            None => (None, word),
+        };
+        let rooms = || {
+            let all = self.elements.iter().enumerate();
+            let all = all.filter(move |(_, e)| level.is_none_or(|l| l == e.level));
+            all.filter_map(|(i, e)| match &e.data {
+                ElementData::Space(s) if !s.massing => Some((i, e, s)),
+                _ => None,
+            })
+        };
+        let last = |n: &str| n.rsplit('.').next() == Some(word);
+        let some = |of: &dyn Fn(&Element, &Space) -> bool| -> Vec<usize> {
+            (rooms().filter(|r| of(r.1, r.2)).map(|r| r.0)).collect()
+        };
+        let named = some(&|e, _| e.name == word);
+        if !named.is_empty() {
+            return named;
+        }
+        some(&|e, s| last(&e.name) || s.usage == word)
+    }
+
+    /// Words [`Self::rooms_called`] knows, for a hint: the uses, or a few names.
+    pub fn room_words(&self) -> Vec<&str> {
+        let mut out: Vec<&str> = Vec::new();
+        for e in &self.elements {
+            if let ElementData::Space(s) = &e.data
+                && !s.massing
+                && !out.contains(&s.usage.as_str())
+            {
+                out.push(&s.usage);
+            }
+        }
+        out.sort_unstable();
+        out
+    }
+
     /// Persons in a room of this use and area by the `people` lines; `None`: no line says.
     pub fn persons(&self, usage: &str, area_m2: f64) -> Option<f64> {
         let says = |x: &&People| x.uses.iter().any(|u| u == usage);

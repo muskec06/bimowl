@@ -466,6 +466,12 @@ const TOOLS: &[Tool] = &[
                 "Doors and windows by type with a picture and their number, and the rooms",
             ),
             opt(
+                "room",
+                "--room",
+                "A room by name or use, e.g. L00/kitchen: its walls from inside, with sizes",
+                false,
+            ),
+            opt(
                 "section",
                 "--section",
                 "Declared section to draw, e.g. S1",

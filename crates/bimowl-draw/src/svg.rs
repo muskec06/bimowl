@@ -5,6 +5,7 @@
 //! patterns per material, a border and a title block. Text keeps its paper size at any scale.
 
 use crate::revised::Cloud;
+use crate::room::JOINTS;
 use crate::{Drawing, LAYERS, Shape, labels, say};
 use bimowl_core::math::Exact;
 use bimowl_core::model::Point2;
@@ -86,7 +87,7 @@ impl Paper {
     }
 
     /// Room for a drawing between border and title.
-    fn room(&self) -> (f64, f64) {
+    pub(crate) fn room(&self) -> (f64, f64) {
         let (w, h) = self.size;
         (w - 2.0 * MARGIN - 10.0, h - 2.0 * MARGIN - TITLE_H - 10.0)
     }
@@ -258,7 +259,15 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
         .prims
         .iter()
         .any(|x| crate::works::LAYERS.contains(&x.layer));
-    let site = format!("{site}{}", if worked { WORKS } else { "" });
+    let mut site = format!("{site}{}", if worked { WORKS } else { "" });
+    if d.prims.iter().any(|x| x.layer == JOINTS) {
+        site += "\n.A-WALL-PATT *{stroke:#aaa;stroke-width:.1}";
+    }
+    // the marks of views
+    let round = |x: &crate::Prim| x.layer == "A-ANNO" && matches!(x.shape, Shape::Circle(..));
+    if !d.prims.iter().any(outside) && d.prims.iter().any(round) {
+        site += "\n.A-ANNO circle,.A-ANNO line{stroke-width:.25}";
+    }
     let on_list = [
         "A-ANNO",
         "A-DIMS",
@@ -291,7 +300,8 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
             r - TITLE_W
         );
     }
-    for layer in crate::works::LAYERS.into_iter().chain(LAYERS) {
+    let first = crate::works::LAYERS.into_iter().chain([JOINTS]);
+    for layer in first.chain(LAYERS) {
         // lines a tenth of a millimetre apart on paper are a blot
         if layer == "A-WALL-LAYR" && pl.n > LAYERED {
             continue;

@@ -20,6 +20,7 @@
 {0} doors | {0} kapı listesi | {0} Türliste
 {0} windows | {0} pencere listesi | {0} Fensterliste
 {0} rooms | {0} mahal listesi | {0} Raumliste
+{0} walls of {1} | {0} {1} duvar görünüşleri | {0} Wandansichten {1}
 {0} drawings | {0} paftaları | {0} Zeichnungen
 # title block and cover
 Scale 1:{0} ({1}) | Ölçek 1:{0} ({1}) | Maßstab 1:{0} ({1})
@@ -117,6 +118,10 @@ height m | yükseklik m | Höhe m
 floor | döşeme | Boden
 walls | duvar | Wände
 ceiling | tavan | Decke
+skirting | süpürgelik | Sockelleiste
+{0} m2, {1} m high | {0} m2, yükseklik {1} m | {0} m2, {1} m hoch
+the same | aynısı | ebenso
+and {0} more | ve {0} oda daha | und {0} weitere
 {0} all | toplam {0} | gesamt {0}
 {0} within others | {0} adedi başka mahalde | {0} in anderen
 # rooms that rooms.txt has no name for

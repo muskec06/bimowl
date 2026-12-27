@@ -178,6 +178,10 @@ pub enum StmtKind {
         shows: Vec<(Name, Option<Name>)>,
     },
     /// `label living "Lounge"`
+    /// `sheets rooms kitchen, L00/bath`: rooms whose walls belong to the set.
+    Sheets {
+        rooms: Vec<Name>,
+    },
     Label {
         usage: Name,
         text: String,
@@ -1075,6 +1079,10 @@ impl Display for StmtKind {
                     }
                 }
                 Ok(())
+            }
+            StmtKind::Sheets { rooms } => {
+                let all: Vec<&str> = rooms.iter().map(|r| r.text.as_str()).collect();
+                write!(f, "sheets rooms {}", all.join(", "))
             }
             StmtKind::Label { usage, text } => write!(f, "label {usage} \"{text}\""),
             StmtKind::Import(p) => write!(f, "import \"{p}\""),

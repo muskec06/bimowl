@@ -45,7 +45,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --foundations | --works] | --section S1 | --elevation north | --site [-o file]
-                  | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--since <old>] [--paper A1] [--pdf | --dxf | --lisp | --dwg [--converter program]]
+                  | --room kitchen | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--since <old>] [--paper A1] [--pdf | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -57,9 +57,13 @@ Commands:
                      ground floor in its plot, with `site` lines. --lists:
                      each type of door and window once, from outside with its
                      sizes, opening and number per level, and the rooms with
-                     area, height and finishes (--csv: the rows). --all:
+                     area, height and finishes (--csv: the rows). --room:
+                     a room (its name or use, L00/kitchen) with each of its
+                     walls from inside: finishes, doors, windows, furniture,
+                     1:20 or 1:25. --all:
                      the whole set: a cover with the list of drawings, the plot,
-                     plans, sections, elevations and lists, numbered, plans in one
+                     plans, sections, elevations, rooms of `sheets rooms`
+                     lines and lists, numbered, plans in one
                      scale and sections and elevations in one; a `title` line
                      of the model (client, by, date) fills the title block.
                      --since: the issue before, a model as it was: a cloud round
@@ -219,6 +223,11 @@ Options:
 /// What a shell reports for a program stopped by a closed pipe (128 + SIGPIPE).
 const PIPE_CLOSED: i32 = 141;
 
+/// `-o` names a folder: `dir/`, or one that is there.
+fn folder(out: &str) -> bool {
+    out.ends_with('/') || std::path::Path::new(out).is_dir()
+}
+
 fn main() -> ExitCode {
     // `bimowl show … | head`: the reader has seen enough, end like any other program there
     let report = std::panic::take_hook();
@@ -327,6 +336,9 @@ fn main() -> ExitCode {
                 (None, Some(s), None, false) => Some(View::Section(s.to_string())),
                 (None, None, Some(e), false) => Some(View::Elevation(e.to_string())),
                 (None, None, None, true) => Some(View::All),
+                (None, None, None, false) if flag(&args, "--room").is_some() => {
+                    flag(&args, "--room").map(|r| View::Room(r.to_string()))
+                }
                 (None, None, None, false) if args.iter().any(|a| a == "--site") => Some(View::Site),
                 (None, None, None, false) if args.iter().any(|a| a == "--lists") => {
                     Some(View::Lists)
@@ -395,7 +407,7 @@ fn main() -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations | --works], --section <S>, --elevation <north|south|east|west>, --site, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations | --works], --section <S>, --elevation <north|south|east|west>, --room <L00/kitchen>, --site, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -4090,7 +4102,10 @@ enum View {
     Site,
     /// Doors, windows and rooms.
     Lists,
-    /// Every level plan, the site plan, every declared section, the four elevations and the lists.
+    /// A room by its walls.
+    Room(String),
+    /// Every level plan, the site plan, every declared section, the four elevations, the lists and the rooms
+    /// of `sheets` lines.
     All,
 }
 
@@ -4409,7 +4424,38 @@ fn draw(
         }
         return ExitCode::SUCCESS;
     }
-    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations, 5 site, 6 list, 7 works
+    let asked = match &view {
+        View::Room(w) => {
+            let found = p.rooms_called(w);
+            if found.is_empty() {
+                let known = p.room_words().join(", ");
+                println!(
+                    "bimowl draw: no room \"{w}\"\n  hint: a name, L00/name or a use: {known}"
+                );
+                return ExitCode::from(1);
+            }
+            if out.is_some_and(|o| !folder(o)) && found.len() > 1 {
+                let some = found.iter().take(6).map(|i| {
+                    let e = &p.elements[*i];
+                    format!("{}/{}", e.level, e.name)
+                });
+                let some = some.collect::<Vec<_>>().join(", ");
+                println!(
+                    "bimowl draw: {} rooms are \"{w}\"\n  hint: name one, or a folder for all: {some}",
+                    found.len()
+                );
+                return ExitCode::from(1);
+            }
+            vec![w.clone()]
+        }
+        View::All => p.sheets.clone(),
+        _ => Vec::new(),
+    };
+    if let Some(s) = &mut since {
+        s.rooms(&asked, &largest);
+    }
+    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations, 5 site, 6 list, 7 works, 8 room
+    let rooms = bimowl_draw::room::sheets(&p, &g, &asked, &largest);
     let sheets: Vec<(String, bimowl_draw::Drawing)> = lists
         .into_iter()
         .flat_map(|l| {
@@ -4442,6 +4488,7 @@ fn draw(
         View::Elevation(e) => vec![(e, 2)],
         View::Site => vec![("site".into(), 5)],
         View::Lists => sheets.iter().map(|s| (s.0.clone(), 6)).collect(),
+        View::Room(_) => rooms.iter().map(|s| (s.0.clone(), 8)).collect(),
         View::All => (p.site.ground.iter().map(|_| ("site".into(), 5)))
             .chain(p.levels.iter().map(|l| (l.name.clone(), 0)))
             .chain(changed.iter().map(|l| (l.clone(), 7)))
@@ -4449,6 +4496,7 @@ fn draw(
             .chain(founded(&p).into_iter().map(|l| (l, 4)))
             .chain(p.sections.iter().map(|s| (s.name.clone(), 1)))
             .chain(Look::ALL.iter().map(|l| (l.name().to_string(), 2)))
+            .chain(rooms.iter().map(|s| (s.0.clone(), 8)))
             .chain(sheets.iter().map(|s| (s.0.clone(), 6)))
             .collect(),
     };
@@ -4477,11 +4525,18 @@ fn draw(
             drawn[i] = d;
         }
     }
-    let mut count = [0; 8];
+    if jobs.is_empty() {
+        println!("bimowl draw: the walls of that room cannot be drawn");
+        return ExitCode::from(1);
+    }
+    let mut count = [0; 9];
     let mut list = Vec::new();
     for ((name, kind), slot) in jobs.iter().zip(&mut drawn) {
         let drawing = match kind {
-            6 => sheets.iter().find(|s| s.0 == *name).map(|s| s.1.clone()),
+            6 | 8 => {
+                let mut ready = sheets.iter().chain(&rooms);
+                ready.find(|s| s.0 == *name).map(|s| s.1.clone())
+            }
             _ => slot.take(),
         };
         let Some(d) = drawing else {
@@ -4530,7 +4585,7 @@ fn draw(
         // 001 the plot, 101 … plans, 201 … services, 301 … foundations, 401 … sections, …
         let of = usize::from(*kind);
         count[of] += 1;
-        let hundred = [1, 4, 5, 2, 3, 0, 6, 7][of];
+        let hundred = [1, 4, 5, 2, 3, 0, 6, 7, 8][of];
         let number = match all {
             true => format!("{hundred}{:02}", count[of]),
             false => String::new(),
@@ -4556,7 +4611,14 @@ fn draw(
             _ => name,
         };
         let file = match (out, all) {
-            (Some(o), false) => o.to_string(),
+            // a room may take several sheets
+            (Some(o), false) if jobs.len() == 1 && !folder(o) => o.to_string(),
+            (Some(o), false) if o.ends_with(&format!(".{ext}")) => {
+                match name.rsplit_once('-').filter(|_| count[of] > 1) {
+                    Some((_, k)) => o.replace(&format!(".{ext}"), &format!("-{k}.{ext}")),
+                    None => o.to_string(),
+                }
+            }
             _ => beside(out, stem, name, ext),
         };
         let marks = bimowl_draw::svg::title_block(&d, &source(path), &stamp);

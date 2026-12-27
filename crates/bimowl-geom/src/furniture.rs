@@ -115,12 +115,23 @@ pub fn clear(p: &Project, items: &[Item], space: &Item) -> Vec<Point2> {
         return Vec::new();
     };
     let on = p.numbered_on(space.id.level());
-    let walls: Vec<&Prism> = on
+    let walls = on
         .filter_map(|(i, _)| items.get(i))
-        .filter(|i| i.kind == Kind::Wall)
-        .flat_map(|i| &i.solids)
-        .filter(|s| s.z0 < floor.z0 + LOW && s.z1 > floor.z0 + LOW)
-        .collect();
+        .filter(|i| i.kind == Kind::Wall);
+    let low = |z0: Mm, z1: Mm| z0 < floor.z0 + LOW && z1 > floor.z0 + LOW;
+    let walls = walls.flat_map(|i| match &i.pitched {
+        // under a roof: all of it, not the slices of its body
+        Some(r) => {
+            let foot = i.solids.iter().map(|s| s.z0).fold(Mm::MAX, Mm::min);
+            let whole = low(foot, r.highest()).then_some(&r.plan);
+            whole.into_iter().collect::<Vec<_>>()
+        }
+        None => {
+            let upright = i.solids.iter().filter(|s| low(s.z0, s.z1));
+            upright.map(|s| &s.profile).collect()
+        }
+    });
+    let walls: Vec<&Profile> = walls.collect();
     // its sides: a point, a direction and how far the wall reaches in; two in one line are one
     let mut sides: Vec<(Point2, Point2, Mm)> = Vec::new();
     for i in 0..outer.len() {
@@ -132,7 +143,7 @@ pub fn clear(p: &Project, items: &[Item], space: &Item) -> Vec<Point2> {
         let u = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
         let mut depth: Mm = 0.0;
         for w in &walls {
-            let Profile::Polygon { outer: ring, .. } = &w.profile else {
+            let Profile::Polygon { outer: ring, .. } = w else {
                 continue;
             };
             let to = |d: Point2| {

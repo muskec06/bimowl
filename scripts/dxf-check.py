@@ -28,6 +28,7 @@ LAYERS = {
     BLOCK,
 }
 
+ROOMS = {"A-WALL-PATT"}  # joints of tiles, on the sheet of a tiled room
 WORKS = {"A-DEMO", "A-DEMO-HATCH", "A-NEWW", "A-NEWW-HATCH"}
 
 
@@ -89,8 +90,8 @@ def check(path, expected):
     if doc.dxfversion != "AC1015":
         problems.append(f"version {doc.dxfversion}, expected AC1015")
     declared = {layer.dxf.name for layer in doc.layers}
-    if declared - WORKS != LAYERS:  # only a drawing of works has those
-        problems.append(f"layers {sorted(declared - WORKS ^ LAYERS)} differ")
+    if declared - WORKS - ROOMS != LAYERS:  # only a drawing of works or of a room has those
+        problems.append(f"layers {sorted(declared - WORKS - ROOMS ^ LAYERS)} differ")
     msp = list(doc.modelspace())
     used = {e.dxf.layer for e in msp}
     if not used <= declared:

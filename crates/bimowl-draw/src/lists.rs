@@ -562,23 +562,38 @@ fn quoted(t: &str) -> String {
     }
 }
 
-struct Room {
+pub(crate) struct Room {
+    /// Number of its element.
+    pub at: usize,
     level: String,
     name: String,
     usage: String,
-    area: f64,
+    pub area: f64,
     /// Clear, in m.
-    height: f64,
+    pub height: f64,
     /// Floor, walls, ceiling, skirting.
     wears: [String; 4],
     /// Lies in a larger space of another use, such as a flat.
     within: bool,
 }
 
+/// What the list of rooms says about each.
+pub(crate) fn facts(p: &Project, g: &Geometry) -> Vec<Room> {
+    rooms(p, g, &takeoff(p, g))
+}
+
+/// Its floor, walls, ceiling and skirting in words; empty for none.
+pub(crate) fn wears(p: &Project, r: &Room) -> [String; 4] {
+    r.wears.each_ref().map(|w| match w.as_str() {
+        "" => String::new(),
+        w => say::stuff(p, w),
+    })
+}
+
 fn rooms(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<Room> {
     let slabs = Slabs::new(p, &g.items);
     let mut out = Vec::new();
-    for ((e, it), r) in p.elements.iter().zip(&g.items).zip(&t.rows) {
+    for (at, ((e, it), r)) in (p.elements.iter().zip(&g.items).zip(&t.rows)).enumerate() {
         let ElementData::Space(s) = &e.data else {
             continue;
         };
@@ -587,6 +602,7 @@ fn rooms(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<Room> {
         let word = |x: Option<&Option<String>>| x.cloned().flatten().unwrap_or_default();
         let drop = f.map_or(0.0, |f| f.drop);
         out.push(Room {
+            at,
             level: e.level.clone(),
             name: e.name.clone(),
             usage: s.usage.clone(),

@@ -51,6 +51,7 @@ region steps  of mid east 2300
 region skin   of steps north 160                       # the half of the wall that stands in it
 region flight of steps without skin north 3240 inset 100x0
 home villa joins L00..L01
+sheets rooms villa.kitchen, villa.bath               # their walls from inside, in the set
 
 override L00..L01
   wall EW along 1 from A to D as south

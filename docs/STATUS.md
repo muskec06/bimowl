@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-19/04-walls-of-a-room
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-19/05-works-all-round
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-19-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
 
@@ -41,12 +41,19 @@ Rules: CLAUDE.md → "Session routine".
 | [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | done | ad7bea2 |
 | [03a-the-way-down-to-the-garden](steps/phase-19/03a-the-way-down-to-the-garden.md) | done | afa4c93 |
 | [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | bed2313 |
-| [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | pending | |
+| [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | done | HASH1904 |
 | [05-works-all-round](steps/phase-19/05-works-all-round.md) | pending | |
 | [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | pending | |
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-19/04-walls-of-a-room — done (HASH1904)
+- What exists: `sheets rooms …` (`StmtKind::Sheets`, `Project.sheets`, `rooms_called`); bimowl-draw room.rs `sheets(p, g, words, largest)` (`View`, `Wall`, `Side`, layer `JOINTS`); cli `draw --room`, rooms from 801 in `--all`, `--since`; MCP `room`; geom `clear` ends rooms at walls under a roof
+- Next step will use: `since.rs`, works.rs of bimowl-draw, `Status` of bimowl-ifc
+- Run: bimowl draw examples/villa --room L00/kitchen --paper A2; cargo test -p bimowl-draw --test room
+- Decision: D-192
+- Open: round walls are not unrolled; windows of leaning walls only as outline; a room too large for A3 falls to 1:50 unless `--paper A2`; not tried in AutoCAD
 
 ### phase-19/03b-terraces-in-price-and-ifc — done (bed2313)
 - What exists: geom terraces.rs `parts` (`Part`, `Sort`) in `Geometry.site`, `Piece.band` (a foot that goes with the top), `rail`; qto `Takeoff.site` (`Ground`); cost `Map.site`, `site_shares`, `Line.site`, `Cost::site()`; ifc ground.rs, ifcin ground.rs; the scripts for IFC, round trip and XLSX check them too
@@ -61,14 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cargo run -q -p bimowl-cli -- stats tests/fixtures/slope
 - Decision: D-190
 - Open: a plan shows paving with its walls when it lies under the cut, all of it or nothing; beside steps down the guard is a piece for each tread
-
-### phase-19/02-doors-as-one-means-them — done (ad7bea2)
-- What exists: core resolve/elements.rs (`Count`, `far`, `ends_on`: walls on an axis, also sides of a `loop`; `hangs_on`), `Door.hinge`, geom doors.rs `swing` (corner, way it opens, `Hung`), ifc `placed` + one IfcDoorType per swing, ifcin `swing` reads it, `check --recount`
-- Mended: examples villa and bend, four references; all 291 drawings are byte for byte as before
-- Next step will use: `site paving` (model/site.rs `Patch`, `beside`), qto and stats of terraces, crates/bimowl-ifc/src/elements.rs
-- Run: cargo test -p bimowl-core --test resolve_golden; bimowl draw tests/golden/resolve/door-from.bimowl --level L
-- Decision: D-189
-- Open: a door in a leaning wall has no swing in the IFC; two leaves come back from IFC as one
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

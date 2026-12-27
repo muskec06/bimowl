@@ -504,6 +504,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Office { .. }
                 | StmtKind::Title(_)
                 | StmtKind::Board { .. }
+                | StmtKind::Sheets { .. }
                 | StmtKind::Label { .. }
                 | StmtKind::Style { .. }
                 | StmtKind::Override { .. }
@@ -1479,7 +1480,7 @@ impl<'a> Ctx<'a> {
         let office = self.office(stmts);
         let title = self.title(stmts);
         let boards = self.boards(stmts, &elements, &sections, &shots);
-        let project = Project {
+        let mut project = Project {
             by_level: Default::default(),
             name: self.name.clone().unwrap_or_default(),
             language,
@@ -1498,6 +1499,7 @@ impl<'a> Ctx<'a> {
             office,
             title,
             boards,
+            sheets: Vec::new(),
             people,
             demand,
             by,
@@ -1505,6 +1507,7 @@ impl<'a> Ctx<'a> {
             services,
             works: None,
         };
+        project.sheets = self.sheets(stmts, &project);
         self.check_ways(&project);
         project
     }
@@ -1893,6 +1896,37 @@ impl<'a> Ctx<'a> {
                 name: name.clone(),
                 logo: logo.clone(),
             });
+        }
+        out
+    }
+
+    /// `sheets rooms` lines: each word is some room.
+    fn sheets(&mut self, stmts: &[FileStmt], p: &Project) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for s in stmts {
+            let StmtKind::Sheets { rooms } = &s.kind else {
+                continue;
+            };
+            for r in rooms.iter() {
+                let loc = Loc {
+                    file: s.file,
+                    span: r.span,
+                };
+                if out.contains(&r.text) {
+                    self.error(
+                        loc,
+                        "E0102",
+                        format!("{} is on a sheet twice", r.text),
+                        None,
+                    );
+                } else if p.rooms_called(&r.text).is_empty() {
+                    let msg = format!("no room is called {} or used as one", r.text);
+                    let hint = format!("rooms: {}", p.room_words().join(", "));
+                    self.error(loc, "E0111", msg, Some(hint));
+                } else {
+                    out.push(r.text.clone());
+                }
+            }
         }
         out
     }

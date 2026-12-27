@@ -11,6 +11,7 @@
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Arc, Edge, Point2};
 use bimowl_draw::labels::{DIM_TEXT, dim_text_at};
+use bimowl_draw::room::JOINTS;
 use bimowl_draw::svg::{Mark, bulge, from_sheet, scale, text_size};
 use bimowl_draw::{Drawing, LAYERS, Shape, dim_text};
 use std::fmt::Write;
@@ -29,6 +30,7 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "A-LEVEL" => (8, "DASHED", 13),
         "A-WALL-PRJ" => (8, "Continuous", 18),
         "A-WALL-LAYR" => (8, "Continuous", 9),
+        JOINTS => (9, "Continuous", 9),
         "A-GLAZ" => (4, "Continuous", 13),
         "A-HRAL" => (6, "Continuous", 18),
         "A-FURN" => (8, "Continuous", 13),
@@ -250,9 +252,11 @@ pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
     let cloudy = marks.iter().any(|m| matches!(m, Mark::Cloud(_)));
     let works = |x: &bimowl_draw::Prim| bimowl_draw::works::LAYERS.contains(&x.layer);
     let worked = d.prims.iter().any(works);
+    let tiled = d.prims.iter().any(|x| x.layer == JOINTS);
     let extra: Vec<&str> = (!marks.is_empty())
         .then_some(BLOCK)
         .into_iter()
+        .chain(tiled.then_some(JOINTS))
         .chain(cloudy.then_some(CLOUDS))
         .chain(
             worked

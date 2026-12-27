@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A room under a pitched roof between two gables: its walls end at the roof, the room at their faces.
+building "Loft"
+grid x A B at 0 8000
+grid y 1 2 at 0 7000
+level RF at 0 use top
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+template top
+  slab S20 within A/1 .. B/2 fall 60 north south as roof
+  wall W20 along A, B from 1 to 2 under roof
+  space attic within A/1 .. B/2 as loft

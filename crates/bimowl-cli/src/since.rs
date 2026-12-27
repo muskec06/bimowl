@@ -17,6 +17,8 @@ pub struct Since {
     p: Project,
     g: Geometry,
     lists: Vec<List>,
+    /// The rooms asked for, by the names of their sheets.
+    rooms: Vec<(String, Drawing)>,
     limits: Allowed,
     worked: Option<Worked>,
     /// Sheets that are the same, that are different, and new ones.
@@ -43,7 +45,7 @@ pub fn view<'a>(name: &'a str, kind: u8, (limits, worked): Known<'a>) -> Option<
         3 => View::Services(name),
         4 => View::Foundations(name),
         5 => View::Site(limits),
-        6 => return None,
+        6 | 8 => return None,
         7 => View::Works(name, worked?),
         _ => View::Plan(name),
     })
@@ -66,6 +68,7 @@ impl Since {
         };
         let g = m.geometry(&p);
         Some(Since {
+            rooms: Vec::new(),
             lists: bimowl_draw::lists::lists(&p, &g),
             limits: crate::allowed(old),
             worked: Worked::of(&p, &g),
@@ -73,6 +76,11 @@ impl Since {
             g,
             count: [0; 3],
         })
+    }
+
+    /// Draws the rooms of the issue before that today's words name.
+    pub fn rooms(&mut self, words: &[String], largest: &Paper) {
+        self.rooms = bimowl_draw::room::sheets(&self.p, &self.g, words, largest);
     }
 
     /// The words of the title block, with the issue before named beside this one.
@@ -127,6 +135,10 @@ impl Since {
                     listed(&all, d, name == l.name)
                 })
             }
+            8 => {
+                let old = self.rooms.iter().find(|r| r.0 == name);
+                old.map(|r| revised(&r.1, d, d))
+            }
             _ => self.drawn(now, name, kind, d),
         };
         let at = match &new {
@@ -165,7 +177,29 @@ impl Since {
                 ..Entry::of(&self.p, &d, "")
             })
         };
-        levels.chain(sections).filter_map(row).collect()
+        let rooms = self
+            .p
+            .sheets
+            .iter()
+            .filter(|w| p.rooms_called(w).is_empty() || !p.sheets.contains(w));
+        let rooms = match rooms.cloned().collect::<Vec<_>>() {
+            w if w.is_empty() => Vec::new(),
+            w => bimowl_draw::room::sheets(&self.p, &self.g, &w, &Paper::default()),
+        };
+        let rooms = rooms.into_iter().map(|(_, mut d)| {
+            d.language.clone_from(&p.language);
+            Entry {
+                scale: String::new(),
+                paper: "",
+                change: Some(say::word(&p.language, "gone").into()),
+                ..Entry::of(&self.p, &d, "")
+            }
+        });
+        levels
+            .chain(sections)
+            .filter_map(row)
+            .chain(rooms)
+            .collect()
     }
 
     pub fn summary(&self, old: &str, gone: usize) -> String {

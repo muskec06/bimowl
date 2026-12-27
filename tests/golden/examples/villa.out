@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 3 levels, 23 walls, 4 slabs, 1 beam, 5 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 5 railings, 58 pieces, 7 footings
 $ bimowl stats
-Garden villa: 3 levels, 142 elements, 172 source lines in 2 files, resolved in <t> ms
+Garden villa: 3 levels, 142 elements, 173 source lines in 2 files, resolved in <t> ms
   wall              23
   slab               4
   beam               1

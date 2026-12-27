@@ -7,3 +7,11 @@
 - Run: cargo test -p bimowl-lint falls; bimowl check examples/house
 - Decision: D-188
 - Open: paving with a level far from the storey is missing on its plan (slope-new/reference, L00); savoye fixture has open ramp edges, left as it is; no guard on the flights themselves
+
+### phase-19/02-doors-as-one-means-them — done (ad7bea2)
+- What exists: core resolve/elements.rs (`Count`, `far`, `ends_on`: walls on an axis, also sides of a `loop`; `hangs_on`), `Door.hinge`, geom doors.rs `swing` (corner, way it opens, `Hung`), ifc `placed` + one IfcDoorType per swing, ifcin `swing` reads it, `check --recount`
+- Mended: examples villa and bend, four references; all 291 drawings are byte for byte as before
+- Next step will use: `site paving` (model/site.rs `Patch`, `beside`), qto and stats of terraces, crates/bimowl-ifc/src/elements.rs
+- Run: cargo test -p bimowl-core --test resolve_golden; bimowl draw tests/golden/resolve/door-from.bimowl --level L
+- Decision: D-189
+- Open: a door in a leaning wall has no swing in the IFC; two leaves come back from IFC as one
