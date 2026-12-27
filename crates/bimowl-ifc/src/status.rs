@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! `Status` of the elements of a building that is worked on (D-184): in the state after EXISTING
+//! or NEW, in the state before EXISTING or DEMOLISH.
+
+use crate::Ifc;
+use crate::elements::{Sort, footing};
+use crate::step::{Ref, s};
+use bimowl_changes::works::Works;
+use bimowl_core::model::{self, Element, Kind};
+use std::collections::BTreeMap;
+
+impl Ifc<'_> {
+    /// The status of each element, in the order of the project; empty if nothing stood before.
+    pub(crate) fn statuses(&self, w: Option<&Works>) -> Vec<&'static str> {
+        let Some(w) = w else { return Vec::new() };
+        let (share, word) = match self.p.works.as_deref() {
+            Some(model::Works::After(_)) => (&w.down, "DEMOLISH"),
+            _ => (&w.new, "NEW"),
+        };
+        // what is cut into goes on standing
+        let of = |v: &f64| if *v < 1.0 { "EXISTING" } else { word };
+        share.iter().map(of).collect()
+    }
+
+    /// The property set with the status of an element, if its class has one.
+    fn status_set(&self, e: &Element) -> Option<&'static str> {
+        let t = &self.p.types;
+        Some(match e.kind() {
+            Kind::Wall => "Pset_WallCommon",
+            Kind::Slab => "Pset_SlabCommon",
+            Kind::Column => "Pset_ColumnCommon",
+            Kind::Beam => "Pset_BeamCommon",
+            Kind::Door => "Pset_DoorCommon",
+            Kind::Window => "Pset_WindowCommon",
+            Kind::Stair => "Pset_StairCommon",
+            Kind::Ramp => "Pset_RampCommon",
+            Kind::Railing => "Pset_RailingCommon",
+            Kind::Lift => "Pset_TransportElementCommon",
+            Kind::Footing => match footing(self.p, e.type_name()) {
+                Sort::Raft => "Pset_SlabCommon",
+                _ => "Pset_FootingCommon",
+            },
+            Kind::Duct => "Pset_DuctSegmentTypeCommon",
+            Kind::Pipe => "Pset_PipeSegmentTypeCommon",
+            Kind::Tray => "Pset_CableCarrierSegmentTypeCommon",
+            Kind::Piece => match crate::runs::piece(t.piece(e.type_name()?)?.shape).0 {
+                "IFCSANITARYTERMINAL" => "Pset_SanitaryTerminalTypeCommon",
+                _ => "Pset_FurnitureTypeCommon",
+            },
+            Kind::Space | Kind::Opening | Kind::Parking => return None,
+        })
+    }
+
+    /// One property set for all elements of a class and status. Columns bear as well (D-093).
+    pub(crate) fn work(&mut self, w: Option<&Works>, products: &BTreeMap<String, Ref>) {
+        let mut sets: BTreeMap<(&str, &str), Vec<Ref>> = BTreeMap::new();
+        for (e, status) in self.p.elements.iter().zip(self.statuses(w)) {
+            if let (Some(set), Some(r)) = (self.status_set(e), products.get(e.id().as_str())) {
+                sets.entry((set, status)).or_default().push(*r);
+            }
+        }
+        for ((set, status), all) in sets {
+            let mut has = vec![self.st.add(
+                "IFCPROPERTYENUMERATEDVALUE",
+                &format!("'Status',$,(IFCLABEL({})),$", s(status)),
+            )];
+            if set == "Pset_ColumnCommon" {
+                let bears = "'LoadBearing',$,IFCBOOLEAN(.T.),$";
+                has.push(self.st.add("IFCPROPERTYSINGLEVALUE", bears));
+            }
+            let g = self.gid(&format!("pset/{set}/{status}"));
+            let has: Vec<String> = has.iter().map(Ref::to_string).collect();
+            let line = format!("{g},$,'{set}',$,({})", has.join(","));
+            let one = self.st.add("IFCPROPERTYSET", &line);
+            let rel = format!("rel/pset/{set}/{status}");
+            self.rel_many("IFCRELDEFINESBYPROPERTIES", &rel, &all, one);
+        }
+    }
+}

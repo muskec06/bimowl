@@ -331,6 +331,29 @@ a level the model does not have is added; `--set` wins over an option. `check` r
 option and reports what is wrong in it. Errors: E0029 no such option, E0102 defined twice,
 E0027 a `let` the model lacks; W0003 an option that changes nothing.
 
+## Works on a building that stands
+```
+override L00                                    # above the line: the building as it stands
+  wall W10 along B from 1 to 2 as middle
+  door D90 in middle at 1000 as kitchen
+works                                           # below it: what is done
+override L00
+  remove wall middle                            # its door goes with it
+  wall W15 from B/1+(1000,0) to B/2+(1000,0) as beds
+  opening size 2400x2200 on A between 1 and 2 at 5000 as terrace   # broken through a wall that stands
+```
+The line `works` stands alone in the main file; what is above it (imports too) stands, what follows is written as
+always: new elements, `remove`, `replace`, types, levels (a `level` that starts with the same name takes the place
+of the old one). Doors, windows and voids that stand stay where they were, and go with their wall or slab; `replace window * with F15`
+puts the new one over the middle of the old one. Every command works on the state after; `--before`
+gives the state before. `bimowl works` lists what comes down and what is new, with quantities and cost of each; `cost` and `schedule` price only that.
+
+An element stands if one of its kind and type is at the same place, whatever its name or level. A wall or slab of the
+same type in the same plane stands as far as both states have it: a new opening is a piece broken out, a door
+removed a piece filled in. Another type, height of a column or place is taking down and building anew. In IFC `Status` is EXISTING or NEW (`build --before`:
+EXISTING or DEMOLISH). Not looked at: whether what stands can bear it, props, order of the work. Errors: E0149 `works` in an imported file or
+`--before` without it, E0102 a second one; what is wrong only in the state before begins with `before the works:`.
+
 `bimowl changes <old> <new>` says what is different between two states of one model, such as two issues:
 levels, axes, what is defined anew, elements that are new, gone, moved, of another size, type or name, then
 quantities and, with a price book, cost by item. An element is the same by its id; one that stands where one

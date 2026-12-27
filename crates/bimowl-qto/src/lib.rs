@@ -154,6 +154,8 @@ pub struct Row {
     pub q: Vec<(Measure, f64)>,
     /// For a space inside a larger one of another usage (a room of a flat): its row.
     pub within: Option<usize>,
+    /// It is taken down, not built.
+    pub down: bool,
 }
 
 impl Row {
@@ -567,6 +569,7 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             material: it.material.clone(),
             q,
             within: None,
+            down: false,
         });
         let row = &rows[rows.len() - 1];
         let of = |m| row.get(m).unwrap_or(0.0);

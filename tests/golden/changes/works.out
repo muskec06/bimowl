@@ -1,0 +1,129 @@
+$ works tests/fixtures/refit --prices tests/fixtures/refit/refit.prices
+Refit: 10 elements stand, 1 of them cut into, 4 come down, 4 are new
+down
+  L00 wall A.1-2 W30 (23 % of it)
+  L00 wall middle W10
+  L00 wall cross W10
+  L00 door kitchen D90
+  L00 door bed D90
+  L00 space bed bedroom
+  L00 space hall hall
+  L00 space living living
+  quantities
+    wall W10: length 12.500 m, gross_side_area 37.500 m2, net_side_area 33.720 m2, volume 3.372 m3
+    wall W30: gross_side_area 5.280 m2, net_side_area 5.280 m2, volume 1.584 m3
+    opening: count 1, area 5.280 m2
+    door D90: count 2, area 3.780 m2
+  cost TRY 7,932.00
+    OUT-BOARD 33.720 m2: 3,372.00
+    OUT-MAS 1.584 m3: 3,960.00
+    OUT-DOOR 2.000 pcs: 600.00
+new
+  L00 wall rooms W15
+  L00 wall beds W15
+  L00 door bed D90
+  L00 door child D90
+  L00 opening terrace
+  L00 space bed bedroom
+  L00 space child child
+  L00 space living living
+  quantities
+    wall W15: length 12.475 m, gross_side_area 37.425 m2, net_side_area 33.645 m2, volume 5.047 m3, core_volume 3.365 m3
+    door D90: count 2, area 3.780 m2
+    space bedroom: area 20.000 m2, perimeter 18.000 m, volume 60.000 m3
+    space child: area 16.000 m2, perimeter 16.000 m, volume 48.000 m3
+    space living: area 36.000 m2, perimeter 26.000 m, volume 108.000 m3
+    board on wall: area 134.580 m2, volume 1.682 m3
+    wool on wall: area 33.645 m2, volume 3.365 m3
+  cost TRY 47,682.40
+    STUD 33.645 m2: 13,458.00
+    BOARD 134.580 m2: 20,187.00
+    WOOL 33.645 m2: 4,037.40
+    DOOR 2.000 pcs: 10,000.00
+cost of the works TRY 55,614.40
+tests/fixtures/refit/refit.prices:1:1 warning W0201 no price for 1 space of type bedroom
+  hint: map <item> space type bedroom measure <...>
+tests/fixtures/refit/refit.prices:1:1 warning W0201 no price for 1 space of type child
+  hint: map <item> space type child measure <...>
+tests/fixtures/refit/refit.prices:1:1 warning W0201 no price for 1 space of type living
+  hint: map <item> space type living measure <...>
+exit 0
+
+$ works tests/fixtures/refit --before --json
+{"down":{"elements":[{"id":"L00/wall/A.1-2","share":0.229},
+{"id":"L00/wall/middle","share":1.000},
+{"id":"L00/wall/cross","share":1.000},
+{"id":"L00/door/kitchen","share":1.000},
+{"id":"L00/door/bed","share":1.000},
+{"id":"L00/space/bed","share":1.000},
+{"id":"L00/space/hall","share":1.000},
+{"id":"L00/space/living","share":1.000}],
+"quantities":[{"kind":"wall","type":"W10","q":{"length":12.500,"gross_side_area":37.500,"net_side_area":33.720,"volume":3.372}},
+{"kind":"wall","type":"W30","q":{"gross_side_area":5.280,"net_side_area":5.280,"volume":1.584}},
+{"kind":"opening","type":"-","q":{"count":1.000,"area":5.280}},
+{"kind":"door","type":"D90","q":{"count":2.000,"area":3.780}}],
+"cost":null},
+"new":{"elements":[{"id":"L00/wall/rooms","share":1.000},
+{"id":"L00/wall/beds","share":1.000},
+{"id":"L00/door/bed","share":1.000},
+{"id":"L00/door/child","share":1.000},
+{"id":"L00/opening/terrace","share":1.000},
+{"id":"L00/space/bed","share":1.000},
+{"id":"L00/space/child","share":1.000},
+{"id":"L00/space/living","share":1.000}],
+"quantities":[{"kind":"wall","type":"W15","q":{"length":12.475,"gross_side_area":37.425,"net_side_area":33.645,"volume":5.047,"core_volume":3.365}},
+{"kind":"door","type":"D90","q":{"count":2.000,"area":3.780}},
+{"kind":"space","type":"bedroom","q":{"area":20.000,"perimeter":18.000,"volume":60.000}},
+{"kind":"space","type":"child","q":{"area":16.000,"perimeter":16.000,"volume":48.000}},
+{"kind":"space","type":"living","q":{"area":36.000,"perimeter":26.000,"volume":108.000}}],
+"cost":null}}
+exit 0
+
+$ cost tests/fixtures/refit --prices tests/fixtures/refit/refit.prices
+Refit: cost of the works from refit.prices, 7 items, total TRY 55,614.40
+OUT-BOARD          33.720 m2  x       100.00 =         3,372.00  Gypsum walls, taken down and away
+OUT-MAS             1.584 m3  x     2,500.00 =         3,960.00  Masonry, broken out and away
+OUT-DOOR            2.000 pcs x       300.00 =           600.00  Doors, taken out
+STUD               33.645 m2  x       400.00 =        13,458.00  Stud frame
+BOARD             134.580 m2  x       150.00 =        20,187.00  Gypsum board, one sheet
+WOOL               33.645 m2  x       120.00 =         4,037.40  Wool in the frame
+DOOR                2.000 pcs x     5,000.00 =        10,000.00  Doors, supply and fit
+tests/fixtures/refit/refit.prices:1:1 warning W0201 no price for 1 space of type bedroom
+  hint: map <item> space type bedroom measure <...>
+tests/fixtures/refit/refit.prices:1:1 warning W0201 no price for 1 space of type child
+  hint: map <item> space type child measure <...>
+tests/fixtures/refit/refit.prices:1:1 warning W0201 no price for 1 space of type living
+  hint: map <item> space type living measure <...>
+3 warnings
+exit 0
+
+$ check tests/fixtures/refit --before
+ok: 2 levels, 6 walls, 2 slabs, 3 doors, 3 windows, 3 spaces
+exit 0
+
+$ works changes/old.bimowl
+bimowl works: the model does not say what stands
+  hint: a line `works` in the main file: what is above it stands, what follows is done to it
+exit 1
+
+$ check changes/old.bimowl --before
+changes/old.bimowl:1:1 error E0149 nothing says what stood before
+  hint: a line `works` in the main file: what is above it stands, what follows is done to it
+1 error
+exit 1
+
+$ check resolve/err-works.bimowl
+resolve/err-works.bimowl:16:1 error E0102 second `works` line
+1 error
+exit 1
+
+$ check resolve/err-works-before.bimowl
+resolve/err-works-before.bimowl:12:15 error E0111 before the works: no wall "back" on L
+  hint: name a wall of the same level
+1 error
+exit 1
+
+$ works
+bimowl works: missing <file|dir>
+exit 2
+

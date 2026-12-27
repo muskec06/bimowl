@@ -99,7 +99,7 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 - claude haiku (subagent): 16/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
 - claude opus (subagent): 0/2 runs pass, median 41 tool calls, median 94,153 tokens per task.
 - claude sonnet (subagent): 25/40 runs pass, median 18 tool calls, median 76,942 tokens per task.
-- reference (hand-written): 20/20 runs pass, median 4 tool calls, median 3,951 tokens per task.
+- reference (hand-written): 20/20 runs pass, median 4 tool calls, median 3,950 tokens per task.
 <!-- evals:end -->
 
 Small samples, one to three runs of a task: they show where it breaks, not a rate to rely on.
@@ -168,6 +168,7 @@ bimowl facade examples/tower-30   # outer walls by side: area, share of glass, c
 bimowl compare examples/tower-30  # the model and its `option` blocks side by side
 bimowl draw examples/house --all --since ../issue-1 -o house.pdf   # the set with clouds round what changed
 bimowl changes ../issue-1 examples/house   # two states: what is new, gone, moved or renamed, quantities, cost
+bimowl works tests/fixtures/refit --prices tests/fixtures/refit/refit.prices   # work on a standing building: what comes down, what is new, cost of each
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
 bimowl schedule examples/tower-30 --prices examples/sample.prices -o plan.svg   # weeks by level, money by month
 bimowl preview examples/tower-30 --week 30 --prices examples/sample.prices      # what stands then

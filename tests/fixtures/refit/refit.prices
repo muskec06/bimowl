@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# SAMPLE DATA: made-up round numbers. `down` is what taking something down costs.
+currency TRY
+
+item OUT-BOARD "Gypsum walls, taken down and away" unit m2  price 100
+item OUT-MAS   "Masonry, broken out and away"      unit m3  price 2500
+item OUT-DOOR  "Doors, taken out"                  unit pcs price 300
+item STUD      "Stud frame"                        unit m2  price 400
+item BOARD     "Gypsum board, one sheet"           unit m2  price 150
+item WOOL      "Wool in the frame"                 unit m2  price 120
+item DOOR      "Doors, supply and fit"             unit pcs price 5000
+
+map OUT-BOARD down wall material gypsum measure net_side_area
+map OUT-MAS   down wall material masonry measure volume
+map OUT-DOOR  down door measure count
+map STUD      wall type W15 measure net_side_area
+map BOARD     layer on wall material board measure area
+map WOOL      layer on wall material wool measure area
+map DOOR      door measure count

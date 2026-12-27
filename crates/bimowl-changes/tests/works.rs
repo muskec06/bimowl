@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! A floor with two walls moved, counted by hand (tests/fixtures/refit).
+
+use bimowl_changes::works::{Works, of};
+use bimowl_core::model::{Kind, Project};
+use bimowl_core::resolve::{Loader, Variant, load_with};
+use bimowl_qto::Measure::{self, *};
+
+struct One(String);
+
+impl Loader for One {
+    fn read(&self, _: &str) -> Result<String, String> {
+        Ok(self.0.clone())
+    }
+}
+
+fn text() -> String {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let path = format!("{root}/../../tests/fixtures/refit/main.bimowl");
+    std::fs::read_to_string(path).unwrap()
+}
+
+/// The fixture as it stands, with other works.
+fn with(works: &str) -> String {
+    let all = text();
+    let (stands, _) = all.split_once("\nworks\n").unwrap();
+    format!("{stands}\nworks\n{works}\n")
+}
+
+fn load(text: &str, before: bool) -> Project {
+    let v = Variant {
+        before,
+        ..Variant::default()
+    };
+    let l = load_with("m.bimowl", &One(text.into()), &v);
+    l.project.unwrap_or_else(|| panic!("{:?}", l.diags))
+}
+
+fn works(text: &str) -> (Project, Works) {
+    let p = load(text, false);
+    let w = of(&p, &bimowl_geom::build(&p)).unwrap();
+    // the same from the other side
+    let q = load(text, true);
+    assert_eq!(of(&q, &bimowl_geom::build(&q)).unwrap(), w);
+    (p, w)
+}
+
+/// Sum of a measure over the rows of a type that go or are new.
+fn sum(w: &Works, down: bool, kind: Kind, ty: &str, m: Measure) -> f64 {
+    let rows = w.t.rows.iter();
+    let rows = rows.filter(|r| r.down == down && r.kind == kind && r.type_name == ty);
+    let v: f64 = rows.filter_map(|r| r.get(m)).sum();
+    (v * 1e6).round() / 1e6
+}
+
+/// Elements that are new or go, with how much of them.
+fn some(p: &Project, share: &[f64]) -> Vec<String> {
+    let all = p.elements.iter().zip(share).filter(|x| *x.1 > 0.0);
+    all.map(|(e, v)| format!("{} {v:.2}", e.id())).collect()
+}
+
+fn down(p: &Project, w: &Works) -> Vec<String> {
+    match p.works.as_deref() {
+        Some(bimowl_core::model::Works::Before(b)) => some(b, &w.down),
+        _ => panic!("no works"),
+    }
+}
+
+#[test]
+fn two_walls_move() {
+    let (_, w) = works(&text());
+    let w = &w;
+    // walls between the faces of the outer ones: 8.0 - 0.3 and 5.0 - 0.15 - 0.05 long, 3.0 high
+    let area = (7.7 + 4.8) * 3.0 - 2.0 * 0.9 * 2.1;
+    assert_eq!(sum(w, true, Kind::Wall, "W10", NetSideArea), 33.72);
+    assert!((area - 33.72_f64).abs() < 1e-9);
+    assert_eq!(sum(w, true, Kind::Wall, "W10", Volume), 3.372);
+    assert_eq!(sum(w, true, Kind::Door, "D90", Count), 2.0);
+    // the way to the terrace: 2.4 x 2.2 out of the outer wall, which stands
+    assert_eq!(sum(w, true, Kind::Wall, "W30", NetSideArea), 5.28);
+    assert_eq!(sum(w, true, Kind::Wall, "W30", Volume), 1.584);
+    assert_eq!(sum(w, true, Kind::Opening, "-", Count), 1.0);
+    // 9.0 - 0.3 and 4.0 - 0.15 - 0.075 long, two doors
+    assert_eq!(sum(w, false, Kind::Wall, "W15", NetSideArea), 33.645);
+    assert_eq!(sum(w, false, Kind::Wall, "W30", NetSideArea), 0.0);
+    assert_eq!(sum(w, false, Kind::Door, "D90", Count), 2.0);
+    let board = w.t.layers.iter().filter(|(_, r)| r.material == "board");
+    let board: f64 = board.filter_map(|(_, r)| r.get(Area)).sum();
+    assert!((board - 4.0 * 33.645).abs() < 1e-6);
+}
+
+#[test]
+fn a_storey_on_top_leaves_all_standing() {
+    let (p, w) = works(&with(
+        "level L02 at 6000\noverride L01\n  wall W30 along 1, 2 from A to C\n  wall W30 along A, C from 1 to 2\noverride L02\n  slab S30 within A/1 .. C/2 as plate",
+    ));
+    assert!(down(&p, &w).is_empty(), "{:?}", down(&p, &w));
+    let new = some(&p, &w.new);
+    assert_eq!(new.len(), 5, "{new:?}");
+    assert!(
+        new.iter()
+            .all(|x| x.starts_with("L01/wall") || x.starts_with("L02/slab"))
+    );
+}
+
+#[test]
+fn another_window_where_the_old_one_was() {
+    let (p, w) = works(&with(
+        "type window F15 size 1500x1400 sill 900\noverride L00\n  replace window bed with F15",
+    ));
+    let gone = down(&p, &w);
+    assert_eq!(gone[1..], ["L00/window/bed 1.00"], "{gone:?}");
+    // 0.3 m wider: that much of the wall goes, 0.15 on each side
+    assert_eq!(sum(&w, true, Kind::Wall, "W30", NetSideArea), 0.42);
+    assert_eq!(sum(&w, false, Kind::Window, "F15", Count), 1.0);
+    assert_eq!(sum(&w, false, Kind::Wall, "W30", NetSideArea), 0.0);
+}
+
+#[test]
+fn a_door_is_walled_up() {
+    let (p, w) = works(&with("override L00\n  remove door kitchen"));
+    assert_eq!(down(&p, &w), ["L00/door/kitchen 1.00"]);
+    assert_eq!(sum(&w, false, Kind::Wall, "W10", NetSideArea), 1.89);
+    assert_eq!(sum(&w, true, Kind::Wall, "W10", NetSideArea), 0.0);
+}
+
+#[test]
+fn a_thicker_wall_is_another_one() {
+    let (p, w) = works(&with(
+        "type wall W12 thickness 120 material gypsum\noverride L00\n  replace wall cross with W12",
+    ));
+    // its door is hung again
+    assert_eq!(down(&p, &w), ["L00/wall/cross 1.00", "L00/door/bed 1.00"]);
+    assert_eq!(sum(&w, false, Kind::Wall, "W12", Length), 4.8);
+}
+
+#[test]
+fn a_floor_is_cut_and_a_shorter_wall_stands() {
+    let (p, w) = works(&with(
+        "override L01\n  void within A/1+(500,500) .. A/1+(1500,2500) as hatch\noverride L00\n  remove wall cross\n  wall W10 from A/1+(0,3000) to A/1+(3000,3000) as cross",
+    ));
+    assert_eq!(sum(&w, true, Kind::Slab, "S30", Area), 2.0);
+    assert_eq!(sum(&w, true, Kind::Slab, "S30", Volume), 0.6);
+    // 2.0 m of the wall go; its door did not stay in the part that stands
+    let cut = sum(&w, true, Kind::Wall, "W10", GrossSideArea);
+    assert!(cut > 0.0 && cut < 6.0, "{cut}");
+    assert!(down(&p, &w).contains(&"L00/door/bed 1.00".to_string()));
+    assert_eq!(sum(&w, false, Kind::Wall, "W10", NetSideArea), 0.0);
+}

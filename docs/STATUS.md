@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-18/04-standing-and-new
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-18/04b-demolition-plans
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-18-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 
@@ -40,12 +40,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | done | 99c6e99 |
 | [03a-what-changed](steps/phase-18/03a-what-changed.md) | done | d120311 |
 | [03b-clouds](steps/phase-18/03b-clouds.md) | done | 396e892 |
-| [04-standing-and-new](steps/phase-18/04-standing-and-new.md) | pending | |
+| [04a-standing-and-new](steps/phase-18/04a-standing-and-new.md) | done | P04A |
+| [04b-demolition-plans](steps/phase-18/04b-demolition-plans.md) | pending | |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
 | [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | pending | |
 | [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-18/04a-standing-and-new — done (P04A)
+- What exists: `works` line (`StmtKind::Works`, `Variant::before`, `Project::works` = `Works::Before|After` the other state); bimowl-changes `works.rs` (`of(p, g)` → `Works { down, new, t }`: share of each element, takeoff with `Row::down`; `done(p, g)`: what costs money); `bimowl works`, `--before`, MCP; `map … down` in price books; bimowl-ifc `status.rs`; tests/fixtures/refit
+- Next step will use: `works::of`, `flat` in works.rs (outline and holes of a wall in its plane) for the pieces broken out and filled in; `LAYERS`, `STYLE` in svg.rs, `layer_style` in bimowl-dxf
+- Run: cargo run -q -p bimowl-cli -- works tests/fixtures/refit --prices tests/fixtures/refit/refit.prices
+- Decision: D-184 (one line splits the model; standing is told by place, not by name)
+- Open: a room that changes counts as new, with all its finishes; joins of walls that change by less than their thickness are not counted; furniture of a room that is written again with the same name follows the new room
 
 ### phase-18/03b-clouds — done (396e892)
 - What exists: bimowl-draw `revised.rs` (`revised(old, new, sheet)`, `listed` → `Revised { clouds, places, gone }`), `svg::Mark::Cloud`, `Stamp::clouds`, `set::Entry::change`; crates/bimowl-cli/src/since.rs (`Since`); DXF layer A-ANNO-REVS; `title issue "B"`; `since` in the MCP tool `draw`; tests/golden/changes has issue A and B
@@ -60,13 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cargo run -q -p bimowl-cli -- changes tests/golden/changes/old.bimowl tests/golden/changes/new.bimowl
 - Decision: D-182 (pairs by id, then by place; geometry, not text); step 03 split into 03a and 03b
 - Open: finishes, holes for runs and a slab's balcony word are seen in quantities or not at all, not as changes of an element; the macOS job of `binaries` got no machine for 965896c
-
-### phase-18/02-sheets-in-turkish — done (99c6e99)
-- What exists: assets/sheets.txt and bimowl-draw `say.rs` (`say`, `word`, `usage`, `stuff`, `name`, `decimal`), `Drawing::language`; `svg::Mark`, `title_block`, `from_sheet`, `set::cover_marks`; bimowl-dxf `stamped`; scripts/dxf-check.py knows the layer A-ANNO-TTLB
-- Next step will use: `set::Entry` (number, title, scale, paper) and `Stamp::words` for the number of an issue
-- Run: cargo test -q -p bimowl-draw --test language
-- Decision: D-181 (English is the key of the table; border, title block and cover of DXF in model space)
-- Open: on DXF the garden runs past the border and under the title block (the PDF clips it); a room name no table knows (`pass-up`) stays in the list of rooms; German words not read by a German speaker
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

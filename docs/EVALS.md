@@ -13,13 +13,13 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | --- | --- | ---: | ---: | ---: | ---: |
 | core-stair | claude haiku (subagent) | 1 | 0/1 | 41 | 105,425 |
 | core-stair | claude sonnet (subagent) | 1 | 0/1 | 17 | 73,787 |
-| core-stair | reference (hand-written) | 1 | 1/1 | 5 | 3,631 (est.) |
+| core-stair | reference (hand-written) | 1 | 1/1 | 5 | 3,630 (est.) |
 | facade-new | claude haiku (subagent) | 1 | 1/1 | 7 | 87,459 |
 | facade-new | claude sonnet (subagent) | 1 | 1/1 | 12 | 73,714 |
 | facade-new | reference (hand-written) | 1 | 1/1 | 4 | 3,456 (est.) |
 | flat-interior | claude haiku (subagent) | 4 | 1/4 | 25 | 125,268 |
 | flat-interior | claude sonnet (subagent) | 4 | 2/4 | 26 | 75,852 |
-| flat-interior | reference (hand-written) | 1 | 1/1 | 6 | 4,956 (est.) |
+| flat-interior | reference (hand-written) | 1 | 1/1 | 6 | 4,955 (est.) |
 | hall-new | claude haiku (subagent) | 1 | 1/1 | 7 | 84,808 |
 | hall-new | claude sonnet (subagent) | 1 | 1/1 | 19 | 75,721 |
 | hall-new | reference (hand-written) | 1 | 1/1 | 2 | 3,287 (est.) |
@@ -38,7 +38,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | office-frame | reference (hand-written) | 1 | 1/1 | 6 | 4,554 (est.) |
 | office-interior | claude haiku (subagent) | 4 | 0/4 | 38.5 | 105,232 |
 | office-interior | claude sonnet (subagent) | 4 | 2/4 | 32.5 | 79,705 |
-| office-interior | reference (hand-written) | 1 | 1/1 | 7 | 5,626 (est.) |
+| office-interior | reference (hand-written) | 1 | 1/1 | 7 | 5,625 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
 | office-new | reference (hand-written) | 1 | 1/1 | 8 | 4,745 (est.) |
@@ -48,7 +48,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | plot-new | claude haiku (subagent) | 1 | 0/1 | 15 | 118,620 |
 | plot-new | claude opus (subagent) | 1 | 0/1 | 46 | 98,153 |
 | plot-new | claude sonnet (subagent) | 1 | 0/1 | 16 | 78,606 |
-| plot-new | reference (hand-written) | 1 | 1/1 | 3 | 3,979 (est.) |
+| plot-new | reference (hand-written) | 1 | 1/1 | 3 | 3,978 (est.) |
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | 158,526 |
 | podium-new | claude sonnet (subagent) | 3 | 0/3 | 21 | 91,502 |
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 4,392 (est.) |
@@ -57,7 +57,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 3,434 (est.) |
 | residential-sales | claude haiku (subagent) | 2 | 1/2 | 13 | 80,253 |
 | residential-sales | claude sonnet (subagent) | 2 | 2/2 | 19.5 | 75,722 |
-| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 4,196 (est.) |
+| residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 4,195 (est.) |
 | shapes-new | claude haiku (subagent) | 2 | 0/2 | 59.5 | 136,640 |
 | shapes-new | claude sonnet (subagent) | 2 | 2/2 | 19 | 81,600 |
 | shapes-new | reference (hand-written) | 1 | 1/1 | 4 | 3,858 (est.) |
@@ -66,18 +66,18 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 3,893 (est.) |
 | tower-storeys | claude haiku (subagent) | 1 | 1/1 | 7 | 69,116 |
 | tower-storeys | claude sonnet (subagent) | 1 | 1/1 | 10 | 67,543 |
-| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 3,923 (est.) |
+| tower-storeys | reference (hand-written) | 1 | 1/1 | 4 | 3,922 (est.) |
 | villa-new | claude haiku (subagent) | 1 | 0/1 | 10 | 90,127 |
 | villa-new | claude sonnet (subagent) | 1 | 1/1 | 18 | 82,897 |
 | villa-new | reference (hand-written) | 1 | 1/1 | 4 | 4,082 (est.) |
 | wing-new | claude haiku (subagent) | 4 | 1/4 | 14 | 102,864 |
 | wing-new | claude sonnet (subagent) | 4 | 4/4 | 9 | 72,317 |
-| wing-new | reference (hand-written) | 1 | 1/1 | 4 | 3,397 (est.) |
+| wing-new | reference (hand-written) | 1 | 1/1 | 4 | 3,396 (est.) |
 
 - claude haiku (subagent): 16/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
 - claude opus (subagent): 0/2 runs pass, median 41 tool calls, median 94,153 tokens per task.
 - claude sonnet (subagent): 25/40 runs pass, median 18 tool calls, median 76,942 tokens per task.
-- reference (hand-written): 20/20 runs pass, median 4 tool calls, median 3,951 tokens per task.
+- reference (hand-written): 20/20 runs pass, median 4 tool calls, median 3,950 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->

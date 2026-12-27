@@ -1,0 +1,194 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! `bimowl works`: what is taken down and what is built in a building that stands.
+
+use crate::{compare, load};
+use bimowl_changes::works;
+use bimowl_core::model::{ElementData, Kind, Project};
+use bimowl_core::resolve::count;
+use bimowl_cost::{Cost, decimal, milli, money};
+use bimowl_qto::{Takeoff, describe, fmt3};
+use std::collections::BTreeMap;
+use std::process::ExitCode;
+
+/// Rows of the elements of each part that are listed without `--all`.
+const ROWS: usize = 20;
+
+/// The takeoff with only one of the two parts.
+fn half(t: &Takeoff, down: bool) -> Takeoff {
+    let rows = t.rows.iter().filter(|r| r.down == down).cloned();
+    let rows = rows.map(|r| bimowl_qto::Row { within: None, ..r });
+    Takeoff {
+        rows: rows.collect(),
+        layers: (t.layers.iter())
+            .filter(|(_, r)| r.down == down)
+            .cloned()
+            .collect(),
+    }
+}
+
+/// Elements of a state that go or are new, by type; the same on many levels in one row.
+fn listed(p: &Project, share: &[f64]) -> Vec<String> {
+    let mut rows: Vec<(String, Vec<&str>)> = Vec::new();
+    let mut at = BTreeMap::new();
+    for (e, v) in p.elements.iter().zip(share).filter(|x| *x.1 > 0.0) {
+        let ty = match &e.data {
+            ElementData::Space(s) => &s.usage,
+            _ => e.type_name().unwrap_or(""),
+        };
+        let part = match *v < 1.0 {
+            true => format!(" ({:.0} % of it)", (v * 100.0).clamp(1.0, 99.0)),
+            false => String::new(),
+        };
+        let what = format!("{} {} {ty}", e.kind(), e.name);
+        let key = format!("{}{part}", what.trim_end());
+        let i = *at.entry(key.clone()).or_insert_with(|| {
+            rows.push((key, Vec::new()));
+            rows.len() - 1
+        });
+        rows[i].1.push(&e.level);
+    }
+    let rows = rows.into_iter();
+    rows.map(|(what, on)| format!("{} {what}", p.level_ranges(&on)))
+        .collect()
+}
+
+pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode {
+    let mut m = load::model(path);
+    let Some(p) = m.project.take() else {
+        return m.fail();
+    };
+    let g = m.geometry(&p);
+    let (Some(other), Some(w)) = (p.works.as_deref(), works::of(&p, &g)) else {
+        println!(
+            "bimowl works: the model does not say what stands\n  hint: a line `works` in the main file: what is above it stands, what follows is done to it"
+        );
+        return ExitCode::from(1);
+    };
+    let (before, after) = match other {
+        bimowl_core::model::Works::Before(x) => (x, &p),
+        bimowl_core::model::Works::After(x) => (&p, x),
+    };
+    let book = match compare::rules(path, prices, None) {
+        Ok(r) => r.book,
+        Err(d) => {
+            d.iter().for_each(|d| eprintln!("{d}"));
+            if prices.is_some() {
+                return ExitCode::from(1);
+            }
+            None
+        }
+    };
+    let parts = [true, false].map(|down| half(&w.t, down));
+    let costs: Option<Vec<Cost>> = book.map(|book| {
+        let book = bimowl_cost::with_products(&book, after, &w.t);
+        let of = |t: &Takeoff| {
+            let (c, d) = bimowl_cost::cost(&book, t);
+            // what has no price; maps without an element belong to `cost`
+            let mut d: Vec<_> = d.into_iter().filter(|d| d.code == "W0201").collect();
+            d.truncate(ROWS);
+            d.iter().for_each(|d| eprintln!("{d}"));
+            c
+        };
+        parts.iter().map(of).collect()
+    });
+    let sides = [(before, &w.down), (after, &w.new)];
+    if json {
+        println!("{}", to_json(&sides, &parts, costs.as_deref()));
+        return ExitCode::SUCCESS;
+    }
+    // rooms are not built
+    let real = |p: &Project, v: &[f64], f: &dyn Fn(f64) -> bool| {
+        let all = p.elements.iter().zip(v);
+        let all =
+            all.filter(|(e, _)| !matches!(e.kind(), Kind::Space | Kind::Opening | Kind::Parking));
+        all.filter(|x| f(*x.1)).count()
+    };
+    println!(
+        "{}: {} stand, {} of them cut into, {} come down, {} are new",
+        p.name,
+        count(real(before, &w.down, &|v| v < 1.0), "element"),
+        real(before, &w.down, &|v| v > 0.0 && v < 1.0),
+        real(before, &w.down, &|v| v == 1.0),
+        real(after, &w.new, &|v| v == 1.0),
+    );
+    for (i, title) in ["down", "new"].into_iter().enumerate() {
+        println!("{title}");
+        let (p, v) = sides[i];
+        let rows = listed(p, v);
+        let n = if all { rows.len() } else { ROWS };
+        rows.iter().take(n).for_each(|r| println!("  {r}"));
+        if rows.len() > n {
+            println!("  … and {} more: --all", rows.len() - n);
+        }
+        let sums = parts[i].by_type();
+        if !sums.is_empty() || !parts[i].layers.is_empty() {
+            println!("  quantities");
+        }
+        for ((kind, ty), t) in sums {
+            let ty = if ty == "-" { "" } else { &ty };
+            println!(
+                "    {}: {}",
+                format!("{kind} {ty}").trim_end(),
+                describe(&t.q)
+            );
+        }
+        for ((material, face), t, _) in parts[i].by_layer() {
+            println!("    {material} on {}: {}", face.name(), describe(&t.q));
+        }
+        if let Some(c) = costs.as_ref().map(|c| &c[i]) {
+            println!("  cost {} {}", c.currency, money(c.total));
+            for l in &c.lines {
+                let (q, a) = (milli(l.quantity), money(l.amount));
+                println!("    {} {q} {}: {a}", l.code, l.unit);
+            }
+        }
+    }
+    if let Some(c) = &costs {
+        let total = c[0].total + c[1].total;
+        println!("cost of the works {} {}", c[0].currency, money(total));
+    }
+    ExitCode::SUCCESS
+}
+
+fn to_json(
+    sides: &[(&Project, &Vec<f64>); 2],
+    parts: &[Takeoff],
+    costs: Option<&[Cost]>,
+) -> String {
+    let mut out = Vec::new();
+    for (i, name) in ["down", "new"].into_iter().enumerate() {
+        let (p, v) = sides[i];
+        let all = p.elements.iter().zip(v).filter(|x| *x.1 > 0.0);
+        let all = all.map(|(e, v)| format!("{{\"id\":\"{}\",\"share\":{}}}", e.id(), fmt3(*v)));
+        let sums = parts[i].by_type().into_iter().map(|((k, ty), t)| {
+            let q = t.q.iter();
+            let q = q.map(|(m, v)| format!("\"{}\":{}", m.name(), fmt3(*v)));
+            let q = q.collect::<Vec<_>>().join(",");
+            format!("{{\"kind\":\"{k}\",\"type\":\"{ty}\",\"q\":{{{q}}}}}")
+        });
+        let cost = costs.map_or("null".into(), |c| {
+            let lines = c[i].lines.iter().map(|l| {
+                format!(
+                    "{{\"code\":\"{}\",\"unit\":\"{}\",\"quantity\":{},\"amount\":{}}}",
+                    l.code,
+                    l.unit,
+                    milli(l.quantity),
+                    decimal(l.amount)
+                )
+            });
+            let lines = lines.collect::<Vec<_>>().join(",");
+            format!(
+                "{{\"currency\":\"{}\",\"total\":{},\"lines\":[{lines}]}}",
+                c[i].currency,
+                decimal(c[i].total)
+            )
+        });
+        out.push(format!(
+            "\"{name}\":{{\"elements\":[{}],\n\"quantities\":[{}],\n\"cost\":{cost}}}",
+            all.collect::<Vec<_>>().join(",\n"),
+            sums.collect::<Vec<_>>().join(",\n")
+        ));
+    }
+    format!("{{{}}}", out.join(",\n"))
+}

@@ -84,6 +84,12 @@ const OPTION: Arg = opt(
     false,
 );
 
+const BEFORE: Arg = switch(
+    "before",
+    "--before",
+    "The state before the `works` line of a building that is worked on",
+);
+
 struct Tool {
     name: &'static str,
     about: &'static str,
@@ -169,6 +175,7 @@ const TOOLS: &[Tool] = &[
             model(),
             SET,
             OPTION,
+            BEFORE,
             opt(
                 "by",
                 "--by",
@@ -261,6 +268,24 @@ const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        name: "works",
+        about: "A model with a `works` line: what of the standing building comes down, what is \
+                built, quantities and cost of each.",
+        args: &[
+            model(),
+            SET,
+            OPTION,
+            opt(
+                "prices",
+                "--prices",
+                "Price book (default: the one the brief names); `map <code> down wall …` prices taking down",
+                true,
+            ),
+            switch("all", "--all", "Every row, not 20 of each part"),
+            JSON,
+        ],
+    },
+    Tool {
         name: "changes",
         about: "What a new state of a model has that the old one had not: levels, axes, types, elements \
                 new, gone, moved, resized or renamed, quantities, cost by item.",
@@ -299,7 +324,7 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "stats",
         about: "Element counts per kind and level, source lines and resolve time.",
-        args: &[model(), SET, OPTION, JSON],
+        args: &[model(), SET, OPTION, BEFORE, JSON],
     },
     Tool {
         name: "show",
@@ -309,6 +334,7 @@ const TOOLS: &[Tool] = &[
             model(),
             SET,
             OPTION,
+            BEFORE,
             Arg {
                 name: "pattern",
                 kind: "string",
@@ -412,6 +438,7 @@ const TOOLS: &[Tool] = &[
             model(),
             SET,
             OPTION,
+            BEFORE,
             opt(
                 "level",
                 "--level",
@@ -473,6 +500,7 @@ const TOOLS: &[Tool] = &[
             model(),
             SET,
             OPTION,
+            BEFORE,
             opt(
                 "out",
                 "-o",
@@ -502,6 +530,7 @@ const TOOLS: &[Tool] = &[
             model(),
             SET,
             OPTION,
+            BEFORE,
             opt(
                 "out",
                 "-o",

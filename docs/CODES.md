@@ -89,6 +89,7 @@ stops nothing.
 | E0146 | two axes, or two corners, on grids at different angles |
 | E0147 | the mark of an `office` is not an SVG file |
 | E0148 | a `board` names something the model does not have, or a word it does not know |
+| E0149 | `works` in an imported file, or `--before` on a model without a `works` line |
 
 ## Briefs (E03, T00)
 | Code | When |

@@ -430,3 +430,57 @@ template roof
 ```
 Then `bimowl homes . --sun` (net and gross area, mix, hours of sun), `bimowl board . sales`, `bimowl catalogue .` (a brochure) and `bimowl catalogue . --web` (one
 page for a phone). A room without a dot in its name belongs to no home; a home on two levels: `home loft type D joins L04..L05`. A second bedroom: `bedroom 3000, bath 2000, bedroom-2 rest`.
+
+## works
+Work on a building that stands: above the line `works` what stands, below it what is done.
+```bimowl
+building "Refit"
+
+grid x A B C at 0 5000 9000
+grid y 1 2 at 0 8000
+level L00 at 0
+level L01 at 3000
+
+type wall   W30 thickness 300 material masonry
+type wall   W10 thickness 100 material gypsum
+type slab   S30 thickness 300 material concrete
+type door   D90 size 900x2100
+type door   D110 size 1100x2200
+type window F12 size 1200x1400 sill 900
+
+override L00..L01
+  slab S30 within A/1 .. C/2 as plate
+
+override L00
+  wall W30 along 1, 2 from A to C
+  wall W30 along A, C from 1 to 2
+  wall W10 along B from 1 to 2 as middle
+  wall W10 from A/1+(0,3000) to B/1+(0,3000) as cross
+  door D110 on 2 between A and B at 1800 as entrance
+  door D90 in middle at 1000 as kitchen
+  door D90 in cross at 3500 as bed
+  window F12 on 1 between A and B as bed
+  window F12 on 1 between B and C as kitchen
+  window F12 on C between 1 and 2 at 5500 as living
+  space bedroom within A/1 .. B/1+(0,3000) as bed
+  space hall within A/1+(0,3000) .. B/2 as hall
+  space living within B/1 .. C/2 as living
+
+works
+title issue "A"
+type wall   W15 layers board 12.5 x2, stud 100 wool, board 12.5 x2
+
+override L00
+  remove wall middle, cross                              # their doors go with them
+  remove space hall, living, bed
+  wall W15 from A/1+(0,4000) to C/1+(0,4000) as rooms
+  wall W15 from B/1 to B/1+(0,4000) as beds
+  door D90 in rooms at 3500 as bed
+  door D90 in rooms at 6000 as child
+  opening size 2400x2200 on A between 1 and 2 at 5000 as terrace   # broken through
+  space bedroom within A/1 .. B/1+(0,4000) as bed
+  space child within B/1 .. C/1+(0,4000) as child
+  space living within A/1+(0,4000) .. C/2 as living
+```
+`remove` takes down, new lines are new, `replace wall x with W15` is both; doors go with their wall. `bimowl works . --prices book` lists
+both parts with quantities and cost, `--before` gives any command the state before.

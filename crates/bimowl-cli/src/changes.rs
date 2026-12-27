@@ -60,8 +60,9 @@ pub fn run(old: &str, new: &str, prices: Option<&str>, all: bool, json: bool) ->
     let c = changes(a, b);
     let costs = book.as_ref().map(|book| {
         let of = |s: State| {
-            let own = bimowl_cost::with_products(book, s.p, s.t);
-            bimowl_cost::cost(&own, s.t).0
+            let done = bimowl_changes::works::done(s.p, s.g);
+            let own = bimowl_cost::with_products(book, s.p, &done);
+            bimowl_cost::cost(&own, &done).0
         };
         (of(a), of(b))
     });

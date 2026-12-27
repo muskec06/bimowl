@@ -27,7 +27,7 @@ use crate::model::{
     Finish, FootingType, Frame, Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look,
     Mm, OWN, People, Per, PieceType, Point2, Product, Project, RailingType, Rule, RunType, Section,
     SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Turned, Types, WINDOW_OPENS,
-    WallType, WindowType, Worn, styles,
+    WallType, WindowType, Works, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -40,6 +40,7 @@ pub fn load(entry: &str, loader: &dyn Loader) -> (Option<Project>, Vec<Diagnosti
 }
 
 /// Result of [`load_sources`].
+#[derive(Clone)]
 pub struct Loaded {
     pub project: Option<Project>,
     pub diags: Vec<Diagnostic>,
@@ -67,11 +68,81 @@ pub struct Variant {
     pub option: Option<String>,
     /// The style to take in place of the model's; the words the model sets stay.
     pub style: Option<String>,
+    /// The state before the `works` line of the model.
+    pub before: bool,
 }
 
 /// Like [`load_sources`], with an option and other parameter values.
 pub fn load_with(entry: &str, loader: &dyn Loader, v: &Variant) -> Loaded {
-    let (files, stmts, mut diags) = files::collect(entry, loader, v);
+    let state = |before: bool, stood: Stood| {
+        let v = Variant {
+            before,
+            ..v.clone()
+        };
+        load_state(entry, loader, &v, stood)
+    };
+    let (first, stands) = state(v.before, Stood::new());
+    let Some(stands) = stands else { return first };
+    let was = match v.before {
+        true => first.clone(),
+        false => state(true, Stood::new()).0,
+    };
+    // what was in a wall or floor stays where it was
+    let mut stood = Stood::new();
+    if let Some(p) = &was.project {
+        for (e, (file, line, _)) in p.elements.iter().zip(&was.origins) {
+            stood.insert(e.id().to_string(), (file.clone(), *line, e.data.clone()));
+        }
+    }
+    let is = state(false, stood).0;
+    let (mut l, o) = if v.before { (was, is) } else { (is, was) };
+    let same =
+        |d: &Diagnostic, x: &Diagnostic| (d.code, d.line, &d.file) == (x.code, x.line, &x.file);
+    if !v.before {
+        // the last room of a use may go: that is no mistake
+        l.diags.retain(|d| {
+            let stood = stands.contains(&(d.file.clone(), d.line));
+            d.code != "W0005" || !stood || o.diags.iter().any(|x| same(d, x))
+        });
+        for d in &o.diags {
+            if d.severity == Severity::Error && !l.diags.iter().any(|x| same(d, x)) {
+                let mut d = d.clone();
+                d.message = format!("before the works: {}", d.message);
+                l.diags.push(d);
+                l.project = None;
+                l.origins.clear();
+            }
+        }
+        l.diags = finish_diags(l.diags);
+    }
+    if let (Some(p), Some(x)) = (&mut l.project, o.project) {
+        p.works = Some(Box::new(match v.before {
+            true => Works::After(x),
+            false => Works::Before(x),
+        }));
+    }
+    l
+}
+
+/// File and line of each statement before the `works` line.
+type Stands = BTreeSet<(String, u32)>;
+
+/// Elements before the works by id: file and line that made them, and what they are.
+type Stood = HashMap<String, (String, u32, ElementData)>;
+
+/// One state of the building; and what stands before the works, if the model has any.
+fn load_state(
+    entry: &str,
+    loader: &dyn Loader,
+    v: &Variant,
+    stood: Stood,
+) -> (Loaded, Option<Stands>) {
+    let files::Collected {
+        files,
+        stmts,
+        mut diags,
+        stands,
+    } = files::collect(entry, loader, v);
     let mut options: Vec<String> = Vec::new();
     for s in &stmts {
         let StmtKind::Option { name, .. } = &s.kind else {
@@ -87,16 +158,18 @@ pub fn load_with(entry: &str, loader: &dyn Loader, v: &Variant) -> Loaded {
     }
     if diags.iter().any(|d| d.severity == Severity::Error) {
         let diags = finish_diags(diags);
-        return Loaded {
+        let l = Loaded {
             project: None,
             diags,
             files,
             origins: Vec::new(),
             options,
         };
+        return (l, stands);
     }
     let names: Vec<String> = files.iter().map(|f| f.0.clone()).collect();
     let mut cx = Ctx::new(&names);
+    cx.stood = stood;
     cx.declare(&stmts);
     cx.style(&stmts, v.style.as_deref());
     let project = cx.build(&stmts);
@@ -111,13 +184,14 @@ pub fn load_with(entry: &str, loader: &dyn Loader, v: &Variant) -> Loaded {
     } else {
         Vec::new()
     };
-    Loaded {
+    let l = Loaded {
         project: ok.then_some(project),
         diags,
         files,
         origins,
         options,
-    }
+    };
+    (l, stands)
 }
 
 /// Sorts and merges diagnostics that repeat at one location (a template used by many levels):
@@ -227,6 +301,8 @@ pub(crate) struct Ctx<'a> {
     finishes_at: Vec<(Loc, String)>,
     /// Points outside the grid, with what to say if no floor reaches there either.
     pub outside: Vec<(Loc, Point2, String)>,
+    /// For the state after works: what stood before.
+    pub stood: Stood,
 }
 
 impl<'a> Ctx<'a> {
@@ -243,6 +319,7 @@ impl<'a> Ctx<'a> {
             looks_at: Vec::new(),
             site: Site::default(),
             outside: Vec::new(),
+            stood: Stood::new(),
             site_at: None,
             patches_at: Vec::new(),
             look_refs: Vec::new(),
@@ -411,6 +488,7 @@ impl<'a> Ctx<'a> {
                 }
                 StmtKind::Import(_)
                 | StmtKind::Let { .. }
+                | StmtKind::Works
                 | StmtKind::Language(_)
                 | StmtKind::Office { .. }
                 | StmtKind::Title(_)
@@ -1331,6 +1409,7 @@ impl<'a> Ctx<'a> {
             by,
             shafts,
             services,
+            works: None,
         }
     }
 

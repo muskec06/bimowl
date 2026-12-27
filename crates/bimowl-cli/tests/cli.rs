@@ -594,6 +594,41 @@ fn changes_lists_what_the_new_state_has() {
 }
 
 #[test]
+fn works_tells_what_comes_down_and_what_is_new() {
+    let model = golden("../fixtures/refit");
+    let book = golden("../fixtures/refit/refit.prices");
+    let plain = golden("changes/old.bimowl");
+    let twice = golden("resolve/err-works.bimowl");
+    let before = golden("resolve/err-works-before.bimowl");
+    let mut got = String::new();
+    for args in [
+        &["works", &model, "--prices", &book][..],
+        &["works", &model, "--before", "--json"],
+        &["cost", &model, "--prices", &book],
+        &["check", &model, "--before"],
+        &["works", &plain],
+        &["check", &plain, "--before"],
+        &["check", &twice],
+        &["check", &before],
+        &["works"],
+    ] {
+        let out = bimowl(args);
+        got += &format!("$ {}\n", args.join(" "));
+        got += &String::from_utf8_lossy(&out.stdout);
+        got += &String::from_utf8_lossy(&out.stderr);
+        got += &format!("exit {}\n\n", out.status.code().unwrap_or(-1));
+    }
+    let got = got
+        .replace(&golden("../"), "tests/")
+        .replace(&golden(""), "");
+    let path = golden("changes/works.out");
+    if std::env::var_os("BLESS").is_some() {
+        std::fs::write(&path, &got).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), got);
+}
+
+#[test]
 fn edit_puts_several_lines_for_one() {
     let dir = std::env::temp_dir().join(format!("bimowl-edit-lines-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

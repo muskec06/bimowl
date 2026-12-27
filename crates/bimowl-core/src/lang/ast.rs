@@ -335,6 +335,8 @@ pub enum StmtKind {
         to: Name,
         look: Option<Name>,
     },
+    /// `works`: what stands above it stands already, what follows is done to it.
+    Works,
     /// `option tall`: `let`, `level` and `levels` lines that replace the model's own.
     Option {
         name: Name,
@@ -1363,6 +1365,7 @@ impl Display for StmtKind {
                 f.write_str("override ")?;
                 list(f, levels, ", ")
             }
+            StmtKind::Works => f.write_str("works"),
             StmtKind::Option { name, .. } => write!(f, "option {name}"),
             StmtKind::Massing {
                 usage,

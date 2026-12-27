@@ -257,6 +257,28 @@ def laid(f):
     return errs[:5], n
 
 
+def statuses(f, d, before):
+    """`Status` of every element that has one against `bimowl works` (D-184)."""
+    import ifcopenshell.util.element
+    r = subprocess.run([BIMOWL, "works", d, "--json"], capture_output=True, text=True)
+    if r.returncode:
+        return [], ""
+    part, word = ("down", "DEMOLISH") if before else ("new", "NEW")
+    changed = {x["id"] for x in json.loads(r.stdout)[part]["elements"] if x["share"] >= 1}
+    errs, tally = [], {}
+    for e in f.by_type("IfcElement"):
+        if e.is_a("IfcOpeningElement") or e.is_a("IfcCovering"):
+            continue
+        sets = ifcopenshell.util.element.get_psets(e, psets_only=True)
+        got = [v["Status"] for v in sets.values() if "Status" in v]
+        got = [x[0] if isinstance(x, list) else x for x in got]
+        want = word if e.Tag in changed else "EXISTING"
+        if got != [want]:
+            errs.append(f"{e.Tag}: status {got}, {want} in the model")
+        tally[want] = tally.get(want, 0) + 1
+    return errs[:5], ", " + " ".join(f"{k} {v}" for k, v in sorted(tally.items()))
+
+
 DETAIL = []
 
 
@@ -291,8 +313,16 @@ def check_example(d, tmp):
                                      check=True, capture_output=True, text=True).stdout)["rows"]
     qerrs, nq = stored_quantities(f, rows)
     zerrs, nz = zones(f, d)
-    errs += qerrs + zerrs
-    note = f", {nq} quantities" + (f", {nz} homes" if nz else "")
+    serrs, status = statuses(f, d, False)
+    errs += qerrs + zerrs + serrs
+    note = f", {nq} quantities" + (f", {nz} homes" if nz else "") + status
+    if status:  # and the building as it stood
+        was = os.path.join(tmp, name + "-before.ifc")
+        subprocess.run([BIMOWL, "build", d, "--before", "-o", was], check=True, capture_output=True)
+        errs += issues(was)[:5]
+        serrs, status = statuses(ifcopenshell.open(was), d, True)
+        errs += serrs
+        note += f"; before{status[1:]}"
     if stats["elements"] <= VOLUME_MAX_ELEMENTS:
         totals = {}
         for r in rows:

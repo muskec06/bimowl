@@ -12,6 +12,7 @@ mod analytical;
 mod elements;
 mod homes;
 mod runs;
+mod status;
 pub mod step;
 
 pub use analytical::write_analytical;
@@ -300,13 +301,7 @@ impl<'a> Ifc<'a> {
 
 /// IFC4 text of `p`: spatial structure, grid, elements, openings, types and materials.
 pub fn write(p: &Project, file_name: &str) -> String {
-    let g = bimowl_geom::build(p);
-    let t = bimowl_qto::takeoff(p, &g);
-    let mut w = Ifc::new(p);
-    let products = w.elements(&g);
-    w.quantities(&t, &products);
-    w.homes(&g, &products);
-    w.finish(file_name)
+    write_detailed(p, file_name, false).0
 }
 
 /// Like [`write`], also returning the number of entities written.
@@ -323,6 +318,7 @@ pub fn write_detailed(p: &Project, file_name: &str, detail: bool) -> (String, us
     let products = w.elements(&g);
     w.quantities(&t, &products);
     w.homes(&g, &products);
+    w.work(bimowl_changes::works::of(p, &g).as_ref(), &products);
     let n = w.st.len();
     (w.finish(file_name), n)
 }

@@ -85,7 +85,8 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
         open: p.level_ranges(&p.open_levels()),
         cost: book.map(|b| {
             let b = bimowl_cost::with_products(b, &p, &t);
-            bimowl_cost::cost(&b, &t).0.total
+            let done = bimowl_changes::works::done(&p, &g);
+            bimowl_cost::cost(&b, &done).0.total
         }),
         homes: homes.map(|v| {
             let sum = |f: fn(&bimowl_homes::Size) -> f64| v.iter().map(|x| f(&x.1)).sum::<f64>();

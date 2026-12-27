@@ -39,7 +39,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, option, language, label, office, title, board";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, works, option, language, label, office, title, board";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -782,6 +782,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
             body: Vec::new(),
         },
         "region" => region(c)?,
+        "works" => StmtKind::Works,
         "option" => StmtKind::Option {
             name: c.name("an option name")?,
             body: Vec::new(),
@@ -2440,7 +2441,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
         "building" | "language" | "office" | "title" | "board" | "label" | "import" | "let"
         | "grid" | "level" | "levels" | "type" | "template" | "load" | "rule" | "rules"
         | "finish" | "style" | "override" | "section" | "region" | "shaft" | "needs" | "home"
-        | "people" | "demand" | "massing" | "option" => {
+        | "people" | "demand" | "massing" | "works" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

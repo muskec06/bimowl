@@ -2595,8 +2595,15 @@ impl B<'_, '_> {
                 continue;
             }
             let level_name = self.cx.levels[d.level].0.name.clone();
+            let stood = match &d.body {
+                Body::Hosted { .. } | Body::Void { .. } | Body::Skylight { .. } => {
+                    self.stood(&drafts, d, &level_name)
+                }
+                _ => None,
+            };
             let data = match &d.body {
                 Body::Ready(data) => Some(data.clone()),
+                _ if stood.is_some() => stood.flatten(),
                 Body::Hosted {
                     target,
                     at,
@@ -2683,6 +2690,53 @@ impl B<'_, '_> {
         self.roofs(&out);
         self.leans(&out);
         out
+    }
+
+    /// What stood in a wall or floor before the works: the same as it was, or nothing if that is
+    /// gone. `None`: it is new.
+    fn stood(&self, drafts: &[Draft], d: &Draft, level: &str) -> Option<Option<ElementData>> {
+        let was = |kind: Kind, name: &str, loc: Loc| {
+            let (file, line, data) = self.cx.stood.get(&format!("{level}/{kind}/{name}"))?;
+            (*file == self.cx.files[loc.file] && *line == loc.span.line).then_some(data)
+        };
+        let mut data = was(kind_of(d.ek), &d.name, d.loc)?.clone();
+        let (kind, host) = match &data {
+            ElementData::Door(x) => (Kind::Wall, &x.wall),
+            ElementData::Window(x) => match &x.lies {
+                Some(l) => (Kind::Slab, &l.slab),
+                None => (Kind::Wall, &x.wall),
+            },
+            ElementData::Opening(x) => match &x.host {
+                OpeningHost::Wall { wall, .. } => (Kind::Wall, wall),
+                OpeningHost::Slab { slab, .. } => (Kind::Slab, slab),
+            },
+            _ => return None,
+        };
+        let holds = |x: &&Draft| x.level == d.level && kind_of(x.ek) == kind && x.name == *host;
+        let host = drafts.iter().find(holds);
+        if host.and_then(|x| was(kind, &x.name, x.loc)).is_none() {
+            return Some(None);
+        }
+        // another type goes where the middle of the old one was; a ribbon finds its ends again
+        let t = &self.cx.types;
+        let wide = |x: &str| match d.ek {
+            ElemKind::Door => t.door.get(x).map(|t| t.width),
+            _ => (t.window.get(x).filter(|t| t.every.is_none())).map(|t| t.width),
+        };
+        if let ElementData::Door(Door {
+            door_type: old, at, ..
+        })
+        | ElementData::Window(Window {
+            window_type: old,
+            at,
+            ..
+        }) = &mut data
+        {
+            let new = d.type_name.as_deref()?;
+            *at += (wide(old)? - wide(new)?) / 2.0;
+            *old = new.to_string();
+        }
+        Some(Some(data))
     }
 
     /// What belongs together under a roof that falls.

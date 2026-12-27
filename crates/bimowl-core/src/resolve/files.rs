@@ -9,7 +9,7 @@ use crate::lang::{
     ast::{Span, Stmt, StmtKind},
     imports, parse_with,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Source of file contents, so tests can resolve projects without touching the disk.
 pub trait Loader {
@@ -61,11 +61,7 @@ pub fn join(from: &str, rel: &str) -> String {
 /// Returns file names with their line counts (index = `FileStmt::file`), statements in
 /// include order, diagnostics. `v` changes the values of
 /// `let` lines and the levels.
-pub fn collect(
-    entry: &str,
-    loader: &dyn Loader,
-    v: &Variant,
-) -> (Vec<(String, usize)>, Vec<FileStmt>, Vec<Diagnostic>) {
+pub(super) fn collect(entry: &str, loader: &dyn Loader, v: &Variant) -> Collected {
     // parameters first: they may be defined in any file and used in every other
     let mut sources = Vec::new();
     read_all(entry, loader, &mut sources);
@@ -94,12 +90,51 @@ pub fn collect(
         st.apply(o, entry, same);
     }
     st.diags.append(&mut st.params.unused());
+    let works = st.works;
+    if v.before && works.is_none() && !st.files.is_empty() {
+        let msg = "nothing says what stood before";
+        let d = Diagnostic::error(entry, 1, 1, "E0149", msg.to_string());
+        st.diags.push(d.with_hint(WORKS));
+    }
+    let line = |s: &FileStmt| (st.files[s.file].clone(), s.span.line);
+    let lines = |n: usize| st.stmts[..n].iter().map(line).collect();
+    let stands = works.map(lines);
+    match v.before {
+        true => st.stmts.truncate(works.unwrap_or(st.stmts.len())),
+        false => st.replace_levels(),
+    }
     if st.files.is_empty() {
         st.files.push(entry.to_string());
         st.lines.push(0);
     }
     let files = st.files.into_iter().zip(st.lines).collect();
-    (files, st.stmts, st.diags)
+    Collected {
+        files,
+        stmts: st.stmts,
+        diags: st.diags,
+        stands,
+    }
+}
+
+const WORKS: &str =
+    "a line `works` in the main file: what is above it stands, what follows is done to it";
+
+/// What [`collect`] found.
+pub(super) struct Collected {
+    pub files: Vec<(String, usize)>,
+    pub stmts: Vec<FileStmt>,
+    pub diags: Vec<Diagnostic>,
+    /// If there is a `works` line: file and line of the statements before it.
+    pub stands: Option<BTreeSet<(String, u32)>>,
+}
+
+/// The level a line starts with.
+fn first_level(k: &StmtKind) -> Option<&str> {
+    match k {
+        StmtKind::Level { name, .. } => Some(&name.text),
+        StmtKind::Levels { first, .. } => Some(&first.text),
+        _ => None,
+    }
 }
 
 /// `path` and everything it imports, each once, as `(path, source)`.
@@ -124,6 +159,8 @@ struct State {
     stmts: Vec<FileStmt>,
     diags: Vec<Diagnostic>,
     stack: Vec<String>,
+    /// Statements before the `works` line.
+    works: Option<usize>,
 }
 
 impl State {
@@ -150,15 +187,12 @@ impl State {
             self.diags.push(d.with_hint(hint));
             return;
         }
-        let first = |k: &StmtKind| match k {
-            StmtKind::Level { name, .. } => Some(name.text.clone()),
-            StmtKind::Levels { first, .. } => Some(first.text.clone()),
-            _ => None,
-        };
         for (file, span, body) in found {
             let mut same = same;
             for s in body {
-                let Some(l) = first(&s.kind) else { continue };
+                let Some(l) = first_level(&s.kind).map(str::to_string) else {
+                    continue;
+                };
                 let new = FileStmt {
                     file,
                     span: s.span,
@@ -167,7 +201,7 @@ impl State {
                 match self
                     .stmts
                     .iter_mut()
-                    .find(|x| first(&x.kind).as_ref() == Some(&l))
+                    .find(|x| first_level(&x.kind) == Some(&l))
                 {
                     Some(old) => {
                         same &= old.kind.to_string() == new.kind.to_string();
@@ -175,7 +209,10 @@ impl State {
                     }
                     None => {
                         same = false;
-                        self.stmts.push(new);
+                        // it stands, if there is a `works` line
+                        let at = self.works.unwrap_or(self.stmts.len());
+                        self.stmts.insert(at, new);
+                        self.works.iter_mut().for_each(|w| *w += 1);
                     }
                 }
             }
@@ -185,6 +222,26 @@ impl State {
                 let d = Diagnostic::warning(&self.files[file], span.line, span.col, "W0003", msg);
                 self.diags
                     .push(d.with_hint("give a parameter or a level another value"));
+            }
+        }
+    }
+
+    /// A level line of the works takes the place of the one that starts with the same level.
+    fn replace_levels(&mut self) {
+        let Some(n) = self.works else { return };
+        let mut i = n;
+        while i < self.stmts.len() {
+            let level = first_level(&self.stmts[i].kind);
+            let old = level.and_then(|l| {
+                let mut before = self.stmts[..n].iter();
+                before.position(|x| first_level(&x.kind) == Some(l))
+            });
+            match old {
+                Some(o) => {
+                    let new = self.stmts.remove(i);
+                    self.stmts[o] = new;
+                }
+                None => i += 1,
             }
         }
     }
@@ -215,6 +272,20 @@ impl State {
                                 .with_hint("import paths are relative to the importing file"),
                         ),
                     }
+                }
+                continue;
+            }
+            if matches!(s.kind, StmtKind::Works) {
+                let (l, c) = (s.span.line, s.span.col);
+                if self.stack.len() > 1 {
+                    let msg = "`works` in an imported file".to_string();
+                    let d = Diagnostic::error(path, l, c, "E0149", msg);
+                    self.diags.push(d.with_hint(WORKS));
+                } else if self.works.is_some() {
+                    let msg = "second `works` line".to_string();
+                    self.diags.push(Diagnostic::error(path, l, c, "E0102", msg));
+                } else {
+                    self.works = Some(self.stmts.len());
                 }
                 continue;
             }

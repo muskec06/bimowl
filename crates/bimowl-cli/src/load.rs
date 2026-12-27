@@ -61,13 +61,14 @@ pub fn read_sets(args: &[String]) -> Result<(), String> {
         sets,
         option,
         style,
+        before: args.iter().any(|a| a == "--before"),
     };
     if v != Variant::default()
         && args.first().is_some_and(|c| c != "build" && c != "compare")
         && let Some(path) = args.iter().find(|a| is_ifc(a))
     {
         return Err(format!(
-            "--set, --option and --style change a model's own lines; {path} is an IFC file"
+            "--set, --option, --style and --before change a model's own lines; {path} is an IFC file"
         ));
     }
     let _ = VARIANT.set(v);

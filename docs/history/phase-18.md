@@ -7,3 +7,10 @@
 - Run: cargo test -q -p bimowl-lint --lib
 - Decision: D-179, D-180
 - Open: `at` counts from the wall's start, so on the north and west side of a `loop` it counts from the far end of `between A and B` (it misled our own references); the hinge side of a leaf cannot be chosen; IFC door swing does not follow `into`
+
+### phase-18/02-sheets-in-turkish — done (99c6e99)
+- What exists: assets/sheets.txt and bimowl-draw `say.rs` (`say`, `word`, `usage`, `stuff`, `name`, `decimal`), `Drawing::language`; `svg::Mark`, `title_block`, `from_sheet`, `set::cover_marks`; bimowl-dxf `stamped`; scripts/dxf-check.py knows the layer A-ANNO-TTLB
+- Next step will use: `set::Entry` (number, title, scale, paper) and `Stamp::words` for the number of an issue
+- Run: cargo test -q -p bimowl-draw --test language
+- Decision: D-181 (English is the key of the table; border, title block and cover of DXF in model space)
+- Open: on DXF the garden runs past the border and under the title block (the PDF clips it); a room name no table knows (`pass-up`) stays in the list of rooms; German words not read by a German speaker

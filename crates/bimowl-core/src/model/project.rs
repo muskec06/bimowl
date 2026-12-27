@@ -114,6 +114,15 @@ pub struct Project {
     /// `shaft` lines, in source order.
     pub shafts: Vec<Shaft>,
     pub services: Services,
+    /// The other state of a building that is worked on.
+    pub works: Option<Box<Works>>,
+}
+
+/// The building before the `works` line of its model, or with what is done to it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Works {
+    Before(Project),
+    After(Project),
 }
 
 /// Languages the names on coloured plans can be in (assets/rooms.txt).

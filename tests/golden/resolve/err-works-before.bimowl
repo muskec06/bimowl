@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# What is wrong only in the state before is told too.
+building "Works"
+grid x A B at 0 5000
+grid y 1 2 at 0 4000
+level L at 0
+type wall W20 thickness 200 material concrete
+type door D90 size 900x2100
+override L
+  wall W20 along 1 from A to B as front
+  door D90 in back as out
+works
+override L
+  remove door out

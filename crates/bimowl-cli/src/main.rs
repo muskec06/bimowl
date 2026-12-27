@@ -10,6 +10,7 @@ mod furnish;
 mod homes;
 mod load;
 mod since;
+mod works;
 
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Look, Stage};
@@ -152,6 +153,10 @@ Commands:
                      What the new state of a model has that the old one had not:
                      levels, types, elements new, gone, moved, of another size or
                      name, quantities, cost by item. --all: every row.
+  works <file|dir> [--prices <book>] [--all] [--json]
+                     A model with a `works` line: what of the standing building comes
+                     down, what is built, quantities and cost of each. `cost` prices
+                     only the works then.
   show <file|dir> <id|glob> [--json]
                      Elements matching an id (`*` wildcards, e.g. L05/column/*):
                      kind, type, source file:line:col, its block, quantities.
@@ -202,6 +207,7 @@ Every command that loads a model also takes
   --set <name>=<number>[,...]
                      Replace the value of a `let` parameter for this run.
   --option <name>    Apply an `option` block of the model for this run.
+  --before           The state before the `works` line: draw, build, preview, qto of what stands.
   --style <name>     Take this style for this run: warm-minimal, japandi, stone-bronze,
                      light-nordic, office-calm, office-club.
 
@@ -491,6 +497,18 @@ fn main() -> ExitCode {
                 eprintln!(
                     "bimowl changes: needs <old> and <new>, two files or directories\n  hint: git worktree add ../issue-1 <tag> brings an old state back beside this one"
                 );
+                ExitCode::from(2)
+            }
+        },
+        Some("works") => match positional(&args) {
+            Some(path) => works::run(
+                path,
+                flag(&args, "--prices"),
+                args.iter().any(|a| a == "--all"),
+                args.iter().any(|a| a == "--json"),
+            ),
+            None => {
+                eprintln!("bimowl works: missing <file|dir>");
                 ExitCode::from(2)
             }
         },
@@ -925,7 +943,8 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 15] = [
+const SWITCHES: [&str; 16] = [
+    "--before",
     "--lists",
     "--pdf",
     "--bare",
@@ -1817,7 +1836,7 @@ fn planned(
     use bimowl_core::diag::{Severity, summary};
     let (book, mut diags) = bimowl_cost::parse(prices, &bimowl_core::resolve::FsLoader);
     if !diags.iter().any(|d| d.severity == Severity::Error) {
-        let t = bimowl_qto::takeoff(p, g);
+        let t = bimowl_changes::works::done(p, g);
         let book = bimowl_cost::with_products(&book, p, &t);
         match bimowl_schedule::schedule(p, &book, &t) {
             Ok((s, more)) => {
@@ -1960,7 +1979,7 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
     let Some((p, g)) = load_ok(path, json) else {
         return ExitCode::from(1);
     };
-    let t = bimowl_qto::takeoff(&p, &g);
+    let t = bimowl_changes::works::done(&p, &g);
     let book = bimowl_cost::with_products(&book, &p, &t);
     let (c, more) = bimowl_cost::cost(&book, &t);
     diags.extend(more);
@@ -2023,8 +2042,13 @@ fn cost(path: &str, prices: &str, json: bool, files: (Option<&str>, Option<&str>
         .file_name()
         .map_or(prices.into(), |f| f.to_string_lossy());
     println!(
-        "{}: cost from {book_name}, {} items, total {} {}",
+        "{}: cost{} from {book_name}, {} items, total {} {}",
         p.name,
+        if p.works.is_some() {
+            " of the works"
+        } else {
+            ""
+        },
         c.lines.len(),
         c.currency,
         money(c.total)
@@ -2070,6 +2094,9 @@ fn brief_total(
         d.push(Diagnostic::error(brief_path, *line, 1, "E0309", why));
         return (None, d);
     }
+    let works = p.works.as_ref();
+    let done = works.map(|_| bimowl_changes::works::done(p, &bimowl_geom::build(p)));
+    let t = done.as_ref().unwrap_or(t);
     let book = bimowl_cost::with_products(&book, p, t);
     let total = bimowl_cost::cost(&book, t).0.total as f64 / 100.0;
     (Some(total), Vec::new())

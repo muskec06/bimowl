@@ -713,7 +713,10 @@ impl Ifc<'_> {
             .filter(|((k, _), _)| *k == Kind::Column)
             .flat_map(|(_, v)| v.iter().copied())
             .collect();
-        self.bearing(&columns);
+        // with works they get it together with their status
+        if self.p.works.is_none() {
+            self.bearing(&columns);
+        }
         self.types(typed);
         self.systems(&products);
         products
@@ -1285,14 +1288,14 @@ fn opens(t: &bimowl_core::model::Types, name: &str) -> &'static str {
     }
 }
 
-enum Sort {
+pub(crate) enum Sort {
     Pad,
     Strip,
     Raft,
 }
 
 /// What a footing is by its type: one with a size, a width or neither.
-fn footing(p: &Project, name: Option<&str>) -> Sort {
+pub(crate) fn footing(p: &Project, name: Option<&str>) -> Sort {
     match name.and_then(|n| p.types.footing.get(n)) {
         Some(t) if t.size.is_some() => Sort::Pad,
         Some(t) if t.width.is_some() => Sort::Strip,

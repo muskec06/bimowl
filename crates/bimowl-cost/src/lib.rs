@@ -44,7 +44,8 @@ pub struct Cost {
 
 fn matches(m: &Map, r: &Row) -> bool {
     let ok = |pat: &Option<String>, v: &str| pat.as_ref().is_none_or(|p| glob(p, v));
-    m.kind == Some(r.kind)
+    m.down == r.down
+        && m.kind == Some(r.kind)
         && ok(&m.type_pat, &r.type_name)
         && ok(&m.level_pat, &r.level)
         && ok(&m.material_pat, &r.material)
@@ -100,6 +101,7 @@ pub fn with_products(book: &Book, p: &Project, t: &Takeoff) -> Book {
         });
         out.maps.push(Map {
             code,
+            down: false,
             kind: Some(Kind::Piece),
             face: None,
             type_pat: Some(name.clone()),
@@ -161,7 +163,7 @@ pub fn shares<'a>(book: &'a Book, t: &'a Takeoff) -> Vec<Share<'a>> {
 pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
     let mut qty: BTreeMap<&str, (i64, usize)> = BTreeMap::new();
     let mut used = vec![false; book.maps.len()];
-    let mut unpriced: BTreeMap<(usize, String), usize> = BTreeMap::new();
+    let mut unpriced: BTreeMap<(bool, usize, String), usize> = BTreeMap::new();
     let dressed: BTreeSet<&str> = t
         .layers
         .iter()
@@ -189,7 +191,9 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
         priced |= r.kind == Kind::Space && dressed.contains(r.id.as_str());
         if !priced && r.kind != Kind::Opening {
             let k = Kind::ALL.iter().position(|k| *k == r.kind).unwrap_or(0);
-            *unpriced.entry((k, r.type_name.clone())).or_insert(0) += 1;
+            *unpriced
+                .entry((r.down, k, r.type_name.clone()))
+                .or_insert(0) += 1;
         }
     }
     let mut bare: BTreeMap<(String, Face), usize> = BTreeMap::new();
@@ -207,7 +211,7 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
             priced = true;
         }
         // plain glass is in the `glass_area` of its wall
-        if !priced && *face != Face::Glass {
+        if !priced && *face != Face::Glass && !r.down {
             *bare.entry((r.material.clone(), *face)).or_insert(0) += 1;
         }
     }
@@ -227,11 +231,11 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
         });
     }
     let mut diags = Vec::new();
-    let unpriced: Vec<(Kind, String, usize)> = unpriced
+    let unpriced: Vec<(bool, Kind, String, usize)> = unpriced
         .into_iter()
-        .map(|((k, ty), n)| (Kind::ALL[k], ty, n))
+        .map(|((down, k, ty), n)| (down, Kind::ALL[k], ty, n))
         .collect();
-    for (k, ty, n) in &unpriced {
+    for (down, k, ty, n) in &unpriced {
         let filter = if ty == "-" {
             String::new()
         } else {
@@ -244,7 +248,8 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
                 1,
                 "W0201",
                 format!(
-                    "no price for {n} {}{}{}",
+                    "no price for {}{n} {}{}{}",
+                    if *down { "taking down " } else { "" },
                     k.as_str(),
                     if *n == 1 { "" } else { "s" },
                     if ty == "-" {
@@ -254,7 +259,11 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
                     }
                 ),
             )
-            .with_hint(format!("map <item> {}{filter} measure <...>", k.as_str())),
+            .with_hint(format!(
+                "map <item> {}{}{filter} measure <...>",
+                if *down { "down " } else { "" },
+                k.as_str()
+            )),
         );
     }
     let unpriced_layers: Vec<(String, Face, usize)> =
@@ -266,7 +275,8 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
         diags.push(Diagnostic::warning(&book.file, 1, 1, "W0201", msg).with_hint(hint));
     }
     for (m, u) in book.maps.iter().zip(&used) {
-        if !u {
+        // prices of taking down wait for a building with works
+        if !u && (!m.down || t.rows.iter().any(|r| r.down)) {
             diags.push(Diagnostic::warning(
                 &m.file,
                 m.line,
@@ -286,7 +296,9 @@ pub fn cost(book: &Book, t: &Takeoff) -> (Cost, Vec<Diagnostic>) {
             currency: book.currency.clone(),
             lines,
             total,
-            unpriced,
+            unpriced: (unpriced.into_iter())
+                .map(|(_, k, ty, n)| (k, ty, n))
+                .collect(),
             unpriced_layers,
         },
         diags,

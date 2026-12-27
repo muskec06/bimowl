@@ -32,6 +32,8 @@ pub struct Item {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Map {
     pub code: String,
+    /// What is taken down, not what is built.
+    pub down: bool,
     /// `None` for layers and finishes.
     pub kind: Option<Kind>,
     /// What the layer or finish is on.
@@ -447,6 +449,21 @@ impl Parser<'_> {
                 .push(err(w[0].0, "E0201", "malformed map".into()).with_hint(hint));
             return;
         }
+        // `map BREAK down wall …`
+        let down = w[2].1 == "down" && w.len() > 3;
+        let rest: Vec<(usize, String)>;
+        let w = match down {
+            true => {
+                rest = w
+                    .iter()
+                    .enumerate()
+                    .filter(|x| x.0 != 2)
+                    .map(|x| x.1.clone())
+                    .collect();
+                &rest[..]
+            }
+            false => w,
+        };
         let layer = w[2].1 == "layer";
         let kind = Kind::parse(&w[2].1);
         if kind.is_none() && !layer {
@@ -463,6 +480,7 @@ impl Parser<'_> {
         );
         let mut m = Map {
             code: w[1].1.clone(),
+            down,
             kind,
             face: None,
             type_pat: None,

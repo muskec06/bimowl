@@ -23,6 +23,9 @@ map  PLASTER   wall type W2* level L0* measure net_side_area
   wall or slab type) and finishes of rooms (`on floor`, `walls`, `ceiling`; type = usage, area
   only; `skirting` only in length). Two sheets count twice in area. The core is priced as the wall or slab itself, whose `volume` here is that of the core. A room
   needs no price of its own when one of its finishes has one. Example: examples/office.
+- `map <code> down <kind> …` (or `down layer …`) prices what is taken down in a model with a `works` line
+  (docs/LANGUAGE.md), and only that; the other maps price what is built. A hole broken into a wall or slab is there
+  twice, as that piece of the wall and as an `opening`: price one of them. Example: tests/fixtures/refit/refit.prices.
 - The measure's unit must equal the item's unit.
 
 A piece whose type says its own `price` (docs/LANGUAGE.md, Products) needs no lines here: it counts under
