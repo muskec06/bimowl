@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-a-way-to-every-door](steps/phase-19/01-a-way-to-every-door.md) | done | c1337eb |
 | [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | done | ad7bea2 |
-| [03a-the-way-down-to-the-garden](steps/phase-19/03a-the-way-down-to-the-garden.md) | done | S19X3A |
+| [03a-the-way-down-to-the-garden](steps/phase-19/03a-the-way-down-to-the-garden.md) | done | afa4c93 |
 | [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | pending | |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | pending | |
 | [05-works-all-round](steps/phase-19/05-works-all-round.md) | pending | |
@@ -48,7 +48,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-19/03a-the-way-down-to-the-garden — done (S19X3A)
+### phase-19/03a-the-way-down-to-the-garden — done (afa4c93)
 - What exists: core model/site.rs `Way`, `Path`, `Tread`, `Project::path(patch, way)`; resolve `check_ways` (E0031); geom terraces.rs `paths`, `way` (treads, cheeks, guard), `Down` in `Terrace.ways`; draw outside.rs `parts`, `arrows`
 - Next step will use: `terraces::terraces(p)` (length, volume, guard, cut, fill, ways) and the bodies `terrace.<n>.<side>`, `steps.<n>.<side>`, `drive.<n>.<side>` of `site::site`
 - Run: cargo run -q -p bimowl-cli -- stats tests/fixtures/slope
