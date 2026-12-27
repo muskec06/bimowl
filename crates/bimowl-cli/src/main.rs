@@ -817,6 +817,50 @@ fn falling(p: &bimowl_core::model::Project) -> String {
     )
 }
 
+fn ways_json(t: &bimowl_geom::terraces::Terrace) -> String {
+    use bimowl_qto::fmt3;
+    let one = |w: &bimowl_geom::terraces::Down| {
+        let own = match w.drive {
+            true => format!("\"slope\":{}", fmt3(w.slope)),
+            false => format!(
+                "\"risers\":{},\"riser\":{},\"going\":{}",
+                w.risers,
+                fmt3(w.riser),
+                fmt3(w.going)
+            ),
+        };
+        format!(
+            "{{\"kind\":\"{}\",\"side\":\"{}\",\"width\":{},\"length\":{},{own}}}",
+            if w.drive { "drive" } else { "steps" },
+            w.side.name(),
+            fmt3(w.width),
+            fmt3(w.length)
+        )
+    };
+    match t.ways.is_empty() {
+        true => String::new(),
+        false => {
+            let all: Vec<String> = t.ways.iter().map(one).collect();
+            format!(",\"ways\":[{}]", all.join(","))
+        }
+    }
+}
+
+/// Steps or a drive from a terrace.
+fn way(w: &bimowl_geom::terraces::Down) -> String {
+    let (side, wide, long) = (w.side.name(), w.width, w.length);
+    match w.drive {
+        true => format!(
+            "drive {side} {wide:.1} m wide, {long:.1} m long, {:.1} %; ",
+            w.slope
+        ),
+        false => format!(
+            "steps {side} {wide:.1} m wide, {} x {:.0}/{:.0} mm; ",
+            w.risers, w.riser, w.going
+        ),
+    }
+}
+
 /// What a terrace needs: its walls and the earth it moves.
 fn terrace(t: &bimowl_geom::terraces::Terrace) -> String {
     let sides: Vec<&str> = t.sides.iter().map(|s| s.name()).collect();
@@ -834,9 +878,13 @@ fn terrace(t: &bimowl_geom::terraces::Terrace) -> String {
         true => format!("guard {:.1} m; ", t.guard),
         false => String::new(),
     };
+    let ways: Vec<String> = t.ways.iter().map(way).collect();
     format!(
-        "terrace {}: {walls}{guard}earth {:.1} m3 dug, {:.1} m3 filled",
-        t.number, t.cut, t.fill
+        "terrace {}: {walls}{guard}{}earth {:.1} m3 dug, {:.1} m3 filled",
+        t.number,
+        ways.concat(),
+        t.cut,
+        t.fill
     )
 }
 
@@ -1852,13 +1900,14 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
     for t in terraces {
         match json {
             true => site.push(format!(
-                "{{\"kind\":\"terrace\",\"type\":\"{}\",\"q\":{{\"length\":{},\"volume\":{},\"guard\":{},\"cut\":{},\"fill\":{}}}}}",
+                "{{\"kind\":\"terrace\",\"type\":\"{}\",\"q\":{{\"length\":{},\"volume\":{},\"guard\":{},\"cut\":{},\"fill\":{}}}{}}}",
                 t.number,
                 fmt3(t.length),
                 fmt3(t.volume),
                 fmt3(t.guard),
                 fmt3(t.cut),
-                fmt3(t.fill)
+                fmt3(t.fill),
+                ways_json(t)
             )),
             false => lines.push(terrace(t)),
         }

@@ -7,6 +7,7 @@ use super::ast::*;
 use super::lexer::{Line, Tok, Token, lex};
 use super::params::{Params, allowed};
 use crate::diag::Diagnostic;
+use crate::model::Way;
 use crate::model::{
     AxisDir, Compass, Curve, Fall, Finish, Ground, Hang, Infill, Kind, LANGUAGES, Layer, Lens,
     Look, Mood, Neighbour, PIECES, Patch, Per, PieceType, Place, RoomFinish, STYLED, Street,
@@ -1380,12 +1381,41 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 level: None,
                 wall: None,
                 guard: None,
+                ways: Vec::new(),
             };
             while c.peek().is_some() {
                 if c.eat_word("gap") {
                     x.gap = between(c, "gap", 0.0, MM)?;
                 } else if c.eat_word("size") {
                     x.size = c.size()?;
+                } else if let Some(drive) = (!pool)
+                    .then(|| match c.eat_word("steps") {
+                        true => Some(false),
+                        false => c.eat_word("drive").then_some(true),
+                    })
+                    .flatten()
+                {
+                    x.ways.push(Way {
+                        side: side(c)?,
+                        drive,
+                        width: None,
+                        at: None,
+                        to_street: false,
+                    });
+                } else if let Some(way) = x.ways.last_mut().filter(|_| {
+                    let own = ["to", "width", "at"];
+                    matches!(c.peek_at(0), Some(Tok::Ident(w)) if own.contains(&w.as_str()))
+                }) {
+                    // after `steps` or `drive` these are its own
+                    if c.eat_word("to") {
+                        c.word("street")?;
+                        way.to_street = true;
+                    } else if c.eat_word("width") {
+                        way.width = Some(between(c, "width", 600.0, 20_000.0)?);
+                    } else {
+                        c.eat_word("at");
+                        way.at = Some(c.number("a distance from the end of that side")?);
+                    }
                 } else if c.eat_word("at") {
                     x.at = Some(c.number("a distance from the end of the building")?);
                 } else if pool && c.eat_word("rim") {
@@ -1401,7 +1431,11 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 } else if c.eat_word("look") {
                     x.look = look(c)?;
                 } else {
-                    let rim = if pool { "rim, depth, " } else { "level, wall, guard, " };
+                    let rim = if pool {
+                        "rim, depth, "
+                    } else {
+                        "level, wall, guard, steps, drive, "
+                    };
                     return Err(unknown(c, &format!("gap, size, at, {rim}look")));
                 }
             }

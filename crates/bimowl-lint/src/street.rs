@@ -15,6 +15,7 @@ use crate::free;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
+use bimowl_geom::terraces::paths;
 use bimowl_geom::{Geometry, Prism, site};
 use std::collections::BTreeSet;
 
@@ -89,7 +90,7 @@ pub(crate) fn street(p: &Project, g: &Geometry, warn: &mut Warn) {
         d.of,
         "W0573",
         msg,
-        "`site paving` from the door to the edge of the plot; where the street is higher or lower several in a row, each `level` at most 170 from the next, or a stair or ramp",
+        "`site paving` before the door at its `level`, with `steps north to street` (or `drive`) where the street is higher or lower; or a stair or ramp",
     );
 }
 
@@ -233,6 +234,15 @@ impl<'a> Walk<'a> {
         }
         for s in terraces {
             w.block(usize::MAX, s);
+        }
+        // steps and drives from a terrace, in place of the ground there
+        for (_, _, path) in p.site.patches.iter().flat_map(|x| paths(p, x)) {
+            // a hair more, for middles that lie on an edge
+            for c in w.within(&path.ring((0.0, path.width), (-1.0, path.reach() + 1.0))) {
+                let q = w.middle(c);
+                let out = (q.x - path.corner.x) * path.out.x + (q.y - path.corner.y) * path.out.y;
+                w.on[c] = vec![path.height(out)];
+            }
         }
         Some(w)
     }

@@ -8,7 +8,7 @@ use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Look, Mm, Patch, Point2, Project};
 
 /// Thickness of ground and streets.
-const THICK: Mm = 300.0;
+pub(crate) const THICK: Mm = 300.0;
 /// How far a street lies below the ground beside it.
 const KERB: Mm = 100.0;
 /// Paving stands this much out of the grass.
@@ -204,7 +204,9 @@ fn holes(p: &Project, g: &Geometry, plot: (Point2, Point2), top: Mm) -> Vec<Vec<
         }));
     }
     let laid: Vec<Vec<Point2>> = p.site.patches.iter().filter_map(|x| outer(p, x)).collect();
-    through.extend(laid.iter().map(Vec::as_slice));
+    let dug = p.site.patches.iter();
+    let dug: Vec<_> = dug.flat_map(|x| crate::terraces::dug(p, x)).collect();
+    through.extend(laid.iter().chain(&dug).map(Vec::as_slice));
     let outlines = match through.as_slice() {
         [] => return Vec::new(),
         [one] => vec![one.to_vec()],
@@ -797,10 +799,11 @@ mod tests {
         assert_eq!((at(0.0, -8e3), at(0.0, -99e3)), (-6150.0, -6150.0));
         // 24 x 24 x (0.3 + 9 / 2) = 2764.8 m3 less the house, 10 x 8 x (6.45 - 1.65) = 384, the
         // terrace with its walls, 9.5 x 4.25 x (6.45 - 3.947) = 101.1, and the garden, 5.5 x 3.5 x
-        // (6.45 - 1.65) = 92.4
+        // (6.45 - 1.65) = 92.4; the place before the entrance, 2.5 x 1.75 x (6.45 + 0.178) = 29.0, and
+        // the steps from it to the street, 1.7 x 6.25 x (6.45 + 1.678) = 86.4
         let volume = |b: &Body| b.slices().iter().map(Prism::volume).sum::<f64>() / 1e9;
         let ground = volume(of("ground"));
-        assert!((ground - 2187.3).abs() < 1.5, "{ground}");
+        assert!((ground - 2071.9).abs() < 1.5, "{ground}");
         // the terrace lies where the doors open, the neighbour stands where the ground is at its middle
         assert_eq!(of("paving.1").solid.z1, -3150.0 + PROUD);
         assert_eq!(of("neighbour.1").solid.z1, at(-14e3, 4e3) + 6000.0);

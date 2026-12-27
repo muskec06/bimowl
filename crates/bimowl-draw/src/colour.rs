@@ -1408,14 +1408,25 @@ fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4], z: Mm) {
     for x in all {
         let kind = x.name.split('.').next().unwrap_or_default();
         let under = x.name.ends_with("basin");
-        if under || !["ground", "street", "neighbour", "pool", "paving", "terrace"].contains(&kind)
-        {
+        let shown = [
+            "ground",
+            "street",
+            "neighbour",
+            "pool",
+            "paving",
+            "terrace",
+            "steps",
+            "drive",
+        ];
+        if under || !shown.contains(&kind) {
             continue;
         }
         let r = rings(&x.solid.profile);
+        let parts = outside::parts(x, &r[0]);
         // the ground goes on under the building
         let r: Vec<&[Point2]> = match kind {
             "ground" => vec![r[0].as_slice()],
+            "steps" | "terrace" => parts.iter().map(Vec::as_slice).collect(),
             _ => r.iter().map(Vec::as_slice).collect(),
         };
         let c = match kind {

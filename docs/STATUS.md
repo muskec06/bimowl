@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-19/03-the-way-down-to-the-garden
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-19/03b-terraces-in-price-and-ifc
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-18-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
 
@@ -39,13 +39,21 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-a-way-to-every-door](steps/phase-19/01-a-way-to-every-door.md) | done | c1337eb |
 | [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | done | ad7bea2 |
-| [03-the-way-down-to-the-garden](steps/phase-19/03-the-way-down-to-the-garden.md) | pending | |
+| [03a-the-way-down-to-the-garden](steps/phase-19/03a-the-way-down-to-the-garden.md) | done | S19X3A |
+| [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | pending | |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | pending | |
 | [05-works-all-round](steps/phase-19/05-works-all-round.md) | pending | |
 | [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | pending | |
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-19/03a-the-way-down-to-the-garden — done (S19X3A)
+- What exists: core model/site.rs `Way`, `Path`, `Tread`, `Project::path(patch, way)`; resolve `check_ways` (E0031); geom terraces.rs `paths`, `way` (treads, cheeks, guard), `Down` in `Terrace.ways`; draw outside.rs `parts`, `arrows`
+- Next step will use: `terraces::terraces(p)` (length, volume, guard, cut, fill, ways) and the bodies `terrace.<n>.<side>`, `steps.<n>.<side>`, `drive.<n>.<side>` of `site::site`
+- Run: cargo run -q -p bimowl-cli -- stats tests/fixtures/slope
+- Decision: D-190
+- Open: a plan shows paving with its walls when it lies under the cut, all of it or nothing; beside steps down the guard is a piece for each tread
 
 ### phase-19/02-doors-as-one-means-them — done (ad7bea2)
 - What exists: core resolve/elements.rs (`Count`, `far`, `ends_on`: walls on an axis, also sides of a `loop`; `hangs_on`), `Door.hinge`, geom doors.rs `swing` (corner, way it opens, `Hung`), ifc `placed` + one IfcDoorType per swing, ifcin `swing` reads it, `check --recount`
@@ -62,14 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cargo test -p bimowl-lint falls; bimowl check examples/house
 - Decision: D-188
 - Open: paving with a level far from the storey is missing on its plan (slope-new/reference, L00); savoye fixture has open ramp edges, left as it is; no guard on the flights themselves
-
-### phase-18/07-phase-end — done (9f461ef)
-- What exists: agent tasks standing-new (work on a standing house) and slope-new (house with a terrace on ground that falls), evals/start/standing-house, four live runs, docs/reports/2026-12-27-phase-18-phase-end.md, docs/steps/phase-19/
-- Found by looking at the plans: a path that ends at a wall, a stair hole without a guard, a door over the hole of a stair (our own first draft): no check says so → phase-19/01
-- Next step will use: bimowl-lint access.rs (`paint`, `Project::earth_at`), usable.rs `Hole::strip`, usable/stairs.rs (`hole`), runs slope-new/*
-- Run: BIMOWL=target/release/bimowl python3 scripts/eval.py slope-new standing-new
-- Decision: D-187
-- Open: the owner's trials and docs/RELEASE.md; live runs need target/release/bimowl in the checkout the runs are written to
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

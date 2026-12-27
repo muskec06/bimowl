@@ -1319,7 +1319,18 @@ impl Display for StmtKind {
                         write!(f, " {word} {v}")?;
                     }
                 }
-                write!(f, " look {}", x.look)
+                write!(f, " look {}", x.look)?;
+                for w in &x.ways {
+                    write!(f, " {} {}", w.word(), w.side.name())?;
+                    if w.to_street {
+                        write!(f, " to street")?;
+                    }
+                    write!(f, " width {}", w.wide())?;
+                    if let Some(at) = w.at {
+                        write!(f, " at {at}")?;
+                    }
+                }
+                Ok(())
             }
             StmtKind::Site(SiteStmt::Trees(t)) => write!(
                 f,

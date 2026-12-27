@@ -26,7 +26,8 @@ The first version.
 - `check` with located messages; `test` against a brief; `clash`; `structure` and `services` for pre-sizing.
 - A numbered set of drawings with title block and cover, in English, Turkish or German.
 - `changes`: what is different between two states of a model; `draw --since` puts clouds round it.
-- Level terraces and gardens on ground that falls: `site paving … level -3000 wall 250 guard 1000`, with the walls that hold the earth, their guards, and the earth dug and filled in `stats` and `qto` (W0569, W0570).
+- Level terraces and gardens on ground that falls: `site paving … level -3000 wall 250 guard 1000`, with the walls that hold the earth, their guards, and the earth dug and filled in `stats` and `qto` (W0569, W0570);
+  `steps east` or `drive north to street` lead from them to the ground or the street, with their risers or slope found by bimowl.
 - `check` finds doors that lead over a hole or into the air, edges of holes without a guard, and a plot with no way from the
   street to the door (W0571 to W0573).
 - `at` of a door, window or opening `on 3 between A and B` counts from the axis named first, whichever way the wall runs. Until now it

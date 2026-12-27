@@ -1669,8 +1669,14 @@ fn a_way_leads_from_the_street() {
         house(&format!("site ground 4000 at -600\n{street}{}", steps(2))).len(),
         1
     );
+    // the same as one line: 450 mm down in three risers
+    let one = "site paving north size 2000x500 level -150 steps north to street\n";
+    assert!(house(&format!("site ground 4000 at -600\n{street}{one}")).is_empty());
     // ground that climbs 0.3 m a metre is no path, though no step of it is high
     let slope = "site ground 4000 at -200 falls 4200 south\n";
     let high = [format!("{no}: the street is 1.0 m above its floor")];
     assert_eq!(house(&format!("{slope}{street}")), high);
+    let up =
+        "site paving north size 2000x1000 level -100 wall 200 guard 1000 steps north to street\n";
+    assert!(house(&format!("{slope}{street}{up}")).is_empty());
 }

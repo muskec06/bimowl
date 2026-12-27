@@ -4,7 +4,7 @@
 //! is measured from the outer axes or from the edge of the plot, never by coordinates, and none
 //! of it is a building element (no takeoff, no cost).
 
-use super::{Grid, Look, Mm, Point2, Project};
+use super::{Grid, Kind, Look, Mm, Point2, Project};
 
 /// Place on earth in degrees, and where true north is.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -100,7 +100,115 @@ pub struct Patch {
     pub wall: Option<Mm>,
     /// Height of the guard on these where one could fall.
     pub guard: Option<Mm>,
+    /// Ways from its edge to the ground.
+    pub ways: Vec<Way>,
 }
+
+/// Steps or a drive from the edge of paving to the ground outside it, or on to the edge of the plot.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Way {
+    pub side: Look,
+    /// A slope for cars, else steps.
+    pub drive: bool,
+    /// `None`: 1200 for steps, 3500 for a drive.
+    pub width: Option<Mm>,
+    /// From the west or south end of that side of the paving; `None`: in its middle.
+    pub at: Option<Mm>,
+    /// To the edge of the plot; else as far as the ground is met.
+    pub to_street: bool,
+}
+
+impl Way {
+    pub fn wide(&self) -> Mm {
+        self.width
+            .unwrap_or(if self.drive { 3500.0 } else { 1200.0 })
+    }
+
+    pub fn word(&self) -> &'static str {
+        if self.drive { "drive" } else { "steps" }
+    }
+}
+
+/// A flat part of a way: from and to, away from the edge of the paving, and its height at both.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Tread {
+    pub from: Mm,
+    pub to: Mm,
+    pub z: (Mm, Mm),
+}
+
+/// A way as it is built.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Path {
+    /// The corner of the paving's edge it starts from, along the edge and away from it.
+    pub corner: Point2,
+    pub along: Point2,
+    pub out: Point2,
+    pub width: Mm,
+    /// Through the wall of the paving first, then its treads or the one slope.
+    pub sill: Mm,
+    pub treads: Vec<Tread>,
+    /// Height of the paving, and of the ground where it ends.
+    pub top: Mm,
+    pub end: Mm,
+    /// Steps: how many risers, and the length of a tread; a drive has none.
+    pub risers: usize,
+    pub going: Mm,
+}
+
+impl Path {
+    /// How far it reaches from the edge of the paving.
+    pub fn reach(&self) -> Mm {
+        self.treads.last().map_or(self.sill, |t| t.to)
+    }
+
+    /// Whether it climbs to the ground.
+    pub fn up(&self) -> bool {
+        self.end > self.top
+    }
+
+    pub fn riser(&self) -> Mm {
+        (self.end - self.top).abs() / self.risers.max(1) as Mm
+    }
+
+    /// Of a drive, in percent.
+    pub fn slope(&self) -> f64 {
+        (self.end - self.top).abs() / (self.reach() - self.sill).max(1.0) * 100.0
+    }
+
+    /// How high one stands so far from the edge.
+    pub fn height(&self, v: Mm) -> Mm {
+        let on = self.treads.iter().rfind(|t| t.from <= v);
+        on.map_or(self.top, |t| {
+            let part = (v - t.from) / (t.to - t.from).max(1e-9);
+            t.z.0 + (t.z.1 - t.z.0) * part.min(1.0)
+        })
+    }
+
+    /// `u` along the edge, `v` away from it.
+    pub fn point(&self, u: Mm, v: Mm) -> Point2 {
+        Point2::new(
+            self.corner.x + self.along.x * u + self.out.x * v,
+            self.corner.y + self.along.y * u + self.out.y * v,
+        )
+    }
+
+    /// The outline of a part of it, counter-clockwise.
+    pub fn ring(&self, u: (Mm, Mm), v: (Mm, Mm)) -> Vec<Point2> {
+        let mut q = [(u.0, v.0), (u.1, v.0), (u.1, v.1), (u.0, v.1)];
+        if self.along.x * self.out.y - self.along.y * self.out.x < 0.0 {
+            q.reverse();
+        }
+        q.map(|(u, v)| self.point(u, v)).to_vec()
+    }
+}
+
+/// What a way keeps to unless a `rule` says otherwise: bimowl's own guesses, not your code.
+const RISER: Mm = 170.0;
+const GOING: Mm = 300.0;
+const LANDING: Mm = 1200.0;
+const FLIGHT: usize = 16;
+const DRIVE: f64 = 15.0;
 
 /// One can fall from here on (mm): where a guard is asked for at the edge of paving. bimowl's own
 /// guess, not your code.
@@ -205,6 +313,156 @@ impl Project {
             }
         };
         sides.map(of).collect()
+    }
+
+    /// How a way of `x` runs, or why it cannot.
+    pub fn path(&self, x: &Patch, w: &Way) -> Result<Path, String> {
+        let none = || "there is no plot".to_string();
+        let (c, d) = self.patch(x).ok_or_else(none)?;
+        let (top, plot) = (
+            self.patch_top(x).ok_or_else(none)?,
+            self.plot().ok_or_else(none)?,
+        );
+        let name = w.side.name();
+        if x.gap < 500.0 && w.side.dir() == Point2::new(-x.side.dir().x, -x.side.dir().y) {
+            return Err(format!("the building is in the {name} of the paving"));
+        }
+        let out = w.side.dir();
+        let (corner, along, long) = match w.side {
+            Look::South => (c, Point2::new(1.0, 0.0), d.x - c.x),
+            Look::North => (Point2::new(c.x, d.y), Point2::new(1.0, 0.0), d.x - c.x),
+            Look::West => (c, Point2::new(0.0, 1.0), d.y - c.y),
+            Look::East => (Point2::new(d.x, c.y), Point2::new(0.0, 1.0), d.y - c.y),
+        };
+        let width = w.wide();
+        let at = w.at.unwrap_or((long - width) / 2.0);
+        if at < -1e-6 || at + width > long + 1e-6 {
+            return Err(format!(
+                "{width} mm at {at} do not fit on a side of {long} mm"
+            ));
+        }
+        let held = self.beside(x).iter().any(|b| b.side == w.side && b.steps());
+        let sill = x.wall.filter(|_| held).unwrap_or(0.0);
+        let mut path = Path {
+            corner: Point2::new(corner.x + along.x * at, corner.y + along.y * at),
+            along,
+            out,
+            width,
+            sill,
+            treads: Vec::new(),
+            top,
+            end: top,
+            risers: 0,
+            going: 0.0,
+        };
+        // to the edge of the plot
+        let room = match w.side {
+            Look::South => c.y - plot.0.y,
+            Look::North => plot.1.y - d.y,
+            Look::West => c.x - plot.0.x,
+            Look::East => plot.1.x - d.x,
+        } - sill;
+        let ground = |v: Mm| self.earth(path.point(width / 2.0, sill + v));
+        let most = |kind: Kind, what: &str, own: f64| self.limit(kind, what, true).unwrap_or(own);
+        let least = |what: &str, own: f64| self.limit(Kind::Stair, what, false).unwrap_or(own);
+        let far = |by: Mm| format!("reaches {:.0} mm beyond the plot", by.ceil());
+        if w.drive {
+            let k = most(Kind::Ramp, "slope", DRIVE) / 100.0;
+            let long = if w.to_street {
+                let need = (ground(room) - top).abs() / k;
+                if need > room + 1e-6 {
+                    return Err(format!(
+                        "{:.0} mm of height on {room:.0} mm are steeper than {:.0} percent",
+                        (ground(room) - top).abs(),
+                        k * 100.0
+                    ));
+                }
+                room
+            } else {
+                // both are planes: they meet where the slope has made up for what lies between
+                let (h, climb) = (ground(0.0) - top, ground(1.0) - ground(0.0));
+                let gain = k - climb * h.signum();
+                let long = h.abs() / gain.max(1e-9);
+                if long > 200_000.0 {
+                    return Err("never meets the ground, which falls or climbs as steeply".into());
+                }
+                long
+            };
+            if long > room + 1e-6 {
+                return Err(far(long - room));
+            }
+            path.end = ground(long);
+            path.treads = vec![Tread {
+                from: sill,
+                to: sill + long,
+                z: (top, path.end),
+            }];
+            return Ok(path);
+        }
+        let riser = most(Kind::Stair, "riser", RISER);
+        let going = least("tread", GOING);
+        let landing = least("landing", LANDING);
+        let flight = (most(Kind::Stair, "flight", FLIGHT as f64) as usize).max(2);
+        // treads after the first riser, some of them landings
+        let rests = |n: usize| (n - 1) / flight;
+        let run = |n: usize| (n - 1 - rests(n)) as Mm * going + rests(n) as Mm * landing;
+        let (n, going) = if w.to_street {
+            let rise = (ground(room) - top).abs();
+            let n = ((rise / riser - 1e-9).ceil() as usize).max(1);
+            if run(n) > room + 1e-6 {
+                return Err(format!(
+                    "{rise:.0} mm of height on {room:.0} mm: {n} steps need {:.0}",
+                    run(n)
+                ));
+            }
+            let plain = n - 1 - rests(n);
+            let own = (room - rests(n) as Mm * landing) / plain.max(1) as Mm;
+            (n, own)
+        } else {
+            let meets = |n: &usize| (ground(run(*n)) - top).abs() <= riser * *n as Mm + 1e-6;
+            let Some(n) = (1..200).find(meets) else {
+                return Err("never meets the ground, which falls or climbs as steeply".into());
+            };
+            if run(n) > room + 1e-6 {
+                return Err(far(run(n) - room));
+            }
+            (n, going)
+        };
+        let long = match w.to_street {
+            true => room,
+            false => run(n),
+        };
+        path.end = ground(long);
+        path.risers = n;
+        path.going = if n > 1 { going } else { 0.0 };
+        let step = (path.end - top) / n as Mm;
+        let mut from = sill;
+        for i in 1..n {
+            let deep = if i % flight == 0 { landing } else { going };
+            let z = top + step * i as Mm;
+            path.treads.push(Tread {
+                from,
+                to: from + deep,
+                z: (z, z),
+            });
+            from += deep;
+        }
+        // one riser at the edge, then level to the street
+        if n == 1 && long > 0.0 {
+            path.treads.push(Tread {
+                from: sill,
+                to: sill + long,
+                z: (path.end, path.end),
+            });
+        }
+        Ok(path)
+    }
+
+    /// What a `rule` for all of a kind sets as the most or the least.
+    fn limit(&self, kind: Kind, measure: &str, most: bool) -> Option<f64> {
+        let mut own = self.rules.iter().filter(|r| r.types.is_empty());
+        let own = own.find(|r| r.kind == kind && r.measure == measure)?;
+        if most { own.max } else { own.min }
     }
 
     /// Lowest and highest ground of the plot.

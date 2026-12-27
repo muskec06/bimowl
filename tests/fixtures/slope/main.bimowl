@@ -6,8 +6,10 @@ building "House on a slope"
 site ground 8000 east 6000 at -150 falls 9000 south
 site street north width 6000
 site street east width 5000
-# a terrace before the doors, filled, and a level garden to the east, half dug and half filled
-site paving south size 9000x4000 level -3150 wall 250 guard 1000
+# a terrace before the doors, filled, with steps to the garden beside it, and a level garden to the east, half dug and half filled
+site paving south size 9000x4000 level -3150 wall 250 guard 1000 steps east at 1000
+# the way from the street down to the entrance
+site paving north size 2000x1500 at 1500 level 0 wall 250 guard 1000 steps north to street
 site paving east gap 2000 size 5000x3000 level -1650 wall 250 guard 1000 look grass
 site neighbour west gap 3000 size 9000x8000 height 6000
 site trees south every 7000 height 6000

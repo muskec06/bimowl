@@ -129,7 +129,16 @@ pub(crate) fn around(p: &Project, g: &Geometry, level: &str) -> Vec<Body> {
     }
     let mut all = bodies(p, g);
     let z = p.level(level).map_or(0.0, |l| l.elevation);
+    let paving: Vec<_> = p.site.patches.iter().filter(|x| x.rim.is_none()).collect();
     all.retain(|b| {
+        // paving with its walls, guards and steps: all of it or nothing
+        let mut name = b.name.split('.');
+        let laid = matches!(name.next(), Some("paving" | "terrace" | "steps" | "drive"));
+        let number = name.next().and_then(|n| n.parse::<usize>().ok());
+        let own = number.filter(|_| laid).and_then(|n| paving.get(n - 1));
+        if let Some(top) = own.and_then(|x| p.patch_top(x)) {
+            return p.lie().is_none() || top < z + CUT;
+        }
         let corners = outline(&b.solid.profile).unwrap_or_default();
         corners.iter().any(|q| under_cut(p, *q, z))
     });
@@ -274,8 +283,8 @@ fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>, z: Mm
         let layer = match b.name.split('.').next() {
             Some("street") => "C-ROAD",
             Some("neighbour") if more.is_some() => "C-BLDG",
-            Some("paving") => "L-PVMT",
-            Some("terrace") if !b.name.ends_with("guard") => "L-WALL",
+            Some("paving" | "steps" | "drive") => "L-PVMT",
+            Some("terrace") => "L-WALL",
             // its walls and floor are under the rim and the water
             Some("pool") if !b.name.ends_with("basin") => "L-POOL",
             _ => continue,
@@ -284,7 +293,9 @@ fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>, z: Mm
             continue;
         };
         if ["L-PVMT", "L-POOL", "L-WALL"].contains(&layer) {
-            ring(&mut d, layer, None, outer, floors);
+            for r in parts(b, outer) {
+                ring(&mut d, layer, None, &r, floors);
+            }
             continue;
         }
         // cut off where the drawing ends, and open there
@@ -304,6 +315,21 @@ fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>, z: Mm
                 d.push(layer, None, Shape::Line(a, b));
             }
         }
+    }
+    for (a, mid, b, text) in arrows(p, z) {
+        let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1.0);
+        let u = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
+        let head = |s: Mm| Point2::new(b.x - u.x * 250.0 - u.y * s, b.y - u.y * 250.0 + u.x * s);
+        for (a, b) in [(a, b), (b, head(100.0)), (b, head(-100.0))] {
+            d.push("L-PVMT", None, Shape::Line(a, b));
+        }
+        let half = text.chars().count() as f64 * TEXT * 0.35 + 60.0;
+        // west or south of it
+        let at = match u.x.abs() > 0.5 {
+            true => Point2::new(mid.x, mid.y - TEXT * 0.7),
+            false => Point2::new(mid.x - half, mid.y),
+        };
+        d.push("L-PVMT", None, Shape::Text(at, TEXT * 0.8, text));
     }
     for t in trees_at(p, z) {
         d.push("L-TREE", None, Shape::Circle(t.at, t.crown()));
@@ -327,6 +353,48 @@ fn balconies<'a>(
         let all = it.solids.iter().filter(move |s| s.z0 > z);
         all.filter_map(|s| Some((it.id.to_string(), outline(&s.profile)?)))
     })
+}
+
+/// What one draws of a body of the garden: each step and piece of a guard, a wall without what goes
+/// through it, or its outline.
+pub(crate) fn parts(b: &Body, whole: &[Point2]) -> Vec<Vec<Point2>> {
+    let own = || b.pieces.iter().filter_map(|x| outline(&x.solid.profile));
+    let apart = || own().map(<[Point2]>::to_vec).collect();
+    match b.name.split('.').next() {
+        _ if b.pieces.is_empty() => vec![whole.to_vec()],
+        Some("steps") => apart(),
+        Some("terrace") if b.name.ends_with("guard") => apart(),
+        Some("terrace") => {
+            bimowl_geom::poly::union(&own().collect::<Vec<_>>()).unwrap_or_else(apart)
+        }
+        _ => vec![whole.to_vec()],
+    }
+}
+
+/// An arrow down each flight of steps and up each drive from paving: its foot, a place beside it for
+/// its text, and its head.
+fn arrows(p: &Project, z: Mm) -> Vec<(Point2, Point2, Point2, String)> {
+    let paving = p.site.patches.iter();
+    let all = paving.flat_map(|x| {
+        let all = bimowl_geom::terraces::paths(p, x).into_iter();
+        all.map(move |(drive, _, w)| (x, drive, w))
+    });
+    let all = all.filter(|(.., w)| w.reach() - w.sill > 1.0 && w.top != w.end);
+    let all = all.map(|(x, drive, w)| {
+        let v = [w.sill, (w.sill + w.reach()) / 2.0, w.reach()];
+        let mut q = v.map(|v| w.point(w.width / 2.0, v));
+        q[1] = w.point(-x.wall.unwrap_or(200.0), v[1]);
+        // a drive points up as the ramps in a house do
+        let down = say::word(&p.language, "DN").to_string();
+        let up = drive != w.up();
+        if up {
+            q.reverse();
+        }
+        let up = say::say(&p.language, "UP {0}%", &[&format!("{:.0}", w.slope())]);
+        (q[0], q[1], q[2], if drive { up } else { down })
+    });
+    all.filter(|(a, _, b, _)| under_cut(p, *a, z) || under_cut(p, *b, z))
+        .collect()
 }
 
 /// Balconies of the storey above the ground floor `level`: they reach out over the garden.
@@ -674,9 +742,12 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
         Point2::new(right, a.y + up),
         Point2::new(right, b.y - up),
     ];
-    let inside = all
-        .iter()
-        .filter(|x| x.name.starts_with("pool") || x.name.starts_with("paving"));
+    let inside = all.iter().filter(|x| {
+        matches!(
+            x.name.split('.').next(),
+            Some("pool" | "paving" | "steps" | "drive")
+        )
+    });
     let mut taken: Vec<Area> = inside
         .filter_map(|x| Some(extent(outline_of(x)?.iter())))
         .collect();

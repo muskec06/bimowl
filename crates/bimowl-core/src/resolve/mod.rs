@@ -1265,6 +1265,54 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// Steps and drives from paving: whether they come down to the ground, and what lies in their way.
+    fn check_ways(&mut self, p: &Project) {
+        let mut wrong = Vec::new();
+        for (i, x) in p.site.patches.iter().enumerate() {
+            let mut own: Vec<(Point2, Point2)> = Vec::new();
+            for w in &x.ways {
+                let what = w.word();
+                let path = match p.path(x, w) {
+                    Ok(path) => path,
+                    Err(why) => {
+                        let hint = match w.drive {
+                            true => {
+                                "another side, `width`, `at` or `level`; `rule ramp slope max 20` sets another limit; or `steps`"
+                            }
+                            false => {
+                                "another side, `width`, `at` or `level`; more ground on this side; or `to street`, from edge to edge"
+                            }
+                        };
+                        let msg = format!("{what} {}: {why}", w.side.name());
+                        wrong.push((i, msg, hint));
+                        continue;
+                    }
+                };
+                // what else lies there
+                let ring = path.ring((0.0, path.width), (0.0, path.reach().max(1.0)));
+                let lo = |f: fn(&Point2) -> Mm| ring.iter().map(f).fold(Mm::MAX, Mm::min);
+                let hi = |f: fn(&Point2) -> Mm| ring.iter().map(f).fold(Mm::MIN, Mm::max);
+                let (c, d) = (
+                    Point2::new(lo(|q| q.x), lo(|q| q.y)),
+                    Point2::new(hi(|q| q.x), hi(|q| q.y)),
+                );
+                let meet = |(e, f): (Point2, Point2)| {
+                    c.x < f.x - 1.0 && e.x < d.x - 1.0 && c.y < f.y - 1.0 && e.y < d.y - 1.0
+                };
+                let other = p.site.patches.iter().enumerate().filter(|(k, _)| *k != i);
+                let other = other.filter_map(|(_, y)| p.patch(y));
+                if other.chain(own.iter().copied()).any(meet) {
+                    let msg = format!("{what} {}: something else lies there", w.side.name());
+                    wrong.push((i, msg, "another `at`, `width` or side"));
+                }
+                own.push((c, d));
+            }
+        }
+        for (i, msg, hint) in wrong {
+            self.error(self.patches_at[i], "E0031", msg, Some(hint.into()));
+        }
+    }
+
     /// The `style` line, or the style asked for on the command line.
     fn style(&mut self, stmts: &[FileStmt], asked: Option<&str>) {
         let mut own: Option<(&Name, &[(Name, Name)])> = None;
@@ -1431,7 +1479,7 @@ impl<'a> Ctx<'a> {
         let office = self.office(stmts);
         let title = self.title(stmts);
         let boards = self.boards(stmts, &elements, &sections, &shots);
-        Project {
+        let project = Project {
             by_level: Default::default(),
             name: self.name.clone().unwrap_or_default(),
             language,
@@ -1456,7 +1504,9 @@ impl<'a> Ctx<'a> {
             shafts,
             services,
             works: None,
-        }
+        };
+        self.check_ways(&project);
+        project
     }
 
     /// `needs` and `rule` lines with those of the packs behind them, and where rules come from. A line
