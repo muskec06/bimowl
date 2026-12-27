@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | done | 8ea1721 |
-| [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | done | HASH1802 |
+| [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | done | 99c6e99 |
 | [03-what-changed](steps/phase-18/03-what-changed.md) | pending | |
 | [04-standing-and-new](steps/phase-18/04-standing-and-new.md) | pending | |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
@@ -46,7 +46,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-18/02-sheets-in-turkish — done (HASH1802)
+### phase-18/02-sheets-in-turkish — done (99c6e99)
 - What exists: assets/sheets.txt and bimowl-draw `say.rs` (`say`, `word`, `usage`, `stuff`, `name`, `decimal`), `Drawing::language`; `svg::Mark`, `title_block`, `from_sheet`, `set::cover_marks`; bimowl-dxf `stamped`; scripts/dxf-check.py knows the layer A-ANNO-TTLB
 - Next step will use: `set::Entry` (number, title, scale, paper) and `Stamp::words` for the number of an issue
 - Run: cargo test -q -p bimowl-draw --test language
