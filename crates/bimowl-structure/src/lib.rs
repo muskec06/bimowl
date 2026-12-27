@@ -300,7 +300,7 @@ impl<'a> Earth<'a> {
     /// Without any basement the lowest level says where the ground is.
     pub(crate) fn holds(&self, q: Point2, z: Mm) -> bool {
         let mut under = self.dug.iter().filter(|s| s.1 < z - PLINTH);
-        let here = !self.falls || z <= self.p.earth(q) + PLINTH;
+        let here = !self.falls || z <= self.p.earth_at(q) + PLINTH;
         self.reaches(z) && here && under.all(|s| away(q, s.0) > BESIDE)
     }
 }

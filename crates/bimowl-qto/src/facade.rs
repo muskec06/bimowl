@@ -118,7 +118,7 @@ pub fn facade(p: &Project, g: &Geometry, rows: &[Row]) -> Facade {
         };
         // a storey that is mostly under the ground at the middle of the wall
         let earth = match p.wall_track(&w.path) {
-            Some(line) => p.earth(line.at(line.length() / 2.0, 0.0).0),
+            Some(line) => p.earth_at(line.at(line.length() / 2.0, 0.0).0),
             None => p.earth(Point2::default()),
         };
         let foot = p.levels.iter().find(|l| l.name == e.level);

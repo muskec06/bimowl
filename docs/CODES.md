@@ -223,6 +223,8 @@ stops nothing.
 | W0566 | no free floor before the first step of a stair or after its last one |
 | W0567 | a wall that ends at the glass of a window |
 | W0568 | a stair too steep to walk |
+| W0569 | paving higher or lower than the ground beside it, with nothing that holds the earth |
+| W0570 | an edge of paving one could fall down, without a guard |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

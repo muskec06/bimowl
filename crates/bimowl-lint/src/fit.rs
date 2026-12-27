@@ -102,7 +102,7 @@ fn ground(p: &Project, g: &Geometry, warn: &mut Warn) {
             continue;
         };
         let plan = ring(foot);
-        let ground = plan.iter().map(|q| p.earth(*q)).fold(Mm::MAX, Mm::min);
+        let ground = plan.iter().map(|q| p.earth_at(*q)).fold(Mm::MAX, Mm::min);
         let above = foot.z0 - ground;
         if above <= TOUCH || above > NEAR {
             continue;
@@ -173,7 +173,7 @@ fn buried(p: &Project, g: &Geometry, warn: &mut Warn) {
             }
             _ => false,
         });
-        let deep = p.earth(at) - s.z0;
+        let deep = p.earth_at(at) - s.z0;
         let most = match e.kind() {
             Kind::Door => SILL,
             _ => 0.0,

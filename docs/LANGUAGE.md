@@ -656,10 +656,14 @@ Meaning of the clauses:
   `site trees south every 8000 height 7000 gap 2000` (these are the defaults) is a row inside the
   plot, `gap` from its edge; W0514 when it reaches into the building.
   `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [depth 1400] [look pool]` and `site paving south [gap 0] size 15000x5000
-  [at 0] [look paving]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
+  [at 0] [level -3000] [wall 250] [guard 1000] [look paving]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
   west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).
   `depth` is that of its water: the pool then has walls and a floor of 200 mm in its `look`, one sees them through the water in GLB and pictures, and a section
-  that cuts it reaches out to it and shows the ground; without it only the water is there. It is no quantity and no cost. The plan of the ground floor shows plot, paving, pools, streets and trees, cut at the edge of its sheet
+  that cuts it reaches out to it and shows the ground; without it only the water is there. Neither is a quantity or a cost.
+  `level` lays paving at a height of its own above project zero, a terrace or, with `look grass`, a level garden. `wall` is the thickness of the walls on
+  each side where the ground is more than 200 mm higher or lower (their feet 800 mm under the lower side; none towards the building with `gap` under 500), W0569 without it. `guard` stands on them
+  where one could fall 600 mm or more, W0570 without it. Plans, sections, GLB and pictures show them, `stats` and `qto` say their length, their volume and the earth dug and filled;
+  they are not in the price, the spreadsheet or the IFC, and whether such a wall holds is not checked. Doors, columns and footings beside the building go by the height of a terrace there. The plan of the ground floor shows plot, paving, pools, streets and trees, cut at the edge of its sheet
   (whole in DXF); `draw --site` is a sheet of the whole plot with neighbours, distances to its edges and north.
   `site ground 8000 at -150 falls 3000 south` is a plane that falls 3000 mm from the north edge of the plot to the
   south edge; `at` is then its height along the outer axis on the high side, and `stats` says how high it is on both sides of

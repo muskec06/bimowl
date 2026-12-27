@@ -23,11 +23,11 @@ use crate::lang::ast::{
 };
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, Blades, ColumnType, Curtain, Demand, DoorType, Element, ElementData,
-    Finish, FootingType, Frame, Grid, GridRef, Infill, Kind, Layer, Level, LiftType, Load, Look,
-    Mm, OWN, People, Per, PieceType, Point2, Product, Project, RailingType, Rule, RunType, Section,
-    SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Turned, Types, WINDOW_OPENS,
-    WallType, WindowType, Works, Worn, styles,
+    Axis, AxisDir, BeamType, Beside, Blades, ColumnType, Curtain, Demand, DoorType, Element,
+    ElementData, FALL, Finish, FootingType, Frame, Grid, GridRef, Infill, Kind, Layer, Level,
+    LiftType, Load, Look, Mm, OWN, People, Per, PieceType, Point2, Product, Project, RailingType,
+    Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Turned,
+    Types, WINDOW_OPENS, WallType, WindowType, Works, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -1181,7 +1181,8 @@ impl<'a> Ctx<'a> {
         self.check_patches();
     }
 
-    /// Pools and paving lie in the plot, and a pool in one place with what is round it.
+    /// Pools and paving lie in the plot, and what is higher or lower than the ground is held there;
+    /// a pool lies in one place with what is round it.
     fn check_patches(&mut self) {
         let (site, grid) = (&self.site, &self.grid);
         let Some((a, b)) = site.plot(grid) else {
@@ -1193,7 +1194,8 @@ impl<'a> Ctx<'a> {
             let Some((c, d)) = r else { continue };
             let rim = x.rim.unwrap_or(0.0);
             let what = if x.rim.is_some() { "pool" } else { "paving" };
-            let (c, d) = ((c.x - rim, c.y - rim), (d.x + rim, d.y + rim));
+            let round = rim + x.wall.unwrap_or(0.0);
+            let (c, d) = ((c.x - round, c.y - round), (d.x + round, d.y + round));
             if c.0 < a.x || c.1 < a.y || d.0 > b.x || d.1 > b.y {
                 let hint =
                     "a larger `site ground` on this side, or a smaller `gap`, `size` or `at`";
@@ -1215,8 +1217,40 @@ impl<'a> Ctx<'a> {
                 }
             }
         }
+        // earth beside paving that nothing holds, and where one could fall down it
+        let p = Project {
+            grid: grid.clone(),
+            site: site.clone(),
+            ..Project::default()
+        };
+        let mut loose = Vec::new();
+        for (i, x) in site.patches.iter().enumerate() {
+            if x.rim.is_some() {
+                continue;
+            }
+            let steps: Vec<_> = p.beside(x).into_iter().filter(Beside::steps).collect();
+            let Some(worst) = steps.iter().max_by(|a, b| a.drop().total_cmp(&b.drop())) else {
+                continue;
+            };
+            let sides: Vec<&str> = steps.iter().map(|b| b.side.name()).collect();
+            let (deep, on) = (worst.drop().round(), sides.join(", "));
+            if x.wall.is_none() {
+                let msg = format!(
+                    "nothing holds the earth beside the paving: up to {deep} mm of it ({on})"
+                );
+                let hint =
+                    "`wall 250` puts walls there, `level <mm>` lays the paving higher or lower";
+                loose.push((i, "W0569", msg, hint));
+            } else if x.guard.is_none() && deep >= FALL {
+                let msg = format!("one can fall {deep} mm at the edge of the paving ({on})");
+                loose.push((i, "W0570", msg, "`guard 1000` puts one on its walls"));
+            }
+        }
         for (i, msg, hint) in wrong {
             self.error(self.patches_at[i], "E0031", msg, Some(hint.into()));
+        }
+        for (i, code, msg, hint) in loose {
+            self.warning(self.patches_at[i], code, msg, Some(hint.into()));
         }
     }
 

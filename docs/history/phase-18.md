@@ -28,3 +28,10 @@
 - Run: cargo run -q -p bimowl-cli -- draw tests/golden/changes/new.bimowl --all --since tests/golden/changes/old.bimowl --pdf -o /tmp/new.pdf
 - Decision: D-183 (clouds from the lines of two drawings, not from elements)
 - Open: a type in the lists of doors and windows gets its cloud round the text under the picture only; DXF garden lines run past the border
+
+### phase-18/04a-standing-and-new — done (ee4c178)
+- What exists: `works` line (`StmtKind::Works`, `Variant::before`, `Project::works` = `Works::Before|After` the other state); bimowl-changes `works.rs` (`of(p, g)` → `Works { down, new, t }`: share of each element, takeoff with `Row::down`; `done(p, g)`: what costs money); `bimowl works`, `--before`, MCP; `map … down` in price books; bimowl-ifc `status.rs`; tests/fixtures/refit
+- Next step will use: `works::of`, `flat` in works.rs (outline and holes of a wall in its plane) for the pieces broken out and filled in; `LAYERS`, `STYLE` in svg.rs, `layer_style` in bimowl-dxf
+- Run: cargo run -q -p bimowl-cli -- works tests/fixtures/refit --prices tests/fixtures/refit/refit.prices
+- Decision: D-184 (one line splits the model; standing is told by place, not by name)
+- Open: a room that changes counts as new, with all its finishes; joins of walls that change by less than their thickness are not counted; furniture of a room that is written again with the same name follows the new room

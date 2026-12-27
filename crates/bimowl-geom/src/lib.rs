@@ -39,6 +39,7 @@ pub mod site;
 mod skylight;
 pub mod slope;
 pub mod sun;
+pub mod terraces;
 
 pub use layers::Strip;
 pub use rake::Rake;

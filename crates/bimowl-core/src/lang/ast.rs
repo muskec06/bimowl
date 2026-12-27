@@ -1308,6 +1308,11 @@ impl Display for StmtKind {
                 if let Some(depth) = x.depth {
                     write!(f, " depth {depth}")?;
                 }
+                for (word, v) in [("level", x.level), ("wall", x.wall), ("guard", x.guard)] {
+                    if let Some(v) = v {
+                        write!(f, " {word} {v}")?;
+                    }
+                }
                 write!(f, " look {}", x.look)
             }
             StmtKind::Site(SiteStmt::Trees(t)) => write!(

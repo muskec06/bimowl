@@ -40,6 +40,7 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "C-SETB" => (1, "DASHED", 18),
         "C-ROAD" | "C-BLDG" => (8, "Continuous", 25),
         "L-PVMT" => (9, "Continuous", 13),
+        "L-WALL" => (8, "Continuous", 25),
         "L-POOL" => (5, "Continuous", 18),
         "L-TREE" => (3, "Continuous", 13),
         "A-OVHD" => (7, "DASHED", 18),

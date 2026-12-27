@@ -635,9 +635,14 @@ pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -
     Some(d)
 }
 
-/// The ends of a section that goes to the end of the building: as far as the pools that show their depth.
+/// The ends of a section that goes to the end of the building: as far as the pools that show their depth
+/// and the walls that hold earth.
 fn out_to_pools(p: &Project, g: &Geometry, pl: &Plane, (lo, hi): (f64, f64)) -> (f64, f64) {
-    if p.site.patches.iter().all(|x| x.depth.is_none()) {
+    if p.site
+        .patches
+        .iter()
+        .all(|x| x.depth.is_none() && x.wall.is_none())
+    {
         return (lo, hi);
     }
     let cut = |s: &Prism| pl.cut(&s.profile);
@@ -647,7 +652,7 @@ fn out_to_pools(p: &Project, g: &Geometry, pl: &Plane, (lo, hi): (f64, f64)) -> 
     };
     let (a, b) = ends(&mut { built });
     let basins = bimowl_geom::site::site(p, g).into_iter();
-    let basins = basins.filter(|x| x.name.ends_with("basin"));
+    let basins = basins.filter(|x| x.name.ends_with("basin") || x.name.starts_with("terrace"));
     let (c, e) = ends(&mut basins.flat_map(|x| pl.cut(&x.solid.profile)));
     let left = if a > lo - ROUND && c < lo {
         c - END_MARGIN
@@ -672,14 +677,30 @@ fn soil(
     solid: &[Rect],
     d: &mut Drawing,
 ) -> Option<(f64, f64)> {
-    if p.lie().is_none() && p.site.patches.iter().all(|x| x.depth.is_none()) {
+    if p.lie().is_none()
+        && p.site
+            .patches
+            .iter()
+            .all(|x| x.depth.is_none() && x.level.is_none())
+    {
         return None;
     }
     let (lo, hi) = (lo - END_MARGIN, hi + END_MARGIN);
     let mut ends: Option<(f64, f64)> = None;
-    for body in bimowl_geom::site::site(p, g) {
+    let bodies = bimowl_geom::site::site(p, g);
+    let held: Vec<String> = bodies
+        .iter()
+        .filter_map(|x| x.name.strip_prefix("terrace.")?.split('.').next())
+        .map(|n| format!("paving.{n}"))
+        .collect();
+    for body in bodies {
+        let walled = held.contains(&body.name);
         let ground = body.name == "ground";
-        if !ground && !["paving", "pool"].iter().any(|k| body.name.starts_with(k)) {
+        if !ground
+            && !["paving", "pool", "terrace"]
+                .iter()
+                .any(|k| body.name.starts_with(k))
+        {
             continue;
         }
         let level = bimowl_geom::site::Piece {
@@ -694,6 +715,7 @@ fn soil(
             body.look == bimowl_geom::site::WATER,
             body.name.ends_with("basin"),
         );
+        let wall = body.name.starts_with("terrace") && !body.name.ends_with("guard");
         for x in pieces {
             // what is under the edge of a rim
             if body.name.ends_with("rim") && x.solid.z1 < body.solid.z1 {
@@ -721,9 +743,11 @@ fn soil(
                     (_, true) => x.solid.z1 - x.solid.z0,
                     _ => PAVING,
                 };
+                // walls and guards go down to a level foot
+                let foot = body.name.starts_with("terrace").then_some(x.solid.z0);
                 let shape = vec![
-                    Point2::new(a, za - deep),
-                    Point2::new(b, zb - deep),
+                    Point2::new(a, foot.unwrap_or(za - deep)),
+                    Point2::new(b, foot.unwrap_or(zb - deep)),
                     Point2::new(b, zb),
                     Point2::new(a, za),
                 ];
@@ -731,17 +755,26 @@ fn soil(
                     d.push("S-SLAB-HATCH", None, Shape::Hatch(shape, "earth".into()));
                     let line = Shape::Line(Point2::new(a, za), Point2::new(b, zb));
                     d.push("S-SLAB", None, line);
-                } else if basin {
+                } else if basin || wall {
                     let fill = Shape::Hatch(shape.clone(), "concrete".into());
                     d.push("S-SLAB-HATCH", None, fill);
                     d.push("S-SLAB", None, Shape::Polygon(shape));
+                } else if body.name.ends_with("guard") {
+                    d.push("L-WALL", None, Shape::Polygon(shape));
                 } else if water {
                     d.push("L-POOL", None, Shape::Polygon(shape));
                 } else {
+                    // on earth between its walls
+                    if walled {
+                        let q = |s: f64, z: f64| Point2::new(s, z - PAVING);
+                        let band = vec![q(a, za - SOIL), q(b, zb - SOIL), q(b, zb), q(a, za)];
+                        d.push("S-SLAB-HATCH", None, Shape::Hatch(band, "earth".into()));
+                    }
                     d.push("L-PVMT", None, Shape::Polygon(shape));
                 }
                 let (l, h) = ends.unwrap_or((f64::MAX, f64::MIN));
-                ends = Some((l.min(za.min(zb) - deep), h.max(za).max(zb)));
+                let under = foot.unwrap_or(za.min(zb) - deep);
+                ends = Some((l.min(under), h.max(za).max(zb)));
             }
         }
     }

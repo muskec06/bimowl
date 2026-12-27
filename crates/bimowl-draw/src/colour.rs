@@ -1408,7 +1408,8 @@ fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4], z: Mm) {
     for x in all {
         let kind = x.name.split('.').next().unwrap_or_default();
         let under = x.name.ends_with("basin");
-        if under || !["ground", "street", "neighbour", "pool", "paving"].contains(&kind) {
+        if under || !["ground", "street", "neighbour", "pool", "paving", "terrace"].contains(&kind)
+        {
             continue;
         }
         let r = rings(&x.solid.profile);

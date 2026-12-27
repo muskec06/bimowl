@@ -227,7 +227,7 @@ pub(crate) fn paint(
         // where the ground is at this height, and the way round the building to the rest of it
         Some(_) => {
             let near: Vec<usize> = (0..r.v.len())
-                .filter(|c| (z - p.earth(r.middle(*c))).abs() <= STEP)
+                .filter(|c| (z - p.earth_at(r.middle(*c))).abs() <= STEP)
                 .collect();
             if !near.is_empty() {
                 let (nx, ny) = (r.nx, r.ny);

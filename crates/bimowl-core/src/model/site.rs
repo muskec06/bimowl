@@ -94,6 +94,36 @@ pub struct Patch {
     pub rim: Option<Mm>,
     /// From the water of a pool down to its floor; `None`: only its water is seen.
     pub depth: Option<Mm>,
+    /// Height of paving; `None`: that of the ground next to the building.
+    pub level: Option<Mm>,
+    /// Thickness of the walls round paving where the ground beside it is higher or lower.
+    pub wall: Option<Mm>,
+    /// Height of the guard on these where one could fall.
+    pub guard: Option<Mm>,
+}
+
+/// One can fall from here on (mm): where a guard is asked for at the edge of paving. bimowl's own
+/// guess, not your code.
+pub const FALL: Mm = 600.0;
+
+/// One side of paving, and the ground just outside it: above 0 it is higher than the paving.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Beside {
+    pub side: Look,
+    pub least: Mm,
+    pub most: Mm,
+}
+
+impl Beside {
+    /// How high the higher of the two is above the other, at most.
+    pub fn drop(&self) -> Mm {
+        self.most.max(-self.least)
+    }
+
+    /// Too much for a slope of grass at the edge.
+    pub fn steps(&self) -> bool {
+        self.drop() > 200.0
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -123,6 +153,58 @@ impl Project {
         };
         let q = Point2::new(q.x.clamp(a.x, b.x), q.y.clamp(a.y, b.y));
         g.elevation + climb.x * (q.x - at.x) + climb.y * (q.y - at.y)
+    }
+
+    /// Top of the ground at `q`, or of the paving with a `level` there: what one stands on beside
+    /// the building.
+    pub fn earth_at(&self, q: Point2) -> Mm {
+        // the outer axis is inside the wall the paving goes up to
+        const EDGE: Mm = 300.0;
+        let laid = self.site.patches.iter().find_map(|x| {
+            let (a, b) = x.level.and_then(|_| self.patch(x))?;
+            let in_x = q.x > a.x - EDGE && q.x < b.x + EDGE;
+            (in_x && q.y > a.y - EDGE && q.y < b.y + EDGE).then_some(x.level?)
+        });
+        laid.unwrap_or_else(|| self.earth(q))
+    }
+
+    /// Height of paving, or of the edge of a pool: at the ground where it is nearest to the
+    /// building, if it has none of its own.
+    pub fn patch_top(&self, x: &Patch) -> Option<Mm> {
+        let (c, d) = self.patch(x)?;
+        let near = match x.side {
+            Look::South => Point2::new(f64::midpoint(c.x, d.x), d.y),
+            Look::North => Point2::new(f64::midpoint(c.x, d.x), c.y),
+            Look::West => Point2::new(d.x, f64::midpoint(c.y, d.y)),
+            Look::East => Point2::new(c.x, f64::midpoint(c.y, d.y)),
+        };
+        Some(x.level.unwrap_or_else(|| self.earth(near)))
+    }
+
+    /// The sides of paving with ground beside them; the one to a building close by has none.
+    pub fn beside(&self, x: &Patch) -> Vec<Beside> {
+        let (Some((c, d)), Some(top)) = (self.patch(x), self.patch_top(x)) else {
+            return Vec::new();
+        };
+        let sides = Look::ALL.into_iter().filter(|s| {
+            let (out, own) = (s.dir(), x.side.dir());
+            x.gap >= 500.0 || out.x != -own.x || out.y != -own.y
+        });
+        let of = |side: Look| {
+            let ends = match side {
+                Look::South => [c, Point2::new(d.x, c.y)],
+                Look::North => [Point2::new(c.x, d.y), d],
+                Look::West => [c, Point2::new(c.x, d.y)],
+                Look::East => [Point2::new(d.x, c.y), d],
+            };
+            let [a, b] = ends.map(|q| self.earth(q) - top);
+            Beside {
+                side,
+                least: a.min(b),
+                most: a.max(b),
+            }
+        };
+        sides.map(of).collect()
     }
 
     /// Lowest and highest ground of the plot.

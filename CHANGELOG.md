@@ -4,6 +4,7 @@
 
 bimowl is before 1.0. Within `0.1.x`:
 
+- Level terraces and gardens on ground that falls: `site paving … level -3000 wall 250 guard 1000`, with the walls that hold the earth, their guards, and the earth dug and filled in `stats` and `qto` (W0569, W0570).
 - **Language.** A model that `check` accepts today is accepted by every later 0.1 and means the same building. New
   words may come; if one takes a word you use as a name, the message says so.
 - **Codes.** A code (`W0504`) keeps its meaning and is never given to something else. The wording may change: compare codes,

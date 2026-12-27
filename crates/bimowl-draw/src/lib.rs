@@ -48,12 +48,13 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 38] = [
+pub const LAYERS: [&str; 39] = [
     "C-PROP",
     "C-SETB",
     "C-ROAD",
     "C-BLDG",
     "L-PVMT",
+    "L-WALL",
     "L-POOL",
     "L-TREE",
     "A-OVHD",

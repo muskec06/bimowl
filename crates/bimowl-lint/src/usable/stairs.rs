@@ -120,7 +120,7 @@ fn hole(
     let gone = (1..=paces).find(|k| !on(go(at, d, *k as Mm * PACE)));
     let z = p.level(name).map_or(0.0, |l| l.elevation);
     // a level without floors, and a stair down to the garden
-    let ground = (z - p.earth(at)).abs() <= 1500.0;
+    let ground = (z - p.earth_at(at)).abs() <= 1500.0;
     let Some(k) = gone.filter(|_| floors && !ground) else {
         return;
     };

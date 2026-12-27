@@ -801,6 +801,29 @@ fn falling(p: &bimowl_core::model::Project) -> String {
     )
 }
 
+/// What a terrace needs: its walls and the earth it moves.
+fn terrace(t: &bimowl_geom::terraces::Terrace) -> String {
+    let sides: Vec<&str> = t.sides.iter().map(|s| s.name()).collect();
+    let walls = match sides.is_empty() {
+        true => String::new(),
+        false => format!(
+            "walls {} {:.1} m, {:.1} m3, up to {:.0} mm of earth; ",
+            sides.join(", "),
+            t.length,
+            t.volume,
+            t.high
+        ),
+    };
+    let guard = match t.guard > 0.0 {
+        true => format!("guard {:.1} m; ", t.guard),
+        false => String::new(),
+    };
+    format!(
+        "terrace {}: {walls}{guard}earth {:.1} m3 dug, {:.1} m3 filled",
+        t.number, t.cut, t.fill
+    )
+}
+
 fn stats(path: &str, json: bool) -> ExitCode {
     use bimowl_core::model::Kind;
     use bimowl_core::resolve::{count, thousands};
@@ -900,6 +923,9 @@ fn stats(path: &str, json: bool) -> ExitCode {
             laid(patches(true), "pool"),
             laid(patches(false), "terrace"),
         );
+        for t in bimowl_geom::terraces::terraces(&p) {
+            println!("  {}", terrace(&t));
+        }
         if let Some(x) = bimowl_geom::plot::built(&p, &loaded.geometry(&p)) {
             let r = |v: f64, n: usize| format!("{v:.n$}");
             println!(
@@ -1803,9 +1829,31 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
             }
         }
     }
+    // of the plot, not of the building: in JSON apart from its rows
+    let terraces = bimowl_geom::terraces::terraces(&p);
+    let terraces = terraces.iter().filter(|_| by == "type");
+    let mut site: Vec<String> = Vec::new();
+    for t in terraces {
+        match json {
+            true => site.push(format!(
+                "{{\"kind\":\"terrace\",\"type\":\"{}\",\"q\":{{\"length\":{},\"volume\":{},\"guard\":{},\"cut\":{},\"fill\":{}}}}}",
+                t.number,
+                fmt3(t.length),
+                fmt3(t.volume),
+                fmt3(t.guard),
+                fmt3(t.cut),
+                fmt3(t.fill)
+            )),
+            false => lines.push(terrace(t)),
+        }
+    }
+    let site = match site.is_empty() {
+        true => String::new(),
+        false => format!(",\"site\":[\n{}\n]", site.join(",\n")),
+    };
     if json {
         println!(
-            "{{\"building\":\"{}\",\"by\":\"{by}\",\"rows\":[\n{}\n]}}",
+            "{{\"building\":\"{}\",\"by\":\"{by}\",\"rows\":[\n{}\n]{site}}}",
             p.name.replace('"', "'"),
             lines.join(",\n")
         );

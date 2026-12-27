@@ -73,6 +73,7 @@ neighbour, {0} m high | komşu, yükseklik {0} m | Nachbar, {0} m hoch
 pool {0} x {1} m | havuz {0} x {1} m | Becken {0} x {1} m
 , {0} m deep | , derinlik {0} m | , {0} m tief
 paving {0} x {1} m | sert zemin {0} x {1} m | Pflaster {0} x {1} m
+, level {0} m | , kot {0} m | , Höhe {0} m
 plot {0} m2 | parsel {0} m² | Grundstück {0} m²
 plot | parsel | Grundstück
 covered | taban alanı | überbaut

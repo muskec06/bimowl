@@ -11,8 +11,8 @@ use bimowl_geom::site::{Body, meets, site as bodies, trees};
 use bimowl_geom::{Geometry, Profile};
 
 /// The layers of what lies outside.
-pub(crate) const LAYERS: [&str; 8] = [
-    "C-PROP", "C-SETB", "C-ROAD", "C-BLDG", "L-PVMT", "L-POOL", "L-TREE", "A-OVHD",
+pub(crate) const LAYERS: [&str; 9] = [
+    "C-PROP", "C-SETB", "C-ROAD", "C-BLDG", "L-PVMT", "L-WALL", "L-POOL", "L-TREE", "A-OVHD",
 ];
 /// The ground floor lies at most this far from the ground.
 const NEAR: Mm = 1600.0;
@@ -275,6 +275,7 @@ fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>, z: Mm
             Some("street") => "C-ROAD",
             Some("neighbour") if more.is_some() => "C-BLDG",
             Some("paving") => "L-PVMT",
+            Some("terrace") if !b.name.ends_with("guard") => "L-WALL",
             // its walls and floor are under the rim and the water
             Some("pool") if !b.name.ends_with("basin") => "L-POOL",
             _ => continue,
@@ -282,7 +283,7 @@ fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>, z: Mm
         let Profile::Polygon { outer, .. } = &b.solid.profile else {
             continue;
         };
-        if ["L-PVMT", "L-POOL"].contains(&layer) {
+        if ["L-PVMT", "L-POOL", "L-WALL"].contains(&layer) {
             ring(&mut d, layer, None, outer, floors);
             continue;
         }
@@ -528,6 +529,13 @@ fn table(p: &Project, g: &Geometry, allowed: &Allowed, at: Place, d: &mut Drawin
     }
 }
 
+/// The height of paving that has one of its own, by the name of its body.
+fn own_level(p: &Project, name: &str) -> Option<Mm> {
+    let number: usize = name.strip_prefix("paving.")?.parse().ok()?;
+    let mut paving = p.site.patches.iter().filter(|x| x.rim.is_none());
+    paving.nth(number - 1)?.level
+}
+
 /// Names and sizes of streets, neighbours, paving and pools, the plot's area, and north.
 fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Place> {
     let seen = window(p, BEYOND)?;
@@ -554,6 +562,15 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
         })
         .flatten()
         .collect();
+    let crown = |t: bimowl_geom::site::Tree| {
+        let r = t.crown();
+        let (a, b) = (
+            Point2::new(t.at.x - r, t.at.y - r),
+            Point2::new(t.at.x + r, t.at.y + r),
+        );
+        (a, b)
+    };
+    let trees: Vec<Area> = bimowl_geom::site::trees(p).into_iter().map(crown).collect();
     let mut put = |at: Point2, t: String| d.push("A-ANNO", None, Shape::Text(at, size, t));
     for x in all {
         let Some(own) = outline_of(x).map(|r| extent(r.iter())) else {
@@ -606,10 +623,40 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
                     let clear = |y: &Mm| (at.y - y).abs() > tall;
                     pools.iter().all(off) && edges.iter().all(clear)
                 };
+                let level = own_level(p, &x.name).map(|z| {
+                    let z = say::decimal(&p.language, format!("{:+.2}", z / 1000.0));
+                    say(", level {0} m", &[&z])
+                });
+                let level = level.unwrap_or_default();
+                let t = say("paving {0} x {1} m", &[&long, &broad]) + &level;
+                let half = wide(&t) / 2.0;
+                let shaded = |at: &Point2| {
+                    let own = (
+                        Point2::new(at.x - half, at.y - tall / 2.0),
+                        Point2::new(at.x + half, at.y + tall / 2.0),
+                    );
+                    trees.iter().any(|x| common(*x, own).is_some())
+                };
                 let edge = 1.2 * tall;
                 let places = [mid.y, q.y + edge, r.y - edge].map(|y| Point2::new(mid.x, y));
-                let at = places.into_iter().find(free).unwrap_or(mid);
-                put(at, say("paving {0} x {1} m", &[&long, &broad]));
+                let open = places.iter().find(|q| free(q) && !shaded(q));
+                let at = open.or_else(|| places.iter().find(|q| free(q)));
+                let at = *at.unwrap_or(&mid);
+                // the level on a line of its own where the paving is narrow
+                match wide(&t) > own.1.x - own.0.x && !level.is_empty() {
+                    true => {
+                        let line = 0.8 * tall;
+                        let whole = say("paving {0} x {1} m", &[&long, &broad]);
+                        let size = match wide(&whole) > own.1.x - own.0.x - tall {
+                            true => format!("{long} x {broad} m"),
+                            false => whole,
+                        };
+                        put(Point2::new(at.x, at.y + line), size);
+                        let level = level.trim_start_matches([',', ' ']).to_string();
+                        put(Point2::new(at.x, at.y - line), level);
+                    }
+                    false => put(at, t),
+                }
             }
             _ => {}
         }
@@ -633,11 +680,7 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
     let mut taken: Vec<Area> = inside
         .filter_map(|x| Some(extent(outline_of(x)?.iter())))
         .collect();
-    for t in bimowl_geom::site::trees(p) {
-        let r = t.crown();
-        let c = Point2::new(t.at.x - r, t.at.y - r);
-        taken.push((c, Point2::new(t.at.x + r, t.at.y + r)));
-    }
+    taken.extend(&trees);
     let clear = |at: &Point2, half: Mm| {
         let own = (
             Point2::new(at.x - half, at.y - tall),

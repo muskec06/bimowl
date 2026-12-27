@@ -1377,6 +1377,9 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 look: if pool { "pool" } else { "paving" }.into(),
                 rim: pool.then_some(500.0),
                 depth: None,
+                level: None,
+                wall: None,
+                guard: None,
             };
             while c.peek().is_some() {
                 if c.eat_word("gap") {
@@ -1389,16 +1392,27 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                     x.rim = Some(between(c, "rim", 0.0, 5000.0)?);
                 } else if pool && c.eat_word("depth") {
                     x.depth = Some(between(c, "depth", 100.0, 5000.0)?);
+                } else if !pool && c.eat_word("level") {
+                    x.level = Some(c.number("a height above project zero")?);
+                } else if !pool && c.eat_word("wall") {
+                    x.wall = Some(between(c, "wall", 100.0, 1500.0)?);
+                } else if !pool && c.eat_word("guard") {
+                    x.guard = Some(between(c, "guard", 500.0, 2500.0)?);
                 } else if c.eat_word("look") {
                     x.look = look(c)?;
                 } else {
-                    let rim = if pool { "rim, depth, " } else { "" };
+                    let rim = if pool { "rim, depth, " } else { "level, wall, guard, " };
                     return Err(unknown(c, &format!("gap, size, at, {rim}look")));
                 }
             }
             if x.size.0 <= 0.0 || x.size.1 <= 0.0 {
                 let msg = format!("a {w} needs a `size`: along the building by away from it");
                 let hint = "site pool south gap 5000 size 9000x4000, site paving south size 15000x4000";
+                return Err(err(c.eol, "E0031", msg).hint(hint));
+            }
+            if x.guard.is_some() && x.wall.is_none() {
+                let msg = "a `guard` stands on the `wall` of the paving";
+                let hint = "site paving south size 9000x4000 level -3000 wall 250 guard 1000";
                 return Err(err(c.eol, "E0031", msg).hint(hint));
             }
             Ok(SiteStmt::Patch(x))

@@ -12,7 +12,7 @@ const THICK: Mm = 300.0;
 /// How far a street lies below the ground beside it.
 const KERB: Mm = 100.0;
 /// Paving stands this much out of the grass.
-const PROUD: Mm = 20.0;
+pub(crate) const PROUD: Mm = 20.0;
 /// From the ground down to the water of a pool.
 const FREE: Mm = 80.0;
 /// Walls and floor of a pool with a depth.
@@ -99,7 +99,7 @@ impl Piece {
     }
 }
 
-fn ends(all: impl Iterator<Item = Mm>) -> (Mm, Mm) {
+pub(crate) fn ends(all: impl Iterator<Item = Mm>) -> (Mm, Mm) {
     all.fold((Mm::MAX, Mm::MIN), |e, v| (e.0.min(v), e.1.max(v)))
 }
 
@@ -161,15 +161,26 @@ fn lying(p: &Project, outline: &[Point2], under: Mm, z0: Mm) -> Vec<Piece> {
     parts.into_iter().filter_map(made).collect()
 }
 
-fn rect(a: Point2, b: Point2) -> Vec<Point2> {
+pub(crate) fn rect(a: Point2, b: Point2) -> Vec<Point2> {
     vec![a, Point2::new(b.x, a.y), b, Point2::new(a.x, b.y)]
 }
 
 /// What a pool with its rim, or paving, takes of the ground.
-fn outer(p: &Project, x: &Patch) -> Option<Vec<Point2>> {
+pub(crate) fn outer(p: &Project, x: &Patch) -> Option<Vec<Point2>> {
     let (a, b) = p.patch(x)?;
     let r = x.rim.unwrap_or(0.0);
-    let (a, b) = (Point2::new(a.x - r, a.y - r), Point2::new(b.x + r, b.y + r));
+    let (mut a, mut b) = (Point2::new(a.x - r, a.y - r), Point2::new(b.x + r, b.y + r));
+    // its walls stand outside it
+    if let (Some(w), None) = (x.wall, x.rim) {
+        for held in p.beside(x).iter().filter(|b| b.steps()) {
+            match held.side {
+                Look::South => a.y -= w,
+                Look::North => b.y += w,
+                Look::West => a.x -= w,
+                Look::East => b.x += w,
+            }
+        }
+    }
     Some(rect(a, b))
 }
 
@@ -494,15 +505,8 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
         let (Some((c, d)), Some(edge)) = (p.patch(x), outer(p, x)) else {
             continue;
         };
-        // level, at the height of the ground where it is nearest to the building
-        let near = match x.side {
-            Look::South => Point2::new(f64::midpoint(c.x, d.x), d.y),
-            Look::North => Point2::new(f64::midpoint(c.x, d.x), c.y),
-            Look::West => Point2::new(d.x, f64::midpoint(c.y, d.y)),
-            Look::East => Point2::new(c.x, f64::midpoint(c.y, d.y)),
-        };
-        let top = p.earth(near);
-        let foot = ends(edge.iter().map(|q| p.earth(*q))).0 - THICK;
+        let Some(top) = p.patch_top(x) else { continue };
+        let foot = ends(edge.iter().map(|q| p.earth(*q))).0.min(top) - THICK;
         if x.rim.is_some() {
             pools += 1;
             let mut rim = body(
@@ -565,13 +569,16 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
         }
         places += 1;
         let name = format!("paving.{places}");
-        let mut plate = body(name, &x.look, edge, foot, top + PROUD);
+        // between its walls, if it has some
+        let own = if x.wall.is_some() { rect(c, d) } else { edge };
+        let mut plate = body(name, &x.look, own, foot, top + PROUD);
         if let Profile::Polygon { outer: o, holes } = &mut plate.solid.profile {
             let all = p.site.patches.iter().filter(|q| q.rim.is_some());
             let all = all.filter_map(|q| outer(p, q));
             holes.extend(all.filter(|q| crate::poly::covers(o, q)));
         }
         out.push(plate);
+        out.extend(crate::terraces::bodies(p, x, places));
     }
     for t in trees(p) {
         out.extend(t.bodies());
@@ -788,11 +795,12 @@ mod tests {
         assert_eq!((at(0.0, 8e3), at(5e3, 0.0)), (-150.0, -3150.0));
         assert_eq!((at(0.0, 16e3), at(0.0, 99e3)), (2850.0, 2850.0));
         assert_eq!((at(0.0, -8e3), at(0.0, -99e3)), (-6150.0, -6150.0));
-        // 24 x 24 x (0.3 + 9 / 2) = 2764.8 m3 less the house, 10 x 8 x (6.45 - 1.65) = 384, and the
-        // terrace, 9 x 4 x (6.45 - 3.9) = 91.8
+        // 24 x 24 x (0.3 + 9 / 2) = 2764.8 m3 less the house, 10 x 8 x (6.45 - 1.65) = 384, the
+        // terrace with its walls, 9.5 x 4.25 x (6.45 - 3.947) = 101.1, and the garden, 5.5 x 3.5 x
+        // (6.45 - 1.65) = 92.4
         let volume = |b: &Body| b.slices().iter().map(Prism::volume).sum::<f64>() / 1e9;
         let ground = volume(of("ground"));
-        assert!((ground - 2289.0).abs() < 1.5, "{ground}");
+        assert!((ground - 2187.3).abs() < 1.5, "{ground}");
         // the terrace lies where the doors open, the neighbour stands where the ground is at its middle
         assert_eq!(of("paving.1").solid.z1, -3150.0 + PROUD);
         assert_eq!(of("neighbour.1").solid.z1, at(-14e3, 4e3) + 6000.0);
