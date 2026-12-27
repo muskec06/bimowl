@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | done | 8ea1721 |
 | [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | done | 99c6e99 |
 | [03a-what-changed](steps/phase-18/03a-what-changed.md) | done | d120311 |
-| [03b-clouds](steps/phase-18/03b-clouds.md) | done | HASH1804 |
+| [03b-clouds](steps/phase-18/03b-clouds.md) | done | 396e892 |
 | [04-standing-and-new](steps/phase-18/04-standing-and-new.md) | pending | |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
 | [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | pending | |
@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-18/03b-clouds — done (HASH1804)
+### phase-18/03b-clouds — done (396e892)
 - What exists: bimowl-draw `revised.rs` (`revised(old, new, sheet)`, `listed` → `Revised { clouds, places, gone }`), `svg::Mark::Cloud`, `Stamp::clouds`, `set::Entry::change`; crates/bimowl-cli/src/since.rs (`Since`); DXF layer A-ANNO-REVS; `title issue "B"`; `since` in the MCP tool `draw`; tests/golden/changes has issue A and B
 - Next step will use: `LAYERS` and the styles in `svg.rs`, `layer_style` in bimowl-dxf for lines of what goes and what is new
 - Run: cargo run -q -p bimowl-cli -- draw tests/golden/changes/new.bimowl --all --since tests/golden/changes/old.bimowl --pdf -o /tmp/new.pdf
