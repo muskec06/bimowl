@@ -566,6 +566,19 @@ mod tests {
         assert_eq!(untitled(b"short"), b"short");
     }
 
+    /// The scripts run as one: a second function of a name would take the place of the first.
+    #[test]
+    fn no_function_of_the_scripts_is_defined_twice() {
+        let mut all: Vec<&str> = SCRIPT
+            .lines()
+            .filter_map(|l| l.strip_prefix("def ")?.split('(').next())
+            .collect();
+        assert!(all.len() > 30);
+        all.sort_unstable();
+        let twice: Vec<_> = all.windows(2).filter(|w| w[0] == w[1]).collect();
+        assert!(twice.is_empty(), "{twice:?}");
+    }
+
     #[test]
     fn a_blender_that_does_not_work_is_one_line() {
         let (p, g) = model();

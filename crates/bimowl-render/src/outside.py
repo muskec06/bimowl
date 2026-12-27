@@ -16,7 +16,7 @@ def earth(x, y):
     return numpy.clip(around["z"] + kx * (x - ax) + ky * (y - ay), low, high)
 
 
-def laid(name, material, box, over):
+def spread_out(name, material, box, over):
     """A flat piece on the ground, so much over it: in parts where a slope begins and ends."""
     x0, y0, x1, y1 = box
     xs, ys = [x0, x1], [y0, y1]
@@ -451,7 +451,7 @@ def roads(rows):
     for look, (x0, y0, x1, y1) in rows:
         material = bpy.data.materials.get(look)
         if material:
-            laid("road", material, (x0, y0, x1, y1), -0.1)
+            spread_out("road", material, (x0, y0, x1, y1), -0.1)
 
 
 def surround():
@@ -470,7 +470,7 @@ def surround():
         rings = [(x0 - f, y0 - f, x1 + f, y0), (x0 - f, y1, x1 + f, y1 + f), (x0 - f, y0, x0, y1), (x1, y0, x1 + f, y1)]
         top = around["fall"][5] if "fall" in around else around["z"]
         for box in rings:
-            laid("land", land.data.materials[0], box, z - top)
+            spread_out("land", land.data.materials[0], box, z - top)
     town(around["blocks"])
     for k, (_, row) in enumerate(around["dressed"]):
         neighbour(row, k)
