@@ -1545,7 +1545,7 @@ fn a_stair_is_no_ladder() {
              override L\n  stair width 1000 from A/1+(1000,2000) to A/1+({to},2000) as st\n"
         ))
         .into_iter()
-        .filter(|d| d.code.to_string() == "W0568")
+        .filter(|d| d.code == "W0568")
         .map(|d| d.message)
         .collect::<Vec<_>>()
     };
