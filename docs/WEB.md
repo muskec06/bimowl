@@ -42,6 +42,8 @@ after the last key, in a worker.
 - **3D:** turn, move, come nearer (mouse or fingers); click an element for its type, quantities and its line in the
   text; hide levels, cut the building 1.2 m above one, look from a side.
 - **Plan, Quantities, Brief:** what `draw --level` (also coloured), `qto --by` and `test` say.
+- **Before, Works, After:** for a model with a `works` line, in every tab; with the works what stands is grey, what comes
+  down yellow, what is new red, each to be hidden (`#model=refit&state=works`).
 - **Download:** IFC, GLB, DXF (all drawings in a ZIP), the text. **Open:** your `.bimowl` files, or a GLB to look at.
 - **Copy link:** an example is named (`#model=tower-30&cut=L05&pick=L05/column/A-3`); a changed model is packed whole
   into the part after `#`, which a browser does not send to the server. Whoever has the link has the model.
@@ -59,7 +61,7 @@ python3 -m http.server -d target/site
 `target/site` is a plain folder (2.9 MB) for any static server; CI keeps it as the artifact `site-<commit>`. The CI job `publish` puts it on
 GitHub Pages from main, once Pages is switched on for the repository with "GitHub Actions" as its source.
 `web/viewer.mjs` is the 3D part alone, without other packages: `viewer(canvas, { onpick })` gives `show(glb)`,
-`level(name, on)`, `cut(name)`, `select(id)`, `from(side)`, `fit()`. `show(glb, true)` keeps camera, cut and choice.
+`level(name, on)`, `only(id => …)`, `cut(name)`, `select(id)`, `from(side)`, `fit()`. `show(glb, true)` keeps camera, cut and choice.
 
 `scripts/viewer-check.mjs` clicks, taps, cuts, hides and writes in a real browser. There is no graphics card in our
 container: drawn by the processor (SwiftShader, 4 cores at 2.1 GHz, 1280x800) a picture takes 133 ms while tower-30

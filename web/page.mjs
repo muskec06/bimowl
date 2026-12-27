@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 // The page: text on one side, the building, its plans, quantities and brief on the other.
 //   #model=tower-30&tab=plan&cut=L05&pick=L05/column/B-2     an example
+//   …&state=before or works                                   of a building that stands
 //   #text=<packed files>&…                                    a model of one's own, whole
 import { editor } from "./editor.mjs";
 import { fold, unfold, zip } from "./pack.mjs";
@@ -44,6 +45,8 @@ let work = { name: "", files: {}, entry: "", file: "" };
 /** The last version that compiled; everything but the text shows this one. */
 let good = null;
 let version = 0, own = false;
+/** `before`, `works` or `after`: what is looked at of a building that stands. */
+let state = "after";
 
 /** Remembers in the address what is looked at. */
 function keep(change) {
@@ -68,6 +71,34 @@ function list_files() {
   $("file").replaceChildren(...all.map((f) => make("option", { value: f, textContent: short(f) })));
   $("file").disabled = all.length < 2;
   $("code").readOnly = !all.length;
+}
+
+// ---- works on a building that stands ----
+const MARKED = / \((down|new)\)$/;
+const has_works = () => {
+  const main = work.files[work.entry] !== undefined ? work.entry : `${work.entry}/main.bimowl`;
+  return isText(main) && /^works\s*(#.*)?$/m.test(work.files[main]);
+};
+/** What the commands get to look at that state. */
+const of_state = (s = good?.state) => (s === "before" ? ["--before"] : []);
+function states() {
+  const some = has_works();
+  if (!some && work.entry) state = "after";
+  $("states").hidden = !some;
+  for (const b of document.querySelectorAll("[data-state]")) b.setAttribute("aria-pressed", String(b.dataset.state === state));
+  $("fates").hidden = state !== "works" || shown !== "view";
+}
+function fates() {
+  const on = new Set([...document.querySelectorAll("#fates input:checked")].map((i) => i.value));
+  view.only(good?.state === "works" ? (id) => id.startsWith("site/") || on.has(MARKED.exec(id)?.[1] ?? "stands") : undefined);
+}
+async function look_at(what) {
+  state = what;
+  keep({ state: what === "after" ? null : what });
+  states();
+  clearTimeout(timer);
+  version++;
+  await compile(true);
 }
 
 let problems = [];
@@ -143,8 +174,10 @@ async function compile(same) {
   try {
     for (let at = -1; at !== version; ) {
       at = version;
-      const { name, entry, files } = work, start = performance.now();
-      const r = await bimowl(["build", entry, "-o", "out/m.ifc", "--glb", "out/m.glb"], files);
+      states();
+      const { name, entry, files } = work, start = performance.now(), now = state;
+      const seen = now === "works" ? ["--works"] : of_state(now);
+      const r = await bimowl(["build", entry, "-o", "out/m.ifc", "--glb", "out/m.glb", ...seen], files);
       if (at !== version) continue;
       const glb = r.files["out/m.glb"];
       if (!glb) {
@@ -154,7 +187,7 @@ async function compile(same) {
       }
       // another building gets another look at it
       const again = same && good?.entry === entry && good.name === name;
-      good = { files, entry, name };
+      good = { files, entry, name, state: now };
       put(name, glb, performance.now() - start, again);
       same = true;
       done = true;
@@ -213,11 +246,12 @@ async function picked(id) {
   $("id").textContent = id;
   $("facts").replaceChildren();
   if (!good || id.startsWith("site/")) return;
-  const { out } = await bimowl(["show", good.entry, id, "--json"], good.files);
+  const fate = MARKED.exec(id)?.[1], plain = id.replace(MARKED, "");
+  const { out } = await bimowl(["show", good.entry, plain, "--json", ...(fate === "down" ? ["--before"] : of_state())], good.files);
   if (mine !== asked) return;
   let e;
   try {
-    e = JSON.parse(out).elements.find((v) => v.id === id);
+    e = JSON.parse(out).elements.find((v) => v.id === plain);
   } catch {
     return;
   }
@@ -227,6 +261,7 @@ async function picked(id) {
   source.append(file ? `${short(file)}:${line}` : e.at);
   source.onclick = () => file && go(file, +line, +col);
   const rows = [
+    ...(good.state === "works" ? [["works", { down: "comes down", new: "is new" }[fate] ?? "stands"]] : []),
     ["type", e.type === "-" ? e.kind : `${e.type} (${e.kind})`],
     ["source", source, ...(e.block ? [`, ${e.block}`] : [])],
     ...(e.shape ? [["shape", e.shape]] : []),
@@ -242,12 +277,15 @@ function put(name, glb, ms, same) {
   view.show(glb, same);
   $("name").textContent = name;
   document.title = `${name} — bimowl`;
-  const n = view.ids.filter((id) => !id.startsWith("site/")).length;
-  $("sum").textContent = `${n.toLocaleString("en")} elements` + (ms ? `, ${(ms / 1000).toFixed(1)} s` : "");
+  const ids = view.ids.filter((id) => !id.startsWith("site/"));
+  const many = (end) => ids.filter((id) => id.endsWith(end)).length.toLocaleString("en");
+  const sum = good?.state === "works" ? `${many(" (down)")} down, ${many(" (new)")} new` : `${ids.length.toLocaleString("en")} elements`;
+  $("sum").textContent = sum + (ms ? `, ${(ms / 1000).toFixed(1)} s` : "");
   const cut = $("levels").dataset.cut;
   if (!same) $("levels").dataset.cut = "";
   else if (cut && !view.levels.some((l) => l.name === cut)) slice(null);
   $("whole").hidden = !$("levels").dataset.cut;
+  fates();
   levels();
   picked(same && chosen !== null && view.ids.includes(chosen) ? chosen : null);
   say("");
@@ -268,6 +306,7 @@ function tab(name) {
     // hidden but measured: the camera needs the size of the canvas
     $(`pane-${t}`).inert = t !== name && !(t === "text" && !narrow.matches);
   }
+  states();
   keep({ tab: name === "view" ? null : name });
   fill();
 }
@@ -280,7 +319,10 @@ async function plan() {
   const all = view.levels.filter((l) => l.elevation !== null).map((l) => l.name), was = $("level").value;
   $("level").replaceChildren(...all.map((l) => make("option", { value: l, textContent: l })));
   $("level").value = all.includes(was) ? was : (all.find((l) => l === "L00") ?? all[0] ?? "");
-  const colour = $("colour").value, args = ["draw", good.entry, "--level", $("level").value, "-o", "out/p.svg"];
+  // colours have a meaning on a plan of works
+  const works = good.state === "works";
+  $("colour").disabled = works;
+  const colour = works ? "" : $("colour").value, args = ["draw", good.entry, "--level", $("level").value, "-o", "out/p.svg", ...(works ? ["--works"] : of_state())];
   const r = await bimowl(colour ? [...args, "--colour", colour] : args, good.files);
   return () => {
     const svg = r.files["out/p.svg"];
@@ -304,7 +346,10 @@ function table(title, heads, rows) {
 }
 
 async function qto() {
-  const by = $("by").value, r = await bimowl(["qto", good.entry, "--by", by, "--json"], good.files);
+  const works = good.state === "works";
+  $("by").disabled = works;
+  if (works) return qto_works();
+  const by = $("by").value, r = await bimowl(["qto", good.entry, "--by", by, "--json", ...of_state()], good.files);
   return () => {
     let rows;
     try {
@@ -333,10 +378,33 @@ async function qto() {
   };
 }
 
+/** What comes down and what is built, each by kind and type. */
+async function qto_works() {
+  const r = await bimowl(["works", good.entry, "--json"], good.files);
+  return () => {
+    let all;
+    try {
+      all = JSON.parse(r.out);
+    } catch {
+      return nothing($("takeoff"), (r.out || r.err).trim());
+    }
+    const one = (title, rows) => {
+      const keys = [...new Set(rows.flatMap((v) => Object.keys(v.q)))].filter((k) => k !== "count");
+      const heads = [["what"], ["pieces"], ...keys.map((k) => [k.replaceAll("_", " "), unit(k)])];
+      return table(title, heads, rows.map((v) =>
+        make("tr", {}, cell(`${v.kind} ${v.type === "-" ? "" : v.type}`), cell(number(v.q.count, ""), true), ...keys.map((k) => cell(number(v.q[k], k), true))),
+      ));
+    };
+    const parts = [["comes down", all.down], ["is new", all.new]].filter(([, v]) => v.quantities.length);
+    if (!parts.length) return nothing($("takeoff"), "Nothing comes down, and nothing is new.");
+    $("takeoff").replaceChildren(...parts.map(([t, v]) => one(t, v.quantities)));
+  };
+}
+
 async function brief() {
   const file = Object.keys(good.files).find((f) => f.endsWith(".req"));
   if (!file) return () => nothing($("asks"), "This model has no brief: a file brief.req with what the building must do.");
-  const r = await bimowl(["test", good.entry, "--brief", file, "--json"], good.files);
+  const r = await bimowl(["test", good.entry, "--brief", file, "--json", ...of_state()], good.files);
   return () => {
     let all;
     try {
@@ -411,7 +479,8 @@ async function given(list) {
     const entry = texts.find((f) => /(^|\/)main\.bimowl$/.test(f)) ?? texts[0];
     if (!entry && !glb) return say("Give the .bimowl files of a model, or a .glb.", true);
     $("model").value = "";
-    keep({ model: null, text: null, cut: null, pick: null });
+    keep({ model: null, text: null, cut: null, pick: null, state: null });
+    state = "after";
     if (entry) {
       await open(entry.split("/").pop(), all, entry, true);
       await address();
@@ -421,6 +490,7 @@ async function given(list) {
       work = { name: glb.name, files: {}, entry: "", file: "" };
       version++;
       own = false;
+      states();
       list_files();
       text.set("");
       tell("a GLB has no text", false);
@@ -447,7 +517,8 @@ async function download(kind) {
     return all.length === 1 ? save(`${name}.bimowl`, new Blob([all[0][1]])) : save(`${name}.zip`, zip(Object.fromEntries(all)));
   }
   say(`Writing ${kind.toUpperCase()} …`);
-  const args = { ifc: ["build", good.entry, "-o", "out/m.ifc"], glb: ["build", good.entry, "-o", "out/m.ifc", "--glb", "out/m.glb"], dxf: ["draw", good.entry, "--all", "--dxf", "-o", "out"] };
+  const seen = good.state === "works" ? ["--works"] : of_state();
+  const args = { ifc: ["build", good.entry, "-o", "out/m.ifc", ...of_state()], glb: ["build", good.entry, "-o", "out/m.ifc", "--glb", "out/m.glb", ...seen], dxf: ["draw", good.entry, "--all", "--dxf", "-o", "out", ...of_state()] };
   const r = await bimowl(args[kind], good.files);
   const made = Object.entries(r.files).filter(([f]) => f.endsWith(`.${kind}`));
   if (!made.length) return say((r.out || r.err).trim(), true);
@@ -485,6 +556,8 @@ function hands() {
   $("files").onchange = (e) => given(e.target.files).then(() => (e.target.value = ""));
   $("file").onchange = (e) => open_file(e.target.value);
   $("link").onclick = link;
+  for (const b of document.querySelectorAll("[data-state]")) b.onclick = () => look_at(b.dataset.state);
+  for (const i of document.querySelectorAll("#fates input")) i.onchange = fates;
   for (const b of document.querySelectorAll("[data-get]")) b.onclick = () => download(b.dataset.get);
   for (const id of ["level", "colour", "by"]) $(id).onchange = fill;
   const zoom = (k) => {
@@ -525,7 +598,8 @@ function hands() {
   });
   $("model").onchange = async (e) => {
     const name = e.target.value;
-    keep({ model: name, text: null, cut: null, pick: null });
+    keep({ model: name, text: null, cut: null, pick: null, state: null });
+    state = "after";
     await example(name).catch((x) => say(x.message, true));
   };
 }
@@ -542,6 +616,7 @@ async function begin() {
   text = editor($("code"), $("back"), changed);
   hands();
   const now = new URLSearchParams(location.hash.slice(1));
+  if (["before", "works"].includes(now.get("state"))) state = now.get("state");
   tab(TABS.includes(now.get("tab")) ? now.get("tab") : "view");
   examples = await (await fetch(new URL("examples.json", import.meta.url))).json();
   $("model").append(...Object.keys(examples).map((n) => make("option", { value: n, textContent: n })));

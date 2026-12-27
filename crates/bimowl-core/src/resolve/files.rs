@@ -101,7 +101,7 @@ pub(super) fn collect(entry: &str, loader: &dyn Loader, v: &Variant) -> Collecte
     let stands = works.map(lines);
     match v.before {
         true => st.stmts.truncate(works.unwrap_or(st.stmts.len())),
-        false => st.replace_levels(),
+        false => st.replace_named(),
     }
     if st.files.is_empty() {
         st.files.push(entry.to_string());
@@ -226,16 +226,23 @@ impl State {
         }
     }
 
-    /// A level line of the works takes the place of the one that starts with the same level.
-    fn replace_levels(&mut self) {
+    /// A level line of the works takes the place of the one that starts with the same level, a shaft
+    /// that of the shaft with its name.
+    fn replace_named(&mut self) {
         let Some(n) = self.works else { return };
         let mut i = n;
         while i < self.stmts.len() {
-            let level = first_level(&self.stmts[i].kind);
-            let old = level.and_then(|l| {
-                let mut before = self.stmts[..n].iter();
-                before.position(|x| first_level(&x.kind) == Some(l))
-            });
+            let shaft = |k: &StmtKind| match k {
+                StmtKind::Shaft { name, .. } => Some(name.text.clone()),
+                _ => None,
+            };
+            let own = &self.stmts[i].kind;
+            let same = |x: &FileStmt| match (first_level(own), shaft(own)) {
+                (Some(l), _) => first_level(&x.kind) == Some(l),
+                (None, Some(s)) => shaft(&x.kind) == Some(s),
+                _ => false,
+            };
+            let old = self.stmts[..n].iter().position(same);
             match old {
                 Some(o) => {
                     let new = self.stmts.remove(i);

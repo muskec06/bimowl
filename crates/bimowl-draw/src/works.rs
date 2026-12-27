@@ -6,8 +6,8 @@
 use crate::section::{self, Front, Reach, Rect};
 use crate::{CUT, Drawing, Paper, Shape, area, bends, centroid, drawn, labels, len, sub};
 use crate::{Prim, TEXT, foot, merged_outline, say, svg};
-use bimowl_changes::works;
-use bimowl_core::model::{self, Arc, ElementData, Kind, Look, Point2, Project, SectionCut};
+use bimowl_changes::works::{self, level_of, loose, lost};
+use bimowl_core::model::{self, Arc, Kind, Look, Point2, Project, SectionCut};
 use bimowl_geom::Geometry;
 use bimowl_geom::poly::{both, without};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -101,18 +101,6 @@ fn shares(p: &Project, v: &[f64]) -> Shares {
         .collect()
 }
 
-/// Furniture one carries out: no part of the works. What is built in and what has water is.
-fn loose(p: &Project) -> HashSet<String> {
-    let fixed = |e: &model::Element| match &e.data {
-        ElementData::Piece(x) => {
-            (p.types.piece(&x.piece_type)).is_some_and(|t| t.sanitary() || t.fitted())
-        }
-        _ => true,
-    };
-    let all = p.elements.iter().filter(|e| !fixed(e));
-    all.map(|e| e.id().to_string()).collect()
-}
-
 /// A piece of something, and how much of all of it comes down or is new.
 type Cut = (f64, Vec<Point2>);
 
@@ -153,27 +141,6 @@ fn sorted(was: &[Cut], is: &[Cut]) -> [Vec<Vec<Point2>>; 3] {
     let (gone, _) = pieces(was, &kept_is);
     let (built, stands) = pieces(is, &kept_was);
     [gone, built, stands]
-}
-
-/// The level of `p` that is where `l` of the other state is.
-fn level_of<'a>(p: &'a Project, l: &model::Level) -> Option<&'a model::Level> {
-    let near = |x: &&model::Level| (x.elevation - l.elevation).abs() < 1.0 && x.part == l.part;
-    p.levels.iter().find(near).or_else(|| p.level(&l.name))
-}
-
-/// Levels of the state before that no level of the one after stands for, with a name for their plan: a
-/// roof that comes to lie lower leaves `RF-before` where it was.
-fn lost<'a>(b: &'a Project, a: &Project) -> Vec<(&'a model::Level, String)> {
-    let kept: HashSet<&str> = (a.levels.iter())
-        .filter_map(|l| level_of(b, l))
-        .map(|l| l.name.as_str())
-        .collect();
-    let gone = b.levels.iter().filter(|l| !kept.contains(l.name.as_str()));
-    let named = |l: &'a model::Level| match a.level(&l.name) {
-        Some(_) => (l, format!("{}-before", l.name)),
-        None => (l, l.name.clone()),
-    };
-    gone.map(named).collect()
 }
 
 fn turned(mut ring: Vec<Point2>) -> Vec<Point2> {

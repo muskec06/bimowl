@@ -28,10 +28,11 @@ Commands:
                      print diagnostics and a summary. A directory means
                      <dir>/main.bimowl. Exit code 1 on errors. --recount only lists
                      where `at` counts from another axis than before 0.1.0.
-  build <file|dir> [-o out.ifc] [--glb out.glb] [--analytical out.ifc]
+  build <file|dir> [-o out.ifc] [--glb out.glb [--works]] [--analytical out.ifc]
         [--detail low|high]
                      Write IFC4 (default: <name>.ifc in the current directory),
-                     and glTF binary with --glb. Windows and doors are one block
+                     and glTF binary with --glb (--works: grey stands, yellow comes
+                     down, red is new). Windows and doors are one block
                      each in the IFC; --detail high gives them frames and panes.
                      --analytical: nodes, members, surfaces and loads for an
                      engineer's program, as IFC and as CSV tables beside it.
@@ -274,6 +275,7 @@ fn main() -> ExitCode {
                 flag(&args, "--glb"),
                 flag(&args, "--analytical"),
                 flag(&args, "--detail").unwrap_or("low"),
+                args.iter().any(|a| a == "--works"),
             ),
             None => {
                 eprintln!(
@@ -1051,8 +1053,16 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
     args.get(i + 1).map(String::as_str)
 }
 
+fn no_works(command: &str) -> ExitCode {
+    println!(
+        "bimowl {command}: the model does not say what stands\n  hint: a line `works` in the main file: bimowl forms works"
+    );
+    ExitCode::from(1)
+}
+
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 16] = [
+const SWITCHES: [&str; 17] = [
+    "--works",
     "--before",
     "--lists",
     "--pdf",
@@ -1619,10 +1629,17 @@ fn build(
     glb: Option<&str>,
     frame: Option<&str>,
     detail: &str,
+    works: bool,
 ) -> ExitCode {
     use bimowl_core::resolve;
     if !["low", "high"].contains(&detail) {
         println!("bimowl build: unknown --detail \"{detail}\"\n  hint: --detail low or high");
+        return ExitCode::from(2);
+    }
+    if works && glb.is_none() {
+        println!(
+            "bimowl build: --works is a view of the GLB\n  hint: bimowl build tower --glb works.glb --works"
+        );
         return ExitCode::from(2);
     }
     if load::refuse_ifc("build", path) {
@@ -1646,7 +1663,13 @@ fn build(
         resolve::thousands(text.len())
     );
     if let Some(g) = glb {
-        let bytes = bimowl_glb::glb::write(&p, None);
+        let bytes = match works {
+            false => bimowl_glb::glb::write(&p, None),
+            true => match bimowl_glb::works::write(&p, &geometry) {
+                Some(b) => b,
+                None => return no_works("build"),
+            },
+        };
         if !write_out(g, &bytes) {
             return ExitCode::from(1);
         }
@@ -4580,10 +4603,7 @@ fn draw(
                 return ExitCode::from(1);
             }
             if matches!(kind, 7 | 9 | 10) && worked.is_none() {
-                println!(
-                    "bimowl draw: the model does not say what stands\n  hint: a line `works` in the main file: bimowl forms works"
-                );
-                return ExitCode::from(1);
+                return no_works("draw");
             }
             let (what, known): (&str, Vec<&str>) = match kind {
                 1 | 9 => (

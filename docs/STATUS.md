@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-19/05b-works-on-the-page
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-19/06-large-models-on-the-page
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-19-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
 
@@ -43,11 +43,18 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | bed2313 |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | done | 9c229af |
 | [05a-works-in-the-drawings](steps/phase-19/05a-works-in-the-drawings.md) | done | 571d5ac |
-| [05b-works-on-the-page](steps/phase-19/05b-works-on-the-page.md) | pending | |
+| [05b-works-on-the-page](steps/phase-19/05b-works-on-the-page.md) | done | HASH1905b |
 | [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | pending | |
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-19/05b-works-on-the-page — done (HASH1905b)
+- What exists: `works::bodies` (bimowl-changes: `Bodied`, `Fate`), bimowl-glb works.rs (`write`), `build --glb … --works`; web/page.mjs (`look_at`, `states`, `fates`), viewer.mjs (`only`, ghosts); `shaft` replaced below `works` (files.rs `replace_named`)
+- Next step will use: `compile` and `put` in web/page.mjs, `upload` and `corners` in web/viewer.mjs
+- Run: `node scripts/viewer-check.mjs --only works` (after scripts/site.sh)
+- Decision: D-194; example `refit` in the list of the page
+- Open: a lift that loses a stop counts as standing
 
 ### phase-19/05a-works-in-the-drawings — done (571d5ac)
 - What exists: bimowl-draw works.rs (`Worked::levels`, `Worked::upright`, `section`, `elevation`, `lost`), section.rs (`Reach`, `cut_on`, `facade`), `PieceType::fitted()`, fixture tests/fixtures/lower
@@ -62,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bimowl draw examples/villa --room L00/kitchen --paper A2; cargo test -p bimowl-draw --test room
 - Decision: D-192
 - Open: round walls are not unrolled; windows of leaning walls only as outline; a room too large for A3 falls to 1:50 unless `--paper A2`; not tried in AutoCAD
-
-### phase-19/03b-terraces-in-price-and-ifc — done (bed2313)
-- What exists: geom terraces.rs `parts` (`Part`, `Sort`) in `Geometry.site`, `Piece.band` (a foot that goes with the top), `rail`; qto `Takeoff.site` (`Ground`); cost `Map.site`, `site_shares`, `Line.site`, `Cost::site()`; ifc ground.rs, ifcin ground.rs; the scripts for IFC, round trip and XLSX check them too
-- Next step will use: `draw --lists` and boards (bimowl-draw), `coats` of bimowl-geom finishes.rs
-- Run: cargo test -p bimowl-cli --test cli terraces; bimowl cost tests/fixtures/slope --prices examples/sample.prices
-- Decision: D-191
-- Open: terraces have no `Status` in the IFC of a model with `works`; an IFC read in shows no terraces in pictures; not tried in Revit
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

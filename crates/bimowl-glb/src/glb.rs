@@ -8,7 +8,7 @@
 
 use super::Shape;
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Point2, Project};
+use bimowl_core::model::{Finish, Mm, Point2, Project};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 
@@ -293,6 +293,23 @@ fn num(v: f32) -> String {
     format!("{v}")
 }
 
+/// A shape in the tree of the file: with its level, under its name.
+pub(crate) struct Leaf {
+    pub level: String,
+    pub name: String,
+    pub shape: Shape,
+}
+
+impl From<Shape> for Leaf {
+    fn from(shape: Shape) -> Self {
+        Leaf {
+            level: shape.id.level().to_string(),
+            name: shape.id.as_str().to_string(),
+            shape,
+        }
+    }
+}
+
 /// GLB bytes of `p` with its site, or of one level.
 pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
     let g = bimowl_geom::build(p);
@@ -301,8 +318,22 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
         super::finishes(p, &g, &mut shapes);
         shapes.extend(super::site(p, &g));
     }
+    let heights: Vec<_> = (p.levels.iter())
+        .map(|l| (l.name.clone(), l.elevation))
+        .collect();
+    let leaves: Vec<Leaf> = shapes.into_iter().map(Leaf::from).collect();
+    pack(p, &leaves, &heights, &|name| p.types.finish(name))
+}
+
+/// GLB bytes of `leaves`; `heights` of the levels in it, `finish` of the materials.
+pub(crate) fn pack(
+    p: &Project,
+    leaves: &[Leaf],
+    heights: &[(String, Mm)],
+    finish: &dyn Fn(&str) -> Finish,
+) -> Vec<u8> {
     let mut materials: BTreeMap<String, usize> = BTreeMap::new();
-    for (material, _) in shapes.iter().flat_map(|s| &s.parts) {
+    for (material, _) in leaves.iter().flat_map(|s| &s.shape.parts) {
         let n = materials.len();
         materials.entry(material.clone()).or_insert(n);
     }
@@ -318,7 +349,8 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
     // (material, positions, indices) of every part → mesh number
     let mut known: HashMap<Vec<u8>, usize> = HashMap::new();
     let sep = |s: &String| if s.is_empty() { "" } else { "," };
-    for s in &shapes {
+    for leaf in leaves {
+        let s = &leaf.shape;
         // equal elements have equal meshes when each is measured from its own corner
         let corner = s.parts.iter().flat_map(|p| &p.1).fold(
             (Point2::new(f64::MAX, f64::MAX), f64::MAX),
@@ -403,23 +435,21 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
             let _ = write!(meshes, "{}{{\"primitives\":[{primitives}]}}", sep(&meshes));
         }
         let [x, y, z] = gl(corner.0, corner.1);
-        let level = tree.group(s.id.level(), None);
-        let parent = match s.id.level() {
+        let level = tree.group(&leaf.level, None);
+        let parent = match leaf.level.as_str() {
             "site" if s.id.name().starts_with("tree.") => tree.group("site/trees", Some(level)),
             "site" => level,
             l => tree.group(&format!("{l}/{}", s.kind.as_str()), Some(level)),
         };
         let at = [x, y, z].map(num).join(",");
         let rest = format!(",\"mesh\":{mesh_no},\"translation\":[{at}]");
-        tree.add(s.id.as_str(), rest, Some(parent));
+        tree.add(&leaf.name, rest, Some(parent));
     }
     // a level knows its height: a viewer cuts there
-    for l in &p.levels {
-        if let Some(n) = tree.known.get(&l.name) {
-            tree.nodes[*n].rest = format!(
-                ",\"extras\":{{\"elevation\":{}}}",
-                num((l.elevation / 1000.0) as f32)
-            );
+    for (name, z) in heights {
+        if let Some(n) = tree.known.get(name) {
+            tree.nodes[*n].rest =
+                format!(",\"extras\":{{\"elevation\":{}}}", num((z / 1000.0) as f32));
         }
     }
     let nodes = tree.json();
@@ -427,7 +457,7 @@ pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
     let mats: Vec<String> = order
         .iter()
         .map(|(name, _)| {
-            let f = p.types.finish(name);
+            let f = finish(name);
             // what no type gives a material: stairs and ramps
             let name = if name.is_empty() { "other" } else { name.as_str() };
             let r3 = |v: f64| num(((v * 1000.0).round() / 1000.0) as f32);

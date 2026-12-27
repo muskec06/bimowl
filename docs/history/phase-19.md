@@ -22,3 +22,10 @@
 - Run: cargo run -q -p bimowl-cli -- stats tests/fixtures/slope
 - Decision: D-190
 - Open: a plan shows paving with its walls when it lies under the cut, all of it or nothing; beside steps down the guard is a piece for each tread
+
+### phase-19/03b-terraces-in-price-and-ifc — done (bed2313)
+- What exists: geom terraces.rs `parts` (`Part`, `Sort`) in `Geometry.site`, `Piece.band` (a foot that goes with the top), `rail`; qto `Takeoff.site` (`Ground`); cost `Map.site`, `site_shares`, `Line.site`, `Cost::site()`; ifc ground.rs, ifcin ground.rs; the scripts for IFC, round trip and XLSX check them too
+- Next step will use: `draw --lists` and boards (bimowl-draw), `coats` of bimowl-geom finishes.rs
+- Run: cargo test -p bimowl-cli --test cli terraces; bimowl cost tests/fixtures/slope --prices examples/sample.prices
+- Decision: D-191
+- Open: terraces have no `Status` in the IFC of a model with `works`; an IFC read in shows no terraces in pictures; not tried in Revit

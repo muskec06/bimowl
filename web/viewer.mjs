@@ -9,6 +9,7 @@
 const FOV = 0.62; // from the bottom to the top of the picture
 const RESTS = 48; // pictures added up when the camera rests
 const SHADOW = 2048;
+const WORKS = ["stands", "comes down", "is new"];
 const CUT = 1.2; // a cut runs this far above its level, as in our plans
 
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -69,6 +70,8 @@ export function read(bytes) {
     name: m.name,
     colour: m.pbrMetallicRoughness?.baseColorFactor ?? [0.6, 0.6, 0.6, 1],
     metal: m.pbrMetallicRoughness?.metallicFactor ?? 0,
+    // `build --works`: a cut through them has their colour, and what goes is a ghost of itself
+    works: WORKS.includes(m.name),
   }));
   return { elements, levels, materials, parts };
 }
@@ -125,7 +128,7 @@ const SKY = `vec3 sky(vec3 d) {
   return d.y > 0.0 ? mix(low, high, pow(d.y, 0.55)) : mix(low, vec3(0.78, 0.80, 0.80), min(1.0, -4.0 * d.y));
 }\n`;
 const LIT = `${HEAD}${CLIP}${NUMBER}${SKY}
-uniform vec4 colour; uniform float metal; uniform vec3 eye, sun, above; uniform bool sliced, resting;
+uniform vec4 colour; uniform float metal; uniform vec3 eye, sun, above; uniform bool sliced, resting, works;
 uniform mat4 sunView, aboveView; uniform highp sampler2DShadow sunMap, aboveMap; uniform float texel, pixel;
 uniform vec2 fog; uniform vec3 middle;
 layout(location=0) out vec4 light; layout(location=1) out vec4 who; layout(location=2) out vec4 way;
@@ -158,17 +161,20 @@ void main() {
   vec3 c = colour.rgb * all;
   float a = 1.0;
   if (metal > 0.5) c = mix(c, colour.rgb * sky(reflect(look, n)), 0.45);
-  if (colour.a < 0.99) {
+  if (works) a = colour.a;
+  else if (colour.a < 0.99) {
     if (cap) discard;
     float edge = 0.06 + 0.94 * pow(1.0 - abs(dot(n, look)), 5.0);
     c = mix(colour.rgb * 0.35 * (0.4 + vis), sky(reflect(look, n)), 0.35 + 0.65 * edge);
     a = clamp(0.42 + edge, 0.0, 1.0);
   }
-  if (cap) { c = vec3(0.045, 0.05, 0.06); n = vec3(0.0, 1.0, 0.0); }
+  if (cap) { c = works ? colour.rgb * 0.8 : vec3(0.045, 0.05, 0.06); a = works ? 1.0 : a; n = vec3(0.0, 1.0, 0.0); }
   light = vec4(sqrt(clamp(c * 0.62, 0.0, 1.0)), a);
   who = vec4(number(id), 1.0 - mist);
   // lines get weaker where a pixel is wide: far away there are too many
   way = vec4(n * 0.5 + 0.5, clamp(0.09 / (far * pixel), 0.12, 1.0));
+  // blended by its own alpha: what goes has lines of its own, not half of those behind it
+  if (works && colour.a < 0.99) way.a = 1.0;
 }`;
 const FLAT = `${HEAD}out vec2 uv; void main() { uv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0; gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0); }`;
 const JOIN = `${HEAD}${SKY}${NUMBER}in vec2 uv; uniform sampler2D light, who, way; uniform vec3 ahead, right, up; uniform float chosen, reach; uniform bool plain;
@@ -179,7 +185,9 @@ void main() {
   vec4 me = texelFetch(who, p, 0), at = texelFetch(way, p, 0);
   vec2 s = uv * 2.0 - 1.0;
   vec3 back = sky(normalize(ahead + right * s.x + up * s.y));
-  vec3 c = texelFetch(light, p, 0).rgb; c = c * c / 0.62;
+  // what goes stands before the sky too, which is not in the picture yet
+  vec4 l = texelFetch(light, p, 0);
+  vec3 c = l.rgb + sqrt(clamp(back * 0.62, 0.0, 1.0)) * (1.0 - l.a); c = c * c / 0.62;
   float line = 0.0, ring = 0.0;
   bool mine = chosen > 0.0 && distance(me.rgb, number(chosen)) < 0.001;
   for (int i = 0; i < 4; i++) {
@@ -296,6 +304,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
   let model = null, draws = [], bounds = null, floor = null;
   let chosen = 0, top = 1e9, level = null;
   let marks = [], over = true;
+  let wanted_too = () => true; // which elements are shown, besides their levels
   let buried = false; // the cut runs below the ground, which would hide it
   const camera = { yaw: 0.7, pitch: 0.42, away: 50, target: [0, 0, 0] };
   let rest = 0, wanted = false, last = 0, slow = 0, coarse = false, sunFresh = false;
@@ -348,7 +357,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
 
   function shown() {
     for (const d of draws) {
-      const on = d.all.filter(([e]) => e.level < 0 || model.levels[e.level].on);
+      const on = d.all.filter(([e]) => e.level < 0 || (model.levels[e.level].on && wanted_too(e.id)));
       d.count = on.length;
       gl.bindBuffer(gl.ARRAY_BUFFER, d.places);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(on.flatMap(([e, id]) => [...e.at, id])), gl.STATIC_DRAW);
@@ -422,6 +431,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     gl.drawArraysInstanced(gl.TRIANGLES, 0, d.size, d.count);
     gl.disable(gl.POLYGON_OFFSET_FILL);
   };
+  const ghost_of = (d) => d.material.works === true && d.material.colour[3] < 0.99;
   const bind = (all) =>
     all.forEach((t, i) => {
       gl.activeTexture(gl.TEXTURE0 + i);
@@ -480,19 +490,31 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
       sunView, aboveView, sunMap: 0, aboveMap: 1, texel: (2.5 * bounds.size) / SHADOW, pixel: (2 * Math.tan(FOV / 2)) / h,
       fog: [bounds.size * 2.2, bounds.size * 6], middle: bounds.middle,
     });
-    let clear = false;
+    let clear = false, skins = false;
     for (const d of draws) {
       if (d.material.colour[3] < 0.99 && !clear) {
         // glass lets what is behind it keep its lines
         clear = true;
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
-        gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE]);
       }
-      lit.set({ colour: d.material.colour, metal: d.material.metal });
+      if (ghost_of(d) && !skins) {
+        // only the nearest skin of all that goes: no walls behind walls
+        skins = true;
+        gl.colorMask(false, false, false, false);
+        gl.depthMask(true);
+        lit.set({ colour: d.material.colour, works: true });
+        for (const o of draws) if (ghost_of(o)) paint(o, lit);
+        gl.colorMask(true, true, true, true);
+        gl.depthMask(false);
+      }
+      if (clear) gl.drawBuffers([gl.COLOR_ATTACHMENT0, ...[1, 2].map((k) => (ghost_of(d) ? gl.COLOR_ATTACHMENT0 + k : gl.NONE))]);
+      gl.depthFunc(ghost_of(d) ? gl.LEQUAL : gl.LESS);
+      lit.set({ colour: d.material.colour, metal: d.material.metal, works: d.material.works === true });
       paint(d, lit);
     }
+    gl.depthFunc(gl.LESS);
     gl.disable(gl.DEPTH_TEST);
     if (marks.length) marked(s.view, shake);
     if (chosen) through(s.view, shake);
@@ -560,7 +582,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
   /** The chosen element once more, seen through everything. */
   function through(view, shake) {
     const e = model.elements[chosen - 1];
-    if (!model.levels[e.level].on) return;
+    if (!model.levels[e.level].on || !wanted_too(e.id)) return;
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE]);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -721,6 +743,11 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
       const l = model.levels.find((v) => v.name === name);
       if (l) l.on = on;
       shown();
+    },
+    /** Shows only the elements whose id is `wanted`, till this is asked again. */
+    only(wanted = () => true) {
+      wanted_too = wanted;
+      if (model) shown();
     },
     /** Takes away what is above `name` and a man's height; null for the whole. */
     cut(name) {

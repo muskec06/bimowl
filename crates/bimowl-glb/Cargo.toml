@@ -10,6 +10,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+bimowl-changes = { path = "../bimowl-changes" }
 bimowl-core = { path = "../bimowl-core" }
 bimowl-geom = { path = "../bimowl-geom" }
 

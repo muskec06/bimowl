@@ -8,7 +8,7 @@
 use crate::{Body, State, defined};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    ElementData, ElementId, Kind, Mm, OpeningHost, Point2, Project, WallPath,
+    Element, ElementData, ElementId, Kind, Level, Mm, OpeningHost, Point2, Project, WallPath,
 };
 use bimowl_geom::poly::shared;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
@@ -28,8 +28,8 @@ pub struct Works {
     pub t: Takeoff,
 }
 
-/// The works on a building: those of its model, or none if it is all new.
-pub fn of(p: &Project, g: &Geometry) -> Option<Works> {
+/// Both states of the model, before and after, each with its geometry and quantities.
+fn both_states<T>(p: &Project, g: &Geometry, f: impl Fn(State, State) -> T) -> Option<T> {
     let (other, before) = match p.works.as_deref()? {
         bimowl_core::model::Works::Before(x) => (x, true),
         bimowl_core::model::Works::After(x) => (x, false),
@@ -43,9 +43,130 @@ pub fn of(p: &Project, g: &Geometry) -> Option<Works> {
         t: &u,
     };
     Some(match before {
-        true => works(that, this),
-        false => works(this, that),
+        true => f(that, this),
+        false => f(this, that),
     })
+}
+
+/// The works on a building: those of its model, or none if it is all new.
+pub fn of(p: &Project, g: &Geometry) -> Option<Works> {
+    both_states(p, g, works)
+}
+
+/// What becomes of a body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fate {
+    Stands,
+    Down,
+    New,
+}
+
+/// An element, or what is left of it, as it comes down, stands or is new.
+#[derive(Debug, Clone)]
+pub struct Bodied {
+    pub fate: Fate,
+    pub item: Item,
+    /// The level it is shown with: that of the state after at the height of its own.
+    pub level: String,
+    /// Where the other state has some of it: its own outline, and those there.
+    pub apart: Option<(Flat, Vec<Flat>)>,
+}
+
+/// Levels and how high they are.
+pub type Heights = Vec<(String, Mm)>;
+
+/// Everything that is there before or after, once; what stands as it is after. Rooms and
+/// furniture one carries out are left out. With the levels that go altogether, and their heights.
+pub fn bodies(p: &Project, g: &Geometry) -> Option<(Vec<Bodied>, Heights)> {
+    both_states(p, g, |before, after| {
+        let (bp, ap) = (before.p, after.p);
+        let gone: Vec<(String, String, Mm)> = (lost(bp, ap).into_iter())
+            .map(|(l, name)| (l.name.clone(), name, l.elevation))
+            .collect();
+        let shown = |level: &str| {
+            let own = gone.iter().find(|x| x.0 == level).map(|x| x.1.clone());
+            let kept = || {
+                let is = |l: &&Level| level_of(bp, l).is_some_and(|x| x.name == level);
+                ap.levels.iter().find(is).map(|l| l.name.clone())
+            };
+            own.or_else(kept).unwrap_or_else(|| level.to_string())
+        };
+        let (a, b) = (look(before), look(after));
+        let shares = [apart(&b, &a), apart(&a, &b)];
+        let mut out = Vec::new();
+        for (x, y, share, fate) in [
+            (&b, &a, &shares[0], Fate::New),
+            (&a, &b, &shares[1], Fate::Down),
+        ] {
+            let left = loose(x.s.p);
+            let items: HashMap<_, _> = x.s.g.items.iter().map(|i| (&i.id, i)).collect();
+            for (i, e) in x.s.p.elements.iter().enumerate() {
+                let id = e.id();
+                let Some(item) = items
+                    .get(&id)
+                    .filter(|_| e.kind() != Kind::Space && !left.contains(&id.to_string()))
+                else {
+                    continue;
+                };
+                let some = share[i] > 0.0 && share[i] < 1.0;
+                let there = x.flats[i].as_ref().filter(|_| some).map(|f| {
+                    let same = y.flats.iter().flatten().filter(|o| o.plane == f.plane);
+                    (f.clone(), same.cloned().collect())
+                });
+                let one = |fate| Bodied {
+                    fate,
+                    item: (*item).clone(),
+                    level: if fate == Fate::Down {
+                        shown(&e.level)
+                    } else {
+                        e.level.clone()
+                    },
+                    apart: there.clone(),
+                };
+                if fate == Fate::New && share[i] < 1.0 {
+                    out.push(one(Fate::Stands));
+                }
+                if share[i] > 0.0 {
+                    out.push(one(fate));
+                }
+            }
+        }
+        let gone = gone.into_iter().map(|(_, name, z)| (name, z));
+        (out, gone.collect())
+    })
+}
+
+/// Furniture one carries out: no part of the works. What is built in and what has water is.
+pub fn loose(p: &Project) -> HashSet<String> {
+    let fixed = |e: &Element| match &e.data {
+        ElementData::Piece(x) => {
+            (p.types.piece(&x.piece_type)).is_some_and(|t| t.sanitary() || t.fitted())
+        }
+        _ => true,
+    };
+    let all = p.elements.iter().filter(|e| !fixed(e));
+    all.map(|e| e.id().to_string()).collect()
+}
+
+/// The level of `p` that is where `l` of the other state is.
+pub fn level_of<'a>(p: &'a Project, l: &Level) -> Option<&'a Level> {
+    let near = |x: &&Level| (x.elevation - l.elevation).abs() < 1.0 && x.part == l.part;
+    p.levels.iter().find(near).or_else(|| p.level(&l.name))
+}
+
+/// Levels of the state before that no level of the one after stands for, with a name for their plan: a
+/// roof that comes to lie lower leaves `RF-before` where it was.
+pub fn lost<'a>(b: &'a Project, a: &Project) -> Vec<(&'a Level, String)> {
+    let kept: HashSet<&str> = (a.levels.iter())
+        .filter_map(|l| level_of(b, l))
+        .map(|l| l.name.as_str())
+        .collect();
+    let gone = b.levels.iter().filter(|l| !kept.contains(l.name.as_str()));
+    let named = |l: &'a Level| match a.level(&l.name) {
+        Some(_) => (l, format!("{}-before", l.name)),
+        None => (l, l.name.clone()),
+    };
+    gone.map(named).collect()
 }
 
 /// What costs money: the works on a building that stands, else all of it.
@@ -56,11 +177,14 @@ pub fn done(p: &Project, g: &Geometry) -> Takeoff {
 /// Less than this share of an element is none, or all of it.
 const SHARE: f64 = 0.002;
 
-/// Something flat in its plane, with holes.
-struct Flat {
+/// Something flat in its plane, with holes: a wall from the side (along, up), a slab from above.
+#[derive(Debug, Clone)]
+pub struct Flat {
     plane: String,
-    outer: Vec<Point2>,
-    holes: Vec<Vec<Point2>>,
+    pub outer: Vec<Point2>,
+    pub holes: Vec<Vec<Point2>>,
+    /// Of a wall: which way it runs, and how far beside the origin.
+    pub way: Option<(Point2, Mm)>,
 }
 
 impl Flat {
@@ -123,7 +247,8 @@ fn flat(s: &State, i: usize, it: &Item) -> Option<Flat> {
                 u = Point2::new(-u.x, -u.y);
             }
             let along = |q: &Point2| q.x * u.x + q.y * u.y;
-            let off = (u.x * a.y - u.y * a.x).round();
+            let beside = u.x * a.y - u.y * a.x;
+            let off = beside.round();
             let turn = (u.x * 1e4).round();
             let holes = it.voids.iter().map(|v| {
                 let r = ring(v);
@@ -133,6 +258,7 @@ fn flat(s: &State, i: usize, it: &Item) -> Option<Flat> {
                 plane: format!("wall {} {turn} {off}", w.wall_type),
                 outer: rect(range([a, b].iter().map(along)), z),
                 holes: holes.collect(),
+                way: Some((u, beside)),
             })
         }
         ElementData::Slab(x) => {
@@ -145,6 +271,7 @@ fn flat(s: &State, i: usize, it: &Item) -> Option<Flat> {
                 plane: format!("slab {} {}", x.slab_type, z.1.round()),
                 outer: ring(one),
                 holes: inner.into_iter().chain(it.voids.iter().map(ring)).collect(),
+                way: None,
             })
         }
         _ => None,

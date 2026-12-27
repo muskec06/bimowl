@@ -68,6 +68,16 @@ summary.button::-webkit-details-marker { display: none; }
 #tabs button:hover { background: #eef1f4; }
 #tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--blue); }
 #tab-text { display: none; }
+#states { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+#states [role="group"] { display: flex; }
+#states button { border-radius: 0; margin-left: -1px; }
+#states button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; } #states button:last-child { border-radius: 0 4px 4px 0; }
+#states button[aria-pressed="true"] { background: var(--wash); color: var(--blue); font-weight: 600; }
+#fates { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+#fates label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+#fates input { appearance: none; width: 18px; height: 18px; margin: 0; border: 2px solid var(--edge); border-radius: 3px; cursor: pointer; }
+#fates input:checked { background: var(--edge) linear-gradient(var(--fill), var(--fill)) no-repeat center / 100%; }
+.stands { --fill: #cfcfcd; --edge: #6b7078; } .down { --fill: #ffe04d; --edge: #7a6400; } .new { --fill: #f0564a; --edge: #a3140f; }
 #panes { position: relative; flex: 1; min-height: 0; }
 .pane { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fff; }
 .pane[inert] { visibility: hidden; }
@@ -135,6 +145,8 @@ footer a { color: inherit; }
   #tabs { padding: 0 4px; } #tabs button { flex: 1; padding: 0 4px; min-height: 44px; }
   #pane-text { grid-area: show; margin-top: 45px; border: 0; z-index: 1; background: #fff; }
   #pane-text[inert] { visibility: hidden; }
+  #states { padding: 6px 8px; gap: 4px 10px; } #states [role="group"] { flex: 1 0 100%; } #states button { flex: 1; }
+  #fates { gap: 4px 12px; } #fates label { min-height: 36px; } #fates input { width: 22px; height: 22px; }
   /* a smaller one makes a phone zoom in */
   #write { font-size: 16px; line-height: 24px; } #back div { height: 24px; }
   #side { top: auto; bottom: 8px; right: 8px; width: 168px; max-height: 60%; }
@@ -182,6 +194,16 @@ footer a { color: inherit; }
     <button type="button" role="tab" id="tab-plan" aria-controls="pane-plan">Plan</button>
     <button type="button" role="tab" id="tab-qto" aria-controls="pane-qto">Quantities</button>
     <button type="button" role="tab" id="tab-brief" aria-controls="pane-brief">Brief</button>
+  </div>
+  <div id="states" hidden>
+    <div role="group" aria-label="State of the building">
+      <button type="button" data-state="before">Before</button><button type="button" data-state="works">Works</button><button type="button" data-state="after">After</button>
+    </div>
+    <div id="fates">
+      <label class="stands"><input type="checkbox" value="stands" checked>stands</label>
+      <label class="down"><input type="checkbox" value="down" checked>comes down</label>
+      <label class="new"><input type="checkbox" value="new" checked>is new</label>
+    </div>
   </div>
   <div id="panes">
     <section id="pane-view" class="pane" role="tabpanel" aria-labelledby="tab-view">

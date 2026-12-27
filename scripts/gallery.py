@@ -269,6 +269,10 @@ def page():
         if twin.exists() and twin.resolve() not in [f.resolve() for f in files[e["name"]]]:
             sys.exit(f"gallery: {e['name']} is the name of an example and of another model")
         known[e["name"]] = {"entry": str(at(folder)), "files": [str(at(f)) for f in files[e["name"]]]}
+    # a building that stands: the page shows it before, after and with the works
+    (SITE / "gallery" / "refit").mkdir(parents=True, exist_ok=True)
+    shutil.copy("tests/fixtures/refit/main.bimowl", SITE / "gallery" / "refit" / "main.bimowl")
+    known["refit"] = {"entry": "gallery/refit", "files": ["gallery/refit/main.bimowl"]}
     (SITE / "examples.json").write_text(json.dumps(known))
     with ThreadPoolExecutor(4) as pool:
         all_of = list(pool.map(lambda e: section(e, files[e["name"]]), ENTRIES))

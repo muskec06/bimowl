@@ -29,6 +29,8 @@ The first version.
   `sheets rooms kitchen, bath` for the set.
 - Works on a building that stands in sections and elevations too (`draw --elevation north --works`), and the plan of a level
   that goes altogether.
+- The web page shows a building that stands before, after and with its works in colour, in 3D, on plans and in numbers;
+  `build --glb works.glb --works` writes that shape. A `shaft` below `works` takes the place of the one with its name.
 - `changes`: what is different between two states of a model; `draw --since` puts clouds round it.
 - Level terraces and gardens on ground that falls: `site paving … level -3000 wall 250 guard 1000`, with the walls that hold the earth, their guards, and the earth dug and filled in `stats` and `qto` (W0569, W0570);
   `steps east` or `drive north to street` lead from them to the ground or the street, with their risers or slope found by bimowl. Walls, guards, steps and earth have prices of their own (`map … terrace wall`),

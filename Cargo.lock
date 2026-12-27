@@ -107,6 +107,7 @@ dependencies = [
 name = "bimowl-glb"
 version = "0.1.0"
 dependencies = [
+ "bimowl-changes",
  "bimowl-core",
  "bimowl-geom",
 ]

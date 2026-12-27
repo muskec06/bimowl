@@ -519,6 +519,11 @@ const TOOLS: &[Tool] = &[
                 true,
             ),
             opt("glb", "--glb", "Also write a GLB to this path", true),
+            switch(
+                "works",
+                "--works",
+                "The GLB shows what stands, comes down and is new, for a model with a `works` line",
+            ),
             opt(
                 "analytical",
                 "--analytical",

@@ -243,6 +243,45 @@ async function written() {
   await broken.close();
 }
 
+/** A building that stands: before, works and after, in 3D, on the plan and in numbers, on a phone. */
+async function works() {
+  const page = await visit("model=refit&state=works", { viewport: { width: 390, height: 780 }, hasTouch: true });
+  const ids = () => page.evaluate(() => window.bimowl.view.ids);
+  const has = async (all, none, when) => {
+    const now = await ids();
+    must(all.every((i) => now.includes(i)) && !none.some((i) => now.includes(i)), `works: ${when} shows ${now.filter((i) => /middle|rooms|A\.1-2/.test(i))}`);
+  };
+  await has(["L00/wall/middle (down)", "L00/wall/rooms (new)", "L00/wall/A.1-2", "L00/wall/A.1-2 (down)"], ["L00/wall/middle"], "works");
+  // the piece broken out of the wall can be clicked, and says where it is written
+  const [x, y] = await place(page, "west", "L00/wall/A.1-2 (down)");
+  await page.touchscreen.tap(x, y);
+  await page.waitForFunction(() => document.querySelector("#facts dd"), null, { timeout: 20000 }).catch(() => {});
+  const facts = await page.textContent("#facts");
+  must(facts.includes("comes down") && facts.includes("W30") && facts.includes("main.bimowl:"), `works: the piece says ${facts}`);
+  // without what comes down one looks through the new opening
+  await page.evaluate(() => document.querySelector('#fates input[value="down"]').click());
+  const through = await page.evaluate(([x, y]) => {
+    const r = document.getElementById("view").getBoundingClientRect();
+    return window.bimowl.view.hit(x - r.left, y - r.top).id;
+  }, [x, y]);
+  must(through !== "L00/wall/A.1-2 (down)" && through !== "L00/wall/A.1-2", `works: in the new opening is ${through}`);
+  await page.locator("#tab-plan").tap();
+  await page.locator("#sheet img").waitFor();
+  await page.locator("#tab-qto").tap();
+  await page.locator("#takeoff table").first().waitFor();
+  must(/comes down.*is new/s.test(await page.textContent("#takeoff")), "works: the numbers have not both parts");
+  must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "works: wider than the screen");
+  const turn = async (to) => {
+    await page.locator(`[data-state="${to}"]`).tap();
+    await page.waitForFunction((n) => !window.bimowl.view.ids.some((i) => /\)$/.test(i)) && window.bimowl.view.ids.includes(n), to === "before" ? "L00/wall/middle" : "L00/wall/rooms", { timeout: 20000 })
+      .catch(async () => must(false, `works: ${to} shows ${await ids()}`));
+  };
+  await turn("before");
+  must(page.url().includes("state=before"), `works: address ${page.url()}`);
+  await turn("after");
+  await page.close();
+}
+
 /** The gallery: nothing missing, nothing wider than the screen, every building opens in the editor. */
 async function gallery() {
   const page = await browser.newPage({ viewport: { width: 390, height: 780 } });
@@ -352,7 +391,7 @@ function given_by(args, change) {
 const known = JSON.parse(await readFile(`${ROOT}/examples.json`));
 const all = Object.keys(known).filter((n) => known[n].entry.startsWith("examples/"));
 const names = process.argv.includes("--quick") ? all.slice(0, 1) : all;
-const jobs = [written, narrow, own, gallery, choose, docs].map((f) => [f.name, f]);
+const jobs = [written, narrow, own, works, gallery, choose, docs].map((f) => [f.name, f]);
 for (const name of names) {
   if (!KNOWN[name]) must(false, `${name}: no element in scripts/viewer-check.json`);
   else jobs.push([name, () => wide(name)]);
@@ -366,5 +405,5 @@ const work = async () => {
 await Promise.all(given("--time") ? [work()] : [work(), work()]);
 await browser.close();
 server.close();
-if (!bad) console.log(given("--only") ? `viewer: ${given("--only")}, ok` : `viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, the gallery, a page of homes and the documents, ok`);
+if (!bad) console.log(given("--only") ? `viewer: ${given("--only")}, ok` : `viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, works, the gallery, a page of homes and the documents, ok`);
 process.exit(bad ? 1 : 0);

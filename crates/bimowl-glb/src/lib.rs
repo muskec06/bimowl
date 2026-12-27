@@ -11,6 +11,7 @@ use bimowl_core::math::Exact;
 pub mod glb;
 pub mod svg;
 mod view;
+pub mod works;
 
 use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
 use bimowl_geom::leans::less;
