@@ -151,3 +151,19 @@ fn a_moved_axis_and_a_leaf_to_the_other_side() {
     });
     assert_eq!(c1.unwrap().notes, [Note::Moved([500.0, 0.0, 0.0])]);
 }
+
+#[test]
+fn a_leaf_hung_on_the_other_side() {
+    let hung = |name: &str, side: &str| {
+        let to = format!("at 2500 hinge {side} as inner");
+        edited(name, &[("at 2500 as inner", to.as_str())])
+    };
+    let (north, south) = (hung("north", "north"), hung("south", "south"));
+    let c = between(&north, &south);
+    assert_eq!(c.elements.len(), 2);
+    assert!(c.elements.iter().all(|x| x.notes == [Note::Leaf]));
+    // one of them is how it hangs when nothing is said
+    let old = load(&golden("old"));
+    let same = [&north, &south].map(|x| between(&old, x).elements.is_empty());
+    assert!(same[0] != same[1]);
+}

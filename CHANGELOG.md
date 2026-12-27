@@ -29,6 +29,10 @@ The first version.
 - Level terraces and gardens on ground that falls: `site paving … level -3000 wall 250 guard 1000`, with the walls that hold the earth, their guards, and the earth dug and filled in `stats` and `qto` (W0569, W0570).
 - `check` finds doors that lead over a hole or into the air, edges of holes without a guard, and a plot with no way from the
   street to the door (W0571 to W0573).
+- `at` of a door, window or opening `on 3 between A and B` counts from the axis named first, whichever way the wall runs. Until now it
+  counted from the start of the wall: `bimowl check <model> --recount` lists the lines this moves and what keeps their place.
+  `at 300 from B` or `from north` names the end, `hinge west` the side a leaf hangs on. `on 3 between …` also finds a side of a `loop`.
+- IFC says how each door swings (`OperationType`), with one type of the same name for each way, and `import` reads it.
 - `works`: a line in the model between the building that stands and what is done to it; quantities and cost of taking down
   and of building, `Status` in IFC, `--before` for the state before, a plan in yellow and red (`draw --works`).
 - IFC4, GLB, plans, sections and elevations (SVG, DXF, AutoLISP, DWG through a converter of yours), coloured plans.

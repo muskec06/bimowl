@@ -567,7 +567,7 @@ and kind and must not contain `/`.
 | `beam B50 from A/1 to C/3 as diag` | needs `as` |
 | `railing R11 along 1 from A to B [offset -1500]`, `from … to …`, `loop …`, `arc`, `circle` | as for walls |
 | `balcony S15 on 1 between A and B depth 1500 [railing R11] [at 2800 width 3000] [each bay]` | `balcony.1.A-B` |
-| `door D90 on 1 between A and B [at 1200] [into hall] [each bay]` (the room its leaf opens to) | `1.A-B` |
+| `door D90 on 1 between A and B [at 1200 [from B]] [into hall] [hinge west] [each bay]` (the room its leaf opens to, the side it hangs on) | `1.A-B` |
 | `door D90 in hall at 500` | needs `as` |
 | `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-H`; `each bay`: `1.A-B`, …; `count`: `.1`, `.2` |
 | `window SK9 at B/2+(0,-1500), C/2 [in roof]` (a skylight) | `B-2`, `C-2` |
@@ -722,12 +722,14 @@ Meaning of the clauses:
 - Slab tops are at the level elevation. A beam belongs to the level it carries; its top is
   at the level elevation minus `drop`.
 - `on` takes exactly one axis (write one line per facade).
-- Doors, windows and openings sit in a wall: `on 1 between A and B` finds the wall along axis 1
-  covering that span; `in <wall>` names it. `at` is the distance from the end of the span
-  nearer the wall's start (or from the wall's start) to the near jamb; without `at` the element
+- Doors, windows and openings sit in a wall: `on 1 between A and B` finds the wall on axis 1
+  covering that span, also a side of a `loop`; `in <wall>` names it. `at` is the distance from the axis named first (here A)
+  to the near jamb, whichever way the wall runs; `at 1200 from B` counts from the other one. With `in <wall>` or between
+  two rooms it counts from the wall's start, or from the end you name: `at 300 from north`. Without `at` the element
   is centred. `each bay` repeats per bay (`at` then counts in every bay), `count n` puts n evenly spaced per bay (or span).
 - A door leaf opens to the side the plan draws, the same for all doors of a wall; `into <room>` names the room it opens to,
-  one of the two beside it. A bath off a narrow hall opens into the bath. W0542 says where a leaf meets something.
+  one of the two beside it. `hinge west` (or north, south, east) says on which side of the door the leaf hangs. IFC tells both
+  (`OperationType`, seen from the door's own placement). A bath off a narrow hall opens into the bath. W0542 says where a leaf meets something.
 - `void` cuts the slab that contains it, or the slab named with `in`. Voids and wall
   openings are both counted as `openings` in the summary.
 - Overlapping solids are reported by `bimowl clash`; a door over a window is not checked yet.
@@ -793,7 +795,8 @@ line first: a line with an error is skipped, the next lines are still checked. A
 ending in `(×N)` comes from a template line and occurs on N levels.
 
 `bimowl check <file|dir>` (a directory means `<dir>/main.bimowl`) prints the diagnostics and
-one summary line such as `ok: 32 levels, 1,464 columns, …`; exit code 1 on errors.
+one summary line such as `ok: 32 levels, 1,464 columns, …`; exit code 1 on errors. `--recount` lists instead the lines where
+`at` counts from another axis than before 0.1.0.
 After resolving, `check` lints the geometry (skip with `--no-lint`); warnings sit on the line
 that made the element: W0501 collinear walls overlap, W0502 wall end on nothing (end walls on
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column on no

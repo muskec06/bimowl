@@ -25,7 +25,7 @@ impl B<'_, '_> {
             e.clauses.iter().find_map(|c| match (k, c) {
                 ("depth", Clause::Depth(v))
                 | ("width", Clause::Width(v))
-                | ("at", Clause::AtDist(v)) => Some(*v),
+                | ("at", Clause::AtDist(v, _)) => Some(*v),
                 _ => None,
             })
         };

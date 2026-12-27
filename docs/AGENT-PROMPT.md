@@ -92,7 +92,7 @@ template typ
   wall W10 along B from 2 to 3
   rooms in west along y wall W10: office rest min 2500, service 1700     # clear widths, S to N / W to E
   rooms in west.service along x wall W10: hall 3000, bath rest           # split a room again
-  door D90 between west.hall and west.bath into west.bath  # the wall they share
+  door D90 between west.hall and west.bath into west.bath  # [hinge west]
   door D90 between west.office and west.hall
 template roof
   slab S20 within A/1 .. D/3

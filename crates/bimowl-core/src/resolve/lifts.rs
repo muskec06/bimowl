@@ -4,7 +4,7 @@
 //! foot of the shaft, and a door before each on every level that has a wall on that side.
 
 use super::Loc;
-use super::elements::{B, Body, Target};
+use super::elements::{B, Body, Count, Target};
 use super::routes::anchor;
 use crate::lang::ast::{Cars, ElemKind, Name};
 use crate::math::Exact;
@@ -121,11 +121,12 @@ impl B<'_, '_> {
                         text: wall,
                         span: loc.span,
                     }),
-                    at: Some(mid - wide / 2.0),
+                    at: Some((mid - wide / 2.0, Count::Start)),
                     sill: None,
                     size: None,
                     slot: (1, 1),
                     into: None,
+                    hinge: None,
                 };
                 let ty = Some(t.door.clone());
                 self.push(li, ElemKind::Door, name.clone(), loc, ty, Vec::new(), body);

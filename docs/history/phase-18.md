@@ -50,6 +50,13 @@
 - Decision: D-185
 - Open: the 3D page was not tried with this model (its GLB is 2.7 MB); the resolver still goes through all drafts (0.2 to 0.4 s)
 
+### phase-18/06-walls-that-hold-earth — done (1215ab9)
+- What exists: `Patch::{level, wall, guard}`, `Project::{beside, patch_top, earth_at}` in bimowl-core site.rs; bimowl-geom `terraces.rs` (`terraces(p) -> Vec<Terrace>`: walls, guard, cut, fill; bodies `terrace.1.south[.guard]`); layer L-WALL; W0569, W0570; fixture `slope` has a terrace and a level garden
+- Next step will use: scripts/eval.py and the evals folder for the live runs; `works` and `changes` for the task on a standing building
+- Run: cargo run -q -p bimowl-cli -- stats tests/fixtures/slope
+- Decision: D-186
+- Open: every side with a step gets a wall (no opening, no steps down to the garden, so no drive up to a street); the terraces are not in the price, the spreadsheet or IFC; ground beside a terrace on a neighbour's side of the plot is not looked at
+
 ## Phase 18 steps
 
 | Step | Status | Commit |

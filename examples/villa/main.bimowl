@@ -62,7 +62,7 @@ override L00..L01
   wall IB along C from 1 to 3 as cross
   wall IW from wet.sw to wet.se as pass
   opening size 1100x2500 on C between 2 and 3 at 100 as pass
-  window W18 on A between 2 and 3 at 1500 as north-west
+  window W18 on A between 2 and 3 at 1300 as north-west
 
 override L00
   slab S20 within A/1 .. D/3 as plate
@@ -74,7 +74,7 @@ override L00
   wall IW from wc.se to wc.ne as wc
   space wc within wc as villa.wc
   space laundry within laundry as villa.laundry
-  door ENT on 3 between B and C at 2600 as entrance
+  door ENT on 3 between B and C at 800 as entrance
   door SLIDE on 1 between A and B at 900 as garden-1
   door SLIDE on 1 between B and C at 450 as garden-2
   door SLIDE on 1 between C and D at 750 as garden-3
@@ -83,8 +83,8 @@ override L00
   door D90 on B between 2 and 3 at 300 as study
   door D80 between villa.pass and villa.wc
   door D80 between villa.pass and villa.laundry
-  window W8 on 3 between C and D at 3750 as wc
-  window W12 on 3 between C and D at 1200 as laundry
+  window W8 on 3 between C and D at 550 as wc
+  window W12 on 3 between C and D at 2700 as laundry
   window W18 on D between 1 and 2 at 1900 as kitchen
   window W18 on A between 1 and 2 at 1900 as living
   stair width 1000 within flight from south turn right as stair
@@ -115,8 +115,8 @@ override L01
   door D80 between villa.pass-up and villa.bath
   door D90 between villa.master and villa.dressing
   door D80 between villa.dressing and villa.ensuite
-  window W8 on 3 between A and B at 1000 as ensuite
-  window W12 on 3 between C and D at 1900 as bath
+  window W8 on 3 between A and B at 3600 as ensuite
+  window W12 on 3 between C and D at 2000 as bath
 
 override RF
   slab S20 within A/1 .. D/3 as plate

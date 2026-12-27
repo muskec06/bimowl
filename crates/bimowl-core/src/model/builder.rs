@@ -242,6 +242,7 @@ impl ProjectBuilder {
             wall: wall.into(),
             at,
             into: None,
+            hinge: None,
         };
         self.element(level, name, ElementData::Door(d))
     }

@@ -73,6 +73,10 @@ pub(crate) struct Frame {
 }
 
 impl Frame {
+    /// Its second axis.
+    pub fn ahead(&self) -> V3 {
+        self.y
+    }
     pub const WORLD: Frame = Frame {
         o: [0.0; 3],
         x: [1.0, 0.0, 0.0],

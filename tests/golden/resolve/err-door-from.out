@@ -1,0 +1,15 @@
+err-door-from.bimowl:7:7 warning W0101 level U has no template and no override
+  hint: add `use <template>` to the level
+err-door-from.bimowl:14:43 error E0110 `at` cannot count from "C"
+  hint: one of A, B, north, south, east or west
+err-door-from.bimowl:15:3 error E0111 wall w.1 runs east-west: it has no north end
+  hint: say east or west
+err-door-from.bimowl:16:29 error E0110 `at` cannot count from "A"
+  hint: one of north, south, east or west
+err-door-from.bimowl:17:3 error E0111 wall w.3 runs east-west: it has no south end
+  hint: say east or west
+err-door-from.bimowl:18:3 error E0110 door type T has two leaves: there is no side to choose
+  hint: leave `hinge` out
+err-door-from.bimowl:19:3 error E0110 door type S slides: there is no side to choose
+  hint: leave `hinge` out
+6 errors, 1 warning

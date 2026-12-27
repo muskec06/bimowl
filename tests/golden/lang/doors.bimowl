@@ -6,3 +6,7 @@ override L00
   door D80 between flat.hall and flat.bath into flat.bath as d
   door D80 between hall and bath into
   window W on 1 between A and B into hall
+  door D80 on 1 between A and B at 300 from B hinge west
+  door D80 on 1 between A and B at 300 from
+  door D80 on 1 between A and B hinge left
+  window W on 1 between A and B at 300 from east hinge west

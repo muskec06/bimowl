@@ -291,6 +291,28 @@ fn glazing(f: &StepFile, ty: u64) -> Option<f64> {
     named.next()?.arg(2).as_f64()
 }
 
+/// How a door opens, by the operation its type or it names, and by where it stands.
+fn swing(
+    f: &StepFile,
+    geo: &mut Solids,
+    e: &Entity,
+    ty: Option<u64>,
+) -> Option<(Point2, Option<bool>)> {
+    let of_type = ty
+        .and_then(|t| f.get(t))
+        .filter(|t| t.name == "IFCDOORTYPE");
+    let said = [of_type.map(|t| t.arg(10)), Some(e.arg(11))];
+    let mut said = said.into_iter().flatten().filter_map(|v| v.as_enum());
+    let left = match said.find(|w| *w != "NOTDEFINED")? {
+        "SINGLE_SWING_LEFT" => Some(true),
+        "SINGLE_SWING_RIGHT" => Some(false),
+        "DOUBLE_DOOR_SINGLE_SWING" => None,
+        _ => return None,
+    };
+    let y = geo.placement(e.arg(5))?.ahead();
+    (y[2].abs() < 0.01).then(|| (Point2::new(y[0], y[1]), left))
+}
+
 /// Section of a run type by its property sets, in file units.
 fn section(f: &StepFile, ty: u64) -> Option<Section> {
     let sets = f.get(ty)?.arg(5).as_list()?;
@@ -631,6 +653,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             strip: e.arg(8).as_enum() == Some("STRIP_FOOTING"),
             aisle: parking(e),
             glazing: ty.and_then(|t| glazing(&f, t)),
+            swing: (kind == Kind::Door)
+                .then(|| swing(&f, &mut geo, e, ty))
+                .flatten(),
             run: segment.map(|s| s.0),
         });
         let base = e

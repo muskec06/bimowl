@@ -12,6 +12,7 @@ use bimowl_core::model::{
     Arc, Edge, Element, ElementData, Kind, Layer, OpeningHost, Point2, Project, RoomFinish, Track,
     core, ifc_global_id,
 };
+use bimowl_geom::doors::{Hung, Swing, swing};
 use bimowl_geom::roof::{Face, Foot, Pitched};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
 use bimowl_qto::{Measure, Takeoff};
@@ -374,6 +375,19 @@ impl Ifc<'_> {
         }
     }
 
+    /// The place of a door on its storey.
+    fn placed(&mut self, storey: Ref, x: &Swing) -> Ref {
+        let at = [x.corner.x, x.corner.y, 0.0].map(real);
+        let at = self.st.add("IFCCARTESIANPOINT", &list(at));
+        let up = self.up();
+        let right = [x.open.y, -x.open.x + 0.0, 0.0].map(real);
+        let right = self.st.add("IFCDIRECTION", &list(right));
+        let at = self
+            .st
+            .add("IFCAXIS2PLACEMENT3D", &format!("{at},{up},{right}"));
+        self.st.add("IFCLOCALPLACEMENT", &format!("{storey},{at}"))
+    }
+
     fn rel(&mut self, entity: &str, path: &str, a: Ref, b: Ref) {
         let g = self.gid(path);
         self.st.add(entity, &format!("{g},$,$,$,{a},{b}"));
@@ -390,7 +404,7 @@ impl Ifc<'_> {
         let mut contained: Vec<Vec<Ref>> = vec![Vec::new(); p.levels.len()];
         let mut spaces: Vec<Vec<Ref>> = vec![Vec::new(); p.levels.len()];
         // (kind, type name) → occurrences
-        let mut typed: BTreeMap<(Kind, String), Vec<Ref>> = BTreeMap::new();
+        let mut typed: Typed = BTreeMap::new();
         // (level, wall/slab name) → entity, for voids
         let mut hosts: BTreeMap<(String, String), Ref> = BTreeMap::new();
         let mut pending: Vec<(usize, &Element, &Item)> = Vec::new();
@@ -476,9 +490,9 @@ impl Ifc<'_> {
                         hosts.insert((e.level.clone(), e.name.clone()), r);
                     }
                     if let Some(t) = e.type_name() {
-                        let key = (e.kind(), t.to_string());
+                        let key = (e.kind(), t.to_string(), "");
                         if let Some((_, sense, start)) = laid {
-                            let of = self.laid.entry(key.clone()).or_default();
+                            let of = self.laid.entry((e.kind(), t.to_string())).or_default();
                             of.entry((sense, real(start))).or_default().push(r);
                         }
                         typed.entry(key).or_default().push(r);
@@ -495,7 +509,7 @@ impl Ifc<'_> {
                     products.insert(id.to_string(), r);
                     contained[li].push(r);
                     let ty = e.type_name().unwrap_or_default().to_string();
-                    typed.entry((e.kind(), ty)).or_default().push(r);
+                    typed.entry((e.kind(), ty, "")).or_default().push(r);
                 }
                 ElementData::Piece(x) => {
                     // one without a place has no body to write
@@ -516,7 +530,7 @@ impl Ifc<'_> {
                     );
                     products.insert(id.to_string(), r);
                     contained[li].push(r);
-                    let key = (Kind::Piece, x.piece_type.clone());
+                    let key = (Kind::Piece, x.piece_type.clone(), "");
                     typed.entry(key).or_default().push(r);
                 }
                 ElementData::Lift(_) => {
@@ -529,7 +543,7 @@ impl Ifc<'_> {
                     products.insert(id.to_string(), r);
                     contained[li].push(r);
                     let ty = e.type_name().unwrap_or_default().to_string();
-                    typed.entry((Kind::Lift, ty)).or_default().push(r);
+                    typed.entry((Kind::Lift, ty, "")).or_default().push(r);
                 }
                 ElementData::Parking(x) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
@@ -622,11 +636,22 @@ impl Ifc<'_> {
             if !is_fill {
                 continue;
             }
-            let pl = self.placement(Some(pl_storey), 0.0);
-            let shape = self.detailed(it, base);
-            let gid = s(&ifc_global_id(&ns, &id));
             let t = &p.types;
+            // a door stands in a place of its own: y is the way it opens
+            let swing = match &e.data {
+                ElementData::Door(d) => swing(t, d, it),
+                _ => None,
+            };
+            let (pl, shape) = match &swing {
+                Some(x) => (self.placed(pl_storey, x), self.detailed(&x.local(it), base)),
+                None => (
+                    self.placement(Some(pl_storey), 0.0),
+                    self.detailed(it, base),
+                ),
+            };
+            let gid = s(&ifc_global_id(&ns, &id));
             let tn = e.type_name().unwrap_or_default().to_string();
+            let turns = opens(t, &tn, swing);
             let r = if e.kind() == Kind::Door {
                 let (w, h) = t.door.get(&tn).map_or((0.0, 0.0), |d| (d.width, d.height));
                 self.st.add(
@@ -637,7 +662,7 @@ impl Ifc<'_> {
                         s(id.as_str()),
                         real(h),
                         real(w),
-                        opens(t, &tn)
+                        turns
                     ),
                 )
             } else {
@@ -659,7 +684,8 @@ impl Ifc<'_> {
             self.rel("IFCRELFILLSELEMENT", &format!("rel/fills/{id}"), opening, r);
             products.insert(id.to_string(), r);
             contained[li].push(r);
-            typed.entry((e.kind(), tn)).or_default().push(r);
+            let turns = if e.kind() == Kind::Door { turns } else { "" };
+            typed.entry((e.kind(), tn, turns)).or_default().push(r);
         }
         // holes for runs; ObjectType tells our own import that no line of the model asks for them
         let mut seen: BTreeMap<String, usize> = BTreeMap::new();
@@ -710,7 +736,7 @@ impl Ifc<'_> {
         }
         let columns: Vec<Ref> = typed
             .iter()
-            .filter(|((k, _), _)| *k == Kind::Column)
+            .filter(|((k, ..), _)| *k == Kind::Column)
             .flat_map(|(_, v)| v.iter().copied())
             .collect();
         // with works they get it together with their status
@@ -955,7 +981,7 @@ impl Ifc<'_> {
     }
 
     /// Property set list of a window or door type: the share of glass in it; `$` if none.
-    fn glazing(&mut self, kind: Kind, name: &str) -> String {
+    fn glazing(&mut self, kind: Kind, name: &str, path: &str) -> String {
         let t = &self.p.types;
         let (set, w, h, glass) = match kind {
             Kind::Door => match t.door.get(name) {
@@ -982,7 +1008,7 @@ impl Ifc<'_> {
             "IFCPROPERTYSINGLEVALUE",
             &format!("'GlazingAreaFraction',$,IFCPOSITIVERATIOMEASURE({share:.9}),$"),
         );
-        let g = self.gid(&format!("type/{kind}/{name}/pset"));
+        let g = self.gid(&format!("{path}/pset"));
         let set = self
             .st
             .add("IFCPROPERTYSET", &format!("{g},$,'{set}',$,({v})"));
@@ -1046,17 +1072,22 @@ impl Ifc<'_> {
         format!("({})", self.st.add("IFCPROPERTYSET", &set))
     }
 
-    fn types(&mut self, typed: BTreeMap<(Kind, String), Vec<Ref>>) {
+    fn types(&mut self, typed: Typed) {
         let t = &self.p.types;
         let mut materials: BTreeMap<String, Ref> = BTreeMap::new();
-        for ((kind, name), occ) in typed {
-            let path = format!("type/{kind}/{name}");
+        for ((kind, name, turns), occ) in typed {
+            // one type for each way its doors open, all of one name
+            let way = match turns {
+                "" | SLIDES | UNSAID => String::new(),
+                x => format!("/{}", x.trim_matches('.').to_lowercase()),
+            };
+            let path = format!("type/{kind}/{name}{way}");
             let g = self.gid(&path);
             let sets = match kind {
                 Kind::Piece => self.product(&name),
                 Kind::Lift => self.lift(&name),
                 k if k.is_run() => self.section(kind, &name),
-                _ => self.glazing(kind, &name),
+                _ => self.glazing(kind, &name, &path),
             };
             let head = format!("{g},$,{},$,$,{sets},$,$,$", s(&name));
             let place;
@@ -1125,7 +1156,7 @@ impl Ifc<'_> {
                 Kind::Door => (
                     "IFCDOORTYPE",
                     {
-                        place = format!(".DOOR.,{},$,$", opens(t, &name));
+                        place = format!(".DOOR.,{turns},$,$");
                         place.as_str()
                     },
                     String::new(),
@@ -1173,7 +1204,7 @@ impl Ifc<'_> {
             let ty = self.st.add(ent, &format!("{head},{rest}"));
             self.rel_many(
                 "IFCRELDEFINESBYTYPE",
-                &format!("rel/type/{kind}/{name}"),
+                &format!("rel/type/{kind}/{name}{way}"),
                 &occ,
                 ty,
             );
@@ -1280,11 +1311,20 @@ impl Ifc<'_> {
     }
 }
 
+/// Occurrences by kind, type name and the way doors open.
+type Typed = BTreeMap<(Kind, String, &'static str), Vec<Ref>>;
+
+const SLIDES: &str = ".DOUBLE_DOOR_SLIDING.";
+const UNSAID: &str = ".NOTDEFINED.";
+
 /// How the leaves of a door move, as the standard says it.
-fn opens(t: &bimowl_core::model::Types, name: &str) -> &'static str {
-    match t.door.get(name).is_some_and(|d| d.slides) {
-        true => ".DOUBLE_DOOR_SLIDING.",
-        false => ".NOTDEFINED.",
+fn opens(t: &bimowl_core::model::Types, name: &str, swing: Option<Swing>) -> &'static str {
+    match swing.map(|x| x.hung) {
+        _ if t.door.get(name).is_some_and(|d| d.slides) => SLIDES,
+        Some(Hung::Left) => ".SINGLE_SWING_LEFT.",
+        Some(Hung::Right) => ".SINGLE_SWING_RIGHT.",
+        Some(Hung::Two) => ".DOUBLE_DOOR_SINGLE_SWING.",
+        None => UNSAID,
     }
 }
 

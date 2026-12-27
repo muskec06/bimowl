@@ -23,10 +23,11 @@ bimowl — BIM as code, built for AI agents
 Usage: bimowl <command> [options]
 
 Commands:
-  check <file|dir> [--no-lint]
+  check <file|dir> [--no-lint] [--recount]
                      Parse and resolve a model, then lint its geometry (W05xx);
                      print diagnostics and a summary. A directory means
-                     <dir>/main.bimowl. Exit code 1 on errors.
+                     <dir>/main.bimowl. Exit code 1 on errors. --recount only lists
+                     where `at` counts from another axis than before 0.1.0.
   build <file|dir> [-o out.ifc] [--glb out.glb] [--analytical out.ifc]
         [--detail low|high]
                      Write IFC4 (default: <name>.ifc in the current directory),
@@ -250,6 +251,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some("check") => match positional(&args) {
+            Some(path) if args.iter().any(|a| a == "--recount") => recount(path),
             Some(path) => check(path, !args.iter().any(|a| a == "--no-lint")),
             None => {
                 eprintln!("bimowl check: missing <file|dir>\n  hint: bimowl check tower.bimowl");
@@ -728,6 +730,20 @@ fn check(path: &str, lint: bool) -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
+    }
+}
+
+/// Where an `at` puts something else than before 0.1.0, and what to write to keep the place.
+fn recount(path: &str) -> ExitCode {
+    let loaded = load::model(path);
+    for ((file, line, col), what) in &loaded.recount {
+        println!("{file}:{line}:{col} {what}");
+    }
+    let n = bimowl_core::resolve::count(loaded.recount.len(), "line");
+    println!("{n} to look at: `at` counts from the axis `between` names first");
+    match loaded.project {
+        Some(_) => ExitCode::SUCCESS,
+        None => ExitCode::from(1),
     }
 }
 

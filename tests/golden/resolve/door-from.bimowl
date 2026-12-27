@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# On all four sides of a loop `at` counts from the axis named first; the hinge points tell where the doors stand.
+grid x A..C every 4000
+grid y 1..2 every 5000
+level L at 0 use t
+level U at 3000 use t
+level R at 6000 use r
+type wall W thickness 100 material board
+type door D size 900x2100
+type window F size 600x600 sill 1500
+type slab S thickness 200 material concrete
+template t
+  wall W loop A/1 .. C/2 as w
+  wall W along B
+  space hall within A/1 .. B/2 as hall
+  space bath within B/1 .. C/2 as bath
+template r
+  slab S within A/1 .. C/2 as roof
+override L
+  door D on 1 between A and B at 300 hinge west as south
+  door D on C between 1 and 2 at 300 hinge south as east
+  door D on 2 between B and C at 300 hinge west as north
+  door D on A between 1 and 2 at 300 hinge south as west
+override U
+  door D on 2 between C and B at 300 hinge west as named-from-c
+  door D on 2 between B and C at 300 from C hinge east as from-c
+  door D between hall and bath at 300 from north into bath hinge north as inner
+  window F on 2 between A and C each bay at 300 as f
+  window F on A between 1 and 2 at 300 from south as w

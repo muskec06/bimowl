@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-19/02-doors-as-one-means-them
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-19/03-the-way-down-to-the-garden
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-18-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
 
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-a-way-to-every-door](steps/phase-19/01-a-way-to-every-door.md) | done | c1337eb |
-| [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | pending | |
+| [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | done | P02 |
 | [03-the-way-down-to-the-garden](steps/phase-19/03-the-way-down-to-the-garden.md) | pending | |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | pending | |
 | [05-works-all-round](steps/phase-19/05-works-all-round.md) | pending | |
@@ -46,6 +46,14 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-19/02-doors-as-one-means-them — done (P02)
+- What exists: core resolve/elements.rs (`Count`, `far`, `ends_on`: walls on an axis, also sides of a `loop`; `hangs_on`), `Door.hinge`, geom doors.rs `swing` (corner, way it opens, `Hung`), ifc `placed` + one IfcDoorType per swing, ifcin `swing` reads it, `check --recount`
+- Mended: examples villa and bend, four references; all 291 drawings are byte for byte as before
+- Next step will use: `site paving` (model/site.rs `Patch`, `beside`), qto and stats of terraces, crates/bimowl-ifc/src/elements.rs
+- Run: cargo test -p bimowl-core --test resolve_golden; bimowl draw tests/golden/resolve/door-from.bimowl --level L
+- Decision: D-189
+- Open: a door in a leaning wall has no swing in the IFC; two leaves come back from IFC as one
 
 ### phase-19/01-a-way-to-every-door — done (c1337eb)
 - What exists: bimowl-lint falls.rs (W0571 doors, W0572 edges of holes; `drop`: how far one falls at a point), street.rs (W0573; `Walk`: raster of the plot with all heights to stand on), stairs.rs (W0566 sees railings too)
@@ -62,13 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: BIMOWL=target/release/bimowl python3 scripts/eval.py slope-new standing-new
 - Decision: D-187
 - Open: the owner's trials and docs/RELEASE.md; live runs need target/release/bimowl in the checkout the runs are written to
-
-### phase-18/06-walls-that-hold-earth — done (1215ab9)
-- What exists: `Patch::{level, wall, guard}`, `Project::{beside, patch_top, earth_at}` in bimowl-core site.rs; bimowl-geom `terraces.rs` (`terraces(p) -> Vec<Terrace>`: walls, guard, cut, fill; bodies `terrace.1.south[.guard]`); layer L-WALL; W0569, W0570; fixture `slope` has a terrace and a level garden
-- Next step will use: scripts/eval.py and the evals folder for the live runs; `works` and `changes` for the task on a standing building
-- Run: cargo run -q -p bimowl-cli -- stats tests/fixtures/slope
-- Decision: D-186
-- Open: every side with a step gets a wall (no opening, no steps down to the garden, so no drive up to a street); the terraces are not in the price, the spreadsheet or IFC; ground beside a terrace on a neighbour's side of the plot is not looked at
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

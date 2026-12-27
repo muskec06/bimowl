@@ -573,7 +573,8 @@ pub enum Clause {
     /// `at A/1 B/2` (columns)
     At(Vec<AnchorPat>),
     /// `at 1200`: distance along the host wall (doors, windows, openings)
-    AtDist(f64),
+    /// `at 1200 from B`: from an axis of `between`, or from the north, south, east or west end
+    AtDist(f64, Option<Name>),
     Along(Vec<NameItem>),
     From(Endpoint),
     To(Endpoint),
@@ -589,6 +590,8 @@ pub enum Clause {
     Between(Name, Name),
     /// `into bath`: the room a door opens to
     Into(Name),
+    /// `hinge north`: the side of the door its leaf hangs on
+    Hinge(Look),
     /// `of flat-1, flat-2`: the regions whose rooms `between` and `into` name
     Of(Vec<Name>),
     In(Name),
@@ -653,7 +656,7 @@ impl Clause {
     /// The clause's keyword, used in diagnostics and allow-lists.
     pub fn keyword(&self) -> &'static str {
         match self {
-            Clause::At(_) | Clause::AtDist(_) => "at",
+            Clause::At(_) | Clause::AtDist(..) => "at",
             Clause::Along(_) => "along",
             Clause::From(_) => "from",
             Clause::To(_) => "to",
@@ -665,6 +668,7 @@ impl Clause {
             Clause::On(_) => "on",
             Clause::Between(..) => "between",
             Clause::Into(_) => "into",
+            Clause::Hinge(_) => "hinge",
             Clause::Of(_) => "of",
             Clause::In(_) => "in",
             Clause::Offset(_) => "offset",
@@ -799,7 +803,8 @@ impl Display for Clause {
                 f.write_str("at ")?;
                 list(f, a, " ")
             }
-            Clause::AtDist(d) => write!(f, "at {d}"),
+            Clause::AtDist(d, None) => write!(f, "at {d}"),
+            Clause::AtDist(d, Some(n)) => write!(f, "at {d} from {n}"),
             Clause::Along(a) => {
                 f.write_str("along ")?;
                 list(f, a, ", ")
@@ -822,6 +827,7 @@ impl Display for Clause {
             Clause::On(n) => write!(f, "on {n}"),
             Clause::Between(a, b) => write!(f, "between {a} and {b}"),
             Clause::Into(a) => write!(f, "into {a}"),
+            Clause::Hinge(l) => write!(f, "hinge {}", l.name()),
             Clause::Of(v) => {
                 f.write_str("of ")?;
                 list(f, v, ", ")

@@ -48,12 +48,14 @@ pub(super) enum Body {
     /// Door, window or wall opening; `slot` is (i, n) of n evenly spaced in the span.
     Hosted {
         target: Target,
-        at: Option<Mm>,
+        at: Option<(Mm, Count)>,
         sill: Option<Mm>,
         size: Option<(Mm, Mm)>,
         slot: (u32, u32),
         /// The room a door opens to.
         into: Option<Name>,
+        /// The side its hinges are on.
+        hinge: Option<Look>,
     },
     Void {
         boundary: Vec<Anchor>,
@@ -68,6 +70,17 @@ pub(super) enum Body {
     Under(ElemKind, Selector, Option<Mm>),
     /// A run through rooms.
     Route(Route),
+}
+
+/// Which end of its stretch of wall `at` counts from.
+#[derive(Clone)]
+pub(super) enum Count {
+    /// The one nearer the start of the wall.
+    Start,
+    /// An axis of `between`, the one with the higher position or not. Without `from` it is the one
+    /// named first, and the other is told here.
+    Axis(bool, Option<String>),
+    Side(Look),
 }
 
 pub(super) enum Target {
@@ -1059,7 +1072,7 @@ impl B<'_, '_> {
                 | ("drop", Clause::Drop(v))
                 | ("width", Clause::Width(v))
                 | ("thickness", Clause::Thickness(v))
-                | ("at", Clause::AtDist(v)) => Some(*v),
+                | ("at", Clause::AtDist(v, _)) => Some(*v),
                 _ => None,
             })
         };
@@ -2310,7 +2323,11 @@ impl B<'_, '_> {
             return self.of_each(li, file, loc, e, as_name, regions);
         }
         let at = e.clauses.iter().find_map(|c| match c {
-            Clause::AtDist(v) => Some(*v),
+            Clause::AtDist(v, from) => Some((*v, from.clone())),
+            _ => None,
+        });
+        let hinge = e.clauses.iter().find_map(|c| match c {
+            Clause::Hinge(l) => Some(*l),
             _ => None,
         });
         let sill = e.clauses.iter().find_map(|c| match c {
@@ -2340,6 +2357,25 @@ impl B<'_, '_> {
                 "without `at` the elements are spaced evenly",
             );
         }
+        // the end it counts from, if it names one: an axis of `between` or a side
+        let axes = match (get("on"), get("between")) {
+            (Some(_), Some(Clause::Between(a, b))) => Some([a.text.as_str(), b.text.as_str()]),
+            _ => None,
+        };
+        let from = match at.as_ref().and_then(|x| x.1.as_ref()) {
+            Some(n) if axes.is_some_and(|x| x.contains(&n.text.as_str())) => None,
+            Some(n) => match Look::parse(&n.text) {
+                Some(l) => Some(Count::Side(l)),
+                None => {
+                    let ends = axes.map_or(String::new(), |[a, b]| format!("{a}, {b}, "));
+                    let msg = format!("`at` cannot count from \"{}\"", n.text);
+                    let hint = format!("one of {ends}north, south, east or west");
+                    let loc = Loc { file, span: n.span };
+                    return self.cx.error(loc, "E0110", msg, Some(hint));
+                }
+            },
+            None => axes.is_none().then_some(Count::Start),
+        };
         let head = e.head.as_ref().map(|h| h.text.clone());
         let n = count.unwrap_or(1);
         let ribbon = e.kind == ElemKind::Window && {
@@ -2397,6 +2433,7 @@ impl B<'_, '_> {
                     "e.g. type window RB height 1100 every 1500 sill 900, then window RB along 1, D",
                 );
             }
+            let end = Count::Start;
             let mut axes = Vec::new();
             for it in items {
                 match self.axis_item(file, it, None, "") {
@@ -2408,16 +2445,18 @@ impl B<'_, '_> {
             for (axis, name) in axes.into_iter().zip(names) {
                 let body = Body::Hosted {
                     target: Target::Along(axis),
-                    at,
+                    at: at.as_ref().map(|x| (x.0, end.clone())),
                     sill,
                     size,
                     slot: (1, 1),
                     into: into.clone(),
+                    hinge,
                 };
                 self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
             }
             return;
         }
+        let end = from.clone().unwrap_or(Count::Start);
         match (get("on"), get("between"), get("in")) {
             (Some(Clause::On(ax)), Some(Clause::Between(a, b)), None) => {
                 let Some((d, _)) = self.axis(file, ax, None, "") else {
@@ -2441,6 +2480,11 @@ impl B<'_, '_> {
                         "e.g. between A and B",
                     );
                 }
+                let end = match (&from, at.as_ref().and_then(|x| x.1.as_ref())) {
+                    (Some(c), _) => c.clone(),
+                    (None, Some(n)) => Count::Axis((n.text == a.text) == (pa > pb), None),
+                    (None, None) => Count::Axis(pa > pb, Some(b.text.clone())),
+                };
                 let (lo, hi) = (pa.min(pb), pa.max(pb));
                 let spans: Vec<(String, Mm, Mm)> = if each {
                     let cross: Vec<(String, Mm)> = (self.cx.grid.beside(&ax.text, other(d)))
@@ -2476,11 +2520,12 @@ impl B<'_, '_> {
                     };
                     let body = Body::Hosted {
                         target,
-                        at,
+                        at: at.as_ref().map(|x| (x.0, end.clone())),
                         sill,
                         size,
                         slot: (i, n),
                         into: into.clone(),
+                        hinge,
                     };
                     // grid points of the span ends, so `remove window at C..D/1` matches
                     let cross = self.cx.grid.beside(&ax.text, other(d));
@@ -2513,11 +2558,12 @@ impl B<'_, '_> {
                     };
                     let body = Body::Hosted {
                         target: Target::Wall(w.clone()),
-                        at,
+                        at: at.as_ref().map(|x| (x.0, end.clone())),
                         sill,
                         size,
                         slot: (i, n),
                         into: into.clone(),
+                        hinge,
                     };
                     self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
                 }
@@ -2548,11 +2594,12 @@ impl B<'_, '_> {
                     };
                     let body = Body::Hosted {
                         target: Target::Rooms(a.clone(), b.clone()),
-                        at,
+                        at: at.as_ref().map(|x| (x.0, end.clone())),
                         sill,
                         size,
                         slot: (i, n),
                         into: into.clone(),
+                        hinge,
                     };
                     self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
                 }
@@ -2660,23 +2707,29 @@ impl B<'_, '_> {
                     size,
                     slot,
                     into,
+                    hinge,
                 } => {
                     let host = self.host(
                         &grid,
                         &drafts,
                         d,
                         target,
-                        *at,
+                        at.as_ref(),
                         *sill,
                         *size,
                         *slot,
                         &level_name,
                     );
-                    match (host, into) {
-                        (Some(ElementData::Door(x)), Some(room)) => self
-                            .opens_to(&grid, &drafts, d, x, room, &level_name)
-                            .map(ElementData::Door),
-                        (host, _) => host,
+                    match host {
+                        Some(ElementData::Door(x)) => {
+                            let x = match into {
+                                Some(n) => self.opens_to(&grid, &drafts, d, x, n, &level_name),
+                                None => Some(x),
+                            };
+                            let x = x.map(|x| self.hangs_on(&grid, &drafts, d, x, *hinge));
+                            x.map(ElementData::Door)
+                        }
+                        host => host,
                     }
                 }
                 Body::Route(_) => self.route(&grid, &drafts, &placed, i),
@@ -2954,7 +3007,7 @@ impl B<'_, '_> {
         drafts: &[Draft],
         d: &Draft,
         target: &Target,
-        at: Option<Mm>,
+        at: Option<&(Mm, Count)>,
         sill: Option<Mm>,
         size: Option<(Mm, Mm)>,
         slot: (u32, u32),
@@ -3010,7 +3063,26 @@ impl B<'_, '_> {
         }
         let (i, n) = slot;
         let gap = (len - n as Mm * width) / (n as Mm + 1.0);
-        let local = at.unwrap_or(gap + (i as Mm - 1.0) * (width + gap));
+        let mut local = gap + (i as Mm - 1.0) * (width + gap);
+        if let Some((v, count)) = at {
+            local = *v;
+            let axis = match target {
+                Target::Axis { axis, .. } => Some(axis.as_str()),
+                _ => None,
+            };
+            if self.far(grid, drafts, d, (&wall, axis), count) == Some(true) {
+                local = len - v - width;
+                if let Count::Axis(_, Some(other)) = count
+                    && (local - v).abs() > 1.0
+                {
+                    let msg = format!(
+                        "{kw} {}: `at {v}` counted from {other} before 0.1.0; `at {v} from {other}` puts it there",
+                        d.name
+                    );
+                    self.cx.recount.push((d.loc, msg));
+                }
+            }
+        }
         if local < -EPS || local + width > len + EPS {
             let msg = format!(
                 "{kw} {} ({width:.0} wide) does not fit in {len:.0} of wall {wall}",
@@ -3030,6 +3102,7 @@ impl B<'_, '_> {
                 wall,
                 at,
                 into: None,
+                hinge: None,
             }),
             ElemKind::Window => ElementData::Window(Window {
                 window_type: tn,
@@ -3052,6 +3125,85 @@ impl B<'_, '_> {
                 })
             }
         })
+    }
+
+    /// Whether an end of a stretch of `wall` is the one away from its start; reports a side that
+    /// is neither.
+    fn far(
+        &mut self,
+        grid: &Project,
+        drafts: &[Draft],
+        d: &Draft,
+        (wall, axis): (&str, Option<&str>),
+        end: &Count,
+    ) -> Option<bool> {
+        let host = |w: &&Draft| w.level == d.level && w.ek == ElemKind::Wall && w.name == wall;
+        let Body::Ready(ElementData::Wall(w)) = &drafts.iter().find(host)?.body else {
+            return None;
+        };
+        match end {
+            Count::Start => Some(false),
+            Count::Axis(high, _) => {
+                let axis = axis?;
+                let (a, b) = ends_on(grid, axis, &w.path)?;
+                Some((b >= a) == *high)
+            }
+            Count::Side(look) => {
+                let line = grid.wall_track(&w.path)?;
+                let ((a, _), (b, _)) = (line.at(0.0, 0.0), line.at(line.length(), 0.0));
+                let (x, y) = (b.x - a.x, b.y - a.y);
+                let to = look.dir();
+                let on = (x * to.x + y * to.y) / x.hypotenuse(y).max(EPS);
+                if on.abs() < 0.2 {
+                    let (msg, hint) = match x.abs() > y.abs() {
+                        true => ("east-west", "east or west"),
+                        false => ("north-south", "north or south"),
+                    };
+                    let msg = format!("wall {wall} runs {msg}: it has no {} end", look.name());
+                    self.cx
+                        .error(d.loc, "E0111", msg, Some(format!("say {hint}")));
+                    return None;
+                }
+                Some(on > 0.0)
+            }
+        }
+    }
+
+    /// `door` with its hinges at that end of it.
+    fn hangs_on(
+        &mut self,
+        grid: &Project,
+        drafts: &[Draft],
+        d: &Draft,
+        mut door: Door,
+        side: Option<Look>,
+    ) -> Door {
+        let Some(side) = side else { return door };
+        let Some(t) = self.cx.types.door.get(&door.door_type) else {
+            return door;
+        };
+        let width = t.width;
+        if t.slides || t.frame.panes.0 > 1 {
+            let what = if t.slides { "slides" } else { "has two leaves" };
+            let msg = format!(
+                "door type {} {what}: there is no side to choose",
+                door.door_type
+            );
+            self.cx
+                .error(d.loc, "E0110", msg, Some("leave `hinge` out".into()));
+            return door;
+        }
+        let Some(far) = self.far(grid, drafts, d, (&door.wall, None), &Count::Side(side)) else {
+            return door;
+        };
+        let host = |w: &&Draft| w.level == d.level && w.ek == ElemKind::Wall && w.name == door.wall;
+        if let Some(Body::Ready(ElementData::Wall(w))) = drafts.iter().find(host).map(|w| &w.body)
+            && let Some(line) = grid.wall_track(&w.path)
+        {
+            let u = if far { door.at + width } else { door.at };
+            door.hinge = Some(line.at(u, 0.0).0);
+        }
+        door
     }
 
     /// The slab named, or the one under the middle of these points.
@@ -3123,6 +3275,31 @@ pub(super) fn contains(poly: &[Point2], p: Point2) -> bool {
     inside
 }
 
+/// Where a wall that lies on `axis` starts and ends along it: one of `along`, or one side of a
+/// `loop` or of a way from point to point.
+fn ends_on(grid: &Project, axis: &str, path: &WallPath) -> Option<(Mm, Mm)> {
+    let g = &grid.grid;
+    match path {
+        WallPath::Along {
+            axis: a, from, to, ..
+        } if a == axis => Some((g.axis(from)?.1.position, g.axis(to)?.1.position)),
+        WallPath::Between { start, end } => {
+            let (d, line) = g.axis(axis)?;
+            let along = |x: &Anchor| {
+                let q = g.resolve(x)?;
+                let q = g.part(axis).map_or(q, |t| t.local(q));
+                let (off, at) = match d {
+                    AxisDir::X => (q.x, q.y),
+                    AxisDir::Y => (q.y, q.x),
+                };
+                ((off - line.position).abs() < 1.0).then(|| (at * 1e6).round() / 1e6)
+            };
+            Some((along(start)?, along(end)?))
+        }
+        _ => None,
+    }
+}
+
 /// The wall that `target` names on a level, and which stretch of it.
 fn stretch(grid: &Project, drafts: &[Draft], level: usize, target: &Target) -> Option<Stretch> {
     let mut walls = drafts.iter().enumerate().filter_map(|(i, w)| {
@@ -3134,22 +3311,26 @@ fn stretch(grid: &Project, drafts: &[Draft], level: usize, target: &Target) -> O
     let on = |wall: &Wall, axis: &str| matches!(&wall.path, WallPath::Along { axis: a, .. } if a == axis);
     match target {
         Target::Rooms(..) => None,
-        Target::Axis { axis, lo, hi } => walls.find_map(|(i, _, wall)| {
-            let WallPath::Along { from, to, .. } = &wall.path else {
-                return None;
-            };
-            if !on(wall, axis) {
-                return None;
+        Target::Axis { axis, lo, hi } => {
+            let mut other = None;
+            for (i, _, wall) in walls {
+                let Some((a, b)) = ends_on(grid, axis, &wall.path) else {
+                    continue;
+                };
+                let slack = if on(wall, axis) { EPS } else { 1.0 };
+                if lo + slack < a.min(b) || hi - slack > a.max(b) {
+                    continue;
+                }
+                let s = if b >= a { 1.0 } else { -1.0 };
+                let (ua, ub) = ((lo - a) * s, (hi - a) * s);
+                let found = Some((i, ua.min(ub), hi - lo));
+                if on(wall, axis) {
+                    return found;
+                }
+                other = other.or(found);
             }
-            let pf = grid.grid.axis(from)?.1.position;
-            let pt = grid.grid.axis(to)?.1.position;
-            if lo + EPS < pf.min(pt) || hi - EPS > pf.max(pt) {
-                return None;
-            }
-            let s = if pt >= pf { 1.0 } else { -1.0 };
-            let (ua, ub) = ((lo - pf) * s, (hi - pf) * s);
-            Some((i, ua.min(ub), hi - lo))
-        }),
+            other
+        }
         Target::Wall(n) => {
             let (i, _, wall) = walls.find(|(_, w, _)| w.name == n.text)?;
             Some((i, 0.0, grid.wall_track(&wall.path)?.length()))
@@ -3321,7 +3502,10 @@ pub(super) fn dump(p: &Project) -> String {
                 let into = d
                     .into
                     .map_or(String::new(), |q| format!(" into {}", pt(Some(q))));
-                format!("{} in {} at {}{into}", d.door_type, d.wall, mm(d.at))
+                let hinge = d
+                    .hinge
+                    .map_or(String::new(), |q| format!(" hinge {}", pt(Some(q))));
+                format!("{} in {} at {}{into}{hinge}", d.door_type, d.wall, mm(d.at))
             }
             ElementData::Window(Window {
                 window_type,

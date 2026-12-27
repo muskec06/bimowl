@@ -422,7 +422,7 @@ template low
   door D90 between flat-1.hall and flat-1.bath into flat-1.bath      # its leaf opens into the bath
   door D90 between flat-1.living and flat-1.bedroom
   door D90 between flat-2.hall and flat-2.living
-  door D90 between flat-2.hall and flat-2.bath into flat-2.bath
+  door D90 between flat-2.hall and flat-2.bath into flat-2.bath   # `hinge north` (south, east, west): the side it hangs on
   door D90 between flat-2.living and flat-2.bedroom
   door D180 on 1 between A and B at 1200
   door D180 on 1 between D and E at 1200

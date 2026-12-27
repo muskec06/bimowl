@@ -9,6 +9,7 @@ pub mod works;
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, ElementId, Kind, Mm, Point2, Project};
+use bimowl_geom::doors::{Leaf, leaves};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use bimowl_qto::{Measure, Row, Takeoff};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -245,12 +246,13 @@ fn measures(a: &BTreeMap<Measure, f64>, b: &BTreeMap<Measure, f64>) -> Vec<(Meas
     all.filter(|(_, x, y)| (x - y).abs() > EPS).collect()
 }
 
-/// Where the leaf turns to, seen from the door.
-fn leaf(e: &ElementData, b: &Body) -> Option<(Mm, Mm)> {
-    let ElementData::Door(d) = e else { return None };
-    let (into, at) = (d.into?, b.bounds()?);
-    let mid = |x: (Mm, Mm)| (x.0 + x.1) / 2.0;
-    Some((into.x - mid(at[0]), into.y - mid(at[1])))
+/// The first leaf of a door, and how many it has.
+fn leaf(s: &State, i: usize) -> Option<(Leaf, usize)> {
+    let ElementData::Door(d) = &s.p.elements[i].data else {
+        return None;
+    };
+    let all = leaves(&s.p.types, d, s.g.items.get(i)?);
+    Some((*all.first()?, all.len()))
 }
 
 /// What is different between the element `i` of the old state and `j` of the new one.
@@ -285,11 +287,12 @@ fn notes(a: &Side, b: &Side, i: usize, j: usize) -> Vec<Note> {
             });
         }
     }
-    let turned = match (leaf(&e.data, x), leaf(&f.data, y)) {
-        // on the same side of the door
-        (Some(u), Some(v)) => u.0 * v.0 + u.1 * v.1 < 0.0,
-        (None, None) => false,
-        _ => e.kind() == Kind::Door,
+    let against = |a: Point2, b: Point2| a.x * b.x + a.y * b.y < -0.5;
+    let turned = match (leaf(&a.s, i), leaf(&b.s, j)) {
+        (Some((u, n)), Some((v, m))) => {
+            against(u.open, v.open) || (n == 1 && m == 1 && against(u.shut, v.shut))
+        }
+        _ => false,
     };
     if turned {
         out.push(Note::Leaf);

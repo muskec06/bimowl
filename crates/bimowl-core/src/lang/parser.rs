@@ -2341,7 +2341,9 @@ fn elem_rules(
         ),
         Door => (
             true,
-            &["on", "between", "in", "at", "into", "of", "each", "as"],
+            &[
+                "on", "between", "in", "at", "into", "hinge", "of", "each", "as",
+            ],
             &[&["on", "in", "between"]],
         ),
         Window => (
@@ -2763,7 +2765,17 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "at" if kind == ElemKind::Column => Clause::At(c.anchors(true)?),
         // a skylight, over a point; everything else, along its wall
         "at" if kind == ElemKind::Window && c.point_starts() => Clause::At(c.anchors(true)?),
-        "at" => Clause::AtDist(c.number("a distance along the wall")?),
+        "at" => {
+            let v = c.number("a distance along the wall")?;
+            let hosted = [ElemKind::Door, ElemKind::Window, ElemKind::Opening].contains(&kind);
+            let from = match hosted && c.eat_word("from") {
+                true => {
+                    Some(c.name("one of the axes of `between`, or north, south, east or west")?)
+                }
+                false => None,
+            };
+            Clause::AtDist(v, from)
+        }
         "along" => Clause::Along(c.name_items("an axis, axis range or `*`")?),
         "from"
             if matches!(kind, ElemKind::Duct | ElemKind::Pipe | ElemKind::Tray)
@@ -2816,6 +2828,15 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         }
         "in" => Clause::In(c.name("a host element name")?),
         "into" => Clause::Into(c.name("a room")?),
+        "hinge" => {
+            let what = "the side its hinges are on: north, south, east or west";
+            let (w, span) = c.ident(what)?;
+            let look = Look::parse(&w).ok_or_else(|| {
+                err(span, "E0011", format!("expected {what}, found \"{w}\""))
+                    .hint("e.g. door D90 on 1 between A and B into hall hinge west")
+            })?;
+            Clause::Hinge(look)
+        }
         "of" => Clause::Of(c.names("a region name")?),
         "offset" => Clause::Offset(c.number("an offset")?),
         "height" => Clause::Height(c.number("a height")?),

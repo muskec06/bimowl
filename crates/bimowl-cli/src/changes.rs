@@ -144,7 +144,7 @@ fn note(n: &Note, kind: Kind) -> String {
             m.collect::<Vec<_>>().join(", ")
         }
         Note::Shape => "another shape".into(),
-        Note::Leaf => "opens to the other side".into(),
+        Note::Leaf => "opens the other way".into(),
     }
 }
 

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Ends a wall does not have, and hinges where there is no side to choose.
+grid x A..B every 4000
+grid y 1..2 every 5000
+level L at 0
+level U at 3000
+type wall W thickness 100 material board
+type door D size 900x2100
+type door T size 1800x2100 panes 2x1
+type door S size 1800x2100 opens slide
+override L
+  wall W loop A/1 .. B/2 as w
+  door D on 1 between A and B at 300 from C as a
+  door D on 1 between A and B at 300 from north as b
+  door D in w.2 at 300 from A as c
+  door D on 2 between A and B hinge south as d
+  door T on A between 1 and 2 hinge south as e
+  door S on B between 1 and 2 hinge south as f

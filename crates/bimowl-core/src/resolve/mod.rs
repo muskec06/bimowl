@@ -52,6 +52,8 @@ pub struct Loaded {
     pub origins: Vec<(String, u32, u32)>,
     /// Names of the model's `option` blocks, in source order.
     pub options: Vec<String>,
+    /// Where (file, line, col) an `at` counts from another axis than before 0.1.0, and what to write.
+    pub recount: Vec<((String, u32, u32), String)>,
 }
 
 /// Like [`load`], and also reports the files read.
@@ -164,6 +166,7 @@ fn load_state(
             files,
             origins: Vec::new(),
             options,
+            recount: Vec::new(),
         };
         return (l, stands);
     }
@@ -184,12 +187,17 @@ fn load_state(
     } else {
         Vec::new()
     };
+    let at = |l: &Loc| (names[l.file].clone(), l.span.line, l.span.col);
+    let mut recount: Vec<_> = cx.recount.iter().map(|(l, m)| (at(l), m.clone())).collect();
+    recount.sort();
+    recount.dedup_by(|a, b| a.0 == b.0);
     let l = Loaded {
         project: ok.then_some(project),
         diags,
         files,
         origins,
         options,
+        recount,
     };
     (l, stands)
 }
@@ -303,6 +311,8 @@ pub(crate) struct Ctx<'a> {
     pub outside: Vec<(Loc, Point2, String)>,
     /// For the state after works: what stood before.
     pub stood: Stood,
+    /// Doors, windows and openings whose `at` counts from another axis than before 0.1.0.
+    pub recount: Vec<(Loc, String)>,
 }
 
 impl<'a> Ctx<'a> {
@@ -320,6 +330,7 @@ impl<'a> Ctx<'a> {
             site: Site::default(),
             outside: Vec::new(),
             stood: Stood::new(),
+            recount: Vec::new(),
             site_at: None,
             patches_at: Vec::new(),
             look_refs: Vec::new(),

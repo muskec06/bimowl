@@ -77,9 +77,85 @@ pub fn leaves(t: &Types, door: &Door, it: &Item) -> Vec<Leaf> {
         width,
     };
     let w = (u.1 - u.0) / if two { 2.0 } else { 1.0 };
+    // on the jamb the model names
+    let along = |q: Point2| (q.x - o.x) * d.x + (q.y - o.y) * d.y;
+    if !two && door.hinge.is_some_and(|q| along(q) > (u.0 + u.1) / 2.0) {
+        return vec![leaf(u.1, Point2::new(-d.x, -d.y), w)];
+    }
     let mut out = vec![leaf(u.0, d, w)];
     if two {
         out.push(leaf(u.1, Point2::new(-d.x, -d.y), w));
     }
     out
+}
+
+/// How a door turns, for a file that says it by a place of its own.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Hung {
+    /// One leaf, its hinges on the left as one walks the way it opens.
+    Left,
+    Right,
+    Two,
+}
+
+/// The place of a door: one walks along `open` as it opens; `corner` is its near left corner then.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Swing {
+    pub corner: Point2,
+    pub open: Point2,
+    pub hung: Hung,
+}
+
+/// The swing of a door in an upright wall; `None` if it slides or the wall leans.
+pub fn swing(t: &Types, door: &Door, it: &Item) -> Option<Swing> {
+    let upright = it.rake.is_none() && it.pitched.is_none();
+    if !upright || (it.parts.iter()).any(|x| !x.faces.is_empty() || !x.rakes.is_empty()) {
+        return None;
+    }
+    let all = leaves(t, door, it);
+    let open = all.first()?.open;
+    let left = (all.iter()).find(|l| l.shut.x * open.y - l.shut.y * open.x > 0.0);
+    let hung = match (all.len(), left) {
+        (1, Some(_)) => Hung::Left,
+        (1, None) => Hung::Right,
+        _ => Hung::Two,
+    };
+    let l = left.unwrap_or(&all[0]);
+    let back = if left.is_some() { 0.0 } else { l.width };
+    let jamb = Point2::new(l.hinge.x + l.shut.x * back, l.hinge.y + l.shut.y * back);
+    let Profile::Polygon { outer, .. } = &it.solids.first()?.profile else {
+        return None;
+    };
+    let on = |q: &Point2| (q.x - jamb.x) * open.x + (q.y - jamb.y) * open.y;
+    let near = outer.iter().map(on).fold(Mm::MAX, Mm::min);
+    let corner = Point2::new(jamb.x + open.x * near, jamb.y + open.y * near);
+    Some(Swing { corner, open, hung })
+}
+
+impl Swing {
+    /// `it` as seen from the corner: `y` the way it opens, `x` to the right.
+    pub fn local(&self, it: &Item) -> Item {
+        let round = |v: Mm| (v * 1e6).round() / 1e6 + 0.0;
+        let to = |q: &mut Point2| {
+            let (x, y) = (q.x - self.corner.x, q.y - self.corner.y);
+            *q = Point2::new(
+                round(x * self.open.y - y * self.open.x),
+                round(x * self.open.x + y * self.open.y),
+            );
+        };
+        let prism = |s: &mut crate::Prism| match &mut s.profile {
+            Profile::Polygon { outer, holes } => {
+                let holes = holes.iter_mut().flatten();
+                outer.iter_mut().chain(holes).for_each(to);
+            }
+            Profile::Circle { center, .. } => to(center),
+        };
+        let mut it = it.clone();
+        let parts = it.parts.iter_mut().flat_map(|x| &mut x.solids);
+        it.solids.iter_mut().chain(parts).for_each(prism);
+        for a in &mut it.arcs {
+            [&mut a.a, &mut a.mid, &mut a.b].into_iter().for_each(to);
+        }
+        it
+    }
 }

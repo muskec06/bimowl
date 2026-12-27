@@ -6,6 +6,7 @@
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Project};
 use bimowl_core::resolve::{FsLoader, load_sources};
+use bimowl_geom::doors::{Leaf, leaves};
 use bimowl_geom::{Geometry, Item, Profile};
 use bimowl_ifcin::{Import, import};
 use std::collections::BTreeMap;
@@ -54,6 +55,19 @@ fn check(ex: &str) {
         }
         assert_eq!(b.material, it.material, "{ex}: {id}");
         let el = m.project.element(&it.id);
+        if let (ElementData::Door(x), Some(ElementData::Door(y))) = (&e.data, el.map(|e| &e.data))
+            && it.arcs.is_empty()
+        {
+            let (a, b) = (leaves(&p.types, x, it), leaves(&m.project.types, y, b));
+            assert!(a.is_empty() || !b.is_empty(), "{ex}: {id}");
+            // one in a curved wall comes back as chords; a type read back does not tell how many leaves: compare the first hinge and the way
+            let same = |l: &Leaf| {
+                let (u, v) = (a[0].hinge, l.hinge);
+                (u.x - v.x).abs() + (u.y - v.y).abs() < 1.0
+                    && a[0].open.x * l.open.x + a[0].open.y * l.open.y > 0.99
+            };
+            assert!(a.len() != 1 || b.iter().any(same), "{ex}: {id} {a:?} {b:?}");
+        }
         if ex == "house" {
             assert_eq!(el.unwrap().type_name(), e.type_name(), "{id}");
         }

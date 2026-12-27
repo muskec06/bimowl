@@ -38,6 +38,8 @@ pub(crate) struct Said {
     pub aisle: Option<(Look, Mm)>,
     /// Share of glass in a window or door, if its type tells.
     pub glazing: Option<f64>,
+    /// The way a door opens, and whether its hinges are on the left then; `None`: two leaves.
+    pub swing: Option<(Point2, Option<bool>)>,
     /// Pieces, section and medium of a duct, pipe or tray.
     pub run: Option<SaidRun>,
 }
@@ -685,6 +687,17 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             });
         let (wall, at) = hosted.clone().map_or_else(Default::default, |h| (h.0, h.1));
         let material = it.material.clone();
+        // a point on the side it opens to, and one on the side of its hinges
+        let swings = s.swing.map(|(open, left)| {
+            let b = long_band(&it.solids);
+            let mid = b.at((b.along.0 + b.along.1) / 2.0);
+            let to = |x: Mm, y: Mm| Point2::new(mid.x + x * 1000.0, mid.y + y * 1000.0);
+            let hinge = left.map(|l| match l {
+                true => to(-open.y, open.x),
+                false => to(open.y, -open.x),
+            });
+            (to(open.x, open.y), hinge)
+        });
         let t = &mut p.types;
         let data = match it.kind {
             Kind::Wall => {
@@ -806,7 +819,8 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 ),
                 wall,
                 at,
-                into: None,
+                into: swings.map(|x| x.0),
+                hinge: swings.and_then(|x| x.1),
             }),
             Kind::Window => ElementData::Window(Window {
                 window_type: file_type(
