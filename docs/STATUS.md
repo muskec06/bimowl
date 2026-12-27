@@ -42,13 +42,13 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-clouds](steps/phase-18/03b-clouds.md) | done | 396e892 |
 | [04a-standing-and-new](steps/phase-18/04a-standing-and-new.md) | done | ee4c178 |
 | [04b-demolition-plans](steps/phase-18/04b-demolition-plans.md) | done | 997439a |
-| [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | done | P05 |
+| [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | done | 308bf42 |
 | [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | pending | |
 | [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-18/05-twenty-thousand — done (P05)
+### phase-18/05-twenty-thousand — done (308bf42)
 - What exists: tests/fixtures/flats-40 (20,081 elements, 149 lines, no warnings); `Project::numbered_on(level)`; `labels::Field::near`; bimowl-homes keeps what the storey before had (`Last`); `rooms in flat-1, flat-2 …`, `door … between hall and bath of flat-1, flat-2`; `readme-numbers.py --times`
 - Measured: before → now, seconds: check 8.3 → 2.3, IFC 4 to 7 → 1.1, draw --all 24 → 6.6 (before: beside other work); outputs of all examples and fixtures are byte-identical
 - Next step will use: bimowl-geom `site.rs` (`outer`, `holes`, paving in `site`), `Patch` in bimowl-core `site.rs`, `check_patches` in resolve/mod.rs
