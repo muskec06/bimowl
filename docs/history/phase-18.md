@@ -54,4 +54,4 @@
 | [04b-demolition-plans](../steps/phase-18/04b-demolition-plans.md) | done | 997439a |
 | [05-twenty-thousand](../steps/phase-18/05-twenty-thousand.md) | done | 308bf42 |
 | [06-walls-that-hold-earth](../steps/phase-18/06-walls-that-hold-earth.md) | done | 1215ab9 |
-| [07-phase-end](../steps/phase-18/07-phase-end.md) | done | P07 |
+| [07-phase-end](../steps/phase-18/07-phase-end.md) | done | 9f461ef |

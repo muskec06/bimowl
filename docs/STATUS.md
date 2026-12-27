@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-18/07-phase-end — done (P07)
+### phase-18/07-phase-end — done (9f461ef)
 - What exists: agent tasks standing-new (work on a standing house) and slope-new (house with a terrace on ground that falls), evals/start/standing-house, four live runs, docs/reports/2026-12-27-phase-18-phase-end.md, docs/steps/phase-19/
 - Found by looking at the plans: a path that ends at a wall, a stair hole without a guard, a door over the hole of a stair (our own first draft): no check says so → phase-19/01
 - Next step will use: bimowl-lint access.rs (`paint`, `Project::earth_at`), usable.rs `Hole::strip`, usable/stairs.rs (`hole`), runs slope-new/*
