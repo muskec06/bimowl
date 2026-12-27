@@ -43,13 +43,13 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | bed2313 |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | done | 9c229af |
 | [05a-works-in-the-drawings](steps/phase-19/05a-works-in-the-drawings.md) | done | 571d5ac |
-| [05b-works-on-the-page](steps/phase-19/05b-works-on-the-page.md) | done | HASH1905b |
+| [05b-works-on-the-page](steps/phase-19/05b-works-on-the-page.md) | done | 833a08b |
 | [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | pending | |
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-19/05b-works-on-the-page — done (HASH1905b)
+### phase-19/05b-works-on-the-page — done (833a08b)
 - What exists: `works::bodies` (bimowl-changes: `Bodied`, `Fate`), bimowl-glb works.rs (`write`), `build --glb … --works`; web/page.mjs (`look_at`, `states`, `fates`), viewer.mjs (`only`, ghosts); `shaft` replaced below `works` (files.rs `replace_named`)
 - Next step will use: `compile` and `put` in web/page.mjs, `upload` and `corners` in web/viewer.mjs
 - Run: `node scripts/viewer-check.mjs --only works` (after scripts/site.sh)
