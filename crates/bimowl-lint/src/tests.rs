@@ -1459,3 +1459,99 @@ fn a_cellar_on_a_slope_opens_to_one_side() {
     let court = "  door D on 3 between A and B\n  slab S within A/3 .. C/3+(0,2000) as court\n";
     assert!(!codes(slope, court).iter().any(|t| t.starts_with("W0565")));
 }
+
+/// W0542 and W0566 to W0568 with their message, of the building of `storeys`.
+fn blocked(well: &str, ground: &str) -> Vec<String> {
+    let src = format!(
+        "grid x A..C every 6000\ngrid y 1..3 every 5000\nlevel L at 0 use t\nlevel U at 3000 use u\n\
+         type slab S thickness 200 material concrete\ntype wall W thickness 200 material masonry\n\
+         type door D size 900x2100\ntype window F size 1200x1200 sill 900\ntype window G size 3000x1200 sill 900\n\
+         region all within A/1 .. C/3\nregion well within {well}\n\
+         template t\n  slab S within A/1 .. C/3\n  wall W loop all as out\n\
+         \x20 stair width 1000 within well from east turn left as st\n{ground}\
+         template u\n  slab S within A/1 .. C/3\n  void within well\n  wall W loop all as out\n"
+    );
+    let all = run(&src).into_iter();
+    all.filter(|d| ["W0542", "W0566", "W0567", "W0568"].contains(&&*d.code.to_string()))
+        .map(|d| format!("{} {}", d.code, d.message))
+        .collect()
+}
+
+#[test]
+fn a_stair_needs_floor_at_its_ends() {
+    // from 300 to 5700 east of A, 6300 short of the wall on C
+    assert!(blocked("A/1 .. B/2 inset 300x1200", "").is_empty());
+    // the first step 400 before the inside of the wall on C (100 of 200 is on its axis)
+    let near = blocked("B/1 .. C/2 inset 500x1200", "");
+    // and as much after the last step on U
+    let first = "W0566 L/stair/st has 400 mm of floor before its first step on L: L/wall/out.2 is there (×2)";
+    assert_eq!(near, [first]);
+    // 800 are enough
+    assert!(blocked("B/1 .. C/2 inset 900x1200", "").is_empty());
+}
+
+#[test]
+fn doors_and_stairs_keep_apart() {
+    let well = "A/1 .. B/2 inset 300x1200";
+    // the landing lies right behind that wall, 1500 high
+    let wall = |at: u32| {
+        format!("  wall W from A/1+(0,3900) to C/1+(0,3900) as in\n  door D in in at {at}\n")
+    };
+    let under = blocked(well, &wall(2500).replace("at 2500", "at 2500 as x"));
+    assert_eq!(under.len(), 1, "{under:?}");
+    assert!(under[0].contains("L/stair/st") && under[0].contains("L/door/x"));
+    let clear = blocked(well, &wall(8000).replace("at 8000", "at 8000 as x"));
+    assert!(clear.is_empty(), "{clear:?}");
+}
+
+#[test]
+fn a_leaf_opens_to_the_room_one_names() {
+    let well = "A/1 .. B/2 inset 300x1200";
+    let rooms = |into: &str| {
+        let more = format!(
+            "  wall W along B from 2 to 3\n  wall W along 2 from A to C\n\
+             \x20 space hall within A/2 .. B/3 as hall\n  space bath within B/2 .. C/3 as bath\n\
+             \x20 space hall within A/1 .. C/2 as way\n\
+             \x20 door D on 2 between A and B at 4900\n\
+             \x20 door D between hall and bath at 100{into}\n"
+        );
+        blocked(well, &more)
+    };
+    let meet = "W0542 L/door/hall-bath opens against L/door/2.A-B";
+    assert_eq!(rooms(""), [meet]);
+    assert!(rooms(" into bath").is_empty());
+    assert_eq!(rooms(" into hall"), [meet]);
+}
+
+#[test]
+fn walls_do_not_end_at_glass() {
+    let well = "A/1 .. B/2 inset 300x1200";
+    let at = |window: &str| {
+        blocked(
+            well,
+            &format!("  wall W along B from 2 to 3\n  window {window}\n"),
+        )
+    };
+    let glass = "W0567 L/wall/B.2-3 ends at the glass of L/window/w";
+    assert_eq!(at("F in out.3 at 5400 as w"), [glass]);
+    assert!(at("F in out.3 at 6300 as w").is_empty());
+}
+
+#[test]
+fn a_stair_is_no_ladder() {
+    let steps = |to: u32, rule: &str| {
+        run(&format!(
+            "{rule}grid x A B at 0 9000\ngrid y 1 2 at 0 5000\nlevel L at 0\nlevel U at 3000\n\
+             override L\n  stair width 1000 from A/1+(1000,2000) to A/1+({to},2000) as st\n"
+        ))
+        .into_iter()
+        .filter(|d| d.code.to_string() == "W0568")
+        .map(|d| d.message)
+        .collect::<Vec<_>>()
+    };
+    // 18 risers of 167 on 2700 mm
+    let msg = "L/stair/st is too steep to walk: steps 167 high and 150 deep";
+    assert_eq!(steps(3700, ""), [msg]);
+    assert!(steps(5700, "").is_empty());
+    assert!(steps(3700, "rule stair tread min 140\n").is_empty());
+}

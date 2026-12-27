@@ -2326,7 +2326,7 @@ fn elem_rules(
         ),
         Door => (
             true,
-            &["on", "between", "in", "at", "each", "as"],
+            &["on", "between", "in", "at", "into", "each", "as"],
             &[&["on", "in", "between"]],
         ),
         Window => (
@@ -2800,6 +2800,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             Clause::Between(a, c.name("an axis")?)
         }
         "in" => Clause::In(c.name("a host element name")?),
+        "into" => Clause::Into(c.name("a room")?),
         "offset" => Clause::Offset(c.number("an offset")?),
         "height" => Clause::Height(c.number("a height")?),
         "rotate" => Clause::Rotate(c.number("an angle in degrees")?),

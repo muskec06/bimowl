@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Where a leaf opens to; a window has none.
+override L00
+  door D90 on 1 between A and B at 1200 into hall
+  door D80 between flat.hall and flat.bath into flat.bath as d
+  door D80 between hall and bath into
+  window W on 1 between A and B into hall

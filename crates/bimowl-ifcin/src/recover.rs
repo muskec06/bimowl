@@ -806,6 +806,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 ),
                 wall,
                 at,
+                into: None,
             }),
             Kind::Window => ElementData::Window(Window {
                 window_type: file_type(

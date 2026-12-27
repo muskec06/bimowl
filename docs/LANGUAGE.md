@@ -329,7 +329,7 @@ template typical
   rooms in flat along y wall W10: day rest, service 1700             # south to north
   rooms in flat.day along x wall W10 height 2600: bedroom 2500, living rest min 3000
   rooms in flat.service along x wall W10: hall 3500, bath rest       # splits `service` again
-  door D80 between flat.hall and flat.bath                           # on the wall they share
+  door D80 between flat.hall and flat.bath into flat.bath            # on the wall they share; its leaf opens into the bath
   opening between hall and living size 1800x2200                     # `flat.` may be left out
 ```
 `rooms in <region> along x|y [wall <type> [height <mm>]]: <usage> <mm>|rest [min <mm>]
@@ -385,7 +385,7 @@ such a piece is counted, but not drawn or exported.
 | Code | When | Default, and where it is from |
 | --- | --- | --- |
 | W0541 | a piece stands in a wall, a column, a stair or another piece, or reaches out of its room | pieces may touch; rugs, art, panels, curtains and pendants take no floor, but a panel or art may not cover a door or window |
-| W0542 | a door leaf opens against a piece or a column, or one stands right before the door | the leaf as the plan draws it; 300 deep on both sides, 800 wide or the door less 100, beside a column 600 (bimowl's own guess) |
+| W0542 | a door leaf opens against a piece, a column, a stair or the leaf of another door, or one stands right before the door, as a stair does that is lower than one's head | the leaf as the plan draws it; 300 deep on both sides, 800 wide or the door less 100, beside a column 600 (bimowl's own guess) |
 | W0543 | the way through a room, between its doors and to its pieces and windows, is too narrow | corridors 900 (NKBA kitchen guidelines: walkway 36 in), else 600 (bimowl's own guess) |
 | W0544 | too little free before a piece, or behind a chair that stands at a table or desk | kitchen 900 (the same 36 in); toilet, basin, bath, shower 530 (IRC R307.1: 21 in before a toilet or lavatory); wardrobe 500 (own guess); chair 240 (NKBA: 32 in from the table edge) |
 
@@ -525,7 +525,7 @@ and kind and must not contain `/`.
 | `beam B50 from A/1 to C/3 as diag` | needs `as` |
 | `railing R11 along 1 from A to B [offset -1500]`, `from … to …`, `loop …`, `arc`, `circle` | as for walls |
 | `balcony S15 on 1 between A and B depth 1500 [railing R11] [at 2800 width 3000] [each bay]` | `balcony.1.A-B` |
-| `door D90 on 1 between A and B [at 1200] [each bay]` | `1.A-B` |
+| `door D90 on 1 between A and B [at 1200] [into hall] [each bay]` (the room its leaf opens to) | `1.A-B` |
 | `door D90 in hall at 500` | needs `as` |
 | `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-H`; `each bay`: `1.A-B`, …; `count`: `.1`, `.2` |
 | `window SK9 at B/2+(0,-1500), C/2 [in roof]` (a skylight) | `B-2`, `C-2` |
@@ -680,6 +680,8 @@ Meaning of the clauses:
   covering that span; `in <wall>` names it. `at` is the distance from the end of the span
   nearer the wall's start (or from the wall's start) to the near jamb; without `at` the element
   is centred. `each bay` repeats per bay (`at` then counts in every bay), `count n` puts n evenly spaced per bay (or span).
+- A door leaf opens to the side the plan draws, the same for all doors of a wall; `into <room>` names the room it opens to,
+  one of the two beside it. A bath off a narrow hall opens into the bath. W0542 says where a leaf meets something.
 - `void` cuts the slab that contains it, or the slab named with `in`. Voids and wall
   openings are both counted as `openings` in the summary.
 - Overlapping solids are reported by `bimowl clash`; a door over a window is not checked yet.
@@ -751,7 +753,7 @@ that made the element: W0501 collinear walls overlap, W0502 wall end on nothing 
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column on no
 column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
-W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side and no skylight, W0559 skylight over a ridge, a hip or the edge of its roof, W0560 columns on the highest level that carry nothing, W0561 doors, windows or openings of a wall that overlap, W0562 no way from outside to a stair on the ground floor but through a home (a balcony is no entrance; in a model of one home any outer door will do), W0563 bedroom one reaches only through another bedroom or any room only through a bath (what lies behind a bath: another bath, a sauna, a dressing room, a plant room), W0564 hole with nothing over it above a room (a stair or ramp through it, or walls on two sides, are a reason for it), W0565 door or window of an outer wall under ground that falls, W0510 element beyond the plot,
+W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side and no skylight, W0559 skylight over a ridge, a hip or the edge of its roof, W0560 columns on the highest level that carry nothing, W0561 doors, windows or openings of a wall that overlap, W0562 no way from outside to a stair on the ground floor but through a home (a balcony is no entrance; in a model of one home any outer door will do), W0563 bedroom one reaches only through another bedroom or any room only through a bath (what lies behind a bath: another bath, a sauna, a dressing room, a plant room), W0564 hole with nothing over it above a room (a stair or ramp through it, or walls on two sides, are a reason for it), W0565 door or window of an outer wall under ground that falls, W0566 stair without floor to stand on before its first or after its last step (800 mm, or its width if that is less; a wall, another flight or the edge of the floor is there), W0567 wall that ends at the glass of a window (one of three panes or more has a post to end at), W0568 stair with steps higher than 220 mm or less than 200 deep, unless a `rule stair riser` or `tread` says what is allowed, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0558 footing that presses on the soil beside a deeper one, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.

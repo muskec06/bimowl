@@ -1,0 +1,7 @@
+4:1 override L00
+  5:3 door D90 on 1 between A and B at 1200 into hall
+  6:3 door D80 between flat.hall and flat.bath into flat.bath as d
+--- diagnostics
+doors.bimowl:7:38 error E0011 expected a room, found end of line
+doors.bimowl:8:33 error E0019 `into` is not allowed on window
+  hint: window takes: on, between, in, along, at, sill, each, count, as

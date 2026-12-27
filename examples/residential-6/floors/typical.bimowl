@@ -63,13 +63,13 @@ template typical
   rooms in flat-1 along y wall W10 height 2600: day rest, service 1870
   rooms in flat-1.day along x wall W10 height 2600: bedroom 2550, living rest min 3000
   rooms in flat-1.service along x wall W10 height 2600: hall 3750, bath rest min 1800
-  door D100 between flat-1.hall and flat-1.bath
+  door D100 between flat-1.hall and flat-1.bath into flat-1.bath
   door D100 between flat-1.hall and flat-1.bedroom
   door D100 between flat-1.hall and flat-1.living
   rooms in flat-3 along y wall W10 height 2600: service 1870, day rest
   rooms in flat-3.day along x wall W10 height 2600: bedroom 2550, living rest min 3000
   rooms in flat-3.service along x wall W10 height 2600: hall 3750, bath rest min 1800
-  door D100 between flat-3.hall and flat-3.bath
+  door D100 between flat-3.hall and flat-3.bath into flat-3.bath
   door D100 between flat-3.hall and flat-3.bedroom
   door D100 between flat-3.hall and flat-3.living
   # a riser in each bath; its panel opens to the corridor

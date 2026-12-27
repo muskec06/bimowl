@@ -195,7 +195,7 @@ stops nothing.
 | W0539 | a room nobody can enter |
 | W0540 | a piece of furniture without a place |
 | W0541 | a piece in a wall, a column or another piece |
-| W0542 | a door blocked by a piece or a column |
+| W0542 | a door blocked by a piece, a column, a stair or the leaf of another door |
 | W0543 | a way through a room that is too narrow |
 | W0544 | too little free before a piece |
 | W0545 | the file of a product has another size than the model says |
@@ -219,6 +219,9 @@ stops nothing.
 | W0563 | a bedroom one reaches only through another bedroom, or a room only through a bath |
 | W0564 | a hole in the highest roof over a room, with no walls round it |
 | W0565 | a door or window that opens into the ground, on ground that falls |
+| W0566 | no free floor before the first step of a stair or after its last one |
+| W0567 | a wall that ends at the glass of a window |
+| W0568 | a stair too steep to walk |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

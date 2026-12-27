@@ -19,3 +19,4 @@
 {"type": "call", "tool": "homes", "argv": ["homes", ".", "--sun"]}
 {"type": "call", "tool": "board", "argv": ["board", ".", "sales"]}
 {"type": "usage", "total_tokens": 116270}
+{"type": "outcome", "success": false, "why": "fails a check that came later (phase-18/01): no floor before the first step, the entrance opens into the stair, walls end at glass (W0566, W0542, W0567)"}

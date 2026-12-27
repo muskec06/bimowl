@@ -47,6 +47,14 @@
 - Decision: D-176; W0558 compares footings with each other and needs no ground
 - Open: the garden on the plan of a cellar covers the uphill side too; a label of the site plan may stand on a tree
 
+### phase-17/05c-slopes-in-pictures — done (5172254)
+- What exists: crates/bimowl-render: `Around.fall` and `Lawn` in around.rs; `earth(x, y)` and `laid` (flat pieces parted where the slope begins and ends) in outside.py; blocks and neighbours have a base down to the lowest ground
+- Looked at: slope, shots low and high; villa `evening` as a draft is the same picture as before, pixel by pixel
+- Heights on the site plan now read `-6.15 m` and stand clear of trees
+- Next step will use: `homes` (daylight), bimowl-draw catalogue.rs and sales.rs, `Patch` in site.rs (depth of a pool)
+- Run: `target/release/bimowl render tests/fixtures/slope --shot high --draft -o high.png`
+- Open: past the plot the land is level, so a street and the houses along it stand level there too; no retaining walls
+
 ## Phase 17 steps
 
 | Step | Status | Commit |

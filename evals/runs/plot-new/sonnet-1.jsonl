@@ -16,3 +16,4 @@
 {"type": "call", "tool": "stats", "argv": ["stats", "."]}
 {"type": "call", "tool": "shots", "argv": ["shots", "."]}
 {"type": "usage", "total_tokens": 78606}
+{"type": "outcome", "success": false, "why": "fails a check that came later (phase-18/01): the door of the WC is under the landing, two doors meet (W0542)"}

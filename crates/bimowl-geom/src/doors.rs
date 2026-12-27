@@ -59,7 +59,16 @@ pub fn leaves(t: &Types, door: &Door, it: &Item) -> Vec<Leaf> {
         each.fold((Mm::MAX, Mm::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)))
     };
     let (u, v) = (to(d), to(n));
-    let at = |u: Mm| Point2::new(o.x + d.x * u + n.x * v.1, o.y + d.y * u + n.y * v.1);
+    // to the side the model names
+    let other = door
+        .into
+        .is_some_and(|q| (q.x - o.x) * n.x + (q.y - o.y) * n.y < (v.0 + v.1) / 2.0);
+    let (face, n) = match other {
+        true => (v.0, Point2::new(-n.x, -n.y)),
+        false => (v.1, n),
+    };
+    let across = if other { -face } else { face };
+    let at = |u: Mm| Point2::new(o.x + d.x * u + n.x * across, o.y + d.y * u + n.y * across);
     let two = (t.door.get(&door.door_type)).is_some_and(|t| t.frame.panes.0 > 1);
     let leaf = |u: Mm, shut: Point2, width: Mm| Leaf {
         hinge: at(u),

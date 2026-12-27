@@ -29,3 +29,4 @@
 {"type": "call", "tool": "edit", "argv": ["edit", "main.bimowl", "--line", "18", "--old", "type column C45 section 450x450 material concrete", "--new", "type column C45 section 550x550 material concrete"]}
 {"type": "call", "tool": "test", "argv": ["test", ".", "--final"]}
 {"type": "usage", "total_tokens": 91502}
+{"type": "outcome", "success": false, "why": "fails a check that came later (phase-18/01): too little floor after the stairs, the core door opens into them, steps too steep (W0566, W0542, W0568)"}

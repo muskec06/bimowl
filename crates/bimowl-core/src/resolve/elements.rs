@@ -52,6 +52,8 @@ pub(super) enum Body {
         sill: Option<Mm>,
         size: Option<(Mm, Mm)>,
         slot: (u32, u32),
+        /// The room a door opens to.
+        into: Option<Name>,
     },
     Void {
         boundary: Vec<Anchor>,
@@ -2274,6 +2276,10 @@ impl B<'_, '_> {
             Clause::Count(n) => Some(*n),
             _ => None,
         });
+        let into = e.clauses.iter().find_map(|c| match c {
+            Clause::Into(n) => Some(n.clone()),
+            _ => None,
+        });
         let each = get("each").is_some();
         let err = |b: &mut Self, msg: &str, hint: &str| {
             b.cx.error(loc, "E0110", msg.to_string(), Some(hint.to_string()))
@@ -2357,6 +2363,7 @@ impl B<'_, '_> {
                     sill,
                     size,
                     slot: (1, 1),
+                    into: into.clone(),
                 };
                 self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
             }
@@ -2424,6 +2431,7 @@ impl B<'_, '_> {
                         sill,
                         size,
                         slot: (i, n),
+                        into: into.clone(),
                     };
                     // grid points of the span ends, so `remove window at C..D/1` matches
                     let cross = self.cx.grid.beside(&ax.text, other(d));
@@ -2460,6 +2468,7 @@ impl B<'_, '_> {
                         sill,
                         size,
                         slot: (i, n),
+                        into: into.clone(),
                     };
                     self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
                 }
@@ -2494,6 +2503,7 @@ impl B<'_, '_> {
                         sill,
                         size,
                         slot: (i, n),
+                        into: into.clone(),
                     };
                     self.push(li, e.kind, name, loc, head.clone(), Vec::new(), body);
                 }
@@ -2593,17 +2603,26 @@ impl B<'_, '_> {
                     sill,
                     size,
                     slot,
-                } => self.host(
-                    &grid,
-                    &drafts,
-                    d,
-                    target,
-                    *at,
-                    *sill,
-                    *size,
-                    *slot,
-                    &level_name,
-                ),
+                    into,
+                } => {
+                    let host = self.host(
+                        &grid,
+                        &drafts,
+                        d,
+                        target,
+                        *at,
+                        *sill,
+                        *size,
+                        *slot,
+                        &level_name,
+                    );
+                    match (host, into) {
+                        (Some(ElementData::Door(x)), Some(room)) => self
+                            .opens_to(&grid, &drafts, d, x, room, &level_name)
+                            .map(ElementData::Door),
+                        (host, _) => host,
+                    }
+                }
                 Body::Route(_) => self.route(&grid, &drafts, &placed, i),
                 Body::Under(..) => None,
                 Body::Void { boundary, slab } => self
@@ -2907,6 +2926,7 @@ impl B<'_, '_> {
                 door_type: tn,
                 wall,
                 at,
+                into: None,
             }),
             ElemKind::Window => ElementData::Window(Window {
                 window_type: tn,
@@ -3194,7 +3214,12 @@ pub(super) fn dump(p: &Project) -> String {
                 arc(b.rise),
                 b.top_offset
             ),
-            ElementData::Door(d) => format!("{} in {} at {}", d.door_type, d.wall, mm(d.at)),
+            ElementData::Door(d) => {
+                let into = d
+                    .into
+                    .map_or(String::new(), |q| format!(" into {}", pt(Some(q))));
+                format!("{} in {} at {}{into}", d.door_type, d.wall, mm(d.at))
+            }
             ElementData::Window(Window {
                 window_type,
                 lies: Some(x),

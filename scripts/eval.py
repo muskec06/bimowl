@@ -9,7 +9,8 @@ For every task in evals/tasks (or the ones named) and every run in evals/runs/<t
 copy the task's start into a fresh workspace (with brief.req and examples/sample.prices),
 send each recorded tool call to `bimowl mcp --root <workspace>` (or, for write_file, write
 the file), then score: success = check, test and clash all clean and no more tool calls
-than the task allows, and the outputs named in its `expect` match. Tokens come from the run's usage records; without them they are
+than the task allows, and the outputs named in its `expect` match (warnings the start of the
+task has already do not count). Tokens come from the run's usage records; without them they are
 estimated as bytes / 4 of prompt, messages, arguments and results, and marked "est".
 The start of every task must fail its brief (else the task tests nothing).
 --readme writes the table into docs/EVALS.md and its last lines into README.md, --readme-check
@@ -36,7 +37,7 @@ VERBOSE = "--verbose" in sys.argv
 
 
 def workspace(task, tmp):
-    meta = json.loads((TASKS / task / "task.json").read_text())
+    meta = {**json.loads((TASKS / task / "task.json").read_text()), "task": task}
     ws = Path(tmp) / task
     if meta["start"] is None:
         ws.mkdir(parents=True)
@@ -135,12 +136,35 @@ def cli(ws, argv, moved=True):
     return (r.stdout + r.stderr).rstrip(), r.returncode != 0
 
 
+def warnings(out):
+    """The warnings of `check` without where, how often and on which level they stand."""
+    found = re.findall(r"(?m)^\S+ warning (W\d+ .*?)(?: \(×\d+\))?$", out)
+    return [re.sub(r"\b[A-Z]+\d*/|(?<= on )[A-Z]+\d*\b", "", w) for w in found]
+
+
+def given(ws, meta, out):
+    """The output of `check` without the warnings that the start of the task has already: checks
+    that came later find faults in it that no brief asks to mend and no agent was told of."""
+    if meta["start"] is None:
+        return out
+    start = TASKS / meta["task"] / "start" if meta["start"] == "start" else ROOT / meta["start"]
+    r = subprocess.run([BIMOWL, "check", str(start)], capture_output=True, text=True)
+    known = set(warnings(r.stdout))
+    now = warnings(out)
+    left = [w for w in now if w not in known]
+    if not now or left:
+        return out
+    return re.sub(r"(?m)^ok with \d+ warnings?", "ok", "\n".join(
+        x for x in out.split("\n") if " warning W" not in x and not x.startswith("  hint:")))
+
+
 def shows(ws, meta):
     """What the brief cannot see: the output of `bimowl <command> <model>` must match."""
     def ok(command, pattern):
         name, *more = command.split()
         r = subprocess.run([BIMOWL, name, meta["model"], *more], cwd=ws, capture_output=True, text=True)
-        return r.returncode == 0 and re.search(pattern, r.stdout) is not None
+        out = given(ws, meta, r.stdout) if name == "check" else r.stdout
+        return r.returncode == 0 and re.search(pattern, out) is not None
     return all(ok(*e) for e in meta.get("expect", []))
 
 

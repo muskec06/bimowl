@@ -15,3 +15,4 @@
 {"type": "call", "tool": "clash", "argv": ["clash", "."]}
 {"type": "call", "tool": "stats", "argv": ["stats", "."]}
 {"type": "usage", "total_tokens": 118620}
+{"type": "outcome", "success": false, "why": "fails a check that came later (phase-18/01): no floor before the first step, the kitchen door is under the landing (W0566, W0542)"}

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-18/01-doors-that-open
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-18/02-sheets-in-turkish
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-17-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 
@@ -36,7 +36,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | pending | |
+| [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | done | @@H1801@@ |
 | [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | pending | |
 | [03-what-changed](steps/phase-18/03-what-changed.md) | pending | |
 | [04-standing-and-new](steps/phase-18/04-standing-and-new.md) | pending | |
@@ -45,6 +45,14 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-18/01-doors-that-open — done (@@H1801@@)
+- What exists: crates/bimowl-lint/src/usable/stairs.rs (`ends` W0566, `glass` W0567, `steep` W0568); usable.rs `swings` (W0542 also stairs and leaves that meet, on levels without rooms too); `into <room>` for doors (`Door.into`, `opens_to` in resolve/rooms.rs, `leaves` in bimowl-geom)
+- Evals: Opus runs of homes-new and plot-new (best plans so far, over the call limit); six older live runs now fail, six references mended; `given` in scripts/eval.py leaves out warnings the start has itself
+- Next step will use: `draw`/`set` text through one list of words per language
+- Run: cargo test -q -p bimowl-lint --lib
+- Decision: D-179, D-180
+- Open: `at` counts from the wall's start, so on the north and west side of a `loop` it counts from the far end of `between A and B` (it misled our own references); the hinge side of a leaf cannot be chosen; IFC door swing does not follow `into`
 
 ### phase-17/07-phase-end — done (83d3038)
 - What exists: agent task plot-new (house on a narrow plot, limits of a town) with a reference and two live runs, fourth runs of homes-new; steps of phase 18
@@ -62,14 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: docs/PROJECT.md §5, docs/RELEASE.md
 - Run: `bimowl catalogue examples/bend --sun --prices examples/homes.prices -o flats.pdf`
 - Decision: D-177
-
-### phase-17/05c-slopes-in-pictures — done (5172254)
-- What exists: crates/bimowl-render: `Around.fall` and `Lawn` in around.rs; `earth(x, y)` and `laid` (flat pieces parted where the slope begins and ends) in outside.py; blocks and neighbours have a base down to the lowest ground
-- Looked at: slope, shots low and high; villa `evening` as a draft is the same picture as before, pixel by pixel
-- Heights on the site plan now read `-6.15 m` and stand clear of trees
-- Next step will use: `homes` (daylight), bimowl-draw catalogue.rs and sales.rs, `Patch` in site.rs (depth of a pool)
-- Run: `target/release/bimowl render tests/fixtures/slope --shot high --draft -o high.png`
-- Open: past the plot the land is level, so a street and the houses along it stand level there too; no retaining walls
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

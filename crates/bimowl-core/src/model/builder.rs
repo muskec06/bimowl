@@ -241,6 +241,7 @@ impl ProjectBuilder {
             door_type: door_type.into(),
             wall: wall.into(),
             at,
+            into: None,
         };
         self.element(level, name, ElementData::Door(d))
     }

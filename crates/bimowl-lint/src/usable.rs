@@ -3,7 +3,8 @@
 //! Whether a room can be used as it is built and furnished.
 //!
 //! - W0541 a piece stands in a wall, a column, a stair or another piece, or reaches out of its room
-//! - W0542 a door leaf opens against a piece or a column, or one stands before the door
+//! - W0542 a door leaf opens against a piece, a column, a stair or another leaf, or one stands
+//!   before the door
 //! - W0543 a way through a room narrower than one walks: to a door, a piece or a window
 //! - W0544 too little room in front of a piece to use it, or behind a chair to pull it out
 //!
@@ -12,6 +13,7 @@
 //! The lengths are habits of planning, not the law of any place; a `rule` replaces them.
 
 use bimowl_core::math::Exact;
+mod stairs;
 mod trial;
 
 pub use trial::{Gap, Trial};
@@ -20,7 +22,7 @@ use crate::{free, overlap};
 use bimowl_core::model::{
     ElementData, Kind, Mm, OpeningHost, PiecePlace, PieceType, Point2, Project,
 };
-use bimowl_geom::doors::leaves;
+use bimowl_geom::doors::{Leaf, leaves};
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Prism, Profile};
@@ -45,6 +47,8 @@ const ARM: Mm = 1000.0;
 /// Bodies count between these heights over the floor.
 const FOOT: Mm = 100.0;
 const HEAD: Mm = 1800.0;
+/// Leaves whose sweeps meet by no more than this at every edge are never open together (mm).
+const MEET: Mm = 100.0;
 /// Pieces may touch, and a round wall is made of chords (mm).
 const SKIN: Mm = 5.0;
 
@@ -202,15 +206,18 @@ pub(crate) fn usable(p: &Project, g: &Geometry, warn: &mut Warn) {
             rooms.entry(e.level.as_str()).or_default().push(i);
         }
     }
+    stairs::steep(p, warn);
     for l in &p.levels {
         let name = l.name.as_str();
+        let pieces = placed.remove(name).unwrap_or_default();
+        let on = level(p, g, name, l.elevation, pieces);
+        stairs::ends(p, g, &on, name, warn);
+        stairs::glass(p, &on, warn);
+        swings(p, g, &on, warn);
         let Some(rooms) = rooms.get(name) else {
             continue;
         };
-        let pieces = placed.remove(name).unwrap_or_default();
-        let on = level(p, g, name, l.elevation, pieces);
         let wrong = stands(p, g, &on, warn);
-        swings(p, g, &on, warn);
         fronts(p, &on, &wrong, warn);
         for i in rooms {
             let floor = ring(&g.items[*i].solids[0]);
@@ -417,26 +424,40 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
 
 /// W0542: doors that hit something, or that one cannot walk through.
 fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
-    for h in &on.holes {
-        let ElementData::Door(door) = &p.elements[h.of].data else {
+    let turned: Vec<Vec<Leaf>> = (on.holes.iter())
+        .map(|h| match &p.elements[h.of].data {
+            ElementData::Door(d) => leaves(&p.types, d, &g.items[h.of]),
+            _ => Vec::new(),
+        })
+        .collect();
+    for (k, h) in on.holes.iter().enumerate() {
+        let door = p.elements[h.of].kind() == Kind::Door;
+        if !door && !h.way {
             continue;
-        };
+        }
         let columns = on
             .built
             .iter()
             .filter(|b| p.elements[b.of].kind() == Kind::Column);
-        let columns = columns.map(|b| (b.of, &b.ring));
-        let pieces = on.pieces.iter().filter(|x| !flat(x.shape));
+        // what one cannot move: columns, and steps or a landing lower than one's head
+        let columns = columns.chain(&on.stairs).map(|b| (b.of, &b.ring));
+        let pieces = on.pieces.iter().filter(|x| door && !flat(x.shape));
         let all: Vec<_> = columns.chain(pieces.map(|x| (x.at, &x.ring))).collect();
         let hit = |r: &[Point2], columns: bool| {
             let me = extent(r);
-            let column = |of: usize| p.elements[of].kind() == Kind::Column;
+            let column = |of: usize| p.elements[of].kind() != Kind::Piece;
             let mut all = all.iter().filter(|b| columns || !column(b.0));
             all.find(|(_, b)| near(&me, &extent(b)) && overlap(r, b))
                 .map(|b| b.0)
         };
-        let leaf = leaves(&p.types, door, &g.items[h.of]);
-        let swing = leaf.iter().find_map(|l| hit(&l.sweep(20.0), true));
+        let swing = turned[k].iter().find_map(|l| hit(&l.sweep(20.0), true));
+        // of two doors the second one is named
+        let other = || {
+            let mut rest = on.holes[..k].iter().zip(&turned);
+            let meet = |a: &Leaf, b: &Leaf| overlap(&a.sweep(MEET), &b.sweep(MEET));
+            rest.find(|(_, o)| turned[k].iter().any(|a| o.iter().any(|b| meet(a, b))))
+                .map(|(o, _)| o.of)
+        };
         // what leaves no part of it free that is wide enough
         let blocked = |pass: Mm, columns: bool| {
             let w = h.wide();
@@ -450,14 +471,17 @@ fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
                 .flatten()
         };
         let id = |i: usize| p.elements[i].id();
-        let (of, msg) = if let Some(of) = swing {
+        let (of, msg) = if let Some(of) = swing.or_else(other) {
             (of, format!("{} opens against {}", id(h.of), id(of)))
         } else if let Some(of) = blocked(PASS, false).or_else(|| blocked(WALK - CELL / 2.0, true)) {
             (of, format!("{} stands in the way of {}", id(of), id(h.of)))
         } else {
             continue;
         };
-        let hint = "move the door (`at <mm>`) or what stands in its way";
+        let hint = match p.elements[of].kind() {
+            Kind::Piece => "move the door (`at <mm>`) or what stands in its way",
+            _ => "move the door (`at <mm>`), or let it open to the other side: `into <room>`",
+        };
         // the piece is what one moves, if it is one
         let at = match p.elements[of].kind() {
             Kind::Piece => of,

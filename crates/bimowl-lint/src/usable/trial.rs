@@ -77,6 +77,12 @@ impl Trial {
         let _ = t.put(&[("a rug".to_string(), rug)]);
         t.known = t.faults(false).into_iter().collect();
         t.known.extend(t.faults(true));
+        // doors that meet each other, also where the rug itself is too large for the room
+        let known = &mut t.known;
+        let mut warn = |i: usize, code: &'static str, _: String, _: &str| {
+            known.insert((i, code));
+        };
+        swings(&t.p, &t.g, &t.on, &mut warn);
         // the rug's own faults are not the room's
         t.known.retain(|f| f.0 < t.bare);
         t

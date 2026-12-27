@@ -232,6 +232,8 @@ pub struct Door {
     pub door_type: String,
     pub wall: String,
     pub at: Mm,
+    /// A point beside it, on the side its leaf opens to, if the model names it.
+    pub into: Option<super::Point2>,
 }
 
 /// Where a skylight lies: in the plane of a slab of its level, its middle over a point.

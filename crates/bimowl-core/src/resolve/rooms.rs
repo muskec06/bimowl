@@ -10,11 +10,15 @@ use super::regions::{Edge, Region, round};
 use crate::lang::ast::{Corner, ElemKind, Name, RoomsStmt, Span};
 use crate::lang::near;
 use crate::math::Exact;
-use crate::model::{AxisDir, ElementData, GridRef, Mm, Point2, Project, Space, Wall, WallPath};
+use crate::model::{
+    AxisDir, Door, ElementData, GridRef, Mm, Point2, Project, Space, Wall, WallPath,
+};
 use std::collections::HashMap;
 
 /// How far a wall may stand off a region's edge and still bound it.
 const ON_EDGE: Mm = 1.0;
+/// A room lies at a wall when it reaches so near to its face.
+const BESIDE: Mm = 50.0;
 
 /// A room that may be split again: its rectangle on the wall centre lines, the region its
 /// name starts with and the draft of its space.
@@ -376,6 +380,41 @@ impl B<'_, '_> {
         best
     }
 
+    /// `door`, opening to the side of its wall where `room` is.
+    pub(super) fn opens_to(
+        &mut self,
+        grid: &Project,
+        drafts: &[Draft],
+        d: &Draft,
+        mut door: Door,
+        room: &Name,
+        level: &str,
+    ) -> Option<Door> {
+        let ring = self.room_ring(grid, drafts, d, room, level)?;
+        let width = (self.cx.types.door.get(&door.door_type)).map_or(0.0, |t| t.width);
+        let host = |w: &&Draft| w.level == d.level && w.ek == ElemKind::Wall && w.name == door.wall;
+        let wall = drafts.iter().find(host)?;
+        let Body::Ready(ElementData::Wall(w)) = &wall.body else {
+            return None;
+        };
+        let line = grid.wall_track(&w.path)?;
+        let off = self.half(wall) + BESIDE;
+        let beside = |v: Mm| line.at(door.at + width / 2.0, v).0;
+        let mut sides = [off, -off].map(beside).into_iter();
+        door.into = sides.find(|q| inside(*q, &ring));
+        if door.into.is_none() {
+            let msg = format!("door {} is not on room {} on {level}", d.name, room.text);
+            let hint = "`into` names the room on one side of the door, the one its leaf opens to";
+            let loc = Loc {
+                file: d.loc.file,
+                span: room.span,
+            };
+            self.cx.error(loc, "E0111", msg, Some(hint.into()));
+            return None;
+        }
+        Some(door)
+    }
+
     /// The outline of the space called `n`, or ending in `.n` if only one does.
     pub(super) fn room_ring(
         &mut self,
@@ -427,6 +466,14 @@ impl B<'_, '_> {
         self.cx.error(loc, "E0111", msg, Some(hint));
         None
     }
+}
+
+fn inside(q: Point2, ring: &[Point2]) -> bool {
+    let edges = (0..ring.len()).map(|i| (ring[i], ring[(i + 1) % ring.len()]));
+    let cuts = edges.filter(|(a, b)| {
+        (a.y > q.y) != (b.y > q.y) && q.x < a.x + (q.y - a.y) / (b.y - a.y) * (b.x - a.x)
+    });
+    cuts.count() % 2 == 1
 }
 
 fn refs(r: &Region, corners: &[Corner]) -> Vec<GridRef> {

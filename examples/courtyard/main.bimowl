@@ -239,7 +239,7 @@ override L00..L04
   wall W20 from D/9 to D/7+(0,g) as core-n.w
   wall W20 from E/9 to E/7+(0,g) as core-n.e
   wall W20 from stair-n.ne to stair-n.se as core-n.mid
-  door D90 in core-s.mid at 200 as st-s1
+  door D90 in core-s.mid at 1000 as st-s1
   wall W20 from stair-s.nw+(0,-2500) to stair-s.ne+(0,-2500) as core-s.lift
   door D90 in core-n.mid at 200 as st-n1
   wall W20 from stair-n.sw+(0,2500) to stair-n.se+(0,2500) as core-n.lift

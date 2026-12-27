@@ -17,3 +17,4 @@
 {"type": "call", "tool": "test", "argv": ["test", ".", "--final"]}
 {"type": "call", "tool": "test", "argv": ["test", ".", "--final"]}
 {"type": "usage", "total_tokens": 73787}
+{"type": "outcome", "success": false, "why": "fails a check that came later (phase-18/01): the stair ends at its walls on every level (W0566)"}

@@ -170,3 +170,30 @@ fn a_dressed_room_is_still_sound() {
         assert!(words.iter().any(|x| x == w), "no {w}: {words:?}");
     }
 }
+
+/// Two doors of the level that meet are no fault of the furniture, also in a room too small for
+/// a rug.
+#[test]
+fn doors_that_meet_leave_the_room_its_furniture() {
+    let two = |second: &str| {
+        let src = text(1900, 2400, &[]).replace(
+            "  window F12",
+            &format!(
+                "  door D80 on A between 1 and 2 at {second} into room as other\n  window F12"
+            ),
+        );
+        let (p, g, bad) = load(&src);
+        let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
+        (
+            layout(&p, &g, room.unwrap(), &["wc"], None, false)
+                .unwrap()
+                .0
+                .lines
+                .len(),
+            bad,
+        )
+    };
+    let (n, bad) = two("150");
+    assert!(bad.len() == 1 && bad[0].contains("W0542"), "{bad:?}");
+    assert!(n > 0);
+}

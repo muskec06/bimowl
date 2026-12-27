@@ -132,7 +132,7 @@ template flat
   slab S20 within A/1 .. C/2
   wall W20 along 1, 2 from A to C
   wall W20 along A, B, C from 1 to 2
-  door D90 on 1 between A and B at 3900
+  door D90 on 1 between A and B at 3200
   door D90 on B between 1 and 2 at 300
   window F20 on A between 1 and 2
   window F20 on C between 1 and 2
@@ -414,10 +414,10 @@ template low
   door D100 on 2 between B and C at 2700 as flat-1        # the entrance, into the hall
   door D100 on 2 between C and D at 500 as flat-2
   door D90 between flat-1.hall and flat-1.living
-  door D90 between flat-1.hall and flat-1.bath
+  door D90 between flat-1.hall and flat-1.bath into flat-1.bath      # its leaf opens into the bath
   door D90 between flat-1.living and flat-1.bedroom
   door D90 between flat-2.hall and flat-2.living
-  door D90 between flat-2.hall and flat-2.bath
+  door D90 between flat-2.hall and flat-2.bath into flat-2.bath
   door D90 between flat-2.living and flat-2.bedroom
   door D180 on 1 between A and B at 1200
   door D180 on 1 between D and E at 1200

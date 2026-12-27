@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# The room a door leaf opens to.
+grid x A..C every 4000
+grid y 1..2 every 5000
+level L at 0
+level U at 3000
+type wall W thickness 100 material board
+type door D size 900x2100
+override L
+  wall W along 1, 2
+  wall W along A, B, C
+  space hall within A/1 .. B/2 as hall
+  space bath within B/1 .. C/2 as bath
+  door D on B between 1 and 2 at 500
+  door D between hall and bath at 2000 into bath
+  door D between hall and bath at 3500 into hall as back

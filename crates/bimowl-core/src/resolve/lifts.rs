@@ -125,6 +125,7 @@ impl B<'_, '_> {
                     sill: None,
                     size: None,
                     slot: (1, 1),
+                    into: None,
                 };
                 let ty = Some(t.door.clone());
                 self.push(li, ElemKind::Door, name.clone(), loc, ty, Vec::new(), body);
