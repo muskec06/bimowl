@@ -41,14 +41,14 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-what-changed](steps/phase-18/03a-what-changed.md) | done | d120311 |
 | [03b-clouds](steps/phase-18/03b-clouds.md) | done | 396e892 |
 | [04a-standing-and-new](steps/phase-18/04a-standing-and-new.md) | done | ee4c178 |
-| [04b-demolition-plans](steps/phase-18/04b-demolition-plans.md) | done | P04B |
+| [04b-demolition-plans](steps/phase-18/04b-demolition-plans.md) | done | 997439a |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
 | [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | pending | |
 | [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-18/04b-demolition-plans — done (P04B)
+### phase-18/04b-demolition-plans — done (997439a)
 - What exists: bimowl-draw `works.rs` (`Worked::of(p, g)`, `Worked::levels`, `plan`; layers A-DEMO, A-NEWW and their hatches, only in files that use them), `set::View::Works`, `foot(&Drawing)` (where a list goes under a drawing); `draw --level L00 --works`, 701 … in `draw --all`; words in assets/sheets.txt; check.sh builds the WebAssembly optimised
 - Next step will use: `bimowl stats` (resolve time), scripts/readme-numbers.py, tests/fixtures/guggenheim (slowest to draw)
 - Run: cargo run -q -p bimowl-cli -- draw tests/fixtures/refit --level L00 --works -o /tmp/works.svg
