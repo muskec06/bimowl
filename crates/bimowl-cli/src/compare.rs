@@ -35,8 +35,8 @@ struct Judged {
 }
 
 /// What every column is measured with.
-struct Rules {
-    book: Option<Book>,
+pub struct Rules {
+    pub book: Option<Book>,
     brief: Option<(String, Brief)>,
 }
 
@@ -100,7 +100,11 @@ fn column(name: &str, path: &str, m: load::Model, rules: &Rules) -> Option<Colum
 }
 
 /// Reads the brief and the price book. `Err`: what is wrong with them.
-fn rules(path: &str, prices: Option<&str>, brief: Option<&str>) -> Result<Rules, Vec<Diagnostic>> {
+pub fn rules(
+    path: &str,
+    prices: Option<&str>,
+    brief: Option<&str>,
+) -> Result<Rules, Vec<Diagnostic>> {
     let bad = |d: &[Diagnostic]| d.iter().any(|d| d.severity == Severity::Error);
     let file = brief.map_or_else(|| join(&entry(path), "brief.req"), str::to_string);
     let brief = match std::fs::read_to_string(&file) {

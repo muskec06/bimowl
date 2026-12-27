@@ -1,0 +1,86 @@
+$ changes changes/old.bimowl changes/new.bimowl --prices examples/sample.prices
+Workshop: 1 new, 1 gone, 15 changed, 1 renamed, 8 the same
+levels
+  RF +6.000 -> +6.200
+defined anew
+  look oak
+  window F12 (4 elements)
+elements
+  new      L00 window light F12
+  gone     L00 window corner F12
+  changed  L00 door inner D90: moved 500 mm east
+  changed  L00 wall middle W10: moved 500 mm east
+  changed  L00 space west office: area 30.00 -> 33.00 m2
+  changed  L00 space east office: area 24.00 -> 21.00 m2
+  changed  L01 wall 1.A-C W30: height 3.00 -> 3.20 m
+  changed  L01 wall 2.A-C W30: height 3.00 -> 3.20 m
+  changed  L01 wall A.1-2 W30: height 3.00 -> 3.20 m
+  changed  L01 wall C.1-2 W30: height 3.00 -> 3.20 m
+  changed  L01 wall middle W10: height 3.00 -> 3.20 m
+  changed  L01 space west office: volume 90.00 -> 96.00 m3
+  changed  L01 space east meeting: use office -> meeting; volume 72.00 -> 76.80 m3
+  renamed  L00 door entrance D90: was front
+quantities
+  wall W10: gross_side_area 34.20 -> 35.34 m2, net_side_area 30.42 -> 31.56 m2, volume 3.04 -> 3.16 m3
+  wall W30: gross_side_area 180.00 -> 186.00 m2, net_side_area 169.71 -> 175.11 m2, volume 50.91 -> 52.53 m3
+  window F12: area 8.40 -> 9.00 m2, glass_area 6.91 -> 7.45 m2
+  space meeting: elements 0 -> 1, area 0.00 -> 24.00 m2, perimeter 0.00 -> 20.00 m, volume 0.00 -> 76.80 m3
+  space office: elements 4 -> 3, area 108.00 -> 84.00 m2, perimeter 84.00 -> 64.00 m, volume 324.00 -> 258.00 m3
+cost TRY 414,111.00 -> 421,755.00 (+7,644.00)
+  GYP-WALL 30.420 -> 31.560 m2: +684.00
+  MAS-WALL 169.710 -> 175.110 m2: +4,860.00
+  WINDOW 8.400 -> 9.000 m2: +2,100.00
+exit 0
+
+$ changes changes/old.bimowl changes/old.bimowl
+Workshop: 0 new, 0 gone, 0 changed, 0 renamed, 25 the same
+nothing one would see or count is different
+exit 0
+
+$ changes changes/new.bimowl changes/old.bimowl --json
+{"building":"Workshop","same":8,"levels":[{"was":{"name":"RF","elevation":6200},"now":{"name":"RF","elevation":6000}}],"axes":[],"defined":[{"what":"look oak","elements":0},
+{"what":"window F12","elements":4}],"elements":[
+{"was":"L00/wall/middle","now":"L00/wall/middle","moved_mm":[-500,0,0],"far_mm":500},
+{"was":"L00/door/inner","now":"L00/door/inner","moved_mm":[-500,0,0],"far_mm":500},
+{"was":"L00/window/back","now":"L00/window/back","type_defined_anew":true},
+{"was":"L00/window/side","now":"L00/window/side","type_defined_anew":true},
+{"was":"L00/space/west","now":"L00/space/west","measures":{"area":[33.000,30.000],"perimeter":[23.000,22.000],"volume":[99.000,90.000]}},
+{"was":"L00/space/east","now":"L00/space/east","measures":{"area":[21.000,24.000],"perimeter":[19.000,20.000],"volume":[63.000,72.000]}},
+{"was":"L00/door/entrance","now":"L00/door/front"},
+{"was":null,"now":"L00/window/corner"},
+{"was":"L01/wall/1.A-C","now":"L01/wall/1.A-C","measures":{"height":[3.200,3.000],"gross_side_area":[29.760,27.900],"net_side_area":[27.960,26.220],"volume":[8.388,7.866]}},
+{"was":"L01/wall/2.A-C","now":"L01/wall/2.A-C","measures":{"height":[3.200,3.000],"gross_side_area":[29.760,27.900],"net_side_area":[27.960,26.220],"volume":[8.388,7.866]}},
+{"was":"L01/wall/A.1-2","now":"L01/wall/A.1-2","measures":{"height":[3.200,3.000],"gross_side_area":[18.240,17.100],"net_side_area":[18.240,17.100],"volume":[5.472,5.130]}},
+{"was":"L01/wall/C.1-2","now":"L01/wall/C.1-2","measures":{"height":[3.200,3.000],"gross_side_area":[18.240,17.100],"net_side_area":[18.240,17.100],"volume":[5.472,5.130]}},
+{"was":"L01/wall/middle","now":"L01/wall/middle","measures":{"height":[3.200,3.000],"gross_side_area":[18.240,17.100],"net_side_area":[16.350,15.210],"volume":[1.635,1.521]}},
+{"was":"L01/window/back","now":"L01/window/back","type_defined_anew":true},
+{"was":"L01/window/side","now":"L01/window/side","type_defined_anew":true},
+{"was":"L01/space/west","now":"L01/space/west","measures":{"volume":[96.000,90.000]}},
+{"was":"L01/space/east","now":"L01/space/east","type":["meeting","office"],"measures":{"volume":[76.800,72.000]}},
+{"was":"L00/window/light","now":null}
+],"quantities":[
+{"kind":"wall","type":"W10","elements":[2,2],"measures":{"gross_side_area":[35.340,34.200],"net_side_area":[31.560,30.420],"volume":[3.156,3.042]}},
+{"kind":"wall","type":"W30","elements":[8,8],"measures":{"gross_side_area":[186.000,180.000],"net_side_area":[175.110,169.710],"volume":[52.533,50.913]}},
+{"kind":"window","type":"F12","elements":[5,5],"measures":{"area":[9.000,8.400],"glass_area":[7.452,6.912]}},
+{"kind":"space","type":"meeting","elements":[1,0],"measures":{"area":[24.000,0.000],"perimeter":[20.000,0.000],"volume":[76.800,0.000]}},
+{"kind":"space","type":"office","elements":[3,4],"measures":{"area":[84.000,108.000],"perimeter":[64.000,84.000],"volume":[258.000,324.000]}}
+],"cost":null}
+exit 0
+
+$ changes changes/old.bimowl away.bimowl
+bimowl changes: the new state does not resolve
+away.bimowl:1:1 error E0115 cannot read file: No such file or directory (os error 2)
+  hint: give a .bimowl file, or a directory with main.bimowl
+1 error
+exit 1
+
+$ changes changes/old.bimowl issue.ifc
+bimowl changes: one state is an IFC file, which does not say all a model says
+  hint: build both as IFC, or bimowl compare issue.ifc changes/old.bimowl
+exit 1
+
+$ changes changes/old.bimowl
+bimowl changes: needs <old> and <new>, two files or directories
+  hint: git worktree add ../issue-1 <tag> brings an old state back beside this one
+exit 2
+

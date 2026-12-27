@@ -562,6 +562,33 @@ fn compare_puts_options_side_by_side() {
 }
 
 #[test]
+fn changes_lists_what_the_new_state_has() {
+    let (old, new) = (golden("changes/old.bimowl"), golden("changes/new.bimowl"));
+    let book = golden("../../examples/sample.prices");
+    let mut got = String::new();
+    for args in [
+        &["changes", &old, &new, "--prices", &book][..],
+        &["changes", &old, &old],
+        &["changes", &new, &old, "--json"],
+        &["changes", &old, "away.bimowl"],
+        &["changes", &old, "issue.ifc"],
+        &["changes", &old],
+    ] {
+        let out = bimowl(args);
+        got += &format!("$ {}\n", args.join(" "));
+        got += &String::from_utf8_lossy(&out.stdout);
+        got += &String::from_utf8_lossy(&out.stderr);
+        got += &format!("exit {}\n\n", out.status.code().unwrap_or(-1));
+    }
+    let got = got.replace(&golden("../../"), "").replace(&golden(""), "");
+    let path = golden("changes/session.out");
+    if std::env::var_os("BLESS").is_some() {
+        std::fs::write(&path, &got).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), got);
+}
+
+#[test]
 fn edit_puts_several_lines_for_one() {
     let dir = std::env::temp_dir().join(format!("bimowl-edit-lines-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

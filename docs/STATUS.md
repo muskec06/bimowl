@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-18/03-what-changed
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-18/03b-clouds
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-17-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 
@@ -38,13 +38,21 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | done | 8ea1721 |
 | [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | done | 99c6e99 |
-| [03-what-changed](steps/phase-18/03-what-changed.md) | pending | |
+| [03a-what-changed](steps/phase-18/03a-what-changed.md) | done | HASH1803 |
+| [03b-clouds](steps/phase-18/03b-clouds.md) | pending | |
 | [04-standing-and-new](steps/phase-18/04-standing-and-new.md) | pending | |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
 | [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | pending | |
 | [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-18/03a-what-changed — done (HASH1803)
+- What exists: crate bimowl-changes (`changes(State, State)` → `Changes` with levels, axes, defined, elements, same, quantities; `Change { was, now, renamed, notes }`, `Change::by_type`); `bimowl changes`, the MCP tool of that name; tests/golden/changes (two issues)
+- Next step will use: `Change::was`/`now` (places in `Project::elements` of each state) for where the clouds go, `svg::title_block` and `set::cover_marks` for the revision
+- Run: cargo run -q -p bimowl-cli -- changes tests/golden/changes/old.bimowl tests/golden/changes/new.bimowl
+- Decision: D-182 (pairs by id, then by place; geometry, not text); step 03 split into 03a and 03b
+- Open: finishes, holes for runs and a slab's balcony word are seen in quantities or not at all, not as changes of an element; the macOS job of `binaries` got no machine for 965896c
 
 ### phase-18/02-sheets-in-turkish — done (99c6e99)
 - What exists: assets/sheets.txt and bimowl-draw `say.rs` (`say`, `word`, `usage`, `stuff`, `name`, `decimal`), `Drawing::language`; `svg::Mark`, `title_block`, `from_sheet`, `set::cover_marks`; bimowl-dxf `stamped`; scripts/dxf-check.py knows the layer A-ANNO-TTLB
@@ -60,14 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cargo test -q -p bimowl-lint --lib
 - Decision: D-179, D-180
 - Open: `at` counts from the wall's start, so on the north and west side of a `loop` it counts from the far end of `between A and B` (it misled our own references); the hinge side of a leaf cannot be chosen; IFC door swing does not follow `into`
-
-### phase-17/07-phase-end — done (83d3038)
-- What exists: agent task plot-new (house on a narrow plot, limits of a town) with a reference and two live runs, fourth runs of homes-new; steps of phase 18
-- Found by looking: three of the four runs pass and have stairs one cannot get on or a door under a landing (docs/EVALS.md, step phase-18/01)
-- Next step will use: `paint` and `foot` in crates/bimowl-lint/src/access.rs, rooms.rs `Plan`, runs homes-new/haiku-4, plot-new/haiku-1, plot-new/sonnet-1
-- Run: `python3 scripts/eval.py plot-new homes-new`
-- Decision: D-178 (what phase 18 is)
-- Open: docs/RELEASE.md (owner); AutoCAD, Revit and phone trials (owner)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

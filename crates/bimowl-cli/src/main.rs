@@ -4,6 +4,7 @@
 
 use bimowl_core::math::Exact;
 mod board;
+mod changes;
 mod compare;
 mod furnish;
 mod homes;
@@ -142,6 +143,10 @@ Commands:
                      blocks (all, or those named), or the other models given.
                      Levels, gross, net and facade area, concrete, cost, brief and
                      clashes, with the difference from the first column.
+  changes <old> <new> [--prices <book>] [--all] [--json]
+                     What the new state of a model has that the old one had not:
+                     levels, types, elements new, gone, moved, of another size or
+                     name, quantities, cost by item. --all: every row.
   show <file|dir> <id|glob> [--json]
                      Elements matching an id (`*` wildcards, e.g. L05/column/*):
                      kind, type, source file:line:col, its block, quantities.
@@ -460,6 +465,21 @@ fn main() -> ExitCode {
                 args.iter().any(|a| a == "--json"),
             )
         }
+        Some("changes") => match positionals(&args)[..] {
+            [old, new] => changes::run(
+                old,
+                new,
+                flag(&args, "--prices"),
+                args.iter().any(|a| a == "--all"),
+                args.iter().any(|a| a == "--json"),
+            ),
+            _ => {
+                eprintln!(
+                    "bimowl changes: needs <old> and <new>, two files or directories\n  hint: git worktree add ../issue-1 <tag> brings an old state back beside this one"
+                );
+                ExitCode::from(2)
+            }
+        },
         Some("show") => match (positional(&args), positionals(&args).get(1).copied()) {
             (Some(path), Some(pat)) if pat != path => {
                 show(path, pat, args.iter().any(|a| a == "--json"))

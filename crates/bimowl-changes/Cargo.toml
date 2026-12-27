@@ -1,0 +1,19 @@
+[package]
+name = "bimowl-changes"
+description = "What two issues of a building differ in: elements, rooms, types, levels and quantities. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-qto = { path = "../bimowl-qto" }
+
+[lints]
+workspace = true
+

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# The next issue of old.bimowl. What differs is counted by hand in
+# crates/bimowl-changes/tests/changes.rs.
+building "Workshop"
+
+grid x A B C at 0 5000 9000
+grid y 1 2 at 0 6000
+level L00 at 0
+level L01 at 3000
+level RF at 6200
+
+type wall   W30 thickness 300 material masonry
+type wall   W10 thickness 100 material gypsum
+type slab   S20 thickness 200 material concrete
+type door   D90 size 900x2100
+type window F12 size 1200x1500 sill 900
+look oak colour "8a5a30" rough 0.6
+
+override L00..L01
+  slab S20 within A/1 .. C/2 as plate
+  wall W30 along 1, 2 from A to C
+  wall W30 along A, C from 1 to 2
+  door D90 in middle at 2500 as inner
+  window F12 on 2 between A and B as back
+  window F12 on 1 between B and C as side
+
+override L00
+  wall W10 along B from 1 to 2 offset 500 as middle      # moved
+  space office within A/1 .. B/2+(500,0) as west
+  space office within B/1+(500,0) .. C/2 as east
+  door D90 on 1 between A and B as entrance              # was front
+  window F12 on 2 between B and C as light               # corner is gone
+
+override L01
+  wall W10 along B from 1 to 2 as middle
+  space office within A/1 .. B/2+(0,0) as west           # the same place in other words
+  space meeting within B/1 .. C/2 as east
+
+override RF
+  slab S20 within A/1 .. C/2 as roof

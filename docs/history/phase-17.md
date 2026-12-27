@@ -64,6 +64,14 @@
 - Run: `bimowl catalogue examples/bend --sun --prices examples/homes.prices -o flats.pdf`
 - Decision: D-177
 
+### phase-17/07-phase-end — done (83d3038)
+- What exists: agent task plot-new (house on a narrow plot, limits of a town) with a reference and two live runs, fourth runs of homes-new; steps of phase 18
+- Found by looking: three of the four runs pass and have stairs one cannot get on or a door under a landing (docs/EVALS.md, step phase-18/01)
+- Next step will use: `paint` and `foot` in crates/bimowl-lint/src/access.rs, rooms.rs `Plan`, runs homes-new/haiku-4, plot-new/haiku-1, plot-new/sonnet-1
+- Run: `python3 scripts/eval.py plot-new homes-new`
+- Decision: D-178 (what phase 18 is)
+- Open: docs/RELEASE.md (owner); AutoCAD, Revit and phone trials (owner)
+
 ## Phase 17 steps
 
 | Step | Status | Commit |

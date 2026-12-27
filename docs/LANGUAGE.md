@@ -325,6 +325,12 @@ a level the model does not have is added; `--set` wins over an option. `check` r
 option and reports what is wrong in it. Errors: E0029 no such option, E0102 defined twice,
 E0027 a `let` the model lacks; W0003 an option that changes nothing.
 
+`bimowl changes <old> <new>` says what is different between two states of one model, such as two issues:
+levels, axes, what is defined anew, elements that are new, gone, moved, of another size, type or name, then
+quantities and, with a price book, cost by item. An element is the same by its id; one that stands where one
+that is gone stood, of the same kind and type, is `renamed`. Heights count from the level. The old state comes from git:
+`git worktree add ../issue-1 <tag>`. The same change on many levels is one row, 20 rows a part (`--all`, `--json`: all).
+
 ## Rooms
 ```
 region flat within A/1 .. B/2 south 5100

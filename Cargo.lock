@@ -14,10 +14,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "bimowl-changes"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-qto",
+]
+
+[[package]]
 name = "bimowl-cli"
 version = "0.1.0"
 dependencies = [
  "bimowl-brief",
+ "bimowl-changes",
  "bimowl-core",
  "bimowl-cost",
  "bimowl-draw",

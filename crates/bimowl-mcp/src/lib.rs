@@ -261,6 +261,37 @@ const TOOLS: &[Tool] = &[
         ],
     },
     Tool {
+        name: "changes",
+        about: "What a new state of a model has that the old one had not: levels, axes, types, elements \
+                new, gone, moved, resized or renamed, quantities, cost by item.",
+        args: &[
+            Arg {
+                name: "old",
+                kind: "string",
+                about: "Model file or directory as it was issued before",
+                required: true,
+                flag: None,
+                path: true,
+            },
+            Arg {
+                name: "new",
+                kind: "string",
+                about: "Model file or directory as it is now",
+                required: true,
+                flag: None,
+                path: true,
+            },
+            SET,
+            opt(
+                "prices",
+                "--prices",
+                "Price book (default: the one the brief names)",
+                true,
+            ),
+            JSON,
+        ],
+    },
+    Tool {
         name: "shots",
         about: "The cameras of the model's `shot` lines: place, direction, lens, size and sun.",
         args: &[model(), SET, OPTION],
