@@ -41,14 +41,14 @@ Rules: CLAUDE.md → "Session routine".
 | [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | done | ad7bea2 |
 | [03a-the-way-down-to-the-garden](steps/phase-19/03a-the-way-down-to-the-garden.md) | done | afa4c93 |
 | [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | bed2313 |
-| [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | done | HASH1904 |
+| [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | done | 9c229af |
 | [05-works-all-round](steps/phase-19/05-works-all-round.md) | pending | |
 | [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | pending | |
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-19/04-walls-of-a-room — done (HASH1904)
+### phase-19/04-walls-of-a-room — done (9c229af)
 - What exists: `sheets rooms …` (`StmtKind::Sheets`, `Project.sheets`, `rooms_called`); bimowl-draw room.rs `sheets(p, g, words, largest)` (`View`, `Wall`, `Side`, layer `JOINTS`); cli `draw --room`, rooms from 801 in `--all`, `--since`; MCP `room`; geom `clear` ends rooms at walls under a roof
 - Next step will use: `since.rs`, works.rs of bimowl-draw, `Status` of bimowl-ifc
 - Run: bimowl draw examples/villa --room L00/kitchen --paper A2; cargo test -p bimowl-draw --test room
