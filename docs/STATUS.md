@@ -42,14 +42,14 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-the-way-down-to-the-garden](steps/phase-19/03a-the-way-down-to-the-garden.md) | done | afa4c93 |
 | [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | bed2313 |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | done | 9c229af |
-| [05a-works-in-the-drawings](steps/phase-19/05a-works-in-the-drawings.md) | done | HASH1905a |
+| [05a-works-in-the-drawings](steps/phase-19/05a-works-in-the-drawings.md) | done | 571d5ac |
 | [05b-works-on-the-page](steps/phase-19/05b-works-on-the-page.md) | pending | |
 | [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | pending | |
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-19/05a-works-in-the-drawings — done (HASH1905a)
+### phase-19/05a-works-in-the-drawings — done (571d5ac)
 - What exists: bimowl-draw works.rs (`Worked::levels`, `Worked::upright`, `section`, `elevation`, `lost`), section.rs (`Reach`, `cut_on`, `facade`), `PieceType::fitted()`, fixture tests/fixtures/lower
 - Next step will use: `Worked::of(p, g)` and the state before (`build --before`) for the page
 - Run: `bimowl draw tests/fixtures/lower --all -o <folder>/`
