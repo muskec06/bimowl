@@ -48,7 +48,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-19/07-phase-end — done (HASH1907)
+### phase-19/07-phase-end — done (59aa049)
 - What exists: evals task fitter-new (sheets of two rooms) with reference; live runs of it and of slope-new (`opus-2`, `sonnet-2`); docs/steps/phase-20; the phase report
 - Next step will use: evals/runs/fitter-new/*.jsonl (`python3 scripts/eval.py fitter-new --verbose`): which answers cost a round
 - Run: python3 scripts/eval.py fitter-new slope-new

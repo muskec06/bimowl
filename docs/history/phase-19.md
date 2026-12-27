@@ -56,4 +56,4 @@
 | [05a-works-in-the-drawings](../steps/phase-19/05a-works-in-the-drawings.md) | done | 571d5ac |
 | [05b-works-on-the-page](../steps/phase-19/05b-works-on-the-page.md) | done | 833a08b |
 | [06-large-models-on-the-page](../steps/phase-19/06-large-models-on-the-page.md) | done | 1acfb21 |
-| [07-phase-end](../steps/phase-19/07-phase-end.md) | done | HASH1907 |
+| [07-phase-end](../steps/phase-19/07-phase-end.md) | done | 59aa049 |
