@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 18 — Buildings that change (doors that open, sheets in the model's language, what changed between two issues, work on standing buildings, 20,000 elements, walls that hold earth; D-178).
+Phase 19 — Rooms, doors and gardens one can use (a way to every door, doors where one means them, steps of terraces, the walls of a room as sheets, works all round, large models on the page; D-187).

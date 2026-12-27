@@ -61,6 +61,12 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | shapes-new | claude haiku (subagent) | 2 | 0/2 | 59.5 | 136,640 |
 | shapes-new | claude sonnet (subagent) | 2 | 2/2 | 19 | 81,600 |
 | shapes-new | reference (hand-written) | 1 | 1/1 | 4 | 3,858 (est.) |
+| slope-new | claude opus (subagent) | 1 | 0/1 | 31 | 87,420 |
+| slope-new | claude sonnet (subagent) | 1 | 1/1 | 25 | 82,425 |
+| slope-new | reference (hand-written) | 1 | 1/1 | 3 | 3,797 (est.) |
+| standing-new | claude opus (subagent) | 1 | 1/1 | 24 | 81,235 |
+| standing-new | claude sonnet (subagent) | 1 | 1/1 | 24 | 81,393 |
+| standing-new | reference (hand-written) | 1 | 1/1 | 3 | 4,244 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
 | tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 3,893 (est.) |
@@ -75,9 +81,9 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 3,396 (est.) |
 
 - claude haiku (subagent): 16/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 0/2 runs pass, median 41 tool calls, median 94,153 tokens per task.
-- claude sonnet (subagent): 25/40 runs pass, median 18 tool calls, median 76,942 tokens per task.
-- reference (hand-written): 20/20 runs pass, median 4 tool calls, median 3,950 tokens per task.
+- claude opus (subagent): 1/4 runs pass, median 33.5 tool calls, median 88,786 tokens per task.
+- claude sonnet (subagent): 27/42 runs pass, median 18.5 tool calls, median 77,537 tokens per task.
+- reference (hand-written): 22/22 runs pass, median 4 tool calls, median 3,950 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->
@@ -102,6 +108,10 @@ landing. `check` names that now (W0542, W0566 to W0568), and they are recorded a
 references had such faults too; they are mended. Opus has run the two hardest tasks once each: its plans are the
 best so far, one clean and one with two doors that meet, and it needs more calls than the 30 allowed. Those runs count
 as failed. Live runs use it from now on, beside a smaller model where the question is what that one can do.
+
+Phase 18 ended with four runs on two tasks. Both rebuilds of a standing house can be used as drawn. Of the two houses on a slope the one of
+Opus has steps to the street and needs one call too many; the one of Sonnet passes, though its entrance path ends at a wall and the hole of its
+stair has no guard. No check says that yet (phase-19/01).
 
 ## Runs: `evals/runs/<task>/<run>.jsonl`
 One JSON object per line:

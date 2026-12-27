@@ -1,0 +1,5 @@
+{"start": "evals/start/standing-house", "model": ".", "max_calls": 25,
+ "expect": [
+  ["check .", "^ok(?![\\s\\S]*warning)"],
+  ["check . --before", "^ok[\\s\\S]*3 spaces"]
+ ]}

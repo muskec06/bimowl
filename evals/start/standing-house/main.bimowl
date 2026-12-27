@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A masonry house of one floor, as measured: it stands.
+building "Old house"
+
+grid x A B C at 0 5000 9000
+grid y 1 2 at 0 8000
+level L00 at 0
+level L01 at 3000
+
+type wall   W30 thickness 300 material masonry
+type wall   W10 thickness 100 material gypsum
+type slab   S30 thickness 300 material concrete
+type door   D90 size 900x2100
+type door   D110 size 1100x2200
+type window F12 size 1200x1400 sill 900
+
+override L00..L01
+  slab S30 within A/1 .. C/2 as plate
+
+override L00
+  wall W30 along 1, 2 from A to C
+  wall W30 along A, C from 1 to 2
+  wall W10 along B from 1 to 2 as middle
+  wall W10 from A/1+(0,3000) to B/1+(0,3000) as cross
+  door D110 on 2 between A and B at 1800 as entrance
+  door D90 in middle at 1000 as kitchen
+  door D90 in cross at 3500 as bed
+  window F12 on 1 between A and B as bed
+  window F12 on 1 between B and C as kitchen
+  window F12 on C between 1 and 2 at 5500 as living
+  space bedroom within A/1 .. B/1+(0,3000) as bed
+  space hall within A/1+(0,3000) .. B/2 as hall
+  space living within B/1 .. C/2 as living
+

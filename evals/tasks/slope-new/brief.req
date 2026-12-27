@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "House on a slope"
+prices "sample.prices"
+require levels = 3
+require setback north >= 5 m
+require setback south >= 5 m
+require setback east >= 4 m
+require setback west >= 4 m
+require space type living area >= 25 m2
+require space type kitchen area >= 10 m2
+require elements space type bedroom = 2
+require space type bath area >= 5 m2
+require structure warnings = 0
