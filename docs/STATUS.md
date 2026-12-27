@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-18/04b-demolition-plans
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-18/05-twenty-thousand
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-18-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 
@@ -41,12 +41,18 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-what-changed](steps/phase-18/03a-what-changed.md) | done | d120311 |
 | [03b-clouds](steps/phase-18/03b-clouds.md) | done | 396e892 |
 | [04a-standing-and-new](steps/phase-18/04a-standing-and-new.md) | done | ee4c178 |
-| [04b-demolition-plans](steps/phase-18/04b-demolition-plans.md) | pending | |
+| [04b-demolition-plans](steps/phase-18/04b-demolition-plans.md) | done | P04B |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
 | [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | pending | |
 | [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-18/04b-demolition-plans — done (P04B)
+- What exists: bimowl-draw `works.rs` (`Worked::of(p, g)`, `Worked::levels`, `plan`; layers A-DEMO, A-NEWW and their hatches, only in files that use them), `set::View::Works`, `foot(&Drawing)` (where a list goes under a drawing); `draw --level L00 --works`, 701 … in `draw --all`; words in assets/sheets.txt; check.sh builds the WebAssembly optimised
+- Next step will use: `bimowl stats` (resolve time), scripts/readme-numbers.py, tests/fixtures/guggenheim (slowest to draw)
+- Run: cargo run -q -p bimowl-cli -- draw tests/fixtures/refit --level L00 --works -o /tmp/works.svg
+- Open: a level that the works take away altogether has no plan; furniture is left out; a label may touch the dashed arc of a door that goes; sections and elevations show the state after only
 
 ### phase-18/04a-standing-and-new — done (ee4c178)
 - What exists: `works` line (`StmtKind::Works`, `Variant::before`, `Project::works` = `Works::Before|After` the other state); bimowl-changes `works.rs` (`of(p, g)` → `Works { down, new, t }`: share of each element, takeoff with `Row::down`; `done(p, g)`: what costs money); `bimowl works`, `--before`, MCP; `map … down` in price books; bimowl-ifc `status.rs`; tests/fixtures/refit
@@ -61,13 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cargo run -q -p bimowl-cli -- draw tests/golden/changes/new.bimowl --all --since tests/golden/changes/old.bimowl --pdf -o /tmp/new.pdf
 - Decision: D-183 (clouds from the lines of two drawings, not from elements)
 - Open: a type in the lists of doors and windows gets its cloud round the text under the picture only; DXF garden lines run past the border
-
-### phase-18/03a-what-changed — done (d120311)
-- What exists: crate bimowl-changes (`changes(State, State)` → `Changes` with levels, axes, defined, elements, same, quantities; `Change { was, now, renamed, notes }`, `Change::by_type`); `bimowl changes`, the MCP tool of that name; tests/golden/changes (two issues)
-- Next step will use: `Change::was`/`now` (places in `Project::elements` of each state) for where the clouds go, `svg::title_block` and `set::cover_marks` for the revision
-- Run: cargo run -q -p bimowl-cli -- changes tests/golden/changes/old.bimowl tests/golden/changes/new.bimowl
-- Decision: D-182 (pairs by id, then by place; geometry, not text); step 03 split into 03a and 03b
-- Open: finishes, holes for runs and a slab's balcony word are seen in quantities or not at all, not as changes of an element; the macOS job of `binaries` got no machine for 965896c
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

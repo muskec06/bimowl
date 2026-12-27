@@ -45,6 +45,10 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "A-OVHD" => (7, "DASHED", 18),
         "A-OPNG" => (8, "DASHED", 13),
         "A-DIMS" => (3, "Continuous", 13),
+        "A-DEMO" => (2, "DASHED", 35),
+        "A-DEMO-HATCH" => (2, "Continuous", 13),
+        "A-NEWW" => (1, "Continuous", 35),
+        "A-NEWW-HATCH" => (1, "Continuous", 13),
         CLOUDS => (1, "Continuous", 35),
         _ => (7, "Continuous", 18),
     }
@@ -243,10 +247,18 @@ pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
         "arial.ttf"
     };
     let cloudy = marks.iter().any(|m| matches!(m, Mark::Cloud(_)));
+    let works = |x: &bimowl_draw::Prim| bimowl_draw::works::LAYERS.contains(&x.layer);
+    let worked = d.prims.iter().any(works);
     let extra: Vec<&str> = (!marks.is_empty())
         .then_some(BLOCK)
         .into_iter()
         .chain(cloudy.then_some(CLOUDS))
+        .chain(
+            worked
+                .then_some(bimowl_draw::works::LAYERS)
+                .into_iter()
+                .flatten(),
+        )
         .collect();
     let dims: Vec<DimGeom> = d
         .prims
@@ -503,7 +515,8 @@ pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
             }
             Shape::Hatch(v, class) => {
                 w.ent("HATCH", &ms, p.layer);
-                if class != "masonry" {
+                // what comes down and what is new have the colour of their layer
+                if class != "masonry" && !works(p) {
                     let colour = match class.as_str() {
                         "concrete" => 252,
                         "wool" | "eps" | "xps" => 51,

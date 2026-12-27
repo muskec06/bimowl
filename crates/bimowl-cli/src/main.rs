@@ -43,7 +43,7 @@ Commands:
                      level and volume per kind. The commands that only read
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
-  draw <file|dir> (--level L01 [--services | --foundations] | --section S1 | --elevation north | --site [-o file]
+  draw <file|dir> (--level L01 [--services | --foundations | --works] | --section S1 | --elevation north | --site [-o file]
                   | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--since <old>] [--paper A1] [--pdf | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
@@ -316,6 +316,7 @@ fn main() -> ExitCode {
                 (Some(l), None, None, false) => {
                     let asks = |w: &str| args.iter().any(|a| a == w);
                     Some(match (asks("--services"), asks("--foundations")) {
+                        _ if asks("--works") => View::Works(l.to_string()),
                         (true, _) => View::Services(l.to_string()),
                         (_, true) => View::Foundations(l.to_string()),
                         _ => View::Plan(l.to_string()),
@@ -392,7 +393,7 @@ fn main() -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations], --section <S>, --elevation <north|south|east|west>, --site, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations | --works], --section <S>, --elevation <north|south|east|west>, --site, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -3912,6 +3913,8 @@ enum View {
     Plan(String),
     Services(String),
     Foundations(String),
+    /// What comes down and what is new.
+    Works(String),
     Section(String),
     Elevation(String),
     Site,
@@ -4236,7 +4239,7 @@ fn draw(
         }
         return ExitCode::SUCCESS;
     }
-    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations, 5 site, 6 list
+    // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations, 5 site, 6 list, 7 works
     let sheets: Vec<(String, bimowl_draw::Drawing)> = lists
         .into_iter()
         .flat_map(|l| {
@@ -4255,16 +4258,23 @@ fn draw(
         let all = p.levels.iter().map(|l| l.name.clone());
         all.filter(|l| bimowl_draw::has_runs(p, l)).collect()
     };
+    let worked = match view {
+        View::All | View::Works(_) => bimowl_draw::works::Worked::of(&p, &g),
+        _ => None,
+    };
+    let changed = worked.as_ref().map_or(Vec::new(), |w| w.levels(&p, &g));
     let jobs: Vec<(String, u8)> = match view.clone() {
         View::Plan(l) => vec![(l, 0)],
         View::Services(l) => vec![(l, 3)],
         View::Foundations(l) => vec![(l, 4)],
+        View::Works(l) => vec![(l, 7)],
         View::Section(s) => vec![(s, 1)],
         View::Elevation(e) => vec![(e, 2)],
         View::Site => vec![("site".into(), 5)],
         View::Lists => sheets.iter().map(|s| (s.0.clone(), 6)).collect(),
         View::All => (p.site.ground.iter().map(|_| ("site".into(), 5)))
             .chain(p.levels.iter().map(|l| (l.name.clone(), 0)))
+            .chain(changed.iter().map(|l| (l.clone(), 7)))
             .chain(served(&p).into_iter().map(|l| (l, 3)))
             .chain(founded(&p).into_iter().map(|l| (l, 4)))
             .chain(p.sections.iter().map(|s| (s.name.clone(), 1)))
@@ -4277,12 +4287,13 @@ fn draw(
     let stem = stem.trim_end_matches(&format!(".{ext}"));
     // one paper and scale for the plans, one no larger than that of the plans for sections and facades
     let limits = allowed(path);
+    let known = (&limits, worked.as_ref());
     let mut drawn: Vec<Option<bimowl_draw::Drawing>> = jobs.iter().map(|_| None).collect();
     let mut least = 0.0;
-    for kinds in [&[5][..], &[0, 3, 4], &[1, 2]] {
+    for kinds in [&[5][..], &[0, 3, 4, 7], &[1, 2]] {
         let (at, views): (Vec<usize>, Vec<set::View>) = (jobs.iter().enumerate())
             .filter(|(_, (_, kind))| kinds.contains(kind))
-            .filter_map(|(i, (name, kind))| Some((i, since::view(name, *kind, &limits)?)))
+            .filter_map(|(i, (name, kind))| Some((i, since::view(name, *kind, known)?)))
             .unzip();
         let some = set::together(&p, &g, &views, &largest, least);
         if kinds.contains(&0) {
@@ -4296,7 +4307,7 @@ fn draw(
             drawn[i] = d;
         }
     }
-    let mut count = [0; 7];
+    let mut count = [0; 8];
     let mut list = Vec::new();
     for ((name, kind), slot) in jobs.iter().zip(&mut drawn) {
         let drawing = match kind {
@@ -4324,6 +4335,12 @@ fn draw(
                 println!("bimowl draw: no footings under \"{name}\"\n  hint: {hint}");
                 return ExitCode::from(1);
             }
+            if matches!(kind, 7) && p.level(name).is_some() {
+                println!(
+                    "bimowl draw: the model does not say what stands\n  hint: a line `works` in the main file: bimowl forms works"
+                );
+                return ExitCode::from(1);
+            }
             let (what, known): (&str, Vec<&str>) = match kind {
                 1 => (
                     "section",
@@ -4343,14 +4360,14 @@ fn draw(
         // 001 the plot, 101 … plans, 201 … services, 301 … foundations, 401 … sections, …
         let of = usize::from(*kind);
         count[of] += 1;
-        let hundred = [1, 4, 5, 2, 3, 0, 6][of];
+        let hundred = [1, 4, 5, 2, 3, 0, 6, 7][of];
         let number = match all {
             true => format!("{hundred}{:02}", count[of]),
             false => String::new(),
         };
         let fate = since
             .as_mut()
-            .map(|s| s.sheet((&p, &g, &limits), name, *kind, &d));
+            .map(|s| s.sheet((&p, &g, known), name, *kind, &d));
         if matches!(view, View::All) {
             list.push(set::Entry {
                 change: fate.as_ref().map(|f| f.said.clone()),
@@ -4365,6 +4382,7 @@ fn draw(
         let name = match kind {
             3 => &format!("{name}-services"),
             4 => &format!("{name}-foundations"),
+            7 => &format!("{name}-works"),
             _ => name,
         };
         let file = match (out, all) {

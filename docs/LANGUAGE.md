@@ -346,7 +346,8 @@ The line `works` stands alone in the main file; what is above it (imports too) s
 always: new elements, `remove`, `replace`, types, levels (a `level` that starts with the same name takes the place
 of the old one). Doors, windows and voids that stand stay where they were, and go with their wall or slab; `replace window * with F15`
 puts the new one over the middle of the old one. Every command works on the state after; `--before`
-gives the state before. `bimowl works` lists what comes down and what is new, with quantities and cost of each; `cost` and `schedule` price only that.
+gives the state before. `draw --level L00 --works` is the plan of the works: grey stands, yellow with a dashed edge comes
+down, red is new; `draw --all` has one of each level with works (701 …), beside the plans of the state after. `bimowl works` lists what comes down and what is new, with quantities and cost of each; `cost` and `schedule` price only that.
 
 An element stands if one of its kind and type is at the same place, whatever its name or level. A wall or slab of the
 same type in the same plane stands as far as both states have it: a new opening is a piece broken out, a door

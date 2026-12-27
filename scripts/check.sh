@@ -140,7 +140,8 @@ viewer() {
 }
 rm -f target/wasm32-wasip1/debug/bimowl.wasm
 if rustc --print sysroot 2>/dev/null | xargs -I{} test -d {}/lib/rustlib/wasm32-wasip1; then
-  cargo build --quiet --target wasm32-wasip1 -p bimowl-cli >/tmp/bimowl-wasm.log 2>&1 \
+  # optimised, with the checks of a debug build: its runs were the longest part of all
+  CARGO_PROFILE_DEV_OPT_LEVEL=1 cargo build --quiet --target wasm32-wasip1 -p bimowl-cli >/tmp/bimowl-wasm.log 2>&1 \
     || { tail -20 /tmp/bimowl-wasm.log; echo "wasm: does not build"; exit 1; }
 fi
 

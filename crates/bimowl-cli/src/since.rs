@@ -8,6 +8,7 @@ use bimowl_draw::lists::List;
 use bimowl_draw::revised::{Revised, listed, revised};
 
 use bimowl_draw::set::{Entry, View, draw};
+use bimowl_draw::works::Worked;
 use bimowl_draw::{Allowed, Drawing, Paper, say};
 use bimowl_geom::Geometry;
 
@@ -17,12 +18,16 @@ pub struct Since {
     g: Geometry,
     lists: Vec<List>,
     limits: Allowed,
+    worked: Option<Worked>,
     /// Sheets that are the same, that are different, and new ones.
     count: [usize; 3],
 }
 
 /// The model of today, and what may be built on its plot.
-pub type Now<'a> = (&'a Project, &'a Geometry, &'a Allowed);
+pub type Now<'a> = (&'a Project, &'a Geometry, Known<'a>);
+
+/// What may be built on the plot, and the works on the building.
+pub type Known<'a> = (&'a Allowed, Option<&'a Worked>);
 
 /// What became of a sheet: clouds, and the words of the cover.
 pub struct Fate {
@@ -31,7 +36,7 @@ pub struct Fate {
 }
 
 /// The view a sheet of the set shows; `None` for lists.
-pub fn view<'a>(name: &'a str, kind: u8, limits: &'a Allowed) -> Option<View<'a>> {
+pub fn view<'a>(name: &'a str, kind: u8, (limits, worked): Known<'a>) -> Option<View<'a>> {
     Some(match kind {
         1 => View::Section(name),
         2 => View::Elevation(Look::parse(name)?),
@@ -39,6 +44,7 @@ pub fn view<'a>(name: &'a str, kind: u8, limits: &'a Allowed) -> Option<View<'a>
         4 => View::Foundations(name),
         5 => View::Site(limits),
         6 => return None,
+        7 => View::Works(name, worked?),
         _ => View::Plan(name),
     })
 }
@@ -62,6 +68,7 @@ impl Since {
         Some(Since {
             lists: bimowl_draw::lists::lists(&p, &g),
             limits: crate::allowed(old),
+            worked: Worked::of(&p, &g),
             p,
             g,
             count: [0; 3],
@@ -89,8 +96,9 @@ impl Since {
     /// What is different on the sheet `name` of the model `now`.
     fn drawn(&self, now: Now, name: &str, kind: u8, d: &Drawing) -> Option<Revised> {
         let scale = bimowl_draw::svg::scale;
-        let view = |limits| view(name, kind, limits);
-        let old = draw(&self.p, &self.g, &view(&self.limits)?, &d.paper)?;
+        let view = |known| view(name, kind, known);
+        let was = (&self.limits, self.worked.as_ref());
+        let old = draw(&self.p, &self.g, &view(was)?, &d.paper)?;
         if scale(&old) == scale(d) {
             return Some(revised(&old, d, d));
         }
@@ -99,7 +107,7 @@ impl Since {
             scale: Some(scale(d)),
             ..d.paper
         };
-        let old = draw(&self.p, &self.g, &view(&self.limits)?, &paper)?;
+        let old = draw(&self.p, &self.g, &view(was)?, &paper)?;
         let new = draw(now.0, now.1, &view(now.2)?, &paper)?;
         Some(revised(&old, &new, d))
     }
@@ -146,7 +154,7 @@ impl Since {
         let sections = self.p.sections.iter().map(|s| (s.name.as_str(), 1));
         let sections = sections.filter(|s| p.sections.iter().all(|x| x.name != s.0));
         let row = |(name, kind): (&str, u8)| {
-            let view = view(name, kind, &self.limits)?;
+            let view = view(name, kind, (&self.limits, self.worked.as_ref()))?;
             let mut d = draw(&self.p, &self.g, &view, &Paper::default())?;
             // a row in the words of this issue
             d.language.clone_from(&p.language);

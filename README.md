@@ -169,6 +169,7 @@ bimowl compare examples/tower-30  # the model and its `option` blocks side by si
 bimowl draw examples/house --all --since ../issue-1 -o house.pdf   # the set with clouds round what changed
 bimowl changes ../issue-1 examples/house   # two states: what is new, gone, moved or renamed, quantities, cost
 bimowl works tests/fixtures/refit --prices tests/fixtures/refit/refit.prices   # work on a standing building: what comes down, what is new, cost of each
+bimowl draw tests/fixtures/refit --level L00 --works   # its plan: grey stands, yellow comes down, red is new
 bimowl cost examples/tower-30 --prices examples/sample.prices --xlsx budget.xlsx   # sample prices
 bimowl schedule examples/tower-30 --prices examples/sample.prices -o plan.svg   # weeks by level, money by month
 bimowl preview examples/tower-30 --week 30 --prices examples/sample.prices      # what stands then

@@ -27,7 +27,7 @@ The first version.
 - A numbered set of drawings with title block and cover, in English, Turkish or German.
 - `changes`: what is different between two states of a model; `draw --since` puts clouds round it.
 - `works`: a line in the model between the building that stands and what is done to it; quantities and cost of taking down
-  and of building, `Status` in IFC, `--before` for the state before.
+  and of building, `Status` in IFC, `--before` for the state before, a plan in yellow and red (`draw --works`).
 - IFC4, GLB, plans, sections and elevations (SVG, DXF, AutoLISP, DWG through a converter of yours), coloured plans.
 - Quantities, facade shares, homes with net and gross area, hours of sun and a price list, a budget from your price book (CSV, XLSX).
 - IFC of other programs read in, without editing them.

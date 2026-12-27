@@ -14,3 +14,10 @@
 - Run: cargo test -q -p bimowl-draw --test language
 - Decision: D-181 (English is the key of the table; border, title block and cover of DXF in model space)
 - Open: on DXF the garden runs past the border and under the title block (the PDF clips it); a room name no table knows (`pass-up`) stays in the list of rooms; German words not read by a German speaker
+
+### phase-18/03a-what-changed — done (d120311)
+- What exists: crate bimowl-changes (`changes(State, State)` → `Changes` with levels, axes, defined, elements, same, quantities; `Change { was, now, renamed, notes }`, `Change::by_type`); `bimowl changes`, the MCP tool of that name; tests/golden/changes (two issues)
+- Next step will use: `Change::was`/`now` (places in `Project::elements` of each state) for where the clouds go, `svg::title_block` and `set::cover_marks` for the revision
+- Run: cargo run -q -p bimowl-cli -- changes tests/golden/changes/old.bimowl tests/golden/changes/new.bimowl
+- Decision: D-182 (pairs by id, then by place; geometry, not text); step 03 split into 03a and 03b
+- Open: finishes, holes for runs and a slab's balcony word are seen in quantities or not at all, not as changes of an element; the macOS job of `binaries` got no machine for 965896c

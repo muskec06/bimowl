@@ -14,6 +14,8 @@ pub enum View<'a> {
     Plan(&'a str),
     Services(&'a str),
     Foundations(&'a str),
+    /// What comes down and what is new on a level.
+    Works(&'a str, &'a crate::works::Worked),
     Section(&'a str),
     Elevation(Look),
     Site(&'a Allowed),
@@ -35,6 +37,7 @@ pub fn draw(p: &Project, g: &Geometry, view: &View, paper: &Paper) -> Option<Dra
         View::Plan(l) => plan_on(p, g, l, CUT, paper),
         View::Services(l) => services_on(p, g, l, paper),
         View::Foundations(l) => foundations_on(p, g, l, paper),
+        View::Works(l, w) => crate::works::plan(p, g, w, l, paper),
         View::Section(s) => section::section_on(p, g, s, paper),
         View::Elevation(look) => section::elevation_on(p, g, *look, paper),
         View::Site(allowed) => outside::site_on(p, g, allowed, paper),

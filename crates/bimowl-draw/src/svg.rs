@@ -42,6 +42,10 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 .f-concrete{fill:#bdbdbd}.f-masonry{fill:url(#masonry)}.f-soft{fill:#f0e2a8}.f-other{fill:#d8d8d8}
 .frame{stroke-width:.5}.tb text{text-anchor:start}";
 
+/// The same for work on a building that stands.
+const WORKS: &str = "\n.A-DEMO *{stroke:#7a6400;stroke-width:.35;stroke-dasharray:1.6 1}.A-NEWW *{stroke:#a3140f;stroke-width:.35}
+.A-DEMO-HATCH *{stroke:none;fill:#ffe04d}.A-NEWW-HATCH *{stroke:none;fill:#f0564a}";
+
 /// The same for furniture, in drawings that have some.
 const FURNITURE: &str =
     "\n.A-FURN *{stroke:#555;stroke-width:.13}.P-FIXT *{stroke:#1c5fae;stroke-width:.13}";
@@ -250,6 +254,11 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
         true => OUTSIDE,
         false => "",
     };
+    let worked = d
+        .prims
+        .iter()
+        .any(|x| crate::works::LAYERS.contains(&x.layer));
+    let site = format!("{site}{}", if worked { WORKS } else { "" });
     let on_list = [
         "A-ANNO",
         "A-DIMS",
@@ -282,7 +291,7 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
             r - TITLE_W
         );
     }
-    for layer in LAYERS {
+    for layer in crate::works::LAYERS.into_iter().chain(LAYERS) {
         // lines a tenth of a millimetre apart on paper are a blot
         if layer == "A-WALL-LAYR" && pl.n > LAYERED {
             continue;

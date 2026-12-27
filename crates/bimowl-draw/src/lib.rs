@@ -35,6 +35,7 @@ pub mod say;
 pub mod section;
 pub mod set;
 pub mod svg;
+pub mod works;
 pub use svg::Paper;
 mod symbols;
 
@@ -140,8 +141,7 @@ impl Drawing {
 
     /// Number of primitives per layer, in [`LAYERS`] order (layers without any are left out).
     pub fn counts(&self) -> Vec<(&'static str, usize)> {
-        LAYERS
-            .iter()
+        (works::LAYERS.iter().chain(&LAYERS))
             .map(|l| (*l, self.prims.iter().filter(|p| p.layer == *l).count()))
             .filter(|(_, n)| *n > 0)
             .collect()
@@ -738,6 +738,22 @@ pub fn has_footings(p: &Project, level: &str) -> bool {
     on.any(|e| e.kind() == Kind::Footing)
 }
 
+/// The lower left corner of all there is, dimensions too: where a list goes.
+fn foot(d: &Drawing) -> (Mm, Mm) {
+    let ends = d.prims.iter().filter_map(|x| match &x.shape {
+        Shape::Line(a, b) => Some((a.x.min(b.x), a.y.min(b.y))),
+        Shape::Text(a, ..) => Some((f64::MAX, a.y)),
+        // its own text is as high as one of ours
+        Shape::Dim(a, b, off, _) => {
+            let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1.0);
+            let down = (b.x - a.x) / l * off;
+            Some((f64::MAX, a.y.min(b.y) + down.min(0.0)))
+        }
+        _ => None,
+    });
+    ends.fold((f64::MAX, f64::MAX), |a, b| (a.0.min(b.0), a.1.min(b.1)))
+}
+
 /// The pads, strips and rafts under `level` (layer `S-FNDN`) with their type, below the columns
 /// and walls on them in grey, and a list of the types. `None` if there is none.
 pub fn foundations(p: &Project, g: &Geometry, level: &str) -> Option<Drawing> {
@@ -820,19 +836,7 @@ pub(crate) fn foundations_on(
             d.push("S-FNDN", Some(&id), Shape::Text(at, TEXT, ty.clone()));
         }
     }
-    // under everything else, dimensions too
-    let ends = d.prims.iter().filter_map(|x| match &x.shape {
-        Shape::Line(a, b) => Some((a.x.min(b.x), a.y.min(b.y))),
-        Shape::Text(a, ..) => Some((f64::MAX, a.y)),
-        // its own text is as high as one of ours
-        Shape::Dim(a, b, off, _) => {
-            let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1.0);
-            let down = (b.x - a.x) / l * off;
-            Some((f64::MAX, a.y.min(b.y) + down.min(0.0)))
-        }
-        _ => None,
-    });
-    let (x, y) = ends.fold((f64::MAX, f64::MAX), |a, b| (a.0.min(b.0), a.1.min(b.1)));
+    let (x, y) = foot(&d);
     for (k, ((ty, top), count)) in list.iter().enumerate() {
         let size = p
             .types

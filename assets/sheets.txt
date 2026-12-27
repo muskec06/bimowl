@@ -6,6 +6,7 @@
 {0} plan {1} | {0} {1} planı | {0} Grundriss {1}
 (cut +{0} mm) | (kesit +{0} mm) | (Schnitt +{0} mm)
 {0} foundations {1} | {0} {1} temel planı | {0} Fundamente {1}
+{0} works {1} | {0} {1} yıkım ve yapım planı | {0} Abbruch und Neubau {1}
 {0} services {1} | {0} {1} tesisat planı | {0} Haustechnik {1}
 {0} site plan | {0} vaziyet planı | {0} Lageplan
 {0} section {1} along {2} (look north) | {0} {1} kesiti, {2} aksı (kuzeye bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Norden)
@@ -58,6 +59,10 @@ cooling | soğutma | Kühlung
 gas | gaz | Gas
 power | elektrik | Strom
 data | veri | Daten
+# work on a building that stands
+stands | mevcut | Bestand
+comes down | yıkılacak | Abbruch
+is new | yeni | Neubau
 # foundations
 {0} wide, {1} thick | {0} geniş, {1} kalın | {0} breit, {1} dick
 {0} thick | {0} kalın | {0} dick
