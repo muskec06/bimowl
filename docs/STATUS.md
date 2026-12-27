@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-a-way-to-every-door](steps/phase-19/01-a-way-to-every-door.md) | done | c1337eb |
 | [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | done | ad7bea2 |
 | [03a-the-way-down-to-the-garden](steps/phase-19/03a-the-way-down-to-the-garden.md) | done | afa4c93 |
-| [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | PENDING193B |
+| [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | bed2313 |
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | pending | |
 | [05-works-all-round](steps/phase-19/05-works-all-round.md) | pending | |
 | [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | pending | |
@@ -48,7 +48,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-19/03b-terraces-in-price-and-ifc — done (PENDING193B)
+### phase-19/03b-terraces-in-price-and-ifc — done (bed2313)
 - What exists: geom terraces.rs `parts` (`Part`, `Sort`) in `Geometry.site`, `Piece.band` (a foot that goes with the top), `rail`; qto `Takeoff.site` (`Ground`); cost `Map.site`, `site_shares`, `Line.site`, `Cost::site()`; ifc ground.rs, ifcin ground.rs; the scripts for IFC, round trip and XLSX check them too
 - Next step will use: `draw --lists` and boards (bimowl-draw), `coats` of bimowl-geom finishes.rs
 - Run: cargo test -p bimowl-cli --test cli terraces; bimowl cost tests/fixtures/slope --prices examples/sample.prices
