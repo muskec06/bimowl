@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | done | 8ea1721 |
 | [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | done | 99c6e99 |
-| [03a-what-changed](steps/phase-18/03a-what-changed.md) | done | HASH1803 |
+| [03a-what-changed](steps/phase-18/03a-what-changed.md) | done | d120311 |
 | [03b-clouds](steps/phase-18/03b-clouds.md) | pending | |
 | [04-standing-and-new](steps/phase-18/04-standing-and-new.md) | pending | |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-18/03a-what-changed — done (HASH1803)
+### phase-18/03a-what-changed — done (d120311)
 - What exists: crate bimowl-changes (`changes(State, State)` → `Changes` with levels, axes, defined, elements, same, quantities; `Change { was, now, renamed, notes }`, `Change::by_type`); `bimowl changes`, the MCP tool of that name; tests/golden/changes (two issues)
 - Next step will use: `Change::was`/`now` (places in `Project::elements` of each state) for where the clouds go, `svg::title_block` and `set::cover_marks` for the revision
 - Run: cargo run -q -p bimowl-cli -- changes tests/golden/changes/old.bimowl tests/golden/changes/new.bimowl
