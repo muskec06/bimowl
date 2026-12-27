@@ -24,7 +24,7 @@ pub struct Shown {
     /// The scale at that size, 1 to this.
     pub scale: Option<f64>,
     pub caption: String,
-    /// A second line in small letters.
+    /// More lines in small letters.
     pub below: String,
     /// Stands on a line for the ground.
     pub ground: bool,
@@ -76,14 +76,15 @@ pub fn floors(p: &Project, g: &Geometry, homes: &[(Home, Size)]) -> Plans {
     p.levels.iter().filter(with).filter_map(one).collect()
 }
 
-/// The sales plans of a home, one for each of its levels, with its name and its numbered rooms.
+/// The sales plans of a home, one for each of its levels, with its name and its numbered rooms;
+/// `more` is said of it under the first.
 pub fn home(
     p: &Project,
     g: &Geometry,
     (home, size): (&Home, &Size),
     pal: &Palette,
     by: By,
-    plans: Option<&Plans>,
+    (plans, more): (Option<&Plans>, &[String]),
 ) -> Vec<Shown> {
     let one = |(k, level): (usize, &String)| {
         let (s, seen, rooms) = home_alone(p, g, (home, size), level, pal, by, plans)?;
@@ -108,7 +109,10 @@ pub fn home(
             size: (place[2], place[3]),
             scale: Some(seen.scale),
             caption: head.join(" · "),
-            below: rooms.join("  "),
+            below: match more.is_empty() || k > 0 {
+                true => rooms.join("  "),
+                false => format!("{}\n{}", more.join(" · "), rooms.join("  ")),
+            },
             ground: false,
         })
     };
@@ -325,8 +329,8 @@ pub fn board(
         false => (left, right),
     };
     let foot = h - if b.modern { 12.0 * u } else { edge };
-    let two = rest.iter().any(|x| !x.below.is_empty());
-    let under = if two { 10.0 } else { 6.0 } * u;
+    let more = rest.iter().map(|x| x.below.lines().count()).max();
+    let under = (6.0 + 4.0 * more.unwrap_or(0) as f64) * u;
     let shapes: Vec<f64> = rest.iter().map(|x| x.size.0 / x.size.1).collect();
     let first = match (hero, b.modern) {
         (None, true) => 12.0 * u,
@@ -383,9 +387,9 @@ pub fn board(
         let room = wide + gap / 2.0;
         let size = fit(&caption, 3.2 * u, room);
         o.text((mid, y + 3.6 * u), size, (0.5, true), &caption);
-        if !x.below.is_empty() {
-            let size = fit(&x.below, 2.4 * u, room);
-            o.text((mid, y + 7.6 * u), size, (0.5, false), &x.below);
+        for (k, t) in x.below.lines().enumerate() {
+            let y = y + (7.6 + 4.0 * k as f64) * u;
+            o.text((mid, y), fit(t, 2.4 * u, room), (0.5, false), t);
         }
     }
     let s = cut_out(&o.done(), [0.0, 0.0, w, h]);

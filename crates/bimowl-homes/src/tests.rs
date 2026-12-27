@@ -287,6 +287,38 @@ fn hours_of_sun_by_hand() {
     assert_eq!(away[0], 0.0);
 }
 
+/// A skylight in a flat roof has the sun from its rise to its set: cos H = -tan 41 tan D.
+#[test]
+fn a_skylight_is_daylight_of_the_room_under_it() {
+    let roof = |more: &str, over: &str| {
+        format!(
+            "site latitude 41 longitude 30 zone 2 north 180\ntype window K size 1000x1000\n{more}\n\
+             template r\n  slab S within A/1 .. B/2\n  window K at A/1+(2000,2000)\n{over}"
+        )
+    };
+    let day = [67.9, 90.0, 112.1].map(|h: f64| 2.0 * h / 15.0);
+    close(sun(&roof("", "")), day);
+    // a roof 1 m over it that reaches far out leaves it dark
+    let dark = roof(
+        "level T at 4000 use u\ntemplate u\n  slab S within A/0+(-90000,-90000) .. B/2+(90000,90000)",
+        "",
+    );
+    // but for a sun just over the horizon
+    assert!(sun(&dark)[0] < 0.2);
+
+    let src = "grid x A B at 0 4000\ngrid y 1 2 at 0 5000\nlevel L at 0 use t\nlevel M at 3000 use m\nlevel R at 6000 use r\n\
+         type wall W thickness 300 material concrete\ntype slab S thickness 200 material concrete\n\
+         type window K size 1000x2000\ntemplate t\n  wall W along A, B\n  wall W along 1, 2\n  \
+         space living within A/1 .. B/2 as flat.living\ntemplate m\n  VOID\ntemplate r\n  \
+         slab S within A/1 .. B/2\n  window K at A/1+(2000,2500)\n";
+    // through a storey that is open to the room, not through a floor
+    let (.., s) = model(&src.replace("VOID", "wall W along A, B"));
+    assert_eq!(s[0].sides, [("up", 2.0)]);
+    assert!(s[0].lights[0].glass && s[0].lights[0].up == 1.0);
+    let (.., s) = model(&src.replace("VOID", "slab S within A/1 .. B/2"));
+    assert!(s[0].sides.is_empty() && s[0].lights.is_empty());
+}
+
 #[test]
 fn no_place_no_sun() {
     let (p, g, h, s) = model(&HOUSE.replace("site latitude 41 longitude 29 zone 3 north 90\n", ""));

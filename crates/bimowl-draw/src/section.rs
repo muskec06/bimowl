@@ -22,6 +22,8 @@ const END_MARGIN: Mm = 1000.0;
 /// How deep a section shows the ground, and paving on it.
 const SOIL: Mm = 300.0;
 const PAVING: Mm = 100.0;
+/// Balconies and eaves come out so far at most: with more beyond the end of a section it ends in the building.
+const ROUND: Mm = 2500.0;
 /// Depth of projection when no grid axis lies behind the cut.
 const DEFAULT_DEPTH: Mm = 8000.0;
 
@@ -353,6 +355,7 @@ pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -
     };
     let (sa, sb) = (pl.s(c.line.0), pl.s(c.line.1));
     let (lo, hi) = (sa.min(sb) - END_MARGIN, sa.max(sb) + END_MARGIN);
+    let (lo, hi) = out_to_pools(p, g, &pl, (lo, hi));
     let depth = depth_limit(p, c);
     let mut d = Drawing {
         title: format!(
@@ -632,8 +635,35 @@ pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -
     Some(d)
 }
 
-/// Ground that falls where the plane cuts it, with paving and pools: its top, and a band of it below. The
-/// lowest and the highest of it.
+/// The ends of a section that goes to the end of the building: as far as the pools that show their depth.
+fn out_to_pools(p: &Project, g: &Geometry, pl: &Plane, (lo, hi): (f64, f64)) -> (f64, f64) {
+    if p.site.patches.iter().all(|x| x.depth.is_none()) {
+        return (lo, hi);
+    }
+    let cut = |s: &Prism| pl.cut(&s.profile);
+    let built = g.items.iter().flat_map(|i| &i.solids).flat_map(cut);
+    let ends = |all: &mut dyn Iterator<Item = (f64, f64)>| {
+        all.fold((f64::MAX, f64::MIN), |e, x| (e.0.min(x.0), e.1.max(x.1)))
+    };
+    let (a, b) = ends(&mut { built });
+    let basins = bimowl_geom::site::site(p, g).into_iter();
+    let basins = basins.filter(|x| x.name.ends_with("basin"));
+    let (c, e) = ends(&mut basins.flat_map(|x| pl.cut(&x.solid.profile)));
+    let left = if a > lo - ROUND && c < lo {
+        c - END_MARGIN
+    } else {
+        lo
+    };
+    let right = if b < hi + ROUND && e > hi {
+        e + END_MARGIN
+    } else {
+        hi
+    };
+    (left, right)
+}
+
+/// Ground that falls, or that a pool with a depth is in, where the plane cuts it, with paving and
+/// pools: its top, and a band of it below. The lowest and the highest of it.
 fn soil(
     p: &Project,
     g: &Geometry,
@@ -642,7 +672,9 @@ fn soil(
     solid: &[Rect],
     d: &mut Drawing,
 ) -> Option<(f64, f64)> {
-    p.lie()?;
+    if p.lie().is_none() && p.site.patches.iter().all(|x| x.depth.is_none()) {
+        return None;
+    }
     let (lo, hi) = (lo - END_MARGIN, hi + END_MARGIN);
     let mut ends: Option<(f64, f64)> = None;
     for body in bimowl_geom::site::site(p, g) {
@@ -658,7 +690,15 @@ fn soil(
             true => std::slice::from_ref(&level),
             false => &body.pieces,
         };
+        let (water, basin) = (
+            body.look == bimowl_geom::site::WATER,
+            body.name.ends_with("basin"),
+        );
         for x in pieces {
+            // what is under the edge of a rim
+            if body.name.ends_with("rim") && x.solid.z1 < body.solid.z1 {
+                continue;
+            }
             for (a, b) in pl.cut(&x.solid.profile) {
                 let (mut a, mut b) = (a.max(lo), b.min(hi));
                 let top = |s: f64| x.top(pl.at(s));
@@ -676,7 +716,11 @@ fn soil(
                     continue;
                 }
                 let (za, zb) = (top(a), top(b));
-                let deep = if ground { SOIL } else { PAVING };
+                let deep = match (ground, water || basin) {
+                    (true, _) => SOIL,
+                    (_, true) => x.solid.z1 - x.solid.z0,
+                    _ => PAVING,
+                };
                 let shape = vec![
                     Point2::new(a, za - deep),
                     Point2::new(b, zb - deep),
@@ -687,6 +731,12 @@ fn soil(
                     d.push("S-SLAB-HATCH", None, Shape::Hatch(shape, "earth".into()));
                     let line = Shape::Line(Point2::new(a, za), Point2::new(b, zb));
                     d.push("S-SLAB", None, line);
+                } else if basin {
+                    let fill = Shape::Hatch(shape.clone(), "concrete".into());
+                    d.push("S-SLAB-HATCH", None, fill);
+                    d.push("S-SLAB", None, Shape::Polygon(shape));
+                } else if water {
+                    d.push("L-POOL", None, Shape::Polygon(shape));
                 } else {
                     d.push("L-PVMT", None, Shape::Polygon(shape));
                 }

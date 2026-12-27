@@ -6,6 +6,7 @@
 use crate::colour::{
     By, EDGE, Mark, Palette, Plans, SIDE, Sheet, base64, home_sheets, square, word,
 };
+use crate::offer::Offer;
 use crate::sales::{Series, name};
 use crate::svg::{SHEET, f};
 use bimowl_core::model::Project;
@@ -21,10 +22,15 @@ pub struct Extra<'a> {
     pub cover: (&'a str, &'a [u8]),
     /// What the floors of a home show.
     pub by: &'a dyn Fn(&Home) -> By,
+    /// What of their sun and price is said.
+    pub offer: &'a Offer,
 }
 
 /// A page: `cover`, `A`, `flat-1-L01`, `homes`, and its drawing.
 pub type Page = (String, String);
+
+/// The number of a home: of its page, or its place among all.
+type Nth<'a> = &'a dyn Fn(&Home) -> usize;
 
 /// Space between the lines of a table.
 const ROW: f64 = 5.4;
@@ -40,6 +46,7 @@ pub fn catalogue(p: &Project, g: &Geometry, pal: &Palette, extra: &Extra) -> Vec
     // A, B, C, then those without a letter as they come
     kinds.sort_by_key(|x| (x.kind.is_none(), x.kind.map(natural)));
     let mut out = vec![("cover".to_string(), cover(p, pal, extra, &sizes, &kinds))];
+    let place = |h: &Home| homes.iter().position(|x| std::ptr::eq(x, h));
     // the page each home is on, by its place among all
     let mut places: Vec<(&Home, usize)> = Vec::new();
     // homes of several types share a floor
@@ -53,7 +60,13 @@ pub fn catalogue(p: &Project, g: &Geometry, pal: &Palette, extra: &Extra) -> Vec
                 plans.insert(level.clone(), d);
             }
         }
-        let series = series(p, g, x, out.len() + 1);
+        let of: Vec<usize> = x.all.iter().filter_map(|h| place(h.0)).collect();
+        let mut series = series(p, g, x, out.len() + 1);
+        series.price = extra.offer.price(&of);
+        let sun = [0, 1].map(|k| extra.offer.hours(&of, k));
+        if let [Some(a), Some(b)] = sun {
+            series.sun = Some([a, b]);
+        }
         let sheets = home_sheets(
             p,
             g,
@@ -84,8 +97,10 @@ pub fn catalogue(p: &Project, g: &Geometry, pal: &Palette, extra: &Extra) -> Vec
             .iter()
             .position(|l| h.levels.first() == Some(&l.name))
     };
+    // as they came, for what is said of each
+    let nth = |h: &Home| place(h).unwrap_or(usize::MAX);
     all.sort_by_key(|x| (floor(x.0), natural(&x.0.name)));
-    out.extend(table(p, pal, extra, &all, &page, out.len()));
+    out.extend(table(p, pal, extra, &all, (&page, &nth), out.len()));
     out
 }
 
@@ -169,6 +184,8 @@ fn series(p: &Project, g: &Geometry, x: &Group, page: usize) -> Series {
         head: format!("{}: {}", say(p, "@homes"), x.all.len()),
         notes,
         also: also.flat_map(|h| &h.0.rooms).copied().collect(),
+        price: None,
+        sun: None,
         page,
     }
 }
@@ -223,13 +240,15 @@ fn cover(p: &Project, pal: &Palette, extra: &Extra, sizes: &[Size], kinds: &[Gro
     y += 4.0;
     rule(&mut o, (x, end), y);
     let homes = || kinds.iter().flat_map(|k| k.all.iter().map(|h| h.0));
-    let facts = [
+    let every: Vec<usize> = (0..sizes.len()).collect();
+    let mut facts = vec![
         ("@homes", sizes.len().to_string()),
         ("@types", kinds.len().to_string()),
         ("@level", storeys(p, homes())),
         ("@net", from_to(p, sizes.iter().map(|s| s.net))),
         ("@gross", from_to(p, sizes.iter().map(|s| s.gross))),
     ];
+    facts.extend(extra.offer.price(&every).map(|v| ("@price", v)));
     for (w, v) in facts {
         y += 9.0;
         o.text((x, y), 2.8, (0.0, false), say(p, w));
@@ -266,7 +285,7 @@ fn table(
     pal: &Palette,
     extra: &Extra,
     all: &[(&Home, &Size)],
-    page: &dyn Fn(&Home) -> usize,
+    (page, nth): (Nth, Nth),
     before: usize,
 ) -> Vec<Page> {
     let top = 46.0;
@@ -275,19 +294,40 @@ fn table(
     let gap = 12.0;
     let wide = (SHEET.0 - 2.0 * EDGE - gap) / 2.0;
     // places of the columns, and whether they end there
-    let columns: [(f64, f64, &'static str); 9] = [
-        (2.0, 0.0, "@home"),
-        (38.0, 0.0, "@type"),
-        (55.0, 0.0, "@rooms"),
-        (72.0, 0.0, "@level"),
-        (109.0, 1.0, "@net"),
-        (131.0, 1.0, "@gross"),
-        (150.0, 1.0, "balcony"),
-        (155.0, 0.0, "@looks"),
-        (wide - 1.0, 1.0, "@page"),
-    ];
+    let (priced, sunny) = (extra.offer.prices.is_some(), extra.offer.sun.is_some());
+    let mut columns: Vec<(f64, f64, &'static str)> = match priced || sunny {
+        false => vec![
+            (2.0, 0.0, "@home"),
+            (38.0, 0.0, "@type"),
+            (55.0, 0.0, "@rooms"),
+            (72.0, 0.0, "@level"),
+            (109.0, 1.0, "@net"),
+            (131.0, 1.0, "@gross"),
+            (150.0, 1.0, "balcony"),
+            (155.0, 0.0, "@looks"),
+        ],
+        // closer together, to have room for two more
+        true => vec![
+            (2.0, 0.0, "@home"),
+            (30.0, 0.0, "@type"),
+            (41.0, 0.0, "@rooms"),
+            (53.0, 0.0, "@level"),
+            (84.0, 1.0, "@net"),
+            (104.0, 1.0, "@gross"),
+            (118.0, 1.0, "balcony"),
+            (121.0, 0.0, "@looks"),
+        ],
+    };
+    let (sun, price) = (columns.len(), columns.len() + usize::from(sunny));
+    if sunny {
+        columns.push((if priced { 146.0 } else { 160.0 }, 1.0, "@sunshort"));
+    }
+    if priced {
+        columns.push((wide - 14.0, 1.0, "@price"));
+    }
+    columns.push((wide - 1.0, 1.0, "@page"));
     let number = |v: f64| square(p, v * 1e6).trim_end_matches(" m²").to_string();
-    let mut rows: Vec<([String; 9], bool)> = Vec::new();
+    let mut rows: Vec<(Vec<String>, bool)> = Vec::new();
     for (h, s) in all {
         let open = if s.open > 0.05 {
             number(s.open)
@@ -295,7 +335,7 @@ fn table(
             "–".into()
         };
         let of = |v: Option<String>| v.unwrap_or_else(|| "–".into());
-        let row = [
+        let mut row = vec![
             name(p, h),
             of(h.kind.clone()),
             of(h.mix.map(|_| h.plan())),
@@ -304,12 +344,15 @@ fn table(
             number(s.gross),
             open,
             looks(p, s),
-            page(h).to_string(),
         ];
+        let [cost, hours] = extra.offer.cells(nth(h));
+        row.extend(sunny.then(|| of(hours)));
+        row.extend(priced.then(|| of(cost)));
+        row.push(page(h).to_string());
         rows.push((row, false));
     }
     let sum = |f: fn(&Size) -> f64| number(all.iter().map(|h| f(h.1)).sum());
-    let mut last: [String; 9] = std::array::from_fn(|_| String::new());
+    let mut last = vec![String::new(); columns.len()];
     last[0] = format!("{} {}", all.len(), say(p, "@homes"));
     last[4] = sum(|s| s.net);
     last[5] = sum(|s| s.gross);
@@ -325,9 +368,17 @@ fn table(
         o.text((EDGE, EDGE + 13.0), 7.5, (0.0, true), say(p, "@all"));
         let place = SHEET.0 - EDGE;
         o.text((place, EDGE + 4.0), 2.8, (1.0, false), say(p, "@m2"));
+        let head = |o: &mut Sheet, y: f64, t: &str| o.text((place, EDGE + y), 2.4, (1.0, false), t);
+        if sunny {
+            head(&mut o, 9.0, &format!("{}: 21.12.", say(p, "@sun")));
+            head(&mut o, 13.0, say(p, "@sunnote"));
+        }
+        if let Some((currency, _)) = &extra.offer.prices {
+            head(&mut o, 17.0, &format!("{}: {currency}", say(p, "@price")));
+        }
         for (side, rows) in on.chunks(fit).enumerate() {
             let x = EDGE + side as f64 * (wide + gap);
-            for (at, end, w) in columns {
+            for &(at, end, w) in &columns {
                 let w = match w {
                     "balcony" => crate::colour::called(p, w),
                     w => say(p, w).to_string(),
@@ -345,12 +396,14 @@ fn table(
                     let tone = o.pal.sheet("floor").to_string();
                     o.area(ring, &tone, None);
                 }
-                for (j, (t, (at, end, _))) in row.iter().zip(columns).enumerate() {
+                for (j, (t, &(at, end, _))) in row.iter().zip(&columns).enumerate() {
                     // no text runs into the next column
                     let next = columns.get(j + 1).filter(|n| n.1 == 0.0);
                     let room = match (end > 0.0, next) {
                         (false, Some(n)) => n.0 - at - 2.0,
                         (false, None) => 28.0,
+                        _ if priced && j == price => 26.0,
+                        _ if sunny && j == sun => 12.0,
                         _ => 19.0,
                     };
                     let h = 2.9_f64.min(room / (t.chars().count().max(1) as f64 * 0.62));

@@ -2,15 +2,22 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! `bimowl board`: the sheets that `board` lines of a model ask for.
 
-use crate::homes::{logo, read_picture, sized, usual};
+use crate::homes::{logo, offer, read_picture, sized, usual};
 use bimowl_core::model::{Board, OnBoard, Project};
 use bimowl_draw::board::{Shown, floor, home, lines};
 use bimowl_draw::colour::{By, Palette, called_in};
+use bimowl_draw::offer::Offer;
 use bimowl_geom::Geometry;
+use bimowl_homes::{Home, Size};
 use std::process::ExitCode;
 
-pub(crate) fn run(path: &str, name: Option<&str>, flags: [Option<&str>; 4]) -> ExitCode {
-    match boards(path, name, flags) {
+pub(crate) fn run(
+    path: &str,
+    name: Option<&str>,
+    flags: [Option<&str>; 4],
+    more: (bool, Option<&str>),
+) -> ExitCode {
+    match boards(path, name, flags, more) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             println!("bimowl board: {e}");
@@ -23,6 +30,7 @@ fn boards(
     path: &str,
     name: Option<&str>,
     [palette, by, pictures, out]: [Option<&str>; 4],
+    more: (bool, Option<&str>),
 ) -> Result<(), String> {
     let pal = crate::palette(palette)?;
     let by = by.map(|b| crate::colours_by(Some(b))).transpose()?;
@@ -45,7 +53,11 @@ fn boards(
         return Err(format!("no board \"{name}\"\n  hint: boards: {hint}"));
     }
     let logo = logo(&p, path)?;
-    let facts = facts(&p, &g, path, &loaded.origins);
+    let homes = sized(&p, &g);
+    let offer = offer(&p, &g, &homes, more)?;
+    let mut facts = facts(&p, &g, path, &loaded.origins, &homes);
+    let every: Vec<usize> = (0..homes.len()).collect();
+    facts.extend(offer.price(&every).map(|v| (called_in(&p, "@price"), v)));
     let stem = crate::default_out(path, "svg");
     let stem = stem.trim_end_matches(".svg");
     for b in &asked {
@@ -53,7 +65,14 @@ fn boards(
         for x in &b.shows {
             // the first shot is the large picture, whose place may be wider than the shot
             let large = !shown.iter().any(|s: &Shown| s.picture);
-            shown.extend(one(&p, &g, x, &pal, by, (pictures, large))?);
+            shown.extend(one(
+                &p,
+                &g,
+                x,
+                (&pal, by),
+                (pictures, large),
+                (&homes, &offer),
+            )?);
         }
         let figures = match b.shows.contains(&OnBoard::Figures) {
             true => &facts[..],
@@ -102,24 +121,23 @@ fn one(
     p: &Project,
     g: &Geometry,
     x: &OnBoard,
-    pal: &Palette,
-    by: Option<By>,
+    (pal, by): (&Palette, Option<By>),
     (pictures, large): (Option<&str>, bool),
+    (all, offer): (&[(Home, Size)], &Offer),
 ) -> Result<Vec<Shown>, String> {
     let one = match x {
         OnBoard::Figures => None,
         OnBoard::Shot(name) => Some(shot(p, g, name, pictures, large)?),
         OnBoard::Plan(level) => floor(p, g, level, pal, by.unwrap_or(By::Use)),
         OnBoard::Home(name) => {
-            let all = sized(p, g);
-            let found = all.iter().find(|h| h.0.name == *name);
-            let Some((h, size)) = found else {
+            let found = all.iter().enumerate().find(|h| h.1.0.name == *name);
+            let Some((k, (h, size))) = found else {
                 return Err(format!(
                     "{name} is no home\n  hint: bimowl homes lists them"
                 ));
             };
             let by = by.unwrap_or_else(|| usual(p, h));
-            return Ok(home(p, g, (h, size), pal, by, None));
+            return Ok(home(p, g, (h, size), pal, by, (None, &offer.line(p, k))));
         }
         OnBoard::Section(name) => bimowl_draw::section::section(p, g, name)
             .and_then(|d| lines(&d, pal, format!("{} {name}", called_in(p, "@section")))),
@@ -209,6 +227,7 @@ fn facts(
     g: &Geometry,
     path: &str,
     origins: &[(String, u32, u32)],
+    homes: &[(Home, Size)],
 ) -> Vec<(String, String)> {
     let t = bimowl_qto::takeoff(p, g);
     let sum = bimowl_qto::summary::summary(p, g, &t);
@@ -224,7 +243,6 @@ fn facts(
         ("@floors", whole(sum.gross)),
         ("@facade", whole(sum.facade)),
     ];
-    let homes = sized(p, g);
     if !homes.is_empty() {
         out.push(("@homes", homes.len().to_string()));
         let net = homes.iter().map(|h| h.1.net);
@@ -235,7 +253,7 @@ fn facts(
         };
         out.push(("@net", net));
     }
-    if let Some((met, all)) = crate::brief_met(p, g, path, &t, origins, homes) {
+    if let Some((met, all)) = crate::brief_met(p, g, path, &t, origins, homes.to_vec()) {
         out.push(("@brief", format!("{met} / {all}")));
     }
     let named = out.into_iter().map(|(w, v)| (called_in(p, w), v));

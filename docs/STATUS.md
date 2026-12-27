@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-17/06-shown-to-a-buyer
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-17/07-phase-end
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-26-phase-17-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 
@@ -42,10 +42,19 @@ Rules: CLAUDE.md → "Session routine".
 | [05a-ground-that-falls](steps/phase-17/05a-ground-that-falls.md) | done | ac23dbd |
 | [05b-slopes-in-drawings-and-checks](steps/phase-17/05b-slopes-in-drawings-and-checks.md) | done | 931b154 |
 | [05c-slopes-in-pictures](steps/phase-17/05c-slopes-in-pictures.md) | done | 5172254 |
-| [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
+| [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | done | LAND06 |
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-17/06-shown-to-a-buyer — done (LAND06)
+- What exists: bimowl-draw offer.rs `Offer` (sun, prices) in catalogue.rs and board.rs, `--sun --prices` of `catalogue` and `board`; bimowl-homes `under` (room below a skylight), `Light.up`, side `up`; bimowl-geom site.rs `WATER`, `pool.N.basin`; section.rs `out_to_pools`
+- Goldens: examples/villa has a pool 1400 deep and a section through it (two more lines); nothing else changed
+- Looked at: villa (garden, section S, site plan) and bend (catalogue and board with prices)
+- Fixed: rooms in pictures failed in CI since 05c (`laid` twice in the scripts for Blender); a test refuses two functions of one name
+- Next step will use: docs/PROJECT.md §5, docs/RELEASE.md
+- Run: `bimowl catalogue examples/bend --sun --prices examples/homes.prices -o flats.pdf`
+- Decision: D-177
 
 ### phase-17/05c-slopes-in-pictures — done (5172254)
 - What exists: crates/bimowl-render: `Around.fall` and `Lawn` in around.rs; `earth(x, y)` and `laid` (flat pieces parted where the slope begins and ends) in outside.py; blocks and neighbours have a base down to the lowest ground
@@ -62,14 +71,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `target/release/bimowl draw tests/fixtures/slope --all -o set.pdf`
 - Decision: D-176; W0558 compares footings with each other and needs no ground
 - Open: the garden on the plan of a cellar covers the uphill side too; a label of the site plan may stand on a tree
-
-### phase-17/05a-ground-that-falls — done (ac23dbd)
-- What exists: `site ground … at H falls D side` (`Ground.falls`), `Project::earth(q)`, `earth_ends()`, `lie()` (point and climb); crates/bimowl-geom/src/site.rs `Body.pieces` (`Piece`, `Lean`; empty on level ground), `Body::slices()`, `under` (storeys in the ground); GLB, previews, cameras, `stats`
-- By hand: tests/fixtures/slope, 2764.8 less 384 less 91.8 m3 of ground, in tests of site.rs
-- Next step will use: `p.earth(q)` in place of `site.ground.elevation` in access.rs:221, fit.rs:90, facade.rs:114, structure lib.rs:266, plot.rs:101, outside.rs:87 and section.rs:993
-- Run: `target/release/bimowl preview tests/fixtures/slope --shot low -o low.svg`
-- Decision: D-175; step 05 split in 05a, 05b (drawings, checks) and 05c (surroundings in rendered pictures)
-- Open: until 05b drawings and checks take the ground as level at `at`, until 05c pictures by Blender put the surroundings at one height
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

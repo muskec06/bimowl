@@ -15,6 +15,12 @@ const KERB: Mm = 100.0;
 const PROUD: Mm = 20.0;
 /// From the ground down to the water of a pool.
 const FREE: Mm = 80.0;
+/// Walls and floor of a pool with a depth.
+const BASIN: Mm = 200.0;
+/// Its walls stand this far from its water: two faces in one plane flicker.
+const SLIT: Mm = 2.0;
+/// Look of water one sees through.
+pub const WATER: &str = "pool-water";
 /// A hole in the ground floor is a court from this area on, in mm2.
 const COURT: Mm = 12e6;
 /// How far a street runs on past the plot.
@@ -509,14 +515,52 @@ pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
             if let Profile::Polygon { holes, .. } = &mut rim.solid.profile {
                 holes.push(rect(c, d));
             }
-            let water = body(
-                format!("pool.{pools}"),
+            let name = format!("pool.{pools}");
+            let Some(depth) = x.depth else {
+                let water = body(name, &x.look, rect(c, d), foot, top - FREE);
+                out.extend([water, rim]);
+                continue;
+            };
+            let grown = |by: Mm| {
+                let (c, d) = (
+                    Point2::new(c.x - by, c.y - by),
+                    Point2::new(d.x + by, d.y + by),
+                );
+                rect(c, d)
+            };
+            let (water, floor) = (top - FREE, top - FREE - depth);
+            let piece = |outer: Vec<Point2>, hole: Option<Vec<Point2>>, z0: Mm, z1: Mm| Piece {
+                solid: Prism {
+                    profile: Profile::Polygon {
+                        outer,
+                        holes: hole.into_iter().collect(),
+                    },
+                    z0,
+                    z1,
+                },
+                lean: None,
+            };
+            // its walls stand under the rim and carry it
+            if let (Some(r), Profile::Polygon { outer, .. }) = (x.rim, &rim.solid.profile) {
+                rim.pieces = vec![piece(outer.clone(), Some(grown(0.0)), water, top + PROUD)];
+                if r > BASIN {
+                    let low = piece(outer.clone(), Some(grown(BASIN)), foot, water);
+                    rim.pieces.push(low);
+                }
+            }
+            let mut basin = body(
+                format!("{name}.basin"),
                 &x.look,
-                rect(c, d),
-                foot,
-                top - FREE,
+                grown(BASIN),
+                floor - BASIN,
+                water,
             );
-            out.extend([water, rim]);
+            basin.pieces = vec![
+                piece(grown(BASIN), None, floor - BASIN, floor),
+                piece(grown(BASIN), Some(grown(SLIT)), floor, water),
+            ];
+            let water = body(name, WATER, rect(c, d), floor + SLIT, water);
+            out.extend([water, rim, basin]);
             continue;
         }
         places += 1;
@@ -575,6 +619,34 @@ mod tests {
         // the first pool stands in the paving, the second in the grass: that and the terrace are out of it
         assert_eq!((holes("paving.1"), holes("pool.1.rim")), (1, 1));
         assert_eq!(holes("ground"), 2);
+    }
+
+    /// 3 x 2 m of water, 1.4 m deep, in walls and on a floor of 200 mm.
+    #[test]
+    fn a_pool_with_a_depth_has_walls_and_a_floor() {
+        let all = bodies(
+            "site ground 9000 at -200\nsite pool south gap 1000 size 3000x2000 at 500 depth 1400\n",
+        );
+        let of = |n: &str| all.iter().find(|b| b.name == n).unwrap();
+        let volume = |n: &str| of(n).slices().iter().map(Prism::volume).sum::<f64>() / 1e9;
+        assert_eq!(
+            bounds(of("pool.1")),
+            [500.0, -3000.0, 3500.0, -1000.0, -1678.0, -280.0]
+        );
+        assert_eq!(
+            (&*of("pool.1").look, &*of("pool.1.basin").look),
+            (WATER, "pool")
+        );
+        assert_eq!(
+            bounds(of("pool.1.basin")),
+            [300.0, -3200.0, 3700.0, -800.0, -1880.0, -280.0]
+        );
+        // 3.4 x 2.4 x 1.6 less 3.004 x 2.004 x 1.4
+        let basin = volume("pool.1.basin");
+        assert!((basin - 4.628).abs() < 1e-3, "{basin}");
+        // the rim, 4 x 3 m, rests on the walls: (12 - 6) x 0.1 and (12 - 8.16) x 0.22
+        let rim = volume("pool.1.rim");
+        assert!((rim - 1.4448).abs() < 1e-3, "{rim}");
     }
 
     /// West, south, east, north, bottom, top.

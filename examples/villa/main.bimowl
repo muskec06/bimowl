@@ -11,7 +11,7 @@ site latitude 38.32 longitude 26.30 zone 3
 site ground 7000 south 17000 at -150
 site street north width 7000
 site paving south size 15000x5000                      # the terrace before the glass
-site pool south gap 7000 size 10000x4000
+site pool south gap 7000 size 10000x4000 depth 1400
 site trees east every 9000 height 6000 gap 3000
 site trees north every 8000 height 5500 gap 2500
 
@@ -126,6 +126,8 @@ import "rooms.bimowl"                                  # after the rooms: furnit
 
 rule footing pressure max 200          # kN/m2, an example value: take yours from the soil report
 load * live 2.0 dead 1.5               # kN/m2, example values
+
+section S along B offset 1500 from 1 to 3 look west     # through the pool, whose depth it shows
 
 shot garden from sw sun 06-21 17:00 size 2400x1000
 shot evening from s mood dusk size 2400x1200

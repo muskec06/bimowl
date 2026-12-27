@@ -9,7 +9,7 @@ use crate::{CUT, Drawing, Shape, area, circle_points, outline, outside, plan, sa
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Finish, Kind, LANGUAGES, Mm, Point2, Project};
 use bimowl_geom::poly::{covers, inside};
-use bimowl_geom::site::Body;
+use bimowl_geom::site::{Body, WATER};
 use bimowl_geom::{Geometry, Item, Profile, doors, furniture};
 use bimowl_homes::{Home, Size};
 use std::collections::{BTreeMap, BTreeSet};
@@ -1407,7 +1407,8 @@ fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4], z: Mm) {
     let shade = |look: &str| light(p.types.finish(look));
     for x in all {
         let kind = x.name.split('.').next().unwrap_or_default();
-        if !["ground", "street", "neighbour", "pool", "paving"].contains(&kind) {
+        let under = x.name.ends_with("basin");
+        if under || !["ground", "street", "neighbour", "pool", "paving"].contains(&kind) {
             continue;
         }
         let r = rings(&x.solid.profile);
@@ -1418,7 +1419,10 @@ fn grounds(o: &mut Sheet, p: &Project, all: &[Body], b: [Mm; 4], z: Mm) {
         };
         let c = match kind {
             // water keeps more of its colour
-            "pool" if !x.name.ends_with("rim") => paler(p.types.finish(&x.look).colour, 0.3),
+            "pool" if !x.name.ends_with("rim") => {
+                let look = if x.look == WATER { "pool" } else { &x.look };
+                paler(p.types.finish(look).colour, 0.3)
+            }
             _ => shade(&x.look),
         };
         let line = match kind {

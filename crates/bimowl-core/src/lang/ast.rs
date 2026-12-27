@@ -1289,6 +1289,9 @@ impl Display for StmtKind {
                 if let Some(rim) = x.rim {
                     write!(f, " rim {rim}")?;
                 }
+                if let Some(depth) = x.depth {
+                    write!(f, " depth {depth}")?;
+                }
                 write!(f, " look {}", x.look)
             }
             StmtKind::Site(SiteStmt::Trees(t)) => write!(

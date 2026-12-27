@@ -30,3 +30,11 @@
 - Run: `target/release/bimowl draw examples/villa --all -o villa.pdf`
 - Decision: D-174
 - Open: working drawings are in English also with `language tr`; DXF and DWG have no title block and no cover
+
+### phase-17/05a-ground-that-falls — done (ac23dbd)
+- What exists: `site ground … at H falls D side` (`Ground.falls`), `Project::earth(q)`, `earth_ends()`, `lie()` (point and climb); crates/bimowl-geom/src/site.rs `Body.pieces` (`Piece`, `Lean`; empty on level ground), `Body::slices()`, `under` (storeys in the ground); GLB, previews, cameras, `stats`
+- By hand: tests/fixtures/slope, 2764.8 less 384 less 91.8 m3 of ground, in tests of site.rs
+- Next step will use: `p.earth(q)` in place of `site.ground.elevation` in access.rs:221, fit.rs:90, facade.rs:114, structure lib.rs:266, plot.rs:101, outside.rs:87 and section.rs:993
+- Run: `target/release/bimowl preview tests/fixtures/slope --shot low -o low.svg`
+- Decision: D-175; step 05 split in 05a, 05b (drawings, checks) and 05c (surroundings in rendered pictures)
+- Open: until 05b drawings and checks take the ground as level at `at`, until 05c pictures by Blender put the surroundings at one height

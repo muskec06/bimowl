@@ -159,7 +159,7 @@ site street south width 10000
 site neighbour west gap 3000 size 12000x15000 height 9000
 site trees south every 8000 height 7000 gap 2000
 site paving north size 6000x3000            # a terrace along that side of the building; [gap 0] [at 0]
-site pool north gap 3500 size 4000x2000     # gap from the outer axis; `size` along that side by away from it
+site pool north gap 3500 size 4000x2000     # [depth 1400]; gap from the outer axis; `size` along that side by away from it
 shot street from sw sun 06-21 17:00         # [eye 1600] [lens 28] [size 1920x1080] [mood dusk | overcast]
 shot room in L00/space/living look nw       # inside, sitting in the opposite corner; or `from <door>`
 type slab S20 thickness 200 material concrete

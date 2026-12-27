@@ -475,6 +475,9 @@ pub(crate) struct Series {
     pub notes: Vec<String>,
     /// Rooms of the others.
     pub also: Vec<usize>,
+    /// Price, and hours of sun on each of `offer::PRINTED`.
+    pub price: Option<String>,
+    pub sun: Option<[String; 2]>,
     pub page: usize,
 }
 
@@ -538,6 +541,24 @@ pub(crate) fn beside(
     }
     y += 11.0;
     rule(o, y);
+    let cell = |o: &mut Sheet, (at, y): (f64, f64), room: f64, (t, v): (&str, &str)| {
+        o.text((at, y), 2.6, (0.0, false), t);
+        o.text((at, y + 5.6), fit(v, 5.0, room), (0.0, true), v);
+    };
+    if let Some(v) = series.and_then(|s| s.price.as_ref()) {
+        cell(o, (x, y + 5.0), wide, (say("@price"), v));
+        y += 16.0;
+        rule(o, y);
+    }
+    if let Some(sun) = series.and_then(|s| s.sun.as_ref()) {
+        o.text((x, y + 5.0), 2.6, (0.0, true), say("@sun"));
+        for (k, (day, v)) in crate::offer::PRINTED.iter().zip(sun).enumerate() {
+            let at = x + wide / 2.0 * k as f64;
+            cell(o, (at, y + 9.5), wide / 2.0 - 2.0, (day, v));
+        }
+        y += 20.0;
+        rule(o, y);
+    }
     y += 2.0;
     let key = 46.0;
     let notes = series.map_or(0.0, |s| s.notes.len() as f64 * 4.4 + 13.0);

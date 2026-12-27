@@ -254,6 +254,17 @@ fn a_balcony_needs_a_door() {
     );
     assert!(with(&format!("{shut}  window F on 1 between A and B at 4500\n")).is_empty());
     assert!(with("  door G on 1 between A and B at 1500\n").is_empty());
+    // or a skylight over it
+    let roof = "level R at 3000 use r\ntype window K size 900x900\ntemplate r\n  \
+                slab S within A/1 .. B/2\n";
+    let under = |more: &str| {
+        codes(&format!(
+            "type window F size 1200x1200 sill 900\n{}{roof}{more}",
+            model(&format!("{room}{shut}"))
+        ))
+    };
+    assert_eq!(under(""), ["W0557"]);
+    assert!(under("  window K at A/1+(3000,2500)\n").is_empty());
 }
 
 #[test]

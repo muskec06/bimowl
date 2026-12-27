@@ -89,7 +89,7 @@ pub fn write(p: &Project, g: &Geometry, homes: &[(Home, Size)], x: &Extra) -> Op
     let floors = board::floors(p, g, homes);
     let mut plans: Vec<(String, Json)> = Vec::new();
     let one = |(i, (h, s)): (usize, &(Home, Size))| {
-        let shown = board::home(p, g, (h, s), x.palette, (x.by)(h), Some(&floors));
+        let shown = board::home(p, g, (h, s), x.palette, (x.by)(h), (Some(&floors), &[]));
         let shown = shown.into_iter().filter_map(|d| {
             let text = String::from_utf8(d.bytes).ok()?;
             // homes above each other have the same drawing

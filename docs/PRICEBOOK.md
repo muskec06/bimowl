@@ -60,7 +60,7 @@ price home round 1000                        # to the nearest thousand
 Every line takes `type`, `level`, `rooms` (`rooms 2+1`) and `looks`, with `*` for any text; a home on two levels is on both. Price = (area × price + balcony ×
 price) × (100 + all per cents that fit) / 100: per cents are added up, not multiplied. Areas are those of `bimowl homes`, to 0.01 m2.
 `bimowl homes <model> --prices <book>` lists every home with what its price is made of, and the sum; `--csv` and `--json` have the same. `cost` and `schedule`
-print the sum beside what the building costs, `compare` a row for each variant.
+print the sum beside what the building costs, `compare` a row for each variant; `catalogue`, `catalogue --web` and `board` show the prices to buyers if given the book.
 It is an estimate from your numbers and no valuation: bimowl has no prices, and what is left after the cost has no land, fees, taxes or interest in it.
 Example with made-up numbers: examples/homes.prices.
 

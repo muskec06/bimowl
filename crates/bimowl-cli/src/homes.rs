@@ -10,6 +10,7 @@ use bimowl_cost::sale::{Offer, Sale, Unit, sale};
 use bimowl_cost::{Book, decimal, money};
 use bimowl_draw::catalogue::Extra;
 use bimowl_draw::colour::{By, home_svg};
+use bimowl_draw::offer::Offer as Offered;
 use bimowl_geom::Geometry;
 use bimowl_homes::sun::DAYS;
 use bimowl_homes::{Group, Home, Size, groups, homes, in_net, measure, same};
@@ -340,9 +341,7 @@ pub(crate) fn run(path: &str, flags: Flags) -> ExitCode {
     if flags.sun {
         asked.sun = bimowl_homes::sun::hours(p, &g, &pairs);
         if asked.sun.is_none() {
-            println!(
-                "bimowl homes: no place on earth, so no sun\n  hint: site latitude 41.03 longitude 29.02 zone 3 north 10"
-            );
+            println!("bimowl homes: {NOWHERE}");
             return ExitCode::from(1);
         }
     }
@@ -571,9 +570,40 @@ pub(crate) fn read_picture(file: &str) -> Result<(&'static str, Vec<u8>), String
     Ok((kind, bytes))
 }
 
+/// Sun and price of the homes for a sheet, as far as asked for; what is wrong with a price is told.
+pub(crate) fn offer(
+    p: &Project,
+    g: &Geometry,
+    all: &[(Home, Size)],
+    (sun, prices): (bool, Option<&str>),
+) -> Result<Offered, String> {
+    let sun = match sun {
+        true => Some(bimowl_homes::sun::hours(p, g, all).ok_or(NOWHERE)?),
+        false => None,
+    };
+    let Some(book) = prices.map(sales_book).transpose()? else {
+        return Ok(Offered { sun, prices: None });
+    };
+    let (s, d) = sale(&book, &units(p, all));
+    d.iter().for_each(|d| println!("{d}"));
+    if d.iter().any(|d| d.severity == Severity::Error) {
+        return Err("no price".into());
+    }
+    let each = s.offers.iter().map(|o| o.as_ref().map(|o| o.price));
+    let prices = Some((book.currency, each.collect()));
+    Ok(Offered { sun, prices })
+}
+
+const NOWHERE: &str =
+    "no place on earth, so no sun\n  hint: site latitude 41.03 longitude 29.02 zone 3 north 10";
+
 /// `bimowl catalogue`: a cover, a page for each type of home, a table of all.
-pub(crate) fn catalogue(path: &str, flags: [Option<&str>; 4]) -> ExitCode {
-    match book(path, flags) {
+pub(crate) fn catalogue(
+    path: &str,
+    flags: [Option<&str>; 4],
+    more: (bool, Option<&str>),
+) -> ExitCode {
+    match book(path, flags, more) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             println!("bimowl catalogue: {e}");
@@ -594,7 +624,11 @@ pub(crate) fn standing(p: &Project, g: &Geometry) -> Vec<u8> {
     drawn.svg.into_bytes()
 }
 
-fn book(path: &str, [palette, by, cover, out]: [Option<&str>; 4]) -> Result<(), String> {
+fn book(
+    path: &str,
+    [palette, by, cover, out]: [Option<&str>; 4],
+    more: (bool, Option<&str>),
+) -> Result<(), String> {
     let pal = crate::palette(palette)?;
     let asked = by.map(|b| crate::colours_by(Some(b))).transpose()?;
     if asked == Some(By::Home) {
@@ -604,6 +638,7 @@ fn book(path: &str, [palette, by, cover, out]: [Option<&str>; 4]) -> Result<(), 
         return Err("the model has errors".into());
     };
     let logo = logo(&p, path)?;
+    let offer = offer(&p, &g, &sized(&p, &g), more)?;
     let picture = match cover {
         Some(file) => read_picture(file)
             .map_err(|e| format!("cover {e}; bimowl shots {path} lists the views to render; without --cover the building is drawn"))?,
@@ -613,6 +648,7 @@ fn book(path: &str, [palette, by, cover, out]: [Option<&str>; 4]) -> Result<(), 
         logo: logo.as_deref(),
         cover: (picture.0, &picture.1),
         by: &|h| asked.unwrap_or_else(|| usual(&p, h)),
+        offer: &offer,
     };
     let sheets = bimowl_draw::catalogue::catalogue(&p, &g, &pal, &extra);
     if sheets.is_empty() {

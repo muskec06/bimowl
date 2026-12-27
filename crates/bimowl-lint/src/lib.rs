@@ -13,7 +13,7 @@
 //! - W0507 element lies outside the grid (more than 1 m beyond its outer axes)
 //! - W0508 railing has no floor under it
 //! - W0509 balcony has no door to it
-//! - W0557 balcony behind doors without glass, from a room without another window to that side
+//! - W0557 balcony behind doors without glass, from a room without another window to that side or a skylight
 //! - W0559 skylight over a ridge, a hip or the edge of its roof
 //! - W0560 column above the highest level that carries nothing
 //! - W0561 two doors, windows or openings of a wall that overlap
@@ -1207,7 +1207,7 @@ fn open_roofs(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static s
 }
 
 /// W0557: a balcony one reaches only by doors without glass, from a room that has no window to that
-/// side either: the room is dark, and that is hardly ever meant.
+/// side and no skylight either: the room is dark, and that is hardly ever meant.
 fn dark_balconies(
     p: &Project,
     g: &Geometry,
@@ -1275,7 +1275,7 @@ fn dark_balconies(
         let room = rooms
             .into_iter()
             .find(|r| outline(*r).is_some_and(|v| past(q, back(u)).iter().any(|x| inside(*x, v))));
-        let Some(room) = room.and_then(outline) else {
+        let Some((own, room)) = room.and_then(|r| Some((r, outline(r)?))) else {
             continue;
         };
         let light = [Kind::Window, Kind::Door, Kind::Wall].iter().any(|k| {
@@ -1288,7 +1288,14 @@ fn dark_balconies(
                 })
             })
         });
-        if !light {
+        // or a skylight in the roof over it
+        let sky = |x: &bimowl_geom::Item| {
+            let face = x.pitched.as_ref().and_then(|r| r.faces.first());
+            x.kind == Kind::Window
+                && face
+                    .is_some_and(|f| bimowl_homes::under(p, g, f.at, f.bottom(f.at)) == Some(own))
+        };
+        if !light && !g.items.iter().any(sky) {
             let door = p.elements[d].type_name().unwrap_or("D").to_string();
             let msg = format!(
                 "no light from balcony {}: its door {door} has no glass",

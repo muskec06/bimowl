@@ -472,7 +472,12 @@ fn site_plan_measures_the_plot() {
             _ => None,
         })
         .collect();
-    for t in ["street 7.0 m", "pool 10.0 x 4.0 m", "plot 991.8 m2", "N"] {
+    for t in [
+        "street 7.0 m",
+        "pool 10.0 x 4.0 m, 1.4 m deep",
+        "plot 991.8 m2",
+        "N",
+    ] {
         assert!(texts.contains(&t), "{t} in {texts:?}");
     }
     // the table; what is allowed only with limits
@@ -504,6 +509,35 @@ fn site_plan_measures_the_plot() {
         bimowl_draw::site(&p, &g, &Default::default()).is_none(),
         p.site.ground.is_none()
     );
+}
+
+/// A section through a pool with a depth goes out to it, into the ground; without one it ends at the building.
+#[test]
+fn a_section_goes_out_to_a_pool_with_a_depth() {
+    let text = |depth: &str| {
+        format!(
+            "grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0 use t\nsite ground 9000 at -200\n\
+             site pool south gap 3000 size 3000x2000 {depth}\ntype slab S thickness 200 material concrete\n\
+             template t\n  slab S within A/1 .. B/2\nsection S along A offset 3000 from 1 to 2 look west\n"
+        )
+    };
+    let cut = |depth: &str| {
+        let files = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), text(depth))].into());
+        let p = bimowl_core::resolve::load("m.bimowl", &files).0.unwrap();
+        let g = bimowl_geom::build(&p);
+        let d = section(&p, &g, "S").unwrap();
+        let (mut lo, mut n) = (f64::MAX, 0);
+        for x in &d.prims {
+            if let (Shape::Polygon(v), "L-POOL" | "S-SLAB") = (&x.shape, x.layer) {
+                n += 1;
+                lo = v.iter().map(|q| q.y).fold(lo, f64::min);
+            }
+        }
+        (lo, n)
+    };
+    assert_eq!(cut(""), (-200.0, 1));
+    // the floor slab, the water, two walls and a floor 80 + 1400 + 200 under the ground
+    assert_eq!(cut("depth 1400"), (-1880.0, 5));
 }
 
 /// A cellar in the ground on one side: what the ground hides is not in an elevation, and a section cuts it.

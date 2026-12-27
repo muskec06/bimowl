@@ -274,7 +274,8 @@ fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>, z: Mm
             Some("street") => "C-ROAD",
             Some("neighbour") if more.is_some() => "C-BLDG",
             Some("paving") => "L-PVMT",
-            Some("pool") => "L-POOL",
+            // its walls and floor are under the rim and the water
+            Some("pool") if !b.name.ends_with("basin") => "L-POOL",
             _ => continue,
         };
         let Profile::Polygon { outer, .. } = &b.solid.profile else {
@@ -583,7 +584,11 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
                 }
                 put(at, t);
             }
-            "pool" if !x.name.ends_with("rim") => put(mid, format!("pool {long}")),
+            "pool" if x.name.matches('.').count() == 1 => {
+                let deep = (x.look == bimowl_geom::site::WATER)
+                    .then(|| format!(", {} m deep", m(x.solid.z1 - x.solid.z0)));
+                put(mid, format!("pool {long}{}", deep.unwrap_or_default()));
+            }
             "paving" => {
                 let free = |at: &Point2| {
                     let off = |(c, e): &Area| {

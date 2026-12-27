@@ -1279,7 +1279,7 @@ fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
 /// site street south width 12000 [look asphalt]
 /// site neighbour west gap 3000 size 15000x20000 height 18000 [at 2000] [look massing]
 /// site trees south [every 8000] [height 7000] [gap 2000]
-/// site pool south gap 5000 size 9000x4000 [at 1000] [rim 500] [look pool]
+/// site pool south gap 5000 size 9000x4000 [at 1000] [rim 500] [depth 1400] [look pool]
 /// site paving south [gap 0] size 15000x4000 [at 0] [look paving]
 /// ```
 fn site(c: &mut Cursor) -> R<SiteStmt> {
@@ -1375,6 +1375,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                 at: None,
                 look: if pool { "pool" } else { "paving" }.into(),
                 rim: pool.then_some(500.0),
+                depth: None,
             };
             while c.peek().is_some() {
                 if c.eat_word("gap") {
@@ -1385,10 +1386,12 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
                     x.at = Some(c.number("a distance from the end of the building")?);
                 } else if pool && c.eat_word("rim") {
                     x.rim = Some(between(c, "rim", 0.0, 5000.0)?);
+                } else if pool && c.eat_word("depth") {
+                    x.depth = Some(between(c, "depth", 100.0, 5000.0)?);
                 } else if c.eat_word("look") {
                     x.look = look(c)?;
                 } else {
-                    let rim = if pool { "rim, " } else { "" };
+                    let rim = if pool { "rim, depth, " } else { "" };
                     return Err(unknown(c, &format!("gap, size, at, {rim}look")));
                 }
             }

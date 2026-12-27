@@ -89,6 +89,7 @@ flat | home | Flat | Daire | Wohnung
 @sw | - | SW | GB | SW
 @w | - | W | B | W
 @nw | - | NW | KB | NW
+@up | - | roof | çatı | Dach
 @section | - | Section | Kesit | Schnitt
 @north | - | North view | Kuzey cephesi | Nordansicht
 @south | - | South view | Güney cephesi | Südansicht
@@ -110,6 +111,7 @@ flat | home | Flat | Daire | Wohnung
 @balconies | - | Balcony | Balkon | Balkon
 @price | - | Price | Fiyat | Preis
 @sun | - | Sun in the living room | Salonda güneş | Sonne im Wohnzimmer
+@sunshort | - | Sun h | Güneş s | Sonne h
 @sunnote | - | Clear sky, from the shape of the building and its neighbours; trees left out | Açık gökte, binanın ve komşularının biçiminden; ağaçlar hesapta yok | Bei klarem Himmel, aus der Form des Hauses und der Nachbarn; ohne Bäume
 @hours | - | h | sa | Std.
 @dec | - | 21 Dec | 21 Ara | 21. Dez.

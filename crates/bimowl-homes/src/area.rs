@@ -10,8 +10,8 @@
 use crate::{Home, in_net, ring};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project};
-use bimowl_geom::Geometry;
 use bimowl_geom::poly::{inside, shared, without};
+use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::BTreeMap;
 
 /// Walls count between these heights over the floor.
@@ -34,7 +34,8 @@ pub struct Size {
     pub open: f64,
     /// Net area of each room of the home, in its order.
     pub rooms: Vec<f64>,
-    /// Glass and doors to the open air by true compass point (`s`, `sw`), the largest first.
+    /// Glass and doors to the open air by true compass point (`s`, `sw`) and skylights (`up`), the
+    /// largest first.
     pub sides: Vec<(&'static str, f64)>,
     /// Windows, glass walls and doors to the open air, a metre each.
     pub lights: Vec<Light>,
@@ -45,10 +46,12 @@ pub struct Size {
 pub struct Light {
     /// The room behind it, as a place in `Project::elements`.
     pub room: usize,
-    /// Where its middle meets the inner face of the wall.
+    /// Where its middle meets the inner face of the wall; of a skylight, its middle.
     pub at: Point2,
-    /// Straight out.
+    /// Straight out, in the plan …
     pub out: Point2,
+    /// … and upward: 0 in a wall, 1 in a flat roof.
+    pub up: f64,
     pub z0: Mm,
     pub z1: Mm,
     /// A door without a pane lets no light in.
@@ -335,6 +338,7 @@ pub fn measure(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Size> {
         }
         level(p, g, homes, &here, &l.name, &mut out, &mut glass);
     }
+    skylights(p, g, homes, &mut glass);
     for ((s, (sides, lights)), h) in out.iter_mut().zip(glass).zip(homes) {
         let counts = h.rooms.iter().zip(&s.rooms).filter(|x| in_net(p, *x.0));
         s.net = counts.map(|x| x.1).sum();
@@ -348,8 +352,9 @@ pub fn measure(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Size> {
     out
 }
 
-/// Clockwise from north.
-const POINTS: [&str; 8] = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+/// Clockwise from north, then the sky.
+const POINTS: [&str; 9] = ["n", "ne", "e", "se", "s", "sw", "w", "nw", "up"];
+const UP: usize = 8;
 
 fn level(
     p: &Project,
@@ -637,6 +642,7 @@ fn looks(p: &Project, g: &Geometry, name: &str, (f, parts): (&Floor, &[Part]), g
                         room: near[x].space,
                         at: on,
                         out: u,
+                        up: 0.0,
                         z0: s.z0,
                         z1: s.z1,
                         glass: panes,
@@ -645,4 +651,66 @@ fn looks(p: &Project, g: &Geometry, name: &str, (f, parts): (&Floor, &[Part]), g
             }
         }
     }
+}
+
+/// Skylights belong to the room they are over, where no floor is between.
+fn skylights(p: &Project, g: &Geometry, homes: &[Home], glass: &mut [Seen]) {
+    for (i, it) in g.items.iter().enumerate() {
+        let (Kind::Window, Some(pane)) = (it.kind, &it.pitched) else {
+            continue;
+        };
+        let (Some(face), Some(at)) = (pane.faces.first(), middle(&pane.plan)) else {
+            continue;
+        };
+        let Some(room) = under(p, g, at, face.bottom(at)) else {
+            continue;
+        };
+        let Some(h) = homes.iter().position(|h| h.rooms.contains(&room)) else {
+            continue;
+        };
+        let steep = face.climb.x.hypotenuse(face.climb.y).hypotenuse(1.0);
+        *glass[h].0.entry(UP).or_default() += pane.plan.area() * steep / 1e6;
+        glass[h].1.push(Light {
+            room,
+            at,
+            out: Point2::new(-face.climb.x / steep, -face.climb.y / steep),
+            up: 1.0 / steep,
+            z0: face.bottom(at),
+            z1: face.top(at),
+            glass: crate::sun::clear(p, &p.elements[i], &it.material),
+        });
+    }
+}
+
+fn middle(v: &Profile) -> Option<Point2> {
+    let Profile::Polygon { outer, .. } = v else {
+        return None;
+    };
+    let n = outer.len() as f64;
+    let sum = |f: fn(&Point2) -> Mm| outer.iter().map(f).sum::<Mm>() / n;
+    Some(Point2::new(sum(|q| q.x), sum(|q| q.y)))
+}
+
+/// The highest room below `z` at a place, as a place in `Project::elements`; `None` if a floor
+/// without a room is in between.
+pub fn under(p: &Project, g: &Geometry, at: Point2, z: Mm) -> Option<usize> {
+    let over = |v: &Profile| match v {
+        Profile::Polygon { outer, holes } => {
+            inside(at, outer) && !holes.iter().any(|h| inside(at, h))
+        }
+        Profile::Circle { .. } => false,
+    };
+    let foot = |i: usize| p.level(&p.elements[i].level).map(|l| l.elevation);
+    let on = |i: &usize| g.items[*i].solids.iter().any(|s| over(&s.profile));
+    let all = |k: Kind| (0..p.elements.len()).filter(move |i| p.elements[*i].kind() == k);
+    let rooms = all(Kind::Space).filter(|i| foot(*i).is_some_and(|f| f < z) && on(i));
+    let room = rooms.max_by(|a, b| {
+        foot(*a)
+            .partial_cmp(&foot(*b))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    })?;
+    let floor = foot(room)?;
+    let between = |s: &Prism| s.z0 > floor + HEAD && s.z1 < z && over(&s.profile);
+    let shut = all(Kind::Slab).any(|i| g.items[i].solids.iter().any(between));
+    (!shut).then_some(room)
 }

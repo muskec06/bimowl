@@ -184,10 +184,10 @@ A home needs no line of its own: rooms with one name before the last dot on one 
 among them or a line names them. A space `flat` that has no rooms yet is one too, and so is a whole house whose rooms have no dots. The last line that
 names a home gives its type. `2+1` is counted, never typed: bedrooms and studies, then living rooms.
 `bimowl homes <model> [--json] [--csv out.csv]` prints for each type how many there are and on which levels, net and gross area, balconies and the sides they
-look to (glass and outer doors by true north, those with a tenth of it or more), then the mix, net to gross and the share of the floor. How areas are measured: docs/RULES.md.
+look to (glass and outer doors by true north, `up` for skylights, those with a tenth of it or more), then the mix, net to gross and the share of the floor. How areas are measured: docs/RULES.md.
 `homes --sun` adds the hours of sun in the living rooms on 21 December, 21 March and 21 June, from `site latitude … longitude … north …`. A room has
 sun while the middle of one metre of its glass has it, at the inner face of the wall, 1.2 m over the floor (0.3 m over a higher sill); looked at every five
-minutes. In the way are the building itself and the `site neighbour` lines; the sky is clear, the horizon open; trees, railings and screens are left out.
+minutes. At a skylight it is looked at from the middle of the pane. In the way are the building itself and the `site neighbour` lines; the sky is clear, the horizon open; trees, railings and screens are left out.
 A high summer sun that only falls on the floor just behind the glass does not count, so a south window in a thick wall can have nine hours in December and none in June.
 Geometry only: no glare, no energy, no proof for an authority. `homes --prices <book>` lists a price for each home (docs/PRICEBOOK.md, What a home is offered for).
 `draw <model> --home flat-1` (`L02/flat-1` where several levels have one) is the sales plan: the home cut out of its floor, columns, concrete and (in a building without
@@ -196,6 +196,8 @@ area, and where it lies on the floor. A home on two levels gives two sheets. Flo
 of a whole floor. The entrance is the door from outside the home whose name has `entr` or `main` in it, else one from a hall of the building, else the widest.
 `bimowl catalogue <model> [--cover street.jpg] [-o flats.pdf | folder]` puts them together: a cover (your picture, or the building drawn), a page for each type with all homes
 of it and the mirrored ones, a table of all homes with areas, balconies, sides and page. An example with six types: examples/bend.
+`--prices <book>` adds what each home is offered for by the `price home` lines, `--sun` the hours of sun in the living rooms on 21 December and 21 March; the
+page of a type says from and to. Neither is there unless asked for. `board` takes both too: under a home and among the figures.
 `bimowl catalogue <model> --web [--prices <book>] [--state <file>] [-o page.html]` makes the same as one page for a phone (docs/WEB.md, A page to choose a home on).
 `homes.state` beside the model says what is sold, a home (or `flat-1`, `L02/*`) a line, as `L01/flat-1 sold`; the last line that fits counts, all others are free.
 E0210 a line that cannot be read, W0206 a line for a home that is not there. The model itself never says it: a sale is no part of the building.
@@ -562,7 +564,7 @@ Meaning of the clauses:
   floors sideways; what holds that push is not looked at.
 - `window SK9 at B/2` (no wall): a skylight, its middle over that point of the slab there, flat or falling. It lies in the
   slope, its `height` up it and its `width` level; its hole goes through upright. No `sill`, `count` or ribbon type. W0559 if
-  it reaches over a ridge, a hip or the edge. Rooms get no daylight from it in `homes` yet.
+  it reaches over a ridge, a hip or the edge. It is daylight of the highest room under it, if no floor is between.
 - `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`
   the element spans the whole axis, split into one element per bay for beams.
 - `offset` moves a wall perpendicular to its axis (+x for x axes, +y for y axes); a wall is
@@ -611,10 +613,11 @@ Meaning of the clauses:
   side of the street there, `at` from the west or south end of the side (default: its middle).
   `site trees south every 8000 height 7000 gap 2000` (these are the defaults) is a row inside the
   plot, `gap` from its edge; W0514 when it reaches into the building.
-  `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [look pool]` and `site paving south [gap 0] size 15000x5000
+  `site pool south gap 7000 size 10000x4000 [at 2000] [rim 500] [depth 1400] [look pool]` and `site paving south [gap 0] size 15000x5000
   [at 0] [look paving]` lie beside the building: `gap` from its outer axis, `size` along that side by away from it, `at` from the
   west or south end of that side (default: before its middle). A pool stands whole in a paving or beside it, both in the plot (else E0031).
-  Its depth is not modelled. The plan of the ground floor shows plot, paving, pools, streets and trees, cut at the edge of its sheet
+  `depth` is that of its water: the pool then has walls and a floor of 200 mm in its `look`, one sees them through the water in GLB and pictures, and a section
+  that cuts it reaches out to it and shows the ground; without it only the water is there. It is no quantity and no cost. The plan of the ground floor shows plot, paving, pools, streets and trees, cut at the edge of its sheet
   (whole in DXF); `draw --site` is a sheet of the whole plot with neighbours, distances to its edges and north.
   `site ground 8000 at -150 falls 3000 south` is a plane that falls 3000 mm from the north edge of the plot to the
   south edge; `at` is then its height along the outer axis on the high side, and `stats` says how high it is on both sides of
@@ -748,7 +751,7 @@ that made the element: W0501 collinear walls overlap, W0502 wall end on nothing 
 walls or columns), W0503 door/window/opening past a joined wall end, W0504 column on no
 column, bearing wall or held beam, W0505 spaces overlap, W0506 stair without a slab void above, W0507 element more
 than 1 m outside the grid, W0508 railing without a floor beside it,
-W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side, W0559 skylight over a ridge, a hip or the edge of its roof, W0560 columns on the highest level that carry nothing, W0561 doors, windows or openings of a wall that overlap, W0562 no way from outside to a stair on the ground floor but through a home (a balcony is no entrance; in a model of one home any outer door will do), W0563 bedroom one reaches only through another bedroom or any room only through a bath (what lies behind a bath: another bath, a sauna, a dressing room, a plant room), W0564 hole with nothing over it above a room (a stair or ramp through it, or walls on two sides, are a reason for it), W0565 door or window of an outer wall under ground that falls, W0510 element beyond the plot,
+W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side and no skylight, W0559 skylight over a ridge, a hip or the edge of its roof, W0560 columns on the highest level that carry nothing, W0561 doors, windows or openings of a wall that overlap, W0562 no way from outside to a stair on the ground floor but through a home (a balcony is no entrance; in a model of one home any outer door will do), W0563 bedroom one reaches only through another bedroom or any room only through a bath (what lies behind a bath: another bath, a sauna, a dressing room, a plant room), W0564 hole with nothing over it above a room (a stair or ramp through it, or walls on two sides, are a reason for it), W0565 door or window of an outer wall under ground that falls, W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
 a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0558 footing that presses on the soil beside a deeper one, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.

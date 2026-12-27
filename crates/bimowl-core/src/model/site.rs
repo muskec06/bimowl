@@ -92,6 +92,8 @@ pub struct Patch {
     pub look: String,
     /// Width of the rim of a pool; `None`: paving.
     pub rim: Option<Mm>,
+    /// From the water of a pool down to its floor; `None`: only its water is seen.
+    pub depth: Option<Mm>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

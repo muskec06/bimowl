@@ -27,6 +27,7 @@ pub mod catalogue;
 pub mod colour;
 pub mod labels;
 pub mod lists;
+pub mod offer;
 mod outside;
 pub use outside::{Allowed, site};
 mod sales;

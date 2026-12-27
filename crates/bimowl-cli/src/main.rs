@@ -72,15 +72,17 @@ Commands:
   draw <file|dir> --home flat-1 [--colour <palette>] [--by use|finish] [-o file]
                      The sales plan of one home (SVG, A3): it alone, its rooms
                      numbered from the entrance, net and gross area.
-  catalogue <file|dir> [--colour <palette>] [--by use|finish] [--cover picture.jpg] [-o file.pdf|dir]
+  catalogue <file|dir> [--colour <palette>] [--by use|finish] [--cover picture.jpg] [--sun] [--prices <book>] [-o file.pdf|dir]
                      What an office sends to buyers, as one PDF (or SVG pages in
                      a folder): a cover, a page for each type of home with the
                      names and levels of all homes of it, a table of all homes.
+                     --sun: hours of sun in the living rooms; --prices: what each
+                     is offered for; in both this and `board`.
   catalogue <file|dir> --web [--prices <book>] [--state homes.state] [--colour <palette>] [--by use|finish] [-o page.html]
                      The same as one page for a phone, without a server: the building
                      in 3D, a plan, areas and sun of each home, filters; prices only
                      if asked for; free, held or sold from homes.state beside the model.
-  board <file|dir> [<name>] [--colour <palette>] [--by use|finish] [--pictures dir] [-o file.pdf|file.svg|dir]
+  board <file|dir> [<name>] [--colour <palette>] [--by use|finish] [--pictures dir] [--sun] [--prices <book>] [-o file.pdf|file.svg|dir]
                      The sheets of the `board` lines, A3 or A1: pictures, plans,
                      sections and figures. A shot is street.jpg or .png of the
                      folder of pictures, or drawn if there is none.
@@ -547,7 +549,9 @@ fn main() -> ExitCode {
         Some("board") => match positional(&args) {
             Some(path) => {
                 let flags = ["--colour", "--by", "--pictures", "-o"].map(|w| flag(&args, w));
-                board::run(path, second(&args), flags)
+                let sun = args.iter().any(|a| a == "--sun");
+                let more = (sun, flag(&args, "--prices"));
+                board::run(path, second(&args), flags, more)
             }
             None => {
                 eprintln!(
@@ -563,7 +567,8 @@ fn main() -> ExitCode {
                     let more = ["--prices", "--state"].map(|w| flag(&args, w));
                     return homes::web(path, flags, more);
                 }
-                homes::catalogue(path, flags)
+                let sun = args.iter().any(|a| a == "--sun");
+                homes::catalogue(path, flags, (sun, flag(&args, "--prices")))
             }
             None => {
                 eprintln!(

@@ -210,7 +210,7 @@ stops nothing.
 | W0554 | too low over the steps of a stair: 2000 mm, or `rule stair headroom min` |
 | W0555 | two homes of one type (`home … type A`) are not the same; the first room that differs is named |
 | W0556 | a room to live or sleep in that belongs to no home, in a model with `home` lines |
-| W0557 | a balcony whose doors have no glass, from a room without a window to that side |
+| W0557 | a balcony whose doors have no glass, from a room without a window to that side or a skylight |
 | W0558 | a footing so near a deeper one that it presses on the soil beside it (`rule footing slope`) |
 | W0559 | a skylight over a ridge, a hip or the edge of its roof |
 | W0560 | a column on the highest level that carries nothing |

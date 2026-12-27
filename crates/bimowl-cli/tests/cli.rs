@@ -1321,6 +1321,25 @@ fn a_catalogue_has_a_page_for_each_type_and_a_table_of_all_homes() {
         assert_eq!(with(&format!(">Type {t}<")), 1, "{t}");
     }
     assert_eq!(with(", mirrored<"), 2);
+    // with the price and the sun of each home, as `homes` lists them
+    let told = to("told");
+    let book = golden("../../examples/homes.prices");
+    let (ok, said) = run(&["catalogue", &bend, "--sun", "--prices", &book, "-o", &told]);
+    assert!(ok, "{said}");
+    let page = |n: &str| std::fs::read_to_string(format!("{told}/{n}.svg")).unwrap();
+    let told = ["01-cover", "02-A", "08-homes"].map(|n| page(&format!("bend-catalogue-{n}")));
+    let (_, list) = run(&["homes", &bend, "--prices", &book]);
+    for v in ["3,826,000", "9,999,000"] {
+        assert!(
+            list.contains(v) && told[2].contains(&format!(">{v}<")),
+            "{v}"
+        );
+    }
+    assert!(told[0].contains(">TRY 3,826,000 – 9,999,000<"));
+    assert!(told[1].contains(">TRY 3,826,000 – 4,334,000<") && told[1].contains(">9.1 h<"));
+    assert!(!all.iter().any(|p| p.contains("TRY") || p.contains("Sun")));
+    files.extend(["cover", "A", "homes"].map(Into::into));
+    let all = [all, told.to_vec()].concat();
     // no text runs over another, or off the paper
     for (f, page) in files.iter().zip(&all) {
         let boxes = text_boxes(page);
@@ -1408,6 +1427,31 @@ fn a_page_to_choose_a_home_on() {
         assert!(!page.contains(word), "{word}");
     }
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_board_says_price_and_sun_if_asked() {
+    let to = std::env::temp_dir().join(format!("bimowl-offer-{}.svg", std::process::id()));
+    let to = to.to_str().unwrap();
+    let bend = golden("../../examples/bend");
+    let book = golden("../../examples/homes.prices");
+    let out = bimowl(&[
+        "board", &bend, "sales", "--sun", "--prices", &book, "-o", to,
+    ]);
+    assert!(out.status.success());
+    let svg = std::fs::read_to_string(to).unwrap();
+    let said: Vec<&str> = text_boxes(&svg).iter().map(|b| b.0).collect();
+    for w in [
+        "TRY 3,826,000 – 9,999,000",
+        "TRY 9,131,000 · Sun in the living room 21.12.: 8.1 h",
+    ] {
+        assert!(said.contains(&w), "{w}: {said:?}");
+    }
+    std::fs::remove_file(to).unwrap();
+    // the sun of nowhere
+    let flat = golden("../fixtures/slope");
+    let out = bimowl(&["board", &flat, "--sun"]);
+    assert!(!out.status.success());
 }
 
 #[test]

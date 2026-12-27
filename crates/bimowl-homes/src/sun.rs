@@ -3,7 +3,8 @@
 //! Hours of sun in the living rooms, by geometry alone: a clear sky, an open horizon, and in the
 //! way the building itself and its neighbours. A room has sun while the middle of one metre of its
 //! glass has it, at the inner face of the wall, 1.2 m over the floor or 0.3 m over the sill, much as
-//! EN 17037 looks at sunlight (which takes one point for an opening). A high sun that only falls on
+//! EN 17037 looks at sunlight (which takes one point for an opening). A skylight is looked at from the
+//! middle of its pane. A high sun that only falls on
 //! the floor behind the glass is not in it. Trees, railings and sun screens are left out.
 
 use crate::{Home, LIVING, Light, Size, ring};
@@ -19,6 +20,8 @@ pub const DAYS: [(u32, u32); 3] = [(12, 21), (3, 21), (6, 21)];
 pub const STEP: u32 = 5;
 const EYE: Mm = 1200.0;
 const OVER_SILL: Mm = 300.0;
+/// Over the pane of a skylight.
+const CLEAR: Mm = 60.0;
 
 /// Whether light comes through a door, a window or a wall.
 pub(crate) fn clear(p: &Project, e: &Element, material: &str) -> bool {
@@ -33,6 +36,9 @@ pub(crate) fn clear(p: &Project, e: &Element, material: &str) -> bool {
         _ => false,
     }
 }
+
+/// Straight out of a light: in the plan, and upward.
+type Way = (Point2, f64);
 
 /// What the sun does not come through, with the box around it.
 struct Block {
@@ -76,9 +82,10 @@ impl Solid {
         }
     }
 
-    /// Whether any of it lies out of the wall and higher than the eye.
-    fn before(&self, eye: [Mm; 3], out: Point2) -> bool {
-        let far = |q: &Point2| (q.x - eye[0]) * out.x + (q.y - eye[1]) * out.y;
+    /// Whether any of it lies out of the wall or over the roof, and higher than the eye.
+    fn before(&self, eye: [Mm; 3], (out, up): Way) -> bool {
+        let high = (self.hi[2] - eye[2]) * up;
+        let far = |q: &Point2| (q.x - eye[0]) * out.x + (q.y - eye[1]) * out.y + high;
         self.hi[2] > eye[2] && self.ring.iter().any(|q| far(q) > 1.0)
     }
 
@@ -205,16 +212,17 @@ pub fn hours(p: &Project, g: &Geometry, homes: &[(Home, Size)]) -> Option<Vec<Op
             return None;
         }
         let lights = s.lights.iter().filter(|l| l.glass && living(&l.room));
-        let eyes: Vec<([Mm; 3], Point2, Vec<&Block>)> = lights
+        let eyes: Vec<([Mm; 3], Way, Vec<&Block>)> = lights
             .map(|l| {
                 let eye = eye(p, l);
-                let near = |b: &&Block| b.solids.iter().any(|s| s.before(eye, l.out));
-                (eye, l.out, blocks.iter().filter(near).collect())
+                let near = |b: &&Block| b.solids.iter().any(|s| s.before(eye, (l.out, l.up)));
+                (eye, (l.out, l.up), blocks.iter().filter(near).collect())
             })
             .collect();
         let sunny = |d: &&[f64; 3]| {
-            eyes.iter().any(|(eye, out, near)| {
-                d[0] * out.x + d[1] * out.y > 0.0 && !near.iter().any(|b| b.stops(*eye, **d))
+            eyes.iter().any(|(eye, (out, up), near)| {
+                d[0] * out.x + d[1] * out.y + d[2] * up > 0.0
+                    && !near.iter().any(|b| b.stops(*eye, **d))
             })
         };
         let of = |d: &Vec<[f64; 3]>| f64::from(d.iter().filter(sunny).count() as u32 * STEP) / 60.0;
@@ -225,6 +233,10 @@ pub fn hours(p: &Project, g: &Geometry, homes: &[(Home, Size)]) -> Option<Vec<Op
 
 /// Where the sun is looked at from.
 fn eye(p: &Project, l: &Light) -> [Mm; 3] {
+    // on a skylight itself, clear of the steps a roof that falls is made of here
+    if l.up > 0.0 {
+        return [l.at.x, l.at.y, l.z1 + CLEAR];
+    }
     let floor = p.level(&p.elements[l.room].level);
     let z = (floor.map_or(l.z0, |f| f.elevation) + EYE).max(l.z0 + OVER_SILL);
     let z = if z < l.z1 { z } else { (l.z0 + l.z1) / 2.0 };
