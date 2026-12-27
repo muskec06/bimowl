@@ -2327,7 +2327,7 @@ fn elem_rules(
         ),
         Door => (
             true,
-            &["on", "between", "in", "at", "into", "each", "as"],
+            &["on", "between", "in", "at", "into", "of", "each", "as"],
             &[&["on", "in", "between"]],
         ),
         Window => (
@@ -2340,7 +2340,7 @@ fn elem_rules(
         Opening => (
             false,
             &[
-                "on", "between", "in", "at", "size", "sill", "each", "count", "as",
+                "on", "between", "in", "at", "size", "sill", "of", "each", "count", "as",
             ],
             &[&["on", "in", "between"], &["size"]],
         ),
@@ -2551,7 +2551,7 @@ fn piece(c: &mut Cursor) -> R<PieceItem> {
 fn rooms(c: &mut Cursor) -> R<RoomsStmt> {
     let form = "rooms in <region> along x wall W10: bath 2400, hall 1500, office rest min 2800";
     c.word("in").map_err(|e| e.hint(form))?;
-    let region = c.name("a region name")?;
+    let regions = c.names("a region name")?;
     c.word("along").map_err(|e| e.hint(form))?;
     let dir = if c.eat_word("x") {
         AxisDir::X
@@ -2604,7 +2604,7 @@ fn rooms(c: &mut Cursor) -> R<RoomsStmt> {
         return Err(e.hint(form));
     }
     Ok(RoomsStmt {
-        region,
+        regions,
         dir,
         wall,
         height,
@@ -2802,6 +2802,7 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         }
         "in" => Clause::In(c.name("a host element name")?),
         "into" => Clause::Into(c.name("a room")?),
+        "of" => Clause::Of(c.names("a region name")?),
         "offset" => Clause::Offset(c.number("an offset")?),
         "height" => Clause::Height(c.number("a height")?),
         "rotate" => Clause::Rotate(c.number("an angle in degrees")?),

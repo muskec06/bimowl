@@ -13,6 +13,7 @@ use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project};
 use bimowl_geom::poly::{inside, shared, without};
 use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 /// Walls count between these heights over the floor.
 const FOOT: Mm = 100.0;
@@ -138,17 +139,33 @@ struct Floor {
     air: Vec<bool>,
 }
 
-impl Floor {
-    fn new(p: &Project, g: &Geometry, level: &str, rooms: &[Ring]) -> Floor {
+/// What makes a [`Floor`]: walls, columns, holes in the slab and rooms.
+#[derive(PartialEq)]
+struct Drawn {
+    walls: Vec<Ring>,
+    posts: Vec<Ring>,
+    holes: Vec<Ring>,
+    rooms: Vec<Ring>,
+}
+
+type Shares = (Vec<Option<usize>>, Vec<Ring>, Vec<(usize, f64)>);
+
+/// The level before. Storeys are often alike, and what is worked out for one holds for the next.
+struct Last {
+    drawn: Drawn,
+    floor: Rc<Floor>,
+    /// Whose the parts are (homes in the order they come), their outlines, and what the walls
+    /// add to each.
+    shares: Option<Shares>,
+}
+
+impl Drawn {
+    fn new(p: &Project, g: &Geometry, level: &str, rooms: Vec<Ring>) -> Drawn {
         let z = p.level(level).map_or(0.0, |l| l.elevation);
         let (mut walls, mut posts, mut holes): (Vec<Ring>, Vec<Ring>, Vec<Ring>) =
             (Vec::new(), Vec::new(), Vec::new());
-        for (e, it) in p
-            .elements
-            .iter()
-            .zip(&g.items)
-            .filter(|(e, _)| e.level == level)
-        {
+        for (i, e) in p.numbered_on(level) {
+            let it = &g.items[i];
             let here = it
                 .solids
                 .iter()
@@ -164,12 +181,23 @@ impl Floor {
                 _ => {}
             }
         }
+        Drawn {
+            walls,
+            posts,
+            holes,
+            rooms,
+        }
+    }
+}
+
+impl Floor {
+    fn new(d: &Drawn) -> Floor {
         let mut built: Vec<Ring> = Vec::new();
-        for v in walls.iter().chain(&posts) {
+        for v in d.walls.iter().chain(&d.posts) {
             let left = less(v, built.iter());
             built.extend(left);
         }
-        let all: Vec<Point2> = built.iter().chain(rooms).flatten().copied().collect();
+        let all: Vec<Point2> = built.iter().chain(&d.rooms).flatten().copied().collect();
         let e = extent(&all);
         let at = Point2::new(
             ((e[0] / CELL).floor() - 2.0) * CELL,
@@ -184,8 +212,8 @@ impl Floor {
         };
         let mut f = Floor {
             built,
-            walls,
-            holes,
+            walls: d.walls.clone(),
+            holes: d.holes.clone(),
             at,
             nx,
             ny,
@@ -329,6 +357,7 @@ pub fn measure(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Size> {
         })
         .collect();
     let mut glass: Vec<Seen> = vec![Seen::default(); homes.len()];
+    let mut last = None;
     for l in &p.levels {
         let here: Vec<usize> = (0..homes.len())
             .filter(|h| homes[*h].levels.contains(&l.name))
@@ -336,7 +365,8 @@ pub fn measure(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Size> {
         if here.is_empty() {
             continue;
         }
-        level(p, g, homes, &here, &l.name, &mut out, &mut glass);
+        let to = (&mut out[..], &mut glass[..]);
+        level(p, g, homes, &here, &l.name, to, &mut last);
     }
     skylights(p, g, homes, &mut glass);
     for ((s, (sides, lights)), h) in out.iter_mut().zip(glass).zip(homes) {
@@ -362,8 +392,8 @@ fn level(
     homes: &[Home],
     here: &[usize],
     name: &str,
-    out: &mut [Size],
-    glass: &mut [Seen],
+    (out, glass): (&mut [Size], &mut [Seen]),
+    last: &mut Option<Last>,
 ) {
     let outline = |i: usize| g.items[i].solids.first().map(ring);
     let mut mine: Vec<(usize, usize, usize, Ring)> = Vec::new();
@@ -384,7 +414,16 @@ fn level(
         }
     }
     let rings: Vec<Ring> = mine.iter().map(|x| x.3.clone()).collect();
-    let f = Floor::new(p, g, name, &rings);
+    let drawn = Drawn::new(p, g, name, rings);
+    let last = match last {
+        Some(l) if l.drawn == drawn => l,
+        l => l.insert(Last {
+            floor: Rc::new(Floor::new(&drawn)),
+            drawn,
+            shares: None,
+        }),
+    };
+    let f = last.floor.clone();
     let mut parts: Vec<Part> = Vec::new();
     for (h, k, i, v) in &mine {
         let e = extent(v);
@@ -428,7 +467,28 @@ fn level(
             clear,
         });
     }
-    walls(&f, &parts, out);
+    let mut order: Vec<usize> = Vec::new();
+    let whose = parts.iter().map(|x| {
+        x.home.map(|h| {
+            order.iter().position(|o| *o == h).unwrap_or_else(|| {
+                order.push(h);
+                order.len() - 1
+            })
+        })
+    });
+    let whose: Vec<Option<usize>> = whose.collect();
+    let same = last.shares.as_ref().is_some_and(|(w, rings, _)| {
+        *w == whose && rings.iter().eq(parts.iter().map(|x| &x.clear))
+    });
+    if !same {
+        let rings = parts.iter().map(|x| x.clear.clone()).collect();
+        last.shares = Some((whose, rings, walls(&f, &parts)));
+    }
+    for (k, area) in last.shares.iter().flat_map(|x| &x.2) {
+        if let Some(h) = parts[*k].home {
+            out[h].gross += area;
+        }
+    }
     balconies(p, g, name, &parts, out);
     looks(p, g, name, (&f, &parts), glass);
 }
@@ -485,14 +545,14 @@ fn closest(parts: &[&Part], q: Point2, of: impl Fn(&Part) -> bool) -> Option<(us
     best
 }
 
-/// Shares the walls out.
-fn walls(f: &Floor, parts: &[Part], out: &mut [Size]) {
+/// Shares the walls out: m² for the home of a part.
+fn walls(f: &Floor, parts: &[Part]) -> Vec<(usize, f64)> {
+    let mut out = Vec::new();
     for v in &f.built {
         let e = extent(v);
-        let near: Vec<&Part> = parts
-            .iter()
-            .filter(|x| !apart(&x.extent, &e, REACH))
-            .collect();
+        let (at, near): (Vec<usize>, Vec<&Part>) = (parts.iter().enumerate())
+            .filter(|(_, x)| !apart(&x.extent, &e, REACH))
+            .unzip();
         if !near.iter().any(|x| x.home.is_some()) {
             continue;
         }
@@ -544,16 +604,15 @@ fn walls(f: &Floor, parts: &[Part], out: &mut [Size]) {
                 }
                 let part =
                     |mine: Mm, theirs: Mm| (0.5 + (theirs - mine) / (2.0 * CELL)).clamp(0.0, 1.0);
-                out[own].gross += area * part(d, other) / 1e6;
+                out.push((at[k], area * part(d, other) / 1e6));
                 // the rest of a square on the middle line is another home's
-                if let Some((k, d2, _)) = closest(&near, q, |x| x.home.is_some_and(|h| h != own))
-                    && let Some(h) = near[k].home
-                {
-                    out[h].gross += area * part(d2, d) / 1e6;
+                if let Some((k, d2, _)) = closest(&near, q, |x| x.home.is_some_and(|h| h != own)) {
+                    out.push((at[k], area * part(d2, d) / 1e6));
                 }
             }
         }
     }
+    out
 }
 
 /// Balcony slabs go to the home behind them.

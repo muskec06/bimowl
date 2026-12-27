@@ -101,8 +101,9 @@ fn hole(
 ) {
     let floors = p.elements_on(name).any(|e| e.kind() == Kind::Slab);
     let on = |q: Point2| {
-        p.elements.iter().zip(&g.items).any(|(e, it)| {
-            if e.level != name || !matches!(e.kind(), Kind::Slab | Kind::Stair | Kind::Ramp) {
+        p.numbered_on(name).any(|(i, e)| {
+            let it = &g.items[i];
+            if !matches!(e.kind(), Kind::Slab | Kind::Stair | Kind::Ramp) {
                 return false;
             }
             it.solids.iter().any(|s| match &s.profile {

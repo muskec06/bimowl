@@ -1,0 +1,34 @@
+building "Alike"
+grid x A=0 B=6000 C=12000
+grid y 1=0 2=6000
+level L00 0
+level L01 3000
+L00/wall/hall W10 (0,6000)-(12000,6000)
+L00/door/flat-1.hall-living D90 in flat-1.living-hall at 2550 into (3000,4300)
+L00/door/flat-2.hall-living D90 in flat-2.living-hall at 2550 into (9000,4300)
+L00/door/flat-1.front D90 in hall at 2550
+L00/door/flat-2.front D90 in hall at 8550
+L00/opening/flat-2.hatch in flat-2.living-hall at 200 600x600 sill 900
+L00/space/corridor corridor [(0,6000) (12000,6000) (12000,7500) (0,7500)]
+L00/space/flat-1.living living [(0,0) (6000,0) (6000,4350) (0,4350)]
+L00/wall/flat-1.living-hall W10 (0,4400)-(6000,4400)
+L00/space/flat-1.hall hall [(0,4450) (6000,4450) (6000,5950) (0,5950)]
+L00/space/flat-2.living living [(6000,0) (12000,0) (12000,4350) (6000,4350)]
+L00/wall/flat-2.living-hall W10 (6000,4400)-(12000,4400)
+L00/space/flat-2.hall hall [(6000,4450) (12000,4450) (12000,5950) (6000,5950)]
+L01/wall/hall W10 (0,6000)-(12000,6000)
+L01/door/flat-1.hall-living D90 in flat-1.living-hall at 2550 into (3000,4300)
+L01/door/flat-2.hall-living D90 in flat-2.living-hall at 2550 into (9000,4300)
+L01/door/flat-1.front D90 in hall at 2550
+L01/door/flat-2.front D90 in hall at 8550
+L01/opening/flat-2.hatch in flat-2.living-hall at 200 600x600 sill 900
+L01/space/corridor corridor [(0,6000) (12000,6000) (12000,7500) (0,7500)]
+L01/space/flat-1.living living [(0,0) (6000,0) (6000,4350) (0,4350)]
+L01/wall/flat-1.living-hall W10 (0,4400)-(6000,4400)
+L01/space/flat-1.hall hall [(0,4450) (6000,4450) (6000,5950) (0,5950)]
+L01/space/flat-2.living living [(6000,0) (12000,0) (12000,4350) (6000,4350)]
+L01/wall/flat-2.living-hall W10 (6000,4400)-(12000,4400)
+L01/space/flat-2.hall hall [(6000,4450) (12000,4450) (12000,5950) (6000,5950)]
+rooms-alike.bimowl:10:27 warning W0102 C/2+(0,1500) is outside the grid at (12000,7500)
+  hint: check the sign of the offset
+ok with 1 warning: 2 levels, 6 walls, 2 openings, 8 doors, 10 spaces

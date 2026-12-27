@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! The project: levels, grid, types and elements, plus the queries later steps need.
 
+use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
+
 use super::Anchor;
 use super::{
     AxisDir, Beam, Element, ElementData, ElementId, Grid, Kind, Lift, Mm, Point2, Shot, Site, Tour,
@@ -116,6 +119,52 @@ pub struct Project {
     pub services: Services,
     /// The other state of a building that is worked on.
     pub works: Option<Box<Works>>,
+    #[doc(hidden)]
+    pub by_level: ByLevel,
+}
+
+/// Where the elements of a level are, so that looking for one does not go through all of a
+/// tower. Found when first asked for, and again when the number of elements has changed.
+#[derive(Default)]
+pub struct ByLevel(RwLock<Option<(usize, Numbers)>>);
+
+type Numbers = HashMap<String, Arc<[usize]>>;
+
+impl ByLevel {
+    fn on(&self, elements: &[Element], level: &str) -> Option<Arc<[usize]>> {
+        if let Some((n, by)) = &*self.0.read().ok()?
+            && *n == elements.len()
+        {
+            return by.get(level).cloned();
+        }
+        let mut by: HashMap<&str, Vec<usize>> = HashMap::new();
+        for (i, e) in elements.iter().enumerate() {
+            by.entry(&e.level).or_default().push(i);
+        }
+        let by = by.into_iter().map(|(l, v)| (l.to_string(), v.into()));
+        let by: Numbers = by.collect();
+        let found = by.get(level).cloned();
+        *self.0.write().ok()? = Some((elements.len(), by));
+        found
+    }
+}
+
+impl Clone for ByLevel {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+impl PartialEq for ByLevel {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl std::fmt::Debug for ByLevel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ByLevel")
+    }
 }
 
 /// The building before the `works` line of its model, or with what is done to it.
@@ -626,7 +675,16 @@ impl Project {
     }
 
     pub fn elements_on<'a>(&'a self, level: &'a str) -> impl Iterator<Item = &'a Element> + 'a {
-        self.elements.iter().filter(move |e| e.level == level)
+        self.numbered_on(level).map(|(_, e)| e)
+    }
+
+    /// The elements of a level with their numbers, in the order of the model.
+    pub fn numbered_on<'a>(
+        &'a self,
+        level: &str,
+    ) -> impl Iterator<Item = (usize, &'a Element)> + use<'a> {
+        let on = self.by_level.on(&self.elements, level).unwrap_or_default();
+        (0..on.len()).map(move |k| (on[k], &self.elements[on[k]]))
     }
 
     pub fn elements_of(&self, kind: Kind) -> impl Iterator<Item = &Element> + '_ {
@@ -695,5 +753,42 @@ impl Project {
     /// names axes of the wrong set.
     pub fn wall_endpoints(&self, path: &WallPath) -> Option<(Point2, Point2)> {
         wall_ends(&self.grid, path)
+    }
+}
+
+#[cfg(test)]
+mod by_level {
+    use super::*;
+
+    fn put(p: &mut Project, level: &str, name: &str) {
+        let data = ElementData::Space(crate::model::Space {
+            usage: "office".into(),
+            boundary: Vec::new(),
+            massing: false,
+        });
+        p.elements.push(Element {
+            level: level.into(),
+            name: name.into(),
+            data,
+            arcs: Vec::new(),
+        });
+    }
+
+    #[test]
+    fn elements_that_come_and_go_are_seen() {
+        let mut p = Project::default();
+        for (l, n) in [("L00", "a"), ("L01", "b"), ("L00", "c")] {
+            put(&mut p, l, n);
+        }
+        let on = |p: &Project, l: &str| -> Vec<(usize, String)> {
+            p.numbered_on(l).map(|(i, e)| (i, e.name.clone())).collect()
+        };
+        assert_eq!(on(&p, "L00"), [(0, "a".to_string()), (2, "c".to_string())]);
+        assert_eq!(on(&p, "RF"), []);
+        put(&mut p, "RF", "d");
+        assert_eq!(on(&p, "RF"), [(3, "d".to_string())]);
+        p.elements.truncate(1);
+        assert_eq!(on(&p, "L00"), [(0, "a".to_string())]);
+        assert_eq!(on(&p.clone(), "L01"), []);
     }
 }

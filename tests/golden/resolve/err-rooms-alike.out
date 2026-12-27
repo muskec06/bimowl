@@ -1,0 +1,9 @@
+err-rooms-alike.bimowl:10:27 warning W0102 C/2+(0,1500) is outside the grid at (12000,7500)
+  hint: check the sign of the offset
+err-rooms-alike.bimowl:16:29 error E0111 no room "flat-1.lobby" on L00 (×4)
+  hint: rooms there include: flat-1.living, flat-1.hall, flat-2.living, flat-2.hall
+err-rooms-alike.bimowl:17:3 error E0110 `of` goes with `between` two rooms (×2)
+  hint: e.g. door D90 between hall and bath of flat-1, flat-2
+err-rooms-alike.bimowl:18:3 error E0110 `of` goes with `between` two rooms (×2)
+  hint: e.g. door D90 between hall and bath of flat-1, flat-2
+3 errors, 1 warning

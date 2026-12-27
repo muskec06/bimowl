@@ -90,7 +90,11 @@ impl Trial {
 
     /// The room between its walls.
     pub fn clear(&self) -> Vec<Point2> {
-        furniture::clear(&self.g.items[..self.bare], &self.g.items[self.room])
+        furniture::clear(
+            &self.p,
+            &self.g.items[..self.bare],
+            &self.g.items[self.room],
+        )
     }
 
     pub fn declare(&mut self, name: &str, t: PieceType) {

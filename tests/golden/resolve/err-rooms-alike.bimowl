@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Alike"
+grid x A B C at 0 6000 12000
+grid y 1 2 at 0 6000
+type wall W10 thickness 100 material gypsum
+type door D90 size 900x2100
+region flat-1 within A/1 .. B/2
+region flat-2 within B/1 .. C/2
+region corr within A/2 .. C/2+(0,1500)
+level L00 at 0 use typical
+level L01 at 3000 use typical
+template typical
+  wall W10 along 2 as hall
+  rooms in flat-1, flat-2 along y wall W10: living rest, hall 1500
+  door D90 between hall and lobby of flat-1, flat-2
+  door D90 on 2 between A and B of flat-1
+  door D90 in hall at 500 of flat-1

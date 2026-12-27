@@ -170,6 +170,65 @@ impl Field {
         })
     }
 
+    /// What can touch any of `boxes`: all that the cost of these needs.
+    fn near<'a>(&'a self, boxes: impl Iterator<Item = Rect>) -> Near<'a> {
+        let none = Rect(f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+        let all = boxes.fold(none, |a, b| {
+            Rect(a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3))
+        });
+        let lines = self.lines.iter().filter(|(p, q, _)| {
+            p.x.min(q.x) <= all.2
+                && p.x.max(q.x) >= all.0
+                && p.y.min(q.y) <= all.3
+                && p.y.max(q.y) >= all.1
+        });
+        let areas = self.areas.iter().filter(|(v, _)| {
+            let b = v.iter().fold(none, |a, q| {
+                Rect(a.0.min(q.x), a.1.min(q.y), a.2.max(q.x), a.3.max(q.y))
+            });
+            b.0 <= all.2 && b.2 >= all.0 && b.1 <= all.3 && b.3 >= all.1
+        });
+        Near {
+            lines: lines.collect(),
+            areas: areas.collect(),
+            texts: self.texts.iter().filter(|o| all.meets(o)).collect(),
+        }
+    }
+
+    /// The cheapest of `places` (boxes of one label, and what the place costs by itself);
+    /// the first one when equal. Its boxes are taken.
+    pub fn take(&mut self, places: &[(Vec<Rect>, f64)], margin: f64) -> usize {
+        let all = places.iter().flat_map(|x| &x.0);
+        let near = self.near(all.map(|b| b.grow(margin)));
+        let mut best = (0, f64::MAX);
+        for (i, (boxes, own)) in places.iter().enumerate() {
+            if *own >= best.1 {
+                continue;
+            }
+            let c = own
+                + boxes
+                    .iter()
+                    .map(|b| near.cost(&b.grow(margin)))
+                    .sum::<f64>();
+            if c < best.1 - 1e-9 {
+                best = (i, c);
+            }
+        }
+        if let Some((boxes, _)) = places.get(best.0) {
+            self.texts.extend(boxes);
+        }
+        best.0
+    }
+}
+
+/// The part of a [`Field`] round one label.
+struct Near<'a> {
+    lines: Vec<&'a (Point2, Point2, f64)>,
+    areas: Vec<&'a (Vec<Point2>, f64)>,
+    texts: Vec<&'a Rect>,
+}
+
+impl Near<'_> {
     fn cost(&self, b: &Rect) -> f64 {
         let on = |w: f64, hit: bool| if hit { w } else { 0.0 };
         let t: f64 = self.texts.iter().map(|o| on(ON_TEXT, b.meets(o))).sum();
@@ -180,29 +239,6 @@ impl Field {
             .sum();
         let a: f64 = self.areas.iter().map(|(v, w)| on(*w, covers(v, b))).sum();
         t + l + a
-    }
-
-    /// The cheapest of `places` (boxes of one label, and what the place costs by itself);
-    /// the first one when equal. Its boxes are taken.
-    pub fn take(&mut self, places: &[(Vec<Rect>, f64)], margin: f64) -> usize {
-        let mut best = (0, f64::MAX);
-        for (i, (boxes, own)) in places.iter().enumerate() {
-            if *own >= best.1 {
-                continue;
-            }
-            let c = own
-                + boxes
-                    .iter()
-                    .map(|b| self.cost(&b.grow(margin)))
-                    .sum::<f64>();
-            if c < best.1 - 1e-9 {
-                best = (i, c);
-            }
-        }
-        if let Some((boxes, _)) = places.get(best.0) {
-            self.texts.extend(boxes);
-        }
-        best.0
     }
 }
 

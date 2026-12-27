@@ -33,19 +33,28 @@ pub(super) type Rooms = HashMap<(usize, String), Room>;
 
 impl B<'_, '_> {
     pub(super) fn rooms(&mut self, li: usize, file: usize, span: Span, r: &RoomsStmt) {
-        if self.split(li, file, span, r).is_none() {
-            self.broken.insert(li); // doors to these rooms are not worth an error of their own
+        for region in &r.regions {
+            if self.split(li, file, span, r, region).is_none() {
+                self.broken.insert(li); // doors to these rooms are not worth an error of their own
+            }
         }
     }
 
-    fn split(&mut self, li: usize, file: usize, span: Span, r: &RoomsStmt) -> Option<()> {
+    fn split(
+        &mut self,
+        li: usize,
+        file: usize,
+        span: Span,
+        r: &RoomsStmt,
+        name: &Name,
+    ) -> Option<()> {
         let loc = Loc { file, span };
-        let (region, root) = match self.rooms.get(&(li, r.region.text.clone())) {
+        let (region, root) = match self.rooms.get(&(li, name.text.clone())) {
             Some(room) => {
                 self.drafts[room.draft].removed = true; // its parts take its place
                 (room.region.clone(), room.root.clone())
             }
-            None => (self.find_region(file, &r.region)?, r.region.text.clone()),
+            None => (self.find_region(file, name)?, name.text.clone()),
         };
         let thick = match &r.wall {
             Some(w) => match self.cx.types.wall.get(&w.text) {
@@ -85,7 +94,7 @@ impl B<'_, '_> {
         if left < -EPS || (rests == 0 && left > EPS) || (rests > 0 && left < EPS) {
             let (msg, hint) = if rests == 0 && left > EPS {
                 (
-                    format!("the rooms leave {left} of \"{}\" unused", r.region.text),
+                    format!("the rooms leave {left} of \"{}\" unused", name.text),
                     format!("give one room `rest` instead of a size; {}", sum()),
                 )
             } else {
@@ -94,7 +103,7 @@ impl B<'_, '_> {
                 } else {
                     "nothing is left for `rest` in".to_string()
                 };
-                (format!("{over} \"{}\"", r.region.text), sum())
+                (format!("{over} \"{}\"", name.text), sum())
             };
             self.cx.error(loc, "E0125", msg, Some(hint));
             return None;
@@ -432,6 +441,11 @@ impl B<'_, '_> {
         let mut hits: Vec<&&Draft> = here.iter().filter(|s| s.name == n.text).collect();
         if hits.is_empty() {
             hits = here.iter().filter(|s| s.name.ends_with(&end)).collect();
+        }
+        if hits.is_empty()
+            && let Some(plain) = self.outside.get(&n.text)
+        {
+            hits = here.iter().filter(|s| s.name == *plain).collect();
         }
         if let [one] = hits.as_slice()
             && let Body::Ready(ElementData::Space(s)) = &one.body

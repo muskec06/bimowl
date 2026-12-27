@@ -52,3 +52,4 @@ The first version.
 - The limits of Turkish regulations that can be measured, with their articles (`rules tr`).
 - `bimowl mcp` for agents, a language card and small whole models (`forms`).
 - The same compiler in a web page.
+- Homes laid out alike in one line: `rooms in flat-1, flat-2 …`, `door … between hall and bath of flat-1, flat-2`.

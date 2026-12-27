@@ -56,7 +56,7 @@ pub fn coats(p: &Project, g: &Geometry) -> Vec<(usize, Vec<Part>)> {
         }
         let room = match (&finish.walls, &finish.skirting) {
             (None, None) => Vec::new(),
-            _ => furniture::clear(&g.items, &g.items[i]),
+            _ => furniture::clear(p, &g.items, &g.items[i]),
         };
         let edges = || (0..room.len()).map(|k| (room[k], room[(k + 1) % room.len()]));
         if let Some(m) = &finish.walls {

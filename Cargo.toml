@@ -13,6 +13,10 @@ repository = "https://github.com/muskec06/bimowl"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
+# the checks of a debug build, but the large models of the tests are drawn many times
+[profile.dev]
+opt-level = 1
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

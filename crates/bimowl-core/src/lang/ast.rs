@@ -459,7 +459,8 @@ pub enum PlacePat {
 /// `rooms in flat along x [wall W10 [height 2400]]: bath 2400, hall rest min 1200`
 #[derive(Debug, Clone, PartialEq)]
 pub struct RoomsStmt {
-    pub region: Name,
+    /// Regions that are split alike.
+    pub regions: Vec<Name>,
     /// The direction in which the rooms follow each other.
     pub dir: AxisDir,
     pub wall: Option<Name>,
@@ -588,6 +589,8 @@ pub enum Clause {
     Between(Name, Name),
     /// `into bath`: the room a door opens to
     Into(Name),
+    /// `of flat-1, flat-2`: the regions whose rooms `between` and `into` name
+    Of(Vec<Name>),
     In(Name),
     Offset(f64),
     Height(f64),
@@ -662,6 +665,7 @@ impl Clause {
             Clause::On(_) => "on",
             Clause::Between(..) => "between",
             Clause::Into(_) => "into",
+            Clause::Of(_) => "of",
             Clause::In(_) => "in",
             Clause::Offset(_) => "offset",
             Clause::Height(_) => "height",
@@ -818,6 +822,10 @@ impl Display for Clause {
             Clause::On(n) => write!(f, "on {n}"),
             Clause::Between(a, b) => write!(f, "between {a} and {b}"),
             Clause::Into(a) => write!(f, "into {a}"),
+            Clause::Of(v) => {
+                f.write_str("of ")?;
+                list(f, v, ", ")
+            }
             Clause::In(n) => write!(f, "in {n}"),
             Clause::Offset(v) => write!(f, "offset {v}"),
             Clause::Height(v) => write!(f, "height {v}"),
@@ -895,7 +903,9 @@ impl Display for RoomsStmt {
             AxisDir::X => "x",
             AxisDir::Y => "y",
         };
-        write!(f, "rooms in {} along {d}", self.region)?;
+        f.write_str("rooms in ")?;
+        list(f, &self.regions, ", ")?;
+        write!(f, " along {d}")?;
         if let Some(w) = &self.wall {
             write!(f, " wall {w}")?;
         }

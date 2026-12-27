@@ -148,9 +148,9 @@ fn buried(p: &Project, g: &Geometry, warn: &mut Warn) {
             ElementData::Window(w) if w.lies.is_none() => &w.wall,
             _ => continue,
         };
-        let host = p.elements.iter().position(|x| {
-            x.level == e.level && x.name == *name && matches!(x.data, ElementData::Wall(_))
-        });
+        let mut on = p.numbered_on(&e.level);
+        let host = on.find(|(_, x)| x.name == *name && matches!(x.data, ElementData::Wall(_)));
+        let host = host.map(|x| x.0);
         let Some((w, left)) = host.and_then(|w| Some((w, faces[w]?))) else {
             continue;
         };

@@ -1819,3 +1819,20 @@ fn a_set_shows_what_changed_since_the_last_issue() {
     assert!(ifc.0 == Some(1) && ifc.1.contains("a model for a model"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// docs/PROJECT.md 7: about 20,000 elements from under 150 lines, and nothing wrong with them.
+#[test]
+fn the_large_tower_is_clean() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/flats-40");
+    let lines = std::fs::read_to_string(format!("{dir}/main.bimowl")).unwrap();
+    assert!(lines.lines().count() < 150);
+    let out = bimowl(&["check", dir]);
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(text.starts_with("ok: 42 levels, "), "{text}");
+    let count = |x: &str| {
+        let n = x.split(' ').next().unwrap_or_default().replace(',', "");
+        n.parse::<usize>().unwrap_or(0)
+    };
+    let all = text.trim_start_matches("ok: 42 levels, ").split(", ");
+    assert!(all.map(count).sum::<usize>() >= 20_000, "{text}");
+}

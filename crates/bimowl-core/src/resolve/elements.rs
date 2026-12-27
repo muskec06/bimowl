@@ -21,7 +21,7 @@ use crate::model::{
     GridRef, Hang, Kind, Lies, Load, Look, Mm, Opening, OpeningHost, Parking, PiecePlace, Pitch,
     Point2, Project, Railing, Ramp, Run, Shaft, Slab, Space, Stair, Wall, WallPath, Window,
 };
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 pub(super) const EPS: Mm = 1e-6;
 
@@ -164,6 +164,9 @@ pub(super) struct B<'c, 'a> {
     pub(super) rooms: Rooms,
     /// Levels on which a `rooms` statement failed.
     pub(super) broken: HashSet<usize>,
+    /// `flat-1.hall` of a line for several regions, and the name as written: a corridor beside
+    /// the regions has only that.
+    pub(super) outside: BTreeMap<String, String>,
 }
 
 /// One grid point outside of any block. Only for a model without errors so far, whose regions
@@ -185,6 +188,7 @@ pub(super) fn point(
         regions: Regions::new(),
         rooms: Rooms::new(),
         broken: HashSet::new(),
+        outside: BTreeMap::new(),
     };
     b.read_regions(stmts);
     b.cx.diags.truncate(known);
@@ -201,6 +205,7 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Built {
         regions: Regions::new(),
         rooms: Rooms::new(),
         broken: HashSet::new(),
+        outside: BTreeMap::new(),
     };
     b.read_regions(stmts);
     let n = b.cx.levels.len();
@@ -2257,9 +2262,53 @@ impl B<'_, '_> {
         }
     }
 
+    /// `door D90 between hall and bath into bath of flat-1, flat-2`: the same line for the rooms
+    /// of each region.
+    fn of_each(
+        &mut self,
+        li: usize,
+        file: usize,
+        loc: Loc,
+        e: &ElemStmt,
+        as_name: Option<&Name>,
+        regions: &[Name],
+    ) {
+        let has = |k: &str| e.clauses.iter().any(|c| c.keyword() == k);
+        if !has("between") || has("on") {
+            let msg = "`of` goes with `between` two rooms".to_string();
+            let hint = "e.g. door D90 between hall and bath of flat-1, flat-2";
+            return self.cx.error(loc, "E0110", msg, Some(hint.into()));
+        }
+        for r in regions {
+            // where the name was written, for messages about the room
+            let mut full = |n: &Name| {
+                let text = format!("{}.{}", r.text, n.text);
+                self.outside.insert(text.clone(), n.text.clone());
+                Name { text, ..n.clone() }
+            };
+            let clauses = (e.clauses.iter())
+                .filter_map(|c| match c {
+                    Clause::Of(_) => None,
+                    Clause::Between(a, b) => Some(Clause::Between(full(a), full(b))),
+                    Clause::Into(a) => Some(Clause::Into(full(a))),
+                    c => Some(c.clone()),
+                })
+                .collect();
+            let one = ElemStmt {
+                clauses,
+                ..e.clone()
+            };
+            let name = as_name.map(&mut full);
+            self.hosted(li, file, loc, &one, name.as_ref());
+        }
+    }
+
     fn hosted(&mut self, li: usize, file: usize, loc: Loc, e: &ElemStmt, as_name: Option<&Name>) {
         let kw = e.kind.as_str();
         let get = |k: &str| e.clauses.iter().find(|c| c.keyword() == k);
+        if let Some(Clause::Of(regions)) = get("of") {
+            return self.of_each(li, file, loc, e, as_name, regions);
+        }
         let at = e.clauses.iter().find_map(|c| match c {
             Clause::AtDist(v) => Some(*v),
             _ => None,

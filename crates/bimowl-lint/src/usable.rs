@@ -243,12 +243,7 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, pieces: Vec<Stands>) -> L
         pieces,
     };
     let stops = |s: &&Prism| s.z0 < z + HEAD && s.z1 > z + FOOT;
-    let here = || {
-        p.elements
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.level == name)
-    };
+    let here = || p.numbered_on(name);
     let mut walls = BTreeMap::new();
     for (i, e) in here() {
         let solids = g.items[i].solids.iter().filter(stops);
@@ -404,11 +399,12 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
             continue;
         };
         let level = &p.elements[x.at].level;
-        let room = p
-            .elements
-            .iter()
-            .position(|e| e.kind() == Kind::Space && e.level == *level && e.name == piece.room);
-        let floor = room.and_then(|r| g.items[r].solids.first()).map(ring);
+        let mut here = p.numbered_on(level);
+        let room = here.find(|(_, e)| e.kind() == Kind::Space && e.name == piece.room);
+        let floor = room
+            .map(|r| r.0)
+            .and_then(|r| g.items[r].solids.first())
+            .map(ring);
         if wrong.len() == before && floor.is_some_and(|f| core.iter().any(|q| !inside(*q, &f))) {
             let msg = format!("{} reaches out of {}", id(x.at), piece.room);
             warn(

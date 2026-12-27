@@ -89,6 +89,18 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | [tower-30](examples/tower-30) | 32 | 6,030 | 149 (1) | 2,542 beams, 1,488 columns, 1,073 walls |
 <!-- numbers:end -->
 
+The largest model of the tests is [flats-40](tests/fixtures/flats-40): 40 storeys of furnished flats. How long it takes, by
+`python3 scripts/readme-numbers.py --times`:
+
+<!-- times:start -->
+| Model | Elements | Source lines | `check` | `build` (IFC) | `qto` | `clash` | `draw --all` | Most memory |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| tower-30 | 6,030 | 149 | 0.57 s | 0.11 s | 0.04 s | 0.05 s | 1.32 s | 116 MB |
+| flats-40 | 20,081 | 149 | 2.11 s | 1.06 s | 0.47 s | 0.47 s | 6.72 s | 296 MB |
+
+One thread, Intel(R) Xeon(R) Processor @ 2.30GHz, the best of three.
+<!-- times:end -->
+
 ## How well agents do
 
 14 tasks, from a clash to repair in a house to a mixed building with a tower from its brief alone. A run passes when the model has no errors, meets

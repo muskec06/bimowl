@@ -5,7 +5,7 @@
 
 use crate::{Item, Part, Prism, Profile, poly};
 use bimowl_core::model::{
-    ElementData, Kind, Layer, Mm, Opening, OpeningHost, Point2, Project, Track, core,
+    Element, ElementData, Kind, Layer, Mm, Opening, OpeningHost, Point2, Project, Track, core,
 };
 use std::collections::BTreeMap;
 
@@ -80,9 +80,30 @@ pub struct Slabs<'a> {
 
 impl<'a> Slabs<'a> {
     pub fn new(p: &'a Project, items: &'a [Item]) -> Self {
+        Self::of(p, items, p.elements.iter().enumerate())
+    }
+
+    /// Only those over the rooms of `level`, for a single [`Self::headroom`].
+    pub(crate) fn over(p: &'a Project, items: &'a [Item], level: &str) -> Self {
+        let above = p.level_above(level);
+        Self::of(
+            p,
+            items,
+            above.into_iter().flat_map(|l| p.numbered_on(&l.name)),
+        )
+    }
+
+    fn of(
+        p: &'a Project,
+        items: &'a [Item],
+        elements: impl Iterator<Item = (usize, &'a Element)>,
+    ) -> Self {
         let mut on: BTreeMap<&str, Vec<_>> = BTreeMap::new();
         let mut holes: BTreeMap<&str, Vec<&[Point2]>> = BTreeMap::new();
-        for (e, it) in p.elements.iter().zip(items) {
+        for (i, e) in elements {
+            let Some(it) = items.get(i) else {
+                continue;
+            };
             if let ElementData::Opening(Opening {
                 host: OpeningHost::Slab { .. },
             }) = &e.data

@@ -1387,6 +1387,7 @@ impl<'a> Ctx<'a> {
         let title = self.title(stmts);
         let boards = self.boards(stmts, &elements, &sections, &shots);
         Project {
+            by_level: Default::default(),
             name: self.name.clone().unwrap_or_default(),
             language,
             labels,

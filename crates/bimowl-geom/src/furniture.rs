@@ -107,16 +107,17 @@ fn neg(a: Point2) -> Point2 {
 }
 
 /// The room between the faces of its walls: corners counter-clockwise.
-pub fn clear(items: &[Item], space: &Item) -> Vec<Point2> {
+pub fn clear(p: &Project, items: &[Item], space: &Item) -> Vec<Point2> {
     let Some(floor) = space.solids.first() else {
         return Vec::new();
     };
     let Profile::Polygon { outer, .. } = &floor.profile else {
         return Vec::new();
     };
-    let walls: Vec<&Prism> = items
-        .iter()
-        .filter(|i| i.kind == Kind::Wall && i.id.level() == space.id.level())
+    let on = p.numbered_on(space.id.level());
+    let walls: Vec<&Prism> = on
+        .filter_map(|(i, _)| items.get(i))
+        .filter(|i| i.kind == Kind::Wall)
         .flat_map(|i| &i.solids)
         .filter(|s| s.z0 < floor.z0 + LOW && s.z1 > floor.z0 + LOW)
         .collect();
@@ -409,11 +410,10 @@ fn middle(p: &[Point2]) -> Option<Point2> {
 }
 
 fn ring_of(p: &Project, items: &[Item], level: &str, room: &str) -> Vec<Point2> {
-    let here = |j: &(usize, &bimowl_core::model::Element)| {
-        j.1.kind() == Kind::Space && j.1.level == level && j.1.name == room
-    };
-    let space = p.elements.iter().enumerate().find(here);
-    space.map_or_else(Vec::new, |(j, _)| clear(items, &items[j]))
+    let here =
+        |j: &(usize, &bimowl_core::model::Element)| j.1.kind() == Kind::Space && j.1.name == room;
+    let space = p.numbered_on(level).find(here);
+    space.map_or_else(Vec::new, |(j, _)| clear(p, items, &items[j]))
 }
 
 /// Moves a piece at a wall off what lines the wall behind it.
@@ -437,7 +437,7 @@ pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)
     let mut rooms: HashMap<(&str, &str), Vec<Point2>> = HashMap::new();
     let mut done: HashMap<(&str, &str), (Frame, PieceType)> = HashMap::new();
     // what lines a wall counts wherever it is written
-    let mut linings: Vec<((&str, &str), Frame)> = Vec::new();
+    let mut linings: HashMap<(&str, &str), Vec<Frame>> = HashMap::new();
     for e in &p.elements {
         if let ElementData::Piece(x) = &e.data
             && let Some(t) = p.types.piece(&x.piece_type).filter(PieceType::lining)
@@ -445,7 +445,7 @@ pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)
             let key = (e.level.as_str(), x.room.as_str());
             let room = rooms.entry(key);
             let room = room.or_insert_with(|| ring_of(p, items, key.0, key.1));
-            linings.extend(stand(x, t, room, None).ok().map(|f| (key, f)));
+            (linings.entry(key).or_default()).extend(stand(x, t, room, None).ok());
         }
     }
     let mut out = Vec::new();
@@ -462,8 +462,8 @@ pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)
         let by = x.place.of().and_then(|of| done.get(&(level, of)).copied());
         let mut at = stand(x, t, room, by);
         if let (Ok(f), false) = (&mut at, t.lining()) {
-            let mine = linings.iter().filter(|l| l.0 == (level, x.room.as_str()));
-            before(f, x, mine.map(|l| &l.1));
+            let mine = linings.get(&(level, x.room.as_str()));
+            before(f, x, mine.into_iter().flatten());
         }
         if let Ok(f) = &at {
             done.insert((level, &e.name), (*f, t));
@@ -599,19 +599,18 @@ impl Rooms {
     pub fn of(&mut self, p: &Project, items: &[Item], level: &str, room: &str) -> &Around {
         let key = (level.to_string(), room.to_string());
         self.0.entry(key).or_insert_with(|| {
-            let on = |e: &&(usize, &bimowl_core::model::Element)| e.1.level == level;
-            let all: Vec<_> = p.elements.iter().enumerate().collect();
-            let space = all.iter().filter(on);
-            let mut space = space.filter(|e| e.1.kind() == Kind::Space && e.1.name == room);
+            let all: Vec<_> = p.numbered_on(level).collect();
+            let mut space = all
+                .iter()
+                .filter(|e| e.1.kind() == Kind::Space && e.1.name == room);
             let space = space.next().map(|e| &items[e.0]);
             let floor = p.level(level).map_or(0.0, |l| l.elevation);
             let ceiling = space.and_then(|s| {
                 let low = s.parts.iter().flat_map(|x| &x.solids).map(|s| s.z0 - floor);
                 low.reduce(Mm::min)
             });
-            let slab = || space.map(|s| Slabs::new(p, items).headroom(level, s));
-            let windows = all.iter().filter(on);
-            let windows = windows.filter(|e| e.1.kind() == Kind::Window);
+            let slab = || space.map(|s| Slabs::over(p, items, level).headroom(level, s));
+            let windows = all.iter().filter(|e| e.1.kind() == Kind::Window);
             let windows = windows.filter_map(|e| match &items[e.0].solids.first()?.profile {
                 Profile::Polygon { outer, .. } => Some(outer.clone()),
                 Profile::Circle { .. } => None,

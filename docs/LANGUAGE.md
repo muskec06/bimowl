@@ -378,6 +378,9 @@ region's edges is taken off first. Rooms with `rest` share what is left; without
 must fill the region. Spaces are called `<region>.<usage>` (`.1`, `.2` if a usage repeats, or
 the `as` name), partitions `<region>.<room>-<room>`. A use with a number is that use: `bedroom-2 3000` is a second bedroom. A room may be split again; its parts keep
 the first region's name and replace it. `remove wall flat` removes all partitions of `flat`.
+Homes laid out alike take one line: `rooms in flat-1, flat-2 along …` splits each of the regions, and `door D90
+between hall and bath into bath of flat-1, flat-2` (or an `opening`) stands in each, called `flat-1.hall-bath`, ….
+A room the region does not have, as a `corridor` beside it, is the one of that name on the level.
 A space may lie inside a larger one of another usage (rooms of a flat): areas in briefs and
 budgets then count it once. Errors: E0125 rooms too long or short for the region, E0126 a room
 under its `min` or over its `max`, E0111 no such room or no wall between two rooms.

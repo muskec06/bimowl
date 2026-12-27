@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Flats 40"          # 40 storeys of furnished flats, 20,000 elements
+grid x A..I every 4200
+grid y 1 2 3 4 at 0 8400 15800 24200
+level B01 at -3600 use basement
+level L00 at 0 use ground
+levels L01..L39 from 4500 step 3100 use typical
+level RF at 125400 use roof
+
+type wall   W30 thickness 300 material concrete
+type wall   W25 thickness 250 material masonry
+type wall   W20 thickness 200 material concrete
+type wall   W21 thickness 200 material gypsum
+type wall   W10 thickness 100 material gypsum
+type slab   S25 thickness 250 material concrete
+type slab   S15 thickness 150 material concrete
+type footing RAFT thickness 2500 material concrete
+type column C120 section 1200x1200 material concrete
+type column C100 section 1000x1000 material concrete
+type column C80 section 800x800 material concrete
+type column C60 section 600x600 material concrete
+type beam   B30 section 300x650 material concrete
+type door   D100 size 1000x2200
+type door   D90 size 900x2100
+type door   D18 size 1800x2300 opens slide material glass
+type piece bed size 1600x2000
+type window F9 size 900x1500 sill 800
+type door   D240 size 2400x2300 opens slide material glass
+type door   L110 size 1200x2150 opens slide material steel
+type window F18 size 1800x1500 sill 800
+type railing R11 height 1100
+type lift   P13 size 1400x1500 door L110 persons 13 speed 4.0
+type duct   AIR section 180x200 medium air
+type pipe   WAT diameter 40 medium water material plastic
+type pipe   HOT diameter 32 medium water material plastic
+type tray   PWR section 100x60 medium power
+
+region flat-1 within A/1 .. C/2
+region flat-2 within C/1 .. E/2
+region flat-3 within E/1 .. G/2
+region flat-4 within G/1 .. I/2
+region flat-5 within A/3 .. C/4
+region flat-6 within C/3 .. E/4
+region flat-7 within E/3 .. G/4
+region flat-8 within G/3 .. I/4
+region corr-s within A/2 .. I/2+(0,1900)
+region corr-n within A/3+(0,-1900) .. I/3
+region core within E/2+(-11000,1900) .. E/3+(11000,-1900)
+region corr-w within A/2+(0,1900) .. core.nw
+region corr-e within core.se .. I/3+(0,-1900)
+region stair-w of core west 6400
+region flight-w of stair-w west 5100 inset 150
+region stair-e of core east 6400
+region flight-e of stair-e east 5100 inset 150
+region mid of core without stair-w, stair-e
+region lifts of mid south 2500
+region risers of mid without lifts inset 100
+shaft lift within lifts levels B01..L39 cars 4 P13 doors south
+shaft riser within risers levels B01..L39 for air, water, power
+shaft stair-w within flight-w levels B01..RF
+shaft stair-e within flight-e levels L00..RF
+
+template typical
+  column C60 at */*
+  slab S25 within A/1 .. I/4
+  beam B30 along 1, 4, A, I
+  wall W25 along 1, 4, A, I
+  wall W21 along 2 from A to I as corr-s
+  wall W21 along 3 from A to I as corr-n
+  wall W20 along C, E, G from 1 to 2 as party-s
+  wall W20 along C, E, G from 3 to 4 as party-n
+  rooms in flat-1, flat-2, flat-3, flat-4 along y wall W10: day 5300, service rest
+  rooms in flat-5, flat-6, flat-7, flat-8 along y wall W10: service rest, day 5300
+  rooms in flat-1.day, flat-3.day, flat-5.day, flat-7.day along x wall W10: living rest, bedroom 3900
+  rooms in flat-2.day, flat-4.day, flat-6.day, flat-8.day along x wall W10: bedroom 3900, living rest
+  rooms in flat-1.service, flat-3.service, flat-5.service, flat-7.service along x wall W10: hall rest, bath 2600
+  rooms in flat-2.service, flat-4.service, flat-6.service, flat-8.service along x wall W10: bath 2600, hall rest
+  door D90 between hall and bath into bath of flat-1, flat-2, flat-3, flat-4, flat-5, flat-6, flat-7, flat-8
+  door D90 between hall and living into living of flat-1, flat-2, flat-3, flat-4, flat-5, flat-6, flat-7, flat-8
+  door D90 between hall and bedroom into bedroom of flat-1, flat-2, flat-3, flat-4, flat-5, flat-6, flat-7, flat-8
+  space corridor within corr-s as corr-s
+  space corridor within corr-n as corr-n
+  space corridor within corr-w as corr-w
+  space corridor within corr-e as corr-e
+  door D100 between hall and corr-s of flat-1, flat-2, flat-3, flat-4
+  door D100 between hall and corr-n of flat-5, flat-6, flat-7, flat-8
+  door D18 on 1 between A and I each bay at 600
+  window F9 on 1 between A and I each bay at 2650
+  door D18 on 4 between A and I each bay at 600
+  window F9 on 4 between A and I each bay at 2650
+  balcony S15 on 1 between A and I each bay depth 1500 railing R11
+  balcony S15 on 4 between A and I each bay depth 1500 railing R11
+  furnish flat-1.living, flat-2.living, flat-3.living, flat-4.living: kitchen on west from north 100, sofa on west from south 500, lowboard on east from south 700, coffee-table before sofa, rug centre, art on east from south 1000, plant on south from east 600, curtain on south, round-table on east from north 1050 gap 100, chair beside round-table north as chair-n, chair beside round-table south as chair-s, pendant over round-table
+  furnish flat-5.living, flat-6.living, flat-7.living, flat-8.living: kitchen on west from south 100, sofa on west from north 500, lowboard on east from north 700, coffee-table before sofa, rug centre, art on east from north 1000, plant on north from east 600, curtain on north, round-table on east from south 1050 gap 100, chair beside round-table north as chair-n, chair beside round-table south as chair-s, pendant over round-table
+  furnish flat-1.bedroom, flat-2.bedroom, flat-3.bedroom, flat-4.bedroom: bed on west from south 1950, nightstand x2 beside bed, wardrobe on east from north 900, rug centre, pendant centre, curtain on south, desk on south from east 600, chair before desk
+  furnish flat-5.bedroom, flat-6.bedroom, flat-7.bedroom, flat-8.bedroom: bed on west from north 1950, nightstand x2 beside bed, wardrobe on east from south 900, rug centre, pendant centre, curtain on north, desk on north from east 600, chair before desk
+  furnish flat-1.bath, flat-2.bath, flat-3.bath, flat-4.bath: toilet on north from west 450, basin on north from east 450, washer on south from west 100, shower on south from east 100
+  furnish flat-5.bath, flat-6.bath, flat-7.bath, flat-8.bath: toilet on south from west 450, basin on south from east 450, washer on north from west 100, shower on north from east 100
+  furnish flat-1.hall, flat-3.hall, flat-5.hall, flat-7.hall: open-wardrobe on west, rug centre, pendant centre
+  furnish flat-2.hall, flat-4.hall, flat-6.hall, flat-8.hall: open-wardrobe on east, rug centre, pendant centre
+  duct AIR from shaft riser through corr-n to flat-5.hall, flat-6.hall, flat-7.hall, flat-8.hall under slab as air-n
+  pipe WAT from shaft riser through corr-n to flat-5.hall, flat-6.hall, flat-7.hall, flat-8.hall under slab gap 270 as cold-n
+  pipe HOT from shaft riser through corr-n to flat-5.hall, flat-6.hall, flat-7.hall, flat-8.hall under slab gap 320 as hot-n
+  tray PWR from shaft riser through corr-n to flat-5.hall, flat-6.hall, flat-7.hall, flat-8.hall under slab gap 370 as power-n
+  duct AIR from shaft riser through corr-n, corr-w, corr-s to flat-1.hall, flat-2.hall, flat-3.hall, flat-4.hall under slab gap 450 as air-s
+  tray PWR from shaft riser through corr-n, corr-w, corr-s to flat-1.hall, flat-2.hall, flat-3.hall, flat-4.hall under slab gap 670 as power-s
+template ground
+  column C120 at */*
+  slab S25 within A/1 .. I/4
+  beam B30 along 1, 4, A, I
+  wall W25 along 1, 4, A, I
+  door D240 on 1 between D and F each bay as entrance
+  window F18 on 4 between A and I each bay
+  space lobby within A/1 .. I/2 as lobby
+  space corridor within corr-s as corr-s
+  space corridor within corr-n as corr-n
+  space corridor within corr-w as corr-w
+  space corridor within corr-e as corr-e
+  space shop within A/3 .. I/4 as shop
+template basement
+  column C120 at */*
+  slab S25 within A/1 .. I/4
+  footing RAFT within A/1 .. I/4 margin 2500 as raft
+  wall W30 along 1, 4, A, I
+  space parking within A/1 .. I/4 as parking
+template roof
+  slab S25 within A/1 .. I/4
+  beam B30 along 1, 4, A, I
+  wall W20 along 1, 4, A, I height 1100
+override B01..L39
+  wall W20 loop core
+  wall W20 from stair-w.se to stair-w.ne as well-w
+  wall W20 from stair-e.sw to stair-e.nw as well-e
+  stair within flight-w from east turn right as stair-w
+  door D100 in core.1 at 5200 as dw
+  door D100 in core.1 at 15800 as de
+  wall W20 from lifts.nw to lifts.ne as lifts
+  opening in core.3 at 7800 size 900x2000 sill 0 as panel
+  opening in core.3 at 9900 size 2200x750 sill 2100 as sleeves   # the runs leave the riser here
+override L00..L39
+  stair within flight-e from west turn right as stair-e
+override L01..L13
+  replace column at */* with C100
+override L14..L26
+  replace column at */* with C80
+rule column stress max 22           # C55 concrete: 0.4 x 55, a rule of thumb
+load * live 2.0 dead 2.5
+load corridor live 3.0 dead 2.0

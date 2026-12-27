@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-18/05-twenty-thousand
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-18/06-walls-that-hold-earth
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-18-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 
@@ -42,11 +42,19 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-clouds](steps/phase-18/03b-clouds.md) | done | 396e892 |
 | [04a-standing-and-new](steps/phase-18/04a-standing-and-new.md) | done | ee4c178 |
 | [04b-demolition-plans](steps/phase-18/04b-demolition-plans.md) | done | 997439a |
-| [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
+| [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | done | P05 |
 | [06-walls-that-hold-earth](steps/phase-18/06-walls-that-hold-earth.md) | pending | |
 | [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-18/05-twenty-thousand — done (P05)
+- What exists: tests/fixtures/flats-40 (20,081 elements, 149 lines, no warnings); `Project::numbered_on(level)`; `labels::Field::near`; bimowl-homes keeps what the storey before had (`Last`); `rooms in flat-1, flat-2 …`, `door … between hall and bath of flat-1, flat-2`; `readme-numbers.py --times`
+- Measured: before → now, seconds: check 8.3 → 2.3, IFC 4 to 7 → 1.1, draw --all 24 → 6.6 (before: beside other work); outputs of all examples and fixtures are byte-identical
+- Next step will use: bimowl-geom `site.rs` (`outer`, `holes`, paving in `site`), `Patch` in bimowl-core `site.rs`, `check_patches` in resolve/mod.rs
+- Run: python3 scripts/readme-numbers.py --times
+- Decision: D-185
+- Open: the 3D page was not tried with this model (its GLB is 2.7 MB); the resolver still goes through all drafts (0.2 to 0.4 s)
 
 ### phase-18/04b-demolition-plans — done (997439a)
 - What exists: bimowl-draw `works.rs` (`Worked::of(p, g)`, `Worked::levels`, `plan`; layers A-DEMO, A-NEWW and their hatches, only in files that use them), `set::View::Works`, `foot(&Drawing)` (where a list goes under a drawing); `draw --level L00 --works`, 701 … in `draw --all`; words in assets/sheets.txt; check.sh builds the WebAssembly optimised
@@ -60,13 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: cargo run -q -p bimowl-cli -- works tests/fixtures/refit --prices tests/fixtures/refit/refit.prices
 - Decision: D-184 (one line splits the model; standing is told by place, not by name)
 - Open: a room that changes counts as new, with all its finishes; joins of walls that change by less than their thickness are not counted; furniture of a room that is written again with the same name follows the new room
-
-### phase-18/03b-clouds — done (396e892)
-- What exists: bimowl-draw `revised.rs` (`revised(old, new, sheet)`, `listed` → `Revised { clouds, places, gone }`), `svg::Mark::Cloud`, `Stamp::clouds`, `set::Entry::change`; crates/bimowl-cli/src/since.rs (`Since`); DXF layer A-ANNO-REVS; `title issue "B"`; `since` in the MCP tool `draw`; tests/golden/changes has issue A and B
-- Next step will use: `LAYERS` and the styles in `svg.rs`, `layer_style` in bimowl-dxf for lines of what goes and what is new
-- Run: cargo run -q -p bimowl-cli -- draw tests/golden/changes/new.bimowl --all --since tests/golden/changes/old.bimowl --pdf -o /tmp/new.pdf
-- Decision: D-183 (clouds from the lines of two drawings, not from elements)
-- Open: a type in the lists of doors and windows gets its cloud round the text under the picture only; DXF garden lines run past the border
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

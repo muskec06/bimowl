@@ -201,8 +201,8 @@ pub(crate) fn paint(
     }
     let plan = |i: usize| g.items[i].solids.iter().map(ring);
     let mut floors: Vec<Vec<Point2>> = rooms.iter().flat_map(|i| plan(*i)).collect();
-    for (i, e) in p.elements.iter().enumerate() {
-        if e.level == name && e.kind() == Kind::Slab {
+    for (i, e) in p.numbered_on(name) {
+        if e.kind() == Kind::Slab {
             floors.extend(plan(i));
         }
     }

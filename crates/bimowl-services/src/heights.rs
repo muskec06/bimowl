@@ -149,7 +149,7 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         }
     }
     if p.services.height.is_empty() {
-        return out;
+        return bimowl_core::resolve::finish_diags(out); // once for all levels of a template
     }
     for c in clear(p, g) {
         let ElementData::Space(s) = &p.elements[c.room].data else {
@@ -169,7 +169,7 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         let hint = format!("raise the ceiling or the run, or give the level more height{by}");
         warn(c.room, "W0534", msg, &hint);
     }
-    out
+    bimowl_core::resolve::finish_diags(out)
 }
 
 /// Holes for runs in the walls of one type.

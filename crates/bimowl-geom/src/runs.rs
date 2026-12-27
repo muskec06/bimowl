@@ -69,9 +69,8 @@ pub fn datum(
         Profile::Circle { .. } => false,
     };
     let on = |l: &str| {
-        let l = l.to_string();
-        let all = p.elements.iter().zip(items);
-        all.filter(move |(e, _)| e.level == l).map(|(_, it)| it)
+        let all = p.numbered_on(l);
+        all.filter_map(|(i, _)| items.get(i))
     };
     if r.hang == Hang::AboveCeiling {
         let rooms = on(level).filter(|it| it.kind == Kind::Space);

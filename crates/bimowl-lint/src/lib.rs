@@ -268,13 +268,12 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                     .get(l)
                     .is_some_and(|cs| cs.iter().any(|(j, c)| near(*c, meet(*j))));
                 // a guard wall stops where the ramp beside it does
-                let on_ramp = p.elements.iter().zip(&g.items).any(|(e, it)| {
-                    e.level == **l
-                        && it.slope.as_ref().is_some_and(|r| {
-                            let (u, v) = r.line.local(end);
-                            let reach = (r.width + width(p, w.idx)) / 2.0 + TOUCH;
-                            (-TOUCH..=r.length() + TOUCH).contains(&u) && v.abs() < reach
-                        })
+                let on_ramp = p.numbered_on(l).any(|(i, _)| {
+                    g.items[i].slope.as_ref().is_some_and(|r| {
+                        let (u, v) = r.line.local(end);
+                        let reach = (r.width + width(p, w.idx)) / 2.0 + TOUCH;
+                        (-TOUCH..=r.length() + TOUCH).contains(&u) && v.abs() < reach
+                    })
                 });
                 // under a roof it ends where the roof comes down
                 // (an imported one is a stack of layers)
@@ -613,8 +612,8 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         }
         // up to a floor beside it, as between half storeys
         let half = p.level(&s.to_level).map(|l| &l.part) != p.level(&e.level).map(|l| &l.part);
-        let floors = p.elements.iter().zip(&g.items);
-        let mut floors = floors.filter(|(x, _)| x.level == s.to_level && x.kind() == Kind::Slab);
+        let floors = p.numbered_on(&s.to_level).map(|(j, x)| (x, &g.items[j]));
+        let mut floors = floors.filter(|(x, _)| x.kind() == Kind::Slab);
         if half
             && !floors.any(|(_, it)| match it.solids.first().map(|s| &s.profile) {
                 Some(Profile::Polygon { outer, .. }) => mids.iter().any(|m| inside(*m, outer)),
@@ -624,12 +623,10 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             continue;
         }
         let holed = p
-            .elements
-            .iter()
-            .zip(&g.items)
+            .numbered_on(&s.to_level)
+            .map(|(j, x)| (x, &g.items[j]))
             .filter(|(x, _)| {
-                x.level == s.to_level
-                    && matches!(&x.data, ElementData::Opening(o) if matches!(o.host, OpeningHost::Slab { .. }))
+                matches!(&x.data, ElementData::Opening(o) if matches!(o.host, OpeningHost::Slab { .. }))
             })
             .any(|(_, it)| match it.solids.first().map(|s| &s.profile) {
                 Some(Profile::Polygon { outer, .. }) => mids.iter().all(|m| inside(*m, outer)),
@@ -797,10 +794,9 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
             continue;
         };
         let floors: Vec<&Vec<Point2>> = p
-            .elements
-            .iter()
-            .zip(&g.items)
-            .filter(|(x, _)| x.level == e.level && x.kind() == Kind::Slab)
+            .numbered_on(&e.level)
+            .map(|(j, x)| (x, &g.items[j]))
+            .filter(|(x, _)| x.kind() == Kind::Slab)
             .filter_map(|(_, it)| match it.solids.first().map(|s| &s.profile) {
                 Some(Profile::Polygon { outer, .. }) => Some(outer),
                 _ => None,
@@ -830,9 +826,9 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         if !matches!(&e.data, ElementData::Slab(s) if s.balcony) {
             continue;
         }
-        let on = p.elements.iter().zip(&g.items);
+        let on = p.numbered_on(&e.level).map(|(j, x)| (x, &g.items[j]));
         let mut doors = on
-            .filter(|(x, _)| x.level == e.level && x.kind() == Kind::Door)
+            .filter(|(x, _)| x.kind() == Kind::Door)
             .filter_map(|(_, it)| middle(it.solids.first()?));
         // the slab starts on the axis of the wall the door is in
         let near = |q: Point2| {
@@ -1045,9 +1041,8 @@ fn bent_skylights(
         let (Some(l), Profile::Polygon { outer: hole, .. }) = (&w.lies, &pane.plan) else {
             continue;
         };
-        let mut on = p.elements.iter().zip(&g.items);
-        let host =
-            on.find(|(x, _)| x.kind() == Kind::Slab && x.level == e.level && x.name == l.slab);
+        let mut on = p.numbered_on(&e.level).map(|(j, x)| (x, &g.items[j]));
+        let host = on.find(|(x, _)| x.kind() == Kind::Slab && x.name == l.slab);
         let Some((_, roof)) = host else {
             continue;
         };
@@ -1233,8 +1228,8 @@ fn dark_balconies(
         Some((q, (-long.1 / n, long.0 / n)))
     };
     let of = |level: &str, kind: Kind| -> Vec<usize> {
-        let all = p.elements.iter().enumerate();
-        all.filter(|(_, e)| e.level == level && e.kind() == kind)
+        let all = p.numbered_on(level);
+        all.filter(|(_, e)| e.kind() == kind)
             .map(|(i, _)| i)
             .collect()
     };
