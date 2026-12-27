@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Guest house, for the fitter"
+prices "sample.prices"
+require levels = 2
+require space type living area >= 14 m2
+require space type bedroom area >= 12 m2
+require space type kitchen area >= 9 m2
+require space type bath area >= 6 m2
+require elements space type bedroom = 1
+require structure warnings = 0

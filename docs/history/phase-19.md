@@ -36,3 +36,24 @@
 - Run: bimowl draw examples/villa --room L00/kitchen --paper A2; cargo test -p bimowl-draw --test room
 - Decision: D-192
 - Open: round walls are not unrolled; windows of leaning walls only as outline; a room too large for A3 falls to 1:50 unless `--paper A2`; not tried in AutoCAD
+
+### phase-19/05a-works-in-the-drawings — done (571d5ac)
+- What exists: bimowl-draw works.rs (`Worked::levels`, `Worked::upright`, `section`, `elevation`, `lost`), section.rs (`Reach`, `cut_on`, `facade`), `PieceType::fitted()`, fixture tests/fixtures/lower
+- Next step will use: `Worked::of(p, g)` and the state before (`build --before`) for the page
+- Run: `bimowl draw tests/fixtures/lower --all -o <folder>/`
+- Decision: D-193
+- Open: a shaft or lift cannot change below `works` (E0103 when its top level goes)
+
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-a-way-to-every-door](../steps/phase-19/01-a-way-to-every-door.md) | done | c1337eb |
+| [02-doors-as-one-means-them](../steps/phase-19/02-doors-as-one-means-them.md) | done | ad7bea2 |
+| [03a-the-way-down-to-the-garden](../steps/phase-19/03a-the-way-down-to-the-garden.md) | done | afa4c93 |
+| [03b-terraces-in-price-and-ifc](../steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | bed2313 |
+| [04-walls-of-a-room](../steps/phase-19/04-walls-of-a-room.md) | done | 9c229af |
+| [05a-works-in-the-drawings](../steps/phase-19/05a-works-in-the-drawings.md) | done | 571d5ac |
+| [05b-works-on-the-page](../steps/phase-19/05b-works-on-the-page.md) | done | 833a08b |
+| [06-large-models-on-the-page](../steps/phase-19/06-large-models-on-the-page.md) | done | 1acfb21 |
+| [07-phase-end](../steps/phase-19/07-phase-end.md) | done | HASH1907 |

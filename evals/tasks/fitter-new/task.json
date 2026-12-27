@@ -1,0 +1,12 @@
+{"start": null, "model": ".", "max_calls": 25,
+ "expect": [
+  ["check .", "^ok(?![\\s\\S]*warning)"],
+  ["stats .", "site: ground"],
+  ["qto . --by element", "(?mi)^\\S+/\\S*bath\\S*\\.\\S+ \\S*shower\\S*: "],
+  ["qto . --by element", "(?mi)^\\S+/\\S*bath\\S*\\.\\S+ \\S*toilet\\S*: "],
+  ["qto . --by element", "(?mi)^\\S+/\\S*bath\\S*\\.\\S+ \\S*basin\\S*: "],
+  ["qto . --by element", "(?mi)^\\S+/\\S*bath\\S*\\.\\S+ \\S*washer\\S*: "],
+  ["qto . --by element", "(?mi)^\\S+/\\S*kitchen\\S*\\.\\S+ \\S*kitchen\\S*: "],
+  ["draw . --all -o sheets/", "room-L00-\\S*kitchen[\\s\\S]*room-L00-\\S*bath|room-L00-\\S*bath[\\s\\S]*room-L00-\\S*kitchen"],
+  ["draw . --all -o sheets/", "^(?![\\s\\S]*room-L00-(?!\\S*(kitchen|bath)))"]
+ ]}

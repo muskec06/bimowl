@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-19/07-phase-end
+**Next step:** phase-20/01-say-it-once
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-27-phase-19-interim-2.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+**Last report:** docs/reports/2026-12-27-phase-19-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
 
 ## Phases
 
@@ -31,23 +31,29 @@ Rules: CLAUDE.md → "Session routine".
 | 16 | Checks and shapes left over (size before shape, footings at two depths, holes in slopes, the garden on plans) | done |
 | 17 | The plot and a set of drawings (unnoticed mistakes, what the plot allows, lists, one numbered set, ground that falls) | done |
 | 18 | Buildings that change (doors that open, sheets in the model's language, what changed, standing buildings, 20,000 elements, walls that hold earth) | done |
-| 19 | Rooms, doors and gardens one can use (a way to every door, doors where one means them, steps of terraces, walls of a room, works all round, large models on the page) | in progress |
+| 19 | Rooms, doors and gardens one can use (a way to every door, doors where one means them, steps of terraces, walls of a room, works all round, large models on the page) | done |
+| 20 | Fewer rounds, sheets for the site (say it once, see what one has drawn, plans with gardens, sheets for fitters, works to the end, guards of flights) | in progress |
 
-## Phase 19
+## Phase 20
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-a-way-to-every-door](steps/phase-19/01-a-way-to-every-door.md) | done | c1337eb |
-| [02-doors-as-one-means-them](steps/phase-19/02-doors-as-one-means-them.md) | done | ad7bea2 |
-| [03a-the-way-down-to-the-garden](steps/phase-19/03a-the-way-down-to-the-garden.md) | done | afa4c93 |
-| [03b-terraces-in-price-and-ifc](steps/phase-19/03b-terraces-in-price-and-ifc.md) | done | bed2313 |
-| [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | done | 9c229af |
-| [05a-works-in-the-drawings](steps/phase-19/05a-works-in-the-drawings.md) | done | 571d5ac |
-| [05b-works-on-the-page](steps/phase-19/05b-works-on-the-page.md) | done | 833a08b |
-| [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | done | 1acfb21 |
-| [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
+| [01-say-it-once](steps/phase-20/01-say-it-once.md) | pending | |
+| [02-see-what-one-has-drawn](steps/phase-20/02-see-what-one-has-drawn.md) | pending | |
+| [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | pending | |
+| [04-sheets-for-fitters](steps/phase-20/04-sheets-for-fitters.md) | pending | |
+| [05-works-to-the-end](steps/phase-20/05-works-to-the-end.md) | pending | |
+| [06-guards-and-quick-checks](steps/phase-20/06-guards-and-quick-checks.md) | pending | |
+| [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-19/07-phase-end — done (HASH1907)
+- What exists: evals task fitter-new (sheets of two rooms) with reference; live runs of it and of slope-new (`opus-2`, `sonnet-2`); docs/steps/phase-20; the phase report
+- Next step will use: evals/runs/fitter-new/*.jsonl (`python3 scripts/eval.py fitter-new --verbose`): which answers cost a round
+- Run: python3 scripts/eval.py fitter-new slope-new
+- Decision: D-196
+- Open: trials of the owner (AutoCAD, Revit, phone) and the questions of docs/RELEASE.md
 
 ### phase-19/06-large-models-on-the-page — done (1acfb21)
 - What exists: scripts/page-times.mjs; viewer.mjs (`lean`, `hide`, `broad`, `drawn`), page.mjs (two workers, `check`); `glb::write_built`, `Solid::look`; `access::painted`; `elements::numbered`/`on_level`; usable.rs `Good`
@@ -62,13 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `node scripts/viewer-check.mjs --only works` (after scripts/site.sh)
 - Decision: D-194; example `refit` in the list of the page
 - Open: a lift that loses a stop counts as standing
-
-### phase-19/05a-works-in-the-drawings — done (571d5ac)
-- What exists: bimowl-draw works.rs (`Worked::levels`, `Worked::upright`, `section`, `elevation`, `lost`), section.rs (`Reach`, `cut_on`, `facade`), `PieceType::fitted()`, fixture tests/fixtures/lower
-- Next step will use: `Worked::of(p, g)` and the state before (`build --before`) for the page
-- Run: `bimowl draw tests/fixtures/lower --all -o <folder>/`
-- Decision: D-193
-- Open: a shaft or lift cannot change below `works` (E0103 when its top level goes)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

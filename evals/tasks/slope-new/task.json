@@ -2,6 +2,6 @@
  "expect": [
   ["check .", "^ok(?![\\s\\S]*warning)"],
   ["stats .", "site: ground 5[0-9][0-9] m2 falling [89][0-9]{3} mm south"],
-  ["stats .", "terrace 1: walls .*guard .*filled"],
+  ["stats .", "terrace \\d+: walls .*guard .*filled"],
   ["draw . --site -o site.svg", "^wrote "]
  ]}

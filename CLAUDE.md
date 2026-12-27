@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 19 — Rooms, doors and gardens one can use (a way to every door, doors where one means them, steps of terraces, the walls of a room as sheets, works all round, large models on the page; D-187).
+Phase 20 — Fewer rounds, sheets for the site (say it once, see what one has drawn, plans with gardens, sheets for fitters, works to the end, guards of flights and quick checks; D-196).
