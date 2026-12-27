@@ -11,7 +11,7 @@ in CI had been failing since 05c, because two script functions had one name; fix
 | 05a ground that falls | ac23dbd | `site ground … falls 3000 south` is one plane; streets, trees, pools and neighbours follow it |
 | 05b slopes in drawings and checks | 931b154 | Sections, elevations, storeys of the plot and ways out take the ground at the place |
 | 05c slopes in pictures | 5172254 | Lawn, trees and streets around stand on the slope in rendered pictures |
-| 06 shown to a buyer | LAND06 | Sun and price for buyers, daylight from skylights, pools with walls, floor and water |
+| 06 shown to a buyer | 27730ed | Sun and price for buyers, daylight from skylights, pools with walls, floor and water |
 
 ## Metrics
 | Metric | Value | Previous | Target |

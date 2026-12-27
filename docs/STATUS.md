@@ -42,12 +42,12 @@ Rules: CLAUDE.md → "Session routine".
 | [05a-ground-that-falls](steps/phase-17/05a-ground-that-falls.md) | done | ac23dbd |
 | [05b-slopes-in-drawings-and-checks](steps/phase-17/05b-slopes-in-drawings-and-checks.md) | done | 931b154 |
 | [05c-slopes-in-pictures](steps/phase-17/05c-slopes-in-pictures.md) | done | 5172254 |
-| [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | done | LAND06 |
+| [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | done | 27730ed |
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-17/06-shown-to-a-buyer — done (LAND06)
+### phase-17/06-shown-to-a-buyer — done (27730ed)
 - What exists: bimowl-draw offer.rs `Offer` (sun, prices) in catalogue.rs and board.rs, `--sun --prices` of `catalogue` and `board`; bimowl-homes `under` (room below a skylight), `Light.up`, side `up`; bimowl-geom site.rs `WATER`, `pool.N.basin`; section.rs `out_to_pools`
 - Goldens: examples/villa has a pool 1400 deep and a section through it (two more lines); nothing else changed
 - Looked at: villa (garden, section S, site plan) and bend (catalogue and board with prices)
