@@ -1,0 +1,168 @@
+# What working drawings, lists and covers say, in the language of the model (`language tr`). The first
+# column is the English a sheet has without one; {0}, {1} … are what is filled in. Names of rooms and of
+# floors are in rooms.txt; a word that is in neither stays as the author wrote it.
+# en | tr | de
+# titles; {0} is the building
+{0} plan {1} | {0} {1} planı | {0} Grundriss {1}
+(cut +{0} mm) | (kesit +{0} mm) | (Schnitt +{0} mm)
+{0} foundations {1} | {0} {1} temel planı | {0} Fundamente {1}
+{0} services {1} | {0} {1} tesisat planı | {0} Haustechnik {1}
+{0} site plan | {0} vaziyet planı | {0} Lageplan
+{0} section {1} along {2} (look north) | {0} {1} kesiti, {2} aksı (kuzeye bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Norden)
+{0} section {1} along {2} (look east) | {0} {1} kesiti, {2} aksı (doğuya bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Osten)
+{0} section {1} along {2} (look south) | {0} {1} kesiti, {2} aksı (güneye bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Süden)
+{0} section {1} along {2} (look west) | {0} {1} kesiti, {2} aksı (batıya bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Westen)
+{0} elevation north | {0} kuzey cephesi | {0} Nordansicht
+{0} elevation east | {0} doğu cephesi | {0} Ostansicht
+{0} elevation south | {0} güney cephesi | {0} Südansicht
+{0} elevation west | {0} batı cephesi | {0} Westansicht
+{0} doors | {0} kapı listesi | {0} Türliste
+{0} windows | {0} pencere listesi | {0} Fensterliste
+{0} rooms | {0} mahal listesi | {0} Raumliste
+{0} drawings | {0} paftaları | {0} Zeichnungen
+# title block and cover
+Scale 1:{0} ({1}) | Ölçek 1:{0} ({1}) | Maßstab 1:{0} ({1})
+bimowl · generated from the model, do not edit | bimowl · modelden üretildi, elle değiştirmeyin | bimowl · aus dem Modell erzeugt, nicht bearbeiten
+project | proje | Projekt
+client | işveren | Bauherr
+by | çizen | Planer
+date | tarih | Datum
+no. | no. | Nr.
+drawing | pafta | Zeichnung
+scale | ölçek | Maßstab
+paper | kâğıt | Blatt
+# plans
+{0} m2 | {0} m² | {0} m²
+{0} bay | {0} araç | {0} Stellplatz
+{0} bays | {0} araç | {0} Stellplätze
+UP | ÇIKIŞ | AUF
+DN | İNİŞ | AB
+UP {0}% | ÇIKIŞ %{0} | AUF {0} %
+{0}% | %{0} | {0} %
+N | K | N
+air | hava | Luft
+water | su | Wasser
+drain | pis su | Abwasser
+heating | ısıtma | Heizung
+cooling | soğutma | Kühlung
+gas | gaz | Gas
+power | elektrik | Strom
+data | veri | Daten
+# foundations
+{0} wide, {1} thick | {0} geniş, {1} kalın | {0} breit, {1} dick
+{0} thick | {0} kalın | {0} dick
+{0}: {1}, top {2}, {3} pcs | {0}: {1}, üst kot {2}, {3} adet | {0}: {1}, OK {2}, {3} Stück
+# the plot
+street {0} m | yol {0} m | Straße {0} m
+neighbour, {0} m high | komşu, yükseklik {0} m | Nachbar, {0} m hoch
+pool {0} x {1} m | havuz {0} x {1} m | Becken {0} x {1} m
+, {0} m deep | , derinlik {0} m | , {0} m tief
+paving {0} x {1} m | sert zemin {0} x {1} m | Pflaster {0} x {1} m
+plot {0} m2 | parsel {0} m² | Grundstück {0} m²
+plot | parsel | Grundstück
+covered | taban alanı | überbaut
+{0} m2, {1} % | {0} m², %{1} | {0} m², {1} %
+floor area | kat alanları toplamı | Geschossfläche
+{0} m2, ratio {1} | {0} m², emsal {1} | {0} m², GFZ {1}
+free north | kuzeyde boşluk | Abstand Nord
+free east | doğuda boşluk | Abstand Ost
+free south | güneyde boşluk | Abstand Süd
+free west | batıda boşluk | Abstand West
+{0} m | {0} m | {0} m
+max {0} % | en çok %{0} | max. {0} %
+max {0} | en çok {0} | max. {0}
+min {0} m | en az {0} m | min. {0} m
+built | tasarlanan | gebaut
+allowed | izin verilen | erlaubt
+# lists
+type | tip | Typ
+size | ölçü | Größe
+sill | parapet | Brüstung
+leaves | kanat | Flügel
+panes | cam bölme | Felder
+opens | açılış | Öffnung
+made of | malzeme | Material
+on levels | katlarda | Geschosse
+in all | toplam | gesamt
+in a roof | çatıda | im Dach
+{0} {1} each | {0} her birinde {1} | {0} je {1}
+turn | açılır | Drehen
+tilt | vasistas | Kippen
+tilt-turn | çift açılım | Drehkipp
+slide | sürme | Schieben
+fixed | sabit | fest
+Seen from outside. Dashed lines run from the hinges to the handle; hinges left or right: see the plans. | Dıştan görünüş. Kesik çizgiler menteşeden kola gider; menteşenin sağda mı solda mı olduğu planlardadır. | Ansicht von außen. Strichlinien laufen von den Bändern zum Griff; Bänder links oder rechts: siehe Grundrisse.
+level | kat | Geschoss
+room | mahal | Raum
+use | kullanım | Nutzung
+number | adet | Anzahl
+m2 each | birim m² | je m²
+height m | yükseklik m | Höhe m
+floor | döşeme | Boden
+walls | duvar | Wände
+ceiling | tavan | Decke
+{0} all | toplam {0} | gesamt {0}
+{0} within others | {0} adedi başka mahalde | {0} in anderen
+# rooms that rooms.txt has no name for
+dressing | giyinme odası | Ankleide
+ensuite | ebeveyn banyosu | Bad en suite
+landing | kat holü | Treppenflur
+pass | geçiş holü | Durchgang
+wardrobe | vestiyer | Garderobe
+# materials, stuffs and looks
+=aluminium | alüminyum | Aluminium
+=aluminum | alüminyum | Aluminium
+=anthracite | antrasit | anthrazit
+=asphalt | asfalt | Asphalt
+=basalt | bazalt | Basalt
+=birch | huş | Birke
+=black-metal | siyah metal | schwarzes Metall
+=board | alçı levha | Gipsplatte
+=brass | pirinç | Messing
+=brick | tuğla | Ziegel
+=bronze | bronz | Bronze
+=ceramic | seramik | Keramik
+=chalk | tebeşir beyazı | kreideweiß
+=chalk-lacquer | mat beyaz lake | kreideweißer Lack
+=clay | kil | Ton
+=dark-marble | koyu mermer | dunkler Marmor
+=deep-green | koyu yeşil | dunkelgrün
+=dusty-blue | soluk mavi | graublau
+=glass | cam | Glas
+=green-tile | yeşil seramik | grüne Fliesen
+=greige | gri bej | greige
+=gypsum | alçı | Gips
+=honey-oak | bal rengi meşe | Honigeiche
+=ink | gece mavisi | tintenblau
+=jute | jüt | Jute
+=light-ash | açık dişbudak | helle Esche
+=light-oak | açık meşe | helle Eiche
+=lime-wash | kireç badana | Kalkanstrich
+=masonry | yığma duvar | Mauerwerk
+=mineral | mineral | mineralisch
+=moss | yosun yeşili | moosgrün
+=mustard | hardal | senfgelb
+=oak | meşe | Eiche
+=oat | yulaf rengi | haferfarben
+=paint | boya | Anstrich
+=plaster | sıva | Putz
+=plastic | plastik | Kunststoff
+=polished-bronze | parlak bronz | polierte Bronze
+=pvc | PVC | PVC
+=render | dış sıva | Außenputz
+=sand-lacquer | kum rengi lake | sandfarbener Lack
+=smoked-oak | füme meşe | Räuchereiche
+=snow | kar beyazı | schneeweiß
+=steel | çelik | Stahl
+=taupe | vizon | taupe
+=terracotta | terrakota | Terrakotta
+=terrazzo | terrazzo | Terrazzo
+=timber | ahşap | Holz
+=travertine | traverten | Travertin
+=walnut | ceviz | Nussbaum
+=walnut-veneer | ceviz kaplama | Nussbaumfurnier
+=white | beyaz | weiß
+=white-lacquer | beyaz lake | weißer Lack
+=white-metal | beyaz metal | weißes Metall
+=white-plaster | beyaz sıva | weißer Putz
+=white-stone | beyaz taş | weißer Stein

@@ -9,8 +9,8 @@ Draws every level of each example with target/release/bimowl (or $BIMOWL) `draw 
 into a temporary directory.  For every file: ezdxf reads it, recover reports no errors and no
 fixes, the auditor reports none either; the raw file, before ezdxf completes it, has the plot
 styles, classes and handles AutoCAD asks for; the version is AC1015, the layer table is exactly the
-drawing layers, and the model space holds one entity per primitive (the count `bimowl draw`
-printed).  One summary line per example.
+drawing layers and that of the title block, and the model space holds one entity per primitive (the
+count `bimowl draw` printed) beside border and title block.  One summary line per example.
 """
 import os
 import re
@@ -21,9 +21,11 @@ import tempfile
 import ezdxf
 from ezdxf import recover
 
+BLOCK = "A-ANNO-TTLB"  # border, title block and cover
 LAYERS = {
     "0", "Defpoints", "C-PROP", "C-SETB", "C-ROAD", "C-BLDG", "L-PVMT", "L-POOL", "L-TREE", "A-OVHD", "A-BGND", "S-GRID", "S-SLAB-EDGE", "A-WALL", "A-WALL-HATCH", "A-WALL-PRJ", "S-COLS",
     "A-WALL-LAYR", "A-CLNG", "S-COLS-HATCH", "S-SLAB", "S-SLAB-HATCH", "S-FNDN", "S-FNDN-HATCH", "A-DOOR", "A-GLAZ", "A-OPNG", "A-STAIR", "A-LIFT", "A-HRAL", "A-PRKG", "A-FURN", "P-FIXT", "M-DUCT", "P-PIPE", "E-TRAY", "A-AREA", "A-LEVEL", "A-ANNO", "A-DIMS",
+    BLOCK,
 }
 
 
@@ -91,8 +93,11 @@ def check(path, expected):
     used = {e.dxf.layer for e in msp}
     if not used <= declared:
         problems.append(f"undeclared layers {sorted(used - declared)}")
-    if len(msp) != expected:
-        problems.append(f"{len(msp)} entities, expected {expected}")
+    own = sum(e.dxf.layer != BLOCK for e in msp)
+    if own != expected:
+        problems.append(f"{own} entities, expected {expected}")
+    if len(msp) - own < 5:
+        problems.append("no title block")
     for e in msp:
         if e.dxftype() == "DIMENSION" and e.get_geometry_block() is None:
             problems.append(f"dimension {e.dxf.handle} without block")
@@ -103,7 +108,7 @@ def check(path, expected):
 BIMOWL = os.environ.get(
     "BIMOWL", os.path.join(os.path.dirname(__file__), "..", "target", "release", "bimowl")
 )
-WROTE = re.compile(r"^wrote (.+\.dxf): ([\d,]+) primitives")
+WROTE = re.compile(r"^wrote (.+\.dxf): ([\d,]+) (primitives|drawings)")
 
 
 def main(args):
@@ -117,7 +122,7 @@ def main(args):
                 [BIMOWL, "draw", example, "--all", "--dxf", "-o", tmp],
                 capture_output=True, text=True, check=False,
             )
-            files = [(m[1], int(m[2].replace(",", ""))) for m in map(WROTE.match, run.stdout.splitlines()) if m]
+            files = [(m[1], 0 if m[3] == "drawings" else int(m[2].replace(",", ""))) for m in map(WROTE.match, run.stdout.splitlines()) if m]
             if run.returncode != 0 or not files:
                 bad += 1
                 print(f"{example}: draw failed\n  {run.stdout.strip()[-300:]}{run.stderr.strip()[-300:]}")

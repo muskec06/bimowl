@@ -13,7 +13,6 @@ use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Arc, Base, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
 };
-use bimowl_core::resolve::count;
 use bimowl_geom::poly::covers;
 use bimowl_geom::roof::{Face, Pitched};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
@@ -31,6 +30,7 @@ pub mod offer;
 mod outside;
 pub use outside::{Allowed, site};
 mod sales;
+pub mod say;
 pub mod section;
 pub mod set;
 pub mod svg;
@@ -124,6 +124,8 @@ pub struct Drawing {
     /// The sheet shows the building; what lies outside runs on past its edge.
     pub within: bool,
     pub paper: Paper,
+    /// Of its texts, as [`Project::language`]; empty is English.
+    pub language: String,
 }
 
 impl Drawing {
@@ -193,6 +195,12 @@ impl Drawing {
 pub fn r1(v: f64) -> String {
     let r = (v * 10.0).round() / 10.0;
     format!("{:.1}", if r == 0.0 { 0.0 } else { r })
+}
+
+/// [`r1`] without a needless `.0`.
+fn brief(v: f64) -> String {
+    let t = r1(v);
+    t.strip_suffix(".0").map_or(t.clone(), str::to_string)
 }
 
 fn pt(p: &Point2) -> String {
@@ -389,8 +397,7 @@ fn dimensions(
         chain(d, gx, &below, -row(0));
         chain(d, vec![a, b], &below, -row(1));
     }
-    let sign = if elev < 0.0 { "-" } else { "+" };
-    let mark = format!("{level} {sign}{:.3}", elev.abs() / 1000.0);
+    let mark = format!("{level} {}", say::height(&p.language, elev));
     let at = Point2::new(x0 - 2.0 * BUBBLE - 2000.0, y0 - 2000.0 - 2.0 * BUBBLE);
     d.push("A-ANNO", None, Shape::Text(at, TEXT, mark));
 }
@@ -709,8 +716,7 @@ fn half_beside(p: &Project, g: &Geometry, level: &str, cut: Mm, d: &mut Drawing)
     if let Some(at) = at {
         let n = at.len() as f64;
         let (x, y) = at.iter().fold((0.0, 0.0), |c, q| (c.0 + q.x, c.1 + q.y));
-        let sign = if up.elevation < 0.0 { "-" } else { "+" };
-        let text = format!("{} {sign}{:.3}", up.name, up.elevation.abs() / 1000.0);
+        let text = format!("{} {}", up.name, say::height(&p.language, up.elevation));
         d.push(
             "A-BGND",
             None,
@@ -744,7 +750,7 @@ pub(crate) fn foundations_on(
     paper: &Paper,
 ) -> Option<Drawing> {
     let mut d = drawn(p, g, level, CUT, false, paper).filter(|_| has_footings(p, level))?;
-    d.title = format!("{} foundations {level}", p.name);
+    d.title = say::say(&p.language, "{0} foundations {1}", &[&p.name, level]);
     d.prims.retain(|x| {
         let kept = ["S-GRID", "A-DIMS", "S-COLS", "A-WALL", "A-WALL-PRJ"];
         kept.contains(&x.layer) || x.layer == "A-ANNO" && x.id.is_none()
@@ -833,12 +839,17 @@ pub(crate) fn foundations_on(
             .get(ty)
             .map_or(String::new(), |t| match (t.size, t.width) {
                 (Some((w, d)), _) => format!("{w}x{d}x{}", t.thickness),
-                (_, Some(w)) => format!("{w} wide, {} thick", t.thickness),
-                _ => format!("{} thick", t.thickness),
+                (_, Some(w)) => {
+                    let (w, t) = (w.to_string(), t.thickness.to_string());
+                    say::say(&p.language, "{0} wide, {1} thick", &[&w, &t])
+                }
+                _ => say::say(&p.language, "{0} thick", &[&t.thickness.to_string()]),
             });
-        let line = format!(
-            "{ty}: {size}, top {:+.3}, {count} pcs",
-            *top as f64 / 1000.0
+        let top = say::decimal(&p.language, format!("{:+.3}", *top as f64 / 1000.0));
+        let line = say::say(
+            &p.language,
+            "{0}: {1}, top {2}, {3} pcs",
+            &[ty, &size, &top, &count.to_string()],
         );
         let b = labels::text_box(Point2::default(), TEXT, &line, n);
         let at = Point2::new(x + (b.2 - b.0) / 2.0, y - (k as f64 + 1.0) * 1.6 * text);
@@ -860,7 +871,7 @@ pub(crate) fn services_on(
     paper: &Paper,
 ) -> Option<Drawing> {
     let mut d = drawn(p, g, level, CUT, true, paper).filter(|_| has_runs(p, level))?;
-    d.title = format!("{} services {level}", p.name);
+    d.title = say::say(&p.language, "{0} services {1}", &[&p.name, level]);
     d.prims.retain(|x| !matches!(x.shape, Shape::Hatch(..)));
     for x in &mut d.prims {
         if !matches!(
@@ -884,15 +895,19 @@ fn drawn(
     let lv = p.levels.iter().find(|l| l.name == level)?;
     let z = lv.elevation + cut;
     let mut d = Drawing {
-        title: format!(
-            "{} plan {level} (cut +{} mm)",
-            p.name,
-            r1(cut).trim_end_matches(".0")
-        ),
+        title: {
+            let at = say::decimal(&p.language, brief(cut));
+            format!(
+                "{} {}",
+                say::say(&p.language, "{0} plan {1}", &[&p.name, level]),
+                say::say(&p.language, "(cut +{0} mm)", &[&at])
+            )
+        },
         prims: Vec::new(),
         arcs: Vec::new(),
         within: false,
         paper: *paper,
+        language: p.language.clone(),
     };
     let on: Vec<(usize, &Item)> = g
         .items
@@ -1202,7 +1217,12 @@ fn drawn(
                 d.push("A-STAIR", Some(&id), Shape::Line(w[0], w[1]));
             }
         }
-        ups.push((id, head, q, Some((0.0, "DN".into()))));
+        ups.push((
+            id,
+            head,
+            q,
+            Some((0.0, say::word(&p.language, "DN").into())),
+        ));
     }
     // ramps: whole, with an arrow up the slope
     for (_, it) in on.iter() {
@@ -1220,7 +1240,8 @@ fn drawn(
             let q = add(q, Point2::new(-u.y, u.x), side * head / 2.0);
             d.push("A-STAIR", Some(&id), Shape::Line(q, tip));
         }
-        let text = format!("UP {}%", r1(r.percent()).trim_end_matches(".0"));
+        let slope = say::decimal(&p.language, brief(r.percent()));
+        let text = say::say(&p.language, "UP {0}%", &[&slope]);
         let (a, u) = r.line.at(0.0, 0.0);
         ups.push((id, a, add(a, u, l), Some((r.width, text))));
     }
@@ -1470,16 +1491,20 @@ fn annotate(
         let by_name = name.starts_with(&format!("{}.", sp.usage));
         let mut lines = Vec::new();
         if !by_usage && !auto_name(name) {
-            lines.push((name.clone(), TEXT));
+            lines.extend(say::title(p, name).map(|t| (t, TEXT)));
         }
         if lines.is_empty() || !by_name {
             let h = if lines.is_empty() { TEXT } else { TEXT * 0.8 };
-            lines.push((sp.usage.clone(), h));
+            let usage = say::usage(p, &sp.usage);
+            if lines
+                .first()
+                .is_none_or(|l| l.0 != usage || p.language.is_empty())
+            {
+                lines.push((usage, h));
+            }
         }
-        lines.push((
-            format!("{} m2", r1(area(o).abs() / 1e6).trim_end_matches(".0")),
-            TEXT * 0.8,
-        ));
+        let all = say::decimal(&p.language, brief(area(o).abs() / 1e6));
+        lines.push((say::say(&p.language, "{0} m2", &[&all]), TEXT * 0.8));
         if whole.iter().any(|(j, _)| j == i) {
             let all: Vec<&str> = lines.iter().map(|l| l.0.as_str()).collect();
             lines = vec![(all.join(", "), TEXT * 0.8)];
@@ -1522,7 +1547,8 @@ fn annotate(
         if k == 0 {
             continue;
         }
-        let text = count(k, "bay");
+        let bays = if k == 1 { "{0} bay" } else { "{0} bays" };
+        let text = say::say(&p.language, bays, &[&bimowl_core::resolve::thousands(k)]);
         let far = |i: usize| (2 * i + 1).abs_diff(k) as f64;
         let places: Vec<_> = mids
             .iter()
@@ -1535,7 +1561,9 @@ fn annotate(
     }
     // the foot of each flight, on the side it starts from
     for (id, a, b, ramp) in ups {
-        let text = ramp.as_ref().map_or("UP", |r| r.1.as_str());
+        let text = ramp
+            .as_ref()
+            .map_or(say::word(&p.language, "UP"), |r| r.1.as_str());
         let l = len(sub(*b, *a)).max(1e-9);
         let along = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
         let side = Point2::new(-along.y, along.x);
@@ -1581,7 +1609,8 @@ fn annotate(
             let l = len(sub(tip, tail)).max(1e-9);
             let u = Point2::new((tip.x - tail.x) / l, (tip.y - tail.y) / l);
             let side = Point2::new(-u.y, u.x);
-            let text = format!("{}%", r1(f.percent()).trim_end_matches(".0"));
+            let slope = say::decimal(&p.language, brief(f.percent()));
+            let text = say::say(&p.language, "{0}%", &[&slope]);
             let b = labels::text_box(tail, TEXT, &text, n);
             let half = (b.2 - b.0).hypotenuse(b.3 - b.1) / 2.0 + margin;
             let mid = add(tail, u, l / 2.0);
@@ -1630,8 +1659,11 @@ fn annotate(
             Point2::new((a.x + c.x) / 2.0, (a.y + c.y) / 2.0),
         );
         let text = match s.media.is_empty() {
-            true => s.name.clone(),
-            false => format!("{}: {}", s.name, s.media.join(", ")),
+            true => say::plain(p, &s.name),
+            false => {
+                let media: Vec<String> = s.media.iter().map(|m| say::plain(p, m)).collect();
+                format!("{}: {}", say::plain(p, &s.name), media.join(", "))
+            }
         };
         let mut at = Vec::new();
         for y in [0.0, 1.5, -1.5, 3.0, -3.0, 5.0, -5.0] {

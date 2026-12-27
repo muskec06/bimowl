@@ -3,7 +3,7 @@
 //! Lists as sheets: every type of door and window once, seen from outside, with its sizes, panes, way of
 //! opening and number, and the rooms with their size and finishes. The numbers are those of `qto` (D-173).
 
-use crate::{Drawing, Shape, svg};
+use crate::{Drawing, Shape, say, svg};
 use bimowl_core::model::{ElementData, Frame, Kind, Mm, Point2, Project};
 use bimowl_geom::Geometry;
 use bimowl_geom::layers::Slabs;
@@ -86,13 +86,14 @@ impl Type<'_> {
         }
     }
 
-    fn made(&self) -> String {
+    fn made(&self, p: &Project) -> String {
         let mut words = vec![self.frame.material.as_str()];
         words.extend(self.look.filter(|l| *l != self.frame.material));
         if self.frame.glass {
             words.push("glass");
         }
         words.retain(|w| !w.is_empty());
+        let words: Vec<String> = words.iter().map(|w| say::stuff(p, w)).collect();
         words.join(", ")
     }
 }
@@ -169,8 +170,11 @@ fn levels(p: &Project, on: &[usize]) -> String {
         last = n;
     }
     let each = runs.iter().map(|(n, on)| {
-        let more = if on.len() > 1 { " each" } else { "" };
-        format!("{} {n}{more}", p.level_ranges(on))
+        let (on, n, one) = (p.level_ranges(on), n.to_string(), on.len() == 1);
+        match one {
+            true => format!("{on} {n}"),
+            false => say::say(&p.language, "{0} {1} each", &[&on, &n]),
+        }
     });
     each.collect::<Vec<_>>().join(", ")
 }
@@ -215,7 +219,8 @@ impl Sheet {
         Sheet {
             n,
             d: Drawing {
-                title: format!("{} {what}", p.name),
+                title: say::say(&p.language, &format!("{{0}} {what}"), &[&p.name]),
+                language: p.language.clone(),
                 ..Drawing::default()
             },
         }
@@ -297,7 +302,7 @@ fn cells(p: &Project, t: &Type, wide: Mm) -> Vec<Vec<String>> {
     if t.kind == Kind::Window {
         let sills: Vec<String> = t.sills.iter().map(|s| mm(*s)).collect();
         out.push(if sills.is_empty() {
-            "in a roof".into()
+            say::word(&p.language, "in a roof").into()
         } else {
             sills.join(", ")
         });
@@ -305,8 +310,11 @@ fn cells(p: &Project, t: &Type, wide: Mm) -> Vec<Vec<String>> {
         out.push(t.leaves().to_string());
     }
     out.push(panes);
-    out.push(if t.opens.is_empty() { "-" } else { t.opens }.into());
-    out.push(t.made());
+    out.push(match t.opens {
+        "" => "-".into(),
+        w => say::word(&p.language, w).to_string(),
+    });
+    out.push(t.made(p));
     out.push(levels(p, &t.on));
     out.push(t.all().to_string());
     out.iter().map(|x| wrap(x, letters)).collect()
@@ -372,7 +380,7 @@ fn pictures(p: &Project, all: &[Type], name: &str) -> Vec<Drawing> {
                 b.iter().map(|t| cells(p, t, column(t, n))).collect();
             let rows: Vec<Vec<Vec<String>>> = (words(b[0].kind).iter().enumerate())
                 .map(|(i, w)| {
-                    let mut r = vec![vec![w.to_string()]];
+                    let mut r = vec![vec![say::word(&p.language, w).to_string()]];
                     r.extend(columns.iter().map(|c| c[i].clone()));
                     r
                 })
@@ -412,7 +420,11 @@ fn note(d: &mut Drawing) {
         let (x0, y0, x1, _) = d.bounds();
         let at = Point2::new((x0 + x1) / 2.0, y0 - 4.0 * n);
         let t = "Seen from outside. Dashed lines run from the hinges to the handle; hinges left or right: see the plans.";
-        d.push("A-ANNO", None, Shape::Text(at, 80.0 * TALL, t.to_string()));
+        d.push(
+            "A-ANNO",
+            None,
+            Shape::Text(at, 80.0 * TALL, say::word(&d.language, t).into()),
+        );
     }
 }
 
@@ -599,12 +611,12 @@ fn tables(p: &Project, all: &[Room]) -> Vec<Drawing> {
     let mut rows: Vec<(Vec<&str>, usize, Vec<String>)> = Vec::new();
     for r in all {
         let mut cells = vec![
-            r.name.clone(),
-            r.usage.clone(),
-            format!("{:.2}", r.area),
-            format!("{:.2}", r.height),
+            say::name(p, &r.name),
+            say::usage(p, &r.usage),
+            say::decimal(&p.language, format!("{:.2}", r.area)),
+            say::decimal(&p.language, format!("{:.2}", r.height)),
         ];
-        cells.extend(r.wears[..3].iter().cloned());
+        cells.extend(r.wears[..3].iter().map(|w| say::stuff(p, w)));
         match rows.iter_mut().find(|x| x.2 == cells) {
             Some(x) => {
                 if x.0.last() != Some(&r.level.as_str()) {
@@ -636,16 +648,23 @@ fn tables(p: &Project, all: &[Room]) -> Vec<Drawing> {
     let inner = all.len() - outer().count();
     let sum: f64 = outer().map(|r| r.area).sum();
     let mut total = vec![vec![String::new()]; columns];
-    total[0] = vec!["in all".into()];
+    total[0] = vec![say::word(&p.language, "in all").into()];
     total[3] = vec![all.len().to_string()];
-    total[4] = vec![format!("{sum:.2} all")];
+    total[4] = vec![{
+        let sum = say::decimal(&p.language, format!("{sum:.2}"));
+        say::say(&p.language, "{0} all", &[&sum])
+    }];
     if inner > 0 {
-        total[1] = vec![format!("{inner} within others")];
+        total[1] = vec![say::say(
+            &p.language,
+            "{0} within others",
+            &[&inner.to_string()],
+        )];
     }
     table.push(total);
     let head: Vec<Vec<String>> = head[..columns]
         .iter()
-        .map(|h| vec![h.to_string()])
+        .map(|h| vec![say::word(&p.language, h).to_string()])
         .collect();
     let widths: Vec<Mm> = (0..columns)
         .map(|i| {

@@ -4300,8 +4300,9 @@ fn draw(
             (Some(o), false) => o.to_string(),
             _ => beside(out, stem, name, ext),
         };
+        let marks = bimowl_draw::svg::title_block(&d, &source(path), &stamp);
         if let Some(c) = &converter {
-            let bytes = match c.convert(&bimowl_dxf::dxf(&d, &entry(path))) {
+            let bytes = match c.convert(&bimowl_dxf::stamped(&d, &entry(path), &marks)) {
                 Ok(b) => b,
                 Err(why) => {
                     println!(
@@ -4330,7 +4331,7 @@ fn draw(
                 let key = format!("{}-{name}", model.to_string_lossy());
                 bimowl_dxf::lisp(&d, &entry(path), &key)
             }
-            Format::Dxf => bimowl_dxf::dxf(&d, &entry(path)),
+            Format::Dxf => bimowl_dxf::stamped(&d, &entry(path), &marks),
             _ => match pages.keep(bimowl_draw::svg::stamped(&d, &source(path), &stamp)) {
                 Some(text) => text,
                 None => continue,
@@ -4365,6 +4366,34 @@ fn draw(
                 return ExitCode::from(1);
             }
             let size = bimowl_core::resolve::thousands(svg.len());
+            println!("wrote {file}: {} drawings, {size} bytes", list.len());
+        }
+    }
+    if matches!(format, Format::Dxf | Format::Dwg) && !list.is_empty() {
+        let stamp = bimowl_draw::svg::Stamp {
+            number: "000".into(),
+            words: set::words(&p),
+        };
+        let fronts = set::cover_marks(&p, &list, &source(path), &stamp);
+        for (i, (d, marks)) in fronts.iter().enumerate() {
+            let name = match i {
+                0 => "cover".to_string(),
+                _ => format!("cover-{}", i + 1),
+            };
+            let text = bimowl_dxf::stamped(d, &entry(path), marks);
+            let bytes = match converter.as_ref().map(|c| c.convert(&text)) {
+                None => text.into_bytes(),
+                Some(Ok(b)) => b,
+                Some(Err(why)) => {
+                    println!("bimowl draw: {why}");
+                    return ExitCode::from(1);
+                }
+            };
+            let file = beside(out, stem, &name, ext);
+            if !write_out(&file, &bytes) {
+                return ExitCode::from(1);
+            }
+            let size = bimowl_core::resolve::thousands(bytes.len());
             println!("wrote {file}: {} drawings, {size} bytes", list.len());
         }
     }

@@ -107,3 +107,27 @@ fn arcs_are_bulges() {
         "{bulges:?}"
     );
 }
+
+#[test]
+fn a_sheet_has_its_title_block_and_letters_of_other_languages() {
+    use bimowl_draw::svg::{Stamp, title_block};
+    let mut d = drawing("house", "L00");
+    let plain = bimowl_dxf::dxf(&d, "house");
+    d.language = "tr".into();
+    let stamp = Stamp {
+        number: "101".into(),
+        words: vec![("client", "Ayşe".into())],
+    };
+    let marks = title_block(&d, "house", &stamp);
+    let s = bimowl_dxf::stamped(&d, "house", &marks);
+    assert!(s.is_ascii() && !plain.contains("A-ANNO-TTLB"));
+    let on = pairs(&s)
+        .iter()
+        .filter(|x| **x == (8, "A-ANNO-TTLB"))
+        .count();
+    assert_eq!(on, marks.len());
+    for t in ["Ay\\U+015Fe", "i\\U+015Fveren", "101", "arial.ttf"] {
+        assert!(s.lines().any(|l| l == t), "{t}");
+    }
+    assert!(plain.lines().any(|l| l == "txt"));
+}

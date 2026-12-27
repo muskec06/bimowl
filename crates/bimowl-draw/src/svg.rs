@@ -4,7 +4,7 @@
 //! fits, paper millimetres as user units, one `<g>` per layer with CSS line weights, hatch
 //! patterns per material, a border and a title block. Text keeps its paper size at any scale.
 
-use crate::{Drawing, LAYERS, Shape, labels};
+use crate::{Drawing, LAYERS, Shape, labels, say};
 use bimowl_core::math::Exact;
 use bimowl_core::model::Point2;
 use std::fmt::Write;
@@ -259,11 +259,6 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
         true => LIST,
         false => "",
     };
-    // a table has no scale
-    let scale = match d.prims.iter().all(|x| x.layer == "A-ANNO") {
-        true => String::new(),
-        false => format!("Scale 1:{} ({}) · ", pl.n, d.paper.name),
-    };
     let _ = write!(
         s,
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\">\n\
@@ -381,13 +376,48 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
         }
         s.push_str("</g>\n");
     }
-    s += &block(d.paper.size, &d.title, &format!("{scale}{subtitle}"), stamp);
+    s += &drawn(&title_block(d, subtitle, stamp));
     s.push_str("</svg>\n");
     s
 }
 
+/// A line or text of the border, the title block or the cover, in mm on paper from its upper left corner.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Mark {
+    /// Upper left corner and size.
+    Frame((f64, f64), (f64, f64)),
+    Rule((f64, f64), (f64, f64)),
+    Text {
+        at: (f64, f64),
+        size: f64,
+        /// The text starts there; else it stands around it. Its middle is at that height.
+        left: bool,
+        text: String,
+    },
+}
+
+/// Border and title block of a drawing.
+pub fn title_block(d: &Drawing, subtitle: &str, stamp: &Stamp) -> Vec<Mark> {
+    // a table has no scale
+    let scale = match d.prims.iter().all(|x| x.layer == "A-ANNO") {
+        true => String::new(),
+        false => {
+            let n = scale(d).to_string();
+            say::say(&d.language, "Scale 1:{0} ({1})", &[&n, d.paper.name]) + " · "
+        }
+    };
+    let below = format!("{scale}{subtitle}");
+    block(d.paper.size, &d.title, &below, stamp, &d.language)
+}
+
 /// Border and title block of a sheet of size `w` × `h`.
-pub(crate) fn block((w, h): (f64, f64), title: &str, below: &str, stamp: &Stamp) -> String {
+pub(crate) fn block(
+    (w, h): (f64, f64),
+    title: &str,
+    below: &str,
+    stamp: &Stamp,
+    language: &str,
+) -> Vec<Mark> {
     let (tx, ty) = (w - MARGIN - TITLE_W, h - MARGIN - TITLE_H);
     // columns of the words and of the number
     let last = if stamp.number.is_empty() { 0.0 } else { 20.0 };
@@ -397,63 +427,92 @@ pub(crate) fn block((w, h): (f64, f64), title: &str, below: &str, stamp: &Stamp)
         let long = t.chars().count().max(1) as f64 * 0.55;
         (room / long).min(most)
     };
-    let mut s = format!(
-        "<g class=\"tb\">\n<rect class=\"frame\" x=\"{m}\" y=\"{m}\" width=\"{iw}\" height=\"{ih}\" fill=\"none\" stroke=\"#000\"/>\n\
-         <rect class=\"frame\" x=\"{tx}\" y=\"{ty}\" width=\"{TITLE_W}\" height=\"{TITLE_H}\" fill=\"none\" stroke=\"#000\"/>\n\
-         <text x=\"{x}\" y=\"{y1}\" font-size=\"{h1}\">{title}</text>\n\
-         <text x=\"{x}\" y=\"{y2}\" font-size=\"{h2}\">{below}</text>\n\
-         <text x=\"{x}\" y=\"{y3}\" font-size=\"2\">bimowl · generated from the model, do not edit</text>\n",
-        m = MARGIN,
-        iw = w - 2.0 * MARGIN,
-        ih = h - 2.0 * MARGIN,
-        x = tx + 4.0,
-        y1 = f(ty + 7.0),
-        y2 = f(ty + 14.0),
-        y3 = f(ty + 20.0),
-        h1 = f(fit(title, 4.0, wide - 6.0)),
-        h2 = f(fit(below, 2.5, wide - 6.0)),
-        title = esc(title),
-        below = esc(below),
-    );
-    let mut rule = |x: f64| {
-        let _ = writeln!(
-            s,
-            "<line x1=\"{0}\" y1=\"{1}\" x2=\"{0}\" y2=\"{2}\" stroke-width=\".25\"/>",
-            f(x),
-            f(ty),
-            f(ty + TITLE_H)
-        );
+    let line = |x: f64, y: f64, size: f64, t: &str| Mark::Text {
+        at: (x, y),
+        size,
+        left: true,
+        text: t.to_string(),
     };
+    let from = "bimowl · generated from the model, do not edit";
+    let mut out = vec![
+        Mark::Frame((MARGIN, MARGIN), (w - 2.0 * MARGIN, h - 2.0 * MARGIN)),
+        Mark::Frame((tx, ty), (TITLE_W, TITLE_H)),
+        line(tx + 4.0, ty + 7.0, fit(title, 4.0, wide - 6.0), title),
+        line(tx + 4.0, ty + 14.0, fit(below, 2.5, wide - 6.0), below),
+        line(tx + 4.0, ty + 20.0, 2.0, say::word(language, from)),
+    ];
     let at = tx + wide;
+    let rule = |x: f64| Mark::Rule((x, ty), (x, ty + TITLE_H));
     if more > 0.0 {
-        rule(at);
+        out.push(rule(at));
     }
     if last > 0.0 {
-        rule(at + more);
+        out.push(rule(at + more));
     }
     let row = TITLE_H / stamp.words.len().max(3) as f64;
     for (i, (w, t)) in stamp.words.iter().enumerate() {
-        let y = f(ty + row * (i as f64 + 0.5));
-        let _ = writeln!(
-            s,
-            "<text x=\"{}\" y=\"{y}\" font-size=\"1.8\">{w}</text>\n<text x=\"{}\" y=\"{y}\" font-size=\"{}\">{}</text>",
-            f(at + 2.0),
-            f(at + 11.0),
-            f(fit(t, 2.5, more - 13.0)),
-            esc(t)
-        );
+        let y = ty + row * (i as f64 + 0.5);
+        out.push(line(at + 2.0, y, 1.8, say::word(language, w)));
+        out.push(line(at + 11.0, y, fit(t, 2.5, more - 13.0), t));
+    }
+    if last > 0.0 {
+        out.push(Mark::Text {
+            at: (at + more + last / 2.0, ty + TITLE_H / 2.0),
+            size: 8.0,
+            left: false,
+            text: stamp.number.clone(),
+        });
+    }
+    out
+}
+
+/// One mark as SVG.
+pub(crate) fn mark(m: &Mark, line: &str) -> String {
+    match m {
+        Mark::Frame((x, y), (w, h)) => format!(
+            "<rect class=\"frame\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"none\" stroke=\"#000\"/>",
+            f(*x),
+            f(*y),
+            f(*w),
+            f(*h)
+        ),
+        Mark::Rule(a, b) => format!(
+            "<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\"{line}/>",
+            f(a.0),
+            f(a.1),
+            f(b.0),
+            f(b.1)
+        ),
+        Mark::Text { at, size, text, .. } => format!(
+            "<text x=\"{}\" y=\"{}\" font-size=\"{}\">{}</text>",
+            f(at.0),
+            f(at.1),
+            f(*size),
+            esc(text)
+        ),
+    }
+}
+
+/// Border and title block as SVG: texts that start at their point in one group, the number after it.
+pub(crate) fn drawn(all: &[Mark]) -> String {
+    let mut s = String::from("<g class=\"tb\">\n");
+    let middle = |m: &&Mark| matches!(m, Mark::Text { left: false, .. });
+    for m in all.iter().filter(|m| !middle(m)) {
+        s += &mark(m, " stroke-width=\".25\"");
+        s.push('\n');
     }
     s.push_str("</g>\n");
-    if last > 0.0 {
-        let _ = writeln!(
-            s,
-            "<g><text x=\"{}\" y=\"{}\" font-size=\"8\">{}</text></g>",
-            f(at + more + last / 2.0),
-            f(ty + TITLE_H / 2.0),
-            esc(&stamp.number)
-        );
+    for m in all.iter().filter(middle) {
+        let _ = writeln!(s, "<g>{}</g>", mark(m, ""));
     }
     s
+}
+
+/// A point of the sheet (mm from its upper left corner) in the drawing, for writers that keep the
+/// true size of the building.
+pub fn from_sheet(d: &Drawing) -> impl Fn((f64, f64)) -> Point2 {
+    let pl = place(d);
+    move |(x, y)| Point2::new((x - pl.ox) * pl.n, (pl.oy - y) * pl.n)
 }
 
 /// The scale `svg` chooses for a drawing (1:N).

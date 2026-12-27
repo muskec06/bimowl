@@ -8,8 +8,8 @@ under them (spaces only). Full example: tests/golden/lang/tower-30.bimowl.
 ## Project statements (start of line)
 ```
 building "Tower 30"                 # project name (also seeds IFC GlobalIds)
-language tr                         # names on coloured plans: en (usual), tr, de
-label living "Lounge"               # what coloured plans call a use or a floor finish, in any language
+language tr                         # of everything written on drawings: en (usual), tr, de
+label living "Lounge"               # what drawings call a use, a finish or a material; working drawings only with `language tr` or `de`
 office "North Studio" logo "north.svg"    # whose drawings these are; the mark (for sales plans) is optional and lies beside the model
 title client "A. Client" by "B. Drawer" date "2026-05-12"   # title block of drawings: project, client, by, date, those you have; `by` is the office if not said
 import "types.bimowl"               # another file, relative to this one
@@ -294,7 +294,10 @@ in one distribution system per medium and shaft.
 drawn, or `--cover picture.jpg`) and the list, 001 the plot, 101 … plans, 201 … services, 301 … foundations,
 401 … sections, 501 … elevations, 601 … lists. Plans share one scale, sections and elevations one that is no
 larger. Sheets are A3; `--paper A1` (or `A2`) allows larger ones where A3 is too small for 1:100. What `title`
-does not say is not on the sheet, and no date is made up. Errors: E0102 a second `title` line.
+does not say is not on the sheet, and no date is made up. With `language tr` or `de` titles, notes, lists, title
+block and cover are in that language, with a decimal comma (words: assets/sheets.txt and rooms.txt; a name neither
+has stays as you wrote it, or give it a `label`); file names and CSV stay English. `--dxf` and `--dwg` have border and
+title block round the building in model space (layer A-ANNO-TTLB) and a cover without the picture. Errors: E0102 a second `title` line.
 
 ## Massing and stages
 ```

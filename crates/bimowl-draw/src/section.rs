@@ -9,6 +9,7 @@
 //! a level dimension chain and the crossing grid axes complete the sheet.
 
 use super::{BUBBLE, Drawing, Labels, Paper, Shape, TEXT, circle_points};
+use crate::say;
 use bimowl_core::model::{
     AxisDir, ElementData, Kind, Look, Mm, Point2, Project, Section, SectionCut,
 };
@@ -358,17 +359,16 @@ pub(crate) fn section_on(p: &Project, g: &Geometry, name: &str, paper: &Paper) -
     let (lo, hi) = out_to_pools(p, g, &pl, (lo, hi));
     let depth = depth_limit(p, c);
     let mut d = Drawing {
-        title: format!(
-            "{} section {} along {} (look {})",
-            p.name,
-            c.name,
-            c.axis,
-            c.look.name()
+        title: say::say(
+            &p.language,
+            &format!("{{0}} section {{1}} along {{2}} (look {})", c.look.name()),
+            &[&p.name, &c.name, &c.axis],
         ),
         prims: Vec::new(),
         arcs: Vec::new(),
         within: false,
         paper: *paper,
+        language: p.language.clone(),
     };
     let clip = |a: f64, b: f64| (a.max(lo), b.min(hi));
     let (mut zmin, mut zmax) = (f64::MAX, f64::MIN);
@@ -859,8 +859,7 @@ fn levels(p: &Project, (lo, hi): (f64, f64), n: f64, d: &mut Drawing) {
             None,
             Shape::Line(Point2::new(x0, e), Point2::new(x1, e)),
         );
-        let sign = if e < 0.0 { "-" } else { "+" };
-        let t = format!("{} {sign}{:.3}", lv.name, e.abs() / 1000.0);
+        let t = format!("{} {}", lv.name, say::height(&p.language, e));
         let w = t.chars().count() as f64 * 0.6 * super::svg::text_size(TEXT, n) * n;
         let at = labels.place(Point2::new(x1 + w / 2.0 + 200.0 * k, e), w, TEXT, 1);
         d.push("A-LEVEL", None, Shape::Text(at, TEXT, t));
@@ -1103,11 +1102,16 @@ pub(crate) fn elevation_on(
         k = j;
     }
     let mut d = Drawing {
-        title: format!("{} elevation {}", p.name, facing.name()),
+        title: say::say(
+            &p.language,
+            &format!("{{0}} elevation {}", facing.name()),
+            &[&p.name],
+        ),
         prims: Vec::new(),
         arcs: Vec::new(),
         within: false,
         paper: *paper,
+        language: p.language.clone(),
     };
     // the ground at a face of the building
     let earth = |s: f64, near: f64| {

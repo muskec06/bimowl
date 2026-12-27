@@ -55,6 +55,15 @@
 - Run: `target/release/bimowl render tests/fixtures/slope --shot high --draft -o high.png`
 - Open: past the plot the land is level, so a street and the houses along it stand level there too; no retaining walls
 
+### phase-17/06-shown-to-a-buyer — done (27730ed)
+- What exists: bimowl-draw offer.rs `Offer` (sun, prices) in catalogue.rs and board.rs, `--sun --prices` of `catalogue` and `board`; bimowl-homes `under` (room below a skylight), `Light.up`, side `up`; bimowl-geom site.rs `WATER`, `pool.N.basin`; section.rs `out_to_pools`
+- Goldens: examples/villa has a pool 1400 deep and a section through it (two more lines); nothing else changed
+- Looked at: villa (garden, section S, site plan) and bend (catalogue and board with prices)
+- Fixed: rooms in pictures failed in CI since 05c (`laid` twice in the scripts for Blender); a test refuses two functions of one name
+- Next step will use: docs/PROJECT.md §5, docs/RELEASE.md
+- Run: `bimowl catalogue examples/bend --sun --prices examples/homes.prices -o flats.pdf`
+- Decision: D-177
+
 ## Phase 17 steps
 
 | Step | Status | Commit |

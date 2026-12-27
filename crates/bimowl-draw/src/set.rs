@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! A set of drawings: views that share one paper and one scale, and the cover with the list of all sheets (D-174).
 
-use crate::svg::{Paper, Stamp, block, esc, f};
-use crate::{Allowed, CUT, Drawing, foundations_on, outside, plan_on, section, services_on};
+use crate::svg::{Mark, Paper, Stamp, block, drawn, esc, f, mark};
+use crate::{Allowed, CUT, Drawing, foundations_on, outside, plan_on, say, section, services_on};
 use bimowl_core::model::{Look, Project};
 use bimowl_geom::Geometry;
 use std::fmt::Write;
@@ -107,13 +107,13 @@ impl Entry {
     /// The row of a drawing: its title without the name of the project and the height of the cut.
     pub fn of(p: &Project, d: &Drawing, number: &str) -> Entry {
         let t = d.title.strip_prefix(&p.name).unwrap_or(&d.title).trim();
-        let t = t.split(" (cut ").next().unwrap_or(t);
-        let mut letters = t.chars();
-        let first = letters.next().map(|c| c.to_uppercase().to_string());
+        let cut = say::say(&p.language, "(cut +{0} mm)", &["{"]);
+        let cut = format!(" {}", cut.split('{').next().unwrap_or_default());
+        let t = t.split(&cut).next().unwrap_or(t);
         let table = d.prims.iter().all(|x| x.layer == "A-ANNO");
         Entry {
             number: number.to_string(),
-            title: first.unwrap_or_default() + letters.as_str(),
+            title: say::upper(&p.language, t),
             scale: match table {
                 true => String::new(),
                 false => format!("1:{}", crate::svg::scale(d)),
@@ -130,6 +130,92 @@ const ROW: f64 = 5.2;
 /// Where the picture and the name of the project end, and the list begins.
 const LEFT: f64 = 242.0;
 
+/// A sheet of the cover.
+struct Front {
+    /// The name of the project and the words of its title block; only the first one has them.
+    names: Vec<Mark>,
+    /// Lines and texts of each column of the list.
+    tables: Vec<(Vec<Mark>, Vec<Mark>)>,
+    block: Vec<Mark>,
+}
+
+fn fronts(p: &Project, list: &[Entry], below: &str, stamp: &Stamp) -> Vec<Front> {
+    let size = Paper::default().size;
+    let title = say::say(&p.language, "{0} drawings", &[&p.name]);
+    let front = |names: Vec<Mark>, tables: Vec<(Vec<Mark>, Vec<Mark>)>| Front {
+        names,
+        tables,
+        block: block(size, &title, below, stamp, &p.language),
+    };
+    let text = |x: f64, y: f64, size: f64, t: &str| Mark::Text {
+        at: (x, y),
+        size,
+        left: true,
+        text: t.to_string(),
+    };
+    // the name in as many lines as it needs, then who and when
+    let lines = crate::board::broken(&p.name, 26);
+    let most = lines.iter().map(|l| l.chars().count()).max().unwrap_or(1);
+    let tall =
+        ((LEFT - 25.0) / (0.58 * most.max(1) as f64)).min(12.0 / lines.len().max(1) as f64 + 4.0);
+    let mut names = Vec::new();
+    let mut y = 214.0;
+    for l in &lines {
+        names.push(text(16.0, y + tall / 2.0, tall, l));
+        y += 1.25 * tall;
+    }
+    y += 6.0;
+    for (w, t) in &stamp.words {
+        let room = (LEFT - 45.0) / (0.55 * t.chars().count().max(1) as f64);
+        names.push(text(16.0, y, 2.5, say::word(&p.language, w)));
+        names.push(text(36.0, y, room.min(4.0), t));
+        y += 6.5;
+    }
+    let first = &list[..list.len().min(FIRST)];
+    let mut out = vec![front(
+        names,
+        vec![table(&p.language, (LEFT + 15.0, size.0 - 15.0), first)],
+    )];
+    let rest = list.get(FIRST..).unwrap_or_default();
+    for some in rest.chunks(2 * MORE) {
+        let tables = some.chunks(MORE).enumerate().map(|(i, rows)| {
+            let x = 15.0 + 200.0 * i as f64;
+            table(&p.language, (x, x + 190.0), rows)
+        });
+        out.push(front(Vec::new(), tables.collect()));
+    }
+    out
+}
+
+/// The sheets of [`cover`] without the picture, for writers of lines and texts: an empty drawing in the
+/// size of the paper, and what stands on it.
+pub fn cover_marks(
+    p: &Project,
+    list: &[Entry],
+    below: &str,
+    stamp: &Stamp,
+) -> Vec<(Drawing, Vec<Mark>)> {
+    let sheets = fronts(p, list, below, stamp).into_iter().map(|x| {
+        let d = Drawing {
+            title: say::say(&p.language, "{0} drawings", &[&p.name]),
+            language: p.language.clone(),
+            paper: Paper {
+                scale: Some(1.0),
+                ..Paper::default()
+            },
+            ..Drawing::default()
+        };
+        let mut all = x.block;
+        all.extend(x.names);
+        for (rules, texts) in x.tables {
+            all.extend(rules);
+            all.extend(texts);
+        }
+        (d, all)
+    });
+    sheets.collect()
+}
+
 /// The cover: a picture (its kind such as `image/svg+xml`, and the file), the name of the project, the words
 /// of its title block and the list of drawings; more sheets if the list is long.
 pub fn cover(
@@ -140,65 +226,33 @@ pub fn cover(
     stamp: &Stamp,
 ) -> Vec<String> {
     let (w, h) = Paper::default().size;
-    let page = |title: &str, body: &str, stamp: &Stamp| {
-        format!(
+    let title = esc(&say::say(&p.language, "{0} drawings", &[&p.name]));
+    let rows = |all: &[Mark]| -> String { all.iter().map(|m| mark(m, "") + "\n").collect() };
+    let mut out = Vec::new();
+    for (i, x) in fronts(p, list, below, stamp).iter().enumerate() {
+        let mut s = format!(
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}mm\" height=\"{h}mm\" viewBox=\"0 0 {w} {h}\">\n\
-             <title>{t}</title>\n<style>\n{STYLE}\n</style>\n<rect class=\"sheet\" width=\"{w}\" height=\"{h}\" fill=\"#fff\"/>\n{body}{b}</svg>\n",
-            t = esc(title),
-            b = block((w, h), title, below, stamp),
-        )
-    };
-    let mut s = String::new();
-    let _ = writeln!(
-        s,
-        "<image x=\"15\" y=\"15\" width=\"{}\" height=\"190\" preserveAspectRatio=\"xMidYMid meet\" href=\"data:{kind};base64,{}\"/>",
-        f(LEFT - 20.0),
-        crate::colour::base64(picture)
-    );
-    // the name in as many lines as it needs, then who and when
-    let lines = crate::board::broken(&p.name, 26);
-    let most = lines.iter().map(|l| l.chars().count()).max().unwrap_or(1);
-    let size =
-        ((LEFT - 25.0) / (0.58 * most.max(1) as f64)).min(12.0 / lines.len().max(1) as f64 + 4.0);
-    s += "<g class=\"tb\">\n";
-    let mut y = 214.0;
-    for l in &lines {
-        let _ = writeln!(
-            s,
-            "<text x=\"16\" y=\"{}\" font-size=\"{}\">{}</text>",
-            f(y + size / 2.0),
-            f(size),
-            esc(l)
+             <title>{title}</title>\n<style>\n{STYLE}\n</style>\n<rect class=\"sheet\" width=\"{w}\" height=\"{h}\" fill=\"#fff\"/>\n",
         );
-        y += 1.25 * size;
-    }
-    y += 6.0;
-    for (w, t) in &stamp.words {
-        let room = (LEFT - 45.0) / (0.55 * t.chars().count().max(1) as f64);
-        let _ = writeln!(
-            s,
-            "<text x=\"16\" y=\"{0}\" font-size=\"2.5\">{w}</text>\n<text x=\"36\" y=\"{0}\" font-size=\"{1}\">{2}</text>",
-            f(y),
-            f(room.min(4.0)),
-            esc(t)
-        );
-        y += 6.5;
-    }
-    s += "</g>\n";
-    table(
-        &mut s,
-        (LEFT + 15.0, w - 15.0),
-        &list[..list.len().min(FIRST)],
-    );
-    let mut out = vec![page(&format!("{} drawings", p.name), &s, stamp)];
-    let rest = list.get(FIRST..).unwrap_or_default();
-    for some in rest.chunks(2 * MORE) {
-        let mut s = String::new();
-        for (i, rows) in some.chunks(MORE).enumerate() {
-            let x = 15.0 + 200.0 * i as f64;
-            table(&mut s, (x, x + 190.0), rows);
+        if i == 0 {
+            let _ = writeln!(
+                s,
+                "<image x=\"15\" y=\"15\" width=\"{}\" height=\"190\" preserveAspectRatio=\"xMidYMid meet\" href=\"data:{kind};base64,{}\"/>",
+                f(LEFT - 20.0),
+                crate::colour::base64(picture)
+            );
+            let _ = write!(s, "<g class=\"tb\">\n{}</g>\n", rows(&x.names));
         }
-        out.push(page(&format!("{} drawings", p.name), &s, stamp));
+        for (rules, texts) in &x.tables {
+            let (rules, texts) = (rows(rules), rows(texts));
+            let _ = write!(
+                s,
+                "<g class=\"rule\">\n{rules}</g>\n<g class=\"tb\">\n{texts}</g>\n"
+            );
+        }
+        s += &drawn(&x.block);
+        s += "</svg>\n";
+        out.push(s);
     }
     out
 }
@@ -208,45 +262,33 @@ line,rect{stroke:#000;stroke-linecap:round}
 text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline:central;fill:#000}
 .sheet{stroke:none}.frame{stroke-width:.5}.tb text{text-anchor:start}.rule line{stroke:#999;stroke-width:.13}";
 
-/// Number, name, scale and paper of drawings between two edges, from the top of the sheet.
-fn table(s: &mut String, (x, end): (f64, f64), rows: &[Entry]) {
+/// Number, name, scale and paper of drawings between two edges, from the top of the sheet: the lines, and
+/// the texts.
+fn table(language: &str, (x, end): (f64, f64), rows: &[Entry]) -> (Vec<Mark>, Vec<Mark>) {
     let columns = [x + 1.0, x + 14.0, end - 30.0, end - 8.0];
-    let mut texts = String::new();
-    let mut rules = String::new();
+    let (mut texts, mut rules) = (Vec::new(), Vec::new());
     let mut y = 18.0;
-    let head = ["no.", "drawing", "scale", "paper"];
-    let head = [head.map(str::to_string)];
+    let head = ["no.", "drawing", "scale", "paper"].map(|w| say::word(language, w).to_string());
     let rows = rows.iter().map(|e| {
         let paper = e.paper.to_string();
         [e.number.clone(), e.title.clone(), e.scale.clone(), paper]
     });
-    for row in head.into_iter().chain(rows) {
+    for row in [head].into_iter().chain(rows) {
         for (i, (t, x)) in row.iter().zip(columns).enumerate() {
             if t.is_empty() {
                 continue;
             }
             let room = columns.get(i + 1).map_or(9.0, |n| n - x - 2.0);
-            let size = (room / (0.55 * t.chars().count() as f64)).min(2.8);
-            let _ = writeln!(
-                texts,
-                "<text x=\"{}\" y=\"{}\" font-size=\"{}\">{}</text>",
-                f(x),
-                f(y),
-                f(size),
-                esc(t)
-            );
+            texts.push(Mark::Text {
+                at: (x, y),
+                size: (room / (0.55 * t.chars().count() as f64)).min(2.8),
+                left: true,
+                text: t.clone(),
+            });
         }
-        let _ = writeln!(
-            rules,
-            "<line x1=\"{}\" y1=\"{1}\" x2=\"{2}\" y2=\"{1}\"/>",
-            f(x),
-            f(y + ROW / 2.0),
-            f(end)
-        );
+        let under = y + ROW / 2.0;
+        rules.push(Mark::Rule((x, under), (end, under)));
         y += ROW;
     }
-    let _ = write!(
-        s,
-        "<g class=\"rule\">\n{rules}</g>\n<g class=\"tb\">\n{texts}</g>\n"
-    );
+    (rules, texts)
 }

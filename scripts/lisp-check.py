@@ -405,13 +405,14 @@ class Lisp:
 
 
 def dxf_entities(path):
-    """(kind, layer, id, groups) of every entity, straight from the text of the file."""
+    """(kind, layer, id, groups) of every entity, straight from the text of the file; border and title
+    block stay out: a drawing of yours has its own."""
     lines = open(path, encoding="ascii").read().splitlines()
     tags = [(int(c), v) for c, v in zip(lines[::2], lines[1::2])]
     out = []
     for c, v in tags[tags.index((2, "ENTITIES")) + 1:]:
         if (c, v) == (0, "ENDSEC"):
-            return out
+            return [e for e in out if e[1] != "A-ANNO-TTLB"]
         if c == 0:
             out.append([v, "", "", []])
         elif c == 8:

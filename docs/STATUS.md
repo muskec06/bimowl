@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-18/02-sheets-in-turkish
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-18/03-what-changed
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-17-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
 
@@ -37,7 +37,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-doors-that-open](steps/phase-18/01-doors-that-open.md) | done | 8ea1721 |
-| [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | pending | |
+| [02-sheets-in-turkish](steps/phase-18/02-sheets-in-turkish.md) | done | HASH1802 |
 | [03-what-changed](steps/phase-18/03-what-changed.md) | pending | |
 | [04-standing-and-new](steps/phase-18/04-standing-and-new.md) | pending | |
 | [05-twenty-thousand](steps/phase-18/05-twenty-thousand.md) | pending | |
@@ -45,6 +45,13 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-18/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-18/02-sheets-in-turkish — done (HASH1802)
+- What exists: assets/sheets.txt and bimowl-draw `say.rs` (`say`, `word`, `usage`, `stuff`, `name`, `decimal`), `Drawing::language`; `svg::Mark`, `title_block`, `from_sheet`, `set::cover_marks`; bimowl-dxf `stamped`; scripts/dxf-check.py knows the layer A-ANNO-TTLB
+- Next step will use: `set::Entry` (number, title, scale, paper) and `Stamp::words` for the number of an issue
+- Run: cargo test -q -p bimowl-draw --test language
+- Decision: D-181 (English is the key of the table; border, title block and cover of DXF in model space)
+- Open: on DXF the garden runs past the border and under the title block (the PDF clips it); a room name no table knows (`pass-up`) stays in the list of rooms; German words not read by a German speaker
 
 ### phase-18/01-doors-that-open — done (8ea1721)
 - What exists: crates/bimowl-lint/src/usable/stairs.rs (`ends` W0566, `glass` W0567, `steep` W0568); usable.rs `swings` (W0542 also stairs and leaves that meet, on levels without rooms too); `into <room>` for doors (`Door.into`, `opens_to` in resolve/rooms.rs, `leaves` in bimowl-geom)
@@ -61,15 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py plot-new homes-new`
 - Decision: D-178 (what phase 18 is)
 - Open: docs/RELEASE.md (owner); AutoCAD, Revit and phone trials (owner)
-
-### phase-17/06-shown-to-a-buyer — done (27730ed)
-- What exists: bimowl-draw offer.rs `Offer` (sun, prices) in catalogue.rs and board.rs, `--sun --prices` of `catalogue` and `board`; bimowl-homes `under` (room below a skylight), `Light.up`, side `up`; bimowl-geom site.rs `WATER`, `pool.N.basin`; section.rs `out_to_pools`
-- Goldens: examples/villa has a pool 1400 deep and a section through it (two more lines); nothing else changed
-- Looked at: villa (garden, section S, site plan) and bend (catalogue and board with prices)
-- Fixed: rooms in pictures failed in CI since 05c (`laid` twice in the scripts for Blender); a test refuses two functions of one name
-- Next step will use: docs/PROJECT.md §5, docs/RELEASE.md
-- Run: `bimowl catalogue examples/bend --sun --prices examples/homes.prices -o flats.pdf`
-- Decision: D-177
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

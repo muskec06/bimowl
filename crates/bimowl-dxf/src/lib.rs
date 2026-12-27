@@ -11,7 +11,7 @@
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Arc, Edge, Point2};
 use bimowl_draw::labels::{DIM_TEXT, dim_text_at};
-use bimowl_draw::svg::{scale, text_size};
+use bimowl_draw::svg::{Mark, from_sheet, scale, text_size};
 use bimowl_draw::{Drawing, LAYERS, Shape, dim_text};
 use std::fmt::Write;
 
@@ -213,10 +213,33 @@ fn line(w: &mut W, owner: &str, layer: &str, a: Point2, b: Point2) {
     w.xy(11, b);
 }
 
+/// The layer of border and title block, only in files that have one.
+const BLOCK: &str = "A-ANNO-TTLB";
+
 /// The DXF text of a drawing. `subtitle` (e.g. the model file) goes into the header comment.
 pub fn dxf(d: &Drawing, subtitle: &str) -> String {
-    let (x0, y0, x1, y1) = d.bounds();
+    stamped(d, subtitle, &[])
+}
+
+/// The same with a border and a title block, or a cover: marks on paper, set round the building in its
+/// true size.
+pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
+    let at = from_sheet(d);
+    let (x0, y0, x1, y1) = match marks {
+        [] => d.bounds(),
+        _ => {
+            let (a, b) = (at((0.0, d.paper.size.1)), at((d.paper.size.0, 0.0)));
+            (a.x, a.y, b.x, b.y)
+        }
+    };
     let n = scale(d);
+    // the font of AutoCAD's own that every drawing had has no letters beyond Western Europe everywhere
+    let font = if matches!(d.language.as_str(), "" | "en") {
+        "txt"
+    } else {
+        "arial.ttf"
+    };
+    let extra = (!marks.is_empty()).then_some(BLOCK);
     let dims: Vec<DimGeom> = d
         .prims
         .iter()
@@ -336,8 +359,9 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
     t.p(0, "ENDTAB");
     // LAYER: "0" and every drawing layer, in the fixed order
     // ("Defpoints" holds dimension definition points in CAD programs and never plots)
-    table(&mut t, "LAYER", t_layer, LAYERS.len() + 2);
-    for name in ["0", "Defpoints"].into_iter().chain(LAYERS) {
+    let layers = LAYERS.len() + 2 + usize::from(extra.is_some());
+    table(&mut t, "LAYER", t_layer, layers);
+    for name in (["0", "Defpoints"].into_iter().chain(LAYERS)).chain(extra) {
         record(&mut t, "LAYER", t_layer, "AcDbLayerTableRecord");
         let (c, lt, lw) = match name {
             "0" | "Defpoints" => (7, "Continuous", -3),
@@ -364,7 +388,7 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
     t.f(50, 0.0);
     t.p(71, 0);
     t.f(42, 2.5);
-    t.p(3, "txt");
+    t.p(3, font);
     t.p(4, "");
     t.p(0, "ENDTAB");
     for (name, h) in [("VIEW", t_view), ("UCS", t_ucs)] {
@@ -563,6 +587,42 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
             }
         }
         w.xdata(id);
+    }
+    for m in marks {
+        match m {
+            Mark::Frame((x, y), (wide, high)) => {
+                w.ent("LWPOLYLINE", &ms, BLOCK);
+                w.p(100, "AcDbPolyline");
+                w.p(90, 4);
+                w.p(70, 1);
+                let (x1, y1) = (x + wide, y + high);
+                for q in [(*x, *y), (x1, *y), (x1, y1), (*x, y1)].map(&at) {
+                    w.f(10, q.x);
+                    w.f(20, q.y);
+                }
+            }
+            Mark::Rule(a, b) => line(&mut w, &ms, BLOCK, at(*a), at(*b)),
+            Mark::Text {
+                at: q,
+                size,
+                left: false,
+                text: t,
+            } => text(&mut w, &ms, BLOCK, at(*q), size * n, 0.0, t),
+            Mark::Text {
+                at: q, size, text, ..
+            } => {
+                w.ent("TEXT", &ms, BLOCK);
+                w.p(100, "AcDbText");
+                w.xy(10, at(*q));
+                w.f(40, size * n);
+                w.t(1, text);
+                w.f(41, CHAR_WIDTH);
+                w.p(7, "Standard");
+                w.xy(11, at(*q));
+                w.p(100, "AcDbText");
+                w.p(73, 2);
+            }
+        }
     }
     w.p(0, "ENDSEC");
 

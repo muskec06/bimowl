@@ -3,6 +3,7 @@
 //! What lies outside the building: the plot, streets, paving, pools and trees on the plan of the
 //! ground floor, balconies over the garden, and the site plan (D-169).
 
+use crate::say;
 use crate::{CUT, Drawing, Shape, TEXT, drawn, labels, outline};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project};
@@ -380,7 +381,8 @@ pub(crate) fn site_on(
     let own: Vec<&[Point2]> = level.map_or_else(Vec::new, |l| floors(p, g, l).collect());
     let mut d = draw(p, &all, &own, Some(BEYOND), Mm::MAX);
     d.paper = *paper;
-    d.title = format!("{} site plan", p.name);
+    d.title = say::say(&p.language, "{0} site plan", &[&p.name]);
+    d.language = p.language.clone();
     let mut walls: Vec<Point2> = Vec::new();
     if let Some(l) = level {
         for (id, r) in over(p, g, l) {
@@ -459,38 +461,39 @@ fn table(p: &Project, g: &Geometry, allowed: &Allowed, at: Place, d: &mut Drawin
     let Some(x) = bimowl_geom::plot::built(p, g) else {
         return;
     };
-    let r = |v: f64, n: usize| format!("{v:.n$}");
-    let short = |v: f64| format!("{}", (v * 1000.0).round() / 1000.0);
-    let most = |v: Option<f64>, unit: &str| v.map(|v| format!("max {}{unit}", short(v)));
+    let say = |en: &str, with: &[&str]| say::say(&p.language, en, with);
+    let r = |v: f64, n: usize| say::decimal(&p.language, format!("{v:.n$}"));
+    let short = |v: f64| say::decimal(&p.language, format!("{}", (v * 1000.0).round() / 1000.0));
+    let most = |v: Option<f64>, en: &str| v.map(|v| say(en, &[&short(v)]));
     let mut rows = vec![
         [
-            "plot".to_string(),
-            format!("{} m2", r(x.plot, 1)),
+            say("plot", &[]),
+            say("{0} m2", &[&r(x.plot, 1)]),
             String::new(),
         ],
         [
-            "covered".into(),
-            format!("{} m2, {} %", r(x.covered, 1), r(x.coverage(), 1)),
-            most(allowed.coverage, " %").unwrap_or_default(),
+            say("covered", &[]),
+            say("{0} m2, {1} %", &[&r(x.covered, 1), &r(x.coverage(), 1)]),
+            most(allowed.coverage, "max {0} %").unwrap_or_default(),
         ],
         [
-            "floor area".into(),
-            format!("{} m2, ratio {}", r(x.floor(), 1), r(x.ratio(), 2)),
-            most(allowed.ratio, "").unwrap_or_default(),
+            say("floor area", &[]),
+            say("{0} m2, ratio {1}", &[&r(x.floor(), 1), &r(x.ratio(), 2)]),
+            most(allowed.ratio, "max {0}").unwrap_or_default(),
         ],
     ];
     for l in Look::ALL {
-        let least = allowed.back[l as usize].map(|v| format!("min {} m", short(v / 1000.0)));
+        let least = allowed.back[l as usize].map(|v| say("min {0} m", &[&short(v / 1000.0)]));
         rows.push([
-            format!("free {}", l.name()),
-            format!("{} m", r(x.free[l as usize] / 1000.0, 2)),
+            say(&format!("free {}", l.name()), &[]),
+            say("{0} m", &[&r(x.free[l as usize] / 1000.0, 2)]),
             least.unwrap_or_default(),
         ]);
     }
     let asked = rows.iter().any(|r| !r[2].is_empty());
     let n = if asked { 3 } else { 2 };
     if asked {
-        rows.insert(0, [String::new(), "built".into(), "allowed".into()]);
+        rows.insert(0, [String::new(), say("built", &[]), say("allowed", &[])]);
     }
     let wide = |i: usize| {
         let long = rows.iter().map(|r| r[i].chars().count()).max();
@@ -528,7 +531,8 @@ fn table(p: &Project, g: &Geometry, allowed: &Allowed, at: Place, d: &mut Drawin
 /// Names and sizes of streets, neighbours, paving and pools, the plot's area, and north.
 fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Place> {
     let seen = window(p, BEYOND)?;
-    let m = |v: Mm| crate::r1(v / 1000.0);
+    let say = |en: &str, with: &[&str]| say::say(&p.language, en, with);
+    let m = |v: Mm| say::decimal(&p.language, crate::r1(v / 1000.0));
     let pools: Vec<Area> = all
         .iter()
         .filter(|x| x.name.starts_with("pool") && x.name.ends_with("rim"))
@@ -559,13 +563,13 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
             continue;
         };
         let mid = Point2::new((q.x + r.x) / 2.0, (q.y + r.y) / 2.0);
-        let long = format!("{} x {} m", m(own.1.x - own.0.x), m(own.1.y - own.0.y));
+        let (long, broad) = (m(own.1.x - own.0.x), m(own.1.y - own.0.y));
         let kind = x.name.split('.').next().unwrap_or_default();
         match kind {
             // under the middle, where trees and the way to the door are not in the way
             "street" => {
                 let wide = (r.x - q.x).min(r.y - q.y);
-                put(mid, format!("street {} m", m(wide)));
+                put(mid, say("street {0} m", &[&m(wide)]));
             }
             "neighbour" => {
                 let own = Point2::new(
@@ -573,7 +577,7 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
                     f64::midpoint(own.0.y, own.1.y),
                 );
                 let high = x.solid.z1 - p.earth(own);
-                let t = format!("neighbour, {} m high", m(high));
+                let t = say("neighbour, {0} m high", &[&m(high)]);
                 // clear of the plot, over the open end when only a strip of it is seen
                 let half = wide(&t) / 2.0 + tall;
                 let mut at = mid;
@@ -586,8 +590,9 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
             }
             "pool" if x.name.matches('.').count() == 1 => {
                 let deep = (x.look == bimowl_geom::site::WATER)
-                    .then(|| format!(", {} m deep", m(x.solid.z1 - x.solid.z0)));
-                put(mid, format!("pool {long}{}", deep.unwrap_or_default()));
+                    .then(|| say(", {0} m deep", &[&m(x.solid.z1 - x.solid.z0)]));
+                let pool = say("pool {0} x {1} m", &[&long, &broad]);
+                put(mid, pool + &deep.unwrap_or_default());
             }
             "paving" => {
                 let free = |at: &Point2| {
@@ -604,13 +609,16 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
                 let edge = 1.2 * tall;
                 let places = [mid.y, q.y + edge, r.y - edge].map(|y| Point2::new(mid.x, y));
                 let at = places.into_iter().find(free).unwrap_or(mid);
-                put(at, format!("paving {long}"));
+                put(at, say("paving {0} x {1} m", &[&long, &broad]));
             }
             _ => {}
         }
     }
     let plot = (b.x - a.x) * (b.y - a.y) / 1e6;
-    let long = format!("plot {} m2", crate::r1(plot));
+    let long = say(
+        "plot {0} m2",
+        &[&say::decimal(&p.language, crate::r1(plot))],
+    );
     let (half, up) = (wide(&long) / 2.0, 1.2 * tall);
     let (left, right) = (a.x + half + tall, b.x - half - tall);
     let places = [
@@ -643,7 +651,7 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
     if let Some((_, k)) = p.lie() {
         for high in [false, true] {
             let z = p.earth(if high { b } else { a });
-            let t = format!("{:+.2} m", z / 1000.0);
+            let t = say::decimal(&p.language, format!("{:+.2} m", z / 1000.0));
             let half = wide(&t) / 2.0;
             // along the edge, where nothing else is
             let on = |t: f64| {
@@ -691,7 +699,7 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
             d.push("A-ANNO", None, Shape::Line(w, to(r, 0.0)));
         }
         let at = to(r + 1.2 * tall, 0.0);
-        d.push("A-ANNO", None, Shape::Text(at, size, "N".into()));
+        d.push("A-ANNO", None, Shape::Text(at, size, say("N", &[])));
     }
     Some(place)
 }
@@ -764,8 +772,10 @@ fn chains(p: &Project, all: &[Body], (a, b): Area, (c, e): Area, d: &mut Drawing
     );
     // and past the name of a neighbour there
     let n = crate::svg::scale(d);
+    let one = say::say(&p.language, "neighbour, {0} m high", &["{"]);
+    let one = one.split('{').next().unwrap_or_default();
     let names = d.prims.iter().filter_map(|x| match &x.shape {
-        Shape::Text(at, size, t) if t.starts_with("neighbour") => {
+        Shape::Text(at, size, t) if t.starts_with(one) => {
             let half = t.chars().count() as f64 * crate::svg::text_size(*size, n) * n * 0.3;
             let (x, y) = (at.x, at.y);
             let far = if right {
