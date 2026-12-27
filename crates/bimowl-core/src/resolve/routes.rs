@@ -8,7 +8,7 @@
 //! beside it, all of one room together (D-109).
 
 use super::Loc;
-use super::elements::{B, Body, Draft, RUN_GAP, kind_of};
+use super::elements::{B, Body, Draft, RUN_GAP, kind_of, numbered, on_level};
 use crate::lang::ast::Name;
 use crate::math::Exact;
 use crate::model::{
@@ -150,20 +150,19 @@ impl B<'_, '_> {
 
     /// The same, and how wide all of them are.
     fn row(&self, drafts: &[Draft], placed: &Places, i: usize, at: At) -> (Mm, usize, Mm) {
-        let here = drafts.iter().enumerate().filter(|(k, d)| {
+        let here = numbered(drafts, drafts[i].level).filter(|(k, d)| {
             let Body::Route(r) = &d.body else {
                 return false;
             };
             let among = |v: &[Name], n: &str| v.iter().any(|x| same(&x.text, n));
-            d.level == drafts[i].level
-                && match at {
-                    At::Shaft(n, side) => {
-                        let by = |x: &Place| x.sides().contains(&side);
-                        r.shaft.text == n && (*k == i || placed.get(k).is_some_and(by))
-                    }
-                    At::Through(n) => among(&r.through, n),
-                    At::To(n) => among(&r.to, n),
+            match at {
+                At::Shaft(n, side) => {
+                    let by = |x: &Place| x.sides().contains(&side);
+                    r.shaft.text == n && (*k == i || placed.get(k).is_some_and(by))
                 }
+                At::Through(n) => among(&r.through, n),
+                At::To(n) => among(&r.to, n),
+            }
         });
         let row: Vec<(usize, Mm)> = here.map(|(k, d)| (k, self.run_width(d))).collect();
         let total: Mm = row.iter().map(|x| x.1 + RUN_GAP).sum::<Mm>() - RUN_GAP;
@@ -176,7 +175,7 @@ impl B<'_, '_> {
 
     /// Extents of the columns on the level of draft `i`.
     fn columns(&self, grid: &Project, drafts: &[Draft], i: usize) -> Vec<Rect> {
-        let on = drafts.iter().filter(|d| d.level == drafts[i].level);
+        let on = on_level(drafts, drafts[i].level);
         let of = |d: &Draft| {
             let Body::Ready(ElementData::Column(c)) = &d.body else {
                 return None;

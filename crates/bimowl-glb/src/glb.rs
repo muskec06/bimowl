@@ -9,6 +9,7 @@
 use super::Shape;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Finish, Mm, Point2, Project};
+use bimowl_geom::Geometry;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 
@@ -312,11 +313,15 @@ impl From<Shape> for Leaf {
 
 /// GLB bytes of `p` with its site, or of one level.
 pub fn write(p: &Project, level: Option<&str>) -> Vec<u8> {
-    let g = bimowl_geom::build(p);
-    let mut shapes: Vec<Shape> = super::shapes(&g, level, true);
+    write_built(p, &bimowl_geom::build(p), level)
+}
+
+/// The same with the geometry that is there already.
+pub fn write_built(p: &Project, g: &Geometry, level: Option<&str>) -> Vec<u8> {
+    let mut shapes: Vec<Shape> = super::shapes(g, level, true);
     if level.is_none() {
-        super::finishes(p, &g, &mut shapes);
-        shapes.extend(super::site(p, &g));
+        super::finishes(p, g, &mut shapes);
+        shapes.extend(super::site(p, g));
     }
     let heights: Vec<_> = (p.levels.iter())
         .map(|l| (l.name.clone(), l.elevation))
@@ -348,7 +353,16 @@ pub(crate) fn pack(
     let mut n_acc = 0;
     // (material, positions, indices) of every part → mesh number
     let mut known: HashMap<Vec<u8>, usize> = HashMap::new();
+    let mut seen: HashMap<Vec<u64>, usize> = HashMap::new();
     let sep = |s: &String| if s.is_empty() { "" } else { "," };
+    let look = |s: &Shape, (o, z): (Point2, Mm)| {
+        let mut key = Vec::new();
+        for (material, solids) in &s.parts {
+            key.extend([materials[material] as u64, solids.len() as u64]);
+            solids.iter().for_each(|so| so.look(o, z, &mut key));
+        }
+        key
+    };
     for leaf in leaves {
         let s = &leaf.shape;
         // equal elements have equal meshes when each is measured from its own corner
@@ -359,81 +373,89 @@ pub(crate) fn pack(
                 (Point2::new(c.x.min(q.x), c.y.min(q.y)), z.min(low))
             },
         );
-        let mut parts: Vec<(usize, Mesh)> = Vec::new();
-        let mut key: Vec<u8> = Vec::new();
-        for (material, solids) in &s.parts {
-            let mut m = Mesh {
-                origin: corner,
-                ..Mesh::default()
-            };
-            for so in solids {
-                m.add_solid(so);
+        // the same one on another storey need not be cut into triangles again
+        let look = look(s, corner);
+        let mesh_no = if let Some(n) = seen.get(&look) {
+            *n
+        } else {
+            let mut parts: Vec<(usize, Mesh)> = Vec::new();
+            let mut key: Vec<u8> = Vec::new();
+            for (material, solids) in &s.parts {
+                let mut m = Mesh {
+                    origin: corner,
+                    ..Mesh::default()
+                };
+                for so in solids {
+                    m.add_solid(so);
+                }
+                if m.idx.is_empty() {
+                    continue;
+                }
+                let mi = materials[material];
+                for v in [mi as u32, m.pos.len() as u32, m.idx.len() as u32] {
+                    key.extend_from_slice(&v.to_le_bytes());
+                }
+                for v in m.pos.iter().flatten() {
+                    key.extend_from_slice(&v.to_le_bytes());
+                }
+                for v in &m.idx {
+                    key.extend_from_slice(&v.to_le_bytes());
+                }
+                parts.push((mi, m));
             }
-            if m.idx.is_empty() {
+            if parts.is_empty() {
                 continue;
             }
-            let mi = materials[material];
-            for v in [mi as u32, m.pos.len() as u32, m.idx.len() as u32] {
-                key.extend_from_slice(&v.to_le_bytes());
-            }
-            for v in m.pos.iter().flatten() {
-                key.extend_from_slice(&v.to_le_bytes());
-            }
-            for v in &m.idx {
-                key.extend_from_slice(&v.to_le_bytes());
-            }
-            parts.push((mi, m));
-        }
-        if parts.is_empty() {
-            continue;
-        }
-        let next = known.len();
-        let mesh_no = *known.entry(key).or_insert(next);
-        if mesh_no == next {
-            let mut primitives = String::new();
-            for (mi, m) in &parts {
-                let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-                let voff = bin.len();
-                for p in &m.pos {
-                    for k in 0..3 {
-                        lo[k] = lo[k].min(p[k]);
-                        hi[k] = hi[k].max(p[k]);
-                        bin.extend_from_slice(&p[k].to_le_bytes());
+            let next = known.len();
+            let mesh_no = *known.entry(key).or_insert(next);
+            if mesh_no == next {
+                let mut primitives = String::new();
+                for (mi, m) in &parts {
+                    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+                    let voff = bin.len();
+                    for p in &m.pos {
+                        for k in 0..3 {
+                            lo[k] = lo[k].min(p[k]);
+                            hi[k] = hi[k].max(p[k]);
+                            bin.extend_from_slice(&p[k].to_le_bytes());
+                        }
                     }
+                    let toff = uv_bin.len();
+                    for v in m.uv.iter().flatten() {
+                        uv_bin.extend_from_slice(&v.to_le_bytes());
+                    }
+                    let ioff = idx_bin.len();
+                    for v in &m.idx {
+                        idx_bin.extend_from_slice(&v.to_le_bytes());
+                    }
+                    let _ = write!(
+                        accessors,
+                        "{}{{\"bufferView\":0,\"byteOffset\":{voff},\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"byteOffset\":{ioff},\"componentType\":5125,\"count\":{},\"type\":\"SCALAR\"}},{{\"bufferView\":2,\"byteOffset\":{toff},\"componentType\":5126,\"count\":{},\"type\":\"VEC2\"}}",
+                        sep(&accessors),
+                        m.pos.len(),
+                        num(lo[0]),
+                        num(lo[1]),
+                        num(lo[2]),
+                        num(hi[0]),
+                        num(hi[1]),
+                        num(hi[2]),
+                        m.idx.len(),
+                        m.uv.len()
+                    );
+                    let _ = write!(
+                        primitives,
+                        "{}{{\"attributes\":{{\"POSITION\":{n_acc},\"TEXCOORD_0\":{}}},\"indices\":{},\"material\":{mi}}}",
+                        sep(&primitives),
+                        n_acc + 2,
+                        n_acc + 1
+                    );
+                    n_acc += 3;
                 }
-                let toff = uv_bin.len();
-                for v in m.uv.iter().flatten() {
-                    uv_bin.extend_from_slice(&v.to_le_bytes());
-                }
-                let ioff = idx_bin.len();
-                for v in &m.idx {
-                    idx_bin.extend_from_slice(&v.to_le_bytes());
-                }
-                let _ = write!(
-                    accessors,
-                    "{}{{\"bufferView\":0,\"byteOffset\":{voff},\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"byteOffset\":{ioff},\"componentType\":5125,\"count\":{},\"type\":\"SCALAR\"}},{{\"bufferView\":2,\"byteOffset\":{toff},\"componentType\":5126,\"count\":{},\"type\":\"VEC2\"}}",
-                    sep(&accessors),
-                    m.pos.len(),
-                    num(lo[0]),
-                    num(lo[1]),
-                    num(lo[2]),
-                    num(hi[0]),
-                    num(hi[1]),
-                    num(hi[2]),
-                    m.idx.len(),
-                    m.uv.len()
-                );
-                let _ = write!(
-                    primitives,
-                    "{}{{\"attributes\":{{\"POSITION\":{n_acc},\"TEXCOORD_0\":{}}},\"indices\":{},\"material\":{mi}}}",
-                    sep(&primitives),
-                    n_acc + 2,
-                    n_acc + 1
-                );
-                n_acc += 3;
+                let _ = write!(meshes, "{}{{\"primitives\":[{primitives}]}}", sep(&meshes));
             }
-            let _ = write!(meshes, "{}{{\"primitives\":[{primitives}]}}", sep(&meshes));
-        }
+            seen.insert(look, mesh_no);
+            mesh_no
+        };
         let [x, y, z] = gl(corner.0, corner.1);
         let level = tree.group(&leaf.level, None);
         let parent = match leaf.level.as_str() {

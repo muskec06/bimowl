@@ -10,6 +10,11 @@ const FOV = 0.62; // from the bottom to the top of the picture
 const RESTS = 48; // pictures added up when the camera rests
 const SHADOW = 2048;
 const WORKS = ["stands", "comes down", "is new"];
+const HEAVY = 300000; // triangles; more than these do not all move
+const SHELL = ["wall", "window", "door"]; // what one does not see through from afar
+const HIDDEN = 90; // points: behind walls a large model leaves out what looks smaller, while it moves
+const PLAN = 0.25; // metres to a cell of a plan
+const THIN = 0.3; // of a point: what is thinner is left out while a large model moves
 const CUT = 1.2; // a cut runs this far above its level, as in our plans
 
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -102,6 +107,96 @@ function corners(at, order) {
     out.set(unit(sum), 6 * i + 3);
   }
   return out;
+}
+
+/** Triangles that hang together one after the other, the broadest first, and the breadth down to each
+ *  corner: `[breadth, corners]`. The breadth of a bar is how thick it is, that of a pane how wide. */
+function broad(all) {
+  const n = all.length / 18, up = Int32Array.from({ length: n }, (_, i) => i), at = new Map();
+  const top = (i) => {
+    while (up[i] !== i) i = up[i] = up[up[i]];
+    return i;
+  };
+  const place = (i) => [all[i], all[i + 1], all[i + 2]];
+  for (let c = 0; c < 3 * n; c++) {
+    const key = place(6 * c).map((v) => Math.round(v * 2000)).join(), t = Math.floor(c / 3);
+    if (at.has(key)) up[top(t)] = top(at.get(key));
+    else at.set(key, t);
+  }
+  const bodies = new Map();
+  for (let t = 0; t < n; t++) {
+    const k = top(t);
+    if (!bodies.has(k)) bodies.set(k, { low: [1e9, 1e9, 1e9], high: [-1e9, -1e9, -1e9], all: [] });
+    const b = bodies.get(k);
+    b.all.push(t);
+    for (let c = 0; c < 3; c++) {
+      place(18 * t + 6 * c).forEach((v, a) => {
+        b.low[a] = Math.min(b.low[a], v);
+        b.high[a] = Math.max(b.high[a], v);
+      });
+    }
+  }
+  const list = [...bodies.values()];
+  for (const b of list) b.breadth = add(b.high, b.low, -1).sort((x, y) => x - y)[1];
+  list.sort((a, b) => b.breadth - a.breadth);
+  const corners = new Float32Array(all.length), steps = [];
+  let to = 0;
+  for (const b of list) {
+    for (const t of b.all) corners.set(all.subarray(18 * t, 18 * t + 18), 18 * to++);
+    steps.push([b.breadth, 3 * to]);
+  }
+  return { corners, steps };
+}
+
+/** Marks the elements of one level that its walls hide from everywhere outside, their `inner`, and to
+ *  which side a wall, window or door is seen: `out`. */
+function hide(all) {
+  let [x0, z0, x1, z1] = [1e9, 1e9, -1e9, -1e9];
+  for (const { box: [low, high] } of all) [x0, z0, x1, z1] = [Math.min(x0, low[0]), Math.min(z0, low[2]), Math.max(x1, high[0]), Math.max(z1, high[2])];
+  const cell = Math.max(PLAN, Math.sqrt(((x1 - x0) * (z1 - z0)) / 1e5));
+  const nx = Math.ceil((x1 - x0) / cell) + 3, nz = Math.ceil((z1 - z0) / cell) + 3;
+  // 0 not reached, 1 a wall, 2 seen from outside; there is a free edge all round
+  const plan = new Uint8Array(nx * nz);
+  // stops where `f` says so
+  const cells = ({ box: [low, high] }, f) => {
+    const at = (v, from) => Math.floor((v - from) / cell) + 1;
+    for (let j = at(low[2], z0); j <= at(high[2], z0); j++) {
+      for (let i = at(low[0], x0); i <= at(high[0], x0); i++) if (f(j * nx + i)) return true;
+    }
+    return false;
+  };
+  for (const e of all) {
+    const [low, high] = e.box, thick = Math.min(high[0] - low[0], high[2] - low[2]);
+    // the box of a wall at an angle says little about it
+    if (SHELL.includes(e.id.split("/")[1]) && thick < 1) cells(e, (c) => void (plan[c] = 1));
+  }
+  const todo = [0];
+  plan[0] = 2;
+  while (todo.length) {
+    const c = todo.pop(), i = c % nx;
+    for (const t of [i > 0 ? c - 1 : -1, i < nx - 1 ? c + 1 : -1, c - nx, c + nx]) {
+      if (t < 0 || t >= plan.length || plan[t]) continue;
+      plan[t] = 2;
+      todo.push(t);
+    }
+  }
+  for (const e of all) {
+    // where outside is, as seen from it
+    let n = 0, x = 0, z = 0;
+    const seen = new Set();
+    cells(e, (c) => {
+      for (const t of [c - 1, c, c + 1, c - nx, c + nx]) {
+        if (plan[t] !== 2 || seen.has(t)) continue;
+        seen.add(t);
+        n++;
+        x += x0 + ((t % nx) - 0.5) * cell - e.middle[0];
+        z += z0 + (Math.floor(t / nx) - 0.5) * cell - e.middle[2];
+      }
+    });
+    e.inner = n === 0;
+    const l = Math.hypot(x, z);
+    e.out = SHELL.includes(e.id.split("/")[1]) && l > 0.1 * n ? [x / l, z / l] : null;
+  }
 }
 
 const HEAD = "#version 300 es\nprecision highp float; precision highp int;\n";
@@ -301,7 +396,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     sized = { w, h, all, to, sum };
   }
 
-  let model = null, draws = [], bounds = null, floor = null;
+  let model = null, draws = [], bounds = null, heavy = false, open = new Set();
   let chosen = 0, top = 1e9, level = null;
   let marks = [], over = true;
   let wanted_too = () => true; // which elements are shown, besides their levels
@@ -319,7 +414,16 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     draws = [];
     const by = model.parts.map(() => []);
     model.elements.forEach((e, i) => by[e.mesh].push([e, i + 1]));
-    const one = (part, material, all, site) => {
+    const triangles = model.elements.reduce((n, e) => n + model.parts[e.mesh].reduce((m, p) => m + p.corners.length / 18, 0), 0);
+    heavy = triangles > HEAVY;
+    if (heavy) {
+      const by = model.levels.map(() => []);
+      for (const e of model.elements) if (e.box) by[e.level].push(e);
+      by.filter((all) => all.length).forEach(hide);
+    }
+    const one = (own, material, all, site) => {
+      // a large model can leave out what is too thin to see while it moves
+      const { corners: part, steps } = heavy && !site ? broad(own) : { corners: own, steps: null };
       const array = gl.createVertexArray(), corners = gl.createBuffer(), places = gl.createBuffer();
       gl.bindVertexArray(array);
       gl.bindBuffer(gl.ARRAY_BUFFER, corners);
@@ -332,7 +436,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
       gl.enableVertexAttribArray(2);
       gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
       gl.vertexAttribDivisor(2, 1);
-      draws.push({ array, corners, places, material, all, site, size: part.length / 6, count: 0 });
+      draws.push({ array, corners, places, material, all, site, size: part.length / 6, steps, now: 0, count: 0, full: null, few: null });
     };
     model.parts.forEach((parts, m) => {
       const site = ([e]) => model.levels[e.level].name === "site";
@@ -357,12 +461,65 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
 
   function shown() {
     for (const d of draws) {
-      const on = d.all.filter(([e]) => e.level < 0 || (model.levels[e.level].on && wanted_too(e.id)));
-      d.count = on.length;
-      gl.bindBuffer(gl.ARRAY_BUFFER, d.places);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(on.flatMap(([e, id]) => [...e.at, id])), gl.STATIC_DRAW);
+      const on = d.all.filter(([e]) => e.level < 0 || (model.levels[e.level].on && wanted_too(e.id) && !(!d.site && e.box[0][1] > top)));
+      d.full = new Float32Array(on.flatMap(([e, id]) => [...e.at, id]));
+      d.on = on.map(([e]) => e);
+      whole(d);
     }
+    // where one looks into a storey: at the cut, and where the one above is hidden
+    const by = model.levels.map((l, i) => [l, i]).filter(([l]) => l.elevation !== null).sort((a, b) => a[0].elevation - b[0].elevation);
+    open = new Set(by.filter(([l], k) => l.name === level || (by[k + 1] && !by[k + 1][0].on)).map(([, i]) => i));
     fresh();
+  }
+
+  /** All that is shown, to its last corner. */
+  function whole(d) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, d.places);
+    gl.bufferData(gl.ARRAY_BUFFER, d.full, gl.STATIC_DRAW);
+    d.count = d.full.length / 4;
+    d.now = d.size;
+    d.lean = false;
+  }
+  const all_of_it = () => draws.forEach((d) => d.lean && whole(d));
+
+  /** Only what makes a difference to a picture: seen by `s` with `scale` points to a metre at a metre, or
+   *  by a lamp, which is as near to everything. Without `inner` what stands inside may go too. */
+  function lean(s, scale, inner) {
+    for (const d of draws) {
+      if (d.site) continue;
+      d.few ??= new Float32Array(d.full.length);
+      if (d.few.length < d.full.length) d.few = new Float32Array(d.full.length);
+      let n = 0, near = 1e9;
+      d.on.forEach((e, i) => {
+        const x = e.middle[0], y = e.middle[1], z = e.middle[2], r = e.reach;
+        let far = 1;
+        if (s) {
+          const a = x - s.eye[0], b = y - s.eye[1], c = z - s.eye[2];
+          const ahead = a * s.ahead[0] + b * s.ahead[1] + c * s.ahead[2];
+          if (ahead < -r) return;
+          const side = Math.abs(a * s.right[0] + b * s.right[1] + c * s.right[2]), over = Math.abs(a * s.up[0] + b * s.up[1] + c * s.up[2]);
+          // the edges of the picture, a little wide
+          if (side > s.tan * s.wide * ahead + 2 * r + 0.5 || over > s.tan * ahead + 1.5 * r + 0.5) return;
+          far = Math.max(0.1, Math.hypot(a, b, c) - r);
+        }
+        const size = (2 * r * scale) / far;
+        // the back of the far side is seen only through the building
+        const hidden = () => e.inner || (e.out && (s.eye[0] - x) * e.out[0] + (s.eye[2] - z) * e.out[1] < -0.1 * far);
+        if (size < 1 || (!inner && size < HIDDEN && !open.has(e.level) && hidden())) return;
+        near = Math.min(near, far);
+        for (let k = 0; k < 4; k++) d.few[4 * n + k] = d.full[4 * i + k];
+        n++;
+      });
+      d.count = n;
+      d.now = 0;
+      if (n) {
+        const least = (THIN * near) / scale;
+        for (const [breadth, to] of d.steps) if (breadth >= least) d.now = to;
+        gl.bindBuffer(gl.ARRAY_BUFFER, d.places);
+        gl.bufferData(gl.ARRAY_BUFFER, d.few.subarray(0, 4 * n), gl.STREAM_DRAW);
+      }
+      d.lean = true;
+    }
   }
 
   /** The box of the building; of the site only if there is nothing else. */
@@ -383,6 +540,8 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     const low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9];
     for (const e of own.length ? own : model.elements) {
       e.box = boxes[e.mesh].map((q) => add(q, e.at));
+      e.middle = add(e.box[0], e.box[1]).map((v) => v / 2);
+      e.reach = Math.hypot(...add(e.box[1], e.box[0], -1)) / 2;
       for (let k = 0; k < 3; k++) {
         low[k] = Math.min(low[k], e.box[0][k]);
         high[k] = Math.max(high[k], e.box[1][k]);
@@ -404,7 +563,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     const view = looking(eye, ahead, [0, 1, 0]);
     const lens = [f / wide, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
     const right = unit(cross(ahead, [0, 1, 0])), up = cross(right, ahead);
-    return { ahead, eye, far, wide, right, up, view: times(new Float32Array(lens), view) };
+    return { ahead, eye, far, wide, right, up, tan: Math.tan(FOV / 2), view: times(new Float32Array(lens), view) };
   }
 
   /** From `to` onto the building, square and without perspective. */
@@ -415,6 +574,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     return times(new Float32Array(lens), view);
   }
   function cast(into, view) {
+    if (heavy) lean(null, SHADOW / (2.5 * bounds.size), true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, into.to);
     gl.viewport(0, 0, SHADOW, SHADOW);
     gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -422,14 +582,16 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     for (const d of draws) if (d.material.colour[3] >= 0.99) paint(d, dark);
   }
   const paint = (d, program) => {
-    if (!d.count || (d.site && buried)) return;
+    if (!d.count || !d.now || (d.site && buried)) return;
     program.set(d.site ? { top: 1e9, sliced: false } : { top, sliced: level !== null });
     // a column flush with its wall: of two faces in one place always the same one is seen
+    if (d.lean && level === null) gl.enable(gl.CULL_FACE);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(0, 2 * Math.max(0, model.materials.indexOf(d.material)));
     gl.bindVertexArray(d.array);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, d.size, d.count);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, d.now, d.count);
     gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.disable(gl.CULL_FACE);
   };
   const ghost_of = (d) => d.material.works === true && d.material.colour[3] < 0.99;
   const bind = (all) =>
@@ -479,6 +641,8 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
       aboveView = lamp(above);
       cast(aboveMap, aboveView);
     }
+    if (heavy && moving) lean(s, h / (2 * s.tan), false);
+    else all_of_it();
     gl.bindFramebuffer(gl.FRAMEBUFFER, sized.to);
     gl.drawBuffers([0, 1, 2].map((k) => gl.COLOR_ATTACHMENT0 + k));
     gl.viewport(0, 0, w, h);
@@ -602,6 +766,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
   /** What is at a point of the canvas: its id, or null, and where it was hit. */
   function hit(x, y) {
     if (!model) return { id: null, at: null };
+    all_of_it();
     const s = sight(), w = canvas.clientWidth, h = canvas.clientHeight;
     gl.bindFramebuffer(gl.FRAMEBUFFER, point.to);
     gl.viewport(0, 0, 1, 1);
@@ -735,6 +900,10 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     get levels() {
       return model?.levels ?? [];
     },
+    /** Triangles in the last picture. */
+    get drawn() {
+      return draws.reduce((n, d) => n + (d.now * d.count) / 3, 0);
+    },
     get ids() {
       return model?.elements.map((e) => e.id) ?? [];
     },
@@ -755,7 +924,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
       level = l ? name : null;
       top = l ? l.elevation + CUT : 1e9;
       buried = l !== undefined && l.elevation < -1;
-      fresh();
+      if (model) shown();
       return level;
     },
     select(id) {

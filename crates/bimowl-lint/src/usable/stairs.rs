@@ -4,7 +4,7 @@
 //! - W0567 a wall that ends at the glass of a window
 //! - W0568 a stair too steep to walk
 
-use super::{Level, SKIN, WALK, Warn, go};
+use super::{Level, SKIN, WALK, Warn, extent, go, near};
 use crate::access::ring;
 use crate::overlap;
 use bimowl_core::math::Exact;
@@ -43,6 +43,19 @@ pub(super) fn ends(p: &Project, g: &Geometry, on: &Level, name: &str, warn: &mut
         let d = Point2::new((at.x - from.x) / l, (at.y - from.y) / l);
         let across = Point2::new(-d.y, d.x);
         let half = (s.width / 2.0 - SIDE).max(PACE);
+        let want = TURN.min(s.width);
+        // what stands anywhere near, for all the steps
+        let zone = 2.0 * (want + half);
+        let zone = [at.x - zone, at.y - zone, at.x + zone, at.y + zone];
+        let close = |r: &[Point2]| near(&zone, &extent(r));
+        let built: Vec<_> = on.built.iter().filter(|b| close(&b.ring)).collect();
+        let stairs: Vec<_> = on.stairs.iter().filter(|b| close(&b.ring)).collect();
+        let rails: Vec<(usize, Vec<Vec<Point2>>)> = p
+            .numbered_on(name)
+            .filter(|(_, e)| e.kind() == Kind::Railing)
+            .map(|(i, _)| (i, g.items[i].solids.iter().map(ring)))
+            .map(|(i, all)| (i, all.filter(|r| close(r)).collect()))
+            .collect();
         let free = |deep: Mm| {
             let to = |u: Mm, v: Mm| go(go(at, d, u), across, v);
             let strip = [
@@ -51,7 +64,7 @@ pub(super) fn ends(p: &Project, g: &Geometry, on: &Level, name: &str, warn: &mut
                 to(deep, half),
                 to(SKIN, half),
             ];
-            let hit = on.built.iter().find(|b| overlap(&b.ring, &strip));
+            let hit = built.iter().find(|b| overlap(&b.ring, &strip));
             // a flight that goes on from here is the way itself
             let goes_on = |of: usize| match &p.elements[of].data {
                 ElementData::Stair(x) => {
@@ -59,16 +72,13 @@ pub(super) fn ends(p: &Project, g: &Geometry, on: &Level, name: &str, warn: &mut
                 }
                 _ => false,
             };
-            let stairs = on.stairs.iter().filter(|b| b.of != i && !goes_on(b.of));
+            let stairs = stairs.iter().filter(|b| b.of != i && !goes_on(b.of));
             let mut stairs = stairs.filter(|b| overlap(&b.ring, &strip));
             let hit = hit.or_else(|| stairs.next()).map(|b| b.of);
             // a guard on the wrong side of the well
-            let rails = p.numbered_on(name);
-            let mut rails = rails.filter(|(_, e)| e.kind() == Kind::Railing);
-            let crosses = |i: usize| g.items[i].solids.iter().any(|s| overlap(&ring(s), &strip));
-            hit.or_else(|| rails.find(|(i, _)| crosses(*i)).map(|(i, _)| i))
+            let crosses = |r: &&(usize, Vec<Vec<Point2>>)| r.1.iter().any(|r| overlap(r, &strip));
+            hit.or_else(|| rails.iter().find(crosses).map(|r| r.0))
         };
-        let want = TURN.min(s.width);
         let paces = (want / PACE) as usize;
         let Some((k, of)) = (1..=paces).find_map(|k| Some((k, free(k as Mm * PACE)?))) else {
             hole(p, g, name, (i, up), (at, d), want, warn);

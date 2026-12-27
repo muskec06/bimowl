@@ -28,12 +28,13 @@ Commands:
                      print diagnostics and a summary. A directory means
                      <dir>/main.bimowl. Exit code 1 on errors. --recount only lists
                      where `at` counts from another axis than before 0.1.0.
-  build <file|dir> [-o out.ifc] [--glb out.glb [--works]] [--analytical out.ifc]
+  build <file|dir> [-o out.ifc | --no-ifc] [--glb out.glb [--works]] [--analytical out.ifc]
         [--detail low|high]
                      Write IFC4 (default: <name>.ifc in the current directory),
                      and glTF binary with --glb (--works: grey stands, yellow comes
-                     down, red is new). Windows and doors are one block
-                     each in the IFC; --detail high gives them frames and panes.
+                     down, red is new; --no-ifc: it alone, which is quicker).
+                     Windows and doors are one block each in the IFC; --detail
+                     high gives them frames and panes.
                      --analytical: nodes, members, surfaces and loads for an
                      engineer's program, as IFC and as CSV tables beside it.
   preview <file|dir> [-o out.svg] [--level L03 | --site | --shot street] [--week 20 --prices <book>]
@@ -276,6 +277,7 @@ fn main() -> ExitCode {
                 flag(&args, "--analytical"),
                 flag(&args, "--detail").unwrap_or("low"),
                 args.iter().any(|a| a == "--works"),
+                args.iter().any(|a| a == "--no-ifc"),
             ),
             None => {
                 eprintln!(
@@ -1061,7 +1063,8 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 17] = [
+const SWITCHES: [&str; 18] = [
+    "--no-ifc",
     "--works",
     "--before",
     "--lists",
@@ -1630,8 +1633,15 @@ fn build(
     frame: Option<&str>,
     detail: &str,
     works: bool,
+    no_ifc: bool,
 ) -> ExitCode {
     use bimowl_core::resolve;
+    if no_ifc && (glb.is_none() || out.is_some()) {
+        println!(
+            "bimowl build: --no-ifc writes the GLB alone\n  hint: bimowl build tower --glb tower.glb --no-ifc"
+        );
+        return ExitCode::from(2);
+    }
     if !["low", "high"].contains(&detail) {
         println!("bimowl build: unknown --detail \"{detail}\"\n  hint: --detail low or high");
         return ExitCode::from(2);
@@ -1648,23 +1658,25 @@ fn build(
     let Some((p, geometry)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
-    let out = out.map_or_else(|| default_out(path, "ifc"), str::to_string);
-    let file_name = std::path::Path::new(&out)
-        .file_name()
-        .map_or(out.clone(), |f| f.to_string_lossy().into_owned());
-    let (text, entities) = bimowl_ifc::write_detailed(&p, &file_name, detail == "high");
-    if !write_out(&out, text.as_bytes()) {
-        return ExitCode::from(1);
+    if !no_ifc {
+        let out = out.map_or_else(|| default_out(path, "ifc"), str::to_string);
+        let file_name = std::path::Path::new(&out)
+            .file_name()
+            .map_or(out.clone(), |f| f.to_string_lossy().into_owned());
+        let (text, entities) = bimowl_ifc::write_detailed(&p, &file_name, detail == "high");
+        if !write_out(&out, text.as_bytes()) {
+            return ExitCode::from(1);
+        }
+        println!(
+            "wrote {out}: {} entities, {} elements, {} bytes",
+            resolve::thousands(entities),
+            resolve::thousands(p.elements.len()),
+            resolve::thousands(text.len())
+        );
     }
-    println!(
-        "wrote {out}: {} entities, {} elements, {} bytes",
-        resolve::thousands(entities),
-        resolve::thousands(p.elements.len()),
-        resolve::thousands(text.len())
-    );
     if let Some(g) = glb {
         let bytes = match works {
-            false => bimowl_glb::glb::write(&p, None),
+            false => bimowl_glb::glb::write_built(&p, &geometry, None),
             true => match bimowl_glb::works::write(&p, &geometry) {
                 Some(b) => b,
                 None => return no_works("build"),

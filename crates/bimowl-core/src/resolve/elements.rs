@@ -40,6 +40,18 @@ pub(super) struct Draft {
     pub(super) arcs: Vec<ArcEdge>,
 }
 
+/// Those of one level, by number: `finish` has them level by level.
+pub(super) fn numbered(drafts: &[Draft], level: usize) -> impl Iterator<Item = (usize, &Draft)> {
+    debug_assert!(drafts.is_sorted_by_key(|d| d.level));
+    let from = drafts.partition_point(|d| d.level < level);
+    let here = drafts[from..].iter().take_while(move |d| d.level == level);
+    here.enumerate().map(move |(k, d)| (from + k, d))
+}
+
+pub(super) fn on_level(drafts: &[Draft], level: usize) -> impl Iterator<Item = &Draft> {
+    numbered(drafts, level).map(|x| x.1)
+}
+
 /// Points of an outline, which of its edges are arcs, and the name `within` gives.
 type Outline = (Vec<Anchor>, Vec<ArcEdge>, Option<String>);
 
@@ -2814,8 +2826,8 @@ impl B<'_, '_> {
             },
             _ => return None,
         };
-        let holds = |x: &&Draft| x.level == d.level && kind_of(x.ek) == kind && x.name == *host;
-        let host = drafts.iter().find(holds);
+        let holds = |x: &&Draft| kind_of(x.ek) == kind && x.name == *host;
+        let host = on_level(drafts, d.level).find(holds);
         if host.and_then(|x| was(kind, &x.name, x.loc)).is_none() {
             return Some(None);
         }
@@ -3137,8 +3149,8 @@ impl B<'_, '_> {
         (wall, axis): (&str, Option<&str>),
         end: &Count,
     ) -> Option<bool> {
-        let host = |w: &&Draft| w.level == d.level && w.ek == ElemKind::Wall && w.name == wall;
-        let Body::Ready(ElementData::Wall(w)) = &drafts.iter().find(host)?.body else {
+        let host = |w: &&Draft| w.ek == ElemKind::Wall && w.name == wall;
+        let Body::Ready(ElementData::Wall(w)) = &on_level(drafts, d.level).find(host)?.body else {
             return None;
         };
         match end {
@@ -3196,8 +3208,9 @@ impl B<'_, '_> {
         let Some(far) = self.far(grid, drafts, d, (&door.wall, None), &Count::Side(side)) else {
             return door;
         };
-        let host = |w: &&Draft| w.level == d.level && w.ek == ElemKind::Wall && w.name == door.wall;
-        if let Some(Body::Ready(ElementData::Wall(w))) = drafts.iter().find(host).map(|w| &w.body)
+        let host = |w: &&Draft| w.ek == ElemKind::Wall && w.name == door.wall;
+        if let Some(Body::Ready(ElementData::Wall(w))) =
+            on_level(drafts, d.level).find(host).map(|w| &w.body)
             && let Some(line) = grid.wall_track(&w.path)
         {
             let u = if far { door.at + width } else { door.at };
@@ -3302,11 +3315,11 @@ fn ends_on(grid: &Project, axis: &str, path: &WallPath) -> Option<(Mm, Mm)> {
 
 /// The wall that `target` names on a level, and which stretch of it.
 fn stretch(grid: &Project, drafts: &[Draft], level: usize, target: &Target) -> Option<Stretch> {
-    let mut walls = drafts.iter().enumerate().filter_map(|(i, w)| {
+    let mut walls = numbered(drafts, level).filter_map(|(i, w)| {
         let Body::Ready(ElementData::Wall(wall)) = &w.body else {
             return None;
         };
-        (w.level == level).then_some((i, w, wall))
+        Some((i, w, wall))
     });
     let on = |wall: &Wall, axis: &str| matches!(&wall.path, WallPath::Along { axis: a, .. } if a == axis);
     match target {

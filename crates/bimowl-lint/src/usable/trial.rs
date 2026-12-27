@@ -175,7 +175,15 @@ impl Trial {
         if ways_too && out.iter().all(|f| self.known.contains(f)) {
             let mut lost = Vec::new();
             let tell = Tell::Lost(&mut lost);
-            ways(&self.p, &self.on, self.room, &self.floor, true, tell);
+            ways(
+                &self.p,
+                &self.on,
+                self.room,
+                &self.floor,
+                true,
+                tell,
+                &mut super::Good::new(),
+            );
             out.extend(lost.into_iter().map(|i| (i, "W0543")));
         }
         out

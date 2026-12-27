@@ -8,6 +8,7 @@ use super::elements::{B, Body};
 use crate::lang::ast::{ElemKind, FurnishStmt, Name, PieceItem, PlacePat, Span};
 use crate::lang::near;
 use crate::model::{ElementData, Piece, PiecePlace};
+use std::collections::HashMap;
 
 impl PlacePat {
     /// The piece it goes by.
@@ -152,12 +153,14 @@ impl B<'_, '_> {
 
     /// Pieces go with their room, and nothing may go by a piece that is gone.
     pub(super) fn settle_pieces(&mut self) {
-        let gone = |b: &Self, i: usize, ek: ElemKind, name: &str| {
-            let same = |d: &&super::elements::Draft| {
-                d.level == b.drafts[i].level && d.ek == ek && d.name == name && !d.removed
-            };
-            b.drafts.iter().find(same).is_none()
-        };
+        // what is still there: level, whether it is a piece, name
+        let mut there: HashMap<(usize, bool, String), usize> = HashMap::new();
+        for d in self.drafts.iter().filter(|d| !d.removed) {
+            if matches!(d.ek, ElemKind::Space | ElemKind::Piece) {
+                let key = (d.level, d.ek == ElemKind::Piece, d.name.clone());
+                *there.entry(key).or_default() += 1;
+            }
+        }
         for i in 0..self.drafts.len() {
             let Body::Ready(ElementData::Piece(x)) = &self.drafts[i].body else {
                 continue;
@@ -165,10 +168,16 @@ impl B<'_, '_> {
             if self.drafts[i].removed {
                 continue;
             }
+            let li = self.drafts[i].level;
+            let gone = |piece: bool, name: &str| {
+                there.get(&(li, piece, name.to_string())).copied() < Some(1)
+            };
             let of = x.place.of().map(str::to_string);
-            if gone(self, i, ElemKind::Space, &x.room.clone()) {
+            if gone(false, &x.room) {
                 self.drafts[i].removed = true;
-            } else if let Some(of) = of.filter(|of| gone(self, i, ElemKind::Piece, of)) {
+                let key = (li, true, self.drafts[i].name.clone());
+                there.entry(key).and_modify(|n| *n -= 1);
+            } else if let Some(of) = of.filter(|of| gone(true, of)) {
                 let (loc, name) = (self.drafts[i].loc, self.drafts[i].name.clone());
                 let level = &self.cx.levels[self.drafts[i].level].0.name;
                 let msg = format!("{name} on {level} goes by {of}, which was removed");

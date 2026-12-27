@@ -29,6 +29,8 @@ The first version.
   `sheets rooms kitchen, bath` for the set.
 - Works on a building that stands in sections and elevations too (`draw --elevation north --works`), and the plan of a level
   that goes altogether.
+- Large models are quicker: `check` of 20,000 elements takes under a second, and the web page shows an edit of them in about one.
+  `build --glb x.glb --no-ifc` writes the picture alone.
 - The web page shows a building that stands before, after and with its works in colour, in 3D, on plans and in numbers;
   `build --glb works.glb --works` writes that shape. A `shaft` below `works` takes the place of the one with its name.
 - `changes`: what is different between two states of a model; `draw --since` puts clouds round it.

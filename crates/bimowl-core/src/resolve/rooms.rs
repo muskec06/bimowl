@@ -5,7 +5,7 @@
 //! region's edge is taken off first (D-054).
 
 use super::Loc;
-use super::elements::{B, Body, Draft, EPS};
+use super::elements::{B, Body, Draft, EPS, on_level};
 use super::regions::{Edge, Region, round};
 use crate::lang::ast::{Corner, ElemKind, Name, RoomsStmt, Span};
 use crate::lang::near;
@@ -334,7 +334,7 @@ impl B<'_, '_> {
             self.room_ring(grid, drafts, d, rooms[1], level)?,
         ];
         let mut best: Option<(String, Mm, Mm)> = None;
-        for w in drafts.iter().filter(|w| w.level == d.level) {
+        for w in on_level(drafts, d.level) {
             let Some((p, q)) = wall_line(grid, w) else {
                 continue;
             };
@@ -401,8 +401,8 @@ impl B<'_, '_> {
     ) -> Option<Door> {
         let ring = self.room_ring(grid, drafts, d, room, level)?;
         let width = (self.cx.types.door.get(&door.door_type)).map_or(0.0, |t| t.width);
-        let host = |w: &&Draft| w.level == d.level && w.ek == ElemKind::Wall && w.name == door.wall;
-        let wall = drafts.iter().find(host)?;
+        let host = |w: &&Draft| w.ek == ElemKind::Wall && w.name == door.wall;
+        let wall = on_level(drafts, d.level).find(host)?;
         let Body::Ready(ElementData::Wall(w)) = &wall.body else {
             return None;
         };
@@ -433,9 +433,8 @@ impl B<'_, '_> {
         n: &Name,
         level: &str,
     ) -> Option<Vec<Point2>> {
-        let here: Vec<&Draft> = drafts
-            .iter()
-            .filter(|s| s.level == d.level && s.ek == ElemKind::Space)
+        let here: Vec<&Draft> = on_level(drafts, d.level)
+            .filter(|s| s.ek == ElemKind::Space)
             .collect();
         let end = format!(".{}", n.text);
         let mut hits: Vec<&&Draft> = here.iter().filter(|s| s.name == n.text).collect();

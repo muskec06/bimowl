@@ -133,6 +133,28 @@ impl Solid {
         )
     }
 
+    /// All that its mesh comes from, as seen from a corner: equal ones look the same.
+    pub(crate) fn look(&self, o: Point2, z: Mm, key: &mut Vec<u64>) {
+        // a lying one is drawn on its own cross-section
+        let (c, h) = self.laid.map_or((o, z), |_| (Point2::default(), 0.0));
+        let put = |key: &mut Vec<u64>, all: &[f64]| key.extend(all.iter().map(|v| v.to_bits()));
+        let ring = |key: &mut Vec<u64>, r: &[Point2]| {
+            key.push(r.len() as u64);
+            r.iter().for_each(|q| put(key, &[q.x - c.x, q.y - c.y]));
+        };
+        ring(key, &self.outer);
+        key.push(self.holes.len() as u64);
+        self.holes.iter().for_each(|r| ring(key, r));
+        ring(key, self.head.as_deref().unwrap_or_default());
+        put(key, &[self.z0 - h, self.z1 - h, self.shift.x, self.shift.y]);
+        key.push(u64::from(self.level_foot));
+        let lean = self.lean.map(|(q, g)| [q.x - c.x, q.y - c.y, g.x, g.y]);
+        let laid = (self.laid).map(|l| [l.at.x - o.x, l.at.y - o.y, l.z - z, l.way.x, l.way.y]);
+        key.extend([u64::from(lean.is_some()), u64::from(laid.is_some())]);
+        put(key, &lean.unwrap_or_default());
+        put(key, &laid.unwrap_or_default());
+    }
+
     /// Unit normal of the side from corner `a` on to `b`, outwards on the outer ring.
     pub fn side(&self, a: Point2, b: Point2) -> [f64; 3] {
         let len = (b.x - a.x).hypotenuse(b.y - a.y);

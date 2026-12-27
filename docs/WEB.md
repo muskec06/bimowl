@@ -48,6 +48,20 @@ after the last key, in a worker.
 - **Copy link:** an example is named (`#model=tower-30&cut=L05&pick=L05/column/A-3`); a changed model is packed whole
   into the part after `#`, which a browser does not send to the server. Whoever has the link has the model.
 
+While a large model (over 300,000 triangles) moves, the page leaves out what hardly shows: what is outside the picture, thinner than a third
+of a point, or behind the outer walls and small. At rest everything is there, and a click finds everything. `#model=flats-40` is the largest here.
+
+`node scripts/page-times.mjs` measures it with flats-40 (20,081 elements); in this repo's cloud container (4 cores, no graphics card,
+2026-12-27) and, before it, the page as it was before that step (one run):
+
+| | Now | Before |
+| --- | ---: | ---: |
+| First picture | 2.7 to 3.3 s | 6.1 s |
+| The building after an edit | 0.8 to 1.4 s | 3.5 s |
+| Its warnings after an edit | 1.6 to 2.2 s | 8.4 s |
+| One picture while turning | 24 to 38 ms | 202 ms |
+| The same, cut open at a storey | 19 to 31 ms | 236 ms |
+
 A Content-Security-Policy keeps the page from asking any other server. The footer links to the commit it was built from.
 
 ```bash

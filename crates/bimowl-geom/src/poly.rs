@@ -45,6 +45,17 @@ fn on_edge(p: Point2, poly: &[Point2]) -> bool {
 
 /// Strictly inside a polygon (points on the boundary are not inside).
 pub fn inside(p: Point2, poly: &[Point2]) -> bool {
+    // most points are nowhere near
+    let (mut left, mut right, mut below, mut above) = (true, true, true, true);
+    for q in poly {
+        left &= p.x < q.x - TOUCH;
+        right &= p.x > q.x + TOUCH;
+        below &= p.y < q.y - TOUCH;
+        above &= p.y > q.y + TOUCH;
+    }
+    if left || right || below || above {
+        return false;
+    }
     if on_edge(p, poly) {
         return false;
     }

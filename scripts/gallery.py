@@ -273,6 +273,10 @@ def page():
     (SITE / "gallery" / "refit").mkdir(parents=True, exist_ok=True)
     shutil.copy("tests/fixtures/refit/main.bimowl", SITE / "gallery" / "refit" / "main.bimowl")
     known["refit"] = {"entry": "gallery/refit", "files": ["gallery/refit/main.bimowl"]}
+    # the largest there is
+    (SITE / "gallery" / "flats-40").mkdir(parents=True, exist_ok=True)
+    shutil.copy("tests/fixtures/flats-40/main.bimowl", SITE / "gallery" / "flats-40" / "main.bimowl")
+    known["flats-40"] = {"entry": "gallery/flats-40", "files": ["gallery/flats-40/main.bimowl"]}
     (SITE / "examples.json").write_text(json.dumps(known))
     with ThreadPoolExecutor(4) as pool:
         all_of = list(pool.map(lambda e: section(e, files[e["name"]]), ENTRIES))

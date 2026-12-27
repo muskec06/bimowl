@@ -103,8 +103,24 @@ fn proper_cross(a: Point2, b: Point2, c: Point2, d: Point2) -> bool {
     t > et && t < 1.0 - et && u > eu && u < 1.0 - eu
 }
 
+/// Whether the rectangles round two outlines are clear of each other.
+fn apart(a: &[Point2], b: &[Point2]) -> bool {
+    let ends = |v: &[Point2], f: fn(&Point2) -> Mm| {
+        v.iter()
+            .map(f)
+            .fold((Mm::MAX, Mm::MIN), |(l, h), x| (l.min(x), h.max(x)))
+    };
+    [|q: &Point2| q.x, |q: &Point2| q.y].into_iter().any(|f| {
+        let (a, b) = (ends(a, f), ends(b, f));
+        a.1 < b.0 - TOUCH || b.1 < a.0 - TOUCH
+    })
+}
+
 /// Interiors of two simple polygons overlap (touching edges do not count).
 pub fn overlap(a: &[Point2], b: &[Point2]) -> bool {
+    if apart(a, b) {
+        return false;
+    }
     if a.iter().any(|p| inside(*p, b)) || b.iter().any(|p| inside(*p, a)) {
         return true;
     }
@@ -947,8 +963,9 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     shafts(p, g, &mut warn);
     lifts::lifts(p, &mut warn);
     fit::fit(p, g, &mut warn);
-    access::access(p, g, &mut warn);
-    rooms::rooms(p, g, &mut warn);
+    let painted = access::painted(p, g);
+    access::access(p, g, &painted, &mut warn);
+    rooms::rooms(p, g, painted, &mut warn);
     usable::usable(p, g, &mut warn);
     falls::falls(p, g, &mut warn);
     street::street(p, g, &mut warn);

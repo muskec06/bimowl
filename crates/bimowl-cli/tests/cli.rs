@@ -594,6 +594,34 @@ fn changes_lists_what_the_new_state_has() {
 }
 
 #[test]
+fn build_writes_the_glb_alone() {
+    let dir = std::env::temp_dir().join(format!("bimowl-glb-alone-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    let run = |args: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_bimowl"))
+            .current_dir(&dir)
+            .args(["build", &golden("../fixtures/refit")])
+            .args(args)
+            .status()
+            .expect("run bimowl")
+            .code()
+    };
+    let left = || {
+        let all = std::fs::read_dir(&dir).expect("temp dir").flatten();
+        let mut all: Vec<_> = all.map(|f| f.file_name()).collect();
+        all.sort();
+        all
+    };
+    assert_eq!(run(&["--no-ifc"]), Some(2), "nothing to write");
+    assert_eq!(run(&["--no-ifc", "--glb", "a.glb"]), Some(0));
+    assert_eq!(left(), ["a.glb"]);
+    assert_eq!(run(&["-o", "a.ifc", "--glb", "b.glb"]), Some(0));
+    let read = |name: &str| std::fs::read(dir.join(name)).expect("glb");
+    assert_eq!(read("a.glb"), read("b.glb"));
+    std::fs::remove_dir_all(&dir).expect("temp dir");
+}
+
+#[test]
 fn works_tells_what_comes_down_and_what_is_new() {
     let model = golden("../fixtures/refit");
     let book = golden("../fixtures/refit/refit.prices");

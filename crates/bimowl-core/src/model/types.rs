@@ -342,7 +342,7 @@ pub struct PieceType {
 impl PieceType {
     /// The usual one of a word.
     pub fn built_in(word: &str) -> Option<PieceType> {
-        let (shape, [width, depth, height]) = PIECES.into_iter().find(|x| x.0 == word)?;
+        let (shape, [width, depth, height]) = *PIECES.iter().find(|x| x.0 == word)?;
         Some(PieceType {
             shape,
             width,

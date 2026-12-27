@@ -95,8 +95,8 @@ The largest model of the tests is [flats-40](tests/fixtures/flats-40): 40 storey
 <!-- times:start -->
 | Model | Elements | Source lines | `check` | `build` (IFC) | `qto` | `clash` | `draw --all` | Most memory |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| tower-30 | 6,030 | 149 | 0.57 s | 0.11 s | 0.04 s | 0.05 s | 1.32 s | 116 MB |
-| flats-40 | 20,081 | 149 | 2.11 s | 1.06 s | 0.47 s | 0.47 s | 6.72 s | 296 MB |
+| tower-30 | 6,030 | 149 | 0.58 s | 0.11 s | 0.04 s | 0.04 s | 1.23 s | 117 MB |
+| flats-40 | 20,081 | 149 | 0.89 s | 0.81 s | 0.24 s | 0.25 s | 5.18 s | 297 MB |
 
 One thread, Intel(R) Xeon(R) Processor @ 2.30GHz, the best of three.
 <!-- times:end -->

@@ -243,6 +243,26 @@ async function written() {
   await broken.close();
 }
 
+/** Twenty thousand elements: while they move only what makes a difference, at rest all of them. */
+async function large() {
+  const page = await visit("model=flats-40", { viewport: { width: 390, height: 780 }, hasTouch: true });
+  const [moving, id, rest] = await page.evaluate(async () => {
+    const { view } = window.bimowl;
+    view.turn(0.05);
+    await new Promise(requestAnimationFrame);
+    await new Promise((done) => setTimeout(done, 0));
+    const moving = view.drawn;
+    // a click asks all that is there
+    view.from("south");
+    const [a, b] = view.box("L20/slab/balcony.1.A-B") ?? view.box("L20/wall/1.A-I");
+    const id = view.hit(...view.project(a.map((v, k) => (v + b[k]) / 2))).id;
+    return [moving, id, view.drawn];
+  });
+  must(moving > 50000 && moving < rest / 5, `large: ${moving} triangles while it moves, ${rest} at rest`);
+  must(id?.startsWith("L20/") || id?.startsWith("L19/"), `large: a click on L20 gives ${id}`);
+  await page.close();
+}
+
 /** A building that stands: before, works and after, in 3D, on the plan and in numbers, on a phone. */
 async function works() {
   const page = await visit("model=refit&state=works", { viewport: { width: 390, height: 780 }, hasTouch: true });
@@ -391,7 +411,7 @@ function given_by(args, change) {
 const known = JSON.parse(await readFile(`${ROOT}/examples.json`));
 const all = Object.keys(known).filter((n) => known[n].entry.startsWith("examples/"));
 const names = process.argv.includes("--quick") ? all.slice(0, 1) : all;
-const jobs = [written, narrow, own, works, gallery, choose, docs].map((f) => [f.name, f]);
+const jobs = [written, narrow, own, works, large, gallery, choose, docs].map((f) => [f.name, f]);
 for (const name of names) {
   if (!KNOWN[name]) must(false, `${name}: no element in scripts/viewer-check.json`);
   else jobs.push([name, () => wide(name)]);
@@ -405,5 +425,5 @@ const work = async () => {
 await Promise.all(given("--time") ? [work()] : [work(), work()]);
 await browser.close();
 server.close();
-if (!bad) console.log(given("--only") ? `viewer: ${given("--only")}, ok` : `viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, works, the gallery, a page of homes and the documents, ok`);
+if (!bad) console.log(given("--only") ? `viewer: ${given("--only")}, ok` : `viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, works, a large model, the gallery, a page of homes and the documents, ok`);
 process.exit(bad ? 1 : 0);

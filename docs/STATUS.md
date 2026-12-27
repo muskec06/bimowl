@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-19/06-large-models-on-the-page
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-27-phase-19-interim.md
+**Next step:** phase-19/07-phase-end
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-27-phase-19-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
 
 ## Phases
@@ -44,10 +44,17 @@ Rules: CLAUDE.md → "Session routine".
 | [04-walls-of-a-room](steps/phase-19/04-walls-of-a-room.md) | done | 9c229af |
 | [05a-works-in-the-drawings](steps/phase-19/05a-works-in-the-drawings.md) | done | 571d5ac |
 | [05b-works-on-the-page](steps/phase-19/05b-works-on-the-page.md) | done | 833a08b |
-| [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | pending | |
+| [06-large-models-on-the-page](steps/phase-19/06-large-models-on-the-page.md) | done | HASH1906 |
 | [07-phase-end](steps/phase-19/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-19/06-large-models-on-the-page — done (HASH1906)
+- What exists: scripts/page-times.mjs; viewer.mjs (`lean`, `hide`, `broad`, `drawn`), page.mjs (two workers, `check`); `glb::write_built`, `Solid::look`; `access::painted`; `elements::numbered`/`on_level`; usable.rs `Good`
+- Next step will use: docs/reports/2026-12-27-phase-19-interim-2.md for the phase report
+- Run: `NODE_PATH=$(npm root -g) node scripts/page-times.mjs` (after scripts/site.sh)
+- Decision: D-195; `build --glb … --no-ifc`; flats-40 is in the list of the page
+- Open: `check` of tower-30 takes 0.58 s for 6,030 elements; not looked at. No real phone tried
 
 ### phase-19/05b-works-on-the-page — done (833a08b)
 - What exists: `works::bodies` (bimowl-changes: `Bodied`, `Fate`), bimowl-glb works.rs (`write`), `build --glb … --works`; web/page.mjs (`look_at`, `states`, `fates`), viewer.mjs (`only`, ghosts); `shaft` replaced below `works` (files.rs `replace_named`)
@@ -62,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw tests/fixtures/lower --all -o <folder>/`
 - Decision: D-193
 - Open: a shaft or lift cannot change below `works` (E0103 when its top level goes)
-
-### phase-19/04-walls-of-a-room — done (9c229af)
-- What exists: `sheets rooms …` (`StmtKind::Sheets`, `Project.sheets`, `rooms_called`); bimowl-draw room.rs `sheets(p, g, words, largest)` (`View`, `Wall`, `Side`, layer `JOINTS`); cli `draw --room`, rooms from 801 in `--all`, `--since`; MCP `room`; geom `clear` ends rooms at walls under a roof
-- Next step will use: `since.rs`, works.rs of bimowl-draw, `Status` of bimowl-ifc
-- Run: bimowl draw examples/villa --room L00/kitchen --paper A2; cargo test -p bimowl-draw --test room
-- Decision: D-192
-- Open: round walls are not unrolled; windows of leaning walls only as outline; a room too large for A3 falls to 1:50 unless `--paper A2`; not tried in AutoCAD
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

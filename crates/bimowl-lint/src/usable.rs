@@ -26,7 +26,7 @@ use bimowl_geom::doors::{Leaf, leaves};
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Prism, Profile};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// Free width to walk (mm): along a corridor 36 in, the walkway of the NKBA kitchen planning
 /// guidelines; elsewhere what one person needs, bimowl's own guess.
@@ -207,6 +207,7 @@ pub(crate) fn usable(p: &Project, g: &Geometry, warn: &mut Warn) {
         }
     }
     stairs::steep(p, warn);
+    let mut good = Good::new();
     for l in &p.levels {
         let name = l.name.as_str();
         let pieces = placed.remove(name).unwrap_or_default();
@@ -229,7 +230,7 @@ pub(crate) fn usable(p: &Project, g: &Geometry, warn: &mut Warn) {
             };
             // a flat with rooms in it is looked at room by room
             let whole = rooms.iter().find(parts).is_none();
-            ways(p, &on, *i, &floor, whole, Tell::All(warn));
+            ways(p, &on, *i, &floor, whole, Tell::All(warn), &mut good);
         }
     }
 }
@@ -438,7 +439,13 @@ fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
         // what one cannot move: columns, and steps or a landing lower than one's head
         let columns = columns.chain(&on.stairs).map(|b| (b.of, &b.ring));
         let pieces = on.pieces.iter().filter(|x| door && !flat(x.shape));
-        let all: Vec<_> = columns.chain(pieces.map(|x| (x.at, &x.ring))).collect();
+        // only what its leaves or a step through it can reach
+        let w = 2.0 * h.wide() + h.half + STEP;
+        let (m, w) = (h.middle, w.max(2.0 * STEP));
+        let zone = [m.x - w, m.y - w, m.x + w, m.y + w];
+        let all: Vec<_> = (columns.chain(pieces.map(|x| (x.at, &x.ring))))
+            .filter(|b| near(&zone, &extent(b.1)))
+            .collect();
         let hit = |r: &[Point2], columns: bool| {
             let me = extent(r);
             let column = |of: usize| p.elements[of].kind() != Kind::Piece;
@@ -702,8 +709,19 @@ enum Tell<'a, 'b> {
     Lost(&'a mut Vec<usize>),
 }
 
+/// Rooms with good ways, by all that decides it.
+type Good = BTreeSet<Vec<u64>>;
+
 /// W0543: ways in a room between its doors, its pieces and its windows.
-fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, tell: Tell) {
+fn ways(
+    p: &Project,
+    on: &Level,
+    room: usize,
+    floor: &[Point2],
+    whole: bool,
+    tell: Tell,
+    good: &mut Good,
+) {
     let e = &p.elements[room];
     let ElementData::Space(space) = &e.data else {
         return;
@@ -795,6 +813,26 @@ fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, tel
         }
         plan
     };
+    // the same room on another storey was good: its plan is worked out once
+    let mut key = vec![need.to_bits()];
+    if let Tell::All(..) = &tell {
+        let outline = |key: &mut Vec<u64>, r: &[Point2]| {
+            key.push(r.len() as u64);
+            key.extend(r.iter().flat_map(|q| [q.x.to_bits(), q.y.to_bits()]));
+        };
+        outline(&mut key, floor);
+        for rings in [bodies.iter().map(|b| b.1).collect(), shut.clone()] {
+            key.push(rings.len() as u64);
+            rings.iter().for_each(|r| outline(&mut key, r));
+        }
+        for g in &goals {
+            key.extend([u64::from(g.door), g.arm.to_bits()]);
+            outline(&mut key, &g.ring);
+        }
+        if good.contains(&key) {
+            return;
+        }
+    }
     let full = plan(None);
     let reached = |plan: &Plan, w: Mm| {
         let parts = plan.parts(w);
@@ -818,6 +856,7 @@ fn ways(p: &Project, on: &Level, room: usize, floor: &[Point2], whole: bool, tel
         .filter(|i| !at_need[*i].contains(&main))
         .collect();
     if lost.is_empty() {
+        good.insert(key);
         return;
     }
     let warn = match tell {

@@ -19,19 +19,26 @@ const make = (tag, set = {}, ...inside) => {
 };
 const cell = (v, number = false) => make("td", { className: number ? "n" : "", textContent: v ?? "" });
 
-const worker = new Worker(new URL("worker.mjs", import.meta.url), { type: "module" });
+// two of them: the building need not wait for its warnings
+const workers = [0, 1].map(() => new Worker(new URL("worker.mjs", import.meta.url), { type: "module" }));
 const waiting = new Map();
-worker.onmessage = ({ data }) => {
-  waiting.get(data.n)?.(data);
-  waiting.delete(data.n);
-};
-worker.onerror = (e) => say(`The compiler did not start: ${e.message ?? "no reason given"}`, true);
+for (const w of workers) {
+  w.onmessage = ({ data }) => {
+    waiting.get(data.n)?.(data);
+    waiting.delete(data.n);
+  };
+  w.onerror = (e) => say(`The compiler did not start: ${e.message ?? "no reason given"}`, true);
+}
 let count = 0;
-const bimowl = (args, files) =>
+const bimowl = (args, files, second = false) =>
   new Promise((done) => {
     waiting.set(++count, done);
-    worker.postMessage({ n: count, args, files });
+    workers[+second].postMessage({ n: count, args, files });
   });
+/** `check` beside other work; while one runs, only the last that was asked for comes after it. */
+let checking = Promise.resolve();
+const check = (entry, files, still) =>
+  (checking = checking.then(() => (still() ? bimowl(["check", entry], files, true) : null)));
 
 function say(text, wrong = false) {
   $("said").textContent = text;
@@ -148,13 +155,14 @@ function tell(out, wrong) {
 }
 
 let timer = 0, running = false;
+let newer = () => {}; // ends the wait for the warnings of an older text
 function changed(value) {
   work.files = { ...work.files, [work.file]: value };
   version++;
   own = true;
   $("model").value = "";
   clearTimeout(timer);
-  timer = setTimeout(() => compile(true).then(address), PAUSE);
+  timer = setTimeout(() => (newer(), compile(true).then(address)), PAUSE);
 }
 
 /** The model goes into the address, so that a reload or a link brings it back. */
@@ -177,7 +185,9 @@ async function compile(same) {
       states();
       const { name, entry, files } = work, start = performance.now(), now = state;
       const seen = now === "works" ? ["--works"] : of_state(now);
-      const r = await bimowl(["build", entry, "-o", "out/m.ifc", "--glb", "out/m.glb", ...seen], files);
+      // what `build` does not look for: the warnings of the lint
+      const warned = check(entry, files, () => at === version);
+      const r = await bimowl(["build", entry, "--no-ifc", "--glb", "out/m.glb", ...seen], files);
       if (at !== version) continue;
       const glb = r.files["out/m.glb"];
       if (!glb) {
@@ -192,9 +202,8 @@ async function compile(same) {
       same = true;
       done = true;
       fill();
-      // what `build` does not look for: the warnings of the lint
-      const c = await bimowl(["check", entry], files);
-      if (at === version) tell(c.out.trim() || c.err, c.code !== 0);
+      const c = await Promise.race([warned, new Promise((done) => (newer = done))]);
+      if (c && at === version) tell(c.out.trim() || c.err, c.code !== 0);
     }
   } finally {
     running = false;
@@ -518,7 +527,7 @@ async function download(kind) {
   }
   say(`Writing ${kind.toUpperCase()} …`);
   const seen = good.state === "works" ? ["--works"] : of_state();
-  const args = { ifc: ["build", good.entry, "-o", "out/m.ifc", ...of_state()], glb: ["build", good.entry, "-o", "out/m.ifc", "--glb", "out/m.glb", ...seen], dxf: ["draw", good.entry, "--all", "--dxf", "-o", "out", ...of_state()] };
+  const args = { ifc: ["build", good.entry, "-o", "out/m.ifc", ...of_state()], glb: ["build", good.entry, "--no-ifc", "--glb", "out/m.glb", ...seen], dxf: ["draw", good.entry, "--all", "--dxf", "-o", "out", ...of_state()] };
   const r = await bimowl(args[kind], good.files);
   const made = Object.entries(r.files).filter(([f]) => f.endsWith(`.${kind}`));
   if (!made.length) return say((r.out || r.err).trim(), true);

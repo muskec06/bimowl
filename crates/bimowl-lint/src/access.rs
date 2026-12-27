@@ -7,7 +7,7 @@
 
 use crate::free;
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Track};
+use bimowl_core::model::{ElementData, Kind, Level, Mm, OpeningHost, Point2, Project, Track};
 use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::BTreeMap;
 
@@ -28,6 +28,10 @@ pub(crate) const SHUT: u8 = 0;
 const FREE: u8 = 1;
 pub(crate) const OUT: u8 = 2;
 
+/// The number of the region of each cell, and which regions have a way out.
+type Regions = (Vec<u32>, Vec<bool>);
+
+#[derive(PartialEq)]
 pub(crate) struct Raster {
     x: Mm,
     y: Mm,
@@ -84,7 +88,10 @@ impl Raster {
     pub fn within(&self, ring: &[Point2]) -> Vec<usize> {
         let mut out = Vec::new();
         let column = |x: Mm| ((x - self.x) / self.cell - 0.5).ceil().max(0.0) as usize;
-        for j in 0..self.ny {
+        let ys = || ring.iter().map(|q| (q.y - self.y) / self.cell);
+        let from = ys().fold(Mm::MAX, Mm::min).max(1.0) as usize - 1;
+        let to = ys().fold(0.0, Mm::max) as usize + 2;
+        for j in from..to.min(self.ny) {
             let y = self.y + (j as f64 + 0.5) * self.cell;
             let mut cut: Vec<Mm> = Vec::new();
             for k in 0..ring.len() {
@@ -117,7 +124,7 @@ impl Raster {
     }
 
     /// The number of the region of each free cell, from 1, and which of them have a way out.
-    pub fn regions(&self) -> (Vec<u32>, Vec<bool>) {
+    pub fn regions(&self) -> Regions {
         let (mut of, mut out) = (vec![0u32; self.v.len()], vec![false]);
         let mut todo = Vec::new();
         for s in 0..self.v.len() {
@@ -159,9 +166,12 @@ pub(crate) fn ring(s: &Prism) -> Vec<Point2> {
     }
 }
 
-pub(crate) fn access(p: &Project, g: &Geometry, warn: &mut Warn) {
+/// Levels with their rooms and their raster, for `access` and `rooms`.
+pub(crate) type Painted<'a> = Vec<(&'a Level, Vec<usize>, Raster)>;
+
+pub(crate) fn painted<'a>(p: &'a Project, g: &Geometry) -> Painted<'a> {
     if free(p) {
-        return;
+        return Vec::new();
     }
     let mut rooms: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (i, e) in p.elements.iter().enumerate() {
@@ -169,10 +179,24 @@ pub(crate) fn access(p: &Project, g: &Geometry, warn: &mut Warn) {
             rooms.entry(e.level.as_str()).or_default().push(i);
         }
     }
-    for l in &p.levels {
-        if let Some(r) = rooms.get(l.name.as_str()) {
-            level(p, g, &l.name, l.elevation, r, warn);
-        }
+    let one = |l: &'a Level| {
+        let rooms = rooms.remove(l.name.as_str())?;
+        let r = paint(p, g, &l.name, l.elevation, &rooms, false)?;
+        Some((l, rooms, r))
+    };
+    p.levels.iter().filter_map(one).collect()
+}
+
+pub(crate) fn access(p: &Project, g: &Geometry, painted: &Painted, warn: &mut Warn) {
+    // storeys alike have the same regions
+    let mut last: Option<(&Raster, Regions)> = None;
+    for (l, rooms, r) in painted {
+        let regions = match last.take() {
+            Some((x, regions)) if x == r => regions,
+            _ => r.regions(),
+        };
+        level(p, g, &l.name, rooms, (r, &regions), warn);
+        last = Some((r, regions));
     }
 }
 
@@ -305,6 +329,10 @@ pub(crate) fn paint(
             },
             _ => continue,
         };
+        let shut = |s: &Prism| s.z0 > z + SILL || s.z1 < z + HEAD;
+        if it.solids.iter().all(shut) {
+            continue;
+        }
         let Some((w, line)) = walls
             .iter()
             .find(|(w, _)| p.elements[*w].name == *host && p.elements[*w].level == e.level)
@@ -312,7 +340,7 @@ pub(crate) fn paint(
             continue;
         };
         for s in &it.solids {
-            if s.z0 > z + SILL || s.z1 < z + HEAD {
+            if shut(s) {
                 continue;
             }
             let u: Vec<Mm> = ring(s).iter().map(|q| line.local(*q).0).collect();
@@ -424,12 +452,16 @@ pub(crate) fn foot(p: &Project, r: &Raster, stair: usize, level: &str) -> Option
     r.at(Point2::new(by(at.x, inner.x), by(at.y, inner.y)))
 }
 
-fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &mut Warn) {
-    let Some(r) = paint(p, g, name, z, rooms, false) else {
-        return;
-    };
+fn level(
+    p: &Project,
+    g: &Geometry,
+    name: &str,
+    rooms: &[usize],
+    (r, regions): (&Raster, &Regions),
+    warn: &mut Warn,
+) {
     let plan = |i: usize| g.items[i].solids.iter().map(ring);
-    let (of, mut out) = r.regions();
+    let (of, mut out) = (&regions.0, regions.1.clone());
     // the region most of a room lies in
     let mut size: BTreeMap<u32, usize> = BTreeMap::new();
     let mut own: Vec<(usize, u32)> = Vec::new();
@@ -454,7 +486,7 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &m
         if e.kind() != Kind::Stair {
             continue;
         }
-        let Some(k) = foot(p, &r, i, name).map(|c| of[c]).filter(|k| *k != 0) else {
+        let Some(k) = foot(p, r, i, name).map(|c| of[c]).filter(|k| *k != 0) else {
             continue;
         };
         if !own.is_empty() && own.iter().all(|(_, x)| *x != k) {
@@ -463,7 +495,7 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, rooms: &[usize], warn: &m
             warn(i, "W0548", msg, hint);
         }
     }
-    through(p, &r, &plan, &own, &out, warn);
+    through(p, r, &plan, &own, &out, warn);
     // no stair yet: the largest part is where people will be
     if !out.iter().any(|x| *x)
         && let Some((k, _)) = size

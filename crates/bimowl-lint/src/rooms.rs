@@ -8,7 +8,7 @@
 //!
 //! A door to a balcony or a garden is no way to a room.
 
-use crate::access::{OUT, Raster, SHUT, foot, paint, ring};
+use crate::access::{OUT, Painted, Raster, SHUT, foot, ring};
 use crate::free;
 use bimowl_core::model::{ElementData, Project};
 use bimowl_geom::Geometry;
@@ -160,25 +160,13 @@ impl Plan {
     }
 }
 
-pub(crate) fn rooms(p: &Project, g: &Geometry, warn: &mut Warn) {
+pub(crate) fn rooms(p: &Project, g: &Geometry, painted: Painted, warn: &mut Warn) {
     if free(p) {
         return;
     }
-    let mut on: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
-    for (i, e) in p.elements.iter().enumerate() {
-        if matches!(&e.data, ElementData::Space(s) if !s.massing) && !g.items[i].solids.is_empty() {
-            on.entry(e.level.as_str()).or_default().push(i);
-        }
-    }
     let mut ground: BTreeMap<&str, Plan> = BTreeMap::new();
-    for l in &p.levels {
-        let Some(rooms) = on.get(l.name.as_str()) else {
-            continue;
-        };
-        let Some(r) = paint(p, g, &l.name, l.elevation, rooms, false) else {
-            continue;
-        };
-        let plan = Plan::new(p, g, r, rooms, &l.name);
+    for (l, rooms, r) in painted {
+        let plan = Plan::new(p, g, r, &rooms, &l.name);
         inner(p, &plan, warn);
         if plan.outside.is_some() {
             ground.insert(&l.name, plan);
