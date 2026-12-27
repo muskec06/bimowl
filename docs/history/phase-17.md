@@ -22,3 +22,11 @@
 - Run: `target/release/bimowl draw examples/villa --lists -o out`
 - Decision: D-173
 - Open: `opens` of windows does not go to the IFC; rooms stand in the order of the model, not of the names
+
+### phase-17/04-drawing-set — done (df0beaf)
+- What exists: crates/bimowl-draw/src/set.rs (`View`, `draw`, `together` one paper and scale, `Entry`, `words`, `cover`); `svg::Paper` (A3, A2, A1; `scale` if given) on every `Drawing`, `svg::stamped` with a `Stamp`; statement `title` (`Project.title`); `draw --all [--paper A1] [--cover picture]`, a cover in folder and PDF
+- Mended: on the site plan dimensions stand clear of the name of a neighbour; a title block holds no absolute path
+- Next step will use: `site_on` and `section_on` for the line of the ground; `on_ground` in outside.rs, `plot::built` and `ways` for which storey is above ground
+- Run: `target/release/bimowl draw examples/villa --all -o villa.pdf`
+- Decision: D-174
+- Open: working drawings are in English also with `language tr`; DXF and DWG have no title block and no cover

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-17/05c-slopes-in-pictures
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-17/06-shown-to-a-buyer
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-26-phase-17-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
 
@@ -41,11 +41,19 @@ Rules: CLAUDE.md → "Session routine".
 | [04-drawing-set](steps/phase-17/04-drawing-set.md) | done | df0beaf |
 | [05a-ground-that-falls](steps/phase-17/05a-ground-that-falls.md) | done | ac23dbd |
 | [05b-slopes-in-drawings-and-checks](steps/phase-17/05b-slopes-in-drawings-and-checks.md) | done | 931b154 |
-| [05c-slopes-in-pictures](steps/phase-17/05c-slopes-in-pictures.md) | pending | |
+| [05c-slopes-in-pictures](steps/phase-17/05c-slopes-in-pictures.md) | done | @@A05C@@ |
 | [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-17/05c-slopes-in-pictures — done (@@A05C@@)
+- What exists: crates/bimowl-render: `Around.fall` and `Lawn` in around.rs; `earth(x, y)` and `laid` (flat pieces parted where the slope begins and ends) in outside.py; blocks and neighbours have a base down to the lowest ground
+- Looked at: slope, shots low and high; villa `evening` as a draft is the same picture as before, pixel by pixel
+- Heights on the site plan now read `-6.15 m` and stand clear of trees
+- Next step will use: `homes` (daylight), bimowl-draw catalogue.rs and sales.rs, `Patch` in site.rs (depth of a pool)
+- Run: `target/release/bimowl render tests/fixtures/slope --shot high --draft -o high.png`
+- Open: past the plot the land is level, so a street and the houses along it stand level there too; no retaining walls
 
 ### phase-17/05b-slopes-in-drawings-and-checks — done (931b154)
 - What exists: bimowl-geom site.rs `earth_on` (lowest, highest ground of a level), `meets`, `Piece::top`; section.rs `soil` (ground in a section), `above` (elevation cut at the ground of each face); outside.rs `open`, `trees_at`, heights at the edges of the site plan
@@ -62,14 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `target/release/bimowl preview tests/fixtures/slope --shot low -o low.svg`
 - Decision: D-175; step 05 split in 05a, 05b (drawings, checks) and 05c (surroundings in rendered pictures)
 - Open: until 05b drawings and checks take the ground as level at `at`, until 05c pictures by Blender put the surroundings at one height
-
-### phase-17/04-drawing-set — done (df0beaf)
-- What exists: crates/bimowl-draw/src/set.rs (`View`, `draw`, `together` one paper and scale, `Entry`, `words`, `cover`); `svg::Paper` (A3, A2, A1; `scale` if given) on every `Drawing`, `svg::stamped` with a `Stamp`; statement `title` (`Project.title`); `draw --all [--paper A1] [--cover picture]`, a cover in folder and PDF
-- Mended: on the site plan dimensions stand clear of the name of a neighbour; a title block holds no absolute path
-- Next step will use: `site_on` and `section_on` for the line of the ground; `on_ground` in outside.rs, `plot::built` and `ways` for which storey is above ground
-- Run: `target/release/bimowl draw examples/villa --all -o villa.pdf`
-- Decision: D-174
-- Open: working drawings are in English also with `language tr`; DXF and DWG have no title block and no cover
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

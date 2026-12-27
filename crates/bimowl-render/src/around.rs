@@ -94,7 +94,18 @@ pub struct Block {
 
 pub struct Tree {
     at: Point2,
+    /// Ground it stands on.
+    z: Mm,
     height: Mm,
+}
+
+/// Ground with grass on it.
+struct Lawn {
+    z: Mm,
+    ring: Ring,
+    cut: Vec<Ring>,
+    /// It goes with ground that falls; `z` is then so much over `Around::z` as it is over that ground.
+    lies: bool,
 }
 
 /// Everything around the plot, in the coordinates of the model.
@@ -110,7 +121,9 @@ pub struct Around {
     /// Neighbours of the model without a look of their own: they get windows.
     dressed: Vec<(String, Ring, Mm)>,
     /// Ground with grass on it: its height, what it is in, what is cut out.
-    lawns: Vec<(Mm, Ring, Vec<Ring>)>,
+    lawns: Vec<Lawn>,
+    /// Ground that falls: a point of its plane, its climb, the lowest and the highest ground.
+    fall: Option<(Point2, Point2, (Mm, Mm))>,
     eyes: Ring,
     green: bool,
 }
@@ -138,7 +151,7 @@ pub fn around(p: &Project, g: &Geometry, cameras: &[&Camera], inside: bool) -> O
         0 => (0.6 * roof).clamp(6_500.0, 30_000.0),
         n => given.iter().sum::<Mm>() / n as Mm,
     };
-    let above = |c: &&&Camera| c.eye[2] - top > 2.5 * tall;
+    let above = |c: &&&Camera| c.eye[2] - p.earth(Point2::new(c.eye[0], c.eye[1])) > 2.5 * tall;
     let high = usize::from(cameras.iter().any(|c| above(&c)));
     let reach = REACH[high];
 
@@ -285,7 +298,8 @@ pub fn around(p: &Project, g: &Geometry, cameras: &[&Camera], inside: bool) -> O
         // two trunks never share a place
         let alone = |t: &Tree| (t.at.x - at.x).hypotenuse(t.at.y - at.y) > 3_500.0;
         if ok && trees.iter().all(alone) {
-            trees.push(Tree { at, height });
+            let z = p.earth(at);
+            trees.push(Tree { at, z, height });
         }
     }
 
@@ -334,13 +348,32 @@ pub fn around(p: &Project, g: &Geometry, cameras: &[&Camera], inside: bool) -> O
             Profile::Polygon { holes, .. } => Some(holes.clone()),
             Profile::Circle { .. } => None,
         });
-        lawns.push((top, plot.clone(), cut.flatten().collect()));
+        let falls = p.lie().is_some();
+        lawns.push(Lawn {
+            z: top,
+            ring: plot.clone(),
+            cut: cut.flatten().collect(),
+            lies: falls,
+        });
         for b in bodies.iter().filter(|b| b.name.starts_with("court.")) {
-            lawns.push((top, outer(b).to_vec(), Vec::new()));
+            lawns.push(Lawn {
+                z: if falls { b.solid.z1 } else { top },
+                ring: outer(b).to_vec(),
+                cut: Vec::new(),
+                lies: false,
+            });
         }
-        let land = named(site::AROUND).next().map_or(top, |b| b.solid.z1);
+        let land = named(site::AROUND).next().map_or(top, |b| match falls {
+            true => top + b.solid.z1 - p.earth_ends().1,
+            false => b.solid.z1,
+        });
         let gone = [vec![plot.clone()], streets, solid].concat();
-        lawns.push((land, wider(&plot, 60_000.0), gone));
+        lawns.push(Lawn {
+            z: land,
+            ring: wider(&plot, 60_000.0),
+            cut: gone,
+            lies: falls,
+        });
     }
     let dressed = named("neighbour.").zip(&p.site.neighbours);
     let dressed = dressed.filter(|(_, n)| n.look == "massing");
@@ -354,6 +387,7 @@ pub fn around(p: &Project, g: &Geometry, cameras: &[&Camera], inside: bool) -> O
         posts,
         roads,
         lawns,
+        fall: p.lie().map(|(at, k)| (at, k, p.earth_ends())),
         eyes,
         green,
     })
@@ -385,8 +419,12 @@ impl Around {
             }]
         };
         let ring = &ring;
+        let fall = self.fall.map_or(String::new(), |(at, k, (lo, hi))| {
+            let all = list([m(at.x), m(at.y), k.x, k.y, m(lo), m(hi)]);
+            format!("\"fall\":{all},")
+        });
         format!(
-            "{{\"z\":{},\"clear\":{},\"green\":{},\"blocks\":[{}],\"dressed\":[{}],\"trees\":[{}],\
+            "{{{fall}\"z\":{},\"clear\":{},\"green\":{},\"blocks\":[{}],\"dressed\":[{}],\"trees\":[{}],\
              \"posts\":[{}],\"roads\":[{}],\"lawns\":[{}],\"eyes\":{}}}",
             m(self.z),
             m(self.clear),
@@ -407,7 +445,7 @@ impl Around {
             rows(&mut self.trees.iter().map(|t| list([
                 m(t.at.x),
                 m(t.at.y),
-                m(self.z - 100.0),
+                m(t.z - 100.0),
                 m(t.height)
             ]))),
             rows(
@@ -422,9 +460,10 @@ impl Around {
                     .iter()
                     .map(|(r, look)| { format!("[{},{}]", text(look), list(ends(r))) })
             ),
-            rows(&mut self.lawns.iter().map(|(z, r, cut)| {
-                let cut = rows(&mut cut.iter().map(ring));
-                format!("[{},{},[{cut}]]", m(*z), ring(r))
+            rows(&mut self.lawns.iter().map(|l| {
+                let cut = rows(&mut l.cut.iter().map(ring));
+                let lies = if l.lies { ",1" } else { "" };
+                format!("[{},{},[{cut}]{lies}]", m(l.z), ring(&l.ring))
             })),
             ring(&self.eyes)
         )
@@ -509,5 +548,31 @@ mod tests {
         assert!(around(&p, &g, &[&c], false).is_none());
         let (p, g) = with(&SITE.replace("height 6500", "height 6500 look brick"));
         assert!(seen(&p, &g, 0).dressed.is_empty());
+    }
+
+    /// The plot is 22 m from north to south and falls 4.4 m: 1 in 5.
+    #[test]
+    fn what_stands_around_a_slope_stands_on_it() {
+        let (p, g) = with(&SITE.replace("at -150", "at -150 falls 4400 south"));
+        let a = seen(&p, &g, 0);
+        for t in &a.trees {
+            assert_eq!(t.z, p.earth(t.at));
+        }
+        let heights: Vec<Mm> = a.trees.iter().map(|t| t.z).collect();
+        let (lo, hi) = p.earth_ends();
+        assert!(heights.contains(&lo) && heights.contains(&hi));
+        // plot and land go with the slope, the land a little under the plot as on level ground
+        assert!(a.lawns.iter().all(|l| l.lies));
+        let (q, h) = with(SITE);
+        let flat = seen(&q, &h, 0);
+        for (l, f) in a.lawns.iter().zip(&flat.lawns) {
+            assert!((l.z - f.z).abs() < 1e-6, "{} {}", l.z, f.z);
+        }
+        assert!(
+            a.json().starts_with("{\"fall\":[0,10,0,0.2,"),
+            "{}",
+            &a.json()[..60]
+        );
+        assert!(!flat.json().contains("fall"));
     }
 }

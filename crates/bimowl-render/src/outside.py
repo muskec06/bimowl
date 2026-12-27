@@ -8,6 +8,30 @@ AROUND = "around"
 airy = []
 
 
+def earth(x, y):
+    """Height of the ground, of one place or of many."""
+    if "fall" not in around:
+        return around["z"]
+    ax, ay, kx, ky, low, high = around["fall"]
+    return numpy.clip(around["z"] + kx * (x - ax) + ky * (y - ay), low, high)
+
+
+def laid(name, material, box, over):
+    """A flat piece on the ground, so much over it: in parts where a slope begins and ends."""
+    x0, y0, x1, y1 = box
+    xs, ys = [x0, x1], [y0, y1]
+    if "fall" in around:
+        ax, ay, kx, ky, low, high = around["fall"]
+        for all, at, k in ((xs, ax, kx), (ys, ay, ky)):
+            ends = [at + (z - around["z"]) / k for z in (low, high)] if k else []
+            all[1:1] = sorted(v for v in ends if all[0] < v < all[1])
+    for a, c in zip(xs, xs[1:]):
+        for b, d in zip(ys, ys[1:]):
+            # a corner on the edge of a slope belongs to both parts
+            points = [(x, y, earth(x, y) + over) for x, y in ((a, b), (c, b), (c, d), (a, d))]
+            stand(grown(None, name, material, points, [(0, 1, 2, 3)]))
+
+
 def grown(rng, name, material, points, faces, smooth=False):
     """A mesh from arrays: corners and faces of one size."""
     mesh = bpy.data.meshes.new(name)
@@ -172,7 +196,7 @@ def mown(lawns, eyes):
         tufts.objects.link(bpy.data.objects.new(AROUND, grown(rng, "tuft", blades, points.reshape(-1, 3), faces)))
     places = []
     share = min(1.0, 3.0 / len(eyes))
-    for z, ring, cut in lawns:
+    for z, ring, cut, *lies in lawns:
         for ex, ey in eyes:
             # even to 6 m, then thinner with the square of the distance
             n = int(260000 * share)
@@ -184,7 +208,7 @@ def mown(lawns, eyes):
             for hole in cut:
                 ok &= ~within(x, y, hole)
             size = numpy.maximum(1.0, r / 6.0) ** 0.45 * rng.uniform(0.8, 1.2, n)
-            places.append(numpy.c_[x, y, numpy.full(n, z), size][ok])
+            places.append(numpy.c_[x, y, earth(x, y) + z - around["z"] if lies else numpy.full(n, z), size][ok])
     places = numpy.concatenate(places) if places else []
     if not len(places):
         return
@@ -236,7 +260,9 @@ def town(rows):
 
     none = (0.02, 0.02)
     for k, (x0, y0, x1, y1, high, pitched) in enumerate(rows):
-        z = around["z"] - 0.2
+        z = earth((x0 + x1) / 2, (y0 + y1) / 2) - 0.2
+        # down to the ground where it is lowest
+        deep = z + 0.2 - min(earth(x, y) for x, y in ((x0, y0), (x1, y1)))
         tone = TONES[int(chance(k, 1) * len(TONES))]
         ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         storeys = max(1, round(high / 3.0))
@@ -249,6 +275,8 @@ def town(rows):
                 [(u, 0), (u + n, 0), (u + n, storeys), (u, storeys)],
                 tone,
             )
+            if deep > 0.01:
+                face([(ax, ay, z - deep), (bx, by, z - deep), (bx, by, z), (ax, ay, z)], [none] * 4, tone)
         if not pitched:
             # a kerb round the roof, and what stands on it
             face([(*q, z + high) for q in ring], [none] * 4, (0.30, 0.30, 0.30))
@@ -353,7 +381,9 @@ def neighbour(row, number):
         faces.append((at, at + 1, at + 2, at + 3))
         which.append(material)
 
-    z = around["z"] - 0.3
+    z = earth((x0 + x1) / 2, (y0 + y1) / 2) - 0.3
+    foot = z - min(earth(x, y) for x, y in ((x0, y0), (x1, y1)))
+    foot = 0.3 + max(0.0, foot + 0.3)
     storeys = max(1, round(high / 3.1))
     v = high / storeys
     ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
@@ -367,7 +397,7 @@ def neighbour(row, number):
         def at(s, t, deep=0.0):
             return ax + dx * s - dy * deep, ay + dy * s + dx * deep, z + 0.3 + t
 
-        quad([at(0, -0.3), at(length, -0.3), at(length, 0), at(0, 0)], 0)
+        quad([at(0, -foot), at(length, -foot), at(length, 0), at(0, 0)], 0)
         for c in range(n):
             for r in range(storeys):
                 s0, s1, t0, t1 = c * u, (c + 1) * u, r * v, (r + 1) * v
@@ -409,7 +439,7 @@ def posts(rows):
     light = bpy.data.lights.new("post", "SPOT")
     light.color, light.spot_size, light.spot_blend, light.shadow_soft_size = (1.0, 0.68, 0.38), math.radians(140), 0.8, 0.12
     for x, y, turn in rows:
-        put = Matrix.Translation((x, y, around["z"])) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+        put = Matrix.Translation((x, y, earth(x, y))) @ Matrix.Rotation(math.radians(turn), 4, "Z")
         for mesh in (pole, head, under):
             stand(mesh, put)
         lamp = stand(light, put @ Matrix.Translation((0, 1.65, 7.05)))
@@ -419,10 +449,9 @@ def posts(rows):
 def roads(rows):
     """The streets of the model go on to where one no longer sees them."""
     for look, (x0, y0, x1, y1) in rows:
-        z = around["z"] - 0.1
         material = bpy.data.materials.get(look)
         if material:
-            stand(grown(None, "road", material, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)]))
+            laid("road", material, (x0, y0, x1, y1), -0.1)
 
 
 def surround():
@@ -439,8 +468,9 @@ def surround():
         (x0, x1), (y0, y1) = ((min(v[i] for v in all), max(v[i] for v in all)) for i in (0, 1))
         z, f = max(v.z for v in all), 9000.0
         rings = [(x0 - f, y0 - f, x1 + f, y0), (x0 - f, y1, x1 + f, y1 + f), (x0 - f, y0, x0, y1), (x1, y0, x1 + f, y1)]
-        for a, b, c, d in rings:
-            stand(grown(None, "land", land.data.materials[0], [(a, b, z), (c, b, z), (c, d, z), (a, d, z)], [(0, 1, 2, 3)]))
+        top = around["fall"][5] if "fall" in around else around["z"]
+        for box in rings:
+            laid("land", land.data.materials[0], box, z - top)
     town(around["blocks"])
     for k, (_, row) in enumerate(around["dressed"]):
         neighbour(row, k)

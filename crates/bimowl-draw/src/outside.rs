@@ -625,18 +625,21 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
         let c = Point2::new(t.at.x - r, t.at.y - r);
         taken.push((c, Point2::new(t.at.x + r, t.at.y + r)));
     }
-    let free = |at: &&Point2| {
+    let clear = |at: &Point2, half: Mm| {
         let own = (
             Point2::new(at.x - half, at.y - tall),
             Point2::new(at.x + half, at.y + tall),
         );
         taken.iter().all(|x| common(*x, own).is_none())
     };
-    let at = *places.iter().find(free).unwrap_or(&places[0]);
+    let at = *places.iter().find(|q| clear(q, half)).unwrap_or(&places[0]);
     put(at, long);
     // the ground at the high and the low edge of the plot, and which way it falls
     if let Some((_, k)) = p.lie() {
         for high in [false, true] {
+            let z = p.earth(if high { b } else { a });
+            let t = format!("{:+.2} m", z / 1000.0);
+            let half = wide(&t) / 2.0;
             // along the edge, where nothing else is
             let on = |t: f64| {
                 let (x, y) = (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
@@ -648,11 +651,10 @@ fn notes(p: &Project, all: &[Body], (a, b): Area, d: &mut Drawing) -> Option<Pla
                 }
             };
             let long = if k.x == 0.0 { b.x - a.x } else { b.y - a.y };
-            let corner = 1.0 - (half + tall) / long;
+            let corner = 1.0 - (half + tall / 2.0) / long;
             let q = [0.5, 0.6, 0.65, 0.7, 0.4, 0.35, 0.3, corner].map(on);
-            let z = p.earth(if high { b } else { a });
-            let q = *q.iter().find(free).unwrap_or(&q[0]);
-            put(q, format!("ground {:+.2}", z / 1000.0));
+            let q = *q.iter().find(|q| clear(q, half)).unwrap_or(&q[0]);
+            put(q, t);
         }
     }
     // north: an arrow beside the plot, where the dimensions are not

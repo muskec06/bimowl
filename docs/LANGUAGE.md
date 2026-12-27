@@ -622,7 +622,8 @@ Meaning of the clauses:
   next to the building; past the plot it goes on level. Contours are not modelled.
   Which storey is above such ground is decided beside its walls: a cellar open to one side counts as a storey (`stats`, `brief`),
   its doors lead outside where the ground is within 1.5 m of its floor, and its plan shows the garden below the cut. Sections cut
-  the ground, elevations show what stands out of it at each face, the site plan says how high it is at both edges.
+  the ground, elevations show what stands out of it at each face, the site plan says how high it is at both edges. In rendered
+  pictures houses, trees, lamps and grass around the plot stand on it too.
   Ground is cut out where a floor passes through it, and where it falls, through whole storeys. `preview --site` and GLB show it, `stats`
   gives its area; location and north go to the IFC. More looks: grass, earth, asphalt, paving. Errors:
   E0031 bad `site` line, E0130 said twice, or no ground or grid; W0510 reaches beyond the plot.
