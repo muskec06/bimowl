@@ -41,13 +41,13 @@ Rules: CLAUDE.md → "Session routine".
 | [04-drawing-set](steps/phase-17/04-drawing-set.md) | done | df0beaf |
 | [05a-ground-that-falls](steps/phase-17/05a-ground-that-falls.md) | done | ac23dbd |
 | [05b-slopes-in-drawings-and-checks](steps/phase-17/05b-slopes-in-drawings-and-checks.md) | done | 931b154 |
-| [05c-slopes-in-pictures](steps/phase-17/05c-slopes-in-pictures.md) | done | @@A05C@@ |
+| [05c-slopes-in-pictures](steps/phase-17/05c-slopes-in-pictures.md) | done | 5172254 |
 | [06-shown-to-a-buyer](steps/phase-17/06-shown-to-a-buyer.md) | pending | |
 | [07-phase-end](steps/phase-17/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-17/05c-slopes-in-pictures — done (@@A05C@@)
+### phase-17/05c-slopes-in-pictures — done (5172254)
 - What exists: crates/bimowl-render: `Around.fall` and `Lawn` in around.rs; `earth(x, y)` and `laid` (flat pieces parted where the slope begins and ends) in outside.py; blocks and neighbours have a base down to the lowest ground
 - Looked at: slope, shots low and high; villa `evening` as a draft is the same picture as before, pixel by pixel
 - Heights on the site plan now read `-6.15 m` and stand clear of trees
