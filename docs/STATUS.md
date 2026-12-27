@@ -46,7 +46,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-17/07-phase-end — done (HASH07)
+### phase-17/07-phase-end — done (83d3038)
 - What exists: agent task plot-new (house on a narrow plot, limits of a town) with a reference and two live runs, fourth runs of homes-new; steps of phase 18
 - Found by looking: three of the four runs pass and have stairs one cannot get on or a door under a landing (docs/EVALS.md, step phase-18/01)
 - Next step will use: `paint` and `foot` in crates/bimowl-lint/src/access.rs, rooms.rs `Plan`, runs homes-new/haiku-4, plot-new/haiku-1, plot-new/sonnet-1

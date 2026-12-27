@@ -59,4 +59,4 @@
 | [05b-slopes-in-drawings-and-checks](../steps/phase-17/05b-slopes-in-drawings-and-checks.md) | done | 931b154 |
 | [05c-slopes-in-pictures](../steps/phase-17/05c-slopes-in-pictures.md) | done | 5172254 |
 | [06-shown-to-a-buyer](../steps/phase-17/06-shown-to-a-buyer.md) | done | 27730ed |
-| [07-phase-end](../steps/phase-17/07-phase-end.md) | done | HASH07 |
+| [07-phase-end](../steps/phase-17/07-phase-end.md) | done | 83d3038 |
