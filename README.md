@@ -109,8 +109,8 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 
 <!-- evals:start -->
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 2/11 runs pass, median 36 tool calls, median 92,658 tokens per task.
-- claude sonnet (subagent): 25/49 runs pass, median 19 tool calls, median 78,606 tokens per task.
+- claude opus (subagent): 2/13 runs pass, median 39 tool calls, median 95,141 tokens per task.
+- claude sonnet (subagent): 25/51 runs pass, median 19 tool calls, median 78,633 tokens per task.
 - reference (hand-written): 26/26 runs pass, median 4 tool calls, median 4,090 tokens per task.
 <!-- evals:end -->
 

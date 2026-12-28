@@ -1,5 +1,23 @@
 # Phase 22 history
 
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01a-what-the-runs-met](steps/phase-22/01a-what-the-runs-met.md) | done | c3b40a2 |
+| [01b-areas-on-plans](steps/phase-22/01b-areas-on-plans.md) | done | 1e4e920 |
+| [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | done | 52cf89a |
+| [03a-gutters](steps/phase-22/03a-gutters.md) | done | 8eb3db3 |
+| [03b-flat-roofs](steps/phase-22/03b-flat-roofs.md) | done | e233e3f |
+| [04a-dormers](steps/phase-22/04a-dormers.md) | done | 68095ac |
+| [04b-rooms-under-a-slope](steps/phase-22/04b-rooms-under-a-slope.md) | done | 914c74b |
+| [05a-heat-by-room](steps/phase-22/05a-heat-by-room.md) | done | c72f273 |
+| [05b-radiators](steps/phase-22/05b-radiators.md) | done | 9bfbf40 |
+| [05c-walls-up-to-a-roof](steps/phase-22/05c-walls-up-to-a-roof.md) | done | 9bfbf40 |
+| [06-phase-end](steps/phase-22/06-phase-end.md) | done | HASH2206 |
+
+## Handoff notes
+
 ### phase-22/01a-what-the-runs-met — done (c3b40a2)
 - What exists: `rule stair … for home` (lint/limits.rs `inner`; `rules tr`: width and landing 1000), core rooms.rs `edges_along` (a door between rooms with corners), brief eval.rs `halves` (the `home … joins` line), `furnish --as` for the rooms of its uses, `preview -o x.png`, `forms sheets`; cli/tests/snags.rs holds each
 - Next step will use: homes/area.rs (`Size.rooms`, `measure`), qto rows of spaces, draw/lib.rs labels, tell.rs, lists.rs
@@ -48,3 +66,10 @@
 - Run: `cargo run -q -p bimowl-cli -- homes tests/fixtures/dormers`
 - Decision: D-215
 - Open: a room read back from an IFC is as high as on the average (no `high_area`); wall and ceiling coats of `finish` still end at the storey; round roofs do not count
+
+### phase-22/05a-heat-by-room — done (c72f273)
+- What exists: `bimowl heat --rooms [--json]`: crate heat `rooms.rs` (`need(p, g, envelope, at, net)` → `Heat { at, rooms: Vec<Need> }`, `Need::watts`), `Envelope.between` and `.beside` (to unheated and to open rooms), `Line.rooms` (m2 before each room), `site cold -12`, `Project::least(measure, usage)` for `rule room temperature|air min`; a floor over air has the limit of roofs; MCP `heat` has `rooms`; villa has `site cold 0`
+- Next step will use: `need` for W0583, `PiecePlace`, `furniture::stand`
+- Run: `cargo run -q -p bimowl-cli -- heat examples/villa --rooms`
+- Decision: D-216
+- Open: heated rooms lose nothing to each other; a wall two storeys high counts for one of them; volume to the axes; wasm and the binary wrote 0 and -0 in GLB (fixed, 4f4362a)
