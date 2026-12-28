@@ -45,13 +45,13 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-sizes-for-fitters](steps/phase-20/04a-sizes-for-fitters.md) | done | 289adc2 |
 | [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | done | 9f3b321 |
 | [05a-works-to-the-end](steps/phase-20/05a-works-to-the-end.md) | done | 852f56a |
-| [05b-ifc-read-in](steps/phase-20/05b-ifc-read-in.md) | done | HASH2005B |
+| [05b-ifc-read-in](steps/phase-20/05b-ifc-read-in.md) | done | c954588 |
 | [06-guards-and-quick-checks](steps/phase-20/06-guards-and-quick-checks.md) | pending | |
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-20/05b-ifc-read-in — done (HASH2005B)
+### phase-20/05b-ifc-read-in — done (c954588)
 - What exists: ifcin/solid.rs (`pieces`, `under_plane`), ifcin/ground.rs (`around`), ifcin/import.rs (`operation`), `Frame::leaves`, geom/doors.rs (`swing` in leaning walls), geom/terraces.rs (`standing`), `preview x.ifc --site`
 - Next step will use: `ElementData::Stair` / `Ramp`, `geom::railing`, lint/falls.rs (W0572)
 - Run: `cargo test -q -p bimowl-ifcin`
