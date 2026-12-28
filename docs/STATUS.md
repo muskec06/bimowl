@@ -45,14 +45,14 @@ Rules: CLAUDE.md → "Session routine".
 | [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | done | 52cf89a |
 | [03a-gutters](steps/phase-22/03a-gutters.md) | done | 8eb3db3 |
 | [03b-flat-roofs](steps/phase-22/03b-flat-roofs.md) | done | e233e3f |
-| [04a-dormers](steps/phase-22/04a-dormers.md) | done | HASH4A |
+| [04a-dormers](steps/phase-22/04a-dormers.md) | done | 68095ac |
 | [04b-rooms-under-a-slope](steps/phase-22/04b-rooms-under-a-slope.md) | pending | |
 | [05-heat-by-room](steps/phase-22/05-heat-by-room.md) | pending | |
 | [06-phase-end](steps/phase-22/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-22/04a-dormers — done (HASH4A)
+### phase-22/04a-dormers — done (68095ac)
 - What exists: `dormer W15 on house to south at B, C width … height … window F12 [gable 60 | fall 15] [inset …]`: core `model/dormer.rs` (`Dormer`, `Shape`), `resolve/dormers.rs` (roof, front, cheeks, window, hole), geom `Roof::dormer`/`cheek`, draw `dormers.rs` (`Outs`), fixture tests/fixtures/dormers
 - Next step will use: `Slab.dormer`, `Wall.dormer` (name of its roof), `Shape::under(u, v)` (underside of the small roof), `Pitched::underside(q)`
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --elevation south --png -o /tmp/s.png`
