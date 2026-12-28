@@ -240,6 +240,7 @@ stops nothing.
 | W0583 | a room whose radiators give less than it needs on the coldest day (`site cold`), a first estimate |
 | W0584 | a door, window or opening that goes up higher than its wall is there |
 | W0585 | a wall that goes through a roof that falls and stands more than 500 mm over it |
+| W0586 | the window of a dormer that begins under the top of the roof before it; a higher dormer or a lower window |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

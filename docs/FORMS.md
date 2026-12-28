@@ -381,7 +381,7 @@ template upper
   wall GL along A, C under roof as gable                             # or: circle B/2 radius 6000 dome 4000
   slab S25 within G/1 .. H/3 fall 70 east west eaves 400 as house
   wall W30 along 1, 3 from G to H under roof     # on the storey under the roof too: a wall between attic rooms
-  dormer W30 on house to west at 2 width 2200 height 1700 window F10   # its roof, front, cheeks and hole; or gable 60, inset 800
+  dormer W30 on house to west at 2 width 2200 height 1700 window F10   # its roof, front, cheeks and hole; or gable 60, inset 800; `offset 1300` beside the axis
   slab S25 within D/1 .. F/3 margin 520
   column C50 at D..F/*
   wall SKIN loop D/1 .. F/3 out 600 as skin      # past the slab edges, in front of the columns

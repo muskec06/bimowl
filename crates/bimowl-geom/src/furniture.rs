@@ -227,10 +227,18 @@ fn under(
     room: &[Point2],
     name: &str,
 ) -> Result<Frame, String> {
-    let there = p.numbered_on(level);
-    let there = (there.filter(|(_, e)| e.kind() == Kind::Window))
-        .find(|(_, e)| e.name == name)
-        .and_then(|(i, _)| items[i].solids.first());
+    let on = |level: &str| {
+        let there = p.numbered_on(level);
+        (there.filter(|(_, e)| e.kind() == Kind::Window))
+            .find(|(_, e)| e.name == name)
+            .and_then(|(i, _)| items.get(i)?.solids.first())
+    };
+    // the window of a dormer is on the level of its roof
+    let above = || {
+        let at = p.levels.iter().position(|l| l.name == level)?;
+        on(&p.levels.get(at + 1)?.name).filter(|_| name.ends_with(".window"))
+    };
+    let there = on(level).or_else(above);
     let Some(s) = there else {
         return Err(format!("there is no window {name}"));
     };

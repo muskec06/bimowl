@@ -407,6 +407,22 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, pieces: Vec<Stands>) -> L
     on
 }
 
+/// How low the slope of its room comes over a piece; `None`: no slope there.
+fn slope(p: &Project, g: &Geometry, x: &Stands, core: &[Point2]) -> Option<Mm> {
+    let ElementData::Piece(piece) = &p.elements[x.at].data else {
+        return None;
+    };
+    let mut here = p.numbered_on(&p.elements[x.at].level);
+    let room = here.find(|(_, e)| e.kind() == Kind::Space && e.name == piece.room)?;
+    let loft = &g.items[room.0].loft;
+    // two faces meet at a ridge, where both say the same
+    let over = |q: &Point2| {
+        let all = loft.iter().filter(|f| inside(*q, &f.ring));
+        all.map(|f| f.top(*q)).reduce(Mm::max)
+    };
+    core.iter().filter_map(over).reduce(Mm::min)
+}
+
 /// W0541: pieces in something, or beyond their room; and which these are.
 fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> {
     let mut wrong = Vec::new();
@@ -433,6 +449,18 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
             let msg = format!("{} stands in {}", id(x.at), id(*of));
             let hint =
                 "`from <side> <mm>` moves it along its wall, `gap <mm>` off it; or a smaller type";
+            warn(x.at, "W0541", msg, hint);
+        }
+        let low = (!flat(x.shape) && body.z0 < on.z + 300.0).then(|| slope(p, g, x, &core));
+        if let Some(low) = low.flatten().filter(|z| *z < body.z1 - 10.0) {
+            wrong.push(x.at);
+            let msg = format!(
+                "{} is {:.0} high and the slope over it only {:.0}",
+                id(x.at),
+                body.z1 - on.z,
+                low - on.z
+            );
+            let hint = "where the room is higher, or a lower type of its own";
             warn(x.at, "W0541", msg, hint);
         }
         if matches!(x.shape, "panel" | "art") {

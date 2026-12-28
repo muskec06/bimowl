@@ -3029,6 +3029,10 @@ fn elem_stmt(c: &mut Cursor) -> R<ElemStmt> {
     let mut clauses: Vec<Clause> = Vec::new();
     while let Some(t) = c.peek() {
         let (w, wspan) = c.ident("a clause")?;
+        if kind == ElemKind::Dormer && w == "between" {
+            let hint = "half a bay beside one: `at B offset 1500`, or name an axis there";
+            return Err(err(wspan, "E0019", "a dormer stands at an axis").hint(hint));
+        }
         if !allowed.contains(&w.as_str()) {
             return Err(err(wspan, "E0019", format!("`{w}` is not allowed on {kw}"))
                 .hint(format!("{kw} takes: {}", allowed.join(", "))));
@@ -3131,7 +3135,18 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
             Clause::Height(between(c, "height", 400.0, 6000.0)?)
         }
         "at" if matches!(kind, ElemKind::Drain | ElemKind::Dormer) => {
-            Clause::AtAxes(c.names("an axis")?)
+            let all = Clause::AtAxes(c.names("an axis")?);
+            if [Tok::Plus, Tok::Minus].iter().any(|t| c.eat(t)) {
+                let msg = "`at` takes axes only";
+                let hint = match kind {
+                    ElemKind::Dormer => {
+                        "`offset` puts it beside: at B offset 1300, or offset -1300"
+                    }
+                    _ => "name an axis there: extra axes may stand between the others",
+                };
+                return Err(err(c.span(), "E0011", msg).hint(hint));
+            }
+            all
         }
         "at" if kind == ElemKind::Column => Clause::At(c.anchors(true)?),
         // a skylight, over a point; everything else, along its wall

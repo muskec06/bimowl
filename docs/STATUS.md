@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-23/02a-what-the-runs-met
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-23/02b-plans-of-an-attic
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-22-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
 
@@ -42,14 +42,22 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | 13831ae |
-| [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | pending | |
+| [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | done | HASH2302A |
 | [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | pending | |
+| [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | pending | |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | pending | |
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | pending | |
 | [05-pipes-for-heating](steps/phase-23/05-pipes-for-heating.md) | pending | |
 | [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-23/02a-what-the-runs-met — done (HASH2302A)
+- What exists: W0586 (lint fit.rs `sunk`), W0541 for pieces through a slope (usable.rs `slope`), `radiator under <dormer>.window` from the room below (resolve/furnish.rs, geom furniture.rs `under`), `Trial::heated` (radiators stay where they are while `furnish` tries), errors of `dormer … at B+1300` and `between` that name `offset`
+- Next step will use: draw lib.rs (plan of walls), section.rs `Plane`, geom `Item::pitched`, `Roof::whole`, `Item::top`
+- Run: `cargo test -p bimowl-cli --test dormers --test snags`
+- Decision: a wc under 5 m2 is for one at a time, whatever `--for` says
+- Open: doors towards stairs, furniture before deep windows, the level of a roof in FORMS are 02c; attic-new/opus-1 loses its place in replay (its `furnish --write` now writes fewer lines)
 
 ### phase-23/01-elevations-that-hide — done (13831ae)
 - What exists: draw `hide.rs` (`Side`: a flat piece with its depth, `Sides::free(of, line, far)`: the parts of a line nothing hides), section.rs `Plane::sides` (pieces of upright, leaning and pitched bodies), `facade` draws polygons where all is seen and lines where not
@@ -64,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py attic-new`
 - Decision: D-220
 - Open: both tasks are far over their 25 calls; trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
-
-### phase-22/05c-walls-up-to-a-roof — done (9bfbf40)
-- What exists: `under roof` reaches the roof on its own level or on the one over it (geom `roof_over`, resolve `Ctx::over`), lint `fit::heads` W0584 (door higher than its wall there) and `fit::through` W0585 (plain wall through a roof); wall and door between the attic rooms of tests/fixtures/dormers
-- Next step will use: a live task with a pitched roof (`evals/tasks/attic-new`), scripts/eval-live.py
-- Run: `cargo test -p bimowl-cli --test dormers`
-- Decision: D-218
-- Open: a wall along the eaves that stands 500 over the roof (a parapet before a gutter) is told by W0585 too; under round roofs it is not looked at
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

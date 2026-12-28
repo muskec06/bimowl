@@ -172,10 +172,17 @@ impl B<'_, '_> {
                 *there.entry(key).or_default() += 1;
             }
         }
-        let windows: Vec<(usize, String)> = (self.drafts.iter())
+        let mut windows: Vec<(usize, String)> = (self.drafts.iter())
             .filter(|d| !d.removed && d.ek == ElemKind::Window)
             .map(|d| (d.level, d.name.clone()))
             .collect();
+        // those of a dormer light the storey under its roof
+        for d in self.drafts.iter().filter(|d| !d.removed) {
+            if let (Body::Dormer(_, w), Some(under)) = (&d.body, d.level.checked_sub(1)) {
+                let names = w.axes.iter();
+                windows.extend(names.map(|n| (under, format!("{}-{}.window", d.name, n.text))));
+            }
+        }
         for i in 0..self.drafts.len() {
             let Body::Ready(ElementData::Piece(x)) = &self.drafts[i].body else {
                 continue;

@@ -94,7 +94,7 @@ fn rect(f: &Frame, wider: Mm, y: (Mm, Mm)) -> Vec<Point2> {
 
 impl Room {
     pub fn new(p: &Project, g: &Geometry, room: usize) -> Room {
-        let trial = Trial::new(p, g, room);
+        let trial = Trial::heated(p, g, room);
         let ring = trial.clear();
         Room {
             name: p.elements[room].name.clone(),

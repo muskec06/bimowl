@@ -1596,6 +1596,37 @@ fn walls_and_doors_under_a_slope() {
     assert!(party.iter().all(|d| d.0 == "W0584"), "{party:?}");
 }
 
+/// W0586 and W0541 under a slope: a roof of 100 % on a level 1000 over the floor, 200 thick, 283 upright. The front stands
+/// on its low edge, so before its outer face, 100 further out, the roof goes up to 183. A front of 1500 with a window of
+/// 1200 begins 200 up, over that; one of 1350 only 50 up. At the inside of the wall the room is 1100 high.
+#[test]
+fn what_stands_under_a_slope() {
+    let at = |eaves: u32, high: u32, piece: &str| {
+        run(&format!(
+            "grid x A B C at 0 4500 9000\ngrid y 1 2 at 0 8000\nlevel L at 0\nlevel R at 1000\n\
+             type wall W thickness 200 material masonry\ntype slab S thickness 200 material concrete\n\
+             type window F size 1200x1200 sill 900\n\
+             override L\n  slab S within A/1 .. C/2\n  wall W loop A/1 .. C/2 as out\n  space room within A/1 .. C/2 as attic\n\
+             \x20 furnish attic: {piece}\n\
+             override R\n  slab S within A/1 .. C/2 fall 100 north south eaves {eaves} as house\n\
+             \x20 dormer W on house to south at B width 1800 height {high} window F as d\n"
+        ))
+        .into_iter()
+        .filter(|d| ["W0586", "W0541"].contains(&d.code))
+        .map(|d| (d.code, d.message))
+        .collect::<Vec<_>>()
+    };
+    assert_eq!(at(500, 1500, "table centre"), []);
+    let sunk = at(500, 1350, "table centre");
+    let msg = "window d-B.window begins 133 under the top of the roof before it";
+    assert_eq!(sunk, [("W0586", msg.to_string())]);
+    // without eaves nothing is before the glass
+    assert_eq!(at(0, 1350, "table centre"), []);
+    let high = at(500, 1500, "wardrobe on south from west 200");
+    assert_eq!((high.len(), high[0].0), (1, "W0541"), "{high:?}");
+    assert!(high[0].1.contains("the slope over it only"), "{high:?}");
+}
+
 #[test]
 fn a_stair_is_no_ladder() {
     let steps = |to: u32, rule: &str| {

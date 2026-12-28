@@ -256,7 +256,8 @@ def table(results):
                     f"{statistics.median(r['calls'] for r in rs):g} tool calls, median "
                     f"{statistics.median(r['tokens'] for r in rs):,.0f} tokens per task.")
     rows.append("\n… until right: the call after which the design met its brief, without clashes and warnings, for good "
-                "(median of the runs that got there, by the checks of today); what follows is looking.")
+                "(median of the runs that got there, by the checks of today); what follows is looking. "
+                "Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.")
     rows.append("\nTokens marked est. are bytes / 4 of prompt, messages, tool arguments and "
                 "results. Subagent totals are reported by Claude Code and include the subagent's "
                 "own system prompt and tool definitions, so most of them is fixed overhead.")

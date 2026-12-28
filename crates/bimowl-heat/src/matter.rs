@@ -48,7 +48,7 @@ pub fn stuff(word: &str) -> Option<Stuff> {
     }))
 }
 
-/// What the layers of these lines count, `masonry 0.33 (yours)`, in the order of the alphabet.
+/// What the layers of these lines count, `masonry 0.33 (set in the model)`, in the order of the alphabet.
 pub fn counted(p: &Project, e: &crate::Envelope) -> Vec<String> {
     let mut words: Vec<&str> = Vec::new();
     for l in &e.lines {
@@ -78,7 +78,7 @@ pub fn counted(p: &Project, e: &crate::Envelope) -> Vec<String> {
     words.dedup();
     let say = |w: &&str| match of(p, w) {
         Some(Stuff::Conducts(v)) if p.types.conducts.contains_key(*w) => {
-            Some(format!("{w} {v} (yours)"))
+            Some(format!("{w} {v} (set in the model)"))
         }
         Some(Stuff::Conducts(v)) => Some(format!("{w} {v}")),
         _ => None,

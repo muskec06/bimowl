@@ -9,6 +9,7 @@
 //! - W0538 beams wider than their column and their own depth together: a little wider is built
 //! - W0584 a door, window or opening that is higher than its wall there
 //! - W0585 a wall that goes up through a roof that falls
+//! - W0586 the window of a dormer that begins under the roof it looks over
 //! - W0574 a window that begins lower than what is fitted before it: a worktop, a desk, a wardrobe
 
 use bimowl_core::math::Exact;
@@ -92,6 +93,7 @@ pub(crate) fn fit(p: &Project, g: &Geometry, warn: &mut Warn) {
     sills(p, g, warn);
     heads(p, g, warn);
     through(p, g, warn);
+    sunk(p, g, warn);
 }
 
 /// What stands high before a window and stays there.
@@ -168,6 +170,49 @@ fn heads(p: &Project, g: &Geometry, warn: &mut Warn) {
                 None => "a higher wall, up to a roof with `under roof`, or a lower one",
             };
             warn(i, "W0584", msg, hint);
+        }
+    }
+}
+
+/// W0586
+fn sunk(p: &Project, g: &Geometry, warn: &mut Warn) {
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Window(w) = &e.data else {
+            continue;
+        };
+        let on = |name: &str| p.numbered_on(&e.level).find(|(_, x)| x.name == name);
+        let Some((_, front)) = on(&w.wall) else {
+            continue;
+        };
+        let ElementData::Wall(wall) = &front.data else {
+            continue;
+        };
+        let lid = wall.dormer.as_ref().and_then(|n| on(n));
+        let Some(ElementData::Slab(lid)) = lid.map(|x| &x.1.data) else {
+            continue;
+        };
+        let Some(dormer) = &lid.dormer else {
+            continue;
+        };
+        let (Some((roof, _)), Some(s)) = (on(&dormer.roof), g.items[i].solids.first()) else {
+            continue;
+        };
+        // the roof just before the glass
+        let m = middle(&ring(s));
+        let d = dormer.side.dir();
+        let out = Point2::new(m.x + d.x * dormer.wall / 2.0, m.y + d.y * dormer.wall / 2.0);
+        let Some(top) = top_at(&g.items[roof], out).or_else(|| top_at(&g.items[roof], m)) else {
+            continue;
+        };
+        let lack = top - s.z0;
+        if lack > TOUCH {
+            let high = ((dormer.height + lack) / 50.0).ceil() * 50.0;
+            let msg = format!(
+                "window {} begins {lack:.0} under the top of the roof before it",
+                e.name
+            );
+            let hint = format!("`height {high:.0}` or more for the dormer, or a lower window");
+            warn(i, "W0586", msg, &hint);
         }
     }
 }

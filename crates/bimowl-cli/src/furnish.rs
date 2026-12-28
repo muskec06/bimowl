@@ -30,7 +30,10 @@ pub fn run(ask: &Ask) -> ExitCode {
         return ExitCode::from(1);
     }
     let usage = |msg: String| {
-        eprintln!("bimowl furnish: {msg}\n  hint: bimowl furnish house.bimowl living --for 4");
+        eprintln!(
+            "bimowl furnish: {msg}\n  hint: bimowl furnish {} living --for 4",
+            ask.path
+        );
         ExitCode::from(2)
     };
     let mut sets = Vec::new();
@@ -211,7 +214,10 @@ fn pick(p: &Project, ask: &Ask) -> Result<Vec<usize>, String> {
     let spaces: Vec<_> = spaces.collect();
     let furnished = |level: &str, room: &str| {
         let mut all = p.elements.iter();
-        all.any(|e| e.level == level && matches!(&e.data, ElementData::Piece(x) if x.room == room))
+        // radiators are no furniture: it stands clear of them
+        let heats = |t: &str| p.types.piece(t).is_some_and(|t| t.heater());
+        let own = |x: &bimowl_core::model::Piece| x.room == room && !heats(&x.piece_type);
+        all.any(|e| e.level == level && matches!(&e.data, ElementData::Piece(x) if own(x)))
     };
     if ask.rooms.is_empty() {
         let open = spaces.iter().filter(|(i, e, _)| {

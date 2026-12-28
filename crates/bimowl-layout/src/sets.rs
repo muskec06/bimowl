@@ -10,6 +10,9 @@ use crate::{Layout, Line};
 use bimowl_core::lang::ast::{PieceItem, PlacePat};
 use bimowl_core::model::{Look, Mm};
 
+/// A wc smaller than this (m²) is a room for one.
+const SMALL_WC: f64 = 5.0;
+
 const ALL: [Look; 4] = [Look::North, Look::East, Look::South, Look::West];
 /// Steps along a wall (mm).
 const STEP: Mm = 200.0;
@@ -51,6 +54,8 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], with: &[&str], n: u32, out: 
                 groups.push(basin(r, 1, 1));
             }
             "wc" => {
+                // a small one is for one at a time, however many live there
+                let n = if r.area < SMALL_WC { 1 } else { n };
                 let basins = n.div_ceil(2);
                 groups.extend((1..=n).map(|k| toilet(r, k, n)));
                 groups.extend((1..=basins).map(|k| basin(r, k, basins)));

@@ -11,7 +11,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 <!-- evals:start -->
 | Task | Agent | Runs | Success | Median tool calls | … until right | Median tokens |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| attic-new | claude opus (subagent) | 1 | 0/1 | 65 | 57 | 127,330 |
+| attic-new | claude opus (subagent) | 1 | 0/1 | 65 | – | 127,330 |
 | attic-new | claude sonnet (subagent) | 1 | 0/1 | 70 | 65 | 123,522 |
 | attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,400 (est.) |
 | core-stair | claude haiku (subagent) | 1 | 0/1 | 41 | – | 105,425 |
@@ -87,7 +87,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | villa-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,097 (est.) |
 | warm-new | claude opus (subagent) | 3 | 0/3 | 40 | 28 | 99,947 |
 | warm-new | claude sonnet (subagent) | 3 | 1/3 | 44 | 40 | 99,280 |
-| warm-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,084 (est.) |
+| warm-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,086 (est.) |
 | wing-new | claude haiku (subagent) | 4 | 1/4 | 14 | 19.5 | 102,864 |
 | wing-new | claude sonnet (subagent) | 4 | 4/4 | 9 | 9 | 72,317 |
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,395 (est.) |
@@ -95,9 +95,9 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
 - claude opus (subagent): 2/13 runs pass, median 39 tool calls, median 95,141 tokens per task.
 - claude sonnet (subagent): 25/51 runs pass, median 19 tool calls, median 78,633 tokens per task.
-- reference (hand-written): 26/26 runs pass, median 4 tool calls, median 4,090 tokens per task.
+- reference (hand-written): 26/26 runs pass, median 4 tool calls, median 4,092 tokens per task.
 
-… until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking.
+… until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->

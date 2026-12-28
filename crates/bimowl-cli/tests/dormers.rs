@@ -227,3 +227,37 @@ fn what_cannot_be() {
     );
     says("e13", &with("at B ", ""), "E0020 dormer needs `at`");
 }
+
+/// Its window is on the level of the roof; the room it lights is under it.
+#[test]
+fn a_radiator_under_its_window() {
+    let file = house("warm", ONE);
+    let text = std::fs::read_to_string(&file).unwrap();
+    let with = |window: &str| {
+        let room = format!(
+            "  space room within A/1 .. C/2 as attic\n  furnish attic: radiator under {window}\noverride RF\n"
+        );
+        std::fs::write(&file, text.replacen("override RF\n", &room, 1)).unwrap();
+        run(&["check", file.to_str().unwrap()])
+    };
+    let said = with("house.dormer-B.window");
+    assert!(said.contains("1 piece"), "{said}");
+    let said = with("house.dormer-A.window");
+    assert!(said.contains("E0142"), "{said}");
+    assert!(
+        said.contains("windows there: house.dormer-B.window"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_place_beside_an_axis() {
+    for (n, wrong) in ["at B+1300", "between B and C"].iter().enumerate() {
+        let file = house(&format!("beside-{n}"), &ONE.replace("at B", wrong));
+        let said = run(&["check", file.to_str().unwrap()]);
+        assert!(said.contains("offset 1"), "{said}");
+    }
+    let file = house("beside", &ONE.replace("at B", "at B offset 700"));
+    let said = run(&["check", file.to_str().unwrap()]);
+    assert!(said.starts_with("ok"), "{said}");
+}

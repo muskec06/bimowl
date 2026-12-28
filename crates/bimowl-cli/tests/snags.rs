@@ -21,7 +21,7 @@ impl Place {
             .current_dir(&self.0)
             .output()
             .unwrap();
-        String::from_utf8_lossy(&out.stdout).into_owned()
+        String::from_utf8_lossy(&[out.stdout, out.stderr].concat()).into_owned()
     }
 }
 
@@ -111,6 +111,26 @@ fn furnish_gives_each_room_its_own_set() {
     // a use that none of them has is for all
     let said = at.run(&["furnish", ".", "h.bed-1", "h.bed-2", "--as", "study"]);
     assert_eq!(said.matches("desk on").count(), 2, "{said}");
+}
+
+/// Radiators are no furniture, a small wc is for one at a time, and hints name the model asked for.
+#[test]
+fn furnish_goes_on_beside_radiators() {
+    let more = "override L00\n  furnish h.living: radiator on south\n";
+    let at = Place::new("warm", &format!("{HOUSE}{more}"));
+    let said = at.run(&["furnish", ".", "h.living", "--for", "4"]);
+    assert!(said.contains("sofa"), "{said}");
+    assert!(!said.contains("is furnished"), "{said}");
+    // h.wc has 1.7 x 1.9 m, a room upstairs 22 m2
+    let set = |room: &str| at.run(&["furnish", ".", room, "--as", "wc", "--for", "4"]);
+    let (small, large) = (set("h.wc"), set("h.bed-1"));
+    assert!(small.contains("(wc for 4): toilet, basin\n"), "{small}");
+    assert!(
+        large.contains("(wc for 4): toilet x4, basin x2\n"),
+        "{large}"
+    );
+    let said = at.run(&["furnish", ".", "h.nowhere"]);
+    assert!(said.contains("bimowl furnish . living"), "{said}");
 }
 
 #[test]

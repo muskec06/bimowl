@@ -80,3 +80,10 @@
 - Run: `cargo test -p bimowl-cli --test radiators`
 - Decision: D-217
 - Open: an IFC read back leaves radiators out like all pieces; they lie on the layer of furniture; no pipes; not tried in Revit
+
+### phase-22/05c-walls-up-to-a-roof — done (9bfbf40)
+- What exists: `under roof` reaches the roof on its own level or on the one over it (geom `roof_over`, resolve `Ctx::over`), lint `fit::heads` W0584 (door higher than its wall there) and `fit::through` W0585 (plain wall through a roof); wall and door between the attic rooms of tests/fixtures/dormers
+- Next step will use: a live task with a pitched roof (`evals/tasks/attic-new`), scripts/eval-live.py
+- Run: `cargo test -p bimowl-cli --test dormers`
+- Decision: D-218
+- Open: a wall along the eaves that stands 500 over the roof (a parapet before a gutter) is told by W0585 too; under round roofs it is not looked at

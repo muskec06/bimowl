@@ -717,8 +717,10 @@ Meaning of the clauses:
 - `dormer W15 on house to south at B, C width 1900 height 1700 window F12` (on the level of the roof): a dormer over each
   axis (`offset` beside it), all from this line: a small roof of the type of the roof it stands in, a front and two cheeks of
   wall type W15, a window in the middle of the front, and the hole in the roof. `on` names a slab with `fall` to that side.
-  The front stands over the low edge of the slab (its eaves left out) or `inset` so far up; `height` is from the
-  underside of the roof there (the level, without `inset`) to that of the small roof, the window ends 100 below it. `fall 10`
+  Its window lights the room below:
+  `radiator under house.dormer-B.window` there. The front stands over the low edge of the slab (its eaves left out) or `inset` so far up; `height` is from the
+  underside of the roof there (the level, without `inset`) to that of the small roof, the window ends 100 below it
+  (its own sill does not count; W0586 if it begins under the roof before it). `fall 10`
   (unless said) is one fall over the front, `gable 60` falls to both sides; `eaves 150`. It ends where its roof meets the
   other. E0110 if the front is too low or too narrow for the window, or it reaches a ridge, a hip, an edge or the one beside.
 - `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`

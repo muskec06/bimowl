@@ -22,13 +22,15 @@ pub struct Gap {
 }
 
 pub struct Trial {
-    /// The level of the room, without any furniture.
+    /// The level of the room, without any furniture but what stays.
     p: Project,
     g: Geometry,
     bare: usize,
     room: usize,
     floor: Vec<Point2>,
     on: Level,
+    /// How many of the pieces were there before.
+    stay: usize,
     /// What is wrong with the room as it is built; no furniture changes that.
     known: HashSet<(usize, &'static str)>,
 }
@@ -36,13 +38,28 @@ pub struct Trial {
 impl Trial {
     /// `room` is the number of a space with a floor.
     pub fn new(p: &Project, g: &Geometry, room: usize) -> Trial {
+        Trial::with(p, g, room, |_| false)
+    }
+
+    /// The same with the radiators that hang in the room: they stay whatever is put.
+    pub fn heated(p: &Project, g: &Geometry, room: usize) -> Trial {
+        let own = &p.elements[room].name;
+        let heats = |x: &Piece| p.types.piece(&x.piece_type).is_some_and(|t| t.heater());
+        Trial::with(p, g, room, |x| x.room == *own && heats(x))
+    }
+
+    fn with(p: &Project, g: &Geometry, room: usize, stays: impl Fn(&Piece) -> bool) -> Trial {
         let name = p.elements[room].level.clone();
         let mut small = p.clone();
         small.elements.clear();
         let mut items = Vec::new();
         let mut at = 0;
         for (i, e) in p.elements.iter().enumerate() {
-            if e.level == name && e.kind() != Kind::Piece {
+            let here = match &e.data {
+                ElementData::Piece(x) => stays(x) && !g.items[i].solids.is_empty(),
+                _ => true,
+            };
+            if e.level == name && here {
                 if i == room {
                     at = items.len();
                 }
@@ -65,6 +82,7 @@ impl Trial {
             p: small,
             g,
             on,
+            stay: 0,
             known: HashSet::new(),
         };
         // with a rug, so that it counts as furnished
@@ -137,6 +155,7 @@ impl Trial {
             });
         }
         let mut out = Vec::new();
+        self.stay = 0;
         for (at, f) in furniture::frames(&self.p, &self.g.items) {
             let (Ok(frame), ElementData::Piece(x)) = (f, &self.p.elements[at].data) else {
                 continue;
@@ -150,6 +169,10 @@ impl Trial {
                 ring: furniture::outline(t.shape, &frame, 0.0),
                 frame,
             });
+            if at < self.bare {
+                self.stay += 1;
+                continue;
+            }
             let id = self.p.elements[at].id();
             let mut item = Item::empty(id, Kind::Piece);
             item.solids = vec![furniture::body(&t, &frame, self.on.z, Mm::MAX)];
@@ -183,7 +206,7 @@ impl Trial {
 
     /// Whether the tall piece `k` of those put last stands before a window.
     pub(super) fn dark(&self, k: usize) -> bool {
-        let x = &self.on.pieces[k];
+        let x = &self.on.pieces[self.stay + k];
         let tall = self.g.items[x.at].solids[0].z1 - self.on.z > 1200.0;
         let hit = |h: &Hole| overlap(&x.ring, &h.strip(700.0, (-h.wide(), h.wide())));
         tall && !flat(x.shape) && self.on.holes.iter().any(|h| !h.way && hit(h))

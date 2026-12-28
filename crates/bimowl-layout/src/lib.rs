@@ -156,7 +156,7 @@ pub fn holds(p: &Project, g: &Geometry, room: usize, l: &Layout) -> bool {
     if g.items[room].solids.is_empty() {
         return false;
     }
-    let mut t = Trial::new(p, g, room);
+    let mut t = Trial::heated(p, g, room);
     for (n, x) in &l.types {
         t.declare(n, *x);
     }

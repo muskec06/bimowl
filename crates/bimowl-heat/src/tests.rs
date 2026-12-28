@@ -169,7 +169,10 @@ override RF
 fn what_is_counted_is_said() {
     let (p, e) = house("conducts masonry 0.33");
     let all = counted(&p, &e);
-    assert!(all.contains(&"masonry 0.33 (yours)".to_string()), "{all:?}");
+    assert!(
+        all.contains(&"masonry 0.33 (set in the model)".to_string()),
+        "{all:?}"
+    );
     assert!(all.contains(&"xps 0.035".to_string()), "{all:?}");
 }
 
