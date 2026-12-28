@@ -45,14 +45,14 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | done | cf938e7 |
 | [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | done | 4f9ea5e |
 | [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | done | 5f2ea75 |
-| [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | done | HASH2303 |
+| [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | done | be421d5 |
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | pending | |
 | [05-pipes-for-heating](steps/phase-23/05-pipes-for-heating.md) | pending | |
 | [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-23/03-coats-under-a-slope — done (HASH2303)
+### phase-23/03-coats-under-a-slope — done (be421d5)
 - What exists: geom lining.rs (`Geometry::lining(p, i)` → `Lining`: ceiling faces, wall `Sheet`s, `over`, `around`, `foot`), used by finishes.rs `coats`, layers.rs `ceilings`, qto, IFC, sections and room drawings; `Geometry.lids`: roofs of dormers
 - Next step will use: bimowl-ifcin import.rs; docs/steps/phase-23/04
 - Run: `cargo test -q -p bimowl-geom -p bimowl-qto`
