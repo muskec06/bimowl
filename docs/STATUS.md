@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | 13831ae |
 | [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | done | cf938e7 |
-| [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | done | HASH2302B |
+| [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | done | 4f9ea5e |
 | [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | pending | |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | pending | |
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | pending | |
@@ -52,7 +52,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-23/02b-plans-of-an-attic — done (HASH2302B)
+### phase-23/02b-plans-of-an-attic — done (4f9ea5e)
 - What exists: draw lib.rs `knee` and `LOW` (walls under a roof lower than the cut are cut, whole where 500 high everywhere), geom `Face::strip`, `Item::over(q)`, layers of pitched walls (geom `Item::layers`, section.rs), room.rs head from the room itself and the window of a dormer, `Room.top` (`1200 to 3920 high`)
 - Next step will use: usable.rs, falls.rs, lint tests; docs/steps/phase-23/02c
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --level L01 --png -o attic.png`
