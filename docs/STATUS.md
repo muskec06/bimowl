@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-say-it-once](steps/phase-20/01-say-it-once.md) | done | 58fab61 |
 | [02a-see-what-one-has-drawn](steps/phase-20/02a-see-what-one-has-drawn.md) | done | ec2f325 |
 | [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | done | 2d4c3b9 |
-| [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | done | HASH2003 |
+| [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | done | 5f9f572 |
 | [04-sheets-for-fitters](steps/phase-20/04-sheets-for-fitters.md) | pending | |
 | [05-works-to-the-end](steps/phase-20/05-works-to-the-end.md) | pending | |
 | [06-guards-and-quick-checks](steps/phase-20/06-guards-and-quick-checks.md) | pending | |
@@ -49,7 +49,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-20/03-plans-with-gardens — done (HASH2003)
+### phase-20/03-plans-with-gardens — done (5f9f572)
 - What exists: outside.rs `attached` (where sizes go round), `shown` (which plan a terrace is on), `give_way` (lines behind texts), `trimmed` (garden cut at border and title block, used by bimowl-dxf); labels.rs `taken`; svg.rs `windows`; lib.rs `annotate`: a room's label stays in its room
 - Next step will use: room.rs `told`, `Wall::things`, `settle_dims` for sizes of pieces; `labels::Field::take` for places of points
 - Run: bimowl draw tests/fixtures/slope --level B1 -o b1.png
