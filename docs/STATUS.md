@@ -46,13 +46,13 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-gutters](steps/phase-22/03a-gutters.md) | done | 8eb3db3 |
 | [03b-flat-roofs](steps/phase-22/03b-flat-roofs.md) | done | e233e3f |
 | [04a-dormers](steps/phase-22/04a-dormers.md) | done | 68095ac |
-| [04b-rooms-under-a-slope](steps/phase-22/04b-rooms-under-a-slope.md) | done | HASH4B |
+| [04b-rooms-under-a-slope](steps/phase-22/04b-rooms-under-a-slope.md) | done | 914c74b |
 | [05-heat-by-room](steps/phase-22/05-heat-by-room.md) | pending | |
 | [06-phase-end](steps/phase-22/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-22/04b-rooms-under-a-slope — done (HASH4B)
+### phase-22/04b-rooms-under-a-slope — done (914c74b)
 - What exists: geom `loft.rs` (`Item.loft`: pieces from the floor to a plane each; `Item::top`, `Item::higher(h)`), homes `highs`, `Size.low`, `aloft` (windows of dormers and gables on the level of the roof), qto `HighArea`, `Project::headroom`, heat `under_a_roof`
 - Next step will use: heat `envelope_of` (`walls`, `plates`, `Room`) by room; `Item::net_volume` of a room for its air
 - Run: `cargo run -q -p bimowl-cli -- homes tests/fixtures/dormers`
