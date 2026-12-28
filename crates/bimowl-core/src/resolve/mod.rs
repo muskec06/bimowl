@@ -390,6 +390,13 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// The level over another one.
+    pub fn over(&self, level: &str) -> Option<String> {
+        let all: Vec<&Level> = self.levels.iter().map(|l| &l.0).collect();
+        let i = all.iter().position(|l| l.name == level)?;
+        Some(all[crate::model::project::next(&all, i)?].name.clone())
+    }
+
     pub fn error(
         &mut self,
         loc: Loc,
@@ -962,6 +969,9 @@ impl<'a> Ctx<'a> {
         }
         if let Some(d) = num("density") {
             self.types.density.insert((kind, n.clone()), d);
+        }
+        if let Some(w) = num("watts") {
+            self.types.watts.insert(n.clone(), w);
         }
         if let Some(u) = num("u") {
             self.types.u.insert((kind, n.clone()), u);

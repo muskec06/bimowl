@@ -64,8 +64,8 @@ fn rooms_json(p: &Project, homes: &[(String, f64, f64)], h: &Heat) -> String {
     let rooms = h.rooms.iter().map(|n| {
         let e = &p.elements[n.room];
         format!(
-            "{{\"room\":\"{}\",\"inside\":{},\"area\":{:.2},\"volume\":{:.2},\"loss\":{:.2},\"outside\":{:.0},\"ground\":{:.0},\"unheated\":{:.0},\"air\":{:.0},\"watts\":{:.0}}}",
-            e.id(), n.inside, n.area, n.volume, n.loss, n.outside, n.ground, n.cold, n.air, n.watts()
+            "{{\"room\":\"{}\",\"inside\":{},\"area\":{:.2},\"volume\":{:.2},\"loss\":{:.2},\"outside\":{:.0},\"ground\":{:.0},\"unheated\":{:.0},\"air\":{:.0},\"watts\":{:.0},\"radiators\":{}}}",
+            e.id(), n.inside, n.area, n.volume, n.loss, n.outside, n.ground, n.cold, n.air, n.watts(), n.has.map_or("null".into(), |w| format!("{w:.0}"))
         )
     });
     let homes = homes
@@ -116,8 +116,20 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
     }
     let id = |n: &Need| p.elements[n.room].id().to_string();
     let wide = shown.iter().map(|n| id(n).len()).max().unwrap_or(0).max(8);
+    // how much the radiators give, if there are any
+    let any = h.rooms.iter().any(|n| n.has.is_some());
+    let has = |w: Option<f64>| match (any, w) {
+        (false, _) => String::new(),
+        (_, None) => format!("{:>8}", "-"),
+        (_, Some(w)) => format!("{w:>8.0}"),
+    };
+    let word = if any {
+        format!("{:>8}", "has")
+    } else {
+        String::new()
+    };
     println!(
-        "  {:<wide$}{:>4}{:>8}{:>9}{:>8}{:>10}{:>7}{:>8}{:>7}  most by",
+        "  {:<wide$}{:>4}{:>8}{:>9}{:>8}{:>10}{:>7}{:>8}{word}{:>7}  most by",
         "", "C", "m2", "outside", "ground", "unheated", "air", "all", "W/m2"
     );
     for n in &shown {
@@ -126,7 +138,7 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
             format!("{} {} {share:.0} %", m.0.name(), m.1)
         });
         println!(
-            "  {:<wide$}{:>4}{:>8.1}{:>9.0}{:>8.0}{:>10.0}{:>7.0}{:>8.0}{:>7.0}  {most}",
+            "  {:<wide$}{:>4}{:>8.1}{:>9.0}{:>8.0}{:>10.0}{:>7.0}{:>8.0}{}{:>7.0}  {most}",
             id(n),
             n.inside,
             n.area,
@@ -135,13 +147,14 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
             n.cold,
             n.air,
             n.watts(),
+            has(n.has),
             each(n)
         );
     }
     let sum = |f: fn(&Need) -> f64| h.rooms.iter().map(f).sum::<f64>();
     let area = sum(|n| n.area);
     println!(
-        "  {:<wide$}{:>4}{area:>8.1}{:>9.0}{:>8.0}{:>10.0}{:>7.0}{:>8.0}{:>7.0}",
+        "  {:<wide$}{:>4}{area:>8.1}{:>9.0}{:>8.0}{:>10.0}{:>7.0}{:>8.0}{}{:>7.0}",
         "all",
         "",
         sum(|n| n.outside),
@@ -149,6 +162,7 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
         sum(|n| n.cold),
         sum(|n| n.air),
         h.watts(),
+        has(Some(h.rooms.iter().filter_map(|n| n.has).sum())),
         h.watts() / area.max(0.1)
     );
     if homes.len() > 1 {
@@ -164,6 +178,12 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
         bimowl_heat::GROUND,
         bimowl_heat::AIR
     );
+    let mut types = p.elements.iter().filter_map(|e| e.type_name());
+    if let Some(t) = types.find(|t| matches!(p.types.heats(t), Some((_, false)))) {
+        println!(
+            "note: {t} counts as usual for its size with water of 75 degrees\n  hint: `watts 1900` on its type, as its maker says for the water you have"
+        );
+    }
     let all = e.lines.iter().chain(&e.between).chain(&e.beside);
     let unknown: Vec<&bimowl_heat::Line> = all.filter(|l| l.u.is_err()).collect();
     if let Some(Err(word)) = unknown.first().map(|l| &l.u) {

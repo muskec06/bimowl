@@ -2121,12 +2121,12 @@ fn heat_by_room() {
     // at 20 degrees; 88.5 m3 of air, half of it an hour, at 0.34 Wh
     assert_eq!(
         row("villa.child-2"),
-        [20.0, 25.9, 536.0, 0.0, 0.0, 301.0, 837.0, 32.0]
+        [20.0, 25.9, 536.0, 0.0, 0.0, 301.0, 837.0, 1030.0]
     );
     // 4.71 m2 of wall, a window of 0.56 m2; 5.70 m2 of floor at 0.387 to a ground of 10 degrees; 17.7 m3
     assert_eq!(
         row("villa.wc"),
-        [20.0, 4.9, 58.0, 22.0, 0.0, 60.0, 140.0, 29.0]
+        [20.0, 4.9, 58.0, 22.0, 0.0, 60.0, 140.0, 345.0]
     );
     let all = run(&["heat", &villa]);
     let loss = all.lines().find(|l| l.starts_with("  all")).unwrap();

@@ -399,6 +399,8 @@ pub enum Place {
     Around { of: String, nth: u32, count: u32 },
     /// Over the middle of another piece, such as a lamp over a table.
     Over { of: String },
+    /// Under a window of its level: at the wall, below the middle of the sill.
+    Under { window: String },
 }
 
 impl Place {

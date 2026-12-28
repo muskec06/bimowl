@@ -7,10 +7,12 @@
 //! - W0565 a door or window of an outer wall that opens into the ground beside it
 //! - W0537 columns stand proud of the outside of a wall by less than anybody would build
 //! - W0538 beams wider than their column and their own depth together: a little wider is built
+//! - W0584 a door, window or opening that is higher than its wall there
+//! - W0585 a wall that goes up through a roof that falls
 //! - W0574 a window that begins lower than what is fitted before it: a worktop, a desk, a wardrobe
 
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
+use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project, Track};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile, outward};
 use std::collections::BTreeMap;
@@ -88,6 +90,8 @@ pub(crate) fn fit(p: &Project, g: &Geometry, warn: &mut Warn) {
     proud(p, g, warn);
     beams(p, g, warn);
     sills(p, g, warn);
+    heads(p, g, warn);
+    through(p, g, warn);
 }
 
 /// What stands high before a window and stays there.
@@ -106,6 +110,121 @@ const LOW: Mm = 300.0;
 const OFF: Mm = 150.0;
 /// So much of the window, and so much of its height, does not count.
 const BIT: Mm = 100.0;
+
+/// What a wall may rise over a roof that falls, as one between two houses does.
+const PARTY: Mm = 500.0;
+
+/// The top of a wall over a place in it; `None` beside it.
+fn top_at(it: &Item, q: Point2) -> Option<Mm> {
+    match &it.pitched {
+        Some(r) => {
+            let on = r.whole().iter().filter(|f| inside(q, &f.ring));
+            on.map(|f| f.top(q)).reduce(Mm::max)
+        }
+        None => it.solids.iter().map(|s| s.z1).reduce(Mm::max),
+    }
+}
+
+/// W0584
+fn heads(p: &Project, g: &Geometry, warn: &mut Warn) {
+    for (i, e) in p.elements.iter().enumerate() {
+        let host = match &e.data {
+            ElementData::Door(d) => &d.wall,
+            ElementData::Window(w) if w.lies.is_none() => &w.wall,
+            ElementData::Opening(o) => match &o.host {
+                OpeningHost::Wall { wall, .. } => wall,
+                OpeningHost::Slab { .. } => continue,
+            },
+            _ => continue,
+        };
+        let mut on = p.numbered_on(&e.level);
+        let host = on.find(|(_, x)| x.name == *host && x.kind() == Kind::Wall);
+        let (Some((h, wall)), Some(s)) = (host, g.items[i].solids.first()) else {
+            continue;
+        };
+        let ElementData::Wall(w) = &wall.data else {
+            continue;
+        };
+        let Some(line) = p.wall_track(&w.path).filter(|_| w.lean == 0.0) else {
+            continue;
+        };
+        let [(a, b), _] = extent(s, &line);
+        let tops = [a + BIT / 4.0, b - BIT / 4.0].map(|u| top_at(&g.items[h], line.at(u, 0.0).0));
+        let Some(top) = tops.into_iter().flatten().reduce(Mm::min) else {
+            continue;
+        };
+        if s.z1 > top + TOUCH {
+            let foot = p.level(&e.level).map_or(0.0, |l| l.elevation);
+            let msg = format!(
+                "{} {} goes up to {:.0} over its floor and wall {} there to {:.0}",
+                e.kind(),
+                e.name,
+                s.z1 - foot,
+                wall.name,
+                top - foot
+            );
+            let hint = match g.items[h].pitched {
+                Some(_) => "nearer to where the roof is high, or a lower one",
+                None => "a higher wall, up to a roof with `under roof`, or a lower one",
+            };
+            warn(i, "W0584", msg, hint);
+        }
+    }
+}
+
+/// W0585
+fn through(p: &Project, g: &Geometry, warn: &mut Warn) {
+    let falls = |i: &usize| g.items[*i].kind == Kind::Slab && g.items[*i].pitched.is_some();
+    let roofs: Vec<usize> = (0..g.items.len()).filter(falls).collect();
+    if roofs.is_empty() {
+        return;
+    }
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Wall(w) = &e.data else {
+            continue;
+        };
+        let Some(line) = p
+            .wall_track(&w.path)
+            .filter(|_| g.items[i].pitched.is_none())
+        else {
+            continue;
+        };
+        let above = p.level_above(&e.level).map(|l| l.name.as_str());
+        let near = |r: &&usize| {
+            let level = p.elements[**r].level.as_str();
+            level == e.level || Some(level) == above
+        };
+        let Some(top) = g.items[i].solids.iter().map(|s| s.z1).reduce(Mm::max) else {
+            continue;
+        };
+        for r in roofs.iter().filter(near) {
+            let Some(roof) = &g.items[*r].pitched else {
+                continue;
+            };
+            let over = |k: i32| {
+                let q = line.at(line.length() * f64::from(k) / 20.0, 0.0).0;
+                let mut on = roof.whole().iter().filter(|f| inside(q, &f.ring));
+                // what stands on the roof or beside it does not go through
+                let foot = g.items[i].solids.first().map_or(0.0, |s| s.z0);
+                on.find(|f| foot < f.bottom(q)).map(|f| top - f.top(q))
+            };
+            let most = (0..=20).filter_map(over).fold(0.0, Mm::max);
+            if most > PARTY {
+                let msg = format!(
+                    "wall {} goes through roof {} and stands {most:.0} over it",
+                    e.name, p.elements[*r].name
+                );
+                warn(
+                    i,
+                    "W0585",
+                    msg,
+                    "`under roof` in place of its height ends it there",
+                );
+                break;
+            }
+        }
+    }
+}
 
 /// W0574
 fn sills(p: &Project, g: &Geometry, warn: &mut Warn) {

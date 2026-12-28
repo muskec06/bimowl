@@ -18,7 +18,9 @@ impl PlacePat {
             | PlacePat::Beside(n, _)
             | PlacePat::Around(n)
             | PlacePat::Over(n) => Some(n),
-            PlacePat::On(..) | PlacePat::Along(_) | PlacePat::Centre(_) => None,
+            PlacePat::On(..) | PlacePat::Along(_) | PlacePat::Centre(_) | PlacePat::Under(_) => {
+                None
+            }
         }
     }
 }
@@ -39,6 +41,9 @@ impl PieceItem {
                 PlacePat::Centre(look) => PiecePlace::Centre { look: *look },
                 PlacePat::Before(n) => PiecePlace::Before { of: full(n) },
                 PlacePat::Over(n) => PiecePlace::Over { of: full(n) },
+                PlacePat::Under(n) => PiecePlace::Under {
+                    window: n.text.clone(),
+                },
                 PlacePat::Beside(n, side) => PiecePlace::Beside {
                     of: full(n),
                     side: *side,
@@ -167,6 +172,10 @@ impl B<'_, '_> {
                 *there.entry(key).or_default() += 1;
             }
         }
+        let windows: Vec<(usize, String)> = (self.drafts.iter())
+            .filter(|d| !d.removed && d.ek == ElemKind::Window)
+            .map(|d| (d.level, d.name.clone()))
+            .collect();
         for i in 0..self.drafts.len() {
             let Body::Ready(ElementData::Piece(x)) = &self.drafts[i].body else {
                 continue;
@@ -178,6 +187,28 @@ impl B<'_, '_> {
             let gone = |piece: bool, name: &str| {
                 there.get(&(li, piece, name.to_string())).copied() < Some(1)
             };
+            if let PiecePlace::Under { window } = &x.place
+                && !gone(false, &x.room)
+                && !windows.iter().any(|w| w.0 == li && w.1 == *window)
+                && !self.broken.contains(&li)
+            {
+                let here = windows.iter().filter(|w| w.0 == li);
+                let here: Vec<&str> = here.map(|w| w.1.as_str()).collect();
+                let level = &self.cx.levels[li].0.name;
+                let hint = match here.is_empty() {
+                    true => "it has no windows; by a wall: radiator on south".to_string(),
+                    false => {
+                        let more = if here.len() > 8 { ", …" } else { "" };
+                        format!(
+                            "windows there: {}{more}",
+                            here[..here.len().min(8)].join(", ")
+                        )
+                    }
+                };
+                let msg = format!("no window \"{window}\" on {level}");
+                self.cx.error(self.drafts[i].loc, "E0142", msg, Some(hint));
+                continue;
+            }
             let of = x.place.of().map(str::to_string);
             if gone(false, &x.room) {
                 self.drafts[i].removed = true;

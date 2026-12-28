@@ -1565,6 +1565,37 @@ fn a_window_begins_over_the_worktop() {
     assert!(at("desk", 0).is_empty());
 }
 
+/// W0584, W0585: a roof of 80 % over 8000 on a level 1200 over the floor; its underside meets the axis of the eaves
+/// there. The door at 500 has its low side at 500 + 25 (half a brick is not looked at): 1200 + 0.8 x 525 = 1620.
+#[test]
+fn walls_and_doors_under_a_slope() {
+    let at = |wall: &str, door: u32| {
+        run(&format!(
+            "grid x A B C at 0 4500 9000\ngrid y 1 2 at 0 8000\nlevel L at 0\nlevel R at 1200\n\
+             type wall W thickness 200 material masonry\ntype slab S thickness 160 material concrete\n\
+             type door D size 900x2100\n\
+             override L\n  wall W along 1, 2 from A to C\n  wall W along B from 1 to 2 {wall} as mid\n\
+             \x20 door D on B between 1 and 2 at {door} as d\n\
+             override R\n  slab S within A/1 .. C/2 fall 80 north south eaves 500 as house\n"
+        ))
+        .into_iter()
+        .filter(|d| ["W0584", "W0585"].contains(&d.code))
+        .map(|d| (d.code, d.message))
+        .collect::<Vec<_>>()
+    };
+    assert!(at("under roof", 3500).is_empty());
+    let low = at("under roof", 500);
+    let msg = "door d goes up to 2100 over its floor and wall mid there to 1620";
+    assert_eq!(low, [("W0584", msg.to_string())]);
+    let msg = "door d goes up to 2100 over its floor and wall mid there to 1200";
+    assert_eq!(at("", 3500), [("W0584", msg.to_string())]);
+    let tall = at("height 6000", 3500);
+    assert_eq!((tall.len(), tall[0].0), (1, "W0585"), "{tall:?}");
+    // a wall between two houses may stand a little over the roof
+    let party = at("height 1800", 3500);
+    assert!(party.iter().all(|d| d.0 == "W0584"), "{party:?}");
+}
+
 #[test]
 fn a_stair_is_no_ladder() {
     let steps = |to: u32, rule: &str| {

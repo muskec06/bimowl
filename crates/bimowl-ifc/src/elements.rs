@@ -1320,6 +1320,7 @@ impl Ifc<'_> {
                             place = format!(".NOTDEFINED.,{sort}");
                             place.as_str()
                         }),
+                        ("IFCSPACEHEATER", sort) => ("IFCSPACEHEATERTYPE", sort),
                         (_, sort) => ("IFCSANITARYTERMINALTYPE", sort),
                     };
                     let of = bimowl_geom::furniture::material(t, &name);

@@ -1,0 +1,8 @@
+{"start": null, "model": ".", "max_calls": 25,
+ "expect": [
+  ["check .", "^ok(?![\\s\\S]*warning)"],
+  ["qto . --by element", "^(?![\\s\\S]* bedroom: [^\\n]*high_area \\d\\.)(?=[\\s\\S]* bedroom: [^\\n]*high_area )"],
+  ["qto . --by element", "/drain/"],
+  ["heat . --rooms", "at -12 C outside"],
+  ["heat . --rooms", "(?m)^  all +[\\d.]+( +\\d+){5} +[1-9]\\d{3}"]
+ ]}

@@ -1,7 +1,7 @@
-err-roofs.bimowl:11:3 error E0110 no slab on L00 falls: nothing to reach up to
+err-roofs.bimowl:11:3 error E0110 no slab on L00 or L01 falls: nothing to reach up to
   hint: e.g. slab S20 within A/1 .. D/3 fall 33 north south
 err-roofs.bimowl:12:3 error E0110 give one of `height` and `under roof`
-  hint: `under roof` goes up to the slab with `fall` on the same level
+  hint: `under roof` goes up to the slab with `fall` on the same level or the one over it
 err-roofs.bimowl:13:3 error E0110 `eaves` belongs to a slab with `fall`, `dome` or `vault`
   hint: e.g. slab S20 within A/1 .. D/3 fall 33 north south eaves 600
 err-roofs.bimowl:15:3 error E0110 a slab with `fall` or `vault` needs straight sides and no corner that goes in

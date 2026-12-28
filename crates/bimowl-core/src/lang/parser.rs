@@ -2333,6 +2333,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("maker", false),
             ("code", false),
             ("price", false),
+            ("watts", false),
             ("model", false),
             ("licence", false),
             ("turn", false),
@@ -2476,6 +2477,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Number(between(c, "sleeve", 0.0, 500.0)?)
         } else if key == "density" {
             PropValue::Number(between(c, "density", 1.0, 25_000.0)?)
+        } else if key == "watts" {
+            PropValue::Number(between(c, "watts", 1.0, 100_000.0)?)
         } else if key == "u" {
             PropValue::Number(between(c, "u", 0.05, 10.0)?)
         } else {
@@ -2501,6 +2504,17 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
     if kind == Kind::Piece && !has("shape") && PieceType::built_in(&name.text).is_none() {
         let msg = format!("type piece {name} needs `shape`");
         return Err(err(c.eol, "E0017", msg).hint(shapes()));
+    }
+    if let (Some(p), Kind::Piece) = (props.iter().find(|p| p.key == "watts"), kind) {
+        let shape = props.iter().find_map(|p| match (&p.value, p.key) {
+            (PropValue::Word(w), "shape") => Some(w.clone()),
+            _ => None,
+        });
+        let made = PieceType::built_in(shape.as_deref().unwrap_or(&name.text));
+        if made.is_none_or(|t| !t.heater()) {
+            let hint = "e.g. type piece R22 shape radiator size 1200x100 height 600 watts 1900";
+            return Err(err(p.span, "E0018", "only a radiator has `watts`").hint(hint));
+        }
     }
     if kind != Kind::Piece && !required.iter().any(|k| has(k)) {
         return Err(err(
@@ -2858,8 +2872,11 @@ fn piece(c: &mut Cursor) -> R<PieceItem> {
         PlacePat::Around(c.name("a table of the room")?)
     } else if c.eat_word("over") {
         PlacePat::Over(c.name("a piece of the room")?)
+    } else if c.eat_word("under") {
+        PlacePat::Under(c.name("a window of the level")?)
     } else {
-        let e = c.expected("`on`, `along`, `centre`, `before`, `beside`, `around` or `over`");
+        let e =
+            c.expected("`on`, `along`, `centre`, `before`, `beside`, `around`, `over` or `under`");
         return Err(e.hint(FURNISH));
     };
     let most = match place {

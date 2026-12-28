@@ -237,6 +237,9 @@ stops nothing.
 | W0580 | a downpipe before a door, a window or an opening |
 | W0581 | a flat roof in a parapet without an outlet, in a model with a `drain` line |
 | W0582 | a drained roof in a parapet without an overflow |
+| W0583 | a room whose radiators give less than it needs on the coldest day (`site cold`), a first estimate |
+| W0584 | a door, window or opening that goes up higher than its wall is there |
+| W0585 | a wall that goes through a roof that falls and stands more than 500 mm over it |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

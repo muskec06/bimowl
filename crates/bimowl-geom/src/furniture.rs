@@ -215,6 +215,65 @@ pub fn wall(room: &[Point2], side: Look) -> Option<(Point2, Point2, Mm)> {
     })
 }
 
+/// So high a radiator hangs over the floor.
+const LEGS: Mm = 120.0;
+
+/// Where a piece stands that goes under a window.
+fn under(
+    p: &Project,
+    items: &[Item],
+    level: &str,
+    (x, t): (&Piece, PieceType),
+    room: &[Point2],
+    name: &str,
+) -> Result<Frame, String> {
+    let there = p.numbered_on(level);
+    let there = (there.filter(|(_, e)| e.kind() == Kind::Window))
+        .find(|(_, e)| e.name == name)
+        .and_then(|(i, _)| items[i].solids.first());
+    let Some(s) = there else {
+        return Err(format!("there is no window {name}"));
+    };
+    let c = match &s.profile {
+        Profile::Polygon { outer, .. } => {
+            let n = outer.len() as f64;
+            let sum = outer
+                .iter()
+                .fold((0.0, 0.0), |a, q| (a.0 + q.x / n, a.1 + q.y / n));
+            Point2::new(sum.0, sum.1)
+        }
+        Profile::Circle { center, .. } => *center,
+    };
+    let each = (0..room.len()).filter_map(|i| {
+        let (a, b) = (room[i], room[(i + 1) % room.len()]);
+        let l = dist(a, b);
+        let u = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
+        let d = Point2::new(c.x - a.x, c.y - a.y);
+        let (along, off) = (dot(d, u), -dot(d, Point2::new(-u.y, u.x)));
+        let holds = l > TOL && (0.0..=l).contains(&along) && (0.0..700.0).contains(&off);
+        holds.then(|| (off, go(a, u, along), u))
+    });
+    let near = each.min_by(|a, b| a.0.total_cmp(&b.0));
+    let Some((_, mid, u)) = near else {
+        return Err(format!("window {name} is in no wall of {}", x.room));
+    };
+    let floor = p.level(level).map_or(0.0, |l| l.elevation);
+    let (sill, top) = (s.z0 - floor, heights(&t, Mm::MAX).1);
+    if top > sill + TOL {
+        return Err(format!(
+            "it goes up to {top:.0} and the sill of {name} is at {sill:.0}"
+        ));
+    }
+    let front = Point2::new(-u.y, u.x);
+    Ok(Frame {
+        back: go(mid, front, x.gap.unwrap_or(0.0)),
+        front,
+        width: t.width,
+        depth: t.depth,
+        left: false,
+    })
+}
+
 /// How far a piece usually keeps from the one it goes by.
 fn usual(piece: PieceType, by: PieceType) -> Mm {
     // a low round table is a coffee table
@@ -330,6 +389,8 @@ fn stand(
                 left: false,
             })
         }
+        // it asks for the window, see `under`
+        PiecePlace::Under { window } => Err(format!("it goes by window {window}")),
         PiecePlace::Over { .. } => {
             let (f, _) = by.ok_or_else(gone)?;
             Ok(Frame {
@@ -481,7 +542,10 @@ pub fn frames(p: &Project, items: &[Item]) -> Vec<(usize, Result<Frame, String>)
         let room = rooms.entry((level, &x.room));
         let room = room.or_insert_with(|| ring_of(p, items, level, &x.room));
         let by = x.place.of().and_then(|of| done.get(&(level, of)).copied());
-        let mut at = stand(x, t, room, by);
+        let mut at = match &x.place {
+            PiecePlace::Under { window } => under(p, items, level, (x, t), room, window),
+            _ => stand(x, t, room, by),
+        };
         if let (Ok(f), false) = (&mut at, t.lining()) {
             let mine = linings.get(&(level, x.room.as_str()));
             before(f, x, mine.into_iter().flatten());
@@ -677,6 +741,7 @@ fn heights(t: &PieceType, room: Mm) -> Span {
             (z, z + t.height)
         }
         "pendant" => (HANGS, HANGS + t.height),
+        "radiator" => (LEGS, LEGS + t.height),
         _ if t.lining() => (0.0, t.height.min(room)),
         _ => (0.0, t.height),
     }
@@ -1017,6 +1082,24 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
                 }
             }
         }
+        "radiator" => {
+            let z = heights(t, room.height);
+            for y in [(d * 0.3, d * 0.3 + 15.0), (d - 15.0, d)] {
+                m.main("steel", all, y, z);
+            }
+            // what warms the air between them, and what holds it at the wall
+            let n = ((2.0 * w - 60.0) / 80.0).max(1.0) as usize;
+            let every = (2.0 * w - 60.0) / n as f64;
+            for i in 0..n {
+                let x = 30.0 - w + every * (i as f64 + 0.5);
+                let y = (d * 0.3 + 15.0, d - 15.0);
+                m.main("steel", (x - 3.0, x + 3.0), y, (z.0 + 30.0, z.1 - 10.0));
+            }
+            for x in [-w * 0.7, w * 0.7] {
+                let y = (0.0, d * 0.3);
+                m.main("steel", (x - 15.0, x + 15.0), y, (z.0 + 40.0, z.1 - 40.0));
+            }
+        }
         "planter" => {
             let pot = (h * 0.45).min(450.0);
             m.main("clay", all, (0.0, d), (0.0, pot));
@@ -1141,6 +1224,7 @@ pub fn material(types: &Types, name: &str) -> &'static str {
         "floor-lamp" | "pendant" => "shade",
         "plant" => "leaf",
         "planter" => "clay",
+        "radiator" => "steel",
         _ => "wood",
     }
 }

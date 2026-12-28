@@ -9,7 +9,7 @@ Water off flat roofs, dormers, rooms under a slope and the heat each room needs 
 | 03b flat roofs | e233e3f | outlets, overflows and falls told on the plan; villa and residential-6 drain |
 | 04a dormers | 68095ac | `dormer W15 on house to south at B` makes roof, front, cheeks, window and hole |
 | 04b rooms under a slope | 914c74b | volume, area over 1.80 m, heat and daylight of rooms under a roof |
-| 05a heat by room | HASH05A | `bimowl heat --rooms`: W for each room on the coldest day, two rooms of the villa checked by hand |
+| 05a heat by room | c72f273 | `bimowl heat --rooms`: W for each room on the coldest day, two rooms of the villa checked by hand |
 
 ## Metrics
 | Metric | Value | Previous | Target |

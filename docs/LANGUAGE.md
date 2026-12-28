@@ -211,6 +211,13 @@ and to the ground, to rooms nobody heats, and for the air it changes (0.34 Wh/m3
 sum of each home and of all. The W/K of the rooms add up to those of `bimowl heat`. The ground counts as 10 degrees, a room nobody heats as halfway between
 20 and outside, a balcony, terrace, loggia, veranda, porch or carport as outside. These are bimowl's own simple figures, not EN 12831: heated rooms lose nothing to each other,
 and nothing is added for a house that has cooled down. An engineer sizes the heating.
+```
+type piece R22 shape radiator size 1200x100 height 600 watts 1900   # W as its maker says for the water you have
+furnish living: R22 under south-1 as radiator, R22 on east as radiator-2
+```
+A `radiator` hangs 120 above the floor; one higher than the sill of its window has no place (W0540). Without `watts` it counts 27 kW for each m3 of its box, as
+panel radiators give with water of 75 degrees: 1.9 kW for 1200x600x100; with 55 degrees about half. `heat --rooms` has a column with what the radiators of each room give, `check` names
+a room that has some and too few (W0583), a room with none is not judged. The IFC has them as `IfcSpaceHeater`, with `OutputCapacity` if the type gives `watts`.
 
 ## Homes
 ```
@@ -458,11 +465,12 @@ into rooms: into the space of that name, or the only one that ends in it (`livin
 | `beside bed [north]` | next to it, `x2` one on each side; seats beside a table turn to it |
 | `x6 around table` | the long sides first, then the ends |
 | `over table` | above its middle: `pendant over table` |
+| `under east-2` | at the wall under the window of that name on its level: `radiator under east-2` |
 
 `gap` is the distance to the wall or piece; the usual one is taken without it (400 before a sofa, 50 at
 a table). Pieces are called `<room>.<piece>` (`.1`, `.2` with `x2`, or the `as` name). Known pieces:
 sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk,
-toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
+toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, radiator. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
 is one of your own: `size` is width x depth; `type piece sofa size 2600x950` changes the known one.
 A `panel` (upright slats with a line of light above) and a `curtain` line a wall up to the ceiling at
 most; what stands `on` or `along` that wall stands before them. A curtain hangs open beside each
@@ -473,7 +481,7 @@ A `corner-sofa` and a `corner-kitchen` turn a corner: the short arm stands at th
 (`corner-kitchen on north from east 0`), and what is `before` them stands before the long arm.
 They are in plans (layers A-FURN, P-FIXT), GLB, pictures, IFC and the takeoff (count), and bear and
 weigh nothing. IFC import leaves them out. Errors: E0111 no such room, E0142 no such piece before it
-in the room, or one removed that others go by; W0540 no place (no wall to that side, too many chairs):
+in the room or no such window, or one removed that others go by; W0540 no place (no wall to that side, too many chairs):
 such a piece is counted, but not drawn or exported.
 
 `check` looks whether the rooms can be used:
@@ -691,8 +699,9 @@ Meaning of the clauses:
   shell has to be is not looked at. Over a rectangle or a polygon a `dome` rises from every side, with an edge from each corner.
 - `out 600` (a `loop` of walls with straight sides): every side so far outside. With `margin` on the slab a curtain wall runs
   past the slab edges, in front of columns: `slab S25 within A/1 .. D/3 margin 520`, `wall SKIN loop A/1 .. D/3 out 600`.
-- `under roof` (straight walls, on the level of the roof): up to the roof, as a gable or a ridge
-  wall. The walls under the eaves are those of the storey below.
+- `under roof` (straight walls): up to the roof on the same level, as a gable or a ridge wall, or else to the one on the level
+  over it, as a wall between two rooms of an attic. The walls under the eaves are those of the storey below. A plain wall that
+  goes through a roof is W0585, a door higher than its wall is there W0584.
 - `lean 500 south`, or `out`/`in` for a loop, a circle or an arc (walls): the head is that far beside the foot, over the
   height of the wall. Thickness is square to the faces, corners of a loop meet all the way up, quantities are those of the
   slanted wall. It takes one material or layers, no curtain wall, not `under roof` (E0110). Doors, windows and openings stand

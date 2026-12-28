@@ -320,6 +320,16 @@ pub(crate) fn symbol(
             vase(&mut p, c, mid, r * 0.45);
             shadow += &circle(mid, r);
         }
+        "radiator" => {
+            let m = of("steel");
+            p.fill(&m, &rounded(all, (d * 0.3, d), 0.0));
+            let mid = d * 0.65;
+            p.line(
+                &tone(&m, -0.35),
+                9.0,
+                &format!("M{},{y}H{}", i(20.0 - half), i(half - 20.0), y = i(mid)),
+            );
+        }
         "planter" => {
             let m = of("clay");
             p.fill(&m, &rounded(all, (0.0, d), 20.0));

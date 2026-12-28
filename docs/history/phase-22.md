@@ -34,3 +34,17 @@
 - Run: `cargo test -p bimowl-cli --test drains`
 - Decision: D-213
 - Open: the wedge of screed is not modelled; an overflow is a body on the parapet, not a hole in it; roofs of the other examples have no drains
+
+### phase-22/04a-dormers — done (68095ac)
+- What exists: `dormer W15 on house to south at B, C width … height … window F12 [gable 60 | fall 15] [inset …]`: core `model/dormer.rs` (`Dormer`, `Shape`), `resolve/dormers.rs` (roof, front, cheeks, window, hole), geom `Roof::dormer`/`cheek`, draw `dormers.rs` (`Outs`), fixture tests/fixtures/dormers
+- Next step will use: `Slab.dormer`, `Wall.dormer` (name of its roof), `Shape::under(u, v)` (underside of the small roof), `Pitched::underside(q)`
+- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --elevation south --png -o /tmp/s.png`
+- Decision: D-214 (expanded into kinds there are; carries nothing itself)
+- Open: an elevation shows walls under a roof as boxes up to its ridge (as before this step); an IFC read back has the parts, not the `dormer` line; REVIT trial of the fixture not done
+
+### phase-22/04b-rooms-under-a-slope — done (914c74b)
+- What exists: geom `loft.rs` (`Item.loft`: pieces from the floor to a plane each; `Item::top`, `Item::higher(h)`), homes `highs`, `Size.low`, `aloft` (windows of dormers and gables on the level of the roof), qto `HighArea`, `Project::headroom`, heat `under_a_roof`
+- Next step will use: heat `envelope_of` (`walls`, `plates`, `Room`) by room; `Item::net_volume` of a room for its air
+- Run: `cargo run -q -p bimowl-cli -- homes tests/fixtures/dormers`
+- Decision: D-215
+- Open: a room read back from an IFC is as high as on the average (no `high_area`); wall and ceiling coats of `finish` still end at the storey; round roofs do not count

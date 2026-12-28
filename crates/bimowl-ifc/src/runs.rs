@@ -44,6 +44,7 @@ pub(crate) fn piece(shape: &str) -> (&'static str, &'static str) {
         "basin" => (S, ".WASHHANDBASIN."),
         "bath" => (S, ".BATH."),
         "shower" => (S, ".SHOWER."),
+        "radiator" => ("IFCSPACEHEATER", ".RADIATOR."),
         _ => (F, ".NOTDEFINED."),
     }
 }

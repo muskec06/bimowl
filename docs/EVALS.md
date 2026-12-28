@@ -11,6 +11,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 <!-- evals:start -->
 | Task | Agent | Runs | Success | Median tool calls | … until right | Median tokens |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,400 (est.) |
 | core-stair | claude haiku (subagent) | 1 | 0/1 | 41 | – | 105,425 |
 | core-stair | claude sonnet (subagent) | 1 | 0/1 | 17 | – | 73,787 |
 | core-stair | reference (hand-written) | 1 | 1/1 | 5 | 2 | 3,648 (est.) |
@@ -92,7 +93,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
 - claude opus (subagent): 2/11 runs pass, median 36 tool calls, median 92,658 tokens per task.
 - claude sonnet (subagent): 25/49 runs pass, median 19 tool calls, median 78,606 tokens per task.
-- reference (hand-written): 25/25 runs pass, median 4 tool calls, median 4,084 tokens per task.
+- reference (hand-written): 26/26 runs pass, median 4 tool calls, median 4,090 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking.
 

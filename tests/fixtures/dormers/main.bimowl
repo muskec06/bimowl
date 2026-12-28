@@ -42,6 +42,8 @@ override L01
   wall W25 loop A/1 .. D/3 height 1000 as knee
   space living within A/1 .. C/3+(1500,0) as attic.living
   space bath within C/1+(1500,0) .. D/3 as attic.bath
+  wall W12 from C/1+(1500,0) to C/3+(1500,0) under roof as split      # up to the roof of the level over it
+  door D90 between attic.living and attic.bath as bath
   slab R20 within D/1+(900,0) .. E/3 fall 50 east eaves 300 as wing
   dormer W15 on wing to east at 2 inset 1200 width 1700 height 1400 window F9 fall 5 as study
   wall W25 along 1, 3 from D to E under roof

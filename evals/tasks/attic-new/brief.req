@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "House under a roof"
+prices "sample.prices"
+require levels = 3
+require height <= 8.5 m
+require home 2+1 count = 1
+require space type living area >= 25 m2
+require elements space type bedroom = 2
+require elements space type bath = 1
+require structure warnings = 0

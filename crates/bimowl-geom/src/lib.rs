@@ -700,11 +700,16 @@ pub fn build(p: &Project) -> Geometry {
     // the one over the middle of a wall that goes up to it
     let roof_over = |e: &Element, w: &Wall, line: &Track| {
         let mid = line.at(line.length() / 2.0, 0.0).0;
-        let mut on = roofs.iter().filter(|r| w.under && r.0 == e.level);
-        if let Some(name) = &w.dormer {
-            return on.find(|r| p.elements[r.1].name == *name).map(|r| &r.2);
-        }
-        on.find(|r| r.2.covers(mid)).map(|r| &r.2)
+        // the roof of its own level, or that over its storey
+        let on = |level: &str| {
+            let mut on = roofs.iter().filter(|r| w.under && r.0 == level);
+            match &w.dormer {
+                Some(name) => on.find(|r| p.elements[r.1].name == *name),
+                None => on.find(|r| r.2.covers(mid)),
+            }
+        };
+        let over = || p.level_above(&e.level).and_then(|l| on(&l.name));
+        on(&e.level).or_else(over).map(|r| &r.2)
     };
     let mut walls = BTreeMap::new();
     for (i, e) in p.elements.iter().enumerate() {

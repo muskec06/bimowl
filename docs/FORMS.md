@@ -260,6 +260,7 @@ override RF
   slab RT within A/1 .. B/2
 ```
 `bimowl heat <file> --rooms` tells the W each room needs on the coldest day, with `site cold -12` in the model.
+Radiators: `type piece R22 shape radiator size 1200x100 height 600 watts 1900`, then `furnish living: R22 under <window> as radiator`; `check` names a room with too few (W0583).
 `bimowl heat` lists what each type lets through, its limit and what each material counts; `check` names what is too thin with the layer that would do (W0578).
 Known words: concrete, masonry, gypsum, plaster, render, screed, wood, board, stone, tile, wool, eps, xps, membrane, air and more; another word needs a `conducts` line.
 
@@ -379,7 +380,7 @@ template upper
   drain R100 on vault at A, C                    # gutters where it falls to, downpipes at these axes; no `at`: as many as it needs
   wall GL along A, C under roof as gable                             # or: circle B/2 radius 6000 dome 4000
   slab S25 within G/1 .. H/3 fall 70 east west eaves 400 as house
-  wall W30 along 1, 3 from G to H under roof
+  wall W30 along 1, 3 from G to H under roof     # on the storey under the roof too: a wall between attic rooms
   dormer W30 on house to west at 2 width 2200 height 1700 window F10   # its roof, front, cheeks and hole; or gable 60, inset 800
   slab S25 within D/1 .. F/3 margin 520
   column C50 at D..F/*

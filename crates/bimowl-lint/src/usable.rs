@@ -820,7 +820,8 @@ fn ways(
         let (w, d) = (frame.width / 2.0, frame.depth);
         // one opens these from the front; to the others one may come from any side
         let ring = match x.shape {
-            "coffee-table" | "nightstand" | "round-table" | "floor-lamp" | "plant" | "planter" => {
+            "coffee-table" | "nightstand" | "round-table" | "floor-lamp" | "plant" | "planter"
+            | "radiator" => {
                 continue;
             }
             s if flat(s) => continue,

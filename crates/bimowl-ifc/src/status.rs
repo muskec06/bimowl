@@ -46,6 +46,7 @@ impl Ifc<'_> {
             Kind::Pipe | Kind::Drain => "Pset_PipeSegmentTypeCommon",
             Kind::Tray => "Pset_CableCarrierSegmentTypeCommon",
             Kind::Piece => match crate::runs::piece(t.piece(e.type_name()?)?.shape).0 {
+                "IFCSPACEHEATER" => "Pset_SpaceHeaterTypeCommon",
                 "IFCSANITARYTERMINAL" => "Pset_SanitaryTerminalTypeCommon",
                 _ => "Pset_FurnitureTypeCommon",
             },
@@ -60,7 +61,7 @@ impl Ifc<'_> {
         lets: &[Option<f64>],
         products: &BTreeMap<String, Ref>,
     ) {
-        let mut sets: BTreeMap<(&str, &str, String), Vec<Ref>> = BTreeMap::new();
+        let mut sets: BTreeMap<(&str, &str, String, String), Vec<Ref>> = BTreeMap::new();
         // parts of terraces: those in the works come down in the state before, or are new in that after
         if let Some(w) = w {
             let (down, word) = match self.p.works.as_deref() {
@@ -73,7 +74,7 @@ impl Ifc<'_> {
                     true => word,
                     false => "EXISTING",
                 };
-                sets.entry((set, status, String::new()))
+                sets.entry((set, status, String::new(), String::new()))
                     .or_default()
                     .push(*r);
             }
@@ -82,14 +83,19 @@ impl Ifc<'_> {
         for (i, e) in self.p.elements.iter().enumerate() {
             let status = statuses.get(i).copied().unwrap_or_default();
             let u = lets[i].map_or(String::new(), |u| format!("{u:.3}"));
-            if status.is_empty() && u.is_empty() {
+            let heats = (matches!(e.kind(), Kind::Piece)
+                .then(|| e.type_name())
+                .flatten())
+            .and_then(|t| self.p.types.watts.get(t));
+            let w = heats.map_or(String::new(), |w| format!("{w:.1}"));
+            if status.is_empty() && u.is_empty() && w.is_empty() {
                 continue;
             }
             if let (Some(set), Some(r)) = (self.status_set(e), products.get(e.id().as_str())) {
-                sets.entry((set, status, u)).or_default().push(*r);
+                sets.entry((set, status, u, w)).or_default().push(*r);
             }
         }
-        for ((set, status, u), all) in sets {
+        for ((set, status, u, w), all) in sets {
             let mut has = Vec::new();
             if !status.is_empty() {
                 let is = format!("'Status',$,(IFCLABEL({})),$", s(status));
@@ -97,6 +103,10 @@ impl Ifc<'_> {
             }
             if !u.is_empty() {
                 let is = format!("'ThermalTransmittance',$,IFCTHERMALTRANSMITTANCEMEASURE({u}),$");
+                has.push(self.st.add("IFCPROPERTYSINGLEVALUE", &is));
+            }
+            if !w.is_empty() {
+                let is = format!("'OutputCapacity',$,IFCPOWERMEASURE({w}),$");
                 has.push(self.st.add("IFCPROPERTYSINGLEVALUE", &is));
             }
             if set == "Pset_ColumnCommon" {
@@ -107,6 +117,10 @@ impl Ifc<'_> {
             let key = match u.as_str() {
                 "" => format!("{set}/{status}"),
                 u => format!("{set}/{status}/{u}"),
+            };
+            let key = match w.as_str() {
+                "" => key,
+                w => format!("{key}/{w} W"),
             };
             let g = self.gid(&format!("pset/{key}"));
             let has: Vec<String> = has.iter().map(Ref::to_string).collect();

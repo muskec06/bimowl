@@ -92,7 +92,7 @@ fn sizes(d: &Drawing) -> Vec<i64> {
 }
 
 /// By hand: the L of 2700 x 1800 is 600 deep and stands in the corner, the doors to the garden begin 650 from D,
-/// the window behind the 1800 of the worktop.
+/// the window behind the 1800 of the worktop. The radiator of 1200 has the middle of the window: 1748 + 900 - 600.
 #[test]
 fn the_plan_has_sizes_of_what_stands_there() {
     let s = of("examples/villa", "villa.kitchen", &Paper::ALL[0]);
@@ -100,7 +100,8 @@ fn the_plan_has_sizes_of_what_stands_there() {
     for row in [
         &[2148, 2100, 600][..],
         &[650, 3600, 598],
-        &[3548, 1200, 600],
+        &[2048, 1200, 300],
+        &[300, 1200, 600],
         &[1748, 1800, 1800],
         &[848, 3600, 900],
     ] {

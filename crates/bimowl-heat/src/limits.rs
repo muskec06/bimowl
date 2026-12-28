@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! W0578: what the envelope lets through against the `rule heat` lines of the model, or of a pack in the
+//! W0583: a room whose radiators give less than it needs on the coldest day. W0578: what the envelope lets through against the `rule heat` lines of the model, or of a pack in the
 //! climate of the site.
 
 use crate::matter::{Stuff, of};
-use crate::{Envelope, From, Line, Part, envelope};
+use crate::{Envelope, From, Heat, Line, Part, envelope, need};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{Layer, Mm, Project};
+use bimowl_core::model::{Kind, Layer, Mm, Project};
 use bimowl_geom::Geometry;
 
 /// Less than this is a material one insulates with, in W/mK.
@@ -82,10 +82,43 @@ fn hint(p: &Project, l: &Line, u: f64, from: &From, max: f64) -> String {
 }
 
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
-    match p.heat.is_empty() {
-        true => Vec::new(),
-        false => against(p, &envelope(p, g), origins),
+    let heaters = p.site.cold.is_some()
+        && p.elements_of(Kind::Piece)
+            .any(|e| e.type_name().is_some_and(|t| p.types.heats(t).is_some()));
+    if p.heat.is_empty() && !heaters {
+        return Vec::new();
     }
+    let e = envelope(p, g);
+    let mut out = against(p, &e, origins);
+    if let (Some(at), true) = (p.site.cold, heaters) {
+        out.extend(too_cold(p, &need(p, g, &e, at, |_| 0.0), origins));
+    }
+    out
+}
+
+/// W0583
+fn too_cold(p: &Project, h: &Heat, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    for n in &h.rooms {
+        let (Some(has), needs) = (n.has, n.watts()) else {
+            continue;
+        };
+        // half a per cent is no matter
+        if has > needs * 0.995 {
+            continue;
+        }
+        let (file, line, col) = origins.get(n.room).cloned().unwrap_or_default();
+        let msg = format!(
+            "{} has radiators of {has:.0} W and needs {needs:.0} W at {} C outside, a first estimate",
+            p.elements[n.room].name, h.at
+        );
+        let hint = format!(
+            "{:.0} W more: one more radiator, a larger one, or a type with its own `watts`",
+            needs - has
+        );
+        out.push(Diagnostic::warning(file, line, col, "W0583", msg).with_hint(hint));
+    }
+    out
 }
 
 fn against(p: &Project, e: &Envelope, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {

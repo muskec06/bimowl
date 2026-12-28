@@ -38,6 +38,8 @@ pub struct Need {
     /// To rooms nobody heats.
     pub cold: f64,
     pub air: f64,
+    /// What its radiators give, in W; `None` without one.
+    pub has: Option<f64>,
     /// What loses most, and how much of it.
     pub most: Option<(Part, String, f64)>,
 }
@@ -90,6 +92,13 @@ fn own(p: &Project, g: &Geometry) -> Vec<(usize, f64)> {
     out
 }
 
+/// W of the radiators in a room that have a place there.
+fn gives(p: &Project, g: &Geometry, room: usize) -> Option<f64> {
+    let all = p.pieces_in(room).filter(|i| !g.items[*i].parts.is_empty());
+    let each = all.filter_map(|i| Some(p.types.heats(p.elements[i].type_name()?)?.0));
+    each.fold(None, |a, w| Some(a.unwrap_or(0.0) + w))
+}
+
 /// What the rooms need at `at` °C outside; `net` are m² between walls (`bimowl_homes::nets`).
 pub fn need(p: &Project, g: &Geometry, e: &Envelope, at: f64, net: impl Fn(usize) -> f64) -> Heat {
     let usage = |i: usize| match &p.elements[i].data {
@@ -113,6 +122,7 @@ pub fn need(p: &Project, g: &Geometry, e: &Envelope, at: f64, net: impl Fn(usize
             ground: 0.0,
             cold: 0.0,
             air: volume * air * HEAT_OF_AIR * (warm - at).max(0.0),
+            has: gives(p, g, room),
             most: None,
         };
         let share = |l: &Line| l.rooms.iter().find(|r| r.0 == room).map(|r| r.1);

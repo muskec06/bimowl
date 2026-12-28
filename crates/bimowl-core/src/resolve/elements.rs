@@ -1304,7 +1304,7 @@ impl B<'_, '_> {
                     return combo(
                         self,
                         "give one of `height` and `under roof`",
-                        "`under roof` goes up to the slab with `fall` on the same level",
+                        "`under roof` goes up to the slab with `fall` on the same level or the one over it",
                     );
                 }
                 if e.kind == ElemKind::Beam && along.is_some() && !bows.is_empty() {
@@ -3001,9 +3001,13 @@ impl B<'_, '_> {
             match &e.data {
                 ElementData::Wall(w) if w.under => {
                     let curtain = self.cx.types.wall.get(&w.wall_type);
-                    let (msg, hint) = if roof(&e.level).is_empty() {
+                    let above = self.cx.over(&e.level);
+                    let none = roof(&e.level).is_empty()
+                        && above.as_ref().is_none_or(|l| roof(l).is_empty());
+                    let (msg, hint) = if none {
+                        let or = above.map_or(String::new(), |l| format!(" or {l}"));
                         (
-                            format!("no slab on {} falls: nothing to reach up to", e.level),
+                            format!("no slab on {}{or} falls: nothing to reach up to", e.level),
                             "e.g. slab S20 within A/1 .. D/3 fall 33 north south",
                         )
                     } else if matches!(w.path, WallPath::Arc { .. }) {
@@ -3699,6 +3703,7 @@ pub(super) fn dump(p: &Project) -> String {
                     PiecePlace::Centre { look } => format!("centre look {}", look.name()),
                     PiecePlace::Before { of } => format!("before {of}"),
                     PiecePlace::Over { of } => format!("over {of}"),
+                    PiecePlace::Under { window } => format!("under window {window}"),
                     PiecePlace::Beside { of, side, nth } => {
                         let side = side.map_or(["left", "right"][*nth as usize & 1], |s| s.name());
                         format!("beside {of} {side}")

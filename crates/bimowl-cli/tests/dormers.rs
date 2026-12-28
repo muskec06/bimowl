@@ -147,6 +147,25 @@ fn a_room_under_the_slope() {
     );
 }
 
+/// A wall between two attic rooms reaches the roof of the level over it: 9 x 1 + 9 x 3.6 / 2 = 25.2 m2.
+#[test]
+fn a_wall_between_attic_rooms() {
+    let file = house("between", ROOM);
+    let text = std::fs::read_to_string(&file).unwrap().replace(
+        "override RF",
+        "  wall W15 along B from 1 to 2 under roof as split\noverride RF",
+    );
+    std::fs::write(&file, text).unwrap();
+    let file = file.to_str().unwrap();
+    let rows = run(&["qto", file, "--by", "element"]);
+    let wall = rows.lines().find(|l| l.contains("wall/split")).unwrap();
+    for part in ["height 4.600 m", "gross_side_area 25.200 m2"] {
+        assert!(wall.contains(part), "{part}: {wall}");
+    }
+    let clash = run(&["clash", file]);
+    assert!(clash.contains(" 0 clashes"), "{clash}");
+}
+
 #[test]
 fn a_dormer_belongs_to_the_room_below() {
     let text = format!("{ONE}\n{ROOM}");

@@ -310,7 +310,7 @@ pub struct FootingType {
 }
 
 /// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
-pub const PIECES: [(&str, [Mm; 3]); 31] = [
+pub const PIECES: [(&str, [Mm; 3]); 32] = [
     ("sofa", [2200.0, 950.0, 800.0]),
     ("armchair", [850.0, 850.0, 800.0]),
     ("coffee-table", [1100.0, 600.0, 400.0]),
@@ -342,6 +342,7 @@ pub const PIECES: [(&str, [Mm; 3]); 31] = [
     ("washer", [600.0, 600.0, 850.0]),
     ("balcony-set", [1500.0, 650.0, 740.0]),
     ("planter", [1000.0, 350.0, 800.0]),
+    ("radiator", [1200.0, 100.0, 600.0]),
 ];
 
 /// A piece of furniture or sanitary ware.
@@ -405,9 +406,21 @@ impl PieceType {
         ["toilet", "basin", "bath", "shower", "washer"].contains(&self.shape)
     }
 
+    /// Gives heat to its room.
+    pub fn heater(&self) -> bool {
+        self.shape == "radiator"
+    }
+
     /// Fitted to its place: one does not carry it from room to room.
     pub fn fitted(&self) -> bool {
-        ["kitchen", "corner-kitchen", "wardrobe", "open-wardrobe"].contains(&self.shape)
+        [
+            "kitchen",
+            "corner-kitchen",
+            "wardrobe",
+            "open-wardrobe",
+            "radiator",
+        ]
+        .contains(&self.shape)
     }
 }
 
@@ -582,9 +595,23 @@ pub struct Types {
     pub u: BTreeMap<(Kind, String), f64>,
     /// `conducts` lines: heat conductivity of a material word, in W/mK.
     pub conducts: BTreeMap<String, f64>,
+    /// `watts` of radiators that give them.
+    pub watts: BTreeMap<String, f64>,
 }
 
+/// What a radiator of panels gives for each m³ of its box, in W, with water of 75 and 65 degrees: one of
+/// 1000 x 600 x 100 mm (22/600/1000) has 1,672 W in the catalogue of its maker, by EN 442.
+const PANELS: f64 = 27_000.0;
+
 impl Types {
+    /// What a radiator gives, in W, and whether its type says so; `None` for other pieces.
+    pub fn heats(&self, name: &str) -> Option<(f64, bool)> {
+        let t = self.piece(name).filter(PieceType::heater)?;
+        let usual = t.width * t.depth * t.height / 1e9 * PANELS;
+        let own = self.watts.get(name).copied();
+        Some((own.unwrap_or(usual), own.is_some()))
+    }
+
     /// A wall of blades, which stands free in front of a facade.
     pub fn screen(&self, e: &ElementData) -> bool {
         let ElementData::Wall(w) = e else {

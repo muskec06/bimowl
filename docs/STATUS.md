@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-22/05b-radiators
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-22/06-phase-end
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-22-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21
 
@@ -47,32 +47,33 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-flat-roofs](steps/phase-22/03b-flat-roofs.md) | done | e233e3f |
 | [04a-dormers](steps/phase-22/04a-dormers.md) | done | 68095ac |
 | [04b-rooms-under-a-slope](steps/phase-22/04b-rooms-under-a-slope.md) | done | 914c74b |
-| [05a-heat-by-room](steps/phase-22/05a-heat-by-room.md) | done | HASH05A |
-| [05b-radiators](steps/phase-22/05b-radiators.md) | pending | |
+| [05a-heat-by-room](steps/phase-22/05a-heat-by-room.md) | done | c72f273 |
+| [05b-radiators](steps/phase-22/05b-radiators.md) | done | HASH05B |
+| [05c-walls-up-to-a-roof](steps/phase-22/05c-walls-up-to-a-roof.md) | done | HASH05C |
 | [06-phase-end](steps/phase-22/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-22/05a-heat-by-room — done (HASH05A)
+### phase-22/05c-walls-up-to-a-roof — done (HASH05C)
+- What exists: `under roof` reaches the roof on its own level or on the one over it (geom `roof_over`, resolve `Ctx::over`), lint `fit::heads` W0584 (door higher than its wall there) and `fit::through` W0585 (plain wall through a roof); wall and door between the attic rooms of tests/fixtures/dormers
+- Next step will use: a live task with a pitched roof (`evals/tasks/attic-new`), scripts/eval-live.py
+- Run: `cargo test -p bimowl-cli --test dormers`
+- Decision: D-218
+- Open: a wall along the eaves that stands 500 over the roof (a parapet before a gutter) is told by W0585 too; under round roofs it is not looked at
+
+### phase-22/05b-radiators — done (HASH05B)
+- What exists: `radiator` piece (`PieceType::heater`, `type piece … watts`, `Types::heats(name)` → W and whether its type says so), `PiecePlace::Under { window }` (`radiator under east-2`; geom `furniture::under`), W0583 (heat `limits::too_cold`), column `has` in `heat --rooms`, IFC `IfcSpaceHeater` with `OutputCapacity`; radiators in the villa
+- Next step will use: live runs (`scripts/eval-live.py`), docs/reports/TEMPLATE.md
+- Run: `cargo test -p bimowl-cli --test radiators`
+- Decision: D-217
+- Open: an IFC read back leaves radiators out like all pieces; they lie on the layer of furniture; no pipes; not tried in Revit
+
+### phase-22/05a-heat-by-room — done (c72f273)
 - What exists: `bimowl heat --rooms [--json]`: crate heat `rooms.rs` (`need(p, g, envelope, at, net)` → `Heat { at, rooms: Vec<Need> }`, `Need::watts`), `Envelope.between` and `.beside` (to unheated and to open rooms), `Line.rooms` (m2 before each room), `site cold -12`, `Project::least(measure, usage)` for `rule room temperature|air min`; a floor over air has the limit of roofs; MCP `heat` has `rooms`; villa has `site cold 0`
 - Next step will use: `need` for W0583, `PiecePlace`, `furniture::stand`
 - Run: `cargo run -q -p bimowl-cli -- heat examples/villa --rooms`
 - Decision: D-216
 - Open: heated rooms lose nothing to each other; a wall two storeys high counts for one of them; volume to the axes; wasm and the binary wrote 0 and -0 in GLB (fixed, 4f4362a)
-
-### phase-22/04b-rooms-under-a-slope — done (914c74b)
-- What exists: geom `loft.rs` (`Item.loft`: pieces from the floor to a plane each; `Item::top`, `Item::higher(h)`), homes `highs`, `Size.low`, `aloft` (windows of dormers and gables on the level of the roof), qto `HighArea`, `Project::headroom`, heat `under_a_roof`
-- Next step will use: heat `envelope_of` (`walls`, `plates`, `Room`) by room; `Item::net_volume` of a room for its air
-- Run: `cargo run -q -p bimowl-cli -- homes tests/fixtures/dormers`
-- Decision: D-215
-- Open: a room read back from an IFC is as high as on the average (no `high_area`); wall and ceiling coats of `finish` still end at the storey; round roofs do not count
-
-### phase-22/04a-dormers — done (68095ac)
-- What exists: `dormer W15 on house to south at B, C width … height … window F12 [gable 60 | fall 15] [inset …]`: core `model/dormer.rs` (`Dormer`, `Shape`), `resolve/dormers.rs` (roof, front, cheeks, window, hole), geom `Roof::dormer`/`cheek`, draw `dormers.rs` (`Outs`), fixture tests/fixtures/dormers
-- Next step will use: `Slab.dormer`, `Wall.dormer` (name of its roof), `Shape::under(u, v)` (underside of the small roof), `Pitched::underside(q)`
-- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --elevation south --png -o /tmp/s.png`
-- Decision: D-214 (expanded into kinds there are; carries nothing itself)
-- Open: an elevation shows walls under a roof as boxes up to its ridge (as before this step); an IFC read back has the parts, not the `dormer` line; REVIT trial of the fixture not done
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
