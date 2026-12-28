@@ -44,14 +44,14 @@ Rules: CLAUDE.md → "Session routine".
 | [01b-areas-on-plans](steps/phase-22/01b-areas-on-plans.md) | done | 1e4e920 |
 | [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | done | 52cf89a |
 | [03a-gutters](steps/phase-22/03a-gutters.md) | done | 8eb3db3 |
-| [03b-flat-roofs](steps/phase-22/03b-flat-roofs.md) | done | HASH3B |
+| [03b-flat-roofs](steps/phase-22/03b-flat-roofs.md) | done | e233e3f |
 | [04-dormers](steps/phase-22/04-dormers.md) | pending | |
 | [05-heat-by-room](steps/phase-22/05-heat-by-room.md) | pending | |
 | [06-phase-end](steps/phase-22/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-22/03b-flat-roofs — done (HASH3B)
+### phase-22/03b-flat-roofs — done (e233e3f)
 - What exists: `drain R100 on plate to north [at B, D] [overflow south] [fall 2]`, `… into riser`; `DrainPart::{Outlet,Overflow}`, `Drain.side: Option<Look>` (`None`: down a shaft), model/drain.rs (`edge`, `cells`, `outlet_takes`), resolve/drains.rs (`Ways`, `rim`, `beside`), W0581 W0582, arrows with percent on plans (`draw::falls`), IFC `ROOFDRAIN`; villa and residential-6 drain
 - Next step will use: `Pitched::whole`, `Face`, `eaves()` for a dormer's low sides
 - Run: `cargo test -p bimowl-cli --test drains`
