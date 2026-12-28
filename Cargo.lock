@@ -44,6 +44,7 @@ dependencies = [
  "bimowl-mcp",
  "bimowl-page",
  "bimowl-pdf",
+ "bimowl-png",
  "bimowl-product",
  "bimowl-qto",
  "bimowl-render",
@@ -177,13 +178,22 @@ dependencies = [
  "bimowl-geom",
  "bimowl-glb",
  "bimowl-homes",
+ "bimowl-png",
 ]
 
 [[package]]
 name = "bimowl-pdf"
 version = "0.1.0"
 dependencies = [
+ "bimowl-svg",
+]
+
+[[package]]
+name = "bimowl-png"
+version = "0.1.0"
+dependencies = [
  "bimowl-core",
+ "bimowl-svg",
 ]
 
 [[package]]
@@ -236,4 +246,11 @@ version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
+]
+
+[[package]]
+name = "bimowl-svg"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
 ]

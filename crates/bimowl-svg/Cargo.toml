@@ -1,0 +1,16 @@
+[package]
+name = "bimowl-svg"
+description = "Reads the SVG drawings of bimowl for the writers of PDF and pictures. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+
+[lints]
+workspace = true

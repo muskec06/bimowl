@@ -3,11 +3,10 @@
 //! A page to choose a home on: one HTML file with the building in 3D (web/viewer.mjs), a plan of
 //! every home, areas, sides, hours of sun, state and price. It asks no server for anything.
 
-mod deflate;
 #[cfg(test)]
 mod tests;
 
-pub use deflate::deflate;
+pub use bimowl_png::deflate;
 
 use bimowl_core::json::Json;
 use bimowl_core::model::{Point2, Project};

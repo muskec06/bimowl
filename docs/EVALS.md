@@ -22,7 +22,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | fitter-new | reference (hand-written) | 1 | 1/1 | 3 | 3,809 (est.) |
 | flat-interior | claude haiku (subagent) | 4 | 1/4 | 25 | 125,268 |
 | flat-interior | claude sonnet (subagent) | 4 | 2/4 | 26 | 75,852 |
-| flat-interior | reference (hand-written) | 1 | 1/1 | 6 | 5,041 (est.) |
+| flat-interior | reference (hand-written) | 1 | 1/1 | 6 | 5,066 (est.) |
 | hall-new | claude haiku (subagent) | 1 | 0/1 | 7 | 84,808 |
 | hall-new | claude sonnet (subagent) | 1 | 0/1 | 19 | 75,721 |
 | hall-new | reference (hand-written) | 1 | 1/1 | 2 | 3,331 (est.) |
@@ -41,7 +41,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | office-frame | reference (hand-written) | 1 | 1/1 | 6 | 4,675 (est.) |
 | office-interior | claude haiku (subagent) | 4 | 0/4 | 38.5 | 105,232 |
 | office-interior | claude sonnet (subagent) | 4 | 2/4 | 32.5 | 79,705 |
-| office-interior | reference (hand-written) | 1 | 1/1 | 7 | 5,675 (est.) |
+| office-interior | reference (hand-written) | 1 | 1/1 | 7 | 5,701 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | 67,869 |
 | office-new | reference (hand-written) | 1 | 1/1 | 8 | 4,869 (est.) |

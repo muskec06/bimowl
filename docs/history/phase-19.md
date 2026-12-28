@@ -64,3 +64,10 @@
 - Run: `node scripts/viewer-check.mjs --only works` (after scripts/site.sh)
 - Decision: D-194; example `refit` in the list of the page
 - Open: a lift that loses a stop counts as standing
+
+### phase-19/06-large-models-on-the-page — done (1acfb21)
+- What exists: scripts/page-times.mjs; viewer.mjs (`lean`, `hide`, `broad`, `drawn`), page.mjs (two workers, `check`); `glb::write_built`, `Solid::look`; `access::painted`; `elements::numbered`/`on_level`; usable.rs `Good`
+- Next step will use: docs/reports/2026-12-27-phase-19-interim-2.md for the phase report
+- Run: `NODE_PATH=$(npm root -g) node scripts/page-times.mjs` (after scripts/site.sh)
+- Decision: D-195; `build --glb … --no-ifc`; flats-40 is in the list of the page
+- Open: `check` of tower-30 takes 0.58 s for 6,030 elements; not looked at. No real phone tried

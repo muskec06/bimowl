@@ -90,6 +90,21 @@ impl Bits {
     }
 }
 
+/// How long two places read the same, `most` at most.
+fn alike(data: &[u8], a: usize, b: usize, most: usize) -> usize {
+    let (x, y) = (&data[a..a + most], &data[b..b + most]);
+    let mut n = 0;
+    for (p, q) in x.as_chunks::<8>().0.iter().zip(y.as_chunks::<8>().0) {
+        let differ = u64::from_le_bytes(*p) ^ u64::from_le_bytes(*q);
+        if differ != 0 {
+            return n + differ.trailing_zeros() as usize / 8;
+        }
+        n += 8;
+    }
+    let rest = x[n..].iter().zip(&y[n..]);
+    n + rest.take_while(|(p, q)| p == q).count()
+}
+
 pub fn deflate(data: &[u8]) -> Vec<u8> {
     let mut b = Bits {
         out: Vec::new(),
@@ -102,7 +117,8 @@ pub fn deflate(data: &[u8]) -> Vec<u8> {
         (v.wrapping_mul(0x9E37_79B1) >> 16) as usize
     };
     const NONE: usize = usize::MAX;
-    let (mut head, mut before) = (vec![NONE; 1 << 16], vec![NONE; data.len()]);
+    // the place before each with the same hash, as far back as one may go
+    let (mut head, mut before) = (vec![NONE; 1 << 16], vec![NONE; WINDOW]);
     let mut i = 0;
     while i < data.len() {
         let (mut len, mut back) = (0, 0);
@@ -113,16 +129,23 @@ pub fn deflate(data: &[u8]) -> Vec<u8> {
                 if at == NONE || i - at > WINDOW {
                     break;
                 }
-                let same = (0..most)
-                    .take_while(|k| data[at + k] == data[i + k])
-                    .count();
+                // one that is longer must go on where the best ended
+                let same = match len > 0 && data[at + len] != data[i + len] {
+                    true => 0,
+                    false => alike(data, at, i, most),
+                };
                 if same > len {
                     (len, back) = (same, i - at);
                     if same == most {
                         break;
                     }
                 }
-                at = before[at];
+                let next = before[at % WINDOW];
+                // the ring has a newer place there: the end
+                if next != NONE && next >= at {
+                    break;
+                }
+                at = next;
             }
         }
         let step = match len {
@@ -136,8 +159,8 @@ pub fn deflate(data: &[u8]) -> Vec<u8> {
             }
         };
         let last = (i + step).min(data.len().saturating_sub(2));
-        for (j, b) in before.iter_mut().enumerate().take(last).skip(i) {
-            *b = std::mem::replace(&mut head[hash(j)], j);
+        for j in i..last {
+            before[j % WINDOW] = std::mem::replace(&mut head[hash(j)], j);
         }
         i += step;
     }

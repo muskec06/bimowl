@@ -19,6 +19,16 @@ pub const PROTOCOL_VERSIONS: [&str; 4] = ["2025-06-18", "2025-11-25", "2025-03-2
 /// Runs `bimowl <args>` in the project root: (stdout and stderr text, success).
 pub type Runner<'a> = dyn Fn(&[String]) -> (String, bool) + 'a;
 
+/// What the server does its work with.
+pub struct Host<'a> {
+    pub run: &'a Runner<'a>,
+    /// Reads a file of the project root.
+    pub read: &'a dyn Fn(&str) -> Option<Vec<u8>>,
+}
+
+/// Pictures one answer shows: more would cost more than they tell.
+const PICTURES: usize = 3;
+
 /// One argument of a tool.
 struct Arg {
     name: &'static str,
@@ -438,8 +448,8 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "draw",
-        about: "Write floor plans as SVG on an A3 sheet or as layered DXF (cut 1.2 m above the level); \
-                returns paths, scale and sizes.",
+        about: "Write floor plans as SVG on an A3 sheet, as a picture to look at, or as layered DXF (cut 1.2 m above \
+                the level); returns paths, scale and sizes.",
         args: &[
             model(),
             SET,
@@ -506,8 +516,18 @@ const TOOLS: &[Tool] = &[
                 "Largest paper, A3 (default), A2 or A1, where A3 is too small for 1:100",
                 false,
             ),
+            switch(
+                "picture",
+                "--png",
+                "Answers with the sheet itself as a picture (PNG, also written): look at it instead of reading the SVG",
+            ),
             switch("dxf", "--dxf", "Layered DXF (R2000) instead of SVG"),
-            opt("out", "-o", "SVG/DXF file (or directory with all)", true),
+            opt(
+                "out",
+                "-o",
+                "SVG/PNG/DXF file (or directory with all)",
+                true,
+            ),
         ],
     },
     Tool {
@@ -690,16 +710,48 @@ fn command(t: &Tool, args: &Json) -> Result<Vec<String>, String> {
 }
 
 fn text_result(text: String, is_error: bool) -> Json {
+    result(text, is_error, Vec::new())
+}
+
+fn result(text: String, is_error: bool, pictures: Vec<Json>) -> Json {
+    let text = Json::obj([("type", Json::str("text")), ("text", Json::Str(text))]);
+    let all = std::iter::once(text).chain(pictures);
     Json::obj([
-        (
-            "content",
-            Json::Arr(vec![Json::obj([
-                ("type", Json::str("text")),
-                ("text", Json::Str(text)),
-            ])]),
-        ),
+        ("content", Json::Arr(all.collect())),
         ("isError", Json::Bool(is_error)),
     ])
+}
+
+/// The first pictures a command says it wrote, for the agent to look at.
+fn pictures(said: &str, host: &Host) -> Vec<Json> {
+    let files = said.lines().filter_map(|l| {
+        let (file, _) = l.strip_prefix("wrote ")?.split_once(": ")?;
+        (file.ends_with(".png") && inside_root(file)).then_some(file)
+    });
+    let all = files.take(PICTURES).filter_map(|f| {
+        Some(Json::obj([
+            ("type", Json::str("image")),
+            ("data", Json::Str(base64(&(host.read)(f)?))),
+            ("mimeType", Json::str("image/png")),
+        ]))
+    });
+    all.collect()
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for c in bytes.chunks(3) {
+        let part = |i: usize| u32::from(c.get(i).copied().unwrap_or(0));
+        let v = part(0) << 16 | part(1) << 8 | part(2);
+        for k in 0..4 {
+            match k <= c.len() {
+                true => out.push(char::from(SIGNS[(v >> (18 - 6 * k) & 63) as usize])),
+                false => out.push('='),
+            }
+        }
+    }
+    out
 }
 
 /// A JSON-RPC error object.
@@ -711,7 +763,7 @@ fn error(code: i64, message: impl Into<String>) -> Json {
 }
 
 /// Answers one request (`Ok` result or `Err` error object).
-fn dispatch(method: &str, params: &Json, run: &Runner) -> Result<Json, Json> {
+fn dispatch(method: &str, params: &Json, host: &Host) -> Result<Json, Json> {
     match method {
         "initialize" => {
             let asked = params.get("protocolVersion").and_then(Json::as_str);
@@ -766,8 +818,12 @@ fn dispatch(method: &str, params: &Json, run: &Runner) -> Result<Json, Json> {
             let args = params.get("arguments").unwrap_or(&Json::Null);
             Ok(match command(t, args) {
                 Ok(line) => {
-                    let (out, ok) = run(&line);
-                    text_result(out, !ok)
+                    let (out, ok) = (host.run)(&line);
+                    let shown = match line.iter().any(|w| w == "--png") {
+                        true => pictures(&out, host),
+                        false => Vec::new(),
+                    };
+                    result(out, !ok, shown)
                 }
                 Err(m) => text_result(format!("bimowl {name}: {m}"), true),
             })
@@ -785,7 +841,7 @@ fn response(id: Json, r: Result<Json, Json>) -> String {
 }
 
 /// Handles one line of input; `None` for notifications and empty lines.
-pub fn handle(line: &str, run: &Runner) -> Option<String> {
+pub fn handle(line: &str, host: &Host) -> Option<String> {
     if line.trim().is_empty() {
         return None;
     }
@@ -805,13 +861,13 @@ pub fn handle(line: &str, run: &Runner) -> Option<String> {
     };
     let id = id?; // notifications (e.g. notifications/initialized) get no answer
     let params = msg.get("params").cloned().unwrap_or(Json::Null);
-    Some(response(id, dispatch(method, &params, run)))
+    Some(response(id, dispatch(method, &params, host)))
 }
 
 /// Serves requests from `input` until it ends, one JSON message per line.
-pub fn serve(input: impl BufRead, mut output: impl Write, run: &Runner) -> std::io::Result<()> {
+pub fn serve(input: impl BufRead, mut output: impl Write, host: &Host) -> std::io::Result<()> {
     for line in input.lines() {
-        if let Some(out) = handle(&line?, run) {
+        if let Some(out) = handle(&line?, host) {
             writeln!(output, "{out}")?;
             output.flush()?;
         }
@@ -823,16 +879,23 @@ pub fn serve(input: impl BufRead, mut output: impl Write, run: &Runner) -> std::
 mod tests {
     use super::*;
 
-    fn echo(args: &[String]) -> (String, bool) {
-        (args.join(" "), true)
-    }
+    const ECHO: Host = Host {
+        run: &|args| {
+            let more = match args.iter().any(|a| a == "--png") {
+                true => "\nwrote p.png: 3 bytes\nwrote ../q.png: 3 bytes",
+                false => "",
+            };
+            (args.join(" ") + more, true)
+        },
+        read: &|_| Some(b"\x89PN".to_vec()),
+    };
 
     fn call(name: &str, args: &str) -> String {
         handle(
             &format!(
                 r#"{{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{{"name":"{name}","arguments":{args}}}}}"#
             ),
-            &echo,
+            &ECHO,
         )
         .unwrap()
     }
@@ -848,6 +911,16 @@ mod tests {
             "{r}"
         );
         assert!(r.contains(r#""isError":false"#));
+    }
+
+    #[test]
+    fn a_picture_comes_with_the_answer() {
+        let r = call("draw", r#"{"model":"m","level":"L00","picture":true}"#);
+        let image = r#"{"type":"image","data":"iVBO","mimeType":"image/png"}"#;
+        assert_eq!(r.matches(image).count(), 1, "{r}");
+        assert!(!call("draw", r#"{"model":"m","level":"L00"}"#).contains("image/png"));
+        assert_eq!(base64(b"a"), "YQ==");
+        assert_eq!(base64(b"ab"), "YWI=");
     }
 
     #[test]
@@ -867,14 +940,14 @@ mod tests {
 
     #[test]
     fn protocol_errors() {
-        let r = handle("{not json", &echo).unwrap();
+        let r = handle("{not json", &ECHO).unwrap();
         assert!(r.contains(r#""id":null"#) && r.contains("-32700"), "{r}");
-        let r = handle(r#"{"jsonrpc":"2.0","id":"a","method":"x/y"}"#, &echo).unwrap();
+        let r = handle(r#"{"jsonrpc":"2.0","id":"a","method":"x/y"}"#, &ECHO).unwrap();
         assert!(r.contains(r#""id":"a""#) && r.contains("-32601"), "{r}");
         assert_eq!(
             handle(
                 r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
-                &echo
+                &ECHO
             ),
             None
         );

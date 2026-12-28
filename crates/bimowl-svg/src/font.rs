@@ -67,10 +67,15 @@ const MORE: [(char, u8); 12] = [
     ('\u{178}', 159),
 ];
 
+/// How wide a code is, in thousandths of the height.
+pub fn width(code: u8, bold: bool) -> i32 {
+    let widths = if bold { &BOLD } else { &REGULAR };
+    i32::from(widths[usize::from(code.max(32)) - 32])
+}
+
 /// The codes of a text; a letter the font lacks becomes `?` and is told in `missing`.
 pub fn run(text: &str, bold: bool, missing: &mut Vec<char>) -> Run {
-    let widths = if bold { &BOLD } else { &REGULAR };
-    let wide = |c: u8| i32::from(widths[usize::from(c) - 32]);
+    let wide = |c: u8| width(c, bold);
     let mut out = Run {
         codes: Vec::new(),
         marks: Vec::new(),

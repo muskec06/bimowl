@@ -47,7 +47,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --foundations | --works] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
-                  | --room kitchen | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--since <old>] [--paper A1] [--pdf | --dxf | --lisp | --dwg [--converter program]]
+                  | --room kitchen | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -78,6 +78,8 @@ Commands:
                      has it for each level with any). --pdf, or -o with a name
                      that ends in .pdf: PDF at true scale, with --all every
                      sheet as a page of one file; also for the two below.
+                     --png, or -o plan.png: a picture, to look at a sheet instead
+                     of reading its SVG; --width: its longer side in points.
   draw <file|dir> (--level L01 [-o file] | --all [-o dir]) --colour <palette> [--by use|finish|home]
                      Coloured plans for a brochure (SVG, A3): floors by use or
                      by finish, shadows, furniture, names, areas and a legend in
@@ -323,6 +325,13 @@ fn main() -> ExitCode {
             }
         },
         Some("draw") => {
+            let picture = match Format::png(&args) {
+                Ok(f) => f.unwrap_or(Format::Svg),
+                Err(e) => {
+                    println!("bimowl draw: {e}");
+                    return ExitCode::from(2);
+                }
+            };
             let views = match (
                 flag(&args, "--level"),
                 flag(&args, "--section"),
@@ -399,15 +408,13 @@ fn main() -> ExitCode {
                     );
                 }
             };
+            let other = args.iter().map(String::as_str).find_map(Format::of);
             match (positional(&args), views) {
                 (Some(path), Some(v)) => draw(
                     path,
                     v,
                     flag(&args, "-o"),
-                    match args.iter().map(String::as_str).find_map(Format::of) {
-                        Some(f) => f,
-                        None => Format::Svg,
-                    },
+                    other.unwrap_or(picture),
                     Pages::of(&args),
                     Wishes {
                         converter: flag(&args, "--converter"),
@@ -1065,7 +1072,8 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 18] = [
+const SWITCHES: [&str; 19] = [
+    "--png",
     "--no-ifc",
     "--works",
     "--before",
@@ -3637,8 +3645,12 @@ fn mcp(root: &str) -> ExitCode {
             Err(e) => (format!("bimowl {}: {e}", args[0]), false),
         }
     };
+    let host = bimowl_mcp::Host {
+        run: &run,
+        read: &|file| std::fs::read(std::path::Path::new(root).join(file)).ok(),
+    };
     let stdin = std::io::stdin();
-    match bimowl_mcp::serve(stdin.lock(), std::io::stdout().lock(), &run) {
+    match bimowl_mcp::serve(stdin.lock(), std::io::stdout().lock(), &host) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("bimowl mcp: {e}");
@@ -4158,6 +4170,8 @@ enum View {
 #[derive(Clone, Copy, PartialEq)]
 enum Format {
     Svg,
+    /// A picture of the sheet, its longer side so many points.
+    Png(u32),
     Dxf,
     Dwg,
     Lisp,
@@ -4166,6 +4180,22 @@ enum Format {
 }
 
 impl Format {
+    /// `--png`, or a name that ends so; `--width` for another size.
+    fn png(args: &[String]) -> Result<Option<Format>, String> {
+        let asked = args.iter().any(|a| a == "--png")
+            || flag(args, "-o").is_some_and(|o| o.ends_with(".png"));
+        let wide = flag(args, "--width").map(str::parse::<u32>);
+        match (asked, wide) {
+            (false, None) => Ok(None),
+            (false, _) => Err("--width is for pictures\n  hint: with --png, or -o plan.png".into()),
+            (true, None) => Ok(Some(Format::Png(bimowl_png::LONG))),
+            (true, Some(Ok(n))) if (200..=8000).contains(&n) => Ok(Some(Format::Png(n))),
+            (true, _) => {
+                Err("--width takes 200 to 8000 points, the longer side of the sheet".into())
+            }
+        }
+    }
+
     fn of(flag: &str) -> Option<Format> {
         match flag {
             "--dxf" => Some(Format::Dxf),
@@ -4179,6 +4209,7 @@ impl Format {
     fn ending(self) -> &'static str {
         match self {
             Format::Svg => "svg",
+            Format::Png(_) => "png",
             Format::Dxf => "dxf",
             Format::Dwg => "dwg",
             Format::Lisp => "lsp",
@@ -4187,14 +4218,47 @@ impl Format {
     }
 }
 
+/// Writes a sheet, as a picture if the name ends in `.png`; how many bytes it has.
+pub(crate) fn write_sheet(file: &str, svg: &str, long: u32) -> Option<usize> {
+    if !file.ends_with(".png") {
+        return write_out(file, svg.as_bytes()).then_some(svg.len());
+    }
+    let made = match bimowl_png::png(svg, long) {
+        Ok(p) => p,
+        Err(e) => {
+            println!("bimowl: {file}: {e}");
+            return None;
+        }
+    };
+    if !made.skipped.is_empty() {
+        println!("note: not in the picture: {}", made.skipped.join(", "));
+    }
+    if !made.missing.is_empty() {
+        let letters: String = made.missing.iter().collect();
+        println!("note: letters a picture lacks, shown as ?: {letters}");
+    }
+    write_out(file, &made.bytes).then_some(made.bytes.len())
+}
+
 /// The sheets of one PDF, if that is what `draw` shall write (`--pdf`, or a name that ends so).
-pub(crate) struct Pages(pub(crate) Option<Vec<String>>);
+/// Else the size of a picture, if single files are to be such.
+pub(crate) struct Pages(pub(crate) Option<Vec<String>>, pub(crate) Option<u32>);
 
 impl Pages {
     fn of(args: &[String]) -> Pages {
         let asked = args.iter().any(|a| a == "--pdf")
             || flag(args, "-o").is_some_and(|o| o.ends_with(".pdf"));
-        Pages(asked.then(Vec::new))
+        let picture = match Format::png(args) {
+            Ok(Some(Format::Png(n))) => Some(n),
+            _ => None,
+        };
+        Pages(asked.then(Vec::new), picture)
+    }
+
+    /// What single files end in, and their size as pictures.
+    pub(crate) fn single(&self) -> (&'static str, u32) {
+        let ext = if self.1.is_some() { "png" } else { "svg" };
+        (ext, self.1.unwrap_or(bimowl_png::LONG))
     }
 
     /// Keeps a sheet; gives it back when single files are written.
@@ -4299,6 +4363,7 @@ fn coloured(
         );
         return ExitCode::from(1);
     }
+    let (ext, long) = pages.single();
     let stem = default_out(path, "svg");
     let stem = stem.trim_end_matches(".svg");
     for name in names.iter().filter(|n| level.is_none_or(|l| l == **n)) {
@@ -4314,14 +4379,14 @@ fn coloured(
             (Some(dir), None) => {
                 let stem = std::path::Path::new(stem).file_name();
                 let stem = stem.map_or("plan".into(), |s| s.to_string_lossy());
-                format!("{}/{stem}-{name}-colour.svg", dir.trim_end_matches('/'))
+                format!("{}/{stem}-{name}-colour.{ext}", dir.trim_end_matches('/'))
             }
-            (None, _) => format!("{stem}-{name}-colour.svg"),
+            (None, _) => format!("{stem}-{name}-colour.{ext}"),
         };
-        if !write_out(&file, svg.as_bytes()) {
+        let Some(size) = write_sheet(&file, &svg, long) else {
             return ExitCode::from(1);
-        }
-        println!("wrote {file}: palette {}, {} bytes", pal.name, svg.len());
+        };
+        println!("wrote {file}: palette {}, {size} bytes", pal.name);
     }
     let name = match level {
         Some(l) => format!("{stem}-{l}-colour"),
@@ -4557,6 +4622,10 @@ fn draw(
             .collect(),
     };
     let ext = format.ending();
+    let long = match format {
+        Format::Png(n) => n,
+        _ => bimowl_png::LONG,
+    };
     let stem = default_out(path, ext);
     let stem = stem.trim_end_matches(&format!(".{ext}"));
     // one paper and scale for the plans, one no larger than that of the plans for sections and facades
@@ -4700,6 +4769,7 @@ fn draw(
             continue;
         }
         let text = match format {
+            Format::Png(_) => bimowl_draw::svg::stamped(&d, &source(path), &stamp),
             Format::Lisp => {
                 // a name of its own that -o does not change: the next run finds the old by it
                 let model = std::path::Path::new(stem).file_name().unwrap_or_default();
@@ -4712,14 +4782,14 @@ fn draw(
                 None => continue,
             },
         };
-        if !write_out(&file, text.as_bytes()) {
+        let Some(size) = write_sheet(&file, &text, long) else {
             return ExitCode::from(1);
-        }
+        };
         println!(
             "wrote {file}: {} primitives, 1:{}, {} bytes",
             bimowl_core::resolve::thousands(d.prims.len()),
             bimowl_draw::svg::scale(&d),
-            bimowl_core::resolve::thousands(text.len())
+            bimowl_core::resolve::thousands(size)
         );
     }
     if let (Some(s), Some(old)) = (&since, wishes.since) {
@@ -4740,7 +4810,7 @@ fn draw(
         words,
         ..Default::default()
     };
-    if format == Format::Svg && !list.is_empty() {
+    if matches!(format, Format::Svg | Format::Png(_)) && !list.is_empty() {
         let fronts = match cover(&p, &g, path, wishes.cover, &list, &stamp) {
             Ok(f) => f,
             Err(e) => return paged(Err(e)),
@@ -4755,10 +4825,10 @@ fn draw(
                 continue;
             }
             let file = beside(out, stem, &name, ext);
-            if !write_out(&file, svg.as_bytes()) {
+            let Some(size) = write_sheet(&file, &svg, long) else {
                 return ExitCode::from(1);
-            }
-            let size = bimowl_core::resolve::thousands(svg.len());
+            };
+            let size = bimowl_core::resolve::thousands(size);
             println!("wrote {file}: {} drawings, {size} bytes", list.len());
         }
     }

@@ -154,6 +154,7 @@ bimowl draw examples/house --level L00 --colour warm  # coloured plan for a broc
 bimowl render examples/house --plan L00 -o plan.png  # the same as a picture, by Blender
 bimowl render examples/house --shot living --finish fast     # optional: through your own Google Gemini, paid by you (docs/FINISH.md)
 bimowl draw examples/house --all -o house.pdf  # the set as one PDF: cover, list, numbered sheets at true scale
+bimowl draw examples/house --level L00 -o plan.png  # a picture, for an agent to look at
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
 bimowl draw examples/house --all --dwg          # as DWG, by a converter you have installed: docs/AUTOCAD.md
 bimowl draw examples/house --level L00 --lisp   # AutoLISP: draws and updates it in an open drawing

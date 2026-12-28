@@ -291,6 +291,8 @@ colour of its medium (air, water, drain, heating, gas, power, data; `look air co
 IFC has them as duct, pipe and cable carrier segments with an axis, a body, their section and length,
 in one distribution system per medium and shaft.
 
+`draw … -o plan.png` (or `--png`) gives a sheet as a picture, 1568 points on its longer side unless `--width` says
+otherwise: for an agent to look at, where an SVG file is only text to it. Photographs in a sheet are a grey field in it.
 `draw --all` writes the set of drawings, `draw --all --pdf` as one file: a cover with a picture (the building
 drawn, or `--cover picture.jpg`) and the list, 001 the plot, 101 … plans, 201 … services, 301 … foundations,
 401 … sections, 501 … elevations, 601 … lists. Plans share one scale, sections and elevations one that is no

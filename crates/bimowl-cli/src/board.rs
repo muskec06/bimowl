@@ -82,10 +82,8 @@ fn boards(
         let own = format!("{stem}-{}", b.name);
         // one file is named, several go into a folder
         let (pdf, file) = match out {
-            Some(o) if asked.len() == 1 && (o.ends_with(".pdf") || o.ends_with(".svg")) => {
-                (o.ends_with(".pdf"), o.to_string())
-            }
-            Some(o) if o.ends_with(".pdf") || o.ends_with(".svg") => {
+            Some(o) if asked.len() == 1 && one_file(o) => (o.ends_with(".pdf"), o.to_string()),
+            Some(o) if one_file(o) => {
                 return Err(format!(
                     "{} boards do not fit one file\n  hint: name one of {}, or give a folder",
                     asked.len(),
@@ -100,20 +98,24 @@ fn boards(
             None => (false, format!("{own}.svg")),
         };
         if pdf {
-            crate::Pages(Some(vec![svg])).write(Some(&file), &own, &p.name)?;
+            crate::Pages(Some(vec![svg]), None).write(Some(&file), &own, &p.name)?;
             continue;
         }
-        if !crate::write_out(&file, svg.as_bytes()) {
+        let Some(size) = crate::write_sheet(&file, &svg, bimowl_png::LONG) else {
             return Err(format!("{file} not written"));
-        }
+        };
         println!(
             "wrote {file}: board {} {}, {} bytes",
             b.name,
             b.paper,
-            bimowl_core::resolve::thousands(svg.len())
+            bimowl_core::resolve::thousands(size)
         );
     }
     Ok(())
+}
+
+fn one_file(out: &str) -> bool {
+    [".pdf", ".svg", ".png"].iter().any(|e| out.ends_with(e))
 }
 
 /// What stands for a word of the line.

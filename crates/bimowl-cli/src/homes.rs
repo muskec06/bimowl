@@ -680,7 +680,7 @@ fn book(
         return Ok(());
     }
     let sheets = sheets.into_iter().map(|x| x.1).collect();
-    crate::Pages(Some(sheets)).write(out, &stem, &p.name)
+    crate::Pages(Some(sheets), None).write(out, &stem, &p.name)
 }
 
 /// `catalogue --web`: one HTML file to choose a home on.
@@ -795,23 +795,27 @@ fn sales(
     let stem = crate::default_out(path, "svg");
     let stem = stem.trim_end_matches(".svg");
     let many = sheets.len() > 1;
+    let (ext, long) = pages.single();
     for (level, svg) in sheets {
         let Some(svg) = pages.keep(svg) else {
             continue;
         };
         let file = match (out, many) {
             (Some(o), false) => o.to_string(),
-            (Some(o), true) => format!("{}-{level}.svg", o.trim_end_matches(".svg")),
-            (None, _) => format!("{stem}-{level}-{}.svg", one.0.name),
+            (Some(o), true) => {
+                let o = o.strip_suffix(&format!(".{ext}")).unwrap_or(o);
+                format!("{o}-{level}.{ext}")
+            }
+            (None, _) => format!("{stem}-{level}-{}.{ext}", one.0.name),
         };
-        if !crate::write_out(&file, svg.as_bytes()) {
+        let Some(size) = crate::write_sheet(&file, &svg, long) else {
             return Err(format!("{file} not written"));
-        }
+        };
         println!(
             "wrote {file}: {} palette {}, {} bytes",
             one.0.id(),
             pal.name,
-            svg.len()
+            size
         );
     }
     let name = format!("{stem}-{}", one.0.id().replace('/', "-"));

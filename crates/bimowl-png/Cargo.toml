@@ -1,0 +1,17 @@
+[package]
+name = "bimowl-png"
+description = "Pictures (PNG) of the SVG drawings of bimowl, to look at. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-svg = { path = "../bimowl-svg" }
+
+[lints]
+workspace = true

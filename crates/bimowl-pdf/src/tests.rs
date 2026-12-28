@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 use super::*;
+use bimowl_svg::path;
 
 fn page(inner: &str) -> String {
     format!(

@@ -65,6 +65,7 @@ cp -r examples "$dist/$name/"
     ./$exe build "$d" -o "../out/$e/model.ifc" --glb "../out/$e/model.glb" >/dev/null
     ./$exe qto "$d" --by element >"../out/$e/qto.txt"
     ./$exe draw "$d" --all --dxf -o "../out/$e/draw" >/dev/null
+    ./$exe draw "$d" --all --png --width 800 -o "../out/$e/draw" >/dev/null
   done
   cd ../out && find . -type f | LC_ALL=C sort | while read -r f; do sum "$f" | sed 's/ \*/  /'; done >"../outputs-$system.txt"
 )

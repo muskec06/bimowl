@@ -150,6 +150,7 @@ template roof
   slab S20 within A/1 .. C/2
 ```
 `draw --room kitchen` draws the walls of a room from inside with sizes; `sheets rooms kitchen, bath` at the top of the model puts them in `draw --all`.
+`draw … -o sheet.png` is a picture: look at it, do not read the SVG. `--width 3000` for more detail.
 `qto --by layer` lists the finishes of each use, `draw --level L00 --colour --by finish` the coloured plan.
 
 ## site

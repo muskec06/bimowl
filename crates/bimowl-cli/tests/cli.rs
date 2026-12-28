@@ -1964,3 +1964,41 @@ fn the_large_tower_is_clean() {
     let all = text.trim_start_matches("ok: 42 levels, ").split(", ");
     assert!(all.map(count).sum::<usize>() >= 20_000, "{text}");
 }
+
+/// A sheet as a picture: by the name of the file or `--png`, and `--width` for its size.
+#[test]
+fn sheets_as_pictures() {
+    let dir = std::env::temp_dir().join(format!("bimowl-png-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = |name: &str| dir.join(name).to_str().unwrap().to_string();
+    let house = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/house");
+    let wide = |file: &str| {
+        let b = std::fs::read(file).unwrap();
+        assert!(b.starts_with(b"\x89PNG"), "{file}");
+        u32::from_be_bytes(b[16..20].try_into().unwrap())
+    };
+    let draw = |more: &[&str]| {
+        let o = bimowl(&[&["draw", house], more].concat());
+        (
+            o.status.code(),
+            String::from_utf8_lossy(&o.stdout).to_string(),
+        )
+    };
+    let one = to("p.png");
+    let (code, out) = draw(&["--level", "L00", "-o", &one]);
+    assert!(code == Some(0) && out.contains("1:100"), "{out}");
+    assert_eq!(wide(&one), 1568);
+    draw(&["--room", "bath", "-o", &one, "--width", "400"]);
+    assert_eq!(wide(&one), 400);
+    let folder = to("all");
+    draw(&["--lists", "--png", "-o", &folder]);
+    assert_eq!(wide(&to("all/house-doors.png")), 1568);
+    let (_, out) = draw(&["--level", "L00", "--colour", "--png", "-o", &one]);
+    assert!(out.contains("palette warm"), "{out}");
+    assert_eq!(wide(&one), 1568);
+    let (code, out) = draw(&["--level", "L00", "--width", "900"]);
+    assert!(code == Some(2) && out.contains("--png"), "{out}");
+    let (code, _) = draw(&["--level", "L00", "--png", "--width", "9"]);
+    assert_eq!(code, Some(2));
+    std::fs::remove_dir_all(&dir).unwrap();
+}

@@ -7,34 +7,17 @@
 //! simple shapes, groups, `use`, patterns, clip paths, texts, pictures, rules by tag and
 //! class. A blurred shadow is drawn as a plain one. What it does not know it leaves out and tells.
 
-mod font;
-mod path;
 pub mod picture;
-mod style;
 #[cfg(test)]
 mod tests;
-mod xml;
 
-use bimowl_core::math::Exact;
-use path::Seg;
+use bimowl_svg::path::Seg;
+use bimowl_svg::style::Sheet;
+use bimowl_svg::xml::{self, Node};
+use bimowl_svg::{
+    Matrix, ONE, Paint, State, base64, clip, font, placed, shape, times, transform, view,
+};
 use std::fmt::Write as _;
-use style::Sheet;
-use xml::Node;
-
-type Matrix = [f64; 6];
-const ONE: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
-
-/// First `b`, then `a`.
-fn times(a: &Matrix, b: &Matrix) -> Matrix {
-    [
-        a[0] * b[0] + a[2] * b[1],
-        a[1] * b[0] + a[3] * b[1],
-        a[0] * b[2] + a[2] * b[3],
-        a[1] * b[2] + a[3] * b[3],
-        a[0] * b[4] + a[2] * b[5] + a[4],
-        a[1] * b[4] + a[3] * b[5] + a[5],
-    ]
-}
 
 /// A file, and what did not make it into it.
 #[derive(Debug, Clone, PartialEq)]
@@ -44,97 +27,6 @@ pub struct Pdf {
     pub missing: Vec<char>,
     /// Kinds of elements left out.
     pub skipped: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-enum Paint {
-    None,
-    Rgb([u8; 3]),
-    Pattern(String),
-}
-
-#[derive(Debug, Clone, PartialEq)]
-struct State {
-    fill: Paint,
-    stroke: Paint,
-    width: f64,
-    dash: Vec<f64>,
-    round: (bool, bool),
-    cover: (f64, f64),
-    even: bool,
-    size: f64,
-    bold: bool,
-    /// 0 start, 0.5 middle, 1 end.
-    side: f64,
-    central: bool,
-}
-
-impl State {
-    fn new() -> State {
-        State {
-            fill: Paint::Rgb([0; 3]),
-            stroke: Paint::None,
-            width: 1.0,
-            dash: Vec::new(),
-            round: (false, false),
-            cover: (1.0, 1.0),
-            even: false,
-            size: 16.0,
-            bold: false,
-            side: 0.0,
-            central: false,
-        }
-    }
-
-    fn set(&mut self, name: &str, value: &str) {
-        let v = value.trim();
-        let n = xml::number(v);
-        match name {
-            "fill" => self.fill = paint(v).unwrap_or(self.fill.clone()),
-            "stroke" => self.stroke = paint(v).unwrap_or(self.stroke.clone()),
-            "stroke-width" => self.width = n.unwrap_or(self.width),
-            "stroke-dasharray" => {
-                let all = v.split([' ', ',']).filter_map(xml::number);
-                self.dash = all.collect();
-            }
-            "stroke-linecap" => self.round.0 = v == "round",
-            "stroke-linejoin" => self.round.1 = v == "round",
-            "fill-opacity" => self.cover.0 = n.unwrap_or(1.0),
-            "stroke-opacity" => self.cover.1 = n.unwrap_or(1.0),
-            "fill-rule" => self.even = v == "evenodd",
-            "font-size" => self.size = n.unwrap_or(self.size),
-            "font-weight" => self.bold = v == "bold" || n.is_some_and(|n| n >= 600.0),
-            "text-anchor" => {
-                self.side = match v {
-                    "middle" => 0.5,
-                    "end" => 1.0,
-                    _ => 0.0,
-                }
-            }
-            "dominant-baseline" => self.central = v == "central" || v == "middle",
-            _ => {}
-        }
-    }
-}
-
-fn paint(v: &str) -> Option<Paint> {
-    if let Some(id) = v.strip_prefix("url(#") {
-        return Some(Paint::Pattern(id.trim_end_matches(')').to_string()));
-    }
-    if let Some(h) = v.strip_prefix('#') {
-        let long: String = match h.len() {
-            3 => h.chars().flat_map(|c| [c, c]).collect(),
-            _ => h.to_string(),
-        };
-        let part = |i: usize| u8::from_str_radix(long.get(i..i + 2)?, 16).ok();
-        return Some(Paint::Rgb([part(0)?, part(2)?, part(4)?]));
-    }
-    match v {
-        "none" | "transparent" => Some(Paint::None),
-        "black" => Some(Paint::Rgb([0; 3])),
-        "white" => Some(Paint::Rgb([255; 3])),
-        _ => None,
-    }
 }
 
 /// Four decimals, without zeros at the end.
@@ -154,43 +46,6 @@ fn digits(v: f64, n: usize) -> String {
 fn matrix(m: &Matrix) -> String {
     let all: Vec<String> = m.iter().map(|v| digits(*v, 6)).collect();
     all.join(" ")
-}
-
-fn transform(s: &str) -> Matrix {
-    let mut m = ONE;
-    let mut rest = s;
-    while let Some((name, more)) = rest.split_once('(') {
-        let Some((inner, after)) = more.split_once(')') else {
-            break;
-        };
-        let v: Vec<f64> = (inner.split([' ', ',']))
-            .filter(|w| !w.is_empty())
-            .filter_map(xml::number)
-            .collect();
-        let at = |i: usize| v.get(i).copied().unwrap_or(0.0);
-        let one = match name.trim().trim_start_matches(',').trim() {
-            "matrix" => [at(0), at(1), at(2), at(3), at(4), at(5)],
-            "translate" => [1.0, 0.0, 0.0, 1.0, at(0), at(1)],
-            "scale" => [
-                at(0),
-                0.0,
-                0.0,
-                v.get(1).copied().unwrap_or(at(0)),
-                0.0,
-                0.0,
-            ],
-            "rotate" => {
-                let (s, c) = at(0).to_radians().sine_cosine();
-                let turn = [c, s, -s, c, 0.0, 0.0];
-                let back = [1.0, 0.0, 0.0, 1.0, -at(1), -at(2)];
-                times(&[1.0, 0.0, 0.0, 1.0, at(1), at(2)], &times(&turn, &back))
-            }
-            _ => ONE,
-        };
-        m = times(&m, &one);
-        rest = after;
-    }
-    m
 }
 
 /// A stream of drawing, and what is set in it.
@@ -374,38 +229,13 @@ impl Out {
         ctm: &Matrix,
         c: &mut Canvas,
     ) {
-        if matches!(
-            n.tag.as_str(),
-            "defs"
-                | "style"
-                | "title"
-                | "desc"
-                | "metadata"
-                | "clipPath"
-                | "pattern"
-                | "filter"
-                | "symbol"
-        ) {
+        if bimowl_svg::unseen(n) {
             return;
         }
-        let mut st = parent.clone();
-        for (k, v) in &n.attrs {
-            st.set(k, v);
-        }
-        for (k, v) in d.sheet.of(inside, n) {
-            st.set(k, v);
-        }
-        for (k, v) in style::pairs(n.get("style").unwrap_or_default()) {
-            st.set(&k, &v);
-        }
+        let st = parent.of(d.sheet, inside, n);
         // moved, or cut: a frame of its own
         let moved = n.get("transform").map(transform);
-        let cut = n.get("clip-path").and_then(|v| {
-            let id = v.strip_prefix("url(#")?.trim_end_matches(')');
-            let of = d.root.find(id)?;
-            let d = of.children.iter().filter_map(|p| p.get("d"));
-            Some(d.flat_map(path::path).collect::<Vec<Seg>>())
-        });
+        let cut = clip(d.root, n);
         if moved.is_none() && cut.is_none() {
             return self.inner(d, inside, n, &st, ctm, c);
         }
@@ -427,7 +257,6 @@ impl Out {
         ctm: &Matrix,
         c: &mut Canvas,
     ) {
-        let v = |w: &str| n.number(w);
         let segs = match n.tag.as_str() {
             "g" | "a" => {
                 inside.push(n);
@@ -440,23 +269,10 @@ impl Out {
             "text" => return self.text(d, n, st, ctm, c),
             "use" => return self.symbol(d, n, st, ctm, c),
             "image" => return self.image(n, ctm, c),
-            "path" => path::path(n.get("d").unwrap_or_default()),
-            "rect" => {
-                // `100%` of the drawing
-                let all = view(d.root);
-                let part = |w: &str, of: f64| match n.get(w) {
-                    Some(x) if x.ends_with('%') => v(w) / 100.0 * of,
-                    _ => v(w),
-                };
-                let size = (part("width", all[2]), part("height", all[3]));
-                path::rect((v("x"), v("y"), size.0, size.1), v("rx"))
-            }
-            "circle" => path::oval((v("cx"), v("cy")), (v("r"), v("r"))),
-            "ellipse" => path::oval((v("cx"), v("cy")), (v("rx"), v("ry"))),
-            "line" => vec![Seg::Move(v("x1"), v("y1")), Seg::Line(v("x2"), v("y2"))],
-            "polygon" => path::points(n.get("points").unwrap_or_default(), true),
-            "polyline" => path::points(n.get("points").unwrap_or_default(), false),
-            other => return self.skip(other),
+            other => match shape(d.root, n) {
+                Some(segs) => segs,
+                None => return self.skip(other),
+            },
         };
         self.shape(d, c, st, ctm, &segs);
     }
@@ -499,7 +315,8 @@ impl Out {
         };
         if let Some(own) = picture::picture(&data) {
             let (w, h) = (f64::from(own.size.0), f64::from(own.size.1));
-            let (m, clip) = placed(n, [0.0, 0.0, w, h]);
+            let (m, own_place) = placed(n, [0.0, 0.0, w, h]);
+            let clip = boxed(own_place);
             self.pictures.push(own);
             // the square of a picture stands on its foot
             let m = times(&m, &[w, 0.0, 0.0, -h, 0.0, h]);
@@ -516,7 +333,8 @@ impl Out {
         if all[2] <= 0.0 || all[3] <= 0.0 {
             return self.skip("image");
         }
-        let (m, clip) = placed(n, all);
+        let (m, own_place) = placed(n, all);
+        let clip = boxed(own_place);
 
         self.inner += 1;
         let doc = Doc {
@@ -534,10 +352,7 @@ impl Out {
     }
 
     fn text(&mut self, d: &Doc, n: &Node, st: &State, ctm: &Matrix, c: &mut Canvas) {
-        let mut text = n.text.trim().to_string();
-        for t in n.children.iter().filter(|t| t.tag == "tspan") {
-            text += t.text.trim();
-        }
+        let text = bimowl_svg::words(n);
         if text.is_empty() || st.fill == Paint::None {
             return;
         }
@@ -578,6 +393,11 @@ impl Out {
     }
 }
 
+/// What cuts a picture.
+fn boxed(all: [f64; 4]) -> String {
+    format!("{} re W n ", all.map(f).join(" "))
+}
+
 fn trace(s: &mut String, segs: &[Seg]) {
     for x in segs {
         let _ = match x {
@@ -590,57 +410,6 @@ fn trace(s: &mut String, segs: &[Seg]) {
             Seg::Close => write!(s, "h "),
         };
     }
-}
-
-/// How the box `[x, y, w, h]` comes to lie in the place of an image, and what cuts it.
-fn placed(n: &Node, [x, y, w, h]: [f64; 4]) -> (Matrix, String) {
-    let at = ["x", "y", "width", "height"].map(|k| n.number(k));
-    let how = n.get("preserveAspectRatio").unwrap_or_default();
-    let (a, b) = (at[2] / w, at[3] / h);
-    let full = how.ends_with("slice");
-    let k = if full { a.max(b) } else { a.min(b) };
-    let (dx, dy) = ((at[2] - w * k) / 2.0, (at[3] - h * k) / 2.0);
-    // what lies outside the picture is not seen, nor outside its place
-    let all = [at[0] + dx, at[1] + dy, w * k, h * k];
-    let clip = format!("{} re W n ", if full { at } else { all }.map(f).join(" "));
-    (
-        [k, 0.0, 0.0, k, at[0] + dx - x * k, at[1] + dy - y * k],
-        clip,
-    )
-}
-
-/// Left, top, width and height of what a drawing shows.
-fn view(root: &Node) -> [f64; 4] {
-    let v: Vec<f64> = (root.get("viewBox").unwrap_or_default().split([' ', ',']))
-        .filter_map(xml::number)
-        .collect();
-    match v[..] {
-        [x, y, w, h] => [x, y, w, h],
-        _ => [0.0, 0.0, root.number("width"), root.number("height")],
-    }
-}
-
-fn base64(s: &str) -> Option<Vec<u8>> {
-    let mut out = Vec::with_capacity(s.len() / 4 * 3);
-    let (mut bits, mut n) = (0u32, 0);
-    for b in s.bytes().filter(|b| *b != b'=' && !b.is_ascii_whitespace()) {
-        let v = match b {
-            b'A'..=b'Z' => b - b'A',
-            b'a'..=b'z' => b - b'a' + 26,
-            b'0'..=b'9' => b - b'0' + 52,
-            b'+' => 62,
-            b'/' => 63,
-            _ => return None,
-        };
-        bits = bits << 6 | u32::from(v);
-        n += 6;
-        if n >= 8 {
-            n -= 8;
-            out.push((bits >> n) as u8);
-            bits &= (1 << n) - 1;
-        }
-    }
-    Some(out)
 }
 
 /// The length `420mm` in points.

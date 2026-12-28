@@ -10,7 +10,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
-bimowl-core = { path = "../bimowl-core" }
+bimowl-svg = { path = "../bimowl-svg" }
 
 [lints]
 workspace = true

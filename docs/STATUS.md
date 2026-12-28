@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-20/02-see-what-one-has-drawn
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-20/02b-a-sheet-in-words
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-19-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
 
@@ -39,7 +39,8 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-say-it-once](steps/phase-20/01-say-it-once.md) | done | 58fab61 |
-| [02-see-what-one-has-drawn](steps/phase-20/02-see-what-one-has-drawn.md) | pending | |
+| [02a-see-what-one-has-drawn](steps/phase-20/02a-see-what-one-has-drawn.md) | done | HASH2002 |
+| [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | pending | |
 | [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | pending | |
 | [04-sheets-for-fitters](steps/phase-20/04-sheets-for-fitters.md) | pending | |
 | [05-works-to-the-end](steps/phase-20/05-works-to-the-end.md) | pending | |
@@ -47,6 +48,13 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-20/02a-see-what-one-has-drawn — done (HASH2002)
+- What exists: crates bimowl-svg (reader: `State::of`, `shape`, `clip`, `placed`, from bimowl-pdf) and bimowl-png (`png(svg, long) -> Png{bytes, size, missing, skipped}`; flat.rs, raster.rs, letters.rs, deflate.rs from bimowl-page); assets/letters.txt; CLI `write_sheet`, `Format::Png`; MCP `picture`, `Host{run, read}`
+- Next step will use: bimowl-draw room.rs (walls of a room) and `Drawing` of a plan; flags of `draw` in crates/bimowl-cli/src/main.rs
+- Run: bimowl draw examples/house --level L00 -o plan.png
+- Decision: D-198
+- Open: macOS and Windows compare the pictures in binaries.yml (scripts/package.sh); no runner for macOS came for 3d60dca
 
 ### phase-20/01-say-it-once — done (58fab61)
 - What exists: assets/words.txt, model/words.rs (`usual`, `part`); nearest word in hints of E0104; door names by `into` (`beside_another`); lint usable/advice.rs (`advice`, over `Trial::wrong`): "the room is fine with `table on …`"; `furnish --with shower,washer`, `TABLE-2`
@@ -61,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: python3 scripts/eval.py fitter-new slope-new
 - Decision: D-196
 - Open: trials of the owner (AutoCAD, Revit, phone) and the questions of docs/RELEASE.md
-
-### phase-19/06-large-models-on-the-page — done (1acfb21)
-- What exists: scripts/page-times.mjs; viewer.mjs (`lean`, `hide`, `broad`, `drawn`), page.mjs (two workers, `check`); `glb::write_built`, `Solid::look`; `access::painted`; `elements::numbered`/`on_level`; usable.rs `Good`
-- Next step will use: docs/reports/2026-12-27-phase-19-interim-2.md for the phase report
-- Run: `NODE_PATH=$(npm root -g) node scripts/page-times.mjs` (after scripts/site.sh)
-- Decision: D-195; `build --glb … --no-ifc`; flats-40 is in the list of the page
-- Open: `check` of tower-30 takes 0.58 s for 6,030 elements; not looked at. No real phone tried
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
