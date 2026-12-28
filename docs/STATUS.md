@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01a-what-the-runs-met](steps/phase-22/01a-what-the-runs-met.md) | done | c3b40a2 |
 | [01b-areas-on-plans](steps/phase-22/01b-areas-on-plans.md) | done | 1e4e920 |
 | [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | done | 52cf89a |
-| [03a-gutters](steps/phase-22/03a-gutters.md) | done | HASH3A |
+| [03a-gutters](steps/phase-22/03a-gutters.md) | done | 8eb3db3 |
 | [03b-flat-roofs](steps/phase-22/03b-flat-roofs.md) | pending | |
 | [04-dormers](steps/phase-22/04-dormers.md) | pending | |
 | [05-heat-by-room](steps/phase-22/05-heat-by-room.md) | pending | |
@@ -51,7 +51,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-22/03a-gutters — done (HASH3A)
+### phase-22/03a-gutters — done (8eb3db3)
 - What exists: `type drain`, `drain R100 on house [at A, C]`, `Kind::Drain` (`model::Drain{roof,part,side,ends}`); core model/drain.rs (`eaves`, `serve`, `takes`, `RAIN`), resolve/drains.rs (`drained`, `beneath`: walls, columns and what opens under a low side), geom/drains.rs, lint/rain.rs W0579 W0580, layer P-STRM, IFC `GUTTER`/`DOWNPIPE` in a STORMWATER system
 - Next step will use: `Body::Drain`, `Side`, `beneath` for outlets at an edge of a flat roof; geom `foot` for their pipes; `DrainPart` gets outlet and overflow
 - Run: `cargo test -p bimowl-cli --test drains`

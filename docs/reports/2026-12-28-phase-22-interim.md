@@ -9,7 +9,7 @@ Four of eight steps of phase 22 are done: what the live runs of phase 21 stumble
 | 01a what the runs met | c3b40a2 | stairs of a home by rule, halves in a brief, sheets in FORMS, no statement without a form |
 | 01b areas on plans | 1e4e920 | `net_area` beside `area`, on plans, lists and in the IFC |
 | 02 looks from an IFC | 52cf89a | colours and layers of read models, ours and those of other tools |
-| 03a gutters | HASH3A | `drain R100 on house`: gutters and downpipes by relation, in every output, checked against what they take |
+| 03a gutters | 8eb3db3 | `drain R100 on house`: gutters and downpipes by relation, in every output, checked against what they take |
 
 ## Metrics
 | Metric | Value | Previous | Target |
