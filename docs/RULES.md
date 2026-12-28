@@ -24,7 +24,8 @@ is said to touch article 10 and hospitals only; not read).
 | rooms 2.60 m high | PAİY 28(4) | "iç yüksekliği, asma katlar hariç 2.60 metreden az olamaz" | clear, under ceiling and ducts |
 | baths, wc, stores, passages 2.20 m | PAİY 28(5) | "iç yükseklik 2.20 metreye kadar düşürülebilir" | as above |
 | doors 0.90 m wide, 2.10 m high | PAİY 39(1)a, c | "diğer mahallerin kapılarında 0.90 metreden az olamaz" | the size of the type less its frame |
-| shared stairs and their landings 1.20 m | PAİY 31(1)a | "1.20 metreden, diğer yapılarda 1.50 metreden" | `width`, and the depth of the landing; a stair inside a home may be 1.00 m: write your own line |
+| shared stairs and their landings 1.20 m | PAİY 31(1)a | "1.20 metreden, diğer yapılarda 1.50 metreden" | `width`, and the depth of the landing |
+| 1.00 m for a stair inside a home | PAİY 31(1)a | "bağımsız bölüm içindeki merdivenler ise 1.00 metreden az olamaz" | a stair in a room of a home (`bimowl homes`); the article makes no exception for its steps |
 | riser at most 180, tread at least 270, 2a+b 600 to 640 | PAİY 31(2)a, b | "2a+b= 60 ila 64 formülüne göre hesaplanır" | the flight as drawn |
 | riser at most 160 without a lift | PAİY 31(2)a | "Asansörü olmayan binalarda basamak yüksekliği 0.16 metreden" | whether the model has a lift |
 | at most 17 risers and 3.00 m without a landing | BYKHY 41(3), (6) | "17 basamaktan çok olmayan ve 4 basamaktan az olmayan aralıkla" | the longer flight; written for escape stairs, which shared stairs mostly are |
@@ -72,13 +73,12 @@ The small house with the same line, answers written by a test:
 ```text
 house/main.bimowl:41:3 warning W0547 door type D80 (5, first L00/door/to-kitchen) misses its rules: clear width 700 mm (min 900), clear height 2050 mm (min 2100)
   hint: change it, or write a line of your own: rule door width min …, rule door height min … (PAİY 39(1)c, rules tr) (PAİY 39(1)a, rules tr)
-house/main.bimowl:47:3 warning W0547 L00/stair/stair misses its rules: width 1000 mm (min 1200), riser 171 mm (max 160), landing 1000 mm (min 1200)
-  hint: change it, or write a line of your own: rule stair width min …, rule stair riser max …, rule stair landing min … (PAİY 31(1)a, rules tr) (PAİY 31(2)a, rules tr)
+house/main.bimowl:47:3 warning W0547 L00/stair/stair misses its rules: riser 171 mm (max 160)
+  hint: change it, or write a line of your own: rule stair riser max … (PAİY 31(2)a, rules tr)
 ok with 2 warnings: 3 levels, 17 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair, 9 railings, 5 footings
 ```
 
-The stair is one inside a home: 1000 is enough there, so the model of the house would say `rule stair width min 1000` and
-`rule stair landing min 1000`. The doors are too narrow by this text.
+The stair is one inside a home, where 1000 is enough; its steps are too high for a house without a lift, and the doors too narrow by this text.
 
 ## Warmth
 `site climate 1` to `6` with `rules tr` takes the U-values that TS 825:2024 recommends, in W/m2K:

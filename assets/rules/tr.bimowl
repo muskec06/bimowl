@@ -26,9 +26,11 @@ rule room height min 2200 for bath, bathroom, shower, wc, store, storage, hall, 
 rule door width min 900 by "PAİY 39(1)c"
 rule door height min 2100 by "PAİY 39(1)a"
 
-# stairs that several homes share; one inside a home may be 1000 wide, other buildings need 1500
+# stairs that several homes share, and those inside one; other buildings need 1500
 rule stair width min 1200 by "PAİY 31(1)a"
 rule stair landing min 1200 by "PAİY 31(1)a"
+rule stair width min 1000 for home by "PAİY 31(1)a"
+rule stair landing min 1000 for home by "PAİY 31(1)a"
 rule stair riser max 180 by "PAİY 31(2)a"
 rule stair tread min 270 by "PAİY 31(2)b"
 rule stair step min 600 max 640 by "PAİY 31(2)b"

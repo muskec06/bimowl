@@ -102,14 +102,17 @@ pub fn run(ask: &Ask) -> ExitCode {
         println!("furnish: nothing to do, every room that has a set is furnished");
         return ExitCode::SUCCESS;
     }
+    let own = |i: usize| bimowl_layout::set_of(&p, i);
+    let named = (same.iter()).any(|s| sets.iter().any(|x| own(s.0) == Some(*x)));
     let mut into = Inserts::new();
     let mut declared: Vec<String> = Vec::new();
     let mut count_lines = 0;
     for (i, others) in same {
         let e = &p.elements[i];
         let of: Vec<&'static str> = match sets.is_empty() {
-            false => sets.clone(),
-            true => bimowl_layout::set_of(&p, i).into_iter().collect(),
+            // a living room for `--as living,dining`, the bath beside it as a bath
+            false if !named || sets.iter().any(|s| own(i) == Some(*s)) => sets.clone(),
+            _ => bimowl_layout::set_of(&p, i).into_iter().collect(),
         };
         let more: &[&str] = if sole || bath(i) { &besides } else { &[] };
         let Some((l, n)) = bimowl_layout::layout(&p, &g, i, &of, count, more, ask.dressed) else {

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-22/01-what-the-runs-met
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-22/01b-areas-on-plans
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-21-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21
 
@@ -40,7 +40,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-22/01-what-the-runs-met.md) | pending | |
+| [01a-what-the-runs-met](steps/phase-22/01a-what-the-runs-met.md) | done | HASH2201A |
+| [01b-areas-on-plans](steps/phase-22/01b-areas-on-plans.md) | pending | |
 | [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | pending | |
 | [03-water-off-the-roof](steps/phase-22/03-water-off-the-roof.md) | pending | |
 | [04-dormers](steps/phase-22/04-dormers.md) | pending | |
@@ -48,6 +49,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-end](steps/phase-22/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-22/01a-what-the-runs-met — done (HASH2201A)
+- What exists: `rule stair … for home` (lint/limits.rs `inner`; `rules tr`: width and landing 1000), core rooms.rs `edges_along` (a door between rooms with corners), brief eval.rs `halves` (the `home … joins` line), `furnish --as` for the rooms of its uses, `preview -o x.png`, `forms sheets`; cli/tests/snags.rs holds each
+- Next step will use: homes/area.rs (`Size.rooms`, `measure`), qto rows of spaces, draw/lib.rs labels, tell.rs, lists.rs
+- Run: `cargo test -p bimowl-cli --test snags`
+- Decision: a line of the model for all stairs holds inside homes too, before the one of the pack
+- Open: steps inside a home stay at 160 without a lift: the article makes no exception; read in the text of 2017, later changes not seen
 
 ### phase-21/06-phase-end — done (2390d97)
 - What exists: task `warm-new` (a house with insulation) with a reference, runs of it and of `storey-new`; `forms heat`, `conducts` named where a layer has a value too much, `bimowl heat` says what each material counts; heat/lib.rs `covers` (a wall between rooms above is no roof)
@@ -62,13 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl build examples/villa -o v.ifc && bimowl preview v.ifc --site -o v.svg`
 - Decision: D-208
 - Open: the looks of walls and the top layer of roofs are not read back (a chalk wall shows its bricks); Revit has not seen the ground yet
-
-### phase-21/04b-heat-limits — done (d9592a5)
-- What exists: `rule heat wall|roof|floor|window|door max U [for T] [in climate 2 to 3]` (`Project.heat`, `HEAT_PARTS`, `When.climate`), `site climate 3`, 13 lines in assets/rules/tr.bimowl; heat/limits.rs (`limit`, `missing`, `warnings` → W0578 with the layer that would do); ifc/status.rs writes `ThermalTransmittance` beside `Status`; column `u` in the lists of windows and doors
-- Next step will use: ifc/ground.rs, ifcin/ground.rs, geom/site.rs (`site`, `Body`, `Piece`)
-- Run: `bimowl heat examples/villa` after adding `rules tr` and `site climate 3`
-- Decision: only what the model knows is judged and written into the IFC, usual values are not
-- Open: a floor over open air is held against the limit for floors on the ground
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

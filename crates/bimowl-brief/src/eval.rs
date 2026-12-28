@@ -4,10 +4,10 @@
 
 use crate::{Brief, Filter, HomeMeasure, Op, Req, Subject, Unit, num};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{Kind, Look, Project, usual};
+use bimowl_core::model::{Element, ElementData, Kind, Look, Project, usual};
 use bimowl_cost::book::glob;
 use bimowl_geom::plot::Built;
-use bimowl_homes::{Home, Size};
+use bimowl_homes::{HOUSE, Home, Size, home_of};
 use bimowl_qto::{Measure, Row, Takeoff};
 
 /// Result of one requirement.
@@ -236,13 +236,52 @@ pub fn evaluate(
                     };
                     let all: Vec<_> = homes.iter().filter(|x| of(&x.0)).collect();
                     match m {
-                        HomeMeasure::Count => growing(all.len() as f64),
+                        HomeMeasure::Count => {
+                            let mut o = growing(all.len() as f64);
+                            if all.is_empty() && plan.is_some() {
+                                o.got.push_str(&halves(p, &homes));
+                            }
+                            o
+                        }
                         _ => sizes(r, &all, *m, !open.is_empty()),
                     }
                 }
             }
         })
         .collect()
+}
+
+/// What homes there are instead: one on two storeys counts as two until a line joins them.
+fn halves(p: &Project, homes: &[(Home, Size)]) -> String {
+    let known = |h: &&(Home, Size)| h.0.mix.is_some();
+    let all: Vec<&Home> = homes.iter().filter(known).map(|h| &h.0).collect();
+    let is: Vec<String> = all
+        .iter()
+        .take(3)
+        .map(|h| format!("{} {}", h.id(), h.plan()))
+        .collect();
+    if is.is_empty() {
+        return String::new();
+    }
+    // rooms of its name on other levels
+    let twice = all.iter().find_map(|h| {
+        let mine = |e: &&Element| {
+            let ElementData::Space(s) = &e.data else {
+                return false;
+            };
+            let of = home_of(&e.name, &s.usage).unwrap_or(HOUSE);
+            of == h.name && !h.levels.contains(&e.level)
+        };
+        let far = p.elements.iter().rfind(mine)?;
+        Some((h, far.level.as_str()))
+    });
+    let join = twice.map_or(String::new(), |(h, far)| {
+        format!(
+            "; `home {} joins {}..{far}` makes one of both storeys",
+            h.name, h.levels[0]
+        )
+    });
+    format!(" (there is {}{join})", is.join(", "))
 }
 
 /// The area of every home that is meant; those that miss are named.

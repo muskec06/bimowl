@@ -1756,7 +1756,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             "rule parking aisle min 5000, rule parking width min 2400, rule parking depth min 4900"
         }
         Kind::Stair => {
-            "rule stair width min 1200, rule stair riser max 180, rule stair tread min 270, \
+            "rule stair width min 1200 [for home] (one inside a home), rule stair riser max 180, rule stair tread min 270, \
              rule stair step min 600 max 640 (two risers and a tread), rule stair landing min 1200, rule stair headroom min 2000"
         }
         Kind::Door => "rule door width min 900 [for D90], rule door height min 2100",
@@ -1800,6 +1800,14 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             while c.eat(&Tok::Comma) {
                 types.push(c.name("a type name")?);
             }
+        } else if types.is_empty() && kind == Kind::Stair && c.eat_word("for") {
+            // a stair inside a home, not one that homes share
+            let home = c.name("home")?;
+            if home.text != "home" {
+                let msg = "a rule for stairs is for all, or `for home`: those inside a home";
+                return Err(err(home.span, "E0011", msg).hint(form));
+            }
+            types.push(home);
         } else if matches!(kind, Kind::Lift | Kind::Stair)
             && when.storeys.is_none()
             && c.eat_word("from")
@@ -2122,7 +2130,13 @@ fn part(c: &mut Cursor) -> R<Option<Name>> {
 
 fn use_template(c: &mut Cursor) -> R<Option<Name>> {
     if c.eat_word("use") {
-        Ok(Some(c.name("a template name")?))
+        let name = c.name("a template name")?;
+        if c.peek_at(0) == Some(&Tok::Comma) {
+            let msg = "a level takes one template";
+            let hint = "what else stands there goes under `override <level>`, which adds to it";
+            return Err(err(c.span(), "E0011", msg).hint(hint));
+        }
+        Ok(Some(name))
     } else {
         Ok(None)
     }

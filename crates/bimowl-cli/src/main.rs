@@ -1230,14 +1230,14 @@ fn preview(
     } else {
         bimowl_glb::svg::write_geometry(&p, &g, level, site && level.is_none())
     };
-    if !write_out(&out, pv.svg.as_bytes()) {
+    let Some(size) = write_sheet(&out, &pv.svg, bimowl_png::LONG) else {
         return ExitCode::from(1);
-    }
+    };
     println!(
         "wrote {out}: {} elements drawn, {} faces, {} bytes",
         thousands(pv.elements),
         thousands(pv.faces),
-        thousands(pv.svg.len())
+        thousands(size)
     );
     ExitCode::SUCCESS
 }
@@ -3340,6 +3340,7 @@ fn forms(asked: &[&str]) -> ExitCode {
             "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" | "layers"
             | "materials" => "heat",
             "points" | "finish" | "finishes" => "interiors",
+            "drawings" | "draw" | "section" | "sections" | "title" | "language" => "sheets",
             t => t,
         };
         if n > 0 {

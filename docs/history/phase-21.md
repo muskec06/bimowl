@@ -39,3 +39,10 @@
 - Run: `bimowl heat examples/villa`
 - Decision: D-207; a window or door without `u` counts a usual value and is marked so
 - Open: masonry counts as solid brick until `conducts masonry …` says better; rooms beside unheated ones lose nothing
+
+### phase-21/04b-heat-limits — done (d9592a5)
+- What exists: `rule heat wall|roof|floor|window|door max U [for T] [in climate 2 to 3]` (`Project.heat`, `HEAT_PARTS`, `When.climate`), `site climate 3`, 13 lines in assets/rules/tr.bimowl; heat/limits.rs (`limit`, `missing`, `warnings` → W0578 with the layer that would do); ifc/status.rs writes `ThermalTransmittance` beside `Status`; column `u` in the lists of windows and doors
+- Next step will use: ifc/ground.rs, ifcin/ground.rs, geom/site.rs (`site`, `Body`, `Piece`)
+- Run: `bimowl heat examples/villa` after adding `rules tr` and `site climate 3`
+- Decision: only what the model knows is judged and written into the IFC, usual values are not
+- Open: a floor over open air is held against the limit for floors on the ground

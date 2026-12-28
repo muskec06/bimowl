@@ -1678,8 +1678,8 @@ impl<'a> Ctx<'a> {
             out.push(FileStmt { file, span, kind });
         }
         let used = |u: &str| {
-            if matches!(u, "half" | "one") {
-                return true; // of the lifts
+            if matches!(u, "half" | "one" | "home") {
+                return true; // of the lifts; a stair in a home
             }
             let is = |e: &Element| matches!(&e.data, ElementData::Space(s) if s.usage == u);
             elements.iter().any(is)
@@ -1718,7 +1718,12 @@ impl<'a> Ctx<'a> {
                 };
                 let same = || own.iter().filter(|o| o.0 == measure);
                 let all = uses.is_empty();
-                uses.retain(|u| used(&u.text) && !same().any(|o| o.1.contains(&u.text)));
+                // a line of the model for all stairs is for those inside a home too
+                let theirs = |u: &str| {
+                    let mut own = same();
+                    own.any(|o| o.1.iter().any(|w| w == u) || (u == "home" && o.1.is_empty()))
+                };
+                uses.retain(|u| used(&u.text) && !theirs(&u.text));
                 if uses.is_empty() && (!all || same().any(|o| o.1.is_empty())) {
                     continue;
                 }
@@ -1976,7 +1981,7 @@ impl<'a> Ctx<'a> {
                 }
             }
             let known = match kind {
-                Kind::Space => types.iter().map(|n| n.text.clone()).collect(),
+                Kind::Space | Kind::Stair => types.iter().map(|n| n.text.clone()).collect(),
                 _ => known,
             };
             for n in types.iter().filter(|n| !known.contains(&n.text)) {

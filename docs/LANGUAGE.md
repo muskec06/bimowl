@@ -850,6 +850,7 @@ rule room width min 3000 for living, dining     # narrow side, mm net
 rule room way max 30000 for office              # to a stair or outside, walked from the farthest point: `bimowl ways`
 rule door width min 900 [for D90]               # in the clear; also height
 rule stair width min 1200                       # also riser max, tread min, landing min, step min … max … (two risers and a tread)
+rule stair width min 1000 for home              # one inside a home; also riser, tread, landing … `for home`
 rule stair flight max 17                        # risers without a landing; `rise max 3000`: the height of them
 rule stair headroom min 2100                    # over the steps, under the floor above: 2000 without a rule (W0554)
 rule stair riser max 160 without lift           # only if the building has none; also `from 4 storeys`

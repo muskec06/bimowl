@@ -31,6 +31,36 @@ pub(super) struct Room {
 /// By level and name.
 pub(super) type Rooms = HashMap<(usize, String), Room>;
 
+/// The stretches of an outline that run along a line at `at`, given as (across, along): those with
+/// the room on the lower side of the line and those with it on the higher one.
+fn edges_along(ring: &[(Mm, Mm)], at: Mm, reach: Mm) -> [Vec<(Mm, Mm)>; 2] {
+    let next = |i: usize| ring[(i + 1) % ring.len()];
+    let twice: Mm = (0..ring.len())
+        .map(|i| ring[i].0 * next(i).1 - next(i).0 * ring[i].1)
+        .sum();
+    let mut out = [Vec::new(), Vec::new()];
+    for (i, p) in ring.iter().enumerate() {
+        let q = next(i);
+        if (p.0 - at).abs() > reach || (q.0 - at).abs() > reach || (q.1 - p.1).abs() < EPS {
+            continue;
+        }
+        // the inside is to the left of an outline that turns to the left
+        let lower = (q.1 > p.1) == (twice > 0.0);
+        out[usize::from(!lower)].push((p.1.min(q.1), p.1.max(q.1)));
+    }
+    for side in &mut out {
+        side.sort_by(|a, b| a.0.total_cmp(&b.0));
+        side.dedup_by(|b, a| {
+            let touch = b.0 <= a.1 + ON_EDGE;
+            if touch {
+                a.1 = a.1.max(b.1);
+            }
+            touch
+        });
+    }
+    out
+}
+
 impl B<'_, '_> {
     pub(super) fn rooms(&mut self, li: usize, file: usize, span: Span, r: &RoomsStmt) {
         for region in &r.regions {
@@ -364,6 +394,29 @@ impl B<'_, '_> {
                     (r.0.min(c), r.1.max(c), r.2.min(u), r.3.max(u))
                 })
             };
+            let start = |lo: Mm, hi: Mm| if to >= from { lo - from } else { from - hi };
+            // where their edges run along the wall, each on its side of it: a room may have a corner
+            // that reaches round the other
+            let along = |ring: &[Point2]| {
+                let ring: Vec<_> = ring.iter().map(|v| frame(*v)).collect();
+                edges_along(&ring, at, reach)
+            };
+            let (ea, eb) = (along(&a), along(&b));
+            let runs = [(0, 1), (1, 0)].into_iter().flat_map(|(i, j)| {
+                let (ours, theirs) = (&ea[i], &eb[j]);
+                let pairs = ours
+                    .iter()
+                    .flat_map(move |x| theirs.iter().map(move |y| (x, y)));
+                pairs.map(|(x, y)| (x.0.max(y.0), x.1.min(y.1)))
+            });
+            let runs = runs.map(|(lo, hi)| (lo.max(from.min(to)), hi.min(from.max(to))));
+            let longest = runs.max_by(|x, y| (x.1 - x.0).total_cmp(&(y.1 - y.0)));
+            if let Some((lo, hi)) = longest.filter(|x| x.1 - x.0 > ON_EDGE) {
+                if best.as_ref().is_none_or(|x| hi - lo > x.2) {
+                    best = Some((w.name.clone(), start(lo, hi), hi - lo));
+                }
+                continue;
+            }
             let (a, b) = (side(&a), side(&b));
             let parts = |l: (Mm, Mm, Mm, Mm), r: (Mm, Mm, Mm, Mm)| {
                 (l.1 - at).abs() <= reach && (r.0 - at).abs() <= reach
@@ -373,9 +426,8 @@ impl B<'_, '_> {
             }
             let lo = a.2.max(b.2).max(from.min(to));
             let hi = a.3.min(b.3).min(from.max(to));
-            let start = if to >= from { lo - from } else { from - hi };
             if hi - lo > ON_EDGE && best.as_ref().is_none_or(|x| hi - lo > x.2) {
-                best = Some((w.name.clone(), start, hi - lo));
+                best = Some((w.name.clone(), start(lo, hi), hi - lo));
             }
         }
         if best.is_none() {
@@ -518,5 +570,47 @@ pub(super) fn unnumbered(word: &str) -> &str {
         bare
     } else {
         word
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A hall that turns a corner round a wc runs along two sides of it.
+    #[test]
+    fn edges_of_a_room_with_a_corner() {
+        // (across, along): from 0 to 4 across, a corner of 2 x 3 left out
+        let hall = [
+            (0.0, 0.0),
+            (4000.0, 0.0),
+            (4000.0, 6000.0),
+            (2000.0, 6000.0),
+            (2000.0, 3000.0),
+            (0.0, 3000.0),
+        ];
+        assert_eq!(
+            edges_along(&hall, 2000.0, 60.0),
+            [vec![], vec![(3000.0, 6000.0)]]
+        );
+        assert_eq!(
+            edges_along(&hall, 4000.0, 60.0),
+            [vec![(0.0, 6000.0)], vec![]]
+        );
+        let mut back = hall;
+        back.reverse();
+        assert_eq!(
+            edges_along(&back, 2000.0, 60.0),
+            [vec![], vec![(3000.0, 6000.0)]]
+        );
+        // two pieces of one side are one
+        let split = [
+            (0.0, 0.0),
+            (4000.0, 0.0),
+            (4000.0, 2000.0),
+            (4000.0, 6000.0),
+            (0.0, 6000.0),
+        ];
+        assert_eq!(edges_along(&split, 4000.0, 60.0)[0], [(0.0, 6000.0)]);
     }
 }

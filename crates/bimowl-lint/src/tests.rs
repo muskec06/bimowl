@@ -1786,3 +1786,43 @@ fn a_piece_in_the_way_is_told_a_place() {
     let hints = said("TABLE2 on north gap 700 as other, table on west");
     assert!(!hints.is_empty() && hints.iter().all(|h| !h.contains("is fine")));
 }
+
+/// A stair in the hall of a home may be narrower than one that homes share; a line of the model for
+/// all stairs holds for it too.
+#[test]
+fn a_stair_inside_a_home_has_limits_of_its_own() {
+    let said = |hall: &str, more: &str| -> String {
+        let src = format!(
+            "building \"H\"
+rules tr
+{more}grid x A B at 0 7000
+grid y 1 2 at 0 6000
+level L00 at 0
+level L01 at 3000
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+region side within A/1 .. B/2 east 2500
+region rest within A/1 .. B/2 west 4500
+region flight of side north 4200 inset 200x100
+override L00
+  slab S20 within A/1 .. B/2
+  wall W20 along *
+  space hall within side as {hall}
+  space living within rest as flat.living
+  stair width 1000 within flight from south turn right riser 160 tread 290 as st
+override L01
+  slab S20 within A/1 .. B/2
+  void within flight
+"
+        );
+        let d = run(&src);
+        let mut d = d.into_iter().map(|d| d.message);
+        let d = d.find(|m| m.starts_with("L00/stair/st misses"));
+        d.unwrap_or_default()
+    };
+    assert_eq!(said("flat.hall", ""), "");
+    let shared = said("hall", "");
+    assert!(shared.contains("width 1000 mm (min 1200)"), "{shared}");
+    let own = said("flat.hall", "rule stair width min 1100\n");
+    assert!(own.contains("width 1000 mm (min 1100)"), "{own}");
+}

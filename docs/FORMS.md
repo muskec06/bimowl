@@ -113,7 +113,7 @@ master bath wc --dressed --write`; it prints the lines and where they are, so th
 Order in a line: `<piece> on <side> [from <end> <mm>] [gap <mm>] [as <name>]`; `x4` only `around` a table or `beside` a piece
 (two by a wall: two pieces); `beside <piece> <side of the room>` where that piece has a side to it. A second group of the same
 piece in a room needs a name: `chair x4 around table-2 as seat-2`, `plant … as plant-2`. Leave the way to every door free,
-on both sides, and doors their swing. `--as` and `--for` hold for every room of the call. A reception counter is a desk:
+on both sides, and doors their swing. `--for` holds for every room of the call, `--as` for the rooms of a use it names (for all if it names none of theirs). A reception counter is a desk:
 `type piece COUNTER shape desk size 1800x800 height 1100`; its chair stands `before` it, where one works.
 ```bimowl
 building "Rooms"
@@ -213,7 +213,7 @@ template low
   slab S20 within A/1 .. C/2
   wall W20 along 1, 2
   wall W20 along A, B, C
-  stair within flight from south turn right riser 160 tread 290 railing R11 both as st   # no lift: steps of 160 at most
+  stair within flight from south turn right riser 160 tread 290 railing R11 both as st   # no lift: steps of 160 at most; inside a home `width 1000` will do
   rooms in home along y wall W10: hall 1300, day rest
   rooms in home.day along x wall W10: bedroom 2500, living rest min 3000
   door D100 between home.hall and home.bedroom
@@ -422,6 +422,40 @@ template roof
   slab S25 outline C/1 P/11 C/2 as joint
 ```
 Columns the same way: `column C40 at A..C/1..2`, then `column C40 at P..R/11, Q..R/12`: C/2 is a corner of both, one column there.
+
+## sheets
+Drawings: their language and title block, sections, rooms from inside, a walk for a video.
+```bimowl
+building "Sheets"
+language tr                                 # of everything written on drawings: en (usual), tr, de
+label living "Oturma"                       # what drawings call a use, a finish or a material
+office "North Studio"                       # whose drawings these are; [logo "north.svg"], a file beside the model
+title client "A. Client" by "B. Drawer" date "2026-05-12"   # also project, issue
+sheets rooms living                         # `draw --all` draws the walls of these rooms too
+section S1 along A offset 2500 from 1 to 2  # a vertical cut, seen to the east; [look west] turns round
+site ground 8000 at -150                    # level ground
+shot garden from sw                         # a picture from outside
+shot inside in L00/space/living look sw     # and one of a room
+path tour through garden, inside seconds 12   # a video goes from shot to shot
+grid x A..B every 5000
+grid y 1..2 every 5000
+level L00 at 0
+level RF at 3000
+type wall EW thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type window F18 size 1800x1500 sill 900
+type door ENT size 1000x2200
+override L00
+  slab S20 within A/1 .. B/2
+  wall EW loop A/1 .. B/2 as out
+  window F18 on 1 between A and B at 500
+  door ENT on 1 between A and B at 3200
+  space living within A/1 .. B/2 as living
+override RF
+  slab S20 within A/1 .. B/2
+```
+`draw --all -o set.pdf` is the whole numbered set, `draw --level L00 -o l0.png` a picture to look at, `--tell` says a sheet in words,
+`draw --section S1`, `--elevation south`, `--site`, `--room living` are single sheets; `--dxf` or `-o x.dxf` for CAD.
 
 ## homes
 Homes to sell: rooms named by their home before a dot, types, sun, and a board that shows it all.

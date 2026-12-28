@@ -315,13 +315,34 @@ fn members(p: &Project, g: &Geometry, warn: &mut Warn) {
             r.len() > 2 && (inside(q, &r) || to_edges(q, &r) < 300.0)
         })
     };
+    let of_homes = |r: &Rule| r.kind == Kind::Stair && r.types.iter().any(|t| t == "home");
+    let homes = match p.rules.iter().any(of_homes) {
+        true => bimowl_homes::homes(p, g),
+        false => Vec::new(),
+    };
+    // whether a stair stands in a room of a home
+    let inner = |i: usize| {
+        let Some(s) = g.items[i].solids.first() else {
+            return false;
+        };
+        let e = extent(&ring(s));
+        let q = Point2::new((e[0] + e[2]) / 2.0, (e[1] + e[3]) / 2.0);
+        homes.iter().flat_map(|h| &h.rooms).any(|&r| {
+            let room = g.items[r].solids.first();
+            p.elements[r].level == p.elements[i].level && room.is_some_and(|s| inside(q, &ring(s)))
+        })
+    };
     let mut types: BTreeMap<(Kind, &str), (usize, usize)> = BTreeMap::new();
     for (i, e) in p.elements.iter().enumerate() {
+        let word = match e.kind() == Kind::Stair && inner(i) {
+            true => "home",
+            false => "",
+        };
         let mut look = |measure: &str, v: f64, what: &str| {
             found.look(
                 p,
                 i,
-                (e.kind(), measure, ""),
+                (e.kind(), measure, word),
                 (what, v),
                 &e.id().to_string(),
             );
