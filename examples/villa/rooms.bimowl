@@ -16,7 +16,7 @@ override L00
   furnish villa.wc: toilet on north
   furnish villa.wc: basin on east from north 700
   furnish villa.laundry: washer on east from south 300 as washer, washer on east from south 1000 as dryer
-  furnish villa.laundry: open-wardrobe on north from east 0 as linen
+  furnish villa.laundry: open-wardrobe on west from south 0 as linen
 
 override L01
   furnish villa.master: bed on west, nightstand x2 beside bed

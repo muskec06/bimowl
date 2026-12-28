@@ -154,7 +154,17 @@ pub fn clear(p: &Project, items: &[Item], space: &Item) -> Vec<Point2> {
             };
             let (s, t) = (to(u), to(Point2::new(-u.y, u.x)));
             let beside = s.1.min(l) - s.0.max(0.0) > 100.0 && s.1 - s.0 > t.1 - t.0;
-            if beside && t.0 <= TOL && t.1 > 0.0 && t.1 - t.0 < 1000.0 {
+            if !beside || t.0 > TOL || t.1 <= 0.0 {
+                continue;
+            }
+            // of a round wall only what is along this side
+            let along = |q: Point2| dot(Point2::new(q.x - a.x, q.y - a.y), u);
+            let part = crate::roof::clip(ring, |q| along(q) - 1.0);
+            let part = crate::roof::clip(&part, |q| l - 1.0 - along(q));
+            let into = |q: &Point2| dot(Point2::new(q.x - a.x, q.y - a.y), Point2::new(-u.y, u.x));
+            let t = part.iter().map(into);
+            let t = t.fold((Mm::MAX, Mm::MIN), |(lo, hi), v| (lo.min(v), hi.max(v)));
+            if t.0 <= TOL && t.1 > 0.0 && t.1 - t.0 < 1000.0 {
                 depth = depth.max(t.1);
             }
         }

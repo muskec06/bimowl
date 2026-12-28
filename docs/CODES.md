@@ -228,6 +228,7 @@ stops nothing.
 | W0571 | a door that leads over the hole of a stair, or into the air |
 | W0572 | an edge of a hole in the floor of a room, without a guard, a wall or a flight |
 | W0573 | no way on foot from the street to a door |
+| W0574 | a window that begins lower than the worktop, desk or wardrobe before it |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

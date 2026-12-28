@@ -561,7 +561,7 @@ fn walls(p: &Project, g: &Geometry, fact: &Room) -> Vec<String> {
         }
     }
     head += match sides.is_empty() {
-        true => "; no straight wall",
+        true => "; no wall",
         false => "; its walls as one looks at them, mm from their left corner:",
     };
     let mut lines = vec![head];
@@ -614,7 +614,11 @@ fn walls(p: &Project, g: &Geometry, fact: &Room) -> Vec<String> {
         lines.push(format!(
             "{} {}, {:.0} long, {:.0} high: {what}",
             w.letter,
-            WAYS[way(w.look)],
+            if w.round {
+                "all along the round wall"
+            } else {
+                WAYS[way(w.look)]
+            },
             w.long,
             w.high
         ));

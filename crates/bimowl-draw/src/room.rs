@@ -10,7 +10,7 @@ use crate::labels::{inside, settle_dims};
 use crate::lists::{self, Room};
 use crate::{Drawing, Paper, Prim, Shape, TEXT, circle_points, len, plan_on, r1, say, sub};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Element, ElementData, Kind, Mm, OpeningHost, Point2, Project};
+use bimowl_core::model::{Element, ElementData, Kind, Look, Mm, OpeningHost, Point2, Project};
 use bimowl_geom::furniture::clear;
 use bimowl_geom::{Geometry, Item, Part, Profile, finishes};
 use std::collections::{BTreeMap, BTreeSet};
@@ -28,8 +28,21 @@ const BESIDE: Mm = 600.0;
 const SHORT: Mm = 300.0;
 /// How far the plan goes beyond the walls' faces.
 const ROUND: Mm = 330.0;
+/// What one hangs up or moves: no sizes of it in the plan.
+const LOOSE: [&str; 8] = [
+    "rug",
+    "pendant",
+    "art",
+    "curtain",
+    "plant",
+    "floor-lamp",
+    "chair",
+    "office-chair",
+];
 /// Scales tried in order.
 const SCALES: [f64; 5] = [20.0, 25.0, 50.0, 100.0, 200.0];
+/// No room has more sheets than this, but smaller walls.
+const SHEETS: usize = 8;
 /// On paper: between two rows of dimensions, between two pictures, of the circle of a mark.
 const ROW: Mm = 7.0;
 const GAP: Mm = 10.0;
@@ -113,6 +126,7 @@ pub(crate) fn told(p: &Project, g: &Geometry, i: usize, height: Mm) -> (Vec<Told
     let walls = v.walls.into_iter().enumerate().map(|(k, w)| Told {
         letter: letter(k),
         look: w.side.look(),
+        round: !w.side.way.is_empty(),
         long: w.side.l,
         high: w.top,
         things: w.things,
@@ -144,15 +158,60 @@ fn called(p: &Project, i: usize) -> String {
 }
 
 /// A side of the room: from `a` to `b` with the room to the left.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Side {
     a: Point2,
     b: Point2,
     l: Mm,
+    /// The corners of a round one, from `a` to `b`; empty if it is straight.
+    way: Vec<Point2>,
 }
 
 impl Side {
+    fn straight(a: Point2, b: Point2) -> Side {
+        let l = len(sub(b, a));
+        let way = Vec::new();
+        Side { a, b, l, way }
+    }
+    /// A round one, as long as the curve its corners are on.
+    fn round(way: Vec<Point2>) -> Side {
+        let chords: Mm = way.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
+        let mid = way.len() / 2;
+        let (u, v) = (
+            sub(way[mid], way[mid - 1]),
+            way.get(mid + 1)
+                .map_or(sub(way[mid], way[mid - 1]), |q| sub(*q, way[mid])),
+        );
+        // the corners lie a little outside the curve, so that chords and curve hold the same area
+        let turn = bend(u, v).abs().to_radians();
+        let more = match turn > 1e-6 {
+            true => turn * (turn.sine() / turn).sqrt() / (2.0 * (turn / 2.0).sine()),
+            false => 1.0,
+        };
+        Side {
+            a: way[0],
+            b: way[way.len() - 1],
+            l: chords * more,
+            way,
+        }
+    }
+    /// A round wall all the way round.
+    fn closed(&self) -> bool {
+        !self.way.is_empty() && len(sub(self.a, self.b)) < 1.0
+    }
+    /// The straight piece in the middle of its view.
+    fn middle(&self) -> (Point2, Point2) {
+        match self.way.len() {
+            0 => (self.a, self.b),
+            n => (self.way[n / 2 - 1], self.way[n / 2]),
+        }
+    }
     fn along(&self) -> Point2 {
+        if !self.way.is_empty() {
+            let (a, b) = self.middle();
+            let l = len(sub(b, a));
+            return Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
+        }
         Point2::new(
             (self.b.x - self.a.x) / self.l,
             (self.b.y - self.a.y) / self.l,
@@ -165,22 +224,145 @@ impl Side {
     }
     /// From the corner to the left of who looks at it, and how far in front of it.
     fn local(&self, q: Point2) -> (Mm, Mm) {
+        if !self.way.is_empty() {
+            let pieces = self.way.windows(2);
+            let chords: Mm = pieces.clone().map(|w| len(sub(w[1], w[0]))).sum();
+            let (mut best, mut gone) = ((Mm::MAX, 0.0, 0.0), 0.0);
+            let n = self.way.len() - 1;
+            for (i, w) in pieces.enumerate() {
+                let (v, d) = (sub(w[1], w[0]), sub(q, w[0]));
+                let l = len(v);
+                let (s, y) = ((d.x * v.x + d.y * v.y) / l, (d.y * v.x - d.x * v.y) / l);
+                // past the ends it goes straight on
+                let low = if i == 0 && !self.closed() {
+                    Mm::MIN
+                } else {
+                    0.0
+                };
+                let high = if i + 1 == n && !self.closed() {
+                    Mm::MAX
+                } else {
+                    l
+                };
+                let t = s.clamp(low, high);
+                let far = (s - t).hypotenuse(y);
+                if far < best.0 - 1e-6 {
+                    best = (far, gone + t, if y < 0.0 { -far } else { far });
+                }
+                gone += l;
+            }
+            return (self.l * (1.0 - best.1 / chords), best.2);
+        }
         let (u, n, d) = (self.along(), self.look(), sub(q, self.a));
         (self.l - (d.x * u.x + d.y * u.y), -(d.x * n.x + d.y * n.y))
     }
+    /// The point so far from its left corner.
+    fn place(&self, x: Mm) -> Point2 {
+        if self.way.is_empty() {
+            return at(self.b, self.a, x / self.l);
+        }
+        let chords: Mm = self.way.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
+        let mut left = (1.0 - x / self.l) * chords;
+        for w in self.way.windows(2) {
+            let l = len(sub(w[1], w[0]));
+            if left <= l {
+                return at(w[0], w[1], (left / l).max(0.0));
+            }
+            left -= l;
+        }
+        self.b
+    }
     /// From where to where a profile goes along it, and in front of it.
     fn spans(&self, q: &Profile) -> Spans {
-        let ring = match q {
-            Profile::Polygon { outer, .. } => outer.clone(),
-            Profile::Circle { center, radius } => circle_points(*center, *radius),
-        };
+        let ring = outline_of(q);
         let mut out = ((Mm::MAX, Mm::MIN), (Mm::MAX, Mm::MIN));
-        for (x, y) in ring.iter().map(|q| self.local(*q)) {
+        let mut all: Vec<(Mm, Mm)> = ring.iter().map(|q| self.local(*q)).collect();
+        // what stands over the ends of a wall all round, not all the way round: the larger part of it
+        let wide = all.iter().map(|q| q.0).fold(Mm::MIN, Mm::max)
+            - all.iter().map(|q| q.0).fold(Mm::MAX, Mm::min);
+        let around = |all: &[(Mm, Mm)]| {
+            all.iter()
+                .filter(|q| (q.0 / self.l - 0.5).abs() < 0.25)
+                .count()
+                > 0
+        };
+        if self.closed() && wide > self.l / 2.0 && !around(&all) {
+            let low = all.iter().filter(|q| q.0 < self.l / 2.0).count() * 2 >= all.len();
+            all.retain(|q| (q.0 < self.l / 2.0) == low);
+            let end = if low { 0.0 } else { self.l };
+            all.push((end, all[0].1));
+        }
+        for (x, y) in all {
             out.0 = (out.0.0.min(x), out.0.1.max(x));
             out.1 = (out.1.0.min(y), out.1.1.max(y));
         }
         out
     }
+}
+
+/// Its corners; of a round one, some of its points.
+fn outline_of(q: &Profile) -> Vec<Point2> {
+    match q {
+        Profile::Polygon { outer, .. } => outer.clone(),
+        Profile::Circle { center, radius } => circle_points(*center, *radius),
+    }
+}
+
+/// How far to the left one turns from one way to another, in degrees.
+fn bend(a: Point2, b: Point2) -> f64 {
+    (crate::deg(b) - crate::deg(a) + 180.0).rem_euclid(360.0) - 180.0
+}
+
+/// The straight sides of a room and its round ones, each as one: three chords or more that turn a little
+/// each. One all the way round begins where nothing is: at the corner furthest from `marks`.
+fn sides(ring: &[Point2], marks: &[Point2]) -> Vec<Side> {
+    let n = ring.len();
+    let at = |k: usize| ring[k % n];
+    let way = |k: usize| sub(at(k + 1), at(k));
+    // whether the chords before and after corner `k` are pieces of one round wall
+    let joined = |k: usize| {
+        let (a, b) = (way(k + n - 1), way(k));
+        let (l, m) = (len(a), len(b));
+        // the last chord may be cut off by the wall it ends at
+        let same = |x: Mm, y: Mm| (x - y).abs() < 0.05 * x.max(y);
+        let next = |k: usize, j: usize, l: Mm| {
+            same(len(way(k)), l) && bend(way(j.min(k)), way(j.max(k))).abs() < 31.0
+        };
+        let cut = (m < l && next(k + n - 2, k + n - 1, l)) || (l < m && next(k + 1, k, m));
+        (0.5..31.0).contains(&bend(a, b).abs()) && (same(l, m) || cut)
+    };
+    let joined: Vec<bool> = (0..n).map(joined).collect();
+    if joined.iter().all(|x| *x) {
+        let free = |k: &usize| {
+            marks
+                .iter()
+                .map(|q| len(sub(*q, ring[*k])))
+                .fold(Mm::MAX, f64::min)
+        };
+        let first = (0..n)
+            .rev()
+            .max_by(|a, b| free(a).total_cmp(&free(b)))
+            .unwrap_or(0);
+        return vec![Side::round((0..=n).map(|k| at(first + k)).collect())];
+    }
+    let first = joined.iter().position(|x| !x).unwrap_or(0);
+    let mut out = Vec::new();
+    let mut k = 0;
+    while k < n {
+        let mut more = 1;
+        while k + more < n && joined[(first + k + more) % n] {
+            more += 1;
+        }
+        let all: Vec<Point2> = (0..=more).map(|j| at(first + k + j)).collect();
+        match more {
+            1 => out.push(Side::straight(all[0], all[1])),
+            // two are a wall with a corner in it
+            2 => out.extend(all.windows(2).map(|w| Side::straight(w[0], w[1]))),
+            _ => out.push(Side::round(all)),
+        }
+        k += more;
+    }
+    out
 }
 
 /// Something in the view of a wall: its outline over the floor and how near it comes.
@@ -204,10 +386,13 @@ struct Wall {
     side: Side,
     prims: Vec<Prim>,
     top: Mm,
-    /// Stops of its holes and of what stands at it, along it.
-    across: [Vec<Mm>; 2],
-    /// … and upwards.
-    up: [Vec<Mm>; 2],
+    /// Its height at both ends.
+    ends: [Mm; 2],
+    /// What stands at it, and its holes: along it and upwards.
+    stands: Vec<Spans>,
+    holes: Vec<Spans>,
+    /// What a plan has sizes of: from where to where along it, and how far it comes into the room.
+    deep: Vec<((Mm, Mm), Mm)>,
     /// Doors, windows, holes and what stands at it, from left to right.
     things: Vec<Thing>,
 }
@@ -225,6 +410,7 @@ pub(crate) struct Thing {
 pub(crate) struct Told {
     pub letter: String,
     pub look: Point2,
+    pub round: bool,
     pub long: Mm,
     pub high: Mm,
     pub things: Vec<Thing>,
@@ -233,6 +419,8 @@ pub(crate) struct Told {
 /// A room as it is drawn, whatever the paper.
 struct View {
     ring: Vec<Point2>,
+    /// So much round it is in the plan: walls that lean are further out there than at the floor.
+    edge: Mm,
     plan: Vec<Prim>,
     walls: Vec<Wall>,
 }
@@ -249,28 +437,18 @@ impl View {
         if ring.len() < 3 {
             return None;
         }
-        let mut sides: Vec<Side> = (0..ring.len())
-            .map(|k| {
-                let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
-                let l = len(sub(b, a));
-                Side { a, b, l }
-            })
-            .collect();
-        // a piece of a round wall is no wall: as long as the next one and nearly in line with it
-        let round = |a: &Side, b: &Side| {
-            let bend =
-                (crate::deg(a.look()) - crate::deg(b.look()) + 180.0).rem_euclid(360.0) - 180.0;
-            bend.abs() > 0.5 && bend.abs() < 31.0 && (a.l - b.l).abs() < 0.05 * a.l
-        };
-        let n = sides.len();
-        let straight: Vec<bool> = (0..n)
-            .map(|k| {
-                let (last, next) = (&sides[(k + n - 1) % n], &sides[(k + 1) % n]);
-                !round(last, &sides[k]) && !round(&sides[k], next)
-            })
-            .collect();
-        let mut keep = straight.into_iter();
-        sides.retain(|s| keep.next().unwrap_or(true) && s.l >= SHORT);
+        let room = &p.elements[i];
+        let marks = p.numbered_on(&room.level).filter_map(|(k, e)| {
+            let it = g.items.get(k)?;
+            let holes = it
+                .voids
+                .iter()
+                .chain(it.solids.iter().filter(|_| e.kind() == Kind::Piece));
+            Some(holes.flat_map(|s| outline_of(&s.profile)))
+        });
+        let marks: Vec<Point2> = marks.flatten().collect();
+        let mut sides = sides(&ring, &marks);
+        sides.retain(|s| s.l >= SHORT);
         // clockwise from the north, as one turns
         let turn = |s: &Side| {
             let n = s.look();
@@ -281,8 +459,30 @@ impl View {
             .into_iter()
             .filter_map(|s| wall(p, g, i, s, height, coats))
             .collect();
-        let plan = around(p, i, &ring, plan);
-        Some(View { ring, plan, walls })
+        let lean = p.numbered_on(&room.level).filter_map(|(k, _)| {
+            let r = g.items.get(k)?.rake.as_ref()?;
+            let (a, b) = (outline_of(&r.at(r.z0)), outline_of(&r.at(r.z1)));
+            let from = |q: &Point2| {
+                let sides = (0..ring.len()).map(|i| from(*q, ring[i], ring[(i + 1) % ring.len()]));
+                sides.fold(Mm::MAX, f64::min)
+            };
+            let near = a.iter().any(|q| from(q) < ROUND);
+            let way = a.iter().zip(&b).map(|(q, r)| len(sub(*q, *r)));
+            near.then(|| way.fold(0.0, f64::max))
+        });
+        let edge = ROUND + lean.fold(0.0, f64::max).min(4.0 * ROUND);
+        let walls: Vec<Wall> = walls;
+        let doors = walls
+            .iter()
+            .flat_map(|w| w.things.iter().filter_map(|t| t.of));
+        let doors: BTreeSet<String> = doors.map(|k| p.elements[k].id().to_string()).collect();
+        let plan = around(p, i, &ring, plan, (edge, &doors));
+        Some(View {
+            ring,
+            edge,
+            plan,
+            walls,
+        })
     }
 
     /// What it looks like, without names: the same for rooms that are the same.
@@ -306,25 +506,23 @@ impl View {
         out + &corners.collect::<String>()
     }
 
-    /// On the smallest paper up to `largest` that holds all of it at 1:20 or 1:25, else on several sheets.
+    /// On the smallest paper up to `largest` that holds all of it at 1:20 or 1:25, else on several sheets:
+    /// the walls at 1:25, in parts where they are too long for one, and the plan as large as it can be.
     fn pages(&self, p: &Project, fact: &Room, same: &[usize], largest: &Paper) -> Vec<Drawing> {
         let papers = || {
             let all = Paper::ALL.into_iter();
             all.filter(|x| x.size.0 <= largest.size.0)
         };
-        let draw = |n: f64, paper: Paper| -> Option<Vec<Drawing>> {
-            let mut blocks = vec![self.plan(n), View::words(p, fact, same, n)];
-            blocks.extend((0..self.walls.len()).map(|k| self.elevation(k, n)));
-            let pages = packed(blocks, paper.room())?;
+        let title = say::say(
+            &p.language,
+            "{0} walls of {1}",
+            &[&p.name, &called(p, same[0])],
+        );
+        let sheets = |blocks: Vec<Block>, n: f64, paper: Paper| -> Option<Vec<Drawing>> {
             let one = Paper {
                 scale: Some(n),
                 ..paper
             };
-            let title = say::say(
-                &p.language,
-                "{0} walls of {1}",
-                &[&p.name, &called(p, same[0])],
-            );
             let sheet = |prims| {
                 let mut d = Drawing {
                     title: title.clone(),
@@ -336,18 +534,102 @@ impl View {
                 settle_dims(&mut d, n);
                 d
             };
+            let pages = packed(blocks, paper.room())?;
             Some(pages.into_iter().map(sheet).collect())
+        };
+        let first = |n: f64| vec![self.plan(n), View::words(p, fact, same, n)];
+        let walls = |n: f64, wide: Mm| -> Vec<Block> {
+            let all = (0..self.walls.len()).flat_map(|k| self.parts(k, n, wide));
+            all.collect()
         };
         for paper in papers() {
             for n in &SCALES[..2] {
-                if let Some(d) = draw(*n, paper).filter(|d| d.len() == 1) {
+                let mut all = first(*n);
+                all.extend(walls(*n, Mm::MAX));
+                if let Some(d) = sheets(all, *n, paper).filter(|d| d.len() == 1) {
                     return d;
                 }
             }
         }
         let last = papers().next_back().unwrap_or_default();
-        let some = SCALES[1..].iter().find_map(|n| draw(*n, last));
-        some.unwrap_or_default()
+        let wide = last.room().0;
+        let most = SCALES[1..].iter().find_map(|n| {
+            let mut all = first(*n);
+            all.extend(walls(*n, wide));
+            let mut out = sheets(all, *n, last);
+            if out.is_none() {
+                let mut plan = SCALES[1..].iter();
+                out = plan.find_map(|n| sheets(first(*n), *n, last));
+                let more = sheets(walls(*n, wide), *n, last);
+                out = out.zip(more).map(|(a, b)| [a, b].concat());
+            }
+            out.filter(|d| d.len() <= SHEETS || *n > 100.0)
+        });
+        most.unwrap_or_default()
+    }
+
+    /// The rows of sizes round the plan of a room square to the paper: what stands at the walls and how
+    /// deep it is, doors and windows, the corners, and all of it.
+    fn rows(&self, b: &mut Block, ring: &[Point2], high: Point2, n: f64) {
+        let low = low(&self.ring);
+        let order = [Look::South, Look::West, Look::North, Look::East];
+        let mut stands: [Vec<Mm>; 4] = Default::default();
+        let mut holes: [Vec<Mm>; 4] = Default::default();
+        for w in self.walls.iter().filter(|w| w.side.way.is_empty()) {
+            let look = w.side.look();
+            let k = order.iter().position(|o| {
+                let d = o.dir();
+                d.x * look.x + d.y * look.y > 0.9
+            });
+            let Some(k) = k else { continue };
+            // sizes along x on the sides below and above, along y left and right
+            let of = |q: Point2, k: usize| if k.is_multiple_of(2) { q.x } else { q.y };
+            let at = |x: Mm| of(sub(w.side.place(x.clamp(0.0, w.side.l)), low), k);
+            for (x, _) in &w.holes {
+                holes[k].extend([at(x.0), at(x.1)]);
+            }
+            for (x, far) in &w.deep {
+                stands[k].extend([at(x.0), at(x.1)]);
+                let mid = f64::midpoint(at(x.0), at(x.1));
+                let half = f64::midpoint(0.0, if k.is_multiple_of(2) { high.x } else { high.y });
+                // on the nearer of the sides across
+                let side = match (k.is_multiple_of(2), mid < half) {
+                    (true, true) => 1,
+                    (true, false) => 3,
+                    (false, true) => 0,
+                    (false, false) => 2,
+                };
+                let face = sub(w.side.a, low);
+                let front = Point2::new(face.x - look.x * far, face.y - look.y * far);
+                stands[side].extend([of(face, side), of(front, side)]);
+            }
+        }
+        for k in 0..4 {
+            let end = if k % 2 == 0 { high.x } else { high.y };
+            let corners = ring.iter().map(|q| if k % 2 == 0 { q.x } else { q.y });
+            let mut rows: Vec<Vec<Mm>> = Vec::new();
+            let mut add = |v: Vec<Mm>, least: usize| {
+                let v = v.into_iter().filter(|x| *x > -1.0 && *x < end + 1.0);
+                let v = stops(v.chain([0.0, end]).collect());
+                if v.len() > least && !rows.contains(&v) {
+                    rows.push(v);
+                }
+            };
+            add(std::mem::take(&mut stands[k]), 2);
+            add(std::mem::take(&mut holes[k]), 2);
+            if k < 2 {
+                add(corners.collect(), 2);
+                add(Vec::new(), 1);
+            }
+            for (i, v) in rows.iter().enumerate() {
+                match k {
+                    0 => b.across(v, -self.edge, i, n),
+                    1 => b.up(v, -self.edge, i, true, n),
+                    2 => b.above(v, high.y + self.edge, i, n),
+                    _ => b.up(v, high.x + self.edge, i, false, n),
+                }
+            }
+        }
     }
 
     /// The plan with its marks and sizes.
@@ -360,8 +642,8 @@ impl View {
         let mut b = Block {
             scale: n,
             prims: self.plan.clone(),
-            low: Point2::new(-ROUND, -ROUND),
-            high: Point2::new(high.x + ROUND, high.y + ROUND),
+            low: Point2::new(-self.edge, -self.edge),
+            high: Point2::new(high.x + self.edge, high.y + self.edge),
         };
         // square to the paper: its corners from left to right and from below; else each of its sides
         let square = (0..ring.len()).all(|k| {
@@ -369,28 +651,41 @@ impl View {
             v.x.abs() < 1.0 || v.y.abs() < 1.0
         });
         if square {
-            let xs = stops(ring.iter().map(|q| q.x).collect());
-            let ys = stops(ring.iter().map(|q| q.y).collect());
-            b.across(&xs, -ROUND, 0, n);
-            b.up(&ys, -ROUND, 0, true, n);
-            if xs.len() > 2 {
-                b.across(&[0.0, high.x], -ROUND, 1, n);
-            }
-            if ys.len() > 2 {
-                b.up(&[0.0, high.y], -ROUND, 1, true, n);
-            }
-        } else if self.walls.is_empty() {
-            // round: how wide and how deep
-            b.across(&[0.0, high.x], -ROUND, 0, n);
-            b.up(&[0.0, high.y], -ROUND, 0, true, n);
+            self.rows(&mut b, &ring, high, n);
         } else {
-            for w in &self.walls {
-                let off = -(ROUND + 4.0 * n);
-                b.dim(sub(w.side.a, low), sub(w.side.b, low), off);
+            let mut most = 0;
+            for w in self.walls.iter().filter(|w| w.side.way.is_empty()) {
+                let deep = w.deep.iter().flat_map(|x| [x.0.0, x.0.1]);
+                let holes = w.holes.iter().flat_map(|x| [x.0.0, x.0.1]);
+                let mut rows: Vec<Vec<Mm>> = Vec::new();
+                for (v, least) in [(deep.collect(), 2), (holes.collect(), 2), (Vec::new(), 1)] {
+                    let v: Vec<Mm> = v;
+                    let v = v.into_iter().filter(|x| *x > 0.0 && *x < w.side.l);
+                    let v = stops(v.chain([0.0, w.side.l]).collect());
+                    if v.len() > least && !rows.contains(&v) {
+                        rows.push(v);
+                    }
+                }
+                most = most.max(rows.len());
+                for (i, v) in rows.iter().enumerate() {
+                    let off = self.edge + (4.0 + ROW * i as f64) * n;
+                    for x in v.windows(2) {
+                        let (p, q) = (w.side.place(x[0]), w.side.place(x[1]));
+                        b.dim(sub(p, low), sub(q, low), off);
+                    }
+                }
             }
-            let more = Point2::new(ROW * n, ROW * n);
-            b.low = sub(b.low, more);
+            let more = Point2::new(ROW * n * most as f64, ROW * n * most as f64);
+            b.low = Point2::new(
+                b.low.x.min(-self.edge - more.x),
+                b.low.y.min(-self.edge - more.y),
+            );
             b.high = Point2::new(b.high.x + more.x, b.high.y + more.y);
+            // round: how wide and how deep
+            if self.walls.iter().any(|w| !w.side.way.is_empty()) || self.walls.is_empty() {
+                b.across(&[0.0, high.x], -self.edge, most, n);
+                b.up(&[0.0, high.y], -self.edge, most, true, n);
+            }
         }
         for (k, (at, look)) in self.marks(&ring, low, n).into_iter().enumerate() {
             let r = MARK * n;
@@ -524,7 +819,8 @@ impl View {
         let each = self.walls.iter().zip(looks).map(|(w, l)| {
             let spots = (1..10)
                 .flat_map(|i| (0..6).map(move |j| (f64::from(i) / 10.0, 3.0 + f64::from(j) * 2.0)));
-            let (a, b) = (sub(w.side.a, low), sub(w.side.b, low));
+            let (a, b) = w.side.middle();
+            let (a, b) = (sub(a, low), sub(b, low));
             let spots = spots.map(|(t, k)| {
                 let q = Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
                 Point2::new(q.x - l.x * k * MARK * n, q.y - l.y * k * MARK * n)
@@ -536,37 +832,104 @@ impl View {
         each.collect()
     }
 
-    /// The view of one wall with its sizes.
-    fn elevation(&self, k: usize, n: f64) -> Block {
+    /// The view of one wall with its sizes, in parts no wider than the paper. It is parted beside what
+    /// stands there and beside doors and windows, not in the middle of them, where that can be.
+    fn parts(&self, k: usize, n: f64, wide: Mm) -> Vec<Block> {
         let w = &self.walls[k];
+        // beside the view are at most two rows of heights to the left and one to the right
+        let most = (wide - 32.0) * n;
+        let mut cuts = vec![0.0];
+        loop {
+            let from = cuts[cuts.len() - 1];
+            if w.side.l - from <= most {
+                break;
+            }
+            // as long as each other, not a sliver at the end
+            let left = w.side.l - from;
+            let end = from + left / (left / most).ceil();
+            let all = || w.stands.iter().chain(&w.holes).map(|x| x.0);
+            let whole = |c: &Mm| all().all(|x| *c <= x.0 + 1.0 || *c >= x.1 - 1.0);
+            let near = all().flat_map(|x| [x.0, x.1]).chain([end]);
+            let near = near.filter(|c| *c > from + 0.3 * most && *c <= end);
+            cuts.push(near.filter(whole).fold(0.0, f64::max).max(0.0));
+            let last = cuts.len() - 1;
+            if cuts[last] == 0.0 {
+                cuts[last] = end;
+            }
+        }
+        cuts.push(w.side.l);
+        let count = cuts.len() - 1;
+        let each = cuts.windows(2).enumerate();
+        let each = each.map(|(i, c)| self.elevation(k, n, (c[0], c[1]), (i + 1, count)));
+        each.collect()
+    }
+
+    /// A wall from one place to another, part `i` of `count`.
+    fn elevation(
+        &self,
+        k: usize,
+        n: f64,
+        (from, to): (Mm, Mm),
+        (i, count): (usize, usize),
+    ) -> Block {
+        let w = &self.walls[k];
+        let l = to - from;
+        let window = [from - 0.01, -1.0, to + 0.01, w.top + 1.0];
+        let prims = w.prims.iter().flat_map(|x| {
+            let shapes = match count {
+                1 => vec![x.shape.clone()],
+                _ => clipped(&x.shape, &window),
+            };
+            let by = Point2::new(-from, 0.0);
+            shapes.into_iter().map(move |s| Prim {
+                shape: moved(&s, by),
+                ..x.clone()
+            })
+        });
         let mut b = Block {
             scale: n,
-            prims: w.prims.clone(),
+            prims: prims.collect(),
             low: Point2::new(0.0, 0.0),
-            high: Point2::new(w.side.l, w.top),
+            high: Point2::new(l, w.top),
         };
+        let here = |x: &&Spans| x.0.1 > from + 1.0 && x.0.0 < to - 1.0;
         let mut row = 0;
-        for x in &w.across {
-            let all = stops([0.0, w.side.l].iter().chain(x).copied().collect());
+        for all in [&w.stands, &w.holes] {
+            let x = all
+                .iter()
+                .filter(here)
+                .flat_map(|v| [v.0.0 - from, v.0.1 - from]);
+            let x = x.filter(|x| *x > 5.0 && *x < l - 5.0);
+            let all = stops(x.chain([0.0, l]).collect());
             if all.len() > 2 {
                 b.across(&all, 0.0, row, n);
                 row += 1;
             }
         }
-        b.across(&[0.0, w.side.l], 0.0, row, n);
-        let all = |x: &[Mm]| stops([0.0, w.top].iter().chain(x).copied().collect());
-        let holes = all(&w.up[0]);
+        b.across(&[0.0, l], 0.0, row, n);
+        let up = |all: &[Spans], more: &[Mm]| {
+            let z = all.iter().filter(here).flat_map(|v| [v.1.0, v.1.1]);
+            let z = z
+                .chain(more.iter().copied())
+                .filter(|z| *z > 5.0 && *z < w.top - 5.0);
+            stops(z.chain([0.0, w.top]).collect())
+        };
+        let holes = up(&w.holes, &w.ends);
         if holes.len() > 2 {
             b.up(&holes, 0.0, 0, true, n);
         }
         b.up(&[0.0, w.top], 0.0, usize::from(holes.len() > 2), true, n);
-        let pieces = all(&w.up[1]);
+        let pieces = up(&w.stands, &[]);
         if pieces.len() > 2 {
-            b.up(&pieces, w.side.l, 0, false, n);
+            b.up(&pieces, l, 0, false, n);
         }
-        let at = Point2::new(w.side.l / 2.0, b.low.y - (MARK + 2.0) * n);
+        let at = Point2::new(l / 2.0, b.low.y - (MARK + 2.0) * n);
         b.push("A-ANNO", Shape::Circle(at, MARK * n));
         b.push("A-ANNO", Shape::Text(at, TEXT, letter(k)));
+        if count > 1 {
+            let beside = Point2::new(at.x + (MARK + 5.0) * n, at.y);
+            b.push("A-ANNO", Shape::Text(beside, TEXT, format!("{i}/{count}")));
+        }
         b.low.y -= (2.0 * MARK + 2.5) * n;
         b
     }
@@ -636,6 +999,15 @@ impl Block {
         self.low.y = self.low.y.min(y + off - 2.0 * n);
     }
 
+    /// A row of sizes over `y`.
+    fn above(&mut self, x: &[Mm], y: Mm, row: usize, n: f64) {
+        let off = (5.0 + ROW * row as f64) * n;
+        for w in x.windows(2) {
+            self.dim(Point2::new(w[0], y), Point2::new(w[1], y), off);
+        }
+        self.high.y = self.high.y.max(y + off + 4.0 * n);
+    }
+
     /// A row of heights beside `x`.
     fn up(&mut self, z: &[Mm], x: Mm, row: usize, left: bool, n: f64) {
         let off = (6.0 + ROW * row as f64) * n * if left { 1.0 } else { -1.0 };
@@ -662,49 +1034,86 @@ fn moved(s: &Shape, by: Point2) -> Shape {
     }
 }
 
-/// Pictures in rows from the upper left corner, on as many sheets as they take; `None` if one is larger
+/// Pictures in rows from the upper left corner, each on the first sheet with room for it; `None` if one is larger
 /// than a sheet. The room is in mm on paper.
 fn packed(blocks: Vec<Block>, (wide, high): (Mm, Mm)) -> Option<Vec<Vec<Prim>>> {
     let n = blocks.first().map(|b| b.scale)?;
     let (wide, high, gap) = (wide * n, high * n, GAP * n);
-    let mut pages: Vec<Vec<Prim>> = vec![Vec::new()];
-    let (mut x, mut y, mut tall) = (0.0, 0.0, 0.0);
-    // the pictures of a row stand on one line
-    let mut row: Vec<(Mm, Block)> = Vec::new();
-    let put = |row: &mut Vec<(Mm, Block)>, y: Mm, tall: Mm, page: &mut Vec<Prim>| {
-        for (x, b) in row.drain(..) {
-            let by = Point2::new(x - b.low.x, y - tall - b.low.y);
-            page.extend(b.prims.into_iter().map(|q| Prim {
-                shape: moved(&q.shape, by),
-                ..q
-            }));
-        }
-    };
+    // rows from above: of which sheet, their upper edge, how high and how far they are full
+    let mut rows: Vec<(usize, Mm, Mm, Mm)> = Vec::new();
+    let mut placed: Vec<(usize, Mm, Block)> = Vec::new();
     for b in blocks {
         let (w, h) = (b.high.x - b.low.x, b.high.y - b.low.y);
         if w > wide || h > high {
             return None;
         }
-        if x + w > wide {
-            put(&mut row, y, tall, pages.last_mut()?);
-            y -= tall + gap;
-            (x, tall) = (0.0, 0.0);
+        // in the first row with room for it; the last one of a sheet may grow
+        let ends = |k: usize| rows.get(k + 1).is_none_or(|x| x.0 != rows[k].0);
+        let fits = |k: &usize| {
+            let r = rows[*k];
+            r.3 + w <= wide && (h <= r.2 || (ends(*k) && r.1 + h <= high))
+        };
+        let k = (0..rows.len()).find(fits);
+        // under the last row of a sheet, or on a new one
+        let below = |k: &usize| ends(*k) && rows[*k].1 + rows[*k].2 + gap + h <= high;
+        let (new, row) = match (0..rows.len()).find(below) {
+            Some(k) => (k + 1, (rows[k].0, rows[k].1 + rows[k].2 + gap, 0.0, 0.0)),
+            None => (
+                rows.len(),
+                (rows.last().map_or(0, |x| x.0 + 1), 0.0, 0.0, 0.0),
+            ),
+        };
+        if k.is_none() {
+            rows.insert(new, row);
+            placed
+                .iter_mut()
+                .filter(|x| x.0 >= new)
+                .for_each(|x| x.0 += 1);
         }
-        if h.max(tall) - y > high {
-            put(&mut row, y, tall, pages.last_mut()?);
-            pages.push(Vec::new());
-            (x, y, tall) = (0.0, 0.0, 0.0);
-        }
-        tall = h.max(tall);
-        row.push((x, b));
-        x += w + gap;
+        let k = k.unwrap_or(new);
+        rows[k].2 = rows[k].2.max(h);
+        placed.push((k, rows[k].3, b));
+        rows[k].3 += w + gap;
     }
-    put(&mut row, y, tall, pages.last_mut()?);
+    let mut pages: Vec<Vec<Prim>> = vec![Vec::new(); rows.last()?.0 + 1];
+    // the pictures of a row stand on one line
+    for (k, x, b) in placed {
+        let (page, y, tall, _) = rows[k];
+        let by = Point2::new(x - b.low.x, -y - tall - b.low.y);
+        pages[page].extend(b.prims.into_iter().map(|q| Prim {
+            shape: moved(&q.shape, by),
+            ..q
+        }));
+    }
     Some(pages)
 }
 
+/// Whether some of it is in the room or on its edge.
+fn near_ring(ring: &[Point2], s: &Shape) -> bool {
+    let edge = |q: &Point2| {
+        let sides = (0..ring.len()).map(|i| from(*q, ring[i], ring[(i + 1) % ring.len()]));
+        inside(ring, *q) || sides.fold(Mm::MAX, f64::min) < 20.0
+    };
+    match s {
+        Shape::Line(a, b) => (0..=10).any(|k| edge(&at(*a, *b, f64::from(k) / 10.0))),
+        Shape::Polygon(v) | Shape::Hatch(v, _) => v.iter().any(edge),
+        Shape::Circle(c, _) | Shape::Text(c, ..) => edge(c),
+        Shape::Arc(c, r, a, b) => (0..=10).any(|k| {
+            let t = (a + (b - a).rem_euclid(360.0) * f64::from(k) / 10.0).to_radians();
+            edge(&Point2::new(c.x + r * t.cosine(), c.y + r * t.sine()))
+        }),
+        Shape::Dim(..) => false,
+    }
+}
+
 /// The plan of the level round a room, its corner at the origin.
-fn around(p: &Project, i: usize, ring: &[Point2], plan: &Drawing) -> Vec<Prim> {
+fn around(
+    p: &Project,
+    i: usize,
+    ring: &[Point2],
+    plan: &Drawing,
+    (edge, doors): (Mm, &BTreeSet<String>),
+) -> Vec<Prim> {
     const SHOWN: [&str; 13] = [
         "A-WALL",
         "A-WALL-HATCH",
@@ -724,7 +1133,7 @@ fn around(p: &Project, i: usize, ring: &[Point2], plan: &Drawing) -> Vec<Prim> {
     let high = ring
         .iter()
         .fold(low, |a, q| Point2::new(a.x.max(q.x), a.y.max(q.y)));
-    let window = [low.x - ROUND, low.y - ROUND, high.x + ROUND, high.y + ROUND];
+    let window = [low.x - edge, low.y - edge, high.x + edge, high.y + edge];
     let room = &p.elements[i];
     let own: BTreeSet<String> = p
         .elements
@@ -739,7 +1148,16 @@ fn around(p: &Project, i: usize, ring: &[Point2], plan: &Drawing) -> Vec<Prim> {
         if piece && !x.id.as_ref().is_some_and(|id| own.contains(id)) {
             continue;
         }
+        // not the stairs, lifts and doors of the room next door
+        let other = ["A-STAIR", "A-LIFT", "A-HRAL", "A-DOOR"].contains(&x.layer);
         for shape in clipped(&x.shape, &window) {
+            let own = match x.layer {
+                "A-DOOR" => x.id.as_ref().is_some_and(|id| doors.contains(id)),
+                _ => near_ring(ring, &shape),
+            };
+            if other && !own {
+                continue;
+            }
             out.push(Prim {
                 layer: x.layer,
                 id: x.id.clone(),
@@ -885,9 +1303,18 @@ fn wall(
             continue;
         }
         walls.push((&e.name, it));
-        for v in &it.voids {
-            let (x, _) = side.spans(&v.profile);
-            let z = (v.z0 - floor, v.z1 - floor);
+        // of a wall that leans the holes themselves, not the slices of them
+        let leans = it.holes.iter().map(|r| {
+            let x = r
+                .edges()
+                .into_iter()
+                .flat_map(|(a, b)| [side.local(a).0, side.local(b).0]);
+            let x = x.fold((Mm::MAX, Mm::MIN), |a, x| (a.0.min(x), a.1.max(x)));
+            (x, (r.z0 - floor, r.z1 - floor))
+        });
+        let upright = it.voids.iter().filter(|_| it.holes.is_empty());
+        let upright = upright.map(|v| (side.spans(&v.profile).0, (v.z0 - floor, v.z1 - floor)));
+        for (x, z) in leans.chain(upright) {
             if x.1 > 1.0 && x.0 < l - 1.0 && x.1 - x.0 > 50.0 {
                 holes.push((x, z));
             }
@@ -924,9 +1351,14 @@ fn wall(
                 _ => None,
             };
             let bodies = it.solids.iter().chain(&it.voids);
-            let mut spans = bodies.map(|s| side.spans(&s.profile).0);
+            let spans: Vec<_> = bodies.map(|s| side.spans(&s.profile).0).collect();
+            // slices in a wall that leans and is round are not over each other
+            let all = spans
+                .iter()
+                .fold((Mm::MAX, Mm::MIN), |a, s| (a.0.min(s.0), a.1.max(s.1)));
+            let near = |s: (Mm, Mm), by: Mm| (s.0 - x.0).abs() < by && (s.1 - x.1).abs() < by;
             hung.is_some_and(|h| walls.iter().any(|w| w.0 == h))
-                && spans.any(|s| same(s.0, x.0) && same(s.1, x.1))
+                && (spans.iter().any(|s| same(s.0, x.0) && same(s.1, x.1)) || near(all, 60.0))
         };
         let of = on().find(fills).and_then(|x| number(x.1));
         if of.is_none() || things.iter().all(|t| t.of != of) {
@@ -963,7 +1395,7 @@ fn wall(
         head = (0..=60)
             .map(|k| {
                 let x = l * f64::from(k) / 60.0;
-                let q = at(side.b, side.a, x / l);
+                let q = side.place(x);
                 let tops = sloped.iter().filter_map(|r| r.top(q));
                 Point2::new(x, tops.fold(0.0, f64::max) - floor)
             })
@@ -981,7 +1413,8 @@ fn wall(
     }
     // what stands at it
     let ring = clear(p, &g.items, &g.items[i]);
-    let mut stands: Vec<((Mm, Mm), (Mm, Mm))> = Vec::new();
+    let mut stands: Vec<Spans> = Vec::new();
+    let mut deep: Vec<((Mm, Mm), Mm)> = Vec::new();
     for (e, it) in on() {
         let (layer, bodies): (_, Vec<_>) = match &e.data {
             ElementData::Piece(x) if x.room == room.name => {
@@ -1046,6 +1479,25 @@ fn wall(
                 z,
             });
             stands.push((whole.0, z));
+            let ty = match &e.data {
+                ElementData::Piece(x) => p.types.piece(&x.piece_type).map_or("", |t| t.shape),
+                _ => "column",
+            };
+            if !LOOSE.contains(&ty) {
+                // of one round a corner what is along this wall: the worktop has a corner in it
+                let bend = bodies.iter().filter_map(|b| match &b.0.profile {
+                    Profile::Polygon { outer, .. } if outer.len() == 6 => {
+                        let y = outer.iter().map(|q| side.local(*q).1);
+                        Some(y.filter(|y| *y > 100.0).fold(Mm::MAX, f64::min))
+                    }
+                    _ => None,
+                });
+                let far = match ty.starts_with("corner") {
+                    true => bend.fold(0.0, f64::max).min(whole.1.1),
+                    false => whole.1.1,
+                };
+                deep.push((whole.0, far));
+            }
         }
     }
     let mut prims: Vec<Prim> = Vec::new();
@@ -1115,25 +1567,16 @@ fn wall(
         id: Some(room.id().to_string()),
         shape: Shape::Polygon(frame),
     });
-    let both = |v: &[Spans]| {
-        let x = v.iter().flat_map(|v| [v.0.0, v.0.1]);
-        let z = v.iter().flat_map(|v| [v.1.0, v.1.1]);
-        let x = x.filter(|x| *x > 5.0 && *x < l - 5.0).collect();
-        let z: Vec<Mm> = z.filter(|z| *z > 5.0 && *z < top - 5.0).collect();
-        (x, z)
-    };
-    let (hx, hz) = both(&holes);
-    let (px, pz) = both(&stands);
-    let ends = [head[0].y, head[head.len() - 1].y];
-    let hz = hz.into_iter().chain(ends.into_iter().filter(|z| *z > 5.0));
     things.sort_by(|a, b| a.x.0.total_cmp(&b.x.0).then(a.z.0.total_cmp(&b.z.0)));
     Some(Wall {
         things,
         side,
         prims,
         top,
-        across: [px, hx],
-        up: [hz.collect(), pz],
+        ends: [head[0].y, head[head.len() - 1].y],
+        stands,
+        holes,
+        deep,
     })
 }
 

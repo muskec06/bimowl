@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-20/04-sheets-for-fitters
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-20/04b-points-for-fitters
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-20-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
 
@@ -42,12 +42,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-see-what-one-has-drawn](steps/phase-20/02a-see-what-one-has-drawn.md) | done | ec2f325 |
 | [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | done | 2d4c3b9 |
 | [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | done | 5f9f572 |
-| [04-sheets-for-fitters](steps/phase-20/04-sheets-for-fitters.md) | pending | |
+| [04a-sizes-for-fitters](steps/phase-20/04a-sizes-for-fitters.md) | done | HASH2004A |
+| [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | pending | |
 | [05-works-to-the-end](steps/phase-20/05-works-to-the-end.md) | pending | |
 | [06-guards-and-quick-checks](steps/phase-20/06-guards-and-quick-checks.md) | pending | |
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-20/04a-sizes-for-fitters — done (HASH2004A)
+- What exists: draw/room.rs: `sides` + `Side::round` (a round wall is one side; `local`/`place` go along it), `View::rows` (sizes round the plan: `Wall.deep`, `Wall.holes`), `View::parts`/`elevation` (a wall in parts), `packed` (first sheet with room), `around` (own doors only); lint fit.rs `sills` (W0574)
+- Next step will use: `Wall.things` (what is at a wall, x and z from its left corner), `Side::place` (point in plan for x), `Block::push`, `Kind::Piece` with `PieceType::sanitary`
+- Run: `cargo test -p bimowl-draw --test room`; `bimowl draw examples/villa --room villa.kitchen --png`
+- Decision: D-201; villa's linen cupboard stood before the laundry window (found by W0574) and went to the west wall; haiku-1 of flat-interior fails the new check, 15 → 14 of 40 pass
+- Open: columns that stand free of a round wall have no size along it; a door in a round wall is measured on the inner face (895 of 900)
 
 ### phase-20/03-plans-with-gardens — done (5f9f572)
 - What exists: outside.rs `attached` (where sizes go round), `shown` (which plan a terrace is on), `give_way` (lines behind texts), `trimmed` (garden cut at border and title block, used by bimowl-dxf); labels.rs `taken`; svg.rs `windows`; lib.rs `annotate`: a room's label stays in its room
@@ -62,13 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bimowl draw examples/villa --room villa.kitchen --tell
 - Decision: D-199
 - Open: balconies, railings and columns are not in the words of a plan; a door to a stair hall nobody drew as a space is "no named room"
-
-### phase-20/02a-see-what-one-has-drawn — done (ec2f325)
-- What exists: crates bimowl-svg (reader: `State::of`, `shape`, `clip`, `placed`, from bimowl-pdf) and bimowl-png (`png(svg, long) -> Png{bytes, size, missing, skipped}`; flat.rs, raster.rs, letters.rs, deflate.rs from bimowl-page); assets/letters.txt; CLI `write_sheet`, `Format::Png`; MCP `picture`, `Host{run, read}`
-- Next step will use: bimowl-draw room.rs (walls of a room) and `Drawing` of a plan; flags of `draw` in crates/bimowl-cli/src/main.rs
-- Run: bimowl draw examples/house --level L00 -o plan.png
-- Decision: D-198
-- Open: macOS and Windows compare the pictures in binaries.yml (scripts/package.sh); no runner for macOS came for 3d60dca
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

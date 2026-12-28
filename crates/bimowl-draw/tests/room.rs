@@ -3,9 +3,9 @@
 //! The walls of a room from inside: which rooms, which sizes, what is drawn once.
 
 use bimowl_core::model::Project;
-use bimowl_core::resolve::{FsLoader, load_sources};
+use bimowl_core::resolve::{FsLoader, MemLoader, load_sources};
 use bimowl_draw::room::{JOINTS, sheets};
-use bimowl_draw::{Drawing, Paper, Shape, svg};
+use bimowl_draw::{Drawing, Paper, Shape, labels, svg};
 use bimowl_geom::Geometry;
 
 fn load(path: &str) -> (Project, Geometry) {
@@ -81,10 +81,97 @@ fn a_gable_from_inside() {
     assert!(t.iter().any(|x| x == "7800"), "{t:?}");
 }
 
-/// A round wall is not unrolled: how wide the room is, and no view of a piece of the circle.
+/// Sizes of a sheet as numbers.
+fn sizes(d: &Drawing) -> Vec<i64> {
+    let dims = d.prims.iter().filter_map(|p| match &p.shape {
+        Shape::Dim(a, b, ..) => Some((b.x - a.x, b.y - a.y)),
+        _ => None,
+    });
+    dims.map(|(x, y)| (x * x + y * y).sqrt().round() as i64)
+        .collect()
+}
+
+/// By hand: the L of 2700 x 1800 is 600 deep and stands in the corner, the doors to the garden begin 650 from D,
+/// the window behind the 1800 of the worktop.
 #[test]
-fn a_round_room_has_its_width() {
+fn the_plan_has_sizes_of_what_stands_there() {
+    let s = of("examples/villa", "villa.kitchen", &Paper::ALL[0]);
+    let plan = sizes(&s[0].1);
+    for row in [
+        &[2148, 2100, 600][..],
+        &[650, 3600, 598],
+        &[3548, 1200, 600],
+        &[1748, 1800, 1800],
+        &[848, 3600, 900],
+    ] {
+        assert!(plan.windows(3).any(|w| w == row), "{row:?} in {plan:?}");
+    }
+    // the plan is too large for A3, the walls are not smaller for that
+    let scales: Vec<f64> = s.iter().map(|(_, d)| svg::scale(d)).collect();
+    assert_eq!(scales[0], 50.0);
+    assert!(scales[1..].iter().all(|n| *n == 25.0), "{scales:?}");
+}
+
+/// A round wall is one wall, as long as its face: 2 x 3.14159 x 6425 = 40370, in parts at 1:25; the door of 900 in
+/// the middle of it is 895 wide there.
+#[test]
+fn a_round_room_is_unrolled() {
+    let s = of("tests/fixtures/round", "gallery", &Paper::ALL[0]);
+    let t = texts(&s);
+    for x in ["A", "1/5", "5/5", "12849", "2100"] {
+        assert!(t.iter().any(|y| y == x), "{x} in {t:?}");
+    }
+    assert!(!t.iter().any(|x| x == "B"), "{t:?}");
+    let parts = s[1..].iter().map(|(_, d)| sizes(d));
+    // the longest size of each part is the part
+    let long: i64 = parts.map(|v| v.into_iter().max().unwrap()).sum();
+    assert!((long - 40370).abs() < 6, "{long}");
+
     let t = texts(&of("tests/fixtures/guggenheim", "L01/B-5", &Paper::ALL[2]));
-    assert!(!t.iter().any(|x| x == "A"), "{t:?}");
+    assert!(t.iter().any(|x| x == "A"), "{t:?}");
     assert!(t.iter().any(|x| x.contains("thannhauser")), "{t:?}");
+}
+
+/// Walls that lean 600 on their 3000: a window of 1200 along the wall is 1177 high, and one hole, not its slices.
+#[test]
+fn a_window_in_a_leaning_wall_is_whole() {
+    let path = format!(
+        "{}/../../tests/fixtures/leaning/main.bimowl",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let src = std::fs::read_to_string(path).unwrap();
+    let rooms = "  space living within A/1 .. B/2 as pav\n\
+                 \x20 space living circle C/1+(0,3000) radius 2500 as cone\ntemplate roof";
+    let src = src.replace("template roof", rooms);
+    let l = MemLoader([("m.bimowl".to_string(), src)].into());
+    let p = load_sources("m.bimowl", &l).project.unwrap();
+    let g = bimowl_geom::build(&p);
+    let s = sheets(&p, &g, &["pav".to_string()], &Paper::ALL[0]);
+    let all: Vec<i64> = s.iter().flat_map(|(_, d)| sizes(d)).collect();
+    let row = [900, 1177, 723];
+    assert!(all.windows(3).any(|w| w == row), "{all:?}");
+    assert!(all.iter().all(|x| *x > 700), "{all:?}");
+    // a cone is one round wall
+    let s = sheets(&p, &g, &["cone".to_string()], &Paper::ALL[0]);
+    assert!(texts(&s).iter().all(|x| x != "B"));
+}
+
+/// No size, mark or name of a room lies on another.
+#[test]
+fn nothing_lies_on_another() {
+    let most = &Paper::ALL[0];
+    for (path, room) in [
+        ("examples/villa", "villa.kitchen"),
+        ("examples/villa", "L01/villa.bath"),
+        ("examples/villa", "L01/villa.ensuite"),
+        ("tests/fixtures/flat", "kitchen"),
+        ("tests/fixtures/flat", "bath"),
+        ("tests/fixtures/round", "L00/hall"),
+        ("tests/fixtures/round", "gallery"),
+    ] {
+        for (name, d) in of(path, room, most) {
+            let hits = labels::collisions(&d);
+            assert!(hits.is_empty(), "{path} {name}: {hits:?}");
+        }
+    }
 }

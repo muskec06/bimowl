@@ -1539,6 +1539,31 @@ fn walls_do_not_end_at_glass() {
     assert!(at("F in out.3 at 6300 as w").is_empty());
 }
 
+/// W0574: a worktop at 900 and a desk at 740 before windows with several sills.
+#[test]
+fn a_window_begins_over_the_worktop() {
+    let at = |piece: &str, sill: u32| {
+        run(&format!(
+            "grid x A B at 0 5000\ngrid y 1 2 at 0 4000\nlevel L at 0\nlevel U at 3000\n\
+             type wall W thickness 200 material masonry\ntype window F size 1200x1200 sill {sill}\n\
+             override L\n  wall W loop A/1 B/1 B/2 A/2 as out\n  space living within A/1 .. B/2 as r\n\
+             \x20 window F in out.1 at 1900 as w\n  furnish r: {piece} on south as k\n"
+        ))
+        .into_iter()
+        .filter(|d| d.code == "W0574")
+        .map(|d| d.message)
+        .collect::<Vec<_>>()
+    };
+    let msg = "L/window/w begins 700 mm over the floor, lower than L/piece/r.k before it: 900";
+    assert_eq!(at("kitchen", 700), [msg]);
+    assert!(at("kitchen", 900).is_empty());
+    assert!(at("sofa", 100).is_empty());
+    assert!(at("desk", 750).is_empty());
+    assert_eq!(at("desk", 500).len(), 1);
+    // one sits before a wall of glass
+    assert!(at("desk", 0).is_empty());
+}
+
 #[test]
 fn a_stair_is_no_ladder() {
     let steps = |to: u32, rule: &str| {

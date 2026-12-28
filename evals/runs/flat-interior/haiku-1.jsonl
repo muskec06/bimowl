@@ -19,3 +19,4 @@
 {"type": "call", "tool": "test", "argv": ["test", "."]}
 {"type": "call", "tool": "test", "argv": ["test", ".", "--final"]}
 {"type": "usage", "total_tokens": 91902}
+{"type": "outcome", "success": false, "why": "passed when it was run; fails a check that came later (phase-20/04a): a shelf stands before the window of the child (W0574)"}

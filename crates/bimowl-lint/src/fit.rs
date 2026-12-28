@@ -7,6 +7,7 @@
 //! - W0565 a door or window of an outer wall that opens into the ground beside it
 //! - W0537 columns stand proud of the outside of a wall by less than anybody would build
 //! - W0538 beams wider than their column and their own depth together: a little wider is built
+//! - W0574 a window that begins lower than what is fitted before it: a worktop, a desk, a wardrobe
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Track};
@@ -86,6 +87,80 @@ pub(crate) fn fit(p: &Project, g: &Geometry, warn: &mut Warn) {
     buried(p, g, warn);
     proud(p, g, warn);
     beams(p, g, warn);
+    sills(p, g, warn);
+}
+
+/// What stands high before a window and stays there.
+const HIGH: [&str; 7] = [
+    "kitchen",
+    "corner-kitchen",
+    "wardrobe",
+    "open-wardrobe",
+    "shelf",
+    "washer",
+    "desk",
+];
+/// One sits at a desk before a wall of glass; before a window with a sill this high it is in the way.
+const LOW: Mm = 300.0;
+/// Further than this from the wall it does not stand before the window.
+const OFF: Mm = 150.0;
+/// So much of the window, and so much of its height, does not count.
+const BIT: Mm = 100.0;
+
+/// W0574
+fn sills(p: &Project, g: &Geometry, warn: &mut Warn) {
+    let shape = |i: usize| match &p.elements[i].data {
+        ElementData::Piece(x) => p.types.piece(&x.piece_type).map(|t| t.shape),
+        _ => None,
+    };
+    let high = (0..p.elements.len()).filter_map(|i| Some((i, shape(i)?)));
+    let high: Vec<(usize, &str)> = high.filter(|x| HIGH.contains(&x.1)).collect();
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Window(w) = &e.data else {
+            continue;
+        };
+        let mut on = p.numbered_on(&e.level);
+        let host = on.find(|(_, x)| x.name == w.wall && matches!(x.data, ElementData::Wall(_)));
+        let Some((host, wall)) = host.filter(|_| w.lies.is_none()) else {
+            continue;
+        };
+        let ElementData::Wall(wall) = &wall.data else {
+            continue;
+        };
+        let (Some(line), Some(s)) = (p.wall_track(&wall.path), g.items[i].solids.first()) else {
+            continue;
+        };
+        let floor = p.level(&e.level).map_or(s.z0, |l| l.elevation);
+        let sill = s.z0 - floor;
+        let glass = extent(s, &line)[0];
+        let half = crate::width(p, host) / 2.0;
+        let before = high.iter().filter(|x| p.elements[x.0].level == e.level);
+        let before = before.filter(|x| x.1 != "desk" || sill > LOW);
+        let tops = before.filter_map(|x| {
+            let bodies = g.items[x.0].parts.iter().flat_map(|q| &q.solids);
+            let there = bodies.filter(|b| {
+                let [along, across] = extent(b, &line);
+                let off = across.0.max(-across.1) - half;
+                let wide = along.1.min(glass.1) - along.0.max(glass.0);
+                off < OFF && off > -BIT && wide > BIT && b.z0 < s.z1 && b.z1 - b.z0 > 10.0
+            });
+            let top = there.map(|b| b.z1 - floor).fold(Mm::MIN, Mm::max);
+            (top > sill + BIT / 2.0).then_some((x.0, top))
+        });
+        let Some((k, top)) = tops.max_by(|a, b| a.1.total_cmp(&b.1)) else {
+            continue;
+        };
+        let msg = format!(
+            "{} begins {sill:.0} mm over the floor, lower than {} before it: {top:.0}",
+            e.id(),
+            p.elements[k].id(),
+        );
+        let hint = match top > 1200.0 {
+            true => "put it at another wall, or beside the window".to_string(),
+            false => format!("`sill` {top:.0} or more, or the one beside the other"),
+        };
+        warn(i, "W0574", msg, &hint);
+    }
 }
 
 fn ground(p: &Project, g: &Geometry, warn: &mut Warn) {
