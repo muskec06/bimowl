@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-see-what-one-has-drawn](steps/phase-20/02a-see-what-one-has-drawn.md) | done | ec2f325 |
 | [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | done | 2d4c3b9 |
 | [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | done | 5f9f572 |
-| [04a-sizes-for-fitters](steps/phase-20/04a-sizes-for-fitters.md) | done | HASH2004A |
+| [04a-sizes-for-fitters](steps/phase-20/04a-sizes-for-fitters.md) | done | 289adc2 |
 | [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | pending | |
 | [05-works-to-the-end](steps/phase-20/05-works-to-the-end.md) | pending | |
 | [06-guards-and-quick-checks](steps/phase-20/06-guards-and-quick-checks.md) | pending | |
@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-20/04a-sizes-for-fitters — done (HASH2004A)
+### phase-20/04a-sizes-for-fitters — done (289adc2)
 - What exists: draw/room.rs: `sides` + `Side::round` (a round wall is one side; `local`/`place` go along it), `View::rows` (sizes round the plan: `Wall.deep`, `Wall.holes`), `View::parts`/`elevation` (a wall in parts), `packed` (first sheet with room), `around` (own doors only); lint fit.rs `sills` (W0574)
 - Next step will use: `Wall.things` (what is at a wall, x and z from its left corner), `Side::place` (point in plan for x), `Block::push`, `Kind::Piece` with `PieceType::sanitary`
 - Run: `cargo test -p bimowl-draw --test room`; `bimowl draw examples/villa --room villa.kitchen --png`
