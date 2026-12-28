@@ -256,7 +256,9 @@ impl Project {
         let Some(g) = &self.site.ground else {
             return 0.0;
         };
-        let (Some((at, climb)), Some((a, b))) = (self.lie(), self.plot()) else {
+        // asked for a great many points: most ground is level
+        let lie = g.falls.and_then(|_| self.lie().zip(self.plot()));
+        let Some(((at, climb), (a, b))) = lie else {
             return g.elevation;
         };
         let q = Point2::new(q.x.clamp(a.x, b.x), q.y.clamp(a.y, b.y));

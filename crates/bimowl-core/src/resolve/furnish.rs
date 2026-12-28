@@ -82,10 +82,11 @@ impl B<'_, '_> {
     fn room_name(&mut self, li: usize, file: usize, n: &Name) -> Option<String> {
         let spaces = self.drafts.iter();
         let spaces = spaces.filter(|d| d.level == li && d.ek == ElemKind::Space && !d.removed);
-        let all: Vec<&str> = spaces.map(|d| d.name.as_str()).collect();
-        if all.contains(&n.text.as_str()) {
+        let all = spaces.map(|d| d.name.as_str());
+        if all.clone().rev().any(|x| x == n.text) {
             return Some(n.text.clone());
         }
+        let all: Vec<&str> = all.collect();
         let end = format!(".{}", n.text);
         let hits: Vec<&str> = all.iter().copied().filter(|s| s.ends_with(&end)).collect();
         if let [one] = hits[..] {
@@ -141,10 +142,12 @@ impl B<'_, '_> {
         let start = format!("{room}.");
         let here = self.drafts.iter();
         let here = here.filter(|d| d.level == li && d.ek == ElemKind::Piece && !d.removed);
-        let all: Vec<&str> = here.filter_map(|d| d.name.strip_prefix(&start)).collect();
-        if all.contains(&n.text.as_str()) {
+        let here = here.filter_map(|d| d.name.strip_prefix(&start));
+        // mostly one of the last lines
+        if here.clone().rev().any(|x| x == n.text) {
             return true;
         }
+        let all: Vec<&str> = here.collect();
         let hint = match all.is_empty() {
             true => "write it before the pieces that go by it".to_string(),
             false => format!("before it on this level: {}", all.join(", ")),

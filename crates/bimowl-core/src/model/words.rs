@@ -2,18 +2,27 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Other words for pieces, rooms and materials (assets/words.txt).
 
+use std::sync::LazyLock;
+
 const WORDS: &str = include_str!("../../../../assets/words.txt");
 
+type Row = [&'static str; 3];
+
+/// The rows of a group; the table is cut up once, layouts ask very often.
 fn lines(group: &str) -> impl Iterator<Item = (&'static str, &'static str)> {
-    WORDS.lines().filter_map(move |l| {
-        let mut f = l.splitn(3, " | ");
-        (f.next() == Some(group)).then_some(())?;
-        Some((f.next()?, f.next()?))
-    })
+    static ROWS: LazyLock<Vec<Row>> = LazyLock::new(|| {
+        let row = |l: &'static str| {
+            let mut f = l.splitn(3, " | ");
+            Some([f.next()?, f.next()?, f.next()?])
+        };
+        WORDS.lines().filter_map(row).collect()
+    });
+    let of = ROWS.iter().filter(move |r| r[0] == group);
+    of.map(|r| (r[1], r[2]))
 }
 
 fn has(all: &str, word: &str) -> bool {
-    all.split(", ").any(|w| w == word)
+    all.contains(word) && all.split(", ").any(|w| w == word)
 }
 
 /// What bimowl calls a `piece`, `room` or `material`; the word itself if the table lacks it.

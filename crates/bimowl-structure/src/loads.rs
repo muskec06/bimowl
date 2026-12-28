@@ -7,7 +7,7 @@
 use crate::transfer::{Beams, OnBeam, Way};
 use crate::{Body, Earth, Few, On, Path, SEAT, Storeys, TOUCH, away, body, posts};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Base, ElementData, Kind, Mm, Point2, Project, density};
+use bimowl_core::model::{Base, ElementData, Kind, Load, Mm, Point2, Project, density};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -99,9 +99,69 @@ fn steps(a: Mm, b: Mm) -> Vec<(Mm, Mm)> {
     out
 }
 
+/// A piece of a floor or of something else that hands its load down.
+struct Share<'a> {
+    area: Mm,
+    /// Place in the list of posts that may carry it.
+    to: Option<usize>,
+    /// Use of the room it lies in, and what the model says that carries.
+    usage: Option<&'a str>,
+    rate: Option<&'a Load>,
+}
+
+/// Tells most plans apart: a point and the area.
+fn mark(plan: &Profile) -> [u64; 3] {
+    let q = match plan {
+        Profile::Circle { center, .. } => *center,
+        Profile::Polygon { outer, .. } => outer.first().copied().unwrap_or_default(),
+    };
+    [q.x, q.y, plan.area()].map(f64::to_bits)
+}
+
+type Case = (usize, Option<usize>, u64, [u64; 3]);
+
+/// A plan and its shares.
+type Plan<'a> = (&'a Profile, Rc<Vec<Share<'a>>>);
+
+/// Storeys alike hand their loads down alike: each of them asks once.
+#[derive(Default)]
+struct Alike<'a> {
+    /// Lists of posts that lie alike, and lists of rooms with their uses.
+    posts: Vec<Rc<Vec<usize>>>,
+    rooms: Vec<&'a str>,
+    /// By list of posts, list of rooms and the height where earth beside a basement counts.
+    known: HashMap<Case, Vec<Plan<'a>>>,
+}
+
+impl<'a> Alike<'a> {
+    /// The number of a list of posts; the same where all lie at the same places.
+    fn of_posts(&mut self, posts: &[Body], among: Few) -> usize {
+        let same = |k: &usize, o: &usize| {
+            let (a, b) = (&posts[*k], &posts[*o]);
+            (a.boxy, a.low, a.high) == (b.boxy, b.low, b.high) && a.plan == b.plan
+        };
+        let like =
+            |x: &Few| x.len() == among.len() && x.iter().zip(among.iter()).all(|(k, o)| same(k, o));
+        self.posts.iter().position(like).unwrap_or_else(|| {
+            self.posts.push(among);
+            self.posts.len() - 1
+        })
+    }
+
+    fn of_rooms(&mut self, level: &'a str, same: impl Fn(&str) -> bool) -> usize {
+        self.rooms.iter().position(|l| same(l)).unwrap_or_else(|| {
+            self.rooms.push(level);
+            self.rooms.len() - 1
+        })
+    }
+}
+
 /// A space, with the box around its outline.
+#[derive(PartialEq)]
 struct Room<'a> {
     usage: &'a str,
+    /// What the model says it carries.
+    rate: Option<&'a Load>,
     outer: &'a [Point2],
     area: Mm,
     low: Point2,
@@ -109,12 +169,13 @@ struct Room<'a> {
 }
 
 impl<'a> Room<'a> {
-    fn new(usage: &'a str, outer: &'a [Point2], area: Mm) -> Self {
+    fn new(usage: &'a str, rate: Option<&'a Load>, outer: &'a [Point2], area: Mm) -> Self {
         let end = |of: fn(Mm, Mm) -> Mm, v: fn(&Point2) -> Mm, from: Mm| {
             outer.iter().map(v).fold(from, of)
         };
         Room {
             usage,
+            rate,
             outer,
             area,
             low: Point2::new(
@@ -216,6 +277,12 @@ impl<'a> Near<'a> {
         }
     }
 
+    /// Place in the list of posts of what is nearest to `q`.
+    fn place(&mut self, q: Point2) -> Option<usize> {
+        let k = self.find(q)?;
+        self.among.iter().position(|o| *o == k)
+    }
+
     fn find(&mut self, q: Point2) -> Option<usize> {
         let (tx, ty) = ((q.x / TILE).floor(), (q.y / TILE).floor());
         let (posts, among) = (self.posts, &self.among);
@@ -234,7 +301,14 @@ impl<'a> Near<'a> {
         let few = self.last.iter().flat_map(|(_, few)| few.iter());
         let mut best: Option<(Mm, usize)> = None;
         for &k in few {
-            let d = away_from(q, &posts[k]);
+            let b = &posts[k];
+            // farther along one axis than the best of them
+            let past = |v: Mm, lo: Mm, hi: Mm, d: Mm| lo - v >= d || v - hi >= d;
+            let beyond = |d: Mm| past(q.x, b.low.x, b.high.x, d) || past(q.y, b.low.y, b.high.y, d);
+            if best.is_some_and(|(o, _)| beyond(o)) {
+                continue;
+            }
+            let d = away_from(q, b);
             if best.is_none_or(|(o, _)| d < o - 1e-6) {
                 best = Some((d, k));
             }
@@ -277,22 +351,6 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
     let mut alone = vec![0.0; posts.len()];
     let mut area = vec![(0.0, 0.0); posts.len()];
     let rank: HashMap<usize, usize> = posts.iter().enumerate().map(|(k, b)| (b.i, k)).collect();
-    // spaces per level, the smallest first: a room says more than the flat around it
-    let mut spaces: HashMap<&str, Vec<Room>> = HashMap::new();
-    for (e, it) in p.elements.iter().zip(&g.items) {
-        if let (ElementData::Space(s), Some(Profile::Polygon { outer, .. })) =
-            (&e.data, it.solids.first().map(|s| &s.profile))
-        {
-            let a = it.solids[0].profile.area();
-            spaces
-                .entry(e.level.as_str())
-                .or_default()
-                .push(Room::new(&s.usage, outer, a));
-        }
-    }
-    for v in spaces.values_mut() {
-        v.sort_by(|a, b| a.area.total_cmp(&b.area));
-    }
     let rate = |usage: Option<&str>, level: &str| {
         let of = |named: bool| {
             p.loads.iter().find(|l| {
@@ -305,6 +363,24 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
         };
         of(true).or_else(|| of(false))
     };
+    // spaces per level, the smallest first: a room says more than the flat around it
+    let mut spaces: HashMap<&str, Vec<Room>> = HashMap::new();
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        if let (ElementData::Space(s), Some(Profile::Polygon { outer, .. })) =
+            (&e.data, it.solids.first().map(|s| &s.profile))
+        {
+            let a = it.solids[0].profile.area();
+            spaces.entry(e.level.as_str()).or_default().push(Room::new(
+                &s.usage,
+                rate(Some(&s.usage), &e.level),
+                outer,
+                a,
+            ));
+        }
+    }
+    for v in spaces.values_mut() {
+        v.sort_by(|a, b| a.area.total_cmp(&b.area));
+    }
     let rafts: Vec<(usize, &str, &Prism)> = (p.elements.iter().zip(&g.items).enumerate())
         .filter(|(_, (e, _))| {
             matches!(&e.data, ElementData::Footing(x) if matches!(x.base, Base::Raft(_)))
@@ -313,12 +389,23 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
         .collect();
     let of_floor = |level: &str, q: Point2| {
         let here = spaces.get(level).map_or(&[][..], Vec::as_slice);
-        let mut uses = here.iter().filter(|x| x.holds(q)).map(|x| x.usage);
-        let first = uses.next();
-        let mut all = first.into_iter().chain(uses);
-        let l = all.find_map(|u| rate(Some(u), level));
-        (first, l.or_else(|| rate(None, level)))
+        let mut rooms = here.iter().filter(|x| x.holds(q));
+        let first = rooms.next();
+        let l = first.and_then(|x| x.rate.or_else(|| rooms.find_map(|x| x.rate)));
+        (first.map(|x| x.usage), l.or_else(|| rate(None, level)))
     };
+    let mut alike = Alike::default();
+    let none = Vec::new();
+    let of_level = |l: &str| spaces.get(l).unwrap_or(&none);
+    let kinds: HashMap<&str, usize> = (p.levels.iter())
+        .map(|l| {
+            let l = l.name.as_str();
+            let by = |l: &str| rate(None, l).map(std::ptr::from_ref);
+            let same = |o: &str| by(o) == by(l) && of_level(o) == of_level(l);
+            (l, alike.of_rooms(l, same))
+        })
+        .collect();
+    let mut lists: HashMap<(u64, u64), (usize, Few)> = HashMap::new();
     for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
         let own = weight(p, i, it, &mut out.unknown);
         if let Some(&k) = rank.get(&i) {
@@ -375,33 +462,81 @@ pub fn take_down_on(p: &Project, g: &Geometry, path: &Path) -> TakeDown {
             Kind::Beam | Kind::Slab => 0.0,
             _ => SEAT,
         };
+        let at = (b.z0.to_bits(), seat.to_bits());
+        // nothing else is like a roof
+        let (kind, few) = match &roof {
+            Some(on) => (None, Rc::new(on.clone())),
+            None => {
+                let list = lists.entry(at).or_insert_with(|| {
+                    let few = below(b.z0, seat);
+                    (alike.of_posts(&posts, Rc::clone(&few)), few)
+                });
+                (Some(list.0), Rc::clone(&list.1))
+            }
+        };
         let mut own_finder = roof.map(|on| Near::new(&posts, on));
         let foot = match &mut own_finder {
             Some(f) => f,
             None => finders
-                .entry((b.z0.to_bits(), seat.to_bits()))
+                .entry(at)
                 .or_insert_with(|| Near::new(&posts, below(b.z0, seat).to_vec())),
+        };
+        let mut asked = |plan: &Profile| -> Vec<Share> {
+            let all = pieces(plan).into_iter();
+            let all = all.filter(|(q, _)| !earth.holds(*q, foot_at));
+            all.map(|(q, area)| {
+                let (usage, rate) = match slab {
+                    true => of_floor(&e.level, q),
+                    false => (None, None),
+                };
+                let to = foot.place(q);
+                Share {
+                    area,
+                    to,
+                    usage,
+                    rate,
+                }
+            })
+            .collect()
         };
         let mut shares: BTreeMap<Option<usize>, Weight> = BTreeMap::new();
         for s in &it.solids {
-            for (q, a) in pieces(&s.profile) {
-                if earth.holds(q, foot_at) {
-                    continue;
+            let shared = match kind {
+                None => Rc::new(asked(&s.profile)),
+                Some(list) => {
+                    let high = match earth.reaches(foot_at) {
+                        true => foot_at.to_bits(),
+                        false => 0,
+                    };
+                    let rooms = slab.then(|| kinds.get(e.level.as_str()).copied());
+                    let known = (alike.known)
+                        .entry((list, rooms.flatten(), high, mark(&s.profile)))
+                        .or_default();
+                    match known.iter().find(|x| *x.0 == s.profile) {
+                        Some(x) => Rc::clone(&x.1),
+                        None => {
+                            let all = Rc::new(asked(&s.profile));
+                            known.push((&s.profile, Rc::clone(&all)));
+                            all
+                        }
+                    }
                 }
+            };
+            for x in shared.iter() {
+                let a = x.area;
                 let mut w = Weight {
                     own: own * a * (s.z1 - s.z0) / whole,
                     ..Weight::default()
                 };
                 let m2 = a / 1e6;
                 if slab {
-                    let (first, l) = of_floor(&e.level, q);
-                    match l {
+                    match x.rate {
                         Some(l) => (w.dead, w.live) = (l.dead * m2, l.live * m2),
-                        None => *out.bare.entry(first.unwrap_or("").into()).or_default() += m2,
+                        None => *out.bare.entry(x.usage.unwrap_or("").into()).or_default() += m2,
                     }
                 }
                 out.total.add(w, 1.0);
-                let to = foot.find(q);
+                let to = x.to.map(|n| few[n]);
                 shares.entry(to).or_default().add(w, 1.0);
                 match to {
                     Some(k) => {

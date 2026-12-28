@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-20/06-guards-and-quick-checks
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-20/06b-guards-of-flights
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-20-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
 
@@ -46,10 +46,18 @@ Rules: CLAUDE.md → "Session routine".
 | [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | done | 9f3b321 |
 | [05a-works-to-the-end](steps/phase-20/05a-works-to-the-end.md) | done | 852f56a |
 | [05b-ifc-read-in](steps/phase-20/05b-ifc-read-in.md) | done | c954588 |
-| [06-guards-and-quick-checks](steps/phase-20/06-guards-and-quick-checks.md) | pending | |
+| [06a-quick-checks](steps/phase-20/06a-quick-checks.md) | done | HASH2006A |
+| [06b-guards-of-flights](steps/phase-20/06b-guards-of-flights.md) | pending | |
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-20/06a-quick-checks — done (HASH2006A)
+- What exists: structure/loads.rs (`Alike`: storeys alike share where the pieces of a floor go), lint/street.rs (`shut`, stops when every door is reached), access.rs (`runs`, `fill`), rooms.rs (`Plan::new` with the storey before), `Track::places`, words.rs (`ROWS`)
+- Found: loads were found piece by piece on each storey, and the street was walked over the whole plot; the same machine: tower-30 0.77 → 0.42 s, flats-40 1.24 → 0.99 s, output of `check --all` and `structure` of 33 models unchanged
+- Page: the crates `check` runs in are built for speed (bimowl.wasm 1.94 → 2.15 MB gzipped); warnings after an edit of flats-40 2.2 → 1.3–1.5 s
+- Run: `python3 scripts/readme-numbers.py --times`; `NODE_PATH=$(npm root -g) node scripts/page-times.mjs`
+- Open: the goals (0.3 s, 1 s) are not reached; what is left is spread thin (raster of each storey, ways past furniture, options resolved again), the next big gain would be threads
 
 ### phase-20/05b-ifc-read-in — done (c954588)
 - What exists: ifcin/solid.rs (`pieces`, `under_plane`), ifcin/ground.rs (`around`), ifcin/import.rs (`operation`), `Frame::leaves`, geom/doors.rs (`swing` in leaning walls), geom/terraces.rs (`standing`), `preview x.ifc --site`
@@ -64,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl works tests/fixtures/stops`
 - Decision: D-203 rooms are taken by their floor; a lift with other stops is altered and has no quantity
 - Open: rooms are compared within one storey by name or by at least half of their floor
-
-### phase-20/04b-points-for-fitters — done (9f3b321)
-- What exists: crate bimowl-points (`points(p, g) -> Found {points}`, `warnings` W0575/W0576, `sums`; own.rs `asks` = what each piece brings), core `Points`/`PointItem` (`points` line), `Project::pieces_called`; draw/fitters.rs (signs, heights, legend), ifc/points.rs; `qto --by point`
-- Next step will use: bimowl-changes `works::of`, geom `terraces`
-- Run: `cargo run -q -p bimowl-cli -- draw examples/villa --room L01/villa.ensuite -o x.png`
-- Decision: D-202; points in the IFC only of models with a `points` line; none in glass walls
-- Open: drains in the floor and lights at the ceiling have no sizes from the walls; in a leaning wall the point is at the place of its foot
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -1601,6 +1601,7 @@ fn over_steps(g: &Geometry, i: usize) -> Option<(Mm, usize)> {
         points.extend(outer.iter().map(|q| (near(q), s.z1)));
     }
     let top = points.iter().map(|x| x.1).fold(0.0, f64::max);
+    let foot = points.iter().map(|x| x.1).fold(f64::MAX, f64::min);
     let mut best: Option<(Mm, usize)> = None;
     for (j, it) in g.items.iter().enumerate() {
         let over = matches!(it.kind, Kind::Slab | Kind::Beam | Kind::Stair);
@@ -1608,6 +1609,10 @@ fn over_steps(g: &Geometry, i: usize) -> Option<(Mm, usize)> {
             continue;
         }
         for s in it.solids.iter().filter(|s| s.z0 < top + OVER_STEPS * 2.0) {
+            // below every step, or not nearer than what is found
+            if s.z0 < foot || best.is_some_and(|b| s.z0 - top >= b.0) {
+                continue;
+            }
             let Profile::Polygon { outer, holes } = &s.profile else {
                 continue;
             };

@@ -213,6 +213,16 @@ impl Track {
         (q, Point2::new(-out.y * way, out.x * way))
     }
 
+    /// As [`Track::at`] for many places on one line, without the direction.
+    pub fn places(&self) -> impl Fn(Mm, Mm) -> Point2 + '_ {
+        let (_, d) = self.at(0.0, 0.0);
+        let round = self.arc.is_some();
+        move |u, v| match round {
+            true => self.at(u, v).0,
+            false => Point2::new(self.a.x + d.x * u - d.y * v, self.a.y + d.y * u + d.x * v),
+        }
+    }
+
     /// `u` and `v` of a point.
     pub fn local(&self, p: Point2) -> (Mm, Mm) {
         let Some(arc) = self.arc else {

@@ -238,6 +238,8 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
         .chain(&path.walls)
         .filter_map(|(i, _)| bodies[*i].as_ref())
         .collect();
+    // the beams of a storey ask for the same posts
+    let mut at_height: HashMap<u64, Vec<&Body>> = HashMap::new();
     for (i, ends) in &path.beams {
         let (ElementData::Beam(b), Some(me)) = (&p.elements[*i].data, &bodies[*i]) else {
             continue;
@@ -254,15 +256,17 @@ pub fn check(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> Vec<Che
         if depth <= 0.0 || ends.iter().any(|on| on.is_empty() || on[0] == On::Ground) {
             continue;
         }
-        let under: Vec<&&Body> = posts
-            .iter()
-            .filter(|o| o.z0 < me.z0 - 1.0 && o.z1 >= me.z0 - 1.0)
-            .filter(|o| o.meets(me))
-            .collect();
+        let here = at_height.entry(me.z0.to_bits()).or_insert_with(|| {
+            let all = posts.iter().copied();
+            all.filter(|o| o.z0 < me.z0 - 1.0 && o.z1 >= me.z0 - 1.0)
+                .collect()
+        });
+        let under: Vec<&&Body> = here.iter().filter(|o| o.meets(me)).collect();
+        let place = line.places();
         let length = line.length();
         let n = (length / (STEP / 2.0)).ceil().max(1.0) as usize;
         let held = |v: Mm| {
-            let q = line.at(v, 0.0).0;
+            let q = place(v, 0.0);
             // the ends may rest on another beam
             let end = match () {
                 _ if v < 1.0 => Some(&ends[0]),

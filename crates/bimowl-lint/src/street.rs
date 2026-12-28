@@ -17,7 +17,6 @@ use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::terraces::paths;
 use bimowl_geom::{Geometry, Prism, site};
-use std::collections::BTreeSet;
 
 type Warn<'a> = dyn FnMut(usize, &'static str, String, &str) + 'a;
 
@@ -57,10 +56,8 @@ pub(crate) fn street(p: &Project, g: &Geometry, warn: &mut Warn) {
         .collect();
     let walk = Walk::new(p, g, &terraces, a, b);
     let Some(walk) = walk else { return };
-    let seen = walk.reached();
-    let reached = |d: &Outer| seen.iter().any(|(c, z)| walk.before(d, *c, *z));
     // one good door is enough, but one that looks at the street ought to be reached from it
-    let shut: Vec<&Outer> = doors.iter().filter(|d| !reached(d)).collect();
+    let shut = walk.shut(&doors);
     let none = shut.len() == doors.len();
     let faces = |d: &&&Outer| p.site.streets.iter().any(|s| s.side == d.look);
     let Some(d) = shut.iter().find(faces).or(shut.first()) else {
@@ -105,10 +102,20 @@ struct Outer {
 
 fn doors(p: &Project, g: &Geometry) -> Vec<Outer> {
     let mut out = Vec::new();
+    let (lo, hi) = p.earth_ends();
+    let laid = p.site.patches.iter().filter_map(|x| x.level);
+    let (lo, hi) = laid.fold((lo, hi), |(a, b), z| (a.min(z), b.max(z)));
+    let low: Vec<&str> = (p.levels.iter())
+        .filter(|l| l.elevation >= lo - NEAR && l.elevation <= hi + NEAR)
+        .map(|l| l.name.as_str())
+        .collect();
     for (i, e) in p.elements.iter().enumerate() {
         let ElementData::Door(d) = &e.data else {
             continue;
         };
+        if !low.contains(&e.level.as_str()) {
+            continue;
+        }
         let wall = p.numbered_on(&e.level).find_map(|(k, w)| match &w.data {
             ElementData::Wall(x) if w.name == d.wall => {
                 Some((p.wall_track(&x.path)?, crate::width(p, k) / 2.0))
@@ -172,7 +179,9 @@ struct Walk<'a> {
     cell: Mm,
     nx: usize,
     ny: usize,
-    /// Heights to stand on, for each cell.
+    /// Height of the ground in each cell; not a number where nobody stands on it.
+    earth: Vec<Mm>,
+    /// Floors and steps in each cell.
     on: Vec<Vec<Mm>>,
     /// What stops, and the openings in it.
     blocks: Vec<Block<'a>>,
@@ -204,6 +213,7 @@ impl<'a> Walk<'a> {
             cell,
             nx,
             ny,
+            earth: vec![Mm::NAN; nx * ny],
             on: vec![Vec::new(); nx * ny],
             blocks: Vec::new(),
             here: vec![Vec::new(); nx * ny],
@@ -241,6 +251,7 @@ impl<'a> Walk<'a> {
             for c in w.within(&path.ring((0.0, path.width), (-1.0, path.reach() + 1.0))) {
                 let q = w.middle(c);
                 let out = (q.x - path.corner.x) * path.out.x + (q.y - path.corner.y) * path.out.y;
+                w.earth[c] = Mm::NAN;
                 w.on[c] = vec![path.height(out)];
             }
         }
@@ -257,7 +268,7 @@ impl<'a> Walk<'a> {
             .iter()
             .filter_map(|x| Some((p.patch(x)?, p.patch_top(x)?, x.rim)))
             .collect();
-        for c in 0..self.on.len() {
+        for c in 0..self.earth.len() {
             let q = self.middle(c);
             let hit = laid
                 .iter()
@@ -272,7 +283,7 @@ impl<'a> Walk<'a> {
                 all.any(|e| (e.x - q.x).abs() + (e.y - q.y).abs() <= VERGE)
             };
             if hit.is_some() || !steep || near() {
-                self.on[c].push(z);
+                self.earth[c] = z;
             }
         }
     }
@@ -365,29 +376,41 @@ impl<'a> Walk<'a> {
         })
     }
 
-    /// Cells and heights one gets to.
-    fn reached(&self) -> BTreeSet<(usize, i64)> {
-        let key = |z: Mm| z.round() as i64;
-        let mut seen = BTreeSet::new();
+    /// Heights to stand on in a cell.
+    fn heights(&self, c: usize) -> impl Iterator<Item = Mm> + '_ {
+        let earth = Some(self.earth[c]).filter(|z| !z.is_nan());
+        earth.into_iter().chain(self.on[c].iter().copied())
+    }
+
+    /// The doors one does not get to from the streets.
+    fn shut<'d>(&self, doors: &'d [Outer]) -> Vec<&'d Outer> {
+        let mut left: Vec<&Outer> = doors.iter().collect();
+        // heights in the order of `heights`, one bit each: a cell has a few floors at most
+        let mut seen = vec![0u64; self.on.len()];
         let mut todo = Vec::new();
+        let mut visit = |c: usize, may: &dyn Fn(Mm) -> bool, todo: &mut Vec<(usize, Mm)>| {
+            for (k, z) in self.heights(c).enumerate() {
+                let bit = 1u64 << k.min(63);
+                if seen[c] & bit == 0 && may(z) && self.free(c, z) {
+                    seen[c] |= bit;
+                    todo.push((c, z));
+                    left.retain(|d| !self.before(d, c, z.round() as i64));
+                }
+            }
+            !left.is_empty()
+        };
         for s in &self.p.site.streets {
-            for c in 0..self.on.len() {
-                let (i, j) = (c % self.nx, c / self.nx);
-                let edge = match s.side {
-                    Look::South => j == 0,
-                    Look::North => j + 1 == self.ny,
-                    Look::West => i == 0,
-                    Look::East => i + 1 == self.nx,
-                };
+            let (last, up) = (self.nx * self.ny, self.nx);
+            let edge: Vec<usize> = match s.side {
+                Look::South => (0..up).collect(),
+                Look::North => (last - up..last).collect(),
+                Look::West => (0..last).step_by(up).collect(),
+                Look::East => (up - 1..last).step_by(up).collect(),
+            };
+            for c in edge {
                 let street = self.p.earth(self.beside(self.middle(c), s.side));
-                for z in &self.on[c] {
-                    if edge
-                        && (z - street).abs() <= STEP
-                        && self.free(c, *z)
-                        && seen.insert((c, key(*z)))
-                    {
-                        todo.push((c, *z));
-                    }
+                if !visit(c, &|z| (z - street).abs() <= STEP, &mut todo) {
+                    return Vec::new();
                 }
             }
         }
@@ -400,15 +423,12 @@ impl<'a> Walk<'a> {
                 (j + 1 < self.ny).then(|| c + self.nx),
             ];
             for n in next.into_iter().flatten() {
-                for h in &self.on[n] {
-                    if (h - z).abs() <= STEP && !seen.contains(&(n, key(*h))) && self.free(n, *h) {
-                        seen.insert((n, key(*h)));
-                        todo.push((n, *h));
-                    }
+                if !visit(n, &|h| (h - z).abs() <= STEP, &mut todo) {
+                    return Vec::new();
                 }
             }
         }
-        seen
+        left
     }
 
     /// Whether this is the place before the door, a step from its floor.

@@ -34,3 +34,10 @@
 - Run: `cargo test -p bimowl-draw --test room`; `bimowl draw examples/villa --room villa.kitchen --png`
 - Decision: D-201; villa's linen cupboard stood before the laundry window (found by W0574) and went to the west wall; haiku-1 of flat-interior fails the new check, 15 → 14 of 40 pass
 - Open: columns that stand free of a round wall have no size along it; a door in a round wall is measured on the inner face (895 of 900)
+
+### phase-20/04b-points-for-fitters — done (9f3b321)
+- What exists: crate bimowl-points (`points(p, g) -> Found {points}`, `warnings` W0575/W0576, `sums`; own.rs `asks` = what each piece brings), core `Points`/`PointItem` (`points` line), `Project::pieces_called`; draw/fitters.rs (signs, heights, legend), ifc/points.rs; `qto --by point`
+- Next step will use: bimowl-changes `works::of`, geom `terraces`
+- Run: `cargo run -q -p bimowl-cli -- draw examples/villa --room L01/villa.ensuite -o x.png`
+- Decision: D-202; points in the IFC only of models with a `points` line; none in glass walls
+- Open: drains in the floor and lights at the ceiling have no sizes from the walls; in a leaning wall the point is at the place of its foot

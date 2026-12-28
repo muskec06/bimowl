@@ -10,6 +10,7 @@ use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Level, Mm, OpeningHost, Point2, Project, Track};
 use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 /// Raster (mm), wider on a level with more than `CELLS` of them; still under half a door.
 const CELL: Mm = 100.0;
@@ -31,7 +32,7 @@ pub(crate) const OUT: u8 = 2;
 /// The number of the region of each cell, and which regions have a way out.
 type Regions = (Vec<u32>, Vec<bool>);
 
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 pub(crate) struct Raster {
     x: Mm,
     y: Mm,
@@ -86,14 +87,26 @@ impl Raster {
 
     /// Cells whose middle lies in `ring`, row by row.
     pub fn within(&self, ring: &[Point2]) -> Vec<usize> {
+        self.runs(ring).into_iter().flatten().collect()
+    }
+
+    fn fill(&mut self, ring: &[Point2], to: u8) {
+        for run in self.runs(ring) {
+            self.v[run].fill(to);
+        }
+    }
+
+    /// The same as runs of cells in a row.
+    fn runs(&self, ring: &[Point2]) -> Vec<Range<usize>> {
         let mut out = Vec::new();
+        let mut cut: Vec<Mm> = Vec::new();
         let column = |x: Mm| ((x - self.x) / self.cell - 0.5).ceil().max(0.0) as usize;
         let ys = || ring.iter().map(|q| (q.y - self.y) / self.cell);
         let from = ys().fold(Mm::MAX, Mm::min).max(1.0) as usize - 1;
         let to = ys().fold(0.0, Mm::max) as usize + 2;
         for j in from..to.min(self.ny) {
             let y = self.y + (j as f64 + 0.5) * self.cell;
-            let mut cut: Vec<Mm> = Vec::new();
+            cut.clear();
             for k in 0..ring.len() {
                 let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
                 if (a.y > y) != (b.y > y) {
@@ -103,7 +116,9 @@ impl Raster {
             cut.sort_by(f64::total_cmp);
             for [a, b] in cut.as_chunks::<2>().0 {
                 let (i0, i1) = (column(*a), column(*b).min(self.nx));
-                out.extend((i0..i1).map(|i| j * self.nx + i));
+                if i0 < i1 {
+                    out.push(j * self.nx + i0..j * self.nx + i1);
+                }
             }
         }
         out
@@ -118,8 +133,9 @@ impl Raster {
     /// Cells along a line, `v` beside it, between `u0` and `u1`: no gap between neighbours.
     fn along(&self, line: &Track, (u0, u1): (Mm, Mm), v: Mm) -> Vec<usize> {
         let n = ((u1 - u0) / (self.cell / 4.0)).ceil().max(1.0);
+        let place = line.places();
         (0..=n as usize)
-            .filter_map(|k| self.at(line.at(u0 + (u1 - u0) * k as f64 / n, v).0))
+            .filter_map(|k| self.at(place(u0 + (u1 - u0) * k as f64 / n, v)))
             .collect()
     }
 
@@ -268,8 +284,7 @@ pub(crate) fn paint(
         None => {}
     }
     for f in &floors {
-        let c = r.within(f);
-        r.set(&c, FREE);
+        r.fill(f, FREE);
     }
     let up = if walk { SHUT } else { OUT };
     if walk {
@@ -282,8 +297,7 @@ pub(crate) fn paint(
                     continue;
                 };
                 for h in holes {
-                    let c = r.within(h);
-                    r.set(&c, SHUT);
+                    r.fill(h, SHUT);
                 }
             }
         }
@@ -291,8 +305,7 @@ pub(crate) fn paint(
     // ways up and down, before the walls: they stay where a wall crosses them
     for s in &p.shafts {
         if s.media.is_empty() && s.levels.iter().any(|x| x == name) {
-            let c = r.within(&s.outline(p));
-            r.set(&c, up);
+            r.fill(&s.outline(p), up);
         }
     }
     for (e, it) in p.elements.iter().zip(&g.items) {
@@ -303,8 +316,7 @@ pub(crate) fn paint(
         };
         if e.level == name || to == name {
             for s in &it.solids {
-                let c = r.within(&ring(s));
-                r.set(&c, up);
+                r.fill(&ring(s), up);
             }
             if let Some(s) = &it.slope {
                 let c = r.along(&s.line, (0.0, s.length()), 0.0);
@@ -314,8 +326,7 @@ pub(crate) fn paint(
     }
     for (i, line) in &walls {
         for s in g.items[*i].solids.iter().filter(|s| stops(s)) {
-            let c = r.within(&ring(s));
-            r.set(&c, SHUT);
+            r.fill(&ring(s), SHUT);
         }
         let c = r.along(line, (0.0, line.length()), 0.0);
         r.set(&c, SHUT);
@@ -468,9 +479,11 @@ fn level(
     for i in rooms {
         let mut n: BTreeMap<u32, usize> = BTreeMap::new();
         for f in plan(*i) {
-            for c in r.within(&f) {
-                if of[c] != 0 {
-                    *n.entry(of[c]).or_default() += 1;
+            // neighbours are mostly of one region
+            let cells = r.within(&f);
+            for run in cells.chunk_by(|a, b| of[*a] == of[*b]) {
+                if of[run[0]] != 0 {
+                    *n.entry(of[run[0]]).or_default() += run.len();
                 }
             }
         }

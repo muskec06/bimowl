@@ -27,3 +27,13 @@ inherits = "release"
 opt-level = "s"
 lto = "fat"
 strip = true
+
+# what `check` spends its time in is worth its size on the page
+[profile.web.package.bimowl-lint]
+opt-level = 3
+[profile.web.package.bimowl-structure]
+opt-level = 3
+[profile.web.package.bimowl-geom]
+opt-level = 3
+[profile.web.package.bimowl-core]
+opt-level = 3

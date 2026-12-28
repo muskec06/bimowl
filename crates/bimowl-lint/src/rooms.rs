@@ -10,7 +10,7 @@
 
 use crate::access::{OUT, Painted, Raster, SHUT, foot, ring};
 use crate::free;
-use bimowl_core::model::{ElementData, Project};
+use bimowl_core::model::{ElementData, Point2, Project};
 use bimowl_geom::Geometry;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -35,6 +35,7 @@ fn usage(p: &Project, i: usize) -> &str {
 }
 
 /// The places of a level and which of them touch.
+#[derive(Clone)]
 struct Plan {
     /// The element of each place, `None` for a gap.
     room: Vec<Option<usize>>,
@@ -49,11 +50,38 @@ struct Plan {
 
 const NONE: usize = usize::MAX;
 
+/// Outlines of the rooms and of the balconies of a level.
+type Shapes = (Vec<Vec<Vec<Point2>>>, Vec<Vec<Vec<Point2>>>);
+
 impl Plan {
-    fn new(p: &Project, g: &Geometry, r: Raster, rooms: &[usize], level: &str) -> Plan {
+    /// `last` is that of the storey before with its shapes: storeys alike have the same places.
+    fn new(
+        p: &Project,
+        g: &Geometry,
+        r: Raster,
+        rooms: &[usize],
+        level: &str,
+        last: Option<&(Shapes, Plan)>,
+    ) -> (Shapes, Plan) {
+        let rings = |i: usize| g.items[i].solids.iter().map(ring);
+        let balconies: Vec<usize> = (p.numbered_on(level))
+            .filter(|(_, e)| matches!(&e.data, ElementData::Slab(s) if s.balcony))
+            .map(|x| x.0)
+            .collect();
+        let of = |all: &[usize]| all.iter().map(|i| rings(*i).collect()).collect();
+        let shapes = (of(rooms), of(&balconies));
+        if let Some((like, plan)) = last
+            && *like == shapes
+            && plan.r == r
+        {
+            let mut plan = plan.clone();
+            for (old, new) in plan.room.iter_mut().zip(rooms) {
+                *old = Some(*new);
+            }
+            return (shapes, plan);
+        }
         let mut of = vec![NONE; r.v.len()];
         let mut room = Vec::new();
-        let rings = |i: usize| g.items[i].solids.iter().map(ring);
         for i in rooms {
             for f in rings(*i) {
                 for c in r.within(&f) {
@@ -66,13 +94,9 @@ impl Plan {
         }
         // a balcony is no way from room to room
         let mut shut = vec![false; r.v.len()];
-        for (i, e) in p.elements.iter().enumerate() {
-            if e.level == level && matches!(&e.data, ElementData::Slab(s) if s.balcony) {
-                for f in rings(i) {
-                    for c in r.within(&f) {
-                        shut[c] = of[c] == NONE;
-                    }
-                }
+        for f in balconies.iter().flat_map(|i| rings(*i)) {
+            for c in r.within(&f) {
+                shut[c] = of[c] == NONE;
             }
         }
         let near = |c: usize| {
@@ -119,14 +143,15 @@ impl Plan {
                 }
             }
         }
-        Plan {
+        let plan = Plan {
             room,
             next,
             climb,
             outside,
             of,
             r,
-        }
+        };
+        (shapes, plan)
     }
 
     /// The places one crosses from one place to the nearest that is `there`, none that is `shut`.
@@ -165,12 +190,14 @@ pub(crate) fn rooms(p: &Project, g: &Geometry, painted: Painted, warn: &mut Warn
         return;
     }
     let mut ground: BTreeMap<&str, Plan> = BTreeMap::new();
+    let mut last = None;
     for (l, rooms, r) in painted {
-        let plan = Plan::new(p, g, r, &rooms, &l.name);
-        inner(p, &plan, warn);
-        if plan.outside.is_some() {
-            ground.insert(&l.name, plan);
+        let now = Plan::new(p, g, r, &rooms, &l.name, last.as_ref());
+        inner(p, &now.1, warn);
+        if now.1.outside.is_some() {
+            ground.insert(&l.name, now.1.clone());
         }
+        last = Some(now);
     }
     entrance(p, g, &ground, warn);
 }

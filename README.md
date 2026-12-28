@@ -95,10 +95,10 @@ The largest model of the tests is [flats-40](tests/fixtures/flats-40): 40 storey
 <!-- times:start -->
 | Model | Elements | Source lines | `check` | `build` (IFC) | `qto` | `clash` | `draw --all` | Most memory |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| tower-30 | 6,030 | 149 | 0.58 s | 0.11 s | 0.04 s | 0.04 s | 1.23 s | 117 MB |
-| flats-40 | 20,081 | 149 | 0.89 s | 0.81 s | 0.24 s | 0.25 s | 5.18 s | 297 MB |
+| tower-30 | 6,030 | 149 | 0.42 s | 0.17 s | 0.05 s | 0.06 s | 2.04 s | 117 MB |
+| flats-40 | 20,081 | 149 | 0.96 s | 1.06 s | 0.30 s | 0.31 s | 7.89 s | 297 MB |
 
-One thread, Intel(R) Xeon(R) Processor @ 2.30GHz, the best of three.
+One thread, Intel(R) Xeon(R) Processor @ 2.10GHz, the best of three.
 <!-- times:end -->
 
 ## How well agents do
