@@ -44,14 +44,14 @@ Rules: CLAUDE.md → "Session routine".
 | [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | done | 5f9f572 |
 | [04a-sizes-for-fitters](steps/phase-20/04a-sizes-for-fitters.md) | done | 289adc2 |
 | [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | done | 9f3b321 |
-| [05a-works-to-the-end](steps/phase-20/05a-works-to-the-end.md) | done | HASH2005A |
+| [05a-works-to-the-end](steps/phase-20/05a-works-to-the-end.md) | done | 852f56a |
 | [05b-ifc-read-in](steps/phase-20/05b-ifc-read-in.md) | pending | |
 | [06-guards-and-quick-checks](steps/phase-20/06-guards-and-quick-checks.md) | pending | |
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-20/05a-works-to-the-end — done (HASH2005A)
+### phase-20/05a-works-to-the-end — done (852f56a)
 - What exists: changes/works.rs (`Altered`, `altered`, rooms as `Flat`), changes/lib.rs (`Note::Holes`, `Note::Balcony`, `layers`, `overlap`), cli/works.rs (`altered`, terrace rows, JSON), ifc/status.rs (terraces), tests/fixtures/stops
 - Next step will use: ifcin/ground.rs `terraces` (its `Part`s have no bodies yet), ifcin/import.rs `swing`
 - Run: `bimowl works tests/fixtures/stops`
