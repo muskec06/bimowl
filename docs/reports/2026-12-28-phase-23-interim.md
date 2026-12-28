@@ -9,7 +9,7 @@ Elevations hide what is behind, attics are drawn and labelled properly, and most
 | 01 elevations that hide | 13831ae | lines behind a wall, a column or a roof are no longer drawn |
 | 02a what the runs met | cf938e7 | dormer windows under the roof, pieces reached only through a slope, radiators under dormers |
 | 02b plans of an attic | 4f9ea5e | layers of pitched walls, knee walls, area over 1.80 m on the plan |
-| 02c doors, stairs, windows | HASH2302C | W0587, W0588, doors over the way down, lowboards before low windows, tables on rugs |
+| 02c doors, stairs, windows | 5f2ea75 | W0587, W0588, doors over the way down, lowboards before low windows, tables on rugs |
 
 ## Metrics
 | Metric | Value | Previous | Target |

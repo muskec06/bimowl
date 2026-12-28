@@ -44,7 +44,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | 13831ae |
 | [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | done | cf938e7 |
 | [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | done | 4f9ea5e |
-| [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | done | HASH2302C |
+| [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | done | 5f2ea75 |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | pending | |
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | pending | |
 | [05-pipes-for-heating](steps/phase-23/05-pipes-for-heating.md) | pending | |
@@ -52,7 +52,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-23/02c-doors-stairs-windows — done (HASH2302C)
+### phase-23/02c-doors-stairs-windows — done (5f2ea75)
 - What exists: W0542 also for a leaf over the way down a stair (usable.rs `wells`), W0587 landing across a window (fit.rs `landings`), W0588 room mostly under 1.80 m, so also a roof on the floor of its rooms (limits.rs `low`), W0574 for a lowboard; `furnish` keeps lowboards off low windows and tables off the rug (layout search.rs `plain`)
 - Next step will use: layers of pitched walls and `Face::strip`; docs/steps/phase-23/03
 - Run: `cargo test -q -p bimowl-lint -p bimowl-layout`
