@@ -14,7 +14,7 @@ pub mod sun;
 #[cfg(test)]
 mod tests;
 
-pub use area::{Light, Size, measure, nets, under};
+pub use area::{Light, Size, highs, measure, nets, under};
 
 use bimowl_core::model::{ElementData, HomeLine, Kind, Point2, Project, room_group};
 use bimowl_geom::poly::inside;

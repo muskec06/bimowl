@@ -14,7 +14,7 @@
 //!
 //! A door or window has the shape of the opening it fills, as in our own models.
 
-use crate::recover::{Said, SaidRun, hull, points, recover, slices};
+use crate::recover::{self, Said, SaidRun, hull, points, recover, slices};
 use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
@@ -725,6 +725,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             rake: None,
             holes: Vec::new(),
             pitched: None,
+            loft: Vec::new(),
             tubes: Vec::new(),
             arcs: Vec::new(),
             id: ElementId::new(&element.level, kind, &element.name),
@@ -787,6 +788,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             said[d].host = Some(h);
         }
     }
+    recover::rooms(&mut geometry);
     recover(&mut project, &geometry, &said);
     for (e, s) in project.elements.iter().zip(&said) {
         if let (Some(w), Some(ty)) = (&s.worn, e.type_name()) {

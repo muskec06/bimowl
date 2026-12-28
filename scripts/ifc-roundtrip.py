@@ -21,6 +21,9 @@ LIMIT = 0.5  # per cent
 KNOWN = {
     # a cheek of a dormer ends in a point: the body read is a little shorter than its line
     ("dormers", "wall", "W15"): ["length", "height"],
+    # a room under a slope is read as high as it is on the average
+    ("dormers", "space", "living"): ["high_area"],
+    ("dormers", "space", "bath"): ["high_area"],
     # the faces of domes and vaults: the area read is that on the plan
     ("hall", "slab", "V15"): ["area"],
     ("skylights", "slab", "V20"): ["area"],

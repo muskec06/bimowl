@@ -73,6 +73,8 @@ pub fn clear(p: &Project, g: &Geometry) -> Vec<Clear> {
         }
         let mut low = match ceiling(it) {
             Some(z) => (z, Top::Ceiling),
+            // its highest place; how much of it is high enough is a matter of its area
+            None if !it.loft.is_empty() => (it.top(), Top::Slab),
             None => (body.z0 + slabs.headroom(&e.level, it), Top::Slab),
         };
         for &k in runs.get(e.level.as_str()).into_iter().flatten() {

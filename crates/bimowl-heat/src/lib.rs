@@ -17,7 +17,7 @@ pub use limits::{limit, missing, warnings};
 pub use matter::{Stuff, counted, stuff};
 
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Layer, Mm, Point2, Project};
+use bimowl_core::model::{ElementData, Kind, Layer, Mm, Point2, Project, Wall};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile, outward};
 use bimowl_qto::{Measure, Takeoff};
@@ -278,7 +278,7 @@ pub fn envelope_of(p: &Project, g: &Geometry, t: &Takeoff) -> Envelope {
         rooms.push(Room {
             ring,
             z0: it.solids.iter().map(|x| x.z0).fold(Mm::MAX, Mm::min),
-            z1: it.solids.iter().map(|x| x.z1).fold(Mm::MIN, Mm::max),
+            z1: it.top(),
             cold: is_cold,
         });
     }
@@ -320,15 +320,44 @@ fn heated(it: &Item, rooms: &[Room]) -> bool {
     })
 }
 
+/// Which side of a wall under a roof is outside, left or not: of a dormer the one it is made for, of
+/// a gable the one without a room.
+fn under_a_roof(p: &Project, g: &Geometry, i: usize, w: &Wall, rooms: &[Room]) -> Option<bool> {
+    if w.dormer.is_some() {
+        return Some(false);
+    }
+    let line = p.wall_track(&w.path)?;
+    let half = p.types.wall.get(&w.wall_type)?.thickness / 2.0;
+    let of = |f: fn(&Prism) -> Mm| g.items[i].solids.iter().map(f);
+    let z = of(|s| s.z0).fold(Mm::MAX, Mm::min) / 2.0 + of(|s| s.z1).fold(Mm::MIN, Mm::max) / 2.0;
+    let room = |by: Mm| {
+        [0.25, 0.5, 0.75].iter().any(|t| {
+            let q = line.at(line.length() * t, by).0;
+            (rooms.iter()).any(|r| r.z0 < z && z < r.z1 && inside(q, r.ring))
+        })
+    };
+    match (room(half + 150.0), room(-half - 150.0)) {
+        (false, true) => Some(true),
+        (true, false) => Some(false),
+        _ => None,
+    }
+}
+
 /// Outer walls as far as they stand before rooms that are heated, with what is in them.
 fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], sums: &mut Sums) {
     let rows: BTreeMap<_, _> = t.rows.iter().map(|r| (r.id.clone(), r)).collect();
     // level and name of those that count
     let mut hosts: BTreeSet<(&str, &str)> = BTreeSet::new();
+    let aloft = g.items.iter().any(|it| !it.loft.is_empty());
     for (i, left) in outward(p, g).into_iter().enumerate() {
-        let (Some(left), ElementData::Wall(w)) = (left, &p.elements[i].data) else {
+        let ElementData::Wall(w) = &p.elements[i].data else {
             continue;
         };
+        let left = match w.under && aloft {
+            true => under_a_roof(p, g, i, w, rooms),
+            false => left,
+        };
+        let Some(left) = left else { continue };
         let (Some(line), Some(t)) = (p.wall_track(&w.path), p.types.wall.get(&w.wall_type)) else {
             continue;
         };

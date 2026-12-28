@@ -672,6 +672,44 @@ fn outline(solids: &[Prism]) -> Vec<Anchor> {
     p.unwrap_or_default().into_iter().map(anchor).collect()
 }
 
+/// A room under a slope comes in pieces and layers. It becomes one body on its floor, as high as it
+/// is on the average, so that its area and its volume stay.
+pub(crate) fn rooms(g: &mut Geometry) {
+    let many = |it: &&mut Item| it.kind == Kind::Space && it.solids.len() > 1;
+    for it in g.items.iter_mut().filter(many) {
+        let volume: f64 = it.solids.iter().map(Prism::volume).sum();
+        let (low, _) = heights(&it.solids);
+        let floor = it.solids.iter().filter(|s| s.z0 < low + 1.0);
+        let floor: Vec<Vec<Point2>> = floor.map(|s| points(&s.profile)).collect();
+        let rings: Vec<&[Point2]> = floor.iter().map(Vec::as_slice).collect();
+        let Some(Ok([ring])) = bimowl_geom::poly::union(&rings).map(<[Vec<Point2>; 1]>::try_from)
+        else {
+            continue;
+        };
+        let profile = Profile::Polygon {
+            outer: straight(ring),
+            holes: Vec::new(),
+        };
+        let z1 = low + volume / profile.area().max(1.0);
+        it.solids = vec![Prism {
+            profile,
+            z0: low,
+            z1,
+        }];
+    }
+}
+
+/// A ring without the points on its straight sides.
+fn straight(ring: Vec<Point2>) -> Vec<Point2> {
+    let n = ring.len();
+    let turns = |i: &usize| {
+        let (a, b, c) = (ring[(i + n - 1) % n], ring[*i], ring[(i + 1) % n]);
+        let (x, y) = (c.x - a.x, c.y - a.y);
+        ((b.x - a.x) * y - (b.y - a.y) * x).abs() > 0.5 * x.hypotenuse(y)
+    };
+    (0..n).filter(turns).map(|i| ring[i]).collect()
+}
+
 /// Convex outline around points, counter-clockwise.
 pub(crate) fn hull(mut p: Vec<Point2>) -> Vec<Point2> {
     p.sort_by(|a, b| a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y)));

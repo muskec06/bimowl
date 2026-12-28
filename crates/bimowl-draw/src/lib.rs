@@ -1435,7 +1435,15 @@ fn drawn(
         }
     }
     let nets = bimowl_homes::nets(p, g, Some(level));
-    annotate(p, (&on, &nets), &cut_walls, (&ups, services), n, &mut d);
+    let highs = bimowl_homes::highs(p, g, Some(level));
+    annotate(
+        p,
+        (&on, &nets, &highs),
+        &cut_walls,
+        (&ups, services),
+        n,
+        &mut d,
+    );
     if !services {
         // the shaft a pipe goes down has its name on every plan
         let down =
@@ -1611,10 +1619,13 @@ fn fall(f: &Face) -> (Point2, Point2) {
 /// from below.
 type Way = (String, Point2, Point2, Option<(Mm, String)>);
 
+/// m2 of rooms by their number.
+type Areas = BTreeMap<usize, f64>;
+
 /// Space labels, "UP" marks and door and window tags, each where it covers least (D-078).
 fn annotate(
     p: &Project,
-    (on, nets): (&[(usize, &Item)], &BTreeMap<usize, f64>),
+    (on, nets, highs): (&[(usize, &Item)], &Areas, &Areas),
     cut_walls: &[Vec<Point2>],
     (ups, services): (&[Way], bool),
     n: f64,
@@ -1650,6 +1661,16 @@ fn annotate(
         let id = it.id.to_string();
         let name = &p.elements[*i].name;
         // `flat-1.hall`: the usage says it all; `flat.3`: the name does
+        // under a slope: the line from where it counts
+        let z = it.solids[0].z0 + p.headroom(&sp.usage);
+        for f in &it.loft {
+            let ring = bimowl_geom::loft::higher(f, z);
+            let ends = (0..ring.len()).map(|k| (ring[k], ring[(k + 1) % ring.len()]));
+            let at = |q: Point2| (f.top(q) - z).abs() < 1.0;
+            for (a, b) in ends.filter(|(a, b)| at(*a) && at(*b)) {
+                d.push("A-OVHD", Some(&id), Shape::Line(a, b));
+            }
+        }
         let by_usage = name.ends_with(&format!(".{}", sp.usage)) || name == &sp.usage;
         // `home.bedroom-3`: the name says it as well
         let last = name.rsplit('.').next().unwrap_or_default();
@@ -1674,7 +1695,14 @@ fn annotate(
         }
         let all = nets.get(i).copied().unwrap_or(area(o).abs() / 1e6);
         let all = say::decimal(&p.language, brief(all));
-        lines.push((say::say(&p.language, "{0} m2", &[&all]), TEXT * 0.8));
+        let mut size_of = say::say(&p.language, "{0} m2", &[&all]);
+        // what of it is high enough under a slope
+        if let Some(high) = highs.get(i) {
+            let high = say::decimal(&p.language, brief(*high));
+            let over = say::decimal(&p.language, format!("{:.2}", p.headroom(&sp.usage) / 1e3));
+            size_of += &format!(" (h > {over} m: {high} m2)");
+        }
+        lines.push((size_of, TEXT * 0.8));
         if whole.iter().any(|(j, _)| j == i) {
             let all: Vec<&str> = lines.iter().map(|l| l.0.as_str()).collect();
             lines = vec![(all.join(", "), TEXT * 0.8)];

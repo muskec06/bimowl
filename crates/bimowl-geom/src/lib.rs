@@ -30,6 +30,7 @@ pub mod furniture;
 pub mod joins;
 pub mod layers;
 pub mod leans;
+pub mod loft;
 pub mod parking;
 pub mod passes;
 pub mod plot;
@@ -137,6 +138,9 @@ pub struct Item {
     /// The exact body of a roof slab that falls or of a wall under one; `solids` are then its
     /// slices.
     pub pitched: Option<Pitched>,
+    /// A room under a slope: its body in pieces from the floor up to the roof, each under one plane;
+    /// `solids` is then its floor as high as the storey. Empty for others.
+    pub loft: Vec<Face>,
     /// The exact bodies of a round run; `solids` are then boxes around them.
     pub tubes: Vec<Tube>,
     /// The true curves behind runs of chords in its outline.
@@ -189,8 +193,27 @@ impl Item {
         own.or(part.look.as_deref()).unwrap_or(&part.material)
     }
 
+    /// The highest place of a room, under a slope or not.
+    pub fn top(&self) -> Mm {
+        let of = |f: &Face| f.ring.iter().map(|q| f.top(*q)).fold(Mm::MIN, Mm::max);
+        match self.loft.is_empty() {
+            true => self.solids.iter().map(|s| s.z1).fold(Mm::MIN, Mm::max),
+            false => self.loft.iter().map(of).fold(Mm::MIN, Mm::max),
+        }
+    }
+
+    /// Where a room under a slope is at least so high over its floor, in convex pieces.
+    pub fn higher(&self, than: Mm) -> Vec<Vec<Point2>> {
+        let z = self.solids.first().map_or(0.0, |s| s.z0) + than;
+        let all = self.loft.iter().map(|f| loft::higher(f, z));
+        all.filter(|r| r.len() > 2).collect()
+    }
+
     /// Solid volume minus voids (voids are assumed to lie inside the solids).
     pub fn net_volume(&self) -> Mm {
+        if let (false, Some(s)) = (self.loft.is_empty(), self.solids.first()) {
+            return self.loft.iter().map(|f| loft::volume(f, s.z0)).sum();
+        }
         self.solids.iter().map(Prism::volume).sum::<Mm>()
             - self.voids.iter().map(Prism::volume).sum::<Mm>()
     }
@@ -213,6 +236,7 @@ impl Item {
             slope: None,
             rake: None,
             pitched: None,
+            loft: Vec::new(),
             tubes: Vec::new(),
             arcs: Vec::new(),
         }
@@ -1066,6 +1090,7 @@ pub fn build(p: &Project) -> Geometry {
             slope,
             rake,
             pitched,
+            loft: Vec::new(),
             tubes: Vec::new(),
             arcs,
         });
@@ -1215,6 +1240,9 @@ pub fn build(p: &Project) -> Geometry {
                 part.look = Some(look.clone());
             }
         }
+    }
+    for (i, body) in loft::lofts(p, &items) {
+        items[i].loft = body;
     }
     let mut rooms = furniture::Rooms::default();
     for (i, at) in furniture::frames(p, &items) {

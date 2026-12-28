@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-22/04b-rooms-under-a-slope
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-22/05-heat-by-room
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-22-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21
 
@@ -46,11 +46,18 @@ Rules: CLAUDE.md → "Session routine".
 | [03a-gutters](steps/phase-22/03a-gutters.md) | done | 8eb3db3 |
 | [03b-flat-roofs](steps/phase-22/03b-flat-roofs.md) | done | e233e3f |
 | [04a-dormers](steps/phase-22/04a-dormers.md) | done | 68095ac |
-| [04b-rooms-under-a-slope](steps/phase-22/04b-rooms-under-a-slope.md) | pending | |
+| [04b-rooms-under-a-slope](steps/phase-22/04b-rooms-under-a-slope.md) | done | HASH4B |
 | [05-heat-by-room](steps/phase-22/05-heat-by-room.md) | pending | |
 | [06-phase-end](steps/phase-22/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-22/04b-rooms-under-a-slope — done (HASH4B)
+- What exists: geom `loft.rs` (`Item.loft`: pieces from the floor to a plane each; `Item::top`, `Item::higher(h)`), homes `highs`, `Size.low`, `aloft` (windows of dormers and gables on the level of the roof), qto `HighArea`, `Project::headroom`, heat `under_a_roof`
+- Next step will use: heat `envelope_of` (`walls`, `plates`, `Room`) by room; `Item::net_volume` of a room for its air
+- Run: `cargo run -q -p bimowl-cli -- homes tests/fixtures/dormers`
+- Decision: D-215
+- Open: a room read back from an IFC is as high as on the average (no `high_area`); wall and ceiling coats of `finish` still end at the storey; round roofs do not count
 
 ### phase-22/04a-dormers — done (68095ac)
 - What exists: `dormer W15 on house to south at B, C width … height … window F12 [gable 60 | fall 15] [inset …]`: core `model/dormer.rs` (`Dormer`, `Shape`), `resolve/dormers.rs` (roof, front, cheeks, window, hole), geom `Roof::dormer`/`cheek`, draw `dormers.rs` (`Outs`), fixture tests/fixtures/dormers
@@ -65,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-cli --test drains`
 - Decision: D-213
 - Open: the wedge of screed is not modelled; an overflow is a body on the parapet, not a hole in it; roofs of the other examples have no drains
-
-### phase-22/03a-gutters — done (8eb3db3)
-- What exists: `type drain`, `drain R100 on house [at A, C]`, `Kind::Drain` (`model::Drain{roof,part,side,ends}`); core model/drain.rs (`eaves`, `serve`, `takes`, `RAIN`), resolve/drains.rs (`drained`, `beneath`: walls, columns and what opens under a low side), geom/drains.rs, lint/rain.rs W0579 W0580, layer P-STRM, IFC `GUTTER`/`DOWNPIPE` in a STORMWATER system
-- Next step will use: `Body::Drain`, `Side`, `beneath` for outlets at an edge of a flat roof; geom `foot` for their pipes; `DrainPart` gets outlet and overflow
-- Run: `cargo test -p bimowl-cli --test drains`
-- Decision: D-212
-- Open: gutters and downpipes are not read back from an IFC (W0602 says so); a gutter's falls are not told; a dome has none
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

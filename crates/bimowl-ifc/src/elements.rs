@@ -181,6 +181,52 @@ impl Ifc<'_> {
         self.between(low.chain(high).collect())
     }
 
+    /// A room under a slope: a body for each piece under one plane.
+    fn loft(&mut self, pieces: &[Face], base: f64) -> Ref {
+        let all: Vec<Ref> = pieces.iter().map(|f| self.wedge(f, base)).collect();
+        self.bodies("Tessellation", &all)
+    }
+
+    /// From the foot of a face up to its top, which may meet it on one side.
+    fn wedge(&mut self, f: &Face, base: f64) -> Ref {
+        let n = f.ring.len();
+        let mut corners: Vec<[f64; 3]> = Vec::new();
+        corners.extend(f.ring.iter().map(|q| [q.x, q.y, f.bottom(*q) - base]));
+        // the number of the upper corner over each lower one, from 1
+        let mut over: Vec<usize> = Vec::new();
+        for (i, q) in f.ring.iter().enumerate() {
+            let z = f.top(*q) - base;
+            over.push(match z - corners[i][2] > 0.5 {
+                true => {
+                    corners.push([q.x, q.y, z]);
+                    corners.len()
+                }
+                false => i + 1,
+            });
+        }
+        let mut faces = vec![(1..=n).rev().collect::<Vec<_>>(), over.clone()];
+        faces.extend((0..n).map(|i| {
+            let j = (i + 1) % n;
+            let mut side = vec![i + 1, j + 1, over[j], over[i]];
+            side.dedup();
+            if side.first() == side.last() {
+                side.pop();
+            }
+            side
+        }));
+        faces.retain(|f| f.len() > 2);
+        let points: Vec<String> = corners.iter().map(|q| list(q.map(real))).collect();
+        let points = list(points);
+        let points = self.st.add("IFCCARTESIANPOINTLIST3D", &points);
+        let faces: Vec<Ref> = (faces.into_iter())
+            .map(|f| self.st.add("IFCINDEXEDPOLYGONALFACE", &list(f)))
+            .collect();
+        self.st.add(
+            "IFCPOLYGONALFACESET",
+            &format!("{points},.T.,{},$", list(&faces)),
+        )
+    }
+
     /// The body between a lower ring and an upper one of as many corners.
     pub(crate) fn between(&mut self, corners: Vec<[f64; 3]>) -> Ref {
         let n = corners.len() / 2;
@@ -561,7 +607,10 @@ impl Ifc<'_> {
                 }
                 ElementData::Space(sp) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
-                    let shape = self.shape(&it.solids, &it.arcs, base);
+                    let shape = match it.loft.is_empty() {
+                        true => self.shape(&it.solids, &it.arcs, base),
+                        false => self.loft(&it.loft, base),
+                    };
                     let r = self.st.add(
                         "IFCSPACE",
                         &format!(
@@ -914,6 +963,20 @@ impl Ifc<'_> {
                 &[product],
                 q,
             );
+        }
+        // the standard has no word for what is high enough under a slope
+        for r in &t.rows {
+            let (Some(&product), Some(v)) = (products.get(r.id.as_str()), r.get(HighArea)) else {
+                continue;
+            };
+            let (id, v) = (r.id.as_str(), real(v));
+            let args = format!("'HighFloorArea',$,$,{v},$");
+            let q = self.st.add("IFCQUANTITYAREA", &args);
+            let g = self.gid(&format!("{id}/qto/high"));
+            let args = format!("{g},$,'Bimowl_SpaceQuantities',$,$,({q})");
+            let q = self.st.add("IFCELEMENTQUANTITY", &args);
+            let rel = format!("rel/qto/high/{id}");
+            self.rel_many("IFCRELDEFINESBYPROPERTIES", &rel, &[product], q);
         }
         for (face, r) in &t.layers {
             let path = format!("{}/{}", r.id.as_str(), face.name());

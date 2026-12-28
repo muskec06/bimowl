@@ -504,7 +504,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         ],
         Kind::Door => &["width", "height"],
         Kind::Railing => &["height"],
-        Kind::Space => &["area", "width", "way"],
+        Kind::Space => &["area", "width", "way", "headroom"],
         Kind::Piece => &["front"],
         Kind::Lift => &[
             "width", "area", "door", "landing", "count", "interval", "peak",
@@ -603,6 +603,23 @@ pub struct Rule {
     pub types: Vec<String>,
     /// `for one`: a home needs one such room, the others may be smaller.
     pub one: bool,
+}
+
+/// Under a slope a room counts from here (mm) unless a `rule room headroom` says otherwise; below a
+/// stair PAİY 4(1)ğ takes off what is lower than this.
+pub const HEADROOM: Mm = 1800.0;
+
+impl Project {
+    /// How high (mm) a room of this use has to be where its area counts; matters under a slope.
+    pub fn headroom(&self, usage: &str) -> Mm {
+        let lines = || {
+            let all = self.rules.iter();
+            all.filter(|r| r.kind == Kind::Space && r.measure == "headroom")
+        };
+        let named = lines().find(|r| r.types.iter().any(|t| t == usage));
+        let rule = named.or_else(|| lines().find(|r| r.types.is_empty()));
+        rule.and_then(|r| r.min).unwrap_or(HEADROOM)
+    }
 }
 
 /// What a `rule heat` line can be for, and the kind of its types.

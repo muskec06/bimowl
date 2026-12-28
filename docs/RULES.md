@@ -58,6 +58,9 @@ is said to touch article 10 and hospitals only; not read).
   but not in it, as the text says. Levels that a line joins are added, as the text says.
 - Balconies and terraces are in neither and are printed on their own.
 
+A room under a slope has its whole area in the net one; `homes`, the plan and the quantities also say how much of it is over 1.80 m high
+(or what `rule room headroom min` says), and `rule room area min` looks at that part.
+
 Not taken off, though the text does: plaster (up to 25 mm a face), what lies under 1.80 m below a stair. Walls are shared out in squares of
 50 mm: straight ones come out exact, slanted ones within about 0.03 m2. The two sums with shares of common areas and with stores (2 and 4) are not computed.
 

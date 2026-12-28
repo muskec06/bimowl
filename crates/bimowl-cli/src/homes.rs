@@ -404,8 +404,12 @@ pub(crate) fn run(path: &str, flags: Flags) -> ExitCode {
             (None, _) | (_, 0) => String::new(),
             (_, n) => format!(", {n} mirrored"),
         };
+        let low = match x.all.iter().any(|h| h.1.low > 0.05) {
+            true => format!(" ({} of it too low under a slope)", of(|s| s.low)),
+            false => String::new(),
+        };
         println!(
-            "{} {}: {} on {}{mirrored}; net {}, gross {}, balcony {}{}",
+            "{} {}: {} on {}{mirrored}; net {}{low}, gross {}, balcony {}{}",
             title(&x),
             first.plan(),
             x.all.len(),

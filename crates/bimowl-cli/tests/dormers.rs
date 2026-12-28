@@ -103,6 +103,72 @@ fn with_a_gable_and_two_at_once() {
     );
 }
 
+/// A room of 8 x 9 m between the axes under that roof: from the floor at 0 up to 1000 at the sides
+/// and 4600 in the middle.
+const ROOM: &str = "override L00
+  space living within A/1 .. C/2 as flat.living
+  window F12 on 1 between A and C sill 100 at 500";
+
+#[test]
+fn a_room_under_the_slope() {
+    let file = house("room", ROOM);
+    let file = file.to_str().unwrap();
+    let rows = run(&["qto", file, "--by", "element"]);
+    let room = rows.lines().find(|l| l.contains("flat.living")).unwrap();
+    // 8 x (9 x 1 + 9 x 3.6 / 2) = 201.6 m3; the net area is 7.75 x 8.75 m, and from 1.8 m on,
+    // which the slope of 80 % has 1.0 m from the axis, it is 8 - 0.25 by 9 - 2 m
+    for part in [
+        " area 72.000 m2",
+        "net_area 67.812 m2",
+        "high_area 54.250 m2",
+        "volume 201.600 m3",
+    ] {
+        assert!(room.contains(part), "{part}: {room}");
+    }
+    // another height by a rule: 2.0 m is 1.25 m from the axis
+    let more = house(
+        "rule",
+        &format!("rule room headroom min 2000 for living\n{ROOM}"),
+    );
+    let rows = run(&["qto", more.to_str().unwrap(), "--by", "element"]);
+    assert!(rows.contains("high_area 50.375 m2"), "{rows}");
+    // what `rule room area` counts
+    let small = house(
+        "small",
+        &format!("rule room area min 60 for living\n{ROOM}"),
+    );
+    let text = run(&["check", small.to_str().unwrap()]);
+    let want = "net area over 1.80 m high 54.25 m2 (min 60)";
+    assert!(text.contains(want), "{text}");
+    let homes = run(&["homes", file]);
+    assert!(
+        homes.contains("net 67.8 (13.6 of it too low under a slope)"),
+        "{homes}"
+    );
+}
+
+#[test]
+fn a_dormer_belongs_to_the_room_below() {
+    let text = format!("{ONE}\n{ROOM}");
+    let file = house("below", &text);
+    let file = file.to_str().unwrap();
+    let homes = run(&["homes", file]);
+    assert!(homes.contains("looks s"), "{homes}");
+    let heat = run(&["heat", file]);
+    let row = |word: &str| {
+        let mut of = heat.lines().filter(|l| l.contains(word));
+        of.next().unwrap_or_default().to_string()
+    };
+    // two gables of 9 x 3.6 / 2 and the walls round it of 34 x 1 m less the window
+    assert!(row(" W25 ").contains(" 65.0 "), "{heat}");
+    // its front less the window, and both cheeks: 2.16 + 2 x 2.179
+    assert!(row(" W15 ").contains(" 6.5 "), "{heat}");
+    assert!(row(" F12 ").contains(" 2.9 "), "{heat}");
+    // the roof along its slope less what the dormer takes, and its own: that hole is 2.0 x 2.493
+    // of 1.2806, its roof the same plan of 1.005
+    assert!(row(" S20 ").contains(" 90.8 "), "{heat}");
+}
+
 #[test]
 fn what_cannot_be() {
     let says = |name: &str, line: &str, want: &str| {

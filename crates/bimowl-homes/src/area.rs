@@ -9,7 +9,7 @@
 
 use crate::{Home, in_net, ring};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, OpeningHost, Point2, Project};
+use bimowl_core::model::{Element, ElementData, Kind, Mm, OpeningHost, Point2, Project, Wall};
 use bimowl_geom::poly::{inside, shared, without};
 use bimowl_geom::{Geometry, Prism, Profile};
 use std::collections::BTreeMap;
@@ -35,6 +35,8 @@ pub struct Size {
     pub open: f64,
     /// Net area of each room of the home, in its order.
     pub rooms: Vec<f64>,
+    /// What of `net` lies under a slope too low to count (`Project::headroom`).
+    pub low: f64,
     /// Glass and doors to the open air by true compass point (`s`, `sw`) and skylights (`up`), the
     /// largest first.
     pub sides: Vec<(&'static str, f64)>,
@@ -222,21 +224,48 @@ fn net(v: &[Point2], built: &[Ring], holes: &[Ring]) -> f64 {
 /// Net area of every space, by its place in `Project::elements`, in m²: between the walls, as in the
 /// size of a home. Rough volumes have none. `only`: of one level.
 pub fn nets(p: &Project, g: &Geometry, only: Option<&str>) -> BTreeMap<usize, f64> {
+    between(p, g, only, |i| Some(vec![ring(g.items[i].solids.first()?)]))
+}
+
+/// Of the rooms under a slope: how much of their net area is high enough to count.
+pub fn highs(p: &Project, g: &Geometry, only: Option<&str>) -> BTreeMap<usize, f64> {
+    if g.items.iter().all(|it| it.loft.is_empty()) {
+        return BTreeMap::new();
+    }
+    between(p, g, only, |i| {
+        let ElementData::Space(s) = &p.elements[i].data else {
+            return None;
+        };
+        let it = &g.items[i];
+        (!it.loft.is_empty()).then(|| it.higher(p.headroom(&s.usage)))
+    })
+}
+
+/// m² of some rings of each room without what is built there and the holes in its floor.
+fn between(
+    p: &Project,
+    g: &Geometry,
+    only: Option<&str>,
+    of: impl Fn(usize) -> Option<Vec<Ring>>,
+) -> BTreeMap<usize, f64> {
     let mut out = BTreeMap::new();
     let mut last: Option<(Drawn, Vec<f64>)> = None;
     for l in p.levels.iter().filter(|l| only.is_none_or(|o| o == l.name)) {
-        let mut here: Vec<(usize, Ring)> = Vec::new();
+        // a room, and how many rings of it there are
+        let mut here: Vec<(usize, usize)> = Vec::new();
+        let mut rings: Vec<Ring> = Vec::new();
         for (i, e) in p.numbered_on(&l.name) {
-            if let (ElementData::Space(s), Some(v)) = (&e.data, g.items[i].solids.first())
+            if let (ElementData::Space(s), Some(_)) = (&e.data, g.items[i].solids.first())
                 && !s.massing
+                && let Some(all) = of(i)
             {
-                here.push((i, ring(v)));
+                here.push((i, all.len()));
+                rings.extend(all);
             }
         }
         if here.is_empty() {
             continue;
         }
-        let rings = here.iter().map(|x| x.1.clone()).collect();
         let drawn = Drawn::new(p, g, &l.name, rings);
         // storeys are often alike
         if last.as_ref().is_none_or(|x| x.0 != drawn) {
@@ -245,8 +274,10 @@ pub fn nets(p: &Project, g: &Geometry, only: Option<&str>) -> BTreeMap<usize, f6
             let all = all.collect();
             last = Some((drawn, all));
         }
-        let all = last.iter().flat_map(|x| &x.1);
-        out.extend(here.iter().map(|x| x.0).zip(all.copied()));
+        let mut all = last.iter().flat_map(|x| x.1.iter().copied());
+        for (i, n) in here {
+            out.insert(i, all.by_ref().take(n).sum());
+        }
     }
     out
 }
@@ -426,9 +457,13 @@ pub fn measure(p: &Project, g: &Geometry, homes: &[Home]) -> Vec<Size> {
         level(p, g, homes, &here, &l.name, to, &mut last);
     }
     skylights(p, g, homes, &mut glass);
+    aloft(p, g, homes, &mut glass);
+    let highs = highs(p, g, None);
     for ((s, (sides, lights)), h) in out.iter_mut().zip(glass).zip(homes) {
         let counts = h.rooms.iter().zip(&s.rooms).filter(|x| in_net(p, *x.0));
         s.net = counts.map(|x| x.1).sum();
+        let counts = h.rooms.iter().zip(&s.rooms).filter(|x| in_net(p, *x.0));
+        s.low = counts.filter_map(|(i, a)| Some(a - highs.get(i)?)).sum();
         s.gross += s.rooms.iter().sum::<f64>();
         let all: f64 = sides.values().sum();
         let mut list: Vec<(usize, f64)> = sides.into_iter().filter(|x| x.1 > 0.1 * all).collect();
@@ -710,7 +745,7 @@ fn looks(p: &Project, g: &Geometry, name: &str, (f, parts): (&Floor, &[Part]), g
             Kind::Wall => it.material == "glass" && !p.types.screen(&e.data),
             _ => false,
         };
-        if !clear || e.level != name {
+        if !clear || e.level != name || in_dormer(p, e) {
             continue;
         }
         let panes = crate::sun::clear(p, e, &it.material);
@@ -786,6 +821,102 @@ fn skylights(p: &Project, g: &Geometry, homes: &[Home], glass: &mut [Seen]) {
             z1: face.top(at),
             glass: crate::sun::clear(p, &p.elements[i], &it.material),
         });
+    }
+}
+
+/// The wall a window or door is in.
+fn host<'a>(p: &'a Project, e: &'a Element) -> Option<&'a Wall> {
+    let name = match &e.data {
+        ElementData::Window(w) if w.lies.is_none() => &w.wall,
+        ElementData::Door(d) => &d.wall,
+        _ => return None,
+    };
+    p.elements_on(&e.level).find_map(|x| match &x.data {
+        ElementData::Wall(w) if x.name == *name => Some(w),
+        _ => None,
+    })
+}
+
+fn in_dormer(p: &Project, e: &Element) -> bool {
+    matches!(e.kind(), Kind::Window) && host(p, e).is_some_and(|w| w.dormer.is_some())
+}
+
+/// Windows of a room under a slope that are not in the walls of its own level: those of dormers,
+/// and of gables on the level of the roof.
+fn aloft(p: &Project, g: &Geometry, homes: &[Home], glass: &mut [Seen]) {
+    let lofts: Vec<usize> = (0..g.items.len())
+        .filter(|i| !g.items[*i].loft.is_empty())
+        .collect();
+    if lofts.is_empty() {
+        return;
+    }
+    let north = p.site.place.map_or(0.0, |x| x.north);
+    let holds = |i: usize, q: Point2, z: Mm| {
+        let (it, mut all) = (&g.items[i], g.items[i].loft.iter());
+        it.solids[0].z0 < z && all.any(|f| f.top(q) > z && inside(q, &f.ring))
+    };
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        let Some((wall, s)) = host(p, e).zip(it.solids.first()) else {
+            continue;
+        };
+        let own = |i: &&usize| p.elements[**i].level != e.level || wall.dormer.is_some();
+        let v = ring(s);
+        let thick = p
+            .types
+            .wall
+            .get(&wall.wall_type)
+            .map_or(0.0, |t| t.thickness);
+        let (Some(track), 4) = (p.wall_track(&wall.path), v.len()) else {
+            continue;
+        };
+        let n = v.len() as f64;
+        let sum = |f: fn(&Point2) -> Mm| v.iter().map(f).sum::<Mm>() / n;
+        let mid = Point2::new(sum(|q| q.x), sum(|q| q.y));
+        let z = f64::midpoint(s.z0, s.z1);
+        let (at, along) = track.at(track.local(mid).0, 0.0);
+        let wide = |q: &Point2| (q.x - mid.x) * along.x + (q.y - mid.y) * along.y;
+        let wide = 2.0 * v.iter().map(wide).fold(0.0, Mm::max);
+        for u in [
+            Point2::new(along.y, -along.x),
+            Point2::new(-along.y, along.x),
+        ] {
+            let by = |far: Mm| Point2::new(at.x + u.x * far, at.y + u.y * far);
+            let past = thick / 2.0 + PAST;
+            // beside the middle: a ridge there is the edge of two pieces
+            let beside = |far: Mm| {
+                let q = by(far);
+                Point2::new(q.x + along.x * 7.3, q.y + along.y * 7.3)
+            };
+            let room = lofts
+                .iter()
+                .filter(own)
+                .find(|i| holds(**i, beside(-past), z));
+            let Some(&room) = room else { continue };
+            if lofts.iter().any(|i| holds(*i, beside(past), z)) {
+                continue;
+            }
+            let Some(h) = homes.iter().position(|h| h.rooms.contains(&room)) else {
+                continue;
+            };
+            let point = ((u.x.arctangent2(u.y).to_degrees() - north) / 45.0).round();
+            let point = point.rem_euclid(8.0) as usize % 8;
+            *glass[h].0.entry(point).or_default() += wide * (s.z1 - s.z0) / 1e6;
+            // a piece a metre
+            let n = (wide / 1000.0).ceil().max(1.0) as usize;
+            for j in 0..n {
+                let t = ((j as f64 + 0.5) / n as f64 - 0.5) * wide;
+                let q = by(-thick / 2.0);
+                glass[h].1.push(Light {
+                    room,
+                    at: Point2::new(q.x + along.x * t, q.y + along.y * t),
+                    out: u,
+                    up: 0.0,
+                    z0: s.z0,
+                    z1: s.z1,
+                    glass: crate::sun::clear(p, e, &it.material),
+                });
+            }
+        }
     }
 }
 

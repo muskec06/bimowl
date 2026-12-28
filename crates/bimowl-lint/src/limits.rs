@@ -221,6 +221,7 @@ fn rooms(p: &Project, g: &Geometry, warn: &mut Warn) {
         built.entry(&e.level).or_default().extend(here.map(ring));
     }
     let none = Vec::new();
+    let highs = bimowl_homes::highs(p, g, None);
     let mut found = Found::default();
     // rooms of one use in one home: names with the same words before the last dot
     let mut homes: BTreeMap<Home, Vec<Measured>> = BTreeMap::new();
@@ -236,6 +237,8 @@ fn rooms(p: &Project, g: &Geometry, warn: &mut Warn) {
             continue;
         }
         let (area, width) = net(&ring(solid), built.get(e.level.as_str()).unwrap_or(&none));
+        // under a slope, what is high enough
+        let area = highs.get(&i).copied().unwrap_or(area);
         let one = rules.iter().flatten().any(|r| r.one);
         let home = match one {
             true => bimowl_homes::home_of(&e.name, &s.usage).unwrap_or_default(),
@@ -257,7 +260,11 @@ fn rooms(p: &Project, g: &Geometry, warn: &mut Warn) {
             1 => p.elements[i].id().to_string(),
             n => format!("{}, the largest of {n},", p.elements[i].id()),
         };
-        found.look(p, i, (Kind::Space, "area", usage), ("net area", area), &who);
+        let what = match highs.contains_key(&i) {
+            true => format!("net area over {:.2} m high", p.headroom(usage) / 1e3),
+            false => "net area".to_string(),
+        };
+        found.look(p, i, (Kind::Space, "area", usage), (&what, area), &who);
         found.look(
             p,
             i,

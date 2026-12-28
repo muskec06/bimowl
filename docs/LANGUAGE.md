@@ -423,6 +423,11 @@ and leaves out columns and holes in the floor, as in `bimowl homes`. Plans, list
 asks for either: `require space type living net_area >= 25 m2`. Errors: E0125 rooms too long or short for the region, E0126 a room
 under its `min` or over its `max`, E0111 no such room or no wall between two rooms.
 
+A room under a pitched roof (on its level, or on the next with no floor under it, as over a knee wall) goes up to that roof and into
+its dormers: its `volume` is so counted, `heat` counts the gables, cheeks and fronts round it, a dormer's window is daylight of the room.
+`high_area` is what of its net area is at least 1.80 m high (or `rule room headroom min 2000 [for living]`): in quantities, briefs, `homes`, the IFC
+and, with a dashed line from where on, on the plan; `rule room area min` looks at it. Round roofs do not count for this yet.
+
 ## Furniture
 ```
 furnish living: sofa on south, coffee-table before sofa, armchair x2 beside coffee-table, rug centre
@@ -878,6 +883,7 @@ Meaning of the clauses:
 ```
 rules tr                                        # the limits of a country: `bimowl rules tr` prints them
 rule room area min 12 for one living            # m2 net of walls; `one`: a home needs one like that
+rule room headroom min 2000 for living        # under a slope its area counts from this height: 1800 without a rule
 rule room width min 3000 for living, dining     # narrow side, mm net
 rule room way max 30000 for office              # to a stair or outside, walked from the farthest point: `bimowl ways`
 rule door width min 900 [for D90]               # in the clear; also height
