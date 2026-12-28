@@ -233,8 +233,10 @@ stops nothing.
 | W0576 | a socket or switch of a `points` line within 600 mm of a bath or shower, or a fixed connection over one |
 | W0577 | the side of a flight, ramp or landing one could fall from, without a guard or a wall |
 | W0578 | a wall, roof, floor, window or door that lets more warmth through than its `rule heat`, or of a material nobody knows |
-| W0579 | more rain comes to a gutter or a downpipe than that takes |
+| W0579 | more rain comes to a gutter, an outlet or a downpipe than that takes, or outlets more than 20 m apart |
 | W0580 | a downpipe before a door, a window or an opening |
+| W0581 | a flat roof in a parapet without an outlet, in a model with a `drain` line |
+| W0582 | a drained roof in a parapet without an overflow |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

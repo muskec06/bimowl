@@ -537,9 +537,9 @@ impl Ifc<'_> {
                 ElementData::Drain(x) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
                     let shape = self.shape(&it.solids, &it.arcs, base);
-                    let (sort, part) = super::runs::rain(x.part);
+                    let (class, sort, part) = super::runs::rain(x.part);
                     let r = self.st.add(
-                        "IFCPIPESEGMENT",
+                        class,
                         &format!("{gid},$,{name},$,'{part}',{pl},{shape},{tag},{sort}"),
                     );
                     products.insert(id.to_string(), r);
@@ -919,6 +919,10 @@ impl Ifc<'_> {
                 };
                 qs.push(self.st.add(ent, &format!("{},$,$,{},$", s(name), real(v))));
             }
+            // an outlet has a count and nothing else
+            if qs.is_empty() {
+                continue;
+            }
             let id = r.id.as_str();
             let g = self.gid(&format!("{id}/qto"));
             let q = self.st.add(
@@ -1255,10 +1259,14 @@ impl Ifc<'_> {
                     None,
                 ),
                 Kind::Drain => (
-                    "IFCPIPESEGMENTTYPE",
+                    match turns {
+                        "GUTTER" | "DOWNPIPE" => "IFCPIPESEGMENTTYPE",
+                        _ => "IFCWASTETERMINALTYPE",
+                    },
                     match turns {
                         "GUTTER" => ".GUTTER.",
-                        _ => ".RIGIDSEGMENT.",
+                        "DOWNPIPE" => ".RIGIDSEGMENT.",
+                        _ => ".ROOFDRAIN.",
                     },
                     (t.drain.get(&name)).map_or(String::new(), |x| x.material.clone()),
                     None,

@@ -6,13 +6,14 @@
 use std::collections::BTreeMap;
 
 use super::Loc;
-use super::elements::{B, Body, Draft, EPS};
+use super::elements::{B, Body, Draft, EPS, contains};
 use super::routes::anchor;
 use crate::lang::ast::Name;
 use crate::math::Exact;
-use crate::model::drain::{Eave, eaves, serve, takes};
+use crate::model::drain::{APART, Eave, PARAPET, clip, eaves, edge, serve, takes};
 use crate::model::{
-    Drain, DrainPart, Element, ElementData, Look, Mm, OpeningHost, Point2, Project, Section, Track,
+    Drain, DrainPart, DrainType, Element, ElementData, Look, Mm, OpeningHost, Point2, Project,
+    Section, Shaft, Track,
 };
 
 /// Between the wall and a downpipe, for its brackets.
@@ -23,6 +24,44 @@ const CLEAR: Mm = 100.0;
 const NEAR: Mm = 1500.0;
 /// No low side needs more downpipes.
 const MANY: usize = 40;
+
+/// How far the middle of an overflow is from the outlet beside it.
+const ASIDE: Mm = 1000.0;
+/// An overflow is so wide and high.
+const SPILL: (Mm, Mm) = (300.0, 100.0);
+/// A parapet stands no farther from the edge, over its thickness.
+const RIM: Mm = 300.0;
+
+/// What a `drain` line says of the way of the water.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Ways {
+    pub(super) axes: Vec<Name>,
+    pub(super) to: Vec<Look>,
+    pub(super) into: Vec<Name>,
+    pub(super) overflow: Vec<Look>,
+    pub(super) fall: Option<f64>,
+}
+
+impl Ways {
+    /// Whether it says what only a flat roof has.
+    fn flat(&self) -> bool {
+        !self.to.is_empty()
+            || !self.into.is_empty()
+            || !self.overflow.is_empty()
+            || self.fall.is_some()
+    }
+}
+
+/// The place nearest to `u` between `lo` and `hi` where `r` to both sides nothing opens; `u` if
+/// there is none.
+fn free(open: &[(Mm, Mm)], (lo, hi): (Mm, Mm), r: Mm, u: Mm) -> Mm {
+    let shut = |x: Mm| open.iter().any(|o| x > o.0 - r + EPS && x < o.1 + r - EPS);
+    let beside = open.iter().flat_map(|o| [o.0 - r, o.1 + r]);
+    let able = std::iter::once(u).chain(beside);
+    let able = able.filter(|x| *x >= lo - EPS && *x <= hi + EPS && !shut(*x));
+    let near = able.min_by(|a, b| (a - u).abs().total_cmp(&(b - u).abs()));
+    near.unwrap_or(u)
+}
 
 /// Along the edge of a roof and out from it.
 struct Side {
@@ -74,6 +113,7 @@ impl B<'_, '_> {
         grid: &Project,
         drafts: &[Draft],
         out: Vec<Element>,
+        shafts: &[Shaft],
         rain: f64,
     ) -> Vec<Element> {
         if !drafts.iter().any(|d| matches!(d.body, Body::Drain(..))) {
@@ -81,10 +121,10 @@ impl B<'_, '_> {
         }
         let mut made: Vec<(usize, Loc, Element)> = Vec::new();
         for d in drafts {
-            let Body::Drain(roof, axes) = &d.body else {
+            let Body::Drain(roof, way) = &d.body else {
                 continue;
             };
-            for e in self.drained(grid, d, roof, axes, &out, rain) {
+            for e in self.drained(grid, d, (roof, way), (&out, shafts), rain) {
                 let same = |x: &(usize, Loc, Element)| x.2.id() == e.id();
                 if made.iter().any(same) {
                     let msg = format!("the water of {} has a way already", roof.text);
@@ -112,20 +152,15 @@ impl B<'_, '_> {
         &mut self,
         grid: &Project,
         d: &Draft,
-        roof: &Name,
-        axes: &[Name],
-        all: &[Element],
+        (roof, way): (&Name, &Ways),
+        (all, shafts): (&[Element], &[Shaft]),
         rain: f64,
     ) -> Vec<Element> {
         let level = self.cx.levels[d.level].0.name.clone();
-        let Some(t) = d
-            .type_name
-            .as_ref()
-            .and_then(|t| self.cx.types.drain.get(t))
-        else {
+        let ty = d.type_name.as_ref();
+        let Some(t) = ty.and_then(|t| self.cx.types.drain.get(t)).cloned() else {
             return Vec::new();
         };
-        let t = t.clone();
         let mut wrong = |span, code, msg: String, hint: &str| {
             let file = d.loc.file;
             self.cx
@@ -140,17 +175,49 @@ impl B<'_, '_> {
             let msg = format!("no slab \"{}\" on {level}", roof.text);
             return wrong(roof.span, "E0111", msg, "`on` names the slab of the roof");
         };
-        let Some(pitch) = &slab.pitch else {
-            let msg = format!("{} is flat, so no gutter hangs on it", roof.text);
-            let hint = "e.g. slab S20 within A/1 .. D/3 fall 33 north south eaves 500 as house";
-            return wrong(roof.span, "E0110", msg, hint);
-        };
         let corners = slab.boundary.iter();
         let ring: Vec<Point2> = corners.filter_map(|a| grid.grid.resolve(a)).collect();
-        let Some(sides) = eaves(&ring, pitch) else {
-            let msg = format!("{} has a low side that is not straight", roof.text);
-            let hint = "a gutter needs a side of the outline that looks the way the roof falls";
-            return wrong(roof.span, "E0110", msg, hint);
+        let over = slab.pitch.as_ref().map(|p| p.eaves);
+        let sides: Vec<Eave> = match &slab.pitch {
+            Some(pitch) => {
+                if way.flat() {
+                    let msg = format!("{} falls to its gutters already", roof.text);
+                    let hint = "`to`, `into`, `overflow` and `fall` are for a flat roof";
+                    return wrong(roof.span, "E0110", msg, hint);
+                }
+                let Some(all) = eaves(&ring, pitch) else {
+                    let msg = format!("{} has a low side that is not straight", roof.text);
+                    let hint =
+                        "a gutter needs a side of the outline that looks the way the roof falls";
+                    return wrong(roof.span, "E0110", msg, hint);
+                };
+                all
+            }
+            None => {
+                if way.to.is_empty() && way.into.is_empty() {
+                    let msg = format!("{} is flat: say where its water goes", roof.text);
+                    let hint = "over an edge, `to north`, or beside a shaft for `drain`, `into riser`; or give the slab a `fall`";
+                    return wrong(roof.span, "E0110", msg, hint);
+                }
+                let mut all = Vec::new();
+                for side in &way.to {
+                    let Some(e) = edge(&ring, *side) else {
+                        let msg =
+                            format!("{} has no straight edge to the {}", roof.text, side.name());
+                        let hint = "name another side, or a shaft for `drain`: into riser";
+                        return wrong(roof.span, "E0110", msg, hint);
+                    };
+                    all.push(e);
+                }
+                // each side has what is nearer to it than to the others
+                let lines: Vec<Side> = all.iter().map(Side::of).collect();
+                for (i, e) in all.iter_mut().enumerate() {
+                    for (_, o) in lines.iter().enumerate().filter(|x| x.0 != i) {
+                        e.catch = clip(&e.catch, |q| lines[i].local(q).1 - o.local(q).1);
+                    }
+                }
+                all
+            }
         };
         let place = |n: &Name, side: Look| {
             // the axes that run across the side
@@ -164,18 +231,39 @@ impl B<'_, '_> {
             Look::North | Look::South => s.local(Point2::new(pos, s.at.y)).0,
             Look::East | Look::West => s.local(Point2::new(s.at.x, pos)).0,
         };
-        for n in axes {
+        for n in &way.axes {
             let meets = sides.iter().any(|e| {
                 let u = place(n, e.side).map(|p| at(&Side::of(e), e.side, p));
                 u.is_some_and(|u| u > -EPS && u < e.length() + EPS)
             });
             if !meets {
                 let ways: Vec<&str> = sides.iter().map(|e| e.side.name()).collect();
-                let msg = format!("{n} crosses no gutter of {}", roof.text);
-                let hint = format!(
-                    "its gutters are on the {}: name axes that end there",
-                    ways.join(", ")
-                );
+                let what = if over.is_some() {
+                    "gutter"
+                } else {
+                    "drained edge"
+                };
+                let msg = format!("{n} crosses no {what} of {}", roof.text);
+                let hint = match ways.is_empty() {
+                    true => "`at` goes with `to north`; a shaft has a place already".to_string(),
+                    false => format!(
+                        "the water goes {}: name axes that end there",
+                        ways.join(", ")
+                    ),
+                };
+                return wrong(n.span, "E0110", msg, &hint);
+            }
+        }
+        for n in &way.into {
+            let shaft = shafts.iter().find(|s| s.name == n.text);
+            let Some(shaft) = shaft else {
+                let names: Vec<&str> = shafts.iter().map(|s| s.name.as_str()).collect();
+                let hint = format!("shafts: {}", names.join(", "));
+                return wrong(n.span, "E0111", format!("no shaft \"{n}\""), &hint);
+            };
+            if !shaft.levels.contains(&level) || !shaft.media.iter().any(|m| m == "drain") {
+                let msg = format!("shaft {n} takes no water from {level}");
+                let hint = format!("e.g. shaft {n} within {n} levels L00..{level} for drain");
                 return wrong(n.span, "E0110", msg, &hint);
             }
         }
@@ -193,25 +281,27 @@ impl B<'_, '_> {
                     part,
                     side,
                     ends: [a, b],
+                    fall: way.fall.filter(|_| part == DrainPart::Outlet),
                 }),
                 arcs: Vec::new(),
             });
         };
+        let mut spills: Vec<(Look, Vec<Mm>)> = Vec::new();
         for e in &sides {
-            let (s, way) = (Side::of(e), e.side.name());
-            push(format!("gutter-{way}"), DrainPart::Gutter, e.side, e.edge);
-            let r = t.diameter / 2.0;
-            let (fronts, open) = self.beneath(grid, &s, d.level, pitch.eaves, all);
+            let (s, side) = (Side::of(e), Some(e.side));
+            let word = e.side.name();
+            let (r, eaves) = (t.diameter / 2.0, over.unwrap_or(0.0));
+            let (fronts, open) = self.beneath(grid, &s, d.level, eaves, all);
             let far = |u: Mm| {
                 let on = fronts.iter().filter(|f| f.0 < u + r && f.1 > u - r);
                 let out = on.map(|f| f.2).fold(Mm::MIN, Mm::max);
                 match out > Mm::MIN {
                     true => out + OFF + r,
-                    false => r - pitch.eaves,
+                    false => r - eaves,
                 }
             };
-            let (lo, hi) = (pitch.eaves + r, e.length() - pitch.eaves - r);
-            let named = axes.iter().filter_map(|n| {
+            let (lo, hi) = (eaves + r, e.length() - eaves - r);
+            let named = way.axes.iter().filter_map(|n| {
                 let u = at(&s, e.side, place(n, e.side)?);
                 let on = u > -EPS && u < e.length() + EPS;
                 on.then(|| (n.text.clone(), u.max(lo).min(hi)))
@@ -225,32 +315,187 @@ impl B<'_, '_> {
                 };
                 let enough = |n: &usize| {
                     let all = serve(e, &spread(*n));
-                    all.iter().all(|x| takes(&t, x, rain).is_none())
+                    match over {
+                        Some(_) => all.iter().all(|x| takes(&t, x, rain).is_none()),
+                        None => {
+                            let step = (hi - lo) / (*n).max(1) as f64;
+                            let most = t.outlet_takes() / rain;
+                            step <= APART && all.iter().all(|x| x.m2() <= most)
+                        }
+                    }
                 };
                 let n = (1..=MANY).find(enough).unwrap_or(1);
-                let clear = |u: Mm| {
-                    let shut = |x: Mm| {
-                        open.iter()
-                            .all(|o| x <= o.0 - r + EPS || x >= o.1 + r - EPS)
-                    };
-                    let beside = open.iter().flat_map(|o| [o.0 - r, o.1 + r]);
-                    let able = std::iter::once(u).chain(beside);
-                    let able = able.filter(|x| *x >= lo - EPS && *x <= hi + EPS && shut(*x));
-                    let near = able.min_by(|a, b| (a - u).abs().total_cmp(&(b - u).abs()));
-                    near.unwrap_or(u)
-                };
+                let clear = |u: Mm| free(&open, (lo, hi), r, u);
                 let spots = spread(n).into_iter().enumerate();
                 pipes = spots
                     .map(|(i, u)| ((i + 1).to_string(), clear(u)))
                     .collect();
             }
+            let rim = self.rim(grid, &s, &level, all);
+            if over.is_some() {
+                push(format!("gutter-{word}"), DrainPart::Gutter, side, e.edge);
+            } else if rim.is_some() && way.overflow.is_empty() {
+                spills.push((e.side, pipes.iter().map(|p| p.1).collect()));
+            }
             for (n, u) in pipes {
                 let u = u.round();
-                let ends = [s.point(u, far(u)), s.point(u, 0.0)];
-                push(format!("pipe-{way}-{n}"), DrainPart::Pipe, e.side, ends);
+                let foot = s.point(u, far(u));
+                let mut from = s.point(u, 0.0);
+                if over.is_none() {
+                    from = s.point(u, rim.map_or(-CLEAR, |x| x.0));
+                    push(
+                        format!("outlet-{word}-{n}"),
+                        DrainPart::Outlet,
+                        side,
+                        [from, foot],
+                    );
+                }
+                push(
+                    format!("pipe-{word}-{n}"),
+                    DrainPart::Pipe,
+                    side,
+                    [foot, from],
+                );
             }
         }
+        for n in &way.into {
+            let Some(shaft) = shafts.iter().find(|s| s.name == n.text) else {
+                continue;
+            };
+            let [from, foot] = self.beside(grid, shaft, &ring, d.level, &t, all);
+            push(format!("outlet-{n}"), DrainPart::Outlet, None, [from, foot]);
+            push(format!("pipe-{n}"), DrainPart::Pipe, None, [foot, from]);
+        }
+        spills.extend(way.overflow.iter().map(|l| (*l, Vec::new())));
+        for (side, beside) in spills {
+            let s = edge(&ring, side).map(|e| (Side::of(&e), e.length()));
+            let rim = s.as_ref().and_then(|(s, _)| self.rim(grid, s, &level, all));
+            let (Some((s, l)), Some((inner, outer))) = (s, rim) else {
+                let msg = format!("{} has no parapet on the {}", roof.text, side.name());
+                let hint = "without one the water goes over the edge by itself";
+                self.cx.error(d.loc, "E0110", msg, Some(hint.into()));
+                return Vec::new();
+            };
+            let (_, open) = self.beneath(grid, &s, d.level, 0.0, all);
+            let room = (SPILL.0, l - SPILL.0);
+            let u = match beside.first() {
+                Some(u) if u + ASIDE <= room.1 => u + ASIDE,
+                Some(u) => u - ASIDE,
+                None => l / 2.0,
+            };
+            let u = free(&open, room, SPILL.0 / 2.0, u).round();
+            let ends = [s.point(u, inner), s.point(u, outer)];
+            let name = format!("overflow-{}", side.name());
+            push(name, DrainPart::Overflow, Some(side), ends);
+        }
         out
+    }
+
+    /// The parapet along an edge of a roof: how far out its inner and its outer face are.
+    fn rim(&self, grid: &Project, s: &Side, level: &str, all: &[Element]) -> Option<(Mm, Mm)> {
+        let walls = all.iter().filter(|e| e.level == level);
+        let faces = walls.filter_map(|e| {
+            let ElementData::Wall(w) = &e.data else {
+                return None;
+            };
+            w.height.filter(|h| *h <= PARAPET)?;
+            let line = grid.wall_track(&w.path).filter(|l| l.arc.is_none())?;
+            let thick = self.cx.types.wall.get(&w.wall_type)?.thickness;
+            let [u0, u1, v0, v1] = s.span(&[line.a, line.b]);
+            let along = v1 - v0 < 1.0 && v0.abs() < thick + RIM && u1 > 0.0 && u1 - u0 > 1.0;
+            along.then_some((v0 - thick / 2.0, v0 + thick / 2.0))
+        });
+        faces.min_by(|a, b| a.0.total_cmp(&b.0))
+    }
+
+    /// An outlet beside a shaft, on the side the roof has most of, clear of walls and beams, and
+    /// the place of its pipe in the shaft.
+    fn beside(
+        &self,
+        grid: &Project,
+        shaft: &Shaft,
+        ring: &[Point2],
+        roof: usize,
+        t: &DrainType,
+        all: &[Element],
+    ) -> [Point2; 2] {
+        let hole = shaft.outline(grid);
+        let ends = |v: &[Point2], f: fn(&Point2) -> Mm| {
+            let lo = v.iter().map(f).fold(Mm::MAX, Mm::min);
+            (lo, v.iter().map(f).fold(Mm::MIN, Mm::max))
+        };
+        let ((x0, x1), (y0, y1)) = (ends(&hole, |q| q.x), ends(&hole, |q| q.y));
+        let ((a, b), (c, e)) = (ends(ring, |q| q.x), ends(ring, |q| q.y));
+        let middle = Point2::new(f64::midpoint(a, b), f64::midpoint(c, e));
+        let r = t.diameter / 2.0;
+        // walls right under the roof and on it, beams, and other holes
+        let near = |l: &str| {
+            let mut two = self.cx.levels[roof.saturating_sub(1)..=roof].iter();
+            two.any(|x| x.0.name == l)
+        };
+        let shut = |q: Point2| {
+            all.iter().filter(|e| near(&e.level)).any(|e| {
+                let on = |path, thick: Option<Mm>| {
+                    let (Some(line), Some(thick)): (Option<Track>, _) = (path, thick) else {
+                        return false;
+                    };
+                    let (u, v) = line.local(q);
+                    let room = thick / 2.0 + r + CLEAR;
+                    v.abs() < room && u > -room && u < line.length() + room
+                };
+                match &e.data {
+                    ElementData::Wall(w) => {
+                        let thick = self.cx.types.wall.get(&w.wall_type).map(|t| t.thickness);
+                        on(grid.wall_track(&w.path), thick)
+                    }
+                    ElementData::Beam(b) => {
+                        let wide = self
+                            .cx
+                            .types
+                            .beam
+                            .get(&b.beam_type)
+                            .map(|t| match t.section {
+                                Section::Rect { width, .. } => width,
+                                Section::Circle { diameter } => diameter,
+                            });
+                        on(grid.beam_track(b), wide)
+                    }
+                    ElementData::Opening(x) => match &x.host {
+                        OpeningHost::Slab { boundary, .. } => {
+                            let of = boundary.iter().filter_map(|a| grid.grid.resolve(a));
+                            contains(&of.collect::<Vec<_>>(), q)
+                        }
+                        OpeningHost::Wall { .. } => false,
+                    },
+                    _ => false,
+                }
+            })
+        };
+        let into = r + OFF;
+        let mut best: Option<(bool, Mm, [Point2; 2])> = None;
+        for off in [300.0, 600.0, 900.0] {
+            for share in [0.5, 0.25, 0.75] {
+                let (x, y) = (x0 + (x1 - x0) * share, y0 + (y1 - y0) * share);
+                for (from, foot) in [
+                    ((x, y0 - off), (x, y0 + into)),
+                    ((x, y1 + off), (x, y1 - into)),
+                    ((x0 - off, y), (x0 + into, y)),
+                    ((x1 + off, y), (x1 - into, y)),
+                ] {
+                    let [from, foot] = [from, foot].map(|q| Point2::new(q.0.round(), q.1.round()));
+                    let bad = !contains(ring, from) || shut(from);
+                    let far = (from.x - middle.x).hypotenuse(from.y - middle.y);
+                    let less = |b: &(bool, Mm, _)| (bad, far) < (b.0, b.1);
+                    if best.as_ref().is_none_or(less) {
+                        best = Some((bad, far, [from, foot]));
+                    }
+                }
+            }
+            if best.as_ref().is_some_and(|b| !b.0) {
+                break;
+            }
+        }
+        best.map_or([middle, middle], |b| b.2)
     }
 
     /// What stands under a low side, and where along it something opens or stands out.

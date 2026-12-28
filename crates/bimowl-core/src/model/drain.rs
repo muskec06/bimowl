@@ -28,6 +28,11 @@ impl DrainType {
         4.963e-5 * square * cube_root(square)
     }
 
+    /// What an outlet in a flat roof with its pipe takes, in litres a second.
+    pub fn outlet_takes(&self) -> f64 {
+        self.pipe_takes().min(OUTLET)
+    }
+
     /// What a level gutter that drains `length` to one end takes, in litres a second (SR 620,
     /// 6.1.6: a box, 0.9 for what is not as on paper, less for a long one).
     pub fn gutter_takes(&self, length: Mm) -> f64 {
@@ -45,11 +50,23 @@ impl DrainType {
     }
 }
 
+/// What an outlet in a flat roof takes with 35 mm of water round it, in litres a second (DN 70 to
+/// 100; alwitra, Flat roof drainage, 2019, p. 26).
+pub const OUTLET: f64 = 6.9;
+/// Outlets of a flat roof are no farther apart (the same, p. 3).
+pub const APART: Mm = 20_000.0;
+/// A wall round a roof up to this height is a parapet.
+pub const PARAPET: Mm = 1500.0;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DrainPart {
     Gutter,
-    /// From the gutter down, beside the wall.
+    /// From the gutter or outlet down, beside the wall or in a shaft.
     Pipe,
+    /// Through the edge of a flat roof, or down beside a shaft.
+    Outlet,
+    /// A hole in the parapet for when the outlets are blocked.
+    Overflow,
 }
 
 /// A part of the way of a roof's water. It belongs to the level of its roof.
@@ -59,11 +76,53 @@ pub struct Drain {
     /// The slab.
     pub roof: String,
     pub part: DrainPart,
-    /// The low side it is on.
-    pub side: Look,
+    /// The low side it is on; `None` for what goes into a shaft.
+    pub side: Option<Look>,
     /// Gutter: the edge of the roof, seen from outside from left to right. Pipe: its middle, and
-    /// the edge of the roof before it.
+    /// the edge of the roof, or the outlet, before it. Outlet: where the water goes in, and the
+    /// middle of its pipe. Overflow: from inside to outside.
     pub ends: [Anchor; 2],
+    /// Towards an outlet, in percent, if the model says it.
+    pub fall: Option<f64>,
+}
+
+/// The longest edge of a flat roof that looks to `side`, as a low side with all of the roof.
+pub fn edge(outline: &[Point2], side: Look) -> Option<Eave> {
+    let mut ring = outline.to_vec();
+    if twice(&ring) < 0.0 {
+        ring.reverse();
+    }
+    let (n, d) = (ring.len(), side.dir());
+    let mut best: Option<Eave> = None;
+    for i in 0..n {
+        let (a, b) = (ring[i], ring[(i + 1) % n]);
+        let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
+        let one = Eave {
+            side,
+            edge: [a, b],
+            catch: ring.clone(),
+        };
+        let looks = ((b.y - a.y) * d.x - (b.x - a.x) * d.y) / l > 1.0 - 1e-6;
+        if looks && best.as_ref().is_none_or(|o| o.length() < l - 1.0) {
+            best = Some(one);
+        }
+    }
+    best
+}
+
+/// The part of a flat roof whose water goes to each outlet: the nearest.
+pub fn cells(outline: &[Point2], outlets: &[Point2]) -> Vec<Vec<Point2>> {
+    let one = |i: usize| {
+        let mut ring = outline.to_vec();
+        for (_, o) in outlets.iter().enumerate().filter(|x| x.0 != i) {
+            let q = outlets[i];
+            let mid = Point2::new(f64::midpoint(o.x, q.x), f64::midpoint(o.y, q.y));
+            let way = Point2::new(q.x - o.x, q.y - o.y);
+            ring = clip(&ring, |x| dot(Point2::new(x.x - mid.x, x.y - mid.y), way));
+        }
+        ring
+    };
+    (0..outlets.len()).map(one).collect()
 }
 
 /// A low side of a roof.
@@ -202,7 +261,7 @@ fn twice(ring: &[Point2]) -> f64 {
     (0..ring.len()).map(way).sum()
 }
 
-fn area(ring: &[Point2]) -> f64 {
+pub fn area(ring: &[Point2]) -> f64 {
     twice(ring).abs() / 2.0
 }
 

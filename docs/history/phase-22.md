@@ -6,3 +6,10 @@
 - Run: `cargo test -p bimowl-cli --test snags`
 - Decision: a line of the model for all stairs holds inside homes too, before the one of the pack
 - Open: steps inside a home stay at 160 without a lift: the article makes no exception; read in the text of 2017, later changes not seen
+
+### phase-22/01b-areas-on-plans — done (1e4e920)
+- What exists: homes `nets` (net area of every space, by the measure `homes` uses), qto `net_area`, IFC `NetFloorArea` beside `GrossFloorArea`; plans, coloured plans, lists, room sheets and `--tell` say the net one; cli/tests/areas.rs holds homes, words and IFC of the villa against each other
+- Next step will use: ifc/elements.rs (`colour`, constituents of doors), ifcin/import.rs (`finish`, `worn`), core `Worn`, glb/lib.rs (what a part shows)
+- Run: `cargo test -p bimowl-cli --test areas`
+- Decision: D-210
+- Open: a brief's `area` stays the outline as drawn, `net_area` is the word for the other; 22/02 idea: a property set of the type with IfcPropertyReferenceValue to the material of the look

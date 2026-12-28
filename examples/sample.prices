@@ -20,6 +20,7 @@ item RAILING    "Steel railings"                   unit m   price 2500
 item DUCT       "Sheet steel ducts (surface)"      unit m2  price 1800
 item PIPE       "Pipes, hung"                      unit m   price 450
 item TRAY       "Cable trays, hung"                unit m   price 900
+item DOWNPIPE   "Gutters and downpipes, with outlets" unit m price 600
 item TERR-WALL  "Retaining walls of terraces"      unit m3  price 4500
 item TERR-GUARD "Guards on terraces"               unit m   price 3000
 item TERR-WAY   "Steps and drives, laid"           unit m2  price 1500
@@ -43,6 +44,7 @@ map RAILING    railing measure length
 map DUCT       duct   measure surface
 map PIPE       pipe   measure length
 map TRAY       tray   measure length
+map DOWNPIPE   drain  measure length
 map SCREED     space  measure area
 map TERR-WALL  terrace wall  measure volume
 map TERR-GUARD terrace guard measure length
@@ -56,6 +58,6 @@ week 6
 work frame     DIG 200, FILL 150, TERR-WALL 15, CONC-FOOT 400, CONC-BEAM 60, CONC-SLAB 160, RAMP 60, CONC-COL 50, CONC-WALL 60, STAIR 2
 work walls     MAS-WALL 60, GYP-WALL 90   after frame gap 2
 work facade    CURTAIN 110, WINDOW 40     after frame gap 3
-work services  DUCT 60, PIPE 80, TRAY 80  after walls
+work services  DUCT 60, PIPE 80, TRAY 80, DOWNPIPE 40  after walls
 work finishes  DOOR 12, SCREED 300, RAILING 40, TERR-GUARD 40, TERR-WAY 20  after walls after facade after services
 work lifts     LIFT 0.2                   after frame all

@@ -4,12 +4,15 @@
 //!
 //! - W0579: more of it comes to a gutter or a downpipe than that takes
 //! - W0580: a downpipe before a door, a window or an opening
+//! - W0581: a flat roof in a parapet without an outlet, in a model that has some
+//! - W0582: one without an overflow for when its outlets are blocked
 //!
 //! What they take is in `bimowl_core::model::drain`, the rain in `rule drain rain max`.
 
 use bimowl_core::math::Exact;
-use bimowl_core::model::drain::{RAIN, eaves, serve, takes};
+use bimowl_core::model::drain::{APART, PARAPET, RAIN, area, cells, eaves, serve, takes};
 use bimowl_core::model::{DrainPart, Element, ElementData, Kind, Mm, Point2, Project};
+use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Profile};
 
 type Warn<'a> = dyn FnMut(usize, &'static str, String, &str) + 'a;
@@ -48,7 +51,7 @@ pub(crate) fn rain(p: &Project, g: &Geometry, warn: &mut Warn) {
             let mut ty = None;
             for (_, x, [_, q]) in &mine {
                 if let ElementData::Drain(d) = &x.data
-                    && d.side == eave.side
+                    && d.side == Some(eave.side)
                 {
                     places.push((q.x - from.x).hypotenuse(q.y - from.y));
                     ty = p.types.drain.get(&d.drain_type);
@@ -73,7 +76,10 @@ pub(crate) fn rain(p: &Project, g: &Geometry, warn: &mut Warn) {
             }
         }
     }
-    for (i, e, _) in &pipes {
+    flat(p, rain, warn);
+    // what goes down a shaft has its own holes
+    let shafts = |e: &Element| matches!(&e.data, ElementData::Drain(d) if d.side.is_none());
+    for (i, e, _) in pipes.iter().filter(|x| !shafts(x.1)) {
         let Some(body) = g.items[*i].solids.first() else {
             continue;
         };
@@ -101,6 +107,140 @@ pub(crate) fn rain(p: &Project, g: &Geometry, warn: &mut Warn) {
             );
         }
     }
+}
+
+/// The flat roofs.
+fn flat(p: &Project, rain: f64, warn: &mut Warn) {
+    if p.elements_of(Kind::Drain).next().is_none() {
+        return;
+    }
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Slab(s) = &e.data else {
+            continue;
+        };
+        if s.balcony || s.pitch.is_some() {
+            continue;
+        }
+        let corners = s.boundary.iter();
+        let ring: Vec<Point2> = corners.filter_map(|a| p.grid.resolve(a)).collect();
+        let parts = |part: DrainPart| {
+            let of = p.elements_on(&e.level).filter_map(move |x| match &x.data {
+                ElementData::Drain(d) if d.roof == e.name && d.part == part => Some(d),
+                _ => None,
+            });
+            of.collect::<Vec<_>>()
+        };
+        let outlets = parts(DrainPart::Outlet);
+        let walled = in_parapet(p, &e.level, &ring);
+        if outlets.is_empty() {
+            if walled {
+                let msg = format!("{} lies in a parapet, and no water gets out", e.id());
+                let hint = format!(
+                    "drain <type> on {} to north, or into <shaft for drain>",
+                    e.name
+                );
+                warn(i, "W0581", msg, &hint);
+            }
+            continue;
+        }
+        if walled && parts(DrainPart::Overflow).is_empty() {
+            let msg = format!("{} fills up if its outlets are blocked", e.id());
+            warn(i, "W0582", msg, "add `overflow south` to its `drain` line");
+        }
+        let at = outlets.iter().filter_map(|d| p.grid.resolve(&d.ends[0]));
+        let at: Vec<Point2> = at.collect();
+        let takes = p.types.drain.get(&outlets[0].drain_type);
+        let takes = takes.map_or(0.0, |t| t.outlet_takes());
+        let cells = cells(&ring, &at);
+        let most = cells.iter().map(|c| area(c) / 1e6);
+        let most = most.fold(0.0, f64::max);
+        let more =
+            "name more axes after `at`, another side after `to` or another shaft after `into`";
+        if most * rain > takes {
+            let msg = format!(
+                "the rain of {most:.0} m2 of {} comes to one outlet: {:.1} l/s, it takes {takes:.1}",
+                e.name,
+                most * rain
+            );
+            warn(i, "W0579", msg, more);
+        }
+        let next = |k: usize| {
+            let others = at.iter().enumerate().filter(|x| x.0 != k);
+            let far = others.map(|(_, q)| (q.x - at[k].x).hypotenuse(q.y - at[k].y));
+            far.fold(Mm::MAX, Mm::min)
+        };
+        let apart = (0..at.len()).map(next).fold(0.0, Mm::max);
+        if at.len() > 1 && apart > APART + 1.0 {
+            let msg = format!(
+                "outlets of {} are {:.0} m apart, more than {:.0}",
+                e.name,
+                apart / 1000.0,
+                APART / 1000.0
+            );
+            warn(i, "W0579", msg, more);
+        }
+    }
+}
+
+/// Whether walls stand all round a slab under the sky, half of them or more low ones.
+fn in_parapet(p: &Project, level: &str, ring: &[Point2]) -> bool {
+    const PACE: Mm = 500.0;
+    const NEAR: Mm = 300.0;
+    let n = ring.len();
+    if n < 3 {
+        return false;
+    }
+    let walls: Vec<_> = (p.elements_on(level))
+        .filter_map(|e| match &e.data {
+            ElementData::Wall(w) => {
+                let thick = p.types.wall.get(&w.wall_type)?.thickness;
+                let low = w.height.is_some_and(|h| h <= PARAPET);
+                Some((p.wall_track(&w.path)?, thick / 2.0 + NEAR, low))
+            }
+            _ => None,
+        })
+        .collect();
+    if !walls.iter().any(|w| w.2) {
+        return false;
+    }
+    let (mut low, mut shut, mut all) = (0, 0, 0);
+    for i in 0..n {
+        let (a, b) = (ring[i], ring[(i + 1) % n]);
+        let l = (b.x - a.x).hypotenuse(b.y - a.y);
+        let steps = (l / PACE).ceil().max(1.0) as usize;
+        for k in 0..steps {
+            let t = (k as f64 + 0.5) / steps as f64;
+            let q = Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
+            let mut here = walls.iter().filter(|(line, room, _)| {
+                let (u, v) = line.local(q);
+                v.abs() < *room && u > -room && u < line.length() + room
+            });
+            all += 1;
+            if let Some(w) = here.next() {
+                shut += 1;
+                low += usize::from(w.2 || here.any(|w| w.2));
+            }
+        }
+    }
+    let mid = Point2::new(
+        ring.iter().map(|q| q.x).sum::<Mm>() / n as Mm,
+        ring.iter().map(|q| q.y).sum::<Mm>() / n as Mm,
+    );
+    let z = p.level(level).map_or(0.0, |l| l.elevation);
+    let roofed = p.elements.iter().any(|e| {
+        let ElementData::Slab(s) = &e.data else {
+            return false;
+        };
+        let over = p.level(&e.level).is_some_and(|l| l.elevation > z);
+        let corners = s.boundary.iter();
+        over && inside(
+            mid,
+            &corners
+                .filter_map(|a| p.grid.resolve(a))
+                .collect::<Vec<_>>(),
+        )
+    });
+    !roofed && shut * 100 >= all * 95 && low * 2 >= all
 }
 
 /// How far `q` is from a ring.

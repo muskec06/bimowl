@@ -51,6 +51,7 @@ QTO_NAMES = {
     "pipe": {"length": "Length", "surface": "OuterSurfaceArea"}, "tray": {"length": "Length"}, "drain": {"length": "Length"},
     "ramp": {"length": "Length", "area": "NetArea", "volume": "NetVolume"},
 }
+RAIN = ("GUTTER", "DOWNPIPE", "ROOFDRAIN", "OVERFLOW")
 LENGTHS = {"length", "height", "perimeter"}
 
 
@@ -353,7 +354,12 @@ def check_example(d, tmp):
     placed = [f.by_type(c, include_subtypes=False) for c in ("IfcFurniture", "IfcSanitaryTerminal")]
     if (got := sum(map(len, placed))) != kinds.get("piece", 0):
         errs.append(f"furniture: {got} in IFC, {kinds.get('piece', 0)} in model")
-    want["IfcPipeSegment"] += kinds.get("drain", 0)  # gutters and downpipes
+    # gutters, outlets and downpipes
+    rain = [e for c in ("IfcPipeSegment", "IfcWasteTerminal") for e in f.by_type(c)
+            if e.ObjectType in RAIN]
+    if len(rain) != kinds.get("drain", 0):
+        errs.append(f"roof water: {len(rain)} in IFC, {kinds.get('drain', 0)} in model")
+    want["IfcPipeSegment"] += sum(e.is_a("IfcPipeSegment") for e in rain)
     want["IfcSpace"] += kinds.get("parking", 0)  # rows of bays: predefined type PARKING
     want["IfcOpeningElement"] = sum(kinds.get(k, 0) for k in ("opening", "door", "window"))
     # and the holes that ducts, pipes and trays cut for themselves

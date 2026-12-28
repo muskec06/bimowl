@@ -1156,9 +1156,8 @@ pub fn build(p: &Project) -> Geometry {
     for (i, e) in p.elements.iter().enumerate() {
         if let ElementData::Drain(x) = &e.data {
             let of = |r: &&(&str, usize, Roof)| r.0 == e.level && p.elements[r.1].name == x.roof;
-            if let Some((_, _, roof)) = roofs.iter().find(of) {
-                items[i].solids = drains::solids(p, &items, e, x, roof);
-            }
+            let roof = (roofs.iter().find(of).map(|r| &r.2), cx.elevation(&e.level));
+            items[i].solids = drains::solids(p, &items, e, x, roof);
         }
     }
     // wooden doors go with the furniture

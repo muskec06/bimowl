@@ -84,8 +84,8 @@ pub(super) enum Body {
     Under(ElemKind, Selector, Option<Mm>),
     /// A run through rooms.
     Route(Route),
-    /// Gutters and downpipes of a slab, at axes or where they fit.
-    Drain(Name, Vec<Name>),
+    /// Gutters, outlets and downpipes of a slab.
+    Drain(Name, super::drains::Ways),
 }
 
 /// Which end of its stretch of wall `at` counts from.
@@ -1748,11 +1748,15 @@ impl B<'_, '_> {
             ElemKind::Piece | ElemKind::Lift => {}
             ElemKind::Balcony => self.balcony(li, file, loc, e),
             ElemKind::Drain => {
-                let (mut on, mut at) = (None, Vec::new());
+                let (mut on, mut at) = (None, super::drains::Ways::default());
                 for c in &e.clauses {
                     match c {
                         Clause::On(n) => on = Some(n.clone()),
-                        Clause::AtAxes(v) => at.clone_from(v),
+                        Clause::AtAxes(v) => at.axes.clone_from(v),
+                        Clause::ToSides(v) => at.to.clone_from(v),
+                        Clause::IntoShafts(v) => at.into.clone_from(v),
+                        Clause::Overflow(v) => at.overflow.clone_from(v),
+                        Clause::Slight(v) => at.fall = Some(*v),
                         _ => {}
                     }
                 }
@@ -2874,7 +2878,7 @@ impl B<'_, '_> {
         }
         self.roofs(&out);
         self.leans(&out);
-        self.drains(&grid, &drafts, out, rain)
+        self.drains(&grid, &drafts, out, shafts, rain)
     }
 
     /// What stood in a wall or floor before the works: the same as it was, or nothing if that is

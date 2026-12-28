@@ -16,9 +16,12 @@ fn root() -> String {
 }
 
 fn round_trip(ex: &str) -> (Project, Geometry, Import) {
-    let p = load_sources(&format!("{}/examples/{ex}/main.bimowl", root()), &FsLoader)
+    let mut p = load_sources(&format!("{}/examples/{ex}/main.bimowl", root()), &FsLoader)
         .project
         .expect("example resolves");
+    // the way of the roof water is not read back (cli/tests/drains.rs has what is said of it)
+    p.elements
+        .retain(|e| !matches!(e.data, ElementData::Drain(_)));
     let g = bimowl_geom::build(&p);
     let ifc = bimowl_ifc::write(&p, "x.ifc");
     let m = import("x.ifc", &ifc).unwrap_or_else(|d| panic!("{d}"));

@@ -139,3 +139,82 @@ fn a_system_in_the_ifc() {
     let row = qto.lines().find(|l| l.starts_with("drain R100"));
     assert!(row.is_some_and(|l| l.contains("count 6")), "{qto}");
 }
+
+const FLAT: &str =
+    "  slab S20 within A/1 .. C/2 as plate\n  wall W20 loop A/1 .. C/2 height 500 as parapet\n";
+
+#[test]
+fn flat_over_an_edge() {
+    let model = |name: &str, line: &str| shed(name, "", "", &format!("{FLAT}{line}"));
+    let ok = model("flat-ok", "  drain R100 on plate to north fall 2");
+    let ids = [
+        "plate.outlet-north-1",
+        "plate.pipe-north-1",
+        "plate.overflow-north",
+    ];
+    assert_eq!(shown(&ok), ids);
+    let text = run(&["check", ok.to_str().unwrap()]);
+    assert!(text.starts_with("ok: "), "{text}");
+    let both = "  drain R100 on plate to north, south at A, C overflow east";
+    let both = shown(&model("flat-both", both));
+    assert_eq!(both.len(), 9, "{both:?}");
+    assert_eq!(both[8], "plate.overflow-east");
+    // twice the rain, twice the outlets
+    let rain = "rule drain rain max 0.09";
+    let line = format!("{FLAT}  drain R100 on plate to north");
+    let two = shown(&shed("flat-rain", rain, "", &line));
+    assert_eq!(two.len(), 5, "{two:?}");
+}
+
+#[test]
+fn flat_down_a_shaft() {
+    let head = "region riser within A/1+(3000,3000) .. A/1+(3600,3600)\nshaft riser within riser levels L00..RF for drain";
+    let line = format!("{FLAT}  drain R100 on plate into riser overflow south");
+    let file = shed("flat-shaft", head, "", &line);
+    let ids = [
+        "plate.outlet-riser",
+        "plate.pipe-riser",
+        "plate.overflow-south",
+    ];
+    assert_eq!(shown(&file), ids);
+    let clash = run(&["clash", file.to_str().unwrap()]);
+    assert!(clash.contains(" 0 clashes"), "{clash}");
+}
+
+#[test]
+fn flat_and_not_drained() {
+    let says = |name: &str, line: &str, want: &str| {
+        let file = shed(name, "", "", &format!("{FLAT}{line}"));
+        let text = run(&["check", file.to_str().unwrap()]);
+        assert!(text.contains(want), "{want}: {text}");
+    };
+    says(
+        "f1",
+        "  drain R100 on plate",
+        "plate is flat: say where its water goes",
+    );
+    says(
+        "f2",
+        "  drain R100 on plate into riser",
+        "no shaft \"riser\"",
+    );
+    says(
+        "f3",
+        "  drain R100 on plate to north at 2",
+        "2 crosses no drained edge of plate",
+    );
+    let line = format!("{ROOF}  drain R100 on house to north");
+    let text = run(&["check", shed("f4", "", "", &line).to_str().unwrap()]);
+    assert!(
+        text.contains("house falls to its gutters already"),
+        "{text}"
+    );
+    // a model that says where the water of one roof goes is asked about the others
+    let head = "level TOP at 6000";
+    let line = "  slab S20 within A/1 .. B/2 as low\n  wall W20 loop A/1 .. B/2 height 500 as rim\n  slab S20 within B/1+(500,0) .. C/2 fall 30 east as shed\n  drain R100 on shed\n";
+    let text = run(&["check", shed("f5", head, "", line).to_str().unwrap()]);
+    assert!(
+        text.contains("W0581 RF/slab/low lies in a parapet"),
+        "{text}"
+    );
+}

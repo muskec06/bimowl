@@ -19,11 +19,13 @@ pub(crate) fn class(kind: Kind) -> (&'static str, &'static str) {
     }
 }
 
-/// Predefined type and ObjectType of a part of the way of a roof's water.
-pub(crate) fn rain(part: DrainPart) -> (&'static str, &'static str) {
+/// Class, predefined type and ObjectType of a part of the way of a roof's water.
+pub(crate) fn rain(part: DrainPart) -> (&'static str, &'static str, &'static str) {
     match part {
-        DrainPart::Gutter => (".GUTTER.", "GUTTER"),
-        DrainPart::Pipe => (".RIGIDSEGMENT.", "DOWNPIPE"),
+        DrainPart::Gutter => ("IFCPIPESEGMENT", ".GUTTER.", "GUTTER"),
+        DrainPart::Pipe => ("IFCPIPESEGMENT", ".RIGIDSEGMENT.", "DOWNPIPE"),
+        DrainPart::Outlet => ("IFCWASTETERMINAL", ".ROOFDRAIN.", "ROOFDRAIN"),
+        DrainPart::Overflow => ("IFCWASTETERMINAL", ".ROOFDRAIN.", "OVERFLOW"),
     }
 }
 
@@ -167,10 +169,12 @@ impl Ifc<'_> {
             return "$".into();
         };
         let (set, sizes) = match part {
+            "OVERFLOW" => return "$".into(),
             "GUTTER" => (
                 "Bimowl_Section",
                 vec![("NominalWidth", t.gutter.0), ("NominalHeight", t.gutter.1)],
             ),
+            "ROOFDRAIN" => ("Bimowl_Section", vec![("NominalDiameter", t.diameter)]),
             _ => (
                 "Pset_PipeSegmentTypeCommon",
                 vec![("NominalDiameter", t.diameter)],

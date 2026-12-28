@@ -645,6 +645,14 @@ pub enum Clause {
     On(Name),
     /// `at A, C`: the axes the downpipes of a roof stand at
     AtAxes(Vec<Name>),
+    /// `to north, east`: the edges of a flat roof its water goes over (drains)
+    ToSides(Vec<Look>),
+    /// `into riser`: the shafts it goes down (drains)
+    IntoShafts(Vec<Name>),
+    /// `overflow south`: where it goes if the outlets are blocked (drains)
+    Overflow(Vec<Look>),
+    /// `fall 2`: towards the outlets of a flat roof, in percent (drains)
+    Slight(f64),
     Between(Name, Name),
     /// `into bath`: the room a door opens to
     Into(Name),
@@ -726,6 +734,10 @@ impl Clause {
             Clause::Loop(..) => "loop",
             Clause::Arc(_) => "arc",
             Clause::On(_) => "on",
+            Clause::ToSides(_) => "to",
+            Clause::IntoShafts(_) => "into",
+            Clause::Overflow(_) => "overflow",
+            Clause::Slight(_) => "fall",
             Clause::Between(..) => "between",
             Clause::Into(_) => "into",
             Clause::Hinge(_) => "hinge",
@@ -885,6 +897,16 @@ impl Display for Clause {
             Clause::Circle(p, r) => write!(f, "circle {p} radius {r}"),
             Clause::Arc(rise) => write!(f, "arc {rise}"),
             Clause::On(n) => write!(f, "on {n}"),
+            Clause::ToSides(v) | Clause::Overflow(v) => {
+                write!(f, "{} ", self.keyword())?;
+                let v: Vec<&str> = v.iter().map(|l| l.name()).collect();
+                list(f, &v, ", ")
+            }
+            Clause::IntoShafts(v) => {
+                f.write_str("into ")?;
+                list(f, v, ", ")
+            }
+            Clause::Slight(v) => write!(f, "fall {v}"),
             Clause::AtAxes(v) => {
                 f.write_str("at ")?;
                 list(f, v, ", ")

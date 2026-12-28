@@ -10,6 +10,7 @@
 //! projection, plus grid lines with bubbles and space labels.
 
 use bimowl_core::math::Exact;
+use bimowl_core::model::drain::cells;
 use bimowl_core::model::{
     Arc, Base, DrainPart, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
 };
@@ -984,6 +985,10 @@ fn drawn(
         }
     }
 
+    for (id, way, _) in falls(p, level) {
+        arrow(way, &id, &mut d);
+    }
+
     // walls: cut pieces minus the openings at the cut height; low walls in projection
     let mut cut_walls = Vec::new();
     // without those that the cut meets where the roof comes down
@@ -1356,7 +1361,7 @@ fn drawn(
     }
 
     // gutters from above, and the downpipes that pass here
-    let rain: Vec<(usize, &Item)> = (g.items.iter().enumerate())
+    let mut rain: Vec<(usize, &Item)> = (g.items.iter().enumerate())
         .filter(|(i, it)| {
             let own = p.elements[*i].level == level;
             let passes = |s: &Prism| s.z0 < z && s.z1 > z;
@@ -1418,6 +1423,10 @@ fn drawn(
     let nets = bimowl_homes::nets(p, g, Some(level));
     annotate(p, (&on, &nets), &cut_walls, (&ups, services), n, &mut d);
     if !services {
+        // the shaft a pipe goes down has its name on every plan
+        let down =
+            |i: usize| matches!(&p.elements[i].data, ElementData::Drain(x) if x.side.is_none());
+        rain.retain(|(i, _)| p.elements[*i].level == level || !down(*i));
         run_tags(p, &rain, (&mut Field::of(&d), n), &mut d);
     }
     Some(d)
@@ -1451,6 +1460,8 @@ fn run_text(p: &Project, i: usize, it: &Item) -> Option<String> {
     if let ElementData::Drain(x) = &p.elements[i].data {
         let t = p.types.drain.get(&x.drain_type)?;
         return Some(match x.part {
+            DrainPart::Outlet => return None,
+            DrainPart::Overflow => "300x100".to_string(),
             DrainPart::Gutter => format!("{:.0}x{:.0}", t.gutter.0, t.gutter.1),
             DrainPart::Pipe => format!("\u{d8}{:.0}", t.diameter),
         });
@@ -1508,16 +1519,56 @@ fn roof(r: &Pitched, id: &str, d: &mut Drawing) {
         if r.curved {
             continue;
         }
-        let (tail, tip) = fall(f);
-        d.push(layer, Some(id), Shape::Line(tail, tip));
-        let l = len(sub(tip, tail)).max(1e-9);
-        let u = Point2::new((tip.x - tail.x) / l, (tip.y - tail.y) / l);
-        for side in [1.0, -1.0] {
-            let q = add(tip, u, -l / 5.0);
-            let q = add(q, Point2::new(-u.y, u.x), side * l / 12.0);
-            d.push(layer, Some(id), Shape::Line(q, tip));
+        arrow(fall(f), id, d);
+    }
+}
+
+/// An arrow down a roof.
+fn arrow((tail, tip): (Point2, Point2), id: &str, d: &mut Drawing) {
+    let layer = "S-SLAB-EDGE";
+    d.push(layer, Some(id), Shape::Line(tail, tip));
+    let l = len(sub(tip, tail)).max(1e-9);
+    let u = Point2::new((tip.x - tail.x) / l, (tip.y - tail.y) / l);
+    for side in [1.0, -1.0] {
+        let q = add(tip, u, -l / 5.0);
+        let q = add(q, Point2::new(-u.y, u.x), side * l / 12.0);
+        d.push(layer, Some(id), Shape::Line(q, tip));
+    }
+}
+
+/// Which way the water of the flat roofs of a level goes: the slab, tail and tip of an arrow for
+/// each outlet, and the fall if the model says it.
+fn falls(p: &Project, level: &str) -> Vec<(String, (Point2, Point2), Option<f64>)> {
+    let mut said = Vec::new();
+    for e in p.elements_on(level) {
+        let ElementData::Slab(s) = &e.data else {
+            continue;
+        };
+        let mine = p.elements_on(level).filter_map(|x| match &x.data {
+            ElementData::Drain(o) if o.part == DrainPart::Outlet && o.roof == e.name => {
+                Some((p.grid.resolve(&o.ends[0])?, o.fall))
+            }
+            _ => None,
+        });
+        let mine: Vec<(Point2, Option<f64>)> = mine.collect();
+        let at: Vec<Point2> = mine.iter().map(|x| x.0).collect();
+        let corners = s.boundary.iter();
+        let ring: Vec<Point2> = corners.filter_map(|a| p.grid.resolve(a)).collect();
+        for ((to, fall), cell) in mine.iter().zip(cells(&ring, &at)) {
+            if cell.len() < 3 {
+                continue;
+            }
+            let c = centroid(&cell);
+            let l = len(sub(*to, c));
+            if l < 1000.0 {
+                continue;
+            }
+            let u = Point2::new((to.x - c.x) / l, (to.y - c.y) / l);
+            let long = (l * 0.6).min(3000.0);
+            said.push((e.id().to_string(), (c, add(c, u, long)), *fall));
         }
     }
+    said
 }
 
 /// The arrow of a roof face, from its tail to its tip: down, through its middle.
@@ -1709,43 +1760,39 @@ fn annotate(
         d.push("A-STAIR", Some(id), Shape::Text(c, TEXT, text.into()));
     }
     // how steep each roof face is, beside its arrow
-    for (_, it) in on {
-        for f in it
-            .pitched
-            .iter()
-            .filter(|r| it.kind == Kind::Slab && !r.curved)
-            .flat_map(|r| r.whole())
-        {
-            let (tail, tip) = fall(f);
-            let l = len(sub(tip, tail)).max(1e-9);
-            let u = Point2::new((tip.x - tail.x) / l, (tip.y - tail.y) / l);
-            let side = Point2::new(-u.y, u.x);
-            let slope = say::decimal(&p.language, brief(f.percent()));
-            let text = say::say(&p.language, "{0}%", &[&slope]);
-            let b = labels::text_box(tail, TEXT, &text, n);
-            let half = (b.2 - b.0).hypotenuse(b.3 - b.1) / 2.0 + margin;
-            let mid = add(tail, u, l / 2.0);
-            let mut at = Vec::new();
-            for k in [0.0, 0.3, -0.3, 0.6, -0.6] {
-                for x in [1.0, -1.0, 1.6, -1.6] {
-                    at.push(add(add(mid, u, k * l), side, x * half));
-                }
+    let level = on.first().map(|(i, _)| p.elements[*i].level.as_str());
+    let mut slopes: Vec<(String, (Point2, Point2), f64)> = Vec::new();
+    for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Slab) {
+        let faces = it.pitched.iter().filter(|r| !r.curved);
+        let faces = faces.flat_map(|r| r.whole());
+        slopes.extend(faces.map(|f| (it.id.to_string(), fall(f), f.percent())));
+    }
+    let flat = falls(p, level.unwrap_or_default()).into_iter();
+    slopes.extend(flat.filter_map(|(id, way, fall)| Some((id, way, fall?))));
+    for (id, (tail, tip), percent) in slopes {
+        let l = len(sub(tip, tail)).max(1e-9);
+        let u = Point2::new((tip.x - tail.x) / l, (tip.y - tail.y) / l);
+        let side = Point2::new(-u.y, u.x);
+        let slope = say::decimal(&p.language, brief(percent));
+        let text = say::say(&p.language, "{0}%", &[&slope]);
+        let b = labels::text_box(tail, TEXT, &text, n);
+        let half = (b.2 - b.0).hypotenuse(b.3 - b.1) / 2.0 + margin;
+        let mid = add(tail, u, l / 2.0);
+        let mut at = Vec::new();
+        for k in [0.0, 0.3, -0.3, 0.6, -0.6] {
+            for x in [1.0, -1.0, 1.6, -1.6] {
+                at.push(add(add(mid, u, k * l), side, x * half));
             }
-            let places: Vec<_> = at
-                .iter()
-                .enumerate()
-                .map(|(i, c)| (vec![labels::text_box(*c, TEXT, &text, n)], i as f64 * 0.1))
-                .collect();
-            let c = at[field.take(&places, margin)];
-            d.push(
-                "A-ANNO",
-                Some(&it.id.to_string()),
-                Shape::Text(c, TEXT, text),
-            );
         }
+        let places: Vec<_> = at
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (vec![labels::text_box(*c, TEXT, &text, n)], i as f64 * 0.1))
+            .collect();
+        let c = at[field.take(&places, margin)];
+        d.push("A-ANNO", Some(&id), Shape::Text(c, TEXT, text));
     }
     // shafts by name; at its foot the floor is closed, so the cross is drawn here
-    let level = on.first().map(|(i, _)| p.elements[*i].level.as_str());
     for s in p.shafts.iter().filter(|s| {
         let here = |l: &String| Some(l.as_str()) == level;
         s.levels.iter().any(here)

@@ -22,6 +22,7 @@ type wall   PAR thickness 150 material concrete look chalk
 type slab   S20 thickness 200 material concrete
 type slab   GF layers screed 60, xps 80, concrete 200        # on the ground, and the roof: warm in winter
 type slab   RT layers membrane 5, xps 125, concrete 200
+type drain  R100 diameter 100 material zinc            # what the rain of the roof goes down
 type beam   B30 section 300x500 material concrete
 type footing ST9 width 900 thickness 400 material concrete
 type door   ENT size 1100x2300 look oak
@@ -124,6 +125,7 @@ override L01
 override RF
   slab RT within A/1 .. D/3 as plate
   wall PAR loop A/1 .. D/3 height 500 as parapet
+  drain R100 on plate to north overflow south fall 2
 
 import "rooms.bimowl"                                  # after the rooms: furniture and looks
 

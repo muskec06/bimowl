@@ -378,7 +378,9 @@ template upper
   wall FN along 1 from D to F offset -1000 as sun
   space office within D/1 .. F/3 as open
 template roof
-  slab S25 within D/1 .. F/3 margin 520
+  slab S25 within D/1 .. F/3 margin 520 as plate
+  wall W30 loop D/1 .. F/3 height 500 as parapet
+  drain R100 on plate to south overflow north    # a flat roof: outlets through that edge; or down a shaft for drain: into riser
   window SK9 at E/1+(-2500,2500)                 # a skylight: no wall; under `fall` or in a vault it lies in the slope
 ```
 

@@ -440,6 +440,12 @@ fn void_side_area(it: &Item, thickness: Mm) -> Mm {
     vol(&it.voids) / thickness
 }
 
+/// Whether a slab is a roof that falls.
+fn falls(p: &Project, level: &str, slab: &str) -> bool {
+    let mut on = p.elements_on(level).filter(|e| e.name == slab);
+    on.any(|e| matches!(&e.data, ElementData::Slab(s) if s.pitch.is_some()))
+}
+
 /// Takeoff of `p`; `g` is its geometry: `bimowl_geom::build(p)`, or that of an import.
 pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
     let t = &p.types;
@@ -592,15 +598,24 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 }
                 q
             }
+            ElementData::Drain(x) if matches!(x.part, DrainPart::Outlet | DrainPart::Overflow) => {
+                vec![(Count, 1.0)]
+            }
             ElementData::Drain(x) => {
                 let run = match x.part {
                     DrainPart::Gutter => flat(pt(&x.ends[0]), pt(&x.ends[1])),
-                    // down, and what brings it to the wall
-                    DrainPart::Pipe => {
+                    // down, and what brings it to the wall or into the shaft
+                    _ if x.side.is_none() => {
+                        let up = it.solids.iter().map(|s| s.z1).fold(f64::MIN, f64::max);
+                        let foot = it.solids.first().map_or(up, |s| s.z0);
+                        up - foot + flat(pt(&x.ends[0]), pt(&x.ends[1]))
+                    }
+                    _ if falls(p, &e.level, &x.roof) => {
                         let wide = t.drain.get(&x.drain_type).map_or(0.0, |t| t.gutter.0);
                         let aside = flat(pt(&x.ends[0]), pt(&x.ends[1])) - wide / 2.0;
                         height(it) + aside.abs()
                     }
+                    _ => height(it),
                 };
                 vec![(Count, 1.0), (Length, run * M)]
             }

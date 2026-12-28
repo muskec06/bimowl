@@ -347,6 +347,26 @@ impl<'a> Cursor<'a> {
         Ok(v)
     }
 
+    /// `north, east`
+    fn sides(&mut self) -> R<Vec<Look>> {
+        let what = "north, south, east or west";
+        let mut all = Vec::new();
+        loop {
+            let (w, span) = self.ident(what)?;
+            match Look::parse(&w) {
+                Some(l) if !all.contains(&l) => all.push(l),
+                Some(_) => return Err(err(span, "E0011", format!("\"{w}\" is there twice"))),
+                None => {
+                    let msg = format!("expected {what}, found \"{w}\"");
+                    return Err(err(span, "E0011", msg).hint(example(ElemKind::Drain)));
+                }
+            }
+            if !self.eat(&Tok::Comma) {
+                return Ok(all);
+            }
+        }
+    }
+
     fn names(&mut self, what: &str) -> R<Vec<Name>> {
         let mut v = vec![self.name(what)?];
         while self.eat(&Tok::Comma) {
@@ -2686,7 +2706,11 @@ fn elem_rules(
             ],
             &[&["along", "from"], &["under", "above"]],
         ),
-        Drain => (true, &["on", "at", "as"], &[&["on"]]),
+        Drain => (
+            true,
+            &["on", "to", "at", "into", "overflow", "fall", "as"],
+            &[&["on"]],
+        ),
         // `furnish` writes them
         Piece => (true, &["as"], &[]),
         Lift => (true, &[], &[]),
@@ -3036,7 +3060,9 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Footing => {
             "e.g. footing P25 under column *, or footing R12 within A/1 .. F/4 as raft"
         }
-        ElemKind::Drain => "e.g. drain R100 on house, or drain R100 on house at A, C",
+        ElemKind::Drain => {
+            "e.g. drain R100 on house at A, C, or on a flat roof: drain R100 on plate to north, drain R100 on plate into riser"
+        }
         ElemKind::Parking => "e.g. parking along 1 from A to F aisle north 6000 size 2500x5000",
         ElemKind::Ramp => "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
         ElemKind::Stair => {
@@ -3047,6 +3073,10 @@ fn example(k: ElemKind) -> &'static str {
 
 fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
     Ok(match w {
+        "to" if kind == ElemKind::Drain => Clause::ToSides(c.sides()?),
+        "overflow" => Clause::Overflow(c.sides()?),
+        "into" if kind == ElemKind::Drain => Clause::IntoShafts(c.names("a shaft name")?),
+        "fall" if kind == ElemKind::Drain => Clause::Slight(between(c, "fall", 0.5, 10.0)?),
         "at" if kind == ElemKind::Drain => Clause::AtAxes(c.names("an axis")?),
         "at" if kind == ElemKind::Column => Clause::At(c.anchors(true)?),
         // a skylight, over a point; everything else, along its wall
