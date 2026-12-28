@@ -522,6 +522,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Title(_)
                 | StmtKind::Board { .. }
                 | StmtKind::Sheets { .. }
+                | StmtKind::Points { .. }
                 | StmtKind::Label { .. }
                 | StmtKind::Style { .. }
                 | StmtKind::Override { .. }
@@ -1523,6 +1524,7 @@ impl<'a> Ctx<'a> {
             title,
             boards,
             sheets: Vec::new(),
+            points: Vec::new(),
             people,
             demand,
             by,
@@ -1531,6 +1533,7 @@ impl<'a> Ctx<'a> {
             works: None,
         };
         project.sheets = self.sheets(stmts, &project);
+        project.points = self.points(stmts, &project);
         self.check_ways(&project);
         project
     }
@@ -1950,6 +1953,64 @@ impl<'a> Ctx<'a> {
                     out.push(r.text.clone());
                 }
             }
+        }
+        out
+    }
+
+    /// `points` lines: each word is some room, and what goes by a piece finds it in one of them.
+    fn points(&mut self, stmts: &[FileStmt], p: &Project) -> Vec<crate::model::Points> {
+        let mut out = Vec::new();
+        for s in stmts {
+            let StmtKind::Points { rooms, items } = &s.kind else {
+                continue;
+            };
+            let loc = |span: Span| Loc { file: s.file, span };
+            let mut of: Vec<usize> = Vec::new();
+            for r in rooms {
+                let found = p.rooms_called(&r.text);
+                if found.is_empty() {
+                    let msg = format!("no room is called {} or used as one", r.text);
+                    let hint = format!("rooms: {}", p.room_words().join(", "));
+                    self.error(loc(r.span), "E0111", msg, Some(hint));
+                }
+                of.extend(found);
+            }
+            of.sort_unstable();
+            of.dedup();
+            for (x, span) in items {
+                let Some(name) = x.of().filter(|_| !of.is_empty()) else {
+                    continue;
+                };
+                let there = |i: &usize| !p.pieces_called(*i, name).is_empty();
+                if !of.iter().any(there) {
+                    let mut all: Vec<&str> = Vec::new();
+                    for i in &of {
+                        for k in p.pieces_in(*i) {
+                            let n = &p.elements[k].name[p.elements[*i].name.len() + 1..];
+                            if !all.contains(&n) {
+                                all.push(n);
+                            }
+                        }
+                    }
+                    let room = &p.elements[of[0]].name;
+                    let msg = format!("no piece \"{name}\" in {room}");
+                    let hint = match all.is_empty() {
+                        true => {
+                            "it has no furniture yet: furnish <room>: basin on west".to_string()
+                        }
+                        false => format!("pieces there: {}", all.join(", ")),
+                    };
+                    self.error(loc(*span), "E0142", msg, Some(hint));
+                }
+            }
+            let first = rooms.first().map_or(Span { line: 1, col: 1 }, |r| r.span);
+            let at = (self.files[s.file].clone(), first.line, first.col);
+            let items = items.iter().map(|x| x.0.clone()).collect();
+            out.push(crate::model::Points {
+                rooms: of,
+                items,
+                at,
+            });
         }
         out
     }

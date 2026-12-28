@@ -182,6 +182,11 @@ pub enum StmtKind {
     Sheets {
         rooms: Vec<Name>,
     },
+    /// `points kitchen, L00/bath: socket on east height 1100, no light`
+    Points {
+        rooms: Vec<Name>,
+        items: Vec<(crate::model::PointItem, Span)>,
+    },
     Label {
         usage: Name,
         text: String,
@@ -1083,6 +1088,15 @@ impl Display for StmtKind {
             StmtKind::Sheets { rooms } => {
                 let all: Vec<&str> = rooms.iter().map(|r| r.text.as_str()).collect();
                 write!(f, "sheets rooms {}", all.join(", "))
+            }
+            StmtKind::Points { rooms, items } => {
+                let all: Vec<&str> = rooms.iter().map(|r| r.text.as_str()).collect();
+                write!(f, "points {}", all.join(", "))?;
+                let items: Vec<String> = items.iter().map(|x| x.0.to_string()).collect();
+                match items.is_empty() {
+                    true => Ok(()),
+                    false => write!(f, ": {}", items.join(", ")),
+                }
             }
             StmtKind::Label { usage, text } => write!(f, "label {usage} \"{text}\""),
             StmtKind::Import(p) => write!(f, "import \"{p}\""),

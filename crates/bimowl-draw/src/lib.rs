@@ -24,6 +24,7 @@ use labels::{Field, Rect};
 pub mod board;
 pub mod catalogue;
 pub mod colour;
+pub mod fitters;
 pub mod labels;
 pub mod lists;
 pub mod offer;
@@ -146,6 +147,7 @@ impl Drawing {
     /// Number of primitives per layer, in [`LAYERS`] order (layers without any are left out).
     pub fn counts(&self) -> Vec<(&'static str, usize)> {
         (works::LAYERS.iter().chain(&[room::JOINTS]).chain(&LAYERS))
+            .chain(&fitters::LAYERS)
             .map(|l| (*l, self.prims.iter().filter(|p| p.layer == *l).count()))
             .filter(|(_, n)| *n > 0)
             .collect()

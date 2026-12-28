@@ -29,6 +29,10 @@ impl Rect {
     fn around(c: Point2, w: f64, h: f64) -> Rect {
         Rect(c.x - w / 2.0, c.y - h / 2.0, c.x + w / 2.0, c.y + h / 2.0)
     }
+    /// The box of a circle.
+    pub(crate) fn round(c: Point2, r: f64) -> Rect {
+        Rect::around(c, 2.0 * r, 2.0 * r)
+    }
     pub(crate) fn grow(self, m: f64) -> Rect {
         Rect(self.0 - m, self.1 - m, self.2 + m, self.3 + m)
     }

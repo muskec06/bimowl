@@ -106,13 +106,14 @@ Commands:
                      The sheets of the `board` lines, A3 or A1: pictures, plans,
                      sections and figures. A shot is street.jpg or .png of the
                      folder of pictures, or drawn if there is none.
-  qto <file|dir> [--by type|level|element|use|layer] [--json]
+  qto <file|dir> [--by type|level|element|use|layer|product|point] [--json]
   facade <file|dir> [--json]            outer walls by side and type: area, share of glass, cladding
                      Quantity takeoff (m, m2, m3, pcs), net of openings, after
                      wall joins; totals per kind and type by default.
                      --by use: area of every space usage, level by level;
                      --by layer: layers of walls and slabs beside the core, finishes.
                      --by product: pieces with a maker, code, price or model file.
+                     --by point: water, waste, power, sockets, switches, lights, by use.
   schedule <file|dir> --prices <book> [--json] [-o plan.svg]
                      Weeks, bars and money by month from the `work` lines of the book
   cost <file|dir> --prices <book> [--json] [--csv out.csv] [--xlsx out.xlsx]
@@ -801,6 +802,7 @@ fn lints(
     v.extend(bimowl_structure::warnings(p, g, origins));
     v.extend(bimowl_services::warnings(p, g, origins));
     v.extend(bimowl_product::warnings(p));
+    v.extend(bimowl_points::warnings(p, g));
     // whether the runs fit is asked here; `clash` tells about everything else
     if p.elements.iter().any(|e| e.kind().is_run()) {
         let run = |i: usize| p.elements[i].kind().is_run();
@@ -1818,9 +1820,13 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
     use bimowl_core::model::Kind;
     use bimowl_core::resolve::count;
     use bimowl_qto::{Measure, Sort, describe, fmt3};
-    if !["type", "level", "element", "use", "layer", "product"].contains(&by) {
+    if ![
+        "type", "level", "element", "use", "layer", "product", "point",
+    ]
+    .contains(&by)
+    {
         println!(
-            "bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level, element, use, layer or product"
+            "bimowl qto: unknown --by \"{by}\"\n  hint: --by type, level, element, use, layer, product or point"
         );
         return ExitCode::from(2);
     }
@@ -1885,6 +1891,24 @@ fn qto(path: &str, by: &str, json: bool) -> ExitCode {
                 } else {
                     let (n, types) = (tot.elements, types.join(", "));
                     format!("{material} on {on} x{n}: {} ({types})", describe(&tot.q))
+                });
+            }
+        }
+        "point" => {
+            let all = bimowl_points::points(&p, &g).points;
+            for (sort, n, rooms) in bimowl_points::sums(&p, &all) {
+                let each = |f: &dyn Fn(&(String, u32)) -> String| -> String {
+                    rooms
+                        .iter()
+                        .map(f)
+                        .collect::<Vec<_>>()
+                        .join(if json { "," } else { ", " })
+                };
+                lines.push(if json {
+                    let each = each(&|r| format!("\"{}\":{}", r.0, r.1));
+                    format!("{{\"point\":\"{sort}\",\"count\":{n},\"rooms\":{{{each}}}}}")
+                } else {
+                    format!("{sort} x{n}: {}", each(&|r| format!("{} {}", r.0, r.1)))
                 });
             }
         }

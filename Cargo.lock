@@ -45,6 +45,7 @@ dependencies = [
  "bimowl-page",
  "bimowl-pdf",
  "bimowl-png",
+ "bimowl-points",
  "bimowl-product",
  "bimowl-qto",
  "bimowl-render",
@@ -74,6 +75,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-homes",
+ "bimowl-points",
  "bimowl-qto",
 ]
 
@@ -129,6 +131,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-homes",
+ "bimowl-points",
  "bimowl-qto",
  "bimowl-structure",
 ]
@@ -194,6 +197,14 @@ version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-svg",
+]
+
+[[package]]
+name = "bimowl-points"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
 ]
 
 [[package]]

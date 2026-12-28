@@ -28,7 +28,7 @@ LAYERS = {
     BLOCK,
 }
 
-ROOMS = {"A-WALL-PATT"}  # joints of tiles, on the sheet of a tiled room
+ROOMS = {"A-WALL-PATT", "P-DOMW", "P-SANR", "E-POWR", "E-LITE", "E-DATA"}  # joints of tiles and points for fitters
 WORKS = {"A-DEMO", "A-DEMO-HATCH", "A-NEWW", "A-NEWW-HATCH"}
 
 

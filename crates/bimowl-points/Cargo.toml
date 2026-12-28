@@ -1,0 +1,17 @@
+[package]
+name = "bimowl-points"
+description = "Points for water, waste, power and light in the rooms of a bimowl model: from the pieces that stand there and from `points` lines. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+
+[lints]
+workspace = true

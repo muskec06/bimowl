@@ -6,13 +6,15 @@
 //! windows and holes, the joints of its tiles, and what stands at it. The far half of the room is
 //! not in it, nor is a table in the middle: only what is within [`BESIDE`] of the wall.
 
-use crate::labels::{inside, settle_dims};
+use crate::fitters;
+use crate::labels::{Rect, inside, settle_dims};
 use crate::lists::{self, Room};
 use crate::{Drawing, Paper, Prim, Shape, TEXT, circle_points, len, plan_on, r1, say, sub};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Element, ElementData, Kind, Look, Mm, OpeningHost, Point2, Project};
 use bimowl_geom::furniture::clear;
 use bimowl_geom::{Geometry, Item, Part, Profile, finishes};
+use bimowl_points::Point;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// From where to where, along and across.
@@ -67,6 +69,7 @@ pub fn sheets(
     }
     let facts = lists::facts(p, g);
     let coats: BTreeMap<usize, Vec<Part>> = finishes::coats(p, g).into_iter().collect();
+    let points = bimowl_points::points(p, g).points;
     let mut plans: BTreeMap<&str, Drawing> = BTreeMap::new();
     let mut all: Vec<(View, String, Vec<usize>)> = Vec::new();
     for i in which {
@@ -82,9 +85,10 @@ pub fn sheets(
         }
         let none = Vec::new();
         let coats = coats.get(&i).unwrap_or(&none);
-        let Some(v) = View::of(p, g, i, (fact.height * 1000.0, coats), &plans[level]) else {
+        let Some(mut v) = View::of(p, g, i, (fact.height * 1000.0, coats), &plans[level]) else {
             continue;
         };
+        v.fit(points.iter().filter(|x| x.room == i));
         let look = v.look() + &lists::wears(p, fact).concat();
         match all.iter_mut().find(|x| x.1 == look) {
             Some(x) => x.2.push(i),
@@ -120,9 +124,11 @@ pub fn sheets(
 
 /// The walls of the room `i` with their letters on the sheet, and its corners.
 pub(crate) fn told(p: &Project, g: &Geometry, i: usize, height: Mm) -> (Vec<Told>, Vec<Point2>) {
-    let Some(v) = View::of(p, g, i, (height, &[]), &Drawing::default()) else {
+    let Some(mut v) = View::of(p, g, i, (height, &[]), &Drawing::default()) else {
         return (Vec::new(), Vec::new());
     };
+    let points = bimowl_points::points(p, g).points;
+    v.fit(points.iter().filter(|x| x.room == i));
     let walls = v.walls.into_iter().enumerate().map(|(k, w)| Told {
         letter: letter(k),
         look: w.side.look(),
@@ -130,6 +136,7 @@ pub(crate) fn told(p: &Project, g: &Geometry, i: usize, height: Mm) -> (Vec<Told
         long: w.side.l,
         high: w.top,
         things: w.things,
+        points: w.points,
     });
     (walls.collect(), v.ring)
 }
@@ -395,6 +402,8 @@ struct Wall {
     deep: Vec<((Mm, Mm), Mm)>,
     /// Doors, windows, holes and what stands at it, from left to right.
     things: Vec<Thing>,
+    /// Points for fitters: how far along it and which.
+    points: Vec<(Mm, Point)>,
 }
 
 /// Something at a wall, for the sheet in words.
@@ -414,6 +423,7 @@ pub(crate) struct Told {
     pub long: Mm,
     pub high: Mm,
     pub things: Vec<Thing>,
+    pub points: Vec<(Mm, Point)>,
 }
 
 /// A room as it is drawn, whatever the paper.
@@ -423,6 +433,7 @@ struct View {
     edge: Mm,
     plan: Vec<Prim>,
     walls: Vec<Wall>,
+    points: Vec<Point>,
 }
 
 impl View {
@@ -482,7 +493,82 @@ impl View {
             edge,
             plan,
             walls,
+            points: Vec::new(),
         })
+    }
+
+    /// Its points for fitters, each at its wall if that has a view.
+    fn fit<'a>(&mut self, all: impl Iterator<Item = &'a Point>) {
+        self.points = all.cloned().collect();
+        for x in &self.points {
+            let Some(out) = x.out else { continue };
+            let near = self.walls.iter().enumerate().filter_map(|(k, w)| {
+                let look = w.side.look();
+                let faces = !w.side.way.is_empty() || look.x * out.x + look.y * out.y < -0.9;
+                let (along, far) = w.side.local(x.at);
+                let on = (-1.0..=w.side.l + 1.0).contains(&along) && far.abs() < 60.0;
+                (faces && on).then_some((k, along, far.abs()))
+            });
+            if let Some((k, along, _)) = near.min_by(|a, b| a.2.total_cmp(&b.2)) {
+                self.walls[k].points.push((along, x.clone()));
+            }
+        }
+        for w in &mut self.walls {
+            w.points.sort_by(|a, b| a.0.total_cmp(&b.0));
+        }
+    }
+
+    /// Signs of its points in the plan: before their walls, one behind the other where they are at one
+    /// place.
+    fn signs(&self, low: Point2, n: f64) -> Vec<(Point2, &'static str, Vec<Shape>)> {
+        let mut out: Vec<(Point2, &'static str, Vec<Shape>)> = Vec::new();
+        for x in &self.points {
+            let at = sub(x.at, low);
+            let way = x.out.unwrap_or(Point2::new(0.0, 1.0));
+            let u = Point2::new(way.y, -way.x);
+            let from = if x.out.is_some() { 1.7 } else { 0.0 };
+            let spots = (0..8).map(|k| {
+                let far = (from + f64::from(k) * fitters::STEP) * n;
+                let at = Point2::new(at.x + way.x * far, at.y + way.y * far);
+                fitters::signs(x.sort, x.count, at, u, n)
+            });
+            let spots: Vec<_> = spots.collect();
+            let free = |all: &&Vec<(Point2, Vec<Shape>)>| {
+                let near = |a: Point2| {
+                    out.iter()
+                        .any(|o| len(sub(o.0, a)) < 2.0 * fitters::SIGN * n)
+                };
+                !all.iter().any(|s| near(s.0))
+            };
+            let all = spots.iter().find(free).unwrap_or(&spots[0]);
+            let all = all
+                .iter()
+                .map(|(at, s)| (*at, fitters::layer(x.sort), s.clone()));
+            out.extend(all.collect::<Vec<_>>());
+        }
+        out
+    }
+
+    /// What the signs mean.
+    fn legend(&self, language: &str, n: f64) -> Option<Block> {
+        let sorts = bimowl_core::model::POINTS.into_iter();
+        let sorts: Vec<&str> = sorts
+            .filter(|s| self.points.iter().any(|x| x.sort == *s))
+            .collect();
+        if sorts.is_empty() {
+            return None;
+        }
+        let (all, wide, high) = fitters::legend(language, &sorts, n);
+        let mut b = Block {
+            scale: n,
+            prims: Vec::new(),
+            low: Point2::new(0.0, -high),
+            high: Point2::new(wide, 0.0),
+        };
+        for (layer, shape) in all {
+            b.push(layer, shape);
+        }
+        Some(b)
     }
 
     /// What it looks like, without names: the same for rooms that are the same.
@@ -501,6 +587,10 @@ impl View {
                 Shape::Arc(c, r, a, b) => point(c) + &[*r, *a, *b].map(r1).join(" "),
                 Shape::Text(..) | Shape::Dim(..) => String::new(),
             };
+        }
+        for x in &self.points {
+            out += &format!("{} {} {:.0} ", x.sort, x.count, x.z);
+            out += &point(&sub(x.at, low));
         }
         let corners = self.ring.iter().map(|q| point(&sub(*q, low)));
         out + &corners.collect::<String>()
@@ -537,7 +627,11 @@ impl View {
             let pages = packed(blocks, paper.room())?;
             Some(pages.into_iter().map(sheet).collect())
         };
-        let first = |n: f64| vec![self.plan(n), View::words(p, fact, same, n)];
+        let first = |n: f64| {
+            let mut v = vec![self.plan(n), View::words(p, fact, same, n)];
+            v.extend(self.legend(&p.language, n));
+            v
+        };
         let walls = |n: f64, wide: Mm| -> Vec<Block> {
             let all = (0..self.walls.len()).flat_map(|k| self.parts(k, n, wide));
             all.collect()
@@ -687,7 +781,12 @@ impl View {
                 b.up(&[0.0, high.y], -self.edge, most, true, n);
             }
         }
-        for (k, (at, look)) in self.marks(&ring, low, n).into_iter().enumerate() {
+        let signs = self.signs(low, n);
+        let taken: Vec<Point2> = signs.iter().map(|s| s.0).collect();
+        for (_, layer, shapes) in signs {
+            shapes.into_iter().for_each(|s| b.push(layer, s));
+        }
+        for (k, (at, look)) in self.marks(&ring, &taken, low, n).into_iter().enumerate() {
             let r = MARK * n;
             let on = |x: Mm, y: Mm| {
                 Point2::new(
@@ -757,7 +856,13 @@ impl View {
 
     /// Where the marks stand and the way they point: together where there is room, if each looks another
     /// way; else each before its wall.
-    fn marks(&self, ring: &[Point2], low: Point2, n: f64) -> Vec<(Point2, Point2)> {
+    fn marks(
+        &self,
+        ring: &[Point2],
+        taken: &[Point2],
+        low: Point2,
+        n: f64,
+    ) -> Vec<(Point2, Point2)> {
         let looks: Vec<Point2> = self.walls.iter().map(|w| w.side.look()).collect();
         let apart = |k: usize| {
             let square = |a: &Point2, b: &Point2| a.x * b.x + a.y * b.y < 0.1;
@@ -792,7 +897,10 @@ impl View {
                 return 0.0;
             }
             let each = stands.iter().map(|(a, b)| from(q, *a, *b));
-            each.fold(Mm::MAX, f64::min)
+            let signs = taken
+                .iter()
+                .map(|s| (len(sub(q, *s)) - fitters::SIGN * n).max(0.0));
+            each.chain(signs).fold(Mm::MAX, f64::min)
         };
         let high = ring.iter().fold(Point2::new(0.0, 0.0), |a, q| {
             Point2::new(a.x.max(q.x), a.y.max(q.y))
@@ -906,7 +1014,65 @@ impl View {
                 row += 1;
             }
         }
+        // of taps and the drain between them only the drain
+        let end = if to < w.side.l - 1.0 { to } else { Mm::MAX };
+        let points: Vec<&(Mm, Point)> = w
+            .points
+            .iter()
+            .filter(|x| x.0 >= from && x.0 < end)
+            .collect();
+        let tap = |x: &Point| ["water", "hot"].contains(&x.sort);
+        let drained = |x: &(Mm, Point)| {
+            let mut all = points.iter();
+            tap(&x.1)
+                && all.any(|y| y.1.sort == "waste" && y.1.of == x.1.of && (x.0 - y.0).abs() < 100.0)
+        };
+        let along = points.iter().filter(|x| !drained(x)).map(|x| x.0 - from);
+        let along = stops(along.chain([0.0, l]).collect());
+        if along.len() > 2 {
+            b.across(&along, 0.0, row, n);
+            row += 1;
+        }
         b.across(&[0.0, l], 0.0, row, n);
+        let level = Point2::new(1.0, 0.0);
+        let mut taken: Vec<Rect> = Vec::new();
+        let mut lines: Vec<(Point2, Point2)> = Vec::new();
+        for x in b.prims.iter().filter(|x| x.layer != JOINTS) {
+            match &x.shape {
+                Shape::Line(p, q) => lines.push((*p, *q)),
+                Shape::Polygon(v) => {
+                    lines.extend((0..v.len()).map(|i| (v[i], v[(i + 1) % v.len()])));
+                }
+                _ => {}
+            }
+        }
+        let mut said: Vec<(Point2, Mm)> = Vec::new();
+        for (x, q) in &points {
+            let at = Point2::new(x - from, q.z);
+            for (at, shapes) in fitters::signs(q.sort, q.count, at, level, n) {
+                taken.push(Rect::round(at, fitters::SIGN * n));
+                shapes
+                    .into_iter()
+                    .for_each(|s| b.push(fitters::layer(q.sort), s));
+            }
+        }
+        for (x, q) in points.iter().rev() {
+            let at = Point2::new(x - from, q.z);
+            // the same height just beside it is said once
+            if said
+                .iter()
+                .any(|s| (s.1 - q.z).abs() < 1.0 && (s.0.x - at.x).abs() < 160.0)
+            {
+                continue;
+            }
+            said.push((at, q.z));
+            let side = Point2::new(
+                at.x + f64::from(q.count - 1) * fitters::SIGN * 1.1 * n,
+                at.y,
+            );
+            let text = fitters::height(side, q.z, &mut taken, &lines, n);
+            b.push(fitters::layer(q.sort), text);
+        }
         let up = |all: &[Spans], more: &[Mm]| {
             let z = all.iter().filter(here).flat_map(|v| [v.1.0, v.1.1]);
             let z = z
@@ -1570,6 +1736,7 @@ fn wall(
     things.sort_by(|a, b| a.x.0.total_cmp(&b.x.0).then(a.z.0.total_cmp(&b.z.0)));
     Some(Wall {
         things,
+        points: Vec::new(),
         side,
         prims,
         top,

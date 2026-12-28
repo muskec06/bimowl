@@ -722,6 +722,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         "title" => title(c)?,
         "board" => board(c)?,
         "sheets" => sheets(c)?,
+        "points" => points(c)?,
         "label" => StmtKind::Label {
             usage: c.usage("a use such as living")?,
             text: string(c, "what plans call it")?,
@@ -1005,6 +1006,115 @@ fn board(c: &mut Cursor) -> R<StmtKind> {
 fn sheets(c: &mut Cursor) -> R<StmtKind> {
     let form = "sheets rooms kitchen, bath   # a use, a name or L00/kitchen";
     c.word("rooms").map_err(|e| e.hint(form))?;
+    Ok(StmtKind::Sheets {
+        rooms: rooms_of(c, form)?,
+    })
+}
+
+const POINTS_OF: &str = "e.g. points bath: socket on east from south 300 height 1100, water of basin height 600, no light";
+
+/// `points bath: socket x2 on east from south 300 height 1100, light over table, no socket of basin`
+fn points(c: &mut Cursor) -> R<StmtKind> {
+    let rooms = rooms_of(c, POINTS_OF)?;
+    let mut items = Vec::new();
+    if c.eat(&Tok::Colon) {
+        loop {
+            let span = c.span();
+            items.push((point(c)?, span));
+            if !c.eat(&Tok::Comma) {
+                break;
+            }
+        }
+    }
+    if c.peek().is_some() {
+        let e = c.expected("`:`, `,`, `height`, `as` or the end of the line");
+        return Err(e.hint(POINTS_OF));
+    }
+    Ok(StmtKind::Points { rooms, items })
+}
+
+fn point(c: &mut Cursor) -> R<crate::model::PointItem> {
+    use crate::model::{POINTS, PointItem};
+    let no = c.eat_word("no");
+    let (w, span) = c
+        .ident("a point such as socket")
+        .map_err(|e| e.hint(POINTS_OF))?;
+    let Some(sort) = POINTS.into_iter().find(|x| *x == w) else {
+        let msg = format!("unknown point \"{w}\"");
+        return Err(err(span, "E0031", msg).hint(format!("points: {}", POINTS.join(", "))));
+    };
+    if no {
+        let of = match c.eat_word("of") {
+            true => Some(c.name("a piece of the room")?.text),
+            false => None,
+        };
+        return Ok(PointItem::No { sort, of });
+    }
+    let at = c.span();
+    let count = match c.peek_at(0) {
+        Some(Tok::Ident(w)) => w.strip_prefix('x').and_then(|n| n.parse::<u32>().ok()),
+        _ => None,
+    };
+    c.pos += usize::from(count.is_some());
+    let on = c.eat_word("on");
+    let count = count.unwrap_or(1);
+    if !(1..=6).contains(&count) || (count > 1 && !on) {
+        let msg = format!("x{count} does not go with this point");
+        return Err(err(at, "E0011", msg).hint("up to six side by side: socket x2 on south"));
+    }
+    let height = |c: &mut Cursor| c.number("the height over the floor");
+    if on {
+        let side_ = side(c)?;
+        let from = match c.eat_word("from") {
+            true => Some((side(c)?, c.number("the distance from that end")?)),
+            false => None,
+        };
+        let height = match c.eat_word("height") {
+            true => Some(height(c)?),
+            false => None,
+        };
+        let name = named(c)?;
+        return Ok(PointItem::On {
+            sort,
+            count,
+            side: side_,
+            from,
+            height,
+            name,
+        });
+    }
+    if c.eat_word("of") {
+        let of = c.name("a piece of the room")?.text;
+        c.word("height").map_err(|e| e.hint(POINTS_OF))?;
+        let height = height(c)?;
+        return Ok(PointItem::Change { sort, of, height });
+    }
+    let over = if c.eat_word("over") {
+        Some(c.name("a piece of the room")?.text)
+    } else if c.eat_word("centre") {
+        None
+    } else {
+        let e = c.expected("`on`, `of`, `over` or `centre`");
+        return Err(e.hint(POINTS_OF));
+    };
+    if !["light", "socket", "data", "power"].contains(&sort) {
+        let msg = format!("no {sort} comes from the ceiling");
+        return Err(err(span, "E0011", msg).hint("on a wall: water on north height 550"));
+    }
+    let name = named(c)?;
+    Ok(PointItem::Ceiling { sort, over, name })
+}
+
+/// `as table-light`
+fn named(c: &mut Cursor) -> R<Option<String>> {
+    Ok(match c.eat_word("as") {
+        true => Some(c.name("a name")?.text),
+        false => None,
+    })
+}
+
+/// `kitchen, L00/bath`
+fn rooms_of(c: &mut Cursor, form: &str) -> R<Vec<Name>> {
     let mut rooms = Vec::new();
     loop {
         let mut room = c
@@ -1019,7 +1129,7 @@ fn sheets(c: &mut Cursor) -> R<StmtKind> {
             break;
         }
     }
-    Ok(StmtKind::Sheets { rooms })
+    Ok(rooms)
 }
 
 fn string(c: &mut Cursor, what: &str) -> R<String> {
@@ -2525,10 +2635,10 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
             c.pos -= 1;
             BodyKind::Element(elem_stmt(c)?)
         }
-        "building" | "language" | "office" | "title" | "board" | "sheets" | "label" | "import"
-        | "let" | "grid" | "level" | "levels" | "type" | "template" | "load" | "rule" | "rules"
-        | "finish" | "style" | "override" | "section" | "region" | "shaft" | "needs" | "home"
-        | "people" | "demand" | "massing" | "works" | "option" => {
+        "building" | "language" | "office" | "title" | "board" | "sheets" | "points" | "label"
+        | "import" | "let" | "grid" | "level" | "levels" | "type" | "template" | "load"
+        | "rule" | "rules" | "finish" | "style" | "override" | "section" | "region" | "shaft"
+        | "needs" | "home" | "people" | "demand" | "massing" | "works" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

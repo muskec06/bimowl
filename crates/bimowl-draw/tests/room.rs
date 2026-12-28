@@ -175,3 +175,33 @@ fn nothing_lies_on_another() {
         }
     }
 }
+
+/// Heights of points are on the walls, the signs in the plan and a legend; by hand: a basin has water at 550
+/// and a drain at 500, taps of a shower are at 1100, of a toilet at 200 and 180.
+#[test]
+fn points_have_signs_and_heights() {
+    let s = of("examples/villa", "L01/villa.ensuite", &Paper::ALL[0]);
+    let t = texts(&s);
+    for x in [
+        "550",
+        "500",
+        "1100",
+        "1900",
+        "200",
+        "180",
+        "cold water",
+        "drain",
+    ] {
+        assert!(t.iter().any(|y| y == x), "{x} in {t:?}");
+    }
+    // basin, shower and toilet: once in the plan, once on a wall, once in the legend
+    let circles = |layer: &str| {
+        let prims = s.iter().flat_map(|(_, d)| &d.prims);
+        prims
+            .filter(|p| p.layer == layer && matches!(p.shape, Shape::Circle(..)))
+            .count()
+    };
+    assert_eq!(circles("P-DOMW"), 2 * 5 + 2);
+    // two circles each; that of the shower is in the floor, on no wall
+    assert_eq!(circles("P-SANR"), 2 * (3 + 2 + 1));
+}

@@ -12,6 +12,7 @@ mod analytical;
 mod elements;
 pub mod ground;
 mod homes;
+mod points;
 mod runs;
 mod status;
 pub mod step;

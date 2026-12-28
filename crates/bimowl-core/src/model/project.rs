@@ -112,6 +112,8 @@ pub struct Project {
     /// `sheets rooms` lines: words for the rooms whose walls belong to the set, see
     /// [`Project::rooms_called`].
     pub sheets: Vec<String>,
+    /// `points` lines, in source order.
+    pub points: Vec<super::Points>,
     /// `people` lines: how many are in the rooms of a use.
     pub people: Vec<People>,
     /// `demand` lines: what rooms take of a medium.
@@ -395,6 +397,27 @@ impl Project {
             return named;
         }
         some(&|e, s| last(&e.name) || s.usage == word)
+    }
+
+    /// The pieces of a room.
+    pub fn pieces_in(&self, room: usize) -> impl Iterator<Item = usize> {
+        let room = &self.elements[room];
+        let on = self.numbered_on(&room.level);
+        on.filter_map(move |(k, e)| match &e.data {
+            ElementData::Piece(x) if x.room == room.name => Some(k),
+            _ => None,
+        })
+    }
+
+    /// Those that a word means there: `basin`, or `chair` for `chair.1` and `chair.2`.
+    pub fn pieces_called(&self, room: usize, word: &str) -> Vec<usize> {
+        let start = self.elements[room].name.len() + 1;
+        let is = |k: &usize| {
+            let n = &self.elements[*k].name[start..];
+            let rest = n.strip_prefix(word);
+            rest.is_some_and(|r| r.is_empty() || r.starts_with('.'))
+        };
+        self.pieces_in(room).filter(is).collect()
     }
 
     /// Words [`Self::rooms_called`] knows, for a hint: the uses, or a few names.

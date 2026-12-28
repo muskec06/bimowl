@@ -38,6 +38,11 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "M-DUCT" => (5, "Continuous", 25),
         "P-PIPE" => (3, "Continuous", 25),
         "E-TRAY" => (30, "Continuous", 25),
+        "P-DOMW" => (150, "Continuous", 18),
+        "P-SANR" => (34, "Continuous", 18),
+        "E-POWR" => (1, "Continuous", 18),
+        "E-LITE" => (30, "Continuous", 18),
+        "E-DATA" => (6, "Continuous", 18),
         "C-PROP" => (8, "CENTER", 25),
         "C-SETB" => (1, "DASHED", 18),
         "C-ROAD" | "C-BLDG" => (8, "Continuous", 25),
@@ -256,11 +261,14 @@ pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
     let works = |x: &bimowl_draw::Prim| bimowl_draw::works::LAYERS.contains(&x.layer);
     let worked = d.prims.iter().any(works);
     let tiled = d.prims.iter().any(|x| x.layer == JOINTS);
+    let fitted = bimowl_draw::fitters::LAYERS.into_iter();
+    let fitted = fitted.filter(|l| d.prims.iter().any(|x| x.layer == *l));
     let extra: Vec<&str> = (!marks.is_empty())
         .then_some(BLOCK)
         .into_iter()
         .chain(tiled.then_some(JOINTS))
         .chain(cloudy.then_some(CLOUDS))
+        .chain(fitted)
         .chain(
             worked
                 .then_some(bimowl_draw::works::LAYERS)

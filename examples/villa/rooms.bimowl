@@ -34,3 +34,8 @@ override L01
   furnish villa.bath: bath on north from east 0
   furnish villa.bath: toilet on west from north 500
   furnish villa.bath: basin on west from south 700
+
+# where water, waste, power and light come beside the usual places
+points villa.kitchen: socket x2 on west from north 450 height 300
+points villa.living: socket x2 on north from east 1700, switch on west from north 300
+points villa.master, villa.child-1: data on south from west 900

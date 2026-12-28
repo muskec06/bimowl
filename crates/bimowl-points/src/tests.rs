@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+
+use super::*;
+use crate::own::CLEAR;
+use bimowl_core::resolve::{MemLoader, load_sources};
+
+/// A room 4000 x 3000 inside, its first corner at (100, 100); a door 900 wide in the south, 1000 from
+/// the west face, a window over 1000 in the north.
+const ROOM: &str = "building \"T\"
+grid x A B at 0 4200
+grid y 1 2 at 0 3200
+level L00 at 0
+level RF at 3000
+type wall W200 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+type window F10 size 1000x1000 sill 1000
+override RF
+  slab S20 within A/1 .. B/2
+override L00
+  wall W200 from A/1 to B/1 to B/2 to A/2 to A/1 as w
+  door D90 on 1 between A and B at 1000 as d
+  window F10 on 2 between A and B at 1600 as f
+  space bath within A/1 .. B/2 as bath
+";
+
+fn found(more: &str) -> (Project, Found, Vec<Diagnostic>) {
+    let src = format!("{ROOM}{more}\n");
+    let of = MemLoader([("m.bimowl".to_string(), src)].into());
+    let l = load_sources("m.bimowl", &of);
+    let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+    let g = bimowl_geom::build(&p);
+    let (f, w) = (points(&p, &g), warnings(&p, &g));
+    (p, f, w)
+}
+
+/// The ends of their names, places and heights.
+fn told(f: &Found) -> Vec<String> {
+    let each = f.points.iter().map(|x| {
+        let name = x.id.rsplit("bath.").next().unwrap_or_default();
+        format!("{name} {:.0},{:.0} {:.0}", x.at.x, x.at.y, x.z)
+    });
+    each.collect()
+}
+
+fn has(f: &Found, what: &str) {
+    let all = told(f);
+    assert!(all.iter().any(|x| x == what), "{what} in {all:?}");
+}
+
+/// By hand: a basin 600 wide with 500 to the south wall has its middle 100 + 500 + 300 from there; cold
+/// water comes 75 to the right of who looks at the west wall, that is further north.
+#[test]
+fn a_basin_brings_its_points() {
+    let (_, f, _) = found("  furnish bath: basin on west from south 500");
+    for x in [
+        "basin.water 100,975 550",
+        "basin.hot 100,825 550",
+        "basin.waste 100,900 500",
+        "basin.light 100,900 1900",
+    ] {
+        has(&f, x);
+    }
+    let of = f.points.iter().filter(|x| x.of.is_some());
+    assert!(of.clone().all(|x| x.out == Some(Point2::new(1.0, 0.0))));
+    assert_eq!(of.count(), 5);
+}
+
+/// The room's own: a light in the middle under the slab, a switch 150 beside the opening at the handle.
+#[test]
+fn a_room_has_a_light_a_switch_and_a_socket() {
+    let (_, f, _) = found("");
+    has(&f, "light 2100,1600 2800");
+    // the door goes from 1100 or so on; its hinge is west, so the switch is east of it
+    let x = f.points.iter().find(|x| x.sort == "switch").expect("one");
+    let socket = f.points.iter().find(|x| x.sort == "socket").expect("one");
+    assert_eq!((x.at, x.z, socket.z), (socket.at, 1100.0, 300.0));
+    assert_eq!(x.at.y, 100.0);
+    assert!((2000.0..2300.0).contains(&x.at.x), "{}", x.at.x);
+    let (_, f, _) = found("  furnish bath: toilet on east, pendant centre");
+    assert!(!f.points.iter().any(|x| x.id.ends_with("bath.socket")));
+    let lights: Vec<_> = f.points.iter().filter(|x| x.sort == "light").collect();
+    assert_eq!(lights.len(), 1);
+    assert!(lights[0].of.is_some());
+}
+
+#[test]
+fn lines_add_move_and_take_away() {
+    let more = "  furnish bath: basin on west from south 500
+points bath: water of basin height 600, no socket of basin, no socket, socket x2 on east from south 700 as shaver";
+    let (_, f, w) = found(more);
+    assert!(w.is_empty(), "{w:?}");
+    has(&f, "basin.water 100,975 600");
+    has(&f, "basin.hot 100,825 550");
+    has(&f, "shaver 4100,800 300");
+    let sockets: Vec<_> = f.points.iter().filter(|x| x.sort == "socket").collect();
+    assert_eq!((sockets.len(), sockets[0].count), (1, 2));
+}
+
+#[test]
+fn a_point_needs_a_wall_and_a_socket_keeps_off_the_bath() {
+    let codes = |more: &str| -> Vec<&str> { found(more).2.iter().map(|d| d.code).collect() };
+    // the window goes from 1000 to 2000 over the floor
+    assert_eq!(
+        codes("points bath: socket on north from west 2000 height 1500"),
+        ["W0575"]
+    );
+    assert!(codes("points bath: socket on north from west 2000 height 300").is_empty());
+    assert_eq!(
+        codes("points bath: socket on north from west 4500"),
+        ["W0575"]
+    );
+    assert_eq!(
+        codes("points bath: socket on north from north 100"),
+        ["W0575"]
+    );
+    let bath = "  furnish bath: bath on west from south 0\n";
+    // the bath is 1700 long: 2200 is 500 from it, 2400 is 700
+    let at = |y: u32| format!("{bath}points bath: socket on west from south {y} height 1100");
+    assert_eq!(codes(&at(2200)), ["W0576"]);
+    assert!(codes(&at(2400)).is_empty());
+}
+
+/// Lengths of a kitchen 2400 long: sink and hob a quarter of it from its ends, sockets clear of both.
+#[test]
+fn a_kitchen_has_sockets_over_the_worktop() {
+    let (_, f, _) = found("  furnish bath: kitchen on east from south 200");
+    let all: Vec<&Point> = f.points.iter().filter(|x| x.of.is_some()).collect();
+    let sink = all
+        .iter()
+        .find(|x| x.sort == "waste")
+        .expect("a drain")
+        .at
+        .y;
+    let hob = all.iter().find(|x| x.sort == "power").expect("a hob").at.y;
+    assert!((sink - hob).abs() > 600.0);
+    let sockets: Vec<_> = all.iter().filter(|x| x.sort == "socket").collect();
+    assert!(!sockets.is_empty());
+    for x in sockets {
+        assert_eq!((x.z, x.count, x.at.x), (1100.0, 2, 4100.0));
+        assert!((x.at.y - sink).abs() >= CLEAR && (x.at.y - hob).abs() >= CLEAR);
+    }
+}
+
+#[test]
+fn errors_name_what_is_there() {
+    let codes = |more: &str| -> Vec<String> {
+        let src = format!("{ROOM}{more}\n");
+        let of = MemLoader([("m.bimowl".to_string(), src)].into());
+        let l = load_sources("m.bimowl", &of);
+        l.diags.iter().map(|d| d.code.to_string()).collect()
+    };
+    assert_eq!(codes("points attic"), ["E0111"]);
+    assert_eq!(codes("points bath: no water of basin"), ["E0142"]);
+    assert_eq!(codes("points bath: lamp on north"), ["E0031"]);
+    assert_eq!(codes("points bath: water centre"), ["E0011"]);
+    assert_eq!(codes("points bath: socket x9 on north"), ["E0011"]);
+}

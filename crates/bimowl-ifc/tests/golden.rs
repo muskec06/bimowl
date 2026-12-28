@@ -47,3 +47,22 @@ fn lifts_are_transport_elements() {
     let doors = |l: &&str| l.contains("=IFCDOOR(") && l.contains("SLIDING");
     assert_eq!(text.lines().filter(doors).count(), 80);
 }
+
+/// Points for fitters are written with their class in a model with a `points` line, and only there.
+#[test]
+fn points_are_outlets_fittings_and_fixtures() {
+    let of = |path: &str| {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+        let (p, _) = load(&format!("{root}/{path}/main.bimowl"), &FsLoader);
+        bimowl_ifc::write(&p.expect("resolves"), "x.ifc")
+    };
+    let villa = of("examples/villa");
+    let count = |what: &str| villa.lines().filter(|l| l.contains(what)).count();
+    // two baths, a wc, a laundry and a kitchen: 11 cold, 6 hot, 11 drains
+    assert_eq!(count("=IFCPIPEFITTING("), 28);
+    assert_eq!(count(",.ENTRY.);"), 11);
+    assert_eq!(count("=IFCJUNCTIONBOX("), 1);
+    assert!(count("=IFCOUTLET(") > 20 && count(",.DATAOUTLET.);") == 5);
+    assert!(villa.contains("'socket x2',"));
+    assert!(!of("tests/fixtures/flat").contains("=IFCOUTLET("));
+}

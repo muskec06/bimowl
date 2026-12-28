@@ -310,7 +310,7 @@ impl Ifc<'_> {
         r
     }
 
-    fn shape(&mut self, prisms: &[Prism], arcs: &[Arc], base: f64) -> Ref {
+    pub(crate) fn shape(&mut self, prisms: &[Prism], arcs: &[Arc], base: f64) -> Ref {
         let solids: Vec<Ref> = prisms.iter().map(|p| self.solid(p, arcs, base)).collect();
         self.swept(&solids)
     }
@@ -717,6 +717,7 @@ impl Ifc<'_> {
             let rel = format!("rel/voids/{path}");
             self.rel("IFCRELVOIDSELEMENT", &rel, host, opening);
         }
+        self.fitted(g, &mut contained);
         for li in 0..p.levels.len() {
             let (storey, _) = self.storeys[li];
             let lname = p.levels[li].name.clone();

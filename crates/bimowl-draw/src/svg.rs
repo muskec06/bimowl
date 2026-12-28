@@ -51,6 +51,11 @@ const WORKS: &str = "\n.A-DEMO *{stroke:#7a6400;stroke-width:.35;stroke-dasharra
 const FURNITURE: &str =
     "\n.A-FURN *{stroke:#555;stroke-width:.13}.P-FIXT *{stroke:#1c5fae;stroke-width:.13}";
 
+/// The same for points of water, waste, power, light and data.
+const FITTERS: &str = "\n.P-DOMW *{stroke:#1457b8;stroke-width:.2}.P-SANR *{stroke:#7a4a12;stroke-width:.2}.E-POWR *{stroke:#c0271a;stroke-width:.2}
+.E-LITE *{stroke:#a06a00;stroke-width:.2}.E-DATA *{stroke:#6b2fa0;stroke-width:.2}
+.P-DOMW text{fill:#1457b8;stroke:none}.P-SANR text{fill:#7a4a12;stroke:none}.E-POWR text{fill:#c0271a;stroke:none}.E-LITE text{fill:#a06a00;stroke:none}.E-DATA text{fill:#6b2fa0;stroke:none}";
+
 /// The same for what lies outside the building.
 const OUTSIDE: &str = "\n.C-PROP *{stroke:#555;stroke-width:.25;stroke-dasharray:8 1.5 1 1.5 1 1.5}
 .C-ROAD *{stroke:#777;stroke-width:.25}.C-BLDG *{stroke:#777;stroke-width:.25}
@@ -276,6 +281,12 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
     if d.prims.iter().any(|x| x.layer == JOINTS) {
         site += "\n.A-WALL-PATT *{stroke:#aaa;stroke-width:.1}";
     }
+    if d.prims
+        .iter()
+        .any(|x| crate::fitters::LAYERS.contains(&x.layer))
+    {
+        site += FITTERS;
+    }
     // the marks of views
     let round = |x: &crate::Prim| x.layer == "A-ANNO" && matches!(x.shape, Shape::Circle(..));
     if !d.prims.iter().any(outside) && d.prims.iter().any(round) {
@@ -314,7 +325,7 @@ pub fn stamped(d: &Drawing, subtitle: &str, stamp: &Stamp) -> String {
         );
     }
     let first = crate::works::LAYERS.into_iter().chain([JOINTS]);
-    for layer in first.chain(LAYERS) {
+    for layer in first.chain(LAYERS).chain(crate::fitters::LAYERS) {
         // lines a tenth of a millimetre apart on paper are a blot
         if layer == "A-WALL-LAYR" && pl.n > LAYERED {
             continue;

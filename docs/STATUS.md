@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-20/04b-points-for-fitters
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-20/05-works-to-the-end
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-20-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
 
@@ -43,12 +43,19 @@ Rules: CLAUDE.md → "Session routine".
 | [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | done | 2d4c3b9 |
 | [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | done | 5f9f572 |
 | [04a-sizes-for-fitters](steps/phase-20/04a-sizes-for-fitters.md) | done | 289adc2 |
-| [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | pending | |
+| [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | done | HASH2004B |
 | [05-works-to-the-end](steps/phase-20/05-works-to-the-end.md) | pending | |
 | [06-guards-and-quick-checks](steps/phase-20/06-guards-and-quick-checks.md) | pending | |
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-20/04b-points-for-fitters — done (HASH2004B)
+- What exists: crate bimowl-points (`points(p, g) -> Found {points}`, `warnings` W0575/W0576, `sums`; own.rs `asks` = what each piece brings), core `Points`/`PointItem` (`points` line), `Project::pieces_called`; draw/fitters.rs (signs, heights, legend), ifc/points.rs; `qto --by point`
+- Next step will use: bimowl-changes `works::of`, geom `terraces`
+- Run: `cargo run -q -p bimowl-cli -- draw examples/villa --room L01/villa.ensuite -o x.png`
+- Decision: D-202; points in the IFC only of models with a `points` line; none in glass walls
+- Open: drains in the floor and lights at the ceiling have no sizes from the walls; in a leaning wall the point is at the place of its foot
 
 ### phase-20/04a-sizes-for-fitters — done (289adc2)
 - What exists: draw/room.rs: `sides` + `Side::round` (a round wall is one side; `local`/`place` go along it), `View::rows` (sizes round the plan: `Wall.deep`, `Wall.holes`), `View::parts`/`elevation` (a wall in parts), `packed` (first sheet with room), `around` (own doors only); lint fit.rs `sills` (W0574)
@@ -63,13 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bimowl draw tests/fixtures/slope --level B1 -o b1.png
 - Decision: D-200
 - Open: heights of `flats-40` in an elevation at 1:1000 lie on each other; small rooms at an angle have labels over their walls
-
-### phase-20/02b-a-sheet-in-words — done (2d4c3b9)
-- What exists: crates/bimowl-draw/src/tell.rs (`room(p, g, word)`, `plan(p, g, level)`, at most `MOST` = 15 lines); room.rs `told`, `Wall::things` (doors, windows, holes and pieces of a wall with their places); `draw --tell` in the CLI and in MCP (`tell`)
-- Next step will use: `sales::cut`, `coloured` plans and `tell::plan` for what is round a home
-- Run: bimowl draw examples/villa --room villa.kitchen --tell
-- Decision: D-199
-- Open: balconies, railings and columns are not in the words of a plan; a door to a stair hall nobody drew as a space is "no named room"
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

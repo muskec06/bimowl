@@ -189,7 +189,7 @@ const TOOLS: &[Tool] = &[
             opt(
                 "by",
                 "--by",
-                "Grouping: type (default), level, element, use (space areas) or layer (plaster, boards, tiles, …)",
+                "Grouping: type (default), level, element, use (space areas), layer (plaster, boards, tiles, …), product or point (water, sockets, lights)",
                 false,
             ),
             JSON,

@@ -23,6 +23,14 @@
 {0} rooms | {0} mahal listesi | {0} Raumliste
 {0} walls of {1} | {0} {1} duvar görünüşleri | {0} Wandansichten {1}
 {0} drawings | {0} paftaları | {0} Zeichnungen
+# points for fitters
+cold water | soğuk su | Kaltwasser
+hot water | sıcak su | Warmwasser
+fixed connection | sabit bağlantı | Festanschluss
+socket | priz | Steckdose
+switch | anahtar | Schalter
+light | aydınlatma | Leuchte
+heights over the floor, mm | yükseklikler döşemeden, mm | Höhen über dem Fußboden, mm
 # title block and cover
 Scale 1:{0} ({1}) | Ölçek 1:{0} ({1}) | Maßstab 1:{0} ({1})
 bimowl · generated from the model, do not edit | bimowl · modelden üretildi, elle değiştirmeyin | bimowl · aus dem Modell erzeugt, nicht bearbeiten

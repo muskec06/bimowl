@@ -13,3 +13,10 @@
 - Run: bimowl draw examples/house --level L00 -o plan.png
 - Decision: D-198
 - Open: macOS and Windows compare the pictures in binaries.yml (scripts/package.sh); no runner for macOS came for 3d60dca
+
+### phase-20/02b-a-sheet-in-words — done (2d4c3b9)
+- What exists: crates/bimowl-draw/src/tell.rs (`room(p, g, word)`, `plan(p, g, level)`, at most `MOST` = 15 lines); room.rs `told`, `Wall::things` (doors, windows, holes and pieces of a wall with their places); `draw --tell` in the CLI and in MCP (`tell`)
+- Next step will use: `sales::cut`, `coloured` plans and `tell::plan` for what is round a home
+- Run: bimowl draw examples/villa --room villa.kitchen --tell
+- Decision: D-199
+- Open: balconies, railings and columns are not in the words of a plan; a door to a stair hall nobody drew as a space is "no named room"

@@ -541,6 +541,22 @@ pub fn room(p: &Project, g: &Geometry, word: &str) -> Vec<String> {
     out
 }
 
+/// `; points: water 550 at 1200, socket x2 1100 at 300`
+fn fitted(all: &[(Mm, bimowl_points::Point)]) -> String {
+    let each = all.iter().map(|(x, q)| {
+        let n = match q.count {
+            1 => String::new(),
+            n => format!(" x{n}"),
+        };
+        format!("{}{n} {:.0} at {x:.0}", q.sort, q.z)
+    });
+    let each: Vec<String> = each.collect();
+    match each.is_empty() {
+        true => String::new(),
+        false => format!("; points: {}", each.join(", ")),
+    }
+}
+
 /// The room without its name, a line for each wall and one for what stands free.
 fn walls(p: &Project, g: &Geometry, fact: &Room) -> Vec<String> {
     let i = fact.at;
@@ -611,6 +627,7 @@ fn walls(p: &Project, g: &Geometry, fact: &Room) -> Vec<String> {
             }
             _ => each.join("; "),
         };
+        let what = what + &fitted(&w.points);
         lines.push(format!(
             "{} {}, {:.0} long, {:.0} high: {what}",
             w.letter,

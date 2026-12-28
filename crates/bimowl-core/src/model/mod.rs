@@ -11,6 +11,7 @@ mod element;
 mod grid;
 mod id;
 mod pack;
+mod points;
 pub(crate) mod project;
 mod shot;
 mod site;
@@ -18,6 +19,7 @@ mod style;
 mod types;
 mod words;
 pub use pack::{PACKS, Pack};
+pub use points::{POINTS, PointItem, Points};
 pub(crate) use project::storeys;
 pub use project::{
     Board, Climb, Demand, HomeLine, LANGUAGES, Load, Office, OnBoard, Origin, People, Per, Rule,
