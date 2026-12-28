@@ -857,6 +857,14 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
                 joins,
             }
         }
+        "conducts" => {
+            let form = "conducts masonry 0.33, in W/mK";
+            let material = c.name("a material such as masonry");
+            StmtKind::Conducts {
+                material: material.map_err(|e| e.hint(form))?,
+                value: between(c, "conducts", 0.001, 500.0).map_err(|e| e.hint(form))?,
+            }
+        }
         "people" => {
             let form = "people 10 m2 for office, or people 30 for classroom";
             let each = between(c, "people", 0.1, 100_000.0).map_err(|e| e.hint(form))?;
@@ -2142,6 +2150,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("density", false),
             ("outside", false),
             ("inside", false),
+            ("u", false),
         ],
         Kind::Slab => &[
             ("thickness", false),
@@ -2149,6 +2158,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("material", false),
             ("look", false),
             ("density", false),
+            ("u", false),
         ],
         Kind::Column => &[
             ("section", true),
@@ -2171,6 +2181,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("opens", false),
             ("material", false),
             ("look", false),
+            ("u", false),
         ],
         Kind::Window => &[
             ("size", true),
@@ -2182,6 +2193,7 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("opens", false),
             ("material", false),
             ("look", false),
+            ("u", false),
         ],
         Kind::Railing => &[
             ("height", false),
@@ -2366,6 +2378,8 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             PropValue::Number(between(c, "sleeve", 0.0, 500.0)?)
         } else if key == "density" {
             PropValue::Number(between(c, "density", 1.0, 25_000.0)?)
+        } else if key == "u" {
+            PropValue::Number(between(c, "u", 0.05, 10.0)?)
         } else {
             PropValue::Number(c.number(&format!("a number for `{key}`"))?)
         };
@@ -2648,7 +2662,7 @@ fn body_stmt(c: &mut Cursor, block: Option<&StmtKind>) -> R<BodyStmt> {
         "building" | "language" | "office" | "title" | "board" | "sheets" | "points" | "label"
         | "import" | "let" | "grid" | "level" | "levels" | "type" | "template" | "load"
         | "rule" | "rules" | "finish" | "style" | "override" | "section" | "region" | "shaft"
-        | "needs" | "home" | "people" | "demand" | "massing" | "works" | "option" => {
+        | "needs" | "home" | "people" | "conducts" | "demand" | "massing" | "works" | "option" => {
             return Err(err(kspan, "E0022", format!("`{kw}` inside a block"))
                 .hint("write it at the start of the line, not indented"));
         }

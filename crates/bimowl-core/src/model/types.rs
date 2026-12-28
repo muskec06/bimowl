@@ -577,6 +577,10 @@ pub struct Types {
     pub finishes: BTreeMap<String, RoomFinish>,
     /// `density` of types that give one, in kg/m³; the others weigh what their material does.
     pub density: BTreeMap<(Kind, String), f64>,
+    /// `u` of walls, slabs, doors and windows that give one, in W/m²K.
+    pub u: BTreeMap<(Kind, String), f64>,
+    /// `conducts` lines: heat conductivity of a material word, in W/mK.
+    pub conducts: BTreeMap<String, f64>,
 }
 
 impl Types {

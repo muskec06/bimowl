@@ -7,6 +7,7 @@ mod board;
 mod changes;
 mod compare;
 mod furnish;
+mod heat;
 mod homes;
 mod load;
 mod since;
@@ -149,6 +150,9 @@ Commands:
                      storeys, the sides they look to; the mix, and their share of the floor.
                      --sun: hours of sun in the living room on 21 December, 21 March and
                      21 June. --prices: a price for each from the `price home` lines.
+  heat <file|dir> [--json]
+                     U-values of outer walls, roofs, floors, windows and doors with their
+                     areas, the mean, what loses most. A first estimate, no certificate.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]
@@ -708,6 +712,13 @@ fn main() -> ExitCode {
                 eprintln!(
                     "bimowl people: missing <file|dir>\n  hint: bimowl people examples/tower-30"
                 );
+                ExitCode::from(2)
+            }
+        },
+        Some("heat") => match positional(&args) {
+            Some(path) => heat::run(path, args.iter().any(|a| a == "--json")),
+            None => {
+                eprintln!("bimowl heat: missing <file|dir>\n  hint: bimowl heat examples/villa");
                 ExitCode::from(2)
             }
         },

@@ -20,6 +20,8 @@ type wall   IB thickness 200 material masonry inside plaster
 type wall   IW thickness 100 material brick inside plaster
 type wall   PAR thickness 150 material concrete look chalk
 type slab   S20 thickness 200 material concrete
+type slab   GF layers screed 60, xps 80, concrete 200        # on the ground, and the roof: warm in winter
+type slab   RT layers membrane 5, xps 125, concrete 200
 type beam   B30 section 300x500 material concrete
 type footing ST9 width 900 thickness 400 material concrete
 type door   ENT size 1100x2300 look oak
@@ -66,7 +68,7 @@ override L00..L01
   window W18 on A between 2 and 3 at 1300 as north-west
 
 override L00
-  slab S20 within A/1 .. D/3 as plate
+  slab GF within A/1 .. D/3 as plate
   space living within day as villa.living
   space kitchen within cook as villa.kitchen
   space entrance within mid as villa.entrance
@@ -120,7 +122,7 @@ override L01
   window W12 on 3 between C and D at 2000 as bath
 
 override RF
-  slab S20 within A/1 .. D/3 as plate
+  slab RT within A/1 .. D/3 as plate
   wall PAR loop A/1 .. D/3 height 500 as parapet
 
 import "rooms.bimowl"                                  # after the rooms: furniture and looks

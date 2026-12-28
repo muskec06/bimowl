@@ -253,6 +253,12 @@ const TOOLS: &[Tool] = &[
         args: &[model(), SET, OPTION, JSON],
     },
     Tool {
+        name: "heat",
+        about: "U-values of outer walls, roofs, floors, windows and doors from layers and types, their areas, \
+                the mean and what loses most. A first estimate, no certificate.",
+        args: &[model(), SET, OPTION, JSON],
+    },
+    Tool {
         name: "compare",
         about: "Variants of a model side by side (its `option` blocks, or another model or .ifc): \
                 levels, gross/net/facade area, concrete, cost, brief, clashes, differences.",

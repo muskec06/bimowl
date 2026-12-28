@@ -175,6 +175,23 @@ The round is the usual early estimate: `2 H / v + (S + 1) (doors + v / a) + 2 P 
 likely for P passengers who go to any floor alike, H the mean of the highest floor called, doors 6 s, a = 1 m/s2, t = 1.2 s a person.
 These four values are bimowl's assumptions and printed with the answer. No verdict, no simulation: a designer of lifts has the last word.
 
+## Heat
+```
+conducts masonry 0.33                 # W/mK of the brick you buy; wins over the values below
+type window F18 size 1800x1500 sill 900 u 1.1      # W/m2K, as its maker says; also on wall, slab and door
+```
+`bimowl heat <model> [--json]` tells what the envelope of the heated rooms lets through: outer walls (those in the ground apart),
+roofs, floors on the ground and over open air, windows, glass walls and doors, each type with its U-value, area and loss in W/K,
+the largest first, and the mean of all. U is 1 over what the layers and both surfaces resist (0.13 and 0.04 for a wall, 0.10 and 0.04
+for a roof, 0.17 for a floor on the ground, which counts nothing of the ground itself). Walls are measured without their openings, roofs and
+floors as large as the rooms under and over them. Not heated: garage, parking, carport, balcony, terrace, loggia, veranda, porch, attic, shaft, riser, pool.
+Usual conductivities by material word: concrete 2.3, masonry and brick 0.81 (solid; hollow brick 0.33, aerated concrete 0.20
+and the like need a `conducts` line), gypsum 0.25, plaster 0.51, render 1.0, screed 1.4, wood 0.13, board 0.18, stone 2.8, tile 1.3, clay 1.0,
+glass 1.0, steel 50, aluminium 160, wool and eps 0.040, xps 0.035, membrane 0.23,
+carpet 0.06, grass, soil, gravel and sand 2.0; air and studs resist 0.18 m2K/W, or what fills the studs.
+A word of your own needs a line. Without `u` a window or a glass door counts 1.8, a glass wall 1.9, another door 3.0, and the answer says so.
+A first estimate for early design: no thermal bridges, no yearly demand, no certificate.
+
 ## Homes
 ```
 space living within A/1 .. B/2 as flat-1.living     # rooms with one name before the dot are one home

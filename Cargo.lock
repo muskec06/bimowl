@@ -36,6 +36,7 @@ dependencies = [
  "bimowl-finish",
  "bimowl-geom",
  "bimowl-glb",
+ "bimowl-heat",
  "bimowl-homes",
  "bimowl-ifc",
  "bimowl-ifcin",
@@ -113,6 +114,15 @@ dependencies = [
  "bimowl-changes",
  "bimowl-core",
  "bimowl-geom",
+]
+
+[[package]]
+name = "bimowl-heat"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-qto",
 ]
 
 [[package]]

@@ -127,7 +127,7 @@ fn a_set_reads_as_an_office_would_write_it() {
         "55,4 m²",
         "Ölçek 1:100 (A3) · m",
         "alüminyum, antrasit, cam",
-        "ST9: 900 geniş, 400 kalın, üst kot -0,200, 7 adet",
+        "ST9: 900 geniş, 400 kalın, üst kot -0,340, 7 adet",
     ] {
         assert!(all.iter().any(|x| x == t), "{t}");
     }

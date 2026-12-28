@@ -2085,3 +2085,21 @@ fn one_call_answers_all() {
         "{o}"
     );
 }
+
+#[test]
+fn heat_names_what_loses_most() {
+    let villa = golden("../../examples/villa");
+    let run = |args: &[&str]| {
+        let out = bimowl(args);
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    let out = run(&["heat", &villa]);
+    assert!(out.contains("no certificate"), "{out}");
+    let first = out.lines().nth(2).unwrap().trim_start();
+    assert!(first.starts_with("wall "), "{out}");
+    assert!(out.contains("usual, not known"), "{out}");
+    let json = run(&["heat", &villa, "--json"]);
+    let roof = "\"part\":\"roof\",\"type\":\"RT\",\"u\":0.";
+    assert!(json.contains(roof), "{json}");
+}

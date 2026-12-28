@@ -269,6 +269,11 @@ pub enum StmtKind {
         one: bool,
         when: When,
     },
+    /// `conducts masonry 0.33`, in W/mK
+    Conducts {
+        material: Name,
+        value: f64,
+    },
     /// `demand office air 36 per person`
     Demand {
         uses: Vec<Name>,
@@ -1262,6 +1267,7 @@ impl Display for StmtKind {
                 }
                 Ok(())
             }
+            StmtKind::Conducts { material, value } => write!(f, "conducts {material} {value}"),
             StmtKind::People {
                 each,
                 by_area,

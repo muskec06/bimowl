@@ -1,0 +1,18 @@
+[package]
+name = "bimowl-heat"
+description = "What walls, floors, roofs, windows and doors of a bimowl model let through: U-values, areas and the mean of the envelope."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-qto = { path = "../bimowl-qto" }
+
+[lints]
+workspace = true

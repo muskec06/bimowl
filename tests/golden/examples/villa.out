@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 3 levels, 23 walls, 4 slabs, 1 beam, 5 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 58 pieces, 7 footings
 $ bimowl stats
-Garden villa: 3 levels, 149 elements, 178 source lines in 2 files, resolved in <t> ms
+Garden villa: 3 levels, 149 elements, 180 source lines in 2 files, resolved in <t> ms
   wall              23
   slab               4
   beam               1
@@ -19,12 +19,14 @@ Garden villa: 3 levels, 149 elements, 178 source lines in 2 files, resolved in <
   L01               63
   RF                 5
 $ bimowl qto
-Garden villa: quantities by type, 149 elements (52 lines)
+Garden villa: quantities by type, 149 elements (54 lines)
 wall EW x8: length 100.800 m, gross_side_area 312.480 m2, net_side_area 258.010 m2, volume 78.693 m3, core_volume 49.022 m3
 wall IB x7: length 62.823 m, gross_side_area 194.750 m2, net_side_area 169.760 m2, volume 33.952 m3
 wall IW x4: length 17.190 m, gross_side_area 53.289 m2, net_side_area 46.409 m2, volume 4.641 m3
 wall PAR x4: length 50.400 m, gross_side_area 25.200 m2, net_side_area 25.200 m2, volume 3.780 m3
-slab S20 x4: area 479.984 m2, perimeter 184.905 m, volume 95.997 m3
+slab GF x1: area 153.000 m2, perimeter 50.400 m, volume 52.020 m3, core_volume 30.600 m3
+slab RT x1: area 153.000 m2, perimeter 50.400 m, volume 50.490 m3, core_volume 30.600 m3
+slab S20 x2: area 173.983 m2, perimeter 84.105 m, volume 34.797 m3
 beam B30 x1: count 1, length 5.600 m, volume 0.840 m3
 opening - x5: count 5, area 24.054 m2
 door BALC x3: count 3, area 12.420 m2, glass_area 10.144 m2
@@ -138,6 +140,8 @@ examples/sample.prices:1:1 warning W0201 no price for chalk on walls in 10 eleme
   hint: map <item> layer on walls material chalk measure area
 examples/sample.prices:1:1 warning W0201 no price for chalk-lacquer on skirting in 10 elements
   hint: map <item> layer on skirting material chalk-lacquer measure area
+examples/sample.prices:1:1 warning W0201 no price for membrane on slab in 1 elements
+  hint: map <item> layer on slab material membrane measure area
 examples/sample.prices:1:1 warning W0201 no price for oak-boards on floor in 10 elements
   hint: map <item> layer on floor material oak-boards measure area
 examples/sample.prices:1:1 warning W0201 no price for plaster on wall in 8 elements
@@ -146,8 +150,12 @@ examples/sample.prices:1:1 warning W0201 no price for sand-tile on floor in 3 el
   hint: map <item> layer on floor material sand-tile measure area
 examples/sample.prices:1:1 warning W0201 no price for sand-tile on walls in 3 elements
   hint: map <item> layer on walls material sand-tile measure area
+examples/sample.prices:1:1 warning W0201 no price for screed on slab in 1 elements
+  hint: map <item> layer on slab material screed measure area
 examples/sample.prices:1:1 warning W0201 no price for wool on wall in 8 elements
   hint: map <item> layer on wall material wool measure area
+examples/sample.prices:1:1 warning W0201 no price for xps on slab in 2 elements
+  hint: map <item> layer on slab material xps measure area
 examples/sample.prices:31:1 warning W0202 map GYP-WALL wall matches no element
 examples/sample.prices:32:1 warning W0202 map CURTAIN wall matches no element
 examples/sample.prices:35:1 warning W0202 map CONC-COL column matches no element
@@ -156,4 +164,4 @@ examples/sample.prices:41:1 warning W0202 map LIFT lift matches no element
 examples/sample.prices:43:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:44:1 warning W0202 map PIPE pipe matches no element
 examples/sample.prices:45:1 warning W0202 map TRAY tray matches no element
-40 warnings
+43 warnings

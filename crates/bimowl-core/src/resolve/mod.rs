@@ -570,6 +570,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::Needs { .. }
                 | StmtKind::Home { .. }
                 | StmtKind::People { .. }
+                | StmtKind::Conducts { .. }
                 | StmtKind::Demand { .. }
                 | StmtKind::RoomShaft { .. }
                 | StmtKind::RoomHeight { .. }
@@ -957,6 +958,9 @@ impl<'a> Ctx<'a> {
         }
         if let Some(d) = num("density") {
             self.types.density.insert((kind, n.clone()), d);
+        }
+        if let Some(u) = num("u") {
+            self.types.u.insert((kind, n.clone()), u);
         }
         if worn != Worn::default() {
             self.types.worn.insert((kind, n.clone()), worn);
@@ -1528,6 +1532,7 @@ impl<'a> Ctx<'a> {
         let mut services = self.services(&limits, &elements);
         let rules = self.rules(&limits, &elements);
         let people = self.people(&limits, &elements);
+        self.conducts(stmts);
         let demand = self.demand(&limits, &elements);
         self.check_homes(stmts, &elements);
         for d in demand
@@ -1711,6 +1716,35 @@ impl<'a> Ctx<'a> {
     }
 
     /// `people` lines: a use counts once.
+    /// What materials let through; of two lines for one the second is an error.
+    fn conducts(&mut self, stmts: &[FileStmt]) {
+        for s in stmts {
+            let StmtKind::Conducts { material, value } = &s.kind else {
+                continue;
+            };
+            let loc = Loc {
+                file: s.file,
+                span: material.span,
+            };
+            let m = material.text.as_str();
+            let t = &self.types;
+            let walls = t.wall.values().map(|x| (&x.material, &x.layers));
+            let slabs = t.slab.values().map(|x| (&x.material, &x.layers));
+            let is = |l: &Layer| l.material == m || l.fill.as_deref() == Some(m);
+            if !walls
+                .chain(slabs)
+                .any(|(w, all)| w == m || all.iter().any(is))
+            {
+                let msg = format!("no wall or slab has a layer of {m}");
+                self.warning(loc, "W0005", msg, None);
+            }
+            if self.types.conducts.insert(m.to_string(), *value).is_some() {
+                let msg = format!("what {m} conducts is given twice");
+                self.error(loc, "E0102", msg, Some("write one line".into()));
+            }
+        }
+    }
+
     fn people(&mut self, stmts: &[FileStmt], elements: &[Element]) -> Vec<People> {
         let mut out: Vec<People> = Vec::new();
         for s in stmts {
