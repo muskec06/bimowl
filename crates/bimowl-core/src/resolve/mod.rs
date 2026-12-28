@@ -5,6 +5,7 @@
 //! and overrides are handled here; docs/LANGUAGE.md is the contract.
 
 mod balconies;
+mod drains;
 mod elements;
 mod files;
 mod flights;
@@ -24,11 +25,12 @@ use crate::lang::ast::{
 };
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
-    Axis, AxisDir, BeamType, Beside, Blades, ColumnType, Curtain, Demand, DoorType, Element,
-    ElementData, FALL, Finish, FootingType, Frame, Grid, GridRef, HEAT_PARTS, HeatRule, Infill,
-    Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, People, Per, PieceType, Point2, Product,
-    Project, RailingType, Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType,
-    Stand, Style, Tour, Turned, Types, WINDOW_OPENS, WallType, WindowType, Works, Worn, styles,
+    Axis, AxisDir, BeamType, Beside, Blades, ColumnType, Curtain, Demand, DoorType, DrainType,
+    Element, ElementData, FALL, Finish, FootingType, Frame, Grid, GridRef, HEAT_PARTS, HeatRule,
+    Infill, Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, People, Per, PieceType, Point2,
+    Product, Project, RailingType, Rule, RunType, Section, SectionCut, Services, Shot, Site,
+    SlabType, Stand, Style, Tour, Turned, Types, WINDOW_OPENS, WallType, WindowType, Works, Worn,
+    styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -1100,6 +1102,17 @@ impl<'a> Ctx<'a> {
                 };
                 t.footing.insert(n, footing).is_some()
             }
+            Kind::Drain => {
+                let drain = DrainType {
+                    diameter: num("diameter").unwrap_or_default(),
+                    gutter: size("gutter").unwrap_or((150.0, 100.0)),
+                    material: match material.as_str() {
+                        "" => "steel".into(),
+                        _ => material,
+                    },
+                };
+                t.drain.insert(n, drain).is_some()
+            }
             Kind::Duct | Kind::Pipe | Kind::Tray => {
                 let (width, depth) = size("section").unwrap_or_default();
                 let section = match num("diameter") {
@@ -1955,6 +1968,7 @@ impl<'a> Ctx<'a> {
                 Kind::Door => t.door.keys().cloned().collect(),
                 Kind::Railing => t.railing.keys().cloned().collect(),
                 Kind::Footing => t.footing.keys().cloned().collect(),
+                Kind::Drain => t.drain.keys().cloned().collect(),
                 Kind::Duct | Kind::Pipe => {
                     let of = t.run.keys().filter(|(k, _)| k == kind);
                     of.map(|(_, n)| n.clone()).collect()

@@ -43,7 +43,7 @@ impl Ifc<'_> {
                 _ => "Pset_FootingCommon",
             },
             Kind::Duct => "Pset_DuctSegmentTypeCommon",
-            Kind::Pipe => "Pset_PipeSegmentTypeCommon",
+            Kind::Pipe | Kind::Drain => "Pset_PipeSegmentTypeCommon",
             Kind::Tray => "Pset_CableCarrierSegmentTypeCommon",
             Kind::Piece => match crate::runs::piece(t.piece(e.type_name()?)?.shape).0 {
                 "IFCSANITARYTERMINAL" => "Pset_SanitaryTerminalTypeCommon",

@@ -23,6 +23,7 @@ says itself that much of the import is inside Revit and not in that source.
 | terrace: wall, guard, steps, drive | `IfcWall` (RETAININGWALL), `IfcRailing`, `IfcStair`, `IfcRamp` in the `IfcSite` | not tried in Revit yet |
 | ground, court, street, paving, pool | `IfcGeographicElement` (TERRAIN; STREET, PAVING, POOL) in the `IfcSite` | not tried in Revit yet |
 | room, parking bays | `IfcSpace` | generic model, **not a room** |
+| gutter; downpipe of a roof | `IfcPipeSegment` (`GUTTER`; `RIGIDSEGMENT`, ObjectType `DOWNPIPE`), one `STORMWATER` system | pipes |
 | duct; pipe; tray | `IfcDuctSegment`; `IfcPipeSegment`; `IfcCableCarrierSegment` | ducts; pipes; cable trays |
 | type | `Ifc…Type` | type of the same name |
 | material | `IfcMaterial` with the colour of its `look` | material with that colour |

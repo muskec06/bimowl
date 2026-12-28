@@ -24,7 +24,7 @@ from ezdxf import recover
 BLOCK = "A-ANNO-TTLB"  # border, title block and cover
 LAYERS = {
     "0", "Defpoints", "C-PROP", "C-SETB", "C-ROAD", "C-BLDG", "L-PVMT", "L-WALL", "L-POOL", "L-TREE", "A-OVHD", "A-BGND", "S-GRID", "S-SLAB-EDGE", "A-WALL", "A-WALL-HATCH", "A-WALL-PRJ", "S-COLS",
-    "A-WALL-LAYR", "A-CLNG", "S-COLS-HATCH", "S-SLAB", "S-SLAB-HATCH", "S-FNDN", "S-FNDN-HATCH", "A-DOOR", "A-GLAZ", "A-OPNG", "A-STAIR", "A-LIFT", "A-HRAL", "A-PRKG", "A-FURN", "P-FIXT", "M-DUCT", "P-PIPE", "E-TRAY", "A-AREA", "A-LEVEL", "A-ANNO", "A-DIMS",
+    "A-WALL-LAYR", "A-CLNG", "S-COLS-HATCH", "S-SLAB", "S-SLAB-HATCH", "S-FNDN", "S-FNDN-HATCH", "A-DOOR", "A-GLAZ", "A-OPNG", "A-STAIR", "A-LIFT", "A-HRAL", "A-PRKG", "A-FURN", "P-FIXT", "M-DUCT", "P-PIPE", "P-STRM", "E-TRAY", "A-AREA", "A-LEVEL", "A-ANNO", "A-DIMS",
     BLOCK,
 }
 

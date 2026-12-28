@@ -6,6 +6,8 @@
 
 use crate::{Mm, Point2, Prism, Profile, ccw};
 use bimowl_core::math::Exact;
+pub(crate) use bimowl_core::model::drain::clip;
+use bimowl_core::model::drain::wider;
 use bimowl_core::model::{Curve, Pitch, Track};
 
 /// A slice climbs at most this much.
@@ -59,28 +61,6 @@ fn sub(a: Point2, b: Point2) -> Point2 {
     Point2::new(a.x - b.x, a.y - b.y)
 }
 
-/// The part of a convex ring where `keep` is not below 0; `keep` is linear.
-pub(crate) fn clip(ring: &[Point2], keep: impl Fn(Point2) -> f64) -> Vec<Point2> {
-    let mut out: Vec<Point2> = Vec::new();
-    for (i, a) in ring.iter().enumerate() {
-        let b = ring[(i + 1) % ring.len()];
-        let (ka, kb) = (keep(*a), keep(b));
-        if ka >= 0.0 {
-            out.push(*a);
-        }
-        if (ka > 0.0 && kb < 0.0) || (ka < 0.0 && kb > 0.0) {
-            let t = ka / (ka - kb);
-            out.push(Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t));
-        }
-    }
-    let close = |a: Point2, b: Point2| (a.x - b.x).hypotenuse(a.y - b.y) < 1e-6;
-    out.dedup_by(|a, b| close(*a, *b));
-    while out.len() > 1 && close(out[0], out[out.len() - 1]) {
-        out.pop();
-    }
-    out
-}
-
 fn area(ring: &[Point2]) -> Mm {
     if ring.len() < 3 {
         return 0.0;
@@ -104,27 +84,6 @@ fn centre(ring: &[Point2]) -> Point2 {
         return o;
     }
     Point2::new(o.x + x / a, o.y + y / a)
-}
-
-/// A convex ring with every side moved out by `d`.
-fn wider(ring: &[Point2], d: Mm) -> Vec<Point2> {
-    let n = ring.len();
-    let side = |i: usize| {
-        let (a, b) = (ring[i % n], ring[(i + 1) % n]);
-        let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
-        let out = Point2::new((b.y - a.y) / l, -(b.x - a.x) / l);
-        (out, dot(a, out) + d)
-    };
-    (0..n)
-        .map(|i| {
-            let ((p, c), (q, e)) = (side(i + n - 1), side(i));
-            let det = p.x * q.y - p.y * q.x;
-            if det.abs() < 1e-9 {
-                return Point2::new(ring[i].x + q.x * d, ring[i].y + q.y * d);
-            }
-            Point2::new((c * q.y - e * p.y) / det, (p.x * e - q.x * c) / det)
-        })
-        .collect()
 }
 
 /// One plane of a roof's top.

@@ -535,7 +535,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     geometry.site = terraces;
     geometry.land = crate::ground::land(&f, &mut geo, &mut notes);
     for e in f.entities.iter().filter(|e| !mine.contains(&e.id)) {
-        let kind = kind_of(&e.name);
+        let rain = e.name == "IFCPIPESEGMENT"
+            && (e.arg(8).as_enum() == Some("GUTTER") || e.arg(4).as_str() == Some("DOWNPIPE"));
+        let kind = kind_of(&e.name).filter(|_| !rain);
         let mut segment = match kind {
             Some(k) if k.is_run() => run(&f, &mut geo, &rels, e),
             _ => None,
@@ -554,6 +556,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                     .all(|p| f.get(*p).is_some_and(|p| kind_of(&p.name).is_some()));
             if in_storey && !read && !matches!(e.name.as_str(), "IFCGRID" | "IFCANNOTATION") {
                 let why = match e.name.as_str() {
+                    "IFCPIPESEGMENT" if rain => {
+                        "ignored: gutters and downpipes are not read, write them with `drain`"
+                    }
                     "IFCFURNITURE" | "IFCFURNISHINGELEMENT" | "IFCSANITARYTERMINAL" => {
                         "ignored: furniture is not read, write it with `furnish`"
                     }

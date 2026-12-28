@@ -30,10 +30,12 @@ pub enum Kind {
     Lift,
     /// What spreads a load on the soil: a pad, a strip or a raft.
     Footing,
+    /// Gutters and downpipes: where the water of a roof goes.
+    Drain,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 18] = [
+    pub const ALL: [Kind; 19] = [
         Kind::Wall,
         Kind::Slab,
         Kind::Column,
@@ -52,6 +54,7 @@ impl Kind {
         Kind::Piece,
         Kind::Lift,
         Kind::Footing,
+        Kind::Drain,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -74,6 +77,7 @@ impl Kind {
             Kind::Piece => "piece",
             Kind::Lift => "lift",
             Kind::Footing => "footing",
+            Kind::Drain => "drain",
         }
     }
 
@@ -471,6 +475,7 @@ pub enum ElementData {
     Piece(Piece),
     Lift(Lift),
     Footing(Footing),
+    Drain(super::Drain),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -502,6 +507,7 @@ impl Element {
             ElementData::Piece(_) => Kind::Piece,
             ElementData::Lift(_) => Kind::Lift,
             ElementData::Footing(_) => Kind::Footing,
+            ElementData::Drain(_) => Kind::Drain,
         }
     }
 
@@ -524,6 +530,7 @@ impl Element {
             ElementData::Piece(x) => Some(&x.piece_type),
             ElementData::Lift(x) => Some(&x.lift_type),
             ElementData::Footing(x) => Some(&x.footing_type),
+            ElementData::Drain(x) => Some(&x.drain_type),
             ElementData::Opening(_)
             | ElementData::Space(_)
             | ElementData::Stair(_)

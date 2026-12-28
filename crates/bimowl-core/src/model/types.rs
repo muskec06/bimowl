@@ -561,6 +561,7 @@ pub struct Types {
     pub railing: BTreeMap<String, RailingType>,
     pub lift: BTreeMap<String, LiftType>,
     pub footing: BTreeMap<String, FootingType>,
+    pub drain: BTreeMap<String, super::DrainType>,
     /// Ducts, pipes and trays.
     pub run: BTreeMap<(Kind, String), RunType>,
     /// Declared ones; see [`Types::piece`].

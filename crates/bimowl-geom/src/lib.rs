@@ -19,6 +19,7 @@ use skylight::Skylight;
 use std::collections::{BTreeMap, HashMap};
 
 pub mod doors;
+mod drains;
 pub mod dress;
 pub mod film;
 pub mod finishes;
@@ -945,6 +946,11 @@ pub fn build(p: &Project) -> Geometry {
                 material = of.map(|x| x.material.clone()).unwrap_or_default();
                 solids = footings.remove(&i).unwrap_or_default();
             }
+            // from the roof to what is below it: after all slabs
+            ElementData::Drain(x) => {
+                let of = t.drain.get(&x.drain_type);
+                material = of.map(|x| x.material.clone()).unwrap_or_default();
+            }
             ElementData::Lift(x) => {
                 material = "steel".into();
                 solids.push(Prism {
@@ -1144,6 +1150,14 @@ pub fn build(p: &Project) -> Geometry {
             ) && p.types.shows(&t.medium)
             {
                 items[i].worn.look = Some(t.medium.clone());
+            }
+        }
+    }
+    for (i, e) in p.elements.iter().enumerate() {
+        if let ElementData::Drain(x) = &e.data {
+            let of = |r: &&(&str, usize, Roof)| r.0 == e.level && p.elements[r.1].name == x.roof;
+            if let Some((_, _, roof)) = roofs.iter().find(of) {
+                items[i].solids = drains::solids(p, &items, e, x, roof);
             }
         }
     }

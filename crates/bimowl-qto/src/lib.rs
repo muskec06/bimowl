@@ -24,7 +24,9 @@ pub mod facade;
 mod finishes;
 pub mod summary;
 
-use bimowl_core::model::{ElementData, ElementId, Kind, Layer, Mm, Point2, Project, core};
+use bimowl_core::model::{
+    DrainPart, ElementData, ElementId, Kind, Layer, Mm, Point2, Project, core,
+};
 use bimowl_geom::frames::{GLASS, SPANDREL};
 use bimowl_geom::poly::covers;
 pub use bimowl_geom::terraces::Sort;
@@ -123,6 +125,7 @@ impl Measure {
             Kind::Parking => &[Count, Area],
             Kind::Piece | Kind::Lift => &[Count],
             Kind::Footing => &[Count, Length, Area, Volume],
+            Kind::Drain => &[Count, Length],
             Kind::Duct | Kind::Pipe => &[Length, Surface],
             Kind::Tray => &[Length],
             Kind::Ramp => &[Count, Length, Area, Volume],
@@ -588,6 +591,18 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                     q.push((Surface, length * girth * M2));
                 }
                 q
+            }
+            ElementData::Drain(x) => {
+                let run = match x.part {
+                    DrainPart::Gutter => flat(pt(&x.ends[0]), pt(&x.ends[1])),
+                    // down, and what brings it to the wall
+                    DrainPart::Pipe => {
+                        let wide = t.drain.get(&x.drain_type).map_or(0.0, |t| t.gutter.0);
+                        let aside = flat(pt(&x.ends[0]), pt(&x.ends[1])) - wide / 2.0;
+                        height(it) + aside.abs()
+                    }
+                };
+                vec![(Count, 1.0), (Length, run * M)]
             }
             ElementData::Piece(_) | ElementData::Lift(_) => vec![(Count, 1.0)],
             ElementData::Footing(x) => {

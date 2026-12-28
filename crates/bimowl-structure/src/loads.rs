@@ -674,6 +674,7 @@ pub(crate) fn weight(p: &Project, i: usize, it: &Item, unknown: &mut BTreeSet<St
         | ElementData::Opening(_)
         | ElementData::Parking(_)
         | ElementData::Run(_)
+        | ElementData::Drain(_)
         // furniture is part of the live load
         | ElementData::Piece(_) => return 0.0,
         _ => "",

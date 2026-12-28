@@ -207,6 +207,7 @@ fn defined(p: &Project, kind: Kind, name: &str) -> String {
         Kind::Railing => format!("{:?}", t.railing.get(name)),
         Kind::Lift => format!("{:?}", t.lift.get(name)),
         Kind::Footing => format!("{:?}", t.footing.get(name)),
+        Kind::Drain => format!("{:?}", t.drain.get(name)),
         Kind::Duct | Kind::Pipe | Kind::Tray => {
             format!("{:?}", t.run.get(&(kind, name.to_string())))
         }

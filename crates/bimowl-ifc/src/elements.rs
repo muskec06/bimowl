@@ -534,6 +534,19 @@ impl Ifc<'_> {
                     let key = (Kind::Piece, x.piece_type.clone(), "");
                     typed.entry(key).or_default().push(r);
                 }
+                ElementData::Drain(x) => {
+                    let pl = self.placement(Some(pl_storey), 0.0);
+                    let shape = self.shape(&it.solids, &it.arcs, base);
+                    let (sort, part) = super::runs::rain(x.part);
+                    let r = self.st.add(
+                        "IFCPIPESEGMENT",
+                        &format!("{gid},$,{name},$,'{part}',{pl},{shape},{tag},{sort}"),
+                    );
+                    products.insert(id.to_string(), r);
+                    contained[li].push(r);
+                    let ty = e.type_name().unwrap_or_default().to_string();
+                    typed.entry((Kind::Drain, ty, part)).or_default().push(r);
+                }
                 ElementData::Lift(_) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
                     let shape = self.shape(&it.solids, &it.arcs, base);
@@ -854,6 +867,7 @@ impl Ifc<'_> {
                 Kind::Door => ("Qto_DoorBaseQuantities", &[(Area, "Area")]),
                 Kind::Window => ("Qto_WindowBaseQuantities", &[(Area, "Area")]),
                 Kind::Piece | Kind::Lift => continue,
+                Kind::Drain => ("Qto_PipeSegmentBaseQuantities", &[(Length, "Length")]),
                 Kind::Footing if r.get(Length).is_none() && raft(self.p, &r.type_name) => (
                     "Qto_SlabBaseQuantities",
                     &[(Area, "NetArea"), (Volume, "NetVolume")],
@@ -1135,6 +1149,7 @@ impl Ifc<'_> {
             let sets = match kind {
                 Kind::Piece => self.product(&name),
                 Kind::Lift => self.lift(&name),
+                Kind::Drain => self.rain_size(&name, turns),
                 k if k.is_run() => self.section(kind, &name),
                 _ => self.glazing(kind, &name, &path),
             };
@@ -1237,6 +1252,15 @@ impl Ifc<'_> {
                         .get(&(kind, name.clone()))
                         .map(|x| x.material.clone())
                         .unwrap_or_default(),
+                    None,
+                ),
+                Kind::Drain => (
+                    "IFCPIPESEGMENTTYPE",
+                    match turns {
+                        "GUTTER" => ".GUTTER.",
+                        _ => ".RIGIDSEGMENT.",
+                    },
+                    (t.drain.get(&name)).map_or(String::new(), |x| x.material.clone()),
                     None,
                 ),
                 Kind::Piece => {

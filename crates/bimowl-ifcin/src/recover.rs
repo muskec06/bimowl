@@ -1052,7 +1052,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 })
             }
             // the reader leaves furniture out
-            Kind::Piece => continue,
+            Kind::Piece | Kind::Drain => continue,
             // the car; its shaft and what it carries are not read
             Kind::Lift => {
                 let car = outline(&it.solids);

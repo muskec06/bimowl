@@ -141,7 +141,7 @@ impl Field {
                 "S-GRID" | "S-SLAB-EDGE" => ON_LINE,
                 "A-WALL-HATCH" | "S-COLS-HATCH" => ON_CUT,
                 "A-WALL-PRJ" | "A-DOOR" | "A-GLAZ" | "A-STAIR" | "A-LIFT" | "A-HRAL" | "A-FURN"
-                | "P-FIXT" | "M-DUCT" | "P-PIPE" | "E-TRAY" => ON_PART,
+                | "P-FIXT" | "M-DUCT" | "P-PIPE" | "P-STRM" | "E-TRAY" => ON_PART,
                 _ => continue,
             };
             if matches!(p.layer, "A-FURN" | "P-FIXT") {

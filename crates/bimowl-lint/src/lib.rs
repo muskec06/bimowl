@@ -974,6 +974,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     falls::falls(p, g, &mut warn);
     flights::flights(p, g, &mut warn);
     street::street(p, g, &mut warn);
+    rain::rain(p, g, &mut warn);
     limits::limits(p, g, &mut warn);
     homes::homes_of_a_type(p, g, &mut warn);
     // W0507: outside the grid
@@ -1440,6 +1441,7 @@ mod homes;
 mod lifts;
 mod limits;
 pub mod people;
+mod rain;
 mod rooms;
 mod street;
 mod usable;

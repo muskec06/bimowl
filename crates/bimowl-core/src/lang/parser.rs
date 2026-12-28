@@ -41,7 +41,7 @@ impl Err {
 }
 
 const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, conducts, rule, rules, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, works, option, language, label, office, title, board, sheets, points";
-const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, furnish, remove, replace";
+const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, drain, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
 pub fn parse(file: &str, src: &str) -> (File, Vec<Diagnostic>) {
@@ -1743,7 +1743,8 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             | Kind::Lift
             | Kind::Duct
             | Kind::Pipe
-            | Kind::Footing),
+            | Kind::Footing
+            | Kind::Drain),
         ) => k,
         _ => return Err(err(span, "E0033", format!("no rule for \"{w}\"")).hint(form)),
     };
@@ -1766,6 +1767,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         }
         Kind::Duct | Kind::Pipe => "rule duct speed max 6 [for SUP] (m/s), rule pipe speed max 1.5",
         Kind::Piece => "rule piece front min 900 [for kitchen]",
+        Kind::Drain => "rule drain rain max 0.041 (the heaviest rain, in litres a second on a m2)",
         Kind::Lift => {
             "rule lift width min 1200 (narrow side of the car), rule lift area min 1.8, rule lift door min 900 [for P13 | for half | for one] [from 4 storeys]; also count, landing, interval (s), peak (%)"
         }
@@ -2287,6 +2289,12 @@ fn type_props(kind: Kind) -> &'static [(&'static str, bool)] {
             ("density", false),
             ("look", false),
         ],
+        Kind::Drain => &[
+            ("diameter", false),
+            ("gutter", true),
+            ("material", false),
+            ("look", false),
+        ],
         Kind::Duct | Kind::Pipe | Kind::Tray => &[
             ("section", true),
             ("diameter", false),
@@ -2463,6 +2471,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
         Kind::Column | Kind::Duct | Kind::Pipe | Kind::Tray => &["section", "diameter"],
         Kind::Beam => &["section"],
         Kind::Footing => &["thickness"],
+        Kind::Drain => &["diameter"],
         Kind::Railing => &["height"],
         Kind::Window => &["size", "height"],
         _ => &["size"],
@@ -2481,6 +2490,7 @@ fn type_stmt(c: &mut Cursor) -> R<StmtKind> {
             Kind::Wall => "e.g. thickness 200, or layers render 20, masonry 200, plaster 15",
             Kind::Slab => "e.g. thickness 200, or layers screed 50, concrete 200, plaster 10",
             Kind::Footing => "e.g. size 2500x2500 thickness 600 (a pad), width 1000 thickness 400 (a strip), thickness 1200 (a raft)",
+            Kind::Drain => "the downpipe, and the gutter if not 150x100: diameter 100 gutter 150x100",
             Kind::Column | Kind::Beam => "e.g. section 600x600",
             Kind::Railing => "e.g. height 1100 infill bars material steel",
             k if k.is_run() => "e.g. section 500x300 medium air, or diameter 110 medium drain",
@@ -2676,6 +2686,7 @@ fn elem_rules(
             ],
             &[&["along", "from"], &["under", "above"]],
         ),
+        Drain => (true, &["on", "at", "as"], &[&["on"]]),
         // `furnish` writes them
         Piece => (true, &["as"], &[]),
         Lift => (true, &[], &[]),
@@ -2905,7 +2916,7 @@ fn elem_kind(c: &mut Cursor) -> R<ElemKind> {
     let (w, span) = c.ident("an element kind")?;
     ElemKind::parse(&w).ok_or_else(|| {
         err(span, "E0010", format!("unknown element \"{w}\"")).hint(
-            "elements: column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, footing, piece (furniture)",
+            "elements: column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, footing, drain, piece (furniture)",
         )
     })
 }
@@ -3025,6 +3036,7 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Footing => {
             "e.g. footing P25 under column *, or footing R12 within A/1 .. F/4 as raft"
         }
+        ElemKind::Drain => "e.g. drain R100 on house, or drain R100 on house at A, C",
         ElemKind::Parking => "e.g. parking along 1 from A to F aisle north 6000 size 2500x5000",
         ElemKind::Ramp => "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
         ElemKind::Stair => {
@@ -3035,6 +3047,7 @@ fn example(k: ElemKind) -> &'static str {
 
 fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
     Ok(match w {
+        "at" if kind == ElemKind::Drain => Clause::AtAxes(c.names("an axis")?),
         "at" if kind == ElemKind::Column => Clause::At(c.anchors(true)?),
         // a skylight, over a point; everything else, along its wall
         "at" if kind == ElemKind::Window && c.point_starts() => Clause::At(c.anchors(true)?),

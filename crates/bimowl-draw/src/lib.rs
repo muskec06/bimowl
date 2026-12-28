@@ -11,7 +11,7 @@
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Arc, Base, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
+    Arc, Base, DrainPart, ElementData, Kind, Mm, OpeningHost, Point2, Project, Section, Track,
 };
 use bimowl_geom::poly::covers;
 use bimowl_geom::roof::{Face, Pitched};
@@ -52,7 +52,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 39] = [
+pub const LAYERS: [&str; 40] = [
     "C-PROP",
     "C-SETB",
     "C-ROAD",
@@ -87,6 +87,7 @@ pub const LAYERS: [&str; 39] = [
     "P-FIXT",
     "M-DUCT",
     "P-PIPE",
+    "P-STRM",
     "E-TRAY",
     "A-AREA",
     "A-LEVEL",
@@ -1354,8 +1355,32 @@ fn drawn(
         }
     }
 
+    // gutters from above, and the downpipes that pass here
+    let rain: Vec<(usize, &Item)> = (g.items.iter().enumerate())
+        .filter(|(i, it)| {
+            let own = p.elements[*i].level == level;
+            let passes = |s: &Prism| s.z0 < z && s.z1 > z;
+            it.kind == Kind::Drain && (own || it.solids.first().is_some_and(passes))
+        })
+        .collect();
+    let mut rims = Vec::new();
+    for (i, it) in &rain {
+        let id = it.id.to_string();
+        let own = p.elements[*i].level == level;
+        for s in it.solids.iter().filter(|s| own || s.z0 < z && s.z1 > z) {
+            if let Profile::Circle { center, radius } = s.profile {
+                d.push("P-STRM", Some(&id), Shape::Circle(center, radius));
+                rims.push(center);
+            } else if let Some(o) = outline(&s.profile) {
+                d.push("P-STRM", Some(&id), Shape::Polygon(o.to_vec()));
+                rims.extend(o);
+            }
+        }
+    }
+
     // grid bubbles and dimension rows keep clear of the balconies and the door leaves
     let mut out = balcony_points(p, level);
+    out.extend(rims);
     out.extend(outside::over(p, g, level).iter().flat_map(|x| x.1));
     let laid = match services {
         true => Vec::new(),
@@ -1392,6 +1417,9 @@ fn drawn(
     }
     let nets = bimowl_homes::nets(p, g, Some(level));
     annotate(p, (&on, &nets), &cut_walls, (&ups, services), n, &mut d);
+    if !services {
+        run_tags(p, &rain, (&mut Field::of(&d), n), &mut d);
+    }
     Some(d)
 }
 
@@ -1420,6 +1448,13 @@ fn run(p: &Project, i: usize, it: &Item, d: &mut Drawing) {
 
 /// `SUP 400x150 +2610`: type, size and underside over the level in mm.
 fn run_text(p: &Project, i: usize, it: &Item) -> Option<String> {
+    if let ElementData::Drain(x) = &p.elements[i].data {
+        let t = p.types.drain.get(&x.drain_type)?;
+        return Some(match x.part {
+            DrainPart::Gutter => format!("{:.0}x{:.0}", t.gutter.0, t.gutter.1),
+            DrainPart::Pipe => format!("\u{d8}{:.0}", t.diameter),
+        });
+    }
     let ElementData::Run(r) = &p.elements[i].data else {
         return None;
     };
@@ -1779,7 +1814,8 @@ fn annotate(
         d.push("A-ANNO", None, Shape::Text(at, h, text));
     }
     if services {
-        run_tags(p, on, (&mut field, n), d);
+        let runs = on.iter().filter(|(_, it)| it.kind.is_run());
+        run_tags(p, &runs.copied().collect::<Vec<_>>(), (&mut field, n), d);
         return;
     }
     // the radius of each circle that walls, floors or holes follow, once
@@ -1897,17 +1933,27 @@ fn annotate(
     }
 }
 
+fn square(c: Point2, r: Mm) -> [Point2; 4] {
+    [(-r, -r), (r, -r), (r, r), (-r, r)].map(|(x, y)| Point2::new(c.x + x, c.y + y))
+}
+
 /// What each run is, once: on its longest piece where that is wide enough, or beside one.
 fn run_tags(p: &Project, on: &[(usize, &Item)], (field, n): (&mut Field, f64), d: &mut Drawing) {
     let h = TEXT * 0.7;
     let s = svg::text_size(h, n) * n;
-    for (i, it) in on.iter().filter(|(_, it)| it.kind.is_run()) {
+    for (i, it) in on {
         let (Some(text), Some(layer)) = (run_text(p, *i, it), section::line_layer(it.kind)) else {
             continue;
         };
         let mut pieces: Vec<Frame> = (it.solids.iter())
-            .filter_map(|x| outline(&x.profile).and_then(Frame::of))
+            .filter_map(|x| match x.profile {
+                Profile::Circle { center: c, radius } => Frame::of(&square(c, radius)),
+                _ => outline(&x.profile).and_then(Frame::of),
+            })
             .collect();
+        if it.kind == Kind::Drain {
+            pieces.truncate(1);
+        }
         let long = |f: &Frame| f.u.1 - f.u.0;
         pieces.sort_by(|a, b| long(b).total_cmp(&long(a)));
         let zero = Point2::new(0.0, 0.0);

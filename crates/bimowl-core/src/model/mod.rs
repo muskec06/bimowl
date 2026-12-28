@@ -7,6 +7,7 @@
 
 mod arc;
 mod builder;
+pub mod drain;
 mod element;
 mod grid;
 mod id;
@@ -30,6 +31,7 @@ pub use types::{Layer, RoomFinish, core, density};
 
 pub use arc::{Arc, ArcEdge, Edge, Track};
 pub use builder::ProjectBuilder;
+pub use drain::{Drain, DrainPart, DrainType};
 pub use element::{
     Back, Base, Beam, Column, Curve, Door, Element, ElementData, Footing, Hang, Kind, Lies, Lift,
     Opening, OpeningHost, Parking, Piece, Pitch, Place as PiecePlace, Railing, Ramp, Run, Slab,

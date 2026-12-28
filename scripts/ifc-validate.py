@@ -48,7 +48,7 @@ QTO_NAMES = {
     "parking": {"area": "GrossFloorArea"},
     "footing": {"length": "Length", "volume": "NetVolume"},
     "duct": {"length": "Length", "surface": "OuterSurfaceArea"},
-    "pipe": {"length": "Length", "surface": "OuterSurfaceArea"}, "tray": {"length": "Length"},
+    "pipe": {"length": "Length", "surface": "OuterSurfaceArea"}, "tray": {"length": "Length"}, "drain": {"length": "Length"},
     "ramp": {"length": "Length", "area": "NetArea", "volume": "NetVolume"},
 }
 LENGTHS = {"length", "height", "perimeter"}
@@ -236,6 +236,8 @@ def runs(f):
     settings = ifcopenshell.geom.settings()  # in the coordinates of the element
     errs = []
     segments = [e for c in ("duct", "pipe", "tray") for e in f.by_type(CLASSES[c])]
+    # gutters and downpipes stand upright or are open: no axis
+    segments = [e for e in segments if e.ObjectType not in ("GUTTER", "DOWNPIPE")]
     for e in segments:
         psets = ifcopenshell.util.element.get_psets(ifcopenshell.util.element.get_type(e))
         said = {k: v for s in psets.values() for k, v in s.items()}
@@ -351,6 +353,7 @@ def check_example(d, tmp):
     placed = [f.by_type(c, include_subtypes=False) for c in ("IfcFurniture", "IfcSanitaryTerminal")]
     if (got := sum(map(len, placed))) != kinds.get("piece", 0):
         errs.append(f"furniture: {got} in IFC, {kinds.get('piece', 0)} in model")
+    want["IfcPipeSegment"] += kinds.get("drain", 0)  # gutters and downpipes
     want["IfcSpace"] += kinds.get("parking", 0)  # rows of bays: predefined type PARKING
     want["IfcOpeningElement"] = sum(kinds.get(k, 0) for k in ("opening", "door", "window"))
     # and the holes that ducts, pipes and trays cut for themselves

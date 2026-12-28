@@ -1119,7 +1119,7 @@ pub(crate) fn sheet(
     }
     o.close();
     o.open("thin");
-    o.lines(&d, &["A-STAIR", "A-LIFT", "A-PRKG", "A-HRAL"]);
+    o.lines(&d, &["A-STAIR", "A-LIFT", "A-PRKG", "A-HRAL", "P-STRM"]);
     o.close();
 
     // furniture, from the floor up; rugs lie flat

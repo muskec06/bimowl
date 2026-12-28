@@ -557,10 +557,12 @@ pub enum ElemKind {
     Footing,
     /// A slab and railings outside the facade.
     Balcony,
+    /// The gutters and downpipes of a roof.
+    Drain,
 }
 
 impl ElemKind {
-    pub const ALL: [ElemKind; 19] = [
+    pub const ALL: [ElemKind; 20] = [
         ElemKind::Column,
         ElemKind::Wall,
         ElemKind::Slab,
@@ -580,6 +582,7 @@ impl ElemKind {
         ElemKind::Tray,
         ElemKind::Piece,
         ElemKind::Footing,
+        ElemKind::Drain,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -603,6 +606,7 @@ impl ElemKind {
             ElemKind::Piece => "piece",
             ElemKind::Lift => "lift",
             ElemKind::Footing => "footing",
+            ElemKind::Drain => "drain",
             ElemKind::Balcony => "balcony",
         }
     }
@@ -639,6 +643,8 @@ pub enum Clause {
     /// Bows the way to the next `to`.
     Arc(f64),
     On(Name),
+    /// `at A, C`: the axes the downpipes of a roof stand at
+    AtAxes(Vec<Name>),
     Between(Name, Name),
     /// `into bath`: the room a door opens to
     Into(Name),
@@ -710,7 +716,7 @@ impl Clause {
     /// The clause's keyword, used in diagnostics and allow-lists.
     pub fn keyword(&self) -> &'static str {
         match self {
-            Clause::At(_) | Clause::AtDist(..) => "at",
+            Clause::At(_) | Clause::AtDist(..) | Clause::AtAxes(_) => "at",
             Clause::Along(_) => "along",
             Clause::From(_) => "from",
             Clause::To(_) => "to",
@@ -879,6 +885,10 @@ impl Display for Clause {
             Clause::Circle(p, r) => write!(f, "circle {p} radius {r}"),
             Clause::Arc(rise) => write!(f, "arc {rise}"),
             Clause::On(n) => write!(f, "on {n}"),
+            Clause::AtAxes(v) => {
+                f.write_str("at ")?;
+                list(f, v, ", ")
+            }
             Clause::Between(a, b) => write!(f, "between {a} and {b}"),
             Clause::Into(a) => write!(f, "into {a}"),
             Clause::Hinge(l) => write!(f, "hinge {}", l.name()),

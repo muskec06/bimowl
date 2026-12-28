@@ -84,6 +84,8 @@ pub(super) enum Body {
     Under(ElemKind, Selector, Option<Mm>),
     /// A run through rooms.
     Route(Route),
+    /// Gutters and downpipes of a slab, at axes or where they fit.
+    Drain(Name, Vec<Name>),
 }
 
 /// Which end of its stretch of wall `at` counts from.
@@ -139,6 +141,7 @@ pub(super) fn kind_of(ek: ElemKind) -> Kind {
         ElemKind::Piece => Kind::Piece,
         ElemKind::Lift => Kind::Lift,
         ElemKind::Footing => Kind::Footing,
+        ElemKind::Drain => Kind::Drain,
     }
 }
 
@@ -391,7 +394,16 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Built {
     let loads = b.loads(stmts);
     let shafts = b.shafts(stmts);
     let homes = b.homes(stmts);
-    (b.finish(&shafts), loads, shafts, homes)
+    let rain = stmts.iter().find_map(|s| match &s.kind {
+        StmtKind::Rule {
+            kind: Kind::Drain,
+            max,
+            ..
+        } => *max,
+        _ => None,
+    });
+    let all = b.finish(&shafts, rain.unwrap_or(crate::model::drain::RAIN));
+    (all, loads, shafts, homes)
 }
 
 impl B<'_, '_> {
@@ -866,6 +878,7 @@ impl B<'_, '_> {
             Kind::Railing => t.railing.contains_key(name),
             Kind::Lift => t.lift.contains_key(name),
             Kind::Footing => t.footing.contains_key(name),
+            Kind::Drain => t.drain.contains_key(name),
             Kind::Piece => t.piece(name).is_some(),
             k if k.is_run() => t.run.contains_key(&(k, name.to_string())),
             _ => true,
@@ -887,6 +900,7 @@ impl B<'_, '_> {
             Kind::Railing => t.railing.keys().collect(),
             Kind::Lift => t.lift.keys().collect(),
             Kind::Footing => t.footing.keys().collect(),
+            Kind::Drain => t.drain.keys().collect(),
             k if k.is_run() => {
                 let own = t.run.keys().filter(|x| x.0 == k);
                 own.map(|x| &x.1).collect()
@@ -899,6 +913,7 @@ impl B<'_, '_> {
                 Kind::Column | Kind::Beam => "section 600x600",
                 Kind::Railing => "height 1100",
                 Kind::Footing => "size 2500x2500 thickness 600",
+                Kind::Drain => "diameter 100",
                 Kind::Lift => "size 1100x2100 door D90 persons 13 speed 1.6",
                 k if k.is_run() => "section 500x300 medium air",
                 _ => "size 900x2100",
@@ -1732,6 +1747,20 @@ impl B<'_, '_> {
             // the parser takes it from `furnish` only
             ElemKind::Piece | ElemKind::Lift => {}
             ElemKind::Balcony => self.balcony(li, file, loc, e),
+            ElemKind::Drain => {
+                let (mut on, mut at) = (None, Vec::new());
+                for c in &e.clauses {
+                    match c {
+                        Clause::On(n) => on = Some(n.clone()),
+                        Clause::AtAxes(v) => at.clone_from(v),
+                        _ => {}
+                    }
+                }
+                let Some(on) = on else { return };
+                let name = as_name.unwrap_or(&on).text.clone();
+                let body = Body::Drain(on, at);
+                self.push(li, e.kind, name, loc, head, Vec::new(), body);
+            }
             ElemKind::Door | ElemKind::Window | ElemKind::Opening => {
                 self.hosted(li, file, loc, e, as_name)
             }
@@ -2697,7 +2726,7 @@ impl B<'_, '_> {
         out
     }
 
-    fn finish(mut self, shafts: &[Shaft]) -> Vec<Element> {
+    fn finish(mut self, shafts: &[Shaft], rain: f64) -> Vec<Element> {
         let grid = Project {
             grid: self.cx.grid.clone(),
             ..Project::default()
@@ -2768,7 +2797,7 @@ impl B<'_, '_> {
                     }
                 }
                 Body::Route(_) => self.route(&grid, &drafts, &placed, i),
-                Body::Under(..) => None,
+                Body::Under(..) | Body::Drain(..) => None,
                 Body::Void { boundary, slab } => self
                     .slab_under(&grid, &drafts, d, boundary, slab.as_ref(), &level_name)
                     .map(|slab| {
@@ -2845,7 +2874,7 @@ impl B<'_, '_> {
         }
         self.roofs(&out);
         self.leans(&out);
-        out
+        self.drains(&grid, &drafts, out, rain)
     }
 
     /// What stood in a wall or floor before the works: the same as it was, or nothing if that is
@@ -3415,6 +3444,7 @@ fn set_type(data: &mut ElementData, t: &str) {
         ElementData::Piece(x) => &mut x.piece_type,
         ElementData::Lift(x) => &mut x.lift_type,
         ElementData::Footing(x) => &mut x.footing_type,
+        ElementData::Drain(x) => &mut x.drain_type,
         ElementData::Opening(_)
         | ElementData::Space(_)
         | ElementData::Stair(_)
@@ -3636,6 +3666,10 @@ pub(super) fn dump(p: &Project) -> String {
                     }
                 };
                 format!("{} {place}{under}{deep}", x.footing_type)
+            }
+            ElementData::Drain(x) => {
+                let [a, b] = [0, 1].map(|i| pt(g.resolve(&x.ends[i])));
+                format!("{} on {} {a}-{b}", x.drain_type, x.roof)
             }
             ElementData::Lift(x) => {
                 let at = |i: usize| pt(x.car.get(i).and_then(|a| g.resolve(a)));

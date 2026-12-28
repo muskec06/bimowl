@@ -6,7 +6,7 @@
 use super::Ifc;
 use super::step::{Ref, list, real, s};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Kind, Point2, Project, Run, RunType, Section};
+use bimowl_core::model::{DrainPart, Kind, Point2, Project, Run, RunType, Section};
 use bimowl_geom::{Item, Profile, runs};
 use std::collections::BTreeMap;
 
@@ -16,6 +16,14 @@ pub(crate) fn class(kind: Kind) -> (&'static str, &'static str) {
         Kind::Duct => ("IFCDUCTSEGMENT", ".RIGIDSEGMENT."),
         Kind::Pipe => ("IFCPIPESEGMENT", ".RIGIDSEGMENT."),
         _ => ("IFCCABLECARRIERSEGMENT", ".CABLETRAYSEGMENT."),
+    }
+}
+
+/// Predefined type and ObjectType of a part of the way of a roof's water.
+pub(crate) fn rain(part: DrainPart) -> (&'static str, &'static str) {
+    match part {
+        DrainPart::Gutter => (".GUTTER.", "GUTTER"),
+        DrainPart::Pipe => (".RIGIDSEGMENT.", "DOWNPIPE"),
     }
 }
 
@@ -45,6 +53,7 @@ fn system(medium: &str) -> &'static str {
         "water" => ".WATERSUPPLY.",
         "power" => ".ELECTRICAL.",
         "drain" => ".DRAINAGE.",
+        "rain" => ".STORMWATER.",
         "gas" => ".GAS.",
         "fire" => ".FIREPROTECTION.",
         _ => ".USERDEFINED.",
@@ -152,6 +161,31 @@ impl Ifc<'_> {
         format!("({})", self.st.add("IFCPROPERTYSET", &args))
     }
 
+    /// `HasPropertySets` of a gutter or a downpipe.
+    pub(crate) fn rain_size(&mut self, name: &str, part: &str) -> String {
+        let Some(t) = self.p.types.drain.get(name) else {
+            return "$".into();
+        };
+        let (set, sizes) = match part {
+            "GUTTER" => (
+                "Bimowl_Section",
+                vec![("NominalWidth", t.gutter.0), ("NominalHeight", t.gutter.1)],
+            ),
+            _ => (
+                "Pset_PipeSegmentTypeCommon",
+                vec![("NominalDiameter", t.diameter)],
+            ),
+        };
+        let mut all = Vec::new();
+        for (word, v) in sizes {
+            let args = format!("{},$,IFCPOSITIVELENGTHMEASURE({}),$", s(word), real(v));
+            all.push(self.st.add("IFCPROPERTYSINGLEVALUE", &args));
+        }
+        let g = self.gid(&format!("type/drain/{name}/{part}/pset"));
+        let args = format!("{g},$,{},$,{}", s(set), list(&all));
+        format!("({})", self.st.add("IFCPROPERTYSET", &args))
+    }
+
     /// One system per medium and shaft, serving the building.
     pub(crate) fn systems(&mut self, products: &BTreeMap<String, Ref>) {
         let mut all: BTreeMap<(&str, &str), Vec<Ref>> = BTreeMap::new();
@@ -164,6 +198,13 @@ impl Ifc<'_> {
             };
             let from = r.shaft.as_deref().unwrap_or_default();
             all.entry((&t.medium, from)).or_default().push(x);
+        }
+        let drains = self.p.elements.iter().filter(|e| e.kind() == Kind::Drain);
+        let rain: Vec<Ref> = drains
+            .filter_map(|e| products.get(e.id().as_str()).copied())
+            .collect();
+        if !rain.is_empty() {
+            all.entry(("rain", "")).or_default().extend(rain);
         }
         for ((medium, shaft), of) in all {
             let name = match shaft {

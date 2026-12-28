@@ -41,6 +41,7 @@ type window RB height 1100 every 1500 sill 900      # ribbon: as wide as its str
 type door   L90 size 1000x2150 opens slide           # two leaves that slide apart; `turn` (default) swings
 type lift   P13 size 1600x1400 door L90 persons 13 speed 1.6   # car: along the doors x deep; [height 2200]; speed in m/s
 type footing P18 size 1800x1800 thickness 500   # a pad; a strip has `width 900`, a raft neither; [material] [density]
+type drain R100 diameter 100 gutter 150x100 material zinc   # downpipe, and gutter width x depth (150x100 unless said)
 type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
 site latitude 41.01 longitude 28.98 zone 3 north 15   # hours ahead of UTC; true north, degrees clockwise from +y
 site climate 3                                    # zone of the climate, for `rule heat … in climate 3`; see Heat
@@ -637,6 +638,7 @@ and kind and must not contain `/`.
 | `stair [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02 or up half] [railing R11] as st` | two flights and a landing, needs `as` |
 | `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [riser 175] [up to L02 or up half] [railing R11 left] as st` | needs `as` |
 | `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [up to L02] [railing R11 both] as car` | needs `as` |
+| `drain R100 on house [at A, C]` (gutters and downpipes of a slab with `fall` or `vault`) | `house.gutter-north`, `house.pipe-north-A` |
 | `furnish living: sofa on south, armchair x2 beside sofa` (see Furniture) | `living.sofa`, `living.armchair.1` |
 | `parking along 1 from A to F aisle north [6000] [size 2500x5000] [offset 2500]`, `from … to …` | `1.A-F` |
 
@@ -646,6 +648,16 @@ Meaning of the clauses:
   outline, and `eaves 500` carries it on past the outline, further down. `thickness` is square to
   the faces, `area` is that of the faces. The outline has straight sides and no corner that goes
   in (one slab per wing). A `void` in it has none either; it goes through upright.
+- `drain R100 on house` (on the level of the roof): a gutter along each side the roof falls to, and downpipes from it, down
+  the outer face of the walls to the ground, or to the roof below it. `at A, C`: at the axes named that cross a gutter;
+  a gutter none of them crosses, and every gutter without `at`, gets as many as its water needs, from its left end on seen from
+  outside, clear of doors, windows and balconies (`house.pipe-north-1`). Each point of a gutter drains to the nearest.
+  More than a gutter or a pipe takes is W0579, a pipe before something that opens W0580. What they take is a check of common
+  sense, not the design of a drain, from HR Wallingford SR 620 ("Manual for the design of roof drainage systems", 2003,
+  https://eprints.hrwallingford.com/495/): a pipe a third full (10.1.1: 5.9 l/s for 80 mm, 10.7 for 100, 19.4 for 125), a level
+  box gutter by its section and by how far its water runs (6.1.6: 4.7 l/s for 150x100 over 5 m, 3.7 over 20 m).
+  The rain is `rule drain rain max 0.041`, in l/s on a m2 of plan (148 mm an hour, as in the examples there): put that of your
+  place. Wind that drives rain on a slope, and how the water gets away in the ground, are not looked at.
 - `vault 3000 along x` and `dome 4000` (slabs): a roof that is round, its crown so high above the level: a barrel whose axis
   runs along x or y, a cap over a circle or a rectangle. At most 0.8 of half the span high; stand it on walls of its own
   for more. It is made of flat faces of about 10°. `thickness` is measured upright, `area` is that of the faces. How thick a
@@ -884,7 +896,7 @@ than 1 m outside the grid, W0508 railing without a floor beside it,
 W0509 balcony without a door to it, W0557 balcony behind doors without glass from a room with no window to that side and no skylight, W0559 skylight over a ridge, a hip or the edge of its roof, W0560 columns on the highest level that carry nothing, W0561 doors, windows or openings of a wall that overlap, W0562 no way from outside to a stair on the ground floor but through a home (a balcony is no entrance; in a model of one home any outer door will do), W0563 bedroom one reaches only through another bedroom or any room only through a bath (what lies behind a bath: another bath, a sauna, a dressing room, a plant room), W0564 hole with nothing over it above a room (a stair or ramp through it, or walls on two sides, are a reason for it), W0565 door or window of an outer wall under ground that falls, W0566 stair without floor to stand on before its first or after its last step (800 mm, or its width if that is less; a wall, a railing, another flight or the edge of the floor is there), W0567 wall that ends at the glass of a window (one of three panes or more has a post to end at), W0568 stair with steps higher than 220 mm or less than 200 deep, unless a `rule stair riser` or `tread` says what is allowed, W0571 door that leads over the hole of a stair or into the air (one falls more than 600 mm; not at a lift or a shaft for pipes, nor where a railing stands before it), W0572 more than 400 mm of the edge of a hole in the floor of a room where one falls as deep and no wall, railing or flight stands within 500 mm (beside the last flight of a stair as well), W0577 the same along the side of a flight or ramp (not its landing), where one falls as deep on what lies beside it, W0573 no way on foot from a `site street` to any door, or to one that looks at the street: a step of more than 200 mm, a wall or a guard is in the way (ground steeper than 1 in 5 is no path, but for its last metre at the street), W0574 window that begins lower than the kitchen, wardrobe, shelf or washer before it, or than a desk where the sill is above 300 mm, W0575 point without a place, W0576 socket or switch near a bath or shower (both only of `points` lines), W0510 element beyond the plot,
 W0511 to W0513 shots, W0514 trees, W0520 ramp too steep, W0521 too low above a ramp, W0522 parking aisle too narrow, W0523 row without a bay, W0525 window or door cut off by the roof,
 W0527 outer glass wall that stops short of the slab above, W0528 something in a shaft, W0529 no way into a shaft, W0530 room without a shaft near, W0531 wet room over a dry one, W0532 run with nothing over it, W0533 run through a ceiling, W0534 room lower than the rule, W0535 run through a bearing wall, W0536 column or wall ending above the ground on nothing, W0537 column a few mm proud of an outer wall, W0538 beam far wider than its column, W0540 piece of furniture without a place, W0541 to W0544 rooms that cannot be used (see Furniture), W0539 room nobody can enter: no way through doors, `opening`s down to the floor or open sides to a stair, a ramp, a stair well or lift, or the ground outside (rooms with no wall between them count as one; walls round a stair need a door too), W0526 ceiling below a door or window head or above a beam underside, W0515 beam end on nothing, W0516 slab side free for more than
-a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0558 footing that presses on the soil beside a deeper one, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.
+a bay, W0517 bearing wall on nothing (a parapet may stand on a floor), W0518 slim and W0519 thick members (pre-sizing), W0550 footing that presses the soil too hard, W0551 column or bearing wall on the ground without a footing, in a model that has some, W0558 footing that presses on the soil beside a deeper one, W0579 more rain than a gutter or a downpipe takes, W0580 downpipe before something that opens, W0553 corridor one reaches only through an office, a bedroom or another room of somebody, W0554 too little height over the steps of a stair, W0555 homes of one type that differ, W0556 room of no home.
 
 `bimowl structure --loads` follows rough loads down for pre-sizing: each piece of floor, wall and
 beam goes to the nearest column or bearing wall below, to about 125 mm; unfactored, in kN. Own
@@ -912,6 +924,7 @@ or for some types (then also for other materials):
 | `rule column push max 0.35` (leaning columns) | 0..0.35 | lean by height, about 19 degrees; bimowl's own guess |
 | `rule footing pressure max 200 [for P18]` | none: W0550 needs it | the soil report |
 | `rule footing slope max 58` | 0..58 % | IBC 1809.6: 30 degrees between the lower edges of two footings |
+| `rule drain rain max 0.041` (gutters and downpipes) | 0.041 l/s on a m2 | the examples of HR Wallingford SR 620; your own from the weather service |
 | `rule column stress max 10 min 1` | 1..10 N/mm2 | 0.4 of 25 N/mm2 concrete, load of `--loads` (max) |
 
 A pad or a strip lies under the slab of its level and under the beams that cross it, a raft under
