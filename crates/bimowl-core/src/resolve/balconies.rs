@@ -131,6 +131,7 @@ impl B<'_, '_> {
                 ],
                 balcony: true,
                 pitch: None,
+                dormer: None,
             });
             let head = e.head.as_ref().map(|h| h.text.clone());
             let mut parts = vec![(ElemKind::Slab, s.name.clone(), head, slab)];

@@ -19,6 +19,8 @@ BIMOWL = os.environ.get("BIMOWL", "target/release/bimowl")
 LIMIT = 0.5  # per cent
 # measures that do not come back
 KNOWN = {
+    # a cheek of a dormer ends in a point: the body read is a little shorter than its line
+    ("dormers", "wall", "W15"): ["length", "height"],
     # the faces of domes and vaults: the area read is that on the plan
     ("hall", "slab", "V15"): ["area"],
     ("skylights", "slab", "V20"): ["area"],

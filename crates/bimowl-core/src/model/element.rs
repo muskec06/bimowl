@@ -129,6 +129,8 @@ pub struct Wall {
     pub under: bool,
     /// How far its head is to the right of its line, seen along its way; below 0 to the left.
     pub lean: Mm,
+    /// The slab of the dormer it is the front or a cheek of: it stands on the roof below that.
+    pub dormer: Option<String>,
 }
 
 /// How a roof slab falls. It sits on its level: that is where its underside is at the lowest
@@ -182,6 +184,8 @@ pub struct Slab {
     /// Outside the facade: not a floor of the building.
     pub balcony: bool,
     pub pitch: Option<Pitch>,
+    /// The roof of a dormer.
+    pub dormer: Option<super::dormer::Dormer>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

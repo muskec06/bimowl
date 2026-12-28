@@ -25,6 +25,7 @@ use labels::{Field, Rect};
 pub mod board;
 pub mod catalogue;
 pub mod colour;
+mod dormers;
 pub mod fitters;
 pub mod labels;
 pub mod lists;
@@ -951,6 +952,18 @@ fn drawn(
     let lights: Vec<&[Point2]> = lights
         .filter_map(|(_, it)| outline(&it.pitched.as_ref()?.plan))
         .collect();
+    // the holes that dormers fill
+    let outs: Vec<Vec<Point2>> = (p.elements_on(level))
+        .filter_map(|e| match &e.data {
+            ElementData::Slab(s) if s.dormer.is_some() => Some(
+                s.boundary
+                    .iter()
+                    .filter_map(|a| p.grid.resolve(a))
+                    .collect(),
+            ),
+            _ => None,
+        })
+        .collect();
     let below = outside::below(p, g, level, cut);
     let own = on.iter().filter(|(_, it)| it.kind == Kind::Stair);
     let own = own.flat_map(|(_, it)| it.solids.iter().filter_map(|s| outline(&s.profile)));
@@ -959,8 +972,9 @@ fn drawn(
         .flat_map(|b| b.steps.iter().map(Vec::as_slice))
         .chain(own)
         .map(centroid)
+        .chain(outs.iter().map(|r| centroid(r)))
         .collect();
-    // a void has a cross, but not over a stair; the cars of a lift have one of their own, a skylight has its panes
+    // a void has a cross, but not over a stair or under a dormer; the cars of a lift have one of their own, a skylight has its panes
     let crossed = |h: &[Point2]| {
         let lit = |l: &&[Point2]| l.iter().zip(h).all(|(a, b)| len(sub(*a, *b)) < 1.0);
         let filled = |c: &Point2| labels::inside(h, *c);
@@ -1498,12 +1512,13 @@ fn roof(r: &Pitched, id: &str, d: &mut Drawing) {
         let l = len(sub(b, a)).max(1e-9);
         ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)).abs() / l < 1.0
     };
-    for (i, f) in r.whole().iter().enumerate() {
+    let faces = planes(r);
+    for (i, f) in faces.iter().enumerate() {
         let n = f.ring.len();
         for k in 0..n {
             let (a, b) = (f.ring[k], f.ring[(k + 1) % n]);
             // an edge that a face before this one has too
-            let shared = r.whole()[..i].iter().any(|o| {
+            let shared = faces[..i].iter().any(|o| {
                 let m = o.ring.len();
                 (0..m).any(|j| {
                     let (c, e) = (o.ring[j], o.ring[(j + 1) % m]);
@@ -1520,6 +1535,17 @@ fn roof(r: &Pitched, id: &str, d: &mut Drawing) {
             continue;
         }
         arrow(fall(f), id, d);
+    }
+}
+
+/// One face for each plane of a roof: the eaves of a dormer are pieces of their own.
+fn planes(r: &Pitched) -> &[Face] {
+    let whole = r.whole();
+    let same = |a: &Face, b: &Face| a.climb == b.climb;
+    let twice = |i: usize| whole[..i].iter().any(|o| same(o, &whole[i]));
+    match !r.curved && (0..whole.len()).any(twice) {
+        true => &r.inner,
+        false => whole,
     }
 }
 
@@ -1764,7 +1790,7 @@ fn annotate(
     let mut slopes: Vec<(String, (Point2, Point2), f64)> = Vec::new();
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Slab) {
         let faces = it.pitched.iter().filter(|r| !r.curved);
-        let faces = faces.flat_map(|r| r.whole());
+        let faces = faces.flat_map(planes);
         slopes.extend(faces.map(|f| (it.id.to_string(), fall(f), f.percent())));
     }
     let flat = falls(p, level.unwrap_or_default()).into_iter();

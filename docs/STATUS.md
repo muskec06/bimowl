@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-22/04-dormers
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-22/04b-rooms-under-a-slope
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-22-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21
 
@@ -45,11 +45,19 @@ Rules: CLAUDE.md → "Session routine".
 | [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | done | 52cf89a |
 | [03a-gutters](steps/phase-22/03a-gutters.md) | done | 8eb3db3 |
 | [03b-flat-roofs](steps/phase-22/03b-flat-roofs.md) | done | e233e3f |
-| [04-dormers](steps/phase-22/04-dormers.md) | pending | |
+| [04a-dormers](steps/phase-22/04a-dormers.md) | done | HASH4A |
+| [04b-rooms-under-a-slope](steps/phase-22/04b-rooms-under-a-slope.md) | pending | |
 | [05-heat-by-room](steps/phase-22/05-heat-by-room.md) | pending | |
 | [06-phase-end](steps/phase-22/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-22/04a-dormers — done (HASH4A)
+- What exists: `dormer W15 on house to south at B, C width … height … window F12 [gable 60 | fall 15] [inset …]`: core `model/dormer.rs` (`Dormer`, `Shape`), `resolve/dormers.rs` (roof, front, cheeks, window, hole), geom `Roof::dormer`/`cheek`, draw `dormers.rs` (`Outs`), fixture tests/fixtures/dormers
+- Next step will use: `Slab.dormer`, `Wall.dormer` (name of its roof), `Shape::under(u, v)` (underside of the small roof), `Pitched::underside(q)`
+- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --elevation south --png -o /tmp/s.png`
+- Decision: D-214 (expanded into kinds there are; carries nothing itself)
+- Open: an elevation shows walls under a roof as boxes up to its ridge (as before this step); an IFC read back has the parts, not the `dormer` line; REVIT trial of the fixture not done
 
 ### phase-22/03b-flat-roofs — done (e233e3f)
 - What exists: `drain R100 on plate to north [at B, D] [overflow south] [fall 2]`, `… into riser`; `DrainPart::{Outlet,Overflow}`, `Drain.side: Option<Look>` (`None`: down a shaft), model/drain.rs (`edge`, `cells`, `outlet_takes`), resolve/drains.rs (`Ways`, `rim`, `beside`), W0581 W0582, arrows with percent on plans (`draw::falls`), IFC `ROOFDRAIN`; villa and residential-6 drain
@@ -64,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-cli --test drains`
 - Decision: D-212
 - Open: gutters and downpipes are not read back from an IFC (W0602 says so); a gutter's falls are not told; a dome has none
-
-### phase-22/02-looks-from-an-ifc — done (52cf89a)
-- What exists: types with a `look` write the property set `Bimowl_Looks` (ifc/elements.rs `looks`, `matter`); ifcin/looks.rs reads it, colours of materials and of bodies of other tools; geom/dress.rs gives read bodies layers and sides; the villa's IFC grows by 0.2 %
-- Next step will use: geom roofs (`pitched`), core `site`/openings for relations, draw plans, qto, price books
-- Run: `cargo test -p bimowl-ifcin looks`
-- Decision: D-211
-- Open: panes of a window side by side are not read back (one pane instead); pieces are not read at all; other viewers show the material, not the look; leaning and curved walls show their outer look on both sides
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

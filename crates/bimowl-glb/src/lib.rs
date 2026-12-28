@@ -367,12 +367,40 @@ fn band_pieces(w: &Prism, p: &[Point2; 4], along: bool, voids: &[Prism]) -> Vec<
     out
 }
 
+/// A cheek of a dormer: its side, as thick as the wall.
+fn on_its_side(f: &Face) -> Solid {
+    let (u, side) = f.side();
+    // what is to the left of the way across the wall is its length
+    let way = Point2::new(u.y, -u.x);
+    let across = |q: &Point2| dot(Point2::new(q.x - f.at.x, q.y - f.at.y), way);
+    let lo = f.ring.iter().map(across).fold(f64::MAX, f64::min);
+    let hi = f.ring.iter().map(across).fold(f64::MIN, f64::max);
+    Solid {
+        outer: side,
+        holes: Vec::new(),
+        z0: lo,
+        z1: hi,
+        lean: None,
+        shift: Point2::default(),
+        head: None,
+        level_foot: false,
+        laid: Some(Laid {
+            at: f.at,
+            z: 0.0,
+            way,
+        }),
+    }
+}
+
 /// A piece under a plane that falls, less the holes in it.
 fn under_roof(f: &Face, voids: &[Prism]) -> Vec<Solid> {
+    if let Foot::Falls { .. } = f.foot {
+        return vec![on_its_side(f)];
+    }
     let whole = |ring: Vec<Point2>, foot: Foot| {
         let (z0, level_foot) = match foot {
             Foot::Under(t) => (f.z - t, false),
-            Foot::Level(z) => (z, true),
+            Foot::Level(z) | Foot::Falls { z, .. } => (z, true),
         };
         Solid {
             outer: ring,

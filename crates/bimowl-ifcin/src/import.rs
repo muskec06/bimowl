@@ -711,6 +711,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                 boundary: Vec::new(),
                 balcony: false,
                 pitch: None,
+                dormer: None,
             }), // until `recover`
             arcs: Vec::new(),
         };

@@ -5,6 +5,7 @@
 //! and overrides are handled here; docs/LANGUAGE.md is the contract.
 
 mod balconies;
+mod dormers;
 mod drains;
 mod elements;
 mod files;

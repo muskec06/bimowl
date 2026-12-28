@@ -559,10 +559,12 @@ pub enum ElemKind {
     Balcony,
     /// The gutters and downpipes of a roof.
     Drain,
+    /// A small roof with a window that comes out of a roof.
+    Dormer,
 }
 
 impl ElemKind {
-    pub const ALL: [ElemKind; 20] = [
+    pub const ALL: [ElemKind; 21] = [
         ElemKind::Column,
         ElemKind::Wall,
         ElemKind::Slab,
@@ -583,6 +585,7 @@ impl ElemKind {
         ElemKind::Piece,
         ElemKind::Footing,
         ElemKind::Drain,
+        ElemKind::Dormer,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -607,6 +610,7 @@ impl ElemKind {
             ElemKind::Lift => "lift",
             ElemKind::Footing => "footing",
             ElemKind::Drain => "drain",
+            ElemKind::Dormer => "dormer",
             ElemKind::Balcony => "balcony",
         }
     }
@@ -653,6 +657,12 @@ pub enum Clause {
     Overflow(Vec<Look>),
     /// `fall 2`: towards the outlets of a flat roof, in percent (drains)
     Slight(f64),
+    /// `gable 60`: to both sides, in percent (dormers)
+    Gable(f64),
+    /// `inset 800`: so far in from the low side of the roof (dormers)
+    Inset(f64),
+    /// `window F12` (dormers)
+    OfWindow(Name),
     Between(Name, Name),
     /// `into bath`: the room a door opens to
     Into(Name),
@@ -738,6 +748,9 @@ impl Clause {
             Clause::IntoShafts(_) => "into",
             Clause::Overflow(_) => "overflow",
             Clause::Slight(_) => "fall",
+            Clause::Gable(_) => "gable",
+            Clause::Inset(_) => "inset",
+            Clause::OfWindow(_) => "window",
             Clause::Between(..) => "between",
             Clause::Into(_) => "into",
             Clause::Hinge(_) => "hinge",
@@ -907,6 +920,9 @@ impl Display for Clause {
                 list(f, v, ", ")
             }
             Clause::Slight(v) => write!(f, "fall {v}"),
+            Clause::Gable(v) => write!(f, "gable {v}"),
+            Clause::Inset(v) => write!(f, "inset {v}"),
+            Clause::OfWindow(v) => write!(f, "window {v}"),
             Clause::AtAxes(v) => {
                 f.write_str("at ")?;
                 list(f, v, ", ")

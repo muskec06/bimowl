@@ -464,7 +464,11 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
                 let wt = t.wall.get(&w.wall_type);
                 let th = wt.map_or(0.0, |x| x.thickness);
                 let h = height(it);
-                let (length, gross) = if t.screen(&e.data) {
+                let (length, gross) = if w.dormer.is_some() && th > 0.0 {
+                    // no level cut through a cheek is as long as the cheek
+                    let long = p.wall_track(&w.path).map_or(0.0, |l| l.length());
+                    (long, vol(&it.solids) / th)
+                } else if t.screen(&e.data) {
                     // what it covers, open or not
                     let long = p.wall_track(&w.path).map_or(0.0, |l| l.length());
                     (long, long * h)

@@ -387,7 +387,8 @@ pub fn analytical(p: &Project, g: &Geometry, path: &Path, down: &TakeDown) -> An
         let Some(Profile::Polygon { outer, holes }) = b.plan.first() else {
             continue;
         };
-        if s.on.contains(&On::Ground) {
+        // that of a dormer weighs on what carries the roof around it
+        if s.on.contains(&On::Ground) || x.dormer.is_some() {
             continue;
         }
         // a roof: one surface for each face, without the eaves

@@ -91,10 +91,22 @@ impl Plane {
                 f.ring.iter().flat_map(at).collect()
             };
             let faces = r.whole().iter().map(ends);
+            // the eaves of a dormer go on in the plane of its roof
+            let mut planes: Vec<(Point2, Vec<Point2>)> = Vec::new();
+            for f in r.whole().iter().filter(|_| it.kind == Kind::Slab) {
+                match planes.iter_mut().find(|x| x.0 == f.climb) {
+                    Some(x) => x.1.extend(ends(f)),
+                    None => planes.push((f.climb, ends(f))),
+                }
+            }
             // the top of a wall under a roof never goes in; a round roof has no edges
             return Some(match it.kind {
                 _ if r.curved => vec![hull(faces.flatten().collect())],
                 Kind::Wall => vec![hull(faces.flatten().collect())],
+                Kind::Slab => {
+                    let all = planes.into_iter().map(|x| hull(x.1));
+                    all.filter(|h| h.len() > 2).collect()
+                }
                 _ => faces.map(hull).filter(|h| h.len() > 2).collect(),
             });
         }
@@ -1088,6 +1100,7 @@ pub(crate) fn facade(
         pane: bool,
     }
     let mut seen: Vec<Seen> = Vec::new();
+    let outs = super::dormers::Outs::of(p, g);
     for (e, it) in p.elements.iter().zip(&g.items) {
         let opaque = matches!(it.kind, Kind::Wall | Kind::Column | Kind::Slab);
         if line_layer(it.kind).is_none() && it.kind != Kind::Slab {
@@ -1118,6 +1131,13 @@ pub(crate) fn facade(
         };
         if let Some((z0, z1)) = heights {
             let ((mut near, _), (s0, s1)) = pl.whole(it);
+            if let Some(out) = outs.get(e).filter(|o| o.faces(look)) {
+                // its cheeks are edge-on behind its front
+                if it.kind == Kind::Wall && out.cheek {
+                    continue;
+                }
+                near = out.before(pl.whole(out.host).0.0, near);
+            }
             if it.kind == Kind::Window {
                 // a skylight is seen in a slope that comes down towards us, in front of its roof
                 let f = it.pitched.as_ref().and_then(|r| r.faces.first());
@@ -1163,9 +1183,12 @@ pub(crate) fn facade(
             continue;
         }
         for Prism { profile, z0, z1 } in &it.solids {
-            let ((d0, _), (s0, s1)) = pl.extent(profile);
+            let ((mut d0, _), (s0, s1)) = pl.extent(profile);
             if s1 - s0 < 1e-6 || z1 - z0 < 1e-6 {
                 continue;
+            }
+            if let Some(out) = outs.get(e).filter(|o| o.faces(look)) {
+                d0 = out.before(pl.whole(out.host).0.0, d0);
             }
             seen.push(Seen {
                 it,
@@ -1276,6 +1299,18 @@ pub(crate) fn facade(
         };
         let exact = pl.exact(v.it).filter(|_| !v.pane);
         for mut shape in exact.unwrap_or_else(|| vec![rect_pts(v.rect)]) {
+            // of a dormer, what stands out of the roof
+            if let (Kind::Wall, Some(roof)) = (v.it.kind, outs.under(v.it)) {
+                let near = pl.whole(v.it).0.0;
+                shape = above(&shape, |q| {
+                    let at = pl.at(q.x);
+                    let at = Point2::new(at.x + look.x * near, at.y + look.y * near);
+                    q.y - roof.top(at).unwrap_or(q.y)
+                });
+                if shape.len() < 3 {
+                    continue;
+                }
+            }
             // only what stands out of ground that falls is seen
             if p.lie().is_some() {
                 shape = above(&shape, |q| q.y - earth(q.x, v.near));

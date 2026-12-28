@@ -6,6 +6,7 @@
 
 use crate::{Mm, Point2, Prism, Profile, ccw};
 use bimowl_core::math::Exact;
+use bimowl_core::model::dormer::Shape;
 pub(crate) use bimowl_core::model::drain::clip;
 use bimowl_core::model::drain::wider;
 use bimowl_core::model::{Curve, Pitch, Track};
@@ -24,6 +25,8 @@ pub enum Foot {
     Under(Mm),
     /// At one height.
     Level(Mm),
+    /// On a plane of its own, at height `z` where the top is measured too: a cheek of a dormer.
+    Falls { z: Mm, climb: Point2 },
 }
 
 /// A convex piece under one plane.
@@ -246,6 +249,81 @@ impl Roof {
         }
     }
 
+    /// The roof of a dormer: as far back as its top comes out of the roof below it. `foot` is
+    /// the underside of that at the line of the front.
+    pub fn dormer(d: &Shape, foot: Mm) -> Roof {
+        let under = d.thick[1];
+        let plane = |way: Point2, u: Mm| Plane {
+            way,
+            slope: d.fall,
+            at: d.point(u, 0.0),
+            up: 0.0,
+        };
+        let turned = |v: Point2, k: f64| Point2::new(v.x * k, v.y * k);
+        let planes = match d.gable {
+            true => vec![
+                plane(turned(d.along, -1.0), -d.half),
+                plane(d.along, d.half),
+            ],
+            false => vec![plane(turned(d.back, -1.0), 0.0)],
+        };
+        let planes = Planes {
+            planes,
+            z: foot + d.height + under,
+        };
+        let (front, wide) = (-d.wall / 2.0 - d.eaves, d.half + d.eaves);
+        let ring = |all: &[(Mm, Mm)]| -> Vec<Point2> {
+            all.iter().map(|(u, v)| d.point(*u, *v)).collect()
+        };
+        let mut plan = vec![(-wide, front), (wide, front)];
+        if d.eaves > SMALL {
+            plan.extend([(wide, d.rim(wide)), (d.half, d.rim(d.half))]);
+        }
+        plan.push((d.half, d.top(d.half)));
+        if d.gable {
+            plan.push((0.0, d.top(0.0)));
+        }
+        plan.push((-d.half, d.top(d.half)));
+        if d.eaves > SMALL {
+            plan.extend([(-d.half, d.rim(d.half)), (-wide, d.rim(wide))]);
+        }
+        let body = |front: Mm| {
+            let mut all = vec![(-d.half, front), (d.half, front), (d.half, d.top(d.half))];
+            if d.gable {
+                all.push((0.0, d.top(0.0)));
+            }
+            all.push((-d.half, d.top(d.half)));
+            planes.faces(&ring(&all), Foot::Under(under))
+        };
+        let mut faces = body(front);
+        for k in [-1.0, 1.0].into_iter().filter(|_| d.eaves > SMALL) {
+            let side = ring(&[
+                (k * d.half, front),
+                (k * wide, front),
+                (k * wide, d.rim(wide)),
+                (k * d.half, d.rim(d.half)),
+            ]);
+            faces.extend(planes.faces(&ccw(side), Foot::Under(under)));
+        }
+        let slab = Pitched {
+            faces,
+            inner: body(-d.wall / 2.0),
+            curved: false,
+            uncut: Vec::new(),
+            plan: Profile::poly(ring(&plan)),
+        };
+        Roof {
+            planes,
+            under,
+            slab,
+        }
+    }
+
+    /// Its thickness, measured upright.
+    pub fn upright(&self) -> Mm {
+        self.under
+    }
+
     pub fn slab(&self) -> &Pitched {
         &self.slab
     }
@@ -349,6 +427,33 @@ impl Roof {
     }
 }
 
+/// The cheek of a dormer along a line from its front back or from its back to the front: from the
+/// underside of the roof up to that of the dormer.
+pub fn cheek(d: &Shape, line: &Track, foot: Mm) -> Pitched {
+    let a = line.at(0.0, 0.0).0;
+    let place = |q: Point2| (dot(sub(q, d.at), d.along), dot(sub(q, d.at), d.back));
+    let (u, v) = place(a);
+    let up = |k: f64| Point2::new(d.back.x * k, d.back.y * k);
+    let half = d.wall / 2.0;
+    let ring = ccw(line.strip((-half, half), 0.0, line.length()).0);
+    Pitched {
+        plan: Profile::poly(ring.clone()),
+        faces: vec![Face {
+            ring,
+            at: a,
+            z: foot + d.under(u, v),
+            climb: up(if d.gable { 0.0 } else { d.fall }),
+            foot: Foot::Falls {
+                z: foot + d.slope * v,
+                climb: up(d.slope),
+            },
+        }],
+        inner: Vec::new(),
+        curved: false,
+        uncut: Vec::new(),
+    }
+}
+
 impl Face {
     /// Height of the top at `q`.
     pub fn top(&self, q: Point2) -> Mm {
@@ -359,7 +464,35 @@ impl Face {
         match self.foot {
             Foot::Under(t) => self.top(q) - t,
             Foot::Level(z) => z,
+            Foot::Falls { z, climb } => z + dot(climb, sub(q, self.at)),
         }
+    }
+
+    /// A piece of a wall from its right: the way along it, and its outline as distances from `at`
+    /// that way and heights, counter-clockwise.
+    pub fn side(&self) -> (Point2, Vec<Point2>) {
+        let n = self.ring.len();
+        let long = |i: usize| {
+            let d = sub(self.ring[(i + 1) % n], self.ring[i]);
+            (d.x.hypotenuse(d.y), d)
+        };
+        let (l, d) = match long(0).0 + 1e-6 >= long(1).0 {
+            true => long(0),
+            false => long(1),
+        };
+        let u = Point2::new(d.x / l, d.y / l);
+        let all = self.ring.iter().map(|q| dot(sub(*q, self.at), u));
+        let (u0, u1) = all.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)));
+        let on = |s: f64| Point2::new(self.at.x + u.x * s, self.at.y + u.y * s);
+        let low = |s: f64| Point2::new(s, self.bottom(on(s)));
+        let mut side = vec![low(u0), low(u1)];
+        for s in [u1, u0] {
+            let top = self.top(on(s));
+            if top - self.bottom(on(s)) > 1e-3 {
+                side.push(Point2::new(s, top));
+            }
+        }
+        (u, side)
     }
 
     /// Climb by 100 along the plan.
@@ -374,7 +507,12 @@ impl Face {
 
     /// The same body as upright prisms in small steps.
     fn slices(&self, step: Mm) -> Vec<Prism> {
-        let up = |q: &Point2| dot(self.climb, sub(*q, self.at));
+        let steep = |v: Point2| v.x.hypotenuse(v.y);
+        let climb = match self.foot {
+            Foot::Falls { climb, .. } if steep(climb) > steep(self.climb) => climb,
+            _ => self.climb,
+        };
+        let up = |q: &Point2| dot(climb, sub(*q, self.at));
         let lo = self.ring.iter().map(up).fold(f64::MAX, f64::min);
         let hi = self.ring.iter().map(up).fold(f64::MIN, f64::max);
         let n = ((hi - lo) / step - 1e-9).ceil().max(1.0) as usize;
@@ -467,9 +605,13 @@ impl Pitched {
     pub fn at(&self, z: Mm) -> Vec<Prism> {
         let mut out = Vec::new();
         for f in &self.faces {
+            let mut ring = f.ring.clone();
+            if let Foot::Falls { .. } = f.foot {
+                ring = clip(&ring, |q| z - f.bottom(q));
+            }
             let parts = [
-                (clip(&f.ring, |q| f.top(q) - z), f64::MAX),
-                (clip(&f.ring, |q| z - f.top(q)), z),
+                (clip(&ring, |q| f.top(q) - z), f64::MAX),
+                (clip(&ring, |q| z - f.top(q)), z),
             ];
             for (ring, z1) in parts {
                 if area(&ring) > SMALL {

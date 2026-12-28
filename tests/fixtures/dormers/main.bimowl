@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A home under a gable: two dormers with a gable of their own to the south, a wide one with a
+# single fall to the north, and one set back in the roof of the wing to the east.
+building "Attic home"
+grid x A..E at 0 4000 8000 12000 18000
+grid y 1..3 every 4500
+
+level L00 at 0
+level L01 at 3000
+level RF at 4000
+
+look render colour "ece6d8" rough 0.9 texture plaster
+look tile colour "a5533a" rough 0.8
+type wall W25 thickness 250 material masonry outside render
+type wall W15 thickness 150 material wood outside render
+type wall W12 thickness 120 material gypsum
+type slab S20 thickness 200 material concrete
+type slab R20 thickness 200 material concrete look tile
+type door D90 size 900x2100
+type window F12 size 1200x1200 sill 900
+type window F20 size 2400x1000 sill 900
+type window F9 size 900x900 sill 900
+rule slab span/thickness max 60
+load * live 2
+
+override L00
+  slab S20 within A/1 .. E/3 as ground
+  wall W25 loop A/1 .. D/3 height 2800 as shell
+  wall W25 from D/1 to E/1 to E/3 to D/3 height 3000 as wing
+  wall W12 along B from 1 to 3 height 2800
+  door D90 on 1 between A and B
+  door D90 on B between 1 and 2
+  door D90 on D between 1 and 2
+  window F12 on 1 between B and D each bay
+  window F12 on 3 between A and D each bay
+  window F12 on E between 1 and 3 each bay
+
+override L01
+  slab S20 within A/1 .. D/3 as floor
+  wall W25 loop A/1 .. D/3 height 1000 as knee
+  slab R20 within D/1+(900,0) .. E/3 fall 50 east eaves 300 as wing
+  dormer W15 on wing to east at 2 inset 1200 width 1700 height 1400 window F9 fall 5 as study
+  wall W25 along 1, 3 from D to E under roof
+
+override RF
+  slab R20 within A/1 .. D/3 fall 80 north south eaves 500 as house
+  wall W25 along A, D from 1 to 3 under roof
+  dormer W15 on house to south at B, C width 1900 height 1700 window F12 gable 60
+  dormer W15 on house to north at B offset 2000 width 3200 height 1800 window F20 fall 15 as wide
+
+section S along B offset 0 from 1 to 3
+section T along C offset 300 from 1 to 3

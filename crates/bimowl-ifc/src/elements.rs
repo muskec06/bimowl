@@ -234,47 +234,26 @@ impl Ifc<'_> {
                 let ring: Vec<Point2> = f.ring.iter().map(local).collect();
                 (ring, o, z, x, [0.0, y[2], z[2]], t)
             }
-            Foot::Level(z0) => {
+            Foot::Level(_) | Foot::Falls { .. } => {
                 // along the wall, and to its right
-                let long = |i: usize| {
-                    let (a, b) = (f.ring[i], f.ring[(i + 1) % f.ring.len()]);
-                    (
-                        (b.x - a.x).hypotenuse(b.y - a.y),
-                        Point2::new(b.x - a.x, b.y - a.y),
-                    )
-                };
-                let (l, d) = match long(0).0 + 1e-6 >= long(1).0 {
-                    true => long(0),
-                    false => long(1),
-                };
-                let u = Point2::new(d.x / l, d.y / l);
+                let (u, side) = f.side();
                 let r = Point2::new(u.y, -u.x);
-                let on = |q: &Point2, v: Point2| (q.x - f.at.x) * v.x + (q.y - f.at.y) * v.y;
-                let ends = |v: Point2| {
-                    let all = f.ring.iter().map(|q| on(q, v));
-                    all.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)))
-                };
-                let ((u0, u1), (r0, r1)) = (ends(u), ends(r));
-                let top = |s: f64| f.top(Point2::new(f.at.x + u.x * s, f.at.y + u.y * s));
-                let mut side = vec![Point2::new(u0, z0), Point2::new(u1, z0)];
-                for s in [u1, u0] {
-                    if top(s) - z0 > 1e-3 {
-                        side.push(Point2::new(s, top(s)));
-                    }
-                }
+                let across = f.ring.iter();
+                let across = across.map(|q| (q.x - f.at.x) * r.x + (q.y - f.at.y) * r.y);
+                let (r0, r1) = across.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)));
                 let o = [f.at.x + r.x * r0, f.at.y + r.y * r0, 0.0];
                 let (z, x) = ([r.x, r.y, 0.0], [u.x, u.y, 0.0]);
                 (side, o, z, x, [0.0, 0.0, 1.0], r1 - r0)
             }
         };
         let lift = |q: &Point2| match f.foot {
-            Foot::Level(_) => Point2::new(q.x, q.y - base),
             Foot::Under(_) => *q,
+            _ => Point2::new(q.x, q.y - base),
         };
         let outer = outer.iter().map(lift).collect();
         let origin = match f.foot {
-            Foot::Level(_) => origin,
             Foot::Under(_) => [origin[0], origin[1], origin[2] - base],
+            _ => origin,
         };
         let holes = Vec::new();
         let prof = self.profile(&Profile::Polygon { outer, holes }, &[]);

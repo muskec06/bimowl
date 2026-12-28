@@ -30,7 +30,7 @@ pub(crate) fn next(levels: &[&Level], i: usize) -> Option<usize> {
 }
 
 /// Compass direction in plan: north is +y, east is +x.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Look {
     North,
     South,

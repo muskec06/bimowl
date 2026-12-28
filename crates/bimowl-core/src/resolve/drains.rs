@@ -106,8 +106,7 @@ impl Side {
 type Front = (Mm, Mm, Mm);
 
 impl B<'_, '_> {
-    /// `out` with the parts of every `drain` line, each after what else is on its level. The last
-    /// origins are those of `out`.
+    /// `out` with the parts of every `drain` line.
     pub(super) fn drains(
         &mut self,
         grid: &Project,
@@ -134,6 +133,19 @@ impl B<'_, '_> {
                 }
                 made.push((d.level, d.loc, e));
             }
+        }
+        self.among(out, made)
+    }
+
+    /// `out` with what else is `made`, each after the rest of its level. The last origins are
+    /// those of `out`.
+    pub(super) fn among(
+        &mut self,
+        out: Vec<Element>,
+        made: Vec<(usize, Loc, Element)>,
+    ) -> Vec<Element> {
+        if made.is_empty() {
+            return out;
         }
         let from = self.cx.origins.len() - out.len();
         let origins = self.cx.origins.split_off(from);

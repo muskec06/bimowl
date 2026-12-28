@@ -326,6 +326,8 @@ pub fn bearing_walls(p: &Project) -> Vec<usize> {
         .map(|e| e.level.as_str())
         .collect();
     let bears = |e: &Element| match &e.data {
+        // the front and the cheeks of a dormer stand on its roof
+        ElementData::Wall(w) if w.dormer.is_some() => false,
         ElementData::Wall(w) => p.types.wall.get(&w.wall_type).is_some_and(|t| {
             t.curtain.is_none()
                 && (t.material == "concrete"
@@ -578,7 +580,29 @@ pub fn path(p: &Project, g: &Geometry) -> Path {
             free,
         });
     }
+    // a dormer goes where the roof goes that it stands in
+    for k in 0..out.slabs.len() {
+        let Some(host) = host(p, out.slabs[k].slab) else {
+            continue;
+        };
+        let below = out.slabs.iter().find(|s| s.slab == host);
+        out.slabs[k].on = below.map(|s| s.on.clone()).unwrap_or_default();
+        out.slabs[k].free.clear();
+    }
     out
+}
+
+/// The roof a slab comes out of, if it is that of a dormer.
+pub(crate) fn host(p: &Project, slab: usize) -> Option<usize> {
+    let e = &p.elements[slab];
+    let ElementData::Slab(s) = &e.data else {
+        return None;
+    };
+    let d = s.dormer.as_ref()?;
+    let is = |o: &Element| {
+        o.level == e.level && o.name == d.roof && matches!(o.data, ElementData::Slab(_))
+    };
+    p.elements.iter().position(is)
 }
 
 /// Stretches of the closed outline longer than `bay` where `held` is false.

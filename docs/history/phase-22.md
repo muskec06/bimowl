@@ -13,3 +13,10 @@
 - Run: `cargo test -p bimowl-cli --test areas`
 - Decision: D-210
 - Open: a brief's `area` stays the outline as drawn, `net_area` is the word for the other; 22/02 idea: a property set of the type with IfcPropertyReferenceValue to the material of the look
+
+### phase-22/02-looks-from-an-ifc — done (52cf89a)
+- What exists: types with a `look` write the property set `Bimowl_Looks` (ifc/elements.rs `looks`, `matter`); ifcin/looks.rs reads it, colours of materials and of bodies of other tools; geom/dress.rs gives read bodies layers and sides; the villa's IFC grows by 0.2 %
+- Next step will use: geom roofs (`pitched`), core `site`/openings for relations, draw plans, qto, price books
+- Run: `cargo test -p bimowl-ifcin looks`
+- Decision: D-211
+- Open: panes of a window side by side are not read back (one pane instead); pieces are not read at all; other viewers show the material, not the look; leaning and curved walls show their outer look on both sides

@@ -197,6 +197,7 @@ fn wall(ty: &str, path: &WallPath) -> Wall {
         height: None,
         under: false,
         lean: 0.0,
+        dormer: None,
     }
 }
 

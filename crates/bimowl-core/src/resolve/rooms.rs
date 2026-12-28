@@ -261,6 +261,7 @@ impl B<'_, '_> {
                     height: r.height,
                     under: false,
                     lean: 0.0,
+                    dormer: None,
                 });
                 self.push(
                     li,

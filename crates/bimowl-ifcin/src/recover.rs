@@ -822,6 +822,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     under: false,
                     lean,
                     height: Some(z1 - z0),
+                    dormer: None,
                 })
             }
             Kind::Slab => ElementData::Slab(Slab {
@@ -838,6 +839,7 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 boundary: outline(&it.solids),
                 balcony: s.balcony,
                 pitch: None,
+                dormer: None,
             }),
             Kind::Column => {
                 // its foot: a raking column is a stack of layers

@@ -342,10 +342,10 @@ template roof
 A pad lies under the slab of the level and its ground beams. What stands on a raft or over a floor of a lower level gets no pad of its own, so a level beside a cellar has the same line. `footing P18 under column D-1 deep 1500` puts the underside that far below the level and takes the column down to it (W0558 says how deep beside a cellar). `structure` prints the pressure on the soil; `draw --level L00 --foundations` the plan.
 
 ## roofs
-Round roofs, and a facade in front of the floors.
+Round roofs, dormers, and a facade in front of the floors.
 ```bimowl
 building "Hall"
-grid x A..F at 0 8000 16000 24000 31200 38400
+grid x A..H at 0 8000 16000 24000 31200 38400 46000 53000
 grid y 1..3 every 6000
 type wall W30 thickness 300 material concrete
 type wall GL thickness 150 material glass
@@ -356,6 +356,7 @@ type slab V15 thickness 150 material concrete
 type column C50 section 500x500 material concrete
 type door D180 size 1800x2400
 type window SK9 size 900x1400
+type window F10 size 1000x1000
 type drain R100 diameter 100 material zinc     # a downpipe; its gutter is 150x100 unless said: gutter 125x80
 level L00 at 0 use ground
 level L01 at 4500 use upper
@@ -368,10 +369,16 @@ template ground
   space hall within A/1 .. C/3 as hall
   slab S25 within D/1 .. F/3
   column C50 at D..F/*
+  slab S25 within G/1 .. H/3 as cottage
+  wall W30 loop G/1 .. H/3 as cottage
+  door D180 on G between 1 and 2
 template upper
   slab V15 within A/1 .. C/3 vault 4000 along x eaves 300 as vault   # at most 0.8 of half the span high
   drain R100 on vault at A, C                    # gutters where it falls to, downpipes at these axes; no `at`: as many as it needs
   wall GL along A, C under roof as gable                             # or: circle B/2 radius 6000 dome 4000
+  slab S25 within G/1 .. H/3 fall 70 east west eaves 400 as house
+  wall W30 along 1, 3 from G to H under roof
+  dormer W30 on house to west at 2 width 2200 height 1700 window F10   # its roof, front, cheeks and hole; or gable 60, inset 800
   slab S25 within D/1 .. F/3 margin 520
   column C50 at D..F/*
   wall SKIN loop D/1 .. F/3 out 600 as skin      # past the slab edges, in front of the columns

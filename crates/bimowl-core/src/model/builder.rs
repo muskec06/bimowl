@@ -186,6 +186,7 @@ impl ProjectBuilder {
             boundary,
             balcony: false,
             pitch: None,
+            dormer: None,
         };
         self.element(level, name, ElementData::Slab(s))
     }
@@ -221,6 +222,7 @@ impl ProjectBuilder {
             height: None,
             lean: 0.0,
             under: false,
+            dormer: None,
         };
         self.element(level, name, ElementData::Wall(w))
     }

@@ -7,6 +7,7 @@
 
 mod arc;
 mod builder;
+pub mod dormer;
 pub mod drain;
 mod element;
 mod grid;

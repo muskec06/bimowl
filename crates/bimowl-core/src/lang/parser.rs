@@ -2711,6 +2711,21 @@ fn elem_rules(
             &["on", "to", "at", "into", "overflow", "fall", "as"],
             &[&["on"]],
         ),
+        Dormer => (
+            true,
+            &[
+                "on", "to", "at", "width", "height", "window", "fall", "gable", "inset", "offset",
+                "eaves", "as",
+            ],
+            &[
+                &["on"],
+                &["to"],
+                &["at"],
+                &["width"],
+                &["height"],
+                &["window"],
+            ],
+        ),
         // `furnish` writes them
         Piece => (true, &["as"], &[]),
         Lift => (true, &[], &[]),
@@ -3063,6 +3078,9 @@ fn example(k: ElemKind) -> &'static str {
         ElemKind::Drain => {
             "e.g. drain R100 on house at A, C, or on a flat roof: drain R100 on plate to north, drain R100 on plate into riser"
         }
+        ElemKind::Dormer => {
+            "e.g. dormer W20 on house to south at B, C width 2400 height 1700 window F12"
+        }
         ElemKind::Parking => "e.g. parking along 1 from A to F aisle north 6000 size 2500x5000",
         ElemKind::Ramp => "e.g. ramp width 3500 from B/1+(0,2000) to E/1+(0,2000) as down",
         ElemKind::Stair => {
@@ -3077,7 +3095,25 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "overflow" => Clause::Overflow(c.sides()?),
         "into" if kind == ElemKind::Drain => Clause::IntoShafts(c.names("a shaft name")?),
         "fall" if kind == ElemKind::Drain => Clause::Slight(between(c, "fall", 0.5, 10.0)?),
-        "at" if kind == ElemKind::Drain => Clause::AtAxes(c.names("an axis")?),
+        "to" if kind == ElemKind::Dormer => {
+            let (span, all) = (c.span(), c.sides()?);
+            if all.len() > 1 {
+                let msg = "a dormer looks to one side";
+                return Err(err(span, "E0011", msg).hint("write one line for each side"));
+            }
+            Clause::ToSides(all)
+        }
+        "fall" if kind == ElemKind::Dormer => Clause::Slight(between(c, "fall", 1.0, 200.0)?),
+        "gable" => Clause::Gable(between(c, "gable", 10.0, 200.0)?),
+        "inset" => Clause::Inset(between(c, "inset", 0.0, 20_000.0)?),
+        "window" => Clause::OfWindow(c.name("a window type")?),
+        "width" if kind == ElemKind::Dormer => Clause::Width(between(c, "width", 600.0, 20_000.0)?),
+        "height" if kind == ElemKind::Dormer => {
+            Clause::Height(between(c, "height", 400.0, 6000.0)?)
+        }
+        "at" if matches!(kind, ElemKind::Drain | ElemKind::Dormer) => {
+            Clause::AtAxes(c.names("an axis")?)
+        }
         "at" if kind == ElemKind::Column => Clause::At(c.anchors(true)?),
         // a skylight, over a point; everything else, along its wall
         "at" if kind == ElemKind::Window && c.point_starts() => Clause::At(c.anchors(true)?),

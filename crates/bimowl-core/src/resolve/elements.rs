@@ -86,6 +86,8 @@ pub(super) enum Body {
     Route(Route),
     /// Gutters, outlets and downpipes of a slab.
     Drain(Name, super::drains::Ways),
+    /// Dormers of a slab.
+    Dormer(Name, super::dormers::Wish),
 }
 
 /// Which end of its stretch of wall `at` counts from.
@@ -123,7 +125,8 @@ pub(super) const RUN_GAP: Mm = 50.0;
 pub(super) fn kind_of(ek: ElemKind) -> Kind {
     match ek {
         ElemKind::Column => Kind::Column,
-        ElemKind::Wall => Kind::Wall,
+        // the walls of a dormer carry the type
+        ElemKind::Wall | ElemKind::Dormer => Kind::Wall,
         // its slab carries the type
         ElemKind::Slab | ElemKind::Balcony => Kind::Slab,
         ElemKind::Beam => Kind::Beam,
@@ -515,6 +518,7 @@ impl B<'_, '_> {
                             height: None,
                             under: false,
                             lean: 0.0,
+                            dormer: None,
                         });
                         let own = format!("{}.{}", name.text, k + 1);
                         let ty = Some(w.text.clone());
@@ -1370,6 +1374,7 @@ impl B<'_, '_> {
                             height: num("height"),
                             under: has("under"),
                             lean: 0.0,
+                            dormer: None,
                         })
                     } else {
                         ElementData::Beam(Beam {
@@ -1717,6 +1722,7 @@ impl B<'_, '_> {
                         boundary,
                         balcony: false,
                         pitch,
+                        dormer: None,
                     })),
                     ElemKind::Footing => Body::Ready(ElementData::Footing(Footing {
                         footing_type: String::new(),
@@ -1763,6 +1769,58 @@ impl B<'_, '_> {
                 let Some(on) = on else { return };
                 let name = as_name.unwrap_or(&on).text.clone();
                 let body = Body::Drain(on, at);
+                self.push(li, e.kind, name, loc, head, Vec::new(), body);
+            }
+            ElemKind::Dormer => {
+                let mut on = None;
+                let mut window = None;
+                let mut side = Look::South;
+                let mut w = super::dormers::Wish {
+                    side,
+                    axes: Vec::new(),
+                    offset: 0.0,
+                    inset: 0.0,
+                    width: 0.0,
+                    height: 0.0,
+                    fall: 10.0,
+                    gable: false,
+                    eaves: 150.0,
+                    window: Name {
+                        text: String::new(),
+                        span: loc.span,
+                    },
+                };
+                for c in &e.clauses {
+                    match c {
+                        Clause::On(n) => on = Some(n.clone()),
+                        Clause::AtAxes(v) => w.axes.clone_from(v),
+                        Clause::ToSides(v) => side = v[0],
+                        Clause::Offset(v) => w.offset = *v,
+                        Clause::Inset(v) => w.inset = *v,
+                        Clause::Width(v) => w.width = *v,
+                        Clause::Height(v) => w.height = *v,
+                        Clause::Slight(v) => w.fall = *v,
+                        Clause::Gable(v) => (w.fall, w.gable) = (*v, true),
+                        Clause::Eaves(v) => w.eaves = v.max(0.0),
+                        Clause::OfWindow(n) => window = Some(n.clone()),
+                        _ => {}
+                    }
+                }
+                w.side = side;
+                let has = |k: &str| e.clauses.iter().any(|c| c.keyword() == k);
+                if has("fall") && has("gable") {
+                    return combo(
+                        self,
+                        "a dormer has `fall` (over its front) or `gable` (to its sides)",
+                        "e.g. dormer W20 on house to south at B width 2400 height 1700 window F12 gable 60",
+                    );
+                }
+                let (Some(on), Some(window)) = (on, window) else {
+                    return;
+                };
+                w.window = window;
+                let name = as_name.map_or_else(|| format!("{on}.dormer"), |n| n.text.clone());
+                let body = Body::Dormer(on, w);
                 self.push(li, e.kind, name, loc, head, Vec::new(), body);
             }
             ElemKind::Door | ElemKind::Window | ElemKind::Opening => {
@@ -2801,7 +2859,7 @@ impl B<'_, '_> {
                     }
                 }
                 Body::Route(_) => self.route(&grid, &drafts, &placed, i),
-                Body::Under(..) | Body::Drain(..) => None,
+                Body::Under(..) | Body::Drain(..) | Body::Dormer(..) => None,
                 Body::Void { boundary, slab } => self
                     .slab_under(&grid, &drafts, d, boundary, slab.as_ref(), &level_name)
                     .map(|slab| {
@@ -2878,6 +2936,7 @@ impl B<'_, '_> {
         }
         self.roofs(&out);
         self.leans(&out);
+        let out = self.dormers(&grid, &drafts, out);
         self.drains(&grid, &drafts, out, shafts, rain)
     }
 

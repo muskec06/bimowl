@@ -638,6 +638,7 @@ and kind and must not contain `/`.
 | `stair [width 1200] within well from south turn right [tread 280] [riser 175] [up to L02 or up half] [railing R11] as st` | two flights and a landing, needs `as` |
 | `stair [width 1200] from C/4+(400,-2000) to D/4+(-400,-2000) [riser 175] [up to L02 or up half] [railing R11 left] as st` | needs `as` |
 | `ramp width 3500 from E/2+(0,2500) [arc 7000] to B/2+(0,2500) [thickness 200] [up to L02] [railing R11 both] as car` | needs `as` |
+| `dormer W15 on house to south at B, C width 1900 height 1700 window F12 [gable 60 or fall 15] [inset 1200] [offset 2000] [eaves 150] [as wide]` | `house.dormer-B.roof`, `.front`, `.east`, `.west`, `.window`, `.hole`; with `as`: `wide-B.roof` |
 | `drain R100 on house [at A, C]` (gutters and downpipes of a slab with `fall` or `vault`) | `house.gutter-north`, `house.pipe-north-A` |
 | `drain R100 on plate to north [at B, D] [overflow south] [fall 2]`, `… into riser-1, riser-2 …` (a flat slab) | `plate.outlet-north-B`, `plate.pipe-riser-1`, `plate.overflow-south` |
 | `furnish living: sofa on south, armchair x2 beside sofa` (see Furniture) | `living.sofa`, `living.armchair.1` |
@@ -688,6 +689,13 @@ Meaning of the clauses:
 - `window SK9 at B/2` (no wall): a skylight, its middle over that point of the slab there, flat or falling. It lies in the
   slope, its `height` up it and its `width` level; its hole goes through upright. No `sill`, `count` or ribbon type. W0559 if
   it reaches over a ridge, a hip or the edge. It is daylight of the highest room under it, if no floor is between.
+- `dormer W15 on house to south at B, C width 1900 height 1700 window F12` (on the level of the roof): a dormer over each
+  axis (`offset` beside it), all from this line: a small roof of the type of the roof it stands in, a front and two cheeks of
+  wall type W15, a window in the middle of the front, and the hole in the roof. `on` names a slab with `fall` to that side.
+  The front stands over the low edge of the slab (its eaves left out) or `inset` so far up; `height` is from the
+  underside of the roof there (the level, without `inset`) to that of the small roof, the window ends 100 below it. `fall 10`
+  (unless said) is one fall over the front, `gable 60` falls to both sides; `eaves 150`. It ends where its roof meets the
+  other. E0110 if the front is too low or too narrow for the window, or it reaches a ridge, a hip, an edge or the one beside.
 - `along` takes axes, ranges or `*`; `from`/`to` then name crossing axes. Without `from`/`to`
   the element spans the whole axis, split into one element per bay for beams.
 - `offset` moves a wall perpendicular to its axis (+x for x axes, +y for y axes); a wall is

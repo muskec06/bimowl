@@ -166,6 +166,16 @@ fn shape(p: &Project, i: usize) -> Shape {
 
 /// Whether the contact of elements `i` and `j` is part of how the building is made.
 fn expected(p: &Project, g: &Geometry, i: usize, j: usize) -> bool {
+    // the roof of a dormer lies against the one it comes out of
+    let out_of = |a: usize, b: usize| match &p.elements[a].data {
+        ElementData::Slab(s) => (s.dormer.as_ref()).is_some_and(|d| {
+            d.roof == p.elements[b].name && p.elements[a].level == p.elements[b].level
+        }),
+        _ => false,
+    };
+    if out_of(i, j) || out_of(j, i) {
+        return true;
+    }
     use Kind::*;
     let (ki, kj) = (p.elements[i].kind(), p.elements[j].kind());
     let (i, j, ki, kj) = if (ki as usize) <= (kj as usize) {

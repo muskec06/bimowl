@@ -10,6 +10,7 @@
 //! crossings ([`joins`]).
 
 use bimowl_core::math::Exact;
+use bimowl_core::model::dormer::Shape;
 use bimowl_core::model::{
     Anchor, Arc, ArcEdge, Back, Climb, Element, ElementData, ElementId, Frame, Infill, Kind, Level,
     Mm, Opening, OpeningHost, Point2, Project, RailingType, Section, Stair, Track, Wall, Window,
@@ -596,6 +597,38 @@ pub fn build(p: &Project) -> Geometry {
             Some((e.level.as_str(), i, Roof::new(ring, pitch, th, z)))
         })
         .collect();
+    // those of dormers, on the roofs they come out of
+    let mut dormers: HashMap<(&str, &str), (Shape, Mm)> = HashMap::new();
+    let own = |e: &Element| match &e.data {
+        ElementData::Slab(s) => s.dormer.clone().zip(s.pitch.clone()),
+        _ => None,
+    };
+    for i in 0..roofs.len() {
+        let (level, at) = (roofs[i].0, roofs[i].1);
+        let Some((d, pitch)) = own(&p.elements[at]) else {
+            continue;
+        };
+        let mut below = roofs.iter().filter(|r| r.0 == level && r.1 != at);
+        let below = below.find(|r| p.elements[r.1].name == d.roof).map(|r| &r.2);
+        let mid = cx.pt(&d.at);
+        let (Some(below), ElementData::Slab(s)) = (below, &p.elements[at].data) else {
+            continue;
+        };
+        let deep = t.slab.get(&s.slab_type).map_or(0.0, |x| x.thickness);
+        let thick = [
+            below.upright(),
+            deep * (pitch.percent / 100.0).hypotenuse(1.0),
+        ];
+        let slope = below.face(mid).map_or(1.0, |f| f.percent() / 100.0);
+        let shape = Shape::new(&d, &pitch, slope, thick, mid);
+        let foot = below.underside(mid);
+        roofs[i].2 = Roof::dormer(&shape, foot);
+        dormers.insert((level, &p.elements[at].name), (shape, foot));
+    }
+    let dormer = |e: &Element, w: &Wall| {
+        let name = w.dormer.as_deref()?;
+        dormers.get(&(e.level.as_str(), name)).copied()
+    };
     // the holes in them, with how low and how high they reach, and the windows that lie in slabs
     let mut through: HashMap<usize, (Mm, Mm)> = HashMap::new();
     let mut skylights: HashMap<usize, Skylight> = HashMap::new();
@@ -644,6 +677,9 @@ pub fn build(p: &Project) -> Geometry {
     let roof_over = |e: &Element, w: &Wall, line: &Track| {
         let mid = line.at(line.length() / 2.0, 0.0).0;
         let mut on = roofs.iter().filter(|r| w.under && r.0 == e.level);
+        if let Some(name) = &w.dormer {
+            return on.find(|r| p.elements[r.1].name == *name).map(|r| &r.2);
+        }
         on.find(|r| r.2.covers(mid)).map(|r| &r.2)
     };
     let mut walls = BTreeMap::new();
@@ -654,6 +690,10 @@ pub fn build(p: &Project) -> Geometry {
         let Some(line) = p.wall_track(&w.path) else {
             continue;
         };
+        // a dormer has no corners with the walls of the rooms under it
+        if w.dormer.is_some() {
+            continue;
+        }
         let th = t.wall.get(&w.wall_type).map_or(0.0, |x| x.thickness);
         let z = cx.elevation(&e.level);
         let top = match roof_over(e, w, &line) {
@@ -705,7 +745,15 @@ pub fn build(p: &Project) -> Geometry {
                         .map_or_else(|| vec![(0.0, line.length())], joins::Span::pieces);
                     if w.under {
                         let r = roof_over(e, w, &line);
-                        pitched = r.and_then(|r| r.wall(&line, th / 2.0, &pieces, z));
+                        pitched = match dormer(e, w) {
+                            Some((d, foot)) if d.is_cheek(&line) => {
+                                Some(roof::cheek(&d, &line, foot))
+                            }
+                            on => {
+                                let z = on.map_or(z, |x| x.1);
+                                r.and_then(|r| r.wall(&line, th / 2.0, &pieces, z))
+                            }
+                        };
                         solids = pitched.as_ref().map(Pitched::slices).unwrap_or_default();
                     }
                     if w.lean != 0.0 {
