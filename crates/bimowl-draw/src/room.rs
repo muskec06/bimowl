@@ -773,7 +773,7 @@ fn at(a: Point2, b: Point2, t: f64) -> Point2 {
 }
 
 /// What of a shape is in a window; texts and sizes are left out.
-fn clipped(s: &Shape, w: &[Mm; 4]) -> Vec<Shape> {
+pub(crate) fn clipped(s: &Shape, w: &[Mm; 4]) -> Vec<Shape> {
     let holds = |q: &Point2| q.x >= w[0] && q.x <= w[2] && q.y >= w[1] && q.y <= w[3];
     let line = |a: Point2, b: Point2| {
         let t = within(a, b, w)?;

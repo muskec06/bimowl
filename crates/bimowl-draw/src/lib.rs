@@ -28,6 +28,7 @@ pub mod labels;
 pub mod lists;
 pub mod offer;
 mod outside;
+pub use outside::trimmed;
 pub use outside::{Allowed, site};
 pub mod revised;
 pub mod room;
@@ -306,7 +307,7 @@ fn auto_name(name: &str) -> bool {
 fn dimensions(
     p: &Project,
     (level, elev): (&str, Mm),
-    out: &[Point2],
+    (out, laid): (&[Point2], &[Point2]),
     walls: &[Vec<Point2>],
     d: &mut Drawing,
 ) {
@@ -338,9 +339,14 @@ fn dimensions(
     let (by0, by1) = ext(&mut out.iter().map(|q| q.y));
     let (x0, x1, y0, y1) = (x0.min(bx0), x1.max(bx1), y0.min(by0), y1.max(by1));
     // rows are 700/1300/1900 mm at 1:100 and grow with the sheet scale, so they keep
-    // their paper distance (the estimate uses the extent the grid bubbles give)
+    // their paper distance (the estimate uses the extent the grid bubbles give; a garden keeps the scale)
     let pad = 2.0 * (2000.0 + 2.0 * BUBBLE + DIM_ROWS[2]);
     let k = (d.paper.fit(x1 - x0 + pad, y1 - y0 + pad) / 100.0).max(1.0);
+    // … and outside the terraces and steps at the building, where they also start
+    let (lx0, lx1) = ext(&mut laid.iter().map(|q| q.x));
+    let (ly0, ly1) = ext(&mut laid.iter().map(|q| q.y));
+    let over = [lx0 < x0, lx1 > x1, ly0 < y0, ly1 > y1];
+    let (x0, x1, y0, y1) = (x0.min(lx0), x1.max(lx1), y0.min(ly0), y1.max(ly1));
     let row = |i: usize| DIM_ROWS[i] * k;
     // above and left the text of the row ends before the grid bubbles, which stay where they are
     let near = row(0).min((GRID_EXT - 300.0 * k).max(250.0 * k));
@@ -359,6 +365,9 @@ fn dimensions(
     let (wx0, wx1) = ext(&mut flat.iter().map(|q| q.x));
     let (wy0, wy1) = ext(&mut flat.iter().map(|q| q.y));
     if !flat.is_empty() {
+        let from = |i: usize, wall: Mm, far: Mm| if over[i] { far } else { wall };
+        let (sx0, sx1) = (from(0, wx0, x0), from(1, wx1, x1));
+        let (sy0, sy1) = (from(2, wy0, y0), from(3, wy1, y1));
         let on = |f: &dyn Fn(&Point2) -> bool, g: &dyn Fn(&Point2) -> f64| -> Vec<f64> {
             walls
                 .iter()
@@ -367,13 +376,13 @@ fn dimensions(
                 .collect()
         };
         let s = on(&|q| (q.y - wy0).abs() < 1.0, &|q| q.x);
-        chain(d, s, &|x| Point2::new(x, wy0), -row(0) - (wy0 - y0));
+        chain(d, s, &|x| Point2::new(x, sy0), -row(0) - (sy0 - y0));
         let n = on(&|q| (q.y - wy1).abs() < 1.0, &|q| q.x);
-        chain(d, n, &|x| Point2::new(x, wy1), near + (y1 - wy1));
+        chain(d, n, &|x| Point2::new(x, sy1), near + (y1 - sy1));
         let w = on(&|q| (q.x - wx0).abs() < 1.0, &|q| q.y);
-        chain(d, w, &|y| Point2::new(wx0, y), near + (wx0 - x0));
+        chain(d, w, &|y| Point2::new(sx0, y), near + (sx0 - x0));
         let e = on(&|q| (q.x - wx1).abs() < 1.0, &|q| q.y);
-        chain(d, e, &|y| Point2::new(wx1, y), -row(0) - (x1 - wx1));
+        chain(d, e, &|y| Point2::new(sx1, y), -row(0) - (x1 - sx1));
     }
     // grid chains and overall dimensions, below and left
     if gx.len() > 1 {
@@ -1330,6 +1339,10 @@ fn drawn(
     // grid bubbles and dimension rows keep clear of the balconies and the door leaves
     let mut out = balcony_points(p, level);
     out.extend(outside::over(p, g, level).iter().flat_map(|x| x.1));
+    let laid = match services {
+        true => Vec::new(),
+        false => outside::attached(p, g, level, paper),
+    };
     let slabs = on.iter().filter(|(_, it)| it.kind == Kind::Slab);
     out.extend(slabs.flat_map(|(_, it)| it.arcs.iter().flat_map(|x| [x.a, x.mid, x.b])));
     for pr in d.prims.iter().filter(|pr| pr.layer == "A-DOOR") {
@@ -1338,9 +1351,18 @@ fn drawn(
         }
     }
     let mut under = Drawing::default();
-    grid(p, &out, &mut under);
+    // walls far outside the axes have their sizes outside too
+    let mut far = measured.iter().flatten().copied().collect::<Vec<_>>();
+    let axes = |v: &[bimowl_core::model::Axis], x: f64| {
+        let near = |a: &bimowl_core::model::Axis| (a.position - x).abs();
+        v.iter().map(near).fold(f64::MAX, f64::min)
+    };
+    far.retain(|q| {
+        p.grid.turned.is_empty() && axes(&p.grid.x, q.x) > 400.0 && axes(&p.grid.y, q.y) > 400.0
+    });
+    grid(p, &[&out[..], &laid, &far].concat(), &mut under);
     d.prims.splice(0..0, under.prims);
-    dimensions(p, (level, lv.elevation), &out, &measured, &mut d);
+    dimensions(p, (level, lv.elevation), (&out, &laid), &measured, &mut d);
     let n = svg::scale(&d);
     labels::settle_dims(&mut d, n);
     if services {
@@ -1518,11 +1540,27 @@ fn annotate(
             lines = vec![(all.join(", "), TEXT * 0.8)];
         }
         let step = 1.6 * size(TEXT);
+        let mut spots = spots(o, size(TEXT));
+        // `corridor-e` in a narrow one says what it is without a line for it, and looks closer for its place
+        let fits = |lines: &[(String, Mm)], c: &Point2| {
+            let mid = (lines.len() - 1) as f64 / 2.0;
+            lines.iter().enumerate().all(|(k, (t, h))| {
+                let at = Point2::new(c.x, c.y + (mid - k as f64) * step);
+                let b = labels::text_box(at, *h, t, n).grow(margin);
+                b.corners().iter().all(|q| labels::inside(o, *q))
+            })
+        };
+        if lines.len() == 3
+            && lines[0].0.starts_with(&lines[1].0)
+            && !spots.iter().any(|(c, _)| fits(&lines, c))
+        {
+            lines.remove(1);
+            spots = self::spots(o, size(TEXT) / 4.0);
+        }
         let line = |c: Point2, k: usize| {
             let mid = (lines.len() - 1) as f64 / 2.0;
             Point2::new(c.x, c.y + (mid - k as f64) * step)
         };
-        let spots = spots(o, size(TEXT));
         let places: Vec<(Vec<Rect>, f64)> = spots
             .iter()
             .map(|(c, far)| {
@@ -1535,7 +1573,10 @@ fn annotate(
                     .iter()
                     .flat_map(Rect::corners)
                     .any(|q| !labels::inside(o, q));
-                (boxes, far + if out { 100.0 } else { 0.0 })
+                // over a wall if need be, but not in another room or outside
+                let away = !labels::inside(o, *c);
+                let cost = if out { 100.0 } else { 0.0 } + if away { 1000.0 } else { 0.0 };
+                (boxes, far + cost)
             })
             .collect();
         let at = spots[field.take(&places, margin)].0;

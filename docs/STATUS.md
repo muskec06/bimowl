@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-20/03-plans-with-gardens
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-27-phase-19-phase-end.md
+**Next step:** phase-20/04-sheets-for-fitters
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-28-phase-20-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
 
 ## Phases
@@ -41,13 +41,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-say-it-once](steps/phase-20/01-say-it-once.md) | done | 58fab61 |
 | [02a-see-what-one-has-drawn](steps/phase-20/02a-see-what-one-has-drawn.md) | done | ec2f325 |
 | [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | done | 2d4c3b9 |
-| [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | pending | |
+| [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | done | HASH2003 |
 | [04-sheets-for-fitters](steps/phase-20/04-sheets-for-fitters.md) | pending | |
 | [05-works-to-the-end](steps/phase-20/05-works-to-the-end.md) | pending | |
 | [06-guards-and-quick-checks](steps/phase-20/06-guards-and-quick-checks.md) | pending | |
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-20/03-plans-with-gardens — done (HASH2003)
+- What exists: outside.rs `attached` (where sizes go round), `shown` (which plan a terrace is on), `give_way` (lines behind texts), `trimmed` (garden cut at border and title block, used by bimowl-dxf); labels.rs `taken`; svg.rs `windows`; lib.rs `annotate`: a room's label stays in its room
+- Next step will use: room.rs `told`, `Wall::things`, `settle_dims` for sizes of pieces; `labels::Field::take` for places of points
+- Run: bimowl draw tests/fixtures/slope --level B1 -o b1.png
+- Decision: D-200
+- Open: heights of `flats-40` in an elevation at 1:1000 lie on each other; small rooms at an angle have labels over their walls
 
 ### phase-20/02b-a-sheet-in-words — done (2d4c3b9)
 - What exists: crates/bimowl-draw/src/tell.rs (`room(p, g, word)`, `plan(p, g, level)`, at most `MOST` = 15 lines); room.rs `told`, `Wall::things` (doors, windows, holes and pieces of a wall with their places); `draw --tell` in the CLI and in MCP (`tell`)
@@ -62,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: bimowl draw examples/house --level L00 -o plan.png
 - Decision: D-198
 - Open: macOS and Windows compare the pictures in binaries.yml (scripts/package.sh); no runner for macOS came for 3d60dca
-
-### phase-20/01-say-it-once — done (58fab61)
-- What exists: assets/words.txt, model/words.rs (`usual`, `part`); nearest word in hints of E0104; door names by `into` (`beside_another`); lint usable/advice.rs (`advice`, over `Trial::wrong`): "the room is fine with `table on …`"; `furnish --with shower,washer`, `TABLE-2`
-- Next step will use: `svg` of bimowl-draw and the MCP tools in crates/bimowl-mcp/src/lib.rs
-- Run: python3 scripts/eval.py fitter-new --verbose
-- Decision: D-197
-- Open: two windows in one bay still need `as` (the hint gives the name); W0518 waits for errors to be gone, as the wrong words that caused them are now known
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

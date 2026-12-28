@@ -78,7 +78,7 @@ fn house_ground_floor_lisp() {
     assert!(s.contains(r#"(setq bimowl:key "house \"\\U+015F\"")"#));
     let data = s.split_once("(setq bimowl:data '(").unwrap().1;
     let ents = data.lines().filter(|l| l.starts_with("  (\"")).count();
-    assert_eq!(ents, d.prims.len());
+    assert_eq!(ents, bimowl_draw::trimmed(&d).prims.len());
     // points are lists of reals, and the height of a text is not part of its point
     assert!(data.contains(" 0.0)(40 . 175.0)(1 . \"F12\")"));
     assert!(!data.contains("vla-") && !data.contains("*D"));

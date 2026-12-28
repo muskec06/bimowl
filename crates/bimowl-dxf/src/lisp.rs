@@ -164,7 +164,8 @@ fn records<'a>(all: &[Group<'a>], start: Group, end: &str) -> Vec<(&'a str, Vec<
 /// The AutoLISP file of a drawing. `key` is the name by which a later run finds what this one
 /// drew: it stays the same as long as model and view do.
 pub fn lisp(d: &Drawing, subtitle: &str, key: &str) -> String {
-    let text = crate::dxf(d, subtitle);
+    // the same lines as in the DXF, whose garden ends at the border
+    let text = crate::dxf(&bimowl_draw::trimmed(d), subtitle);
     let lines: Vec<&str> = text.lines().collect();
     let all: Vec<Group> = lines
         .as_chunks::<2>()

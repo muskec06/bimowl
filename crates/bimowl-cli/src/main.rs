@@ -4807,7 +4807,7 @@ fn draw(
                 "wrote {file}: DWG {} by {}, {} primitives, 1:{}, {} bytes",
                 bimowl_dwg::version(&bytes).unwrap_or("?"),
                 c.name(),
-                bimowl_core::resolve::thousands(d.prims.len()),
+                bimowl_core::resolve::thousands(bimowl_draw::trimmed(&d).prims.len()),
                 bimowl_draw::svg::scale(&d),
                 bimowl_core::resolve::thousands(bytes.len())
             );
@@ -4830,9 +4830,13 @@ fn draw(
         let Some(size) = write_sheet(&file, &text, long) else {
             return ExitCode::from(1);
         };
+        let count = match format {
+            Format::Dxf | Format::Lisp => bimowl_draw::trimmed(&d).prims.len(),
+            _ => d.prims.len(),
+        };
         println!(
             "wrote {file}: {} primitives, 1:{}, {} bytes",
-            bimowl_core::resolve::thousands(d.prims.len()),
+            bimowl_core::resolve::thousands(count),
             bimowl_draw::svg::scale(&d),
             bimowl_core::resolve::thousands(size)
         );

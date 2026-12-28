@@ -3,10 +3,11 @@
 //! What lies outside the building: the plot, streets, paving, pools and trees on the plan of the
 //! ground floor, balconies over the garden, and the site plan (D-169).
 
+use crate::labels::Rect;
 use crate::say;
-use crate::{CUT, Drawing, Shape, TEXT, drawn, labels, outline};
+use crate::{CUT, Drawing, Prim, Shape, TEXT, drawn, labels, outline};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project};
+use bimowl_core::model::{ElementData, Kind, Look, Mm, Patch, Point2, Project};
 use bimowl_geom::site::{Body, meets, site as bodies, trees};
 use bimowl_geom::{Geometry, Profile};
 
@@ -104,9 +105,20 @@ fn on_ground(p: &Project, g: &Geometry, level: &str) -> bool {
 /// storey the ground comes up or down to.
 fn open(p: &Project, g: &Geometry, level: &str) -> bool {
     match p.lie() {
-        Some(_) => floors(p, g, level).next().is_some() && meets(p, g, level, STEP),
+        Some(_) => {
+            floors(p, g, level).next().is_some() && (meets(p, g, level, STEP) || led(p, level))
+        }
         None => on_ground(p, g, level),
     }
+}
+
+/// Whether one steps out on paving at the building from `level`.
+fn led(p: &Project, level: &str) -> bool {
+    let Some(z) = p.level(level).map(|l| l.elevation) else {
+        return false;
+    };
+    let mut laid = p.site.patches.iter().filter(|x| x.rim.is_none());
+    laid.any(|x| x.gap < STEP && p.patch_top(x).is_some_and(|t| (t - z).abs() < STEP))
 }
 
 /// Whether the ground at `q` lies under the cut of a plan at `z`: what stands higher up the slope is not
@@ -122,6 +134,20 @@ pub(crate) fn trees_at(p: &Project, z: Mm) -> Vec<bimowl_geom::site::Tree> {
     all
 }
 
+/// Whether paving is on the plan of a floor at `z`. On ground that falls it is on one plan: that of the
+/// lowest storey whose cut is over it, or of the highest if it lies over all.
+fn shown<'a>(p: &'a Project, g: &Geometry, z: Mm) -> impl Fn(&Patch) -> bool + use<'a> {
+    let falls = p.lie().is_some();
+    let open = p.levels.iter().filter(|l| falls && open(p, g, &l.name));
+    let mut open: Vec<Mm> = open.map(|l| l.elevation).collect();
+    open.sort_by(f64::total_cmp);
+    move |x| {
+        let top = p.patch_top(x).unwrap_or(z);
+        let low = open.iter().find(|e| top < **e + CUT).or(open.last());
+        !falls || low.is_none_or(|e| (e - z).abs() < 1.0)
+    }
+}
+
 /// The bodies of the site round `level`, if that is the ground floor.
 pub(crate) fn around(p: &Project, g: &Geometry, level: &str) -> Vec<Body> {
     if !open(p, g, level) {
@@ -130,19 +156,106 @@ pub(crate) fn around(p: &Project, g: &Geometry, level: &str) -> Vec<Body> {
     let mut all = bodies(p, g);
     let z = p.level(level).map_or(0.0, |l| l.elevation);
     let paving: Vec<_> = p.site.patches.iter().filter(|x| x.rim.is_none()).collect();
+    let shown = shown(p, g, z);
     all.retain(|b| {
         // paving with its walls, guards and steps: all of it or nothing
         let mut name = b.name.split('.');
         let laid = matches!(name.next(), Some("paving" | "terrace" | "steps" | "drive"));
         let number = name.next().and_then(|n| n.parse::<usize>().ok());
         let own = number.filter(|_| laid).and_then(|n| paving.get(n - 1));
-        if let Some(top) = own.and_then(|x| p.patch_top(x)) {
-            return p.lie().is_none() || top < z + CUT;
+        if let Some(x) = own.filter(|x| p.patch_top(x).is_some()) {
+            return shown(x);
         }
         let corners = outline(&b.solid.profile).unwrap_or_default();
         corners.iter().any(|q| under_cut(p, *q, z))
     });
     all
+}
+
+/// How far beyond the building sizes and bubbles make room for the garden.
+const ROOM: Mm = 6500.0;
+
+/// What is so near the building lies under the rows of sizes.
+const BESIDE: Mm = 2100.0;
+
+/// Corners of terraces with walls and of steps at the building, one after the other out to [`ROOM`], for
+/// sizes and bubbles to stay outside: only as long as the sheet keeps its scale.
+pub(crate) fn attached(
+    p: &Project,
+    g: &Geometry,
+    level: &str,
+    paper: &crate::Paper,
+) -> Vec<Point2> {
+    let built = |x: &Patch| {
+        x.rim.is_none() && (x.wall.is_some() || !x.ways.is_empty() || x.size.1 < 1000.0)
+    };
+    if !p.site.patches.iter().any(built) {
+        return Vec::new();
+    }
+    let own = extent(floors(p, g, level).flatten());
+    if own.0.x > own.1.x {
+        return Vec::new();
+    }
+    let laid = |b: &Body| {
+        let kind = b.name.split('.').next();
+        matches!(kind, Some("paving" | "terrace" | "steps" | "drive"))
+    };
+    let all = around(p, g, level);
+    let all = all.iter().filter(|b| laid(b)).filter_map(outline_of);
+    let mut left: Vec<Area> = all.map(|r| extent(r.iter())).collect();
+    let grow = |(a, b): Area, by: Mm| {
+        (
+            Point2::new(a.x - by, a.y - by),
+            Point2::new(b.x + by, b.y + by),
+        )
+    };
+    let most = grow(own, ROOM);
+    let mut near: Vec<Area> = vec![own];
+    while let Some(i) = left.iter().position(|x| {
+        let holds = common(*x, most) == Some(*x);
+        holds && near.iter().any(|n| common(grow(*n, BESIDE), *x).is_some())
+    }) {
+        near.push(left.swap_remove(i));
+    }
+    let all = extent(near.iter().flat_map(|(a, b)| [a, b]));
+    // a side after the other, as long as the drawing fits
+    let natural = crate::Paper {
+        scale: None,
+        ..*paper
+    };
+    let pad = 2.0 * (crate::GRID_EXT + 2.0 * crate::BUBBLE + TEXT);
+    let fit = |(a, b): Area| natural.fit(b.x - a.x + pad, b.y - a.y + pad);
+    let (mut now, n) = (own, fit(own));
+    let k = (n / 100.0).max(1.0);
+    let plot = p.plot().unwrap_or(own);
+    // no row on the edge of the plot: rows of sizes below and to the right, one and bubbles else
+    let off = |from: Mm, edge: Mm, one: bool| {
+        let at = match one {
+            true => [
+                crate::DIM_ROWS[0] * k,
+                crate::GRID_EXT,
+                crate::GRID_EXT + 2.0 * crate::BUBBLE,
+            ],
+            false => crate::DIM_ROWS.map(|r| r * k),
+        };
+        let bad = |by: &Mm| at.iter().any(|r| (from + by + r - edge).abs() < 300.0 * k);
+        let mut tries = (0..12).map(|i| f64::from(i) * 100.0 * k);
+        from + tries.find(|by| !bad(by)).unwrap_or(0.0)
+    };
+    for side in Look::ALL {
+        let mut wish = now;
+        match side {
+            Look::North if all.1.y > own.1.y => wish.1.y = off(all.1.y, plot.1.y, true),
+            Look::South if all.0.y < own.0.y => wish.0.y = -off(-all.0.y, -plot.0.y, false),
+            Look::East if all.1.x > own.1.x => wish.1.x = off(all.1.x, plot.1.x, false),
+            Look::West if all.0.x < own.0.x => wish.0.x = -off(-all.0.x, -plot.0.x, true),
+            _ => continue,
+        }
+        if fit(wish) <= n {
+            now = wish;
+        }
+    }
+    vec![now.0, now.1]
 }
 
 /// What a coloured sheet shows of the site, all of it and round the building only, and its scale.
@@ -272,8 +385,16 @@ fn ring(d: &mut Drawing, layer: &'static str, id: Option<&str>, r: &[Point2], ov
     }
 }
 
-/// Plot, streets, paving, pools and trees; `more`: with the neighbours, so far beyond.
-fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>, z: Mm) -> Drawing {
+/// Plot, streets, paving, pools and trees round a floor at `z`, with the arrows of the paving it shows;
+/// `more`: with the neighbours, so far beyond; `taken`: where texts are.
+fn draw(
+    p: &Project,
+    all: &[Body],
+    floors: &[&[Point2]],
+    more: Option<Mm>,
+    z: (Mm, &dyn Fn(&Patch) -> bool),
+    taken: &[Rect],
+) -> Drawing {
     let mut d = Drawing::default();
     let (Some(plot), Some(seen)) = (p.plot(), window(p, more.unwrap_or(0.0))) else {
         return d;
@@ -316,7 +437,7 @@ fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>, z: Mm
             }
         }
     }
-    for (a, mid, b, text) in arrows(p, z) {
+    for (a, mid, b, text) in arrows(p, z.0, z.1) {
         let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1.0);
         let u = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
         let head = |s: Mm| Point2::new(b.x - u.x * 250.0 - u.y * s, b.y - u.y * 250.0 + u.x * s);
@@ -329,9 +450,20 @@ fn draw(p: &Project, all: &[Body], floors: &[&[Point2]], more: Option<Mm>, z: Mm
             true => Point2::new(mid.x, mid.y - TEXT * 0.7),
             false => Point2::new(mid.x - half, mid.y),
         };
+        // else on the other side, after its head or before its foot
+        let off = if u.x.abs() > 0.5 { half } else { TEXT };
+        let far = |q: Point2, s: f64| Point2::new(q.x + u.x * s * off, q.y + u.y * s * off);
+        let across = Point2::new(a.x + b.x - at.x, a.y + b.y - at.y);
+        let free = |q: &Point2| {
+            let own = labels::text_box(*q, TEXT * 0.8, &text, 100.0);
+            let inner = |r: &&[Point2]| own.corners().iter().any(|c| labels::inside(r, *c));
+            !taken.iter().any(|t| t.meets(&own)) && !floors.iter().any(inner)
+        };
+        let spots = [at, across, far(b, 1.3), far(a, -1.3)];
+        let at = spots.into_iter().find(free).unwrap_or(at);
         d.push("L-PVMT", None, Shape::Text(at, TEXT * 0.8, text));
     }
-    for t in trees_at(p, z) {
+    for t in trees_at(p, z.0) {
         d.push("L-TREE", None, Shape::Circle(t.at, t.crown()));
         d.push("L-TREE", None, Shape::Circle(t.at, 0.03 * t.height));
     }
@@ -363,7 +495,7 @@ pub(crate) fn parts(b: &Body, whole: &[Point2]) -> Vec<Vec<Point2>> {
     match b.name.split('.').next() {
         _ if b.pieces.is_empty() => vec![whole.to_vec()],
         Some("steps") => apart(),
-        Some("terrace") if b.name.ends_with("guard") => apart(),
+        // one rail, however many steps it goes along
         Some("terrace") => {
             bimowl_geom::poly::union(&own().collect::<Vec<_>>()).unwrap_or_else(apart)
         }
@@ -373,8 +505,12 @@ pub(crate) fn parts(b: &Body, whole: &[Point2]) -> Vec<Vec<Point2>> {
 
 /// An arrow down each flight of steps and up each drive from paving: its foot, a place beside it for
 /// its text, and its head.
-fn arrows(p: &Project, z: Mm) -> Vec<(Point2, Point2, Point2, String)> {
-    let paving = p.site.patches.iter();
+fn arrows(
+    p: &Project,
+    z: Mm,
+    shown: &dyn Fn(&Patch) -> bool,
+) -> Vec<(Point2, Point2, Point2, String)> {
+    let paving = p.site.patches.iter().filter(|x| shown(x));
     let all = paving.flat_map(|x| {
         let all = bimowl_geom::terraces::paths(p, x).into_iter();
         all.map(move |(drive, _, w)| (x, drive, w))
@@ -419,15 +555,70 @@ pub(crate) fn add(p: &Project, g: &Geometry, level: &str, d: &mut Drawing) {
     }
     let own: Vec<&[Point2]> = floors(p, g, level).collect();
     let z = p.level(level).map_or(0.0, |l| l.elevation);
-    let mut under = draw(p, &all, &own, None, z);
+    let taken = labels::taken(d, crate::svg::scale(d));
+    let mut under = draw(p, &all, &own, None, (z, &shown(p, g, z)), &taken);
     // one over another of the same size is not drawn twice
     let mut shown = own.clone();
     shown.extend(balconies(p, g, level, Mm::MIN).map(|x| x.1));
     for (id, r) in over(p, g, level) {
         ring(&mut under, "A-OVHD", Some(&id), r, &shown);
     }
+    give_way(&mut under, &taken);
     d.prims.splice(0..0, under.prims);
     d.within = true;
+}
+
+/// Leaves the lines of the garden out where texts and sizes of the plan stand.
+fn give_way(d: &mut Drawing, taken: &[Rect]) {
+    let boxes: Vec<[Point2; 4]> = taken.iter().map(Rect::corners).collect();
+    let mut out: Vec<Prim> = Vec::new();
+    for x in std::mem::take(&mut d.prims) {
+        let sides: Vec<(Point2, Point2)> = match &x.shape {
+            Shape::Line(a, b) => vec![(*a, *b)],
+            Shape::Polygon(v) => (0..v.len()).map(|i| (v[i], v[(i + 1) % v.len()])).collect(),
+            _ => Vec::new(),
+        };
+        let crossed = |b: &&[Point2; 4]| {
+            let (c, e) = (b[0], b[2]);
+            sides
+                .iter()
+                .any(|s| Rect(c.x, c.y, e.x, e.y).crossed(s.0, s.1))
+        };
+        let hit: Vec<&[Point2]> = boxes.iter().filter(crossed).map(|b| &b[..]).collect();
+        if hit.is_empty() {
+            out.push(x);
+            continue;
+        }
+        for (a, b) in sides.iter().flat_map(|s| clear(s.0, s.1, &hit)) {
+            out.push(Prim {
+                shape: Shape::Line(a, b),
+                ..x.clone()
+            });
+        }
+    }
+    d.prims = out;
+}
+
+/// The drawing with the garden cut off at the border and round the title block, as its sheet shows it.
+pub fn trimmed(d: &Drawing) -> Drawing {
+    let mut out = d.clone();
+    if !d.within {
+        return out;
+    }
+    let windows = crate::svg::windows(d);
+    out.prims = Vec::new();
+    for x in &d.prims {
+        if !LAYERS.contains(&x.layer) || matches!(x.shape, Shape::Text(..)) {
+            out.prims.push(x.clone());
+            continue;
+        }
+        let parts = windows
+            .iter()
+            .flat_map(|w| crate::room::clipped(&x.shape, w));
+        out.prims
+            .extend(parts.map(|shape| Prim { shape, ..x.clone() }));
+    }
+    out
 }
 
 /// The site plan: the ground floor in its plot, streets, neighbours, pools, paving and trees, and how far
@@ -448,7 +639,7 @@ pub(crate) fn site_on(
     let level = level.map(|l| l.name.as_str());
     let all = bodies(p, g);
     let own: Vec<&[Point2]> = level.map_or_else(Vec::new, |l| floors(p, g, l).collect());
-    let mut d = draw(p, &all, &own, Some(BEYOND), Mm::MAX);
+    let mut d = draw(p, &all, &own, Some(BEYOND), (Mm::MAX, &|_| true), &[]);
     d.paper = *paper;
     d.title = say::say(&p.language, "{0} site plan", &[&p.name]);
     d.language = p.language.clone();

@@ -157,6 +157,19 @@ fn place(d: &Drawing) -> Place {
     }
 }
 
+/// What of the model a sheet shows above its title block and beside it: x0, y0, x1, y1.
+pub(crate) fn windows(d: &Drawing) -> [[f64; 4]; 2] {
+    let pl = place(d);
+    let (w, h) = d.paper.size;
+    let x = |v: f64| (v - pl.ox) * pl.n;
+    let y = |v: f64| (pl.oy - v) * pl.n;
+    let title = y(h - MARGIN - TITLE_H);
+    [
+        [x(MARGIN), title, x(w - MARGIN), y(MARGIN)],
+        [x(MARGIN), y(h - MARGIN), x(w - MARGIN - TITLE_W), title],
+    ]
+}
+
 /// A dimension in paper units: extension lines, dimension line, 45° ticks and the
 /// length text above the line, turned to read from the bottom or the right.
 fn dim(

@@ -234,7 +234,10 @@ pub fn dxf(d: &Drawing, subtitle: &str) -> String {
 /// The same with a border and a title block, or a cover: marks on paper, set round the building in its
 /// true size.
 pub fn stamped(d: &Drawing, subtitle: &str, marks: &[Mark]) -> String {
+    // with a border the garden ends there
+    let trimmed = (!marks.is_empty()).then(|| bimowl_draw::trimmed(d));
     let at = from_sheet(d);
+    let d = trimmed.as_ref().unwrap_or(d);
     let (x0, y0, x1, y1) = match marks {
         [] => d.bounds(),
         _ => {

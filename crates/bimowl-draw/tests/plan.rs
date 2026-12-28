@@ -204,6 +204,27 @@ fn tower_elevation_shows_every_level_and_the_curtain_wall() {
     assert_eq!(panes, 7 * 6 * 2);
 }
 
+/// In rooms at an angle and among furniture a label may lie on a line, never on another text.
+#[test]
+fn no_text_lies_on_another() {
+    let mut all = Vec::new();
+    for ex in [
+        "bend",
+        "villa",
+        "office",
+        "../tests/fixtures/guggenheim",
+        "../tests/fixtures/savoye",
+    ] {
+        let (p, g) = load(ex);
+        for d in p.levels.iter().filter_map(|l| plan(&p, &g, &l.name, CUT)) {
+            let hits = bimowl_draw::labels::collisions(&d);
+            let texts = hits.into_iter().filter(|c| !c.contains(" on a "));
+            all.extend(texts.map(|c| format!("{}: {c}", d.title)));
+        }
+    }
+    assert!(all.is_empty(), "{}", all.join("\n"));
+}
+
 /// Texts that lie on another text, a wall, a column, a door, a window or a stair.
 #[test]
 fn labels_do_not_collide() {
@@ -217,6 +238,8 @@ fn labels_do_not_collide() {
         "tower-30",
         "../tests/fixtures/ramp",
         "../tests/fixtures/round",
+        "../tests/fixtures/slope",
+        "../tests/fixtures/hall",
     ] {
         let (p, g) = load(ex);
         let mut all = Vec::new();
@@ -564,4 +587,98 @@ fn a_house_on_a_slope() {
         low.0 && high.0 && low.1 > 0 && !roads("RF").0,
         "{low:?} {high:?}"
     );
+}
+
+/// Corners of the walls and guards of terraces on a plan of the house on a slope: south and north of it.
+fn terraces(
+    d: &bimowl_draw::Drawing,
+) -> (
+    Vec<bimowl_core::model::Point2>,
+    Vec<bimowl_core::model::Point2>,
+) {
+    let walls = d.prims.iter().filter(|x| x.layer == "L-WALL");
+    let ends = walls.flat_map(|x| match &x.shape {
+        Shape::Line(a, b) => vec![*a, *b],
+        Shape::Polygon(v) => v.clone(),
+        _ => Vec::new(),
+    });
+    let ends: Vec<bimowl_core::model::Point2> = ends.collect();
+    let of = |f: fn(&bimowl_core::model::Point2) -> bool| ends.iter().copied().filter(f).collect();
+    (of(|q| q.y < -200.0), of(|q| q.y > 8200.0))
+}
+
+#[test]
+fn a_terrace_is_on_the_plan_of_its_storey_and_sizes_go_round_it() {
+    let (p, g) = load("../tests/fixtures/slope");
+    // the one in the south is level with the cellar, the one in the north with the ground floor
+    for (l, south, north) in [
+        ("B1", true, false),
+        ("L00", false, true),
+        ("RF", false, false),
+    ] {
+        let d = plan(&p, &g, l, CUT).unwrap();
+        let (s, n) = terraces(&d);
+        assert_eq!((!s.is_empty(), !n.is_empty()), (south, north), "{l}");
+        if south {
+            let low = s.iter().map(|q| q.y).fold(0.0, f64::min);
+            let rows = d.prims.iter().filter_map(|x| match &x.shape {
+                Shape::Dim(a, b, off, _) if (a.y - b.y).abs() < 1.0 && a.y < 0.0 => {
+                    Some((a.y, a.y + if b.x > a.x { *off } else { -*off }))
+                }
+                _ => None,
+            });
+            let rows: Vec<_> = rows.collect();
+            // neither a row nor the lines to it cross the terrace
+            assert!(
+                rows.len() > 5 && rows.iter().all(|r| r.0 <= low && r.1 < low),
+                "{low} {rows:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_guard_beside_steps_is_one_rail() {
+    let (p, g) = load("../tests/fixtures/slope");
+    let (south, _) = terraces(&plan(&p, &g, "B1", CUT).unwrap());
+    // beyond the terrace there is one rail beside the steps, not a piece for each tread
+    let edge = 9750.0;
+    let n = south.iter().filter(|q| q.x > edge + 1.0).count();
+    assert_eq!(n, 2);
+}
+
+#[test]
+fn a_trimmed_garden_ends_at_the_border_and_the_title_block() {
+    let (p, g) = load("villa");
+    let d = plan(&p, &g, "L00", CUT).unwrap();
+    let t = bimowl_draw::trimmed(&d);
+    let at = bimowl_draw::svg::from_sheet(&d);
+    let (w, h) = d.paper.size;
+    let (a, b) = (at((0.0, h)), at((w, 0.0)));
+    let outside = |d: &bimowl_draw::Drawing| {
+        let garden = d
+            .prims
+            .iter()
+            .filter(|x| x.layer.starts_with("C-") || x.layer.starts_with("L-"));
+        let points = garden.flat_map(|x| match &x.shape {
+            Shape::Line(p, q) => vec![*p, *q],
+            Shape::Polygon(v) => v.clone(),
+            _ => Vec::new(),
+        });
+        points
+            .filter(|q| q.x < a.x || q.x > b.x || q.y < a.y || q.y > b.y)
+            .count()
+    };
+    assert!(outside(&d) > 0);
+    assert_eq!(outside(&t), 0);
+    // nothing but the garden is cut
+    let rest = |d: &bimowl_draw::Drawing| {
+        ["A-", "S-"].map(|k| {
+            d.prims
+                .iter()
+                .filter(|x| x.layer.starts_with(k) && x.layer != "A-OVHD")
+                .count()
+        })
+    };
+    assert_eq!(rest(&d), rest(&t));
 }

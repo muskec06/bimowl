@@ -29,10 +29,10 @@ impl Rect {
     fn around(c: Point2, w: f64, h: f64) -> Rect {
         Rect(c.x - w / 2.0, c.y - h / 2.0, c.x + w / 2.0, c.y + h / 2.0)
     }
-    fn grow(self, m: f64) -> Rect {
+    pub(crate) fn grow(self, m: f64) -> Rect {
         Rect(self.0 - m, self.1 - m, self.2 + m, self.3 + m)
     }
-    fn meets(&self, o: &Rect) -> bool {
+    pub fn meets(&self, o: &Rect) -> bool {
         self.0 < o.2 && o.0 < self.2 && self.1 < o.3 && o.1 < self.3
     }
     pub fn corners(&self) -> [Point2; 4] {
@@ -44,7 +44,7 @@ impl Rect {
         ]
     }
     /// Whether the segment runs through the box (its parameter range is clipped side by side).
-    fn crossed(&self, a: Point2, b: Point2) -> bool {
+    pub(crate) fn crossed(&self, a: Point2, b: Point2) -> bool {
         let (mut t0, mut t1) = (0.0f64, 1.0f64);
         for (p, d, lo, hi) in [
             (a.x, b.x - a.x, self.0, self.2),
@@ -247,6 +247,21 @@ fn covers(v: &[Point2], b: &Rect) -> bool {
     (0..v.len()).any(|i| b.crossed(v[i], v[(i + 1) % v.len()])) || inside(v, b.corners()[0])
 }
 
+/// The boxes that texts, sizes and bubbles of `d` take at 1:`n`.
+pub(crate) fn taken(d: &Drawing, n: f64) -> Vec<Rect> {
+    let of = |x: &crate::Prim| match &x.shape {
+        Shape::Text(c, h, t) => Some(text_box(*c, *h, t, n)),
+        Shape::Dim(a, b, off, s) => Some(dim_box(*a, *b, *off, *s, n)),
+        Shape::Circle(c, r) if x.layer == "S-GRID" => Some(Rect::around(*c, 2.0 * r, 2.0 * r)),
+        _ => None,
+    };
+    d.prims
+        .iter()
+        .filter_map(of)
+        .map(|b| b.grow(0.4 * n))
+        .collect()
+}
+
 /// Moves dimension texts off each other and off the grid lines: one with room slides along its
 /// line, a narrow one goes beside it, to the other side of the line or one row further. Texts of the drawing so far are respected.
 pub fn settle_dims(d: &mut Drawing, n: f64) {
@@ -294,8 +309,11 @@ pub fn settle_dims(d: &mut Drawing, n: f64) {
         if fits {
             // stays between its extension lines, beside a grid line through the middle
             let x = w / 2.0 + 0.6 * n;
-            if x + w / 2.0 < l / 2.0 {
-                shifts.extend([-x, x].map(|x| add(zero, along, x)));
+            // … or beside its bubble
+            for x in [x, x + crate::BUBBLE] {
+                if x + w / 2.0 < l / 2.0 {
+                    shifts.extend([-x, x].map(|x| add(zero, along, x)));
+                }
             }
         } else {
             let x = (w + l) / 2.0 + 0.4 * n;
