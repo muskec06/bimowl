@@ -168,6 +168,8 @@ pub enum StandPat {
 /// One line about the site.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SiteStmt {
+    /// `site climate 3`
+    Climate(u8),
     Place(Place),
     Ground(Ground),
     Street(Street),
@@ -181,6 +183,8 @@ pub enum SiteStmt {
 pub struct When {
     pub storeys: Option<usize>,
     pub no_lift: bool,
+    /// `in climate 2 to 3`
+    pub climate: Option<(u8, u8)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -280,6 +284,13 @@ pub enum StmtKind {
         medium: Name,
         each: f64,
         per: Per,
+    },
+    /// `rule heat wall max 0.4 [for EW] [in climate 2 to 3]`, U in W/m²K
+    Heat {
+        part: &'static str,
+        max: f64,
+        types: Vec<Name>,
+        when: When,
     },
     /// Any `rule` with `by "…"`: where it comes from.
     By {
@@ -1170,6 +1181,7 @@ impl Display for StmtKind {
                     false => Ok(()),
                 }
             }
+            StmtKind::Site(SiteStmt::Climate(n)) => write!(f, "site climate {n}"),
             StmtKind::Site(SiteStmt::Place(p)) => {
                 write!(f, "site latitude {} longitude {}", p.latitude, p.longitude)?;
                 write!(f, " north {} zone {}", p.north, p.zone())
@@ -1244,6 +1256,23 @@ impl Display for StmtKind {
                     f.write_str(" without lift")?;
                 }
                 Ok(())
+            }
+            StmtKind::Heat {
+                part,
+                max,
+                types,
+                when,
+            } => {
+                write!(f, "rule heat {part} max {max}")?;
+                if !types.is_empty() {
+                    f.write_str(" for ")?;
+                    list(f, types, ", ")?;
+                }
+                match when.climate {
+                    Some((a, b)) if a == b => write!(f, " in climate {a}"),
+                    Some((a, b)) => write!(f, " in climate {a} to {b}"),
+                    None => Ok(()),
+                }
             }
             StmtKind::By { rule, by } => write!(f, "{rule} by \"{by}\""),
             StmtKind::Rules(n) => write!(f, "rules {n}"),

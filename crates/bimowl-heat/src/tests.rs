@@ -91,6 +91,36 @@ fn what_nobody_knows_is_not_in_the_sum() {
 #[test]
 fn insulation_that_is_missing() {
     // from 0.60 to 0.40 by 0.833 m2K/W of 0.035
-    assert_eq!(missing(0.6, 0.4), 30.0);
-    assert_eq!(missing(0.3, 0.4), 0.0);
+    assert_eq!(missing(0.6, 0.4, 0.035), 30.0);
+    assert_eq!(missing(0.3, 0.4, 0.035), 0.0);
+}
+
+fn said(more: &str) -> Vec<String> {
+    let (p, _) = house(more);
+    let g = bimowl_geom::build(&p);
+    let all = warnings(&p, &g, &[]);
+    all.iter().map(|d| d.to_string()).collect()
+}
+
+/// The zone of the site chooses the lines; what stands in the model goes before them.
+#[test]
+fn limits_go_by_the_climate() {
+    assert!(said("rules tr").is_empty());
+    assert!(said("rules tr\nsite climate 1").is_empty());
+    let cold = said("rules tr\nsite climate 6").join("\n");
+    assert_eq!(cold.matches("W0578").count(), 3, "{cold}");
+    // 1 / 0.25 - 1 / 0.3363 = 1.0268 m2K/W, of 0.040: 41 mm
+    assert!(
+        cold.contains("wall EW lets too much warmth through: U 0.34 W/m2K, max 0.25"),
+        "{cold}"
+    );
+    assert!(cold.contains("wool 150 instead of 100"), "{cold}");
+    assert!(
+        cold.contains("(TS 825:2024, recommended, rules tr)"),
+        "{cold}"
+    );
+    let own = said("rules tr\nsite climate 6\nrule heat wall max 0.4").join("\n");
+    assert_eq!(own.matches("W0578").count(), 2, "{own}");
+    let one = said("rule heat window max 1.0 for F").join("\n");
+    assert!(one.contains("`u 1` or less"), "{one}");
 }

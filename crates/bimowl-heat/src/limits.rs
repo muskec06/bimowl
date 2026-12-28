@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! W0578: what the envelope lets through against the `rule heat` lines of the model, or of a pack in the
+//! climate of the site.
+
+use crate::matter::{Stuff, of};
+use crate::{Envelope, From, Line, Part, envelope};
+use bimowl_core::diag::Diagnostic;
+use bimowl_core::model::{Layer, Mm, Project};
+use bimowl_geom::Geometry;
+
+/// Less than this is a material one insulates with, in W/mK.
+const WARM: f64 = 0.07;
+
+impl Part {
+    /// The word of a rule for it.
+    pub fn rule(self) -> &'static str {
+        match self {
+            Part::Wall | Part::Buried => "wall",
+            Part::Roof => "roof",
+            Part::Floor | Part::Over => "floor",
+            Part::Window | Part::Glass => "window",
+            Part::Door => "door",
+        }
+    }
+}
+
+/// The most a line may let through: the rule that names its type before the one for all.
+pub fn limit(p: &Project, l: &Line) -> Option<f64> {
+    let lines = || p.heat.iter().filter(|r| r.part == l.part.rule());
+    let named = lines().find(|r| r.types.contains(&l.type_name));
+    let one = named.or_else(|| lines().find(|r| r.types.is_empty()));
+    one.map(|r| r.max)
+}
+
+/// How thick a layer that conducts `by` makes up for what is missing to `max`, in steps of 10 mm.
+pub fn missing(u: f64, max: f64, by: f64) -> Mm {
+    ((1.0 / max - 1.0 / u) * by * 100.0 - 1e-9).ceil().max(0.0) * 10.0
+}
+
+/// What would do: more of what insulates it already, or a layer of its own.
+fn hint(p: &Project, l: &Line, u: f64, from: &From, max: f64) -> String {
+    let name = &l.type_name;
+    let layers: &[Layer] = match l.part {
+        Part::Wall | Part::Buried => p.types.wall.get(name).map_or(&[], |t| &t.layers),
+        Part::Roof | Part::Floor | Part::Over => p.types.slab.get(name).map_or(&[], |t| &t.layers),
+        _ => &[],
+    };
+    if *from == From::Own {
+        return format!("a type with `u {max}` or less");
+    }
+    let warm = layers.iter().filter_map(|x| match of(p, &x.material) {
+        Some(Stuff::Conducts(v)) if v < WARM && x.fill.is_none() => Some((x, v)),
+        _ => None,
+    });
+    match warm.max_by(|a, b| a.0.total().total_cmp(&b.0.total())) {
+        Some((x, v)) => {
+            let all = x.total() + missing(u, max, v);
+            format!(
+                "{} {all} instead of {} in its layers",
+                x.material,
+                x.total()
+            )
+        }
+        None => {
+            let word = match l.part {
+                Part::Wall => "wool",
+                _ => "xps",
+            };
+            let v = match of(p, word) {
+                Some(Stuff::Conducts(v)) => v,
+                _ => 0.040,
+            };
+            format!("a layer more: {word} {}", missing(u, max, v))
+        }
+    }
+}
+
+pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    match p.heat.is_empty() {
+        true => Vec::new(),
+        false => against(p, &envelope(p, g), origins),
+    }
+}
+
+fn against(p: &Project, e: &Envelope, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    for l in &e.lines {
+        let Some(max) = limit(p, l) else { continue };
+        let Some(&first) = l.elements.first() else {
+            continue;
+        };
+        let what = format!("{} {}", l.part.name(), l.type_name);
+        let (msg, hint) = match &l.u {
+            // nobody says how good it is
+            Ok((_, From::Usual)) => continue,
+            Ok((u, from)) if *u > max + 0.005 => (
+                format!("{what} lets too much warmth through: U {u:.2} W/m2K, max {max}"),
+                hint(p, l, *u, from, max),
+            ),
+            Ok(_) => continue,
+            Err(word) => (
+                format!(
+                    "{what} cannot be held against its limit: nobody knows what {word} conducts"
+                ),
+                format!("conducts {word} 0.04 (W/mK), or `u` on the type"),
+            ),
+        };
+        let msg = format!("{msg} ({:.0} m2, first {})", l.area, p.elements[first].id());
+        let by = p.by(&format!("heat {}", l.part.rule()), &l.type_name);
+        let (file, line, col) = origins.get(first).cloned().unwrap_or_default();
+        out.push(
+            Diagnostic::warning(file, line, col, "W0578", msg).with_hint(format!("{hint}{by}")),
+        );
+    }
+    out
+}

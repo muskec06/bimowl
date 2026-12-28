@@ -1433,6 +1433,7 @@ fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
 
 /// ```text
 /// site latitude 41.01 longitude 28.98 [north 15] [zone 3]
+/// site climate 3
 /// site ground 8000 [south 12000 …] [at -150] [look grass]
 /// site street south width 12000 [look asphalt]
 /// site neighbour west gap 3000 size 15000x20000 height 18000 [at 2000] [look massing]
@@ -1442,13 +1443,18 @@ fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
 /// ```
 fn site(c: &mut Cursor) -> R<SiteStmt> {
     const MM: f64 = f64::MAX;
-    let (w, span) = c.ident("latitude, ground, street, neighbour, trees, pool or paving")?;
+    let (w, span) =
+        c.ident("latitude, climate, ground, street, neighbour, trees, pool or paving")?;
     let look = |c: &mut Cursor| Ok(c.name("a look or material name")?.text);
     let unknown = |c: &Cursor, clauses: &str| {
         let e = c.expected("a clause of `site`");
         e.hint(format!("{w} takes {clauses}"))
     };
     match w.as_str() {
+        "climate" => {
+            let n = between(c, "climate", 1.0, 9.0)?;
+            Ok(SiteStmt::Climate(n as u8))
+        }
         "latitude" => {
             let latitude = between(c, "latitude", -90.0, 90.0)?;
             c.word("longitude")?;
@@ -1639,7 +1645,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             Ok(SiteStmt::Neighbour(n))
         }
         _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
-            .hint("site latitude …, site ground …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
+            .hint("site latitude …, site climate …, site ground …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
     }
 }
 
@@ -1648,7 +1654,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
                 rule column stress max 10 [min 1] [for C40], rule ramp slope max 15";
     let (w, span) = c
-        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room or wet")
+        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, wet or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
         let form = "rule room height min 2500 [for corridor]; also area, width, passage; rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
@@ -1695,6 +1701,11 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             false => Vec::new(),
         };
         return Ok(StmtKind::RoomShaft { max, media });
+    }
+    if w == "heat" {
+        return heat(c).map_err(|e| {
+            e.hint("rule heat wall max 0.4 [for EW] [in climate 2 to 3], in W/m2K; also roof, floor, window, door")
+        });
     }
     if w == "wet" {
         let form = "rule wet over not bedroom, living";
@@ -1800,6 +1811,36 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         min,
         types,
         one: false,
+        when,
+    })
+}
+
+/// `rule heat wall max 0.4 [for EW] [in climate 2 to 3]`, after `heat`
+fn heat(c: &mut Cursor) -> R<StmtKind> {
+    let parts = crate::model::HEAT_PARTS;
+    let Some(part) = parts.iter().find(|p| c.eat_word(p.0)) else {
+        return Err(c.expected("wall, roof, floor, window or door"));
+    };
+    c.word("max")?;
+    let max = between(c, "max", 0.05, 10.0)?;
+    let types = match c.eat_word("for") {
+        true => c.names("a type name")?,
+        false => Vec::new(),
+    };
+    let mut when = When::default();
+    if c.eat_word("in") {
+        c.word("climate")?;
+        let a = between(c, "climate", 1.0, 9.0)? as u8;
+        let b = match c.eat_word("to") {
+            true => between(c, "climate", 1.0, 9.0)? as u8,
+            false => a,
+        };
+        when.climate = Some((a, b));
+    }
+    Ok(StmtKind::Heat {
+        part: part.0,
+        max,
+        types,
         when,
     })
 }

@@ -119,6 +119,7 @@ pub struct Project {
     /// `demand` lines: what rooms take of a medium.
     pub demand: Vec<Demand>,
     pub by: Vec<Origin>,
+    pub heat: Vec<HeatRule>,
     /// `shaft` lines, in source order.
     pub shafts: Vec<Shaft>,
     pub services: Services,
@@ -601,6 +602,25 @@ pub struct Rule {
     pub types: Vec<String>,
     /// `for one`: a home needs one such room, the others may be smaller.
     pub one: bool,
+}
+
+/// What a `rule heat` line can be for, and the kind of its types.
+pub const HEAT_PARTS: [(&str, Kind); 5] = [
+    ("wall", Kind::Wall),
+    ("roof", Kind::Slab),
+    ("floor", Kind::Slab),
+    ("window", Kind::Window),
+    ("door", Kind::Door),
+];
+
+/// How much a part of the envelope may let through: U in W/m²K.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeatRule {
+    /// One of [`HEAT_PARTS`].
+    pub part: &'static str,
+    pub max: f64,
+    /// Empty: all.
+    pub types: Vec<String>,
 }
 
 impl Project {

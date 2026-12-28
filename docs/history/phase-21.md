@@ -6,3 +6,10 @@
 - Run: `bimowl draw examples/villa --all --tell`; `python3 scripts/eval.py storey-new`
 - Found: a path of `fitter-new` ends 125 mm before the street; only the words said so
 - Open: runs recorded before a check came have no figure for "until right" (–)
+
+### phase-21/02-plans-left-over — done (95df6c2)
+- What exists: draw/lib.rs `apart`, `axis`, `axes` (bubbles of near axes, also in sections), no size written twice between two axes, outside.rs `guards_below`, labels.rs `pieces` (texts beside furniture), section.rs `storeys`; tell.rs `rails` and columns in rooms
+- Next step will use: lint/flights.rs (`flights_of`), points/lib.rs (`wet`), draw/room.rs (`rows`)
+- Run: `bimowl draw tests/fixtures/flats-40 --elevation south -o /tmp/f.png`
+- Decision: equal storeys share one size where each has no room for its number; the level lines say the rest
+- Open: a room smaller than its name keeps it over the wall (villa.pass-up)

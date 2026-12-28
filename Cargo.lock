@@ -140,6 +140,7 @@ dependencies = [
  "bimowl-changes",
  "bimowl-core",
  "bimowl-geom",
+ "bimowl-heat",
  "bimowl-homes",
  "bimowl-points",
  "bimowl-qto",

@@ -25,10 +25,10 @@ use crate::lang::ast::{
 use crate::lang::ast::{Prop, PropValue};
 use crate::model::{
     Axis, AxisDir, BeamType, Beside, Blades, ColumnType, Curtain, Demand, DoorType, Element,
-    ElementData, FALL, Finish, FootingType, Frame, Grid, GridRef, Infill, Kind, Layer, Level,
-    LiftType, Load, Look, Mm, OWN, People, Per, PieceType, Point2, Product, Project, RailingType,
-    Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType, Stand, Style, Tour, Turned,
-    Types, WINDOW_OPENS, WallType, WindowType, Works, Worn, styles,
+    ElementData, FALL, Finish, FootingType, Frame, Grid, GridRef, HEAT_PARTS, HeatRule, Infill,
+    Kind, Layer, Level, LiftType, Load, Look, Mm, OWN, People, Per, PieceType, Point2, Product,
+    Project, RailingType, Rule, RunType, Section, SectionCut, Services, Shot, Site, SlabType,
+    Stand, Style, Tour, Turned, Types, WINDOW_OPENS, WallType, WindowType, Works, Worn, styles,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -578,6 +578,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::WetOver { .. }
                 | StmtKind::Load { .. }
                 | StmtKind::Rule { .. }
+                | StmtKind::Heat { .. }
                 | StmtKind::By { .. }
                 | StmtKind::Rules(_)
                 | StmtKind::Option { .. }
@@ -1188,7 +1189,7 @@ impl<'a> Ctx<'a> {
     /// One line of the site; what it needs from other lines is checked in `site`.
     fn site_stmt(&mut self, loc: Loc, x: &SiteStmt) {
         let look = match x {
-            SiteStmt::Place(_) | SiteStmt::Trees(_) => None,
+            SiteStmt::Place(_) | SiteStmt::Climate(_) | SiteStmt::Trees(_) => None,
             SiteStmt::Ground(g) => Some(&g.look),
             SiteStmt::Street(s) => Some(&s.look),
             SiteStmt::Neighbour(n) => Some(&n.look),
@@ -1198,6 +1199,10 @@ impl<'a> Ctx<'a> {
             self.look_refs.push((Some(loc), w.clone()));
         }
         let twice = match x {
+            SiteStmt::Climate(n) => {
+                let old = self.site.climate.replace(*n);
+                old.map(|_| "`site climate`")
+            }
             SiteStmt::Place(p) => self.site.place.replace(*p).map(|_| "`site latitude`"),
             SiteStmt::Ground(g) => {
                 let old = self.site.ground.replace(g.clone());
@@ -1226,7 +1231,7 @@ impl<'a> Ctx<'a> {
         if let Some(what) = twice {
             self.error(loc, "E0130", format!("second {what}"), None);
         }
-        if !matches!(x, SiteStmt::Place(_)) {
+        if !matches!(x, SiteStmt::Place(_) | SiteStmt::Climate(_)) {
             self.site_at.get_or_insert(loc);
         }
     }
@@ -1533,6 +1538,7 @@ impl<'a> Ctx<'a> {
         let rules = self.rules(&limits, &elements);
         let people = self.people(&limits, &elements);
         self.conducts(stmts);
+        let heat = self.heat(&limits);
         let demand = self.demand(&limits, &elements);
         self.check_homes(stmts, &elements);
         for d in demand
@@ -1571,6 +1577,7 @@ impl<'a> Ctx<'a> {
             people,
             demand,
             by,
+            heat,
             shafts,
             services,
             works: None,
@@ -1605,6 +1612,7 @@ impl<'a> Ctx<'a> {
                 StmtKind::RoomPassage { uses, .. } => ("room passage".into(), uses),
                 StmtKind::RoomShaft { media, .. } => ("room shaft".into(), media),
                 StmtKind::WetOver { uses } => ("wet over".into(), uses),
+                StmtKind::Heat { part, types, .. } => (format!("heat {part}"), types),
                 _ => return None,
             })
         }
@@ -1620,13 +1628,19 @@ impl<'a> Ctx<'a> {
         fn when(k: &StmtKind) -> Option<When> {
             match k {
                 StmtKind::By { rule, .. } => when(rule),
-                StmtKind::Rule { when, .. } => Some(*when),
+                StmtKind::Rule { when, .. } | StmtKind::Heat { when, .. } => Some(*when),
                 _ => None,
             }
         }
-        let rank = |w: When| (w.storeys.unwrap_or(0), w.no_lift);
+        let rank = |w: When| (w.storeys.unwrap_or(0), w.no_lift, w.climate.is_some());
+        let climate = self.site.climate;
         let holds = |k: &StmtKind, all: &[&StmtKind]| {
-            let applies = |w: When| w.storeys.is_none_or(|n| storeys >= n) && !(w.no_lift && lifts);
+            let applies = |w: When| {
+                let here = |(a, b): (u8, u8)| climate.is_some_and(|c| a <= c && c <= b);
+                w.storeys.is_none_or(|n| storeys >= n)
+                    && !(w.no_lift && lifts)
+                    && w.climate.is_none_or(here)
+            };
             let key = |k: &StmtKind| {
                 let mut k = match k {
                     StmtKind::By { rule, .. } => (**rule).clone(),
@@ -1715,7 +1729,52 @@ impl<'a> Ctx<'a> {
         (out, by)
     }
 
-    /// `people` lines: a use counts once.
+    /// `rule heat` lines: of types that exist, and one for each.
+    fn heat(&mut self, stmts: &[FileStmt]) -> Vec<HeatRule> {
+        let mut out: Vec<HeatRule> = Vec::new();
+        for s in stmts {
+            let StmtKind::Heat {
+                part, max, types, ..
+            } = &s.kind
+            else {
+                continue;
+            };
+            let at = |span: Span| Loc { file: s.file, span };
+            let (_, kind) = HEAT_PARTS
+                .into_iter()
+                .find(|x| x.0 == *part)
+                .expect("the parser knows the parts");
+            let t = &self.types;
+            let known: Vec<String> = match kind {
+                Kind::Wall => t.wall.keys().cloned().collect(),
+                Kind::Slab => t.slab.keys().cloned().collect(),
+                Kind::Window => t.window.keys().cloned().collect(),
+                _ => t.door.keys().cloned().collect(),
+            };
+            for n in types.iter().filter(|n| !known.contains(&n.text)) {
+                let msg = format!("unknown {kind} type \"{}\"", n.text);
+                let hint = format!("{kind} types: {}", known.join(", "));
+                self.error(at(n.span), "E0104", msg, Some(hint));
+            }
+            let types: Vec<String> = types.iter().map(|n| n.text.clone()).collect();
+            let same = |o: &HeatRule| {
+                o.part == *part
+                    && (o.types.is_empty() && types.is_empty()
+                        || o.types.iter().any(|x| types.contains(x)))
+            };
+            if out.iter().any(same) {
+                let msg = format!("a second rule for the heat of the same {part}");
+                self.error(at(s.span), "E0102", msg, Some("write one line".into()));
+            }
+            out.push(HeatRule {
+                part,
+                max: *max,
+                types,
+            });
+        }
+        out
+    }
+
     /// What materials let through; of two lines for one the second is an error.
     fn conducts(&mut self, stmts: &[FileStmt]) {
         for s in stmts {
@@ -1745,6 +1804,7 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// `people` lines: a use counts once.
     fn people(&mut self, stmts: &[FileStmt], elements: &[Element]) -> Vec<People> {
         let mut out: Vec<People> = Vec::new();
         for s in stmts {

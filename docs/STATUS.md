@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-21/04b-heat-limits
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-21/05-ground-in-the-ifc
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-21-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
 
@@ -43,11 +43,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | done | 95df6c2 |
 | [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | done | 9df1e61 |
 | [04a-heat](steps/phase-21/04a-heat.md) | done | fac60f7 |
-| [04b-heat-limits](steps/phase-21/04b-heat-limits.md) | pending | |
+| [04b-heat-limits](steps/phase-21/04b-heat-limits.md) | done | HASH2104B |
 | [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | pending | |
 | [06-phase-end](steps/phase-21/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-21/04b-heat-limits — done (HASH2104B)
+- What exists: `rule heat wall|roof|floor|window|door max U [for T] [in climate 2 to 3]` (`Project.heat`, `HEAT_PARTS`, `When.climate`), `site climate 3`, 13 lines in assets/rules/tr.bimowl; heat/limits.rs (`limit`, `missing`, `warnings` → W0578 with the layer that would do); ifc/status.rs writes `ThermalTransmittance` beside `Status`; column `u` in the lists of windows and doors
+- Next step will use: ifc/ground.rs, ifcin/ground.rs, geom/site.rs (`site`, `Body`, `Piece`)
+- Run: `bimowl heat examples/villa` after adding `rules tr` and `site climate 3`
+- Decision: only what the model knows is judged and written into the IFC, usual values are not
+- Open: a floor over open air is held against the limit for floors on the ground
 
 ### phase-21/04a-heat — done (fac60f7)
 - What exists: crate `bimowl-heat` (`envelope` → `Line {part, type_name, u, area, elements}`, `u`, `missing`; matter.rs `stuff`), `Types.u`, `Types.conducts`, `bimowl heat [--json]` and the MCP tool; examples/villa has layers GF (ground) and RT (roof)
@@ -62,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl check examples/house`; `bimowl draw examples/villa --room villa.kitchen -o /tmp/k.png`
 - Decision: two guards stay where two flights touch: each flight needs its own, one line would stand in the steps of the other
 - Open: an IFC says nothing of the material of doors and windows, their weight is missing there
-
-### phase-21/02-plans-left-over — done (95df6c2)
-- What exists: draw/lib.rs `apart`, `axis`, `axes` (bubbles of near axes, also in sections), no size written twice between two axes, outside.rs `guards_below`, labels.rs `pieces` (texts beside furniture), section.rs `storeys`; tell.rs `rails` and columns in rooms
-- Next step will use: lint/flights.rs (`flights_of`), points/lib.rs (`wet`), draw/room.rs (`rows`)
-- Run: `bimowl draw tests/fixtures/flats-40 --elevation south -o /tmp/f.png`
-- Decision: equal storeys share one size where each has no room for its number; the level lines say the rest
-- Open: a room smaller than its name keeps it over the wall (villa.pass-up)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

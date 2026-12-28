@@ -64,6 +64,8 @@ struct Type<'a> {
     /// How it opens; empty if the model does not say.
     opens: &'static str,
     look: Option<&'a str>,
+    /// W/m²K, if the model says it.
+    u: Option<f64>,
     /// Its number on each level of the model.
     on: Vec<usize>,
 }
@@ -93,7 +95,8 @@ impl Type<'_> {
             words.push("glass");
         }
         words.retain(|w| !w.is_empty());
-        let words: Vec<String> = words.iter().map(|w| say::stuff(p, w)).collect();
+        let mut words: Vec<String> = words.iter().map(|w| say::stuff(p, w)).collect();
+        words.extend(self.u.map(|u| format!("U {u} W/m²K")));
         words.join(", ")
     }
 }
@@ -151,6 +154,7 @@ fn types<'a>(p: &'a Project, t: &Takeoff, kind: Kind) -> Vec<Type<'a>> {
             frame,
             opens,
             look: worn.and_then(|w| w.look.as_deref()),
+            u: p.types.u.get(&(kind, name.clone())).copied(),
             on,
         });
     }
@@ -522,7 +526,7 @@ fn types_csv(p: &Project, all: &[Type], kind: Kind) -> String {
     let window = kind == Kind::Window;
     let mut out = String::from("type,width_mm,height_mm,");
     out += if window { "sill_mm" } else { "leaves" };
-    out += ",panes_across,panes_up,opens,frame,look,glass_m2,count";
+    out += ",panes_across,panes_up,opens,frame,look,glass_m2,u,count";
     for l in &p.levels {
         out += &format!(",{}", quoted(&l.name));
     }
@@ -535,7 +539,7 @@ fn types_csv(p: &Project, all: &[Type], kind: Kind) -> String {
             t.leaves().to_string()
         };
         out += &format!(
-            "{},{},{},{third},{},{},{},{},{},{:.3},{}",
+            "{},{},{},{third},{},{},{},{},{},{:.3},{},{}",
             quoted(t.name),
             mm(t.width),
             mm(t.height),
@@ -545,6 +549,7 @@ fn types_csv(p: &Project, all: &[Type], kind: Kind) -> String {
             quoted(&t.frame.material),
             quoted(t.look.unwrap_or_default()),
             t.glass(),
+            t.u.map_or(String::new(), |u| u.to_string()),
             t.all()
         );
         for n in &t.on {

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! `Status` of the elements of a building that is worked on (D-184): in the state after EXISTING
-//! or NEW, in the state before EXISTING or DEMOLISH.
+//! What the common property sets say: `Status` of the elements of a building that is worked on (D-184),
+//! in the state after EXISTING or NEW, in the state before EXISTING or DEMOLISH; and what the envelope
+//! lets through (D-207).
 
 use crate::Ifc;
 use crate::elements::{Sort, footing};
@@ -52,9 +53,14 @@ impl Ifc<'_> {
         })
     }
 
-    /// One property set for all elements of a class and status. Columns bear as well (D-093).
-    pub(crate) fn work(&mut self, w: Option<&Works>, products: &BTreeMap<String, Ref>) {
-        let mut sets: BTreeMap<(&str, &str), Vec<Ref>> = BTreeMap::new();
+    /// One property set for all elements of a class, status and U-value (`lets`). Columns bear as well (D-093).
+    pub(crate) fn work(
+        &mut self,
+        w: Option<&Works>,
+        lets: &[Option<f64>],
+        products: &BTreeMap<String, Ref>,
+    ) {
+        let mut sets: BTreeMap<(&str, &str, String), Vec<Ref>> = BTreeMap::new();
         // parts of terraces: those in the works come down in the state before, or are new in that after
         if let Some(w) = w {
             let (down, word) = match self.p.works.as_deref() {
@@ -67,28 +73,46 @@ impl Ifc<'_> {
                     true => word,
                     false => "EXISTING",
                 };
-                sets.entry((set, status)).or_default().push(*r);
+                sets.entry((set, status, String::new()))
+                    .or_default()
+                    .push(*r);
             }
         }
-        for (e, status) in self.p.elements.iter().zip(self.statuses(w)) {
+        let statuses = self.statuses(w);
+        for (i, e) in self.p.elements.iter().enumerate() {
+            let status = statuses.get(i).copied().unwrap_or_default();
+            let u = lets[i].map_or(String::new(), |u| format!("{u:.3}"));
+            if status.is_empty() && u.is_empty() {
+                continue;
+            }
             if let (Some(set), Some(r)) = (self.status_set(e), products.get(e.id().as_str())) {
-                sets.entry((set, status)).or_default().push(*r);
+                sets.entry((set, status, u)).or_default().push(*r);
             }
         }
-        for ((set, status), all) in sets {
-            let mut has = vec![self.st.add(
-                "IFCPROPERTYENUMERATEDVALUE",
-                &format!("'Status',$,(IFCLABEL({})),$", s(status)),
-            )];
+        for ((set, status, u), all) in sets {
+            let mut has = Vec::new();
+            if !status.is_empty() {
+                let is = format!("'Status',$,(IFCLABEL({})),$", s(status));
+                has.push(self.st.add("IFCPROPERTYENUMERATEDVALUE", &is));
+            }
+            if !u.is_empty() {
+                let is = format!("'ThermalTransmittance',$,IFCTHERMALTRANSMITTANCEMEASURE({u}),$");
+                has.push(self.st.add("IFCPROPERTYSINGLEVALUE", &is));
+            }
             if set == "Pset_ColumnCommon" {
                 let bears = "'LoadBearing',$,IFCBOOLEAN(.T.),$";
                 has.push(self.st.add("IFCPROPERTYSINGLEVALUE", bears));
             }
-            let g = self.gid(&format!("pset/{set}/{status}"));
+            // files without values keep their ids
+            let key = match u.as_str() {
+                "" => format!("{set}/{status}"),
+                u => format!("{set}/{status}/{u}"),
+            };
+            let g = self.gid(&format!("pset/{key}"));
             let has: Vec<String> = has.iter().map(Ref::to_string).collect();
             let line = format!("{g},$,'{set}',$,({})", has.join(","));
             let one = self.st.add("IFCPROPERTYSET", &line);
-            let rel = format!("rel/pset/{set}/{status}");
+            let rel = format!("rel/pset/{key}");
             self.rel_many("IFCRELDEFINESBYPROPERTIES", &rel, &all, one);
         }
     }

@@ -80,6 +80,21 @@ ok with 2 warnings: 3 levels, 17 walls, 3 slabs, 1 opening, 6 doors, 11 windows,
 The stair is one inside a home: 1000 is enough there, so the model of the house would say `rule stair width min 1000` and
 `rule stair landing min 1000`. The doors are too narrow by this text.
 
+## Warmth
+`site climate 1` to `6` with `rules tr` takes the U-values that TS 825:2024 recommends, in W/m2K:
+
+| Zone | wall | roof | floor | window |
+| --- | --- | --- | --- | --- |
+| 1 (Antalya) | 0.45 | 0.35 | 0.40 | 1.8 |
+| 2, 3 (İstanbul: 3) | 0.40 | 0.30 | 0.35 | 1.8 |
+| 4 (Ankara) | 0.35 | 0.25 | 0.30 | 1.8 |
+| 5, 6 (Erzurum: 6) | 0.25 | 0.20 | 0.25 | 1.8 |
+
+They were read on 28 December 2026 in a presentation of [İZODER](https://www.izoder.org.tr), the association of insulation makers; the standard has to
+be bought and was not read. The zone of any other province is yours to look up. A floor over open air is held against the line for floors,
+glass walls against that for windows. What a permit asks for is the heat a building needs in a year, with thermal bridges and moisture:
+nothing here works that out. `bimowl heat` lists the values (docs/LANGUAGE.md, Heat).
+
 ## How far to a stair
 `bimowl ways <model>` walks from the farthest point of each room (400 mm off the walls, as article 32(6) says) round walls and holes to
 the nearest stair or outside, and counts the ways there are; `--rooms` lists each room. The line for a limit is yours to write, for example

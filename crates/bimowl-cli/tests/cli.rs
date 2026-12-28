@@ -1869,7 +1869,7 @@ fn lists_are_sheets_and_rows() {
     assert!(run(&["--lists", "--csv", "-o", to]).contains("villa-windows.csv: 3 rows"));
     let rows = std::fs::read_to_string(dir.join("villa-windows.csv")).unwrap();
     assert!(
-        rows.contains("W18,1800,1300,1000,2,1,tilt-turn,aluminium,anthracite,1.912,4,3,1,0"),
+        rows.contains("W18,1800,1300,1000,2,1,tilt-turn,aluminium,anthracite,1.912,,4,3,1,0"),
         "{rows}"
     );
     let pdf = format!("{to}/all.pdf");
@@ -2102,4 +2102,27 @@ fn heat_names_what_loses_most() {
     let json = run(&["heat", &villa, "--json"]);
     let roof = "\"part\":\"roof\",\"type\":\"RT\",\"u\":0.";
     assert!(json.contains(roof), "{json}");
+}
+
+/// `rule heat`: the limit beside the value, W0578 in `check`; the IFC has the value itself.
+#[test]
+fn heat_has_limits_and_goes_into_the_ifc() {
+    let house = golden("../../examples/house");
+    let dir = std::env::temp_dir().join(format!("bimowl-heat-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let model = dir.join("main.bimowl");
+    let src = std::fs::read_to_string(std::path::Path::new(&house).join("main.bimowl")).unwrap();
+    std::fs::write(&model, format!("{src}\nrule heat wall max 0.4\n")).unwrap();
+    let model = model.to_str().unwrap();
+    let text = |args: &[&str]| String::from_utf8_lossy(&bimowl(args).stdout).to_string();
+    let said = text(&["check", model]);
+    assert!(said.contains("W0578 wall W30 lets too much"), "{said}");
+    assert!(said.contains("a layer more: wool "), "{said}");
+    assert!(text(&["heat", model]).contains("over 0.4"));
+    let ifc = dir.join("h.ifc");
+    let ifc = ifc.to_str().unwrap();
+    assert!(bimowl(&["build", model, "-o", ifc]).status.success());
+    let ifc = std::fs::read_to_string(ifc).unwrap();
+    assert!(ifc.contains("'ThermalTransmittance',$,IFCTHERMALTRANSMITTANCEMEASURE(1.851)"));
+    std::fs::remove_dir_all(&dir).unwrap();
 }

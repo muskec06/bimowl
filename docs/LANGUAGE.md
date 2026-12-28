@@ -43,6 +43,7 @@ type lift   P13 size 1600x1400 door L90 persons 13 speed 1.6   # car: along the 
 type footing P18 size 1800x1800 thickness 500   # a pad; a strip has `width 900`, a raft neither; [material] [density]
 type railing R11 height 1100 infill bars material steel   # [post 40] [every 1200]; bars, glass, open
 site latitude 41.01 longitude 28.98 zone 3 north 15   # hours ahead of UTC; true north, degrees clockwise from +y
+site climate 3                                    # zone of the climate, for `rule heat … in climate 3`; see Heat
 site ground 8000 south 12000 at -150              # plot: mm beyond the outer axes; [falls 3000 south] [look grass]
 site street south width 12000                     # along that side of the plot; [look asphalt]
 site neighbour west gap 3000 size 15000x20000 height 18000   # [at 2000] [look massing]
@@ -190,6 +191,13 @@ and the like need a `conducts` line), gypsum 0.25, plaster 0.51, render 1.0, scr
 glass 1.0, steel 50, aluminium 160, wool and eps 0.040, xps 0.035, membrane 0.23,
 carpet 0.06, grass, soil, gravel and sand 2.0; air and studs resist 0.18 m2K/W, or what fills the studs.
 A word of your own needs a line. Without `u` a window or a glass door counts 1.8, a glass wall 1.9, another door 3.0, and the answer says so.
+```
+site climate 3                        # the zone of the place, as the rules of the country number them
+rule heat wall max 0.4                # W/m2K; also roof, floor, window, door; [for EW] [in climate 2 to 3]
+```
+`rules tr` has the U-values TS 825:2024 recommends for zones 1 to 6; without `site climate` they rest. `check` names what misses its limit with
+the layer that would do (W0578); what only a usual value is known of is not judged. The IFC has `ThermalTransmittance` of
+the walls, slabs, windows and doors of the envelope, the lists of windows and doors the `u` of their types.
 A first estimate for early design: no thermal bridges, no yearly demand, no certificate.
 
 ## Homes

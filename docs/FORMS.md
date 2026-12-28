@@ -230,6 +230,7 @@ says that two are the same, and `check` tells if they are not (W0555). `bimowl h
 `people 10 m2 for office` or `people 3 for flat`, then `bimowl people` shows how many wait for the lifts and how far others walk.
 A house is warm by its layers: `type wall EW layers plaster 20, wool 100, masonry 190, plaster 15`, `type slab RT layers membrane 5, xps 140, concrete 200` on
 the roof, `type slab GF layers screed 60, xps 80, concrete 150` on the ground, `u 1.1` on window types; `bimowl heat` tells what each lets through.
+`rule heat wall max 0.4` (also roof, floor, window, door), or `rules tr` with `site climate 3`, the zone of the place: `check` then names what is too thin (W0578).
 A tower needs groups: `shaft low within low levels B1..L10 cars 3 P16 doors east stops L00..L10 walls W20`, `shaft high within high levels
 B1..L20 cars 3 P16 doors east stops L00, L11..L20 walls W20` (walls and doors are made, a lobby 2500 wide before them is yours). It proves no compliance.
 

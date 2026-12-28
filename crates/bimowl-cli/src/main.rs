@@ -821,6 +821,7 @@ fn lints(
     v.extend(bimowl_services::warnings(p, g, origins));
     v.extend(bimowl_product::warnings(p));
     v.extend(bimowl_points::warnings(p, g));
+    v.extend(bimowl_heat::warnings(p, g, origins));
     // whether the runs fit is asked here; `clash` tells about everything else
     if p.elements.iter().any(|e| e.kind().is_run()) {
         let run = |i: usize| p.elements[i].kind().is_run();

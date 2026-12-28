@@ -3,10 +3,11 @@
 //! `bimowl heat`: U-values of the envelope with their areas (docs/LANGUAGE.md, Heat).
 
 use crate::load;
-use bimowl_heat::{Envelope, From, envelope};
+use bimowl_core::model::Project;
+use bimowl_heat::{Envelope, From, envelope, limit};
 use std::process::ExitCode;
 
-fn json(e: &Envelope) -> String {
+fn json(p: &Project, e: &Envelope) -> String {
     let lines = e.lines.iter().map(|l| {
         let (u, from) = match &l.u {
             Ok((u, from)) => (
@@ -21,11 +22,12 @@ fn json(e: &Envelope) -> String {
             Err(word) => ("null".to_string(), format!("unknown: {word}")),
         };
         format!(
-            "{{\"part\":\"{}\",\"type\":\"{}\",\"u\":{u},\"from\":\"{from}\",\"area\":{:.2},\"loss\":{:.2}}}",
+            "{{\"part\":\"{}\",\"type\":\"{}\",\"u\":{u},\"from\":\"{from}\",\"area\":{:.2},\"loss\":{:.2},\"max\":{}}}",
             l.part.name(),
             l.type_name,
             l.area,
-            l.loss()
+            l.loss(),
+            limit(p, l).map_or("null".into(), |m| m.to_string())
         )
     });
     let (area, loss) = e.sums();
@@ -44,7 +46,7 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
     let g = loaded.geometry(p);
     let e = envelope(p, &g);
     if as_json {
-        println!("{}", json(&e));
+        println!("{}", json(p, &e));
         return ExitCode::SUCCESS;
     }
     let Some(mean) = e.mean() else {
@@ -68,9 +70,14 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
             Ok((u, _)) => (format!("{u:.2}"), ""),
             Err(_) => ("?".into(), "  not in the sum"),
         };
+        let max = match (limit(p, l), &l.u) {
+            (Some(m), Ok((u, _))) if *u > m + 0.005 => format!("  over {m}"),
+            (Some(m), _) => format!("  max {m}"),
+            _ => String::new(),
+        };
         let share = format!("{:.0} %", 100.0 * l.loss() / loss.max(1e-9));
         println!(
-            "  {:<19}{:<12}{u:>8}{:>10.1}{:>9.1}{share:>7}{note}",
+            "  {:<19}{:<12}{u:>8}{:>10.1}{:>9.1}{share:>7}{max}{note}",
             l.part.name(),
             l.type_name,
             l.area,
@@ -96,6 +103,11 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
             "note: {} {} has no U-value of its own\n  hint: `u 1.1` on its type, as its maker says",
             l.part.name(),
             l.type_name
+        );
+    }
+    if p.heat.is_empty() {
+        println!(
+            "note: no limits\n  hint: `rules tr` and the zone of the place, site climate 3; or rule heat wall max 0.4"
         );
     }
     if !e.cold.is_empty() {

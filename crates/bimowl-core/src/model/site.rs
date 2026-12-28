@@ -237,6 +237,8 @@ impl Beside {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Site {
     pub place: Option<Place>,
+    /// Zone of the climate, as the rules of the country number them.
+    pub climate: Option<u8>,
     pub ground: Option<Ground>,
     /// At most one per side.
     pub streets: Vec<Street>,

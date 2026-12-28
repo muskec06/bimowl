@@ -3,6 +3,8 @@
 //! What material words conduct, in W/mK: usual design values for the weights `density` gives. The
 //! sheet of a product knows better: `conducts masonry 0.33` in a model wins.
 
+use bimowl_core::model::Project;
+
 /// How a layer keeps warmth.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Stuff {
@@ -10,6 +12,12 @@ pub enum Stuff {
     Conducts(f64),
     /// m²K/W, however thick it is: still air.
     Resists(f64),
+}
+
+/// Of a material of the model, which may know better.
+pub fn of(p: &Project, word: &str) -> Option<Stuff> {
+    let own = p.types.conducts.get(word).map(|v| Stuff::Conducts(*v));
+    own.or_else(|| stuff(word))
 }
 
 pub fn stuff(word: &str) -> Option<Stuff> {

@@ -8,17 +8,19 @@
 //! those of rooms: walls as `qto` measures them without their openings, roofs and floors as large as
 //! the rooms under and over them, to the axes.
 
+pub mod limits;
 pub mod matter;
 #[cfg(test)]
 mod tests;
 
+pub use limits::{limit, missing, warnings};
 pub use matter::{Stuff, stuff};
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Layer, Mm, Point2, Project};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile, outward};
-use bimowl_qto::Measure;
+use bimowl_qto::{Measure, Takeoff};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Uses of rooms nobody heats; what lies between them and the others is not counted.
@@ -157,8 +159,7 @@ fn resists(p: &Project, layers: &[Layer]) -> Result<f64, String> {
     for l in layers {
         // between studs what fills them counts; the studs themselves are a thermal bridge
         let word = l.fill.as_deref().unwrap_or(&l.material);
-        let own = p.types.conducts.get(word).map(|v| Stuff::Conducts(*v));
-        sum += match own.or_else(|| stuff(word)) {
+        sum += match matter::of(p, word) {
             Some(Stuff::Conducts(v)) => l.total() / 1000.0 / v,
             Some(Stuff::Resists(r)) => r,
             None => return Err(word.to_string()),
@@ -254,6 +255,11 @@ fn add(sums: &mut Sums, part: Part, name: &str, area: f64, at: usize) {
 }
 
 pub fn envelope(p: &Project, g: &Geometry) -> Envelope {
+    envelope_of(p, g, &bimowl_qto::takeoff(p, g))
+}
+
+/// The same with the takeoff that is there already.
+pub fn envelope_of(p: &Project, g: &Geometry, t: &Takeoff) -> Envelope {
     let mut cold: Vec<String> = Vec::new();
     let mut rooms: Vec<Room> = Vec::new();
     for (e, it) in p.elements.iter().zip(&g.items) {
@@ -275,7 +281,7 @@ pub fn envelope(p: &Project, g: &Geometry) -> Envelope {
         });
     }
     let mut sums: Sums = BTreeMap::new();
-    walls(p, g, &rooms, &mut sums);
+    walls(p, g, t, &rooms, &mut sums);
     let open = plates(p, g, &rooms, &mut sums);
     let mut lines: Vec<Line> = sums
         .into_iter()
@@ -313,10 +319,8 @@ fn heated(it: &Item, rooms: &[Room]) -> bool {
 }
 
 /// Outer walls as far as they stand before rooms that are heated, with what is in them.
-fn walls(p: &Project, g: &Geometry, rooms: &[Room], sums: &mut Sums) {
-    let rows: BTreeMap<_, _> = (bimowl_qto::takeoff(p, g).rows.into_iter())
-        .map(|r| (r.id.clone(), r))
-        .collect();
+fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], sums: &mut Sums) {
+    let rows: BTreeMap<_, _> = t.rows.iter().map(|r| (r.id.clone(), r)).collect();
     // level and name of those that count
     let mut hosts: BTreeSet<(&str, &str)> = BTreeSet::new();
     for (i, left) in outward(p, g).into_iter().enumerate() {
@@ -446,6 +450,17 @@ fn plates(p: &Project, g: &Geometry, rooms: &[Room], sums: &mut Sums) -> f64 {
         let xs = stops(points.iter().map(|q| q.x).collect());
         let ys = stops(points.iter().map(|q| q.y).collect());
         for x in xs.windows(2) {
+            // only what this strip meets
+            let mid = f64::midpoint(x[0], x[1]);
+            let on = |ring: &[Point2]| {
+                ring.iter().any(|q| q.x <= mid) && ring.iter().any(|q| q.x >= mid)
+            };
+            let here: Vec<&Room> = here.iter().copied().filter(|r| on(r.ring)).collect();
+            if here.is_empty() {
+                continue;
+            }
+            let others: Vec<&Room> = others.iter().copied().filter(|r| on(r.ring)).collect();
+            let plates: Vec<&Plate> = plates.iter().copied().filter(|s| on(s.outer)).collect();
             for y in ys.windows(2) {
                 let q = Point2::new(f64::midpoint(x[0], x[1]), f64::midpoint(y[0], y[1]));
                 // cold if any of those here is: a garage drawn in a house
@@ -492,9 +507,4 @@ fn plates(p: &Project, g: &Geometry, rooms: &[Room], sums: &mut Sums) -> f64 {
         }
     }
     open
-}
-
-/// How thick a layer of wool or foam (0.035 W/mK) makes up for what is missing to `max`, in steps of 10 mm.
-pub fn missing(u: f64, max: f64) -> Mm {
-    ((1.0 / max - 1.0 / u) * 0.035 * 100.0).ceil().max(0.0) * 10.0
 }

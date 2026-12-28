@@ -59,3 +59,20 @@ rule ramp headroom min 2100 by "OY 5(1)h4"
 rule parking width min 2400 by "OY 5(1)h9"
 rule parking depth min 4900 by "OY 5(1)h9"
 rule parking aisle min 6000 by "OY 5(1)h7"
+
+# U in W/m2K that TS 825:2024 recommends, by the zone of `site climate` (Antalya 1, İstanbul 3, Ankara 4,
+# Erzurum 6; look up yours). Read in İZODER's presentation of the standard, not in the standard itself. The
+# proof for a permit is the heat a building needs in a year, which nothing here works out.
+rule heat wall max 0.45 in climate 1 by "TS 825:2024, recommended"
+rule heat roof max 0.35 in climate 1 by "TS 825:2024, recommended"
+rule heat floor max 0.40 in climate 1 by "TS 825:2024, recommended"
+rule heat wall max 0.40 in climate 2 to 3 by "TS 825:2024, recommended"
+rule heat roof max 0.30 in climate 2 to 3 by "TS 825:2024, recommended"
+rule heat floor max 0.35 in climate 2 to 3 by "TS 825:2024, recommended"
+rule heat wall max 0.35 in climate 4 by "TS 825:2024, recommended"
+rule heat roof max 0.25 in climate 4 by "TS 825:2024, recommended"
+rule heat floor max 0.30 in climate 4 by "TS 825:2024, recommended"
+rule heat wall max 0.25 in climate 5 to 6 by "TS 825:2024, recommended"
+rule heat roof max 0.20 in climate 5 to 6 by "TS 825:2024, recommended"
+rule heat floor max 0.25 in climate 5 to 6 by "TS 825:2024, recommended"
+rule heat window max 1.8 in climate 1 to 6 by "TS 825:2024, recommended"

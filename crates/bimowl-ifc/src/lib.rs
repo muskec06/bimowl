@@ -318,6 +318,22 @@ pub fn write_counted(p: &Project, file_name: &str) -> (String, usize) {
     write_detailed(p, file_name, false)
 }
 
+/// What each element of the envelope lets through, in W/m²K; one in two places that of the larger. A value
+/// nobody gave is not written.
+fn lets(p: &Project, e: &bimowl_heat::Envelope) -> Vec<Option<f64>> {
+    let mut out = vec![None; p.elements.len()];
+    let mut lines: Vec<_> = e.lines.iter().collect();
+    lines.sort_by(|a, b| b.area.total_cmp(&a.area));
+    for l in lines {
+        if let Ok((u, bimowl_heat::From::Own | bimowl_heat::From::Layers)) = l.u {
+            for &i in &l.elements {
+                out[i] = out[i].or(Some(u));
+            }
+        }
+    }
+    out
+}
+
 /// Like [`write_counted`]; `detail` gives windows and doors frames and panes, not one block.
 pub fn write_detailed(p: &Project, file_name: &str, detail: bool) -> (String, usize) {
     let g = bimowl_geom::build(p);
@@ -329,7 +345,8 @@ pub fn write_detailed(p: &Project, file_name: &str, detail: bool) -> (String, us
     let products = w.elements(&g);
     w.quantities(&t, &products);
     w.homes(&g, &products);
-    w.work(bimowl_changes::works::of(p, &g).as_ref(), &products);
+    let lets = lets(p, &bimowl_heat::envelope_of(p, &g, &t));
+    w.work(bimowl_changes::works::of(p, &g).as_ref(), &lets, &products);
     let n = w.st.len();
     (w.finish(file_name), n)
 }
