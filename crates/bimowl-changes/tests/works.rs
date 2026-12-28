@@ -148,3 +148,67 @@ fn a_floor_is_cut_and_a_shorter_wall_stands() {
     assert!(down(&p, &w).contains(&"L00/door/bed 1.00".to_string()));
     assert_eq!(sum(&w, false, Kind::Wall, "W10", NetSideArea), 0.0);
 }
+
+/// Living room 4 x 8 m before and 9 x 4 after, 4 x 4 of them the same; the bedroom grows from 15 to 20 m2.
+#[test]
+fn a_room_that_grows_is_no_new_one() {
+    let p = load(&text(), false);
+    let w = of(&p, &bimowl_geom::build(&p)).expect("works");
+    let share = |all: &[f64], p: &Project, id: &str| {
+        let i = p.elements.iter().position(|e| e.id().as_str() == id);
+        all[i.expect("there")]
+    };
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-6, "{a} {b}");
+    near(share(&w.new, &p, "L00/space/bed"), 5.0 / 20.0);
+    near(share(&w.new, &p, "L00/space/living"), 20.0 / 36.0);
+    near(share(&w.new, &p, "L00/space/child"), 1.0);
+    let b = load(&text(), true);
+    near(share(&w.down, &b, "L00/space/living"), 0.5);
+    near(share(&w.down, &b, "L00/space/bed"), 0.0);
+}
+
+/// The lift of three storeys goes to a fourth and stops on L01 too; it stands, as its shaft does.
+#[test]
+fn a_lift_with_more_stops_is_altered() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let path = format!("{root}/../../tests/fixtures/stops/main.bimowl");
+    let text = std::fs::read_to_string(path).unwrap();
+    let p = load(&text, false);
+    let w = of(&p, &bimowl_geom::build(&p)).expect("works");
+    let told: Vec<_> = (w.altered.iter())
+        .map(|x| {
+            (
+                x.kind,
+                x.name.as_str(),
+                x.levels.0.join(" "),
+                x.levels.1.join(" "),
+            )
+        })
+        .collect();
+    let all = "L00 L01 L02 L03".to_string();
+    assert_eq!(
+        told,
+        [
+            ("lift", "lift", "L00 L02".to_string(), all.clone()),
+            ("shaft", "riser", "L00 L01 L02".to_string(), all),
+        ]
+    );
+    let i = p.elements.iter().position(|e| e.kind() == Kind::Lift);
+    assert_eq!(w.new[i.unwrap()], 0.0);
+    // two doors to it are new, on L01 and L03; one inside each of two storeys
+    assert_eq!(sum(&w, false, Kind::Door, "D90", Count), 4.0);
+    // one floor is 6 x 4 m, the other 1 x 6 more
+    let carpet = w.t.layers.iter().filter(|x| x.1.material == "carpet");
+    let area: f64 = carpet.filter_map(|x| x.1.get(Area)).sum();
+    assert!((area - 30.0).abs() < 1e-6, "{area}");
+    let new: Vec<&str> = w.t.site.iter().map(|x| x.name.as_str()).collect();
+    assert_eq!(new, ["terrace.2.south", "terrace.2.east", "terrace.2.fill"]);
+    // a storey less: the same lift, its stops the other way round
+    let less = text.replace("levels L00..L03 cars", "levels L00..L01 cars");
+    let w = of(
+        &load(&less, false),
+        &bimowl_geom::build(&load(&less, false)),
+    )
+    .expect("works");
+    assert_eq!(w.altered[0].levels.1, ["L00", "L01"]);
+}

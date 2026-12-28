@@ -310,7 +310,9 @@ def statuses(f, d, before):
     if r.returncode:
         return [], ""
     part, word = ("down", "DEMOLISH") if before else ("new", "NEW")
-    changed = {x["id"] for x in json.loads(r.stdout)[part]["elements"] if x["share"] >= 1}
+    works = json.loads(r.stdout)[part]
+    changed = {x["id"] for x in works["elements"] if x["share"] >= 1}
+    changed |= {x["id"] for x in works.get("site", [])}
     errs, tally = [], {}
     for e in f.by_type("IfcElement"):
         if e.is_a("IfcOpeningElement") or e.is_a("IfcCovering"):

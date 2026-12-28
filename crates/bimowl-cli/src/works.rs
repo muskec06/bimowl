@@ -54,6 +54,29 @@ fn listed(p: &Project, share: &[f64]) -> Vec<String> {
         .collect()
 }
 
+fn words(all: &[String]) -> Vec<&str> {
+    all.iter().map(String::as_str).collect()
+}
+
+/// A row for each terrace with something to do: `terrace 2: south, east, fill`.
+fn terraces(t: &Takeoff) -> Vec<String> {
+    let mut out: Vec<(&str, Vec<String>)> = Vec::new();
+    for x in &t.site {
+        let part = x.name.splitn(3, '.').nth(2).unwrap_or_default();
+        let part = match x.name.split('.').next() {
+            None | Some("terrace") => part.to_string(),
+            Some(sort) => format!("{sort} {part}"),
+        };
+        match out.iter_mut().find(|o| o.0 == x.number()) {
+            Some(o) => o.1.push(part),
+            None => out.push((x.number(), vec![part])),
+        }
+    }
+    let rows = out.into_iter();
+    rows.map(|(n, parts)| format!("terrace {n}: {}", parts.join(", ")))
+        .collect()
+}
+
 pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode {
     let mut m = load::model(path);
     let Some(p) = m.project.take() else {
@@ -95,7 +118,7 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
     });
     let sides = [(before, &w.down), (after, &w.new)];
     if json {
-        println!("{}", to_json(&sides, &parts, costs.as_deref()));
+        println!("{}", to_json(&sides, &parts, costs.as_deref(), &w.altered));
         return ExitCode::SUCCESS;
     }
     // rooms are not built
@@ -113,10 +136,22 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
         real(before, &w.down, &|v| v == 1.0),
         real(after, &w.new, &|v| v == 1.0),
     );
+    if !w.altered.is_empty() {
+        println!("altered");
+        for x in &w.altered {
+            let (a, b) = (
+                before.level_ranges(&words(&x.levels.0)),
+                after.level_ranges(&words(&x.levels.1)),
+            );
+            let what = if x.kind == "lift" { "stops" } else { "levels" };
+            println!("  {} {}: {what} {a} -> {b}", x.kind, x.name);
+        }
+    }
     for (i, title) in ["down", "new"].into_iter().enumerate() {
         println!("{title}");
         let (p, v) = sides[i];
-        let rows = listed(p, v);
+        let mut rows = listed(p, v);
+        rows.extend(terraces(&parts[i]));
         let n = if all { rows.len() } else { ROWS };
         rows.iter().take(n).for_each(|r| println!("  {r}"));
         if rows.len() > n {
@@ -160,8 +195,21 @@ fn to_json(
     sides: &[(&Project, &Vec<f64>); 2],
     parts: &[Takeoff],
     costs: Option<&[Cost]>,
+    altered: &[works::Altered],
 ) -> String {
     let mut out = Vec::new();
+    if !altered.is_empty() {
+        let list = |v: &[String]| format!("[\"{}\"]", v.join("\",\""));
+        let all = altered.iter().map(|x| {
+            let (kind, name, (a, b)) = (x.kind, &x.name, &x.levels);
+            let (a, b) = (list(a), list(b));
+            format!("{{\"kind\":\"{kind}\",\"name\":\"{name}\",\"levels\":[{a},{b}]}}")
+        });
+        out.push(format!(
+            "\"altered\":[{}]",
+            all.collect::<Vec<_>>().join(",\n")
+        ));
+    }
     for (i, name) in ["down", "new"].into_iter().enumerate() {
         let (p, v) = sides[i];
         let all = p.elements.iter().zip(v).filter(|x| *x.1 > 0.0);

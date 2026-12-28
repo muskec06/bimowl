@@ -151,6 +151,10 @@ fn note(n: &Note, kind: Kind) -> String {
         }
         Note::Shape => "another shape".into(),
         Note::Leaf => "opens the other way".into(),
+        Note::Holes(a, b) if a == b => "holes for runs elsewhere".into(),
+        Note::Holes(a, b) => format!("holes for runs {a} -> {b}"),
+        Note::Balcony(true) => "a balcony now".into(),
+        Note::Balcony(false) => "no balcony any more".into(),
     }
 }
 
@@ -253,13 +257,15 @@ fn to_text(
         });
         some(&mut out, &lines.collect::<Vec<_>>(), all);
     }
-    if !c.quantities.is_empty() {
+    if !c.quantities.is_empty() || !c.layers.is_empty() {
         out += "quantities\n";
-        some(
-            &mut out,
-            &c.quantities.iter().map(sums).collect::<Vec<_>>(),
-            all,
-        );
+        let layers = c.layers.iter().map(|(what, m)| {
+            let m = m.iter();
+            let m = m.map(|(m, x, y)| format!("{} {x:.2} -> {y:.2} {}", m.name(), m.unit()));
+            format!("{what}: {}", m.collect::<Vec<_>>().join(", "))
+        });
+        let rows = c.quantities.iter().map(sums).chain(layers);
+        some(&mut out, &rows.collect::<Vec<_>>(), all);
     }
     if let Some(both) = costs {
         let rows = items(both).into_iter().map(|x| {
@@ -350,6 +356,8 @@ fn to_json(a: &Project, b: &Project, c: &Changes, costs: Option<&(Cost, Cost)>) 
                 Note::Size(m) => format!(",\"measures\":{{{}}}", measured(m)),
                 Note::Shape => ",\"another_shape\":true".into(),
                 Note::Leaf => ",\"opens_to_the_other_side\":true".into(),
+                Note::Holes(a, b) => format!(",\"holes_for_runs\":[{a},{b}]"),
+                Note::Balcony(x) => format!(",\"balcony\":[{},{x}]", !x),
             };
         }
         s + "}"

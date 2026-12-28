@@ -6,9 +6,8 @@ down
   L00 wall cross W10
   L00 door kitchen D90
   L00 door bed D90
-  L00 space bed bedroom
   L00 space hall hall
-  L00 space living living
+  L00 space living living (50 % of it)
   quantities
     wall W10: length 12.500 m, gross_side_area 37.500 m2, net_side_area 33.720 m2, volume 3.372 m3
     wall W30: gross_side_area 5.280 m2, net_side_area 5.280 m2, volume 1.584 m3
@@ -24,15 +23,15 @@ new
   L00 door bed D90
   L00 door child D90
   L00 opening terrace
-  L00 space bed bedroom
+  L00 space bed bedroom (25 % of it)
   L00 space child child
-  L00 space living living
+  L00 space living living (56 % of it)
   quantities
     wall W15: length 12.475 m, gross_side_area 37.425 m2, net_side_area 33.645 m2, volume 5.047 m3, core_volume 3.365 m3
     door D90: count 2, area 3.780 m2
-    space bedroom: area 20.000 m2, perimeter 18.000 m, volume 60.000 m3
+    space bedroom: area 5.000 m2, volume 15.000 m3
     space child: area 16.000 m2, perimeter 16.000 m, volume 48.000 m3
-    space living: area 36.000 m2, perimeter 26.000 m, volume 108.000 m3
+    space living: area 20.000 m2, volume 60.000 m3
     board on wall: area 134.580 m2, volume 1.682 m3
     wool on wall: area 33.645 m2, volume 3.365 m3
   cost TRY 47,682.40
@@ -55,9 +54,8 @@ $ works tests/fixtures/refit --before --json
 {"id":"L00/wall/cross","share":1.000},
 {"id":"L00/door/kitchen","share":1.000},
 {"id":"L00/door/bed","share":1.000},
-{"id":"L00/space/bed","share":1.000},
 {"id":"L00/space/hall","share":1.000},
-{"id":"L00/space/living","share":1.000}],
+{"id":"L00/space/living","share":0.500}],
 "quantities":[{"kind":"wall","type":"W10","q":{"length":12.500,"gross_side_area":37.500,"net_side_area":33.720,"volume":3.372}},
 {"kind":"wall","type":"W30","q":{"gross_side_area":5.280,"net_side_area":5.280,"volume":1.584}},
 {"kind":"opening","type":"-","q":{"count":1.000,"area":5.280}},
@@ -68,14 +66,14 @@ $ works tests/fixtures/refit --before --json
 {"id":"L00/door/bed","share":1.000},
 {"id":"L00/door/child","share":1.000},
 {"id":"L00/opening/terrace","share":1.000},
-{"id":"L00/space/bed","share":1.000},
+{"id":"L00/space/bed","share":0.250},
 {"id":"L00/space/child","share":1.000},
-{"id":"L00/space/living","share":1.000}],
+{"id":"L00/space/living","share":0.556}],
 "quantities":[{"kind":"wall","type":"W15","q":{"length":12.475,"gross_side_area":37.425,"net_side_area":33.645,"volume":5.047,"core_volume":3.365}},
 {"kind":"door","type":"D90","q":{"count":2.000,"area":3.780}},
-{"kind":"space","type":"bedroom","q":{"area":20.000,"perimeter":18.000,"volume":60.000}},
+{"kind":"space","type":"bedroom","q":{"area":5.000,"volume":15.000}},
 {"kind":"space","type":"child","q":{"area":16.000,"perimeter":16.000,"volume":48.000}},
-{"kind":"space","type":"living","q":{"area":36.000,"perimeter":26.000,"volume":108.000}}],
+{"kind":"space","type":"living","q":{"area":20.000,"volume":60.000}}],
 "cost":null}}
 exit 0
 

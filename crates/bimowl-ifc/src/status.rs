@@ -55,6 +55,21 @@ impl Ifc<'_> {
     /// One property set for all elements of a class and status. Columns bear as well (D-093).
     pub(crate) fn work(&mut self, w: Option<&Works>, products: &BTreeMap<String, Ref>) {
         let mut sets: BTreeMap<(&str, &str), Vec<Ref>> = BTreeMap::new();
+        // parts of terraces: those in the works come down in the state before, or are new in that after
+        if let Some(w) = w {
+            let (down, word) = match self.p.works.as_deref() {
+                Some(model::Works::After(_)) => (true, "DEMOLISH"),
+                _ => (false, "NEW"),
+            };
+            for (name, set, r) in &self.terraces {
+                let mut done = w.t.site.iter().filter(|x| x.down == down);
+                let status = match done.any(|x| x.name == *name) {
+                    true => word,
+                    false => "EXISTING",
+                };
+                sets.entry((set, status)).or_default().push(*r);
+            }
+        }
         for (e, status) in self.p.elements.iter().zip(self.statuses(w)) {
             if let (Some(set), Some(r)) = (self.status_set(e), products.get(e.id().as_str())) {
                 sets.entry((set, status)).or_default().push(*r);

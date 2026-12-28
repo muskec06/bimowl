@@ -359,14 +359,16 @@ what is fitted (kitchens, wardrobes) or has water. `draw --all` has one of each 
 
 An element stands if one of its kind and type is at the same place, whatever its name or level. A wall or slab of the
 same type in the same plane stands as far as both states have it: a new opening is a piece broken out, a door
-removed a piece filled in. Another type, height of a column or place is taking down and building anew. In IFC `Status` is EXISTING or NEW (`build --before`:
-EXISTING or DEMOLISH). Not looked at: whether what stands can bear it, props, order of the work. Errors: E0149 `works` in an imported file or
+removed a piece filled in. Another type, height of a column or place is taking down and building anew.
+A lift stands where its car stands: with other stops, or a shaft with other levels, it is under `altered`, and its new doors and holes are new (no quantity of its own: put such work into the price book by hand).
+A room that grows or shrinks is new or gone as far as its floor is: floor, paint and ceiling count for that share. In IFC `Status` is EXISTING or NEW (`build --before`:
+EXISTING or DEMOLISH), of terraces too. Not looked at: whether what stands can bear it, props, order of the work. Errors: E0149 `works` in an imported file or
 `--before` without it, E0102 a second one; what is wrong only in the state before begins with `before the works:`.
 
 `bimowl changes <old> <new>` says what is different between two states of one model, such as two issues:
 levels, axes, what is defined anew, elements that are new, gone, moved, of another size, type or name, then
 quantities and, with a price book, cost by item. An element is the same by its id; one that stands where one
-that is gone stood, of the same kind and type, is `renamed`. Heights count from the level. The old state comes from git:
+that is gone stood, of the same kind and type, is `renamed`; a room without a name that grows is the same room. Holes for runs in a wall and finishes are told too. Heights count from the level. The old state comes from git:
 `git worktree add ../issue-1 <tag>`. The same change on many levels is one row, 20 rows a part (`--all`, `--json`: all).
 
 ## Rooms

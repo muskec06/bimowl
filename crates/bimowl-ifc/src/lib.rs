@@ -49,6 +49,8 @@ pub struct Ifc<'a> {
     up_dir: Option<Ref>,
     /// Windows and doors get frames and panes.
     pub detail: bool,
+    /// Parts of terraces: their names, the property set of their class and themselves.
+    terraces: Vec<(String, &'static str, Ref)>,
     /// Elements of layers, by kind and type, then by the sense of the layers across the element and
     /// where the first one starts (as written).
     laid: BTreeMap<(bimowl_core::model::Kind, String), Lies>,
@@ -173,6 +175,7 @@ impl<'a> Ifc<'a> {
             covers: BTreeMap::new(),
             up_dir: None,
             detail: false,
+            terraces: Vec::new(),
         };
         let g = w.gid("project");
         let project = w.st.add(

@@ -10,6 +10,7 @@ pub mod works;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, ElementId, Kind, Mm, Point2, Project};
 use bimowl_geom::doors::{Leaf, leaves};
+use bimowl_geom::poly::shared;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use bimowl_qto::{Measure, Row, Takeoff};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -42,6 +43,10 @@ pub enum Note {
     Shape,
     /// The leaf turns to another side.
     Leaf,
+    /// Holes of a wall for pipes and ducts: how many before and after; as many elsewhere or larger.
+    Holes(usize, usize),
+    /// A slab that is a balcony now, or no longer.
+    Balcony(bool),
 }
 
 /// An element that is new, gone or different: its place in the elements of each state.
@@ -78,6 +83,9 @@ pub struct Quantity {
     pub measures: Vec<(Measure, f64, f64)>,
 }
 
+/// A finish or layer, as `carpet on floor`, and its measures before and after.
+pub type Layer = (String, Vec<(Measure, f64, f64)>);
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Changes {
     pub levels: Vec<LevelChange>,
@@ -90,6 +98,8 @@ pub struct Changes {
     pub elements: Vec<Change>,
     pub same: usize,
     pub quantities: Vec<Quantity>,
+    /// Finishes and layers that differ: `carpet on floor`.
+    pub layers: Vec<Layer>,
 }
 
 impl Changes {
@@ -99,6 +109,7 @@ impl Changes {
             && self.defined.is_empty()
             && self.elements.is_empty()
             && self.quantities.is_empty()
+            && self.layers.is_empty()
     }
 }
 
@@ -255,6 +266,34 @@ fn leaf(s: &State, i: usize) -> Option<(Leaf, usize)> {
     Some((*all.first()?, all.len()))
 }
 
+/// The holes for runs in a wall, each as words that say where it is.
+fn holes(s: &State, i: usize, z: Mm) -> Vec<String> {
+    let of = s.g.passes.iter().filter(|x| x.wall == i);
+    let all = of.map(|x| {
+        let it = Item {
+            solids: x.bodies.clone(),
+            ..s.g.items[i].clone()
+        };
+        Body::of(&it, z).key()
+    });
+    all.collect()
+}
+
+/// How much of the smaller of two rooms is in both.
+fn overlap(a: &State, i: usize, b: &State, j: usize) -> f64 {
+    let ring = |s: &State, i: usize| match s.g.items[i].solids.first().map(|x| &x.profile) {
+        Some(Profile::Polygon { outer, .. }) => outer.clone(),
+        _ => Vec::new(),
+    };
+    let (x, y) = (ring(a, i), ring(b, j));
+    let least = shared(&x, &x).min(shared(&y, &y));
+    if least < 1.0 {
+        0.0
+    } else {
+        shared(&x, &y) / least
+    }
+}
+
 /// What is different between the element `i` of the old state and `j` of the new one.
 fn notes(a: &Side, b: &Side, i: usize, j: usize) -> Vec<Note> {
     let (e, f) = (&a.s.p.elements[i], &b.s.p.elements[j]);
@@ -273,7 +312,7 @@ fn notes(a: &Side, b: &Side, i: usize, j: usize) -> Vec<Note> {
         Some(d) if d.iter().all(|v| v.abs() < TOL) => {}
         Some(d) => out.push(Note::Moved(d)),
         // the size its type gives it
-        None if anew && x.stays(y) => {}
+        None if anew && e.kind() != Kind::Space && x.stays(y) => {}
         None => {
             let sum = |s: &Side, e: ElementId| -> BTreeMap<Measure, f64> {
                 s.rows
@@ -296,6 +335,15 @@ fn notes(a: &Side, b: &Side, i: usize, j: usize) -> Vec<Note> {
     };
     if turned {
         out.push(Note::Leaf);
+    }
+    let (u, v) = (holes(&a.s, i, a.zs[i]), holes(&b.s, j, b.zs[j]));
+    if u != v {
+        out.push(Note::Holes(u.len(), v.len()));
+    }
+    if let (ElementData::Slab(u), ElementData::Slab(v)) = (&e.data, &f.data)
+        && u.balcony != v.balcony
+    {
+        out.push(Note::Balcony(v.balcony));
     }
     out
 }
@@ -379,6 +427,22 @@ fn quantities(a: &Takeoff, b: &Takeoff) -> Vec<Quantity> {
         .collect()
 }
 
+fn layers(a: &Takeoff, b: &Takeoff) -> Vec<Layer> {
+    let sums = |t: &Takeoff| -> BTreeMap<String, BTreeMap<Measure, f64>> {
+        let all = t.by_layer().into_iter();
+        all.map(|((stuff, face), sum, _)| (format!("{stuff} on {}", face.name()), sum.q))
+            .collect()
+    };
+    let (a, b) = (sums(a), sums(b));
+    let keys: BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+    let none = BTreeMap::new();
+    let all = keys.into_iter().map(|k| {
+        let of = measures(a.get(k).unwrap_or(&none), b.get(k).unwrap_or(&none));
+        (k.clone(), of)
+    });
+    all.filter(|x| !x.1.is_empty()).collect()
+}
+
 /// What is different in `new`.
 pub fn changes(old: State, new: State) -> Changes {
     let (a, b) = (side(old), side(new));
@@ -418,6 +482,29 @@ pub fn changes(old: State, new: State) -> Changes {
         };
         if let Some(k) = all.iter().rposition(alike) {
             let i = all.remove(k);
+            left[i] = false;
+            *pair = Some(i);
+        }
+    }
+    // a room named by its corners that changes its size has another name: the one that has most of it
+    for (j, pair) in pairs.iter_mut().enumerate().filter(|x| x.1.is_none()) {
+        let e = &new.p.elements[j];
+        if e.kind() != Kind::Space {
+            continue;
+        }
+        let old_ones = (0..left.len()).filter(|i| {
+            let o = &old.p.elements[*i];
+            left[*i]
+                && o.kind() == Kind::Space
+                && a.types[*i] == b.types[j]
+                && names.get(&o.level) == Some(&e.level)
+        });
+        let each = old_ones.map(|i| (overlap(&old, i, &new, j), i));
+        let best = each.fold((0.5, None), |best, (v, i)| match v > best.0 {
+            true => (v, Some(i)),
+            false => best,
+        });
+        if let Some(i) = best.1 {
             left[i] = false;
             *pair = Some(i);
         }
@@ -469,6 +556,7 @@ pub fn changes(old: State, new: State) -> Changes {
         elements,
         same,
         quantities: quantities(old.t, new.t),
+        layers: layers(old.t, new.t),
     }
 }
 

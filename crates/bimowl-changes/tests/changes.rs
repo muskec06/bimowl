@@ -167,3 +167,82 @@ fn a_leaf_hung_on_the_other_side() {
     let same = [&north, &south].map(|x| between(&old, x).elements.is_empty());
     assert!(same[0] != same[1]);
 }
+
+/// A room called by its corners has another name when it grows, but is the same room; the finish it
+/// wears is counted.
+#[test]
+fn a_room_without_a_name_grows() {
+    let of = |w: &str, more: &str| {
+        let swaps = [
+            ("space office within A/1 .. B/2 as west", w),
+            ("override L00..L01", more),
+        ];
+        edited("grows", &swaps)
+    };
+    let a = of(
+        "space office within A/1 .. B/2",
+        "finish office floor carpet\noverride L00..L01",
+    );
+    let b = of(
+        "space office within B/1+(-4500,0) .. B/2",
+        "finish office floor oak\noverride L00..L01",
+    );
+    let c = between(&a, &b);
+    let rooms: Vec<&Change> = (c.elements.iter())
+        .filter(|x| x.now.is_some_and(|j| b.0.elements[j].kind() == Kind::Space))
+        .collect();
+    assert!(rooms.iter().all(|x| x.was.is_some()));
+    assert!(
+        rooms
+            .iter()
+            .any(|x| x.renamed.is_some() && x.notes.len() == 2)
+    );
+    assert!(c.elements.iter().all(|x| x.now.is_some()));
+    let names: Vec<&str> = c.layers.iter().map(|x| x.0.as_str()).collect();
+    assert_eq!(names, ["carpet on floor", "oak on floor"]);
+}
+
+fn runs(name: &str, swap: (&str, &str)) -> All {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let text = std::fs::read_to_string(format!("{root}/../../tests/fixtures/runs/main.bimowl"));
+    let text = text.unwrap();
+    assert!(text.contains(swap.0));
+    let file = std::env::temp_dir().join(format!("bimowl-{name}-{}.bimowl", std::process::id()));
+    std::fs::write(&file, text.replace(swap.0, swap.1)).unwrap();
+    let all = load(file.to_str().unwrap());
+    let _ = std::fs::remove_file(file);
+    all
+}
+
+/// A pipe that goes through the wall no more, one that goes through it elsewhere, a slab that is a balcony.
+#[test]
+fn holes_and_balconies_are_told() {
+    let same = "building \"Runs\"";
+    let a = runs("holes-a", (same, same));
+    let told = |b: &All, id: &str| -> Vec<Note> {
+        let c = between(&a, b);
+        let is = |x: &&Change| x.now.is_some_and(|j| b.0.elements[j].id().as_str() == id);
+        c.elements
+            .iter()
+            .find(is)
+            .map_or_else(Vec::new, |x| x.notes.clone())
+    };
+    let n = a.1.passes.len();
+    let round = "duct RO from A/1+(500,2000) to A/1+(6000,2000) to A/1+(6000,5000)";
+    let b = runs(
+        "holes-b",
+        (round, "duct RO from A/1+(500,2000) to A/1+(3000,2000)"),
+    );
+    assert_eq!(told(&b, "L00/wall/w"), [Note::Holes(n, n - 1)]);
+    let moved = "duct RO from A/1+(500,2600) to A/1+(6000,2600) to A/1+(6000,5000)";
+    let b = runs("holes-c", (round, moved));
+    assert_eq!(told(&b, "L00/wall/w"), [Note::Holes(n, n)]);
+    let mut b = runs("holes-d", (same, same));
+    let slab = |e: &&mut bimowl_core::model::Element| e.kind() == Kind::Slab;
+    let e = b.0.elements.iter_mut().find(slab).unwrap();
+    let id = e.id().to_string();
+    if let bimowl_core::model::ElementData::Slab(x) = &mut e.data {
+        x.balcony = true;
+    }
+    assert_eq!(told(&b, &id), [Note::Balcony(true)]);
+}

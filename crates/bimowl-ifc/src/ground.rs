@@ -75,6 +75,13 @@ impl Ifc<'_> {
             );
             self.wears(&x.look, r);
             standing.push(r);
+            let common = match x.sort {
+                Sort::Guard => "Pset_RailingCommon",
+                Sort::Steps => "Pset_StairCommon",
+                Sort::Drive => "Pset_RampCommon",
+                _ => "Pset_WallCommon",
+            };
+            self.terraces.push((x.name.clone(), common, r));
             let q = own.q.iter().filter_map(|(m, v)| {
                 Some(match m {
                     Measure::Length => ("IFCQUANTITYLENGTH", "Length", v * 1000.0),

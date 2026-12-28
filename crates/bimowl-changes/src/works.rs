@@ -8,7 +8,7 @@
 use crate::{Body, State, defined};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Element, ElementData, ElementId, Kind, Level, Mm, OpeningHost, Point2, Project, WallPath,
+    Element, ElementData, ElementId, Kind, Level, Mm, OpeningHost, Point2, Project, Shaft, WallPath,
 };
 use bimowl_geom::poly::shared;
 use bimowl_geom::{Geometry, Item, Prism, Profile};
@@ -26,6 +26,16 @@ pub struct Works {
     /// Holes broken into what stands are openings that go. The finishes of rooms that go are
     /// layers, the rooms no rows.
     pub t: Takeoff,
+    /// Lifts and shafts that stand, but stop at other levels or go further.
+    pub altered: Vec<Altered>,
+}
+
+/// A lift, or a shaft of another kind, and the levels it serves before and after.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Altered {
+    pub kind: &'static str,
+    pub name: String,
+    pub levels: (Vec<String>, Vec<String>),
 }
 
 /// Both states of the model, before and after, each with its geometry and quantities.
@@ -261,6 +271,18 @@ fn flat(s: &State, i: usize, it: &Item) -> Option<Flat> {
                 way: Some((u, beside)),
             })
         }
+        // a room that grows needs a floor and paint only for what it grows by; new finishes make
+        // another room of it
+        ElementData::Space(x) => {
+            let [one] = &it.solids[..] else { return None };
+            let made = defined(s.p, Kind::Space, &x.usage);
+            Some(Flat {
+                plane: format!("space {} {made} {}", x.usage, z.0.round()),
+                outer: ring(one),
+                holes: Vec::new(),
+                way: None,
+            })
+        }
         ElementData::Slab(x) => {
             let [one] = &it.solids[..] else { return None };
             let inner = match &one.profile {
@@ -276,6 +298,55 @@ fn flat(s: &State, i: usize, it: &Item) -> Option<Flat> {
         }
         _ => None,
     }
+}
+
+/// The corners of a car in plan, in tenths of a millimetre.
+fn plan(it: &Item) -> Vec<(i64, i64)> {
+    let corners = it.solids.iter().flat_map(ring);
+    let tenth = |v: Mm| (v * 10.0).round() as i64;
+    corners.map(|q| (tenth(q.x), tenth(q.y))).collect()
+}
+
+/// Lifts and shafts of both states, by name, that serve other levels than they did. Levels are the same
+/// where they are at one height.
+fn altered(a: &Project, b: &Project) -> Vec<Altered> {
+    let stops = |p: &Project, s: &Shaft| -> Vec<(i64, String)> {
+        let passed = p.elements.iter().find_map(|e| match &e.data {
+            ElementData::Lift(x) if x.shaft == s.name => Some(&x.passes),
+            _ => None,
+        });
+        let served = s
+            .levels
+            .iter()
+            .filter(|l| !passed.is_some_and(|x| x.contains(l)));
+        let each = served.filter_map(|l| {
+            let at = p.level(l)?.elevation;
+            Some((at.round() as i64, l.clone()))
+        });
+        each.collect()
+    };
+    let is_lift = |p: &Project, name: &str| {
+        let mut all = p.elements.iter();
+        all.any(|e| matches!(&e.data, ElementData::Lift(x) if x.shaft == name))
+    };
+    let mut out = Vec::new();
+    for s in &b.shafts {
+        // elsewhere it is another one
+        let same = |x: &&Shaft| x.name == s.name && x.outline(a) == s.outline(b);
+        let Some(was) = a.shafts.iter().find(same) else {
+            continue;
+        };
+        let (x, y) = (stops(a, was), stops(b, s));
+        if !x.iter().map(|l| l.0).eq(y.iter().map(|l| l.0)) {
+            let names = |v: Vec<(i64, String)>| v.into_iter().map(|l| l.1).collect();
+            out.push(Altered {
+                kind: if is_lift(b, &s.name) { "lift" } else { "shaft" },
+                name: s.name.clone(),
+                levels: (names(x), names(y)),
+            });
+        }
+    }
+    out
 }
 
 /// One state, looked at for what of it is in the other.
@@ -294,8 +365,9 @@ fn look(s: State) -> Looked {
         let it = items.get(&e.id()).copied();
         flats.push(it.and_then(|it| flat(&s, i, it)));
         let name = match &e.data {
-            // new finishes make another room of it
             ElementData::Space(x) => format!("{} {}", x.usage, defined(s.p, Kind::Space, &x.usage)),
+            // one that goes further down stands on another level
+            ElementData::Lift(x) => format!("{} {:?}", x.lift_type, it.map(plan)),
             _ => e.type_name().unwrap_or("").to_string(),
         };
         let mut body = it.map_or_else(Body::default, |i| Body::of(i, 0.0));
@@ -317,6 +389,7 @@ fn look(s: State) -> Looked {
                 }
                 OpeningHost::Slab { .. } => body.key(),
             },
+            ElementData::Lift(_) => String::new(),
             _ => body.key(),
         };
         keys.push(format!("{} {name} {place}", e.kind()));
@@ -349,6 +422,9 @@ fn apart(a: &Looked, b: &Looked) -> Vec<f64> {
                 let own = row
                     .get(Measure::NetSideArea)
                     .or_else(|| row.get(Measure::Area));
+                if row.kind == Kind::Space {
+                    return snap(gone / f.net().max(1.0));
+                }
                 snap(gone / (own.unwrap_or(0.0) * 1e6).max(1.0))
             }
             None => f64::from(u8::from(!there.contains(key.as_str()))),
@@ -469,5 +545,11 @@ pub fn works(before: State, after: State) -> Works {
             });
         }
     }
-    Works { down, new, t }
+    let altered = altered(before.p, after.p);
+    Works {
+        down,
+        new,
+        t,
+        altered,
+    }
 }

@@ -45,7 +45,7 @@ evals() {
 
 # IFC validation with IfcOpenShell (CI job ifc-validate is the oracle, D-007)
 ifc() {
-  python3 scripts/ifc-validate.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/school examples/bend examples/villa examples/office tests/fixtures/catalogue tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/skylights tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/split tests/fixtures/leaning tests/fixtures/hall tests/fixtures/footings tests/fixtures/halfcellar tests/fixtures/slope tests/fixtures/flat tests/fixtures/refit >/tmp/bimowl-ifc.log 2>&1 \
+  python3 scripts/ifc-validate.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/school examples/bend examples/villa examples/office tests/fixtures/catalogue tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/skylights tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/split tests/fixtures/leaning tests/fixtures/hall tests/fixtures/footings tests/fixtures/halfcellar tests/fixtures/slope tests/fixtures/flat tests/fixtures/refit tests/fixtures/stops >/tmp/bimowl-ifc.log 2>&1 \
     || { grep error /tmp/bimowl-ifc.log | head -10; return 1; }
   python3 scripts/ifc-validate.py --detail high examples/house >>/tmp/bimowl-ifc.log 2>&1 \
     || { grep error /tmp/bimowl-ifc.log | head -10; return 1; }

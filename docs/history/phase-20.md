@@ -20,3 +20,10 @@
 - Run: bimowl draw examples/villa --room villa.kitchen --tell
 - Decision: D-199
 - Open: balconies, railings and columns are not in the words of a plan; a door to a stair hall nobody drew as a space is "no named room"
+
+### phase-20/03-plans-with-gardens — done (5f9f572)
+- What exists: outside.rs `attached` (where sizes go round), `shown` (which plan a terrace is on), `give_way` (lines behind texts), `trimmed` (garden cut at border and title block, used by bimowl-dxf); labels.rs `taken`; svg.rs `windows`; lib.rs `annotate`: a room's label stays in its room
+- Next step will use: room.rs `told`, `Wall::things`, `settle_dims` for sizes of pieces; `labels::Field::take` for places of points
+- Run: bimowl draw tests/fixtures/slope --level B1 -o b1.png
+- Decision: D-200
+- Open: heights of `flats-40` in an elevation at 1:1000 lie on each other; small rooms at an angle have labels over their walls
