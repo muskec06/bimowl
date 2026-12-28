@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Words people use, and two doors in one bay that their rooms tell apart.
+building "Words"
+grid x A B C at 0 4000 8000
+grid y 1 2 at 0 6000
+level L at 0 use flat
+level RF at 3000
+look tiles colour "ffffff" rough 0.3
+finish bathroom floor tiles
+type wall W20 thickness 200 material brickwork
+type wall W10 thickness 100 material plasterboard
+type door D80 size 800x2100
+type piece MACHINE shape washing-machine size 600x500
+region west within A/1 .. B/2
+template flat
+  wall W20 along 1, 2 from A to C
+  wall W20 along A, C from 1 to 2
+  wall W10 along B from 1 to 2
+  rooms in west along y wall W10: bathroom 2400, bedroom rest
+  space living-room within B/1 .. C/2 as living
+  door D80 on B between 1 and 2 at 600 into west.bathroom
+  door D80 on B between 1 and 2 at 3600 into west.bedroom
+  furnish bathroom: washing-machine on south from west 100, MACHINE on north, wc on west as pan

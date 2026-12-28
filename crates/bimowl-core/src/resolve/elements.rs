@@ -345,7 +345,7 @@ pub(super) fn build(cx: &mut Ctx<'_>, stmts: &[FileStmt]) -> Built {
                             file: s.file,
                             span: with.span,
                         };
-                        let hint = b.type_hint(k);
+                        let hint = b.type_hint(k, &with.text);
                         b.cx.error(
                             l,
                             "E0104",
@@ -481,7 +481,7 @@ impl B<'_, '_> {
                         span: w.span,
                     };
                     let msg = format!("unknown wall type \"{w}\"");
-                    let hint = self.type_hint(Kind::Wall);
+                    let hint = self.type_hint(Kind::Wall, &w.text);
                     self.cx.error(at, "E0104", msg, Some(hint));
                     continue;
                 }
@@ -870,10 +870,10 @@ impl B<'_, '_> {
         }
     }
 
-    pub(super) fn type_hint(&self, k: Kind) -> String {
+    pub(super) fn type_hint(&self, k: Kind, word: &str) -> String {
         let t = &self.cx.types;
         if k == Kind::Piece {
-            return super::furnish::known(t.pieces.keys().collect());
+            return super::furnish::known(word, &t.pieces.keys().collect::<Vec<_>>());
         }
         let names: Vec<&String> = match k {
             Kind::Wall => t.wall.keys().collect(),
@@ -931,6 +931,18 @@ impl B<'_, '_> {
             balcony: None,
             arcs: Vec::new(),
         });
+    }
+
+    /// Whether a door of that name is there already, elsewhere in the bay and for another room:
+    /// then this one is told apart by its room. Else it is the same door written twice.
+    fn beside_another(&self, li: usize, name: &str, at: Mm, room: &Name) -> bool {
+        let mut here = self.drafts.iter().filter(|d| d.level == li && !d.removed);
+        here.any(|d| {
+            d.ek == ElemKind::Door
+                && d.name == name
+                && matches!(&d.body, Body::Hosted { at: Some((a, _)), into: Some(r), .. }
+                    if (a - at).abs() > EPS && r.text != room.text)
+        })
     }
 
     /// `as` names exactly one element; reports E0107 otherwise. Returns the names to use.
@@ -1694,8 +1706,7 @@ impl B<'_, '_> {
                         deep: None,
                     })),
                     ElemKind::Space => Body::Ready(ElementData::Space(Space {
-                        usage: super::rooms::unnumbered(head.as_deref().unwrap_or_default())
-                            .to_string(),
+                        usage: super::rooms::usage(head.as_deref().unwrap_or_default()),
                         boundary,
                         massing: false,
                     })),
@@ -2524,7 +2535,12 @@ impl B<'_, '_> {
                 }
                 let derived = made.iter().map(|m| m.0.clone()).collect();
                 let names = self.names(as_name, derived);
-                for ((_, lo, hi, i), name) in made.into_iter().zip(names) {
+                for ((_, lo, hi, i), mut name) in made.into_iter().zip(names) {
+                    if let (None, Some(room), Some((d, _))) = (as_name, &into, &at)
+                        && self.beside_another(li, &name, *d, room)
+                    {
+                        name = format!("{name}.{}", room.text);
+                    }
                     let target = Target::Axis {
                         axis: ax.text.clone(),
                         lo,
@@ -2693,7 +2709,7 @@ impl B<'_, '_> {
             if let Some(t) = &d.type_name
                 && !self.type_exists(kind, t)
             {
-                let hint = self.type_hint(kind);
+                let hint = self.type_hint(kind, t);
                 self.cx.error(
                     d.loc,
                     "E0104",
@@ -2793,7 +2809,26 @@ impl B<'_, '_> {
                             "name one of them, it stays a {0}: `{0} rest as {0}-2`",
                             s.usage
                         ),
-                        _ => "give one of them another name with `as <name>`".into(),
+                        _ => {
+                            let such = match &el.data {
+                                ElementData::Piece(x) => {
+                                    let name = d.name.strip_prefix(&x.room);
+                                    // `chair.1` of `chair x4`: the name goes with all of them
+                                    name.map(|n| {
+                                        super::rooms::unnumbered(n.trim_start_matches('.'))
+                                            .to_string()
+                                    })
+                                }
+                                ElementData::Door(_) | ElementData::Window(_) => {
+                                    Some(kind.to_string())
+                                }
+                                _ => None,
+                            };
+                            let such = such.map_or("<name>".into(), |n| {
+                                format!("{}-2", n.trim_end_matches('.'))
+                            });
+                            format!("give one of them another name with `as {such}`")
+                        }
                     }),
                 );
                 continue;

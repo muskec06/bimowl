@@ -340,9 +340,12 @@ pub struct PieceType {
 }
 
 impl PieceType {
-    /// The usual one of a word.
+    /// The usual one of a word, or of another word for it.
     pub fn built_in(word: &str) -> Option<PieceType> {
-        let (shape, [width, depth, height]) = *PIECES.iter().find(|x| x.0 == word)?;
+        let of = |word: &str| PIECES.iter().find(|x| x.0 == word);
+        // the table of words is read only for one that is not known: layouts ask very often
+        let (shape, [width, depth, height]) =
+            *of(word).or_else(|| of(super::usual("piece", word)))?;
         Some(PieceType {
             shape,
             width,

@@ -4,7 +4,7 @@
 
 use crate::{Brief, Filter, HomeMeasure, Op, Req, Subject, Unit, num};
 use bimowl_core::diag::Diagnostic;
-use bimowl_core::model::{Kind, Look, Project};
+use bimowl_core::model::{Kind, Look, Project, usual};
 use bimowl_cost::book::glob;
 use bimowl_geom::plot::Built;
 use bimowl_homes::{Home, Size};
@@ -23,7 +23,18 @@ pub struct Outcome {
 
 fn row_matches(f: &Filter, r: &Row) -> bool {
     let ok = |p: &Option<String>, v: &str| p.as_ref().is_none_or(|p| glob(p, v));
-    ok(&f.type_pat, &r.type_name) && ok(&f.level_pat, &r.level) && ok(&f.material_pat, &r.material)
+    // `bathroom` for a bath, `brickwork` for masonry, as in models
+    let either = |p: &Option<String>, v: &str, group: &str| {
+        ok(p, v) || p.as_ref().is_some_and(|p| usual(group, p) == v)
+    };
+    let word = if r.kind == Kind::Space {
+        "room"
+    } else {
+        "piece"
+    };
+    either(&f.type_pat, &r.type_name, word)
+        && ok(&f.level_pat, &r.level)
+        && either(&f.material_pat, &r.material, "material")
 }
 
 /// Levels of `p` selected by a glob or an `A..B` range (in level order).

@@ -438,12 +438,17 @@ such a piece is counted, but not drawn or exported.
 type) replace these. They are habits of planning, not your code: look up what holds where you build.
 Rooms without furniture are looked at only for the way between their doors. Not looked at: doors that hit
 each other or a wall, a door over a stair well, how comfortable a room is.
+Where moving a piece clears the room, the hint has its new place: ``the room is fine with `table on west from south 700 gap 900` ``.
+
+Other words for pieces, rooms and materials are understood too (assets/words.txt): `washing-machine` is a `washer`, `couch` a `sofa`,
+`bathroom` a `bath`, `brickwork` is `masonry`; a type, room or look of your own by that name goes before.
 
 A first layout comes from a command, which writes the lines above:
 ```
 bimowl furnish house                                  # what it would write for every bare room
 bimowl furnish house living --for 6 --write           # seats for six, written into the model
 bimowl furnish house living --as living,dining --for 4 --write
+bimowl furnish house bath --with shower,washer --write     # pieces the set lacks, for one room; a shower in place of the bath
 ```
 Rooms go by name or usage; `--level L01` picks one level. A room made by a template gets its lines there,
 so all its levels have the same furniture, and a level where that does not do is named.
@@ -570,7 +575,7 @@ and kind and must not contain `/`.
 | `beam B50 from A/1 to C/3 as diag` | needs `as` |
 | `railing R11 along 1 from A to B [offset -1500]`, `from … to …`, `loop …`, `arc`, `circle` | as for walls |
 | `balcony S15 on 1 between A and B depth 1500 [railing R11] [at 2800 width 3000] [each bay]` | `balcony.1.A-B` |
-| `door D90 on 1 between A and B [at 1200 [from B]] [into hall] [hinge west] [each bay]` (the room its leaf opens to, the side it hangs on) | `1.A-B` |
+| `door D90 on 1 between A and B [at 1200 [from B]] [into hall] [hinge west] [each bay]` (the room its leaf opens to, the side it hangs on) | `1.A-B`; a second one in the bay, `at` another place `into` another room: `1.A-B.<room>` |
 | `door D90 in hall at 500` | needs `as` |
 | `window F15 on 1 between A and H [each bay] [count 2] [sill 1000]` | `1.A-H`; `each bay`: `1.A-B`, …; `count`: `.1`, `.2` |
 | `window SK9 at B/2+(0,-1500), C/2 [in roof]` (a skylight) | `B-2`, `C-2` |

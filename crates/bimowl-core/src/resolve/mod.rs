@@ -305,6 +305,8 @@ pub(crate) struct Ctx<'a> {
     /// Where each pool and paving is written.
     patches_at: Vec<Loc>,
     look_refs: Vec<(Option<Loc>, String)>,
+    /// Names of `look` statements: a material may be called so.
+    own_looks: BTreeSet<&'a str>,
     /// Usages that `finish` names.
     finishes_at: Vec<(Loc, String)>,
     /// Points outside the grid, with what to say if no floor reaches there either.
@@ -334,7 +336,16 @@ impl<'a> Ctx<'a> {
             site_at: None,
             patches_at: Vec::new(),
             look_refs: Vec::new(),
+            own_looks: BTreeSet::new(),
             finishes_at: Vec::new(),
+        }
+    }
+
+    /// What a material is called here: a word of the author's own, or the one bimowl has for it.
+    fn stuff(&self, word: &str) -> String {
+        match self.own_looks.contains(word) {
+            true => word.to_string(),
+            false => crate::model::usual("material", word).to_string(),
         }
     }
 
@@ -380,6 +391,12 @@ impl<'a> Ctx<'a> {
 
     /// First pass: building, grid, levels, types, templates.
     fn declare(&mut self, stmts: &'a [FileStmt]) {
+        self.own_looks = (stmts.iter())
+            .filter_map(|s| match &s.kind {
+                StmtKind::Look { name, .. } => Some(name.text.as_str()),
+                _ => None,
+            })
+            .collect();
         let mut seen_levels: HashMap<String, Loc> = HashMap::new();
         for s in stmts {
             let loc = Loc {
@@ -744,7 +761,7 @@ impl<'a> Ctx<'a> {
         let material = props
             .iter()
             .find_map(|p| match (&p.key, &p.value) {
-                (&"material", PropValue::Word(w)) => Some(w.clone()),
+                (&"material", PropValue::Word(w)) => Some(self.stuff(w)),
                 _ => None,
             })
             .unwrap_or_default();
@@ -755,6 +772,12 @@ impl<'a> Ctx<'a> {
                 _ => None,
             })
             .unwrap_or_default();
+        let layers: Vec<Layer> = (layers.into_iter())
+            .map(|l| Layer {
+                material: self.stuff(&l.material),
+                ..l
+            })
+            .collect();
         let heart = crate::model::core(&layers);
         let material = heart.map_or(material, |i| layers[i].material.clone());
         let thickness = match heart {

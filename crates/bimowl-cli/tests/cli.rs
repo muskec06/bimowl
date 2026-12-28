@@ -1084,6 +1084,9 @@ fn rooms_are_furnished_by_a_command() {
     assert!(run(&["hall"], 2).contains("no room \"hall\"; rooms include bath"));
     assert!(run(&["living", "--as", "pool"], 2).contains("no set \"pool\""));
     assert!(run(&["--for", "3"], 2).contains("need the name of a room"));
+    assert!(run(&["--with", "washer"], 2).contains("goes with one room"));
+    assert!(run(&["bath", "--with", "rug"], 2).contains("not \"rug\""));
+    assert!(run(&["bathroom", "--with", "washing-machine"], 0).contains("washer on "));
     let s = run(&["living", "--for", "2", "--write"], 0);
     assert!(s.contains("ok: 2 levels"), "{s}");
     let text = std::fs::read_to_string(&file).unwrap();

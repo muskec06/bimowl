@@ -3,7 +3,7 @@
 //! One room, asked again and again: would these pieces do here? The same checks as `usable`, for
 //! whoever looks for a place.
 
-use super::{Hole, Level, Stands, Tell, fronts, level, ring, stands, swings, ways};
+use super::{Hole, Level, Stands, Tell, flat, fronts, level, overlap, ring, stands, swings, ways};
 use bimowl_core::model::{Element, ElementData, Kind, Mm, Piece, PieceType, Point2, Project};
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::{Geometry, Item};
@@ -162,6 +162,30 @@ impl Trial {
     /// be used; `ways`: one also gets everywhere.
     pub fn sound(&self, ways: bool) -> bool {
         self.faults(ways).iter().all(|f| self.known.contains(f))
+    }
+
+    /// Puts these pieces and says how much is wrong with them, the worst counting most: standing in
+    /// something, then no room to use them, then ways; 0 if nothing is. `None`: one has no place.
+    pub(super) fn wrong(&mut self, pieces: &[(String, Piece)]) -> Option<usize> {
+        self.put(pieces)?;
+        let new = |v: Vec<(usize, &'static str)>| -> Vec<&'static str> {
+            let v = v.into_iter().filter(|f| !self.known.contains(f));
+            v.map(|f| f.1).collect()
+        };
+        let near = new(self.faults(false));
+        Some(match near.len() {
+            0 => new(self.faults(true)).len(),
+            n if near.contains(&"W0541") => 1000 + n,
+            n => 100 + n,
+        })
+    }
+
+    /// Whether the tall piece `k` of those put last stands before a window.
+    pub(super) fn dark(&self, k: usize) -> bool {
+        let x = &self.on.pieces[k];
+        let tall = self.g.items[x.at].solids[0].z1 - self.on.z > 1200.0;
+        let hit = |h: &Hole| overlap(&x.ring, &h.strip(700.0, (-h.wide(), h.wide())));
+        tall && !flat(x.shape) && self.on.holes.iter().any(|h| !h.way && hit(h))
     }
 
     fn faults(&self, ways_too: bool) -> Vec<(usize, &'static str)> {

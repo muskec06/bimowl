@@ -1680,3 +1680,39 @@ fn a_way_leads_from_the_street() {
         "site paving north size 2000x1000 level -100 wall 200 guard 1000 steps north to street\n";
     assert!(house(&format!("{slope}{street}{up}")).is_empty());
 }
+
+/// The hint has the place to write, and with it the room is fine; what no move mends says so.
+#[test]
+fn a_piece_in_the_way_is_told_a_place() {
+    let said = |table: &str| {
+        let text = format!(
+            "building \"Use\"\ngrid x A B at 0 3900\ngrid y 1 2 at 0 4400\n\
+             level L0 at 0 use t\nlevel L1 at 3000\n\
+             type wall W20 thickness 200 material masonry\ntype door D90 size 900x2100\n\
+             type piece TABLE2 shape table size 900x700\ntemplate t\n  \
+             wall W20 along 1, 2 from A to B\n  wall W20 along A, B from 1 to 2\n  \
+             door D90 on 1 between A and B at 200\n  \
+             space kitchen within A/1 .. B/2 as kitchen\n  \
+             furnish kitchen: kitchen along north, {table} as table, chair x2 around table"
+        );
+        let mut l = MemLoader::default();
+        l.0.insert("t.bimowl".to_string(), text);
+        let loaded = load_sources("t.bimowl", &l);
+        let p = loaded
+            .project
+            .unwrap_or_else(|| panic!("{:?}", loaded.diags));
+        let d = lint(&p, &bimowl_geom::build(&p), &loaded.origins).into_iter();
+        let d = d.filter(|d| ("W0541".."W0545").contains(&d.code));
+        d.map(|d| d.hint.unwrap_or_default()).collect::<Vec<_>>()
+    };
+    let hints = said("TABLE2 on north gap 700");
+    let place = hints.iter().find_map(|h| {
+        let h = h.strip_prefix("the room is fine with `")?;
+        h.strip_suffix(" as table`")
+    });
+    let place = place.unwrap_or_else(|| panic!("{hints:?}"));
+    assert_eq!(said(place), Vec::<String>::new(), "{place}");
+    // where the pieces are too many, no place is made up
+    let hints = said("TABLE2 on north gap 700 as other, table on west");
+    assert!(!hints.is_empty() && hints.iter().all(|h| !h.contains("is fine")));
+}

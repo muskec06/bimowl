@@ -332,6 +332,21 @@ impl<'a> Cursor<'a> {
 
     /// A number, a parameter, or an expression in parentheses.
     /// Names with commas between them.
+    /// The use of rooms, by the word bimowl has for it.
+    fn usage(&mut self, what: &str) -> R<Name> {
+        let mut n = self.name(what)?;
+        n.text = crate::model::usual("room", &n.text).to_string();
+        Ok(n)
+    }
+
+    fn uses(&mut self, what: &str) -> R<Vec<Name>> {
+        let mut v = self.names(what)?;
+        for n in &mut v {
+            n.text = crate::model::usual("room", &n.text).to_string();
+        }
+        Ok(v)
+    }
+
     fn names(&mut self, what: &str) -> R<Vec<Name>> {
         let mut v = vec![self.name(what)?];
         while self.eat(&Tok::Comma) {
@@ -708,7 +723,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         "board" => board(c)?,
         "sheets" => sheets(c)?,
         "label" => StmtKind::Label {
-            usage: c.name("a use such as living")?,
+            usage: c.usage("a use such as living")?,
             text: string(c, "what plans call it")?,
         },
         "let" => {
@@ -849,12 +864,12 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
             StmtKind::People {
                 each,
                 by_area,
-                uses: c.names("a use such as office").map_err(|e| e.hint(form))?,
+                uses: c.uses("a use such as office").map_err(|e| e.hint(form))?,
             }
         }
         "demand" => {
             let form = "demand office air 36 per person; or per m2, per room, per toilet";
-            let uses = c.names("a use such as office").map_err(|e| e.hint(form))?;
+            let uses = c.uses("a use such as office").map_err(|e| e.hint(form))?;
             let medium = c.name("a medium such as air").map_err(|e| e.hint(form))?;
             let each = between(c, "demand", 0.0001, 1_000_000.0).map_err(|e| e.hint(form))?;
             c.word("per").map_err(|e| e.hint(form))?;
@@ -875,7 +890,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         "needs" => {
             let form = "needs wc, bath water, drain";
             StmtKind::Needs {
-                uses: c.names("a use such as bath").map_err(|e| e.hint(form))?,
+                uses: c.uses("a use such as bath").map_err(|e| e.hint(form))?,
                 media: c
                     .names("what it needs, such as water")
                     .map_err(|e| e.hint(form))?,
@@ -883,7 +898,7 @@ fn stmt(c: &mut Cursor) -> R<StmtKind> {
         }
         "massing" => {
             let form = "massing office within A/1 .. D/3 levels L00..L05";
-            let usage = c.name("a use such as office")?;
+            let usage = c.usage("a use such as office")?;
             c.word("within").map_err(|e| e.hint(form))?;
             let within = Box::new(c.rectangle()?);
             if !c.eat_word("levels") && !c.eat_word("level") {
@@ -1067,9 +1082,9 @@ fn style(c: &mut Cursor) -> R<StmtKind> {
 /// [ceiling <material> [drop <mm>]]`
 fn finish(c: &mut Cursor) -> R<StmtKind> {
     let shape = "e.g. finish bath, kitchen floor tile walls tile ceiling board drop 400";
-    let mut uses = vec![c.name("the use of a space")?];
+    let mut uses = vec![c.usage("the use of a space")?];
     while c.eat(&Tok::Comma) {
-        uses.push(c.name("the use of a space")?);
+        uses.push(c.usage("the use of a space")?);
     }
     let mut finish = RoomFinish::default();
     if c.peek().is_none() {
@@ -1528,7 +1543,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             let (mut one, mut types) = (false, Vec::new());
             if c.eat_word("for") {
                 one = c.eat_word("one");
-                types = c.names("a use such as living")?;
+                types = c.uses("a use such as living")?;
             }
             return Ok(StmtKind::Rule {
                 kind: Kind::Space,
@@ -1545,7 +1560,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             c.word("min").map_err(|e| e.hint(form))?;
             let min = between(c, "min", 1.0, 100_000.0).map_err(|e| e.hint(form))?;
             let uses = match c.eat_word("for") {
-                true => c.names("a use such as corridor")?,
+                true => c.uses("a use such as corridor")?,
                 false => Vec::new(),
             };
             return Ok(match height {
@@ -1566,7 +1581,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         let form = "rule wet over not bedroom, living";
         c.word("over").map_err(|e| e.hint(form))?;
         c.word("not").map_err(|e| e.hint(form))?;
-        let uses = c.names("a use such as bedroom");
+        let uses = c.uses("a use such as bedroom");
         return Ok(StmtKind::WetOver {
             uses: uses.map_err(|e| e.hint(form))?,
         });
@@ -1676,7 +1691,7 @@ fn load(c: &mut Cursor) -> R<StmtKind> {
     let usage = match c.eat(&Tok::Star) {
         true => None,
         false => Some(
-            c.name("a use such as office, or *")
+            c.usage("a use such as office, or *")
                 .map_err(|e| e.hint(form))?,
         ),
     };

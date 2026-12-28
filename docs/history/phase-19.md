@@ -57,3 +57,10 @@
 | [05b-works-on-the-page](../steps/phase-19/05b-works-on-the-page.md) | done | 833a08b |
 | [06-large-models-on-the-page](../steps/phase-19/06-large-models-on-the-page.md) | done | 1acfb21 |
 | [07-phase-end](../steps/phase-19/07-phase-end.md) | done | 59aa049 |
+
+### phase-19/05b-works-on-the-page — done (833a08b)
+- What exists: `works::bodies` (bimowl-changes: `Bodied`, `Fate`), bimowl-glb works.rs (`write`), `build --glb … --works`; web/page.mjs (`look_at`, `states`, `fates`), viewer.mjs (`only`, ghosts); `shaft` replaced below `works` (files.rs `replace_named`)
+- Next step will use: `compile` and `put` in web/page.mjs, `upload` and `corners` in web/viewer.mjs
+- Run: `node scripts/viewer-check.mjs --only works` (after scripts/site.sh)
+- Decision: D-194; example `refit` in the list of the page
+- Open: a lift that loses a stop counts as standing

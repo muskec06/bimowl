@@ -16,6 +16,7 @@ mod shot;
 mod site;
 mod style;
 mod types;
+mod words;
 pub use pack::{PACKS, Pack};
 pub(crate) use project::storeys;
 pub use project::{
@@ -44,6 +45,7 @@ pub use types::{
     PIECES, PieceType, Product, RailingType, RunType, Section, SlabType, TEXTURES, Types,
     WINDOW_OPENS, WallType, WindowType, Worn,
 };
+pub use words::{part, usual};
 
 /// A length in millimetres (D-005, D-018).
 pub type Mm = f64;

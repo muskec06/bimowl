@@ -1,0 +1,22 @@
+building "Words"
+grid x A=0 B=4000 C=8000
+grid y 1=0 2=6000
+level L 0
+level RF 3000
+L/wall/1.A-C W20 (0,0)-(8000,0)
+L/wall/2.A-C W20 (0,6000)-(8000,6000)
+L/wall/A.1-2 W20 (0,0)-(0,6000)
+L/wall/C.1-2 W20 (8000,0)-(8000,6000)
+L/wall/B.1-2 W10 (4000,0)-(4000,6000)
+L/space/living living [(4000,0) (8000,0) (8000,6000) (4000,6000)]
+L/door/B.1-2 D80 in B.1-2 at 600 into (3900,1000)
+L/door/B.1-2.west.bedroom D80 in B.1-2 at 3600 into (3900,4000)
+L/space/west.bathroom bath [(100,100) (3950,100) (3950,2500) (100,2500)]
+L/wall/west.bathroom-bedroom W10 (0,2550)-(4000,2550)
+L/space/west.bedroom bedroom [(100,2600) (3950,2600) (3950,5900) (100,5900)]
+L/piece/west.bathroom.washing-machine washer in west.bathroom on south from west 100
+L/piece/west.bathroom.MACHINE MACHINE in west.bathroom on north
+L/piece/west.bathroom.pan toilet in west.bathroom on west
+words.bimowl:8:7 warning W0101 level RF has no template and no override
+  hint: add `use <template>` to the level
+ok with 1 warning: 2 levels, 6 walls, 2 doors, 3 spaces, 3 pieces

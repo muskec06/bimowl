@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-20/01-say-it-once
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-20/02-see-what-one-has-drawn
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-19-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
 
@@ -38,7 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-say-it-once](steps/phase-20/01-say-it-once.md) | pending | |
+| [01-say-it-once](steps/phase-20/01-say-it-once.md) | done | HASH2001 |
 | [02-see-what-one-has-drawn](steps/phase-20/02-see-what-one-has-drawn.md) | pending | |
 | [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | pending | |
 | [04-sheets-for-fitters](steps/phase-20/04-sheets-for-fitters.md) | pending | |
@@ -47,6 +47,13 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-20/01-say-it-once — done (HASH2001)
+- What exists: assets/words.txt, model/words.rs (`usual`, `part`); nearest word in hints of E0104; door names by `into` (`beside_another`); lint usable/advice.rs (`advice`, over `Trial::wrong`): "the room is fine with `table on …`"; `furnish --with shower,washer`, `TABLE-2`
+- Next step will use: `svg` of bimowl-draw and the MCP tools in crates/bimowl-mcp/src/lib.rs
+- Run: python3 scripts/eval.py fitter-new --verbose
+- Decision: D-197
+- Open: two windows in one bay still need `as` (the hint gives the name); W0518 waits for errors to be gone, as the wrong words that caused them are now known
 
 ### phase-19/07-phase-end — done (59aa049)
 - What exists: evals task fitter-new (sheets of two rooms) with reference; live runs of it and of slope-new (`opus-2`, `sonnet-2`); docs/steps/phase-20; the phase report
@@ -61,13 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `NODE_PATH=$(npm root -g) node scripts/page-times.mjs` (after scripts/site.sh)
 - Decision: D-195; `build --glb … --no-ifc`; flats-40 is in the list of the page
 - Open: `check` of tower-30 takes 0.58 s for 6,030 elements; not looked at. No real phone tried
-
-### phase-19/05b-works-on-the-page — done (833a08b)
-- What exists: `works::bodies` (bimowl-changes: `Bodied`, `Fate`), bimowl-glb works.rs (`write`), `build --glb … --works`; web/page.mjs (`look_at`, `states`, `fates`), viewer.mjs (`only`, ghosts); `shaft` replaced below `works` (files.rs `replace_named`)
-- Next step will use: `compile` and `put` in web/page.mjs, `upload` and `corners` in web/viewer.mjs
-- Run: `node scripts/viewer-check.mjs --only works` (after scripts/site.sh)
-- Decision: D-194; example `refit` in the list of the page
-- Open: a lift that loses a stop counts as standing
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

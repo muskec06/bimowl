@@ -422,6 +422,12 @@ const TOOLS: &[Tool] = &[
                  bedroom, child, study, bath, wc, office, meeting, waiting, reception",
                 false,
             ),
+            opt(
+                "with",
+                "--with",
+                "Pieces besides, for one room, e.g. shower,washer (a shower in place of the bath)",
+                false,
+            ),
             switch(
                 "dressed",
                 "--dressed",

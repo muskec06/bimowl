@@ -68,7 +68,8 @@ L00 --services` draws them. Plant rooms are spaces: `space plant within …`.
 ## furniture
 Pieces of furniture and sanitary ware, by room and relation. A piece is counted, drawn, exported and
 rendered. `check` tells what stands in a wall, a door leaf or another piece, and ways that are too narrow
-(W0541 to W0544); your own widths: `rule room passage min 900 for corridor`, `rule piece front min 900 for kitchen`.
+(W0541 to W0544); your own widths: `rule room passage min 900 for corridor`, `rule piece front min 900 for kitchen`. Where moving
+one piece helps, the hint has the place to write.
 ```bimowl
 building "Flat"
 grid x A B at 0 4200
@@ -106,7 +107,7 @@ bimowl furnish <model> living --for 6 --as living,dining --dressed --write
 ```
 finds places that pass the checks, writes the lines into the template of the room, runs `check` and says what did
 not fit. Without room names it does every empty room that has a set. `--as`: living, dining, kitchen, bedroom, child, study,
-bath, wc, office, meeting, waiting, reception; `--for`: people, or desks; `--dressed`: panel, curtains, lamps, plants,
+bath, wc, office, meeting, waiting, reception; `--with shower,washer`: pieces besides, for one room; `--for`: people, or desks; `--dressed`: panel, curtains, lamps, plants,
 pictures. Written rooms are left alone: take their lines out to try again. Several rooms, one call: `furnish <model>
 master bath wc --dressed --write`; it prints the lines and where they are, so there is no need to read the file again.
 Order in a line: `<piece> on <side> [from <end> <mm>] [gap <mm>] [as <name>]`; `x4` only `around` a table or `beside` a piece

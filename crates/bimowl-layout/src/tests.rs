@@ -42,7 +42,7 @@ fn load(text: &str) -> (Project, Geometry, Vec<String>) {
 fn make(w: u32, d: u32, sets: &[&'static str], n: Option<u32>) -> (Layout, u32) {
     let (p, g, _) = load(&text(w, d, &[]));
     let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
-    layout(&p, &g, room.unwrap(), sets, n, false).unwrap()
+    layout(&p, &g, room.unwrap(), sets, n, &[], false).unwrap()
 }
 
 /// Whatever a set does in a room, small or large, the checks have nothing against it, and what
@@ -148,7 +148,7 @@ fn a_dressed_room_is_still_sound() {
             let (p, g, _) = load(&text(w, d, &[]));
             let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
             let made = |dressed| {
-                layout(&p, &g, room.unwrap(), &[set], None, dressed)
+                layout(&p, &g, room.unwrap(), &[set], None, &[], dressed)
                     .unwrap()
                     .0
             };
@@ -185,7 +185,7 @@ fn doors_that_meet_leave_the_room_its_furniture() {
         let (p, g, bad) = load(&src);
         let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
         (
-            layout(&p, &g, room.unwrap(), &["wc"], None, false)
+            layout(&p, &g, room.unwrap(), &["wc"], None, &[], false)
                 .unwrap()
                 .0
                 .lines
@@ -196,4 +196,24 @@ fn doors_that_meet_leave_the_room_its_furniture() {
     let (n, bad) = two("150");
     assert!(bad.len() == 1 && bad[0].contains("W0542"), "{bad:?}");
     assert!(n > 0);
+}
+
+#[test]
+fn a_bath_has_what_one_asks_for_besides() {
+    let (p, g, _) = load(&text(3000, 3400, &[]));
+    let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
+    let (l, _) = layout(
+        &p,
+        &g,
+        room.unwrap(),
+        &["bath"],
+        None,
+        &["shower", "washer"],
+        false,
+    )
+    .unwrap();
+    assert_eq!(l.summary(), "shower, toilet, basin, washer");
+    assert!(l.left.is_empty(), "{:?}", l.left);
+    let (l, _) = make(3000, 3600, &["kitchen"], Some(2));
+    assert!(l.summary().contains("TABLE-2, chair x2"), "{}", l.summary());
 }

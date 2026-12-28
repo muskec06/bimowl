@@ -3,7 +3,7 @@
 //! `bimowl furnish`: a first layout for rooms, as lines for the model or written into it.
 
 use crate::load;
-use bimowl_core::model::{ElementData, Project};
+use bimowl_core::model::{ElementData, PieceType, Project};
 use bimowl_layout::{Layout, SETS};
 use std::collections::BTreeMap;
 use std::process::ExitCode;
@@ -14,6 +14,8 @@ pub struct Ask<'a> {
     pub rooms: &'a [&'a str],
     pub sets: Option<&'a str>,
     pub count: Option<&'a str>,
+    /// Pieces besides those of the set.
+    pub with: Option<&'a str>,
     pub level: Option<&'a str>,
     /// With curtains, lamps, a plant and a picture.
     pub dressed: bool,
@@ -46,6 +48,21 @@ pub fn run(ask: &Ask) -> ExitCode {
         Some(Ok(n)) if (1..=200).contains(&n) => Some(n),
         Some(_) => return usage("--for takes a number from 1 to 200".into()),
     };
+    let mut besides: Vec<&str> = Vec::new();
+    for word in ask.with.map_or(Vec::new(), |s| s.split(',').collect()) {
+        let word = bimowl_core::model::usual("piece", word.trim());
+        match PieceType::built_in(word) {
+            Some(t) if !t.flat() => besides.push(word),
+            _ => {
+                return usage(format!(
+                    "--with takes pieces that stand by a wall, such as shower,washer; not \"{word}\""
+                ));
+            }
+        }
+    }
+    if !besides.is_empty() && ask.rooms.len() != 1 {
+        return usage("--with goes with one room".into());
+    }
     if ask.rooms.is_empty() && (count.is_some() || !sets.is_empty()) {
         return usage("--as and --for need the name of a room".into());
     }
@@ -83,7 +100,8 @@ pub fn run(ask: &Ask) -> ExitCode {
             false => sets.clone(),
             true => bimowl_layout::set_of(&p, i).into_iter().collect(),
         };
-        let Some((l, n)) = bimowl_layout::layout(&p, &g, i, &of, count, ask.dressed) else {
+        let Some((l, n)) = bimowl_layout::layout(&p, &g, i, &of, count, &besides, ask.dressed)
+        else {
             println!("{}: no floor between walls, left out", e.id());
             continue;
         };
@@ -205,7 +223,8 @@ fn pick(p: &Project, ask: &Ask) -> Result<Vec<usize>, String> {
             hits = by(&|x| x.1.name.ends_with(&end));
         }
         if hits.is_empty() {
-            hits = by(&|x| x.2.usage == **word);
+            let word = bimowl_core::model::usual("room", word);
+            hits = by(&|x| x.2.usage == word);
         }
         if hits.is_empty() {
             let mut all: Vec<&str> = spaces.iter().map(|x| x.1.name.as_str()).collect();

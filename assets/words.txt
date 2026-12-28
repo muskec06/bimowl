@@ -1,0 +1,50 @@
+# Words people use for what bimowl calls something else, so that a model may say either.
+# An own type, look or room of that name goes before; a word that is not here stays as it is.
+# group | what bimowl calls it | other words
+piece | sofa | couch, settee
+piece | corner-sofa | sectional, sectional-sofa, l-sofa
+piece | armchair | easy-chair, lounge-chair
+piece | coffee-table | side-table, sofa-table
+piece | table | dining-table, kitchen-table
+piece | chair | dining-chair, kitchen-chair
+piece | office-chair | desk-chair, task-chair, swivel-chair
+piece | bed | double-bed
+piece | nightstand | bedside-table, night-table
+piece | wardrobe | closet, armoire, cupboard
+piece | shelf | bookshelf, bookcase, shelves
+piece | lowboard | sideboard, tv-unit, tv-board, tv-stand, media-unit
+piece | kitchen | kitchenette, kitchen-run, kitchen-counter, kitchen-units
+piece | corner-kitchen | l-kitchen
+piece | desk | writing-desk
+piece | toilet | wc, wc-pan, water-closet
+piece | basin | washbasin, wash-basin, lavatory, vanity, sink
+piece | bath | bathtub, tub
+piece | shower | shower-tray, shower-cabin, shower-enclosure
+piece | washer | washing-machine
+piece | rug | carpet
+piece | floor-lamp | standing-lamp, lamp
+piece | pendant | pendant-lamp, pendant-light, hanging-lamp, ceiling-lamp
+piece | art | picture, painting
+piece | curtain | curtains, drapes
+piece | plant | potted-plant
+room | bath | bathroom
+room | wc | toilet, restroom, washroom
+room | living | living-room, livingroom, sitting-room, family-room
+room | dining | dining-room
+room | bedroom | master-bedroom, guest-bedroom
+room | child | child-room, kids-room, childrens-room
+room | office | office-room
+room | study | home-office
+room | meeting | meeting-room, conference-room
+room | storage | storeroom, store-room, storage-room
+room | laundry | laundry-room
+room | corridor | passage
+material | masonry | brickwork, blockwork, bricks
+material | gypsum | drywall, plasterboard, gypsum-board
+material | concrete | reinforced-concrete, rc
+material | aluminium | aluminum
+material | tile | tiles, ceramic-tile, ceramic-tiles
+# What is a part of something else: group | word | what to do
+part | fridge, refrigerator, oven, hob, stove, cooker, dishwasher | is a part of `kitchen`; one that stands alone: type piece FRIDGE shape wardrobe size 600x650 height 1850
+part | dryer, tumble-dryer | is a `washer` with a name: washer … as dryer
+part | mirror | is not drawn yet; `art` hangs on a wall

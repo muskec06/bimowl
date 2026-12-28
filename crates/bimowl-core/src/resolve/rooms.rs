@@ -61,7 +61,7 @@ impl B<'_, '_> {
                 Some(t) => t.thickness,
                 None => {
                     let at = Loc { file, span: w.span };
-                    let hint = self.type_hint(crate::model::Kind::Wall);
+                    let hint = self.type_hint(crate::model::Kind::Wall, &w.text);
                     let msg = format!("unknown wall type \"{}\"", w.text);
                     self.cx.error(at, "E0104", msg, Some(hint));
                     return None;
@@ -204,7 +204,7 @@ impl B<'_, '_> {
                 },
             );
             let space = ElementData::Space(Space {
-                usage: unnumbered(&x.usage.text).to_string(),
+                usage: usage(&x.usage.text),
                 boundary: corners.iter().map(|c| inner.point(*c)).collect(),
                 massing: false,
             });
@@ -507,6 +507,10 @@ fn wall_line(p: &Project, d: &Draft) -> Option<(Point2, Point2)> {
 }
 
 /// The use in a word with a number: `bedroom-2` and `bedroom2` are bedrooms.
+pub(super) fn usage(word: &str) -> String {
+    crate::model::usual("room", unnumbered(word)).to_string()
+}
+
 pub(super) fn unnumbered(word: &str) -> &str {
     let stem = word.trim_end_matches(|c: char| c.is_ascii_digit());
     let bare = stem.strip_suffix('-').unwrap_or(stem);

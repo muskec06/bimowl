@@ -16,7 +16,7 @@ const STEP: Mm = 200.0;
 /// From the wall to a desk one sits at with one's back to it (mm).
 const BEHIND: Mm = 1500.0;
 
-pub fn furnish(r: &mut Room, sets: &[&'static str], n: u32, out: &mut Layout) {
+pub fn furnish(r: &mut Room, sets: &[&'static str], with: &[&str], n: u32, out: &mut Layout) {
     let mut groups = Vec::new();
     for set in sets {
         match *set {
@@ -46,7 +46,7 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], n: u32, out: &mut Layout) {
                 groups.extend((1..=2).map(|k| shelf(r, k)));
             }
             "bath" => {
-                groups.push(tub(r));
+                groups.push(tub(r, with.contains(&"shower")));
                 groups.push(toilet(r, 1, 1));
                 groups.push(basin(r, 1, 1));
             }
@@ -66,6 +66,16 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], n: u32, out: &mut Layout) {
             }
             "office" => desks(r, n, out),
             _ => {}
+        }
+    }
+    // what was asked for besides, each by a wall
+    for w in with {
+        let there = groups.iter().any(|g| {
+            let mut all = g.forms.iter().flat_map(|f| f.places.first()).flatten();
+            all.any(|x| x.piece.text == *w || x.name.as_ref().is_some_and(|n| n.text == *w))
+        });
+        if !there {
+            groups.push(more(r, w));
         }
     }
     // two sets with the same thing in it, such as seats of a reception and of a waiting room,
@@ -330,6 +340,7 @@ fn lowboard(r: &Room) -> Group {
 fn table(r: &mut Room, n: u32, called: &str, dining: bool) -> Group {
     // seats, width and depth: 600 a seat, and more for a long one
     let sizes = [
+        (2, "TABLE-2", [900.0, 700.0]),
         (6, "table", [0.0; 2]),
         (8, "TABLE-8", [2100.0, 1000.0]),
         (10, "TABLE-10", [2700.0, 1100.0]),
@@ -337,7 +348,7 @@ fn table(r: &mut Room, n: u32, called: &str, dining: bool) -> Group {
         (14, "TABLE-14", [3900.0, 1200.0]),
         (16, "TABLE-16", [4500.0, 1300.0]),
     ];
-    for (_, t, [w, d]) in &sizes[1..] {
+    for (_, t, [w, d]) in sizes.iter().filter(|s| s.1 != "table") {
         r.declare(t, "table", [*w, *d, 750.0]);
     }
     let judge = |r: &Room, _: &[Stand], new: &[Stand]| {
@@ -387,9 +398,9 @@ fn table(r: &mut Room, n: u32, called: &str, dining: bool) -> Group {
     // two at a table by the wall
     let mut places = Vec::new();
     for s in ALL {
-        for p in r.along("table", s, 0.0, STEP) {
+        for p in r.along("TABLE-2", s, 0.0, STEP) {
             let two = times(item("chair", PlacePat::Beside(name(called), None)), 2);
-            places.push(vec![named(item("table", p), called), two]);
+            places.push(vec![named(item("TABLE-2", p), called), two]);
         }
     }
     forms.push(Form {
@@ -545,8 +556,21 @@ fn shelf(r: &Room, k: u32) -> Group {
     }
 }
 
+/// Something asked for by name: by a wall, away from the door, by the pipes if it needs them.
+fn more(r: &Room, piece: &str) -> Group {
+    Group {
+        weight: 2.0,
+        forms: one(by_walls(r, piece, piece, 0.0), |r, old, new| {
+            let s = &new[0];
+            let pipes = if s.1.sanitary() { wet(old, s) } else { 0.0 };
+            Some(door(r, s) + neat(r, s).1 + pipes)
+        }),
+        what: format!("{piece} left out"),
+    }
+}
+
 /// A bath in a corner, or a shower.
-fn tub(r: &Room) -> Group {
+fn tub(r: &Room, shower: bool) -> Group {
     let judge =
         |r: &Room, _: &[Stand], new: &[Stand]| Some(door(r, &new[0]) + 3.0 * neat(r, &new[0]).1);
     let form = |piece: &str, less: Option<&str>| Form {
@@ -556,11 +580,14 @@ fn tub(r: &Room) -> Group {
     };
     Group {
         weight: 3.0,
-        forms: vec![
-            form("bath", None),
-            form("shower", Some("a shower for a bath")),
-        ],
-        what: "bath left out".into(),
+        forms: match shower {
+            true => vec![form("shower", None)],
+            false => vec![
+                form("bath", None),
+                form("shower", Some("a shower for a bath")),
+            ],
+        },
+        what: if shower { "shower" } else { "bath" }.to_string() + " left out",
     }
 }
 

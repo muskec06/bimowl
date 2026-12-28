@@ -7,7 +7,7 @@ use super::Loc;
 use super::elements::{B, Body};
 use crate::lang::ast::{ElemKind, FurnishStmt, Name, PieceItem, PlacePat, Span};
 use crate::lang::near;
-use crate::model::{ElementData, Piece, PiecePlace};
+use crate::model::{ElementData, PIECES, Piece, PiecePlace, part, usual};
 use std::collections::HashMap;
 
 impl PlacePat {
@@ -120,13 +120,16 @@ impl B<'_, '_> {
         {
             return;
         }
+        let word = x.piece.text.as_str();
+        let own = self.cx.types.pieces.contains_key(word);
+        let word = if own { word } else { usual("piece", word) };
         for (name, piece) in x.pieces(room) {
             self.push(
                 li,
                 ElemKind::Piece,
                 name,
                 loc,
-                Some(x.piece.text.clone()),
+                Some(word.to_string()),
                 Vec::new(),
                 Body::Ready(ElementData::Piece(piece)),
             );
@@ -192,14 +195,29 @@ fn at(file: usize, span: Span) -> Loc {
     Loc { file, span }
 }
 
-/// What a piece can be, for a hint.
-pub(super) fn known(own: Vec<&String>) -> String {
-    let words = crate::model::PIECES.map(|x| x.0).join(", ");
+/// What to write in place of a word for a piece nobody knows, for a hint.
+pub(super) fn known(word: &str, own: &[&String]) -> String {
+    if let Some(p) = part(word) {
+        return format!("{word} {p}");
+    }
+    let own = own.iter().map(|x| x.as_str());
+    let built = PIECES.map(|x| x.0);
+    if let Some(x) = near(word, own.clone().chain(built)) {
+        return format!("did you mean {x}?");
+    }
+    // `kitchen-island`, `bunk-bed`: the word that is in it
+    let parts: Vec<&str> = word.split('-').collect();
+    let part = built.into_iter().rev().find(|b| parts.contains(b));
+    if let Some(x) = part {
+        return format!(
+            "nearest is {x}; a size of your own: type piece {} shape {x} size 1200x600",
+            word.to_uppercase()
+        );
+    }
+    let words = built.join(", ");
+    let own: Vec<&str> = own.collect();
     match own.is_empty() {
         true => format!("built in: {words}"),
-        false => {
-            let own: Vec<&str> = own.into_iter().map(String::as_str).collect();
-            format!("own: {}; built in: {words}", own.join(", "))
-        }
+        false => format!("own: {}; built in: {words}", own.join(", ")),
     }
 }

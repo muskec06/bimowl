@@ -13,6 +13,7 @@
 //! The lengths are habits of planning, not the law of any place; a `rule` replaces them.
 
 use bimowl_core::math::Exact;
+mod advice;
 mod stairs;
 mod trial;
 
@@ -208,18 +209,26 @@ pub(crate) fn usable(p: &Project, g: &Geometry, warn: &mut Warn) {
     }
     stairs::steep(p, warn);
     let mut good = Good::new();
+    // what was found out for a room does for the same room on other storeys
+    let mut known: BTreeMap<&str, Vec<(String, String)>> = BTreeMap::new();
     for l in &p.levels {
         let name = l.name.as_str();
         let pieces = placed.remove(name).unwrap_or_default();
         let on = level(p, g, name, l.elevation, pieces);
         stairs::ends(p, g, &on, name, warn);
         stairs::glass(p, &on, warn);
-        swings(p, g, &on, warn);
         let Some(rooms) = rooms.get(name) else {
+            swings(p, g, &on, warn);
             continue;
         };
-        let wrong = stands(p, g, &on, warn);
-        fronts(p, &on, &wrong, warn);
+        let mut said: Vec<Said> = Vec::new();
+        let mut keep = |i: usize, code: &'static str, msg: String, hint: &str| {
+            said.push((i, code, msg, hint.to_string()));
+        };
+        let warn_all: &mut Warn = &mut keep;
+        swings(p, g, &on, warn_all);
+        let wrong = stands(p, g, &on, warn_all);
+        fronts(p, &on, &wrong, warn_all);
         for i in rooms {
             let floor = ring(&g.items[*i].solids[0]);
             let parts = |j: &&usize| {
@@ -230,7 +239,63 @@ pub(crate) fn usable(p: &Project, g: &Geometry, warn: &mut Warn) {
             };
             // a flat with rooms in it is looked at room by room
             let whole = rooms.iter().find(parts).is_none();
-            ways(p, &on, *i, &floor, whole, Tell::All(warn), &mut good);
+            ways(p, &on, *i, &floor, whole, Tell::All(warn_all), &mut good);
+        }
+        place(p, g, rooms, &mut said, &mut known);
+        for (i, code, msg, hint) in said {
+            warn(i, code, msg, &hint);
+        }
+    }
+}
+
+/// A warning held back: its element, code, message and hint.
+type Said = (usize, &'static str, String, String);
+
+/// Rooms of a model that places are looked for in: it takes a while, and one mends a few at a time.
+const LOOKED_AT: usize = 3;
+
+/// Says in the hints where a piece would do.
+fn place<'a>(
+    p: &'a Project,
+    g: &Geometry,
+    rooms: &[usize],
+    said: &mut [Said],
+    known: &mut BTreeMap<&'a str, Vec<(String, String)>>,
+) {
+    let of: Vec<Vec<usize>> = (said.iter()).map(|s| advice::named(p, s.0, &s.2)).collect();
+    for room in rooms {
+        let e = &p.elements[*room];
+        let here =
+            |i: &usize| matches!(&p.elements[*i].data, ElementData::Piece(x) if x.room == e.name);
+        let told: Vec<usize> = of.iter().flatten().copied().filter(|i| here(i)).collect();
+        if told.is_empty() {
+            continue;
+        }
+        if !known.contains_key(e.name.as_str()) {
+            if known.len() == LOOKED_AT {
+                continue;
+            }
+            let v = advice::advice(p, g, *room, &told).into_iter();
+            let v = v.map(|(i, text)| (p.elements[i].name.clone(), text));
+            known.insert(&e.name, v.collect());
+        }
+        // told once, at what is written first
+        let mine = (0..said.len()).filter(|k| of[*k].iter().any(here));
+        let Some(first) = mine.min_by_key(|k| said[*k].0) else {
+            continue;
+        };
+        let all: Vec<String> = (known[e.name.as_str()].iter())
+            .map(|(name, text)| {
+                let own = name.strip_prefix(&e.name).unwrap_or(name);
+                let own = own.trim_start_matches('.');
+                match text.split(' ').next() == Some(own) {
+                    true => format!("`{text}`"),
+                    false => format!("`{text} as {own}`"),
+                }
+            })
+            .collect();
+        if !all.is_empty() {
+            said[first].3 = format!("the room is fine with {}", all.join(" and "));
         }
     }
 }

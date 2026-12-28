@@ -7,5 +7,5 @@ err-furnish.bimowl:10:88 error E0142 no piece "table" in a.living (×2)
 err-furnish.bimowl:11:11 error E0111 no room "bedroom" on L00 (×2)
   hint: rooms there include: a.living
 err-furnish.bimowl:12:19 error E0105 duplicate element L00/piece/a.living.sofa
-  hint: give one of them another name with `as <name>`
+  hint: give one of them another name with `as sofa-2`
 5 errors

@@ -176,7 +176,8 @@ Commands:
                      places in one call, all or none, counted as before the call.
                      A line that moved is found if it reads so only once. Then
                      run check, or test --final.
-  furnish <file|dir> [<room> ...] [--for <n>] [--as living[,dining]] [--level L01] [--dressed]
+  furnish <file|dir> [<room> ...] [--for <n>] [--as living[,dining]] [--with shower,washer]
+                     [--level L01] [--dressed]
           [--write]  A first layout for rooms, by name or usage (none: all that
                      have a set and no furniture), as `furnish` lines to change;
                      --write puts them into the model, then runs check. --for:
@@ -563,6 +564,7 @@ fn main() -> ExitCode {
                 rooms,
                 sets: flag(&args, "--as"),
                 count: flag(&args, "--for"),
+                with: flag(&args, "--with"),
                 level: flag(&args, "--level"),
                 dressed: args.iter().any(|a| a == "--dressed"),
                 write: args.iter().any(|a| a == "--write"),

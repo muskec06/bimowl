@@ -30,13 +30,13 @@ impl B<'_, '_> {
         };
         let Some(t) = self.cx.types.lift.get(&cars.lift.text).cloned() else {
             let msg = format!("unknown lift type \"{}\"", cars.lift.text);
-            let hint = self.type_hint(crate::model::Kind::Lift);
+            let hint = self.type_hint(crate::model::Kind::Lift, &cars.lift.text);
             self.cx.error(at(cars.lift.span), "E0104", msg, Some(hint));
             return;
         };
         let Some(wide) = self.cx.types.door.get(&t.door).map(|d| d.width) else {
             let msg = format!("lift type {}: unknown door type \"{}\"", cars.lift, t.door);
-            let hint = self.type_hint(crate::model::Kind::Door);
+            let hint = self.type_hint(crate::model::Kind::Door, &t.door);
             self.cx.error(at(cars.lift.span), "E0104", msg, Some(hint));
             return;
         };

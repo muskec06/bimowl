@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+building "Words"
+grid x A B at 0 6000
+grid y 1 2 at 0 6000
+level L at 0
+type wall W20 thickness 200 material masonry
+type door D80 size 800x2100
+override L
+  wall W20 along 1 from A to B
+  space kitchen within A/1 .. B/2 as kitchen
+  door D80 on 1 between A and B at 600
+  door D80 on 1 between A and B at 3600
+  furnish kitchen: fridge on north, wardrob on west, kitchen-island centre, sauna on east
