@@ -14,7 +14,7 @@
 | [05b-ifc-read-in](../steps/phase-20/05b-ifc-read-in.md) | done | c954588 |
 | [06a-quick-checks](../steps/phase-20/06a-quick-checks.md) | done | 33aba5f |
 | [06b-guards-of-flights](../steps/phase-20/06b-guards-of-flights.md) | done | 50f7d08 |
-| [07-phase-end](../steps/phase-20/07-phase-end.md) | done | HASH2007 |
+| [07-phase-end](../steps/phase-20/07-phase-end.md) | done | 11c80db |
 
 ### phase-20/01-say-it-once — done (58fab61)
 - What exists: assets/words.txt, model/words.rs (`usual`, `part`); nearest word in hints of E0104; door names by `into` (`beside_another`); lint usable/advice.rs (`advice`, over `Trial::wrong`): "the room is fine with `table on …`"; `furnish --with shower,washer`, `TABLE-2`
