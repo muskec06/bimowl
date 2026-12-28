@@ -47,7 +47,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --foundations | --works] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
-                  | --room kitchen | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
+                  | --room kitchen | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -80,6 +80,10 @@ Commands:
                      sheet as a page of one file; also for the two below.
                      --png, or -o plan.png: a picture, to look at a sheet instead
                      of reading its SVG; --width: its longer side in points.
+                     --tell: with --level or --room, the sheet in at most 15
+                     lines of words: what stands at each wall of a room from
+                     left to right, or what is on each side of the rooms of a
+                     level; no file unless -o or a format is given.
   draw <file|dir> (--level L01 [-o file] | --all [-o dir]) --colour <palette> [--by use|finish|home]
                      Coloured plans for a brochure (SVG, A3): floors by use or
                      by finish, shadows, furniture, names, areas and a legend in
@@ -409,6 +413,15 @@ fn main() -> ExitCode {
                 }
             };
             let other = args.iter().map(String::as_str).find_map(Format::of);
+            if args.iter().any(|a| a == "--tell") {
+                let code = told(positional(&args), views.as_ref());
+                // with the name of a file or a format the sheet is written too
+                let writes = flag(&args, "-o").is_some() || other.is_some();
+                let writes = writes || args.iter().any(|a| a == "--png" || a == "--pdf");
+                if code != ExitCode::SUCCESS || !writes {
+                    return code;
+                }
+            }
             match (positional(&args), views) {
                 (Some(path), Some(v)) => draw(
                     path,
@@ -1072,7 +1085,8 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 19] = [
+const SWITCHES: [&str; 20] = [
+    "--tell",
     "--png",
     "--no-ifc",
     "--works",
@@ -4458,6 +4472,37 @@ fn cover(
 }
 
 /// Writes drawings.
+/// A sheet in words.
+fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
+    let (Some(path), Some(View::Plan(_) | View::Room(_))) = (path, view) else {
+        println!(
+            "bimowl draw: --tell is for the plan of a level and for a room\n  hint: bimowl draw examples/house --level L00 --tell; other sheets: --png"
+        );
+        return ExitCode::from(2);
+    };
+    let Some((p, g)) = load_ok(path, false) else {
+        return ExitCode::from(1);
+    };
+    let (lines, what, name, known) = match view {
+        Some(View::Room(w)) => {
+            let known = p.room_words().join(", ");
+            (bimowl_draw::tell::room(&p, &g, w), "room", w, known)
+        }
+        Some(View::Plan(l)) => {
+            let known: Vec<&str> = p.levels.iter().map(|l| l.name.as_str()).collect();
+            let known = known.join(", ");
+            (bimowl_draw::tell::plan(&p, &g, l), "level", l, known)
+        }
+        _ => return ExitCode::from(2),
+    };
+    if lines.is_empty() {
+        println!("bimowl draw: no {what} \"{name}\"\n  hint: {what}s: {known}");
+        return ExitCode::from(1);
+    }
+    println!("{}", lines.join("\n"));
+    ExitCode::SUCCESS
+}
+
 fn draw(
     path: &str,
     view: View,

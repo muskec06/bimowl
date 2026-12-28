@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-20/02b-a-sheet-in-words
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-20/03-plans-with-gardens
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-27-phase-19-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
 
@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-say-it-once](steps/phase-20/01-say-it-once.md) | done | 58fab61 |
 | [02a-see-what-one-has-drawn](steps/phase-20/02a-see-what-one-has-drawn.md) | done | ec2f325 |
-| [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | pending | |
+| [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | done | HASH2002B |
 | [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | pending | |
 | [04-sheets-for-fitters](steps/phase-20/04-sheets-for-fitters.md) | pending | |
 | [05-works-to-the-end](steps/phase-20/05-works-to-the-end.md) | pending | |
@@ -48,6 +48,13 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-20/02b-a-sheet-in-words — done (HASH2002B)
+- What exists: crates/bimowl-draw/src/tell.rs (`room(p, g, word)`, `plan(p, g, level)`, at most `MOST` = 15 lines); room.rs `told`, `Wall::things` (doors, windows, holes and pieces of a wall with their places); `draw --tell` in the CLI and in MCP (`tell`)
+- Next step will use: `sales::cut`, `coloured` plans and `tell::plan` for what is round a home
+- Run: bimowl draw examples/villa --room villa.kitchen --tell
+- Decision: D-199
+- Open: balconies, railings and columns are not in the words of a plan; a door to a stair hall nobody drew as a space is "no named room"
 
 ### phase-20/02a-see-what-one-has-drawn — done (ec2f325)
 - What exists: crates bimowl-svg (reader: `State::of`, `shape`, `clip`, `placed`, from bimowl-pdf) and bimowl-png (`png(svg, long) -> Png{bytes, size, missing, skipped}`; flat.rs, raster.rs, letters.rs, deflate.rs from bimowl-page); assets/letters.txt; CLI `write_sheet`, `Format::Png`; MCP `picture`, `Host{run, read}`
@@ -62,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: python3 scripts/eval.py fitter-new --verbose
 - Decision: D-197
 - Open: two windows in one bay still need `as` (the hint gives the name); W0518 waits for errors to be gone, as the wrong words that caused them are now known
-
-### phase-19/07-phase-end — done (59aa049)
-- What exists: evals task fitter-new (sheets of two rooms) with reference; live runs of it and of slope-new (`opus-2`, `sonnet-2`); docs/steps/phase-20; the phase report
-- Next step will use: evals/runs/fitter-new/*.jsonl (`python3 scripts/eval.py fitter-new --verbose`): which answers cost a round
-- Run: python3 scripts/eval.py fitter-new slope-new
-- Decision: D-196
-- Open: trials of the owner (AutoCAD, Revit, phone) and the questions of docs/RELEASE.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

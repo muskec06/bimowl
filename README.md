@@ -111,7 +111,7 @@ the brief, has no clashes and stayed within the calls allowed. Recorded sessions
 - claude haiku (subagent): 15/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
 - claude opus (subagent): 2/6 runs pass, median 33.5 tool calls, median 89,770 tokens per task.
 - claude sonnet (subagent): 24/44 runs pass, median 19 tool calls, median 78,122 tokens per task.
-- reference (hand-written): 23/23 runs pass, median 4 tool calls, median 4,006 tokens per task.
+- reference (hand-written): 23/23 runs pass, median 4 tool calls, median 4,005 tokens per task.
 <!-- evals:end -->
 
 Small samples, one to three runs of a task: they show where it breaks, not a rate to rely on.
@@ -154,6 +154,7 @@ bimowl draw examples/house --level L00 --colour warm  # coloured plan for a broc
 bimowl render examples/house --plan L00 -o plan.png  # the same as a picture, by Blender
 bimowl render examples/house --shot living --finish fast     # optional: through your own Google Gemini, paid by you (docs/FINISH.md)
 bimowl draw examples/house --all -o house.pdf  # the set as one PDF: cover, list, numbered sheets at true scale
+bimowl draw examples/house --level L00 --tell       # the same in words
 bimowl draw examples/house --level L00 -o plan.png  # a picture, for an agent to look at
 bimowl draw examples/house --level L00 --dxf    # the same plan as layered DXF (R2000)
 bimowl draw examples/house --all --dwg          # as DWG, by a converter you have installed: docs/AUTOCAD.md

@@ -1,0 +1,635 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! A sheet in words, for who cannot look at it: at most [`MOST`] lines. A room by its walls with what
+//! is at each from left to right (as [`crate::room`] draws it); a level by its rooms with what is on
+//! each side of them. In English, with the names of the model.
+
+use crate::labels::inside;
+use crate::lists::{self, Room};
+use crate::{centroid, circle_points, deg, len, room, sales, sub};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_geom::furniture::clear;
+use bimowl_geom::{Geometry, Profile, outward};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Lines of an answer.
+pub const MOST: usize = 15;
+/// Words in a list before the rest is counted.
+const LISTED: usize = 9;
+/// How far apart the places are that ask what is beyond the wall, and how thick it may be.
+const STEP: Mm = 250.0;
+const REACH: Mm = 700.0;
+
+/// The way of a direction: `north` is up on the sheet.
+const WAYS: [&str; 8] = [
+    "north",
+    "north-east",
+    "east",
+    "south-east",
+    "south",
+    "south-west",
+    "west",
+    "north-west",
+];
+
+fn way(v: Point2) -> usize {
+    ((90.0 - deg(v)).rem_euclid(360.0) / 45.0).round() as usize % 8
+}
+
+/// `a, b, c and 4 more`.
+fn some(all: &[String]) -> String {
+    match all.len() > LISTED + 1 {
+        true => format!(
+            "{} and {} more",
+            all[..LISTED].join(", "),
+            all.len() - LISTED
+        ),
+        false => all.join(", "),
+    }
+}
+
+/// The same words once, with their number: `2 window 1200`.
+fn counted(all: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut out: Vec<(String, usize)> = Vec::new();
+    for w in all {
+        match out.iter_mut().find(|x| x.0 == w) {
+            Some(x) => x.1 += 1,
+            None => out.push((w, 1)),
+        }
+    }
+    let word = |(w, n): (String, usize)| if n > 1 { format!("{n} x {w}") } else { w };
+    out.into_iter().map(word).collect()
+}
+
+fn extent(ring: &[Point2]) -> [Mm; 4] {
+    let start = [Mm::MAX, Mm::MAX, Mm::MIN, Mm::MIN];
+    ring.iter().fold(start, |a, q| {
+        [a[0].min(q.x), a[1].min(q.y), a[2].max(q.x), a[3].max(q.y)]
+    })
+}
+
+fn ring_of(q: &Profile) -> Vec<Point2> {
+    match q {
+        Profile::Polygon { outer, .. } => outer.clone(),
+        Profile::Circle { center, radius } => circle_points(*center, *radius),
+    }
+}
+
+/// `kitchen`, `store (storage)`, `office A-1.B-2`: what one can ask for, and what it is.
+fn called(p: &Project, i: usize) -> String {
+    let e = &p.elements[i];
+    let ElementData::Space(s) = &e.data else {
+        return e.name.clone();
+    };
+    if room::by_axes(p, &e.name) {
+        return format!("{} {}", s.usage, e.name);
+    }
+    match e.name.contains(s.usage.as_str()) {
+        true => e.name.clone(),
+        false => format!("{} ({})", e.name, s.usage),
+    }
+}
+
+/// `door D90 900x2100`.
+fn thing(p: &Project, i: Option<usize>, x: (Mm, Mm), z: (Mm, Mm)) -> String {
+    let Some(e) = i.map(|i| &p.elements[i]) else {
+        return format!("hole {:.0}x{:.0}", x.1 - x.0, z.1 - z.0);
+    };
+    match &e.data {
+        ElementData::Piece(t) => t.piece_type.clone(),
+        _ => {
+            let of = e.type_name().map_or(String::new(), |t| format!(" {t}"));
+            format!("{}{of}", e.kind())
+        }
+    }
+}
+
+/// Rooms beside one, by the way to them and their number: how often met, how often with no wall between.
+type Met = BTreeMap<(usize, usize), (usize, usize)>;
+
+/// The rooms of a level and whatever tells one from another.
+struct Floor<'a> {
+    p: &'a Project,
+    g: &'a Geometry,
+    /// Its number, its outline and that between its walls.
+    rooms: Vec<(usize, Vec<Point2>, Vec<Point2>)>,
+    /// Walls: number and outlines.
+    walls: Vec<(usize, Vec<Vec<Point2>>)>,
+    /// Shafts: number and outline.
+    shafts: Vec<(usize, Vec<Point2>)>,
+}
+
+/// What a door leads to.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Beyond {
+    Room(usize),
+    Shaft(usize),
+    Outside,
+    /// No room is there, but it is not outside either.
+    Nothing,
+}
+
+impl<'a> Floor<'a> {
+    fn of(p: &'a Project, g: &'a Geometry, level: &'a str) -> Floor<'a> {
+        let on = || p.numbered_on(level);
+        let room = |i: usize| {
+            let ring = ring_of(&g.items[i].solids.first()?.profile);
+            let within = clear(p, &g.items, &g.items[i]);
+            let within = if within.len() < 3 {
+                ring.clone()
+            } else {
+                within
+            };
+            Some((i, ring, within))
+        };
+        let rooms = on().filter(|(_, e)| matches!(&e.data, ElementData::Space(s) if !s.massing));
+        let walls = on().filter(|(_, e)| e.kind() == Kind::Wall);
+        let walls = walls.map(|(i, _)| {
+            let it = &g.items[i];
+            let rings = match &it.pitched {
+                Some(r) => vec![ring_of(&r.plan)],
+                None => it.solids.iter().map(|s| ring_of(&s.profile)).collect(),
+            };
+            (i, rings)
+        });
+        let shafts = p.shafts.iter().enumerate();
+        let shafts = shafts.filter(|(_, s)| s.levels.iter().any(|l| l == level));
+        let shafts = shafts.map(|(i, s)| (i, s.outline(p))).collect();
+        Floor {
+            rooms: rooms.filter_map(|(i, _)| room(i)).collect(),
+            walls: walls.collect(),
+            p,
+            g,
+            shafts,
+        }
+    }
+
+    /// The smallest room a point is in.
+    fn at(&self, q: Point2) -> Option<usize> {
+        let here = self.rooms.iter().filter(|r| inside(&r.1, q));
+        let least = here.min_by(|a, b| {
+            let of = |r: &[Point2]| crate::area(r).abs();
+            of(&a.1).total_cmp(&of(&b.1))
+        });
+        least.map(|r| r.0)
+    }
+
+    /// The rooms drawn in a larger one, such as those of a flat.
+    fn holds(&self, k: usize) -> Vec<String> {
+        let (own, ring, _) = &self.rooms[k];
+        let size = |r: &[Point2]| crate::area(r).abs();
+        let less = |r: &&(usize, Vec<Point2>, Vec<Point2>)| {
+            r.0 != *own && size(&r.1) < 0.9 * size(ring) && inside(ring, centroid(&r.1))
+        };
+        let all = self.rooms.iter().filter(less);
+        all.map(|r| called(self.p, r.0)).collect()
+    }
+
+    /// What is on the two sides of a door, a window or an opening: the way from the first to the second.
+    fn joins(&self, i: usize, out: &[Option<bool>]) -> Option<([Beyond; 2], Point2, Mm)> {
+        let e = &self.p.elements[i];
+        let (_, [a, b], wide) = sales::sides(self.g, i)?;
+        let host = match &e.data {
+            ElementData::Door(d) => &d.wall,
+            ElementData::Window(w) if w.lies.is_none() => &w.wall,
+            ElementData::Opening(o) => match &o.host {
+                bimowl_core::model::OpeningHost::Wall { wall, .. } => wall,
+                _ => return None,
+            },
+            _ => return None,
+        };
+        let wall = self
+            .walls
+            .iter()
+            .find(|w| self.p.elements[w.0].name == *host)?;
+        let none = match out.get(wall.0) {
+            Some(Some(_)) => Beyond::Outside,
+            _ => Beyond::Nothing,
+        };
+        let of = |q| {
+            let shaft = self.shafts.iter().find(|s| inside(&s.1, q));
+            let none = shaft.map_or(none, |s| Beyond::Shaft(s.0));
+            self.at(q).map_or(none, Beyond::Room)
+        };
+        Some(([of(a), of(b)], sub(b, a), wide))
+    }
+
+    /// What lies beyond the walls of a room: the rooms, and the ways where one looks out through a wall of glass.
+    fn beside(&self, k: usize) -> (Met, BTreeSet<usize>) {
+        let (own, _, ring) = &self.rooms[k];
+        let turn = if crate::area(ring) < 0.0 { -1.0 } else { 1.0 };
+        let mut met: Met = BTreeMap::new();
+        let mut glass = BTreeSet::new();
+        for i in 0..ring.len() {
+            let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+            let l = len(sub(b, a));
+            let n = ((l / STEP) as usize).max(1);
+            let u = Point2::new((b.x - a.x) / l.max(1.0), (b.y - a.y) / l.max(1.0));
+            let out = Point2::new(u.y * turn, -u.x * turn);
+            for j in 0..n {
+                let t = l * (j as f64 + 0.5) / n as f64;
+                let mut wall = None;
+                let far = (1..=(REACH / 50.0) as usize).find_map(|s| {
+                    let d = s as f64 * 50.0 - 20.0;
+                    let q = Point2::new(a.x + u.x * t + out.x * d, a.y + u.y * t + out.y * d);
+                    let hit = self.walls.iter().find(|w| w.1.iter().any(|r| inside(r, q)));
+                    wall = wall.or(hit.map(|w| w.0));
+                    // in the wall it is nobody's room yet
+                    self.at(q).filter(|r| hit.is_none() && r != own)
+                });
+                match (far, wall) {
+                    (Some(r), _) => {
+                        let x = met.entry((way(out), r)).or_default();
+                        x.0 += 1;
+                        x.1 += usize::from(wall.is_none());
+                    }
+                    (None, Some(w)) => {
+                        let mut parts = self.g.items[w].parts.iter();
+                        if parts.any(|x| x.glass) {
+                            glass.insert(way(out));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        met.retain(|_, n| n.0 > 1);
+        (met, glass)
+    }
+
+    /// What is on each side of a room, clockwise from the north.
+    fn sides(&self, k: usize, joined: &[(usize, [Beyond; 2], Point2, Mm)]) -> String {
+        let own = Beyond::Room(self.rooms[k].0);
+        let (met, glass) = self.beside(k);
+        // by way: rooms with how one gets there, then windows
+        let mut rooms: BTreeMap<(usize, Beyond), Vec<String>> = BTreeMap::new();
+        for ((w, r), (_, open)) in &met {
+            let to = rooms.entry((*w, Beyond::Room(*r))).or_default();
+            if *open > 1 {
+                to.push("open".into());
+            }
+        }
+        let mut lights: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+        for (i, both, v, wide) in joined {
+            let (other, v) = match both {
+                [a, b] if *a == own && *b != own => (*b, *v),
+                [a, b] if *b == own && *a != own => (*a, Point2::new(-v.x, -v.y)),
+                _ => continue,
+            };
+            let kind = self.p.elements[*i].kind();
+            let word = format!("{kind} {wide:.0}");
+            match (kind, other) {
+                (Kind::Window, Beyond::Outside | Beyond::Nothing) => {
+                    lights.entry(way(v)).or_default().push(word);
+                }
+                _ => rooms.entry((way(v), other)).or_default().push(word),
+            }
+        }
+        let each = (0..8).filter_map(|w| {
+            let mut all: Vec<String> = Vec::new();
+            for ((_, to), how) in rooms.iter().filter(|x| x.0.0 == w) {
+                let name = match to {
+                    Beyond::Room(r) => called(self.p, *r),
+                    Beyond::Shaft(s) => format!("shaft {}", self.p.shafts[*s].name),
+                    Beyond::Outside => "outside".into(),
+                    Beyond::Nothing => "no named room".into(),
+                };
+                let how = counted(how.iter().cloned()).join(", ");
+                all.push(match how.is_empty() {
+                    true => name,
+                    false => format!("{name} ({how})"),
+                });
+            }
+            all.extend(counted(lights.get(&w).cloned().unwrap_or_default()));
+            if glass.contains(&w) {
+                all.push("glass wall".into());
+            }
+            (!all.is_empty()).then(|| format!("{}: {}", WAYS[w], some(&all)))
+        });
+        each.collect::<Vec<_>>().join("; ")
+    }
+}
+
+/// Where something is on a level: `north-west`, `middle`.
+fn part(q: Point2, [x0, y0, x1, y1]: [Mm; 4]) -> &'static str {
+    let third = |v: Mm, a: Mm, b: Mm| match (v - a) / (b - a).max(1.0) {
+        t if t < 0.36 => -1.0,
+        t if t > 0.64 => 1.0,
+        _ => 0.0,
+    };
+    let v = Point2::new(third(q.x, x0, x1), third(q.y, y0, y1));
+    match v.x == 0.0 && v.y == 0.0 {
+        true => "middle",
+        false => WAYS[way(v)],
+    }
+}
+
+/// The plan of a level in words; empty if there is no such level.
+pub fn plan(p: &Project, g: &Geometry, level: &str) -> Vec<String> {
+    let Some(l) = p.level(level) else {
+        return Vec::new();
+    };
+    let f = Floor::of(p, g, level);
+    let facts = lists::facts(p, g);
+    let fact = |i: usize| facts.iter().find(|r| r.at == i);
+    let area = |i: usize| fact(i).map_or(0.0, |r| r.area);
+    let rings = (f.walls.iter().flat_map(|w| &w.1)).chain(f.rooms.iter().map(|r| &r.1));
+    let all = extent(&rings.flatten().copied().collect::<Vec<_>>());
+
+    let count = |k: Kind| p.elements_on(level).filter(|e| e.kind() == k).count();
+    let mut head = vec![format!("{} rooms", f.rooms.len())];
+    for (k, word) in [(Kind::Door, "doors"), (Kind::Window, "windows")] {
+        head.push(format!("{} {word}", count(k)));
+    }
+    for e in p.elements_on(level) {
+        if let ElementData::Stair(s) = &e.data {
+            let at = p.grid.resolve(&s.start).unwrap_or_default();
+            let name = Some(&e.name).filter(|n| *n != "stair");
+            let name = name.map_or(String::new(), |n| format!(" {n}"));
+            let at = part(at, all);
+            head.push(format!("stair{name} to {} ({at})", s.to_level));
+        }
+    }
+    let size = match all[0] < all[2] {
+        true => format!("{:.0} x {:.0}, ", all[2] - all[0], all[3] - all[1]),
+        false => String::new(),
+    };
+    let mut out = vec![format!(
+        "{} {level} at {:+.0}: {size}{}",
+        p.name,
+        l.elevation,
+        head.join(", ")
+    )];
+
+    let outer = outward(p, g);
+    let holes = p.numbered_on(level);
+    let holes =
+        holes.filter(|(_, e)| matches!(e.kind(), Kind::Door | Kind::Window | Kind::Opening));
+    let joined: Vec<_> = holes
+        .filter_map(|(i, _)| f.joins(i, &outer).map(|(b, v, w)| (i, b, v, w)))
+        .collect();
+    let place = |k: usize| part(centroid(&f.rooms[k].1), all);
+    let one = |k: usize| {
+        let (i, _, ring) = &f.rooms[k];
+        let e = extent(ring);
+        let holds = f.holds(k);
+        let sides = match holds.is_empty() {
+            true => f.sides(k, &joined),
+            false => format!("holds {}", some(&holds)),
+        };
+        format!(
+            "{}, {:.2} m2, {:.0} x {:.0}, {}{}{sides}",
+            called(p, *i),
+            area(*i),
+            e[2] - e[0],
+            e[3] - e[1],
+            place(k),
+            if sides.is_empty() { "" } else { " - " },
+        )
+    };
+    let most = MOST - 2;
+    if f.rooms.len() <= most + 1 {
+        out.extend((0..f.rooms.len()).map(one));
+        return out;
+    }
+    // too many for a line each: homes, then the rooms of one use, then a number
+    let mut left: Vec<usize> = (0..f.rooms.len()).collect();
+    let mut lines = Vec::new();
+    let homes = bimowl_homes::homes(p, g);
+    let lives = |r: usize| homes.iter().position(|h| h.rooms.contains(&r));
+    for (n, h) in homes.iter().enumerate() {
+        let own: Vec<usize> = (left.iter().copied())
+            .filter(|k| h.rooms.contains(&f.rooms[*k].0) || h.open.contains(&f.rooms[*k].0))
+            .collect();
+        if own.is_empty() {
+            continue;
+        }
+        left.retain(|k| !own.contains(k));
+        let mine = |b: &Beyond| own.iter().any(|k| *b == Beyond::Room(f.rooms[*k].0));
+        let from = joined
+            .iter()
+            .filter(|x| p.elements[x.0].kind() == Kind::Door);
+        let from = from.filter_map(|(_, [a, b], ..)| match (mine(a), mine(b)) {
+            (true, false) => Some(b),
+            (false, true) => Some(a),
+            _ => None,
+        });
+        let from: BTreeSet<String> = from
+            .filter_map(|b| match b {
+                Beyond::Room(r) => Some(called(p, *r)),
+                _ => None,
+            })
+            .collect();
+        let from: Vec<String> = from.into_iter().collect();
+        let next = own.iter().flat_map(|k| f.beside(*k).0.into_keys());
+        let next: BTreeSet<usize> = next.filter_map(|(_, r)| lives(r)).collect();
+        let next = next.into_iter().filter(|o| *o != n);
+        let next: Vec<String> = next.map(|o| homes[o].name.clone()).collect();
+        let short = |k: &usize| {
+            let e = &p.elements[f.rooms[*k].0].name;
+            let name = e.strip_prefix(&format!("{}.", h.name)).unwrap_or(e);
+            format!("{name} {:.2}", area(f.rooms[*k].0))
+        };
+        let points: Vec<Point2> = own.iter().flat_map(|k| f.rooms[*k].1.clone()).collect();
+        let e = extent(&points);
+        let mid = Point2::new((e[0] + e[2]) / 2.0, (e[1] + e[3]) / 2.0);
+        lines.push(format!(
+            "{} ({}), {:.2} m2, {}: {}{}{}",
+            h.name,
+            h.plan(),
+            own.iter().map(|k| area(f.rooms[*k].0)).sum::<f64>(),
+            part(mid, all),
+            some(&own.iter().map(short).collect::<Vec<_>>()),
+            match from.is_empty() {
+                true => String::new(),
+                false => format!("; entered from {}", some(&from)),
+            },
+            match next.is_empty() {
+                true => String::new(),
+                false => format!("; beside {}", some(&next)),
+            }
+        ));
+    }
+    if lines.len() + left.len() <= most {
+        lines.extend(left.into_iter().map(one));
+    } else {
+        let mut uses: Vec<(&str, Vec<usize>)> = Vec::new();
+        for k in left {
+            let ElementData::Space(s) = &p.elements[f.rooms[k].0].data else {
+                continue;
+            };
+            match uses.iter_mut().find(|u| u.0 == s.usage) {
+                Some(u) => u.1.push(k),
+                None => uses.push((&s.usage, vec![k])),
+            }
+        }
+        for (word, of) in uses {
+            if let [k] = of[..] {
+                lines.push(one(k));
+                continue;
+            }
+            let sum: f64 = of.iter().map(|k| area(f.rooms[*k].0)).sum();
+            let name = |k: &usize| {
+                let i = f.rooms[*k].0;
+                format!("{} {:.2} {}", p.elements[i].name, area(i), place(*k))
+            };
+            let names: Vec<String> = of.iter().map(name).collect();
+            lines.push(format!(
+                "{} {word}, {sum:.2} m2: {}",
+                of.len(),
+                some(&names)
+            ));
+        }
+    }
+    let more = lines.len().saturating_sub(most);
+    lines.truncate(most);
+    out.extend(lines);
+    let first = &p.elements[f.rooms[0].0].name;
+    out.push(match more {
+        0 => format!("a room by its walls: --room {level}/{first} --tell"),
+        n => format!("and {n} lines more; a room by its walls: --room {level}/{first} --tell"),
+    });
+    out
+}
+
+/// A room by its walls in words; empty if there is no such room. Of several that differ the first is
+/// told and the others are named.
+pub fn room(p: &Project, g: &Geometry, word: &str) -> Vec<String> {
+    let facts = lists::facts(p, g);
+    let mut tales: Vec<(Vec<String>, Vec<usize>)> = Vec::new();
+    for i in p.rooms_called(word) {
+        let Some(fact) = facts.iter().find(|r| r.at == i) else {
+            continue;
+        };
+        let tale = walls(p, g, fact);
+        match tales.iter_mut().find(|t| t.0 == tale) {
+            Some(t) => t.1.push(i),
+            None => tales.push((tale, vec![i])),
+        }
+    }
+    let name = |i: &usize| {
+        let e = &p.elements[*i];
+        format!("{}/{}", e.level, e.name)
+    };
+    let Some(((tale, same), others)) = tales.split_first() else {
+        return Vec::new();
+    };
+    let i = same[0];
+    let mut out = vec![format!(
+        "{} {} - {}",
+        p.elements[i].level,
+        called(p, i),
+        tale[0]
+    )];
+    out.extend(tale[1..].iter().cloned());
+    let mut last = Vec::new();
+    if same.len() > 1 {
+        let names: Vec<String> = same[1..].iter().map(name).collect();
+        last.push(format!("the same: {}", some(&names)));
+    }
+    if !others.is_empty() {
+        let names: Vec<String> = others.iter().map(|t| name(&t.1[0])).collect();
+        last.push(format!("others that differ: {}", some(&names)));
+    }
+    let most = MOST - last.len();
+    if out.len() > most {
+        let more = out.len() - most + 1;
+        out.truncate(most - 1);
+        out.push(format!("and {more} lines more: --png shows all"));
+    }
+    out.extend(last);
+    out
+}
+
+/// The room without its name, a line for each wall and one for what stands free.
+fn walls(p: &Project, g: &Geometry, fact: &Room) -> Vec<String> {
+    let i = fact.at;
+    let e = &p.elements[i];
+    let (sides, ring) = room::told(p, g, i, fact.height * 1000.0);
+    let floor = Floor::of(p, g, &e.level);
+    let out = outward(p, g);
+    let mut head = format!("{:.2} m2", fact.area);
+    if ring.len() > 2 {
+        let e = extent(&ring);
+        head += &format!(", {:.0} x {:.0}", e[2] - e[0], e[3] - e[1]);
+    }
+    head += &format!(", {:.0} high", fact.height * 1000.0);
+    let words = ["floor", "walls", "ceiling", "skirting"];
+    for (what, stuff) in words.iter().zip(lists::wears(p, fact)) {
+        if !stuff.is_empty() {
+            head += &format!(", {what} {stuff}");
+        }
+    }
+    head += match sides.is_empty() {
+        true => "; no straight wall",
+        false => "; its walls as one looks at them, mm from their left corner:",
+    };
+    let mut lines = vec![head];
+    let mut at_walls = BTreeSet::new();
+    for w in &sides {
+        // equal ones side by side are one entry
+        let mut all: Vec<(Mm, Mm, String, String, usize)> = Vec::new();
+        for t in &w.things {
+            let (a, b) = (t.x.0.max(0.0), t.x.1.min(w.long));
+            let mut name = thing(p, t.of, t.x, t.z);
+            let mut size = format!("{:.0} high", t.z.1 - t.z.0);
+            if t.z.0 > 10.0 {
+                size += &format!(" at {:.0}", t.z.0);
+            }
+            if let Some(i) = t.of {
+                at_walls.insert(i);
+                let other = floor.joins(i, &out).and_then(|(both, ..)| {
+                    let own = Beyond::Room(fact.at);
+                    both.into_iter().find(|b| *b != own)
+                });
+                match other {
+                    Some(Beyond::Room(r)) => name += &format!(" to {}", called(p, r)),
+                    Some(Beyond::Outside) if p.elements[i].kind() == Kind::Door => {
+                        name += " to outside";
+                    }
+                    _ => {}
+                }
+            }
+            match all.last_mut().filter(|x| x.2 == name && x.3 == size) {
+                Some(x) => (x.1, x.4) = (b.max(x.1), x.4 + 1),
+                None => all.push((a, b, name, size, 1)),
+            }
+        }
+        let each = all.into_iter().map(|(a, b, name, size, n)| {
+            let n = if n > 1 {
+                format!("{n} ")
+            } else {
+                String::new()
+            };
+            format!("{a:.0}-{b:.0} {n}{name}, {size}")
+        });
+        let each: Vec<String> = each.collect();
+        let what = match each.len() {
+            0 => "bare".into(),
+            n if n > LISTED + 1 => {
+                format!("{}; and {} more", each[..LISTED].join("; "), n - LISTED)
+            }
+            _ => each.join("; "),
+        };
+        lines.push(format!(
+            "{} {}, {:.0} long, {:.0} high: {what}",
+            w.letter,
+            WAYS[way(w.look)],
+            w.long,
+            w.high
+        ));
+    }
+    let free = p.numbered_on(&e.level).filter_map(|(k, x)| match &x.data {
+        ElementData::Piece(t) if t.room == e.name && !at_walls.contains(&k) => {
+            let ty = p.types.piece(&t.piece_type);
+            let size = ty.map_or(String::new(), |t| format!(" {:.0}x{:.0}", t.width, t.depth));
+            Some(format!("{}{size}", t.piece_type))
+        }
+        _ => None,
+    });
+    let free = counted(free);
+    if !free.is_empty() {
+        lines.push(format!("not at a wall: {}", some(&free)));
+    }
+    lines
+}

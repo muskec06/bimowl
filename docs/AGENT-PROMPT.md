@@ -21,7 +21,7 @@ Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 3. `test --final` after every round: check, brief and clash in one answer. It ends with
    `done: …` (then stop) or what is left. (`check` alone: errors, then
    warnings, W05xx are geometry mistakes; `structure` shows the worst member per type;
-   `cost --prices <book>`, `qto`: details.)
+   `cost --prices <book>`, `qto`: details; `draw --level L00 --tell`: a plan in words, `-o x.png`: to look at.)
 4. Repair everything the answer lists in one `edit`: several places in one call
    (`--line N --old … --new …` for each, the text exactly; a new one may be several lines), with
    `--check . --final` it answers as step 3. `show <id glob>` or `where <file:line>` finds a line.
@@ -39,10 +39,10 @@ from `as <name>`.
 
 ## Language card
 
-Every statement form, as one valid model (a test resolves it, so it cannot go stale):
+Every statement form, as one valid model:
 
 ```bimowl
-building "Card"                             # project name; seeds the stable IFC ids
+building "Card"                             # project name
 let bay = 6000                              # a parameter, used as bay or (bay - 500); try --set bay=7000
 grid x A..D every bay                       # x axes are lines x = const; or: grid x A B at 0 7500
 grid y 1..3 every bay                       # y axes are lines y = const

@@ -71,3 +71,10 @@
 - Run: `NODE_PATH=$(npm root -g) node scripts/page-times.mjs` (after scripts/site.sh)
 - Decision: D-195; `build --glb … --no-ifc`; flats-40 is in the list of the page
 - Open: `check` of tower-30 takes 0.58 s for 6,030 elements; not looked at. No real phone tried
+
+### phase-19/07-phase-end — done (59aa049)
+- What exists: evals task fitter-new (sheets of two rooms) with reference; live runs of it and of slope-new (`opus-2`, `sonnet-2`); docs/steps/phase-20; the phase report
+- Next step will use: evals/runs/fitter-new/*.jsonl (`python3 scripts/eval.py fitter-new --verbose`): which answers cost a round
+- Run: python3 scripts/eval.py fitter-new slope-new
+- Decision: D-196
+- Open: trials of the owner (AutoCAD, Revit, phone) and the questions of docs/RELEASE.md

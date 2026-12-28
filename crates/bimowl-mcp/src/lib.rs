@@ -448,7 +448,7 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "draw",
-        about: "Write floor plans as SVG on an A3 sheet, as a picture to look at, or as layered DXF (cut 1.2 m above \
+        about: "Write floor plans as SVG on an A3 sheet, as a picture to look at, in words (tell), or as layered DXF (cut 1.2 m above \
                 the level); returns paths, scale and sizes.",
         args: &[
             model(),
@@ -520,6 +520,11 @@ const TOOLS: &[Tool] = &[
                 "picture",
                 "--png",
                 "Answers with the sheet itself as a picture (PNG, also written): look at it instead of reading the SVG",
+            ),
+            switch(
+                "tell",
+                "--tell",
+                "With level or room: the sheet in at most 15 lines of words, no file: what is on each side of the rooms, or at each wall of a room with mm",
             ),
             switch("dxf", "--dxf", "Layered DXF (R2000) instead of SVG"),
             opt(

@@ -39,6 +39,7 @@ pub mod svg;
 pub mod works;
 pub use svg::Paper;
 mod symbols;
+pub mod tell;
 
 /// Default cut height above the level elevation (mm).
 pub const CUT: Mm = 1200.0;

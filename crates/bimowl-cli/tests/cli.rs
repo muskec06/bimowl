@@ -2002,3 +2002,30 @@ fn sheets_as_pictures() {
     assert_eq!(code, Some(2));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// A sheet in words writes no file, unless one is named.
+#[test]
+fn sheets_in_words() {
+    let house = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/house");
+    let draw = |more: &[&str]| {
+        let o = bimowl(&[&["draw", house], more].concat());
+        let out = String::from_utf8_lossy(&o.stdout).to_string();
+        (o.status.code(), out)
+    };
+    let (code, out) = draw(&["--level", "L00", "--tell"]);
+    assert!(code == Some(0) && out.starts_with("House L00 at +0"));
+    assert!(!out.contains("wrote"), "{out}");
+    let file = std::env::temp_dir().join(format!("bimowl-tell-{}.svg", std::process::id()));
+    let (_, out) = draw(&["--room", "bath", "--tell", "-o", file.to_str().unwrap()]);
+    assert!(out.contains("A north, ") && out.contains("wrote "), "{out}");
+    let (code, out) = draw(&["--level", "L9", "--tell"]);
+    assert!(code == Some(1) && out.contains("no level \"L9\""), "{out}");
+    let (code, out) = draw(&["--elevation", "north", "--tell"]);
+    assert!(code == Some(2) && out.contains("--png"), "{out}");
+    for f in std::fs::read_dir(std::env::temp_dir()).unwrap().flatten() {
+        let name = f.file_name().to_string_lossy().to_string();
+        if name.starts_with(&format!("bimowl-tell-{}", std::process::id())) {
+            std::fs::remove_file(f.path()).unwrap();
+        }
+    }
+}

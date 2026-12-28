@@ -10,7 +10,7 @@ use crate::labels::{inside, settle_dims};
 use crate::lists::{self, Room};
 use crate::{Drawing, Paper, Prim, Shape, TEXT, circle_points, len, plan_on, r1, say, sub};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{Element, ElementData, Kind, Mm, OpeningHost, Point2, Project};
 use bimowl_geom::furniture::clear;
 use bimowl_geom::{Geometry, Item, Part, Profile, finishes};
 use std::collections::{BTreeMap, BTreeSet};
@@ -105,8 +105,23 @@ pub fn sheets(
     out
 }
 
+/// The walls of the room `i` with their letters on the sheet, and its corners.
+pub(crate) fn told(p: &Project, g: &Geometry, i: usize, height: Mm) -> (Vec<Told>, Vec<Point2>) {
+    let Some(v) = View::of(p, g, i, (height, &[]), &Drawing::default()) else {
+        return (Vec::new(), Vec::new());
+    };
+    let walls = v.walls.into_iter().enumerate().map(|(k, w)| Told {
+        letter: letter(k),
+        look: w.side.look(),
+        long: w.side.l,
+        high: w.top,
+        things: w.things,
+    });
+    (walls.collect(), v.ring)
+}
+
 /// Whether a name was made from axes: `A-1.H-3`, or `B-5` for a circle.
-fn by_axes(p: &Project, name: &str) -> bool {
+pub(crate) fn by_axes(p: &Project, name: &str) -> bool {
     let turned = p.grid.turned.iter().flat_map(|t| t.x.iter().chain(&t.y));
     let axes: Vec<&str> = (p.grid.x.iter().chain(&p.grid.y).chain(turned))
         .map(|a| a.name.as_str())
@@ -193,6 +208,26 @@ struct Wall {
     across: [Vec<Mm>; 2],
     /// … and upwards.
     up: [Vec<Mm>; 2],
+    /// Doors, windows, holes and what stands at it, from left to right.
+    things: Vec<Thing>,
+}
+
+/// Something at a wall, for the sheet in words.
+pub(crate) struct Thing {
+    /// Its element; a hole for a pipe or duct has none.
+    pub of: Option<usize>,
+    /// From where to where along the wall and over the floor.
+    pub x: (Mm, Mm),
+    pub z: (Mm, Mm),
+}
+
+/// A wall for the sheet in words.
+pub(crate) struct Told {
+    pub letter: String,
+    pub look: Point2,
+    pub long: Mm,
+    pub high: Mm,
+    pub things: Vec<Thing>,
 }
 
 /// A room as it is drawn, whatever the paper.
@@ -829,6 +864,8 @@ fn wall(
         let all = p.elements.iter().zip(&g.items);
         all.filter(|(e, _)| e.level == room.level)
     };
+    let number = |it: &Item| g.items.iter().position(|x| std::ptr::eq(x, it));
+    let mut things: Vec<Thing> = Vec::new();
     let l = side.l;
     let mut seen: Vec<Seen> = Vec::new();
     let mut walls: Vec<(&str, &Item)> = Vec::new();
@@ -874,6 +911,27 @@ fn wall(
         return None;
     }
     for (x, z) in &holes {
+        // whose hole it is: the body in it has its width
+        let same = |a: Mm, b: Mm| (a - b).abs() < 5.0;
+        let fills = |(e, it): &(&Element, &Item)| {
+            let hung = match &e.data {
+                ElementData::Door(d) => Some(&d.wall),
+                ElementData::Window(w) => Some(&w.wall),
+                ElementData::Opening(o) => match &o.host {
+                    OpeningHost::Wall { wall, .. } => Some(wall),
+                    _ => None,
+                },
+                _ => None,
+            };
+            let bodies = it.solids.iter().chain(&it.voids);
+            let mut spans = bodies.map(|s| side.spans(&s.profile).0);
+            hung.is_some_and(|h| walls.iter().any(|w| w.0 == h))
+                && spans.any(|s| same(s.0, x.0) && same(s.1, x.1))
+        };
+        let of = on().find(fills).and_then(|x| number(x.1));
+        if of.is_none() || things.iter().all(|t| t.of != of) {
+            things.push(Thing { of, x: *x, z: *z });
+        }
         seen.push(Seen {
             ring: boxed(*x, *z),
             front: 0.0,
@@ -982,6 +1040,11 @@ fn wall(
             });
         }
         if whole.1.0 < 100.0 {
+            things.push(Thing {
+                of: number(it),
+                x: whole.0,
+                z,
+            });
             stands.push((whole.0, z));
         }
     }
@@ -1063,7 +1126,9 @@ fn wall(
     let (px, pz) = both(&stands);
     let ends = [head[0].y, head[head.len() - 1].y];
     let hz = hz.into_iter().chain(ends.into_iter().filter(|z| *z > 5.0));
+    things.sort_by(|a, b| a.x.0.total_cmp(&b.x.0).then(a.z.0.total_cmp(&b.z.0)));
     Some(Wall {
+        things,
         side,
         prims,
         top,
