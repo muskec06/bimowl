@@ -23,9 +23,13 @@ type door D100 size 1000x2200
 type window F15 size 1500x1300 sill 900
 type window F30 size 3000x1300 sill 900 frame 60 panes 3x1
 type window F14 size 1400x1300 sill 900
+type window G30 size 3000x2200 sill 100 frame 60 panes 3x1
+type window G20 size 2000x2200 sill 100 frame 60 panes 2x1
 type window G24 size 2400x1500 sill 400 frame 60 panes 2x1
 rule slab span/thickness max 60
 site ground 14000 at -150
+site trees north every 7000 height 7000 gap 2500
+site paving south size 9000x3500
 site latitude 41.0 longitude 29.0 zone 3
 
 finish living, bedroom floor honey-oak walls lime-wash ceiling lime-wash
@@ -34,8 +38,11 @@ override L00
   slab S22 within A/1 .. C/3 as ground
   wall W30 loop A/1 .. C/3 as shell
   wall W12 along B from 1 to 3
-  door D100 on 1 between A and B
+  door D100 on 1 between A and B at 1200
   door D90 on B between 1 and 2
+  window G30 on 1 between A and B at 4500 as garden
+  window G20 on 1 between B and C as garden-2
+  window G20 on A between 2 and 3 as west
   window F15 on 3 between A and C each bay
 
 override L01
