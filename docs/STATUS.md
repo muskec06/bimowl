@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | HASH2301 |
+| [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | 13831ae |
 | [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | pending | |
 | [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | pending | |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | pending | |
@@ -51,7 +51,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-23/01-elevations-that-hide — done (HASH2301)
+### phase-23/01-elevations-that-hide — done (13831ae)
 - What exists: draw `hide.rs` (`Side`: a flat piece with its depth, `Sides::free(of, line, far)`: the parts of a line nothing hides), section.rs `Plane::sides` (pieces of upright, leaning and pitched bodies), `facade` draws polygons where all is seen and lines where not
 - Next step will use: resolve/dormers.rs (`at`, `offset`), furnish.rs (`Under`), lint usable.rs and fit.rs, cli `furnish`
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --elevation south --png -o south.png`
