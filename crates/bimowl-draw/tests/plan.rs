@@ -773,3 +773,34 @@ template t
         "{said}"
     );
 }
+
+/// Knee walls 1000 high under a roof are cut below their heads, and a gable shows its layers in the plan and upright.
+#[test]
+fn walls_under_a_roof_show_their_layers() {
+    let model = |roof: &str| {
+        let text = format!(
+            "grid x A B at 0 8000\ngrid y 1 2 at 0 9000\nlevel L at 0\nlevel R at 1000\n\
+             type wall W layers plaster 20, wool 80, masonry 150\ntype slab S thickness 200 material concrete\n\
+             section Q along 1 offset 3000 from A to B\n\
+             override L\n  wall W along 1, 2 from A to B as knee\n  wall W along A, B from 1 to 2 {roof} as gable\n\
+             override R\n  slab S within A/1 .. B/2 fall 80 north south eaves 500 as house\n"
+        );
+        let out = load_sources("m", &MemLoader([("m".to_string(), text)].into()));
+        assert!(out.project.is_some(), "{:?}", out.diags);
+        let p = out.project.unwrap();
+        let g = bimowl_geom::build(&p);
+        (p, g)
+    };
+    let (p, g) = model("under roof");
+    let wool = |all: &str, id: &str| {
+        all.lines()
+            .filter(|l| l.contains("hatch wool") && l.contains(id))
+            .count()
+    };
+    let d = dump(&plan(&p, &g, "L", CUT).unwrap());
+    // each knee wall and each gable once, also where it is lower than the cut
+    assert_eq!((wool(&d, "/knee"), wool(&d, "/gable")), (2, 2), "{d}");
+    assert!(!d.contains("A-WALL-PRJ"), "{d}");
+    let d = dump(&section(&p, &g, "Q").unwrap());
+    assert_eq!(wool(&d, "/gable"), 2, "{d}");
+}

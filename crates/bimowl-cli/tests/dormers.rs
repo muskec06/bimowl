@@ -261,3 +261,36 @@ fn a_place_beside_an_axis() {
     let said = run(&["check", file.to_str().unwrap()]);
     assert!(said.starts_with("ok"), "{said}");
 }
+
+/// The wall with the dormer is as high as the dormer: 1000 + 1800, with its
+/// window; it says from where to where the room goes. The low ends of the slope are at the inside of the wall, 125 in:
+/// 1000 + 0.8 x (125 + 20) = 1116 (20 before the wall), the ridge is 1000 + 0.8 x 4500 = 4600 high.
+#[test]
+fn a_room_and_its_plan() {
+    let file = house("plan", ONE);
+    let text = std::fs::read_to_string(&file).unwrap();
+    let layered = text
+        .replace(
+            "thickness 250 material masonry",
+            "layers plaster 20, wool 80, masonry 150",
+        )
+        .replacen(
+            "override RF\n",
+            "  space room within A/1 .. C/2 as attic\noverride RF\n",
+            1,
+        );
+    std::fs::write(&file, layered).unwrap();
+    let path = file.to_str().unwrap();
+    let said = run(&["draw", path, "--room", "attic", "--tell"]);
+    assert!(said.contains(", 1000 to 4600 high"), "{said}");
+    let south = said
+        .lines()
+        .find(|l| l.contains(" south, "))
+        .unwrap_or_default();
+    assert!(south.contains("window F12, 1200 high at 1500"), "{said}");
+    let north = said
+        .lines()
+        .find(|l| l.contains(" north, "))
+        .unwrap_or_default();
+    assert!(north.contains(" 1116 high"), "{said}");
+}

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-23/02b-plans-of-an-attic
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-23/02c-doors-stairs-windows
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-22-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
 
@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | 13831ae |
 | [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | done | cf938e7 |
-| [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | pending | |
+| [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | done | HASH2302B |
 | [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | pending | |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | pending | |
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | pending | |
@@ -51,6 +51,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-23/02b-plans-of-an-attic — done (HASH2302B)
+- What exists: draw lib.rs `knee` and `LOW` (walls under a roof lower than the cut are cut, whole where 500 high everywhere), geom `Face::strip`, `Item::over(q)`, layers of pitched walls (geom `Item::layers`, section.rs), room.rs head from the room itself and the window of a dormer, `Room.top` (`1200 to 3920 high`)
+- Next step will use: usable.rs, falls.rs, lint tests; docs/steps/phase-23/02c
+- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --level L01 --png -o attic.png`
+- Decision: the plan steps down for knee walls instead of drawing them from above; a room's area over 1.80 m has a line of its own
+- Open: coplanar walls keep the line between them in elevations; ends of layered walls at a corner are not mitred
 
 ### phase-23/02a-what-the-runs-met — done (cf938e7)
 - What exists: W0586 (lint fit.rs `sunk`), W0541 for pieces through a slope (usable.rs `slope`), `radiator under <dormer>.window` from the room below (resolve/furnish.rs, geom furniture.rs `under`), `Trial::heated` (radiators stay where they are while `furnish` tries), errors of `dormer … at B+1300` and `between` that name `offset`
@@ -65,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --elevation south --png -o south.png`
 - Decision: D-219
 - Open: walls that lie in one face keep the line between them; through an open arcade nothing behind it is shown; sections still show whole outlines behind their cut
-
-### phase-22/06-phase-end — done (9043fe8)
-- What exists: task `attic-new` (a house under a pitched roof) with a reference, runs of it and of `warm-new` by Opus and Sonnet; docs/steps/phase-23
-- Next step will use: draw section.rs `facade`; what the runs met is listed in phase-23/02a and 02b
-- Run: `python3 scripts/eval.py attic-new`
-- Decision: D-220
-- Open: both tasks are far over their 25 calls; trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

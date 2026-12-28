@@ -445,6 +445,30 @@ fn len(a: Point2) -> f64 {
     a.x.hypotenuse(a.y)
 }
 
+/// A wall under a roof is cut where it is so high, even if the plan cuts higher.
+const LOW: Mm = 500.0;
+
+/// Where the plan cuts a wall: at `z`, or under the head of a lower one that carries a roof.
+fn knee(g: &Geometry, it: &Item, z: Mm) -> Mm {
+    let [s] = &it.solids[..] else { return z };
+    if it.pitched.is_some() || s.z1 > z || s.z1 - s.z0 < LOW {
+        return z;
+    }
+    let Some(foot) = outline(&s.profile) else {
+        return z;
+    };
+    let m = centroid(foot);
+    let roofs = g.items.iter().filter(|x| x.kind == Kind::Slab);
+    let mut faces = roofs
+        .filter_map(|x| x.pitched.as_ref())
+        .flat_map(|r| r.whole());
+    let on = |f: &Face| {
+        let t = f.top(m);
+        t > s.z1 - 50.0 && t < s.z1 + 1000.0 && bimowl_geom::poly::inside(m, &f.ring)
+    };
+    if faces.any(on) { s.z1 - 50.0 } else { z }
+}
+
 /// Fills a cut piece of a wall; one of layers, with its centre line, layer by layer.
 fn fill_wall(d: &mut Drawing, it: &Item, line: Option<&Track>, ring: &[Point2]) {
     let id = it.id.to_string();
@@ -1009,14 +1033,32 @@ fn drawn(
     // without those that the cut meets where the roof comes down
     let mut measured = Vec::new();
     let slab_arcs = d.arcs.len();
+    let cut = z;
     for (i, it) in on.iter().filter(|(_, it)| it.kind == Kind::Wall) {
         let id = it.id.to_string();
+        // a knee wall under a roof is cut below its head: the plan steps down for it
+        let z = knee(g, it, cut);
         let track = match &p.elements[*i].data {
             ElementData::Wall(w) if !it.layers.is_empty() => p.wall_track(&w.path),
             _ => None,
         };
         let solids = match &it.pitched {
-            Some(r) => r.at(z),
+            Some(r) => {
+                let all = r.at(z);
+                let whole = !all.is_empty() && all.iter().all(|s| s.z1 - s.z0 >= LOW);
+                let ends = all
+                    .iter()
+                    .fold((Mm::MAX, z + 1.0), |a, s| (a.0.min(s.z0), a.1.max(s.z1)));
+                match outline(&r.plan) {
+                    // high enough everywhere: cut as one, not slice by slice
+                    Some(ring) if whole && ring.len() == 4 => vec![Prism {
+                        profile: r.plan.clone(),
+                        z0: ends.0,
+                        z1: ends.1,
+                    }],
+                    _ => all,
+                }
+            }
             // one that leans: the cut, over the line of its foot
             None => match &it.rake {
                 Some(r) => {
@@ -1034,7 +1076,9 @@ fn drawn(
             let Some(band) = outline(&s.profile) else {
                 continue;
             };
-            if s.z1 <= z {
+            // the low end of a gable is cut like the knee wall beside it
+            let low = it.pitched.is_some() && s.z1 - s.z0 >= LOW;
+            if s.z1 <= z && !low {
                 d.push("A-WALL-PRJ", Some(&id), Shape::Polygon(band.to_vec()));
                 continue;
             }
@@ -1696,14 +1740,16 @@ fn annotate(
         }
         let all = nets.get(i).copied().unwrap_or(area(o).abs() / 1e6);
         let all = say::decimal(&p.language, brief(all));
-        let mut size_of = say::say(&p.language, "{0} m2", &[&all]);
+        let size_of = say::say(&p.language, "{0} m2", &[&all]);
+        let mut under = None;
         // what of it is high enough under a slope
         if let Some(high) = highs.get(i) {
             let high = say::decimal(&p.language, brief(*high));
             let over = say::decimal(&p.language, format!("{:.2}", p.headroom(&sp.usage) / 1e3));
-            size_of += &format!(" (h > {over} m: {high} m2)");
+            under = Some((format!("h > {over} m: {high} m2"), TEXT * 0.8));
         }
         lines.push((size_of, TEXT * 0.8));
+        lines.extend(under);
         if whole.iter().any(|(j, _)| j == i) {
             let all: Vec<&str> = lines.iter().map(|l| l.0.as_str()).collect();
             lines = vec![(all.join(", "), TEXT * 0.8)];
@@ -1720,7 +1766,7 @@ fn annotate(
             })
         };
         if !spots.iter().any(|(c, _)| fits(&lines, c)) {
-            if lines.len() == 3 && lines[0].0.starts_with(&lines[1].0) {
+            if lines.len() > 2 && lines[0].0.starts_with(&lines[1].0) {
                 lines.remove(1);
             }
             spots = self::spots(o, size(TEXT) / 4.0);

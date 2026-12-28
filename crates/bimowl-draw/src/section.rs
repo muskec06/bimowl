@@ -383,6 +383,17 @@ fn under_plane(pl: &Plane, f: &Face, (a, b): (f64, f64), holes: &[Rect]) -> Vec<
     out
 }
 
+/// The outline of a piece from its underside and its top; sides may close to a tip.
+fn closed((mut shape, mut top): Piece) -> Vec<Point2> {
+    top.reverse();
+    shape.extend(top);
+    shape.dedup_by(|a, b| near(*a, *b));
+    if shape.len() > 1 && near(shape[0], shape[shape.len() - 1]) {
+        shape.pop();
+    }
+    shape
+}
+
 /// Layers for a cut element: outline and fill.
 fn cut_layers(kind: Kind) -> Option<(&'static str, &'static str)> {
     match kind {
@@ -554,6 +565,31 @@ pub(crate) fn cut_on(
             continue;
         }
         if let (Some(r), Some((line, fill))) = (&it.pitched, cut_layers(it.kind)) {
+            let track = match &p.elements[k].data {
+                ElementData::Wall(w) if !it.layers.is_empty() => p.wall_track(&w.path),
+                _ => None,
+            };
+            let straight = track.filter(|t| t.arc.is_none());
+            for l in it.layers.iter().filter(|_| straight.is_some()) {
+                let mut pieces: Vec<Piece> = Vec::new();
+                for f in r
+                    .faces
+                    .iter()
+                    .filter_map(|f| f.strip(straight.as_ref()?, l.at))
+                {
+                    for (a, b) in pl.cut(&Profile::poly(f.ring.clone())) {
+                        let (a, b) = clip(a, b);
+                        if b - a > 1e-6 {
+                            pieces.extend(under_plane(&pl, &f, (a, b), &voids));
+                        }
+                    }
+                }
+                for shape in chain(pieces).into_iter().map(closed) {
+                    let filled = Shape::Hatch(shape.clone(), l.material.clone());
+                    d.push(fill, Some(&id), filled);
+                    d.push("A-WALL-LAYR", Some(&id), Shape::Polygon(shape));
+                }
+            }
             let mut pieces: Vec<Piece> = Vec::new();
             for f in &r.faces {
                 let ring = Profile::Polygon {
@@ -572,18 +608,13 @@ pub(crate) fn cut_on(
                 "" => "concrete".to_string(),
                 m => m.to_string(),
             };
-            for (mut shape, mut top) in chain(pieces) {
-                // sides that close to a tip
-                top.reverse();
-                shape.extend(top);
-                shape.dedup_by(|a, b| near(*a, *b));
-                if shape.len() > 1 && near(shape[0], shape[shape.len() - 1]) {
-                    shape.pop();
-                }
+            for shape in chain(pieces).into_iter().map(closed) {
                 zmin = shape.iter().map(|q| q.y).fold(zmin, f64::min);
                 zmax = shape.iter().map(|q| q.y).fold(zmax, f64::max);
-                let filled = Shape::Hatch(shape.clone(), material.clone());
-                d.push(fill, Some(&id), filled);
+                if straight.is_none() {
+                    let filled = Shape::Hatch(shape.clone(), material.clone());
+                    d.push(fill, Some(&id), filled);
+                }
                 d.push(line, Some(&id), Shape::Polygon(shape));
             }
             continue;

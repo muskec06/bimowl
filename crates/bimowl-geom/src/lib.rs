@@ -209,6 +209,12 @@ impl Item {
         all.filter(|r| r.len() > 2).collect()
     }
 
+    /// How high a room under a slope is over `q`; `None`: no slope, or outside.
+    pub fn over(&self, q: Point2) -> Option<Mm> {
+        let all = self.loft.iter().filter(|f| poly::inside(q, &f.ring));
+        all.map(|f| f.top(q)).reduce(Mm::max)
+    }
+
     /// Solid volume minus voids (voids are assumed to lie inside the solids).
     pub fn net_volume(&self) -> Mm {
         if let (false, Some(s)) = (self.loft.is_empty(), self.solids.first()) {
@@ -1166,10 +1172,7 @@ pub fn build(p: &Project) -> Geometry {
             }
             _ => continue,
         };
-        let Some((line, ..)) = walls
-            .get(&i)
-            .filter(|_| items[i].pitched.is_none() && items[i].rake.is_none())
-        else {
+        let Some((line, ..)) = walls.get(&i).filter(|_| items[i].rake.is_none()) else {
             continue;
         };
         // the first layer is outside; between rooms it is on the left

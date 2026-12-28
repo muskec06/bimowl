@@ -576,6 +576,8 @@ pub(crate) struct Room {
     pub area: f64,
     /// Clear, in m.
     pub height: f64,
+    /// Its highest place under a slope, in m.
+    pub top: Option<f64>,
     /// Floor, walls, ceiling, skirting.
     wears: [String; 4],
     /// Lies in a larger space of another use, such as a flat.
@@ -613,6 +615,7 @@ fn rooms(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<Room> {
             usage: s.usage.clone(),
             area: r.get(Measure::NetArea).unwrap_or(of(r, Measure::Area)),
             height: (slabs.headroom(&e.level, it) - drop).max(0.0) / 1000.0,
+            top: (!it.loft.is_empty()).then(|| (it.top() - it.solids[0].z0) / 1000.0),
             wears: [
                 word(f.map(|f| &f.floor)),
                 word(f.map(|f| &f.walls)),

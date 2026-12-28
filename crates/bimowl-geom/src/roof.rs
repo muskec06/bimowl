@@ -4,7 +4,8 @@
 //! Both are pieces with a level or parallel foot under a plane that falls; everything that only
 //! knows upright prisms works with [`Pitched::slices`], which have the same volume.
 
-use crate::{Mm, Point2, Prism, Profile, ccw};
+use crate::poly::left_of;
+use crate::{Mm, Point2, Prism, Profile, ccw, signed_area};
 use bimowl_core::math::Exact;
 use bimowl_core::model::dormer::Shape;
 pub(crate) use bimowl_core::model::drain::clip;
@@ -40,6 +41,21 @@ pub struct Face {
     /// … and climbs by so much per millimetre to the east and to the north.
     pub climb: Point2,
     pub foot: Foot,
+}
+
+impl Face {
+    /// The part of it between two lines along `line`, `at` to its left; `None`: nothing.
+    pub fn strip(&self, line: &Track, at: (Mm, Mm)) -> Option<Face> {
+        let (low, high) = (at.0.min(at.1), at.0.max(at.1));
+        let ends = |v: Mm| (line.at(0.0, v).0, line.at(1000.0, v).0);
+        let ((a, b), (c, d)) = (ends(low), ends(high));
+        let ring = left_of(&left_of(&self.ring, a, b), d, c);
+        let own = ring.len() > 2 && signed_area(&ring).abs() > 1.0;
+        own.then(|| Face {
+            ring,
+            ..self.clone()
+        })
+    }
 }
 
 /// The exact body of a roof slab or of a wall under one.

@@ -819,12 +819,16 @@ impl View {
         let [floor, walls, ceiling, skirting] = lists::wears(p, fact);
         let number = |v: f64| say::decimal(&p.language, format!("{v:.2}"));
         let word = |w| say::word(&p.language, w);
+        let high = match fact.top {
+            Some(top) => format!("{}-{}", number(fact.height), number(top)),
+            None => number(fact.height),
+        };
         let mut lines = vec![
             called(p, same[0]),
             say::say(
                 &p.language,
                 "{0} m2, {1} m high",
-                &[&number(fact.area), &number(fact.height)],
+                &[&number(fact.area), &high],
             ),
         ];
         for (what, stuff) in [
@@ -1448,9 +1452,25 @@ fn wall(
 ) -> Option<Wall> {
     let room = &p.elements[i];
     let floor = g.items[i].solids.first()?.z0;
+    // a dormer over it is on the level of the roof
+    let over = p.levels.iter().position(|l| l.name == room.level);
+    let over = over.and_then(|k| p.levels.get(k + 1)).map(|l| &l.name);
+    let over = over.filter(|_| !g.items[i].loft.is_empty());
+    let lids = |name: &str| {
+        let mut all = over.iter().flat_map(|l| p.elements_on(l));
+        all.any(|w| w.name == name && matches!(&w.data, ElementData::Wall(w) if w.dormer.is_some()))
+    };
+    let lights = |e: &Element| {
+        over == Some(&e.level)
+            && match &e.data {
+                ElementData::Wall(w) => w.dormer.is_some(),
+                ElementData::Window(w) => lids(&w.wall),
+                _ => false,
+            }
+    };
     let on = || {
         let all = p.elements.iter().zip(&g.items);
-        all.filter(|(e, _)| e.level == room.level)
+        all.filter(|(e, _)| e.level == room.level || lights(e))
     };
     let number = |it: &Item| g.items.iter().position(|x| std::ptr::eq(x, it));
     let mut things: Vec<Thing> = Vec::new();
@@ -1561,21 +1581,38 @@ fn wall(
     let sloped = walls.iter().filter_map(|w| w.1.pitched.as_ref());
     let sloped: Vec<_> = sloped.filter(|_| !ceiling).collect();
     let mut head: Vec<Point2> = vec![Point2::new(0.0, height), Point2::new(l, height)];
-    if !sloped.is_empty() {
-        head = (0..=60)
-            .map(|k| {
-                let x = l * f64::from(k) / 60.0;
+    let item = &g.items[i];
+    if !sloped.is_empty() || !item.loft.is_empty() && !ceiling {
+        let mut xs: Vec<Mm> = (0..=60).map(|k| l * f64::from(k) / 60.0).collect();
+        // where one face ends and another begins
+        let corners = item.loft.iter().flat_map(|f| &f.ring);
+        let corners = corners.map(|q| side.local(*q));
+        let both = corners.flat_map(|q| [q.0 - 0.5, q.0 + 0.5]);
+        xs.extend(both.filter(|x| *x > 1.0 && *x < l - 1.0));
+        xs.sort_by(Mm::total_cmp);
+        xs.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+        head = (xs.into_iter())
+            .map(|x| {
                 let q = side.place(x);
+                // the room itself just before the wall, else what the wall says
+                let n = side.look();
+                let before = Point2::new(q.x - n.x * 20.0, q.y - n.y * 20.0);
                 let tops = sloped.iter().filter_map(|r| r.top(q));
-                Point2::new(x, tops.fold(0.0, f64::max) - floor)
+                let own = item.over(before).filter(|_| side.way.is_empty());
+                Point2::new(x, own.unwrap_or(tops.fold(0.0, f64::max)) - floor)
             })
             .collect();
-        let flat = |v: &[Point2], k: usize| {
-            let (a, b, c) = (v[k - 1], v[k], v[k + 1]);
-            ((b.y - a.y) - (c.y - b.y)).abs() < 1.0
-        };
-        let keep = |k: &usize| *k == 0 || *k == 60 || !flat(&head, *k);
-        head = (0..=60).filter(keep).map(|k| head[k]).collect();
+        // the corners of it: what lies on the line between its neighbours is none
+        let mut out: Vec<Point2> = vec![head[0]];
+        for k in 1..head.len() - 1 {
+            let (a, b, c) = (out[out.len() - 1], head[k], head[k + 1]);
+            let on = a.y + (c.y - a.y) * (b.x - a.x) / (c.x - a.x);
+            if (on - b.y).abs() > 1.0 {
+                out.push(b);
+            }
+        }
+        out.push(head[head.len() - 1]);
+        head = out;
     }
     let top = head.iter().map(|q| q.y).fold(0.0, f64::max);
     if top < 100.0 {

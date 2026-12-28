@@ -758,7 +758,11 @@ fn walls(p: &Project, g: &Geometry, fact: &Room) -> Vec<String> {
         let e = extent(&ring);
         head += &format!(", {:.0} x {:.0}", e[2] - e[0], e[3] - e[1]);
     }
-    head += &format!(", {:.0} high", fact.height * 1000.0);
+    head += &format!(", {:.0}", fact.height * 1000.0);
+    if let Some(top) = fact.top {
+        head += &format!(" to {:.0}", top * 1000.0);
+    }
+    head += " high";
     let words = ["floor", "walls", "ceiling", "skirting"];
     for (what, stuff) in words.iter().zip(lists::wears(p, fact)) {
         if !stuff.is_empty() {

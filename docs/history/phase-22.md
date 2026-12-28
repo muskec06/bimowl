@@ -87,3 +87,10 @@
 - Run: `cargo test -p bimowl-cli --test dormers`
 - Decision: D-218
 - Open: a wall along the eaves that stands 500 over the roof (a parapet before a gutter) is told by W0585 too; under round roofs it is not looked at
+
+### phase-22/06-phase-end — done (9043fe8)
+- What exists: task `attic-new` (a house under a pitched roof) with a reference, runs of it and of `warm-new` by Opus and Sonnet; docs/steps/phase-23
+- Next step will use: draw section.rs `facade`; what the runs met is listed in phase-23/02a and 02b
+- Run: `python3 scripts/eval.py attic-new`
+- Decision: D-220
+- Open: both tasks are far over their 25 calls; trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md

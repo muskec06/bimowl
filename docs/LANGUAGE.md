@@ -445,6 +445,7 @@ A room under a pitched roof (on its level, or on the next with no floor under it
 its dormers: its `volume` is so counted, `heat` counts the gables, cheeks and fronts round it, a dormer's window is daylight of the room.
 `high_area` is what of its net area is at least 1.80 m high (or `rule room headroom min 2000 [for living]`): in quantities, briefs, `homes`, the IFC
 and, with a dashed line from where on, on the plan; `rule room area min` looks at it. Round roofs do not count for this yet.
+Knee walls lower than the cut of the plan (1.20 m) are drawn as cut, like the low ends of gables.
 
 ## Furniture
 ```
