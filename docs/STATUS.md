@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-one-answer](steps/phase-21/01-one-answer.md) | done | HASH2101 |
+| [01-one-answer](steps/phase-21/01-one-answer.md) | done | 1a76014 |
 | [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | pending | |
 | [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | pending | |
 | [04-a-house-one-can-heat](steps/phase-21/04-a-house-one-can-heat.md) | pending | |
@@ -48,7 +48,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-21/01-one-answer — done (HASH2101)
+### phase-21/01-one-answer — done (1a76014)
 - What exists: core/resolve/mod.rs `besides` (faults beside lines that cannot be read), words of points in assets/words.txt; `forms a b c`, `<command> --help`, `draw --site|--all --tell` (tell.rs `site`, `all`), `furnish --with` among several rooms, `test --final` names the rooms with sheets; eval.py `right_after`
 - Next step will use: draw/lib.rs (bubbles, `annotate`), labels.rs, outside.rs, tell.rs
 - Run: `bimowl draw examples/villa --all --tell`; `python3 scripts/eval.py storey-new`
