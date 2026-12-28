@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-one-answer](steps/phase-21/01-one-answer.md) | done | 1a76014 |
 | [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | done | 95df6c2 |
-| [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | done | HASH2103 |
+| [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | done | 9df1e61 |
 | [04a-heat](steps/phase-21/04a-heat.md) | pending | |
 | [04b-heat-limits](steps/phase-21/04b-heat-limits.md) | pending | |
 | [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | pending | |
@@ -49,7 +49,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-21/03-edges-and-points — done (HASH2103)
+### phase-21/03-edges-and-points — done (9df1e61)
 - What exists: lint/flights.rs `landing` (W0577 round a landing too), points `wet` with its reach (W0576 for `power` over a bath), room.rs `rows` with the places of drains and lights from the walls; examples/house guards both sides of its stair and may cost 720,000
 - Next step will use: model/types.rs (`density` as pattern), geom `outward`, qto net areas; the U-values of TS 825:2024 are in step 04b
 - Run: `bimowl check examples/house`; `bimowl draw examples/villa --room villa.kitchen -o /tmp/k.png`
