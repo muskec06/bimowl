@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01a-what-the-runs-met](steps/phase-22/01a-what-the-runs-met.md) | done | c3b40a2 |
 | [01b-areas-on-plans](steps/phase-22/01b-areas-on-plans.md) | done | 1e4e920 |
-| [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | done | HASH2202 |
+| [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | done | 52cf89a |
 | [03-water-off-the-roof](steps/phase-22/03-water-off-the-roof.md) | pending | |
 | [04-dormers](steps/phase-22/04-dormers.md) | pending | |
 | [05-heat-by-room](steps/phase-22/05-heat-by-room.md) | pending | |
@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-22/02-looks-from-an-ifc — done (HASH2202)
+### phase-22/02-looks-from-an-ifc — done (52cf89a)
 - What exists: types with a `look` write the property set `Bimowl_Looks` (ifc/elements.rs `looks`, `matter`); ifcin/looks.rs reads it, colours of materials and of bodies of other tools; geom/dress.rs gives read bodies layers and sides; the villa's IFC grows by 0.2 %
 - Next step will use: geom roofs (`pitched`), core `site`/openings for relations, draw plans, qto, price books
 - Run: `cargo test -p bimowl-ifcin looks`
