@@ -13,6 +13,11 @@ use bimowl_geom::Geometry;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write;
 
+/// Without the sign of a zero: which of 0 and -0 is the less differs from machine to machine.
+fn bytes(v: f32) -> [u8; 4] {
+    (v + 0.0).to_le_bytes()
+}
+
 /// Ear-clipping triangulation of a counter-clockwise polygon with counter-clockwise holes.
 /// Returns triangles as point triples (counter-clockwise).
 pub fn triangulate(outer: &[Point2], holes: &[Vec<Point2>]) -> Vec<[Point2; 3]> {
@@ -396,7 +401,7 @@ pub(crate) fn pack(
                     key.extend_from_slice(&v.to_le_bytes());
                 }
                 for v in m.pos.iter().flatten() {
-                    key.extend_from_slice(&v.to_le_bytes());
+                    key.extend_from_slice(&bytes(*v));
                 }
                 for v in &m.idx {
                     key.extend_from_slice(&v.to_le_bytes());
@@ -417,12 +422,12 @@ pub(crate) fn pack(
                         for k in 0..3 {
                             lo[k] = lo[k].min(p[k]);
                             hi[k] = hi[k].max(p[k]);
-                            bin.extend_from_slice(&p[k].to_le_bytes());
+                            bin.extend_from_slice(&bytes(p[k]));
                         }
                     }
                     let toff = uv_bin.len();
                     for v in m.uv.iter().flatten() {
-                        uv_bin.extend_from_slice(&v.to_le_bytes());
+                        uv_bin.extend_from_slice(&bytes(*v));
                     }
                     let ioff = idx_bin.len();
                     for v in &m.idx {
@@ -531,6 +536,11 @@ pub(crate) fn pack(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_zero_has_no_sign() {
+        assert_eq!(bytes(-0.0), bytes(0.0));
+    }
     use bimowl_core::resolve::{MemLoader, load};
 
     fn area(t: &[[Point2; 3]]) -> f64 {
