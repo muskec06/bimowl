@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-what-the-runs-met](steps/phase-22/01a-what-the-runs-met.md) | done | HASH2201A |
+| [01a-what-the-runs-met](steps/phase-22/01a-what-the-runs-met.md) | done | c3b40a2 |
 | [01b-areas-on-plans](steps/phase-22/01b-areas-on-plans.md) | pending | |
 | [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | pending | |
 | [03-water-off-the-roof](steps/phase-22/03-water-off-the-roof.md) | pending | |
@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-22/01a-what-the-runs-met — done (HASH2201A)
+### phase-22/01a-what-the-runs-met — done (c3b40a2)
 - What exists: `rule stair … for home` (lint/limits.rs `inner`; `rules tr`: width and landing 1000), core rooms.rs `edges_along` (a door between rooms with corners), brief eval.rs `halves` (the `home … joins` line), `furnish --as` for the rooms of its uses, `preview -o x.png`, `forms sheets`; cli/tests/snags.rs holds each
 - Next step will use: homes/area.rs (`Size.rooms`, `measure`), qto rows of spaces, draw/lib.rs labels, tell.rs, lists.rs
 - Run: `cargo test -p bimowl-cli --test snags`
