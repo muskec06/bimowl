@@ -22,7 +22,7 @@ use bimowl_core::model::{
     Element, ElementData, ElementId, Kind, Layer, Level, Look, Point2, Project, Section, Slab,
     Track, core,
 };
-use bimowl_geom::{Geometry, Item, Prism, Profile, Rake};
+use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, frames};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// An imported file.
@@ -227,6 +227,16 @@ fn material_name(f: &StepFile, id: u64) -> Option<String> {
         "IFCMATERIALLIST" => text(first(e.arg(0))?.arg(0)),
         _ => None,
     }
+}
+
+/// The look of a door or window: the material of its finish.
+fn finish(f: &StepFile, id: u64) -> Option<String> {
+    let set = f
+        .get(id)
+        .filter(|e| e.name == "IFCMATERIALCONSTITUENTSET")?;
+    let parts = set.arg(2).as_list()?.iter().filter_map(|x| f.follow(x));
+    let mut of = parts.filter(|x| x.arg(0).as_str() == Some("Finish"));
+    material_name(f, of.next()?.arg(2).as_id()?)
 }
 
 /// The layers of a layered material, thickness in file units; empty if there is only one.
@@ -522,6 +532,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     let mut index: HashMap<u64, usize> = HashMap::new();
     let (terraces, mine) = crate::ground::terraces(&f, &mut geo, &rels.parent, &mut notes);
     geometry.site = terraces;
+    geometry.land = crate::ground::land(&f, &mut geo, &mut notes);
     for e in f.entities.iter().filter(|e| !mine.contains(&e.id)) {
         let kind = kind_of(&e.name);
         let mut segment = match kind {
@@ -666,6 +677,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             strip: e.arg(8).as_enum() == Some("STRIP_FOOTING"),
             aisle: parking(e),
             glazing: ty.and_then(|t| glazing(&f, t)),
+            look: made_of.and_then(|m| finish(&f, m)),
             swing: (kind == Kind::Door)
                 .then(|| swing(&f, &mut geo, e, ty))
                 .flatten(),
@@ -763,6 +775,33 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         }
     }
     recover(&mut project, &geometry, &said);
+    // windows and doors: frame, panes and look by what their types say
+    for ((it, e), s) in geometry.items.iter_mut().zip(&project.elements).zip(&said) {
+        let t = &mut project.types;
+        let (name, frame, sill) = match &e.data {
+            ElementData::Door(d) => (
+                &d.door_type,
+                t.door.get(&d.door_type).map(|t| &t.frame),
+                false,
+            ),
+            ElementData::Window(w) => (
+                &w.window_type,
+                t.window.get(&w.window_type).map(|t| &t.frame),
+                true,
+            ),
+            _ => continue,
+        };
+        let known = s.glazing.is_some() || !it.material.is_empty();
+        // it is said of the frame, as in our own models
+        it.material.clear();
+        if let (Some(f), [one], true) = (frame, it.solids.as_slice(), known) {
+            it.parts = frames::in_box(one, f, sill);
+        }
+        if s.look.is_some() {
+            it.worn.look.clone_from(&s.look);
+            t.worn.insert((it.kind, name.clone()), it.worn.clone());
+        }
+    }
     // a leaning column gets its exact body back
     for (it, e) in geometry.items.iter_mut().zip(&project.elements) {
         if let ElementData::Column(c) = &e.data

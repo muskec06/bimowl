@@ -1161,13 +1161,17 @@ impl Ifc<'_> {
                         place = format!(".DOOR.,{turns},$,$");
                         place.as_str()
                     },
-                    String::new(),
+                    t.door
+                        .get(&name)
+                        .map_or(String::new(), |x| x.frame.material.clone()),
                     None,
                 ),
                 Kind::Window => (
                     "IFCWINDOWTYPE",
                     ".WINDOW.,.NOTDEFINED.,$,$",
-                    String::new(),
+                    t.window
+                        .get(&name)
+                        .map_or(String::new(), |x| x.frame.material.clone()),
                     None,
                 ),
                 Kind::Duct | Kind::Pipe | Kind::Tray => (
@@ -1263,9 +1267,35 @@ impl Ifc<'_> {
                     self.st
                         .add("IFCMATERIALLAYERSET", &format!("({l}),{},$", s(&name)))
                 }
+                None if matches!(kind, Kind::Door | Kind::Window) => {
+                    // the pane, and what one sees of the rest
+                    let glass = match kind {
+                        Kind::Door => t.door.get(&name).is_some_and(|x| x.frame.glass),
+                        _ => true,
+                    };
+                    let look = t.worn.get(&(kind, name.clone()));
+                    let look = look.and_then(|w| w.look.as_deref());
+                    let mut said = vec![("Framing", m)];
+                    if glass {
+                        said.push(("Glazing", named(self, "glass")));
+                    }
+                    if let Some(w) = look {
+                        said.push(("Finish", named(self, w)));
+                    }
+                    let all: Vec<Ref> = (said.into_iter())
+                        .map(|(part, m)| {
+                            let args = format!("'{part}',$,{m},$,$");
+                            self.st.add("IFCMATERIALCONSTITUENT", &args)
+                        })
+                        .collect();
+                    self.st.add(
+                        "IFCMATERIALCONSTITUENTSET",
+                        &format!("{},$,{}", s(&name), list(&all)),
+                    )
+                }
                 None => m,
             };
-            let g = self.gid(&format!("rel/material/{kind}/{name}"));
+            let g = self.gid(&format!("rel/material/{kind}/{name}{way}"));
             self.st.add(
                 "IFCRELASSOCIATESMATERIAL",
                 &format!("{g},$,$,$,({ty}),{assoc}"),

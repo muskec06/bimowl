@@ -2,11 +2,12 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Terraces: their walls, guards, steps and drives stand on the plot, not in a storey, and the
 //! earth they move is a quantity of the plot. IFC4 has no class for earthworks and no word for a
-//! wall that holds earth: such a wall is a user-defined one.
+//! wall that holds earth: such a wall is a user-defined one. Ground, streets, paving and pools are geographic
+//! elements; neighbours, trees and the land around stay in the model.
 
 use crate::Ifc;
 use crate::step::{Ref, list, real, s};
-use bimowl_geom::site::Piece;
+use bimowl_geom::site::{self, Piece};
 use bimowl_geom::terraces::Sort;
 use bimowl_geom::{Geometry, Profile};
 use bimowl_qto::{Measure, Takeoff};
@@ -99,6 +100,7 @@ impl Ifc<'_> {
                 .collect();
             self.counted(set, &format!("site/{}", x.name), &q, r);
         }
+        standing.extend(self.land(g, place));
         if !standing.is_empty() {
             let g = self.gid("rel/contains/site");
             self.st.add(
@@ -131,5 +133,72 @@ impl Ifc<'_> {
         let low = ring.iter().map(|q| [q.x, q.y, b.foot(*q)]);
         let high = ring.iter().map(|q| [q.x, q.y, b.top(*q)]);
         self.between(low.chain(high).collect())
+    }
+
+    fn land(&mut self, g: &Geometry, place: Ref) -> Vec<Ref> {
+        let mut out = Vec::new();
+        for b in site::land(self.p, g) {
+            let level = Piece {
+                solid: b.solid.clone(),
+                lean: None,
+                band: false,
+            };
+            let pieces = match b.pieces.is_empty() {
+                true => vec![level],
+                false => b.pieces.clone(),
+            };
+            let holed = |x: &Piece| matches!(&x.solid.profile, Profile::Polygon { holes, .. } if !holes.is_empty());
+            let shape = if pieces.iter().all(|x| x.lean.is_none()) {
+                let all: Vec<Ref> = pieces
+                    .iter()
+                    .map(|x| self.solid(&x.solid, &[], 0.0))
+                    .collect();
+                self.bodies("SweptSolid", &all)
+            } else if pieces.iter().any(holed) {
+                let top = b.solid.z1;
+                let all: Vec<Ref> = pieces.iter().map(|x| self.clipped(x, top)).collect();
+                self.bodies("Clipping", &all)
+            } else {
+                let all: Vec<Ref> = pieces.iter().map(|x| self.sloped(x)).collect();
+                self.bodies("Tessellation", &all)
+            };
+            let pl = self.placement(Some(place), 0.0);
+            let name = s(&b.name);
+            let id = self.gid(&format!("site/{}", b.name));
+            let first = b.name.split('.').next().unwrap_or_default();
+            let (object, sort) = match first {
+                "ground" | "court" => ("$".to_string(), ".TERRAIN."),
+                w => (s(&w.to_uppercase()), ".USERDEFINED."),
+            };
+            let r = self.st.add(
+                "IFCGEOGRAPHICELEMENT",
+                &format!("{id},$,{name},$,{object},{pl},{shape},{name},{sort}"),
+            );
+            self.wears(&b.look, r);
+            out.push(r);
+        }
+        out
+    }
+
+    /// A piece with holes under a plane that falls: an upright body up to `top`, cut off by it.
+    fn clipped(&mut self, x: &Piece, top: f64) -> Ref {
+        let mut solid = x.solid.clone();
+        solid.z1 = top + 1.0;
+        let body = self.solid(&solid, &[], 0.0);
+        let (at, climb) = x.lean.unwrap_or_default();
+        let point = list([at.x, at.y, x.solid.z1].map(real));
+        let point = self.st.add("IFCCARTESIANPOINT", &point);
+        let up = list([-climb.x, -climb.y, 1.0].map(real));
+        let up = self.st.add("IFCDIRECTION", &up);
+        let along = list([1.0, 0.0, climb.x].map(real));
+        let along = self.st.add("IFCDIRECTION", &along);
+        let axes = format!("{point},{up},{along}");
+        let axes = self.st.add("IFCAXIS2PLACEMENT3D", &axes);
+        let plane = self.st.add("IFCPLANE", &axes.to_string());
+        let over = self.st.add("IFCHALFSPACESOLID", &format!("{plane},.F."));
+        self.st.add(
+            "IFCBOOLEANCLIPPINGRESULT",
+            &format!(".DIFFERENCE.,{body},{over}"),
+        )
     }
 }

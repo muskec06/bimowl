@@ -50,6 +50,34 @@ pub(super) fn parts(h: &Hole, f: &Frame, sill: bool) -> Vec<Part> {
     laid((h.width, h.height), f, sill, part, own)
 }
 
+/// Frame and panes in the upright box a file gives for a window or door; none in another shape.
+pub fn in_box(body: &Prism, f: &Frame, sill: bool) -> Vec<Part> {
+    let Profile::Polygon { outer, .. } = &body.profile else {
+        return Vec::new();
+    };
+    let &[a, b, c, d] = outer.as_slice() else {
+        return Vec::new();
+    };
+    let (along, across) = (dist(a, b), dist(b, c));
+    if (dist(c, d) - along).abs() > 1.0 || (dist(d, a) - across).abs() > 1.0 {
+        return Vec::new();
+    }
+    let mid = |a: Point2, b: Point2| Point2::new(f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y));
+    let (from, to, thickness) = match along >= across {
+        true => (mid(a, d), mid(b, c), across),
+        false => (mid(a, b), mid(c, d), along),
+    };
+    let h = Hole {
+        line: Track::line(from, to),
+        at: 0.0,
+        width: along.max(across),
+        height: body.z1 - body.z0,
+        thickness,
+        z: body.z0,
+    };
+    parts(&h, f, sill)
+}
+
 /// The parts of a skylight.
 pub(super) fn skylight(s: &Skylight, f: &Frame) -> Vec<Part> {
     let h = (s.width, s.height);

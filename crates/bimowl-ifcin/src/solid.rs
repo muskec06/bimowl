@@ -785,7 +785,7 @@ impl<'a> Solids<'a> {
         };
         let mut all = Vec::new();
         for i in items {
-            if let Some(b) = self.under_plane(i, &at) {
+            if let Some(b) = self.under_plane(i, &at).or_else(|| self.clipped(i, &at)) {
                 all.push(b);
                 continue;
             }
@@ -798,6 +798,39 @@ impl<'a> Solids<'a> {
             }));
         }
         Ok(all)
+    }
+
+    /// An upright body cut off by one plane, as we write ground that falls and has holes.
+    fn clipped(&mut self, e: &Entity, at: &Frame) -> Option<Piece> {
+        if e.name != "IFCBOOLEANCLIPPINGRESULT" {
+            return None;
+        }
+        let first = self.f.follow(e.arg(1))?;
+        let second = self.f.follow(e.arg(2))?;
+        if first.name != "IFCEXTRUDEDAREASOLID" || second.name != "IFCHALFSPACESOLID" {
+            return None;
+        }
+        let plane = self.f.follow(second.arg(0))?;
+        if plane.name != "IFCPLANE" || second.arg(1).as_enum() != Some("F") {
+            return None;
+        }
+        let q = at.then(&self.axis3(plane.arg(0))?);
+        if q.z[2] < 0.1 {
+            return None;
+        }
+        let mut out = Body::default();
+        self.item(first, at, &mut out, 0).ok()?;
+        let [solid] = out.solids.as_slice() else {
+            return None;
+        };
+        let climb = Point2::new(-q.z[0] / q.z[2], -q.z[1] / q.z[2]);
+        let mut solid = solid.clone();
+        solid.z1 = q.o[2];
+        Some(Piece {
+            solid,
+            lean: Some((Point2::new(q.o[0], q.o[1]), climb)),
+            band: false,
+        })
     }
 
     /// A tessellated body between two rings that lie over each other, each in one plane, the foot

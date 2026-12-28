@@ -33,6 +33,20 @@ const LAND: Mm = 500_000.0;
 /// Name of that land; a picture of the whole site leaves it out.
 pub const AROUND: &str = "around";
 
+/// The bodies one gives away with a building: ground, streets, paving and pools, not the land around,
+/// neighbours and trees, nor what stands of terraces (`Geometry::site`).
+pub fn land(p: &Project, g: &Geometry) -> Vec<Body> {
+    let mut all = site(p, g);
+    all.retain(|b| is_land(&b.name));
+    all
+}
+
+/// Whether a body of that name is one of `land`.
+pub fn is_land(name: &str) -> bool {
+    let first = name.split('.').next().unwrap_or_default();
+    matches!(first, "ground" | "court" | "street" | "paving" | "pool")
+}
+
 /// One body of the site and its look.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Body {
@@ -401,10 +415,12 @@ pub fn trees(p: &Project) -> Vec<Tree> {
 }
 
 /// Ground, streets, neighbours and trees of `p`, whose geometry is `g`; without ground, as in a file
-/// read in, what stands of its terraces.
+/// read in, what that says of the ground and what stands of its terraces.
 pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
     let (Some(ground), Some((a, b))) = (&p.site.ground, p.plot()) else {
-        return crate::terraces::standing(g.site.clone());
+        let mut out = g.land.clone();
+        out.extend(crate::terraces::standing(g.site.clone()));
+        return out;
     };
     let (low, top) = p.earth_ends();
     let falls = p.lie().is_some();

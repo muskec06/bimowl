@@ -3,14 +3,15 @@
 //! Terraces of our own export: products of the plot called `terrace.1.south`, `steps.1.east`, …
 //! and the earth in its quantity set. Volumes are measured on the bodies, lengths, areas and
 //! risers are those the file says; the shape is that of the bodies, with its slopes. Walls other tools put on the plot are read as walls.
+//! Ground, streets, paving and pools come back as bodies too, for pictures and drawings: no line of a model.
 
 use crate::import::Notes;
 use crate::solid::Solids;
 use crate::step::{Entity, StepFile};
 use bimowl_core::model::Point2;
-use bimowl_geom::Profile;
-use bimowl_geom::site::Piece;
+use bimowl_geom::site::{Body, Piece, is_land};
 use bimowl_geom::terraces::{Part, Sort};
+use bimowl_geom::{Prism, Profile};
 use std::collections::{HashMap, HashSet};
 
 /// The quantity set of the plot, as `bimowl_ifc::ground` calls it.
@@ -104,15 +105,7 @@ pub(crate) fn terraces(
         volume: 0.0,
         risers: 0,
     };
-    let looks: HashMap<u64, &str> = (f.of_type("IFCRELASSOCIATESMATERIAL"))
-        .filter_map(|r| Some((r, f.follow(r.arg(5))?.arg(0).as_str()?)))
-        .flat_map(|(r, word)| {
-            let of = r.arg(4).as_list().unwrap_or_default();
-            of.iter()
-                .filter_map(move |x| Some((x.as_id()?, word)))
-                .collect::<Vec<_>>()
-        })
-        .collect();
+    let looks = looks(f);
     let mut out = Vec::new();
     for (e, (sort, name)) in found {
         let get = |n: &str| {
@@ -146,4 +139,54 @@ pub(crate) fn terraces(
     }
     out.sort_by_key(|x| number(&x.name));
     (out, ids)
+}
+
+/// The material word of each product that has one.
+fn looks(f: &StepFile) -> HashMap<u64, &str> {
+    (f.of_type("IFCRELASSOCIATESMATERIAL"))
+        .filter_map(|r| Some((r, f.follow(r.arg(5))?.arg(0).as_str()?)))
+        .flat_map(|(r, word)| {
+            let of = r.arg(4).as_list().unwrap_or_default();
+            of.iter()
+                .filter_map(move |x| Some((x.as_id()?, word)))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// The ground of our own export: geographic elements of the plot by the names we give them.
+pub(crate) fn land(f: &StepFile, geo: &mut Solids, notes: &mut Notes) -> Vec<Body> {
+    let looks = looks(f);
+    let mut out = Vec::new();
+    for e in f.of_type("IFCGEOGRAPHICELEMENT") {
+        let Some(name) = e.arg(2).as_str().filter(|n| is_land(n)) else {
+            continue;
+        };
+        let pieces = match geo.pieces(e) {
+            Ok(v) if !v.is_empty() => v,
+            other => {
+                let why = other.err().unwrap_or_else(|| "no body geometry".into());
+                notes.add("W0601", &e.name, format!("skipped: {why}"), e);
+                continue;
+            }
+        };
+        let tops = pieces.iter().flat_map(|x| match &x.solid.profile {
+            Profile::Polygon { outer, .. } => outer.iter().map(|q| x.top(*q)).collect(),
+            Profile::Circle { .. } => vec![x.solid.z1],
+        });
+        let z1 = tops.fold(f64::MIN, f64::max);
+        let z0 = pieces.iter().map(|x| x.solid.z0).fold(f64::MAX, f64::min);
+        let profile = match pieces.as_slice() {
+            [one] => one.solid.profile.clone(),
+            all => Profile::poly(around(all)),
+        };
+        let level = matches!(pieces.as_slice(), [one] if one.lean.is_none());
+        out.push(Body {
+            name: name.to_string(),
+            look: looks.get(&e.id).copied().unwrap_or_default().to_string(),
+            solid: Prism { profile, z0, z1 },
+            pieces: if level { Vec::new() } else { pieces },
+        });
+    }
+    out
 }

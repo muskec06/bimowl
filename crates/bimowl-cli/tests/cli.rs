@@ -448,8 +448,6 @@ fn reading_commands_accept_ifc() {
         "kN/m2, rule 0..150",
         "kN/m2; say what the soil takes: rule footing pressure max 200",
     );
-    // nor is what doors and windows are made of: they weigh nothing there
-    let ours = ours.replace("pressure 95 kN", "pressure 94 kN");
     assert_eq!(run(&["structure", &ifc]), ours);
     assert!(
         run(&["structure", &ifc]).contains("bearing walls     14: 5 on the ground, 9 on walls")

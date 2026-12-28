@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-21/05-ground-in-the-ifc
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-21/06-phase-end
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-21-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
 
@@ -43,13 +43,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | done | 95df6c2 |
 | [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | done | 9df1e61 |
 | [04a-heat](steps/phase-21/04a-heat.md) | done | fac60f7 |
-| [04b-heat-limits](steps/phase-21/04b-heat-limits.md) | done | HASH2104B |
-| [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | pending | |
+| [04b-heat-limits](steps/phase-21/04b-heat-limits.md) | done | d9592a5 |
+| [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | done | HASH2105 |
 | [06-phase-end](steps/phase-21/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-21/04b-heat-limits — done (HASH2104B)
+### phase-21/05-ground-in-the-ifc — done (HASH2105)
+- What exists: geom site.rs `land` (ground, courts, streets, paving, pools; `Geometry.land` of a file read in), ifc/ground.rs writes them as IfcGeographicElement (sloped ground with holes as a clipping), ifcin/ground.rs `land` reads them; types of doors and windows carry Framing, Glazing and Finish; geom frames.rs `in_box` gives doors and windows of a file their frame and panes
+- Next step will use: scripts/progress.py, docs/reports/TEMPLATE.md, docs/PROJECT.md §5
+- Run: `bimowl build examples/villa -o v.ifc && bimowl preview v.ifc --site -o v.svg`
+- Decision: D-208
+- Open: the looks of walls and the top layer of roofs are not read back (a chalk wall shows its bricks); Revit has not seen the ground yet
+
+### phase-21/04b-heat-limits — done (d9592a5)
 - What exists: `rule heat wall|roof|floor|window|door max U [for T] [in climate 2 to 3]` (`Project.heat`, `HEAT_PARTS`, `When.climate`), `site climate 3`, 13 lines in assets/rules/tr.bimowl; heat/limits.rs (`limit`, `missing`, `warnings` → W0578 with the layer that would do); ifc/status.rs writes `ThermalTransmittance` beside `Status`; column `u` in the lists of windows and doors
 - Next step will use: ifc/ground.rs, ifcin/ground.rs, geom/site.rs (`site`, `Body`, `Piece`)
 - Run: `bimowl heat examples/villa` after adding `rules tr` and `site climate 3`
@@ -62,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl heat examples/villa`
 - Decision: D-207; a window or door without `u` counts a usual value and is marked so
 - Open: masonry counts as solid brick until `conducts masonry …` says better; rooms beside unheated ones lose nothing
-
-### phase-21/03-edges-and-points — done (9df1e61)
-- What exists: lint/flights.rs `landing` (W0577 round a landing too), points `wet` with its reach (W0576 for `power` over a bath), room.rs `rows` with the places of drains and lights from the walls; examples/house guards both sides of its stair and may cost 720,000
-- Next step will use: model/types.rs (`density` as pattern), geom `outward`, qto net areas; the U-values of TS 825:2024 are in step 04b
-- Run: `bimowl check examples/house`; `bimowl draw examples/villa --room villa.kitchen -o /tmp/k.png`
-- Decision: two guards stay where two flights touch: each flight needs its own, one line would stand in the steps of the other
-- Open: an IFC says nothing of the material of doors and windows, their weight is missing there
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

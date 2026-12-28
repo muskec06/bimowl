@@ -224,6 +224,9 @@ pub struct Geometry {
     pub passes: Vec<passes::Pass>,
     /// Walls, guards, steps and earth of terraces: on the plot, not in the building.
     pub site: Vec<terraces::Part>,
+    /// Ground, streets, paving and pools of a file read in; of a model they follow from its lines
+    /// (`site::site`).
+    pub land: Vec<site::Body>,
 }
 
 impl Geometry {
@@ -1174,6 +1177,7 @@ pub fn build(p: &Project) -> Geometry {
         items,
         passes,
         site: terraces::parts(p),
+        land: Vec::new(),
     }
 }
 

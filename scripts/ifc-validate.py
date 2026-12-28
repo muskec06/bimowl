@@ -72,9 +72,14 @@ def terraces(f, site):
     import ifcopenshell.util.shape
     settings = ifcopenshell.geom.settings()
     by_tag = {e.Tag: e for e in f.by_type("IfcElement") if on_plot(e)}
+    land = [t for t, e in by_tag.items() if e.is_a("IfcGeographicElement")]
     earth = ifcopenshell.util.element.get_psets(f.by_type("IfcSite")[0], qtos_only=True)
     earth = earth.get("Bimowl_EarthQuantities", {})
     errs = []
+    for t in land:  # the ground: no quantities, a body the kernel can build
+        g = ifcopenshell.geom.create_shape(settings, by_tag.pop(t)).geometry
+        if ifcopenshell.util.shape.get_volume(g) <= 0.0:
+            errs.append(f"{t}: no volume")
     for x in site:
         name, q = x["id"], x["q"]
         if x["kind"] in ("cut", "fill"):
@@ -315,7 +320,8 @@ def statuses(f, d, before):
     changed |= {x["id"] for x in works.get("site", [])}
     errs, tally = [], {}
     for e in f.by_type("IfcElement"):
-        if e.is_a("IfcOpeningElement") or e.is_a("IfcCovering"):
+        # the ground has no property set with a status in IFC4
+        if any(e.is_a(c) for c in ("IfcOpeningElement", "IfcCovering", "IfcGeographicElement")):
             continue
         sets = ifcopenshell.util.element.get_psets(e, psets_only=True)
         got = [v["Status"] for v in sets.values() if "Status" in v]

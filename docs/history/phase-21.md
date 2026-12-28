@@ -13,3 +13,10 @@
 - Run: `bimowl draw tests/fixtures/flats-40 --elevation south -o /tmp/f.png`
 - Decision: equal storeys share one size where each has no room for its number; the level lines say the rest
 - Open: a room smaller than its name keeps it over the wall (villa.pass-up)
+
+### phase-21/03-edges-and-points — done (9df1e61)
+- What exists: lint/flights.rs `landing` (W0577 round a landing too), points `wet` with its reach (W0576 for `power` over a bath), room.rs `rows` with the places of drains and lights from the walls; examples/house guards both sides of its stair and may cost 720,000
+- Next step will use: model/types.rs (`density` as pattern), geom `outward`, qto net areas; the U-values of TS 825:2024 are in step 04b
+- Run: `bimowl check examples/house`; `bimowl draw examples/villa --room villa.kitchen -o /tmp/k.png`
+- Decision: two guards stay where two flights touch: each flight needs its own, one line would stand in the steps of the other
+- Open: an IFC says nothing of the material of doors and windows, their weight is missing there

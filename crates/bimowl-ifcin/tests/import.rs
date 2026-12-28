@@ -492,7 +492,44 @@ fn terraces_come_back_with_their_bodies() {
             }
         }
         let shown = bimowl_geom::site::site(&m.project, &m.geometry);
-        assert_eq!(shown.len(), stands.len(), "{ex}");
+        let ground = m.geometry.land.len();
+        assert!(ground > 1, "{ex}");
+        assert_eq!(shown.len(), stands.len() + ground, "{ex}");
     }
     assert!(leaning > 0);
+}
+
+/// Ground, street, pool and paving come back as they are, on ground that falls and with holes; so does
+/// what one sees of doors and windows.
+#[test]
+fn the_ground_and_the_look_of_doors_come_back() {
+    use bimowl_geom::{Prism, site};
+    for name in ["../tests/fixtures/slope", "villa"] {
+        let (p, g, back) = round_trip(name);
+        let ours = site::land(&p, &g);
+        let read = site::land(&back.project, &back.geometry);
+        let names = |v: &[site::Body]| {
+            let all = v.iter().map(|b| (b.name.clone(), b.look.clone()));
+            all.collect::<Vec<_>>()
+        };
+        assert!(ours.len() > 3, "{name}");
+        assert_eq!(names(&ours), names(&read), "{name}");
+        for (a, b) in ours.iter().zip(&read) {
+            let volume = |x: &site::Body| x.slices().iter().map(Prism::volume).sum::<f64>();
+            let (v, w) = (volume(a), volume(b));
+            assert!((v - w).abs() < 1e-3 * v, "{name} {}: {v} {w}", a.name);
+            assert!((a.solid.z1 - b.solid.z1).abs() < 0.1, "{name} {}", a.name);
+        }
+        for (t, d) in &p.types.door {
+            let Some(got) = back.project.types.door.get(t) else {
+                continue;
+            };
+            assert_eq!(d.frame.material, got.frame.material, "{name} {t}");
+            let look = |p: &bimowl_core::model::Project| {
+                let of = p.types.worn.get(&(Kind::Door, t.clone()));
+                of.and_then(|w| w.look.clone())
+            };
+            assert_eq!(look(&p), look(&back.project), "{name} {t}");
+        }
+    }
 }

@@ -38,6 +38,8 @@ pub(crate) struct Said {
     pub aisle: Option<(Look, Mm)>,
     /// Share of glass in a window or door, if its type tells.
     pub glazing: Option<f64>,
+    /// What one sees of a window or door, if its type tells.
+    pub look: Option<String>,
     /// The way a door opens, and whether its hinges are on the left then; `None`: two leaves.
     pub swing: Option<(Point2, Option<bool>)>,
     /// A door that slides.
@@ -902,15 +904,18 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     DoorType {
                         width: size.0,
                         height: size.1,
-                        frame: Frame::leaves(
-                            (size.0, size.1),
-                            s.glazing,
-                            if matches!(s.swing, Some((_, None))) {
-                                2
-                            } else {
-                                1
-                            },
-                        ),
+                        frame: Frame {
+                            material: it.material.clone(),
+                            ..Frame::leaves(
+                                (size.0, size.1),
+                                s.glazing,
+                                if matches!(s.swing, Some((_, None))) {
+                                    2
+                                } else {
+                                    1
+                                },
+                            )
+                        },
                         slides: s.slides,
                     },
                     |a, b| {
@@ -933,7 +938,10 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                         height: size.1,
                         sill: z0 - elevation,
                         every: None,
-                        frame: Frame::glazed(size.0, size.1, s.glazing, true),
+                        frame: Frame {
+                            material: it.material.clone(),
+                            ..Frame::glazed(size.0, size.1, s.glazing, true)
+                        },
                         opens: None,
                     },
                     |a, b| close(a.width, b.width) && close(a.height, b.height),

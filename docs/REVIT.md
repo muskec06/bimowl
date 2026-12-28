@@ -21,6 +21,7 @@ says itself that much of the import is inside Revit and not in that source.
 | slab, balcony; slab of the top level | `IfcSlab` FLOOR; ROOF | floor; roof |
 | stair, ramp, railing | `IfcStair`, `IfcRamp`, `IfcRailing` | stairs, ramps, railings |
 | terrace: wall, guard, steps, drive | `IfcWall` (RETAININGWALL), `IfcRailing`, `IfcStair`, `IfcRamp` in the `IfcSite` | not tried in Revit yet |
+| ground, court, street, paving, pool | `IfcGeographicElement` (TERRAIN; STREET, PAVING, POOL) in the `IfcSite` | not tried in Revit yet |
 | room, parking bays | `IfcSpace` | generic model, **not a room** |
 | duct; pipe; tray | `IfcDuctSegment`; `IfcPipeSegment`; `IfcCableCarrierSegment` | ducts; pipes; cable trays |
 | type | `Ifc…Type` | type of the same name |
@@ -55,5 +56,5 @@ without notice; its terms of use were not found on the pages we could read, so r
 - Whether every element arrives with the category above, and whether curved, leaning and pitched
   shapes arrive whole.
 - Whether tags survive a reload, and whether the MCP tools see elements inside a link at all.
-- How doors and windows look: they carry no material in the IFC, only their frame and pane shapes
-  with `--detail high`.
+- How doors and windows look: their types carry a material constituent set (Framing, Glazing, Finish with
+  the look), frame and panes have shapes only with `--detail high`.
