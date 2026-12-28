@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-21/03-edges-and-points
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-21/04a-heat
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-20-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
 
@@ -40,15 +40,23 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-one-answer](steps/phase-21/01-one-answer.md) | done | 1a76014 |
-| [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | done | HASH2102 |
-| [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | pending | |
-| [04-a-house-one-can-heat](steps/phase-21/04-a-house-one-can-heat.md) | pending | |
+| [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | done | 95df6c2 |
+| [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | done | HASH2103 |
+| [04a-heat](steps/phase-21/04a-heat.md) | pending | |
+| [04b-heat-limits](steps/phase-21/04b-heat-limits.md) | pending | |
 | [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | pending | |
 | [06-phase-end](steps/phase-21/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-21/02-plans-left-over — done (HASH2102)
+### phase-21/03-edges-and-points — done (HASH2103)
+- What exists: lint/flights.rs `landing` (W0577 round a landing too), points `wet` with its reach (W0576 for `power` over a bath), room.rs `rows` with the places of drains and lights from the walls; examples/house guards both sides of its stair and may cost 720,000
+- Next step will use: model/types.rs (`density` as pattern), geom `outward`, qto net areas; the U-values of TS 825:2024 are in step 04b
+- Run: `bimowl check examples/house`; `bimowl draw examples/villa --room villa.kitchen -o /tmp/k.png`
+- Decision: two guards stay where two flights touch: each flight needs its own, one line would stand in the steps of the other
+- Open: an IFC says nothing of the material of doors and windows, their weight is missing there
+
+### phase-21/02-plans-left-over — done (95df6c2)
 - What exists: draw/lib.rs `apart`, `axis`, `axes` (bubbles of near axes, also in sections), no size written twice between two axes, outside.rs `guards_below`, labels.rs `pieces` (texts beside furniture), section.rs `storeys`; tell.rs `rails` and columns in rooms
 - Next step will use: lint/flights.rs (`flights_of`), points/lib.rs (`wet`), draw/room.rs (`rows`)
 - Run: `bimowl draw tests/fixtures/flats-40 --elevation south -o /tmp/f.png`
@@ -61,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl draw examples/villa --all --tell`; `python3 scripts/eval.py storey-new`
 - Found: a path of `fitter-new` ends 125 mm before the street; only the words said so
 - Open: runs recorded before a check came have no figure for "until right" (–)
-
-### phase-20/07-phase-end — done (11c80db)
-- What exists: evals task storey-new with reference; live runs of it and of fitter-new (`opus-2`, `sonnet-2`); docs/steps/phase-21; the phase report
-- Next step will use: scripts/eval.py, crates/bimowl-cli/src/main.rs (`draw --tell`, `furnish --with`), assets/words.txt, core lang errors
-- Run: `python3 scripts/eval.py storey-new --verbose`
-- Decision: D-206
-- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

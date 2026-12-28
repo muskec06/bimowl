@@ -1132,9 +1132,18 @@ pub(crate) fn guards_below(
     let Some(lv) = p.level(level).filter(|_| !below.is_empty()) else {
         return Vec::new();
     };
-    let climbing = |it: &'_ bimowl_geom::Item| {
-        let r = it.pitched.as_ref().filter(|_| it.kind == Kind::Railing)?;
-        outline(&r.plan).map(<[Point2]>::to_vec)
+    // up a flight all of it, round a landing its hand rail
+    let climbing = |e: &ElementData, it: &bimowl_geom::Item| -> Vec<Vec<Point2>> {
+        if !matches!(e, ElementData::Railing(r) if r.foot.is_some()) {
+            return Vec::new();
+        }
+        let ring = |q: &Profile| outline(q).map(<[Point2]>::to_vec);
+        if let Some(r) = &it.pitched {
+            return ring(&r.plan).into_iter().collect();
+        }
+        let top = it.solids.iter().map(|s| s.z1).fold(Mm::MIN, Mm::max);
+        let rail = it.solids.iter().filter(|s| s.z1 > top - 1.0);
+        rail.filter_map(|s| ring(&s.profile)).collect()
     };
     let wells = wells(p, g, level);
     let mut own: Vec<Vec<Point2>> = Vec::new();
@@ -1142,7 +1151,7 @@ pub(crate) fn guards_below(
         if e.level != level {
             continue;
         }
-        own.extend(climbing(it));
+        own.extend(climbing(&e.data, it));
         if let ElementData::Stair(s) = &e.data {
             let seen = |x: &&bimowl_geom::Prism| s.back.is_some() || x.z0 < lv.elevation + cut;
             let steps = it.solids.iter().filter(seen);
@@ -1152,11 +1161,12 @@ pub(crate) fn guards_below(
     let from = |l: &str| below.iter().any(|b| p.elements[b.at].level == l);
     let mut out = Vec::new();
     for (e, it) in p.elements.iter().zip(&g.items) {
-        let Some(ring) = climbing(it).filter(|_| from(&e.level)) else {
+        if !from(&e.level) {
             continue;
-        };
-        for w in &wells {
-            let seen = bimowl_geom::poly::both(&ring, w);
+        }
+        let rings = climbing(&e.data, it);
+        for (ring, w) in rings.iter().flat_map(|r| wells.iter().map(move |w| (r, w))) {
+            let seen = bimowl_geom::poly::both(ring, w);
             let size = crate::area(&seen).abs();
             if seen.len() < 3 || size < 1e3 {
                 continue;

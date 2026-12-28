@@ -692,7 +692,8 @@ fn what_the_live_runs_found() {
     let below = |pr: &&bimowl_draw::Prim| {
         pr.layer == "A-HRAL" && pr.id.as_deref().is_some_and(|i| i.starts_with("L00/"))
     };
-    assert_eq!(up.prims.iter().filter(below).count(), 2);
+    // two flights with two sides, and three round the landing
+    assert_eq!(up.prims.iter().filter(below).count(), 7);
     let source = "building \"Near\"
 grid x A B at 0 6000
 grid y 1 2 3 at 0 300 6000

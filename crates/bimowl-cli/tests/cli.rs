@@ -167,7 +167,7 @@ fn build_writes_ifc_and_reports_counts() {
     assert!(out.status.success(), "{out:?}");
     let s = String::from_utf8_lossy(&out.stdout);
     assert!(s.starts_with(&format!("wrote {out_s}: ")), "{s}");
-    assert!(s.contains(" 55 elements, "), "{s}");
+    assert!(s.contains(" 60 elements, "), "{s}");
     let ifc = std::fs::read_to_string(&out_path).unwrap();
     assert!(ifc.starts_with("ISO-10303-21;") && ifc.contains("IFCWALL("));
     let _ = std::fs::remove_file(&out_path);
@@ -441,13 +441,15 @@ fn reading_commands_accept_ifc() {
         };
         assert_eq!(with(&ifc), with(&house), "{args:?}");
     }
-    assert!(run(&["clash", &ifc]).contains("55 elements, 0 clashes"));
+    assert!(run(&["clash", &ifc]).contains("60 elements, 0 clashes"));
     // a rule of the model is not in the IFC
     let ours = run(&["structure", &house]);
     let ours = ours.replace(
         "kN/m2, rule 0..150",
         "kN/m2; say what the soil takes: rule footing pressure max 200",
     );
+    // nor is what doors and windows are made of: they weigh nothing there
+    let ours = ours.replace("pressure 95 kN", "pressure 94 kN");
     assert_eq!(run(&["structure", &ifc]), ours);
     assert!(
         run(&["structure", &ifc]).contains("bearing walls     14: 5 on the ground, 9 on walls")

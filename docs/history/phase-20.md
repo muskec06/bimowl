@@ -86,3 +86,10 @@
 - Decision: D-205 (without a side: the well side of a stair that turns, else both)
 - All examples have their guards; every stair of theirs was open along its well before. 4 recorded runs that passed now miss W0577 and say so in their record; the budgets of residential-6 and round-tower went up by 1 % and 0.1 % for the guards
 - Open: the side of a landing is not looked at; fixtures guggenheim and savoye keep their open sides; two rails stand side by side where the flights touch
+
+### phase-20/07-phase-end — done (11c80db)
+- What exists: evals task storey-new with reference; live runs of it and of fitter-new (`opus-2`, `sonnet-2`); docs/steps/phase-21; the phase report
+- Next step will use: scripts/eval.py, crates/bimowl-cli/src/main.rs (`draw --tell`, `furnish --with`), assets/words.txt, core lang errors
+- Run: `python3 scripts/eval.py storey-new --verbose`
+- Decision: D-206
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md

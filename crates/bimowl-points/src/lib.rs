@@ -6,7 +6,7 @@
 //! of circuits or pipes (D-009, D-202).
 //!
 //! - W0575 a point of a `points` line without a place: no wall there, or a door or window in it
-//! - W0576 a socket or switch of a `points` line within reach of a bath or shower
+//! - W0576 a socket or switch of a `points` line within reach of a bath or shower, a fixed connection over one
 
 mod own;
 
@@ -276,12 +276,12 @@ impl Around<'_> {
         })
     }
 
-    /// The bath or shower it is within reach of.
-    fn wet(&self, (at, z, _): Place) -> Option<&Stands<'_>> {
+    /// The bath or shower it is within `reach` of.
+    fn wet(&self, (at, z, _): Place, reach: Mm) -> Option<&Stands<'_>> {
         let mut wet = self.pieces.iter();
         wet.find(|x| {
             let far = nearest(&x.outline, at).map_or(Mm::MAX, |n| n.1);
-            let near = inside(at, &x.outline) || far < REACH - 0.5;
+            let near = inside(at, &x.outline) || far < reach - 0.5;
             ["bath", "shower"].contains(&x.shape) && near && z < OVER
         })
     }
@@ -372,11 +372,21 @@ impl Around<'_> {
                 }
                 let name = name.as_deref().unwrap_or(sort);
                 self.push(name, sort, None, *count, at);
-                if ["socket", "switch"].contains(sort)
-                    && let Some(w) = self.wet(at)
+                // what is fixed may be near the water, but not over it
+                let reach = match *sort {
+                    "socket" | "switch" => REACH,
+                    "power" => 1.0,
+                    _ => 0.0,
+                };
+                if reach > 0.0
+                    && let Some(w) = self.wet(at, reach)
                 {
+                    let near = match *sort {
+                        "power" => "over".to_string(),
+                        _ => format!("within {REACH:.0} mm of"),
+                    };
                     let msg = format!(
-                        "the {sort} on {} of {room} is within {REACH:.0} mm of the {}",
+                        "the {sort} on {} of {room} is {near} the {}",
                         side.name(),
                         w.name
                     );

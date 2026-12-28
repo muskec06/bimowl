@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! W0577: the side of a flight or ramp with nothing there to keep one from falling: no wall, no
-//! railing, no step or floor beside it. The landing of a stair is not looked at.
+//! railing, no step or floor beside it; and the same round the landing of a stair that turns.
 
 use crate::falls::{GAP, HIGH, LOW, NEAR, PACE, STEP, Thing, covers};
 use crate::{free, overlap};
@@ -78,6 +78,38 @@ fn flights_of(p: &Project, level: &str, e: &ElementData) -> Vec<Flight> {
         }
         _ => Vec::new(),
     }
+}
+
+/// The outer edges of the landing of a stair that turns, each a way walked with the edge on the side given:
+/// on from the first flight, along the far edge, and back to the second.
+fn landing(p: &Project, level: &str, e: &ElementData) -> Option<(Vec<Flight>, f64)> {
+    let ElementData::Stair(s) = e else {
+        return None;
+    };
+    let (z, back) = (p.level(level)?.elevation, s.back.as_ref()?);
+    let c = p.climb(level, s)?;
+    let [a, m, n, _] = c.walk[..] else {
+        return None;
+    };
+    let foot = z + bimowl_core::model::Stair::first(c.risers).max(2) as Mm * c.riser;
+    let unit = |a: Point2, b: Point2| {
+        let l = (b.x - a.x).hypotenuse(b.y - a.y).max(1e-9);
+        Point2::new((b.x - a.x) / l, (b.y - a.y) / l)
+    };
+    let go = |q: Point2, u: Point2, l: Mm| Point2::new(q.x + u.x * l, q.y + u.y * l);
+    let (on, over) = (unit(a, m), unit(m, n));
+    let way = |a: Point2, b: Point2, width: Mm| Flight {
+        line: Track::line(a, b),
+        width,
+        foot: Box::new(move |_| foot),
+    };
+    let (half, deep) = (s.width / 2.0, back.landing / 2.0);
+    let ways = vec![
+        way(go(m, on, -deep), go(m, on, deep), s.width),
+        way(go(m, over, -half), go(n, over, half), back.landing),
+        way(go(n, on, deep), go(n, on, -deep), s.width),
+    ];
+    Some((ways, -back.beside.signum()))
 }
 
 /// What is open on one side: how much of it, and how deep one falls there.
@@ -170,9 +202,12 @@ pub(crate) fn flights(p: &Project, g: &Geometry, warn: &mut Warn) {
         };
         let head = (last.foot)(last.line.length()) - FLOOR;
         let mut open = Vec::new();
-        for (side, word) in [(-1.0, "left"), (1.0, "right")] {
+        let mut sides = vec![(&ways, -1.0, "on the left"), (&ways, 1.0, "on the right")];
+        let rest = landing(p, &e.level, &e.data);
+        sides.extend(rest.iter().map(|(x, side)| (x, *side, "round the landing")));
+        for (ways, side, word) in sides {
             let mut sum = Open::default();
-            for f in &ways {
+            for f in ways {
                 let l = f.line.length();
                 let reach = l / 2.0 + f.width + 2.0 * NEAR;
                 let mid = f.line.at(l / 2.0, 0.0).0;
@@ -200,7 +235,7 @@ pub(crate) fn flights(p: &Project, g: &Geometry, warn: &mut Warn) {
             .iter()
             .map(|(w, o)| {
                 let (l, d) = (o.length / 1000.0, o.deep / 1000.0);
-                format!("{l:.1} m on the {w} (one falls {d:.1} m)")
+                format!("{l:.1} m {w} (one falls {d:.1} m)")
             })
             .collect();
         let msg = format!(

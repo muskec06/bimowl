@@ -230,8 +230,8 @@ stops nothing.
 | W0573 | no way on foot from the street to a door |
 | W0574 | a window that begins lower than the worktop, desk or wardrobe before it |
 | W0575 | a point of a `points` line without a place: no wall there, or a door or window in it |
-| W0576 | a socket or switch of a `points` line within 600 mm of a bath or shower |
-| W0577 | the side of a flight or ramp one could fall from, without a guard or a wall |
+| W0576 | a socket or switch of a `points` line within 600 mm of a bath or shower, or a fixed connection over one |
+| W0577 | the side of a flight, ramp or landing one could fall from, without a guard or a wall |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

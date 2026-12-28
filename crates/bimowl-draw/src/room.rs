@@ -712,6 +712,10 @@ impl View {
             add(std::mem::take(&mut stands[k]), 2);
             add(std::mem::take(&mut holes[k]), 2);
             if k < 2 {
+                // a drain in the floor, a light at the ceiling: from the walls
+                let inner = self.points.iter().filter(|x| x.out.is_none());
+                let inner = inner.map(|x| sub(x.at, low));
+                add(inner.map(|q| if k == 0 { q.x } else { q.y }).collect(), 2);
                 add(corners.collect(), 2);
                 add(Vec::new(), 1);
             }

@@ -120,6 +120,10 @@ fn a_point_needs_a_wall_and_a_socket_keeps_off_the_bath() {
     let at = |y: u32| format!("{bath}points bath: socket on west from south {y} height 1100");
     assert_eq!(codes(&at(2200)), ["W0576"]);
     assert!(codes(&at(2400)).is_empty());
+    // what is fixed, such as a towel heater, may be near it but not over it
+    let heater = |y: u32| format!("{bath}points bath: heater on west from south {y} height 1100");
+    assert_eq!(codes(&heater(1000)), ["W0576"]);
+    assert!(codes(&heater(2000)).is_empty());
 }
 
 /// Lengths of a kitchen 2400 long: sink and hob a quarter of it from its ends, sockets clear of both.

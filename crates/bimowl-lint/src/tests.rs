@@ -1665,9 +1665,15 @@ fn a_flight_has_a_guard() {
     // a wall does as well
     let wall = "  wall W from A/1+(2000,2900) to A/1+(7000,2900) as s\n  \
                 wall W from A/1+(2000,5300) to A/1+(7000,5300) as n\n";
-    let walled = stair(&format!(
-        "{wall}  stair width 1000 within well from east turn left railing R as st\n"
-    ));
+    let at_sides = |more: &str| {
+        stair(&format!(
+            "{wall}{more}  stair width 1000 within well from east turn left railing R as st\n"
+        ))
+    };
+    // but the landing has a third side
+    let end = &at_sides("")[0];
+    assert!(end.contains(" along 2.2 m round the landing ("), "{end}");
+    let walled = at_sides("  wall W from A/1+(1900,2900) to A/1+(1900,5300) as w\n");
     assert!(walled.is_empty(), "{walled:?}");
     // one flight has two sides
     let one = "  stair width 1000 from A/1+(7000,4000) to A/1+(2400,4000)";

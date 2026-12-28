@@ -3,7 +3,7 @@
 //! What a piece and a room ask for by themselves. Heights over the floor are the usual ones of fitters'
 //! handbooks, rounded; none is a rule of any place (D-202).
 
-use crate::{Around, HALF, JAMB, NEAR, Place, Stands, asked, dot, go, nearest, sub};
+use crate::{Around, HALF, JAMB, NEAR, Place, REACH, Stands, asked, dot, go, nearest, sub};
 use bimowl_core::model::{ElementData, Mm, Point2, Points};
 use bimowl_geom::furniture::Frame;
 use bimowl_geom::{Geometry, Profile, doors};
@@ -177,7 +177,8 @@ impl Around<'_> {
             for a in asks(s) {
                 let current = ["socket", "switch"].contains(&a.sort);
                 let mut spots = a.spots.iter().filter_map(|x| self.behind(&s.f, *x, a.end));
-                let good = |q: &Place| self.solid(*q) && !(current && self.wet(*q).is_some());
+                let good =
+                    |q: &Place| self.solid(*q) && !(current && self.wet(*q, REACH).is_some());
                 let on_wall = spots.clone().next().is_some();
                 let place = match (spots.find(good), on_wall) {
                     (Some(q), _) => q,
@@ -189,7 +190,7 @@ impl Around<'_> {
                         if s.shape == "floor-lamp"
                             || s.shape == "nightstand"
                             || self
-                                .wet((s.f.at(0.0, s.f.depth / 2.0), 0.0, None))
+                                .wet((s.f.at(0.0, s.f.depth / 2.0), 0.0, None), REACH)
                                 .is_some()
                                 && current
                         {
@@ -229,7 +230,8 @@ impl Around<'_> {
         }
         let spots = self.beside_doors(g);
         let free = |z: Mm| {
-            let good = |q: &Place| self.solid(*q) && !self.hidden(*q) && self.wet(*q).is_none();
+            let good =
+                |q: &Place| self.solid(*q) && !self.hidden(*q) && self.wet(*q, REACH).is_none();
             spots.iter().map(|(q, n)| (*q, z, Some(*n))).find(good)
         };
         let (switch, socket) = (free(1100.0), free(300.0));
