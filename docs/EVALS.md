@@ -22,7 +22,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | fitter-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 3,821 (est.) |
 | flat-interior | claude haiku (subagent) | 4 | 0/4 | 25 | 14 | 125,268 |
 | flat-interior | claude sonnet (subagent) | 4 | 2/4 | 26 | 17.5 | 75,852 |
-| flat-interior | reference (hand-written) | 1 | 1/1 | 6 | 5 | 5,144 (est.) |
+| flat-interior | reference (hand-written) | 1 | 1/1 | 6 | 5 | 5,178 (est.) |
 | hall-new | claude haiku (subagent) | 1 | 0/1 | 7 | – | 84,808 |
 | hall-new | claude sonnet (subagent) | 1 | 0/1 | 19 | – | 75,721 |
 | hall-new | reference (hand-written) | 1 | 1/1 | 2 | 1 | 3,338 (est.) |
@@ -41,7 +41,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | office-frame | reference (hand-written) | 1 | 1/1 | 6 | 3 | 4,925 (est.) |
 | office-interior | claude haiku (subagent) | 4 | 0/4 | 38.5 | 39 | 105,232 |
 | office-interior | claude sonnet (subagent) | 4 | 2/4 | 32.5 | 30.5 | 79,705 |
-| office-interior | reference (hand-written) | 1 | 1/1 | 7 | 5 | 5,778 (est.) |
+| office-interior | reference (hand-written) | 1 | 1/1 | 7 | 5 | 5,812 (est.) |
 | office-new | claude haiku (subagent) | 1 | 1/1 | 22 | – | 90,113 |
 | office-new | claude sonnet (subagent) | 1 | 1/1 | 5 | – | 67,869 |
 | office-new | reference (hand-written) | 1 | 1/1 | 8 | – | 5,186 (est.) |
@@ -70,8 +70,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | standing-new | claude opus (subagent) | 1 | 1/1 | 24 | 12 | 81,235 |
 | standing-new | claude sonnet (subagent) | 1 | 1/1 | 24 | 14 | 81,393 |
 | standing-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,220 (est.) |
-| storey-new | claude opus (subagent) | 1 | 0/1 | 39 | 27 | 89,664 |
-| storey-new | claude sonnet (subagent) | 1 | 1/1 | 22 | 15 | 86,028 |
+| storey-new | claude opus (subagent) | 2 | 1/2 | 30.5 | 21.5 | 91,161 |
+| storey-new | claude sonnet (subagent) | 2 | 2/2 | 20.5 | 13.5 | 89,483 |
 | storey-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,889 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | – | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | – | 67,325 |
@@ -82,14 +82,17 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | villa-new | claude haiku (subagent) | 1 | 0/1 | 10 | – | 90,127 |
 | villa-new | claude sonnet (subagent) | 1 | 0/1 | 18 | – | 82,897 |
 | villa-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,095 (est.) |
+| warm-new | claude opus (subagent) | 2 | 0/2 | 38.5 | 27.5 | 99,938 |
+| warm-new | claude sonnet (subagent) | 2 | 1/2 | 73 | 67 | 103,376 |
+| warm-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,081 (est.) |
 | wing-new | claude haiku (subagent) | 4 | 1/4 | 14 | 19.5 | 102,864 |
 | wing-new | claude sonnet (subagent) | 4 | 4/4 | 9 | 9 | 72,317 |
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,393 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 1/8 runs pass, median 37.5 tool calls, median 89,908 tokens per task.
-- claude sonnet (subagent): 23/46 runs pass, median 19 tool calls, median 78,374 tokens per task.
-- reference (hand-written): 24/24 runs pass, median 4 tool calls, median 4,052 tokens per task.
+- claude opus (subagent): 2/11 runs pass, median 36 tool calls, median 92,658 tokens per task.
+- claude sonnet (subagent): 25/49 runs pass, median 19 tool calls, median 78,606 tokens per task.
+- reference (hand-written): 25/25 runs pass, median 4 tool calls, median 4,081 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking.
 
@@ -130,6 +133,11 @@ more that had passed are recorded as failed, and seven of the hand-written refer
 Phase 20 ended with four runs: `fitter-new` again and `storey-new`, a storey on top of a standing house. All four plans can be used. Opus needed
 51 calls for the first (66 before), Sonnet 34 (41 before); their models were clean for good after 38 and 26 calls (61 and 38 before), the rest was looking.
 `storey-new` was clean after 27 and 15 calls; Sonnet passes, Opus is over the 25 allowed. The agents send several commands at a time: each counts as a call.
+
+Phase 21 ended with six runs. `storey-new` again: clean after 16 calls (Opus, 27 before) and 12 (Sonnet, 15 before), both pass. `warm-new`, a house with insulation in Ankara,
+is new: no text an agent reads named the line `conducts`, and Sonnet needed 119 calls, 30 of them trials to find the word; Opus 27. With `forms heat` and a hint at the layer
+Sonnet was clean after 15 calls and passes; Opus after 28, since it changed its own plan twice. All six plans can be used. One run each time: the figures show a direction, no average.
+The limit of `warm-new` was raised from 20 to 25 calls, as `storey-new` has, after its first two runs; those fail either way.
 
 ## Runs: `evals/runs/<task>/<run>.jsonl`
 One JSON object per line:

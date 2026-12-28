@@ -124,3 +124,71 @@ fn limits_go_by_the_climate() {
     let one = said("rule heat window max 1.0 for F").join("\n");
     assert!(one.contains("`u 1` or less"), "{one}");
 }
+
+/// Two rooms over one, drawn up to the wall between them: what lies under that wall is no roof.
+#[test]
+fn a_wall_between_rooms_above_is_no_roof() {
+    let src = |gap: u32| {
+        format!(
+            "building \"H\"
+grid x A B at 0 6000
+grid y 1 2 at 0 5000
+level L0 at 0
+level L1 at 3000
+level RF at 6000
+type wall EW thickness 200 material masonry
+type slab S thickness 200 material concrete
+region west within A/1 .. B/2 west 2900
+region east within A/1 .. B/2 east {gap}
+override L0..L1
+  slab S within A/1 .. B/2 as plate
+  wall EW along *
+override L0
+  space living within A/1 .. B/2
+override L1
+  space study within west as west
+  space bedroom within east as east
+override RF
+  slab S within A/1 .. B/2
+"
+        )
+    };
+    let roof = |gap| {
+        let of = MemLoader([("h.bimowl".to_string(), src(gap))].into());
+        let l = load_sources("h.bimowl", &of);
+        let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+        line(&envelope(&p, &bimowl_geom::build(&p)), Part::Roof).area
+    };
+    // the wall between is no roof of the room below
+    close(roof(2950), (2.9 + 2.95) * 5.0);
+    // a terrace of 1.1 m is one
+    close(roof(2000), 30.0);
+}
+
+#[test]
+fn what_is_counted_is_said() {
+    let (p, e) = house("conducts masonry 0.33");
+    let all = counted(&p, &e);
+    assert!(all.contains(&"masonry 0.33 (yours)".to_string()), "{all:?}");
+    assert!(all.contains(&"xps 0.035".to_string()), "{all:?}");
+}
+
+/// How well a material keeps warmth is no part of its layer; the error says where it is written.
+#[test]
+fn a_layer_with_a_value_names_the_line() {
+    for layer in [
+        "masonry 190 lambda 0.33",
+        "masonry 190 (0.33)",
+        "masonry 190 = 0.33",
+        "masonry 0.33 190",
+    ] {
+        let src = format!("building \"H\"\ntype wall W layers wool 90, {layer}, plaster 10\n");
+        let l = load_sources(
+            "h.bimowl",
+            &MemLoader([("h.bimowl".to_string(), src)].into()),
+        );
+        let said: Vec<String> = l.diags.iter().map(ToString::to_string).collect();
+        let said = said.join("\n");
+        assert!(said.contains("conducts masonry 0.33"), "{layer}: {said}");
+    }
+}

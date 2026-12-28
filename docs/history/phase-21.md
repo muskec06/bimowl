@@ -1,5 +1,17 @@
 # Phase 21 history
 
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-one-answer](../steps/phase-21/01-one-answer.md) | done | 1a76014 |
+| [02-plans-left-over](../steps/phase-21/02-plans-left-over.md) | done | 95df6c2 |
+| [03-edges-and-points](../steps/phase-21/03-edges-and-points.md) | done | 9df1e61 |
+| [04a-heat](../steps/phase-21/04a-heat.md) | done | fac60f7 |
+| [04b-heat-limits](../steps/phase-21/04b-heat-limits.md) | done | d9592a5 |
+| [05-ground-in-the-ifc](../steps/phase-21/05-ground-in-the-ifc.md) | done | 87d3943 |
+| [06-phase-end](../steps/phase-21/06-phase-end.md) | done | HASH2106 |
+
 ### phase-21/01-one-answer — done (1a76014)
 - What exists: core/resolve/mod.rs `besides` (faults beside lines that cannot be read), words of points in assets/words.txt; `forms a b c`, `<command> --help`, `draw --site|--all --tell` (tell.rs `site`, `all`), `furnish --with` among several rooms, `test --final` names the rooms with sheets; eval.py `right_after`
 - Next step will use: draw/lib.rs (bubbles, `annotate`), labels.rs, outside.rs, tell.rs
@@ -20,3 +32,10 @@
 - Run: `bimowl check examples/house`; `bimowl draw examples/villa --room villa.kitchen -o /tmp/k.png`
 - Decision: two guards stay where two flights touch: each flight needs its own, one line would stand in the steps of the other
 - Open: an IFC says nothing of the material of doors and windows, their weight is missing there
+
+### phase-21/04a-heat — done (fac60f7)
+- What exists: crate `bimowl-heat` (`envelope` → `Line {part, type_name, u, area, elements}`, `u`, `missing`; matter.rs `stuff`), `Types.u`, `Types.conducts`, `bimowl heat [--json]` and the MCP tool; examples/villa has layers GF (ground) and RT (roof)
+- Next step will use: heat `envelope`, `missing(u, max)`; lint/limits.rs (`rule` lines, W0547), resolve `limits`, assets of `rules tr`; the TS 825:2024 values are in the step file
+- Run: `bimowl heat examples/villa`
+- Decision: D-207; a window or door without `u` counts a usual value and is marked so
+- Open: masonry counts as solid brick until `conducts masonry …` says better; rooms beside unheated ones lose nothing

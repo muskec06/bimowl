@@ -14,7 +14,7 @@ pub mod matter;
 mod tests;
 
 pub use limits::{limit, missing, warnings};
-pub use matter::{Stuff, stuff};
+pub use matter::{Stuff, counted, stuff};
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Layer, Mm, Point2, Project};
@@ -32,6 +32,8 @@ pub const COLD: [&str; 12] = [
 const STEP: Mm = 250.0;
 /// Cells of floors are at most so large.
 const CELL: Mm = 500.0;
+/// So far apart two rooms of a storey may be drawn: the wall between them.
+const BETWEEN: Mm = 300.0;
 /// A floor or roof lies at most so far from the room under or over it.
 const NEAR: Mm = 1000.0;
 
@@ -391,6 +393,25 @@ fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], sums: &mut Sums
     }
 }
 
+/// Whether rooms of the next storey lie over or under this place, or on two opposite sides of it, as
+/// they do beside the walls between them and where such walls meet.
+fn covers<'a>(rooms: impl Iterator<Item = &'a Room<'a>>, q: Point2) -> bool {
+    let ways = [(1.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, -1.0)];
+    let mut sides = [[false; 2]; 4];
+    for r in rooms {
+        if inside(q, r.ring) {
+            return true;
+        }
+        for (side, way) in sides.iter_mut().zip(ways) {
+            for (there, by) in side.iter_mut().zip([BETWEEN, -BETWEEN]) {
+                let at = Point2::new(q.x + way.0 * by, q.y + way.1 * by);
+                *there = *there || inside(at, r.ring);
+            }
+        }
+    }
+    sides.contains(&[true, true])
+}
+
 /// Roofs and floors, as large as the heated rooms under and over them. Returns m² with neither.
 fn plates(p: &Project, g: &Geometry, rooms: &[Room], sums: &mut Sums) -> f64 {
     let mut slabs: Vec<Plate> = Vec::new();
@@ -459,7 +480,6 @@ fn plates(p: &Project, g: &Geometry, rooms: &[Room], sums: &mut Sums) -> f64 {
             if here.is_empty() {
                 continue;
             }
-            let others: Vec<&Room> = others.iter().copied().filter(|r| on(r.ring)).collect();
             let plates: Vec<&Plate> = plates.iter().copied().filter(|s| on(s.outer)).collect();
             for y in ys.windows(2) {
                 let q = Point2::new(f64::midpoint(x[0], x[1]), f64::midpoint(y[0], y[1]));
@@ -472,10 +492,9 @@ fn plates(p: &Project, g: &Geometry, rooms: &[Room], sums: &mut Sums) -> f64 {
                 let size = (x[1] - x[0]) * (y[1] - y[0]) / 1e6;
                 let (z0, z1) = (first.z0, first.z1);
                 let mid = f64::midpoint(z0, z1);
-                let near = |r: &&&Room| inside(q, r.ring);
-                let above = |r: &&&Room| r.z0 > mid && r.z0 < z1 + NEAR && r.z1 > z1 + 300.0;
-                let below = |r: &&&Room| r.z1 < mid && r.z1 > z0 - NEAR;
-                if !others.iter().filter(above).any(|r| near(&r)) {
+                let above = |r: &&Room| r.z0 > mid && r.z0 < z1 + NEAR && r.z1 > z1 + 300.0;
+                let below = |r: &&Room| r.z1 < mid && r.z1 > z0 - NEAR;
+                if !covers(others.iter().copied().filter(above), q) {
                     let on = plates
                         .iter()
                         .filter(|s| s.z1 > mid && s.z0 < z1 + NEAR && s.holds(q));
@@ -487,7 +506,7 @@ fn plates(p: &Project, g: &Geometry, rooms: &[Room], sums: &mut Sums) -> f64 {
                         _ => open += size,
                     }
                 }
-                if !others.iter().filter(below).any(|r| near(&r)) {
+                if !covers(others.iter().copied().filter(below), q) {
                     let on = plates.iter().filter(|s| {
                         s.z1 < mid && s.z1 > z0 - NEAR && s.faces.is_empty() && s.holds(q)
                     });

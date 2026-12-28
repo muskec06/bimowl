@@ -160,7 +160,7 @@ Commands:
                      outside, walked round walls; the longest of each level, --rooms:
                      of every room. A length, not a check of escape routes.
   rules [<pack>]     The limits of a country that `rules tr` in a model takes, with their articles.
-  forms [<topic> …]  Statement forms of topics (services, furniture, interiors, site, rules, homes, …), as a model.
+  forms [<topic> …]  Statement forms of topics (services, furniture, interiors, site, rules, heat, homes, …), as a model.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
           [--brief brief.req] [--json]
                      One column per variant: the model as it is, then its `option`
@@ -3337,6 +3337,9 @@ fn forms(asked: &[&str]) -> ExitCode {
         // what else one may call them
         let topic = match word {
             "home" | "board" | "boards" | "sales" | "catalogue" => "homes",
+            "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" | "layers"
+            | "materials" => "heat",
+            "points" | "finish" | "finishes" => "interiors",
             t => t,
         };
         if n > 0 {

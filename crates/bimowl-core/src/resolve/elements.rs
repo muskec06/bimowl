@@ -3138,16 +3138,18 @@ impl B<'_, '_> {
             }
         }
         if local < -EPS || local + width > len + EPS {
+            let room = len - width;
+            let start = at.as_ref().map(|a| a.0).filter(|_| room > 0.0);
             let msg = format!(
-                "{kw} {} ({width:.0} wide) does not fit in {len:.0} of wall {wall}",
-                d.name
+                "{kw} {} ({width:.0} wide) does not fit in {len:.0} of wall {wall}{}",
+                d.name,
+                start.map_or(String::new(), |v| format!(" at {v:.0}"))
             );
-            self.cx.warning(
-                d.loc,
-                "W0104",
-                msg,
-                Some("use a smaller type, fewer per bay or another `at`".into()),
-            );
+            let hint = match start {
+                Some(_) => format!("`at` is where it starts, {room:.0} at most here"),
+                None => "use a smaller type, fewer per bay or another `at`".into(),
+            };
+            self.cx.warning(d.loc, "W0104", msg, Some(hint));
         }
         let at = start + local;
         Some(match d.ek {

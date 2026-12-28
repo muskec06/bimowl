@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-21/06-phase-end
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-21-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
+**Next step:** phase-22/01-what-the-runs-met
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-28-phase-21-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21
 
 ## Phases
 
@@ -33,21 +33,28 @@ Rules: CLAUDE.md → "Session routine".
 | 18 | Buildings that change (doors that open, sheets in the model's language, what changed, standing buildings, 20,000 elements, walls that hold earth) | done |
 | 19 | Rooms, doors and gardens one can use (a way to every door, doors where one means them, steps of terraces, walls of a room, works all round, large models on the page) | done |
 | 20 | Fewer rounds, sheets for the site (say it once, see what one has drawn, plans with gardens, sheets for fitters, works to the end, guards of flights) | done |
-| 21 | Fewer looks, a house one can heat (one answer, plans left over, landings and points, U-values and limits, the ground in the IFC) | in progress |
+| 21 | Fewer looks, a house one can heat (one answer, plans left over, landings and points, U-values and limits, the ground in the IFC) | done |
+| 22 | Roofs, looks and warmth by room (what the runs met, looks from an IFC, water off the roof, dormers, heat by room) | in progress |
 
-## Phase 21
+## Phase 22
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-one-answer](steps/phase-21/01-one-answer.md) | done | 1a76014 |
-| [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | done | 95df6c2 |
-| [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | done | 9df1e61 |
-| [04a-heat](steps/phase-21/04a-heat.md) | done | fac60f7 |
-| [04b-heat-limits](steps/phase-21/04b-heat-limits.md) | done | d9592a5 |
-| [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | done | 87d3943 |
-| [06-phase-end](steps/phase-21/06-phase-end.md) | pending | |
+| [01-what-the-runs-met](steps/phase-22/01-what-the-runs-met.md) | pending | |
+| [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | pending | |
+| [03-water-off-the-roof](steps/phase-22/03-water-off-the-roof.md) | pending | |
+| [04-dormers](steps/phase-22/04-dormers.md) | pending | |
+| [05-heat-by-room](steps/phase-22/05-heat-by-room.md) | pending | |
+| [06-phase-end](steps/phase-22/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-21/06-phase-end — done (HASH2106)
+- What exists: task `warm-new` (a house with insulation) with a reference, runs of it and of `storey-new`; `forms heat`, `conducts` named where a layer has a value too much, `bimowl heat` says what each material counts; heat/lib.rs `covers` (a wall between rooms above is no roof)
+- Next step will use: lint/limits.rs (stairs), brief (homes over two storeys), cli `furnish`, `preview`; the runs in evals/runs/warm-new
+- Run: `python3 scripts/eval.py warm-new`
+- Decision: D-209
+- Open: `rules tr` holds a stair inside a home to the limits of shared stairs; trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ### phase-21/05-ground-in-the-ifc — done (87d3943)
 - What exists: geom site.rs `land` (ground, courts, streets, paving, pools; `Geometry.land` of a file read in), ifc/ground.rs writes them as IfcGeographicElement (sloped ground with holes as a clipping), ifcin/ground.rs `land` reads them; types of doors and windows carry Framing, Glazing and Finish; geom frames.rs `in_box` gives doors and windows of a file their frame and panes
@@ -62,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl heat examples/villa` after adding `rules tr` and `site climate 3`
 - Decision: only what the model knows is judged and written into the IFC, usual values are not
 - Open: a floor over open air is held against the limit for floors on the ground
-
-### phase-21/04a-heat — done (fac60f7)
-- What exists: crate `bimowl-heat` (`envelope` → `Line {part, type_name, u, area, elements}`, `u`, `missing`; matter.rs `stuff`), `Types.u`, `Types.conducts`, `bimowl heat [--json]` and the MCP tool; examples/villa has layers GF (ground) and RT (roof)
-- Next step will use: heat `envelope`, `missing(u, max)`; lint/limits.rs (`rule` lines, W0547), resolve `limits`, assets of `rules tr`; the TS 825:2024 values are in the step file
-- Run: `bimowl heat examples/villa`
-- Decision: D-207; a window or door without `u` counts a usual value and is marked so
-- Open: masonry counts as solid brick until `conducts masonry …` says better; rooms beside unheated ones lose nothing
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

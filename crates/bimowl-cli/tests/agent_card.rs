@@ -43,7 +43,7 @@ fn forms_are_clean_models() {
     assert_eq!(forms(&["board"]), forms(&["homes"]));
     assert!(
         forms(&["ponds"])
-            .contains("hint: topics: services, furniture, interiors, site, rules, split")
+            .contains("hint: topics: services, furniture, interiors, site, rules, heat, split")
     );
 }
 

@@ -88,6 +88,10 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         "  {:<19}{:<12}{mean:>8.2}{area:>10.1}{loss:>9.1}",
         "all", ""
     );
+    let counted = bimowl_heat::counted(p, &e);
+    if !counted.is_empty() {
+        println!("  counted in W/mK: {}", counted.join(", "));
+    }
     let mut unknown: Vec<&str> = (e.lines.iter())
         .filter_map(|l| l.u.as_ref().err().map(String::as_str))
         .collect();

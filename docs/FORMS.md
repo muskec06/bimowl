@@ -150,7 +150,8 @@ template roof
   slab S20 within A/1 .. C/2
 ```
 `draw --room kitchen` draws the walls of a room from inside with sizes; `sheets rooms kitchen, bath` at the top of the model puts them in `draw --all`.
-`draw --room bath` shows water, waste, power and light at usual places; `points bath: socket on east from south 300 height 1100, no light` at the top of the model changes them.
+`draw --room bath` shows water, waste, power and light at usual places; `points bath: socket on east from south 300 height 1100, no light` at the top of the model changes them
+(water, hot, waste, power, socket, switch, light, data; `power 1200 on west from north 300 height 600` is a fixed connection of 1200 W).
 `draw --room kitchen --tell` says in words what is at each wall from left to right, `--level L00 --tell` what is on each side of the rooms.
 `draw … -o sheet.png` is a picture: look at it, do not read the SVG. `--width 3000` for more detail.
 `qto --by layer` lists the finishes of each use, `draw --level L00 --colour --by finish` the coloured plan.
@@ -228,11 +229,37 @@ template top
 Name the rooms of a home before a dot (`as flat-1.living`) and `bimowl homes` lists net and gross area, balconies and the mix; `home flat-1, flat-3 type A`
 says that two are the same, and `check` tells if they are not (W0555). `bimowl homes --sun` tells how long the living rooms have sun.
 `people 10 m2 for office` or `people 3 for flat`, then `bimowl people` shows how many wait for the lifts and how far others walk.
-A house is warm by its layers: `type wall EW layers plaster 20, wool 100, masonry 190, plaster 15`, `type slab RT layers membrane 5, xps 140, concrete 200` on
-the roof, `type slab GF layers screed 60, xps 80, concrete 150` on the ground, `u 1.1` on window types; `bimowl heat` tells what each lets through.
-`rule heat wall max 0.4` (also roof, floor, window, door), or `rules tr` with `site climate 3`, the zone of the place: `check` then names what is too thin (W0578).
+How a house keeps its warmth: `bimowl forms heat`.
 A tower needs groups: `shaft low within low levels B1..L10 cars 3 P16 doors east stops L00..L10 walls W20`, `shaft high within high levels
 B1..L20 cars 3 P16 doors east stops L00, L11..L20 walls W20` (walls and doors are made, a lobby 2500 wide before them is yours). It proves no compliance.
+
+## heat
+What the outside of a house lets through: layers, U-values and their limits.
+```bimowl
+building "Warm"
+rules tr                                    # has the limits by zone; or your own: rule heat wall max 0.4 (also roof, floor, window, door)
+site climate 4                              # the zone of the place; without it the limits by zone rest
+conducts masonry 0.33                       # W/mK of the brick you buy, a line of its own; wins over the usual value of the word
+grid x A..B every 5000
+grid y 1..2 every 5000
+level L00 at 0
+level RF at 3000
+type wall EW layers plaster 20, wool 100, masonry 190, plaster 15       # from outside to inside
+type slab GF layers screed 60, xps 110, concrete 150                    # from the top down
+type slab RT layers membrane 5, xps 140, concrete 200
+type window F18 size 1800x1500 sill 900 u 1.3                           # W/m2K as its maker says; on doors too
+type door ENT size 1000x2200 u 1.3
+override L00
+  slab GF within A/1 .. B/2
+  wall EW loop A/1 .. B/2 as out
+  window F18 on 1 between A and B at 500
+  door ENT on 1 between A and B at 3200
+  space living within A/1 .. B/2
+override RF
+  slab RT within A/1 .. B/2
+```
+`bimowl heat` lists what each type lets through, its limit and what each material counts; `check` names what is too thin with the layer that would do (W0578).
+Known words: concrete, masonry, gypsum, plaster, render, screed, wood, board, stone, tile, wool, eps, xps, membrane, air and more; another word needs a `conducts` line.
 
 ## split
 Floors half a storey apart, a house on a slope: levels of a named part, short flights in the gap between the slabs.

@@ -3,7 +3,7 @@
 //! What material words conduct, in W/mK: usual design values for the weights `density` gives. The
 //! sheet of a product knows better: `conducts masonry 0.33` in a model wins.
 
-use bimowl_core::model::Project;
+use bimowl_core::model::{Kind, Project};
 
 /// How a layer keeps warmth.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -46,4 +46,42 @@ pub fn stuff(word: &str) -> Option<Stuff> {
         "air" | "stud" => return Some(Stuff::Resists(0.18)),
         _ => return None,
     }))
+}
+
+/// What the layers of these lines count, `masonry 0.33 (yours)`, in the order of the alphabet.
+pub fn counted(p: &Project, e: &crate::Envelope) -> Vec<String> {
+    let mut words: Vec<&str> = Vec::new();
+    for l in &e.lines {
+        if !matches!(l.u, Ok((_, crate::From::Layers))) {
+            continue;
+        }
+        let (material, layers) = match l.part.kind() {
+            Kind::Slab => match p.types.slab.get(&l.type_name) {
+                Some(t) => (&t.material, &t.layers),
+                None => continue,
+            },
+            _ => match p.types.wall.get(&l.type_name) {
+                Some(t) => (&t.material, &t.layers),
+                None => continue,
+            },
+        };
+        if layers.is_empty() {
+            words.push(material);
+        }
+        words.extend(
+            layers
+                .iter()
+                .map(|x| x.fill.as_ref().unwrap_or(&x.material).as_str()),
+        );
+    }
+    words.sort_unstable();
+    words.dedup();
+    let say = |w: &&str| match of(p, w) {
+        Some(Stuff::Conducts(v)) if p.types.conducts.contains_key(*w) => {
+            Some(format!("{w} {v} (yours)"))
+        }
+        Some(Stuff::Conducts(v)) => Some(format!("{w} {v}")),
+        _ => None,
+    };
+    words.iter().filter_map(say).collect()
 }

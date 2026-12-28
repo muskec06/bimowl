@@ -40,7 +40,7 @@ impl Err {
     }
 }
 
-const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, rule, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, works, option, language, label, office, title, board";
+const STATEMENTS: &str = "building, import, let, grid, level, levels, type, look, style, finish, load, conducts, rule, rules, site, shot, path, template, override, section, region, shaft, needs, home, people, demand, massing, works, option, language, label, office, title, board, sheets, points";
 const BODY: &str = "column, wall, slab, beam, door, window, opening, void, space, stair, ramp, parking, railing, balcony, rooms, furnish, remove, replace";
 
 /// Parses one file that stands alone: its names are its own `let` lines.
@@ -1269,6 +1269,19 @@ fn layers(c: &mut Cursor, kind: Kind) -> R<Vec<Layer>> {
         let other = |w: &String| type_props(kind).iter().all(|p| p.0 != w);
         let fill = word(c).filter(|w| material == "stud" && other(w));
         c.pos += usize::from(fill.is_some());
+        // how well it keeps warmth is not said here
+        let more = |t: Option<&Tok>| matches!(t, Some(Tok::Num(..)));
+        let odd = match c.peek_at(0) {
+            Some(Tok::Num(..) | Tok::LParen | Tok::Equals | Tok::Slash) => true,
+            Some(Tok::Ident(w)) => other(w) && more(c.peek_at(1)),
+            _ => false,
+        };
+        if odd {
+            let msg = format!("a layer is a material and its thickness, `{material} 190`");
+            let hint =
+                format!("what it conducts is a line of its own: conducts {material} 0.33 (W/mK)");
+            return Err(err(c.span(), "E0011", msg).hint(hint));
+        }
         all.push(Layer {
             material,
             thickness,

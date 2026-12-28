@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 21 — Fewer looks, a house one can heat (one answer, what is left on plans, landings and points, U-values and their limits, the ground in the IFC; D-206).
+Phase 22 — Roofs, looks and warmth by room (what the live runs met, looks from an IFC, water off the roof, dormers, heat by room; D-209).

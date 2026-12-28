@@ -1,0 +1,7 @@
+{"start": null, "model": ".", "max_calls": 25,
+ "expect": [
+  ["check .", "^ok(?![\\s\\S]*warning)"],
+  ["heat .", "(?m)^  roof .* max 0\\.25$"],
+  ["heat .", "^(?![\\s\\S]*usual, not known)"],
+  ["heat .", "^(?![\\s\\S]*over )"]
+ ]}
