@@ -47,12 +47,12 @@ Rules: CLAUDE.md → "Session routine".
 | [05a-works-to-the-end](steps/phase-20/05a-works-to-the-end.md) | done | 852f56a |
 | [05b-ifc-read-in](steps/phase-20/05b-ifc-read-in.md) | done | c954588 |
 | [06a-quick-checks](steps/phase-20/06a-quick-checks.md) | done | 33aba5f |
-| [06b-guards-of-flights](steps/phase-20/06b-guards-of-flights.md) | done | HASH2006B |
+| [06b-guards-of-flights](steps/phase-20/06b-guards-of-flights.md) | done | 50f7d08 |
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-20/06b-guards-of-flights — done (HASH2006B)
+### phase-20/06b-guards-of-flights — done (50f7d08)
 - What exists: `stair … railing R11 [left|right|both]`, ramps too: `Clause::Guard`, core/resolve/flights.rs (`guards`, `settle`), `Railing.foot`; geom `climbing`; lint/flights.rs (W0577); ifcin `climbing`, `round_strip`; draw `hidden` (walls of two storeys hide a guard together)
 - Next step will use: scripts/eval.py, the tasks of evals/ (`fitter-new`), docs/PROJECT.md §5
 - Run: `bimowl draw examples/office --section S1`; `cargo test -p bimowl-lint a_flight_has_a_guard`
