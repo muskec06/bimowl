@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-21/01-one-answer
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-21/02-plans-left-over
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-20-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
 
@@ -39,7 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-one-answer](steps/phase-21/01-one-answer.md) | pending | |
+| [01-one-answer](steps/phase-21/01-one-answer.md) | done | HASH2101 |
 | [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | pending | |
 | [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | pending | |
 | [04-a-house-one-can-heat](steps/phase-21/04-a-house-one-can-heat.md) | pending | |
@@ -47,6 +47,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-end](steps/phase-21/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-21/01-one-answer — done (HASH2101)
+- What exists: core/resolve/mod.rs `besides` (faults beside lines that cannot be read), words of points in assets/words.txt; `forms a b c`, `<command> --help`, `draw --site|--all --tell` (tell.rs `site`, `all`), `furnish --with` among several rooms, `test --final` names the rooms with sheets; eval.py `right_after`
+- Next step will use: draw/lib.rs (bubbles, `annotate`), labels.rs, outside.rs, tell.rs
+- Run: `bimowl draw examples/villa --all --tell`; `python3 scripts/eval.py storey-new`
+- Found: a path of `fitter-new` ends 125 mm before the street; only the words said so
+- Open: runs recorded before a check came have no figure for "until right" (–)
 
 ### phase-20/07-phase-end — done (11c80db)
 - What exists: evals task storey-new with reference; live runs of it and of fitter-new (`opus-2`, `sonnet-2`); docs/steps/phase-21; the phase report
@@ -62,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-205 (without a side: the well side of a stair that turns, else both)
 - All examples have their guards; every stair of theirs was open along its well before. 4 recorded runs that passed now miss W0577 and say so in their record; the budgets of residential-6 and round-tower went up by 1 % and 0.1 % for the guards
 - Open: the side of a landing is not looked at; fixtures guggenheim and savoye keep their open sides; two rails stand side by side where the flights touch
-
-### phase-20/06a-quick-checks — done (33aba5f)
-- What exists: structure/loads.rs (`Alike`: storeys alike share where the pieces of a floor go), lint/street.rs (`shut`, stops when every door is reached), access.rs (`runs`, `fill`), rooms.rs (`Plan::new` with the storey before), `Track::places`, words.rs (`ROWS`)
-- Found: loads were found piece by piece on each storey, and the street was walked over the whole plot; the same machine: tower-30 0.77 → 0.42 s, flats-40 1.24 → 0.99 s, output of `check --all` and `structure` of 33 models unchanged
-- Page: the crates `check` runs in are built for speed (bimowl.wasm 1.94 → 2.15 MB gzipped); warnings after an edit of flats-40 2.2 → 1.3–1.5 s
-- Run: `python3 scripts/readme-numbers.py --times`; `NODE_PATH=$(npm root -g) node scripts/page-times.mjs`
-- Open: the goals (0.3 s, 1 s) are not reached; what is left is spread thin (raster of each storey, ways past furniture, options resolved again), the next big gain would be threads
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

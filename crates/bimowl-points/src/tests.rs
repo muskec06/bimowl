@@ -153,7 +153,7 @@ fn errors_name_what_is_there() {
     };
     assert_eq!(codes("points attic"), ["E0111"]);
     assert_eq!(codes("points bath: no water of basin"), ["E0142"]);
-    assert_eq!(codes("points bath: lamp on north"), ["E0031"]);
+    assert_eq!(codes("points bath: gas on north"), ["E0031"]);
     assert_eq!(codes("points bath: water centre"), ["E0011"]);
     assert_eq!(codes("points bath: socket x9 on north"), ["E0011"]);
 }

@@ -166,13 +166,13 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "forms",
-        about: "Statement forms of one topic, as a model that resolves: services (shafts, ducts, pipes, \
+        about: "Statement forms of topics, each as a model that resolves: services (shafts, ducts, pipes, \
                 trays), interiors (furnishing, styles), furniture, split (half storeys), site (plot, trees, sun, cameras), \
                 rules, foundations, roofs, wing, homes (to sell, boards) or works (on a standing building). Read it before writing any of it.",
         args: &[Arg {
             name: "topic",
             kind: "string",
-            about: "services, interiors, furniture, split, site, rules, foundations, roofs, wing, homes or works",
+            about: "one or several, as in `site interiors`: services, interiors, furniture, split, site, rules, foundations, roofs, wing, homes, works",
             required: true,
             flag: None,
             path: false,
@@ -524,7 +524,7 @@ const TOOLS: &[Tool] = &[
             switch(
                 "tell",
                 "--tell",
-                "With level or room: the sheet in at most 15 lines of words, no file: what is on each side of the rooms, or at each wall of a room with mm",
+                "With level, room, site or all: the sheets in words, at most 15 lines each, no file: what is on each side of the rooms, or at each wall of a room with mm",
             ),
             switch("dxf", "--dxf", "Layered DXF (R2000) instead of SVG"),
             opt(

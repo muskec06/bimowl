@@ -25,7 +25,7 @@ fn has(all: &str, word: &str) -> bool {
     all.contains(word) && all.split(", ").any(|w| w == word)
 }
 
-/// What bimowl calls a `piece`, `room` or `material`; the word itself if the table lacks it.
+/// What bimowl calls a `piece`, `room`, `point` or `material`; the word itself if the table lacks it.
 pub fn usual<'a>(group: &str, word: &'a str) -> &'a str {
     let hit = lines(group).find(|(_, others)| has(others, word));
     hit.map_or(word, |h| h.0)
@@ -39,7 +39,7 @@ pub fn part(word: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{PIECES, room_group};
+    use crate::model::{PIECES, POINTS, room_group};
     use std::collections::BTreeSet;
 
     #[test]
@@ -50,6 +50,7 @@ mod tests {
                 (|w| PIECES.iter().any(|p| p.0 == w)) as fn(&str) -> bool,
             ),
             ("room", |w| room_group(w).is_some()),
+            ("point", |w| POINTS.contains(&w)),
             ("material", |_| true),
         ] {
             let mut seen = BTreeSet::new();
@@ -64,6 +65,7 @@ mod tests {
         }
         assert_eq!(usual("piece", "washing-machine"), "washer");
         assert_eq!(usual("piece", "ufo"), "ufo");
+        assert_eq!(usual("point", "fused"), "power");
         assert!(part("oven").is_some_and(|h| h.contains("kitchen")));
     }
 }

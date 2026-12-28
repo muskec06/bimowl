@@ -80,7 +80,7 @@ Commands:
                      sheet as a page of one file; also for the two below.
                      --png, or -o plan.png: a picture, to look at a sheet instead
                      of reading its SVG; --width: its longer side in points.
-                     --tell: with --level or --room, the sheet in at most 15
+                     --tell: with --level, --room, --site or --all, the sheet in at most 15
                      lines of words: what stands at each wall of a room from
                      left to right, or what is on each side of the rooms of a
                      level; no file unless -o or a format is given.
@@ -156,7 +156,7 @@ Commands:
                      outside, walked round walls; the longest of each level, --rooms:
                      of every room. A length, not a check of escape routes.
   rules [<pack>]     The limits of a country that `rules tr` in a model takes, with their articles.
-  forms [<topic>]    Statement forms of one topic (services, furniture, interiors, site, rules, homes, …), as a model.
+  forms [<topic> …]  Statement forms of topics (services, furniture, interiors, site, rules, homes, …), as a model.
   compare <file|dir> [<file|dir|file.ifc> ...] [--options a,b] [--prices <book>]
           [--brief brief.req] [--json]
                      One column per variant: the model as it is, then its `option`
@@ -256,6 +256,13 @@ fn main() -> ExitCode {
     if let Err(why) = load::read_sets(&args) {
         eprintln!("bimowl: {why}\n  hint: bimowl check tower.bimowl --set bay=8100 --option slim");
         return ExitCode::from(2);
+    }
+    let text = |i: usize| i > 0 && ["--old", "--new"].contains(&args[i - 1].as_str());
+    if (1..args.len()).any(|i| ["-h", "--help"].contains(&args[i].as_str()) && !text(i))
+        && let Some(help) = help_of(&args[0])
+    {
+        println!("{help}");
+        return ExitCode::SUCCESS;
     }
     match args.first().map(String::as_str) {
         None | Some("-h" | "--help" | "help") => {
@@ -636,7 +643,7 @@ fn main() -> ExitCode {
             }
         },
         Some("rules") => rules(args.iter().skip(1).find(|a| !a.starts_with('-'))),
-        Some("forms") => forms(args.iter().skip(1).find(|a| !a.starts_with('-'))),
+        Some("forms") => forms(&positionals(&args)),
         Some("services") => match positional(&args) {
             Some(path) => services(path, args.iter().any(|a| a == "--json")),
             None => {
@@ -2628,6 +2635,22 @@ fn test(path: &str, brief: Option<&str>, json: bool, last: bool) -> ExitCode {
         if let Some((_, line)) = &verdict {
             println!("{line}");
         }
+        // so that nobody has to draw the set to see which rooms it shows from inside
+        if finish.is_some() && !p.sheets.is_empty() {
+            let rooms = p.sheets.iter().flat_map(|w| p.rooms_called(w));
+            let mut names: Vec<String> = Vec::new();
+            for i in rooms {
+                let e = &p.elements[i];
+                let name = format!("{}/{}", e.level, e.name);
+                if !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+            println!(
+                "sheets of walls from inside: {}",
+                bimowl_draw::tell::some(&names)
+            );
+        }
     }
     if failed > 0 || verdict.is_some_and(|(done, _)| !done) {
         ExitCode::from(1)
@@ -3288,29 +3311,50 @@ fn rules(name: Option<&String>) -> ExitCode {
 }
 
 /// Statement forms of one topic.
-fn forms(topic: Option<&String>) -> ExitCode {
+fn forms(asked: &[&str]) -> ExitCode {
     let all = topics();
     let known: Vec<&str> = all.iter().map(|t| t.0).collect();
     let known = known.join(", ");
-    let Some(topic) = topic else {
-        println!("topics: {known}\n  hint: bimowl forms services");
+    if asked.is_empty() {
+        println!("topics: {known}\n  hint: bimowl forms services interiors, as many as you need");
         return ExitCode::SUCCESS;
-    };
-    // what else one may call them
-    let topic = match topic.as_str() {
-        "home" | "board" | "boards" | "sales" | "catalogue" => "homes",
-        t => t,
-    };
-    match all.iter().find(|t| t.0 == topic) {
-        Some(t) => {
-            println!("{}", t.1.trim_end());
-            ExitCode::SUCCESS
+    }
+    let mut code = ExitCode::SUCCESS;
+    let words = asked.iter().flat_map(|a| a.split([' ', ',']));
+    for (n, word) in words.filter(|w| !w.is_empty()).enumerate() {
+        // what else one may call them
+        let topic = match word {
+            "home" | "board" | "boards" | "sales" | "catalogue" => "homes",
+            t => t,
+        };
+        if n > 0 {
+            println!();
         }
-        None => {
-            println!("bimowl forms: no topic \"{topic}\"\n  hint: topics: {known}");
-            ExitCode::from(1)
+        match all.iter().find(|t| t.0 == topic) {
+            Some(t) => println!("{}", t.1.trim_end()),
+            None => {
+                println!("bimowl forms: no topic \"{topic}\"\n  hint: topics: {known}");
+                code = ExitCode::from(1);
+            }
         }
     }
+    code
+}
+
+/// What the help says of one command; `None`: there is no such command.
+fn help_of(command: &str) -> Option<String> {
+    let mut out: Vec<&str> = Vec::new();
+    let mut own = false;
+    for l in USAGE.lines() {
+        let head = l.starts_with("  ") && !l.starts_with("   ");
+        if head || !l.starts_with(' ') {
+            own = head && l.split_whitespace().next() == Some(command);
+        }
+        if own {
+            out.push(l);
+        }
+    }
+    (!out.is_empty()).then(|| out.join("\n"))
 }
 
 /// Which shaft each room is on, per medium, then the warnings; `--json` has every room.
@@ -4498,9 +4542,10 @@ fn cover(
 /// Writes drawings.
 /// A sheet in words.
 fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
-    let (Some(path), Some(View::Plan(_) | View::Room(_))) = (path, view) else {
+    let (Some(path), Some(View::Plan(_) | View::Room(_) | View::Site | View::All)) = (path, view)
+    else {
         println!(
-            "bimowl draw: --tell is for the plan of a level and for a room\n  hint: bimowl draw examples/house --level L00 --tell; other sheets: --png"
+            "bimowl draw: --tell is for the plan of a level, a room, the plot (--site) and --all\n  hint: bimowl draw examples/house --level L00 --tell; other sheets: --png"
         );
         return ExitCode::from(2);
     };
@@ -4516,6 +4561,19 @@ fn told(path: Option<&str>, view: Option<&View>) -> ExitCode {
             let known: Vec<&str> = p.levels.iter().map(|l| l.name.as_str()).collect();
             let known = known.join(", ");
             (bimowl_draw::tell::plan(&p, &g, l), "level", l, known)
+        }
+        Some(View::Site) => {
+            let lines = bimowl_draw::tell::site(&p, &g);
+            if lines.is_empty() {
+                println!("bimowl draw: the model has no plot\n  hint: site ground 5000");
+                return ExitCode::from(1);
+            }
+            println!("{}", lines.join("\n"));
+            return ExitCode::SUCCESS;
+        }
+        Some(View::All) => {
+            println!("{}", bimowl_draw::tell::all(&p, &g).join("\n"));
+            return ExitCode::SUCCESS;
         }
         _ => return ExitCode::from(2),
     };

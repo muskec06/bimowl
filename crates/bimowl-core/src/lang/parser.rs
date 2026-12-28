@@ -1039,7 +1039,8 @@ fn point(c: &mut Cursor) -> R<crate::model::PointItem> {
     let (w, span) = c
         .ident("a point such as socket")
         .map_err(|e| e.hint(POINTS_OF))?;
-    let Some(sort) = POINTS.into_iter().find(|x| *x == w) else {
+    let word = crate::model::usual("point", &w);
+    let Some(sort) = POINTS.into_iter().find(|x| *x == word) else {
         let msg = format!("unknown point \"{w}\"");
         return Err(err(span, "E0031", msg).hint(format!("points: {}", POINTS.join(", "))));
     };

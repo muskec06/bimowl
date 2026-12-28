@@ -1084,7 +1084,11 @@ fn rooms_are_furnished_by_a_command() {
     assert!(run(&["hall"], 2).contains("no room \"hall\"; rooms include bath"));
     assert!(run(&["living", "--as", "pool"], 2).contains("no set \"pool\""));
     assert!(run(&["--for", "3"], 2).contains("need the name of a room"));
-    assert!(run(&["--with", "washer"], 2).contains("goes with one room"));
+    assert!(run(&["--with", "sofa"], 2).contains("goes with one room"));
+    assert!(run(&["living", "bed", "--with", "washer"], 2).contains("needs a bath"));
+    // among several rooms it goes into the bath
+    let all = run(&["--with", "washer"], 0);
+    assert_eq!(all.matches("washer on ").count(), 1, "{all}");
     assert!(run(&["bath", "--with", "rug"], 2).contains("not \"rug\""));
     assert!(run(&["bathroom", "--with", "washing-machine"], 0).contains("washer on "));
     let s = run(&["living", "--for", "2", "--write"], 0);
@@ -2028,4 +2032,54 @@ fn sheets_in_words() {
             std::fs::remove_file(f.path()).unwrap();
         }
     }
+}
+
+/// One call for what took several: topics, the help of a command, all sheets in words.
+#[test]
+fn one_call_answers_all() {
+    let run = |args: &[&str], code: i32| {
+        let o = bimowl(args);
+        assert_eq!(o.status.code(), Some(code), "{args:?}");
+        String::from_utf8_lossy(&o.stdout).to_string()
+    };
+    let both = run(&["forms", "wing", "works"], 0);
+    assert!(both.contains("building \"Wing\"") && both.contains("building \"Refit\""));
+    assert_eq!(both, run(&["forms", "wing, works"], 0));
+    assert!(run(&["forms", "wing", "stars"], 1).contains("no topic \"stars\""));
+    let help = run(&["furnish", "--help"], 0);
+    assert!(help.starts_with("  furnish <file|dir>") && !help.contains("  mcp"));
+    let slope = golden("../fixtures/slope");
+    let s = run(&["draw", &slope, "--site", "--tell"], 0);
+    assert!(
+        s.contains("; free: north ") && s.contains(": street, "),
+        "{s}"
+    );
+    let s = run(
+        &["draw", &golden("../../examples/villa"), "--all", "--tell"],
+        0,
+    );
+    assert!(s.contains("before door ") && s.contains("A north, "), "{s}");
+    assert!(
+        s.trim_end().ends_with("lists of doors, windows and rooms"),
+        "{s}"
+    );
+    let tower = run(
+        &[
+            "draw",
+            &golden("../../examples/tower-30"),
+            "--all",
+            "--tell",
+        ],
+        0,
+    );
+    assert!(tower.contains("\nL02 as L01\n"), "{tower}");
+    run(
+        &["draw", &golden("../../examples/office"), "--site", "--tell"],
+        1,
+    );
+    let o = run(&["test", &golden("../../examples/villa"), "--final"], 0);
+    assert!(
+        o.contains("\nsheets of walls from inside: L00/villa.kitchen"),
+        "{o}"
+    );
 }

@@ -71,3 +71,10 @@
 - Run: `cargo test -q -p bimowl-ifcin`
 - Decision: a file without ground shows what stands of its terraces, no ground made up
 - Open: the look of a glazed door is not read (it is brown in a picture); ground and paving are not in the IFC
+
+### phase-20/06a-quick-checks — done (33aba5f)
+- What exists: structure/loads.rs (`Alike`: storeys alike share where the pieces of a floor go), lint/street.rs (`shut`, stops when every door is reached), access.rs (`runs`, `fill`), rooms.rs (`Plan::new` with the storey before), `Track::places`, words.rs (`ROWS`)
+- Found: loads were found piece by piece on each storey, and the street was walked over the whole plot; the same machine: tower-30 0.77 → 0.42 s, flats-40 1.24 → 0.99 s, output of `check --all` and `structure` of 33 models unchanged
+- Page: the crates `check` runs in are built for speed (bimowl.wasm 1.94 → 2.15 MB gzipped); warnings after an edit of flats-40 2.2 → 1.3–1.5 s
+- Run: `python3 scripts/readme-numbers.py --times`; `NODE_PATH=$(npm root -g) node scripts/page-times.mjs`
+- Open: the goals (0.3 s, 1 s) are not reached; what is left is spread thin (raster of each storey, ways past furniture, options resolved again), the next big gain would be threads

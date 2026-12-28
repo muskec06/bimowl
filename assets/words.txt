@@ -39,6 +39,14 @@ room | meeting | meeting-room, conference-room
 room | storage | storeroom, store-room, storage-room
 room | laundry | laundry-room
 room | corridor | passage
+point | water | cold, cold-water, water-supply
+point | hot | hot-water, warm, warm-water
+point | waste | drain, drainage, waste-water, sewer
+point | power | fixed, fused, fused-spur, connection, heater, towel-heater, hob, cooker
+point | socket | outlet, power-outlet, plug
+point | switch | light-switch
+point | light | lamp, ceiling-light
+point | data | network, internet, lan, ethernet
 material | masonry | brickwork, blockwork, bricks
 material | gypsum | drywall, plasterboard, gypsum-board
 material | concrete | reinforced-concrete, rc

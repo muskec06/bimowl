@@ -2,8 +2,8 @@
 <!-- Copyright (C) 2026 Mustafa Keceli -->
 # Statement forms by topic
 
-What the language card (docs/AGENT-PROMPT.md) has no room for. `bimowl forms <topic>` prints one
-section; a test resolves each block. Everything in full: docs/LANGUAGE.md.
+What the language card (docs/AGENT-PROMPT.md) has no room for. `bimowl forms <topic> …` prints
+its sections; a test resolves each block. Everything in full: docs/LANGUAGE.md.
 
 ## services
 Shafts, what rooms need from them, and main ducts, pipes and trays. No size and no

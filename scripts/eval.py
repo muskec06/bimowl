@@ -170,6 +170,17 @@ def shows(ws, meta):
     return all(ok(*e) for e in meta.get("expect", []))
 
 
+def without_fault(ws, meta):
+    """Whether the design is done after this call: brief met, no clash, no warning of its own."""
+    def out(*cmd):
+        r = subprocess.run([BIMOWL, *cmd], cwd=ws, capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else " warning "
+    m = meta["model"]
+    if " warning " in out("test", m, "--brief", "brief.req", "--final"):
+        return " warning " not in given(ws, meta, out("check", m)) and clean(ws, m)
+    return True
+
+
 def replay(task, run, tmp, keep=None):
     """Scores one run; `keep`: a folder that gets the files as the agent left them."""
     meta, ws = workspace(task, tmp)
@@ -178,6 +189,7 @@ def replay(task, run, tmp, keep=None):
     nbytes = len(PROMPT.read_bytes()) + len((TASKS / task / "task.md").read_bytes())
     usage = [x for x in lines if x.get("type") == "usage"]
     calls, errors = 0, 0
+    right = None  # the call after which the design was without a fault and stayed so
     moved = any(x.get("moved") for x in lines if x.get("type") == "meta")
     mcp = Mcp(ws)
     for x in lines:
@@ -195,6 +207,8 @@ def replay(task, run, tmp, keep=None):
             else:
                 out, err = mcp.call(x["tool"], args)
             errors += err
+            if x["tool"] in ("write_file", "edit", "furnish"):
+                right = (right or calls) if without_fault(ws, meta) else None
             if VERBOSE:
                 print(f"--- {x['tool']} {json.dumps(args)}\n{out}")
             # run times vary; count them as a fixed-width placeholder
@@ -216,22 +230,24 @@ def replay(task, run, tmp, keep=None):
     known = next((x for x in lines if x.get("type") == "outcome"), {"success": True})
     return {"task": task, "run": run.stem, "as_recorded": ok == known["success"],
             "why": known.get("why", ""), "agent": agent, "start_clean": started,
-            "success": ok, "calls": calls, "tool_errors": errors, "tokens": tokens,
+            "success": ok, "calls": calls, "right_after": right, "tool_errors": errors, "tokens": tokens,
             "tokens_estimated": est}
 
 
 def table(results):
-    rows = ["| Task | Agent | Runs | Success | Median tool calls | Median tokens |",
-            "| --- | --- | ---: | ---: | ---: | ---: |"]
+    rows = ["| Task | Agent | Runs | Success | Median tool calls | … until right | Median tokens |",
+            "| --- | --- | ---: | ---: | ---: | ---: | ---: |"]
     agents = sorted({r["agent"] for r in results})
     for task in sorted({r["task"] for r in results}):
         for agent in agents:
             rs = [r for r in results if r["task"] == task and r["agent"] == agent]
             if not rs:
                 continue
+            right = [r["right_after"] for r in rs if r["right_after"]]
+            right = f"{statistics.median(right):g}" if right else "–"
             est = " (est.)" if any(r["tokens_estimated"] for r in rs) else ""
             rows.append(f"| {task} | {agent} | {len(rs)} | {sum(r['success'] for r in rs)}/{len(rs)} "
-                        f"| {statistics.median(r['calls'] for r in rs):g} | "
+                        f"| {statistics.median(r['calls'] for r in rs):g} | {right} | "
                         f"{statistics.median(r['tokens'] for r in rs):,.0f}{est} |")
     rows.append("")
     for agent in agents:
@@ -239,6 +255,8 @@ def table(results):
         rows.append(f"- {agent}: {sum(r['success'] for r in rs)}/{len(rs)} runs pass, median "
                     f"{statistics.median(r['calls'] for r in rs):g} tool calls, median "
                     f"{statistics.median(r['tokens'] for r in rs):,.0f} tokens per task.")
+    rows.append("\n… until right: the call after which the design met its brief, without clashes and warnings, for good "
+                "(median of the runs that got there, by the checks of today); what follows is looking.")
     rows.append("\nTokens marked est. are bytes / 4 of prompt, messages, tool arguments and "
                 "results. Subagent totals are reported by Claude Code and include the subagent's "
                 "own system prompt and tool definitions, so most of them is fixed overhead.")
@@ -274,7 +292,8 @@ def main(argv):
             est = " est" if r["tokens_estimated"] else ""
             state = "pass" if r["success"] else "FAIL"
             state += "" if r["as_recorded"] else " (recorded otherwise)"
-            print(f"{r['task']}/{r['run']}: {state}, {r['calls']} calls "
+            right = f", right after {r['right_after']}" if r["right_after"] else ""
+            print(f"{r['task']}/{r['run']}: {state}, {r['calls']} calls{right} "
                   f"({r['tool_errors']} errors), {r['tokens']:,} tokens{est}"
                   + (f"; {r['why']}" if r["why"] else ""))
         ok = sum(r["success"] for r in results)

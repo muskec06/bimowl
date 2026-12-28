@@ -19,9 +19,9 @@ Work in this loop, with the bimowl tools (MCP) or the `bimowl` command:
 2. Write the model whole: grid, levels, types, one template per repeated floor, overrides
    for floors that differ.
 3. `test --final` after every round: check, brief and clash in one answer. It ends with
-   `done: …` (then stop) or what is left. (`check` alone: errors, then
-   warnings, W05xx are geometry mistakes; `structure` shows the worst member per type;
-   `cost --prices <book>`, `qto`: details; `draw --level L00 --tell`: a plan in words, `-o x.png`: to look at.)
+   `done: …` (then stop) or what is left. (W05xx are
+   geometry mistakes; `structure` shows the worst member per type;
+   `cost --prices <book>`, `qto`: details; `draw --all --tell`: all sheets in words; `--level L00 -o x.png`: a picture.)
 4. Repair everything the answer lists in one `edit`: several places in one call
    (`--line N --old … --new …` for each, the text exactly; a new one may be several lines), with
    `--check . --final` it answers as step 3. `show <id glob>` or `where <file:line>` finds a line.
@@ -125,9 +125,9 @@ clear above it: give it a void and keep beams away), `parking along 2 from B to 
 `1.A-D`). A stair needs a slab void above it. Doors and windows need a wall on their axis.
 A column may start on a beam where a floor is set back: give that beam a deeper type.
 Lifts: `type lift P8 size 1200x1500 door L90 persons 8 speed 1.6`, `shaft lift within lift levels L00..L05 cars P8 doors east`.
-Topics of `forms <topic>`: `services` (shafts, needs, ducts,
-pipes, clear heights), `interiors` (rooms, styles), `furniture`, `site` (plot, trees, sun, `shot`), `split` (half storeys), `wing` (turned), `foundations`, `homes` (boards), `works` (what stands and goes). Read one
-first.
+Topics of `forms <topic> …`: `services` (shafts, needs, ducts,
+pipes, clear heights), `interiors` (rooms, styles), `furniture`, `site` (plot, trees, sun, `shot`), `split` (half storeys), `wing` (turned), `foundations`, `homes` (boards), `works` (what stands and goes). Read what
+you need, in one call.
 
 ## Brief and price book
 

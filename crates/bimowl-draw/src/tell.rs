@@ -7,7 +7,7 @@
 use crate::labels::inside;
 use crate::lists::{self, Room};
 use crate::{centroid, circle_points, deg, len, room, sales, sub};
-use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_core::model::{ElementData, Kind, Look, Mm, Point2, Project};
 use bimowl_geom::furniture::clear;
 use bimowl_geom::{Geometry, Profile, outward};
 use std::collections::{BTreeMap, BTreeSet};
@@ -37,7 +37,7 @@ fn way(v: Point2) -> usize {
 }
 
 /// `a, b, c and 4 more`.
-fn some(all: &[String]) -> String {
+pub fn some(all: &[String]) -> String {
     match all.len() > LISTED + 1 {
         true => format!(
             "{} and {} more",
@@ -322,6 +322,136 @@ fn part(q: Point2, [x0, y0, x1, y1]: [Mm; 4]) -> &'static str {
         true => "middle",
         false => WAYS[way(v)],
     }
+}
+
+/// The plot in words: how far the building is from its edges, streets, what is paved and which doors open
+/// on it; empty without `site ground`.
+pub fn site(p: &Project, g: &Geometry) -> Vec<String> {
+    let Some((a, b)) = p.plot() else {
+        return Vec::new();
+    };
+    let m = |v: Mm| format!("{:.1}", v / 1000.0);
+    let mut head = format!(
+        "{} on its plot of {} x {} m",
+        p.name,
+        m(b.x - a.x),
+        m(b.y - a.y)
+    );
+    if let Some(x) = bimowl_geom::plot::built(p, g) {
+        let free = Look::ALL.iter();
+        let free = free.map(|l| format!("{} {}", l.name(), m(x.free[*l as usize])));
+        head += &format!("; free: {} m", free.collect::<Vec<_>>().join(", "));
+    }
+    let mut out = vec![head];
+    let streets = p.site.streets.iter();
+    out.extend(streets.map(|s| format!("{}: street, {} m wide", s.side.name(), m(s.width))));
+    // doors to the outside: their middle, the level and what they are called
+    let outer = outward(p, g);
+    let mut doors: Vec<(Point2, Mm, String)> = Vec::new();
+    for l in &p.levels {
+        let f = Floor::of(p, g, &l.name);
+        for (i, e) in p
+            .numbered_on(&l.name)
+            .filter(|(_, e)| e.kind() == Kind::Door)
+        {
+            let Some(([x, y], ..)) = f.joins(i, &outer) else {
+                continue;
+            };
+            let out = |b: Beyond| matches!(b, Beyond::Outside);
+            if let Some(it) = g.items[i].solids.first().filter(|_| out(x) != out(y)) {
+                let name = format!("door {} of {}", e.name, l.name);
+                doors.push((centroid(&ring_of(&it.profile)), l.elevation, name));
+            }
+        }
+    }
+    for x in &p.site.patches {
+        let Some((c, d)) = p.patch(x) else { continue };
+        let what = if x.rim.is_some() { "pool" } else { "paving" };
+        let mut s = format!(
+            "{}: {what} {} x {} m",
+            x.side.name(),
+            m(d.x - c.x),
+            m(d.y - c.y)
+        );
+        let top = p.patch_top(x).unwrap_or(0.0);
+        if x.rim.is_none() {
+            s += &format!(" at {top:+.0}");
+            let by = 600.0;
+            let near = |q: Point2, z: Mm| {
+                let across = q.x > c.x - by && q.x < d.x + by && q.y > c.y - by && q.y < d.y + by;
+                across && (z - top).abs() < 1000.0
+            };
+            let on = doors.iter().filter(|o| near(o.0, o.1));
+            let on: Vec<String> = on.map(|o| o.2.clone()).collect();
+            if !on.is_empty() {
+                s += &format!(", before {}", some(&on));
+            }
+        }
+        let edge = [
+            (Look::North, b.y - d.y),
+            (Look::South, c.y - a.y),
+            (Look::East, b.x - d.x),
+            (Look::West, c.x - a.x),
+        ];
+        for (side, gap) in edge {
+            let street = p.site.streets.iter().any(|s| s.side == side);
+            if street && (x.side == side || gap < 50.0) {
+                s += &match gap < 50.0 {
+                    true => ", reaches the street".to_string(),
+                    false => format!(", ends {} m before the street", m(gap)),
+                };
+            }
+        }
+        for w in &x.ways {
+            s += &format!(", {} {}", w.word(), w.side.name());
+        }
+        out.push(s);
+    }
+    for (n, what) in [
+        (p.site.neighbours.len(), "neighbour"),
+        (bimowl_geom::site::trees(p).len(), "tree"),
+    ] {
+        if n > 0 {
+            out.push(bimowl_core::resolve::count(n, what));
+        }
+    }
+    if out.len() > MOST {
+        let more = out.len() - MOST + 1;
+        out.truncate(MOST - 1);
+        out.push(format!("and {more} more"));
+    }
+    out
+}
+
+/// The set in words: the plot, each plan that is not like the one below, the rooms of `sheets rooms`,
+/// and what else is drawn.
+pub fn all(p: &Project, g: &Geometry) -> Vec<String> {
+    let mut out = site(p, g);
+    let mut last: (String, Vec<String>) = Default::default();
+    for l in &p.levels {
+        let new = plan(p, g, &l.name);
+        // the first line has the height
+        if new.len() > 1 && last.1.get(1..) == new.get(1..) {
+            out.push(format!("{} as {}", l.name, last.0));
+            continue;
+        }
+        out.extend(new.iter().cloned());
+        last = (l.name.clone(), new);
+    }
+    for w in &p.sheets {
+        out.extend(room(p, g, w));
+    }
+    let sections = p.sections.iter().map(|s| format!("section {}", s.name));
+    let more =
+        sections.chain(["the elevations", "lists of doors, windows and rooms"].map(String::from));
+    out.push(format!(
+        "also drawn: {}",
+        more.collect::<Vec<_>>().join(", ")
+    ));
+    if p.sheets.is_empty() {
+        out.push("no room has sheets of its walls (`sheets rooms kitchen, bath`)".into());
+    }
+    out
 }
 
 /// The plan of a level in words; empty if there is no such level.

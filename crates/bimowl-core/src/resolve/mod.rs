@@ -34,7 +34,7 @@ use std::collections::{BTreeSet, HashMap};
 
 /// Loads `entry` and its imports through `loader` and resolves them. Returns the project when
 /// there are no errors (warnings allowed), and every diagnostic, sorted by file and location.
-/// Syntax errors stop before resolution.
+/// Beside lines that cannot be read only what does not follow from them is said.
 pub fn load(entry: &str, loader: &dyn Loader) -> (Option<Project>, Vec<Diagnostic>) {
     let l = load_sources(entry, loader);
     (l.project, l.diags)
@@ -160,6 +160,7 @@ fn load_state(
         }
     }
     if diags.iter().any(|d| d.severity == Severity::Error) {
+        diags.extend(besides(&files, &stmts, &diags, loader));
         let diags = finish_diags(diags);
         let l = Loaded {
             project: None,
@@ -201,6 +202,42 @@ fn load_state(
         recount,
     };
     (l, stands)
+}
+
+/// Errors that do not follow from a line that could not be read.
+const SURE: [&str; 5] = ["E0125", "E0126", "E0127", "E0128", "E0145"];
+/// Names nobody has declared: they do, if that line has the name.
+const UNKNOWN: [&str; 4] = ["E0104", "E0106", "E0121", "E0129"];
+
+/// What is wrong besides the lines that could not be read, so that one answer has all of it.
+fn besides(
+    files: &[(String, usize)],
+    stmts: &[FileStmt],
+    unread: &[Diagnostic],
+    loader: &dyn Loader,
+) -> Vec<Diagnostic> {
+    let errors = || unread.iter().filter(|d| d.severity == Severity::Error);
+    if errors().any(|d| !d.code.starts_with("E00")) {
+        return Vec::new();
+    }
+    let line = |d: &Diagnostic| {
+        let text = loader.read(&d.file).ok()?;
+        (text.lines().nth((d.line as usize).checked_sub(1)?)).map(str::to_string)
+    };
+    let Some(lines) = errors().map(line).collect::<Option<Vec<String>>>() else {
+        return Vec::new();
+    };
+    let names: Vec<String> = files.iter().map(|f| f.0.clone()).collect();
+    let mut cx = Ctx::new(&names);
+    cx.declare(stmts);
+    cx.build(stmts);
+    let follows = |d: &Diagnostic| {
+        let name = d.message.split('"').nth(1).unwrap_or("");
+        lines.iter().any(|l| l.contains(name))
+    };
+    cx.diags
+        .retain(|d| SURE.contains(&d.code) || (UNKNOWN.contains(&d.code) && !follows(d)));
+    cx.diags
 }
 
 /// Sorts and merges diagnostics that repeat at one location (a template used by many levels):

@@ -292,7 +292,7 @@ colour of its medium (air, water, drain, heating, gas, power, data; `look air co
 IFC has them as duct, pipe and cable carrier segments with an axis, a body, their section and length,
 in one distribution system per medium and shaft.
 
-`draw --level L00 --tell` and `--room kitchen --tell` say the sheet in at most 15 lines instead: each room with its size
+`draw --level L00 --tell` and `--room kitchen --tell` (`--site`: the plot, `--all`: every sheet) say the sheet in at most 15 lines instead: each room with its size
 and place, and on each side its neighbours, doors and windows; a room by its walls, with what is at each from left
 to right in mm. Floors of many rooms are told by homes and uses. `draw … -o plan.png` (or `--png`) gives a sheet as a picture, 1568 points on its longer side unless `--width` says
 otherwise: for an agent to look at, where an SVG file is only text to it. Photographs in a sheet are a grey field in it.
@@ -491,7 +491,7 @@ in `--tell`, and counted by `qto --by point`. Pieces and rooms have the usual on
 at the sink, a fixed connection (`power`) for the hob and sockets at 1100 over the worktop, not in front of a window; a desk and a lowboard sockets and `data`, a nightstand
 and a floor lamp a socket; a pendant a light. A room without a pendant has a light in its middle, each room a `switch` at the handle of a door and a socket under it (not in a bath
 or toilet). None is put into a door, a window or a wall of glass, nor a socket within 600 of a bath or shower. A `light` or `switch` of a line takes the place of the room's own.
-Sorts: water, hot, waste, power, socket, switch, light, data. `on <side>` is the longest wall to that side as for furniture, `from <side> <mm>` counts from its end to the middle of the point,
+Sorts: water, hot, waste, power, socket, switch, light, data (or what one calls them: `drain`, `outlet`, `heater`). `on <side>` is the longest wall to that side as for furniture, `from <side> <mm>` counts from its end to the middle of the point,
 `x2` puts them side by side, `as <name>` names it. These are usual places, no design of circuits or pipes (D-009). With a `points` line in the model all points are in the IFC as
 small boxes (IfcOutlet, IfcSwitchingDevice, IfcLightFixture, IfcPipeFitting, IfcJunctionBox); without one there are none. Errors: E0111 no such room, E0142 no such piece in it;
 W0575 no place (no wall there, a door or window), W0576 a socket or switch within 600 mm of a bath or shower.

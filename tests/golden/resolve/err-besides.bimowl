@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# A line that cannot be read does not hide the faults of the others, nor is what follows from it said.
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L0 at 0 use t
+level L1 at 3000 use t
+type wall W20 thicknes 200 material concrete
+type slab S thickness 200 material concrete
+region well within A/1+(1000,1000) .. A/1+(3400,3000)
+points bath: gas on east
+template t
+  slab S within A/1 .. C/2
+  wall W20 along 1
+  wall W30 along 2
+  stair within well from south turn right as st
+  space living within nook as living

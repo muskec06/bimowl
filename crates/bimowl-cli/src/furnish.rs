@@ -60,12 +60,16 @@ pub fn run(ask: &Ask) -> ExitCode {
             }
         }
     }
-    if !besides.is_empty() && ask.rooms.len() != 1 {
-        return usage("--with goes with one room".into());
+    let wet = |w: &str| PieceType::built_in(w).is_some_and(|t| t.sanitary());
+    if !(besides.is_empty() || ask.rooms.len() == 1 || besides.iter().all(|w| wet(w))) {
+        return usage(
+            "--with goes with one room, or with a bath among them for shower,washer".into(),
+        );
     }
     if ask.rooms.is_empty() && (count.is_some() || !sets.is_empty()) {
         return usage("--as and --for need the name of a room".into());
     }
+    let sole = ask.rooms.len() == 1;
     let mut m = load::model(ask.path);
     let Some(p) = m.project.take() else {
         return m.fail();
@@ -78,6 +82,13 @@ pub fn run(ask: &Ask) -> ExitCode {
         Ok(r) => r,
         Err(e) => return usage(e),
     };
+    let bath = |i: usize| match &p.elements[i].data {
+        ElementData::Space(s) => ["bath", "wc"].contains(&s.usage.as_str()),
+        _ => false,
+    };
+    if !(sole || besides.is_empty() || rooms.iter().any(|i| bath(*i))) {
+        return usage("--with shower,washer needs a bath among the rooms".into());
+    }
     // one line of a template makes a room on many levels
     let mut same: Vec<(usize, Vec<usize>)> = Vec::new();
     for i in rooms {
@@ -100,8 +111,8 @@ pub fn run(ask: &Ask) -> ExitCode {
             false => sets.clone(),
             true => bimowl_layout::set_of(&p, i).into_iter().collect(),
         };
-        let Some((l, n)) = bimowl_layout::layout(&p, &g, i, &of, count, &besides, ask.dressed)
-        else {
+        let more: &[&str] = if sole || bath(i) { &besides } else { &[] };
+        let Some((l, n)) = bimowl_layout::layout(&p, &g, i, &of, count, more, ask.dressed) else {
             println!("{}: no floor between walls, left out", e.id());
             continue;
         };

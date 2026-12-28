@@ -1,0 +1,11 @@
+err-besides.bimowl:8:15 error E0016 unknown property "thicknes" for type wall
+  hint: wall properties: thickness, layers, material, look, mullion, every, spandrel, panels, fins, louvres, density, outside, inside
+err-besides.bimowl:11:14 error E0031 unknown point "gas"
+  hint: points: water, hot, waste, power, socket, switch, light, data
+err-besides.bimowl:15:3 error E0104 unknown wall type "W30" (×2)
+  hint: declare one: type wall <name> thickness 200
+err-besides.bimowl:16:3 error E0145 a stair of two flights to L1 needs a well 3440 long, this is 2000: 8 treads of 280 and a landing of 1200
+  hint: a larger region, or a smaller `width` or `tread` (default 280)
+err-besides.bimowl:17:23 error E0121 unknown region "nook" (×2)
+  hint: regions: well
+5 errors
