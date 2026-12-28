@@ -37,16 +37,16 @@ door SLIDE x3: count 3, area 25.920 m2, glass_area 22.453 m2
 window W12 x2: count 2, area 3.120 m2, glass_area 2.407 m2
 window W18 x4: count 4, area 9.360 m2, glass_area 7.646 m2
 window W8 x2: count 2, area 1.120 m2, glass_area 0.789 m2
-space bath x2: area 30.425 m2, perimeter 31.900 m, volume 94.317 m3
-space bedroom x3: area 84.000 m2, perimeter 63.600 m, volume 260.400 m3
-space dressing x1: area 11.500 m2, perimeter 14.200 m, volume 35.650 m3
-space entrance x1: area 20.700 m2, perimeter 18.200 m, volume 64.170 m3
-space hall x3: area 33.450 m2, perimeter 43.600 m, volume 103.695 m3
-space kitchen x1: area 28.560 m2, perimeter 21.400 m, volume 88.536 m3
-space laundry x1: area 11.390 m2, perimeter 13.500 m, volume 35.309 m3
-space living x1: area 55.440 m2, perimeter 31.000 m, volume 171.864 m3
-space study x1: area 24.840 m2, perimeter 20.000 m, volume 77.004 m3
-space wc x1: area 5.695 m2, perimeter 10.100 m, volume 17.655 m3
+space bath x2: area 30.425 m2, net_area 27.213 m2, perimeter 31.900 m, volume 94.317 m3
+space bedroom x3: area 84.000 m2, net_area 76.443 m2, perimeter 63.600 m, volume 260.400 m3
+space dressing x1: area 11.500 m2, net_area 9.988 m2, perimeter 14.200 m, volume 35.650 m3
+space entrance x1: area 20.700 m2, net_area 18.694 m2, perimeter 18.200 m, volume 64.170 m3
+space hall x3: area 33.450 m2, net_area 22.555 m2, perimeter 43.600 m, volume 103.695 m3
+space kitchen x1: area 28.560 m2, net_area 25.922 m2, perimeter 21.400 m, volume 88.536 m3
+space laundry x1: area 11.390 m2, net_area 10.064 m2, perimeter 13.500 m, volume 35.309 m3
+space living x1: area 55.440 m2, net_area 51.590 m2, perimeter 31.000 m, volume 171.864 m3
+space study x1: area 24.840 m2, net_area 22.379 m2, perimeter 20.000 m, volume 77.004 m3
+space wc x1: area 5.695 m2, net_area 4.879 m2, perimeter 10.100 m, volume 17.655 m3
 stair - x1: count 1, length 6.580 m, risers 18
 railing GL x12: length 37.049 m
 piece TABLE-8 x1: count 1

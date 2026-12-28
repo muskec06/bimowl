@@ -59,8 +59,8 @@ fn numbers_are_those_of_the_takeoff() {
             if kind == Kind::Space {
                 assert_eq!(l.csv.lines().count() - 1, rows.len(), "{path}");
                 let sum = |v: Vec<String>| v.iter().map(|x| x.parse::<f64>().unwrap()).sum();
-                let own: f64 = sum(column(&l, "area_m2"));
-                let all: f64 = rows.iter().filter_map(|r| r.get(Measure::Area)).sum();
+                let own: f64 = sum(column(&l, "net_area_m2"));
+                let all: f64 = rows.iter().filter_map(|r| r.get(Measure::NetArea)).sum();
                 assert!((own - all).abs() < 1e-3 * rows.len() as f64, "{path}");
             } else {
                 let each = column(&l, "type").into_iter().zip(column(&l, "count"));

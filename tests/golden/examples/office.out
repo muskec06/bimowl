@@ -33,12 +33,12 @@ opening - x3: count 3, area 11.360 m2
 door D90 x9: count 9, area 17.010 m2
 door E18 x1: count 1, area 4.140 m2, glass_area 3.381 m2
 window F18 x9: count 9, area 24.300 m2, glass_area 20.120 m2
-space corridor x1: area 16.350 m2, perimeter 24.800 m, volume 58.860 m3
-space lobby x2: area 129.600 m2, perimeter 67.200 m, volume 466.560 m3
-space meeting x2: area 55.800 m2, perimeter 42.600 m, volume 200.880 m3
-space office x2: area 129.600 m2, perimeter 69.600 m, volume 466.560 m3
-space plant x1: area 32.400 m2, perimeter 22.800 m, volume 116.640 m3
-space wc x1: area 23.400 m2, perimeter 19.800 m, volume 84.240 m3
+space corridor x1: area 16.350 m2, net_area 14.771 m2, perimeter 24.800 m, volume 58.860 m3
+space lobby x2: area 129.600 m2, net_area 111.070 m2, perimeter 67.200 m, volume 466.560 m3
+space meeting x2: area 55.800 m2, net_area 52.248 m2, perimeter 42.600 m, volume 200.880 m3
+space office x2: area 129.600 m2, net_area 121.500 m2, perimeter 69.600 m, volume 466.560 m3
+space plant x1: area 32.400 m2, net_area 28.753 m2, perimeter 22.800 m, volume 116.640 m3
+space wc x1: area 23.400 m2, net_area 21.223 m2, perimeter 19.800 m, volume 84.240 m3
 stair - x1: count 1, length 8.000 m, risers 21
 railing R11 x10: length 26.356 m
 duct EXT x2: length 25.350 m, surface 22.815 m2

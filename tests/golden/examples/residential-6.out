@@ -41,14 +41,14 @@ door D200 x2: count 2, area 9.600 m2
 door L90 x6: count 6, area 12.900 m2
 window F15 x75: count 75, area 168.750 m2, glass_area 136.620 m2
 window SF x4: count 4, area 41.600 m2, glass_area 36.704 m2
-space bath x10: area 36.745 m2, perimeter 76.700 m, volume 110.237 m3
-space bedroom x10: area 98.047 m2, perimeter 127.900 m, volume 294.143 m3
-space corridor x5: area 111.150 m2, perimeter 141.500 m, volume 333.450 m3
-space flat x25: area 1134.000 m2, perimeter 678.000 m, volume 3402.000 m3
-space hall x10: area 70.125 m2, perimeter 112.400 m, volume 210.375 m3
-space living x10: area 121.694 m2, perimeter 140.200 m, volume 365.083 m3
-space lobby x1: area 165.600 m2, perimeter 51.600 m, volume 662.400 m3
-space shop x2: area 165.600 m2, perimeter 79.200 m, volume 662.400 m3
+space bath x10: area 36.745 m2, net_area 33.241 m2, perimeter 76.700 m, volume 110.237 m3
+space bedroom x10: area 98.047 m2, net_area 97.947 m2, perimeter 127.900 m, volume 294.143 m3
+space corridor x5: area 111.150 m2, net_area 101.025 m2, perimeter 141.500 m, volume 333.450 m3
+space flat x25: area 1134.000 m2, net_area 1060.565 m2, perimeter 678.000 m, volume 3402.000 m3
+space hall x10: area 70.125 m2, net_area 70.043 m2, perimeter 112.400 m, volume 210.375 m3
+space living x10: area 121.694 m2, net_area 121.529 m2, perimeter 140.200 m, volume 365.083 m3
+space lobby x1: area 165.600 m2, net_area 155.414 m2, perimeter 51.600 m, volume 662.400 m3
+space shop x2: area 165.600 m2, net_area 158.240 m2, perimeter 79.200 m, volume 662.400 m3
 stair - x6: count 6, length 47.160 m, risers 113
 railing R11 x87: length 165.490 m
 lift P8 x1: count 1

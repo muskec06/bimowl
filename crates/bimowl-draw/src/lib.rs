@@ -1390,7 +1390,8 @@ fn drawn(
             run(p, *i, it, &mut d);
         }
     }
-    annotate(p, &on, &cut_walls, (&ups, services), n, &mut d);
+    let nets = bimowl_homes::nets(p, g, Some(level));
+    annotate(p, (&on, &nets), &cut_walls, (&ups, services), n, &mut d);
     Some(d)
 }
 
@@ -1501,7 +1502,7 @@ type Way = (String, Point2, Point2, Option<(Mm, String)>);
 /// Space labels, "UP" marks and door and window tags, each where it covers least (D-078).
 fn annotate(
     p: &Project,
-    on: &[(usize, &Item)],
+    (on, nets): (&[(usize, &Item)], &BTreeMap<usize, f64>),
     cut_walls: &[Vec<Point2>],
     (ups, services): (&[Way], bool),
     n: f64,
@@ -1538,7 +1539,13 @@ fn annotate(
         let name = &p.elements[*i].name;
         // `flat-1.hall`: the usage says it all; `flat.3`: the name does
         let by_usage = name.ends_with(&format!(".{}", sp.usage)) || name == &sp.usage;
-        let by_name = name.starts_with(&format!("{}.", sp.usage));
+        // `home.bedroom-3`: the name says it as well
+        let last = name.rsplit('.').next().unwrap_or_default();
+        let counted = last
+            .strip_prefix(sp.usage.as_str())
+            .and_then(|x| x.strip_prefix('-'))
+            .is_some_and(|x| x.parse::<u32>().is_ok());
+        let by_name = name.starts_with(&format!("{}.", sp.usage)) || counted;
         let mut lines = Vec::new();
         if !by_usage && !auto_name(name) {
             lines.extend(say::title(p, name).map(|t| (t, TEXT)));
@@ -1553,7 +1560,8 @@ fn annotate(
                 lines.push((usage, h));
             }
         }
-        let all = say::decimal(&p.language, brief(area(o).abs() / 1e6));
+        let all = nets.get(i).copied().unwrap_or(area(o).abs() / 1e6);
+        let all = say::decimal(&p.language, brief(all));
         lines.push((say::say(&p.language, "{0} m2", &[&all]), TEXT * 0.8));
         if whole.iter().any(|(j, _)| j == i) {
             let all: Vec<&str> = lines.iter().map(|l| l.0.as_str()).collect();

@@ -611,7 +611,7 @@ fn rooms(p: &Project, g: &Geometry, t: &Takeoff) -> Vec<Room> {
             level: e.level.clone(),
             name: e.name.clone(),
             usage: s.usage.clone(),
-            area: of(r, Measure::Area),
+            area: r.get(Measure::NetArea).unwrap_or(of(r, Measure::Area)),
             height: (slabs.headroom(&e.level, it) - drop).max(0.0) / 1000.0,
             wears: [
                 word(f.map(|f| &f.floor)),
@@ -721,7 +721,7 @@ fn tables(p: &Project, all: &[Room]) -> Vec<Drawing> {
 fn rooms_csv(all: &[Room]) -> String {
     let faces = [Face::Floor, Face::Walls, Face::Ceiling, Face::Skirting].map(Face::name);
     let mut out = format!(
-        "level,room,use,area_m2,height_m,{},within\n",
+        "level,room,use,net_area_m2,height_m,{},within\n",
         faces.join(",")
     );
     for r in all {

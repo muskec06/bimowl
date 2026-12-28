@@ -867,6 +867,7 @@ impl Ifc<'_> {
                     "Qto_SpaceBaseQuantities",
                     &[
                         (Area, "GrossFloorArea"),
+                        (NetArea, "NetFloorArea"),
                         (Perimeter, "GrossPerimeter"),
                         (Volume, "GrossVolume"),
                     ],

@@ -124,7 +124,7 @@ fn a_set_reads_as_an_office_would_write_it() {
         "L01 +3,100",
         "160,8 m², %16,2",
         "Çocuk odası 2",
-        "55,4 m²",
+        "51,6 m²",
         "Ölçek 1:100 (A3) · m",
         "alüminyum, antrasit, cam",
         "ST9: 900 geniş, 400 kalın, üst kot -0,340, 7 adet",

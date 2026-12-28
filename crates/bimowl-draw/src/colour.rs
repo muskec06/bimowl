@@ -154,6 +154,8 @@ struct Room<'a> {
     /// Number behind its name, when a level has several of a use.
     number: String,
     ring: &'a [Point2],
+    /// Between its walls, in mm².
+    net: f64,
     /// Holds other rooms: a flat.
     whole: bool,
 }
@@ -185,6 +187,7 @@ fn rooms<'a>(p: &'a Project, on: &[(usize, &'a Item)]) -> Vec<Room<'a>> {
                 String::new()
             },
             ring,
+            net: area(ring).abs(),
             whole: false,
         })
     });
@@ -262,7 +265,7 @@ fn place(
         true => called(p, r.usage),
         false => format!("{} {}", called(p, r.usage), r.number),
     };
-    let size = square(p, r.area());
+    let size = square(p, r.net);
     let ways = [1.0, 0.85, 0.7, 0.58].map(|k| {
         let two = vec![(name.clone(), NAME * k), (size.clone(), NAME * SMALL * k)];
         let one = vec![(format!("{name}  {size}"), NAME * SMALL * k)];
@@ -933,7 +936,11 @@ pub(crate) fn sheet(
         .filter(|h| h.levels.iter().any(|l| l == level))
         .collect();
     let sizes = bimowl_homes::measure(p, g, &homes);
-    let rooms = rooms(p, &on);
+    let nets = bimowl_homes::nets(p, g, Some(level));
+    let mut rooms = rooms(p, &on);
+    for r in &mut rooms {
+        r.net = nets.get(&r.at).map_or(r.net, |n| n * 1e6);
+    }
     let cut = |x: &&crate::Prim| ["A-WALL-HATCH", "S-COLS-HATCH"].contains(&x.layer);
     let cut: Vec<(&Vec<Point2>, &str, bool)> = (d.prims.iter().filter(cut))
         .filter_map(|x| match &x.shape {
@@ -1334,7 +1341,7 @@ pub(crate) fn sheet(
         };
         // a home counts once, with its net area on all its levels
         let own = home(r);
-        let a = own.map_or(r.area(), |k| sizes[k].net * 1e6);
+        let a = own.map_or(r.net, |k| sizes[k].net * 1e6);
         match sums.iter_mut().find(|s| s.0 == t) {
             Some(_) if own.is_some() => {}
             Some(s) => s.3 += a,
@@ -1938,6 +1945,7 @@ mod tests {
             usage: "living",
             number: String::new(),
             ring: &ring,
+            net: 12e6,
             whole: false,
         };
         let p = Project::default();

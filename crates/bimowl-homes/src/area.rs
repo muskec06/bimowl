@@ -170,6 +170,9 @@ impl Drawn {
                 .solids
                 .iter()
                 .filter(|s| s.z0 < z + HEAD && s.z1 > z + FOOT);
+            // what leans is cut in many slices: the lowest, where one stands beside it
+            let low = here.clone().map(|s| s.z0).fold(f64::MAX, f64::min);
+            let here = here.filter(|s| it.rake.is_none() || s.z0 < low + 1.0);
             match &e.data {
                 ElementData::Wall(_) if !p.types.screen(&e.data) => {
                     walls.extend(here.map(ring).flat_map(strips));
@@ -190,13 +193,67 @@ impl Drawn {
     }
 }
 
-impl Floor {
-    fn new(d: &Drawn) -> Floor {
+impl Drawn {
+    /// Walls and columns in pieces that do not lie over each other.
+    fn built(&self) -> Vec<Ring> {
         let mut built: Vec<Ring> = Vec::new();
-        for v in d.walls.iter().chain(&d.posts) {
+        for v in self.walls.iter().chain(&self.posts) {
             let left = less(v, built.iter());
             built.extend(left);
         }
+        built
+    }
+}
+
+/// m² of a room without what is built in it and the holes in its floor.
+fn net(v: &[Point2], built: &[Ring], holes: &[Ring]) -> f64 {
+    let e = extent(v);
+    let near = |b: &&Ring| !apart(&extent(b), &e, 0.0);
+    let taken: f64 = built.iter().filter(near).map(|b| shared(v, b)).sum();
+    // a hole in the floor, without the walls that stand in it
+    let mut gone = 0.0;
+    for x in holes.iter().filter(near) {
+        let left = less(x, built.iter().filter(near));
+        gone += left.iter().map(|x| shared(v, x)).sum::<f64>();
+    }
+    ((shared(v, v) - taken - gone) / 1e6).max(0.0)
+}
+
+/// Net area of every space, by its place in `Project::elements`, in m²: between the walls, as in the
+/// size of a home. Rough volumes have none. `only`: of one level.
+pub fn nets(p: &Project, g: &Geometry, only: Option<&str>) -> BTreeMap<usize, f64> {
+    let mut out = BTreeMap::new();
+    let mut last: Option<(Drawn, Vec<f64>)> = None;
+    for l in p.levels.iter().filter(|l| only.is_none_or(|o| o == l.name)) {
+        let mut here: Vec<(usize, Ring)> = Vec::new();
+        for (i, e) in p.numbered_on(&l.name) {
+            if let (ElementData::Space(s), Some(v)) = (&e.data, g.items[i].solids.first())
+                && !s.massing
+            {
+                here.push((i, ring(v)));
+            }
+        }
+        if here.is_empty() {
+            continue;
+        }
+        let rings = here.iter().map(|x| x.1.clone()).collect();
+        let drawn = Drawn::new(p, g, &l.name, rings);
+        // storeys are often alike
+        if last.as_ref().is_none_or(|x| x.0 != drawn) {
+            let built = drawn.built();
+            let all = drawn.rooms.iter().map(|v| net(v, &built, &drawn.holes));
+            let all = all.collect();
+            last = Some((drawn, all));
+        }
+        let all = last.iter().flat_map(|x| &x.1);
+        out.extend(here.iter().map(|x| x.0).zip(all.copied()));
+    }
+    out
+}
+
+impl Floor {
+    fn new(d: &Drawn) -> Floor {
+        let built = d.built();
         let all: Vec<Point2> = built.iter().chain(&d.rooms).flatten().copied().collect();
         let e = extent(&all);
         let at = Point2::new(
@@ -426,16 +483,7 @@ fn level(
     let f = last.floor.clone();
     let mut parts: Vec<Part> = Vec::new();
     for (h, k, i, v) in &mine {
-        let e = extent(v);
-        let near = |b: &&Ring| !apart(&extent(b), &e, 0.0);
-        let taken: f64 = f.built.iter().filter(near).map(|b| shared(v, b)).sum();
-        // a hole in the floor, without the walls that stand in it
-        let mut gone = 0.0;
-        for x in f.holes.iter().filter(near) {
-            let left = less(x, f.built.iter().filter(near));
-            gone += left.iter().map(|x| shared(v, x)).sum::<f64>();
-        }
-        out[*h].rooms[*k] = ((shared(v, v) - taken - gone) / 1e6).max(0.0);
+        out[*h].rooms[*k] = net(v, &f.built, &f.holes);
         let clear = f.clear(v);
         parts.push(Part {
             home: Some(*h),

@@ -41,12 +41,12 @@ door L90 x4: count 4, area 8.600 m2
 window F12 x27: count 27, area 38.880 m2, glass_area 31.493 m2
 window F18 x47: count 47, area 126.900 m2, glass_area 105.073 m2
 window F6 x16: count 16, area 5.760 m2, glass_area 3.686 m2
-space bath x20: area 150.120 m2, perimeter 232.400 m, volume 450.360 m3
-space bedroom x35: area 459.970 m2, perimeter 520.800 m, volume 1379.910 m3
-space entrance x12: area 128.030 m2, perimeter 155.753 m, volume 384.090 m3
-space hall x19: area 148.720 m2, perimeter 258.400 m, volume 446.160 m3
-space kitchen x18: area 223.770 m2, perimeter 260.200 m, volume 671.310 m3
-space living x20: area 522.660 m2, perimeter 412.458 m, volume 1567.980 m3
+space bath x20: area 150.120 m2, net_area 150.120 m2, perimeter 232.400 m, volume 450.360 m3
+space bedroom x35: area 459.970 m2, net_area 459.970 m2, perimeter 520.800 m, volume 1379.910 m3
+space entrance x12: area 128.030 m2, net_area 122.269 m2, perimeter 155.753 m, volume 384.090 m3
+space hall x19: area 148.720 m2, net_area 148.720 m2, perimeter 258.400 m, volume 446.160 m3
+space kitchen x18: area 223.770 m2, net_area 217.170 m2, perimeter 260.200 m, volume 671.310 m3
+space living x20: area 522.660 m2, net_area 508.115 m2, perimeter 412.458 m, volume 1567.980 m3
 stair - x3: count 3, length 22.920 m, risers 54
 railing R11 x75: length 228.398 m
 piece SOFA2 x6: count 6

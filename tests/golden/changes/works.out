@@ -30,7 +30,7 @@ new
     wall W15: length 12.475 m, gross_side_area 37.425 m2, net_side_area 33.645 m2, volume 5.047 m3, core_volume 3.365 m3
     door D90: count 2, area 3.780 m2
     space bedroom: area 5.000 m2, volume 15.000 m3
-    space child: area 16.000 m2, perimeter 16.000 m, volume 48.000 m3
+    space child: area 16.000 m2, net_area 14.251 m2, perimeter 16.000 m, volume 48.000 m3
     space living: area 20.000 m2, volume 60.000 m3
     board on wall: area 134.580 m2, volume 1.682 m3
     wool on wall: area 33.645 m2, volume 3.365 m3
@@ -72,7 +72,7 @@ $ works tests/fixtures/refit --before --json
 "quantities":[{"kind":"wall","type":"W15","q":{"length":12.475,"gross_side_area":37.425,"net_side_area":33.645,"volume":5.047,"core_volume":3.365}},
 {"kind":"door","type":"D90","q":{"count":2.000,"area":3.780}},
 {"kind":"space","type":"bedroom","q":{"area":5.000,"volume":15.000}},
-{"kind":"space","type":"child","q":{"area":16.000,"perimeter":16.000,"volume":48.000}},
+{"kind":"space","type":"child","q":{"area":16.000,"net_area":14.251,"perimeter":16.000,"volume":48.000}},
 {"kind":"space","type":"living","q":{"area":20.000,"volume":60.000}}],
 "cost":null}}
 exit 0

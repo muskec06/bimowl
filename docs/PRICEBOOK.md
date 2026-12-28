@@ -40,7 +40,8 @@ Measures per kind (from `bimowl qto`):
 | Kind | Measures |
 | --- | --- |
 | wall | length (m), height (m), gross_side_area, net_side_area (m2, one face), volume (m3), glass_area (m2), mullion_length (m), core_volume (m3) |
-| slab, space | area (m2), perimeter (m), volume (m3); slab also core_volume (m3) |
+| slab | area (m2), perimeter (m), volume (m3), core_volume (m3) |
+| space | area (m2, to the middle of the walls where it is drawn so), net_area (m2, between the walls, without holes in the floor), perimeter (m), volume (m3) |
 | column, beam | count (pcs), length (m), volume (m3) |
 | door, window, opening | count (pcs), area (m2) |
 | stair | count, risers (pcs), length (m) |

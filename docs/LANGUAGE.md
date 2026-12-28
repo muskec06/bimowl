@@ -417,7 +417,9 @@ Homes laid out alike take one line: `rooms in flat-1, flat-2 along …` splits e
 between hall and bath into bath of flat-1, flat-2` (or an `opening`) stands in each, called `flat-1.hall-bath`, ….
 A room the region does not have, as a `corridor` beside it, is the one of that name on the level.
 A space may lie inside a larger one of another usage (rooms of a flat): areas in briefs and
-budgets then count it once. Errors: E0125 rooms too long or short for the region, E0126 a room
+budgets then count it once. Two areas: `area` is the outline as drawn, mostly to the middle of the walls; `net_area` lies between the walls
+and leaves out columns and holes in the floor, as in `bimowl homes`. Plans, lists and `--tell` say the net one, the IFC has both, a brief
+asks for either: `require space type living net_area >= 25 m2`. Errors: E0125 rooms too long or short for the region, E0126 a room
 under its `min` or over its `max`, E0111 no such room or no wall between two rooms.
 
 ## Furniture

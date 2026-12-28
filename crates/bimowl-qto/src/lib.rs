@@ -41,6 +41,8 @@ pub enum Measure {
     GrossSideArea,
     NetSideArea,
     Area,
+    /// Of a room, between its walls.
+    NetArea,
     /// Glass of windows, glass doors and curtain walls, without the frames.
     GlassArea,
     /// Mullions and transoms of a curtain wall.
@@ -63,6 +65,7 @@ impl Measure {
             Measure::GrossSideArea => "gross_side_area",
             Measure::NetSideArea => "net_side_area",
             Measure::Area => "area",
+            Measure::NetArea => "net_area",
             Measure::GlassArea => "glass_area",
             Measure::MullionLength => "mullion_length",
             Measure::Perimeter => "perimeter",
@@ -80,6 +83,7 @@ impl Measure {
             Measure::GrossSideArea
             | Measure::NetSideArea
             | Measure::Area
+            | Measure::NetArea
             | Measure::GlassArea
             | Measure::Surface => "m2",
             Measure::Volume | Measure::CoreVolume => "m3",
@@ -110,7 +114,7 @@ impl Measure {
                 MullionLength,
             ],
             Kind::Slab => &[Area, Perimeter, Volume, CoreVolume],
-            Kind::Space => &[Area, Perimeter, Volume],
+            Kind::Space => &[Area, NetArea, Perimeter, Volume],
             Kind::Column | Kind::Beam => &[Count, Length, Volume],
             Kind::Door | Kind::Window => &[Count, Area, GlassArea],
             Kind::Opening => &[Count, Area],
@@ -126,13 +130,14 @@ impl Measure {
     }
 }
 
-pub const ALL: [Measure; 13] = [
+pub const ALL: [Measure; 14] = [
     Measure::Count,
     Measure::Length,
     Measure::Height,
     Measure::GrossSideArea,
     Measure::NetSideArea,
     Measure::Area,
+    Measure::NetArea,
     Measure::GlassArea,
     Measure::MullionLength,
     Measure::Perimeter,
@@ -441,7 +446,8 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
     };
     let mut rows: Vec<Row> = Vec::with_capacity(p.elements.len());
     let mut layers = Vec::new();
-    for (e, it) in p.elements.iter().zip(&g.items) {
+    let nets = bimowl_homes::nets(p, g, None);
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
         use Measure::*;
         let mut type_name = e.type_name().unwrap_or("-").to_string();
         let q: Vec<(Measure, f64)> = match &e.data {
@@ -554,11 +560,11 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             ElementData::Space(s) => {
                 type_name = s.usage.clone();
                 let (area, perimeter) = plan(it);
-                vec![
-                    (Area, area * M2),
-                    (Perimeter, perimeter * M),
-                    (Volume, it.net_volume() * M3),
-                ]
+                let mut q = vec![(Area, area * M2)];
+                q.extend(nets.get(&i).map(|n| (NetArea, *n)));
+                q.push((Perimeter, perimeter * M));
+                q.push((Volume, it.net_volume() * M3));
+                q
             }
             ElementData::Railing(r) => {
                 let length = p.wall_track(&r.path).map_or(0.0, |x| x.length());

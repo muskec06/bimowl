@@ -24,8 +24,8 @@ quantities
   wall W10: gross_side_area 34.20 -> 35.34 m2, net_side_area 30.42 -> 31.56 m2, volume 3.04 -> 3.16 m3
   wall W30: gross_side_area 180.00 -> 186.00 m2, net_side_area 169.71 -> 175.11 m2, volume 50.91 -> 52.53 m3
   window F12: area 8.40 -> 9.00 m2, glass_area 6.91 -> 7.45 m2
-  space meeting: elements 0 -> 1, area 0.00 -> 24.00 m2, perimeter 0.00 -> 20.00 m, volume 0.00 -> 76.80 m3
-  space office: elements 4 -> 3, area 108.00 -> 84.00 m2, perimeter 84.00 -> 64.00 m, volume 324.00 -> 258.00 m3
+  space meeting: elements 0 -> 1, area 0.00 -> 24.00 m2, net_area 0.00 -> 21.66 m2, perimeter 0.00 -> 20.00 m, volume 0.00 -> 76.80 m3
+  space office: elements 4 -> 3, area 108.00 -> 84.00 m2, net_area 98.04 -> 76.38 m2, perimeter 84.00 -> 64.00 m, volume 324.00 -> 258.00 m3
 cost TRY 414,111.00 -> 421,755.00 (+7,644.00)
   GYP-WALL 30.420 -> 31.560 m2: +684.00
   MAS-WALL 169.710 -> 175.110 m2: +4,860.00
@@ -44,8 +44,8 @@ $ changes changes/new.bimowl changes/old.bimowl --json
 {"was":"L00/door/inner","now":"L00/door/inner","moved_mm":[-500,0,0],"far_mm":500},
 {"was":"L00/window/back","now":"L00/window/back","type_defined_anew":true},
 {"was":"L00/window/side","now":"L00/window/side","type_defined_anew":true},
-{"was":"L00/space/west","now":"L00/space/west","measures":{"area":[33.000,30.000],"perimeter":[23.000,22.000],"volume":[99.000,90.000]}},
-{"was":"L00/space/east","now":"L00/space/east","measures":{"area":[21.000,24.000],"perimeter":[19.000,20.000],"volume":[63.000,72.000]}},
+{"was":"L00/space/west","now":"L00/space/west","measures":{"area":[33.000,30.000],"net_area":[30.210,27.360],"perimeter":[23.000,22.000],"volume":[99.000,90.000]}},
+{"was":"L00/space/east","now":"L00/space/east","measures":{"area":[21.000,24.000],"net_area":[18.810,21.660],"perimeter":[19.000,20.000],"volume":[63.000,72.000]}},
 {"was":"L00/door/entrance","now":"L00/door/front"},
 {"was":null,"now":"L00/window/corner"},
 {"was":"L01/wall/1.A-C","now":"L01/wall/1.A-C","measures":{"height":[3.200,3.000],"gross_side_area":[29.760,27.900],"net_side_area":[27.960,26.220],"volume":[8.388,7.866]}},
@@ -62,8 +62,8 @@ $ changes changes/new.bimowl changes/old.bimowl --json
 {"kind":"wall","type":"W10","elements":[2,2],"measures":{"gross_side_area":[35.340,34.200],"net_side_area":[31.560,30.420],"volume":[3.156,3.042]}},
 {"kind":"wall","type":"W30","elements":[8,8],"measures":{"gross_side_area":[186.000,180.000],"net_side_area":[175.110,169.710],"volume":[52.533,50.913]}},
 {"kind":"window","type":"F12","elements":[5,5],"measures":{"area":[9.000,8.400],"glass_area":[7.452,6.912]}},
-{"kind":"space","type":"meeting","elements":[1,0],"measures":{"area":[24.000,0.000],"perimeter":[20.000,0.000],"volume":[76.800,0.000]}},
-{"kind":"space","type":"office","elements":[3,4],"measures":{"area":[84.000,108.000],"perimeter":[64.000,84.000],"volume":[258.000,324.000]}}
+{"kind":"space","type":"meeting","elements":[1,0],"measures":{"area":[24.000,0.000],"net_area":[21.660,0.000],"perimeter":[20.000,0.000],"volume":[76.800,0.000]}},
+{"kind":"space","type":"office","elements":[3,4],"measures":{"area":[84.000,108.000],"net_area":[76.380,98.040],"perimeter":[64.000,84.000],"volume":[258.000,324.000]}}
 ],"cost":null}
 exit 0
 

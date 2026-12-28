@@ -165,11 +165,11 @@ A-DIMS dim 9150.0,4000.0 9150.0,8000.0 off-1300.0 = 4000
 A-DIMS dim 9150.0,0.0 9150.0,8000.0 off-1900.0 = 8000 text moved 0.0,-320.0
 A-ANNO text -2950.0,-2950.0 h250.0 L00 +0.000
 A-AREA text 2250.0,4200.0 h250.0 living [L00/space/A-1.B-3]
-A-AREA text 2250.0,3800.0 h200.0 36 m2 [L00/space/A-1.B-3]
+A-AREA text 2250.0,3800.0 h200.0 32.7 m2 [L00/space/A-1.B-3]
 A-AREA text 6750.0,2200.0 h250.0 kitchen [L00/space/B-1.C-2]
-A-AREA text 6750.0,1800.0 h200.0 18 m2 [L00/space/B-1.C-2]
+A-AREA text 6750.0,1800.0 h200.0 16.2 m2 [L00/space/B-1.C-2]
 A-AREA text 6750.0,6200.0 h250.0 bath [L00/space/B-2.C-3]
-A-AREA text 6750.0,5800.0 h200.0 18 m2 [L00/space/B-2.C-3]
+A-AREA text 6750.0,5800.0 h200.0 16.2 m2 [L00/space/B-2.C-3]
 A-STAIR text 3690.0,7350.0 h250.0 UP [L00/stair/stair]
 A-ANNO text 2250.0,377.5 h175.0 D100 [L00/door/entrance]
 A-ANNO text 4089.4,2000.0 h175.0 D80 [L00/door/to-kitchen]

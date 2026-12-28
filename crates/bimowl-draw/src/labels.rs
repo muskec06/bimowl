@@ -17,7 +17,7 @@ pub const DIM_TEXT: f64 = 2.0;
 const DIM_LIFT: f64 = 1.3;
 
 const ON_TEXT: f64 = 1000.0;
-const ON_CUT: f64 = 100.0;
+const ON_CUT: f64 = 300.0;
 const ON_PART: f64 = 30.0;
 const ON_LINE: f64 = 3.0;
 const ON_PIECE: f64 = 8.0;

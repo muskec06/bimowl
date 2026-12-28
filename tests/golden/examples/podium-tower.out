@@ -46,12 +46,12 @@ beam T70 x4: count 4, length 32.800 m, volume 22.960 m3
 opening - x61: count 61, area 924.320 m2
 door D90 x64: count 64, area 120.960 m2
 door L110 x60: count 60, area 154.800 m2
-space drive x1: area 241.080 m2, perimeter 125.800 m, volume 1205.400 m3
-space lobby x2: area 482.160 m2, perimeter 116.400 m, volume 2410.800 m3
-space office x37: area 6991.320 m2, perimeter 2182.527 m, volume 26360.376 m3
-space parking x2: area 4821.600 m2, perimeter 399.200 m, volume 15911.280 m3
-space retail x3: area 1308.720 m2, perimeter 265.200 m, volume 6543.600 m3
-space service x31: area 2307.480 m2, perimeter 1121.800 m, volume 8603.112 m3
+space drive x1: area 241.080 m2, net_area 171.575 m2, perimeter 125.800 m, volume 1205.400 m3
+space lobby x2: area 482.160 m2, net_area 475.410 m2, perimeter 116.400 m, volume 2410.800 m3
+space office x37: area 6991.320 m2, net_area 6862.810 m2, perimeter 2182.527 m, volume 26360.376 m3
+space parking x2: area 4821.600 m2, net_area 4559.225 m2, perimeter 399.200 m, volume 15911.280 m3
+space retail x3: area 1308.720 m2, net_area 1286.715 m2, perimeter 265.200 m, volume 6543.600 m3
+space service x31: area 2307.480 m2, net_area 1245.582 m2, perimeter 1121.800 m, volume 8603.112 m3
 stair - x30: count 30, length 274.140 m, risers 628
 railing R11 x69: length 441.662 m
 ramp - x2: count 2, length 50.400 m, area 171.360 m2, volume 34.272 m3

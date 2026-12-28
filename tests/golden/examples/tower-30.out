@@ -51,11 +51,11 @@ door D120 x1: count 1, area 2.520 m2
 door D90 x152: count 152, area 287.280 m2
 door L110 x62: count 62, area 159.960 m2
 door L90 x192: count 192, area 412.800 m2
-space lobby x1: area 2041.200 m2, perimeter 185.400 m, volume 11022.480 m3
-space meeting x28: area 1632.960 m2, perimeter 1495.200 m, volume 5552.064 m3
-space office x140: area 44089.920 m2, perimeter 11810.400 m, volume 149905.728 m3
-space parking x1: area 2041.200 m2, perimeter 185.400 m, volume 8164.800 m3
-space plant x1: area 2041.200 m2, perimeter 185.400 m, volume 6940.080 m3
+space lobby x1: area 2041.200 m2, net_area 1862.587 m2, perimeter 185.400 m, volume 11022.480 m3
+space meeting x28: area 1632.960 m2, net_area 1562.386 m2, perimeter 1495.200 m, volume 5552.064 m3
+space office x140: area 44089.920 m2, net_area 43179.636 m2, perimeter 11810.400 m, volume 149905.728 m3
+space parking x1: area 2041.200 m2, net_area 1936.770 m2, perimeter 185.400 m, volume 8164.800 m3
+space plant x1: area 2041.200 m2, net_area 1893.225 m2, perimeter 185.400 m, volume 6940.080 m3
 stair - x61: count 61, length 545.460 m, risers 1245
 railing R11 x122: length 358.481 m
 lift P16 x18: count 18

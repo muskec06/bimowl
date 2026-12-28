@@ -153,7 +153,8 @@ pub fn without(a: &[Point2], b: &[Point2]) -> Vec<Vec<Point2>> {
         }
         rest = left_of(&rest, p, q);
         if rest.len() < 3 || signed(&rest).abs() <= 1.0 {
-            return out;
+            // they do not meet: whole, not in the pieces it was tried in
+            return vec![a.to_vec()];
         }
     }
     out
@@ -259,6 +260,19 @@ mod tests {
         [(a, b), (c, b), (c, d), (a, d)]
             .map(|q| Point2::new(q.0, q.1))
             .to_vec()
+    }
+
+    #[test]
+    fn what_does_not_meet_stays_whole() {
+        let square = |x: f64| {
+            [(0.0, 0.0), (900.0, 0.0), (900.0, 900.0), (0.0, 900.0)]
+                .map(|(a, b)| Point2::new(a + x, b))
+        };
+        assert_eq!(
+            without(&square(0.0), &square(2000.0)),
+            [square(0.0).to_vec()]
+        );
+        assert_eq!(without(&square(0.0), &square(300.0)).len(), 1);
     }
 
     #[test]

@@ -190,11 +190,11 @@ door D100 x1: count 1, area 2.200 m2
 door D80 x5: count 5, area 8.400 m2
 window F06 x2: count 2, area 0.720 m2, glass_area 0.461 m2
 window F12 x8: count 8, area 13.440 m2, glass_area 11.059 m2
-space bath x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
-space bedroom x3: area 48.600 m2, perimeter 48.600 m, volume 140.940 m3
-space hall x1: area 23.400 m2, perimeter 19.400 m, volume 67.860 m3
-space kitchen x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
-space living x1: area 36.000 m2, perimeter 25.000 m, volume 104.400 m3
+space bath x1: area 18.000 m2, net_area 16.259 m2, perimeter 17.000 m, volume 52.200 m3
+space bedroom x3: area 48.600 m2, net_area 43.629 m2, perimeter 48.600 m, volume 140.940 m3
+space hall x1: area 23.400 m2, net_area 14.927 m2, perimeter 19.400 m, volume 67.860 m3
+space kitchen x1: area 18.000 m2, net_area 16.259 m2, perimeter 17.000 m, volume 52.200 m3
+space living x1: area 36.000 m2, net_area 33.033 m2, perimeter 25.000 m, volume 104.400 m3
 stair - x1: count 1, length 6.480 m, risers 17
 railing R11 x9: length 17.956 m
 ```

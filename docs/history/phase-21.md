@@ -46,3 +46,10 @@
 - Run: `bimowl heat examples/villa` after adding `rules tr` and `site climate 3`
 - Decision: only what the model knows is judged and written into the IFC, usual values are not
 - Open: a floor over open air is held against the limit for floors on the ground
+
+### phase-21/05-ground-in-the-ifc — done (87d3943)
+- What exists: geom site.rs `land` (ground, courts, streets, paving, pools; `Geometry.land` of a file read in), ifc/ground.rs writes them as IfcGeographicElement (sloped ground with holes as a clipping), ifcin/ground.rs `land` reads them; types of doors and windows carry Framing, Glazing and Finish; geom frames.rs `in_box` gives doors and windows of a file their frame and panes
+- Next step will use: scripts/progress.py, docs/reports/TEMPLATE.md, docs/PROJECT.md §5
+- Run: `bimowl build examples/villa -o v.ifc && bimowl preview v.ifc --site -o v.svg`
+- Decision: D-208
+- Open: the looks of walls and the top layer of roofs are not read back (a chalk wall shows its bricks); Revit has not seen the ground yet

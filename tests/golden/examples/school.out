@@ -43,12 +43,12 @@ door D160 x8: count 8, area 28.160 m2, glass_area 22.450 m2
 door D240 x1: count 1, area 5.760 m2, glass_area 4.920 m2
 door L90 x3: count 3, area 6.450 m2
 window F18 x118: count 118, area 403.560 m2, glass_area 330.211 m2
-space classroom x32: area 1658.880 m2, perimeter 921.600 m, volume 6303.744 m3
-space corridor x6: area 453.600 m2, perimeter 338.400 m, volume 1723.680 m3
-space hall x3: area 227.070 m2, perimeter 131.421 m, volume 862.866 m3
-space office x4: area 151.200 m2, perimeter 99.600 m, volume 574.560 m3
-space store x3: area 37.440 m2, perimeter 44.400 m, volume 142.272 m3
-space wc x6: area 144.300 m2, perimeter 122.400 m, volume 548.340 m3
+space classroom x32: area 1658.880 m2, net_area 1560.470 m2, perimeter 921.600 m, volume 6303.744 m3
+space corridor x6: area 453.600 m2, net_area 424.582 m2, perimeter 338.400 m, volume 1723.680 m3
+space hall x3: area 227.070 m2, net_area 194.578 m2, perimeter 131.421 m, volume 862.866 m3
+space office x4: area 151.200 m2, net_area 140.991 m2, perimeter 99.600 m, volume 574.560 m3
+space store x3: area 37.440 m2, net_area 32.863 m2, perimeter 44.400 m, volume 142.272 m3
+space wc x6: area 144.300 m2, net_area 134.648 m2, perimeter 122.400 m, volume 548.340 m3
 stair - x4: count 4, length 35.400 m, risers 88
 railing R11 x16: length 51.452 m
 lift P8 x1: count 1
