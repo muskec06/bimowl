@@ -8,6 +8,7 @@
 //! axis of the cut's set are drawn in projection as outlines. Level lines with elevations,
 //! a level dimension chain and the crossing grid axes complete the sheet.
 
+use super::hide::{Side, Sides};
 use super::{Drawing, Labels, Paper, Shape, TEXT, circle_points};
 use crate::say;
 use bimowl_core::model::{
@@ -190,6 +191,76 @@ impl Plane {
             outer: ring,
             holes: Vec::new(),
         })
+    }
+}
+
+impl Plane {
+    /// The sides of a body that look at us. `opaque` says of upright ones whether they hide what
+    /// is behind them; a wall, a column or a roof that slopes does.
+    fn sides(&self, of: usize, it: &Item, (_, z0, _, z1): Rect, opaque: bool) -> Vec<Side> {
+        let mut out = Vec::new();
+        let hides = matches!(it.kind, Kind::Wall | Kind::Column | Kind::Slab);
+        let seen = |q: Point2, z: f64| (Point2::new(self.s(q), z), self.depth(q));
+        // counter-clockwise in plan: what is outside is to the right of an edge
+        let looks = |a: Point2, b: Point2| {
+            let out = Point2::new(b.y - a.y, a.x - b.x);
+            out.x * self.look.x + out.y * self.look.y < -1e-6
+        };
+        if let Some(r) = &it.pitched {
+            for f in &r.faces {
+                let n = f.ring.len();
+                let climb = f.climb.x * self.look.x + f.climb.y * self.look.y;
+                let whole = |z: &dyn Fn(Point2) -> f64| -> Vec<_> {
+                    f.ring.iter().map(|q| seen(*q, z(*q))).collect()
+                };
+                if climb > 1e-6 && it.kind == Kind::Slab {
+                    out.extend(Side::new(of, &whole(&|q| f.top(q))));
+                }
+                if climb < -1e-6 && it.kind == Kind::Slab {
+                    out.extend(Side::new(of, &whole(&|q| f.bottom(q))));
+                }
+                for (a, b) in (0..n).map(|i| (f.ring[i], f.ring[(i + 1) % n])) {
+                    if looks(a, b) {
+                        let quad = [
+                            (a, f.bottom(a)),
+                            (b, f.bottom(b)),
+                            (b, f.top(b)),
+                            (a, f.top(a)),
+                        ];
+                        out.extend(Side::new(of, &quad.map(|(q, z)| seen(q, z))));
+                    }
+                }
+            }
+        } else if let Some(r) = &it.rake {
+            let e = r.edges();
+            let n = e.len();
+            for i in 0..n {
+                let ((a, c), (b, d)) = (e[i], e[(i + 1) % n]);
+                let quad = [(a, r.z0), (b, r.z0), (d, r.z1), (c, r.z1)];
+                out.extend(Side::new(of, &quad.map(|(q, z)| seen(q, z))).filter(|_| looks(a, b)));
+            }
+        } else if it.slope.is_none() {
+            let level = |s: &&Prism| (s.z0 - z0).abs() < 1e-6 && (s.z1 - z1).abs() < 1e-6;
+            for s in it.solids.iter().filter(level) {
+                for ring in rings(&s.profile) {
+                    let n = ring.len();
+                    for (a, b) in (0..n).map(|i| (ring[i], ring[(i + 1) % n])) {
+                        if looks(a, b) {
+                            let quad = [(a, z0), (b, z0), (b, z1), (a, z1)];
+                            out.extend(Side::new(of, &quad.map(|(q, z)| seen(q, z))));
+                        }
+                    }
+                }
+            }
+        }
+        let hides = match it.pitched.is_some() || it.rake.is_some() {
+            true => hides,
+            false => opaque,
+        };
+        for side in &mut out {
+            side.hides = hides;
+        }
+        out
     }
 }
 
@@ -1047,8 +1118,8 @@ fn hidden(r: Rect, covers: &[Rect]) -> bool {
 
 /// Elevation of the facade facing `facing` (the viewer stands on that side and looks back
 /// at the building). Every wall, column, beam, door, window and stair is projected onto the
-/// view plane; an outline is drawn unless a nearer wall, column or slab covers it fully
-/// (D-045). Slab edges, level lines, the ground line and the grid axes along the facade
+/// view plane, and its lines are drawn as far as no nearer wall, column, slab or roof hides them
+/// (D-045, D-219). Slab edges, level lines, the ground line and the grid axes along the facade
 /// complete the sheet.
 pub fn elevation(p: &Project, g: &Geometry, facing: Look) -> Option<Drawing> {
     elevation_on(p, g, facing, &Paper::default())
@@ -1283,6 +1354,17 @@ pub(crate) fn facade(
         let q = pl.at(s);
         p.earth(Point2::new(q.x + look.x * near, q.y + look.y * near))
     };
+    // what is behind something is not drawn, line by line
+    let mut sides = Sides::default();
+    for (i, v) in seen
+        .iter()
+        .enumerate()
+        .filter(|(i, v)| shown[*i] && !v.pane)
+    {
+        for side in pl.sides(i, v.it, v.rect, v.opaque) {
+            sides.push(side);
+        }
+    }
     let mut low = f64::MAX;
     let mut fronts = Vec::new();
     for (i, v) in seen.iter().enumerate() {
@@ -1319,6 +1401,21 @@ pub(crate) fn facade(
                 }
                 low = shape.iter().map(|q| q.y).fold(low, f64::min);
             }
+            let far = |q: Point2| {
+                let own = sides.at(i, q).unwrap_or(v.near);
+                // the parts of a dormer are before the roof they come out of
+                if v.it.kind == Kind::Window {
+                    v.near
+                } else {
+                    own
+                }
+            };
+            let n = shape.len();
+            let edges: Vec<_> = (0..n).map(|k| (shape[k], shape[(k + 1) % n])).collect();
+            let free: Vec<Vec<_>> = edges.iter().map(|e| sides.free(i, *e, &far)).collect();
+            if free.iter().all(Vec::is_empty) {
+                continue;
+            }
             if !v.pane {
                 let holes = v.it.voids.iter().map(|h| {
                     let (_, (a, b)) = pl.extent(&h.profile);
@@ -1333,7 +1430,14 @@ pub(crate) fn facade(
                     opaque: v.opaque,
                 });
             }
-            d.push(layer, Some(&v.it.id.to_string()), Shape::Polygon(shape));
+            let id = v.it.id.to_string();
+            if free.iter().zip(&edges).all(|(f, e)| f[..] == [*e]) {
+                d.push(layer, Some(&id), Shape::Polygon(shape));
+                continue;
+            }
+            for (a, b) in free.into_iter().flatten() {
+                d.push(layer, Some(&id), Shape::Line(a, b));
+            }
         }
     }
     if low < f64::MAX {

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-23/01-elevations-that-hide
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-23/02a-what-the-runs-met
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-22-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
 
@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | pending | |
+| [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | HASH2301 |
 | [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | pending | |
 | [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | pending | |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | pending | |
@@ -51,7 +51,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-22/06-phase-end — done (HASH2206)
+### phase-23/01-elevations-that-hide — done (HASH2301)
+- What exists: draw `hide.rs` (`Side`: a flat piece with its depth, `Sides::free(of, line, far)`: the parts of a line nothing hides), section.rs `Plane::sides` (pieces of upright, leaning and pitched bodies), `facade` draws polygons where all is seen and lines where not
+- Next step will use: resolve/dormers.rs (`at`, `offset`), furnish.rs (`Under`), lint usable.rs and fit.rs, cli `furnish`
+- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --elevation south --png -o south.png`
+- Decision: D-219
+- Open: walls that lie in one face keep the line between them; through an open arcade nothing behind it is shown; sections still show whole outlines behind their cut
+
+### phase-22/06-phase-end — done (9043fe8)
 - What exists: task `attic-new` (a house under a pitched roof) with a reference, runs of it and of `warm-new` by Opus and Sonnet; docs/steps/phase-23
 - Next step will use: draw section.rs `facade`; what the runs met is listed in phase-23/02a and 02b
 - Run: `python3 scripts/eval.py attic-new`
@@ -64,13 +71,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-cli --test dormers`
 - Decision: D-218
 - Open: a wall along the eaves that stands 500 over the roof (a parapet before a gutter) is told by W0585 too; under round roofs it is not looked at
-
-### phase-22/05b-radiators — done (9bfbf40)
-- What exists: `radiator` piece (`PieceType::heater`, `type piece … watts`, `Types::heats(name)` → W and whether its type says so), `PiecePlace::Under { window }` (`radiator under east-2`; geom `furniture::under`), W0583 (heat `limits::too_cold`), column `has` in `heat --rooms`, IFC `IfcSpaceHeater` with `OutputCapacity`; radiators in the villa
-- Next step will use: live runs (`scripts/eval-live.py`), docs/reports/TEMPLATE.md
-- Run: `cargo test -p bimowl-cli --test radiators`
-- Decision: D-217
-- Open: an IFC read back leaves radiators out like all pieces; they lie on the layer of furniture; no pipes; not tried in Revit
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

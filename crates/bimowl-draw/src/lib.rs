@@ -27,6 +27,7 @@ pub mod catalogue;
 pub mod colour;
 mod dormers;
 pub mod fitters;
+mod hide;
 pub mod labels;
 pub mod lists;
 pub mod offer;

@@ -10,7 +10,7 @@ finding is ours: elevations of pitched roofs showed the inner walls through the 
 | --- | --- | --- |
 | 05b radiators | 9bfbf40 | a radiator with watts, under a window by name; W0583 when a room has too little |
 | 05c walls up to a roof | 9bfbf40 | walls between attic rooms reach the roof; W0584 door higher than its wall, W0585 wall through a roof |
-| 06 phase end | HASH2206 | task `attic-new`, four live runs, plan of phase 23 |
+| 06 phase end | 9043fe8 | task `attic-new`, four live runs, plan of phase 23 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

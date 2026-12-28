@@ -195,13 +195,46 @@ fn tower_elevation_shows_every_level_and_the_curtain_wall() {
         .filter(|p| p.layer == "A-LEVEL" && matches!(p.shape, Shape::Line(..)))
         .count();
     assert_eq!(lines, 32);
-    // 7 bays of 6 panels, each glass and spandrel
-    let panes = d
+    // 7 bays of 6 panels, each glass and spandrel; the first and the last of a bay go behind a column, which
+    // leaves three lines of each
+    let on =
+        |p: &&bimowl_draw::Prim| p.layer == "A-GLAZ" && p.id.as_deref() == Some("L05/wall/1.A-H");
+    let (whole, parts): (Vec<_>, Vec<_>) =
+        (d.prims.iter().filter(on)).partition(|p| matches!(p.shape, Shape::Polygon(_)));
+    assert_eq!((whole.len(), parts.len()), (7 * 4 * 2, 7 * 2 * 2 * 3));
+}
+
+/// Behind a gable and a roof nobody sees the rooms: from the east the wall between the attic rooms, its door
+/// and the stair would show through, from the south the walls that go up under the slope (D-219).
+#[test]
+fn nothing_shows_through_a_roof() {
+    let (p, g) = load("../tests/fixtures/dormers");
+    use bimowl_core::model::Look;
+    for look in [Look::South, Look::North, Look::East, Look::West] {
+        let d = bimowl_draw::section::elevation(&p, &g, look).unwrap();
+        let ids: BTreeSet<&str> = d.prims.iter().filter_map(|p| p.id.as_deref()).collect();
+        for id in ["L01/door/bath", "L00/wall/B.1-3"] {
+            assert!(!ids.contains(id), "{id} from {look:?}");
+        }
+        // its foot begins where the slab does, all else of it is behind the roof
+        for x in (d.prims.iter()).filter(|p| p.id.as_deref() == Some("L01/wall/split")) {
+            let foot = matches!(&x.shape, Shape::Line(a, b) if a.y == 3000.0 && b.y == 3000.0);
+            assert!(foot, "{look:?}: {:?}", x.shape);
+        }
+    }
+    // the eaves cross the walls below them: their lines end there
+    let d = bimowl_draw::section::elevation(&p, &g, Look::South).unwrap();
+    let knee = d
         .prims
         .iter()
-        .filter(|p| p.layer == "A-GLAZ" && p.id.as_deref() == Some("L05/wall/1.A-H"))
-        .count();
-    assert_eq!(panes, 7 * 6 * 2);
+        .filter(|p| p.id.as_deref() == Some("L01/wall/knee.1"));
+    let top = knee.flat_map(|p| match &p.shape {
+        Shape::Line(a, b) => vec![a.y, b.y],
+        Shape::Polygon(r) => r.iter().map(|q| q.y).collect(),
+        _ => Vec::new(),
+    });
+    // 4000 at the axis, 80 % down over 500 of eaves
+    assert_eq!(top.fold(0.0, f64::max).round(), 3600.0);
 }
 
 /// In rooms at an angle and among furniture a label may lie on a line, never on another text.
@@ -276,13 +309,9 @@ fn a_ramp_leans_in_section_and_says_its_slope_in_plan() {
     let pl = plan(&p, &g, "B1", CUT).unwrap();
     let says = |s: &Shape| matches!(s, Shape::Text(_, _, t) if t == "UP 13.3%");
     assert!(on(&pl, "A-STAIR").iter().any(says));
-    // from the side it is seen as it is
+    // from the side the wall of the cellar is before it
     let side = elevation(&p, &g, Look::South).unwrap();
-    assert!(
-        on(&side, "A-WALL-PRJ")
-            .iter()
-            .all(|s| matches!(s, Shape::Polygon(q) if q.len() == 4))
-    );
+    assert!(on(&side, "A-WALL-PRJ").is_empty());
 }
 
 #[test]

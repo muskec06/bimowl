@@ -14,7 +14,7 @@
 | [05a-heat-by-room](steps/phase-22/05a-heat-by-room.md) | done | c72f273 |
 | [05b-radiators](steps/phase-22/05b-radiators.md) | done | 9bfbf40 |
 | [05c-walls-up-to-a-roof](steps/phase-22/05c-walls-up-to-a-roof.md) | done | 9bfbf40 |
-| [06-phase-end](steps/phase-22/06-phase-end.md) | done | HASH2206 |
+| [06-phase-end](steps/phase-22/06-phase-end.md) | done | 9043fe8 |
 
 ## Handoff notes
 
@@ -73,3 +73,10 @@
 - Run: `cargo run -q -p bimowl-cli -- heat examples/villa --rooms`
 - Decision: D-216
 - Open: heated rooms lose nothing to each other; a wall two storeys high counts for one of them; volume to the axes; wasm and the binary wrote 0 and -0 in GLB (fixed, 4f4362a)
+
+### phase-22/05b-radiators — done (9bfbf40)
+- What exists: `radiator` piece (`PieceType::heater`, `type piece … watts`, `Types::heats(name)` → W and whether its type says so), `PiecePlace::Under { window }` (`radiator under east-2`; geom `furniture::under`), W0583 (heat `limits::too_cold`), column `has` in `heat --rooms`, IFC `IfcSpaceHeater` with `OutputCapacity`; radiators in the villa
+- Next step will use: live runs (`scripts/eval-live.py`), docs/reports/TEMPLATE.md
+- Run: `cargo test -p bimowl-cli --test radiators`
+- Decision: D-217
+- Open: an IFC read back leaves radiators out like all pieces; they lie on the layer of furniture; no pipes; not tried in Revit
