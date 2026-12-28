@@ -41,7 +41,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01a-what-the-runs-met](steps/phase-22/01a-what-the-runs-met.md) | done | c3b40a2 |
-| [01b-areas-on-plans](steps/phase-22/01b-areas-on-plans.md) | done | HASH2201B |
+| [01b-areas-on-plans](steps/phase-22/01b-areas-on-plans.md) | done | 1e4e920 |
 | [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | pending | |
 | [03-water-off-the-roof](steps/phase-22/03-water-off-the-roof.md) | pending | |
 | [04-dormers](steps/phase-22/04-dormers.md) | pending | |
@@ -50,7 +50,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-22/01b-areas-on-plans — done (HASH2201B)
+### phase-22/01b-areas-on-plans — done (1e4e920)
 - What exists: homes `nets` (net area of every space, by the measure `homes` uses), qto `net_area`, IFC `NetFloorArea` beside `GrossFloorArea`; plans, coloured plans, lists, room sheets and `--tell` say the net one; cli/tests/areas.rs holds homes, words and IFC of the villa against each other
 - Next step will use: ifc/elements.rs (`colour`, constituents of doors), ifcin/import.rs (`finish`, `worn`), core `Worn`, glb/lib.rs (what a part shows)
 - Run: `cargo test -p bimowl-cli --test areas`
