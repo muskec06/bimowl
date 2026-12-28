@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | 13831ae |
-| [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | done | HASH2302A |
+| [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | done | cf938e7 |
 | [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | pending | |
 | [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | pending | |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | pending | |
@@ -52,7 +52,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-23/02a-what-the-runs-met — done (HASH2302A)
+### phase-23/02a-what-the-runs-met — done (cf938e7)
 - What exists: W0586 (lint fit.rs `sunk`), W0541 for pieces through a slope (usable.rs `slope`), `radiator under <dormer>.window` from the room below (resolve/furnish.rs, geom furniture.rs `under`), `Trial::heated` (radiators stay where they are while `furnish` tries), errors of `dormer … at B+1300` and `between` that name `offset`
 - Next step will use: draw lib.rs (plan of walls), section.rs `Plane`, geom `Item::pitched`, `Roof::whole`, `Item::top`
 - Run: `cargo test -p bimowl-cli --test dormers --test snags`
