@@ -40,7 +40,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-say-it-once](steps/phase-20/01-say-it-once.md) | done | 58fab61 |
 | [02a-see-what-one-has-drawn](steps/phase-20/02a-see-what-one-has-drawn.md) | done | ec2f325 |
-| [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | done | HASH2002B |
+| [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | done | 2d4c3b9 |
 | [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | pending | |
 | [04-sheets-for-fitters](steps/phase-20/04-sheets-for-fitters.md) | pending | |
 | [05-works-to-the-end](steps/phase-20/05-works-to-the-end.md) | pending | |
@@ -49,7 +49,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-20/02b-a-sheet-in-words — done (HASH2002B)
+### phase-20/02b-a-sheet-in-words — done (2d4c3b9)
 - What exists: crates/bimowl-draw/src/tell.rs (`room(p, g, word)`, `plan(p, g, level)`, at most `MOST` = 15 lines); room.rs `told`, `Wall::things` (doors, windows, holes and pieces of a wall with their places); `draw --tell` in the CLI and in MCP (`tell`)
 - Next step will use: `sales::cut`, `coloured` plans and `tell::plan` for what is round a home
 - Run: bimowl draw examples/villa --room villa.kitchen --tell
