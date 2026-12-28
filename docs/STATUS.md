@@ -44,12 +44,12 @@ Rules: CLAUDE.md → "Session routine".
 | [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | done | 9df1e61 |
 | [04a-heat](steps/phase-21/04a-heat.md) | done | fac60f7 |
 | [04b-heat-limits](steps/phase-21/04b-heat-limits.md) | done | d9592a5 |
-| [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | done | HASH2105 |
+| [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | done | 87d3943 |
 | [06-phase-end](steps/phase-21/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-21/05-ground-in-the-ifc — done (HASH2105)
+### phase-21/05-ground-in-the-ifc — done (87d3943)
 - What exists: geom site.rs `land` (ground, courts, streets, paving, pools; `Geometry.land` of a file read in), ifc/ground.rs writes them as IfcGeographicElement (sloped ground with holes as a clipping), ifcin/ground.rs `land` reads them; types of doors and windows carry Framing, Glazing and Finish; geom frames.rs `in_box` gives doors and windows of a file their frame and panes
 - Next step will use: scripts/progress.py, docs/reports/TEMPLATE.md, docs/PROJECT.md §5
 - Run: `bimowl build examples/villa -o v.ifc && bimowl preview v.ifc --site -o v.svg`
