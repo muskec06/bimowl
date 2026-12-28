@@ -983,6 +983,51 @@ impl Ifc<'_> {
         );
     }
 
+    /// The material of a name, written once, with its colour.
+    fn matter(&mut self, word: &str, materials: &mut BTreeMap<String, Ref>) -> Ref {
+        if let Some(&m) = materials.get(word) {
+            return m;
+        }
+        let m = self.st.add("IFCMATERIAL", &format!("{},$,$", s(word)));
+        self.colour(m, word);
+        materials.insert(word.to_string(), m);
+        m
+    }
+
+    /// Property set of a type with the looks it asks for, each a material; doors and windows have a
+    /// `Finish` for it.
+    fn looks(
+        &mut self,
+        kind: Kind,
+        name: &str,
+        path: &str,
+        materials: &mut BTreeMap<String, Ref>,
+    ) -> Option<Ref> {
+        let worn = self.p.types.worn.get(&(kind, name.to_string()))?;
+        if matches!(kind, Kind::Door | Kind::Window) {
+            return None;
+        }
+        let said = [
+            ("Look", &worn.look),
+            ("OutsideLook", &worn.outside),
+            ("InsideLook", &worn.inside),
+        ];
+        let mut all = Vec::new();
+        for (what, word) in said {
+            if let Some(w) = word {
+                let m = self.matter(w, materials);
+                let args = format!("'{what}',$,$,{m}");
+                all.push(self.st.add("IFCPROPERTYREFERENCEVALUE", &args));
+            }
+        }
+        if all.is_empty() {
+            return None;
+        }
+        let g = self.gid(&format!("{path}/looks"));
+        let args = format!("{g},$,'Bimowl_Looks',$,{}", list(&all));
+        Some(self.st.add("IFCPROPERTYSET", &args))
+    }
+
     /// Property set list of a window or door type: the share of glass in it; `$` if none.
     fn glazing(&mut self, kind: Kind, name: &str, path: &str) -> String {
         let t = &self.p.types;
@@ -1086,11 +1131,17 @@ impl Ifc<'_> {
             };
             let path = format!("type/{kind}/{name}{way}");
             let g = self.gid(&path);
+            let looks = self.looks(kind, &name, &path, &mut materials);
             let sets = match kind {
                 Kind::Piece => self.product(&name),
                 Kind::Lift => self.lift(&name),
                 k if k.is_run() => self.section(kind, &name),
                 _ => self.glazing(kind, &name, &path),
+            };
+            let sets = match (looks, sets.as_str()) {
+                (None, _) => sets,
+                (Some(l), "$") => format!("({l})"),
+                (Some(l), x) => format!("({l},{}", &x[1..]),
             };
             let head = format!("{g},$,{},$,$,{sets},$,$,$", s(&name));
             let place;
@@ -1218,15 +1269,7 @@ impl Ifc<'_> {
             if mat.is_empty() {
                 continue;
             }
-            let mut named = |w: &mut Self, mat: &str| match materials.get(mat) {
-                Some(&m) => m,
-                None => {
-                    let m = w.st.add("IFCMATERIAL", &format!("{},$,$", s(mat)));
-                    w.colour(m, mat);
-                    materials.insert(mat.to_string(), m);
-                    m
-                }
-            };
+            let mut named = |w: &mut Self, mat: &str| w.matter(mat, &mut materials);
             let m = named(self, &mat);
             let layers: &[Layer] = match kind {
                 Kind::Wall => t.wall.get(&name).map_or(&[], |x| &x.layers),
@@ -1322,15 +1365,7 @@ impl Ifc<'_> {
     /// The materials of the coverings.
     fn wear(&mut self, materials: &mut BTreeMap<String, Ref>) {
         for (word, on) in std::mem::take(&mut self.worn) {
-            let m = match materials.get(&word) {
-                Some(&m) => m,
-                None => {
-                    let m = self.st.add("IFCMATERIAL", &format!("{},$,$", s(&word)));
-                    self.colour(m, &word);
-                    materials.insert(word.clone(), m);
-                    m
-                }
-            };
+            let m = self.matter(&word, materials);
             let rel = format!("rel/material/finish/{word}");
             self.rel_many("IFCRELASSOCIATESMATERIAL", &rel, &on, m);
         }

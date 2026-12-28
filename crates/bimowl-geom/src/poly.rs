@@ -99,7 +99,7 @@ pub fn shared(a: &[Point2], b: &[Point2]) -> f64 {
     sum.abs()
 }
 
-fn signed(v: &[Point2]) -> f64 {
+pub(crate) fn signed(v: &[Point2]) -> f64 {
     let n = v.len();
     let two: f64 = (0..n)
         .map(|i| (v[i], v[(i + 1) % n]))
@@ -109,7 +109,7 @@ fn signed(v: &[Point2]) -> f64 {
 }
 
 /// The part of a convex polygon on the left of the line from `a` to `b`.
-fn left_of(v: &[Point2], a: Point2, b: Point2) -> Vec<Point2> {
+pub(crate) fn left_of(v: &[Point2], a: Point2, b: Point2) -> Vec<Point2> {
     let side = |p: Point2| (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
     let mut out = Vec::new();
     for i in 0..v.len() {

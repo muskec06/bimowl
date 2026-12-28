@@ -533,3 +533,44 @@ fn the_ground_and_the_look_of_doors_come_back() {
         }
     }
 }
+
+/// Every element of the villa looks the same from its IFC: outside, inside, top and what is under it.
+#[test]
+fn looks_come_back() {
+    for name in ["villa", "bend"] {
+        let (p, g, back) = round_trip(name);
+        assert!(!p.types.worn.is_empty(), "{name}");
+        let looks = |p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry| {
+            let mut all = std::collections::BTreeMap::new();
+            for (e, it) in p.elements.iter().zip(&g.items) {
+                if matches!(e.kind(), Kind::Space | Kind::Opening | Kind::Piece) {
+                    continue;
+                }
+                let shown = |w: &str| (w.to_string(), p.types.finish(w).colour);
+                let own = it.worn.look.clone();
+                let side = |w: &Option<String>| {
+                    let w = w.clone().or(own.clone());
+                    shown(&w.unwrap_or_else(|| it.material.clone()))
+                };
+                let sides = it.sides.as_ref().map(|s| !s.inside.is_empty());
+                let ends = [it.layers.first(), it.layers.last()];
+                let ends = ends.map(|l| l.map(|l| shown(&l.material)));
+                let seen = (side(&it.worn.outside), side(&it.worn.inside), sides, ends);
+                all.insert(it.id.to_string(), seen);
+            }
+            all
+        };
+        let (ours, read) = (looks(&p, &g), looks(&back.project, &back.geometry));
+        let both = ours.keys().filter(|id| read.contains_key(*id)).count();
+        assert!(both > 30, "{name}: {both} of {}", ours.len());
+        let sided = back.geometry.items.iter().filter(|it| it.sides.is_some());
+        assert!(sided.count() > 3, "{name}");
+        let mut off = Vec::new();
+        for (id, a) in &ours {
+            if read.get(id).is_some_and(|b| a != b) {
+                off.push(format!("{id}: {a:?}\n  {:?}", read[id]));
+            }
+        }
+        assert!(off.is_empty(), "{name}:\n{}", off.join("\n"));
+    }
+}

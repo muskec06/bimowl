@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-22/02-looks-from-an-ifc
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-22/03-water-off-the-roof
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-21-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21
 
@@ -42,13 +42,20 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01a-what-the-runs-met](steps/phase-22/01a-what-the-runs-met.md) | done | c3b40a2 |
 | [01b-areas-on-plans](steps/phase-22/01b-areas-on-plans.md) | done | 1e4e920 |
-| [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | pending | |
+| [02-looks-from-an-ifc](steps/phase-22/02-looks-from-an-ifc.md) | done | HASH2202 |
 | [03-water-off-the-roof](steps/phase-22/03-water-off-the-roof.md) | pending | |
 | [04-dormers](steps/phase-22/04-dormers.md) | pending | |
 | [05-heat-by-room](steps/phase-22/05-heat-by-room.md) | pending | |
 | [06-phase-end](steps/phase-22/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-22/02-looks-from-an-ifc — done (HASH2202)
+- What exists: types with a `look` write the property set `Bimowl_Looks` (ifc/elements.rs `looks`, `matter`); ifcin/looks.rs reads it, colours of materials and of bodies of other tools; geom/dress.rs gives read bodies layers and sides; the villa's IFC grows by 0.2 %
+- Next step will use: geom roofs (`pitched`), core `site`/openings for relations, draw plans, qto, price books
+- Run: `cargo test -p bimowl-ifcin looks`
+- Decision: D-211
+- Open: panes of a window side by side are not read back (one pane instead); pieces are not read at all; other viewers show the material, not the look; leaning and curved walls show their outer look on both sides
 
 ### phase-22/01b-areas-on-plans — done (1e4e920)
 - What exists: homes `nets` (net area of every space, by the measure `homes` uses), qto `net_area`, IFC `NetFloorArea` beside `GrossFloorArea`; plans, coloured plans, lists, room sheets and `--tell` say the net one; cli/tests/areas.rs holds homes, words and IFC of the villa against each other
@@ -63,13 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-cli --test snags`
 - Decision: a line of the model for all stairs holds inside homes too, before the one of the pack
 - Open: steps inside a home stay at 160 without a lift: the article makes no exception; read in the text of 2017, later changes not seen
-
-### phase-21/06-phase-end — done (2390d97)
-- What exists: task `warm-new` (a house with insulation) with a reference, runs of it and of `storey-new`; `forms heat`, `conducts` named where a layer has a value too much, `bimowl heat` says what each material counts; heat/lib.rs `covers` (a wall between rooms above is no roof)
-- Next step will use: lint/limits.rs (stairs), brief (homes over two storeys), cli `furnish`, `preview`; the runs in evals/runs/warm-new
-- Run: `python3 scripts/eval.py warm-new`
-- Decision: D-209
-- Open: `rules tr` holds a stair inside a home to the limits of shared stairs; trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

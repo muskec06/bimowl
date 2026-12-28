@@ -19,8 +19,8 @@ use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
-    Element, ElementData, ElementId, Kind, Layer, Level, Look, Point2, Project, Section, Slab,
-    Track, core,
+    Element, ElementData, ElementId, Finish, Kind, Layer, Level, Look, Point2, Project, Section,
+    Slab, Track, Worn, core,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, frames};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -525,6 +525,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             openings.insert(e.id, geo.body(e).map(|b| b.solids));
         }
     }
+    let looks = crate::looks::Looks::read(&f);
     let mut geometry = Geometry::default();
     let mut source = Vec::new();
     let mut said: Vec<Said> = Vec::new();
@@ -678,6 +679,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             aisle: parking(e),
             glazing: ty.and_then(|t| glazing(&f, t)),
             look: made_of.and_then(|m| finish(&f, m)),
+            worn: ty.and_then(|t| crate::looks::asked(&f, t)),
             swing: (kind == Kind::Door)
                 .then(|| swing(&f, &mut geo, e, ty))
                 .flatten(),
@@ -775,6 +777,30 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
         }
     }
     recover(&mut project, &geometry, &said);
+    for (e, s) in project.elements.iter().zip(&said) {
+        if let (Some(w), Some(ty)) = (&s.worn, e.type_name()) {
+            let key = (e.kind(), ty.to_string());
+            project.types.worn.insert(key, w.clone());
+        }
+    }
+    // colours of materials nobody here knows
+    for (word, finish) in &looks.materials {
+        if Finish::built_in(word).is_none() {
+            project.types.looks.insert(word.clone(), *finish);
+        }
+    }
+    bimowl_geom::dress::dress(&project, &mut geometry.items);
+    // … and of bodies whose material has none
+    for (it, s) in geometry.items.iter_mut().zip(&source) {
+        let known = project.types.shows(&it.material) || it.worn != Worn::default();
+        if known || !it.layers.is_empty() {
+            continue;
+        }
+        if let Some((word, finish)) = f.get(s.id).and_then(|e| looks.of(&f, e)) {
+            it.worn.look = Some(word.clone());
+            project.types.looks.entry(word.clone()).or_insert(*finish);
+        }
+    }
     // windows and doors: frame, panes and look by what their types say
     for ((it, e), s) in geometry.items.iter_mut().zip(&project.elements).zip(&said) {
         let t = &mut project.types;

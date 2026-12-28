@@ -19,6 +19,7 @@ use skylight::Skylight;
 use std::collections::{BTreeMap, HashMap};
 
 pub mod doors;
+pub mod dress;
 pub mod film;
 pub mod finishes;
 mod footings;

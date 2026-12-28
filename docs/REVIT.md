@@ -58,3 +58,6 @@ without notice; its terms of use were not found on the pages we could read, so r
 - Whether tags survive a reload, and whether the MCP tools see elements inside a link at all.
 - How doors and windows look: their types carry a material constituent set (Framing, Glazing, Finish with
   the look), frame and panes have shapes only with `--detail high`.
+- How walls, floors and pieces look: a type with a `look` carries the property set `Bimowl_Looks` (Look, OutsideLook, InsideLook,
+  each a reference to a material with its colour). bimowl reads it back; other tools most likely show the material of the wall.
+  Colours the other way, of materials and of bodies in files of other tools, are read by `preview file.ifc`.

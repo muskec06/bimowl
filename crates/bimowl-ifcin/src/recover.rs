@@ -10,7 +10,7 @@ use bimowl_core::model::{
     Footing, FootingType, Frame, GridRef, Hang, Infill, Kind, Layer, Level, Lies, Lift, LiftType,
     Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing, RailingType, Ramp, Run,
     RunType, Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath, WallType, Window,
-    WindowType,
+    WindowType, Worn,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -40,6 +40,8 @@ pub(crate) struct Said {
     pub glazing: Option<f64>,
     /// What one sees of a window or door, if its type tells.
     pub look: Option<String>,
+    /// The looks the type of anything else names.
+    pub worn: Option<Worn>,
     /// The way a door opens, and whether its hinges are on the left then; `None`: two leaves.
     pub swing: Option<(Point2, Option<bool>)>,
     /// A door that slides.

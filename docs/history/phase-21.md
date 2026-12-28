@@ -53,3 +53,10 @@
 - Run: `bimowl build examples/villa -o v.ifc && bimowl preview v.ifc --site -o v.svg`
 - Decision: D-208
 - Open: the looks of walls and the top layer of roofs are not read back (a chalk wall shows its bricks); Revit has not seen the ground yet
+
+### phase-21/06-phase-end — done (2390d97)
+- What exists: task `warm-new` (a house with insulation) with a reference, runs of it and of `storey-new`; `forms heat`, `conducts` named where a layer has a value too much, `bimowl heat` says what each material counts; heat/lib.rs `covers` (a wall between rooms above is no roof)
+- Next step will use: lint/limits.rs (stairs), brief (homes over two storeys), cli `furnish`, `preview`; the runs in evals/runs/warm-new
+- Run: `python3 scripts/eval.py warm-new`
+- Decision: D-209
+- Open: `rules tr` holds a stair inside a home to the limits of shared stairs; trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
