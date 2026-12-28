@@ -43,14 +43,14 @@ Rules: CLAUDE.md → "Session routine".
 | [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | done | 2d4c3b9 |
 | [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | done | 5f9f572 |
 | [04a-sizes-for-fitters](steps/phase-20/04a-sizes-for-fitters.md) | done | 289adc2 |
-| [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | done | HASH2004B |
+| [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | done | 9f3b321 |
 | [05-works-to-the-end](steps/phase-20/05-works-to-the-end.md) | pending | |
 | [06-guards-and-quick-checks](steps/phase-20/06-guards-and-quick-checks.md) | pending | |
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-20/04b-points-for-fitters — done (HASH2004B)
+### phase-20/04b-points-for-fitters — done (9f3b321)
 - What exists: crate bimowl-points (`points(p, g) -> Found {points}`, `warnings` W0575/W0576, `sums`; own.rs `asks` = what each piece brings), core `Points`/`PointItem` (`points` line), `Project::pieces_called`; draw/fitters.rs (signs, heights, legend), ifc/points.rs; `qto --by point`
 - Next step will use: bimowl-changes `works::of`, geom `terraces`
 - Run: `cargo run -q -p bimowl-cli -- draw examples/villa --room L01/villa.ensuite -o x.png`
