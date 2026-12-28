@@ -1,5 +1,21 @@
 # Phase 20 history
 
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-say-it-once](../steps/phase-20/01-say-it-once.md) | done | 58fab61 |
+| [02a-see-what-one-has-drawn](../steps/phase-20/02a-see-what-one-has-drawn.md) | done | ec2f325 |
+| [02b-a-sheet-in-words](../steps/phase-20/02b-a-sheet-in-words.md) | done | 2d4c3b9 |
+| [03-plans-with-gardens](../steps/phase-20/03-plans-with-gardens.md) | done | 5f9f572 |
+| [04a-sizes-for-fitters](../steps/phase-20/04a-sizes-for-fitters.md) | done | 289adc2 |
+| [04b-points-for-fitters](../steps/phase-20/04b-points-for-fitters.md) | done | 9f3b321 |
+| [05a-works-to-the-end](../steps/phase-20/05a-works-to-the-end.md) | done | 852f56a |
+| [05b-ifc-read-in](../steps/phase-20/05b-ifc-read-in.md) | done | c954588 |
+| [06a-quick-checks](../steps/phase-20/06a-quick-checks.md) | done | 33aba5f |
+| [06b-guards-of-flights](../steps/phase-20/06b-guards-of-flights.md) | done | 50f7d08 |
+| [07-phase-end](../steps/phase-20/07-phase-end.md) | done | HASH2007 |
+
 ### phase-20/01-say-it-once — done (58fab61)
 - What exists: assets/words.txt, model/words.rs (`usual`, `part`); nearest word in hints of E0104; door names by `into` (`beside_another`); lint usable/advice.rs (`advice`, over `Trial::wrong`): "the room is fine with `table on …`"; `furnish --with shower,washer`, `TABLE-2`
 - Next step will use: `svg` of bimowl-draw and the MCP tools in crates/bimowl-mcp/src/lib.rs
@@ -48,3 +64,10 @@
 - Run: `bimowl works tests/fixtures/stops`
 - Decision: D-203 rooms are taken by their floor; a lift with other stops is altered and has no quantity
 - Open: rooms are compared within one storey by name or by at least half of their floor
+
+### phase-20/05b-ifc-read-in — done (c954588)
+- What exists: ifcin/solid.rs (`pieces`, `under_plane`), ifcin/ground.rs (`around`), ifcin/import.rs (`operation`), `Frame::leaves`, geom/doors.rs (`swing` in leaning walls), geom/terraces.rs (`standing`), `preview x.ifc --site`
+- Next step will use: `ElementData::Stair` / `Ramp`, `geom::railing`, lint/falls.rs (W0572)
+- Run: `cargo test -q -p bimowl-ifcin`
+- Decision: a file without ground shows what stands of its terraces, no ground made up
+- Open: the look of a glazed door is not read (it is brown in a picture); ground and paving are not in the IFC

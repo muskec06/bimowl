@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 20 — Fewer rounds, sheets for the site (say it once, see what one has drawn, plans with gardens, sheets for fitters, works to the end, guards of flights and quick checks; D-196).
+Phase 21 — Fewer looks, a house one can heat (one answer, what is left on plans, landings and points, U-values and their limits, the ground in the IFC; D-206).

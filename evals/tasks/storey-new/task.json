@@ -1,0 +1,10 @@
+{"start": "evals/start/standing-house", "model": ".", "max_calls": 25,
+ "expect": [
+  ["check .", "^ok(?![\\s\\S]*warning)"],
+  ["check . --before", "^ok[\\s\\S]*3 spaces"],
+  ["works . --all", "(?m)^down[\\s\\S]*slab plate S30 \\("],
+  ["works . --all", "(?m)^new[\\s\\S]* stair "],
+  ["qto . --by point", "(?m)^power x1: "],
+  ["draw . --all -o sheets/", "room-L01-"],
+  ["draw . --all -o sheets/", "^(?![\\s\\S]*room-L00-)"]
+ ]}

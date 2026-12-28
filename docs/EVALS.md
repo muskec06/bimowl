@@ -17,8 +17,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | facade-new | claude haiku (subagent) | 1 | 1/1 | 7 | 87,459 |
 | facade-new | claude sonnet (subagent) | 1 | 1/1 | 12 | 73,714 |
 | facade-new | reference (hand-written) | 1 | 1/1 | 4 | 3,617 (est.) |
-| fitter-new | claude opus (subagent) | 1 | 0/1 | 66 | 107,929 |
-| fitter-new | claude sonnet (subagent) | 1 | 0/1 | 41 | 86,221 |
+| fitter-new | claude opus (subagent) | 2 | 0/2 | 58.5 | 101,535 |
+| fitter-new | claude sonnet (subagent) | 2 | 0/2 | 37.5 | 90,249 |
 | fitter-new | reference (hand-written) | 1 | 1/1 | 3 | 3,810 (est.) |
 | flat-interior | claude haiku (subagent) | 4 | 0/4 | 25 | 125,268 |
 | flat-interior | claude sonnet (subagent) | 4 | 2/4 | 26 | 75,852 |
@@ -70,6 +70,9 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | standing-new | claude opus (subagent) | 1 | 1/1 | 24 | 81,235 |
 | standing-new | claude sonnet (subagent) | 1 | 1/1 | 24 | 81,393 |
 | standing-new | reference (hand-written) | 1 | 1/1 | 3 | 4,222 (est.) |
+| storey-new | claude opus (subagent) | 1 | 0/1 | 39 | 89,664 |
+| storey-new | claude sonnet (subagent) | 1 | 1/1 | 22 | 86,028 |
+| storey-new | reference (hand-written) | 1 | 1/1 | 4 | 4,882 (est.) |
 | tower-columns | claude haiku (subagent) | 1 | 1/1 | 6 | 70,566 |
 | tower-columns | claude sonnet (subagent) | 1 | 1/1 | 12 | 67,325 |
 | tower-columns | reference (hand-written) | 1 | 1/1 | 4 | 4,412 (est.) |
@@ -84,9 +87,9 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 3,395 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 1/6 runs pass, median 33.5 tool calls, median 89,770 tokens per task.
-- claude sonnet (subagent): 22/44 runs pass, median 19 tool calls, median 78,122 tokens per task.
-- reference (hand-written): 23/23 runs pass, median 4 tool calls, median 4,011 tokens per task.
+- claude opus (subagent): 1/8 runs pass, median 37.5 tool calls, median 89,908 tokens per task.
+- claude sonnet (subagent): 23/46 runs pass, median 19 tool calls, median 78,374 tokens per task.
+- reference (hand-written): 24/24 runs pass, median 4 tool calls, median 4,054 tokens per task.
 
 Tokens marked est. are bytes / 4 of prompt, messages, tool arguments and results. Subagent totals are reported by Claude Code and include the subagent's own system prompt and tool definitions, so most of them is fixed overhead.
 <!-- evals:end -->
@@ -121,6 +124,10 @@ Phase 18 ended with four runs on two tasks. Both rebuilds of a standing house ca
 Opus has steps to the street and needs one call too many; the one of Sonnet passes, though its entrance path ends at a wall and the hole of its
 stair has no guard. `check` names both now (W0571 to W0573), and that a guard stands in the way of who comes up (W0566): four runs
 more that had passed are recorded as failed, and seven of the hand-written references had such holes too; they are mended.
+
+Phase 20 ended with four runs: `fitter-new` again and `storey-new`, a storey on top of a standing house. All four plans can be used. Opus needed
+51 calls for the first (66 before), Sonnet 34 (41 before); their models were clean for good after 38 and 26 calls (61 and 38 before), the rest was looking.
+`storey-new` was clean after 27 and 15 calls; Sonnet passes, Opus is over the 25 allowed. The agents send several commands at a time: each counts as a call.
 
 ## Runs: `evals/runs/<task>/<run>.jsonl`
 One JSON object per line:

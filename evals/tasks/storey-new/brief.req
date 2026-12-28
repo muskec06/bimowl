@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Old house, one storey more"
+prices "sample.prices"
+require elements space type bedroom = 3
+require space type bedroom area >= 11 m2
+require elements space type bath = 1
+require space type bath area >= 5 m2
+require elements space type hall = 2
+require space type living area >= 30 m2
+require structure warnings = 0

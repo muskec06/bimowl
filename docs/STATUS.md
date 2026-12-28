@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-20/07-phase-end
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-20-interim-2.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
+**Next step:** phase-21/01-one-answer
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-28-phase-20-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
 
 ## Phases
 
@@ -32,25 +32,28 @@ Rules: CLAUDE.md → "Session routine".
 | 17 | The plot and a set of drawings (unnoticed mistakes, what the plot allows, lists, one numbered set, ground that falls) | done |
 | 18 | Buildings that change (doors that open, sheets in the model's language, what changed, standing buildings, 20,000 elements, walls that hold earth) | done |
 | 19 | Rooms, doors and gardens one can use (a way to every door, doors where one means them, steps of terraces, walls of a room, works all round, large models on the page) | done |
-| 20 | Fewer rounds, sheets for the site (say it once, see what one has drawn, plans with gardens, sheets for fitters, works to the end, guards of flights) | in progress |
+| 20 | Fewer rounds, sheets for the site (say it once, see what one has drawn, plans with gardens, sheets for fitters, works to the end, guards of flights) | done |
+| 21 | Fewer looks, a house one can heat (one answer, plans left over, landings and points, U-values and limits, the ground in the IFC) | in progress |
 
-## Phase 20
+## Phase 21
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-say-it-once](steps/phase-20/01-say-it-once.md) | done | 58fab61 |
-| [02a-see-what-one-has-drawn](steps/phase-20/02a-see-what-one-has-drawn.md) | done | ec2f325 |
-| [02b-a-sheet-in-words](steps/phase-20/02b-a-sheet-in-words.md) | done | 2d4c3b9 |
-| [03-plans-with-gardens](steps/phase-20/03-plans-with-gardens.md) | done | 5f9f572 |
-| [04a-sizes-for-fitters](steps/phase-20/04a-sizes-for-fitters.md) | done | 289adc2 |
-| [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | done | 9f3b321 |
-| [05a-works-to-the-end](steps/phase-20/05a-works-to-the-end.md) | done | 852f56a |
-| [05b-ifc-read-in](steps/phase-20/05b-ifc-read-in.md) | done | c954588 |
-| [06a-quick-checks](steps/phase-20/06a-quick-checks.md) | done | 33aba5f |
-| [06b-guards-of-flights](steps/phase-20/06b-guards-of-flights.md) | done | 50f7d08 |
-| [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
+| [01-one-answer](steps/phase-21/01-one-answer.md) | pending | |
+| [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | pending | |
+| [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | pending | |
+| [04-a-house-one-can-heat](steps/phase-21/04-a-house-one-can-heat.md) | pending | |
+| [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | pending | |
+| [06-phase-end](steps/phase-21/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-20/07-phase-end — done (HASH2007)
+- What exists: evals task storey-new with reference; live runs of it and of fitter-new (`opus-2`, `sonnet-2`); docs/steps/phase-21; the phase report
+- Next step will use: scripts/eval.py, crates/bimowl-cli/src/main.rs (`draw --tell`, `furnish --with`), assets/words.txt, core lang errors
+- Run: `python3 scripts/eval.py storey-new --verbose`
+- Decision: D-206
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ### phase-20/06b-guards-of-flights — done (50f7d08)
 - What exists: `stair … railing R11 [left|right|both]`, ramps too: `Clause::Guard`, core/resolve/flights.rs (`guards`, `settle`), `Railing.foot`; geom `climbing`; lint/flights.rs (W0577); ifcin `climbing`, `round_strip`; draw `hidden` (walls of two storeys hide a guard together)
@@ -66,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Page: the crates `check` runs in are built for speed (bimowl.wasm 1.94 → 2.15 MB gzipped); warnings after an edit of flats-40 2.2 → 1.3–1.5 s
 - Run: `python3 scripts/readme-numbers.py --times`; `NODE_PATH=$(npm root -g) node scripts/page-times.mjs`
 - Open: the goals (0.3 s, 1 s) are not reached; what is left is spread thin (raster of each storey, ways past furniture, options resolved again), the next big gain would be threads
-
-### phase-20/05b-ifc-read-in — done (c954588)
-- What exists: ifcin/solid.rs (`pieces`, `under_plane`), ifcin/ground.rs (`around`), ifcin/import.rs (`operation`), `Frame::leaves`, geom/doors.rs (`swing` in leaning walls), geom/terraces.rs (`standing`), `preview x.ifc --site`
-- Next step will use: `ElementData::Stair` / `Ramp`, `geom::railing`, lint/falls.rs (W0572)
-- Run: `cargo test -q -p bimowl-ifcin`
-- Decision: a file without ground shows what stands of its terraces, no ground made up
-- Open: the look of a glazed door is not read (it is brown in a picture); ground and paving are not in the IFC
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

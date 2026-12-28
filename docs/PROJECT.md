@@ -91,6 +91,7 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 18 | Buildings that change | Doors that open, sheets in the language of the model, what changed since the last issue, work on standing buildings, a model of 20,000 elements, walls that hold earth |
 | 19 | Rooms, doors and gardens one can use | A way to every door and no hole without a guard, doors placed as one means them, steps and drives of terraces, the walls of a room as sheets, works in sections and on the page, large models on the page |
 | 20 | Fewer rounds, sheets for the site | The words one says and answers that name the line to write, pictures of drawings for the agent, plans and gardens that share a sheet, sizes and points for fitters, works told in full, guards of flights, quick checks |
+| 21 | Fewer looks, a house one can heat | Answers that end the looking, the last flaws of plans, landings and points, U-values of walls and roofs with their limits, the ground in the IFC |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to
