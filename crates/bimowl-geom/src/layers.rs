@@ -3,6 +3,8 @@
 //! Bodies inside an element that is one body for joins, clashes and volumes: the layers of a
 //! wall or slab, and the ceiling of a room.
 
+use crate::lining::{self, Lid};
+use crate::roof::{Face, Foot};
 use crate::{Item, Part, Prism, Profile, poly};
 use bimowl_core::model::{
     Element, ElementData, Kind, Layer, Mm, Opening, OpeningHost, Point2, Project, Track, core,
@@ -153,7 +155,7 @@ impl<'a> Slabs<'a> {
 }
 
 /// The ceilings that `finish` hangs in rooms, by element.
-pub(crate) fn ceilings(p: &Project, items: &[Item]) -> Vec<(usize, Part)> {
+pub(crate) fn ceilings(p: &Project, items: &[Item], lids: &[Lid]) -> Vec<(usize, Part)> {
     if p.types.finishes.values().all(|f| f.ceiling.is_none()) {
         return Vec::new();
     }
@@ -167,6 +169,26 @@ pub(crate) fn ceilings(p: &Project, items: &[Item]) -> Vec<(usize, Part)> {
         let Some((f, material)) = finish.and_then(|f| Some((f, f.ceiling.as_ref()?))) else {
             continue;
         };
+        let part = |solids, faces| Part {
+            pane: true,
+            glass: false,
+            own: true,
+            material: material.clone(),
+            look: None,
+            solids,
+            faces,
+            rakes: Vec::new(),
+        };
+        // under a slope it follows that
+        if let Some(l) = lining::lining(p, items, lids, i, lining::deep(f.drop)) {
+            let board = l.ceiling.into_iter().map(|f| Face {
+                z: f.z + CEILING,
+                foot: Foot::Under(CEILING),
+                ..f
+            });
+            out.push((i, part(Vec::new(), board.collect())));
+            continue;
+        }
         let z = body.z0 + slabs.headroom(&e.level, it) - f.drop;
         // without a drop it is stuck to the slab
         let (z0, z1) = match f.drop >= CEILING {
@@ -181,20 +203,7 @@ pub(crate) fn ceilings(p: &Project, items: &[Item]) -> Vec<(usize, Part)> {
                 holes.extend(slabs.holes(&l.name, outer));
             }
             let solids = vec![Prism { profile, z0, z1 }];
-            let material = material.clone();
-            out.push((
-                i,
-                Part {
-                    pane: true,
-                    glass: false,
-                    own: true,
-                    material,
-                    look: None,
-                    solids,
-                    faces: Vec::new(),
-                    rakes: Vec::new(),
-                },
-            ));
+            out.push((i, part(solids, Vec::new())));
         }
     }
     out

@@ -4,6 +4,8 @@
 //! takeoff and the IFC count them by area and do not need these bodies.
 
 use crate::layers::Slabs;
+use crate::lining::Gap;
+use crate::roof::Face;
 use crate::{Geometry, Mm, Part, Point2, Prism, Profile, dist, furniture};
 use bimowl_core::model::{ElementData, Kind, Project};
 
@@ -54,6 +56,54 @@ pub fn coats(p: &Project, g: &Geometry) -> Vec<(usize, Vec<Part>)> {
             let (z0, z1) = (body.z0, body.z0 + COAT);
             parts.push(part(m, vec![Prism { profile, z0, z1 }]));
         }
+        // under a slope up to that, with what is in it
+        if let Some(l) = g.lining(p, i).filter(|_| body.z0.is_finite()) {
+            let part = |material: &str, solids, faces: Vec<Face>| Part {
+                faces,
+                ..part(material, solids)
+            };
+            if let Some(m) = &finish.walls {
+                let faces: Vec<Face> = l.walls.iter().map(|s| s.body(COAT)).collect();
+                let sides = l.lined.iter().flat_map(|x| {
+                    let at = |a: Mm, b: Mm| {
+                        Point2::new(
+                            x.from.x + x.way.x * a - x.way.y * b,
+                            x.from.y + x.way.y * a + x.way.x * b,
+                        )
+                    };
+                    let whole = x.gaps.iter().filter(|h| {
+                        let on = |s: &crate::lining::Sheet| {
+                            let of = |q: Point2| {
+                                let d = Point2::new(q.x - x.from.x, q.y - x.from.y);
+                                (d.x * x.way.x + d.y * x.way.y, d.y * x.way.x - d.x * x.way.y)
+                            };
+                            let (a, b) = (of(s.a), of(s.b));
+                            let line = a.1.abs() < 1.0 && b.1.abs() < 1.0 && b.0 > a.0;
+                            // it has wall over it, so all of it is in the room
+                            line && a.0 < h.0.1 && b.0 > h.0.0 && s.high[0].max(s.high[1]) > h.1.1
+                        };
+                        l.walls.iter().any(on)
+                    });
+                    let whole: Vec<Gap> = whole.copied().collect();
+                    whole
+                        .iter()
+                        .flat_map(|h| reveal(h, x.thick, body.z0, &at))
+                        .collect::<Vec<_>>()
+                });
+                parts.push(part(m, sides.collect(), faces));
+            }
+            if let Some(m) = &finish.skirting {
+                let (thick, high) = SKIRTING;
+                let foot = l.foot(body.z0, high);
+                let faces: Vec<Face> = foot.iter().map(|s| s.body(thick)).collect();
+                parts.push(part(m, Vec::new(), faces));
+            }
+            parts.retain(|x| !x.solids.is_empty() || !x.faces.is_empty());
+            if !parts.is_empty() {
+                out.push((i, parts));
+            }
+            continue;
+        }
         let room = match (&finish.walls, &finish.skirting) {
             (None, None) => Vec::new(),
             _ => furniture::clear(p, &g.items, &g.items[i]),
@@ -85,6 +135,37 @@ pub fn coats(p: &Project, g: &Geometry) -> Vec<(usize, Vec<Part>)> {
         }
     }
     out
+}
+
+/// A box beside a line, where `at` says; nothing if it is thinner than a millimetre.
+fn block(x: Span, y: Span, z: Span, at: &dyn Fn(Mm, Mm) -> Point2) -> Option<Prism> {
+    let thin = |s: Span| s.1 - s.0 <= 1.0;
+    let ring = [(x.0, y.0), (x.1, y.0), (x.1, y.1), (x.0, y.1)];
+    (!thin(x) && !thin(y) && !thin(z)).then(|| Prism {
+        profile: Profile::poly(ring.map(|(x, y)| at(x, y)).to_vec()),
+        z0: z.0,
+        z1: z.1,
+    })
+}
+
+/// The coat on the sides of a door or window, up to the frame in the middle of the wall.
+fn reveal(
+    ((x0, x1), (lo, hi)): &Gap,
+    thick: Mm,
+    floor: Mm,
+    at: &dyn Fn(Mm, Mm) -> Point2,
+) -> Vec<Prism> {
+    let deep = (FRAME - thick / 2.0, COAT);
+    let tall = (lo.max(floor), *hi);
+    let over = (x0 + COAT, x1 - COAT);
+    let sill = (*lo > floor + BEHIND).then(|| block(over, deep, (*lo, lo + COAT), at));
+    let all = [
+        block((*x0, x0 + COAT), deep, tall, at),
+        block((x1 - COAT, *x1), deep, tall, at),
+        block(over, deep, (hi - COAT, *hi), at),
+        sill.flatten(),
+    ];
+    all.into_iter().flatten().collect()
 }
 
 /// The coat on one side of a room: where a wall is behind it, less doors and windows.
@@ -135,30 +216,14 @@ fn wall(
                 .iter()
                 .filter_map(|v| Some((through(v, a, u)?, (v.z0, v.z1))))
                 .collect();
-            let mut coat = |x: Span, y: Span, z: Span| {
-                if x.1 - x.0 > 1.0 && y.1 - y.0 > 1.0 && z.1 - z.0 > 1.0 {
-                    let ring = [(x.0, y.0), (x.1, y.0), (x.1, y.1), (x.0, y.1)];
-                    out.push(Prism {
-                        profile: Profile::poly(ring.map(|(x, y)| at(x, y)).to_vec()),
-                        z0: z.0,
-                        z1: z.1,
-                    });
-                }
-            };
-            // the sides of doors and windows, up to the frame in the middle of the wall
-            for ((x0, x1), (lo, hi)) in &gaps {
-                if thickness > COAT || *x0 < whole.0 - 1.0 || *x1 > whole.1 + 1.0 || *hi > z1 {
-                    continue;
-                }
-                let deep = (FRAME - thick / 2.0, COAT);
-                let tall = (lo.max(z0), *hi);
-                coat((*x0, x0 + COAT), deep, tall);
-                coat((x1 - COAT, *x1), deep, tall);
-                coat((x0 + COAT, x1 - COAT), deep, (hi - COAT, *hi));
-                if *lo > z0 + BEHIND {
-                    coat((x0 + COAT, x1 - COAT), deep, (*lo, lo + COAT));
+            for h in &gaps {
+                let ((x0, x1), (_, hi)) = h;
+                let part = *x0 < whole.0 - 1.0 || *x1 > whole.1 + 1.0 || *hi > z1;
+                if thickness <= COAT && !part {
+                    out.extend(reveal(h, thick, z0, &at));
                 }
             }
+            let mut coat = |x: Span, y: Span, z: Span| out.extend(block(x, y, z, &at));
             let mut cuts = vec![whole.0, whole.1];
             let ends = gaps.iter().flat_map(|x| [x.0.0, x.0.1]);
             cuts.extend(ends.filter(|x| whole.0 < *x && *x < whole.1));

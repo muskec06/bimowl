@@ -72,6 +72,7 @@ impl Trial {
             passes: Vec::new(),
             site: Vec::new(),
             land: Vec::new(),
+            lids: Vec::new(),
         };
         let z = small.level(&name).map_or(0.0, |l| l.elevation);
         let on = level(&small, &g, &name, z, Vec::new());

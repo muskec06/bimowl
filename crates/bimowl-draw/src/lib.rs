@@ -462,9 +462,14 @@ fn knee(g: &Geometry, it: &Item, z: Mm) -> Mm {
     let mut faces = roofs
         .filter_map(|x| x.pitched.as_ref())
         .flat_map(|r| r.whole());
+    // that under a gable is low at its ends only
+    let near = |q: &Point2| Point2::new(q.x + (m.x - q.x) * 0.02, q.y + (m.y - q.y) * 0.02);
+    let at: Vec<Point2> = foot.iter().map(near).chain([m]).collect();
     let on = |f: &Face| {
-        let t = f.top(m);
-        t > s.z1 - 50.0 && t < s.z1 + 1000.0 && bimowl_geom::poly::inside(m, &f.ring)
+        at.iter().any(|q| {
+            let t = f.top(*q);
+            t > s.z1 - 50.0 && t < s.z1 + 1000.0 && bimowl_geom::poly::inside(*q, &f.ring)
+        })
     };
     if faces.any(on) { s.z1 - 50.0 } else { z }
 }

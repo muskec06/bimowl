@@ -13,6 +13,8 @@ const FILM: Mm = 36.0;
 const FILL: f64 = 0.86;
 /// How far a camera in a room keeps from its walls.
 const OFF_WALL: Mm = 400.0;
+/// Under a slope so much is over the camera (mm).
+const OVER: Mm = 250.0;
 /// A camera in a door is this far past the wall (mm).
 const PAST: Mm = 150.0;
 /// Lens of a room that names none: what shows a room this many times as deep, within limits (mm).
@@ -281,13 +283,25 @@ pub fn camera(p: &Project, g: &Geometry, shot: &Shot) -> Option<Camera> {
             let (z, (mx, my), (dx, dy)) = extent(g, space)?;
             let (sx, sy) = look.steps();
             let l = (sx * dx).hypotenuse(sy * dy).max(1e-9);
-            let eye = [
+            let mut eye = [
                 mx - sx * (dx - OFF_WALL).max(0.0),
                 my - sy * (dy - OFF_WALL).max(0.0),
                 z + shot.lens.eye,
             ];
-            let c = level(shot, eye, Point2::new(sx * dx / l, sy * dy / l));
-            suited(c, shot, 2.0 * l)
+            let way = Point2::new(sx * dx / l, sy * dy / l);
+            // under a slope as far forward as one can sit there
+            let room = g.items.iter().find(|i| i.id.as_str() == space);
+            let room = room.filter(|i| !i.loft.is_empty());
+            let low = |eye: &P3| {
+                let over = room.and_then(|i| i.over(Point2::new(eye[0], eye[1])));
+                room.is_some() && over.is_none_or(|top| top < eye[2] + OVER)
+            };
+            let mut gone = 0.0;
+            while low(&eye) && gone < l {
+                (eye[0], eye[1]) = (eye[0] + way.x * PAST, eye[1] + way.y * PAST);
+                gone += PAST;
+            }
+            suited(level(shot, eye, way), shot, 2.0 * l - gone)
         }
         Stand::Door { space, door } => {
             let (z, (mx, my), _) = extent(g, space)?;
@@ -326,7 +340,12 @@ pub fn blocked(g: &Geometry, shot: &Shot, c: &Camera) -> Option<String> {
     };
     if let Stand::Room { space, .. } | Stand::Door { space, .. } = &shot.stand {
         let room = g.items.iter().find(|i| i.id.as_str() == space)?;
-        if !room.solids.iter().any(within) {
+        let under = |i: &crate::Item| i.over(q).is_some_and(|top| c.eye[2] < top);
+        let held = match room.loft.is_empty() {
+            true => room.solids.iter().any(within),
+            false => under(room),
+        };
+        if !held {
             return Some(format!("outside {space}"));
         }
     }
@@ -428,5 +447,20 @@ mod tests {
         assert!(inside.starts_with("inside L/wall/"), "{inside}");
         assert!(sees_building(&p, &g, &cs[0]));
         assert!(!sees_building(&p, &g, &cs[2]));
+    }
+
+    /// In a corner under a slope nobody sits: the camera comes forward to where it is high enough.
+    #[test]
+    fn a_shot_under_a_slope_stands_in_the_room() {
+        let src = include_str!("../../../tests/fixtures/dormers/main.bimowl");
+        let src = format!("{src}\nshot a in L01/space/attic.bath look s\n");
+        let l = MemLoader([("t.bimowl".to_string(), src)].into());
+        let (p, d) = load("t.bimowl", &l);
+        let p = p.unwrap_or_else(|| panic!("{d:?}"));
+        let g = crate::build(&p);
+        let c = camera(&p, &g, &p.shots[0]).unwrap();
+        // 1200 + 250 over the floor is 562 from the axis of the wall under the eaves
+        assert!(c.eye[1] < 9000.0 - 562.0 && c.eye[1] > 8200.0, "{c:?}");
+        assert_eq!(blocked(&g, &p.shots[0], &c), None);
     }
 }

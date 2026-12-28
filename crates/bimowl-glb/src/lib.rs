@@ -628,7 +628,11 @@ fn shape(item: &Item, detail: bool) -> Option<Shape> {
 pub fn finishes(p: &Project, g: &Geometry, shapes: &mut Vec<Shape>) {
     for (i, coats) in bimowl_geom::finishes::coats(p, g) {
         let coats = coats.into_iter();
-        let coats = coats.map(|c| (c.material, c.solids.iter().map(solid).collect::<Vec<_>>()));
+        let coats = coats.map(|c| {
+            let sloped = c.faces.iter().flat_map(|f| under_roof(f, &[]));
+            let all = c.solids.iter().map(solid).chain(sloped);
+            (c.material, all.collect::<Vec<_>>())
+        });
         let id = &g.items[i].id;
         match shapes.iter_mut().find(|s| s.id == *id) {
             Some(s) => s.parts.extend(coats),

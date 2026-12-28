@@ -154,7 +154,7 @@ fn middle(v: &[Point2]) -> Point2 {
 }
 
 /// A ring in convex pieces, counter-clockwise: itself, or ears cut from it one by one.
-fn convex(ring: &[Point2]) -> Vec<Vec<Point2>> {
+pub(crate) fn convex(ring: &[Point2]) -> Vec<Vec<Point2>> {
     let mut v = crate::ccw(ring.to_vec());
     let turn =
         |a: Point2, b: Point2, c: Point2| (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);

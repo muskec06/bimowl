@@ -146,8 +146,17 @@ pub fn lamps(p: &Project, g: &Geometry) -> Vec<Lamp> {
         .iter()
         .filter(|s| s.item.kind == Kind::Space && s.body.profile.area() <= ROOM)
         .collect();
+    // under a slope only what the model hangs there
+    let sloped: Vec<&bimowl_geom::Item> = (g.items.iter()).filter(|i| !i.loft.is_empty()).collect();
+    let aloft = |q: Point2, floor: Mm| {
+        let mut all = sloped.iter();
+        all.any(|i| (i.solids[0].z0 - floor).abs() < 500.0 && i.over(q).is_some())
+    };
     let mut out = Vec::new();
     let mut hang = |q: Point2, floor: Mm, z: Mm, small: bool, switch: [i64; 3]| {
+        if aloft(q, floor) {
+            return;
+        }
         let street = floor < ground + STREET;
         let key = |what: i64| dice(&[switch[0], switch[1], switch[2], floor.round() as i64, what]);
         if key(1) < if street { ON_STREET } else { ON } {

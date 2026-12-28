@@ -831,7 +831,11 @@ impl Ifc<'_> {
             let (pl, shape) = match body {
                 Some(b) => {
                     let pl = self.placement(Some(storey), 0.0).to_string();
-                    (pl, self.shape(&b.solids, &it.arcs, base).to_string())
+                    let shape = match b.faces.is_empty() {
+                        true => self.shape(&b.solids, &it.arcs, base),
+                        false => self.loft(&b.faces, base),
+                    };
+                    (pl, shape.to_string())
                 }
                 None => ("$".to_string(), "$".to_string()),
             };

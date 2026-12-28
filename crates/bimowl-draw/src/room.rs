@@ -1761,6 +1761,63 @@ fn wall(
                 line(&x, Point2::new(x0, z1), Point2::new(x1, z1), &mut prims);
             }
         }
+        // under a slope: each a piece with four corners
+        for f in &part.faces {
+            let mut at: Vec<(Mm, Mm, Mm, Mm)> = (f.ring.iter())
+                .map(|q| (side.local(*q), f.bottom(*q) - floor, f.top(*q) - floor))
+                .map(|((x, y), z0, z1)| (x, y, z0, z1))
+                .collect();
+            at.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let (Some(a), Some(b)) = (at.first(), at.last()) else {
+                continue;
+            };
+            let wide = b.0 - a.0;
+            if at.iter().any(|q| q.1.abs() > 20.0) || wide < 20.0 {
+                continue;
+            }
+            let front = at.iter().map(|q| q.1).fold(Mm::MAX, f64::min);
+            let on = |x: Mm| {
+                let k = (x - a.0) / wide;
+                (a.2 + (b.2 - a.2) * k, a.3 + (b.3 - a.3) * k)
+            };
+            let of = |layer| Seen {
+                ring: Vec::new(),
+                front,
+                solid: false,
+                layer,
+                id: Some(g.items[i].id.to_string()),
+            };
+            if tiled {
+                let x = of(JOINTS);
+                let (first, last) = ((a.0 / TILE).ceil() as i64, (b.0 / TILE) as i64);
+                for v in (first..=last).map(|k| k as f64 * TILE) {
+                    let (z0, z1) = on(v);
+                    line(&x, Point2::new(v, z0), Point2::new(v, z1), &mut prims);
+                }
+                let high = a.3.max(b.3).min(top);
+                for v in (1..=(high / TILE) as i64).map(|k| k as f64 * TILE) {
+                    // from where to where it is between the lower and the upper edge
+                    let (mut x0, mut x1) = (a.0, b.0);
+                    for (za, zb) in [(v - a.2, v - b.2), (a.3 - v, b.3 - v)] {
+                        let cross = a.0 + wide * za / (za - zb);
+                        match (za >= 0.0, zb >= 0.0) {
+                            (true, true) => {}
+                            (true, false) => x1 = x1.min(cross),
+                            (false, true) => x0 = x0.max(cross),
+                            (false, false) => x1 = x0,
+                        }
+                    }
+                    if x1 - x0 > 1.0 {
+                        line(&x, Point2::new(x0, v), Point2::new(x1, v), &mut prims);
+                    }
+                }
+            } else if a.3 - a.2 < 100.0 && a.2.abs() < 1.0 {
+                // skirting
+                let x = of("A-WALL-PRJ");
+                let (p, q) = (Point2::new(a.0, a.3), Point2::new(b.0, b.3));
+                line(&x, p, q, &mut prims);
+            }
+        }
     }
     for x in &seen {
         for k in 0..x.ring.len() {

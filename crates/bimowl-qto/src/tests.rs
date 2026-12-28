@@ -337,3 +337,75 @@ fn a_round_facade_turns_to_all_sides() {
         assert!((s.glass - glass / 4.0).abs() < 0.01, "{side:?} {}", s.glass);
     }
 }
+
+/// What the rooms of a model wear on that face, in m2 (skirting in m).
+fn worn(src: &str, face: Face, material: &str) -> f64 {
+    let l = MemLoader([("t.bimowl".to_string(), src.to_string())].into());
+    let (p, d) = load("t.bimowl", &l);
+    let p = p.unwrap_or_else(|| panic!("{d:?}"));
+    let t = takeoff(&p, &bimowl_geom::build(&p));
+    let of = t
+        .layers
+        .iter()
+        .filter(|r| r.0 == face && r.1.material == material);
+    let much = of.map(|r| r.1.get(Measure::Area).or(r.1.get(Measure::Length)));
+    much.map(Option::unwrap).sum()
+}
+
+fn near(a: f64, b: f64, by: f64) {
+    assert!((a - b).abs() < by, "{a} != {b}");
+}
+
+/// Between two gables 200 thick a room of 7800 x 7000 under 60 %: its ceiling is 1.166 times that, its walls are two triangles
+/// 7000 wide and 2100 high. A skylight of 600 x 600 is not ceiling; a board 12.5 thick makes all a little smaller.
+#[test]
+fn the_inside_of_a_loft_by_hand() {
+    let loft = include_str!("../../../tests/fixtures/loft/main.bimowl");
+    let with = |more: &str, on: &str| {
+        format!("{loft}  {on}\ntype window SK size 600x600\nfinish attic {more}\n")
+    };
+    let bare = with("walls paint skirting wood", "");
+    near(worn(&bare, Face::Walls, "paint"), 14.7, 0.01);
+    near(worn(&bare, Face::Skirting, "wood"), 14.0, 0.02);
+    let steep = 1.36_f64.sqrt();
+    // the board meets the floor 12.5 / 0.6 before the edge of the roof
+    let board = 7.8 * (7.0 - 2.0 * 0.0125 / 0.6) * steep;
+    near(
+        worn(&with("ceiling board", ""), Face::Ceiling, "board"),
+        board,
+        0.02,
+    );
+    let hole = with("ceiling board", "window SK at A/1+(4000,1500) as light");
+    near(worn(&hole, Face::Ceiling, "board"), board - 0.36, 0.02);
+}
+
+/// By hand, for a storey under 80 % with its knee walls 1000 high (faces 125 from the axes, there the slope is 1100 high)
+/// and the ceiling 12.5 under it:
+/// the bath, 2315 x 8750, without a dormer; the living room with two gabled dormers and a wide one.
+#[test]
+fn the_inside_of_an_attic_by_hand() {
+    let src = include_str!("../../../tests/fixtures/dormers/main.bimowl");
+    let (low, high) = (1.0875, 4.5875);
+    let gable = 8.75 * (low + high) / 2.0;
+    let door = 0.9 * 2.1;
+    let bath = 2.0 * 2.315 * low + 2.0 * gable - door;
+    near(worn(src, Face::Walls, "tile"), bath, 0.01);
+    // inside a dormer the knee wall ends at 1000 and its front begins there
+    let knees = 2.0 * 9.315 * low - (1.6 + 1.6 + 2.9) * (low - 1.0);
+    // fronts: 1600 wide, 1700 high and 0.6 x (150 to 950) more; 2900 wide, 1800 + 0.15 x 75 high; less the windows
+    let front = |wide: f64, high: f64, window: f64| wide * (high - 0.0125) - window;
+    let fronts = 2.0 * front(1.6, 1.7 + 0.6 * 0.55, 1.44) + front(2.9, 1.8 + 0.011, 2.4);
+    // cheeks: triangles from 75 behind the axis to where both roofs meet
+    let cheek = |high: f64, steeper: f64| {
+        let end = high / steeper;
+        (end - 0.075) * (high - 0.075 * steeper) / 2.0
+    };
+    let cheeks = 4.0 * cheek(1.7 + 0.6 * 0.15, 0.8) + 2.0 * cheek(1.8, 0.65);
+    let living = knees + fronts + cheeks + 2.0 * gable - door;
+    near(worn(src, Face::Walls, "paint"), living, 0.05);
+    near(
+        worn(src, Face::Skirting, "wood"),
+        2.0 * (9.315 + 8.75) - 0.9,
+        0.02,
+    );
+}

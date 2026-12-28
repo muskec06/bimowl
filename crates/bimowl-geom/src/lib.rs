@@ -30,6 +30,7 @@ pub mod furniture;
 pub mod joins;
 pub mod layers;
 pub mod leans;
+pub mod lining;
 pub mod loft;
 pub mod parking;
 pub mod passes;
@@ -211,8 +212,14 @@ impl Item {
 
     /// How high a room under a slope is over `q`; `None`: no slope, or outside.
     pub fn over(&self, q: Point2) -> Option<Mm> {
-        let all = self.loft.iter().filter(|f| poly::inside(q, &f.ring));
-        all.map(|f| f.top(q)).reduce(Mm::max)
+        let at = |q: Point2| {
+            let all = self.loft.iter().filter(|f| poly::inside(q, &f.ring));
+            all.map(|f| f.top(q)).reduce(Mm::max)
+        };
+        // where two pieces meet neither may hold it
+        let near = [(1.0, 0.7), (-1.0, -0.7), (0.7, -1.0), (-0.7, 1.0)];
+        let beside = |(x, y): (Mm, Mm)| at(Point2::new(q.x + x, q.y + y));
+        at(q).or_else(|| near.into_iter().filter_map(beside).reduce(Mm::max))
     }
 
     /// Solid volume minus voids (voids are assumed to lie inside the solids).
@@ -260,9 +267,27 @@ pub struct Geometry {
     /// Ground, streets, paving and pools of a file read in; of a model they follow from its lines
     /// (`site::site`).
     pub land: Vec<site::Body>,
+    /// The roofs of dormers.
+    pub lids: Vec<lining::Lid>,
 }
 
 impl Geometry {
+    /// The inside of the room `i` under a slope with the ceiling its use has; `None`: no slope.
+    pub fn lining(&self, p: &Project, i: usize) -> Option<lining::Lining> {
+        let ElementData::Space(s) = &p.elements[i].data else {
+            return None;
+        };
+        let finish = p.types.finishes.get(&s.usage);
+        let drop = finish.filter(|f| f.ceiling.is_some()).map(|f| f.drop);
+        lining::lining(
+            p,
+            &self.items,
+            &self.lids,
+            i,
+            drop.map_or(0.0, lining::deep),
+        )
+    }
+
     pub fn get(&self, id: &ElementId) -> Option<&Item> {
         self.items.iter().find(|i| i.id == *id)
     }
@@ -629,6 +654,7 @@ pub fn build(p: &Project) -> Geometry {
         .collect();
     // those of dormers, on the roofs they come out of
     let mut dormers: HashMap<(&str, &str), (Shape, Mm)> = HashMap::new();
+    let mut lids: Vec<lining::Lid> = Vec::new();
     let own = |e: &Element| match &e.data {
         ElementData::Slab(s) => s.dormer.clone().zip(s.pitch.clone()),
         _ => None,
@@ -654,6 +680,7 @@ pub fn build(p: &Project) -> Geometry {
         let foot = below.underside(mid);
         roofs[i].2 = Roof::dormer(&shape, foot);
         dormers.insert((level, &p.elements[at].name), (shape, foot));
+        lids.push((at, shape, foot));
     }
     let dormer = |e: &Element, w: &Wall| {
         let name = w.dormer.as_deref()?;
@@ -1182,7 +1209,10 @@ pub fn build(p: &Project) -> Geometry {
         };
         items[i].layers = layers::strips(all, -way * th / 2.0, way);
     }
-    for (i, part) in layers::ceilings(p, &items) {
+    for (i, body) in loft::lofts(p, &items) {
+        items[i].loft = body;
+    }
+    for (i, part) in layers::ceilings(p, &items, &lids) {
         items[i].parts.push(part);
     }
     for (i, e) in p.elements.iter().enumerate() {
@@ -1249,9 +1279,6 @@ pub fn build(p: &Project) -> Geometry {
             }
         }
     }
-    for (i, body) in loft::lofts(p, &items) {
-        items[i].loft = body;
-    }
     let mut rooms = furniture::Rooms::default();
     for (i, at) in furniture::frames(p, &items) {
         let e = &p.elements[i];
@@ -1276,6 +1303,7 @@ pub fn build(p: &Project) -> Geometry {
         passes,
         site: terraces::parts(p),
         land: Vec::new(),
+        lids,
     }
 }
 

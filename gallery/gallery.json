@@ -68,5 +68,13 @@
     "name": "house", "title": "House", "model": "examples/house",
     "about": "Two storeys of masonry: the first model to read.",
     "shots": ["evening", "garden"], "plan": "L00"
+  },
+  {
+    "name": "attic",
+    "title": "A studio under the roof",
+    "model": "gallery/attic",
+    "about": "A storey under a pitched roof with a wide dormer. Paint and ceiling follow the slope and the cheeks of the dormers; the takeoff counts what one would paint.",
+    "shots": ["day", "dusk", "street"],
+    "plan": "L01"
   }
 ]

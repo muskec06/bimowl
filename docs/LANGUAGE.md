@@ -765,6 +765,8 @@ Meaning of the clauses:
   `walls` where a wall that is not a curtain wall stands at its edge, up to the ceiling (`drop`
   below the slab above), less doors, windows and openings; floor and ceiling less slab openings; `skirting` (80 mm high) in metres along these walls, less doors. A
   ceiling is also a body (12.5 mm) in GLB, preview and sections, and GLB and pictures show floor and walls as 3 mm coats; all are IfcCovering of the room.
+  Under a slope the ceiling lies in it, `drop` measured upright, and the walls go up to it, with the fronts and cheeks of dormers; both have
+  the area one would paint. The sides of a skylight are not counted.
   They have no load. W0005 a use no space has, W0526 a ceiling below a door or window head, or
   above the underside of a beam.
 - `site` lines set the building on a plot; none of it is an element, a quantity or a cost. A

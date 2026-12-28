@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! What rooms wear: floor and ceiling have the area of the room without openings in the slab; walls are counted where a
 //! solid wall stands at its edge, from the floor to the ceiling, less doors, windows and openings;
-//! skirting is as long as these walls at the floor.
+//! skirting is as long as these walls at the floor. Under a slope the ceiling is as large as that, and the walls
+//! go up to it, with the fronts and cheeks of dormers.
 
 use crate::{Face, M2, Measure, Row};
 use bimowl_core::math::Exact;
@@ -154,7 +155,7 @@ pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face,
         return;
     }
     let (on, slabs) = (walls(p, g), Slabs::new(p, &g.items));
-    for ((e, it), row) in p.elements.iter().zip(&g.items).zip(rows) {
+    for (i, ((e, it), row)) in p.elements.iter().zip(&g.items).zip(rows).enumerate() {
         let ElementData::Space(s) = &e.data else {
             continue;
         };
@@ -173,15 +174,26 @@ pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face,
         };
         // stairwells are neither floor nor ceiling
         let open: f64 = slabs.holes(&e.level, outline(it)).iter().map(hole).sum();
-        let ceiling = it.parts.first().map(|x| &x.solids[0].profile);
-        let ceiling = ceiling.map(|x| x.area() * M2);
+        let ceiling = it.parts.first().and_then(|x| x.solids.first());
+        let ceiling = ceiling.map(|x| x.profile.area() * M2);
+        // under a slope: along that, and the walls up to it
+        let inside = g.lining(p, i);
+        let ceiling = inside.as_ref().map_or(ceiling, |l| Some(l.over() * M2));
+        let floor = it.solids.first().map_or(0.0, |s| s.z0);
+        let foot = |l: &bimowl_geom::lining::Lining| {
+            let all = l.foot(floor, 1.0);
+            all.iter().map(|s| s.length()).sum::<Mm>() / 1000.0
+        };
         let each = [
             (Face::Floor, &f.floor, Measure::Area, area - open),
             (
                 Face::Walls,
                 &f.walls,
                 Measure::Area,
-                sides(it, around, high) * M2,
+                match &inside {
+                    Some(l) => l.around() * M2,
+                    None => sides(it, around, high) * M2,
+                },
             ),
             (
                 Face::Ceiling,
@@ -191,7 +203,8 @@ pub(crate) fn rows(p: &Project, g: &Geometry, rows: &[Row], out: &mut Vec<(Face,
             ),
             (Face::Skirting, &f.skirting, Measure::Length, {
                 // a strip of the walls a millimetre high, in metres
-                sides(it, around, 1.0) / 1000.0
+                let flat = || sides(it, around, 1.0) / 1000.0;
+                inside.as_ref().map_or_else(flat, foot)
             }),
         ];
         for (face, material, measure, much) in each {

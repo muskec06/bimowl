@@ -999,3 +999,29 @@ fn a_piece_turns_a_corner_and_every_shape_has_parts() {
         }
     }
 }
+
+/// The coats of a room under a slope are as large as its lining says, and end at its ceiling.
+#[test]
+fn coats_go_up_to_the_slope() {
+    let p = project(include_str!("../../../tests/fixtures/dormers/main.bimowl"));
+    let g = build(&p);
+    let i = (p.elements.iter()).position(|e| e.id() == id("L01/space/attic.living"));
+    let i = i.unwrap();
+    let l = g.lining(&p, i).unwrap();
+    let coats = finishes::coats(&p, &g);
+    let parts = &coats.iter().find(|c| c.0 == i).unwrap().1;
+    let paint = parts.iter().find(|x| x.material == "paint").unwrap();
+    assert_eq!(paint.faces.len(), l.walls.len());
+    // the sides of three windows and a door
+    assert_eq!(paint.solids.len(), 3 * 4 + 3);
+    for s in &l.walls {
+        for (q, z) in [(s.a, s.high[0]), (s.b, s.high[1])] {
+            let over = g.items[i].over(q).unwrap_or(f64::MAX);
+            assert!(z < over + 1.0, "{s:?} {over}");
+        }
+    }
+    // its ceiling is a board under the slope, not a plate at the height of the knee walls
+    let board = &g.items[i].parts[0];
+    assert!(board.solids.is_empty() && board.faces.len() > 6);
+    assert!(board.faces.iter().all(|f| f.top(f.centre()) > 4000.0));
+}

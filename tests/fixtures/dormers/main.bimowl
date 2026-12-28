@@ -23,6 +23,8 @@ type window F12 size 1200x1200 sill 900
 type window F20 size 2400x1000 sill 900
 type window F9 size 900x900 sill 900
 rule slab span/thickness max 60
+finish living floor wood walls paint skirting wood ceiling board       # up to the slope and along it
+finish bath floor tile walls tile ceiling board
 load * live 2
 
 override L00

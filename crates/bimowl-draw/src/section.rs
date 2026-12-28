@@ -727,6 +727,21 @@ pub(crate) fn cut_on(
     }
     // ceilings go from wall to wall
     for it in g.items.iter().filter(|it| it.kind == Kind::Space) {
+        for f in it.parts.iter().flat_map(|x| &x.faces) {
+            for (a, b) in pl.cut(&Profile::poly(f.ring.clone())) {
+                let (a, b) = clip(a, b);
+                if b - a > 1e-6 {
+                    let (p, q) = (pl.at(a), pl.at(b));
+                    let shape = vec![
+                        Point2::new(a, f.bottom(p)),
+                        Point2::new(b, f.bottom(q)),
+                        Point2::new(b, f.top(q)),
+                        Point2::new(a, f.top(p)),
+                    ];
+                    d.push("A-CLNG", Some(&it.id.to_string()), Shape::Polygon(shape));
+                }
+            }
+        }
         for s in it.parts.iter().flat_map(|x| &x.solids) {
             for (a, b) in pl.cut(&s.profile) {
                 let (a, b) = clip(a, b);
