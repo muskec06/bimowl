@@ -10,7 +10,7 @@ agent reads, and one run spent 30 trials on it. With that mended the same model 
 | --- | --- | --- |
 | 04b heat limits | d9592a5 | `rule heat …`, `site climate`, the values of TS 825:2024 in `rules tr`, W0578, U-values in IFC and lists |
 | 05 ground in the IFC | 87d3943 | ground, streets, paving and pools written and read back; doors carry material and look |
-| 06 phase end | HASH2106 | task `warm-new`, six live runs, `forms heat`, walls between upper rooms no longer count as roof |
+| 06 phase end | 2390d97 | task `warm-new`, six live runs, `forms heat`, walls between upper rooms no longer count as roof |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

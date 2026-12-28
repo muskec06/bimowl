@@ -49,7 +49,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-21/06-phase-end — done (HASH2106)
+### phase-21/06-phase-end — done (2390d97)
 - What exists: task `warm-new` (a house with insulation) with a reference, runs of it and of `storey-new`; `forms heat`, `conducts` named where a layer has a value too much, `bimowl heat` says what each material counts; heat/lib.rs `covers` (a wall between rooms above is no roof)
 - Next step will use: lint/limits.rs (stairs), brief (homes over two storeys), cli `furnish`, `preview`; the runs in evals/runs/warm-new
 - Run: `python3 scripts/eval.py warm-new`

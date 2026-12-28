@@ -10,7 +10,7 @@
 | [04a-heat](../steps/phase-21/04a-heat.md) | done | fac60f7 |
 | [04b-heat-limits](../steps/phase-21/04b-heat-limits.md) | done | d9592a5 |
 | [05-ground-in-the-ifc](../steps/phase-21/05-ground-in-the-ifc.md) | done | 87d3943 |
-| [06-phase-end](../steps/phase-21/06-phase-end.md) | done | HASH2106 |
+| [06-phase-end](../steps/phase-21/06-phase-end.md) | done | 2390d97 |
 
 ### phase-21/01-one-answer — done (1a76014)
 - What exists: core/resolve/mod.rs `besides` (faults beside lines that cannot be read), words of points in assets/words.txt; `forms a b c`, `<command> --help`, `draw --site|--all --tell` (tell.rs `site`, `all`), `furnish --with` among several rooms, `test --final` names the rooms with sheets; eval.py `right_after`
