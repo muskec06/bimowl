@@ -42,14 +42,14 @@ Rules: CLAUDE.md → "Session routine".
 | [01-one-answer](steps/phase-21/01-one-answer.md) | done | 1a76014 |
 | [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | done | 95df6c2 |
 | [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | done | 9df1e61 |
-| [04a-heat](steps/phase-21/04a-heat.md) | done | HASH2104A |
+| [04a-heat](steps/phase-21/04a-heat.md) | done | fac60f7 |
 | [04b-heat-limits](steps/phase-21/04b-heat-limits.md) | pending | |
 | [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | pending | |
 | [06-phase-end](steps/phase-21/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-21/04a-heat — done (HASH2104A)
+### phase-21/04a-heat — done (fac60f7)
 - What exists: crate `bimowl-heat` (`envelope` → `Line {part, type_name, u, area, elements}`, `u`, `missing`; matter.rs `stuff`), `Types.u`, `Types.conducts`, `bimowl heat [--json]` and the MCP tool; examples/villa has layers GF (ground) and RT (roof)
 - Next step will use: heat `envelope`, `missing(u, max)`; lint/limits.rs (`rule` lines, W0547), resolve `limits`, assets of `rules tr`; the TS 825:2024 values are in the step file
 - Run: `bimowl heat examples/villa`

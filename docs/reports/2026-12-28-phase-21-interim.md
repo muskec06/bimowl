@@ -11,7 +11,7 @@ roofs and ground floors of nearly every example are bare concrete; the villa los
 | 01 one answer | 1a76014 | faults beside unreadable lines, `forms a b c`, `<command> --help`, all plans in words in one call |
 | 02 plans left over | 95df6c2 | bubbles of near axes stand apart, no size written twice, texts beside furniture, equal storeys share a size |
 | 03 edges and points | 9df1e61 | open edges round landings (W0577), sockets over a bath (W0576), drains and lights with their distances on room sheets |
-| 04a heat | HASH2104A | new crate `bimowl-heat`: U-values of the envelope from layers and types; the villa has insulation |
+| 04a heat | fac60f7 | new crate `bimowl-heat`: U-values of the envelope from layers and types; the villa has insulation |
 
 ## Metrics
 | Metric | Value | Previous | Target |
