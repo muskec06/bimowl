@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 3 levels, 17 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair, 9 railings, 5 footings
 $ bimowl stats
-House: 3 levels, 60 elements, 85 source lines in 1 file, resolved in <t> ms
+House: 3 levels, 60 elements, 86 source lines in 1 file, resolved in <t> ms
   wall              17
   slab               3
   opening            1
@@ -20,13 +20,13 @@ $ bimowl qto
 House: quantities by type, 60 elements (17 lines)
 wall W10 x3: length 12.750 m, gross_side_area 36.975 m2, net_side_area 35.295 m2, volume 3.530 m3
 wall W20 x6: length 49.400 m, gross_side_area 65.060 m2, net_side_area 58.340 m2, volume 11.668 m3
-wall W30 x8: length 68.000 m, gross_side_area 197.200 m2, net_side_area 179.160 m2, volume 53.748 m3
+wall W30 x8: length 68.000 m, gross_side_area 197.200 m2, net_side_area 180.480 m2, volume 54.144 m3
 slab S20 x3: area 209.520 m2, perimeter 102.000 m, volume 41.904 m3
 opening - x1: count 1, area 6.480 m2
 door D100 x1: count 1, area 2.200 m2
 door D80 x5: count 5, area 8.400 m2
-window F06 x2: count 2, area 0.720 m2, glass_area 0.461 m2
-window F12 x9: count 9, area 15.120 m2, glass_area 12.442 m2
+window F06 x3: count 3, area 1.080 m2, glass_area 0.691 m2
+window F12 x8: count 8, area 13.440 m2, glass_area 11.059 m2
 space bath x1: area 18.000 m2, net_area 16.150 m2, perimeter 17.000 m, volume 52.200 m3
 space bedroom x3: area 48.600 m2, net_area 43.350 m2, perimeter 48.600 m, volume 140.940 m3
 space hall x1: area 23.400 m2, net_area 14.770 m2, perimeter 19.400 m, volume 67.860 m3
@@ -36,13 +36,13 @@ stair - x1: count 1, length 6.480 m, risers 17
 railing R11 x9: length 17.956 m
 footing S6 x5: count 5, length 41.400 m, area 24.840 m2, volume 7.452 m3
 $ bimowl cost --prices examples/sample.prices
-House: cost from sample.prices, 9 items, total TRY 712,119.40
-MAS-WALL          237.500 m2  x       900.00 =       213,750.00  Masonry walls (one face area)
+House: cost from sample.prices, 9 items, total TRY 708,687.40
+MAS-WALL          238.820 m2  x       900.00 =       214,938.00  Masonry walls (one face area)
 GYP-WALL           35.295 m2  x       600.00 =        21,177.00  Gypsum board partitions
 CONC-FOOT           7.452 m3  x     3,600.00 =        26,827.20  Foundations, reinforced concrete
 CONC-SLAB          41.904 m3  x     3,800.00 =       159,235.20  Reinforced concrete slabs
 DOOR                6.000 pcs x     5,000.00 =        30,000.00  Doors, supply and fit
-WINDOW             15.840 m2  x     3,500.00 =        55,440.00  Windows, supply and fit
+WINDOW             14.520 m2  x     3,500.00 =        50,820.00  Windows, supply and fit
 STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
 SCREED            144.000 m2  x       700.00 =       100,800.00  Floor screed and finish
 RAILING            17.956 m   x     2,500.00 =        44,890.00  Steel railings

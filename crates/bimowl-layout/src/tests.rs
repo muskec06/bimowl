@@ -217,3 +217,31 @@ fn a_bath_has_what_one_asks_for_besides() {
     let (l, _) = make(3000, 3600, &["kitchen"], Some(2));
     assert!(l.summary().contains("TABLE-2, chair x2"), "{}", l.summary());
 }
+
+/// One eats beside the rug of the sofa where the room has the place: no middle of a table or a chair is over it.
+#[test]
+fn a_table_beside_the_rug() {
+    use bimowl_geom::{furniture, poly::inside};
+    let (p, g, _) = load(&text(6500, 5200, &[]));
+    let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
+    let room = room.unwrap();
+    let (l, _) = layout(&p, &g, room, &["living", "dining"], Some(4), &[], false).unwrap();
+    let mut t = bimowl_lint::Trial::new(&p, &g, room);
+    for (n, x) in &l.types {
+        t.declare(n, *x);
+    }
+    let lines = l.lines.iter().flatten();
+    let all: Vec<_> = lines.flat_map(|x| x.pieces("room")).collect();
+    let all = t.put(&all).unwrap();
+    let rug = all.iter().find(|x| x.1.shape == "rug").unwrap();
+    let rug = furniture::outline("rug", &rug.0, 0.0);
+    let mut seats = all
+        .iter()
+        .filter(|x| ["table", "chair"].contains(&x.1.shape));
+    assert_eq!(seats.clone().count(), 5, "{}", l.summary());
+    assert!(
+        !seats.any(|x| inside(x.0.at(0.0, x.0.depth / 2.0), &rug)),
+        "{}",
+        l.summary()
+    );
+}

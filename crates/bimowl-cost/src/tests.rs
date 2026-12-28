@@ -117,12 +117,12 @@ fn house_cost_by_hand() {
     let t = bimowl_qto::takeoff(&p, &bimowl_geom::build(&p));
     let (c, d) = cost(&book, &t);
     let line = |code: &str| c.lines.iter().find(|l| l.code == code).unwrap();
-    // 6 doors x 5,000; 9 F12 (1.2x1.4) + 2 F06 (0.6x0.6) = 15.84 m2 x 3,500; one stair
+    // 6 doors x 5,000; 8 F12 (1.2x1.4) + 3 F06 (0.6x0.6) = 14.52 m2 x 3,500; one stair
     assert_eq!(
         (line("DOOR").quantity, line("DOOR").amount),
         (6000, 3_000_000)
     );
-    assert_eq!(line("WINDOW").amount, 5_544_000);
+    assert_eq!(line("WINDOW").amount, 5_082_000);
     assert_eq!(line("STAIR").amount, 6_000_000);
     // spaces 144 m2 x 700; slabs 41.904 m3 x 3,800
     assert_eq!(line("SCREED").amount, 10_080_000);

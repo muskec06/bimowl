@@ -39,6 +39,7 @@ type door   D240 size 2400x2400 infill glass panes 2x1 look bronze
 type door   L90 size 1000x2150 opens slide look bronze      # to the lift: 900 clear
 type lift   P8  size 1200x1500 door L90 persons 8 speed 1.0
 type window F18 size 1800x1900 sill 900 frame 70 panes 2x1 look bronze
+type window F12 size 1800x1000 sill 2100 frame 70 panes 2x1 look bronze
 type window F09 size 900x900 sill 1900 frame 70 look bronze
 type railing R11 height 1100 infill bars material steel look bronze
 
@@ -110,8 +111,8 @@ template storey
   window F18 on 4 between B and E each bay count 3
   window F18 on 11 between P and S each bay count 3
   window F18 on 14 between P and R each bay count 3
-  window F18 on 4 between A and B at 900 as st-w
-  window F18 on 14 between R and S at 4600 as st-e
+  window F12 on 4 between A and B at 900 as st-w      # over the landings
+  window F12 on 14 between R and S at 4600 as st-e
   window F18 on A between 2 and 3 at 600 as end-w
   window F18 on S between 12 and 13 at 600 as end-e
   space classroom within A/1 .. B/2 as c1

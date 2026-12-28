@@ -77,13 +77,13 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 <!-- numbers:start -->
 | Example | Levels | Elements | Source lines (files) | Largest kinds |
 | --- | ---: | ---: | ---: | --- |
-| [house](examples/house) | 3 | 60 | 85 (1) | 17 walls, 11 windows, 9 railings |
+| [house](examples/house) | 3 | 60 | 86 (1) | 17 walls, 11 windows, 9 railings |
 | [office](examples/office) | 3 | 156 | 113 (1) | 51 beams, 24 columns, 19 walls |
 | [residential-6](examples/residential-6) | 7 | 788 | 190 (4) | 163 walls, 116 beams, 95 doors |
 | [courtyard](examples/courtyard) | 6 | 1,780 | 288 (1) | 570 beams, 340 columns, 266 windows |
 | [podium-tower](examples/podium-tower) | 16 | 1,562 | 201 (1) | 560 beams, 357 columns, 254 walls |
 | [round-tower](examples/round-tower) | 21 | 998 | 135 (1) | 280 columns, 220 walls, 162 doors |
-| [school](examples/school) | 4 | 690 | 191 (1) | 174 beams, 118 windows, 105 columns |
+| [school](examples/school) | 4 | 690 | 192 (1) | 174 beams, 118 windows, 105 columns |
 | [bend](examples/bend) | 5 | 1,117 | 345 (3) | 361 pieces, 183 walls, 124 spaces |
 | [villa](examples/villa) | 3 | 166 | 200 (2) | 72 pieces, 23 walls, 15 doors |
 | [tower-30](examples/tower-30) | 32 | 6,152 | 149 (1) | 2,542 beams, 1,488 columns, 1,073 walls |

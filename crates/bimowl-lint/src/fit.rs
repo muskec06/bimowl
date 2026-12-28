@@ -10,6 +10,7 @@
 //! - W0584 a door, window or opening that is higher than its wall there
 //! - W0585 a wall that goes up through a roof that falls
 //! - W0586 the window of a dormer that begins under the roof it looks over
+//! - W0587 a window with the landing of a stair across its glass
 //! - W0574 a window that begins lower than what is fitted before it: a worktop, a desk, a wardrobe
 
 use bimowl_core::math::Exact;
@@ -94,10 +95,11 @@ pub(crate) fn fit(p: &Project, g: &Geometry, warn: &mut Warn) {
     heads(p, g, warn);
     through(p, g, warn);
     sunk(p, g, warn);
+    landings(p, g, warn);
 }
 
 /// What stands high before a window and stays there.
-const HIGH: [&str; 7] = [
+const HIGH: [&str; 8] = [
     "kitchen",
     "corner-kitchen",
     "wardrobe",
@@ -105,6 +107,7 @@ const HIGH: [&str; 7] = [
     "shelf",
     "washer",
     "desk",
+    "lowboard",
 ];
 /// One sits at a desk before a wall of glass; before a window with a sill this high it is in the way.
 const LOW: Mm = 300.0;
@@ -214,6 +217,69 @@ fn sunk(p: &Project, g: &Geometry, warn: &mut Warn) {
             let hint = format!("`height {high:.0}` or more for the dormer, or a lower window");
             warn(i, "W0586", msg, &hint);
         }
+    }
+}
+
+/// A plate of a stair this wide and deep is a landing, no step.
+const LANDING: Mm = 600.0;
+
+/// W0587
+fn landings(p: &Project, g: &Geometry, warn: &mut Warn) {
+    let stairs = p.elements.iter().enumerate();
+    let stairs = stairs.filter(|(_, e)| e.kind() == Kind::Stair);
+    let plates: Vec<(usize, &Prism)> = stairs
+        .flat_map(|(i, _)| g.items[i].solids.iter().map(move |s| (i, s)))
+        .filter(|(_, s)| {
+            let r = ring(s);
+            let wide = |f: fn(&Point2) -> Mm| {
+                let v = r.iter().map(f);
+                let (a, b) = v.fold((Mm::MAX, Mm::MIN), |(a, b), x| (a.min(x), b.max(x)));
+                b - a
+            };
+            s.z1 - s.z0 < LANDING && wide(|q| q.x) >= LANDING && wide(|q| q.y) >= LANDING
+        })
+        .collect();
+    if plates.is_empty() {
+        return;
+    }
+    for (i, e) in p.elements.iter().enumerate() {
+        let ElementData::Window(w) = &e.data else {
+            continue;
+        };
+        let mut on = p.numbered_on(&e.level);
+        let host = on.find(|(_, x)| x.name == w.wall && x.kind() == Kind::Wall);
+        let Some((host, wall)) = host.filter(|_| w.lies.is_none()) else {
+            continue;
+        };
+        let ElementData::Wall(wall) = &wall.data else {
+            continue;
+        };
+        let (Some(line), Some(s)) = (p.wall_track(&wall.path), g.items[i].solids.first()) else {
+            continue;
+        };
+        let half = crate::width(p, host) / 2.0;
+        let glass = extent(s, &line)[0];
+        let across = plates.iter().find(|(_, b)| {
+            // through the glass, not at its sill or its head
+            let level = b.z1 > s.z0 + BIT && b.z0 < s.z1 - BIT;
+            level && {
+                let [along, off] = extent(b, &line);
+                let wide = along.1.min(glass.1) - along.0.max(glass.0);
+                wide > BIT && off.0.max(-off.1) - half < BIT
+            }
+        });
+        let Some((k, b)) = across else {
+            continue;
+        };
+        let floor = p.level(&e.level).map_or(s.z0, |l| l.elevation);
+        let msg = format!(
+            "the landing of {} runs across the glass of {}, {:.0} over its floor",
+            p.elements[*k].id(),
+            e.id(),
+            b.z1 - floor
+        );
+        let hint = "a `sill` over the landing, a lower window under it, or another place (`at`)";
+        warn(i, "W0587", msg, hint);
     }
 }
 

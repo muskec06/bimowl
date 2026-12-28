@@ -42,7 +42,8 @@ template ground
   door D80 on B between 2 and 3 as to-bath
   window F12 on 1 between B and C
   window F12 on 3 between A and C each bay
-  window F12 on A between 1 and 3 each bay
+  window F12 on A between 1 and 2
+  window F06 on A between 2 and 3 sill 1650 as stair-window     # over the landing
   window F06 on C between 2 and 3 as bath-window
   stair width 1000 within stairs from east turn left railing R11 both as stair
   space living within A/1 .. B/3

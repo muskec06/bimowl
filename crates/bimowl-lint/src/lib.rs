@@ -22,7 +22,8 @@
 //! - W0571 and W0572 doors and edges one falls from (`falls`)
 //! - W0573 no way from the street to a door (`street`)
 //! - W0574 window that begins lower than what is fitted before it (`fit`)
-//! - W0584 door, window or opening higher than its wall there, W0585 wall through a roof, W0586 dormer window under the roof (`fit`)
+//! - W0584 door, window or opening higher than its wall there, W0585 wall through a roof, W0586 dormer window under the roof,
+//!   W0587 landing across a window (`fit`), W0588 room mostly too low under a slope (`limits`)
 //! - W0510 element reaches beyond the plot (`site ground`)
 //! - W0511 camera stands inside something or outside its room
 //! - W0512 shot does not show the building
@@ -977,6 +978,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     street::street(p, g, &mut warn);
     rain::rain(p, g, &mut warn);
     limits::limits(p, g, &mut warn);
+    limits::low(p, g, &mut warn);
     homes::homes_of_a_type(p, g, &mut warn);
     // W0507: outside the grid
     let ext = |v: &[bimowl_core::model::Axis]| {

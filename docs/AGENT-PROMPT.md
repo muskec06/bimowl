@@ -83,7 +83,7 @@ template typ
   stair within flight from north turn right railing R11 both as st   # 2 flights, a landing: 2400 x 3440, 3.6 m storey 4000
   door G90 on 1 between A and B at (bay / 5)     # at = near edge from A; without it centred
   door D90 in hall at 500 as hd
-  door D90 in core.4 at 500 as core         # every room and stair needs a way in (W0539)
+  door D90 in core.4 at 300 as core         # every room and stair needs a way in (W0539)
   door D90 on B between 2 and 3 at 500
   window F15 on 3 between A and C each bay count 2
   balcony S20 on 1 between A and B depth 1500 railing R11   # [at 500 width 3000] [each bay]; needs a door

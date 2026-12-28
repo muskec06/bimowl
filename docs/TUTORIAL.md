@@ -145,6 +145,13 @@ the region is too small, it says how large it has to be.
   stair width 1000 within stairs from east turn left railing R11 both as stair
 ```
 
+Its landing would run right across the window between 2 and 3 (`check` says so: W0587). A small one over the landing instead:
+
+```bimowl replace="  window F12 on A between 1 and 3 each bay"
+  window F12 on A between 1 and 2
+  window F06 on A between 2 and 3 sill 1650 as stair-window
+```
+
 ```bimowl add
 template upper
   slab S20 within A/1 .. C/3
@@ -183,13 +190,13 @@ ok: 3 levels, 13 walls, 3 slabs, 1 opening, 6 doors, 10 windows, 7 spaces, 1 sta
 $ bimowl qto house
 My house: quantities by type, 50 elements (15 lines)
 wall W12 x5: length 28.270 m, gross_side_area 81.983 m2, net_side_area 73.583 m2, volume 8.830 m3
-wall W30 x8: length 68.000 m, gross_side_area 197.200 m2, net_side_area 180.840 m2, volume 54.252 m3
+wall W30 x8: length 68.000 m, gross_side_area 197.200 m2, net_side_area 182.160 m2, volume 54.648 m3
 slab S20 x3: area 209.520 m2, perimeter 102.000 m, volume 41.904 m3
 opening - x1: count 1, area 6.480 m2
 door D100 x1: count 1, area 2.200 m2
 door D80 x5: count 5, area 8.400 m2
-window F06 x2: count 2, area 0.720 m2, glass_area 0.461 m2
-window F12 x8: count 8, area 13.440 m2, glass_area 11.059 m2
+window F06 x3: count 3, area 1.080 m2, glass_area 0.691 m2
+window F12 x7: count 7, area 11.760 m2, glass_area 9.677 m2
 space bath x1: area 18.000 m2, net_area 16.259 m2, perimeter 17.000 m, volume 52.200 m3
 space bedroom x3: area 48.600 m2, net_area 43.629 m2, perimeter 48.600 m, volume 140.940 m3
 space hall x1: area 23.400 m2, net_area 14.927 m2, perimeter 19.400 m, volume 67.860 m3

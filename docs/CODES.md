@@ -241,6 +241,8 @@ stops nothing.
 | W0584 | a door, window or opening that goes up higher than its wall is there |
 | W0585 | a wall that goes through a roof that falls and stands more than 500 mm over it |
 | W0586 | the window of a dormer that begins under the top of the roof before it; a higher dormer or a lower window |
+| W0587 | the landing of a stair runs across the glass of a window |
+| W0588 | a room to live in that is lower than 1.80 m (or `rule room headroom min`) on more than half of its floor |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

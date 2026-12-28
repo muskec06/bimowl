@@ -76,7 +76,7 @@ The small house with the same line, answers written by a test:
 ```text
 house/main.bimowl:41:3 warning W0547 door type D80 (5, first L00/door/to-kitchen) misses its rules: clear width 700 mm (min 900), clear height 2050 mm (min 2100)
   hint: change it, or write a line of your own: rule door width min …, rule door height min … (PAİY 39(1)c, rules tr) (PAİY 39(1)a, rules tr)
-house/main.bimowl:47:3 warning W0547 L00/stair/stair misses its rules: riser 171 mm (max 160)
+house/main.bimowl:48:3 warning W0547 L00/stair/stair misses its rules: riser 171 mm (max 160)
   hint: change it, or write a line of your own: rule stair riser max … (PAİY 31(2)a, rules tr)
 ok with 2 warnings: 3 levels, 17 walls, 3 slabs, 1 opening, 6 doors, 11 windows, 7 spaces, 1 stair, 9 railings, 5 footings
 ```

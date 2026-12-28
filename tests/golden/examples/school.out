@@ -1,7 +1,7 @@
 $ bimowl check
 ok: 4 levels, 100 walls, 12 slabs, 105 columns, 174 beams, 20 openings, 57 doors, 118 windows, 54 spaces, 4 stairs, 16 railings, 1 lift, 29 footings
 $ bimowl stats
-School with a wing: 4 levels, 690 elements, 191 source lines in 1 file, resolved in <t> ms
+School with a wing: 4 levels, 690 elements, 192 source lines in 1 file, resolved in <t> ms
   wall             100
   slab              12
   column           105
@@ -26,8 +26,8 @@ School with a wing: 4 levels, 690 elements, 191 source lines in 1 file, resolved
   L02              215
   RF                70
 $ bimowl qto
-School with a wing: quantities by type, 690 elements (29 lines)
-wall BR x18: length 406.800 m, gross_side_area 1545.840 m2, net_side_area 1135.240 m2, volume 403.010 m3, core_volume 170.286 m3
+School with a wing: quantities by type, 690 elements (30 lines)
+wall BR x18: length 406.800 m, gross_side_area 1545.840 m2, net_side_area 1144.960 m2, volume 406.461 m3, core_volume 171.744 m3
 wall GL x3: length 27.021 m, gross_side_area 102.679 m2, net_side_area 96.919 m2, glass_area 89.324 m2, mullion_length 126.581 m, volume 14.538 m3
 wall PAR x7: length 144.607 m, gross_side_area 130.146 m2, net_side_area 130.146 m2, volume 33.838 m3, core_volume 19.522 m3
 wall W10 x6: length 21.150 m, gross_side_area 80.370 m2, net_side_area 77.130 m2, volume 7.713 m3
@@ -42,7 +42,8 @@ door D100 x45: count 45, area 99.000 m2
 door D160 x8: count 8, area 28.160 m2, glass_area 22.450 m2
 door D240 x1: count 1, area 5.760 m2, glass_area 4.920 m2
 door L90 x3: count 3, area 6.450 m2
-window F18 x118: count 118, area 403.560 m2, glass_area 330.211 m2
+window F12 x6: count 6, area 10.800 m2, glass_area 8.204 m2
+window F18 x112: count 112, area 383.040 m2, glass_area 313.421 m2
 space classroom x32: area 1658.880 m2, net_area 1560.470 m2, perimeter 921.600 m, volume 6303.744 m3
 space corridor x6: area 453.600 m2, net_area 424.582 m2, perimeter 338.400 m, volume 1723.680 m3
 space hall x3: area 227.070 m2, net_area 194.578 m2, perimeter 131.421 m, volume 862.866 m3
@@ -57,8 +58,8 @@ footing R6 x2: count 2, area 298.080 m2, volume 178.848 m3
 footing S12 x6: count 6, length 92.634 m, area 111.161 m2, volume 44.464 m3
 footing S21 x4: count 4, length 17.750 m, area 37.275 m2, volume 18.638 m3
 $ bimowl cost --prices examples/sample.prices
-School with a wing: cost from sample.prices, 14 items, total TRY 14,448,535.40
-CONC-WALL         241.538 m3  x     4,000.00 =       966,152.00  Reinforced concrete walls
+School with a wing: cost from sample.prices, 14 items, total TRY 14,420,347.40
+CONC-WALL         242.996 m3  x     4,000.00 =       971,984.00  Reinforced concrete walls
 MAS-WALL         2141.379 m2  x       900.00 =     1,927,241.10  Masonry walls (one face area)
 GYP-WALL           77.130 m2  x       600.00 =        46,278.00  Gypsum board partitions
 CURTAIN           102.678 m2  x     6,000.00 =       616,068.00  Curtain wall, glazed
@@ -67,7 +68,7 @@ CONC-SLAB         927.990 m3  x     3,800.00 =     3,526,362.00  Reinforced conc
 CONC-COL           99.750 m3  x     4,200.00 =       418,950.00  Reinforced concrete columns
 CONC-BEAM         272.493 m3  x     4,100.00 =     1,117,221.30  Reinforced concrete beams
 DOOR               57.000 pcs x     5,000.00 =       285,000.00  Doors, supply and fit
-WINDOW            403.560 m2  x     3,500.00 =     1,412,460.00  Windows, supply and fit
+WINDOW            393.840 m2  x     3,500.00 =     1,378,440.00  Windows, supply and fit
 STAIR               4.000 pcs x    60,000.00 =       240,000.00  Stair flight, concrete
 LIFT                1.000 pcs x   900,000.00 =       900,000.00  Lift, installed (whatever its stops)
 SCREED           2672.490 m2  x       700.00 =     1,870,743.00  Floor screed and finish

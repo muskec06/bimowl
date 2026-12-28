@@ -64,17 +64,13 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 <line x1="168" y1="176" x2="187" y2="176"/>
 <line x1="168" y1="160.5" x2="168" y2="173"/>
 <line x1="171" y1="160.5" x2="168" y2="160.5"/>
-<line x1="168" y1="120.5" x2="168" y2="148.5"/>
+<line x1="168" y1="96" x2="168" y2="148.5"/>
 <line x1="168" y1="148.5" x2="171" y2="148.5"/>
-<line x1="171" y1="120.5" x2="168" y2="120.5"/>
-<line x1="168" y1="96" x2="168" y2="108.5"/>
-<line x1="168" y1="108.5" x2="171" y2="108.5"/>
 <line x1="168" y1="93" x2="168" y2="96"/>
 <line x1="186" y1="93" x2="168" y2="93"/>
 <line x1="171" y1="173" x2="171" y2="160.5"/>
 <line x1="187" y1="173" x2="171" y2="173"/>
-<line x1="171" y1="148.5" x2="171" y2="120.5"/>
-<line x1="171" y1="108.5" x2="171" y2="96"/>
+<line x1="171" y1="148.5" x2="171" y2="96"/>
 <line x1="171" y1="96" x2="186" y2="96"/>
 <line x1="186" y1="96" x2="186" y2="93"/>
 <line x1="187" y1="176" x2="187" y2="173"/>
@@ -121,8 +117,7 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 <polygon class="f-masonry" points="198,96 231,96 231,93 198,93" data-id="L00/wall/3.A-C"/>
 <polygon class="f-masonry" points="243,96 261,96 261,93 243,93" data-id="L00/wall/3.A-C"/>
 <polygon class="f-masonry" points="171,173 171,160.5 168,160.5 168,173" data-id="L00/wall/A.1-3"/>
-<polygon class="f-masonry" points="171,148.5 171,120.5 168,120.5 168,148.5" data-id="L00/wall/A.1-3"/>
-<polygon class="f-masonry" points="171,108.5 171,96 168,96 168,108.5" data-id="L00/wall/A.1-3"/>
+<polygon class="f-masonry" points="171,148.5 171,96 168,96 168,148.5" data-id="L00/wall/A.1-3"/>
 <polygon class="f-masonry" points="261,173 261,96 258,96 258,173" data-id="L00/wall/C.1-3"/>
 <polygon class="f-masonry" points="215.5,173 215.5,158.5 213.5,158.5 213.5,173" data-id="L00/wall/B.1-3"/>
 <polygon class="f-masonry" points="215.5,150.5 215.5,118.5 213.5,118.5 213.5,150.5" data-id="L00/wall/B.1-3"/>
@@ -150,9 +145,6 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 <line x1="171" y1="160.5" x2="171" y2="148.5" data-id="L00/window/A.1-2"/>
 <line x1="169.5" y1="160.5" x2="169.5" y2="148.5" data-id="L00/window/A.1-2"/>
 <line x1="168" y1="160.5" x2="168" y2="148.5" data-id="L00/window/A.1-2"/>
-<line x1="171" y1="120.5" x2="171" y2="108.5" data-id="L00/window/A.2-3"/>
-<line x1="169.5" y1="120.5" x2="169.5" y2="108.5" data-id="L00/window/A.2-3"/>
-<line x1="168" y1="120.5" x2="168" y2="108.5" data-id="L00/window/A.2-3"/>
 </g>
 <g class="A-STAIR">
 <polygon points="203.4,96 200.6,96 200.6,106 203.4,106" data-id="L00/stair/stair"/>
@@ -205,7 +197,7 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 <text x="192" y="90.73" font-size="1.75" data-id="L00/window/3.A-B">F12</text>
 <text x="237" y="98.28" font-size="1.75" data-id="L00/window/3.B-C">F12</text>
 <text x="174.11" y="154.5" font-size="1.75" data-id="L00/window/A.1-2">F12</text>
-<text x="174.11" y="112.75" font-size="1.75" data-id="L00/window/A.2-3">F12</text>
+<text x="174.11" y="112.75" font-size="1.75" data-id="L00/window/stair-window">F06</text>
 <text x="254.89" y="114.5" font-size="1.75" data-id="L00/window/bath-window">F06</text>
 </g>
 <g class="A-DIMS">
@@ -222,10 +214,8 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 <path d="M167.2,176 L160,176 M167.2,173 L160,173 M161,176 L161,173 M161.4,176.4 L160.6,175.6 M161.4,173.4 L160.6,172.6"/><text x="159.7" y="178.35" font-size="2" transform="rotate(-90 159.7 178.35)">300</text>
 <path d="M167.2,173 L160,173 M167.2,160.5 L160,160.5 M161,173 L161,160.5 M161.4,173.4 L160.6,172.6 M161.4,160.9 L160.6,160.1"/><text x="159.7" y="166.75" font-size="2" transform="rotate(-90 159.7 166.75)">1250</text>
 <path d="M167.2,160.5 L160,160.5 M167.2,148.5 L160,148.5 M161,160.5 L161,148.5 M161.4,160.9 L160.6,160.1 M161.4,148.9 L160.6,148.1"/><text x="159.7" y="154.5" font-size="2" transform="rotate(-90 159.7 154.5)">1200</text>
-<path d="M167.2,148.5 L160,148.5 M167.2,120.5 L160,120.5 M161,148.5 L161,120.5 M161.4,148.9 L160.6,148.1 M161.4,120.9 L160.6,120.1"/><text x="159.7" y="137.7" font-size="2" transform="rotate(-90 159.7 137.7)">2800</text>
-<path d="M167.2,120.5 L160,120.5 M167.2,108.5 L160,108.5 M161,120.5 L161,108.5 M161.4,120.9 L160.6,120.1 M161.4,108.9 L160.6,108.1"/><text x="159.7" y="114.5" font-size="2" transform="rotate(-90 159.7 114.5)">1200</text>
-<path d="M167.2,108.5 L160,108.5 M167.2,96 L160,96 M161,108.5 L161,96 M161.4,108.9 L160.6,108.1 M161.4,96.4 L160.6,95.6"/><text x="159.7" y="102.25" font-size="2" transform="rotate(-90 159.7 102.25)">1250</text>
-<path d="M167.2,96 L160,96 M167.2,93 L160,93 M161,96 L161,93 M161.4,96.4 L160.6,95.6 M161.4,93.4 L160.6,92.6"/><text x="159.7" y="90.65" font-size="2" transform="rotate(-90 159.7 90.65)">300</text>
+<path d="M167.2,148.5 L160,148.5 M167.2,96 L160,96 M161,148.5 L161,96 M161.4,148.9 L160.6,148.1 M161.4,96.4 L160.6,95.6"/><text x="159.7" y="122.25" font-size="2" transform="rotate(-90 159.7 122.25)">5250</text>
+<path d="M167.2,96 L160,96 M167.2,93 L160,93 M161,96 L161,93 M161.4,96.4 L160.6,95.6 M161.4,93.4 L160.6,92.6"/><text x="159.7" y="98.35" font-size="2" transform="rotate(-90 159.7 98.35)">300</text>
 <path d="M261.8,176 L269,176 M261.8,173 L269,173 M268,176 L268,173 M268.4,176.4 L267.6,175.6 M268.4,173.4 L267.6,172.6"/><text x="266.7" y="178.35" font-size="2" transform="rotate(-90 266.7 178.35)">300</text>
 <path d="M261.8,173 L269,173 M261.8,96 L269,96 M268,173 L268,96 M268.4,173.4 L267.6,172.6 M268.4,96.4 L267.6,95.6"/><text x="266.7" y="137.7" font-size="2" transform="rotate(-90 266.7 137.7)">7700</text>
 <path d="M261.8,96 L269,96 M261.8,93 L269,93 M268,96 L268,93 M268.4,96.4 L267.6,95.6 M268.4,93.4 L267.6,92.6"/><text x="266.7" y="98.35" font-size="2" transform="rotate(-90 266.7 98.35)">300</text>

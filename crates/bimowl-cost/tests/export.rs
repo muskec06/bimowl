@@ -81,7 +81,7 @@ fn house_xlsx_is_a_stable_workbook() {
         ]
     );
     let text = String::from_utf8_lossy(&x);
-    assert!(text.contains("<f>SUM(F2:F10)</f><v>712119.40</v>"));
+    assert!(text.contains("<f>SUM(F2:F10)</f><v>708687.40</v>"));
     let fnv = x.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
         (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
     });

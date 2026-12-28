@@ -239,7 +239,8 @@ impl Room {
         let mut cost = 0.0;
         for (k, s) in all.iter().enumerate() {
             if k >= new && s.1.shape != "rug" && self.window(s).1 {
-                if s.1.height >= TALL {
+                // a lowboard stays there too (W0574)
+                if s.1.height >= TALL || s.1.shape == "lowboard" {
                     return None;
                 }
                 cost += 3.0;
@@ -252,6 +253,17 @@ impl Room {
                     return None;
                 }
             }
+        }
+        // one eats beside the rug of the sofa, not half on it
+        let rugs = all.iter().enumerate().filter(|s| s.1.1.shape == "rug");
+        for (k, rug) in rugs {
+            let r = rect(&rug.0, -50.0, (50.0, rug.0.depth - 50.0));
+            let on = all.iter().enumerate().any(|(j, s)| {
+                j.max(k) >= new
+                    && ["table", "chair"].contains(&s.1.shape)
+                    && overlap(&r, &rect(&s.0, 0.0, (0.0, s.0.depth)))
+            });
+            cost += if on { 4.0 } else { 0.0 };
         }
         Some(cost)
     }

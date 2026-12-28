@@ -1627,6 +1627,90 @@ fn what_stands_under_a_slope() {
     assert!(high[0].1.contains("the slope over it only"), "{high:?}");
 }
 
+/// W0542, W0587: a stair of 3000 with its landing half way, 1500 high, at the wall of axis 2, and its well from 2000 on.
+#[test]
+fn doors_and_windows_at_a_stair() {
+    let at = |lower: &str, upper: &str| {
+        run(&format!(
+            "grid x A B C at 0 3000 8000\ngrid y 1 2 at 0 6000\nlevel L at 0\nlevel U at 3000\nlevel R at 6000\n\
+             type wall W thickness 200 material masonry\ntype slab S thickness 200 material concrete\n\
+             type door D size 900x2100\ntype window F size 1200x1400 sill 900\nregion st within A/1 .. B/2 north 4000\n\
+             override L..R\n  slab S within A/1 .. C/2\n\
+             override L..U\n  wall W loop A/1 .. C/2 as out\n  wall W along B from 1 to 2 as mid\n\
+             override L\n  stair width 1200 within st from south turn right as st\n{lower}\
+             override U\n  void within st as well\n{upper}\
+             \x20 space hall within A/1 .. B/2 as hall\n  space bedroom within B/1 .. C/2 as bed\n"
+        ))
+        .into_iter()
+        .filter(|d| ["W0542", "W0587"].contains(&d.code))
+        .map(|d| format!("{} {}", d.code, d.message))
+        .collect::<Vec<_>>()
+    };
+    let door = |to: &str| at("", &format!("  door D on B between 1 and 2 at {to} as d\n"));
+    assert_eq!(
+        door("1500 into hall"),
+        ["W0542 U/door/d opens over the way down L/stair/st"]
+    );
+    assert!(door("1500 into bed").is_empty());
+    assert!(door("200 into hall").is_empty());
+    let window = |sill: &str| {
+        at(
+            &format!("  window F on 2 between A and B {sill} as f\n"),
+            "",
+        )
+    };
+    let msg =
+        "W0587 the landing of L/stair/st runs across the glass of L/window/f, 1500 over its floor";
+    assert_eq!(window(""), [msg]);
+    // over it, and one that ends under it
+    assert!(window("sill 1600").is_empty());
+    assert!(window("sill 0").is_empty());
+}
+
+/// W0588: a roof of 60 % over 8000 with its low edges on the floor of the room is 1800 high 3000 in, of 4000: a quarter
+/// of the floor. On a level of its own 1200 up it is so 1000 in.
+#[test]
+fn a_roof_on_the_floor_of_its_rooms() {
+    let at = |up: u32| {
+        run(&format!(
+            "grid x A B at 0 9000\ngrid y 1 2 at 0 8000\nlevel L at 0\nlevel R at {up}\n\
+             type wall W thickness 200 material masonry\ntype slab S thickness 160 material concrete\n\
+             override L\n  slab S within A/1 .. B/2\n  wall W along A, B from 1 to 2 under roof\n  space bedroom within A/1 .. B/2 as bed\n\
+             override R\n  slab S within A/1 .. B/2 fall 60 north south as house\n"
+        ))
+        .into_iter()
+        .filter(|d| d.code == "W0588")
+        .map(|d| d.message)
+        .collect::<Vec<_>>()
+    };
+    let low = at(100);
+    assert_eq!(low.len(), 1, "{low:?}");
+    assert!(
+        low[0].starts_with("L/space/bed is over 1.80 m high on "),
+        "{low:?}"
+    );
+    assert!(at(1200).is_empty());
+}
+
+/// W0574: a lowboard hides the foot of a window that begins 100 over the floor, a sofa may stand there.
+#[test]
+fn a_lowboard_before_a_deep_window() {
+    let at = |piece: &str| {
+        let all = run(&format!(
+            "grid x A B at 0 6000\ngrid y 1 2 at 0 8000\nlevel L at 0\nlevel R at 3000\n\
+             type wall W thickness 200 material masonry\ntype slab S thickness 200 material concrete\n\
+             type window F size 1600x2300 sill 100\n\
+             override L..R\n  slab S within A/1 .. B/2\n\
+             override L\n  wall W loop A/1 .. B/2 as out\n  space living within A/1 .. B/2 as living\n\
+             \x20 window F on A between 1 and 2 at 500 as f\n  furnish living: {piece}\n"
+        ));
+        all.iter().filter(|d| d.code == "W0574").count()
+    };
+    assert_eq!(at("lowboard on west from south 500"), 1);
+    assert_eq!(at("lowboard on west from south 4000"), 0);
+    assert_eq!(at("sofa on west from south 300"), 0);
+}
+
 #[test]
 fn a_stair_is_no_ladder() {
     let steps = |to: u32, rule: &str| {

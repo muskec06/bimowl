@@ -379,7 +379,7 @@ template upper
   slab V15 within A/1 .. C/3 vault 4000 along x eaves 300 as vault   # at most 0.8 of half the span high
   drain R100 on vault at A, C                    # gutters where it falls to, downpipes at these axes; no `at`: as many as it needs
   wall GL along A, C under roof as gable                             # or: circle B/2 radius 6000 dome 4000
-  slab S25 within G/1 .. H/3 fall 70 east west eaves 400 as house
+  slab S25 within G/1 .. H/3 fall 70 east west eaves 400 as house      # its level is that of its underside at the axis of the eaves
   wall W30 along 1, 3 from G to H under roof     # on the storey under the roof too: a wall between attic rooms
   dormer W30 on house to west at 2 width 2200 height 1700 window F10   # its roof, front, cheeks and hole; or gable 60, inset 800; `offset 1300` beside the axis
   slab S25 within D/1 .. F/3 margin 520

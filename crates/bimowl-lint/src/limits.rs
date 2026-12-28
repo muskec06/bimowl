@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! W0547: rooms, doors, stairs, railings, ramps and parking bays against the `rule` lines of the
 //! model and its pack (docs/RULES.md). bimowl has no limits of its own for these.
+//!
+//! W0588: a room to live in that is too low on most of its floor.
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project, Rule};
@@ -291,6 +293,35 @@ fn rooms(p: &Project, g: &Geometry, warn: &mut Warn) {
             found.look(p, w.room, of, (&what, *far), &e.id().to_string());
         }
         found.tell(warn);
+    }
+}
+
+/// W0588: a room to live in of which less than half is high enough under its slope: mostly a roof
+/// on the floor of the rooms, not on a level of its own over their knee walls.
+pub(crate) fn low(p: &Project, g: &Geometry, warn: &mut Warn) {
+    let highs = bimowl_homes::highs(p, g, None);
+    if highs.is_empty() {
+        return;
+    }
+    let nets = bimowl_homes::nets(p, g, None);
+    for (i, high) in highs {
+        let (e, all) = (&p.elements[i], nets.get(&i).copied().unwrap_or(0.0));
+        let ElementData::Space(s) = &e.data else {
+            continue;
+        };
+        let used = [
+            "living", "bedroom", "child", "kitchen", "dining", "study", "office",
+        ];
+        if !used.contains(&s.usage.as_str()) || high * 2.0 >= all {
+            continue;
+        }
+        let msg = format!(
+            "{} is over {:.2} m high on {high:.1} of its {all:.1} m2",
+            e.id(),
+            p.headroom(&s.usage) / 1e3
+        );
+        let hint = "the roof on a level of its own, 1000 or more over this floor, with knee walls under it; or a steeper `fall`";
+        warn(i, "W0588", msg, hint);
     }
 }
 

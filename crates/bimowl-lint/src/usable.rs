@@ -512,6 +512,34 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
     wrong
 }
 
+/// The wells in the floors of a level by which one goes down a stair, with that stair.
+fn wells(p: &Project, g: &Geometry, name: &str) -> Vec<(usize, Vec<Point2>)> {
+    let down = p.elements.iter().enumerate().filter_map(|(i, e)| {
+        let ElementData::Stair(s) = &e.data else {
+            return None;
+        };
+        let c = (s.to_level == name).then(|| p.climb(&e.level, s))??;
+        Some((i, c.walk))
+    });
+    let down: Vec<(usize, Vec<Point2>)> = down.collect();
+    if down.is_empty() {
+        return Vec::new();
+    }
+    let slabs = p.numbered_on(name).filter(|(_, e)| e.kind() == Kind::Slab);
+    let holes = slabs
+        .flat_map(|(i, _)| &g.items[i].solids)
+        .flat_map(|s| match &s.profile {
+            Profile::Polygon { holes, .. } => holes.as_slice(),
+            Profile::Circle { .. } => &[],
+        });
+    holes
+        .filter_map(|h| {
+            let of = down.iter().find(|(_, w)| w.iter().any(|q| inside(*q, h)))?;
+            Some((of.0, h.clone()))
+        })
+        .collect()
+}
+
 /// W0542: doors that hit something, or that one cannot walk through.
 fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
     let turned: Vec<Vec<Leaf>> = (on.holes.iter())
@@ -520,6 +548,10 @@ fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
             _ => Vec::new(),
         })
         .collect();
+    let wells = match on.holes.first() {
+        Some(h) => wells(p, g, &p.elements[h.of].level),
+        None => return,
+    };
     for (k, h) in on.holes.iter().enumerate() {
         let door = p.elements[h.of].kind() == Kind::Door;
         if !door && !h.way {
@@ -566,11 +598,22 @@ fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
                 .reduce(Option::and)
                 .flatten()
         };
+        let over = || {
+            let r: Vec<_> = turned[k].iter().map(|l| l.sweep(MEET)).collect();
+            let mut all = wells.iter();
+            all.find(|w| r.iter().any(|r| overlap(r, &w.1)))
+                .map(|w| w.0)
+        };
         let id = |i: usize| p.elements[i].id();
         let (of, msg) = if let Some(of) = swing.or_else(other) {
             (of, format!("{} opens against {}", id(h.of), id(of)))
         } else if let Some(of) = blocked(PASS, false).or_else(|| blocked(WALK - CELL / 2.0, true)) {
             (of, format!("{} stands in the way of {}", id(of), id(h.of)))
+        } else if let Some(of) = over() {
+            (
+                of,
+                format!("{} opens over the way down {}", id(h.of), id(of)),
+            )
         } else {
             continue;
         };

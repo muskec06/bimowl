@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-23/02c-doors-stairs-windows
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-22-phase-end.md
+**Next step:** phase-23/03-coats-under-a-slope
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-28-phase-23-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
 
 ## Phases
@@ -44,13 +44,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | 13831ae |
 | [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | done | cf938e7 |
 | [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | done | 4f9ea5e |
-| [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | pending | |
+| [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | done | HASH2302C |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | pending | |
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | pending | |
 | [05-pipes-for-heating](steps/phase-23/05-pipes-for-heating.md) | pending | |
 | [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-23/02c-doors-stairs-windows — done (HASH2302C)
+- What exists: W0542 also for a leaf over the way down a stair (usable.rs `wells`), W0587 landing across a window (fit.rs `landings`), W0588 room mostly under 1.80 m, so also a roof on the floor of its rooms (limits.rs `low`), W0574 for a lowboard; `furnish` keeps lowboards off low windows and tables off the rug (layout search.rs `plain`)
+- Next step will use: layers of pitched walls and `Face::strip`; docs/steps/phase-23/03
+- Run: `cargo test -q -p bimowl-lint -p bimowl-layout`
+- Decision: D-221; a piece before its radiator was already told (W0541)
+- Open: W0587 does not look at curtain walls or at the flights themselves; the examples house, school, the tutorial and the language card had such faults and are mended
 
 ### phase-23/02b-plans-of-an-attic — done (4f9ea5e)
 - What exists: draw lib.rs `knee` and `LOW` (walls under a roof lower than the cut are cut, whole where 500 high everywhere), geom `Face::strip`, `Item::over(q)`, layers of pitched walls (geom `Item::layers`, section.rs), room.rs head from the room itself and the window of a dormer, `Room.top` (`1200 to 3920 high`)
@@ -65,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-cli --test dormers --test snags`
 - Decision: a wc under 5 m2 is for one at a time, whatever `--for` says
 - Open: doors towards stairs, furniture before deep windows, the level of a roof in FORMS are 02c; attic-new/opus-1 loses its place in replay (its `furnish --write` now writes fewer lines)
-
-### phase-23/01-elevations-that-hide — done (13831ae)
-- What exists: draw `hide.rs` (`Side`: a flat piece with its depth, `Sides::free(of, line, far)`: the parts of a line nothing hides), section.rs `Plane::sides` (pieces of upright, leaning and pitched bodies), `facade` draws polygons where all is seen and lines where not
-- Next step will use: resolve/dormers.rs (`at`, `offset`), furnish.rs (`Under`), lint usable.rs and fit.rs, cli `furnish`
-- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --elevation south --png -o south.png`
-- Decision: D-219
-- Open: walls that lie in one face keep the line between them; through an open arcade nothing behind it is shown; sections still show whole outlines behind their cut
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
