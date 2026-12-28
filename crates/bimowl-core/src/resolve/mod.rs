@@ -1203,7 +1203,9 @@ impl<'a> Ctx<'a> {
     /// One line of the site; what it needs from other lines is checked in `site`.
     fn site_stmt(&mut self, loc: Loc, x: &SiteStmt) {
         let look = match x {
-            SiteStmt::Place(_) | SiteStmt::Climate(_) | SiteStmt::Trees(_) => None,
+            SiteStmt::Place(_) | SiteStmt::Climate(_) | SiteStmt::Cold(_) | SiteStmt::Trees(_) => {
+                None
+            }
             SiteStmt::Ground(g) => Some(&g.look),
             SiteStmt::Street(s) => Some(&s.look),
             SiteStmt::Neighbour(n) => Some(&n.look),
@@ -1217,6 +1219,7 @@ impl<'a> Ctx<'a> {
                 let old = self.site.climate.replace(*n);
                 old.map(|_| "`site climate`")
             }
+            SiteStmt::Cold(t) => self.site.cold.replace(*t).map(|_| "`site cold`"),
             SiteStmt::Place(p) => self.site.place.replace(*p).map(|_| "`site latitude`"),
             SiteStmt::Ground(g) => {
                 let old = self.site.ground.replace(g.clone());
@@ -1245,7 +1248,10 @@ impl<'a> Ctx<'a> {
         if let Some(what) = twice {
             self.error(loc, "E0130", format!("second {what}"), None);
         }
-        if !matches!(x, SiteStmt::Place(_) | SiteStmt::Climate(_)) {
+        if !matches!(
+            x,
+            SiteStmt::Place(_) | SiteStmt::Climate(_) | SiteStmt::Cold(_)
+        ) {
             self.site_at.get_or_insert(loc);
         }
     }

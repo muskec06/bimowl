@@ -8,6 +8,7 @@ levels L00..L01 from 0 step 3100
 level RF at 6200
 
 site latitude 38.32 longitude 26.30 zone 3
+site cold 0                                           # degrees outside that heating is sized for: `bimowl heat --rooms`
 site ground 7000 south 17000 at -150
 site street north width 7000
 site paving south size 15000x5000                      # the terrace before the glass

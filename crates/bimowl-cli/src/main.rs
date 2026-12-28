@@ -150,7 +150,7 @@ Commands:
                      storeys, the sides they look to; the mix, and their share of the floor.
                      --sun: hours of sun in the living room on 21 December, 21 March and
                      21 June. --prices: a price for each from the `price home` lines.
-  heat <file|dir> [--json]
+  heat <file|dir> [--rooms] [--json]
                      U-values of outer walls, roofs, floors, windows and doors with their
                      areas, the mean, what loses most. A first estimate, no certificate.
   people <file|dir> [--json]
@@ -716,7 +716,10 @@ fn main() -> ExitCode {
             }
         },
         Some("heat") => match positional(&args) {
-            Some(path) => heat::run(path, args.iter().any(|a| a == "--json")),
+            Some(path) => {
+                let has = |f: &str| args.iter().any(|a| a == f);
+                heat::run(path, has("--rooms"), has("--json"))
+            }
             None => {
                 eprintln!("bimowl heat: missing <file|dir>\n  hint: bimowl heat examples/villa");
                 ExitCode::from(2)

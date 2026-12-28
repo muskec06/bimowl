@@ -1467,6 +1467,7 @@ fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
 /// ```text
 /// site latitude 41.01 longitude 28.98 [north 15] [zone 3]
 /// site climate 3
+/// site cold -12
 /// site ground 8000 [south 12000 …] [at -150] [look grass]
 /// site street south width 12000 [look asphalt]
 /// site neighbour west gap 3000 size 15000x20000 height 18000 [at 2000] [look massing]
@@ -1477,7 +1478,7 @@ fn between(c: &mut Cursor, what: &str, lo: f64, hi: f64) -> R<f64> {
 fn site(c: &mut Cursor) -> R<SiteStmt> {
     const MM: f64 = f64::MAX;
     let (w, span) =
-        c.ident("latitude, climate, ground, street, neighbour, trees, pool or paving")?;
+        c.ident("latitude, climate, cold, ground, street, neighbour, trees, pool or paving")?;
     let look = |c: &mut Cursor| Ok(c.name("a look or material name")?.text);
     let unknown = |c: &Cursor, clauses: &str| {
         let e = c.expected("a clause of `site`");
@@ -1488,6 +1489,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             let n = between(c, "climate", 1.0, 9.0)?;
             Ok(SiteStmt::Climate(n as u8))
         }
+        "cold" => Ok(SiteStmt::Cold(between(c, "cold", -60.0, 18.0)?)),
         "latitude" => {
             let latitude = between(c, "latitude", -90.0, 90.0)?;
             c.word("longitude")?;
@@ -1678,7 +1680,7 @@ fn site(c: &mut Cursor) -> R<SiteStmt> {
             Ok(SiteStmt::Neighbour(n))
         }
         _ => Err(err(span, "E0031", format!("unknown `site` line \"{w}\""))
-            .hint("site latitude …, site climate …, site ground …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
+            .hint("site latitude …, site climate …, site cold …, site ground …, site street …, site neighbour …, site trees …, site pool …, site paving …")),
     }
 }
 
@@ -1690,7 +1692,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, wet or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
-        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
+        let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
         for measure in rule_measures(Kind::Space) {
             if !c.eat_word(measure) {
                 continue;

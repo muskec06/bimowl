@@ -170,6 +170,8 @@ pub enum StandPat {
 pub enum SiteStmt {
     /// `site climate 3`
     Climate(u8),
+    /// `site cold -12`: °C outside on the day heating is sized for
+    Cold(f64),
     Place(Place),
     Ground(Ground),
     Street(Street),
@@ -1230,6 +1232,7 @@ impl Display for StmtKind {
                 }
             }
             StmtKind::Site(SiteStmt::Climate(n)) => write!(f, "site climate {n}"),
+            StmtKind::Site(SiteStmt::Cold(t)) => write!(f, "site cold {t}"),
             StmtKind::Site(SiteStmt::Place(p)) => {
                 write!(f, "site latitude {} longitude {}", p.latitude, p.longitude)?;
                 write!(f, " north {} zone {}", p.north, p.zone())

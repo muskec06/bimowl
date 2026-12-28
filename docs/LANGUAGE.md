@@ -199,7 +199,18 @@ rule heat wall max 0.4                # W/m2K; also roof, floor, window, door; [
 `rules tr` has the U-values TS 825:2024 recommends for zones 1 to 6; without `site climate` they rest. `check` names what misses its limit with
 the layer that would do (W0578); what only a usual value is known of is not judged. The IFC has `ThermalTransmittance` of
 the walls, slabs, windows and doors of the envelope, the lists of windows and doors the `u` of their types.
-A first estimate for early design: no thermal bridges, no yearly demand, no certificate.
+A floor over open air is held against the limit of roofs, or a `rule heat floor` that names its type. A first estimate for early design:
+no thermal bridges, no yearly demand, no certificate.
+```
+site cold -12                         # degrees outside on the day heating is sized for there: look it up (Türkiye: TS 2164)
+rule room temperature min 22 for bedroom   # degrees; without a line 20, and 24 in a bath, shower or ensuite
+rule room air min 1 for kitchen            # volumes of air an hour; without a line 0.5
+```
+`bimowl heat <model> --rooms [--json]` tells what each room needs on that day, in W: through its own share of the envelope to outside
+and to the ground, to rooms nobody heats, and for the air it changes (0.34 Wh/m3K, its volume to the axes); then W per m2, what loses most, the
+sum of each home and of all. The W/K of the rooms add up to those of `bimowl heat`. The ground counts as 10 degrees, a room nobody heats as halfway between
+20 and outside, a balcony, terrace, loggia, veranda, porch or carport as outside. These are bimowl's own simple figures, not EN 12831: heated rooms lose nothing to each other,
+and nothing is added for a house that has cooled down. An engineer sizes the heating.
 
 ## Homes
 ```

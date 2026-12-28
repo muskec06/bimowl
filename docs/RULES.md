@@ -94,7 +94,7 @@ The stair is one inside a home, where 1000 is enough; its steps are too high for
 | 5, 6 (Erzurum: 6) | 0.25 | 0.20 | 0.25 | 1.8 |
 
 They were read on 28 December 2026 in a presentation of [İZODER](https://www.izoder.org.tr), the association of insulation makers; the standard has to
-be bought and was not read. The zone of any other province is yours to look up. A floor over open air is held against the line for floors,
+be bought and was not read. The zone of any other province is yours to look up. A floor over open air is held against the line for roofs,
 glass walls against that for windows. What a permit asks for is the heat a building needs in a year, with thermal bridges and moisture:
 nothing here works that out. `bimowl heat` lists the values (docs/LANGUAGE.md, Heat).
 

@@ -192,3 +192,125 @@ fn a_layer_with_a_value_names_the_line() {
         assert!(said.contains("conducts masonry 0.33"), "{layer}: {said}");
     }
 }
+
+fn rooms(src: &str) -> (Project, Envelope, Heat) {
+    let of = MemLoader([("h.bimowl".to_string(), src.to_string())].into());
+    let l = load_sources("h.bimowl", &of);
+    let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+    let g = bimowl_geom::build(&p);
+    let e = envelope(&p, &g);
+    let h = need(&p, &g, &e, p.site.cold.unwrap(), |_| 1.0);
+    (p, e, h)
+}
+
+const ROW: &str = "building \"R\"
+grid x A..C every 5000
+grid y 1 2 at 0 5000
+level L0 at 0
+level RF at 3000
+type wall EW thickness 200 material masonry
+type slab S thickness 200 material concrete
+type window F size 2000x1500 sill 900 u 1.1
+type door D size 1000x2000
+site cold -12
+override L0
+  slab S within A/1 .. C/2
+  wall EW loop A/1 .. C/2 as out
+  wall EW along B from 1 to 2 as mid
+  window F on 1 between A and B at 1500
+";
+
+/// Every watt per degree of the envelope is that of one room, also with the rooms drawn in a flat.
+#[test]
+fn rooms_share_the_envelope() {
+    let roof = "override RF\n  slab S within A/1 .. C/2\n";
+    let two = "  space bath within A/1 .. B/2\n  space living within B/1 .. C/2\n";
+    let (p, e, h) = rooms(&format!("{ROW}{two}{roof}"));
+    let sum: f64 = h.rooms.iter().map(|n| n.loss).sum();
+    close(sum, e.sums().1);
+    let [bath, living] = &h.rooms[..] else {
+        panic!("{:?}", h.rooms)
+    };
+    // one washes in the one: warmer, and by its floor the ground is 14 degrees away, not 10
+    assert_eq!((bath.inside, living.inside), (24.0, 20.0));
+    let floor = u(&p, Part::Floor, "S").unwrap().0;
+    close(bath.ground, 25.0 * floor * 14.0);
+    close(living.ground, 25.0 * floor * 10.0);
+    close(living.air, living.volume * 0.5 * 0.34 * 32.0);
+    // 3.0 m2 less where the window is, and the wall to the west ends 200 mm before the one to the east
+    let wall = |i: usize| {
+        let l = e.lines.iter().find(|l| l.part == Part::Wall).unwrap();
+        l.rooms.iter().find(|r| r.0 == i).unwrap().1
+    };
+    close(wall(living.room) - wall(bath.room), 3.6);
+
+    let flat = format!("{ROW}  space flat within A/1 .. C/2\n{two}{roof}");
+    let (_, _, again) = rooms(&flat);
+    assert_eq!(again.rooms.len(), 2, "{:?}", again.rooms);
+    assert!((again.watts() - h.watts()).abs() < 0.01);
+}
+
+/// A garage beside and over a room is halfway between inside and outside, a loggia as cold as outside.
+#[test]
+fn rooms_nobody_heats() {
+    let with = |use_: &str| {
+        rooms(&format!(
+            "{ROW}  door D on B between 1 and 2 at 1000
+  space living within A/1 .. B/2
+  space {use_} within B/1 .. C/2
+override RF
+  slab S within A/1 .. C/2
+"
+        ))
+    };
+    let (p, e, h) = with("garage");
+    let [living] = &h.rooms[..] else {
+        panic!("{:?}", h.rooms)
+    };
+    close(living.loss, e.sums().1);
+    // 0.13 on both sides, and a door of 2 m2 nobody says anything of
+    let wall = 1.0 / (0.26 + 0.2 / 0.81);
+    let line = e.between.iter().find(|l| l.part == Part::Wall).unwrap();
+    close(line.u.as_ref().unwrap().0, wall);
+    close(living.cold, (line.area * wall + 2.0 * 3.0) * 16.0);
+    assert!(e.beside.is_empty());
+    assert!(e.cold == ["garage"] && p.site.cold == Some(-12.0));
+
+    let (_, e, h) = with("loggia");
+    assert!(e.between.is_empty() && !e.beside.is_empty(), "{e:?}");
+    let loss: f64 = e.beside.iter().map(Line::loss).sum();
+    close(h.rooms[0].cold, loss * 32.0);
+}
+
+#[test]
+fn a_model_knows_its_rooms_better() {
+    let more = "rule room temperature min 22 for living\nrule room air min 1 for living\n";
+    let row = ROW.replace("site cold -12", &format!("site cold -12\n{more}"));
+    let (_, _, h) = rooms(&format!("{row}  space living within A/1 .. C/2\n"));
+    close(h.rooms[0].inside, 22.0);
+    close(h.rooms[0].air, h.rooms[0].volume * 0.34 * 34.0);
+}
+
+/// A floor over open air loses as a roof does; a line that names its type goes before.
+#[test]
+fn a_floor_over_air_has_the_limit_of_roofs() {
+    let of = |more: &str| {
+        let (p, _) = house(&format!(
+            "rule heat roof max 0.25\nrule heat floor max 0.4{more}"
+        ));
+        let l = |part| Line {
+            part,
+            type_name: "GF".into(),
+            u: Ok((0.3, From::Layers)),
+            area: 1.0,
+            elements: vec![0],
+            rooms: Vec::new(),
+        };
+        (limit(&p, &l(Part::Over)), limit(&p, &l(Part::Floor)))
+    };
+    assert_eq!(of(""), (Some(0.25), Some(0.4)));
+    assert_eq!(
+        of("\nrule heat floor max 0.35 for GF"),
+        (Some(0.35), Some(0.35))
+    );
+}

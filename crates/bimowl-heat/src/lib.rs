@@ -10,14 +10,16 @@
 
 pub mod limits;
 pub mod matter;
+mod rooms;
 #[cfg(test)]
 mod tests;
 
 pub use limits::{limit, missing, warnings};
 pub use matter::{Stuff, counted, stuff};
+pub use rooms::{AIR, GROUND, Heat, Need, need};
 
 use bimowl_core::math::Exact;
-use bimowl_core::model::{ElementData, Kind, Layer, Mm, Point2, Project, Wall};
+use bimowl_core::model::{Element, ElementData, Kind, Layer, Mm, Point2, Project, Wall};
 use bimowl_geom::poly::inside;
 use bimowl_geom::{Geometry, Item, Prism, Profile, outward};
 use bimowl_qto::{Measure, Takeoff};
@@ -28,8 +30,14 @@ pub const COLD: [&str; 12] = [
     "garage", "parking", "carport", "balcony", "terrace", "loggia", "veranda", "porch", "attic",
     "shaft", "riser", "pool",
 ];
+/// Those of them that are as cold as the air outside.
+const OPEN: [&str; 6] = [
+    "balcony", "terrace", "loggia", "veranda", "porch", "carport",
+];
 /// Places are asked at this distance.
 const STEP: Mm = 250.0;
+/// The same where a wall is shared out between rooms.
+const FINE: Mm = 25.0;
 /// Cells of floors are at most so large.
 const CELL: Mm = 500.0;
 /// So far apart two rooms of a storey may be drawn: the wall between them.
@@ -111,6 +119,8 @@ pub struct Line {
     pub area: f64,
     /// Its elements, in the order of the model.
     pub elements: Vec<usize>,
+    /// m² before each room, by its place in `Project::elements`.
+    pub rooms: Vec<(usize, f64)>,
 }
 
 impl Line {
@@ -128,6 +138,10 @@ pub struct Envelope {
     pub cold: Vec<String>,
     /// m² of rooms with no slab over or under them.
     pub open: f64,
+    /// What lies between heated rooms and those left out; in no sum here.
+    pub between: Vec<Line>,
+    /// The same where the room left out is open, as a balcony is.
+    pub beside: Vec<Line>,
 }
 
 impl Envelope {
@@ -200,10 +214,13 @@ pub fn u(p: &Project, part: Part, name: &str) -> Result<(f64, From), String> {
 
 /// A room, with what it is over the plan and from where to where it goes up.
 struct Room<'a> {
+    at: usize,
     ring: &'a [Point2],
     z0: Mm,
     z1: Mm,
     cold: bool,
+    open: bool,
+    size: f64,
 }
 
 /// A slab, or the plan of a roof that falls with how much larger it is than its plan.
@@ -233,6 +250,13 @@ fn parts_of(q: &Profile) -> Option<(&[Point2], &[Vec<Point2>])> {
     }
 }
 
+/// m² in it.
+fn area(ring: &[Point2]) -> f64 {
+    let next = ring.iter().cycle().skip(1);
+    let twice: f64 = (ring.iter().zip(next).map(|(a, b)| a.x * b.y - b.x * a.y)).sum();
+    twice.abs() / 2e6
+}
+
 /// All corners along one way, with more between them where they are far apart.
 fn stops(mut v: Vec<Mm>) -> Vec<Mm> {
     v.sort_by(f64::total_cmp);
@@ -246,14 +270,43 @@ fn stops(mut v: Vec<Mm>) -> Vec<Mm> {
     out
 }
 
-type Sums = BTreeMap<(Part, String), (f64, Vec<usize>)>;
+/// What gathers for one type in one place.
+#[derive(Default)]
+struct Sum {
+    area: f64,
+    elements: Vec<usize>,
+    rooms: BTreeMap<usize, f64>,
+}
 
-fn add(sums: &mut Sums, part: Part, name: &str, area: f64, at: usize) {
+type Sums = BTreeMap<(Part, String), Sum>;
+
+fn add(sums: &mut Sums, part: Part, name: &str, area: f64, at: usize, room: usize) {
     let x = sums.entry((part, name.to_string())).or_default();
-    x.0 += area;
-    if !x.1.contains(&at) {
-        x.1.push(at);
+    x.area += area;
+    *x.rooms.entry(room).or_default() += area;
+    if !x.elements.contains(&at) {
+        x.elements.push(at);
     }
+}
+
+fn lines(sums: Sums, u: impl Fn(Part, &str) -> Result<(f64, From), String>) -> Vec<Line> {
+    let one = |((part, type_name), sum): ((Part, String), Sum)| Line {
+        u: u(part, &type_name),
+        part,
+        type_name,
+        area: sum.area,
+        elements: sum.elements,
+        rooms: sum.rooms.into_iter().collect(),
+    };
+    let mut all: Vec<Line> = sums.into_iter().map(one).collect();
+    all.sort_by(|a, b| b.loss().total_cmp(&a.loss()));
+    all
+}
+
+/// The smallest heated room of those, as a flat may be drawn with its rooms in it.
+fn own<'a>(rooms: impl Iterator<Item = &'a Room<'a>>) -> Option<&'a Room<'a>> {
+    let warm = rooms.filter(|r| !r.cold);
+    warm.min_by(|a, b| a.size.total_cmp(&b.size))
 }
 
 pub fn envelope(p: &Project, g: &Geometry) -> Envelope {
@@ -264,7 +317,7 @@ pub fn envelope(p: &Project, g: &Geometry) -> Envelope {
 pub fn envelope_of(p: &Project, g: &Geometry, t: &Takeoff) -> Envelope {
     let mut cold: Vec<String> = Vec::new();
     let mut rooms: Vec<Room> = Vec::new();
-    for (e, it) in p.elements.iter().zip(&g.items) {
+    for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
         let ElementData::Space(s) = &e.data else {
             continue;
         };
@@ -276,48 +329,61 @@ pub fn envelope_of(p: &Project, g: &Geometry, t: &Takeoff) -> Envelope {
             cold.push(s.usage.clone());
         }
         rooms.push(Room {
+            at: i,
             ring,
             z0: it.solids.iter().map(|x| x.z0).fold(Mm::MAX, Mm::min),
             z1: it.top(),
             cold: is_cold,
+            open: OPEN.contains(&s.usage.as_str()),
+            size: area(ring),
         });
     }
-    let mut sums: Sums = BTreeMap::new();
-    walls(p, g, t, &rooms, &mut sums);
-    let open = plates(p, g, &rooms, &mut sums);
-    let mut lines: Vec<Line> = sums
-        .into_iter()
-        .map(|((part, type_name), (area, elements))| Line {
-            u: u(p, part, &type_name),
-            part,
-            type_name,
-            area,
-            elements,
-        })
-        .collect();
-    lines.sort_by(|a, b| b.loss().total_cmp(&a.loss()));
+    let (mut sums, mut between) = (Sums::new(), [Sums::new(), Sums::new()]);
+    walls(p, g, t, &rooms, &mut sums, &mut between);
+    let open = plates(p, g, &rooms, &mut sums, &mut between);
     cold.sort();
-    Envelope { lines, cold, open }
+    let [between, beside] = between;
+    Envelope {
+        lines: lines(sums, |part, name| u(p, part, name)),
+        cold,
+        open,
+        between: lines(between, |part, name| within(p, part, name)),
+        beside: lines(beside, |part, name| u(p, part, name)),
+    }
 }
 
-/// Whether a door or window is that of a heated room.
-fn heated(it: &Item, rooms: &[Room]) -> bool {
-    let Some(s) = it.solids.first() else {
-        return false;
+/// U of what lies between two rooms: still air on both sides of it.
+fn within(p: &Project, part: Part, name: &str) -> Result<(f64, From), String> {
+    let still = match part {
+        Part::Roof => 0.10 + 0.10,
+        Part::Floor => 0.17 + 0.17,
+        _ => 0.13 + 0.13,
     };
-    let Some((ring, _)) = parts_of(&s.profile) else {
-        return false;
-    };
+    Ok(match u(p, part, name)? {
+        (v, From::Layers) => (1.0 / (1.0 / v - part.surfaces() + still), From::Layers),
+        other => other,
+    })
+}
+
+/// The heated room a door or window is of, and the one it leads to that is not (whether that is open).
+fn heated<'a>(it: &Item, rooms: &'a [Room<'a>]) -> Option<(&'a Room<'a>, Option<bool>)> {
+    let s = it.solids.first()?;
+    let (ring, _) = parts_of(&s.profile)?;
     let n = ring.len() as f64;
     let (x, y) = ring
         .iter()
         .fold((0.0, 0.0), |a, q| (a.0 + q.x / n, a.1 + q.y / n));
     let z = f64::midpoint(s.z0, s.z1);
-    rooms.iter().any(|r| {
-        let ways = [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)];
-        let near = |w: &(f64, f64)| inside(Point2::new(x + 350.0 * w.0, y + 350.0 * w.1), r.ring);
-        !r.cold && r.z0 < z + NEAR && z - NEAR < r.z1 && ways.iter().any(near)
-    })
+    let near = |w: (f64, f64)| {
+        let q = Point2::new(x + 350.0 * w.0, y + 350.0 * w.1);
+        let high = |r: &&Room| r.z0 < z + NEAR && z - NEAR < r.z1;
+        rooms.iter().filter(high).filter(move |r| inside(q, r.ring))
+    };
+    let ways = [(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)];
+    let there = |r: &&Room| r.cold && r.z0 < z && z < r.z1;
+    let cold = ways.iter().find_map(|w| near(*w).find(there));
+    let warm = ways.iter().find_map(|w| own(near(*w)))?;
+    Some((warm, cold.map(|r| r.open)))
 }
 
 /// Which side of a wall under a roof is outside, left or not: of a dormer the one it is made for, of
@@ -343,11 +409,63 @@ fn under_a_roof(p: &Project, g: &Geometry, i: usize, w: &Wall, rooms: &[Room]) -
     }
 }
 
+/// A door or window: its part, its type and the wall it is in.
+fn glazed(e: &Element) -> Option<(Part, &String, &String)> {
+    match &e.data {
+        ElementData::Door(d) => Some((Part::Door, &d.door_type, &d.wall)),
+        ElementData::Window(w) => Some((Part::Window, &w.window_type, &w.wall)),
+        _ => None,
+    }
+}
+
+/// m² of a type of door or window.
+fn size_of(p: &Project, part: Part, name: &str) -> f64 {
+    let size = match part {
+        Part::Door => p.types.door.get(name).map(|t| t.width * t.height),
+        _ => p.types.window.get(name).map(|t| t.width * t.height),
+    };
+    size.unwrap_or(0.0) / 1e6
+}
+
+/// Shares of the net area of a wall for the rooms before it, by how much of it (`before`) each has
+/// and what is cut out of that (`cut`, m²).
+fn shares(net: f64, before: &[(usize, f64)], cut: &[(usize, f64)]) -> Vec<(usize, f64)> {
+    let all: f64 = before.iter().map(|b| b.1).sum();
+    let gross = net + cut.iter().map(|c| c.1).sum::<f64>();
+    let left = |(room, k): &(usize, f64)| {
+        let own: f64 = cut.iter().filter(|c| c.0 == *room).map(|c| c.1).sum();
+        (*room, (gross * k / all - own).max(0.0))
+    };
+    let v: Vec<(usize, f64)> = before.iter().map(left).collect();
+    let sum: f64 = v.iter().map(|x| x.1).sum();
+    v.iter().map(|x| (x.0, x.1 / sum.max(1e-9))).collect()
+}
+
 /// Outer walls as far as they stand before rooms that are heated, with what is in them.
-fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], sums: &mut Sums) {
+fn walls(
+    p: &Project,
+    g: &Geometry,
+    t: &Takeoff,
+    rooms: &[Room],
+    sums: &mut Sums,
+    between: &mut [Sums; 2],
+) {
     let rows: BTreeMap<_, _> = t.rows.iter().map(|r| (r.id.clone(), r)).collect();
     // level and name of those that count
     let mut hosts: BTreeSet<(&str, &str)> = BTreeSet::new();
+    // those between rooms, one of them heated and one not
+    let mut inner: BTreeSet<(&str, &str)> = BTreeSet::new();
+    let any_cold = rooms.iter().any(|r| r.cold);
+    // what is cut out of each wall, by the room it is of
+    let mut cuts: BTreeMap<(&str, &str), Vec<(usize, f64)>> = BTreeMap::new();
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        if let Some((part, name, wall)) = glazed(e)
+            && let Some((room, _)) = heated(it, rooms)
+        {
+            let of = cuts.entry((e.level.as_str(), wall.as_str())).or_default();
+            of.push((room.at, size_of(p, part, name)));
+        }
+    }
     let aloft = g.items.iter().any(|it| !it.loft.is_empty());
     for (i, left) in outward(p, g).into_iter().enumerate() {
         let ElementData::Wall(w) = &p.elements[i].data else {
@@ -357,7 +475,9 @@ fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], sums: &mut Sums
             true => under_a_roof(p, g, i, w, rooms),
             false => left,
         };
-        let Some(left) = left else { continue };
+        if left.is_none() && !any_cold {
+            continue;
+        }
         let (Some(line), Some(t)) = (p.wall_track(&w.path), p.types.wall.get(&w.wall_type)) else {
             continue;
         };
@@ -367,6 +487,43 @@ fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], sums: &mut Sums
         let z = f64::midpoint(z0, z1);
         let l = line.length();
         let n = (l / STEP).ceil().max(1.0);
+        let e = &p.elements[i];
+        let row = rows.get(&e.id());
+        let net = row.and_then(|r| r.get(Measure::NetSideArea)).unwrap_or(0.0);
+        let mut before: BTreeMap<(usize, bool), usize> = BTreeMap::new();
+        let Some(left) = left else {
+            if t.curtain.as_ref().is_some_and(|c| c.blades.is_some()) {
+                continue;
+            }
+            for k in 0..n as usize {
+                let u = l * (k as f64 + 0.5) / n;
+                let side = |by: Mm| {
+                    let q = line.at(u, by * (t.thickness / 2.0 + 150.0)).0;
+                    let here = |r: &&Room| r.z0 < z && z < r.z1 && inside(q, r.ring);
+                    let cold = rooms.iter().filter(here).find(|r| r.cold);
+                    let warm = own(rooms.iter().filter(here)).filter(|_| cold.is_none());
+                    (warm, cold)
+                };
+                if let ((Some(r), _), (_, Some(c))) | ((_, Some(c)), (Some(r), _)) =
+                    (side(1.0), side(-1.0))
+                {
+                    *before.entry((r.at, c.open)).or_default() += 1;
+                }
+            }
+            if !before.is_empty() {
+                inner.insert((e.level.as_str(), e.name.as_str()));
+            }
+            let part = if t.curtain.is_some() {
+                Part::Glass
+            } else {
+                Part::Wall
+            };
+            for ((room, open), k) in before {
+                let between = &mut between[usize::from(open)];
+                add(between, part, &w.wall_type, net * k as f64 / n, i, room);
+            }
+            continue;
+        };
         let out = if left { 1.0 } else { -1.0 };
         let (mut warm, mut not, mut earth) = (0, 0, 0);
         for k in 0..n as usize {
@@ -374,7 +531,11 @@ fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], sums: &mut Sums
             let q = line.at(u, -out * (t.thickness / 2.0 + 150.0)).0;
             let here = |r: &&Room| r.z0 < z && z < r.z1 && inside(q, r.ring);
             match rooms.iter().find(here) {
-                Some(r) if !r.cold => warm += 1,
+                Some(r) if !r.cold => {
+                    warm += 1;
+                    let r = own(rooms.iter().filter(here)).unwrap_or(r);
+                    *before.entry((r.at, false)).or_default() += 1;
+                }
                 _ => not += 1,
             }
             let q = line.at(u, out * (t.thickness / 2.0 + 150.0)).0;
@@ -389,36 +550,55 @@ fn walls(p: &Project, g: &Geometry, t: &Takeoff, rooms: &[Room], sums: &mut Sums
         }
         let part = f64::from(warm) / f64::from(warm + not);
         let buried = earth as f64 > n / 2.0;
-        let e = &p.elements[i];
         hosts.insert((e.level.as_str(), e.name.as_str()));
-        let row = rows.get(&p.elements[i].id());
-        let area = row.and_then(|r| r.get(Measure::NetSideArea)).unwrap_or(0.0) * part;
+        let area = net * part;
         let part = match &t.curtain {
             Some(c) if c.blades.is_some() => continue,
             Some(_) => Part::Glass,
             None if buried => Part::Buried,
             None => Part::Wall,
         };
-        add(sums, part, &w.wall_type, area, i);
+        let mut before: Vec<_> = before.iter().map(|(r, k)| (r.0, *k as f64)).collect();
+        if before.len() > 1 {
+            // who stands before how much of it, to a few centimetres
+            let mine = |r: &&Room| before.iter().any(|b| b.0 == r.at);
+            let mine: Vec<&Room> = rooms.iter().filter(mine).collect();
+            let mut fine: BTreeMap<usize, f64> = BTreeMap::new();
+            let n = (l / FINE).ceil().max(1.0);
+            for k in 0..n as usize {
+                let u = l * (k as f64 + 0.5) / n;
+                let q = line.at(u, -out * (t.thickness / 2.0 + 150.0)).0;
+                let here = mine.iter().copied().filter(|r| inside(q, r.ring));
+                if let Some(r) = own(here) {
+                    *fine.entry(r.at).or_default() += 1.0;
+                }
+            }
+            before = fine.into_iter().collect();
+        }
+        let cut = cuts.get(&(e.level.as_str(), e.name.as_str()));
+        for (room, share) in shares(net, &before, cut.map_or(&[], Vec::as_slice)) {
+            add(sums, part, &w.wall_type, area * share, i, room);
+        }
     }
     for (i, e) in p.elements.iter().enumerate() {
-        let (part, name, wall) = match &e.data {
-            ElementData::Door(d) => (Part::Door, &d.door_type, &d.wall),
-            ElementData::Window(w) => (Part::Window, &w.window_type, &w.wall),
-            _ => continue,
+        let Some((part, name, wall)) = glazed(e) else {
+            continue;
         };
         let lies = matches!(&e.data, ElementData::Window(w) if w.lies.is_some());
-        if !lies && !hosts.contains(&(e.level.as_str(), wall.as_str())) {
+        let host = (e.level.as_str(), wall.as_str());
+        let out = lies || hosts.contains(&host);
+        if !out && !inner.contains(&host) {
             continue;
         }
-        if !heated(&g.items[i], rooms) {
+        let Some((room, to_cold)) = heated(&g.items[i], rooms) else {
             continue;
-        }
-        let size = match part {
-            Part::Door => p.types.door.get(name).map(|t| t.width * t.height),
-            _ => p.types.window.get(name).map(|t| t.width * t.height),
         };
-        add(sums, part, name, size.unwrap_or(0.0) / 1e6, i);
+        let sums = match (out, to_cold) {
+            (true, _) => &mut *sums,
+            (_, Some(open)) => &mut between[usize::from(open)],
+            _ => continue,
+        };
+        add(sums, part, name, size_of(p, part, name), i, room.at);
     }
 }
 
@@ -442,7 +622,13 @@ fn covers<'a>(rooms: impl Iterator<Item = &'a Room<'a>>, q: Point2) -> bool {
 }
 
 /// Roofs and floors, as large as the heated rooms under and over them. Returns m² with neither.
-fn plates(p: &Project, g: &Geometry, rooms: &[Room], sums: &mut Sums) -> f64 {
+fn plates(
+    p: &Project,
+    g: &Geometry,
+    rooms: &[Room],
+    sums: &mut Sums,
+    between: &mut [Sums; 2],
+) -> f64 {
     let mut slabs: Vec<Plate> = Vec::new();
     for (i, it) in g.items.iter().enumerate() {
         let ElementData::Slab(s) = &p.elements[i].data else {
@@ -518,36 +704,66 @@ fn plates(p: &Project, g: &Geometry, rooms: &[Room], sums: &mut Sums) -> f64 {
                 if first.cold || at.any(|r| r.cold) {
                     continue;
                 }
+                let Some(room) = own(here.iter().copied().filter(|r| inside(q, r.ring))) else {
+                    continue;
+                };
                 let size = (x[1] - x[0]) * (y[1] - y[0]) / 1e6;
                 let (z0, z1) = (first.z0, first.z1);
                 let mid = f64::midpoint(z0, z1);
                 let above = |r: &&Room| r.z0 > mid && r.z0 < z1 + NEAR && r.z1 > z1 + 300.0;
                 let below = |r: &&Room| r.z1 < mid && r.z1 > z0 - NEAR;
-                if !covers(others.iter().copied().filter(above), q) {
+                // nobody heats what is there: whether it is open
+                let cold = |all: &mut dyn Iterator<Item = &Room>| {
+                    let there: Vec<&Room> = all.filter(|r| inside(q, r.ring)).collect();
+                    let none = there.iter().all(|r| r.cold);
+                    there.first().filter(|_| none).map(|r| r.open)
+                };
+                let covered = covers(others.iter().copied().filter(above), q);
+                let cold_up = match covered {
+                    true => cold(&mut others.iter().copied().filter(above)),
+                    false => None,
+                };
+                if !covered || cold_up.is_some() {
                     let on = plates
                         .iter()
                         .filter(|s| s.z1 > mid && s.z0 < z1 + NEAR && s.holds(q));
                     let on = on.min_by(|a, b| a.z0.total_cmp(&b.z0));
                     match on.map(|s| (s, &p.elements[s.at].data)) {
                         Some((s, ElementData::Slab(t))) => {
-                            add(sums, Part::Roof, &t.slab_type, size * s.steep(q), s.at);
+                            let (sums, by) = match cold_up {
+                                Some(open) => (&mut between[usize::from(open)], 1.0),
+                                None => (&mut *sums, s.steep(q)),
+                            };
+                            add(sums, Part::Roof, &t.slab_type, size * by, s.at, room.at);
                         }
+                        None if cold_up.is_some() => {}
                         _ => open += size,
                     }
                 }
-                if !covers(others.iter().copied().filter(below), q) {
+                let covered = covers(others.iter().copied().filter(below), q);
+                let cold_down = match covered {
+                    true => cold(&mut others.iter().copied().filter(below)),
+                    false => None,
+                };
+                if !covered || cold_down.is_some() {
                     let on = plates.iter().filter(|s| {
                         s.z1 < mid && s.z1 > z0 - NEAR && s.faces.is_empty() && s.holds(q)
                     });
                     let on = on.max_by(|a, b| a.z1.total_cmp(&b.z1));
                     match on.map(|s| (s, &p.elements[s.at].data)) {
                         Some((s, ElementData::Slab(t))) => {
-                            let part = match p.earth_at(q) >= s.z0 - 300.0 {
+                            let within = cold_down == Some(false);
+                            let part = match within || p.earth_at(q) >= s.z0 - 300.0 {
                                 true => Part::Floor,
                                 false => Part::Over,
                             };
-                            add(sums, part, &t.slab_type, size, s.at);
+                            let sums = match cold_down {
+                                Some(open) => &mut between[usize::from(open)],
+                                None => &mut *sums,
+                            };
+                            add(sums, part, &t.slab_type, size, s.at, room.at);
                         }
+                        None if cold_down.is_some() => {}
                         _ => open += size,
                     }
                 }

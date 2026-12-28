@@ -25,11 +25,16 @@ impl Part {
     }
 }
 
-/// The most a line may let through: the rule that names its type before the one for all.
+/// The most a line may let through: the rule that names its type before the one for all. A floor over
+/// open air loses as a roof does: without a rule for its type it has the limit of roofs.
 pub fn limit(p: &Project, l: &Line) -> Option<f64> {
-    let lines = || p.heat.iter().filter(|r| r.part == l.part.rule());
-    let named = lines().find(|r| r.types.contains(&l.type_name));
-    let one = named.or_else(|| lines().find(|r| r.types.is_empty()));
+    let lines = |part: &'static str| p.heat.iter().filter(move |r| r.part == part);
+    let named = lines(l.part.rule()).find(|r| r.types.contains(&l.type_name));
+    let all = |part| lines(part).find(|r| r.types.is_empty());
+    let one = named.or_else(|| match l.part {
+        Part::Over => all("roof").or_else(|| all("floor")),
+        _ => all(l.part.rule()),
+    });
     one.map(|r| r.max)
 }
 

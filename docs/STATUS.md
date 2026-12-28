@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-22/05-heat-by-room
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-22-interim.md
+**Next step:** phase-22/05b-radiators
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-28-phase-22-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21
 
 ## Phases
@@ -47,10 +47,18 @@ Rules: CLAUDE.md → "Session routine".
 | [03b-flat-roofs](steps/phase-22/03b-flat-roofs.md) | done | e233e3f |
 | [04a-dormers](steps/phase-22/04a-dormers.md) | done | 68095ac |
 | [04b-rooms-under-a-slope](steps/phase-22/04b-rooms-under-a-slope.md) | done | 914c74b |
-| [05-heat-by-room](steps/phase-22/05-heat-by-room.md) | pending | |
+| [05a-heat-by-room](steps/phase-22/05a-heat-by-room.md) | done | HASH05A |
+| [05b-radiators](steps/phase-22/05b-radiators.md) | pending | |
 | [06-phase-end](steps/phase-22/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-22/05a-heat-by-room — done (HASH05A)
+- What exists: `bimowl heat --rooms [--json]`: crate heat `rooms.rs` (`need(p, g, envelope, at, net)` → `Heat { at, rooms: Vec<Need> }`, `Need::watts`), `Envelope.between` and `.beside` (to unheated and to open rooms), `Line.rooms` (m2 before each room), `site cold -12`, `Project::least(measure, usage)` for `rule room temperature|air min`; a floor over air has the limit of roofs; MCP `heat` has `rooms`; villa has `site cold 0`
+- Next step will use: `need` for W0583, `PiecePlace`, `furniture::stand`
+- Run: `cargo run -q -p bimowl-cli -- heat examples/villa --rooms`
+- Decision: D-216
+- Open: heated rooms lose nothing to each other; a wall two storeys high counts for one of them; volume to the axes; wasm and the binary wrote 0 and -0 in GLB (fixed, 4f4362a)
 
 ### phase-22/04b-rooms-under-a-slope — done (914c74b)
 - What exists: geom `loft.rs` (`Item.loft`: pieces from the floor to a plane each; `Item::top`, `Item::higher(h)`), homes `highs`, `Size.low`, `aloft` (windows of dormers and gables on the level of the roof), qto `HighArea`, `Project::headroom`, heat `under_a_roof`
@@ -65,13 +73,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --elevation south --png -o /tmp/s.png`
 - Decision: D-214 (expanded into kinds there are; carries nothing itself)
 - Open: an elevation shows walls under a roof as boxes up to its ridge (as before this step); an IFC read back has the parts, not the `dormer` line; REVIT trial of the fixture not done
-
-### phase-22/03b-flat-roofs — done (e233e3f)
-- What exists: `drain R100 on plate to north [at B, D] [overflow south] [fall 2]`, `… into riser`; `DrainPart::{Outlet,Overflow}`, `Drain.side: Option<Look>` (`None`: down a shaft), model/drain.rs (`edge`, `cells`, `outlet_takes`), resolve/drains.rs (`Ways`, `rim`, `beside`), W0581 W0582, arrows with percent on plans (`draw::falls`), IFC `ROOFDRAIN`; villa and residential-6 drain
-- Next step will use: `Pitched::whole`, `Face`, `eaves()` for a dormer's low sides
-- Run: `cargo test -p bimowl-cli --test drains`
-- Decision: D-213
-- Open: the wedge of screed is not modelled; an overflow is a body on the parapet, not a hole in it; roofs of the other examples have no drains
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

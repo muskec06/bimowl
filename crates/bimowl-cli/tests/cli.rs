@@ -2102,6 +2102,43 @@ fn heat_names_what_loses_most() {
     assert!(json.contains(roof), "{json}");
 }
 
+/// Two rooms of the villa by hand, and all of them against the envelope (step 22/05a).
+#[test]
+fn heat_by_room() {
+    let villa = golden("../../examples/villa");
+    let run = |args: &[&str]| {
+        let out = bimowl(args);
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    let out = run(&["heat", &villa, "--rooms"]);
+    let row = |room: &str| -> Vec<f64> {
+        let l = out.lines().find(|l| l.contains(room)).unwrap();
+        let words = l.split_whitespace().skip(1).take(8);
+        words.map(|w| w.parse().unwrap()).collect()
+    };
+    // 28.56 m2 of roof at 0.262, 11.99 + 17.36 m2 of wall at 0.404, a door of 4.14 m2 at 1.8: 26.8 W/K
+    // at 20 degrees; 88.5 m3 of air, half of it an hour, at 0.34 Wh
+    assert_eq!(
+        row("villa.child-2"),
+        [20.0, 25.9, 536.0, 0.0, 0.0, 301.0, 837.0, 32.0]
+    );
+    // 4.71 m2 of wall, a window of 0.56 m2; 5.70 m2 of floor at 0.387 to a ground of 10 degrees; 17.7 m3
+    assert_eq!(
+        row("villa.wc"),
+        [20.0, 4.9, 58.0, 22.0, 0.0, 60.0, 140.0, 29.0]
+    );
+    let all = run(&["heat", &villa]);
+    let loss = all.lines().find(|l| l.starts_with("  all")).unwrap();
+    let loss = loss.split_whitespace().last().unwrap();
+    assert!(out.contains(&format!("note: {loss} W/K")), "{out}");
+    // without a line for the day there is no answer
+    let house = golden("../../examples/house");
+    let none = bimowl(&["heat", &house, "--rooms"]);
+    assert_eq!(none.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&none.stderr).contains("site cold -12"));
+}
+
 /// `rule heat`: the limit beside the value, W0578 in `check`; the IFC has the value itself.
 #[test]
 fn heat_has_limits_and_goes_into_the_ifc() {

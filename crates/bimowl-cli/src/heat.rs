@@ -4,7 +4,9 @@
 
 use crate::load;
 use bimowl_core::model::Project;
-use bimowl_heat::{Envelope, From, envelope, limit};
+use bimowl_geom::Geometry;
+use bimowl_heat::{Envelope, From, Heat, Need, envelope, limit, need};
+use bimowl_homes::homes;
 use std::process::ExitCode;
 
 fn json(p: &Project, e: &Envelope) -> String {
@@ -38,13 +40,151 @@ fn json(p: &Project, e: &Envelope) -> String {
     )
 }
 
-pub fn run(path: &str, as_json: bool) -> ExitCode {
+/// So many rooms are listed; of more only those that need most for their size.
+const ROOMS: usize = 40;
+const HUNGRY: usize = 20;
+
+/// Homes with what their rooms need, in W, and their m².
+fn by_home(p: &Project, g: &Geometry, h: &Heat) -> Vec<(String, f64, f64)> {
+    let all = homes(p, g);
+    let sum = |rooms: &[usize]| {
+        let of = h.rooms.iter().filter(|n| rooms.contains(&n.room));
+        of.fold((0.0, 0.0), |(w, a), n| (w + n.watts(), a + n.area))
+    };
+    all.iter()
+        .map(|x| {
+            let (w, a) = sum(&x.rooms);
+            (x.id(), w, a)
+        })
+        .filter(|x| x.1 > 0.0)
+        .collect()
+}
+
+fn rooms_json(p: &Project, homes: &[(String, f64, f64)], h: &Heat) -> String {
+    let rooms = h.rooms.iter().map(|n| {
+        let e = &p.elements[n.room];
+        format!(
+            "{{\"room\":\"{}\",\"inside\":{},\"area\":{:.2},\"volume\":{:.2},\"loss\":{:.2},\"outside\":{:.0},\"ground\":{:.0},\"unheated\":{:.0},\"air\":{:.0},\"watts\":{:.0}}}",
+            e.id(), n.inside, n.area, n.volume, n.loss, n.outside, n.ground, n.cold, n.air, n.watts()
+        )
+    });
+    let homes = homes
+        .iter()
+        .map(|(id, w, a)| format!("{{\"home\":\"{id}\",\"area\":{a:.2},\"watts\":{w:.0}}}"));
+    format!(
+        "{{\"at\":{},\"rooms\":[{}],\"homes\":[{}],\"watts\":{:.0}}}",
+        h.at,
+        rooms.collect::<Vec<_>>().join(","),
+        homes.collect::<Vec<_>>().join(","),
+        h.watts()
+    )
+}
+
+fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
+    let Some(at) = p.site.cold else {
+        eprintln!(
+            "bimowl heat: the model does not say how cold it gets\n  hint: site cold -12 (degrees outside that heating is sized for there)"
+        );
+        return ExitCode::FAILURE;
+    };
+    let nets = bimowl_homes::nets(p, g, None);
+    let h = need(p, g, e, at, |i| nets.get(&i).copied().unwrap_or(0.0));
+    let homes = by_home(p, g, &h);
+    if as_json {
+        println!("{}", rooms_json(p, &homes, &h));
+        return ExitCode::SUCCESS;
+    }
+    if h.rooms.is_empty() {
+        eprintln!(
+            "bimowl heat: no rooms to heat\n  hint: write the rooms: space living within A/1 .. B/2"
+        );
+        return ExitCode::FAILURE;
+    }
+    println!(
+        "{}: what each room needs at {at} C outside, a first estimate in W",
+        p.name
+    );
+    let each = |n: &Need| n.watts() / n.area.max(0.1);
+    let mut shown: Vec<&Need> = h.rooms.iter().collect();
+    if shown.len() > ROOMS {
+        shown.sort_by(|a, b| each(b).total_cmp(&each(a)));
+        shown.truncate(HUNGRY);
+        println!(
+            "  the {HUNGRY} of {} rooms that need most for their size; all of them with --json",
+            h.rooms.len()
+        );
+    }
+    let id = |n: &Need| p.elements[n.room].id().to_string();
+    let wide = shown.iter().map(|n| id(n).len()).max().unwrap_or(0).max(8);
+    println!(
+        "  {:<wide$}{:>4}{:>8}{:>9}{:>8}{:>10}{:>7}{:>8}{:>7}  most by",
+        "", "C", "m2", "outside", "ground", "unheated", "air", "all", "W/m2"
+    );
+    for n in &shown {
+        let most = n.most.as_ref().map_or(String::new(), |m| {
+            let share = 100.0 * m.2 / n.watts();
+            format!("{} {} {share:.0} %", m.0.name(), m.1)
+        });
+        println!(
+            "  {:<wide$}{:>4}{:>8.1}{:>9.0}{:>8.0}{:>10.0}{:>7.0}{:>8.0}{:>7.0}  {most}",
+            id(n),
+            n.inside,
+            n.area,
+            n.outside,
+            n.ground,
+            n.cold,
+            n.air,
+            n.watts(),
+            each(n)
+        );
+    }
+    let sum = |f: fn(&Need) -> f64| h.rooms.iter().map(f).sum::<f64>();
+    let area = sum(|n| n.area);
+    println!(
+        "  {:<wide$}{:>4}{area:>8.1}{:>9.0}{:>8.0}{:>10.0}{:>7.0}{:>8.0}{:>7.0}",
+        "all",
+        "",
+        sum(|n| n.outside),
+        sum(|n| n.ground),
+        sum(|n| n.cold),
+        sum(|n| n.air),
+        h.watts(),
+        h.watts() / area.max(0.1)
+    );
+    if homes.len() > 1 {
+        let mut homes = homes;
+        homes.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let of = |x: &(String, f64, f64)| format!("{} {:.1} kW", x.0, x.1 / 1000.0);
+        let first: Vec<String> = homes.iter().take(5).map(of).collect();
+        println!("  homes: {}, most: {}", homes.len(), first.join(", "));
+    }
+    println!(
+        "note: {:.1} W/K through the envelope, as in `bimowl heat`; the ground counts {} C, rooms nobody heats halfway, air {} volumes an hour",
+        sum(|n| n.loss),
+        bimowl_heat::GROUND,
+        bimowl_heat::AIR
+    );
+    let all = e.lines.iter().chain(&e.between).chain(&e.beside);
+    let unknown: Vec<&bimowl_heat::Line> = all.filter(|l| l.u.is_err()).collect();
+    if let Some(Err(word)) = unknown.first().map(|l| &l.u) {
+        println!(
+            "note: what is lost through {} is missing: nobody knows what {word} conducts\n  hint: conducts {word} 0.04 (W/mK), or `u` on the type",
+            unknown[0].type_name
+        );
+    }
+    ExitCode::SUCCESS
+}
+
+pub fn run(path: &str, rooms: bool, as_json: bool) -> ExitCode {
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
         return loaded.fail();
     };
     let g = loaded.geometry(p);
     let e = envelope(p, &g);
+    if rooms {
+        return by_room(p, &g, &e, as_json);
+    }
     if as_json {
         println!("{}", json(p, &e));
         return ExitCode::SUCCESS;

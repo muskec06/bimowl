@@ -239,6 +239,7 @@ What the outside of a house lets through: layers, U-values and their limits.
 building "Warm"
 rules tr                                    # has the limits by zone; or your own: rule heat wall max 0.4 (also roof, floor, window, door)
 site climate 4                              # the zone of the place; without it the limits by zone rest
+site cold -12                               # degrees outside that heating is sized for
 conducts masonry 0.33                       # W/mK of the brick you buy, a line of its own; wins over the usual value of the word
 grid x A..B every 5000
 grid y 1..2 every 5000
@@ -258,6 +259,7 @@ override L00
 override RF
   slab RT within A/1 .. B/2
 ```
+`bimowl heat <file> --rooms` tells the W each room needs on the coldest day, with `site cold -12` in the model.
 `bimowl heat` lists what each type lets through, its limit and what each material counts; `check` names what is too thin with the layer that would do (W0578).
 Known words: concrete, masonry, gypsum, plaster, render, screed, wood, board, stone, tile, wool, eps, xps, membrane, air and more; another word needs a `conducts` line.
 

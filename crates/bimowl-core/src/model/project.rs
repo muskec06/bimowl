@@ -504,7 +504,7 @@ pub fn rule_measures(kind: Kind) -> &'static [&'static str] {
         ],
         Kind::Door => &["width", "height"],
         Kind::Railing => &["height"],
-        Kind::Space => &["area", "width", "way", "headroom"],
+        Kind::Space => &["area", "width", "way", "headroom", "temperature", "air"],
         Kind::Piece => &["front"],
         Kind::Lift => &[
             "width", "area", "door", "landing", "count", "interval", "peak",
@@ -610,15 +610,20 @@ pub struct Rule {
 pub const HEADROOM: Mm = 1800.0;
 
 impl Project {
-    /// How high (mm) a room of this use has to be where its area counts; matters under a slope.
-    pub fn headroom(&self, usage: &str) -> Mm {
+    /// The least a `rule room <measure> min` asks of rooms of this use.
+    pub fn least(&self, measure: &str, usage: &str) -> Option<f64> {
         let lines = || {
             let all = self.rules.iter();
-            all.filter(|r| r.kind == Kind::Space && r.measure == "headroom")
+            all.filter(|r| r.kind == Kind::Space && r.measure == measure)
         };
         let named = lines().find(|r| r.types.iter().any(|t| t == usage));
         let rule = named.or_else(|| lines().find(|r| r.types.is_empty()));
-        rule.and_then(|r| r.min).unwrap_or(HEADROOM)
+        rule.and_then(|r| r.min)
+    }
+
+    /// How high (mm) a room of this use has to be where its area counts; matters under a slope.
+    pub fn headroom(&self, usage: &str) -> Mm {
+        self.least("headroom", usage).unwrap_or(HEADROOM)
     }
 }
 

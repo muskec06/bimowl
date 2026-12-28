@@ -255,8 +255,15 @@ const TOOLS: &[Tool] = &[
     Tool {
         name: "heat",
         about: "U-values of outer walls, roofs, floors, windows and doors from layers and types, their areas, \
-                the mean and what loses most. A first estimate, no certificate.",
-        args: &[model(), SET, OPTION, JSON],
+                the mean and what loses most; with rooms, the W each room needs on the coldest day (`site cold -12`). \
+                A first estimate, no certificate.",
+        args: &[
+            model(),
+            SET,
+            OPTION,
+            switch("rooms", "--rooms", "What each room needs, in W"),
+            JSON,
+        ],
     },
     Tool {
         name: "compare",

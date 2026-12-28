@@ -27,3 +27,10 @@
 - Run: `cargo test -p bimowl-cli --test drains`
 - Decision: D-212
 - Open: gutters and downpipes are not read back from an IFC (W0602 says so); a gutter's falls are not told; a dome has none
+
+### phase-22/03b-flat-roofs — done (e233e3f)
+- What exists: `drain R100 on plate to north [at B, D] [overflow south] [fall 2]`, `… into riser`; `DrainPart::{Outlet,Overflow}`, `Drain.side: Option<Look>` (`None`: down a shaft), model/drain.rs (`edge`, `cells`, `outlet_takes`), resolve/drains.rs (`Ways`, `rim`, `beside`), W0581 W0582, arrows with percent on plans (`draw::falls`), IFC `ROOFDRAIN`; villa and residential-6 drain
+- Next step will use: `Pitched::whole`, `Face`, `eaves()` for a dormer's low sides
+- Run: `cargo test -p bimowl-cli --test drains`
+- Decision: D-213
+- Open: the wedge of screed is not modelled; an overflow is a body on the parapet, not a hole in it; roofs of the other examples have no drains
