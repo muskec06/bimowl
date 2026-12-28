@@ -390,12 +390,17 @@ fn dimensions(
     if gx.len() > 1 {
         chain(d, gx.clone(), &|x| Point2::new(x, y0), -row(1));
         let (a, b) = ext(&mut gx.iter().copied());
-        chain(d, vec![a, b], &|x| Point2::new(x, y0), -row(2));
+        // between two axes it is the size already there
+        if gx.len() > 2 {
+            chain(d, vec![a, b], &|x| Point2::new(x, y0), -row(2));
+        }
     }
     if gy.len() > 1 {
         chain(d, gy.clone(), &|y| Point2::new(x1, y), -row(1));
         let (a, b) = ext(&mut gy.iter().copied());
-        chain(d, vec![a, b], &|y| Point2::new(x1, y), -row(2));
+        if gy.len() > 2 {
+            chain(d, vec![a, b], &|y| Point2::new(x1, y), -row(2));
+        }
     }
     // a part at an angle: its axes and its whole, along its own two outer sides
     for t in &p.grid.turned {
@@ -409,8 +414,11 @@ fn dimensions(
         // the bubbles stand beside: one row there
         chain(d, gy, &beside, -near);
         let (a, b) = ext(&mut gx.iter().copied());
+        let more = gx.len() > 2;
         chain(d, gx, &below, -row(0));
-        chain(d, vec![a, b], &below, -row(1));
+        if more {
+            chain(d, vec![a, b], &below, -row(1));
+        }
     }
     let mark = format!("{level} {}", say::height(&p.language, elev));
     let at = Point2::new(x0 - 2.0 * BUBBLE - 2000.0, y0 - 2000.0 - 2.0 * BUBBLE);
@@ -1210,6 +1218,9 @@ fn drawn(
             ups.push((id, a, b, None));
         }
     }
+    for (id, ring) in outside::guards_below(p, g, level, cut, &below) {
+        d.push("A-HRAL", Some(&id), Shape::Polygon(ring));
+    }
     // the stair that comes up in the well, from its head
     for b in &below {
         let id = p.elements[b.at].id().to_string();
@@ -1360,12 +1371,14 @@ fn drawn(
     let mut under = Drawing::default();
     // walls far outside the axes have their sizes outside too
     let mut far = measured.iter().flatten().copied().collect::<Vec<_>>();
-    let axes = |v: &[bimowl_core::model::Axis], x: f64| {
+    let nearest = |v: &[bimowl_core::model::Axis], x: f64| {
         let near = |a: &bimowl_core::model::Axis| (a.position - x).abs();
         v.iter().map(near).fold(f64::MAX, f64::min)
     };
     far.retain(|q| {
-        p.grid.turned.is_empty() && axes(&p.grid.x, q.x) > 400.0 && axes(&p.grid.y, q.y) > 400.0
+        p.grid.turned.is_empty()
+            && nearest(&p.grid.x, q.x) > 400.0
+            && nearest(&p.grid.y, q.y) > 400.0
     });
     grid(p, &[&out[..], &laid, &far].concat(), &mut under);
     d.prims.splice(0..0, under.prims);
@@ -1557,11 +1570,10 @@ fn annotate(
                 b.corners().iter().all(|q| labels::inside(o, *q))
             })
         };
-        if lines.len() == 3
-            && lines[0].0.starts_with(&lines[1].0)
-            && !spots.iter().any(|(c, _)| fits(&lines, c))
-        {
-            lines.remove(1);
+        if !spots.iter().any(|(c, _)| fits(&lines, c)) {
+            if lines.len() == 3 && lines[0].0.starts_with(&lines[1].0) {
+                lines.remove(1);
+            }
             spots = self::spots(o, size(TEXT) / 4.0);
         }
         let line = |c: Point2, k: usize| {
@@ -1957,6 +1969,66 @@ fn balcony_points(p: &Project, level: &str) -> Vec<Point2> {
         .collect()
 }
 
+/// Where the bubbles of axes at `at` stand: over their axes, and those of near ones just far enough
+/// apart, moved as little as possible (runs that would meet share the way).
+fn apart(at: &[Mm]) -> Vec<Mm> {
+    let gap = 2.0 * BUBBLE + 50.0;
+    let mut order: Vec<usize> = (0..at.len()).collect();
+    order.sort_by(|a, b| at[*a].total_cmp(&at[*b]));
+    // less their own places in the row they only have to rise
+    let mut runs: Vec<(Mm, usize)> = Vec::new();
+    for (k, i) in order.iter().enumerate() {
+        runs.push((at[*i] - k as f64 * gap, 1));
+        while let [.., (a, n), (b, m)] = runs[..]
+            && a > b
+        {
+            runs.truncate(runs.len() - 2);
+            runs.push(((a * n as f64 + b * m as f64) / (n + m) as f64, n + m));
+        }
+    }
+    let mut out = at.to_vec();
+    let rise = runs.iter().flat_map(|(v, n)| std::iter::repeat_n(*v, *n));
+    for ((k, i), v) in order.iter().enumerate().zip(rise) {
+        out[*i] = v + k as f64 * gap;
+    }
+    out
+}
+
+/// An axis from `lo` to `hi` along the drawing and the bubble at `hi`, `moved` aside with a bent line.
+fn axis(
+    (lo, hi): (Mm, Mm),
+    (at, moved): (Mm, Mm),
+    place: &dyn Fn(Mm, Mm) -> Point2,
+    name: &str,
+    d: &mut Drawing,
+) {
+    let mut line = |a, b| d.push("S-GRID", None, Shape::Line(a, b));
+    let toward = if hi > lo { 1.0 } else { -1.0 };
+    if (moved - at).abs() < 1.0 {
+        line(place(at, lo), place(at, hi));
+    } else {
+        let bend = hi - toward * BUBBLE;
+        line(place(at, lo), place(at, bend));
+        line(place(at, bend), place(moved, hi));
+    }
+    let c = place(moved, hi + toward * BUBBLE);
+    d.push("S-GRID", None, Shape::Circle(c, BUBBLE));
+    d.push("S-GRID", None, Shape::Text(c, TEXT * 1.4, name.into()));
+}
+
+/// The axes of one set, their bubbles apart.
+fn axes(
+    set: &[bimowl_core::model::Axis],
+    ends: (Mm, Mm),
+    place: &dyn Fn(Mm, Mm) -> Point2,
+    d: &mut Drawing,
+) {
+    let at: Vec<Mm> = set.iter().map(|a| a.position).collect();
+    for (a, moved) in set.iter().zip(apart(&at)) {
+        axis(ends, (a.position, moved), place, &a.name, d);
+    }
+}
+
 /// Grid lines past the outer axes with a named bubble at the top / left end, outside `out`.
 fn grid(p: &Project, out: &[Point2], d: &mut Drawing) {
     let ext = |v: &[bimowl_core::model::Axis]| {
@@ -1970,49 +2042,17 @@ fn grid(p: &Project, out: &[Point2], d: &mut Drawing) {
     }
     let x0 = out.iter().fold(x0, |v, q| v.min(q.x));
     let y1 = out.iter().fold(y1, |v, q| v.max(q.y));
-    for a in &p.grid.x {
-        let (lo, hi) = (y0 - GRID_EXT, y1 + GRID_EXT);
-        d.push(
-            "S-GRID",
-            None,
-            Shape::Line(Point2::new(a.position, lo), Point2::new(a.position, hi)),
-        );
-        let c = Point2::new(a.position, hi + BUBBLE);
-        d.push("S-GRID", None, Shape::Circle(c, BUBBLE));
-        d.push("S-GRID", None, Shape::Text(c, TEXT * 1.4, a.name.clone()));
-    }
-    for a in &p.grid.y {
-        let (lo, hi) = (x0 - GRID_EXT, x1 + GRID_EXT);
-        d.push(
-            "S-GRID",
-            None,
-            Shape::Line(Point2::new(lo, a.position), Point2::new(hi, a.position)),
-        );
-        let c = Point2::new(lo - BUBBLE, a.position);
-        d.push("S-GRID", None, Shape::Circle(c, BUBBLE));
-        d.push("S-GRID", None, Shape::Text(c, TEXT * 1.4, a.name.clone()));
-    }
+    let up = |a, b| Point2::new(a, b);
+    let beside = |a, b| Point2::new(b, a);
+    axes(&p.grid.x, (y0 - GRID_EXT, y1 + GRID_EXT), &up, d);
+    axes(&p.grid.y, (x1 + GRID_EXT, x0 - GRID_EXT), &beside, d);
     // a part at an angle: bubbles at its far ends, away from the building
     for t in &p.grid.turned {
         let ((x0, x1), (y0, y1)) = (ext(&t.x), ext(&t.y));
-        let mut line = |a: Point2, b: Point2, c: Point2, name: &str| {
-            d.push("S-GRID", None, Shape::Line(t.place(a), t.place(b)));
-            d.push("S-GRID", None, Shape::Circle(t.place(c), BUBBLE));
-            d.push(
-                "S-GRID",
-                None,
-                Shape::Text(t.place(c), TEXT * 1.4, name.into()),
-            );
-        };
-        let (far, up) = (x1 + GRID_EXT, y1 + GRID_EXT);
-        for a in &t.x {
-            let q = |y| Point2::new(a.position, y);
-            line(q(y0), q(up), q(up + BUBBLE), &a.name);
-        }
-        for a in &t.y {
-            let q = |x| Point2::new(x, a.position);
-            line(q(x0), q(far), q(far + BUBBLE), &a.name);
-        }
+        let up = |a, b| t.place(Point2::new(a, b));
+        let beside = |a, b| t.place(Point2::new(b, a));
+        axes(&t.x, (y0, y1 + GRID_EXT), &up, d);
+        axes(&t.y, (x0, x1 + GRID_EXT), &beside, d);
     }
 }
 
@@ -2034,6 +2074,15 @@ fn cars(p: &Project) -> Vec<Point2> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bubbles_stand_apart() {
+        assert_eq!(apart(&[0.0, 5000.0, 6000.0]), [0.0, 5000.0, 6000.0]);
+        // two near ones share the way, whatever their order
+        assert_eq!(apart(&[5400.0, 0.0, 5000.0]), [5625.0, 0.0, 4775.0]);
+        // a run that would push the next one takes it along
+        assert_eq!(apart(&[9000.0, 9300.0, 9600.0]), [8450.0, 9300.0, 10150.0]);
+    }
 
     #[test]
     fn an_arc_is_as_big_as_what_is_drawn_of_it() {

@@ -454,6 +454,46 @@ pub fn all(p: &Project, g: &Geometry) -> Vec<String> {
     out
 }
 
+/// The balconies of a level with their size and place, and the railings that stand elsewhere.
+fn rails(p: &Project, g: &Geometry, level: &str, all: [Mm; 4]) -> Vec<String> {
+    let mut over: Vec<[Mm; 4]> = Vec::new();
+    let mut out = Vec::new();
+    for (i, e) in p.numbered_on(level) {
+        let Some(ring) = g.items[i].solids.first().map(|s| ring_of(&s.profile)) else {
+            continue;
+        };
+        if matches!(&e.data, ElementData::Slab(s) if s.balcony) {
+            let x = extent(&ring);
+            let at = part(centroid(&ring), all);
+            out.push(format!(
+                "balcony {:.0} x {:.0} ({at})",
+                x[2] - x[0],
+                x[3] - x[1]
+            ));
+            over.push([x[0] - 100.0, x[1] - 100.0, x[2] + 100.0, x[3] + 100.0]);
+        }
+    }
+    for (i, e) in p.numbered_on(level) {
+        let ElementData::Railing(r) = &e.data else {
+            continue;
+        };
+        let rings = g.items[i].solids.iter().map(|s| ring_of(&s.profile));
+        let points: Vec<Point2> = match &g.items[i].pitched {
+            Some(x) => ring_of(&x.plan),
+            None => rings.flatten().collect(),
+        };
+        let within =
+            |q: &Point2, x: &[Mm; 4]| x[0] <= q.x && q.x <= x[2] && x[1] <= q.y && q.y <= x[3];
+        if points.is_empty() || over.iter().any(|x| points.iter().all(|q| within(q, x))) {
+            continue;
+        }
+        let x = extent(&points);
+        let mid = Point2::new((x[0] + x[2]) / 2.0, (x[1] + x[3]) / 2.0);
+        out.push(format!("railing {} ({})", r.railing_type, part(mid, all)));
+    }
+    counted(out)
+}
+
 /// The plan of a level in words; empty if there is no such level.
 pub fn plan(p: &Project, g: &Geometry, level: &str) -> Vec<String> {
     let Some(l) = p.level(level) else {
@@ -480,6 +520,13 @@ pub fn plan(p: &Project, g: &Geometry, level: &str) -> Vec<String> {
             head.push(format!("stair{name} to {} ({at})", s.to_level));
         }
     }
+    let columns = count(Kind::Column);
+    match columns {
+        0 => {}
+        1 => head.push("1 column".into()),
+        n => head.push(format!("{n} columns")),
+    }
+    head.extend(rails(p, g, level, all));
     let size = match all[0] < all[2] {
         true => format!("{:.0} x {:.0}, ", all[2] - all[0], all[3] - all[1]),
         false => String::new(),
@@ -506,6 +553,18 @@ pub fn plan(p: &Project, g: &Geometry, level: &str) -> Vec<String> {
         let sides = match holds.is_empty() {
             true => f.sides(k, &joined),
             false => format!("holds {}", some(&holds)),
+        };
+        let inner = p.numbered_on(level).filter(|(i, e)| {
+            let foot = g.items[*i].solids.first();
+            let on = |s: &bimowl_geom::Prism| inside(ring, centroid(&ring_of(&s.profile)));
+            e.kind() == Kind::Column && foot.is_some_and(on)
+        });
+        let none = (0.0, 0.0);
+        let inner = counted(inner.map(|(i, _)| thing(p, Some(i), none, none)));
+        let sides = match (inner.is_empty(), sides.is_empty()) {
+            (true, _) => sides,
+            (_, true) => format!("in it {}", some(&inner)),
+            _ => format!("{sides}; in it {}", some(&inner)),
         };
         format!(
             "{}, {:.2} m2, {:.0} x {:.0}, {}{}{sides}",

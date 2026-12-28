@@ -78,3 +78,11 @@
 - Page: the crates `check` runs in are built for speed (bimowl.wasm 1.94 → 2.15 MB gzipped); warnings after an edit of flats-40 2.2 → 1.3–1.5 s
 - Run: `python3 scripts/readme-numbers.py --times`; `NODE_PATH=$(npm root -g) node scripts/page-times.mjs`
 - Open: the goals (0.3 s, 1 s) are not reached; what is left is spread thin (raster of each storey, ways past furniture, options resolved again), the next big gain would be threads
+
+### phase-20/06b-guards-of-flights — done (50f7d08)
+- What exists: `stair … railing R11 [left|right|both]`, ramps too: `Clause::Guard`, core/resolve/flights.rs (`guards`, `settle`), `Railing.foot`; geom `climbing`; lint/flights.rs (W0577); ifcin `climbing`, `round_strip`; draw `hidden` (walls of two storeys hide a guard together)
+- Next step will use: scripts/eval.py, the tasks of evals/ (`fitter-new`), docs/PROJECT.md §5
+- Run: `bimowl draw examples/office --section S1`; `cargo test -p bimowl-lint a_flight_has_a_guard`
+- Decision: D-205 (without a side: the well side of a stair that turns, else both)
+- All examples have their guards; every stair of theirs was open along its well before. 4 recorded runs that passed now miss W0577 and say so in their record; the budgets of residential-6 and round-tower went up by 1 % and 0.1 % for the guards
+- Open: the side of a landing is not looked at; fixtures guggenheim and savoye keep their open sides; two rails stand side by side where the flights touch

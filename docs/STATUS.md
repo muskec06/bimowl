@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-21/02-plans-left-over
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-21/03-edges-and-points
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-20-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
 
@@ -40,13 +40,20 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-one-answer](steps/phase-21/01-one-answer.md) | done | 1a76014 |
-| [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | pending | |
+| [02-plans-left-over](steps/phase-21/02-plans-left-over.md) | done | HASH2102 |
 | [03-edges-and-points](steps/phase-21/03-edges-and-points.md) | pending | |
 | [04-a-house-one-can-heat](steps/phase-21/04-a-house-one-can-heat.md) | pending | |
 | [05-ground-in-the-ifc](steps/phase-21/05-ground-in-the-ifc.md) | pending | |
 | [06-phase-end](steps/phase-21/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-21/02-plans-left-over — done (HASH2102)
+- What exists: draw/lib.rs `apart`, `axis`, `axes` (bubbles of near axes, also in sections), no size written twice between two axes, outside.rs `guards_below`, labels.rs `pieces` (texts beside furniture), section.rs `storeys`; tell.rs `rails` and columns in rooms
+- Next step will use: lint/flights.rs (`flights_of`), points/lib.rs (`wet`), draw/room.rs (`rows`)
+- Run: `bimowl draw tests/fixtures/flats-40 --elevation south -o /tmp/f.png`
+- Decision: equal storeys share one size where each has no room for its number; the level lines say the rest
+- Open: a room smaller than its name keeps it over the wall (villa.pass-up)
 
 ### phase-21/01-one-answer — done (1a76014)
 - What exists: core/resolve/mod.rs `besides` (faults beside lines that cannot be read), words of points in assets/words.txt; `forms a b c`, `<command> --help`, `draw --site|--all --tell` (tell.rs `site`, `all`), `furnish --with` among several rooms, `test --final` names the rooms with sheets; eval.py `right_after`
@@ -61,14 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py storey-new --verbose`
 - Decision: D-206
 - Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
-
-### phase-20/06b-guards-of-flights — done (50f7d08)
-- What exists: `stair … railing R11 [left|right|both]`, ramps too: `Clause::Guard`, core/resolve/flights.rs (`guards`, `settle`), `Railing.foot`; geom `climbing`; lint/flights.rs (W0577); ifcin `climbing`, `round_strip`; draw `hidden` (walls of two storeys hide a guard together)
-- Next step will use: scripts/eval.py, the tasks of evals/ (`fitter-new`), docs/PROJECT.md §5
-- Run: `bimowl draw examples/office --section S1`; `cargo test -p bimowl-lint a_flight_has_a_guard`
-- Decision: D-205 (without a side: the well side of a stair that turns, else both)
-- All examples have their guards; every stair of theirs was open along its well before. 4 recorded runs that passed now miss W0577 and say so in their record; the budgets of residential-6 and round-tower went up by 1 % and 0.1 % for the guards
-- Open: the side of a landing is not looked at; fixtures guggenheim and savoye keep their open sides; two rails stand side by side where the flights touch
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

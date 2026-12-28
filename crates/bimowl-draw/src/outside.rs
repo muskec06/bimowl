@@ -1108,19 +1108,74 @@ pub(crate) struct Below {
     pub whole: bool,
 }
 
+/// The holes in the floors of a level.
+fn wells(p: &Project, g: &Geometry, level: &str) -> Vec<Vec<Point2>> {
+    let on = p.elements.iter().zip(&g.items);
+    let slabs =
+        on.filter(|(e, it)| e.level == level && e.kind() == Kind::Slab && it.pitched.is_none());
+    let solids = slabs.flat_map(|(_, it)| &it.solids);
+    let holes = solids.filter_map(|s| match &s.profile {
+        Profile::Polygon { holes, .. } => Some(holes),
+        Profile::Circle { .. } => None,
+    });
+    holes.flatten().cloned().collect()
+}
+
+/// The guards of the flights one looks down on, as far as nothing of the floor itself hides them.
+pub(crate) fn guards_below(
+    p: &Project,
+    g: &Geometry,
+    level: &str,
+    cut: Mm,
+    below: &[Below],
+) -> Vec<(String, Vec<Point2>)> {
+    let Some(lv) = p.level(level).filter(|_| !below.is_empty()) else {
+        return Vec::new();
+    };
+    let climbing = |it: &'_ bimowl_geom::Item| {
+        let r = it.pitched.as_ref().filter(|_| it.kind == Kind::Railing)?;
+        outline(&r.plan).map(<[Point2]>::to_vec)
+    };
+    let wells = wells(p, g, level);
+    let mut own: Vec<Vec<Point2>> = Vec::new();
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        if e.level != level {
+            continue;
+        }
+        own.extend(climbing(it));
+        if let ElementData::Stair(s) = &e.data {
+            let seen = |x: &&bimowl_geom::Prism| s.back.is_some() || x.z0 < lv.elevation + cut;
+            let steps = it.solids.iter().filter(seen);
+            own.extend(steps.filter_map(|x| Some(outline(&x.profile)?.to_vec())));
+        }
+    }
+    let from = |l: &str| below.iter().any(|b| p.elements[b.at].level == l);
+    let mut out = Vec::new();
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        let Some(ring) = climbing(it).filter(|_| from(&e.level)) else {
+            continue;
+        };
+        for w in &wells {
+            let seen = bimowl_geom::poly::both(&ring, w);
+            let size = crate::area(&seen).abs();
+            if seen.len() < 3 || size < 1e3 {
+                continue;
+            }
+            let hid = own.iter().map(|o| bimowl_geom::poly::shared(o, &seen));
+            if hid.sum::<Mm>() <= 0.2 * size {
+                out.push((e.id().to_string(), seen));
+            }
+        }
+    }
+    out
+}
+
 pub(crate) fn below(p: &Project, g: &Geometry, level: &str, cut: Mm) -> Vec<Below> {
     let Some(lv) = p.level(level) else {
         return Vec::new();
     };
     let on = || p.elements.iter().zip(&g.items).enumerate();
-    let mut wells: Vec<Vec<Point2>> = Vec::new();
-    for (_, (_, it)) in on().filter(|(_, (e, _))| e.level == level && e.kind() == Kind::Slab) {
-        for s in it.solids.iter().filter(|_| it.pitched.is_none()) {
-            if let Profile::Polygon { holes, .. } = &s.profile {
-                wells.extend(holes.iter().cloned());
-            }
-        }
-    }
+    let wells = wells(p, g, level);
     let mut own: Vec<&[Point2]> = Vec::new();
     for (_, (e, it)) in on().filter(|(_, (e, _))| e.level == level) {
         if let ElementData::Stair(s) = &e.data {

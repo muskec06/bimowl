@@ -8,7 +8,7 @@
 //! axis of the cut's set are drawn in projection as outlines. Level lines with elevations,
 //! a level dimension chain and the crossing grid axes complete the sheet.
 
-use super::{BUBBLE, Drawing, Labels, Paper, Shape, TEXT, circle_points};
+use super::{Drawing, Labels, Paper, Shape, TEXT, circle_points};
 use crate::say;
 use bimowl_core::model::{
     AxisDir, ElementData, Kind, Look, Mm, Point2, Project, Section, SectionCut,
@@ -918,6 +918,27 @@ fn with_levels(p: &Project, zmin: f64, zmax: f64) -> (f64, f64) {
     })
 }
 
+/// The heights to write between levels at 1:`n`: each storey, or where that has no room for its number
+/// equal ones in one, and none where that has not either (the level lines say it).
+fn storeys(at: &[f64], n: f64) -> Vec<(f64, f64)> {
+    let each: Vec<(f64, f64)> = at.windows(2).map(|w| (w[0], w[1])).collect();
+    let fits = |x: &(f64, f64)| {
+        let text = super::dim_text(Point2::new(0.0, x.0), Point2::new(0.0, x.1));
+        super::labels::dim_width(&text) * n < x.1 - x.0
+    };
+    if each.iter().all(fits) {
+        return each;
+    }
+    let mut runs: Vec<(f64, (f64, f64))> = Vec::new();
+    for (a, b) in each {
+        match runs.last_mut() {
+            Some((h, run)) if (b - a - *h).abs() < 1.0 => run.1 = b,
+            _ => runs.push((b - a, (a, b))),
+        }
+    }
+    runs.into_iter().map(|r| r.1).filter(fits).collect()
+}
+
 /// Level lines across the section with name and elevation, and a level dimension chain.
 fn levels(p: &Project, (lo, hi): (f64, f64), n: f64, d: &mut Drawing) {
     let k = (n / 100.0).max(1.0);
@@ -937,13 +958,17 @@ fn levels(p: &Project, (lo, hi): (f64, f64), n: f64, d: &mut Drawing) {
     }
     let main: Vec<_> = p.levels.iter().filter(|l| l.part.is_none()).collect();
     let all: Vec<_> = p.levels.iter().collect();
-    for w in if main.len() > 1 { main } else { all }.windows(2) {
+    let at: Vec<f64> = if main.len() > 1 { main } else { all }
+        .iter()
+        .map(|l| l.elevation)
+        .collect();
+    for (a, b) in storeys(&at, n) {
         d.push(
             "A-DIMS",
             None,
             Shape::Dim(
-                Point2::new(lo, w[0].elevation),
-                Point2::new(lo, w[1].elevation),
+                Point2::new(lo, a),
+                Point2::new(lo, b),
                 700.0 * k,
                 Point2::new(0.0, 0.0),
             ),
@@ -976,15 +1001,9 @@ fn axes(
         .collect();
     v.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (z0, z1) = (zmin - 1000.0, zmax + 1500.0);
-    for (s, name) in v {
-        d.push(
-            "S-GRID",
-            None,
-            Shape::Line(Point2::new(s, z0), Point2::new(s, z1)),
-        );
-        let b = Point2::new(s, z1 + BUBBLE);
-        d.push("S-GRID", None, Shape::Circle(b, BUBBLE));
-        d.push("S-GRID", None, Shape::Text(b, TEXT * 1.4, name.to_string()));
+    let at: Vec<f64> = v.iter().map(|a| a.0).collect();
+    for ((s, name), moved) in v.into_iter().zip(super::apart(&at)) {
+        super::axis((z0, z1), (s, moved), &Point2::new, name, d);
     }
 }
 
@@ -1314,4 +1333,16 @@ pub(crate) fn facade(
     };
     axes(p, (family, ""), &pl, (lo, hi), (zmin, zmax), &mut d);
     Some((d, fronts, all))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn equal_storeys_share_a_number_where_each_has_no_room() {
+        let at = [-3600.0, 0.0, 4500.0, 7600.0, 10700.0, 13800.0];
+        assert_eq!(storeys(&at, 100.0).len(), 5);
+        assert_eq!(storeys(&at, 1000.0), [(4500.0, 13800.0)]);
+    }
 }

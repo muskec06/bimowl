@@ -20,6 +20,7 @@ const ON_TEXT: f64 = 1000.0;
 const ON_CUT: f64 = 100.0;
 const ON_PART: f64 = 30.0;
 const ON_LINE: f64 = 3.0;
+const ON_PIECE: f64 = 8.0;
 
 /// Axis-parallel box: x0, y0, x1, y1.
 #[derive(Debug, Clone, Copy)]
@@ -106,12 +107,14 @@ pub fn dim_text_at(a: Point2, b: Point2, off: Mm, shift: Point2, n: f64) -> (Poi
     (add(add(on, up, DIM_LIFT * n), shift, 1.0), r.to_degrees())
 }
 
+/// Width of a dimension text (paper mm).
+pub(crate) fn dim_width(t: &str) -> f64 {
+    t.chars().count() as f64 * DIM_TEXT * CHAR
+}
+
 fn dim_box(a: Point2, b: Point2, off: Mm, shift: Point2, n: f64) -> Rect {
     let (c, ang) = dim_text_at(a, b, off, shift, n);
-    let (w, h) = (
-        dim_text(a, b).chars().count() as f64 * DIM_TEXT * n * CHAR,
-        DIM_TEXT * n,
-    );
+    let (w, h) = (dim_width(&dim_text(a, b)) * n, DIM_TEXT * n);
     if ang.abs() > 45.0 {
         Rect::around(c, h, w)
     } else {
@@ -125,6 +128,8 @@ pub struct Field {
     lines: Vec<(Point2, Point2, f64)>,
     areas: Vec<(Vec<Point2>, f64)>,
     texts: Vec<Rect>,
+    /// Furniture: a text rather stands beside it than on it.
+    pieces: Vec<(Vec<Point2>, f64)>,
 }
 
 impl Field {
@@ -139,6 +144,15 @@ impl Field {
                 | "P-FIXT" | "M-DUCT" | "P-PIPE" | "E-TRAY" => ON_PART,
                 _ => continue,
             };
+            if matches!(p.layer, "A-FURN" | "P-FIXT") {
+                match &p.shape {
+                    Shape::Polygon(v) => f.pieces.push((v.clone(), ON_PIECE)),
+                    Shape::Circle(c, r) => {
+                        f.pieces.push((crate::circle_points(*c, *r), ON_PIECE));
+                    }
+                    _ => {}
+                }
+            }
             let mut ring = |v: &[Point2]| {
                 for i in 0..v.len() {
                     f.lines.push((v[i], v[(i + 1) % v.len()], w));
@@ -186,7 +200,7 @@ impl Field {
                 && p.y.min(q.y) <= all.3
                 && p.y.max(q.y) >= all.1
         });
-        let areas = self.areas.iter().filter(|(v, _)| {
+        let areas = self.areas.iter().chain(&self.pieces).filter(|(v, _)| {
             let b = v.iter().fold(none, |a, q| {
                 Rect(a.0.min(q.x), a.1.min(q.y), a.2.max(q.x), a.3.max(q.y))
             });

@@ -682,3 +682,64 @@ fn a_trimmed_garden_ends_at_the_border_and_the_title_block() {
     };
     assert_eq!(rest(&d), rest(&t));
 }
+
+/// One looks down on the guards of the flight in the well; a size between two axes is written once; the
+/// tag of a window stands beside the table before it; near axes have their bubbles apart.
+#[test]
+fn what_the_live_runs_found() {
+    let (p, g) = load("house");
+    let up = plan(&p, &g, "L01", CUT).unwrap();
+    let below = |pr: &&bimowl_draw::Prim| {
+        pr.layer == "A-HRAL" && pr.id.as_deref().is_some_and(|i| i.starts_with("L00/"))
+    };
+    assert_eq!(up.prims.iter().filter(below).count(), 2);
+    let source = "building \"Near\"
+grid x A B at 0 6000
+grid y 1 2 3 at 0 300 6000
+level L0 at 0 use t
+level L1 at 3000
+type wall W20 thickness 200 material concrete
+type column C30 section 300x300 material concrete
+type window F15 size 1500x1500
+type piece TABLE shape table size 1600x800 height 750
+template t
+  wall W20 loop A/1 .. B/3 as f
+  column C30 at A/2+(3000,2500)
+  window F15 on 1 between A and B at 2200 sill 800
+  space living within A/1 .. B/3 as living
+  furnish living: TABLE on south from west 2100
+";
+    let of = MemLoader([("n.bimowl".to_string(), source.to_string())].into());
+    let loaded = load_sources("n.bimowl", &of);
+    let p = loaded
+        .project
+        .unwrap_or_else(|| panic!("{:?}", loaded.diags));
+    let g = bimowl_geom::build(&p);
+    let d = plan(&p, &g, "L0", CUT).unwrap();
+    // the row below the building: from axis to axis
+    let across = |pr: &&bimowl_draw::Prim| match &pr.shape {
+        Shape::Dim(a, b, off, _) => a.y == b.y && *off < -1000.0 && (a.x, b.x) == (0.0, 6000.0),
+        _ => false,
+    };
+    assert_eq!(d.prims.iter().filter(across).count(), 1);
+    let bubbles = d.prims.iter().filter_map(|pr| match &pr.shape {
+        Shape::Circle(c, _) if pr.layer == "S-GRID" => Some(*c),
+        _ => None,
+    });
+    let bubbles: Vec<_> = bubbles.collect();
+    let gap = |i: usize, j: usize| (bubbles[i].y - bubbles[j].y).abs();
+    assert_eq!(gap(2, 3), 850.0);
+    let tag = d.prims.iter().find_map(|pr| match &pr.shape {
+        Shape::Text(c, _, t) if t == "F15" => Some(*c),
+        _ => None,
+    });
+    assert!(
+        tag.is_some_and(|c| c.y < 0.0),
+        "outside, the table is within: {tag:?}"
+    );
+    let said = bimowl_draw::tell::plan(&p, &g, "L0").join("\n");
+    assert!(
+        said.contains("1 column") && said.contains("in it column C30"),
+        "{said}"
+    );
+}
