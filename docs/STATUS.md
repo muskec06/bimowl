@@ -46,13 +46,13 @@ Rules: CLAUDE.md → "Session routine".
 | [04b-points-for-fitters](steps/phase-20/04b-points-for-fitters.md) | done | 9f3b321 |
 | [05a-works-to-the-end](steps/phase-20/05a-works-to-the-end.md) | done | 852f56a |
 | [05b-ifc-read-in](steps/phase-20/05b-ifc-read-in.md) | done | c954588 |
-| [06a-quick-checks](steps/phase-20/06a-quick-checks.md) | done | HASH2006A |
+| [06a-quick-checks](steps/phase-20/06a-quick-checks.md) | done | 33aba5f |
 | [06b-guards-of-flights](steps/phase-20/06b-guards-of-flights.md) | pending | |
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-20/06a-quick-checks — done (HASH2006A)
+### phase-20/06a-quick-checks — done (33aba5f)
 - What exists: structure/loads.rs (`Alike`: storeys alike share where the pieces of a floor go), lint/street.rs (`shut`, stops when every door is reached), access.rs (`runs`, `fill`), rooms.rs (`Plan::new` with the storey before), `Track::places`, words.rs (`ROWS`)
 - Found: loads were found piece by piece on each storey, and the street was walked over the whole plot; the same machine: tower-30 0.77 → 0.42 s, flats-40 1.24 → 0.99 s, output of `check --all` and `structure` of 33 models unchanged
 - Page: the crates `check` runs in are built for speed (bimowl.wasm 1.94 → 2.15 MB gzipped); warnings after an edit of flats-40 2.2 → 1.3–1.5 s
