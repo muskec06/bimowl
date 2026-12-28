@@ -2,11 +2,14 @@
 // Copyright (C) 2026 Mustafa Keceli
 //! Terraces of our own export: products of the plot called `terrace.1.south`, `steps.1.east`, …
 //! and the earth in its quantity set. Volumes are measured on the bodies, lengths, areas and
-//! risers are those the file says. Walls other tools put on the plot are read as walls.
+//! risers are those the file says; the shape is that of the bodies, with its slopes. Walls other tools put on the plot are read as walls.
 
 use crate::import::Notes;
 use crate::solid::Solids;
 use crate::step::{Entity, StepFile};
+use bimowl_core::model::Point2;
+use bimowl_geom::Profile;
+use bimowl_geom::site::Piece;
 use bimowl_geom::terraces::{Part, Sort};
 use std::collections::{HashMap, HashSet};
 
@@ -27,6 +30,26 @@ fn sort(e: &Entity) -> Option<(Sort, &str)> {
         _ => return None,
     };
     Some((sort, name))
+}
+
+/// The box around some pieces in plan.
+fn around(all: &[Piece]) -> Vec<Point2> {
+    let points = all.iter().flat_map(|b| match &b.solid.profile {
+        Profile::Polygon { outer, .. } => outer.clone(),
+        Profile::Circle { .. } => Vec::new(),
+    });
+    let (mut a, mut b) = (
+        Point2::new(f64::MAX, f64::MAX),
+        Point2::new(f64::MIN, f64::MIN),
+    );
+    for q in points {
+        a = Point2::new(a.x.min(q.x), a.y.min(q.y));
+        b = Point2::new(b.x.max(q.x), b.y.max(q.y));
+    }
+    match a.x < b.x {
+        true => vec![a, Point2::new(b.x, a.y), b, Point2::new(a.x, b.y)],
+        false => Vec::new(),
+    }
 }
 
 fn number(name: &str) -> usize {
@@ -107,6 +130,8 @@ pub(crate) fn terraces(
                 Err(why) => notes.add("W0601", &e.name, format!("skipped: {why}"), e),
             }
         }
+        x.pieces = geo.pieces(e).unwrap_or_default();
+        x.strip = around(&x.pieces);
         out.push(x);
     }
     for s in &sites {

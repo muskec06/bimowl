@@ -27,3 +27,10 @@
 - Run: bimowl draw tests/fixtures/slope --level B1 -o b1.png
 - Decision: D-200
 - Open: heights of `flats-40` in an elevation at 1:1000 lie on each other; small rooms at an angle have labels over their walls
+
+### phase-20/04a-sizes-for-fitters — done (289adc2)
+- What exists: draw/room.rs: `sides` + `Side::round` (a round wall is one side; `local`/`place` go along it), `View::rows` (sizes round the plan: `Wall.deep`, `Wall.holes`), `View::parts`/`elevation` (a wall in parts), `packed` (first sheet with room), `around` (own doors only); lint fit.rs `sills` (W0574)
+- Next step will use: `Wall.things` (what is at a wall, x and z from its left corner), `Side::place` (point in plan for x), `Block::push`, `Kind::Piece` with `PieceType::sanitary`
+- Run: `cargo test -p bimowl-draw --test room`; `bimowl draw examples/villa --room villa.kitchen --png`
+- Decision: D-201; villa's linen cupboard stood before the laundry window (found by W0574) and went to the west wall; haiku-1 of flat-interior fails the new check, 15 → 14 of 40 pass
+- Open: columns that stand free of a round wall have no size along it; a door in a round wall is measured on the inner face (895 of 900)

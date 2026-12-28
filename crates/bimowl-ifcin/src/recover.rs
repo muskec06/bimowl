@@ -40,6 +40,8 @@ pub(crate) struct Said {
     pub glazing: Option<f64>,
     /// The way a door opens, and whether its hinges are on the left then; `None`: two leaves.
     pub swing: Option<(Point2, Option<bool>)>,
+    /// A door that slides.
+    pub slides: bool,
     /// Pieces, section and medium of a duct, pipe or tray.
     pub run: Option<SaidRun>,
 }
@@ -812,10 +814,22 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     DoorType {
                         width: size.0,
                         height: size.1,
-                        frame: Frame::glazed(size.0, size.1, s.glazing, false),
-                        slides: false,
+                        frame: Frame::leaves(
+                            (size.0, size.1),
+                            s.glazing,
+                            if matches!(s.swing, Some((_, None))) {
+                                2
+                            } else {
+                                1
+                            },
+                        ),
+                        slides: s.slides,
                     },
-                    |a, b| close(a.width, b.width) && close(a.height, b.height),
+                    |a, b| {
+                        close(a.width, b.width)
+                            && close(a.height, b.height)
+                            && (a.slides, a.frame.panes) == (b.slides, b.frame.panes)
+                    },
                 ),
                 wall,
                 at,

@@ -194,6 +194,23 @@ impl Frame {
         }
     }
 
+    /// As [`Frame::glazed`] for a door of so many leaves, its bars as wide as its frame.
+    pub fn leaves((width, height): (Mm, Mm), share: Option<f64>, n: u32) -> Self {
+        let one = Frame::glazed(width, height, share, false);
+        if n < 2 {
+            return one;
+        }
+        // (width - (n + 1)f)(height - f) = g · width · height
+        let k = f64::from(n) + 1.0;
+        let b = width + k * height;
+        let rest = width * height * (1.0 - share.filter(|_| one.glass).unwrap_or(1.0));
+        Frame {
+            width: (b - (b * b - 4.0 * k * rest).max(0.0).sqrt()) / (2.0 * k),
+            panes: (n, 1),
+            ..one
+        }
+    }
+
     /// Clear size of one pane in a hole of the given size; not positive if the frame leaves no
     /// room. `sill`: the frame also runs along the bottom.
     pub fn pane(&self, width: Mm, height: Mm, sill: bool) -> (Mm, Mm) {

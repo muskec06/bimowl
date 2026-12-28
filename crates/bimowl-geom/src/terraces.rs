@@ -111,7 +111,7 @@ pub struct Part {
     pub sort: Sort,
     /// Material word; empty for earth.
     pub look: String,
-    /// Its shape in plan; empty for earth and in an import.
+    /// Its shape in plan, the box around it in an import; empty for earth.
     pub strip: Vec<Point2>,
     pub pieces: Vec<Piece>,
     /// In m, m² in plan and m³; 0 where it is not counted.
@@ -606,8 +606,12 @@ fn walls(p: &Project, x: &Patch) -> Vec<Side> {
 
 /// What stands of a terrace as bodies of the site.
 pub(crate) fn bodies(p: &Project, x: &Patch, number: usize) -> Vec<Body> {
-    let standing = made(p, x, number);
-    let standing = standing.into_iter().filter(|s| !s.pieces.is_empty());
+    standing(made(p, x, number))
+}
+
+/// Parts as bodies, those that have a shape.
+pub(crate) fn standing(all: Vec<Part>) -> Vec<Body> {
+    let standing = all.into_iter().filter(|s| !s.pieces.is_empty());
     let body = standing.map(|s| {
         let rim = |b: &Piece, f: fn(&Piece, Point2) -> Mm| match &b.solid.profile {
             Profile::Polygon { outer, .. } => outer.iter().map(|q| f(b, *q)).collect(),

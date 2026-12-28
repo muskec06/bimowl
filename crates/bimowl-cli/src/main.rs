@@ -1192,7 +1192,7 @@ fn preview(
         println!("bimowl preview: unknown level \"{l}\"");
         return ExitCode::from(1);
     }
-    if site && p.site.ground.is_none() {
+    if site && bimowl_geom::site::site(&p, &g).is_empty() {
         println!("bimowl preview: the model has no site\n  hint: site ground 8000");
         return ExitCode::from(1);
     }

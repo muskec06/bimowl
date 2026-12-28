@@ -291,6 +291,16 @@ fn glazing(f: &StepFile, ty: u64) -> Option<f64> {
     named.next()?.arg(2).as_f64()
 }
 
+/// How a door works, as its type or it says.
+fn operation<'a>(f: &'a StepFile, e: &'a Entity, ty: Option<u64>) -> Option<&'a str> {
+    let of_type = ty
+        .and_then(|t| f.get(t))
+        .filter(|t| t.name == "IFCDOORTYPE");
+    let said = [of_type.map(|t| t.arg(10)), Some(e.arg(11))];
+    let mut said = said.into_iter().flatten().filter_map(|v| v.as_enum());
+    said.find(|w| *w != "NOTDEFINED")
+}
+
 /// How a door opens, by the operation its type or it names, and by where it stands.
 fn swing(
     f: &StepFile,
@@ -298,12 +308,7 @@ fn swing(
     e: &Entity,
     ty: Option<u64>,
 ) -> Option<(Point2, Option<bool>)> {
-    let of_type = ty
-        .and_then(|t| f.get(t))
-        .filter(|t| t.name == "IFCDOORTYPE");
-    let said = [of_type.map(|t| t.arg(10)), Some(e.arg(11))];
-    let mut said = said.into_iter().flatten().filter_map(|v| v.as_enum());
-    let left = match said.find(|w| *w != "NOTDEFINED")? {
+    let left = match operation(f, e, ty)? {
         "SINGLE_SWING_LEFT" => Some(true),
         "SINGLE_SWING_RIGHT" => Some(false),
         "DOUBLE_DOOR_SINGLE_SWING" => None,
@@ -664,6 +669,8 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             swing: (kind == Kind::Door)
                 .then(|| swing(&f, &mut geo, e, ty))
                 .flatten(),
+            slides: kind == Kind::Door
+                && operation(&f, e, ty).is_some_and(|w| w.contains("SLIDING")),
             run: segment.map(|s| s.0),
         });
         let base = e

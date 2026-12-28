@@ -53,7 +53,7 @@ impl Ifc<'_> {
                 ),
             };
             if x.pieces.is_empty() {
-                continue; // read from another file, which has its shape
+                continue;
             }
             let shape = match x.pieces.iter().all(|b| b.lean.is_none()) {
                 true => {

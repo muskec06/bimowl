@@ -400,10 +400,11 @@ pub fn trees(p: &Project) -> Vec<Tree> {
     out
 }
 
-/// Ground, streets, neighbours and trees of `p`, whose geometry is `g`; empty without ground.
+/// Ground, streets, neighbours and trees of `p`, whose geometry is `g`; without ground, as in a file
+/// read in, what stands of its terraces.
 pub fn site(p: &Project, g: &Geometry) -> Vec<Body> {
     let (Some(ground), Some((a, b))) = (&p.site.ground, p.plot()) else {
-        return Vec::new();
+        return crate::terraces::standing(g.site.clone());
     };
     let (low, top) = p.earth_ends();
     let falls = p.lie().is_some();

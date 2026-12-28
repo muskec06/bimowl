@@ -10,6 +10,7 @@ use crate::mesh::{Mesh, V3, layers, signed_area};
 use crate::step::{Entity, StepFile, Value};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Arc, Point2};
+use bimowl_geom::site::Piece;
 use bimowl_geom::{Prism, Profile};
 use std::collections::HashMap;
 
@@ -774,6 +775,93 @@ impl<'a> Solids<'a> {
             sum += out.solids.iter().map(Prism::volume).sum::<f64>();
         }
         Ok(sum)
+    }
+
+    /// The bodies of a part of a terrace, sloped ones as they are: we write such a one as the ring
+    /// of its foot and, corner for corner, that of its top.
+    pub fn pieces(&mut self, product: &Entity) -> Result<Vec<Piece>, String> {
+        let Some((items, at)) = self.items(product)? else {
+            return Ok(Vec::new());
+        };
+        let mut all = Vec::new();
+        for i in items {
+            if let Some(b) = self.under_plane(i, &at) {
+                all.push(b);
+                continue;
+            }
+            let mut out = Body::default();
+            self.item(i, &at, &mut out, 0)?;
+            all.extend(out.solids.into_iter().map(|solid| Piece {
+                solid,
+                lean: None,
+                band: false,
+            }));
+        }
+        Ok(all)
+    }
+
+    /// A tessellated body between two rings that lie over each other, each in one plane, the foot
+    /// level or along the top.
+    fn under_plane(&self, e: &Entity, at: &Frame) -> Option<Piece> {
+        if e.name != "IFCPOLYGONALFACESET" {
+            return None;
+        }
+        let points = self.f.follow(e.arg(0))?.arg(0).as_list()?;
+        let points: Option<Vec<V3>> = (points.iter())
+            .map(|p| {
+                let c = |i: usize| Some(p.as_list()?.get(i)?.as_f64()? * self.scale);
+                Some(at.point([c(0)?, c(1)?, c(2)?]))
+            })
+            .collect();
+        let points = points?;
+        let n = points.len() / 2;
+        if n < 3 || points.len() % 2 != 0 {
+            return None;
+        }
+        let (low, high) = points.split_at(n);
+        let over = |(a, b): (&V3, &V3)| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < TOL;
+        if !low.iter().zip(high).all(over) {
+            return None;
+        }
+        // the plane of the top, by the two edges at a corner that is one
+        let corner = |i: usize| {
+            let (o, a, b) = (high[i], high[(i + 1) % n], high[(i + n - 1) % n]);
+            let (a, b) = (
+                [0, 1, 2].map(|k| a[k] - o[k]),
+                [0, 1, 2].map(|k| b[k] - o[k]),
+            );
+            (a[0] * b[1] - a[1] * b[0], o, a, b)
+        };
+        let widest = (0..n)
+            .map(corner)
+            .max_by(|x, y| x.0.abs().total_cmp(&y.0.abs()));
+        let (det, o, a, b) = widest.filter(|x| x.0.abs() > 1.0)?;
+        let climb = Point2::new(
+            (a[2] * b[1] - b[2] * a[1]) / det,
+            (a[0] * b[2] - b[0] * a[2]) / det,
+        );
+        let up = |q: &V3| climb.x * (q[0] - o[0]) + climb.y * (q[1] - o[1]);
+        let flat = |v: &V3, z: f64| (v[2] - z).abs() < 1.0;
+        let foot = low[high.iter().position(|q| *q == o)?][2];
+        let level = low.iter().all(|q| flat(q, foot));
+        let along = low.iter().all(|q| flat(q, foot + up(q)));
+        if !(high.iter().all(|q| flat(q, o[2] + up(q))) && (level || along)) {
+            return None;
+        }
+        let ring = high.iter().map(|q| Point2::new(q[0], q[1])).collect();
+        Some(Piece {
+            solid: Prism {
+                profile: Profile::Polygon {
+                    outer: ccw(ring),
+                    holes: Vec::new(),
+                },
+                z0: foot,
+                z1: o[2],
+            },
+            lean: (climb.x.abs() + climb.y.abs() > 1e-9)
+                .then_some((Point2::new(o[0], o[1]), climb)),
+            band: !level,
+        })
     }
 
     /// The `Body` solids of a product. Empty: it has no body representation.

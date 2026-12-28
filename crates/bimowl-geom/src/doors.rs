@@ -106,10 +106,9 @@ pub struct Swing {
     pub hung: Hung,
 }
 
-/// The swing of a door in an upright wall; `None` if it slides or the wall leans.
+/// The swing of a door, in a wall that leans by its foot; `None` if it slides or lies under a slope.
 pub fn swing(t: &Types, door: &Door, it: &Item) -> Option<Swing> {
-    let upright = it.rake.is_none() && it.pitched.is_none();
-    if !upright || (it.parts.iter()).any(|x| !x.faces.is_empty() || !x.rakes.is_empty()) {
+    if it.pitched.is_some() || it.parts.iter().any(|x| !x.faces.is_empty()) {
         return None;
     }
     let all = leaves(t, door, it);
@@ -143,7 +142,7 @@ impl Swing {
                 round(x * self.open.x + y * self.open.y),
             );
         };
-        let prism = |s: &mut crate::Prism| match &mut s.profile {
+        let profile = |x: &mut Profile| match x {
             Profile::Polygon { outer, holes } => {
                 let holes = holes.iter_mut().flatten();
                 outer.iter_mut().chain(holes).for_each(to);
@@ -152,7 +151,16 @@ impl Swing {
         };
         let mut it = it.clone();
         let parts = it.parts.iter_mut().flat_map(|x| &mut x.solids);
-        it.solids.iter_mut().chain(parts).for_each(prism);
+        let solids = it.solids.iter_mut().chain(parts);
+        solids.for_each(|s| profile(&mut s.profile));
+        let leaning = it.parts.iter_mut().flat_map(|x| &mut x.rakes);
+        for r in it.rake.iter_mut().chain(leaning) {
+            profile(&mut r.foot);
+            r.head.iter_mut().flatten().for_each(to);
+            let (x, y) = (r.lean.x, r.lean.y);
+            let across = round(x * self.open.y - y * self.open.x);
+            r.lean = Point2::new(across, round(x * self.open.x + y * self.open.y));
+        }
         for a in &mut it.arcs {
             [&mut a.a, &mut a.mid, &mut a.b].into_iter().for_each(to);
         }

@@ -59,14 +59,18 @@ fn check(ex: &str) {
             && it.arcs.is_empty()
         {
             let (a, b) = (leaves(&p.types, x, it), leaves(&m.project.types, y, b));
-            assert!(a.is_empty() || !b.is_empty(), "{ex}: {id}");
-            // one in a curved wall comes back as chords; a type read back does not tell how many leaves: compare the first hinge and the way
-            let same = |l: &Leaf| {
-                let (u, v) = (a[0].hinge, l.hinge);
+            // one in a curved wall comes back as chords
+            assert_eq!(a.len(), b.len(), "{ex}: {id}");
+            let same = |k: &Leaf, l: &Leaf| {
+                let (u, v) = (k.hinge, l.hinge);
                 (u.x - v.x).abs() + (u.y - v.y).abs() < 1.0
-                    && a[0].open.x * l.open.x + a[0].open.y * l.open.y > 0.99
+                    && k.open.x * l.open.x + k.open.y * l.open.y > 0.99
             };
-            assert!(a.len() != 1 || b.iter().any(same), "{ex}: {id} {a:?} {b:?}");
+            let all = a.iter().all(|k| b.iter().any(|l| same(k, l)));
+            assert!(all, "{ex}: {id} {a:?} {b:?}");
+            let slides = |p: &Project, d: &str| p.types.door[d].slides;
+            let (u, v) = (slides(&p, &x.door_type), slides(&m.project, &y.door_type));
+            assert_eq!(u, v, "{ex}: {id}");
         }
         if ex == "house" {
             assert_eq!(el.unwrap().type_name(), e.type_name(), "{id}");
@@ -440,4 +444,55 @@ fn low_steps_round_trip() {
         };
         assert_eq!(m.project.climb("L00", s).unwrap().risers, n, "{id}");
     }
+}
+
+/// Doors of two leaves, doors that slide and a door in a wall that leans come back as they are.
+#[test]
+fn doors_round_trip() {
+    for ex in ["hall", "savoye"] {
+        check(&format!("../tests/fixtures/{ex}"));
+    }
+    let (p, _, m) = round_trip("../tests/fixtures/leaning");
+    let hung = |p: &Project, g: &Geometry| -> Vec<_> {
+        let doors = p.elements.iter().zip(&g.items);
+        let swing = |(e, it): (&bimowl_core::model::Element, &Item)| match &e.data {
+            ElementData::Door(d) => bimowl_geom::doors::swing(&p.types, d, it).map(|s| s.hung),
+            _ => None,
+        };
+        doors.filter_map(swing).collect()
+    };
+    let g = bimowl_geom::build(&p);
+    assert_eq!(hung(&p, &g).len(), 1);
+    assert_eq!(hung(&p, &g), hung(&m.project, &m.geometry));
+}
+
+/// The walls, guards, steps and drives of terraces have the bodies they were written with, those
+/// under a slope too; a picture shows them.
+#[test]
+fn terraces_come_back_with_their_bodies() {
+    let mut leaning = 0;
+    for ex in ["slope", "stops"] {
+        let (_, g, m) = round_trip(&format!("../tests/fixtures/{ex}"));
+        let stands = g.site.iter().filter(|x| !x.pieces.is_empty());
+        let stands: Vec<_> = stands.collect();
+        assert!(!stands.is_empty());
+        for x in &stands {
+            let y = m.geometry.site.iter().find(|y| y.name == x.name);
+            let y = y.unwrap_or_else(|| panic!("{} is lost", x.name));
+            assert_eq!(x.pieces.len(), y.pieces.len(), "{}", x.name);
+            for (a, b) in x.pieces.iter().zip(&y.pieces) {
+                leaning += usize::from(a.lean.is_some());
+                let Profile::Polygon { outer, .. } = &a.solid.profile else {
+                    panic!("round")
+                };
+                for q in outer {
+                    let off = (a.top(*q) - b.top(*q)).abs() + (a.foot(*q) - b.foot(*q)).abs();
+                    assert!(off < 0.5, "{}: {off}", x.name);
+                }
+            }
+        }
+        let shown = bimowl_geom::site::site(&m.project, &m.geometry);
+        assert_eq!(shown.len(), stands.len(), "{ex}");
+    }
+    assert!(leaning > 0);
 }
