@@ -129,8 +129,8 @@ fn house_cost_by_hand() {
     assert_eq!(line("CONC-SLAB").amount, 15_923_520);
     // strips 41.4 m x 0.6 x 0.3 x 3,600
     assert_eq!(line("CONC-FOOT").amount, 2_682_720);
-    // beside the hole of the stair 3.24 m and 1 m x 2,500
-    assert_eq!(line("RAILING").amount, 1_060_000);
+    // beside the hole of the stair 3.24 m and 1 m, up its two flights 2.625 and 2.293 m x 2,500
+    assert_eq!(line("RAILING").amount, 2_289_500);
     assert_eq!(c.total, c.lines.iter().map(|l| l.amount).sum::<i64>());
     assert!(c.unpriced.is_empty());
     // the house has no concrete walls, curtain walls, columns, beams, ramps, lifts, ducts, pipes or trays

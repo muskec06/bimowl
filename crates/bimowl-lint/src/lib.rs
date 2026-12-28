@@ -812,6 +812,9 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
         let ElementData::Railing(r) = &e.data else {
             continue;
         };
+        if r.foot.is_some() {
+            continue;
+        }
         let floors: Vec<&Vec<Point2>> = p
             .numbered_on(&e.level)
             .map(|(j, x)| (x, &g.items[j]))
@@ -969,6 +972,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
     rooms::rooms(p, g, painted, &mut warn);
     usable::usable(p, g, &mut warn);
     falls::falls(p, g, &mut warn);
+    flights::flights(p, g, &mut warn);
     street::street(p, g, &mut warn);
     limits::limits(p, g, &mut warn);
     homes::homes_of_a_type(p, g, &mut warn);
@@ -1431,6 +1435,7 @@ fn middle(s: &Prism) -> Option<Point2> {
 mod access;
 mod falls;
 mod fit;
+mod flights;
 mod homes;
 mod lifts;
 mod limits;

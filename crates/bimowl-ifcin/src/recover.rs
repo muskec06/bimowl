@@ -499,6 +499,91 @@ fn path_of(bent: Option<&Track>, (start, end): (Point2, Point2)) -> WallPath {
     }
 }
 
+/// The middle of thin things that stand along an arc.
+fn round_strip(solids: &[Prism]) -> Option<Track> {
+    let all: Vec<Point2> = solids.iter().flat_map(|s| points(&s.profile)).collect();
+    let o = center(&all)?;
+    let r = all.iter().map(|q| (q.x - o.x).hypotenuse(q.y - o.y));
+    let (r0, r1) = r.fold((Mm::MAX, 0.0), |(a, b): (Mm, Mm), r| (a.min(r), b.max(r)));
+    let r = (r0 + r1) / 2.0;
+    if !r.is_finite() || r > FLAT || r1 - r0 > 0.1 * r {
+        return None;
+    }
+    // turns from its middle, where the ends are far from the jump
+    let n = all.len().max(1) as f64;
+    let (x, y) = all.iter().fold((0.0, 0.0), |s, q| (s.0 + q.x, s.1 + q.y));
+    let m = Point2::new(x / n - o.x, y / n - o.y);
+    let turn = |q: &Point2| {
+        let b = Point2::new(q.x - o.x, q.y - o.y);
+        (m.x * b.y - m.y * b.x).arctangent2(m.x * b.x + m.y * b.y)
+    };
+    let (t0, t1) = all
+        .iter()
+        .map(turn)
+        .fold((0.0, 0.0), |(a, b): (f64, f64), t| (a.min(t), b.max(t)));
+    let from = m.y.arctangent2(m.x);
+    let at = |t: f64| Point2::new(o.x + r * (from + t).cosine(), o.y + r * (from + t).sine());
+    let (a, b) = (at(t0), at(t1));
+    let bow = Arc::through(a, at((t0 + t1) / 2.0), b);
+    (bow.turn().abs() > 0.05).then(|| Track::bow(a, b, bow.rise()))
+}
+
+/// A railing up a flight: its line from the lower end, its height, and how high its foot is at
+/// both ends. It comes as layers: where one begins it lies on the upper side of the hand rail,
+/// where one ends on the lower side of the infill or a post.
+fn climbing(solids: &[Prism]) -> Option<(Track, Mm, [Mm; 2])> {
+    let top = solids.iter().max_by(|a, b| a.z1.total_cmp(&b.z1))?;
+    let band = long_band(solids);
+    let line = round_strip(solids).unwrap_or_else(|| {
+        let (a, b) = band.ends();
+        Track::line(a, b)
+    });
+    let reach = |s: &Prism| {
+        let u = points(&s.profile).into_iter().map(|q| line.local(q).0);
+        u.fold((Mm::MAX, Mm::MIN), |(a, b), u| (a.min(u), b.max(u)))
+    };
+    let len = line.length();
+    let (from, to) = reach(top);
+    // the hand rail of a level one is one piece
+    if to - from > 0.7 * len || len < 1.0 {
+        return None;
+    }
+    if from + to < len {
+        let back = match line.arc {
+            Some(x) => Track::bow(line.b, line.a, -x.rise()),
+            None => Track::line(line.b, line.a),
+        };
+        return climbing_on(solids, back);
+    }
+    climbing_on(solids, line)
+}
+
+fn climbing_on(solids: &[Prism], line: Track) -> Option<(Track, Mm, [Mm; 2])> {
+    let len = line.length();
+    let mut over = Vec::new();
+    let mut under = Vec::new();
+    for s in solids {
+        let u = points(&s.profile).into_iter().map(|q| line.local(q).0);
+        let (a, b) = u.fold((Mm::MAX, Mm::MIN), |(a, b), u| (a.min(u), b.max(u)));
+        let z = Mm::midpoint(s.z0, s.z1);
+        if a > 1.0 {
+            over.push((a, z));
+        }
+        if b < len - 1.0 {
+            under.push((b, z));
+        }
+    }
+    let last = over.iter().copied().max_by(|a, b| a.1.total_cmp(&b.1))?;
+    let far = over.iter().filter(|x| last.0 - x.0 > 0.2 * len);
+    let k = far
+        .map(|x| (last.1 - x.1) / (last.0 - x.0))
+        .reduce(Mm::min)
+        .filter(|k| *k > 0.0)?;
+    let top = last.1 - k * last.0;
+    let foot = under.iter().map(|x| x.1 - k * x.0).reduce(Mm::min)?;
+    Some((line, top - foot, [foot, foot + k * len]))
+}
+
 /// A prism that is a strip along an arc, as one of four sides for each chord.
 pub(crate) fn slices(s: &Prism) -> Option<Vec<Prism>> {
     bow(std::slice::from_ref(s))?;
@@ -555,6 +640,9 @@ fn file_type<T>(
     map.entry(key.clone()).or_insert(t);
     key
 }
+
+/// An arc of a larger radius is a straight line.
+const FLAT: Mm = 1e6;
 
 fn close(a: Mm, b: Mm) -> bool {
     (a - b).abs() <= 1.0
@@ -889,7 +977,18 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     .filter_map(bow)
                     .map(|x| x.0)
                     .max_by(|a, b| a.length().total_cmp(&b.length()));
-                let height = z1 - z0;
+                let up = climbing(&it.solids);
+                let height = up.map_or(z1 - z0, |x| x.1);
+                let off = z0 - elevation;
+                let foot = match up {
+                    Some((.., foot)) => Some(foot.map(|z| z - elevation)),
+                    // on a landing
+                    None => (off > 1.0).then_some([off; 2]),
+                };
+                let (bent, ends) = match up {
+                    Some((line, ..)) => (line.arc.is_some().then_some(line), (line.a, line.b)),
+                    None => (bent, (start, end)),
+                };
                 ElementData::Railing(Railing {
                     railing_type: file_type(
                         &mut t.railing,
@@ -902,9 +1001,10 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                             infill: Infill::Open,
                             material,
                         },
-                        |a, b| close(a.height, b.height),
+                        |a, b| (a.height - b.height).abs() < if up.is_some() { 20.0 } else { 1.0 },
                     ),
-                    path: path_of(bent.as_ref(), (start, end)),
+                    path: path_of(bent.as_ref(), ends),
+                    foot,
                 })
             }
             // by its outline, whatever it is under; a strip keeps its width for its length

@@ -142,7 +142,7 @@ The `region` is a rectangle with a name, in the corner of the living room; `A/2+
 the region is too small, it says how large it has to be.
 
 ```bimowl add="template ground"
-  stair width 1000 within stairs from east turn left as stair
+  stair width 1000 within stairs from east turn left railing R11 as stair
 ```
 
 ```bimowl add
@@ -174,14 +174,14 @@ stands 1200 mm back from axis 2, so that the hall reaches the door of the second
 
 ```console
 $ bimowl check house
-ok: 3 levels, 13 walls, 3 slabs, 1 opening, 6 doors, 10 windows, 7 spaces, 1 stair, 2 railings
+ok: 3 levels, 13 walls, 3 slabs, 1 opening, 6 doors, 10 windows, 7 spaces, 1 stair, 4 railings
 ```
 
 ## 6. How much of everything
 
 ```console
 $ bimowl qto house
-My house: quantities by type, 43 elements (15 lines)
+My house: quantities by type, 45 elements (15 lines)
 wall W12 x5: length 28.270 m, gross_side_area 81.983 m2, net_side_area 73.583 m2, volume 8.830 m3
 wall W30 x8: length 68.000 m, gross_side_area 197.200 m2, net_side_area 180.840 m2, volume 54.252 m3
 slab S20 x3: area 209.520 m2, perimeter 102.000 m, volume 41.904 m3
@@ -196,7 +196,7 @@ space hall x1: area 23.400 m2, perimeter 19.400 m, volume 67.860 m3
 space kitchen x1: area 18.000 m2, perimeter 17.000 m, volume 52.200 m3
 space living x1: area 36.000 m2, perimeter 25.000 m, volume 104.400 m3
 stair - x1: count 1, length 6.480 m, risers 17
-railing R11 x2: length 4.240 m
+railing R11 x4: length 9.158 m
 ```
 
 Ask again after any change. `--by element` lists the rooms; with a price book (docs/PRICEBOOK.md) `cost` gives money.

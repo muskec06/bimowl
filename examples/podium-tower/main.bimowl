@@ -122,14 +122,14 @@ override B2..L12                    # the core goes all the way up
   wall W30 loop core
   wall W20 from lift.se to lift.ne as core-mid
   wall W20 from stair-well.sw to stair-well.se as well
-  stair within flight from east turn right as st
+  stair within flight from east turn right railing R11 as st
   door D90 in core.1 at 5000 as hall
   door D90 in well at 6000 as st
   space service within D/3 .. E/4
   wall W30 loop core-e
   wall W20 from lift-e.se to lift-e.ne as core-e-mid
   wall W20 from stair-well-e.sw to stair-well-e.se as well-e
-  stair within flight-e from east turn right as st-e
+  stair within flight-e from east turn right railing R11 as st-e
   door D90 in core-e.1 at 5000 as hall-e
   door D90 in well-e at 6000 as st-e
   space service within E/3 .. F/4 as service-e

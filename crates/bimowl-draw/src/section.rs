@@ -988,6 +988,31 @@ fn axes(
     }
 }
 
+/// A railing that climbs.
+fn flight(it: &Item) -> bool {
+    it.kind == Kind::Railing && it.pitched.is_some()
+}
+
+/// Whether the rectangles hide `r` together.
+fn hidden(r: Rect, covers: &[Rect]) -> bool {
+    if r.2 - r.0 < 1.0 || r.3 - r.1 < 1.0 {
+        return true;
+    }
+    let meets = |c: &Rect| c.0 < r.2 && c.2 > r.0 && c.1 < r.3 && c.3 > r.1;
+    let Some(k) = covers.iter().position(meets) else {
+        return false;
+    };
+    let (c, rest) = (covers[k], &covers[k + 1..]);
+    let (z0, z1) = (r.1.max(c.1), r.3.min(c.3));
+    let left = [
+        (r.0, r.1, r.2, z0),
+        (r.0, z1, r.2, r.3),
+        (r.0, z0, r.0.max(c.0), z1),
+        (r.2.min(c.2), z0, r.2, z1),
+    ];
+    left.into_iter().all(|x| hidden(x, rest))
+}
+
 /// Elevation of the facade facing `facing` (the viewer stands on that side and looks back
 /// at the building). Every wall, column, beam, door, window and stair is projected onto the
 /// view plane; an outline is drawn unless a nearer wall, column or slab covers it fully
@@ -1175,6 +1200,10 @@ pub(crate) fn facade(
             shown[i] = !covers.iter().any(|c| {
                 c.0 <= r.0 + 1e-6 && r.2 <= c.2 + 1e-6 && c.1 <= r.1 + 1e-6 && r.3 <= c.3 + 1e-6
             });
+            // a guard up a flight reaches over two storeys: their walls hide it together
+            if shown[i] && flight(seen[i].it) {
+                shown[i] = !hidden(r, &covers);
+            }
             if shown[i] && !hulls.is_empty() {
                 let corners = match pl.exact(seen[i].it).filter(|_| !seen[i].pane) {
                     Some(shapes) => shapes.concat(),
@@ -1187,7 +1216,8 @@ pub(crate) fn facade(
             if seen[i].opaque && shown[i] {
                 covers.push(seen[i].rect);
             }
-            if shown[i] && seen[i].it.pitched.is_some() && seen[i].it.slope.is_none() {
+            let body = seen[i].it.pitched.is_some() && !flight(seen[i].it);
+            if shown[i] && body && seen[i].it.slope.is_none() {
                 hulls.extend(pl.exact(seen[i].it).into_iter().flatten());
             }
         }

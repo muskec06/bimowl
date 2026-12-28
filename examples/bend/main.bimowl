@@ -50,7 +50,7 @@ template floor
   wall W20 from stairs.se to stairs.ne as mid
   wall W20 from lift-bay.sw+(0,2400) to lift-bay.se+(0,2400) as back
   door D100 in core.1 at 900 as stairs
-  stair within flight from south turn right as stair
+  stair within flight from south turn right railing R11 as stair
 
 override L01..RF                       # beams lie under the floor of their level
   beam B30 along P from 11 to 13

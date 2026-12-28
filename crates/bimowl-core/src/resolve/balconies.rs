@@ -149,6 +149,7 @@ impl B<'_, '_> {
                         ElementData::Railing(Railing {
                             railing_type: String::new(),
                             path,
+                            foot: None,
                         }),
                     ));
                 }

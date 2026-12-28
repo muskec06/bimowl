@@ -1330,6 +1330,11 @@ fn drawn(
     // railings from above: the hand rail
     for (_, it) in on.iter().filter(|(_, it)| it.kind == Kind::Railing) {
         let id = it.id.to_string();
+        // up a flight: the whole of it
+        if let Some(o) = it.pitched.as_ref().and_then(|x| outline(&x.plan)) {
+            d.push("A-HRAL", Some(&id), Shape::Polygon(o.to_vec()));
+            continue;
+        }
         let top = it.solids.iter().map(|s| s.z1).fold(f64::MIN, f64::max);
         for s in it.solids.iter().filter(|s| s.z1 > top - 1.0) {
             if let Some(o) = outline(&s.profile) {

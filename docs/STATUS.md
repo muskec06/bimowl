@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-20/06b-guards-of-flights
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-20/07-phase-end
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-20-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19
 
@@ -47,10 +47,18 @@ Rules: CLAUDE.md → "Session routine".
 | [05a-works-to-the-end](steps/phase-20/05a-works-to-the-end.md) | done | 852f56a |
 | [05b-ifc-read-in](steps/phase-20/05b-ifc-read-in.md) | done | c954588 |
 | [06a-quick-checks](steps/phase-20/06a-quick-checks.md) | done | 33aba5f |
-| [06b-guards-of-flights](steps/phase-20/06b-guards-of-flights.md) | pending | |
+| [06b-guards-of-flights](steps/phase-20/06b-guards-of-flights.md) | done | HASH2006B |
 | [07-phase-end](steps/phase-20/07-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-20/06b-guards-of-flights — done (HASH2006B)
+- What exists: `stair … railing R11 [left|right|both]`, ramps too: `Clause::Guard`, core/resolve/flights.rs (`guards`, `settle`), `Railing.foot`; geom `climbing`; lint/flights.rs (W0577); ifcin `climbing`, `round_strip`; draw `hidden` (walls of two storeys hide a guard together)
+- Next step will use: scripts/eval.py, the tasks of evals/ (`fitter-new`), docs/PROJECT.md §5
+- Run: `bimowl draw examples/office --section S1`; `cargo test -p bimowl-lint a_flight_has_a_guard`
+- Decision: D-205 (without a side: the well side of a stair that turns, else both)
+- All examples have their guards; every stair of theirs was open along its well before. 4 recorded runs that passed now miss W0577 and say so in their record; the budgets of residential-6 and round-tower went up by 1 % and 0.1 % for the guards
+- Open: the side of a landing is not looked at; fixtures guggenheim and savoye keep their open sides; two rails stand side by side where the flights touch
 
 ### phase-20/06a-quick-checks — done (33aba5f)
 - What exists: structure/loads.rs (`Alike`: storeys alike share where the pieces of a floor go), lint/street.rs (`shut`, stops when every door is reached), access.rs (`runs`, `fill`), rooms.rs (`Plan::new` with the storey before), `Track::places`, words.rs (`ROWS`)
@@ -65,13 +73,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -q -p bimowl-ifcin`
 - Decision: a file without ground shows what stands of its terraces, no ground made up
 - Open: the look of a glazed door is not read (it is brown in a picture); ground and paving are not in the IFC
-
-### phase-20/05a-works-to-the-end — done (852f56a)
-- What exists: changes/works.rs (`Altered`, `altered`, rooms as `Flat`), changes/lib.rs (`Note::Holes`, `Note::Balcony`, `layers`, `overlap`), cli/works.rs (`altered`, terrace rows, JSON), ifc/status.rs (terraces), tests/fixtures/stops
-- Next step will use: ifcin/ground.rs `terraces` (its `Part`s have no bodies yet), ifcin/import.rs `swing`
-- Run: `bimowl works tests/fixtures/stops`
-- Decision: D-203 rooms are taken by their floor; a lift with other stops is altered and has no quantity
-- Open: rooms are compared within one storey by name or by at least half of their floor
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -1,0 +1,7 @@
+err-guards.bimowl:6:7 warning W0101 level L1 has no template and no override
+  hint: add `use <template>` to the level
+err-guards.bimowl:10:3 error E0104 unknown railing type "R12" (×2)
+  hint: railing types: R11
+err-guards.bimowl:11:3 error E0104 unknown railing type "S"
+  hint: railing types: R11
+2 errors, 1 warning

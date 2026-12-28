@@ -1,7 +1,7 @@
 $ bimowl check
-ok: 5 levels, 183 walls, 30 slabs, 32 columns, 32 beams, 44 openings, 115 doors, 90 windows, 124 spaces, 3 stairs, 69 railings, 361 pieces, 1 lift, 27 footings
+ok: 5 levels, 183 walls, 30 slabs, 32 columns, 32 beams, 44 openings, 115 doors, 90 windows, 124 spaces, 3 stairs, 75 railings, 361 pieces, 1 lift, 27 footings
 $ bimowl stats
-Flats on the bend: 5 levels, 1,111 elements, 345 source lines in 3 files, resolved in <t> ms
+Flats on the bend: 5 levels, 1,117 elements, 345 source lines in 3 files, resolved in <t> ms
   wall             183
   slab              30
   column            32
@@ -11,7 +11,7 @@ Flats on the bend: 5 levels, 1,111 elements, 345 source lines in 3 files, resolv
   window            90
   space            124
   stair              3
-  railing           69
+  railing           75
   piece            361
   lift               1
   footing           27
@@ -19,12 +19,12 @@ Flats on the bend: 5 levels, 1,111 elements, 345 source lines in 3 files, resolv
   shaft lift L00..L03
   site: ground 2,418 m2, 0 streets, 0 neighbours, 6 trees
   plot: 569.7 m2 covered (23.6 %), 2278.9 m2 of floor in 4 storeys (ratio 0.94), free north 8.80, south 8.80, east 8.73, west 8.80 m
-  L00              288
-  L01..L02         273 each
+  L00              290
+  L01..L02         275 each
   L03              260
   RF                17
 $ bimowl qto
-Flats on the bend: quantities by type, 1,111 elements (43 lines)
+Flats on the bend: quantities by type, 1,117 elements (43 lines)
 wall BR x20: length 355.106 m, gross_side_area 1065.317 m2, net_side_area 786.327 m2, volume 314.531 m3, core_volume 149.402 m3
 wall GAB x8: length 83.200 m, gross_side_area 249.600 m2, net_side_area 228.000 m2, volume 91.200 m3, core_volume 45.600 m3
 wall W10 x100: length 483.039 m, gross_side_area 1449.116 m2, net_side_area 1221.236 m2, volume 122.124 m3
@@ -48,7 +48,7 @@ space hall x19: area 148.720 m2, perimeter 258.400 m, volume 446.160 m3
 space kitchen x18: area 223.770 m2, perimeter 260.200 m, volume 671.310 m3
 space living x20: area 522.660 m2, perimeter 412.458 m, volume 1567.980 m3
 stair - x3: count 3, length 22.920 m, risers 54
-railing R11 x69: length 212.757 m
+railing R11 x75: length 228.398 m
 piece SOFA2 x6: count 6
 piece armchair x20: count 20
 piece basin x20: count 20
@@ -69,7 +69,7 @@ footing P22 x8: count 8, area 38.720 m2, volume 19.360 m3
 footing ST12 x5: count 5, length 82.529 m, area 99.035 m2, volume 49.517 m3
 footing ST23 x14: count 14, length 104.800 m, area 241.040 m2, volume 120.520 m3
 $ bimowl cost --prices examples/sample.prices
-Flats on the bend: cost from sample.prices, 13 items, total TRY 9,829,684.70
+Flats on the bend: cost from sample.prices, 13 items, total TRY 9,868,789.70
 CONC-WALL         276.300 m3  x     4,000.00 =     1,105,200.00  Reinforced concrete walls
 MAS-WALL          786.326 m2  x       900.00 =       707,693.40  Masonry walls (one face area)
 GYP-WALL         1221.236 m2  x       600.00 =       732,741.60  Gypsum board partitions
@@ -82,7 +82,7 @@ WINDOW            171.540 m2  x     3,500.00 =       600,390.00  Windows, supply
 STAIR               3.000 pcs x    60,000.00 =       180,000.00  Stair flight, concrete
 LIFT                1.000 pcs x   900,000.00 =       900,000.00  Lift, installed (whatever its stops)
 SCREED           1633.270 m2  x       700.00 =     1,143,289.00  Floor screed and finish
-RAILING           212.757 m   x     2,500.00 =       531,892.50  Steel railings
+RAILING           228.399 m   x     2,500.00 =       570,997.50  Steel railings
 examples/sample.prices:1:1 warning W0201 no price for 6 pieces of type SOFA2
   hint: map <item> piece type SOFA2 measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 20 pieces of type armchair

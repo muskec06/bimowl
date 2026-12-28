@@ -147,8 +147,8 @@ override L00
   door D240 in front at 3300 as entrance
 
 override L00..L01
-  stair width 1500 within flight-w from south turn right as st-w
-  stair width 1500 within flight-e from south turn right as st-e
+  stair width 1500 within flight-w from south turn right railing R11 as st-w
+  stair width 1500 within flight-e from south turn right railing R11 as st-e
 
 override L01..L02
   void circle E/1+(3700,4400) radius 1900 as eye

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L0 at 0 use t
+level L1 at 3000
+type railing R11 height 1100 material steel
+type slab S thickness 200 material concrete
+template t
+  stair from A/1+(500,3000) to A/1+(5500,3000) railing R12 as a
+  stair from A/1+(500,3000) to A/1+(5500,3000) railing S left as b
+  ramp width 1200 from A/1+(500,3000) to C/1+(-500,3000) railing R11 as c

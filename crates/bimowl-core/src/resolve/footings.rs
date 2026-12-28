@@ -199,6 +199,7 @@ impl B<'_, '_> {
                 refs: o.refs.clone(),
                 body: Body::Ready(data),
                 removed: false,
+                flight: None,
                 balcony: None,
                 arcs: o.arcs.clone(),
             })

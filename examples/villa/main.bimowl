@@ -88,7 +88,7 @@ override L00
   window W12 on 3 between C and D at 2700 as laundry
   window W18 on D between 1 and 2 at 1900 as kitchen
   window W18 on A between 1 and 2 at 1900 as living
-  stair width 1000 within flight from south turn right as stair
+  stair width 1000 within flight from south turn right railing GL both as stair
   footing ST9 under wall EW, IB
 
 override L01

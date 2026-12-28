@@ -15,6 +15,7 @@ type column C40 section 400x400 material concrete
 type beam B40 section 300x500 material concrete
 type door D100 size 1000x2200
 type window F15 size 1500x1500
+type railing R11 height 1100 material steel
 region flat within P/11 .. R/12
 region stairs within Q/12 .. R/13 west 2800
 region flight of stairs north 4500 inset 200
@@ -31,7 +32,7 @@ template t
   wall W20 along R, 11, 13
   window F15 on 11 between P and R each bay sill 900
   window F15 on R between 11 and 12 sill 900
-  stair within flight from south turn right as st
+  stair within flight from south turn right railing R11 both as st
   rooms in flat along x wall W10: bedroom 4000, living rest
   wall W10 along 12 from P to R
   door D100 on 12 between P and Q at 800 as day

@@ -248,8 +248,8 @@ override L00..L04
   space hall within core-s
   space hall within core-n
 override L00..L03
-  stair within flight-s from south turn right as st-s
-  stair within flight-n from north turn right as st-n
+  stair within flight-s from south turn right railing R11 as st-s
+  stair within flight-n from north turn right railing R11 as st-n
 override L01..L04
   wall BR along 1, 9 from B to H
   wall BR along A, I from 2 to 8

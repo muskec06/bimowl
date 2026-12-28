@@ -2568,13 +2568,22 @@ fn elem_rules(
         Stair => (
             false,
             &[
-                "within", "from", "to", "width", "turn", "tread", "riser", "up", "as",
+                "within", "from", "to", "width", "turn", "tread", "riser", "up", "railing", "as",
             ],
             &[&["from"], &["to", "within"]],
         ),
         Ramp => (
             false,
-            &["from", "to", "arc", "width", "thickness", "up", "as"],
+            &[
+                "from",
+                "to",
+                "arc",
+                "width",
+                "thickness",
+                "up",
+                "railing",
+                "as",
+            ],
             &[&["from"], &["to"], &["width"]],
         ),
         Duct | Pipe | Tray => (
@@ -3025,6 +3034,11 @@ fn clause(c: &mut Cursor, kind: ElemKind, w: &str) -> R<Clause> {
         "sill" => Clause::Sill(c.number("a sill height")?),
         "drop" => Clause::Drop(c.number("a drop below the level")?),
         "depth" => Clause::Depth(c.number("a depth")?),
+        "railing" if matches!(kind, ElemKind::Stair | ElemKind::Ramp) => {
+            let ty = c.name("a railing type")?;
+            let words = [Guarded::Left, Guarded::Right, Guarded::Both];
+            Clause::Guard(ty, words.into_iter().find(|w| c.eat_word(w.name())))
+        }
         "railing" => Clause::Railing(c.name("a railing type")?),
         "width" => Clause::Width(c.number("a width")?),
         "tread" => Clause::Tread(between(c, "tread", 200.0, 500.0)?),

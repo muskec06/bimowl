@@ -18,3 +18,4 @@
 {"type": "call", "tool": "shots", "argv": ["shots", "."]}
 {"type": "call", "tool": "stats", "argv": ["stats", "."]}
 {"type": "usage", "total_tokens": 76694, "note": "some edits made with sed instead of ./bw; recorded as writes"}
+{"type": "outcome", "success": false, "why": "passed when it was run; fails a check that came later (phase-20/06b): no guard along the flights of the stair (W0577)"}

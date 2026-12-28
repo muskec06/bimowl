@@ -20,17 +20,17 @@ use std::collections::BTreeMap;
 type Warn<'a> = dyn FnMut(usize, &'static str, String, &str) + 'a;
 
 /// One may step up this much (mm).
-const STEP: Mm = 250.0;
+pub(crate) const STEP: Mm = 250.0;
 /// A guard keeps nobody back below this height, nor one that starts above `HIGH`.
-const LOW: Mm = 700.0;
-const HIGH: Mm = 1150.0;
+pub(crate) const LOW: Mm = 700.0;
+pub(crate) const HIGH: Mm = 1150.0;
 /// How far a guard may stand from the edge, on the floor or over the hole.
-const NEAR: Mm = 500.0;
+pub(crate) const NEAR: Mm = 500.0;
 /// Floors deeper than this are not told apart (mm).
 const DEEP: Mm = 15_000.0;
 /// Edges are looked at every so many mm, and a gap up to `GAP` is no matter.
-const PACE: Mm = 100.0;
-const GAP: Mm = 400.0;
+pub(crate) const PACE: Mm = 100.0;
+pub(crate) const GAP: Mm = 400.0;
 
 /// Whether `q` is in the plan of `s`, and not in a hole of it.
 pub(crate) fn covers(s: &Prism, q: Point2) -> bool {
@@ -43,15 +43,15 @@ pub(crate) fn covers(s: &Prism, q: Point2) -> bool {
 }
 
 /// A floor, a step or something that keeps one back, with its plan and the box round it.
-struct Thing<'a> {
-    body: &'a Prism,
-    plan: Vec<Point2>,
+pub(crate) struct Thing<'a> {
+    pub body: &'a Prism,
+    pub plan: Vec<Point2>,
     lo: Point2,
     hi: Point2,
 }
 
 impl<'a> Thing<'a> {
-    fn new(body: &'a Prism) -> Self {
+    pub fn new(body: &'a Prism) -> Self {
         let plan = ring(body);
         let end = |f: fn(f64, f64) -> f64, from: f64| {
             let of = |k: fn(&Point2) -> f64| plan.iter().map(k).fold(from, f);
@@ -61,7 +61,7 @@ impl<'a> Thing<'a> {
         Thing { body, plan, lo, hi }
     }
 
-    fn near(&self, q: Point2, by: Mm) -> bool {
+    pub fn near(&self, q: Point2, by: Mm) -> bool {
         q.x > self.lo.x - by && q.x < self.hi.x + by && q.y > self.lo.y - by && q.y < self.hi.y + by
     }
 }

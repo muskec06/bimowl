@@ -25,7 +25,7 @@ template typical
   wall W20 from stairs.se to stairs.ne as stair
   wall W20 from lift-bay.sw to lift-bay.se as lift
   wall W20 from lift-bay.sw+(0,2400) to lift-bay.se+(0,2400) as lift-back
-  stair within flight from south turn right as stair
+  stair within flight from south turn right railing R11 as stair
   wall W12 from corridor.sw to corridor.se height 2400 as corr-s
   wall W12 from corridor.nw to corridor.ne height 2400 as corr-n
   wall W12 along D as party.D

@@ -337,6 +337,8 @@ pub struct Parking {
 pub struct Railing {
     pub railing_type: String,
     pub path: WallPath,
+    /// What it stands on, over its level, at both ends of its path; `None`: the floor.
+    pub foot: Option<[Mm; 2]>,
 }
 
 /// What a run keeps close to.

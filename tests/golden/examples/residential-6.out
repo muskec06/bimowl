@@ -1,7 +1,7 @@
 $ bimowl check
-ok: 7 levels, 163 walls, 32 slabs, 90 columns, 116 beams, 40 openings, 95 doors, 79 windows, 73 spaces, 6 stairs, 75 railings, 1 lift, 1 footing
+ok: 7 levels, 163 walls, 32 slabs, 90 columns, 116 beams, 40 openings, 95 doors, 79 windows, 73 spaces, 6 stairs, 87 railings, 1 lift, 1 footing
 $ bimowl stats
-Residential 6: 7 levels, 771 elements, 188 source lines in 4 files, resolved in <t> ms
+Residential 6: 7 levels, 783 elements, 188 source lines in 4 files, resolved in <t> ms
   wall             163
   slab              32
   column            90
@@ -11,7 +11,7 @@ Residential 6: 7 levels, 771 elements, 188 source lines in 4 files, resolved in 
   window            79
   space             73
   stair              6
-  railing           75
+  railing           87
   lift               1
   footing            1
   shaft stairwell L00..RF
@@ -20,11 +20,11 @@ Residential 6: 7 levels, 771 elements, 188 source lines in 4 files, resolved in 
   shaft riser-3 L00..RF for water, drain
   site: ground 877 m2, 2 streets, 2 neighbours, 4 trees
   plot: 341.6 m2 covered (38.9 %), 2048.6 m2 of floor in 6 storeys (ratio 2.34), free north 4.75, south 6.75, east 4.75, west 4.75 m
-  L00               52
-  L01..L05         140 each
+  L00               54
+  L01..L05         142 each
   RF                19
 $ bimowl qto
-Residential 6: quantities by type, 771 elements (28 lines)
+Residential 6: quantities by type, 783 elements (28 lines)
 wall W10 x68: length 139.400 m, gross_side_area 375.000 m2, net_side_area 308.280 m2, volume 30.828 m3
 wall W12 x25: length 250.000 m, gross_side_area 675.900 m2, net_side_area 616.400 m2, volume 73.968 m3
 wall W20 x46: length 268.680 m, gross_side_area 694.580 m2, net_side_area 657.480 m2, volume 131.496 m3
@@ -50,11 +50,11 @@ space living x10: area 121.694 m2, perimeter 140.200 m, volume 365.083 m3
 space lobby x1: area 165.600 m2, perimeter 51.600 m, volume 662.400 m3
 space shop x2: area 165.600 m2, perimeter 79.200 m, volume 662.400 m3
 stair - x6: count 6, length 47.160 m, risers 113
-railing R11 x75: length 132.500 m
+railing R11 x87: length 165.490 m
 lift P8 x1: count 1
 footing R6 x1: count 1, area 378.000 m2, volume 226.800 m3
 $ bimowl cost --prices examples/sample.prices
-Residential 6: cost from sample.prices, 13 items, total TRY 9,782,434.60
+Residential 6: cost from sample.prices, 13 items, total TRY 9,864,914.60
 CONC-WALL         131.496 m3  x     4,000.00 =       525,984.00  Reinforced concrete walls
 MAS-WALL         1115.250 m2  x       900.00 =     1,003,725.00  Masonry walls (one face area)
 GYP-WALL          924.680 m2  x       600.00 =       554,808.00  Gypsum board partitions
@@ -67,7 +67,7 @@ WINDOW            210.350 m2  x     3,500.00 =       736,225.00  Windows, supply
 STAIR               6.000 pcs x    60,000.00 =       360,000.00  Stair flight, concrete
 LIFT                1.000 pcs x   900,000.00 =       900,000.00  Lift, installed (whatever its stops)
 SCREED           1576.350 m2  x       700.00 =     1,103,445.00  Floor screed and finish
-RAILING           132.500 m   x     2,500.00 =       331,250.00  Steel railings
+RAILING           165.492 m   x     2,500.00 =       413,730.00  Steel railings
 examples/sample.prices:32:1 warning W0202 map CURTAIN wall matches no element
 examples/sample.prices:39:1 warning W0202 map RAMP ramp matches no element
 examples/sample.prices:43:1 warning W0202 map DUCT duct matches no element

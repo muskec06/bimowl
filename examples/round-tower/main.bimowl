@@ -63,7 +63,7 @@ template parking
   column C60 at W/2+(4750,0) W/4+(4750,0) W/6+(4750,0) as west
   column C60 at X/2+(-4750,0) X/4+(-4750,0) X/6+(-4750,0) as east
   column C60 at W/0+(4750,4750) W/8+(4750,-4750) X/0+(-4750,4750) X/8+(-4750,-4750) as corner
-  ramp width 3400 from D/0+(-11500,2100) to D/0+(11500,2100) as car
+  ramp width 3400 from D/0+(-11500,2100) to D/0+(11500,2100) railing R11 left as car
   parking along 8 from W to X aisle south
   parking along W from 0 to 7 aisle east
   parking along X from 0 to 7 aisle west
@@ -111,8 +111,8 @@ override B2..L17
   wall W20 from lift.se to lift.ne as lifts
   wall W20 from stair-well.sw to stair-well.nw as well
   wall W20 from stair-well.w to stair-well.e as well-mid
-  stair within flight-n from south turn left tread 270 as st-n
-  stair within flight-s from north turn right tread 270 as st-s
+  stair within flight-n from south turn left tread 270 railing R11 as st-n
+  stair within flight-s from north turn right tread 270 railing R11 as st-s
   door D90 in well at 7300 as st-n
   door D90 in well at 5800 as st-s
   door D180 in core.1 at 4100 as south

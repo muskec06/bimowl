@@ -132,14 +132,14 @@ override B01..L39
   wall W20 loop core
   wall W20 from stair-w.se to stair-w.ne as well-w
   wall W20 from stair-e.sw to stair-e.nw as well-e
-  stair within flight-w from east turn right as stair-w
+  stair within flight-w from east turn right railing R11 as stair-w
   door D100 in core.1 at 5200 as dw
   door D100 in core.1 at 15800 as de
   wall W20 from lifts.nw to lifts.ne as lifts
   opening in core.3 at 7800 size 900x2000 sill 0 as panel
   opening in core.3 at 9900 size 2200x750 sill 2100 as sleeves   # the runs leave the riser here
 override L00..L39
-  stair within flight-e from west turn right as stair-e
+  stair within flight-e from west turn right railing R11 as stair-e
 override L01..L13
   replace column at */* with C100
 override L14..L26

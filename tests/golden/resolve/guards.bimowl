@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+grid x A..C every 6000
+grid y 1..2 every 6000
+level L0 at 0 use t
+level L1 at 3000 use t
+level L2 at 6000 use r
+type railing R11 height 1100 material steel
+type slab S thickness 200 material concrete
+region well within A/1+(1000,1000) .. A/1+(3400,4640)
+template t
+  slab S within A/1 .. C/2
+  stair within well from south turn right railing R11 both as st
+  stair width 1000 from B/1+(500,3000) to B/1+(5500,3000) railing R11 left as one
+template r
+  slab S within A/1 .. C/2
+override L1
+  remove stair st

@@ -167,7 +167,7 @@ fn build_writes_ifc_and_reports_counts() {
     assert!(out.status.success(), "{out:?}");
     let s = String::from_utf8_lossy(&out.stdout);
     assert!(s.starts_with(&format!("wrote {out_s}: ")), "{s}");
-    assert!(s.contains(" 53 elements, "), "{s}");
+    assert!(s.contains(" 55 elements, "), "{s}");
     let ifc = std::fs::read_to_string(&out_path).unwrap();
     assert!(ifc.starts_with("ISO-10303-21;") && ifc.contains("IFCWALL("));
     let _ = std::fs::remove_file(&out_path);
@@ -441,7 +441,7 @@ fn reading_commands_accept_ifc() {
         };
         assert_eq!(with(&ifc), with(&house), "{args:?}");
     }
-    assert!(run(&["clash", &ifc]).contains("53 elements, 0 clashes"));
+    assert!(run(&["clash", &ifc]).contains("55 elements, 0 clashes"));
     // a rule of the model is not in the IFC
     let ours = run(&["structure", &house]);
     let ours = ours.replace(
@@ -865,7 +865,7 @@ fn half_storeys_know_each_other() {
     let s = run(&["check", &model]);
     assert!(s.starts_with("ok: 7 levels, "), "{s}");
     let s = run(&["clash", &model]);
-    assert!(s.contains("78 elements, 0 clashes"), "{s}");
+    assert!(s.contains("82 elements, 0 clashes"), "{s}");
     let svg = std::env::temp_dir().join(format!("bimowl-split-{}.svg", std::process::id()));
     let out = svg.to_str().unwrap();
     run(&["draw", &model, "--level", "L00", "-o", out]);

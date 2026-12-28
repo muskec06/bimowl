@@ -434,17 +434,16 @@ const RAIL_GAP: Mm = 80.0;
 const BAR: Mm = 12.0;
 /// Largest distance between bar centres: no gap wider than 100 mm.
 const BAR_STEP: Mm = 110.0;
+/// Pieces of a railing up a bend are no longer than this.
+const CHORD: Mm = 300.0;
 
-/// Posts, hand rail and infill of a railing on a floor at `z`.
-fn railing(t: &RailingType, line: &Track, z: Mm) -> Vec<Prism> {
-    let len = line.length();
-    let part = |w: Mm, (u0, u1): (Mm, Mm), (z0, z1): (Mm, Mm)| Prism {
-        profile: Profile::poly(line.strip((-w / 2.0, w / 2.0), u0, u1).0),
-        z0: z + z0,
-        z1: z + z1,
-    };
+/// A part of a railing: how wide it is, from where to where along its line, how high.
+type Stick = (Mm, (Mm, Mm), (Mm, Mm));
+
+/// Posts, hand rail and infill of a railing so long.
+fn railing_parts(t: &RailingType, len: Mm) -> Vec<Stick> {
     let under = t.height - RAIL;
-    let mut out = vec![part(t.post, (0.0, len), (under, t.height))];
+    let mut out = vec![(t.post, (0.0, len), (under, t.height))];
     if len <= 2.0 * t.post || under <= RAIL_GAP + RAIL {
         return out;
     }
@@ -452,25 +451,71 @@ fn railing(t: &RailingType, line: &Track, z: Mm) -> Vec<Prism> {
     let step = (len - t.post) / bays;
     for i in 0..=bays as usize {
         let u = i as Mm * step;
-        out.push(part(t.post, (u, u + t.post), (0.0, under)));
+        out.push((t.post, (u, u + t.post), (0.0, under)));
     }
     for i in 0..bays as usize {
         let (u0, u1) = (i as Mm * step + t.post, (i as Mm + 1.0) * step);
         match t.infill {
             Infill::Open => {}
-            Infill::Glass => out.push(part(BAR, (u0, u1), (RAIL_GAP, under))),
+            Infill::Glass => out.push((BAR, (u0, u1), (RAIL_GAP, under))),
             Infill::Bars => {
-                out.push(part(BAR, (u0, u1), (RAIL_GAP, RAIL_GAP + RAIL)));
+                out.push((BAR, (u0, u1), (RAIL_GAP, RAIL_GAP + RAIL)));
                 let n = ((u1 - u0) / BAR_STEP).ceil();
                 for k in 1..n as usize {
                     let u = u0 + (u1 - u0) * k as Mm / n;
                     let at = (u - BAR / 2.0, u + BAR / 2.0);
-                    out.push(part(BAR, at, (RAIL_GAP + RAIL, under)));
+                    out.push((BAR, at, (RAIL_GAP + RAIL, under)));
                 }
             }
         }
     }
     out
+}
+
+/// A railing on a floor at `z`.
+fn railing(t: &RailingType, line: &Track, z: Mm) -> Vec<Prism> {
+    let part = |(w, (u0, u1), (z0, z1)): Stick| Prism {
+        profile: Profile::poly(line.strip((-w / 2.0, w / 2.0), u0, u1).0),
+        z0: z + z0,
+        z1: z + z1,
+    };
+    let parts = railing_parts(t, line.length());
+    parts.into_iter().map(part).collect()
+}
+
+/// A railing that climbs from `foot` at the start of its line to that at its end: every part
+/// leans with it.
+fn climbing(t: &RailingType, line: &Track, foot: [Mm; 2]) -> Pitched {
+    let len = line.length().max(1e-9);
+    let k = (foot[1] - foot[0]) / len;
+    // straight pieces of an arc
+    let longest = if line.arc.is_some() { CHORD } else { f64::MAX };
+    let mut faces = Vec::new();
+    for (w, (u0, u1), (z0, z1)) in railing_parts(t, len) {
+        let n = ((u1 - u0) / longest).ceil().max(1.0);
+        for i in 0..n as usize {
+            let at = |i: usize| u0 + (u1 - u0) * i as Mm / n;
+            let (from, to) = (at(i), at(i + 1));
+            let mid = Mm::midpoint(from, to);
+            let (q, way) = line.at(mid, 0.0);
+            let corners = [(from, -w), (to, -w), (to, w), (from, w)];
+            faces.push(roof::Face {
+                ring: corners.map(|(u, v)| line.at(u, v / 2.0).0).to_vec(),
+                at: q,
+                z: foot[0] + k * mid + z1,
+                climb: Point2::new(way.x * k, way.y * k),
+                foot: roof::Foot::Under(z1 - z0),
+            });
+        }
+    }
+    let half = t.post / 2.0;
+    Pitched {
+        plan: Profile::poly(line.strip((-half, half), 0.0, len).0),
+        faces,
+        inner: Vec::new(),
+        curved: false,
+        uncut: Vec::new(),
+    }
 }
 
 /// Steps of the first flight, the landing, steps of the second flight. With an odd number of
@@ -723,7 +768,14 @@ pub fn build(p: &Project) -> Geometry {
                     (t.railing.get(&r.railing_type), p.wall_track(&r.path))
                 {
                     material = rt.material.clone();
-                    solids = railing(rt, &line, z);
+                    match r.foot {
+                        Some([a, b]) if (a - b).abs() > 1.0 => {
+                            let body = climbing(rt, &line, [z + a, z + b]);
+                            solids = body.slices();
+                            pitched = Some(body);
+                        }
+                        foot => solids = railing(rt, &line, z + foot.map_or(0.0, |f| f[0])),
+                    }
                     let half = rt.post / 2.0;
                     arcs.extend(line.strip((-half, half), 0.0, line.length()).1);
                 }

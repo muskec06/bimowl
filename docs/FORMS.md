@@ -203,6 +203,7 @@ level L01 at 3000 use top
 type wall W20 thickness 200 material concrete
 type wall W10 thickness 100 material gypsum
 type slab S20 thickness 200 material concrete
+type railing R11 height 1100 material steel
 type door D100 size 1000x2200           # 900 x 2150 in the clear: the frame takes 50 on each side
 region home within A/1 .. B/2
 region stairs within B/1 .. C/2 west 2700
@@ -211,7 +212,7 @@ template low
   slab S20 within A/1 .. C/2
   wall W20 along 1, 2
   wall W20 along A, B, C
-  stair within flight from south turn right riser 160 tread 290 as st   # no lift: steps of 160 at most
+  stair within flight from south turn right riser 160 tread 290 railing R11 both as st   # no lift: steps of 160 at most
   rooms in home along y wall W10: hall 1300, day rest
   rooms in home.day along x wall W10: bedroom 2500, living rest min 3000
   door D100 between home.hall and home.bedroom
@@ -244,6 +245,7 @@ level E01 at 1500 use east part east
 level E02 at 4500 use top-east part east
 type wall W30 thickness 300 material masonry
 type slab S25 thickness 250 material concrete
+type railing R9 height 900 infill glass material steel
 type door D100 size 1000x2200
 region flights within B/1+(0,200) .. C/2+(0,-200)
 region up-west of flights south 900           # from the east up to the west
@@ -256,14 +258,14 @@ template west
   wall W30 along 2 from B to C
   wall W30 along B from 2 to 3
   door D100 on B between 2 and 3 as in
-  stair width 900 from up-east.w to up-east.e up half as st     # `up half`: the next level of any part
+  stair width 900 from up-east.w to up-east.e up half railing R9 right as st     # `up half`: the next level of any part
 template east
   slab S25 within C/1 .. D/3 as floor
   wall W30 along 1 from B to D
   wall W30 along 3 from C to D
   wall W30 along D
   wall W30 along C from 2 to 3
-  stair width 900 from up-west.e to up-west.w up half as st
+  stair width 900 from up-west.e to up-west.w up half railing R9 right as st
 template top-west
   slab S25 within A/1 .. C/3 as floor          # over the flights as well
 template top-east

@@ -344,7 +344,8 @@ fn ramp(void: &str, more: &str) -> Vec<String> {
     );
     let d = run(&src);
     d.iter()
-        .filter(|d| d.message.contains("ramp"))
+        // its guards are looked at elsewhere
+        .filter(|d| d.message.contains("ramp") && d.code != "W0577")
         .map(|d| format!("{} {} {}", d.line, d.code, d.message))
         .collect()
 }
@@ -1583,10 +1584,10 @@ fn a_stair_is_no_ladder() {
     assert!(steps(3700, "rule stair tread min 140\n").is_empty());
 }
 
-/// W0566 and W0571 to W0573 with their message.
+/// W0566, W0571 to W0573 and W0577 with their message.
 fn falls(src: &str) -> Vec<String> {
     let all = run(src).into_iter();
-    all.filter(|d| ["W0566", "W0571", "W0572", "W0573"].contains(&&*d.code.to_string()))
+    all.filter(|d| ["W0566", "W0571", "W0572", "W0573", "W0577"].contains(&&*d.code.to_string()))
         .map(|d| format!("{} {}", d.code, d.message))
         .collect()
 }
@@ -1600,7 +1601,7 @@ fn over_a_stair(upper: &str) -> Vec<String> {
          type door D size 900x2100\ntype railing R height 1000 infill bars material steel\n\
          region all within A/1 .. C/3\nregion well within A/1+(2000,3000) .. A/1+(7000,5200)\n\
          template t\n  slab S within A/1 .. C/3\n  wall W loop all as out\n\
-         \x20 stair width 1000 within well from east turn left as st\n\
+         \x20 stair width 1000 within well from east turn left railing R both as st\n\
          template u\n  slab S within A/1 .. C/3\n  void within well as hole\n  wall W loop all as out\n\
          \x20 space hall within all as hall\n{upper}"
     ))
@@ -1634,6 +1635,44 @@ fn a_hole_in_the_floor_has_a_guard() {
         )
     );
     assert!(wrong[1].starts_with("W0572"));
+}
+
+#[test]
+fn a_flight_has_a_guard() {
+    let stair = |line: &str| {
+        falls(&format!(
+            "grid x A..C every 6000\ngrid y 1..3 every 5000\nlevel L at 0 use t\nlevel U at 3000 use u\n\
+             type slab S thickness 200 material concrete\ntype wall W thickness 200 material masonry\n\
+             type railing R height 1000 material steel\nregion well within A/1+(2000,3000) .. A/1+(7000,5200)\n\
+             template t\n  slab S within A/1 .. C/3\n{line}\
+             template u\n  slab S within A/1 .. C/3\n  void within well as hole\n"
+        ))
+    };
+    let turning = |more: &str| {
+        stair(&format!(
+            "  stair width 1000 within well from east turn left {more} as st\n"
+        ))
+    };
+    let bare = turning("");
+    assert_eq!(bare.len(), 1, "{bare:?}");
+    assert!(bare[0].starts_with("W0577 L/stair/st has no guard along "));
+    assert!(bare[0].contains(" on the left (") && bare[0].contains(" on the right ("));
+    // the well is on the left; outside one still falls
+    let inner = turning("railing R");
+    assert!(inner[0].contains(" on the right (") && !inner[0].contains(" on the left ("));
+    assert_eq!(inner, turning("railing R left"));
+    assert!(turning("railing R both").is_empty());
+    // a wall does as well
+    let wall = "  wall W from A/1+(2000,2900) to A/1+(7000,2900) as s\n  \
+                wall W from A/1+(2000,5300) to A/1+(7000,5300) as n\n";
+    let walled = stair(&format!(
+        "{wall}  stair width 1000 within well from east turn left railing R as st\n"
+    ));
+    assert!(walled.is_empty(), "{walled:?}");
+    // one flight has two sides
+    let one = "  stair width 1000 from A/1+(7000,4000) to A/1+(2400,4000)";
+    assert!(stair(&format!("{one} railing R as st\n")).is_empty());
+    assert!(stair(&format!("{one} railing R right as st\n"))[0].contains(" on the left ("));
 }
 
 #[test]

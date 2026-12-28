@@ -562,7 +562,13 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             }
             ElementData::Railing(r) => {
                 let length = p.wall_track(&r.path).map_or(0.0, |x| x.length());
-                vec![(Length, length * M), (Height, height(it) * M)]
+                // up a flight: along its slope, and as high as its type says
+                let up = r.foot.map_or(0.0, |[a, b]| b - a);
+                let high = match t.railing.get(&r.railing_type) {
+                    Some(t) if up != 0.0 => t.height,
+                    _ => height(it),
+                };
+                vec![(Length, length.hypotenuse(up) * M), (Height, high * M)]
             }
             ElementData::Run(r) => {
                 let length: Mm = bimowl_geom::runs::lines(p, r)

@@ -26,6 +26,7 @@ type door   G24 size 2400x2200 material steel
 type window F18 size 1800x1400 sill 900
 type window F24 size 2400x2200 sill 100
 type window F06 size 600x600 sill 1500
+type railing R9 height 900 infill glass material steel
 
 region flights within B/1+(0,200) .. C/2+(0,-120)
 region up-west of flights south 900        # from a floor of the east up to the west
@@ -65,7 +66,7 @@ override L00..L01
   wall W20 along 2 from B to C
   wall W20 along B from 2 to 3
   wall W10 along 3 from B to C
-  stair width 900 from up-east.w to up-east.e up half as st
+  stair width 900 from up-east.w to up-east.e up half railing R9 right as st
 template roof
   slab S25 outline A/1 B/1 B/2 C/2 C/4 A/4 as floor
   wall W30 along 1 from A to B height 400
@@ -98,7 +99,7 @@ override E00..E02
   wall W30 along D
   wall W20 along C from 2 to 4 as party
 override E00..E01
-  stair width 900 from up-west.e to up-west.w up half as st
+  stair width 900 from up-west.e to up-west.w up half railing R9 right as st
 template top
   slab S20 outline B/1 D/1 D/4 C/4 C/2 B/2 as floor
   wall W30 along 1 from B to D height 400

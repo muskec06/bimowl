@@ -21,3 +21,4 @@
 {"type": "call", "tool": "stats", "argv": ["stats", "."]}
 {"type": "call", "tool": "shots", "argv": ["shots", "."]}
 {"type": "usage", "total_tokens": 79238}
+{"type": "outcome", "success": false, "why": "passed when it was run; fails a check that came later (phase-20/06b): no guard along the flights of the stair (W0577)"}

@@ -7,6 +7,7 @@
 mod balconies;
 mod elements;
 mod files;
+mod flights;
 mod footings;
 mod furnish;
 mod homes;
@@ -273,7 +274,7 @@ pub fn thousands(n: usize) -> String {
 }
 
 /// Where something was written: file index and position.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Loc {
     pub file: usize,
     pub span: Span,

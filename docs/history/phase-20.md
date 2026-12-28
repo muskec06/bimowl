@@ -41,3 +41,10 @@
 - Run: `cargo run -q -p bimowl-cli -- draw examples/villa --room L01/villa.ensuite -o x.png`
 - Decision: D-202; points in the IFC only of models with a `points` line; none in glass walls
 - Open: drains in the floor and lights at the ceiling have no sizes from the walls; in a leaning wall the point is at the place of its foot
+
+### phase-20/05a-works-to-the-end — done (852f56a)
+- What exists: changes/works.rs (`Altered`, `altered`, rooms as `Flat`), changes/lib.rs (`Note::Holes`, `Note::Balcony`, `layers`, `overlap`), cli/works.rs (`altered`, terrace rows, JSON), ifc/status.rs (terraces), tests/fixtures/stops
+- Next step will use: ifcin/ground.rs `terraces` (its `Part`s have no bodies yet), ifcin/import.rs `swing`
+- Run: `bimowl works tests/fixtures/stops`
+- Decision: D-203 rooms are taken by their floor; a lift with other stops is altered and has no quantity
+- Open: rooms are compared within one storey by name or by at least half of their floor

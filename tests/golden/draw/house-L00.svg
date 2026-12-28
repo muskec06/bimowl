@@ -179,6 +179,10 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 <line x1="200.9" y1="112.25" x2="203.4" y2="111" data-id="L00/stair/stair"/>
 <text x="206.4" y="101" font-size="2.5" data-id="L00/stair/stair">UP</text>
 </g>
+<g class="A-HRAL">
+<polygon points="203.4,105.5 181,105.5 181,105.9 203.4,105.9" data-id="L00/railing/stair.left.1"/>
+<polygon points="181,106.5 200.6,106.5 200.6,106.1 181,106.1" data-id="L00/railing/stair.left.2"/>
+</g>
 <g class="A-AREA">
 <text x="192" y="132.5" font-size="2.5" data-id="L00/space/A-1.B-3">living</text>
 <text x="192" y="136.5" font-size="2" data-id="L00/space/A-1.B-3">36 m2</text>

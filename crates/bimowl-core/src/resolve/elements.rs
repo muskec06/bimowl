@@ -37,6 +37,8 @@ pub(super) struct Draft {
     pub(super) removed: bool,
     /// Name of the balcony this slab or railing is a part of.
     pub(super) balcony: Option<String>,
+    /// Name of the stair or ramp this railing goes with, written in the same line.
+    pub(super) flight: Option<String>,
     pub(super) arcs: Vec<ArcEdge>,
 }
 
@@ -929,6 +931,7 @@ impl B<'_, '_> {
             body,
             removed: false,
             balcony: None,
+            flight: None,
             arcs: Vec::new(),
         });
     }
@@ -1343,6 +1346,7 @@ impl B<'_, '_> {
                         ElementData::Railing(Railing {
                             railing_type: String::new(),
                             path,
+                            foot: None,
                         })
                     } else if e.kind == ElemKind::Wall {
                         ElementData::Wall(Wall {
@@ -1861,6 +1865,7 @@ impl B<'_, '_> {
                     })
                 };
                 self.push(li, e.kind, name, loc, None, refs, Body::Ready(data));
+                self.guards(li, e);
             }
         }
     }
@@ -1960,6 +1965,7 @@ impl B<'_, '_> {
         });
         let refs = vec![corners[0].grid.clone(), corners[2].grid.clone()];
         self.push(li, e.kind, name, loc, None, refs, Body::Ready(data));
+        self.guards(li, e);
     }
 
     /// Boundary of a slab, space or void, and its derived name for `within`.
@@ -2698,6 +2704,7 @@ impl B<'_, '_> {
         };
         let mut drafts = std::mem::take(&mut self.drafts);
         drafts.retain(|d| !d.removed);
+        super::flights::settle(&mut drafts);
         drafts.sort_by_key(|d| d.level);
         let drafts = self.footings(drafts);
         let placed = self.places(&grid, &drafts, shafts);
@@ -3527,7 +3534,15 @@ pub(super) fn dump(p: &Project) -> String {
                 let (a, b) = p
                     .wall_endpoints(&r.path)
                     .map_or((None, None), |(a, b)| (Some(a), Some(b)));
-                format!("{} {}-{}{}", r.railing_type, pt(a), pt(b), bow(&r.path))
+                let foot = r.foot.map(|[a, b]| format!(" foot {a:.0}..{b:.0}"));
+                let foot = foot.unwrap_or_default();
+                format!(
+                    "{} {}-{}{}{foot}",
+                    r.railing_type,
+                    pt(a),
+                    pt(b),
+                    bow(&r.path)
+                )
             }
             ElementData::Run(r) => {
                 let hang = Clause::Hang(r.hang);

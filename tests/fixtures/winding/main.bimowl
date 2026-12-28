@@ -10,12 +10,13 @@ type beam B40 section 400x800 material concrete
 type slab S25 thickness 250 material concrete
 type slab S32 thickness 320 material concrete
 type wall W25 thickness 250 material concrete
+type railing R9 height 900 material steel
 override B1
   slab S25 within A/1 .. E/4
   column C50 at */*
   wall W25 along 1, 4
   wall W25 along A, E
-  ramp width 3500 from D/1+(0,5000) arc 7000 to D/4+(0,-5000) as car
+  ramp width 3500 from D/1+(0,5000) arc 7000 to D/4+(0,-5000) railing R9 as car
   parking along A from 1 to 4 aisle east 5500
 override L00
   slab S32 within A/1 .. E/4

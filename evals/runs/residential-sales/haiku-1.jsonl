@@ -15,3 +15,4 @@
 {"type": "call", "tool": "stats", "argv": ["stats", "."]}
 {"type": "call", "tool": "check", "argv": ["check", "."]}
 {"type": "usage", "total_tokens": 83235}
+{"type": "outcome", "success": false, "why": "passed when it was run; fails a check that came later (phase-20/06b): no guard along the flights of the stair (W0577)"}

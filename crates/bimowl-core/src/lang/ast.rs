@@ -60,6 +60,33 @@ impl Corner {
     ];
 }
 
+/// The sides of a flight that have a guard, as one climbs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Guarded {
+    Left,
+    Right,
+    Both,
+}
+
+impl Guarded {
+    pub fn parse(word: &str) -> Option<Self> {
+        match word {
+            "left" => Some(Guarded::Left),
+            "right" => Some(Guarded::Right),
+            "both" => Some(Guarded::Both),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Guarded::Left => "left",
+            Guarded::Right => "right",
+            Guarded::Both => "both",
+        }
+    }
+}
+
 /// A side of a region.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
@@ -643,6 +670,8 @@ pub enum Clause {
     Depth(f64),
     /// `railing R11` (balconies)
     Railing(Name),
+    /// Guards of a stair or ramp: the railing type, and the sides as one climbs if they are named.
+    Guard(Name, Option<Guarded>),
     /// `under slab`, `under beams`, `above ceiling`
     Hang(Hang),
     /// `from shaft riser`, for a run
@@ -708,7 +737,7 @@ impl Clause {
             Clause::Margin(_) => "margin",
             Clause::Deep(_) => "deep",
             Clause::Depth(_) => "depth",
-            Clause::Railing(_) => "railing",
+            Clause::Railing(_) | Clause::Guard(..) => "railing",
             Clause::Count(_) => "count",
             Clause::EachBay => "each",
             Clause::UpTo(_) | Clause::UpHalf => "up",
@@ -878,7 +907,8 @@ impl Display for Clause {
                     .try_for_each(|(v, l)| write!(f, " {v} {}", l.name()))
             }
             Clause::Depth(v) => write!(f, "depth {v}"),
-            Clause::Railing(n) => write!(f, "railing {n}"),
+            Clause::Railing(n) | Clause::Guard(n, None) => write!(f, "railing {n}"),
+            Clause::Guard(n, Some(on)) => write!(f, "railing {n} {}", on.name()),
             Clause::Hang(h) => f.write_str(match h {
                 Hang::UnderSlab => "under slab",
                 Hang::UnderBeams => "under beams",
