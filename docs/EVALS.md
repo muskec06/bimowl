@@ -13,7 +13,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | attic-new | claude opus (subagent) | 4 | 0/4 | 42.5 | 28 | 124,314 |
 | attic-new | claude sonnet (subagent) | 4 | 0/4 | 49.5 | 40 | 112,774 |
-| attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,402 (est.) |
+| attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,590 (est.) |
 | core-stair | claude haiku (subagent) | 1 | 0/1 | 41 | – | 105,425 |
 | core-stair | claude sonnet (subagent) | 1 | 0/1 | 17 | – | 73,787 |
 | core-stair | reference (hand-written) | 1 | 1/1 | 5 | 2 | 3,649 (est.) |
@@ -41,7 +41,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | house-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 2,797 (est.) |
 | house-pipes | claude opus (subagent) | 2 | 0/2 | 36.5 | 31 | 98,424 |
 | house-pipes | claude sonnet (subagent) | 2 | 1/2 | 37.5 | 32.5 | 98,476 |
-| house-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,597 (est.) |
+| house-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,714 (est.) |
 | office-frame | claude haiku (subagent) | 4 | 3/4 | 13 | 8 | 81,102 |
 | office-frame | claude sonnet (subagent) | 4 | 2/4 | 14 | 6 | 76,423 |
 | office-frame | reference (hand-written) | 1 | 1/1 | 6 | 3 | 5,016 (est.) |
@@ -63,7 +63,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 2 | 4,420 (est.) |
 | refit-pipes | claude opus (subagent) | 2 | 0/2 | 33.5 | 30.5 | 101,444 |
 | refit-pipes | claude sonnet (subagent) | 2 | 0/2 | 82 | 76.5 | 114,568 |
-| refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,964 (est.) |
+| refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,936 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 5 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 5 | 65,588 |
 | residential-budget | reference (hand-written) | 1 | 1/1 | 6 | 4 | 3,704 (est.) |

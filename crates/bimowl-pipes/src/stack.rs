@@ -109,6 +109,7 @@ pub(crate) fn stack(
             low,
             height: up + low,
             watts: load,
+            has: None,
         });
     }
     Some(n)
@@ -169,26 +170,28 @@ pub(crate) fn ends(p: &Project, g: &Geometry, n: &Net) -> Option<(String, usize)
 }
 
 impl OnLevel {
-    /// How far each leg end of each branch is from where the pipes begin, and the farthest of all.
-    pub(crate) fn far(&self) -> (Vec<Vec<Mm>>, Mm) {
-        let mut seen: Vec<(Point2, Mm)> = Vec::new();
-        let mut most = 0.0f64;
+    /// How far each leg end of each branch is from where the pipes begin, and the farthest of all that
+    /// come in there with it.
+    pub(crate) fn far(&self) -> Vec<(Vec<Mm>, Mm)> {
+        let mut seen: Vec<(Point2, Mm, bool)> = Vec::new();
+        let mut most = [self.stood, 0.0f64];
         let mut out = Vec::new();
         for b in &self.branches {
             let near = |q: &Point2, a: &Point2| (q.x - a.x).abs() + (q.y - a.y).abs() < 1.0;
             let from = b.legs.first().map(|l| l.a);
-            let from = from.and_then(|a| seen.iter().find(|s| near(&s.0, &a)));
+            let from = from.and_then(|a| seen.iter().find(|s| s.2 == b.apart && near(&s.0, &a)));
             let mut way = from.map_or(0.0, |s| s.1);
             let mut all = vec![way];
             for l in &b.legs {
-                seen.push((l.a, way));
+                seen.push((l.a, way, b.apart));
                 way += l.length();
-                seen.push((l.b, way));
+                seen.push((l.b, way, b.apart));
                 all.push(way);
             }
-            most = most.max(way);
-            out.push(all);
+            let k = usize::from(b.apart);
+            most[k] = most[k].max(way);
+            out.push((all, k));
         }
-        (out, most)
+        out.into_iter().map(|(all, k)| (all, most[k])).collect()
     }
 }

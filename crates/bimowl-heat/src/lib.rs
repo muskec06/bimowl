@@ -11,12 +11,14 @@
 pub mod limits;
 pub mod matter;
 mod rooms;
+mod sizes;
 #[cfg(test)]
 mod tests;
 
 pub use limits::{limit, missing, warnings};
 pub use matter::{Stuff, counted, stuff};
 pub use rooms::{AIR, GROUND, Heat, Need, need};
+pub use sizes::{Fit, fits};
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Element, ElementData, Kind, Layer, Mm, Point2, Project, Wall};

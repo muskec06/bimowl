@@ -7,8 +7,10 @@
 //! estimate, no design of a heating. W0589: a radiator no way leads to. W0590: a floor that does
 //! not cover them. Cold and hot water go the same kind of way (`water.rs`), W0591.
 
+mod crossing;
 mod parts;
 mod stack;
+mod stood;
 mod waste;
 mod water;
 mod way;
@@ -21,7 +23,8 @@ use bimowl_homes::{home_of, homes};
 use std::collections::{BTreeMap, BTreeSet};
 use way::{BESIDE, Floor};
 
-pub use parts::{HALF, Line, Part, bare, parts, parts_of};
+pub use crossing::{Crossed, crossed};
+pub use parts::{HALF, Line, Part, bare, parts, parts_of, straight};
 pub use stack::{OUT, STACK, STACKS};
 pub use waste::{
     FALL, Seen, Steep, Through, UNITS, USUAL, WASTE, cover, covers, least, may, seen, steep,
@@ -175,9 +178,16 @@ pub struct Leg {
     pub a: Point2,
     pub b: Point2,
     pub watts: f64,
+    /// The size of the pipe that lies there already, in works.
+    pub has: Option<usize>,
 }
 
 impl Leg {
+    /// The place in the sizes of its medium; what stands and is wide enough stays.
+    pub fn size(&self, m: Medium) -> usize {
+        m.size(self.watts).max(self.has.unwrap_or(0))
+    }
+
     pub fn length(&self) -> Mm {
         (self.a.x - self.b.x).abs() + (self.a.y - self.b.y).abs()
     }
@@ -192,6 +202,8 @@ pub struct Branch {
     pub off: Option<Point2>,
     /// From the floor up to a tap.
     pub up: Mm,
+    /// Waste that would come in lower than what stands: a pipe of its own to the shaft.
+    pub apart: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -202,6 +214,8 @@ pub struct OnLevel {
     pub holes: usize,
     /// How far below the floor pipes for waste hang.
     pub depth: Mm,
+    /// Of waste that stands: how far off its foot the farthest point is or was, so that it keeps its fall.
+    pub stood: Mm,
 }
 
 /// Up or down from the level of the boiler to the next one.
@@ -215,6 +229,15 @@ pub struct Riser {
     pub low: Mm,
     pub height: Mm,
     pub watts: f64,
+    /// The size of what goes up there already, in works.
+    pub has: Option<usize>,
+}
+
+impl Riser {
+    /// As [`Leg::size`].
+    pub fn size(&self, m: Medium) -> usize {
+        m.size(self.watts).max(self.has.unwrap_or(0))
+    }
 }
 
 /// What one boiler, meter or shaft feeds.
@@ -237,21 +260,22 @@ impl Net {
     /// Metres of pipe by size, flow and return together: on a level, or in all with the risers.
     pub fn metres(&self, level: Option<&str>) -> BTreeMap<usize, f64> {
         let mut out = BTreeMap::new();
-        let mut add = |watts: f64, mm: Mm| {
-            let k = self.medium.size(watts);
+        let mut add = |k: usize, mm: Mm| {
             *out.entry(k).or_insert(0.0) += self.medium.pipes() * mm / 1000.0;
         };
         for l in &self.levels {
             if level.is_none_or(|n| n == l.level) {
                 let legs = l.branches.iter().flat_map(|b| &b.legs);
-                legs.for_each(|x| add(x.watts, x.length()));
+                legs.for_each(|x| add(x.size(self.medium), x.length()));
                 for b in l.branches.iter().filter(|b| b.up > 0.0) {
-                    add(b.legs.last().map_or(0.0, |x| x.watts), b.up);
+                    add(b.legs.last().map_or(0, |x| x.size(self.medium)), b.up);
                 }
             }
         }
         if level.is_none() {
-            self.risers.iter().for_each(|r| add(r.watts, r.height));
+            self.risers
+                .iter()
+                .for_each(|r| add(r.size(self.medium), r.height));
         }
         out
     }
@@ -304,6 +328,7 @@ pub fn nets(p: &Project, g: &Geometry) -> Vec<Net> {
     let homes_of: Vec<_> = boilers.iter().map(|(i, _)| home(*i)).collect();
     let own: BTreeSet<_> = homes_of.iter().copied().flatten().collect();
     let its: Vec<_> = stand.iter().map(|(i, _)| home(*i)).collect();
+    let stood = stood::before(p, nets);
     let mut out = Vec::new();
     for ((boiler, frame), of) in boilers.iter().copied().zip(homes_of.iter().copied()) {
         // of several in a home each feeds what is nearest to it
@@ -332,7 +357,7 @@ pub fn nets(p: &Project, g: &Geometry) -> Vec<Net> {
             piece: *boiler,
             at: foot(frame, false),
         };
-        out.push(net(p, g, &of, &p.elements[*boiler].level, &heaters));
+        out.push(net(p, g, &of, &p.elements[*boiler].level, &heaters, &stood));
     }
     out
 }
@@ -354,7 +379,7 @@ struct Of {
     at: Point2,
 }
 
-fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters) -> Net {
+fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters, stood: &[Net]) -> Net {
     let (boiler, at) = (of.piece, of.at);
     let shaft_for = match of.medium {
         Medium::Heating => "heating",
@@ -393,7 +418,7 @@ fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters) -> Net {
             to.push((boiler, up, away.iter().map(sum).sum()));
         }
         let name = level(l);
-        let mut floor = Floor::of(p, g, &name, root, &to, of.medium);
+        let mut floor = Floor::of(p, g, &name, root, &to, of.medium, stood);
         let (on, fed, lost) = floor.lay(root, &to);
         if l == ground {
             before = fed.iter().find(|x| x.0 == boiler).map_or(before, |x| x.1);
@@ -423,10 +448,12 @@ fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters) -> Net {
                     low: 0.0,
                     height: (p.levels[w[1]].elevation - p.levels[w[0]].elevation).abs(),
                     watts,
+                    has: None,
                 });
             }
         }
     }
+    stood::risers(&mut net, stood);
     net
 }
 

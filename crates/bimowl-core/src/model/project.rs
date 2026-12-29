@@ -177,6 +177,7 @@ impl std::fmt::Debug for ByLevel {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Works {
     Before(Project),
+    /// This one has its own `Before`.
     After(Project),
 }
 

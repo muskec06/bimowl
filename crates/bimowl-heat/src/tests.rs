@@ -375,3 +375,42 @@ override RF
     assert_eq!(open.len(), 1, "{open:?}");
     assert!(open[0].contains("lets too much warmth through"), "{open:?}");
 }
+
+/// Which radiators would do, in a room of 5 x 5 m with a window 2 m wide, by hand.
+#[test]
+fn radiators_that_fit() {
+    let of = |types: &str, there: &str| {
+        let src = ROW.replace("site cold", &format!("{types}site cold"));
+        let (p, _, h) = rooms(&format!(
+            "{src}  space living within A/1 .. B/2 as living\n  furnish living: {there}\n\
+             override RF\n  slab S within A/1 .. C/2\n"
+        ));
+        let g = bimowl_geom::build(&p);
+        let mut all = fits(&p, &g, &h);
+        assert!(all.len() < 2);
+        (h.rooms[0].watts(), all.pop().map(|x| x.would))
+    };
+    let big = "type piece R30 shape radiator size 3000x100 height 600 watts 30000\n";
+    let (needs, would) = of(big, "R30 on north as rad");
+    // 10 W for each mm, up to the next 100: as long as the window or shorter
+    let long = (needs / 1000.0).ceil() * 100.0;
+    assert!(long < 2000.0, "{needs}");
+    let one = format!("one of `shape radiator size {long:.0}x100 height 600` under ");
+    let would = would.expect("three times too much");
+    assert!(would.starts_with(&one), "{would}");
+    // a type that is there already goes before a new one
+    let small = format!(
+        "type piece R9 shape radiator size 900x100 height 600 watts {:.0}\n",
+        needs * 1.1
+    );
+    let (_, would) = of(&format!("{big}{small}"), "R30 on north as rad");
+    assert!(would.clone().unwrap().starts_with("R9 under "), "{would:?}");
+    assert_eq!(of(&small, "R9 on north as rad").1, None);
+    // two of a half
+    let half = format!(
+        "type piece R5 shape radiator size 900x100 height 600 watts {:.0}\n",
+        needs * 0.6
+    );
+    let (_, would) = of(&half, "R5 on north as a, R5 on west as b");
+    assert_eq!(would, None);
+}

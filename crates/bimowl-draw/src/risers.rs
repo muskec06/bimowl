@@ -48,31 +48,39 @@ struct Knot {
     kids: Vec<(f64, Mm, usize)>,
     /// The piece at its end.
     end: Option<usize>,
+    /// The size of the pipe that comes to it, however little it carries.
+    size: usize,
 }
 
 /// The pipes of a level as a tree; its first point is where they begin.
 struct Tree(Vec<Knot>);
 
 impl Tree {
-    fn of(on: &OnLevel) -> Tree {
+    fn of(on: &OnLevel, m: Medium) -> Tree {
         let mut all = vec![Knot::default()];
-        let mut seen: Vec<(Point2, usize)> = Vec::new();
+        let mut seen: Vec<(Point2, usize, bool)> = Vec::new();
         for b in &on.branches {
             let near = |q: &Point2, a: &Point2| (q.x - a.x).abs() + (q.y - a.y).abs() < 1.0;
             let from = b.legs.first().map(|l| l.a);
-            let from = from.and_then(|a| seen.iter().find(|s| near(&s.0, &a)));
+            let from = from.and_then(|a| seen.iter().find(|s| s.2 == b.apart && near(&s.0, &a)));
             let mut at = from.map_or(0, |s| s.1);
             for l in &b.legs {
-                all.push(Knot::default());
+                all.push(Knot {
+                    size: l.size(m),
+                    ..Knot::default()
+                });
                 let next = all.len() - 1;
                 all[at].kids.push((l.watts, l.length(), next));
-                seen.push((l.a, at));
-                seen.push((l.b, next));
+                seen.push((l.a, at, b.apart));
+                seen.push((l.b, next, b.apart));
                 at = next;
             }
             // two that end at one point each have an end of their own
             if all[at].end.is_some() || at == 0 {
-                all.push(Knot::default());
+                all.push(Knot {
+                    size: b.legs.last().map_or(0, |l| l.size(m)),
+                    ..Knot::default()
+                });
                 let next = all.len() - 1;
                 let load = b.legs.last().map_or(0.0, |l| l.watts);
                 all[at].kids.push((load, 0.0, next));
@@ -95,7 +103,10 @@ impl Tree {
             loop {
                 let (load, long, next) = self.0[i].kids[k];
                 match (&self.0[next].kids[..], self.0[next].end) {
-                    ([one], None) if (one.0 - load).abs() < 1e-6 => {
+                    ([one], None)
+                        if (one.0 - load).abs() < 1e-6
+                            && self.0[one.2].size == self.0[next].size =>
+                    {
                         self.0[i].kids[k] = (load, long + one.1, one.2);
                     }
                     _ => break,
@@ -183,11 +194,11 @@ impl Pen<'_> {
     }
 
     /// `16x2` over and `3.4 m` under a line, or both to the right of one that goes up.
-    fn size(&mut self, load: f64, long: Mm, (x, y): (Mm, Mm), upright: bool) {
+    fn size(&mut self, next: usize, long: Mm, (x, y): (Mm, Mm), upright: bool) {
         if long < 50.0 {
             return;
         }
-        let size = self.medium.name(self.medium.size(load));
+        let size = self.medium.name(self.tree.0[next].size);
         let long = say::decimal(&self.p.language, format!("{:.1} m", long / 1000.0));
         let right = |t: &str| if upright { from(1.5, t) } else { 0.0 };
         let (l, off) = (self.layers(), if upright { LINE / 2.0 } else { 1.7 });
@@ -279,7 +290,7 @@ impl Pen<'_> {
                 if let Some(e) = leaf {
                     self.free = self.free.max(x + self.column(e, load) / 2.0);
                     self.end(e, load, (x, y));
-                    self.size(load, long, (x, self.top - 3.4), true);
+                    self.size(next, long, (x, self.top - 3.4), true);
                     continue;
                 }
                 self.line((x, y), (x, y + STEP));
@@ -309,7 +320,7 @@ impl Pen<'_> {
         // room for the size over the line
         let to = (self.free + half).max(x + 10.0);
         self.line((x, y), (to, y));
-        self.size(load, long, ((x + to) / 2.0, y), false);
+        self.size(next, long, ((x + to) / 2.0, y), false);
         self.free = self.free.max(to);
         if riser {
             self.out.up = to;
@@ -409,7 +420,7 @@ impl Column<'_> {
 
     fn net(&self, p: &Project, n: &Net, level: &str) -> Option<Picture> {
         let on = n.levels.iter().find(|l| l.level == level)?;
-        let tree = Tree::of(on);
+        let tree = Tree::of(on, n.medium);
         let own = |i: usize| p.elements.get(i).is_none_or(|e| e.level == level);
         let here = match n.source {
             Source::Piece(i) | Source::Run(i, _) => own(i),
@@ -491,7 +502,7 @@ impl Column<'_> {
         let r = all.find(|r| r.from == from && r.to == to || r.from == to && r.to == from)?;
         let m = self.medium();
         let high = say::decimal(&p.language, format!("{:.1} m", r.height / 1000.0));
-        Some([m.name(m.size(r.watts)), high])
+        Some([m.name(r.size(m)), high])
     }
 
     /// To the left of the riser for its sizes, and to the right for all that hangs at it.
@@ -836,9 +847,9 @@ fn column(p: &Project, c: &Column, x: Mm, rows: &[Row], floors: &[Mm], d: &mut D
         let s = Shape::Text(at((from(x + 4.0, &t), beside)), 100.0 * TALL, t);
         d.push("A-ANNO", None, s);
         if let Some(n) = c.stack {
-            let load = n.risers.iter().map(|r| r.watts).fold(0.0, f64::max);
+            let most = n.risers.iter().map(|r| r.size(n.medium)).max();
             let tall = n.risers.iter().map(|r| r.height).sum::<f64>() / 1000.0;
-            let size = n.medium.name(n.medium.size(load));
+            let size = n.medium.name(most.unwrap_or(0));
             let t = format!("{size} · {tall:.1} m · {:.1} DU", n.watts);
             let t = say::decimal(&p.language, t);
             let s = Shape::Text(at((from(x + 4.0, &t), beside - LINE)), 100.0 * TALL, t);

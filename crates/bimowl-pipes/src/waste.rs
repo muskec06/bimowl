@@ -82,7 +82,7 @@ fn feet(p: &Project, g: &Geometry, shafts: &[usize], taps: &[Tap]) -> Vec<(usize
 }
 
 /// A net for each home and shaft; with `only` no more than that level needs.
-pub(crate) fn waste(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
+pub(crate) fn waste(p: &Project, g: &Geometry, only: Option<&str>, stood: &[Net]) -> Vec<Net> {
     let shafts: Vec<usize> = (0..p.shafts.len())
         .filter(|k| (p.shafts[*k].media.iter()).any(|m| m == "drain" || m == "waste"))
         .collect();
@@ -114,12 +114,19 @@ pub(crate) fn waste(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
     let nets = each.into_iter().map(|((h, k), taps)| {
         let source = Source::Shaft(k, homes.name(h));
         let root = middle(&p.shafts[k].outline(p));
-        let mut n = by_level(p, g, Medium::Waste, (source, root), &taps, &mut known);
+        let mut n = by_level(
+            p,
+            g,
+            Medium::Waste,
+            (source, root),
+            &taps,
+            (stood, &mut known),
+        );
         for l in &mut n.levels {
             l.depth = depth(p, &l.level);
             // down through the slab, and the farther the pipe has come the deeper
-            let (far, most) = l.far();
-            for (b, far) in l.branches.iter_mut().zip(far) {
+            let all = l.far();
+            for (b, (far, most)) in l.branches.iter_mut().zip(all) {
                 let end = far.last().copied().unwrap_or_default();
                 b.up += l.depth + FALL * (most - end);
             }
@@ -128,7 +135,11 @@ pub(crate) fn waste(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
     });
     let mut nets: Vec<Net> = nets.collect();
     let stacks = down.into_iter();
-    nets.extend(stacks.filter_map(|(k, t)| crate::stack::stack(p, g, k, &t, |l| depth(p, l))));
+    let stacks = stacks.filter_map(|(k, t)| crate::stack::stack(p, g, k, &t, |l| depth(p, l)));
+    nets.extend(stacks.map(|mut n| {
+        crate::stood::risers(&mut n, stood);
+        n
+    }));
     nets
 }
 
@@ -263,7 +274,7 @@ fn needs(p: &Project, n: &Net, l: &OnLevel) -> Option<(usize, Mm, Mm)> {
     let far = n.fed.iter().filter(|f| p.elements[f.0].level == l.level);
     let (who, far) = far.max_by(|a, b| a.1.total_cmp(&b.1)).copied()?;
     let legs = l.branches.iter().flat_map(|b| &b.legs);
-    let most = legs.map(|x| Medium::Waste.size(x.watts)).max();
+    let most = legs.map(|x| x.size(Medium::Waste)).max();
     let pipe = WASTE[most.unwrap_or(0).min(WASTE.len() - 1)].0;
     Some((who, far, ((pipe + FALL * far) / 10.0).ceil() * 10.0))
 }

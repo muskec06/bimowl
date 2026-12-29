@@ -105,12 +105,16 @@ pub fn water(p: &Project, g: &Geometry) -> Vec<Net> {
 
 /// Only what matters for one level: nets that feed each level by itself are left out on others.
 pub fn water_on(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
-    let mut out = supply(p, g, only);
-    out.extend(crate::waste::waste(p, g, only));
+    if p.shafts.is_empty() && !p.elements.iter().any(|e| e.kind() == Kind::Piece) {
+        return Vec::new();
+    }
+    let stood = crate::stood::before(p, |p, g| water_on(p, g, only));
+    let mut out = supply(p, g, only, &stood);
+    out.extend(crate::waste::waste(p, g, only, &stood));
     out
 }
 
-fn supply(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
+fn supply(p: &Project, g: &Geometry, only: Option<&str>, stood: &[Net]) -> Vec<Net> {
     let shape = |i: usize| {
         let t = p.elements[i].type_name().and_then(|n| p.types.piece(n));
         t.map(|t| t.shape)
@@ -233,7 +237,11 @@ fn supply(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
                 at: s.1,
             };
             let on = &p.elements[piece].level;
-            out.push(told(net(p, g, &of, on, &to), Source::Piece(piece), &taps));
+            out.push(told(
+                net(p, g, &of, on, &to, stood),
+                Source::Piece(piece),
+                &taps,
+            ));
         }
         for ((h, run, k), taps) in up {
             let who = homes.name(h);
@@ -241,7 +249,14 @@ fn supply(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
                 true => (Source::Run(ends[k].run, who), ends[k].at),
                 false => (Source::Shaft(k, who), middle(&p.shafts[k].outline(p))),
             };
-            out.push(by_level(p, g, medium, (source, root), &taps, &mut known));
+            out.push(by_level(
+                p,
+                g,
+                medium,
+                (source, root),
+                &taps,
+                (stood, &mut known),
+            ));
         }
         wet |= !out.is_empty();
     }
@@ -338,7 +353,7 @@ pub(crate) fn by_level(
     medium: Medium,
     (source, root): (Source, Point2),
     taps: &[&Tap],
-    known: &mut Known,
+    (stood, known): (&[Net], &mut Known),
 ) -> Net {
     let mut n = Net {
         medium,
@@ -359,7 +374,7 @@ pub(crate) fn by_level(
             continue;
         }
         let name = &p.levels[l].name;
-        let mut floor = Floor::of(p, g, name, root, &to, n.medium);
+        let mut floor = Floor::of(p, g, name, root, &to, n.medium, stood);
         // storeys are often alike: their ways are found once
         let mut key = floor.key();
         let ends = to.iter().flat_map(|t| [t.1.x, t.1.y, t.2]);

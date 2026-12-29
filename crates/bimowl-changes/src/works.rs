@@ -584,7 +584,9 @@ type Line = [[Mm; 3]; 2];
 
 impl Laid {
     fn of(p: &Project, g: &Geometry) -> Laid {
-        let all = bimowl_pipes::parts(p, g).into_iter().map(|x| {
+        let mut nets = bimowl_pipes::nets(p, g);
+        nets.extend(bimowl_pipes::water(p, g));
+        let all = bimowl_pipes::straight(p, &nets).into_iter().map(|x| {
             let up = p.level(&x.level).map_or(0.0, |l| l.elevation);
             let at = |(q, z): (Point2, Mm)| [q.x, q.y, up + z];
             let lines = x.lines.iter().map(|l| l.map(at)).collect();
@@ -601,7 +603,8 @@ impl Laid {
 
     /// How much of each part has none of its type and size in its place in `other`.
     fn beyond(&self, other: &Laid) -> Vec<(ElementId, f64)> {
-        let long = |[a, b]: &Line| (0..3).map(|i| (a[i] - b[i]).abs()).sum::<f64>();
+        // as `along` measures: the fall of a pipe is no length of its own
+        let long = |l: &Line| (l[1][longest(l)] - l[0][longest(l)]).abs();
         let each = self.0.iter().map(|Found { id, of, lines, .. }| {
             let same = other.0.iter().filter(|x| x.of == *of);
             let same: Vec<_> = same.flat_map(|x| &x.lines).collect();

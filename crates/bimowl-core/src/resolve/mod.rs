@@ -125,7 +125,12 @@ pub fn load_with(entry: &str, loader: &dyn Loader, v: &Variant) -> Loaded {
     }
     if let (Some(p), Some(x)) = (&mut l.project, o.project) {
         p.works = Some(Box::new(match v.before {
-            true => Works::After(x),
+            true => {
+                // what is found in it, as pipes are, goes by what stands
+                let mut x = x;
+                x.works = Some(Box::new(Works::Before(p.clone())));
+                Works::After(x)
+            }
             false => Works::Before(x),
         }));
     }

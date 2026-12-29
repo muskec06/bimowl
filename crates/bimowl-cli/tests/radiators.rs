@@ -65,6 +65,9 @@ fn too_few_are_noticed_and_enough_are_not() {
     };
     // a room without any is not judged
     assert_eq!((has("living"), has("study")), ("1900".into(), "-".into()));
+    // what would do stands under the table
+    let line = rooms.lines().find(|l| l.contains("living: "));
+    assert!(line.unwrap().contains(" W too little: "), "{rooms}");
 
     let more = format!("{one}, R12 on west as heat-2, R12 on north as heat-3");
     let enough = file("enough", &more);

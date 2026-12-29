@@ -252,3 +252,76 @@ fn pipes_are_part_of_the_works() {
     let (p, w) = works(&heated("override L00\n  remove piece hall.hall"));
     assert!(p.elements.len() > 5 && long(&w, true) > 1.0 && down < new);
 }
+
+fn refit_pipes(works: &str) -> String {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let path = format!("{root}/../../evals/tasks/refit-pipes/start/main.bimowl");
+    format!(
+        "{}\nworks\n{works}\n",
+        std::fs::read_to_string(path).unwrap()
+    )
+}
+
+const BATH: &str = "override L01
+  remove door child-1
+  remove space house.child-1
+  remove piece house.child-1.bed, house.child-1.desk
+  space bath within bed-1 as house.child-1
+  furnish house.child-1: shower on east from south 1800, toilet on east from south 1000, basin on east from south 200
+  door D100 in beds at 1400 into house.child-1 as ensuite";
+
+/// A second bathroom joins the pipes of the first: they stay, but for those too thin for both.
+#[test]
+fn pipes_that_stand_stay() {
+    use bimowl_changes::works::{Fate, pipes};
+    use bimowl_pipes::Medium;
+    let pieces = |text: &str| {
+        let p = load(text, false);
+        let g = bimowl_geom::build(&p);
+        (
+            pipes(&p, &g).expect("has works"),
+            bimowl_pipes::water(&p, &g),
+        )
+    };
+    let of = |v: &[bimowl_changes::works::Piped], fate: Fate, what: &str| {
+        let some = v
+            .iter()
+            .filter(|x| x.fate == fate && x.type_name.starts_with(what));
+        some.count()
+    };
+    // nothing about water: every pipe stands, to the last millimetre
+    let (_, w) = works(&refit_pipes(
+        "override L01\n  remove piece house.child-2.desk",
+    ));
+    assert!(w.t.rows.iter().all(|r| r.kind != Kind::Pipe));
+
+    let (all, nets) = pieces(&refit_pipes(BATH));
+    assert_eq!(of(&all, Fate::Down, "waste"), 0);
+    assert!(of(&all, Fate::New, "waste") > 0 && of(&all, Fate::Stands, "waste") > 0);
+    // the new one is farther off: it has a pipe of its own, lower than the old one
+    let waste = nets.iter().find(|n| n.medium == Medium::Waste).unwrap();
+    let up = waste.levels.iter().find(|l| l.level == "L01").unwrap();
+    assert!(up.branches.iter().any(|b| b.apart) && up.branches.iter().any(|b| !b.apart));
+    // a part is new or stands, as IFC says it
+    let (_, w) = works(&refit_pipes(BATH));
+    for (id, share) in &w.pipes[1] {
+        let new = id.to_string().ends_with("-new");
+        assert_eq!(*share, f64::from(u8::from(new)), "{id}");
+    }
+    assert!(waste.thin().is_empty());
+    // the riser is too thin for two bathrooms
+    let cold = nets.iter().find(|n| n.medium == Medium::Cold).unwrap();
+    assert!(cold.thin().iter().any(|x| x.0 < x.1), "{:?}", cold.thin());
+    assert!(of(&all, Fate::Down, "cold") > 0);
+}
+
+/// What feeds less than before is wider than it need be, and stays.
+#[test]
+fn a_pipe_that_carries_less_stays() {
+    let (_, w) = works(&refit_pipes(
+        "override L01\n  remove piece house.bath.shower",
+    ));
+    let new = w.t.rows.iter().filter(|r| r.kind == Kind::Pipe && !r.down);
+    assert_eq!(new.count(), 0);
+    assert!(w.t.rows.iter().any(|r| r.kind == Kind::Pipe && r.down));
+}

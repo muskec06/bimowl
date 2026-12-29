@@ -4,6 +4,7 @@
 //! climate of the site.
 
 use crate::matter::{Stuff, of};
+use crate::sizes::would;
 use crate::{Envelope, From, Heat, Line, Part, envelope, need};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{Kind, Layer, Mm, Project};
@@ -93,13 +94,18 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
     let e = envelope(p, g);
     let mut out = against(p, &e, origins);
     if let (Some(at), true) = (p.site.cold, heaters) {
-        out.extend(too_cold(p, &need(p, g, &e, at, |_| 0.0), origins));
+        out.extend(too_cold(p, g, &need(p, g, &e, at, |_| 0.0), origins));
     }
     out
 }
 
 /// W0583
-fn too_cold(p: &Project, h: &Heat, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+fn too_cold(
+    p: &Project,
+    g: &Geometry,
+    h: &Heat,
+    origins: &[(String, u32, u32)],
+) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     for n in &h.rooms {
         let (Some(has), needs) = (n.has, n.watts()) else {
@@ -114,8 +120,9 @@ fn too_cold(p: &Project, h: &Heat, origins: &[(String, u32, u32)]) -> Vec<Diagno
             "{} has radiators of {has:.0} W and needs {needs:.0} W at {} C outside, a first estimate",
             p.elements[n.room].name, h.at
         );
+        let would = would(p, g, n).map_or("a larger one".into(), |w| w.0);
         let hint = format!(
-            "{:.0} W more: one more radiator, a larger one, or a type with its own `watts`",
+            "{:.0} W more: {would}, or a type with its own `watts`",
             needs - has
         );
         out.push(Diagnostic::warning(file, line, col, "W0583", msg).with_hint(hint));

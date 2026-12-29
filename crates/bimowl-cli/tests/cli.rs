@@ -2208,7 +2208,7 @@ fn waste_in_sight_is_a_note_with_a_line_that_hides_it() {
         String::from_utf8(bimowl(&all).stdout).unwrap()
     };
     let said = at(&start, &["check"]);
-    let note = said.lines().last().unwrap();
+    let note = said.lines().find(|l| l.starts_with("note: waste")).unwrap();
     assert!(
         note.starts_with("note: waste pipes hang in sight in L00/space/house."),
         "{said}"

@@ -4,7 +4,7 @@
 //! through all doors, radiators and the boiler; the cheapest way in it from what is laid
 //! already to the next radiator. Going through a wall costs as much as a long way round.
 
-use crate::{Branch, Leg, Medium, OnLevel};
+use crate::{Branch, Leg, Medium, Net, OnLevel};
 use bimowl_core::model::Mm;
 use bimowl_core::model::{ElementData, Kind, OpeningHost, Point2, Project};
 use bimowl_geom::{Geometry, Profile, poly};
@@ -122,6 +122,11 @@ pub(crate) struct Floor {
     under: bool,
     /// Farther than this from a wall is in the open.
     near: Mm,
+    /// What lies here in the state before works.
+    stood: Option<OnLevel>,
+    medium: Medium,
+    /// Waste that stands and is not joined: a new pipe goes beside it.
+    taken: Vec<(Point2, Point2)>,
     /// Cost of the piece to the next line, right and up, from each node.
     cost: Vec<[f64; 2]>,
 }
@@ -139,6 +144,7 @@ impl Floor {
         root: Point2,
         to: &[(usize, Point2, f64)],
         medium: Medium,
+        stood: &[Net],
     ) -> Floor {
         let (beside, under) = (medium.beside(), medium == Medium::Waste);
         let z = p.level(level).map_or(0.0, |l| l.elevation);
@@ -153,6 +159,9 @@ impl Floor {
             y: Vec::new(),
             under,
             near: NEAR.max(beside + 50.0),
+            stood: crate::stood::here(stood, medium, level, root, to),
+            medium,
+            taken: Vec::new(),
             cost: Vec::new(),
         };
         for (i, e) in p.numbered_on(level) {
@@ -241,6 +250,14 @@ impl Floor {
             both(Point2::new(q.x - by, q.y - by));
             both(Point2::new(q.x + by, q.y + by));
         }
+        for l in f.stood.iter().flat_map(|s| s.legs()) {
+            both(l.a);
+            both(l.b);
+            if under {
+                both(Point2::new(l.a.x - CLEAR, l.a.y - CLEAR));
+                both(Point2::new(l.a.x + CLEAR, l.a.y + CLEAR));
+            }
+        }
         for v in &mut lines {
             v.sort_by(Mm::total_cmp);
             v.dedup_by(|a, b| (*a - *b).abs() < 1.0);
@@ -264,6 +281,10 @@ impl Floor {
                 out.push(r.ring.len() as u64);
                 out.extend(r.ring.iter().flat_map(|q| [q.x.to_bits(), q.y.to_bits()]));
             }
+        }
+        for l in self.stood.iter().flat_map(|s| s.legs()) {
+            let ends = [l.a.x, l.a.y, l.b.x, l.b.y, l.watts].map(f64::to_bits);
+            out.extend(ends);
         }
         out
     }
@@ -352,7 +373,24 @@ impl Floor {
                 Ground::Shut => return f64::INFINITY,
             };
         }
-        long * sum / n
+        let on = |v: Mm, (c, d): (Mm, Mm)| v > c.min(d) - 1.0 && v < c.max(d) + 1.0;
+        let mid = Point2::new(f64::midpoint(a.x, b.x), f64::midpoint(a.y, b.y));
+        let beside = self
+            .taken
+            .iter()
+            .any(|(c, d)| match (a.y - b.y).abs() < 1.0 {
+                true => {
+                    (c.y - d.y).abs() < 1.0
+                        && (c.y - a.y).abs() < CLEAR - 1.0
+                        && on(mid.x, (c.x, d.x))
+                }
+                false => {
+                    (c.x - d.x).abs() < 1.0
+                        && (c.x - a.x).abs() < CLEAR - 1.0
+                        && on(mid.y, (c.y, d.y))
+                }
+            });
+        long * sum / n * if beside { OPEN } else { 1.0 }
     }
 
     /// The cheapest way from any node of `from` to the first of `goals` it meets.
@@ -409,76 +447,241 @@ impl Floor {
         None
     }
 
-    /// Lays pipes from `root` to all of `to`, the nearest first.
+    /// Lays pipes from `root` to all of `to`: first what stands, then the nearest first.
     pub(crate) fn lay(&mut self, root: Point2, to: &[(usize, Point2, f64)]) -> Laid {
         self.cost = self.prices();
         let root = self.node(root);
-        // nodes with pipes: how far from the root they are, and the one before each
-        let mut laid = HashMap::from([(root, 0.0)]);
-        let mut before: HashMap<usize, usize> = HashMap::new();
-        let mut watts: HashMap<usize, f64> = HashMap::new();
         let mut left: Vec<(usize, usize, f64)> =
             to.iter().map(|t| (t.0, self.node(t.1), t.2)).collect();
-        let (mut ways, mut fed) = (Vec::new(), Vec::new());
-        while !left.is_empty() {
-            let goals: Vec<usize> = left.iter().map(|l| l.1).collect();
-            let Some(way) = self.find(&laid, &goals) else {
-                break;
-            };
-            let end = way[way.len() - 1];
-            for w in way.windows(2) {
-                let (a, b) = (self.at(w[0]), self.at(w[1]));
-                let far = laid[&w[0]] + (a.x - b.x).abs() + (a.y - b.y).abs();
-                laid.entry(w[1]).or_insert(far);
-                before.entry(w[1]).or_insert(w[0]);
-            }
-            let k = left.iter().position(|l| l.1 == end).unwrap_or(0);
-            let (who, _, its) = left.remove(k);
-            let mut n = end;
-            loop {
-                *watts.entry(n).or_insert(0.0) += its;
-                match before.get(&n) {
-                    Some(m) => n = *m,
-                    None => break,
-                }
-            }
-            fed.push((who, laid[&end]));
-            ways.push((who, way));
-        }
+        let mut run = Run::new(root);
+        let old = self.stood.take();
+        let sizes = old
+            .as_ref()
+            .map_or_else(HashMap::new, |s| self.keep(s, &mut run, &mut left));
+        let stands = run.ways.len();
+        let before = (run.clone(), left.clone());
+        self.lay_on(&mut run, &mut left);
         let mut on = OnLevel {
             level: self.level.clone(),
             branches: Vec::new(),
             holes: 0,
             depth: 0.0,
+            stood: 0.0,
         };
-        for (who, way) in ways {
+        let mut apart = None;
+        if self.under && stands > 0 {
+            let far = old.iter().flat_map(|s| s.far()).map(|x| x.1);
+            on.stood = far.fold(0.0, Mm::max);
+            // what would come in lower than the foot of what stands has a pipe of its own
+            let own = run.deeper(stands, on.stood);
+            if !own.is_empty() {
+                let (kept, all) = before;
+                let (mut its, rest): (Vec<_>, Vec<_>) =
+                    all.into_iter().partition(|l| own.contains(&l.0));
+                (run, left) = (kept, rest);
+                self.lay_on(&mut run, &mut left);
+                let taken = run.ways.iter().flat_map(|w| w.1.windows(2));
+                self.taken = taken.map(|w| (self.at(w[0]), self.at(w[1]))).collect();
+                self.cost = self.prices();
+                let mut second = Run::new(root);
+                self.lay_on(&mut second, &mut its);
+                left.extend(its);
+                apart = Some(second);
+            }
+        }
+        let mut fed = run.fed.clone();
+        self.legs(&run, &sizes, false, &mut on);
+        if let Some(second) = apart {
+            self.legs(&second, &HashMap::new(), true, &mut on);
+            fed.extend(second.fed);
+        }
+        (on, fed, left.into_iter().map(|l| l.0).collect())
+    }
+
+    /// Goes on to the nearest of those left till no way leads to any.
+    fn lay_on(&self, run: &mut Run, left: &mut Vec<(usize, usize, f64)>) {
+        while !left.is_empty() {
+            let goals: Vec<usize> = left.iter().map(|l| l.1).collect();
+            let Some(way) = self.find(&run.laid, &goals) else {
+                break;
+            };
+            let end = way[way.len() - 1];
+            let k = left.iter().position(|l| l.1 == end).unwrap_or(0);
+            let (who, _, its) = left.remove(k);
+            run.take(self, who, its, way);
+        }
+    }
+
+    /// Takes over the pipes that lie there to all that is still in its place. Returns the size of each
+    /// piece of them.
+    fn keep(
+        &self,
+        old: &OnLevel,
+        run: &mut Run,
+        left: &mut Vec<(usize, usize, f64)>,
+    ) -> HashMap<(usize, usize), usize> {
+        let mut sizes = HashMap::new();
+        let mut before: HashMap<usize, usize> = HashMap::new();
+        let root = run.root;
+        for b in &old.branches {
+            for l in &b.legs {
+                let (mut n, end) = (self.node(l.a), self.node(l.b));
+                let along = usize::from((l.a.x - l.b.x).abs() < 1.0);
+                let on = if along == 0 {
+                    l.b.x > l.a.x
+                } else {
+                    l.b.y > l.a.y
+                };
+                while n != end {
+                    let Some(m) = self.next(n, along, on) else {
+                        break;
+                    };
+                    if m != root {
+                        before.entry(m).or_insert(n);
+                    }
+                    sizes.entry((n, m)).or_insert(l.size(self.medium));
+                    n = m;
+                }
+            }
+            let end = b.legs.last().map(|l| self.node(l.b));
+            let Some(k) = left.iter().position(|l| Some(l.1) == end) else {
+                continue;
+            };
+            // back to what is laid; not through what stands there now
+            let mut way = vec![left[k].1];
+            let mut n = left[k].1;
+            while !run.laid.contains_key(&n) {
+                match before.get(&n) {
+                    Some(m) if way.len() <= before.len() && self.open(*m, n) => n = *m,
+                    _ => break,
+                }
+                way.push(n);
+            }
+            if run.laid.contains_key(&n) {
+                way.reverse();
+                let (who, _, its) = left.remove(k);
+                run.take(self, who, its, way);
+            }
+        }
+        sizes
+    }
+
+    /// Whether a pipe can lie between two nodes beside each other.
+    fn open(&self, a: usize, b: usize) -> bool {
+        let n = a.min(b);
+        self.cost[n][usize::from(a.max(b) - n >= self.x.len())].is_finite()
+    }
+
+    /// The ways of a run as legs, one for each load and size.
+    fn legs(
+        &self,
+        run: &Run,
+        sizes: &HashMap<(usize, usize), usize>,
+        apart: bool,
+        on: &mut OnLevel,
+    ) {
+        for (who, way) in &run.ways {
             let mut legs: Vec<Leg> = Vec::new();
             let mut wall = false;
             for w in way.windows(2) {
-                let (a, b, watts) = (self.at(w[0]), self.at(w[1]), watts[&w[1]]);
+                let (a, b, watts) = (self.at(w[0]), self.at(w[1]), run.watts[&w[1]]);
+                let has = sizes.get(&(w[0], w[1])).copied();
                 for g in self.along(a, b) {
                     on.holes += usize::from(g == Ground::Wall && !wall);
                     wall = g == Ground::Wall;
                 }
                 match legs.last_mut() {
-                    Some(l) if (l.a.x == b.x || l.a.y == b.y) && l.watts == watts => l.b = b,
-                    _ => legs.push(Leg { a, b, watts }),
+                    Some(l)
+                        if (l.a.x == b.x || l.a.y == b.y) && l.watts == watts && l.has == has =>
+                    {
+                        l.b = b;
+                    }
+                    _ => legs.push(Leg { a, b, watts, has }),
                 }
             }
-            let off = way.first().and_then(|n| before.get(n)).map(|m| {
+            let off = way.first().and_then(|n| run.before.get(n)).map(|m| {
                 let (a, b) = (self.at(*m), self.at(way[0]));
                 let long = (a.x - b.x).abs() + (a.y - b.y).abs();
                 Point2::new((b.x - a.x) / long, (b.y - a.y) / long)
             });
             if !legs.is_empty() {
                 on.branches.push(Branch {
-                    to: who,
+                    to: *who,
                     legs,
                     off,
                     up: 0.0,
+                    apart,
                 });
             }
         }
-        (on, fed, left.into_iter().map(|l| l.0).collect())
+    }
+}
+
+/// Pipes laid from one place.
+#[derive(Clone)]
+struct Run {
+    root: usize,
+    /// Nodes with pipes: how far from the root they are, the one before each, and what goes there.
+    laid: HashMap<usize, Mm>,
+    before: HashMap<usize, usize>,
+    watts: HashMap<usize, f64>,
+    ways: Vec<(usize, Vec<usize>)>,
+    fed: Vec<(usize, Mm)>,
+}
+
+impl Run {
+    fn new(root: usize) -> Run {
+        Run {
+            root,
+            laid: HashMap::from([(root, 0.0)]),
+            before: HashMap::new(),
+            watts: HashMap::new(),
+            ways: Vec::new(),
+            fed: Vec::new(),
+        }
+    }
+
+    /// One more way, from a node with pipes.
+    fn take(&mut self, f: &Floor, who: usize, its: f64, way: Vec<usize>) {
+        let end = way[way.len() - 1];
+        for w in way.windows(2) {
+            let (a, b) = (f.at(w[0]), f.at(w[1]));
+            let far = self.laid[&w[0]] + (a.x - b.x).abs() + (a.y - b.y).abs();
+            self.laid.entry(w[1]).or_insert(far);
+            self.before.entry(w[1]).or_insert(w[0]);
+        }
+        let mut n = end;
+        loop {
+            *self.watts.entry(n).or_insert(0.0) += its;
+            match self.before.get(&n) {
+                Some(m) => n = *m,
+                None => break,
+            }
+        }
+        self.fed.push((who, self.laid[&end]));
+        self.ways.push((who, way));
+    }
+
+    /// Whom the ways after the first `stands` lead to that are farther than `most`, with all that
+    /// branch off the same new pipe.
+    fn deeper(&self, stands: usize, most: Mm) -> Vec<usize> {
+        let mut of: HashMap<usize, usize> = HashMap::new();
+        let mut each: Vec<(usize, bool, Vec<usize>)> = Vec::new();
+        for ((who, way), (_, far)) in self.ways.iter().zip(&self.fed).skip(stands) {
+            let k = match of.get(&way[0]) {
+                Some(k) => *k,
+                None => {
+                    each.push((each.len(), false, Vec::new()));
+                    each.len() - 1
+                }
+            };
+            for n in &way[1..] {
+                of.entry(*n).or_insert(k);
+            }
+            each[k].1 |= *far > most + 0.5;
+            each[k].2.push(*who);
+        }
+        let low = each.into_iter().filter(|x| x.1);
+        low.flat_map(|x| x.2).collect()
     }
 }

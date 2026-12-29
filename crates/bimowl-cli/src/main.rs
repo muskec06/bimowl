@@ -795,10 +795,11 @@ fn check(path: &str, lint: bool) -> ExitCode {
     let mut loaded = load::model(path);
     let mut diags = std::mem::take(&mut loaded.diags);
     let project = loaded.project.take();
-    let mut shown = None;
+    let mut shown = Vec::new();
     if lint && let Some(p) = &project {
         let g = loaded.geometry(p);
-        shown = waste_seen(p, &g);
+        shown.extend(waste_seen(p, &g));
+        shown.extend(too_warm(p, &g));
         diags.extend(lints(p, &g, &loaded.origins));
         diags.sort_by(|a, b| (&a.file, a.line, a.col).cmp(&(&b.file, b.line, b.col)));
     }
@@ -806,7 +807,7 @@ fn check(path: &str, lint: bool) -> ExitCode {
         println!("{d}");
     }
     println!("{}", resolve::summary(project.as_ref(), &diags));
-    if let Some(l) = shown {
+    for l in shown {
         println!("{l}");
     }
     // in a building that stands a radiator gone with its room is work, and a room without heat
@@ -858,6 +859,26 @@ fn recount(path: &str) -> ExitCode {
         Some(_) => ExitCode::SUCCESS,
         None => ExitCode::from(1),
     }
+}
+
+/// A line for radiators that give much more than their rooms need; no warning, they are only dear.
+fn too_warm(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Option<String> {
+    let at = p.site.cold?;
+    let mut types = p.elements.iter().filter_map(|e| e.type_name());
+    if !types.any(|t| p.types.heats(t).is_some()) {
+        return None;
+    }
+    let h = bimowl_heat::need(p, g, &bimowl_heat::envelope(p, g), at, |_| 0.0);
+    let own = h.rooms.iter().filter_map(|n| Some((n.has?, n.watts())));
+    let (has, needs) = own.fold((0.0, 0.0), |a, x| (a.0 + x.0, a.1 + x.1));
+    (has > 2.0 * needs && has - needs > 1000.0).then(|| {
+        format!(
+            "note: radiators give {:.1} times what their rooms need ({:.1} kW for {:.1}), right only if the water is cooler than their `watts` are for; `heat --rooms` says which would do",
+            has / needs.max(1.0),
+            has / 1000.0,
+            needs / 1000.0
+        )
+    })
 }
 
 /// A line that names rooms in which waste pipes hang in sight; no warning, one may like them.
@@ -2572,6 +2593,7 @@ impl Finish {
         let found = bimowl_lint::clashes(p, g);
         lines.extend(clash_lines(p, g, &m.origins, &found));
         lines.extend(waste_seen(p, g));
+        lines.extend(too_warm(p, g));
         Finish {
             errors,
             warnings: count(Severity::Warning),

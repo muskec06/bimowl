@@ -66,3 +66,10 @@
 - Run: `cargo test -p bimowl-lint -p bimowl-layout slope`
 - Decision: D-238
 - Open: the `sill` of a window type in a dormer stays unused, on purpose; tables and desks count by their chairs
+
+### phase-26/06-phase-end — done (dfe16d7)
+- What exists: runs `refit-pipes` opus-2, sonnet-2 (clean after 28 and 105 calls) and `attic-new` opus-4, sonnet-4 (39 and 40); docs/steps/phase-27
+- Next step will use: `bimowl_pipes::{seen, Seen, cover, may}`, W0592 in bimowl-pipes, the note of `check`, `heat --pipes` in bimowl-cli/src/heat.rs
+- Run: `python3 scripts/eval.py refit-pipes`
+- Decision: D-239
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md

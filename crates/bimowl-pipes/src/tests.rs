@@ -515,3 +515,91 @@ fn a_stack_moves_aside_into_the_next_shaft() {
     let long: Mm = mine.iter().map(|x| x.length).sum();
     assert!((7300.0..8500.0).contains(&long), "{long}");
 }
+
+/// Heating, cold and hot water pass each other in the floor, and each pipe still hangs together.
+#[test]
+fn pipes_go_under_each_other() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../evals/tasks/refit-pipes/start/main.bimowl"
+    );
+    let src = std::fs::read_to_string(path).unwrap();
+    let l = load_sources("m.bimowl", &MemLoader([("m.bimowl".into(), src)].into()));
+    let p = l.project.unwrap();
+    let g = bimowl_geom::build(&p);
+    let mut all = nets(&p, &g);
+    all.extend(water(&p, &g));
+    let level = |l: &Line| (l[0].1 - l[1].1).abs() < 1.0;
+    // level pieces of two pipes nearer than they are thick
+    let touch = |v: &[Part]| {
+        let mut n = 0;
+        for (i, a) in v.iter().enumerate() {
+            for b in &v[i + 1..] {
+                let wet = |x: &Part| matches!(x.medium, Medium::Waste | Medium::Stack);
+                let one = (&a.source, a.medium, a.back) == (&b.source, b.medium, b.back);
+                if one || a.level != b.level || wet(a) || wet(b) {
+                    continue;
+                }
+                let need = (a.diameter + b.diameter) / 2.0 - 1.0;
+                let off = |a: f64, b: f64, c: f64, d: f64| {
+                    (c.min(d) - a.max(b)).max(a.min(b) - c.max(d)).max(0.0)
+                };
+                for s in a.lines.iter().filter(|l| level(l)) {
+                    for t in b.lines.iter().filter(|l| level(l)) {
+                        let x = off(s[0].0.x, s[1].0.x, t[0].0.x, t[1].0.x);
+                        let y = off(s[0].0.y, s[1].0.y, t[0].0.y, t[1].0.y);
+                        let z = s[0].1 - t[0].1;
+                        n += usize::from(x * x + y * y + z * z < need * need);
+                    }
+                }
+            }
+        }
+        n
+    };
+    // pieces of a pipe that hang together by their ends, over all its sizes
+    let bits = |v: &[Part], medium: Medium, back: bool, on: &str| {
+        let own = v
+            .iter()
+            .filter(|x| x.medium == medium && x.back == back && x.level == on);
+        let own = own.filter(|x| !x.id.to_string().contains("riser"));
+        let mut groups: Vec<Vec<(Point2, f64)>> = Vec::new();
+        for l in own.flat_map(|x| &x.lines) {
+            let near = |a: &(Point2, f64), b: &(Point2, f64)| {
+                (a.0.x - b.0.x).abs() + (a.0.y - b.0.y).abs() < 1.0 && (a.1 - b.1).abs() < 8.0
+            };
+            let (with, rest): (Vec<_>, Vec<_>) = groups
+                .into_iter()
+                .partition(|g| g.iter().any(|q| l.iter().any(|e| near(q, e))));
+            groups = rest;
+            groups.push(with.into_iter().flatten().chain(*l).collect());
+        }
+        groups.len()
+    };
+    let (before, after) = (straight(&p, &all), parts_of(&p, &all));
+    assert!(
+        touch(&before) > 20 && touch(&after) == 0,
+        "{}",
+        touch(&after)
+    );
+    for (m, back) in [(Medium::Cold, false), (Medium::Hot, false)] {
+        for on in ["L00", "L01"] {
+            assert_eq!(
+                bits(&after, m, back, on),
+                bits(&before, m, back, on),
+                "{m:?} {on}"
+            );
+        }
+    }
+    // upright pieces are told from their foot: IFC extrudes them
+    let upright = after
+        .iter()
+        .flat_map(|x| &x.lines)
+        .filter(|l| l[0].0 == l[1].0);
+    assert!(upright.clone().count() > 20);
+    assert!(upright.into_iter().all(|l| l[1].1 > l[0].1));
+    let told = crossed(&p, &after);
+    assert!(
+        told[0].under > 0 && told[0].deep > 62.0 && told[0].deep < 130.0,
+        "{told:?}"
+    );
+}

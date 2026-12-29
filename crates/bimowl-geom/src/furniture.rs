@@ -222,6 +222,59 @@ const BOILER: Mm = 1850.0;
 const LEGS: Mm = 120.0;
 
 /// Where a piece stands that goes under a window.
+/// The windows in the walls of a room, as `under` finds them, each with its width.
+pub fn windows(p: &Project, items: &[Item], room: usize) -> Vec<(usize, Mm)> {
+    let e = &p.elements[room];
+    let Some(Profile::Polygon { outer: ring, .. }) = items[room].solids.first().map(|s| &s.profile)
+    else {
+        return Vec::new();
+    };
+    let next = (p.levels.iter().position(|l| l.name == e.level)).and_then(|i| p.levels.get(i + 1));
+    let above = next.into_iter().flat_map(|l| p.numbered_on(&l.name));
+    let above = above.filter(|(_, w)| w.name.ends_with(".window"));
+    let all = p.numbered_on(&e.level).chain(above);
+    let all = all.filter(|(_, w)| w.kind() == Kind::Window);
+    let wide = all.filter_map(|(i, w)| {
+        let s = items[i].solids.first()?;
+        beside(ring, centre(s))?;
+        let own = match &w.data {
+            ElementData::Window(o) => p.types.window.get(&o.window_type).map(|t| t.width),
+            _ => None,
+        };
+        Some((i, own?))
+    });
+    wide.collect()
+}
+
+/// The middle of the plan of a solid.
+fn centre(s: &Prism) -> Point2 {
+    match &s.profile {
+        Profile::Polygon { outer, .. } => {
+            let n = outer.len() as f64;
+            let sum = outer
+                .iter()
+                .fold((0.0, 0.0), |a, q| (a.0 + q.x / n, a.1 + q.y / n));
+            Point2::new(sum.0, sum.1)
+        }
+        Profile::Circle { center, .. } => *center,
+    }
+}
+
+/// Of the walls of a room the one a window is in: how far off it is, the place before it on the wall,
+/// and the way of the wall.
+fn beside(room: &[Point2], c: Point2) -> Option<(Mm, Point2, Point2)> {
+    let each = (0..room.len()).filter_map(|i| {
+        let (a, b) = (room[i], room[(i + 1) % room.len()]);
+        let l = dist(a, b);
+        let u = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
+        let d = Point2::new(c.x - a.x, c.y - a.y);
+        let (along, off) = (dot(d, u), -dot(d, Point2::new(-u.y, u.x)));
+        let holds = l > TOL && (0.0..=l).contains(&along) && (0.0..700.0).contains(&off);
+        holds.then(|| (off, go(a, u, along), u))
+    });
+    each.min_by(|a, b| a.0.total_cmp(&b.0))
+}
+
 fn under(
     p: &Project,
     items: &[Item],
@@ -245,26 +298,7 @@ fn under(
     let Some(s) = there else {
         return Err(format!("there is no window {name}"));
     };
-    let c = match &s.profile {
-        Profile::Polygon { outer, .. } => {
-            let n = outer.len() as f64;
-            let sum = outer
-                .iter()
-                .fold((0.0, 0.0), |a, q| (a.0 + q.x / n, a.1 + q.y / n));
-            Point2::new(sum.0, sum.1)
-        }
-        Profile::Circle { center, .. } => *center,
-    };
-    let each = (0..room.len()).filter_map(|i| {
-        let (a, b) = (room[i], room[(i + 1) % room.len()]);
-        let l = dist(a, b);
-        let u = Point2::new((b.x - a.x) / l, (b.y - a.y) / l);
-        let d = Point2::new(c.x - a.x, c.y - a.y);
-        let (along, off) = (dot(d, u), -dot(d, Point2::new(-u.y, u.x)));
-        let holds = l > TOL && (0.0..=l).contains(&along) && (0.0..700.0).contains(&off);
-        holds.then(|| (off, go(a, u, along), u))
-    });
-    let near = each.min_by(|a, b| a.0.total_cmp(&b.0));
+    let near = beside(room, centre(s));
     let Some((_, mid, u)) = near else {
         return Err(format!("window {name} is in no wall of {}", x.room));
     };

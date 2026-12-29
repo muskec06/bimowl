@@ -4,7 +4,7 @@
 //! IFC, takeoff and cost have the same parts, so their metres are the same.
 
 use crate::{Branch, FALL, Leg, Medium, Net, SIZES, Source, nets, water};
-use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
+use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project, Works};
 use bimowl_geom::Geometry;
 use std::collections::BTreeMap;
 
@@ -28,6 +28,8 @@ pub struct Part {
     pub diameter: Mm,
     /// Back to the boiler.
     pub back: bool,
+    /// Of works, and not there before.
+    pub new: bool,
     pub lines: Vec<Line>,
     /// As the middle between flow and return runs.
     pub length: Mm,
@@ -80,6 +82,13 @@ pub fn parts(p: &Project, g: &Geometry) -> Vec<Part> {
 
 /// The same of nets one has already.
 pub fn parts_of(p: &Project, all: &[Net]) -> Vec<Part> {
+    let mut all = straight(p, all);
+    crate::crossing::cross(&mut all);
+    all
+}
+
+/// The same with every pipe straight, also where it crosses another one: so works compare them.
+pub fn straight(p: &Project, all: &[Net]) -> Vec<Part> {
     all.iter().flat_map(|n| of(p, n)).collect()
 }
 
@@ -107,14 +116,18 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
         _ => &[false],
     };
     let largest = n.medium.sizes().len() - 1;
-    let new = |level: &str, k: usize, back: bool, up: &str| {
+    // in works what is new is a part of its own beside what stands
+    let works = matches!(p.works.as_deref(), Some(Works::Before(_)));
+    let fresh = |k: usize, has: Option<usize>| works && has != Some(k);
+    let new = |level: &str, k: usize, back: bool, up: &str, fresh: bool| {
         let (d, wall) = n.medium.sizes()[k.min(largest)];
         let word = match (n.medium, back) {
             (Medium::Heating, false) => "flow",
             (Medium::Heating, true) => "return",
             (m, _) => m.word(),
         };
-        let name = format!("{}.{up}{word}-{d}x{wall}", home(level));
+        let is = if fresh { "-new" } else { "" };
+        let name = format!("{}.{up}{word}-{d}x{wall}{is}", home(level));
         Part {
             id: ElementId::new(level, Kind::Pipe, &name),
             level: level.to_string(),
@@ -127,24 +140,25 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
             },
             diameter: d,
             back,
+            new: fresh,
             lines: Vec::new(),
             length: 0.0,
         }
     };
     let mut out = Vec::new();
     for l in &n.levels {
-        let mut all: BTreeMap<(bool, usize), Part> = BTreeMap::new();
-        let (far, most) = l.far();
-        for (b, far) in l.branches.iter().zip(far) {
+        let mut all: BTreeMap<(bool, usize, bool), Part> = BTreeMap::new();
+        for (b, (far, most)) in l.branches.iter().zip(l.far()) {
             for back in both.iter().copied() {
                 let line = match n.medium {
                     Medium::Heating => b.line(back),
                     _ => b.middle(),
                 };
                 for (i, (leg, w)) in b.legs.iter().zip(line.windows(2)).enumerate() {
-                    let k = n.medium.size(leg.watts).min(largest);
-                    let part = all.entry((back, k));
-                    let part = part.or_insert_with(|| new(&l.level, k, back, ""));
+                    let k = leg.size(n.medium).min(largest);
+                    let fresh = fresh(k, leg.has);
+                    let part = all.entry((back, k, fresh));
+                    let part = part.or_insert_with(|| new(&l.level, k, back, "", fresh));
                     let r = part.diameter / 2.0;
                     let z = |i: usize| match n.medium {
                         // it falls to the shaft
@@ -177,7 +191,8 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
             false => &r.to,
         };
         for back in both.iter().copied() {
-            let mut part = new(low, n.medium.size(r.watts), back, "riser-");
+            let k = r.size(n.medium);
+            let mut part = new(low, k, back, "riser-", fresh(k, r.has));
             let x = match n.medium {
                 Medium::Heating => {
                     if back {
@@ -222,7 +237,7 @@ pub fn bare(p: &Project, g: &Geometry, n: &Net) -> Vec<(String, String, Mm)> {
             };
             let here =
                 legs().filter(|x| on(Point2::new((x.a.x + x.b.x) / 2.0, (x.a.y + x.b.y) / 2.0)));
-            let most = here.map(|x| SIZES[n.medium.size(x.watts).min(SIZES.len() - 1)].0);
+            let most = here.map(|x| SIZES[x.size(n.medium).min(SIZES.len() - 1)].0);
             let Some(most) = most.reduce(Mm::max) else {
                 continue;
             };

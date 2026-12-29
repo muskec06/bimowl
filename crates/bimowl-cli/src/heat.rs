@@ -44,6 +44,8 @@ fn json(p: &Project, e: &Envelope) -> String {
 /// So many rooms are listed; of more only those that need most for their size.
 const ROOMS: usize = 40;
 const HUNGRY: usize = 20;
+/// Rooms whose radiators do not fit.
+const FITS: usize = 12;
 
 /// Homes with what their rooms need, in W, and their m².
 fn by_home(p: &Project, g: &Geometry, h: &Heat) -> Vec<(String, f64, f64)> {
@@ -166,6 +168,24 @@ fn by_room(p: &Project, g: &Geometry, e: &Envelope, as_json: bool) -> ExitCode {
         has(Some(h.rooms.iter().filter_map(|n| n.has).sum())),
         h.watts() / area.max(0.1)
     );
+    // which radiators would fit
+    let fits = bimowl_heat::fits(p, g, &h);
+    for x in fits.iter().take(FITS) {
+        let has = match x.has {
+            Some(w) if w > x.needs => format!("{:.1} times what it needs", w / x.needs),
+            Some(w) => format!("{:.0} W too little", x.needs - w),
+            None => "no radiator".to_string(),
+        };
+        println!("  {}: {has}: {}", p.elements[x.room].id(), x.would);
+    }
+    if fits.len() > FITS {
+        println!("  and {} more rooms", fits.len() - FITS);
+    }
+    if !fits.is_empty() {
+        println!(
+            "note: W as the types have them; water of 55 degrees gives about half of what one of 75 does, and nothing is added for heating up"
+        );
+    }
     if homes.len() > 1 {
         let mut homes = homes;
         homes.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -359,14 +379,14 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
     for n in all.iter().take(SHOWN) {
         let from = n.source.label(p);
         if n.medium == Medium::Stack {
-            let load = n.risers.iter().map(|r| r.watts).fold(0.0, f64::max);
+            let size = n.risers.iter().map(|r| r.size(n.medium)).max();
             let tall = n.risers.iter().map(|r| r.height).sum::<f64>() / 1000.0;
             let on = n.onto.map_or(String::new(), |k| {
                 format!(" on in shaft {}", p.shafts[k].name)
             });
             println!(
                 "stack in {from}: {}, {:.1} units, {tall:.1} m with its vent, from {}{on}",
-                n.medium.name(n.medium.size(load)),
+                n.medium.name(size.unwrap_or(0)),
                 n.watts,
                 n.risers.first().map_or("", |r| &r.from)
             );
@@ -405,16 +425,23 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             );
         }
         if let (Some(a), Some(b)) = (n.risers.first(), n.risers.last()) {
-            let most = n.risers.iter().map(|r| r.watts).fold(0.0, f64::max);
+            let most = n.risers.iter().map(|r| r.size(n.medium)).max();
             let tall = n.risers.iter().map(|r| r.height).sum::<f64>() / 1000.0;
             println!(
                 "  riser {}..{}: {}, {tall:.1} m high",
                 a.from,
                 b.to,
-                n.medium.name(n.medium.size(most))
+                n.medium.name(most.unwrap_or(0))
             );
         }
         println!("  in all: {}", say(sizes(n, None)));
+        for (has, k, m) in n.thin() {
+            println!(
+                "  too thin for what joins it: {m:.1} m of {} that stand become {}",
+                n.medium.name(has),
+                n.medium.name(k)
+            );
+        }
         let of = if n.medium == Medium::Heating {
             " of flow"
         } else {
@@ -456,6 +483,26 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
     if !bare.is_empty() {
         let most = pipes_on_top.iter().fold(0.0, |a: f64, x| a.max(*x));
         println!("  hint: type slab … layers screed {most:.0}, concrete 200");
+    }
+    for x in bimowl_pipes::crossed(p, &bimowl_pipes::parts_of(p, &all)) {
+        if x.under > 0 {
+            let has = match x.has {
+                Some(mm) if mm + 0.5 < x.deep => format!("; {mm:.0} over the core of its slab"),
+                _ => String::new(),
+            };
+            println!(
+                "  {}: one pipe goes under another in {} places, down to {:.0} mm{has}",
+                x.level, x.under, x.deep
+            );
+        }
+        if x.touch > 0 {
+            println!(
+                "  {}: {} of them touch{} another where one comes up: to settle on site",
+                x.level,
+                x.touch,
+                if x.touch == 1 { "es" } else { "" }
+            );
+        }
     }
     for x in all
         .iter()

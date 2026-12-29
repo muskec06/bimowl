@@ -77,7 +77,7 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
             // the longest piece of each size of a branch tells it
             let mut told: Vec<(String, Leg)> = Vec::new();
             for l in &b.legs {
-                let s = net.medium.name(net.medium.size(l.watts));
+                let s = net.medium.name(l.size(net.medium));
                 match told.iter_mut().find(|t| t.0 == s) {
                     Some(t) if t.1.length() < l.length() => t.1 = *l,
                     Some(_) => {}
@@ -111,14 +111,14 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
             let wide = match net.medium {
                 Medium::Stack => {
                     let all = net.medium.sizes();
-                    all[net.medium.size(r.watts).min(all.len() - 1)].0 / 2.0
+                    all[r.size(net.medium).min(all.len() - 1)].0 / 2.0
                 }
                 _ => HALF * 0.8,
             };
             d.push(layer, None, Shape::Circle(c, wide));
         }
         let kw = say::decimal(&p.language, format!("{:.1}", r.watts / 1000.0));
-        let size = net.medium.name(net.medium.size(r.watts));
+        let size = net.medium.name(r.size(net.medium));
         let text = match net.medium {
             Medium::Heating => format!("{size} {kw} kW"),
             _ => size,
