@@ -54,6 +54,10 @@ rule lift door min 1100 for one from 10 storeys by "PAİY 34(5)"
 
 rule railing height min 1100 by "PAİY 38(1)"
 
+# EİTY: Elektrik İç Tesisleri Yönetmeliği, as mevzuat.gov.tr had it on 29 December 2026; circuits of one phase
+rule circuit lights max 9 by "EİTY 52(d)xiii"
+rule circuit sockets max 7 by "EİTY 52(d)xiii"
+
 # cars in a building's own car park; a public one: slope max 15
 rule ramp slope max 20 by "OY 5(1)h5"
 rule ramp width min 2750 by "OY 5(1)h6"

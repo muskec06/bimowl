@@ -106,3 +106,28 @@ override L00..L02\n  slab S20 within A/1 .. L/2\noverride L00..L01\n"
         [9, 2, 9, 2]
     );
 }
+
+#[test]
+fn a_rule_says_how_many_hang_on_one() {
+    let most = |rules: &str, sort: Sort| {
+        let (p, g) = model(&format!("{rules}{FLAT}"));
+        let f = circuits(&p, &g);
+        let all = f.boards.iter().flat_map(|b| &b.circuits);
+        let of = all.filter(|c| c.sort == sort).map(|c| c.points.len());
+        of.collect::<Vec<_>>()
+    };
+    let usual = most("", Sort::Lights);
+    assert_eq!(usual.len(), 1);
+    let one = most("rule circuit lights max 1\n", Sort::Lights);
+    assert_eq!(one, vec![1; usual[0]]);
+    // the room that allows least counts for the circuit it is on
+    let bath = most("rule circuit lights max 1 for bath\n", Sort::Lights);
+    assert_eq!(bath.iter().sum::<usize>(), usual[0]);
+    assert!(bath.len() > 1 && bath.len() < one.len(), "{bath:?}");
+    let sockets = most("rule circuit sockets max 2\n", Sort::Sockets);
+    assert!(sockets.iter().all(|n| *n <= 2), "{sockets:?}");
+    assert_eq!(
+        sockets.iter().sum::<usize>(),
+        most("", Sort::Sockets).iter().sum::<usize>()
+    );
+}

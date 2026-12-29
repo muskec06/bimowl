@@ -6,6 +6,8 @@
 12:1 template t
 14:1 rule room height min 2500
 15:1 rule room height min 2300 for corridor, wc
+18:1 rule circuit lights max 9
+19:1 rule circuit sockets max 5 for kitchen, bath
 --- diagnostics
 services.bimowl:6:11 error E0011 expected what it needs, such as water, found end of line
   hint: needs wc, bath water, drain
@@ -25,3 +27,7 @@ services.bimowl:16:18 error E0011 expected `min`, found "max"
   hint: rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]
 services.bimowl:17:11 error E0011 expected `shaft`, found "depth"
   hint: rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]
+services.bimowl:20:26 error E0032 max 2.5: it goes from 1 to 100
+  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7
+services.bimowl:21:14 error E0011 expected `sockets`, found "loads"
+  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7

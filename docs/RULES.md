@@ -11,6 +11,7 @@ municipality may ask for more, and texts change: read the article before you rel
 ## What `rules tr` judges
 Read on 24 December 2026 in the official consolidated texts:
 **PAİY** [Planlı Alanlar İmar Yönetmeliği](https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.23722.pdf), changes up to 24.12.2026;
+**EİTY** [the rules for electricity in buildings](https://www.mevzuat.gov.tr/mevzuat?MevzuatNo=10391&MevzuatTur=7&MevzuatTertip=5), articles 51 and 52 only, read on 29.12.2026;
 **BYKHY** [the fire regulation](https://www.mevzuat.gov.tr/MevzuatMetin/21.5.200712937.pdf), article 41 only, version of 1.7.2025;
 **OY** [Otopark Yönetmeliği](https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.24408.pdf), changes noted up to 12.8.2023 (one of 27.12.2025
 is said to touch article 10 and hospitals only; not read).
@@ -36,6 +37,7 @@ is said to touch article 10 and hospitals only; not read).
 | railings 1.10 m | PAİY 38(1) | "en az 1.10 metre yüksekliğe kadar" | the type |
 | ramps for cars 20 %, 2.75 m wide, 2.10 m under beams | OY 5(1)h 4 to 6 | "rampa eğimi % 20'den fazla olamaz" | a public car park: 15 % |
 | bays 2.40 x 4.90 m, aisle 6.00 m | OY 5(1)h 7, 9 | "bu ölçü 6,00 metreden az olamaz" | the row as written; the text asks the aisle of 6.00 m where cars turn |
+| at most 9 lights and 7 sockets on a circuit | EİTY 52(d)xiii | "bir fazlı devrelerde aydınlatma için 9, priz için 7'den fazla olmayacaktır" | places of sockets, two side by side count once; `bimowl circuits` keeps to it |
 
 ## What it does not judge
 - From the same texts, but the model does not say enough: entrance doors 1.50 m and doors of flats 1.00 m (39(1)b, c), that a public building needs a lift

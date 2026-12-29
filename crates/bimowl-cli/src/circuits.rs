@@ -162,8 +162,15 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
     if let Some(n) = missing(&p, &bare) {
         println!("{n}");
     }
+    let s = &p.services;
+    let own = match (s.lights.is_empty(), s.sockets.is_empty()) {
+        (true, true) => format!(
+            "at most {LIGHTS} lights or sockets in {SOCKETS} places on a circuit, usual numbers that `rule circuit sockets max 5` changes"
+        ),
+        _ => "as many on a circuit as `rule circuit` says".into(),
+    };
     println!(
-        "note: at most {LIGHTS} lights or sockets in {SOCKETS} places on a circuit, hob, washer and boiler alone: usual numbers and no design; breakers, cables and what protects a bath are an electrician's"
+        "note: {own}; hob, washer and boiler alone; no design: breakers, cables and what protects a bath are an electrician's"
     );
     ExitCode::SUCCESS
 }

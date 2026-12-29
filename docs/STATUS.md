@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-28/02b-how-much-a-circuit-takes.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-28/02c-circuits-by-area.md
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-27-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
 
@@ -48,7 +48,8 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-28/01-what-the-runs-met.md) | done | 89e9cc5 |
 | [02a-circuits](steps/phase-28/02a-circuits.md) | done | 89e9cc5 |
-| [02b-how-much-a-circuit-takes](steps/phase-28/02b-how-much-a-circuit-takes.md) | pending | |
+| [02b-how-much-a-circuit-takes](steps/phase-28/02b-how-much-a-circuit-takes.md) | done | HASH37 |
+| [02c-circuits-by-area](steps/phase-28/02c-circuits-by-area.md) | pending | |
 | [03-ways-of-cables](steps/phase-28/03-ways-of-cables.md) | pending | |
 | [04-sheets-for-the-electrician](steps/phase-28/04-sheets-for-the-electrician.md) | pending | |
 | [05-circuits-in-ifc-and-works](steps/phase-28/05-circuits-in-ifc-and-works.md) | pending | |
@@ -56,25 +57,25 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
+### phase-28/02b-how-much-a-circuit-takes — done (HASH37)
+- What exists: `rule circuit lights|sockets max N [for <use>]` (`StmtKind::Circuit`, `Services::{lights, sockets}`), `fill` in bimowl-power takes a limit for each room
+- Next step will use: `Board.circuits`, `When` of `rule … from N storeys` as the pattern for `from 50 m2`, assets/rules
+- Run: `cargo test -p bimowl-power`
+- Decision: article 52 is read now (mevzuat.gov.tr, whole): 9 lights and 7 sockets are its numbers, `rules tr` has them
+- Open: it asks for two circuits of lights in a home; we make one where one is enough (02c)
+
 ### phase-28/02a-circuits — done (89e9cc5)
 - What exists: crate `bimowl-power` (`circuits`, `Found`, `Board`, `Circuit`, `LIGHTS`, `SOCKETS`), `bimowl circuits [--json]` in bimowl-cli/src/circuits.rs, shape `fuseboard` (IfcElectricDistributionBoard)
 - Next step will use: `fill` and the two numbers; `StmtKind` of `rule … max` in lang/parser.rs near line 1806; assets/rules
-- Run: `bimowl circuits examples/villa` (13 circuits), `cargo test -p bimowl-power`
+- Run: `bimowl circuits examples/villa` (14 circuits), `cargo test -p bimowl-power`
 - Decision: D-243
-- Open: article 52 not read, only quoted by a commentary; no example has a `fuseboard` yet (28/04)
+- Open: the villa has the only `fuseboard` of the examples
 
 ### phase-28/01-what-the-runs-met — done (89e9cc5)
 - What exists: `waste::{under, loose}` (metres of waste over each room, stubs under 300 mm left out, ceilings lower than need be), `Seen.long`, `Seen.from`; the note of `check` has the drop; `works` says where a door was and sums pipes by what they carry (`gone`, `listed`)
 - Next step will use: `bimowl_points::points`, `bimowl_homes::homes`
 - Run: `cargo test -p bimowl-cli --test cli waste_in_sight`
 - Open: crowded sizes of pipes on plans go to 28/04
-
-### phase-27/05-phase-end — done (8746347)
-- What exists: runs `refit-pipes` and `house-pipes` opus-3, sonnet-3 (clean after 21, 13, 26, 18 calls); docs/steps/phase-28; `region … east 500 south 500`; pipes keep off the face of a wall (`FACE` in bimowl-pipes/src/way.rs), uprights have their place (`feet` in crossing.rs)
-- Next step will use: `bimowl_pipes::{seen, cover}`, the note `waste pipes hang in sight` in bimowl-cli/src/main.rs, crates/bimowl-cli/src/works.rs (`listed`); then `bimowl_points::points` for 28/02
-- Run: `python3 scripts/eval.py house-pipes`
-- Decision: D-242
-- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

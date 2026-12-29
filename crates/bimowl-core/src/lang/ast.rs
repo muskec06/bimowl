@@ -324,6 +324,13 @@ pub enum StmtKind {
         min: f64,
         uses: Vec<Name>,
     },
+    /// `rule circuit sockets max 7 [for kitchen]`
+    Circuit {
+        /// `lights` or `sockets`.
+        of: &'static str,
+        max: f64,
+        uses: Vec<Name>,
+    },
     /// `rule wet over not bedroom, living`
     WetOver {
         uses: Vec<Name>,
@@ -1402,6 +1409,14 @@ impl Display for StmtKind {
                     _ => "passage",
                 };
                 write!(f, "rule room {what} min {min}")?;
+                if !uses.is_empty() {
+                    f.write_str(" for ")?;
+                    list(f, uses, ", ")?;
+                }
+                Ok(())
+            }
+            StmtKind::Circuit { of, max, uses } => {
+                write!(f, "rule circuit {of} max {max}")?;
                 if !uses.is_empty() {
                     f.write_str(" for ")?;
                     list(f, uses, ", ")?;

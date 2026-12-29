@@ -1705,7 +1705,7 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
     let form = "rule beam span/depth max 14, rule slab span/thickness max 30, \
                 rule column stress max 10 [min 1] [for C40], rule ramp slope max 15";
     let (w, span) = c
-        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, wet or heat")
+        .ident("beam, slab, column, stair, ramp, door, railing, lift, parking, piece, room, wet, circuit or heat")
         .map_err(|e| e.hint(form))?;
     if w == "room" {
         let form = "rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]";
@@ -1757,6 +1757,23 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         return heat(c).map_err(|e| {
             e.hint("rule heat wall max 0.4 [for EW] [in climate 2 to 3], in W/m2K; also roof, floor, window, door")
         });
+    }
+    if w == "circuit" {
+        let form = "rule circuit lights max 9 [for bath], rule circuit sockets max 7";
+        let of = match c.eat_word("lights") {
+            true => "lights",
+            false => {
+                c.word("sockets").map_err(|e| e.hint(form))?;
+                "sockets"
+            }
+        };
+        c.word("max").map_err(|e| e.hint(form))?;
+        let max = f64::from(whole(c, "max", 1, 100).map_err(|e| e.hint(form))?);
+        let uses = match c.eat_word("for") {
+            true => c.uses("a use such as kitchen")?,
+            false => Vec::new(),
+        };
+        return Ok(StmtKind::Circuit { of, max, uses });
     }
     if w == "wet" {
         let form = "rule wet over not bedroom, living";

@@ -15,3 +15,7 @@ rule room height min 2500
 rule room height min 2300 for corridor, wc
 rule room height max 2500
 rule room depth min 900
+rule circuit lights max 9
+rule circuit sockets max 5 for kitchen, bath
+rule circuit sockets max 2.5
+rule circuit loads max 3

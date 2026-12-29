@@ -11,8 +11,8 @@ use bimowl_geom::Geometry;
 use bimowl_homes::{home_of, homes};
 use bimowl_points::Point;
 
-/// Points on one circuit of one phase. A commentary quotes these from article 52 of the Turkish rules
-/// for electricity in buildings; the text in force was not read.
+/// Points on one circuit of one phase, as the Turkish rules for electricity in buildings have them
+/// (article 52 d xiii, docs/RULES.md). `rule circuit` says otherwise.
 pub const LIGHTS: usize = 9;
 pub const SOCKETS: usize = 7;
 
@@ -130,14 +130,22 @@ fn walk(p: &Project, g: &Geometry, rooms: &[usize], from: Option<usize>) -> Vec<
     out
 }
 
-/// Fills circuits room by room, each on one level; only a room with more than one takes is divided.
-fn fill(p: &Project, rooms: &[usize], of: &dyn Fn(usize) -> Vec<usize>, most: usize) -> Vec<Group> {
+/// Fills circuits room by room, each on one level; only a room with more than one takes is divided. Of
+/// rooms on one circuit the one that allows least counts.
+fn fill(
+    p: &Project,
+    rooms: &[usize],
+    of: &dyn Fn(usize) -> Vec<usize>,
+    most: &dyn Fn(usize) -> usize,
+) -> Vec<Group> {
     let mut out: Vec<Group> = Vec::new();
     for room in rooms {
-        for part in of(*room).chunks(most) {
+        for part in of(*room).chunks(most(*room)) {
             let level = |i: usize| &p.elements[i].level;
-            let fits =
-                |c: &&mut Group| c.1.len() + part.len() <= most && level(c.0[0]) == level(*room);
+            let fits = |c: &&mut Group| {
+                let most = c.0.iter().chain([room]).map(|r| most(*r)).min();
+                Some(c.1.len() + part.len()) <= most && level(c.0[0]) == level(*room)
+            };
             match out.last_mut().filter(fits) {
                 Some(c) => {
                     c.0.push(*room);
@@ -196,6 +204,8 @@ pub fn circuits(p: &Project, g: &Geometry) -> Found {
             }
         };
         let way = walk(p, g, &rooms, at);
+        let lights = |r: usize| p.services.lights(usage(p, r)).unwrap_or(LIGHTS);
+        let sockets = |r: usize| p.services.sockets(usage(p, r)).unwrap_or(SOCKETS);
         let mut circuits: Vec<Circuit> = Vec::new();
         let mut add = |sort: Sort, letter: char, v: Vec<(Group, Option<usize>)>| {
             for ((rooms, points), of) in v {
@@ -213,7 +223,7 @@ pub fn circuits(p: &Project, g: &Geometry) -> Found {
         add(
             Sort::Lights,
             'L',
-            plain(fill(p, &way, &of_room("light"), LIGHTS)),
+            plain(fill(p, &way, &of_room("light"), &lights)),
         );
         // kitchens, wet rooms, the rest
         let class = |r: usize| match usage(p, r) {
@@ -226,7 +236,7 @@ pub fn circuits(p: &Project, g: &Geometry) -> Found {
             add(
                 Sort::Sockets,
                 'S',
-                plain(fill(p, &these, &of_room("socket"), SOCKETS)),
+                plain(fill(p, &these, &of_room("socket"), &sockets)),
             );
         }
         let mut single = Vec::new();

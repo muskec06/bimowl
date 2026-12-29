@@ -591,8 +591,8 @@ small boxes (IfcOutlet, IfcSwitchingDevice, IfcLightFixture, IfcPipeFitting, Ifc
 W0575 no place (no wall there, a door or window), W0576 a socket or switch within 600 mm of a bath or shower.
 
 `bimowl circuits` says which of them hang on which circuit. `furnish hall: fuseboard on east` puts the board of a home (`shape fuseboard`, 400x110, its top at 2000) where its circuits begin; without one they are told all the same. Lights and sockets
-are apart and no circuit runs over two levels; hob, washer and boiler have one each, kitchens and wet rooms their own for sockets, the other rooms follow one another by nearness from the board on. At most 9 lights, or sockets in 7 places, hang on one:
-numbers a commentary quotes from the Turkish rules for electricity in buildings, whose text we have not read. Breakers, cables and what protects a bath are for an electrician (D-009). Rooms that are no home have a board for each level.
+are apart and no circuit runs over two levels; hob, washer and boiler have one each, kitchens and wet rooms their own for sockets, the other rooms follow one another by nearness from the board on. At most 9 lights, or sockets in 7 places, hang on one, or as many as `rule circuit lights max 6`, `rule circuit sockets max 5 for kitchen` say (of rooms on one circuit the least counts):
+the numbers of the Turkish rules for electricity in buildings (docs/RULES.md). Breakers, cables and what protects a bath are for an electrician (D-009). Rooms that are no home have a board for each level.
 
 ## Products
 ```

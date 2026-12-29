@@ -605,6 +605,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::RoomHeight { .. }
                 | StmtKind::RoomPassage { .. }
                 | StmtKind::WetOver { .. }
+                | StmtKind::Circuit { .. }
                 | StmtKind::Load { .. }
                 | StmtKind::Rule { .. }
                 | StmtKind::Heat { .. }
@@ -1725,6 +1726,7 @@ impl<'a> Ctx<'a> {
                 StmtKind::RoomPassage { uses, .. } => ("room passage".into(), uses),
                 StmtKind::RoomShaft { media, .. } => ("room shaft".into(), media),
                 StmtKind::WetOver { uses } => ("wet over".into(), uses),
+                StmtKind::Circuit { of, uses, .. } => (format!("circuit {of}"), uses),
                 StmtKind::Heat { part, types, .. } => (format!("heat {part}"), types),
                 _ => return None,
             })
@@ -2455,6 +2457,23 @@ impl<'a> Ctx<'a> {
                         self.error(at(s.span), "E0102", msg, twice);
                     }
                     out.passage.push((of, *min));
+                    uses
+                }
+                StmtKind::Circuit { of, max, uses } => {
+                    let all = match *of {
+                        "lights" => &mut out.lights,
+                        _ => &mut out.sockets,
+                    };
+                    let these = text(uses);
+                    let same = |r: &(Vec<String>, f64)| {
+                        r.0.is_empty() && these.is_empty() || r.0.iter().any(|m| these.contains(m))
+                    };
+                    let twin = all.iter().any(same);
+                    all.push((these, *max));
+                    if twin {
+                        let msg = format!("a second rule for the {of} of a circuit");
+                        self.error(at(s.span), "E0102", msg, twice);
+                    }
                     uses
                 }
                 StmtKind::WetOver { uses } => {

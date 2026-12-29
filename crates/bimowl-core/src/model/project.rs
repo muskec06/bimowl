@@ -195,6 +195,9 @@ pub struct Services {
     pub height: Vec<(Vec<String>, Mm)>,
     /// `rule room passage min` lines: uses (empty: all) and the free width to walk.
     pub passage: Vec<(Vec<String>, Mm)>,
+    /// `rule circuit lights max` and `sockets`: uses (empty: all) and how many hang on one circuit.
+    pub lights: Vec<(Vec<String>, f64)>,
+    pub sockets: Vec<(Vec<String>, f64)>,
     /// Uses a wet room must not lie over.
     pub dry: Vec<String>,
 }
@@ -223,6 +226,16 @@ impl Services {
     /// How far a shaft with a medium may be; a line that names it goes before one for all.
     pub fn reach(&self, medium: &str) -> Option<Mm> {
         limit(&self.reach, medium)
+    }
+
+    /// Lights that hang on a circuit with a room of this use, as [`Services::reach`].
+    pub fn lights(&self, usage: &str) -> Option<usize> {
+        limit(&self.lights, usage).map(|n| n as usize)
+    }
+
+    /// Places of sockets on a circuit with a room of this use, as [`Services::reach`].
+    pub fn sockets(&self, usage: &str) -> Option<usize> {
+        limit(&self.sockets, usage).map(|n| n as usize)
     }
 
     /// The clear height a room of this use must have, as [`Services::reach`].
