@@ -48,14 +48,14 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-29/01-what-the-runs-met.md) | done | 17a1d05 |
-| [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | done | HASH44 |
+| [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | done | 1826cd3 |
 | [03-ways-of-extract](steps/phase-29/03-ways-of-extract.md) | pending | |
 | [04-sheets-ifc-and-works](steps/phase-29/04-sheets-ifc-and-works.md) | pending | |
 | [05-phase-end](steps/phase-29/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-29/02-air-of-rooms — done (HASH44)
+### phase-29/02-air-of-rooms — done (1826cd3)
 - What exists: crate `bimowl-air` (`rooms`, `Room::{aired, riser, stale}`, W0598 in `warnings`), `rule room window min`, `rule room extract min`, `bimowl air [--json]`, both in `rules tr` / `rules de`
 - Seen: `rules tr` named the ten inner baths of residential-6, which had neither window nor shaft for air; its risers are `for … air` now; flats-40 has 312 baths, 4.5 to 6.1 m from a riser
 - Next step will use: `Room.{extract, shaft, duct}`, the lattice of bimowl-pipes/src/way.rs, `rule duct speed`
