@@ -88,11 +88,25 @@ const has_works = () => {
 };
 /** What the commands get to look at that state. */
 const of_state = (s = good?.state) => (s === "before" ? ["--before"] : []);
+/** What `build` shapes for that state: the works, or the building faint with its pipes. */
+const of_view = (s = good?.state) => (s === "works" ? ["--works"] : [...of_state(s), ...(pipes ? ["--services"] : [])]);
+let pipes = false;
+async function plumb(on) {
+  pipes = on;
+  keep({ pipes: on ? 1 : null });
+  states();
+  clearTimeout(timer);
+  version++;
+  await compile(true);
+  if (on && good && !view.levels.some((l) => l.name === "pipes")) say("No pipes are found: they need a boiler, a meter or a shaft for water or drain.");
+}
 function states() {
   const some = has_works();
   if (!some && work.entry) state = "after";
   $("states").hidden = !some;
   for (const b of document.querySelectorAll("[data-state]")) b.setAttribute("aria-pressed", String(b.dataset.state === state));
+  $("pipes").hidden = state === "works";
+  $("pipes").setAttribute("aria-pressed", String(pipes));
   $("fates").hidden = state !== "works" || shown !== "view";
 }
 function fates() {
@@ -184,7 +198,7 @@ async function compile(same) {
       at = version;
       states();
       const { name, entry, files } = work, start = performance.now(), now = state;
-      const seen = now === "works" ? ["--works"] : of_state(now);
+      const seen = of_view(now);
       // what `build` does not look for: the warnings of the lint
       const warned = check(entry, files, () => at === version);
       const r = await bimowl(["build", entry, "--no-ifc", "--glb", "out/m.glb", ...seen], files);
@@ -526,7 +540,7 @@ async function download(kind) {
     return all.length === 1 ? save(`${name}.bimowl`, new Blob([all[0][1]])) : save(`${name}.zip`, zip(Object.fromEntries(all)));
   }
   say(`Writing ${kind.toUpperCase()} …`);
-  const seen = good.state === "works" ? ["--works"] : of_state();
+  const seen = of_view();
   const args = { ifc: ["build", good.entry, "-o", "out/m.ifc", ...of_state()], glb: ["build", good.entry, "--no-ifc", "--glb", "out/m.glb", ...seen], dxf: ["draw", good.entry, "--all", "--dxf", "-o", "out", ...of_state()] };
   const r = await bimowl(args[kind], good.files);
   const made = Object.entries(r.files).filter(([f]) => f.endsWith(`.${kind}`));
@@ -555,6 +569,7 @@ function note(what) {
 
 function hands() {
   $("fit").onclick = () => view.fit();
+  $("pipes").onclick = () => plumb(!pipes);
   $("whole").onclick = () => slice(null);
   $("close").onclick = () => (view.select(null), picked(null));
   $("sides").onchange = (e) => {
@@ -626,6 +641,7 @@ async function begin() {
   hands();
   const now = new URLSearchParams(location.hash.slice(1));
   if (["before", "works"].includes(now.get("state"))) state = now.get("state");
+  pipes = now.get("pipes") === "1";
   tab(TABS.includes(now.get("tab")) ? now.get("tab") : "view");
   examples = await (await fetch(new URL("examples.json", import.meta.url))).json();
   $("model").append(...Object.keys(examples).map((n) => make("option", { value: n, textContent: n })));

@@ -136,7 +136,7 @@ bimowl build examples/tower-30 -o tower.ifc --glb tower.glb
 bimowl build examples/tower-30 --analytical frame.ifc   # nodes, members, loads for an engineer
 bimowl build examples/tower-30 -o tower.ifc     # to link in Revit: docs/REVIT.md
 bimowl build examples/tower-30 --glb tower.glb   # for Twinmotion, D5, Lumion, Blender: docs/RENDERERS.md
-bimowl preview examples/tower-30 -o tower.svg [--level L05 | --site | --shot plaza]
+bimowl preview examples/tower-30 -o tower.svg [--level L05 | --site | --shot plaza] [--services]
 bimowl render examples/house --shot garden --draft   # picture by Blender (installed separately)
 bimowl render examples/house --shot evening          # `mood dusk` on the shot: evening sky, lamps on, wet ground
 bimowl render examples/house --shot living           # a room, dressed for the picture; --bare shows the model only

@@ -9,6 +9,7 @@
 
 use bimowl_core::math::Exact;
 pub mod glb;
+pub mod services;
 pub mod svg;
 mod view;
 pub mod works;

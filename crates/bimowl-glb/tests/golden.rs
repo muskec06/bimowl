@@ -95,3 +95,32 @@ fn a_ramp_is_seen_above_its_floor() {
     let v = bimowl_glb::svg::write(&p.unwrap_or_else(|| panic!("{d:?}")), Some("B1"));
     assert!(v.svg.contains("B1/ramp/car"));
 }
+
+/// Every pipe that is counted is in the pictures of the services, and in none of the others.
+#[test]
+fn pipes_are_in_a_node_of_their_own() {
+    let path = root().join("examples/villa/main.bimowl");
+    let p = load(path.to_str().unwrap(), &FsLoader).0.unwrap();
+    let g = bimowl_geom::build(&p);
+    let json = |b: Vec<u8>| {
+        let n = u32_at(&b, 12) as usize;
+        String::from_utf8(b[20..20 + n].to_vec()).unwrap()
+    };
+    let plain = json(bimowl_glb::glb::write(&p, None));
+    let glb = json(bimowl_glb::services::write(&p, &g));
+    let svg = bimowl_glb::svg::write_services(&p, &g, None, None).svg;
+    let shot = bimowl_geom::shots::camera(&p, &g, &p.shots[0]).unwrap();
+    let shot = bimowl_glb::svg::write_services(&p, &g, None, Some(&shot)).svg;
+    let ground = bimowl_glb::svg::write_services(&p, &g, Some("L00"), None).svg;
+    let all = bimowl_pipes::parts(&p, &g);
+    assert!(all.len() > 30);
+    for x in &all {
+        let id = format!("\"{}\"", x.id.as_str());
+        assert!(glb.contains(&id) && !plain.contains(&id), "{id}");
+        assert!(svg.contains(&id) && shot.contains(&id), "{id}");
+        assert_eq!(ground.contains(&id), x.level == "L00", "{id}");
+    }
+    assert!(glb.contains("\"name\":\"pipes/pipe\"") && !plain.contains("pipes/pipe"));
+    // walls are seen through, pipes are not
+    assert!(glb.contains("\"alphaMode\":\"BLEND\""));
+}

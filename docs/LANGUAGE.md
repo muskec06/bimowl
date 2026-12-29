@@ -252,6 +252,9 @@ roof, its own vent, in one size: 75 up to 9 units and no toilet, 110 up to 64, 1
 the same standard). Over the shaft it goes on through the rooms there. W0593: a stack ends over a room. W0592: pipe and fall need more than there is between the slab and the ceiling of the rooms below: the `drop` of their
 `finish … ceiling`, 400 mm where none is written; under the lowest level nothing is asked. In plan (brown), `heat --pipes`, takeoff (`waste-110x2.7`) and IFC, there with their fall; the holes of a shaft say which one they are of, so that an import finds the same pipes again. Beams in the way and the drain in the ground are not looked at.
 
+To see all found pipes: `preview <model> --services [--level L00 | --shot street] -o pipes.png` draws the building faint and over it heating (red, back blue), cold water
+(green), hot (orange) and waste (brown), radiators in light red; `build <model> --glb pipes.glb --services` the same in 3D, the pipes in a node `pipes` of their own; `Pipes` on the page.
+
 ## Homes
 ```
 space living within A/1 .. B/2 as flat-1.living     # rooms with one name before the dot are one home
@@ -625,6 +628,8 @@ A `finish` line, a `look` on a type and a `look` line of the same name win over 
 are finishes like any other: they are in the takeoff by layer, in IFC and on `draw --colour --by finish`, and
 the price book may map them. Materials of pieces stay what they are. Errors: E0143 no such style, E0016 no
 such word, E0102 a second `style` line. For one room use `finish`.
+From an IFC the coverings of rooms (`IfcCovering` with a material) come back as finishes: a use of rooms gets what most of its rooms have, the drop of the
+ceiling with it, and W0602 names the rooms that differ.
 
 From a picture you like, let the agent read colours and materials, not things: name five to eight looks
 and give them words. A photo of a room with pale oak, green velvet and black metal becomes

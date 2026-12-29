@@ -12,6 +12,7 @@ mod mesh;
 mod recover;
 mod solid;
 pub mod step;
+mod worn;
 
 pub use import::{Import, import};
 pub use step::{Entity, StepFile, Value, parse};

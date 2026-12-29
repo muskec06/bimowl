@@ -9,7 +9,7 @@
 use super::{Shape, Solid, view};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Point2, Project};
-use bimowl_geom::shots::Camera;
+use bimowl_geom::shots::{Camera, P3};
 use bimowl_geom::site::AROUND;
 use std::fmt::Write;
 
@@ -630,7 +630,91 @@ pub fn write_side(
     Some((seen, (wide, high)))
 }
 
+/// The building faint and the pipes that nobody wrote over it, whatever stands before them: all of it
+/// or one level from its corner, or as the camera of a shot sees it.
+pub fn write_services(
+    p: &Project,
+    g: &bimowl_geom::Geometry,
+    level: Option<&str>,
+    c: Option<&Camera>,
+) -> Preview {
+    let warm = super::services::radiators(p);
+    let (shapes, scene, part) = match c {
+        Some(c) => {
+            let mut shapes = super::shapes(g, None, true);
+            warm(&mut shapes);
+            let scene = arrange((view::seen(&shapes, c), view::size(c)));
+            (shapes, scene, format!(" {}", c.name))
+        }
+        None => {
+            let mut shapes = drawn(g, level, Vec::new());
+            warm(&mut shapes);
+            let scene = scene(&shapes);
+            (
+                shapes,
+                scene,
+                level.map_or(String::new(), |l| format!(" {l}")),
+            )
+        }
+    };
+    let [x0, y0, x1, y1] = bounds(shapes.iter().flat_map(faces).collect::<Vec<_>>().iter());
+    let k = scale(&[x0, y0, x1, y1]);
+    // two ends in pixels and how many of them a millimetre has there
+    let ends = |a: P3, b: P3| -> Option<([(f64, f64); 2], f64)> {
+        match c {
+            Some(c) => view::line(a, b, c),
+            None => {
+                let at = |q: P3| {
+                    let q = screen(Point2::new(q[0], q[1]), q[2]);
+                    ((q.0 - x0) * k + MARGIN, (q.1 - y0) * k + MARGIN)
+                };
+                Some(([at(a), at(b)], k))
+            }
+        }
+    };
+    let mut over = String::from("<g fill=\"none\" stroke-linecap=\"round\">\n");
+    let mut all = bimowl_pipes::parts(p, g);
+    all.retain(|x| level.is_none_or(|l| x.level == l));
+    // the thick ones below
+    all.sort_by(|a, b| b.diameter.total_cmp(&a.diameter));
+    for x in &all {
+        let up = super::services::floor(p, x);
+        let lines = x.lines.iter();
+        let lines =
+            lines.filter_map(|[(a, za), (b, zb)]| ends([a.x, a.y, up + za], [b.x, b.y, up + zb]));
+        let (mut d, mut wide) = (String::new(), 0.0f64);
+        for ([a, b], mm) in lines {
+            let _ = write!(d, "M{:.1} {:.1}L{:.1} {:.1}", a.0, a.1, b.0, b.1);
+            wide = wide.max(mm * x.diameter);
+        }
+        if !d.is_empty() {
+            let (id, colour) = (x.id.as_str(), hex(super::services::colour(x), 1.0));
+            let wide = wide.clamp(1.6, 14.0);
+            let _ = writeln!(
+                over,
+                "<path data-id=\"{id}\" stroke=\"{colour}\" stroke-width=\"{wide:.1}\" d=\"{d}\"/>"
+            );
+        }
+    }
+    over += "</g>\n";
+    let mut seen = painted(p, &shapes, scene, &part, "#ffffff", Some(&over));
+    seen.elements += all.len();
+    seen
+}
+
 fn paint(p: &Project, shapes: &[Shape], scene: Scene, part: &str, paper: &str) -> Preview {
+    painted(p, shapes, scene, part, paper, None)
+}
+
+/// With something `over` it, it is faint.
+fn painted(
+    p: &Project,
+    shapes: &[Shape],
+    scene: Scene,
+    part: &str,
+    paper: &str,
+    over: Option<&str>,
+) -> Preview {
     let Scene { all, order, size } = scene;
     let (width, height) = size;
     let mut fills: Vec<String> = Vec::new();
@@ -647,7 +731,11 @@ fn paint(p: &Project, shapes: &[Shape], scene: Scene, part: &str, paper: &str) -
             open = Some(*i);
             drawn.insert(*i);
         }
-        let fill = hex(p.types.finish(&s.parts[f.part].0).colour, f.shade);
+        let look = &s.parts[f.part].0;
+        let fill = match over {
+            Some(_) => hex(super::services::faint(p, look), 0.7 + 0.3 * f.shade),
+            None => hex(p.types.finish(look).colour, f.shade),
+        };
         let c = fills.iter().position(|x| *x == fill).unwrap_or_else(|| {
             fills.push(fill);
             fills.len() - 1
@@ -686,8 +774,10 @@ fn paint(p: &Project, shapes: &[Shape], scene: Scene, part: &str, paper: &str) -
     }
     let title = p.name.replace(['<', '>', '&'], "");
     let svg = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {height}\" width=\"{w}\" height=\"{height}\">\n<title>{title}{}</title>\n<style>{style}</style>\n<rect width=\"100%\" height=\"100%\" fill=\"{paper}\"/>\n<g stroke=\"#3a3a3a\" stroke-width=\"0.4\" stroke-linejoin=\"round\" fill-rule=\"evenodd\">\n{body}</g>\n</svg>\n",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {w} {height}\" width=\"{w}\" height=\"{height}\">\n<title>{title}{}</title>\n<style>{style}</style>\n<rect width=\"100%\" height=\"100%\" fill=\"{paper}\"/>\n<g stroke=\"{line}\" stroke-width=\"0.4\" stroke-linejoin=\"round\" fill-rule=\"evenodd\">\n{body}</g>\n{over}</svg>\n",
         part,
+        line = if over.is_some() { "#b4b4b4" } else { "#3a3a3a" },
+        over = over.unwrap_or_default(),
         w = width,
     );
     Preview {

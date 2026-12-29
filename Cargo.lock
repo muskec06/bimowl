@@ -117,6 +117,7 @@ dependencies = [
  "bimowl-changes",
  "bimowl-core",
  "bimowl-geom",
+ "bimowl-pipes",
 ]
 
 [[package]]

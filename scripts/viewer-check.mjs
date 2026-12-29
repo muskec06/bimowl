@@ -263,6 +263,25 @@ async function large() {
   await page.close();
 }
 
+/** The pipes nobody wrote: off at first, in a layer of their own with the building faint, and off again. */
+async function pipes() {
+  const page = await visit("model=villa", WIDE);
+  const there = () => page.evaluate(() => window.bimowl.view.levels.some((l) => l.name === "pipes"));
+  must(!(await there()), "pipes: they are there at first");
+  const turn = async (on) => {
+    await page.locator("#pipes").click();
+    await page.waitForFunction((on) => window.bimowl.view.levels.some((l) => l.name === "pipes") === on, on, { timeout: 30000 })
+      .catch(() => must(false, `pipes: still ${on ? "away" : "there"}`));
+  };
+  await turn(true);
+  must(page.url().includes("pipes=1"), `pipes: address ${page.url()}`);
+  const of = await page.evaluate(() => window.bimowl.view.ids.filter((i) => i.includes("/pipe/")));
+  must(["heating", "cold", "stack", "boiler"].some((w) => of.some((i) => i.includes(w))) && of.length > 20, `pipes: ${of.length} of them`);
+  await shot(page, "pipes");
+  await turn(false);
+  await page.close();
+}
+
 /** A building that stands: before, works and after, in 3D, on the plan and in numbers, on a phone. */
 async function works() {
   const page = await visit("model=refit&state=works", { viewport: { width: 390, height: 780 }, hasTouch: true });
@@ -411,7 +430,7 @@ function given_by(args, change) {
 const known = JSON.parse(await readFile(`${ROOT}/examples.json`));
 const all = Object.keys(known).filter((n) => known[n].entry.startsWith("examples/"));
 const names = process.argv.includes("--quick") ? all.slice(0, 1) : all;
-const jobs = [written, narrow, own, works, large, gallery, choose, docs].map((f) => [f.name, f]);
+const jobs = [written, narrow, own, works, pipes, large, gallery, choose, docs].map((f) => [f.name, f]);
 for (const name of names) {
   if (!KNOWN[name]) must(false, `${name}: no element in scripts/viewer-check.json`);
   else jobs.push([name, () => wide(name)]);
@@ -425,5 +444,5 @@ const work = async () => {
 await Promise.all(given("--time") ? [work()] : [work(), work()]);
 await browser.close();
 server.close();
-if (!bad) console.log(given("--only") ? `viewer: ${given("--only")}, ok` : `viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, works, a large model, the gallery, a page of homes and the documents, ok`);
+if (!bad) console.log(given("--only") ? `viewer: ${given("--only")}, ok` : `viewer: ${names.length} of ${all.length} examples, a narrow screen, files of one's own, writing, works, pipes, a large model, the gallery, a page of homes and the documents, ok`);
 process.exit(bad ? 1 : 0);

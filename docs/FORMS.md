@@ -260,7 +260,7 @@ override RF
   slab RT within A/1 .. B/2
 ```
 `bimowl heat <file> --rooms` tells the W each room needs on the coldest day, with `site cold -12` in the model.
-Radiators: `type piece R22 shape radiator size 1200x100 height 600 watts 1900`, then `furnish living: R22 under <window> as radiator`; `check` names a room with too few (W0583). `furnish laundry: boiler on east, meter on north` lays pipes to all of them, cold and hot water to every tap; `shaft soil within … levels L00..L01 for drain` takes the waste: `bimowl heat <file> --pipes`, `draw --level L00 --services`, `draw --risers`.
+Radiators: `type piece R22 shape radiator size 1200x100 height 600 watts 1900`, then `furnish living: R22 under <window> as radiator`; `check` names a room with too few (W0583). `furnish laundry: boiler on east, meter on north` lays pipes to all of them, cold and hot water to every tap; `shaft soil within … levels L00..L01 for drain` takes the waste: `bimowl heat <file> --pipes`, `draw --level L00 --services`, `draw --risers`, `preview --services`.
 `bimowl heat` lists what each type lets through, its limit and what each material counts; `check` names what is too thin with the layer that would do (W0578).
 Known words: concrete, masonry, gypsum, plaster, render, screed, wood, board, stone, tile, wool, eps, xps, membrane, air and more; another word needs a `conducts` line.
 

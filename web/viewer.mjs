@@ -10,6 +10,7 @@ const FOV = 0.62; // from the bottom to the top of the picture
 const RESTS = 48; // pictures added up when the camera rests
 const SHADOW = 2048;
 const WORKS = ["stands", "comes down", "is new"];
+const PIPE = /^(pipe |radiator$)/;
 const HEAVY = 300000; // triangles; more than these do not all move
 const SHELL = ["wall", "window", "door"]; // what one does not see through from afar
 const HIDDEN = 90; // points: behind walls a large model leaves out what looks smaller, while it moves
@@ -77,6 +78,8 @@ export function read(bytes) {
     metal: m.pbrMetallicRoughness?.metallicFactor ?? 0,
     // `build --works`: a cut through them has their colour, and what goes is a ghost of itself
     works: WORKS.includes(m.name),
+    // `build --services`: seen through all that is faint
+    pipe: PIPE.test(m.name),
   }));
   return { elements, levels, materials, parts };
 }
@@ -656,6 +659,7 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     });
     let clear = false, skins = false;
     for (const d of draws) {
+      if (d.material.pipe) continue;
       if (d.material.colour[3] < 0.99 && !clear) {
         // glass lets what is behind it keep its lines
         clear = true;
@@ -679,6 +683,18 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
       paint(d, lit);
     }
     gl.depthFunc(gl.LESS);
+    const pipes = draws.filter((d) => d.material.pipe);
+    if (pipes.length) {
+      // over all else, and without lines around them, which are as wide as a pipe
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE, gl.NONE]);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      for (const d of pipes) {
+        lit.set({ colour: d.material.colour, metal: 0, works: false });
+        paint(d, lit);
+      }
+    }
     gl.disable(gl.DEPTH_TEST);
     if (marks.length) marked(s.view, shake);
     if (chosen) through(s.view, shake);
@@ -777,7 +793,11 @@ export function viewer(canvas, { onpick = () => {}, onlost = () => {} } = {}) {
     // the one point blown up to the whole of a picture of one pixel
     const a = (2 * x) / w - 1, b = 1 - (2 * y) / h;
     touch.set({ view: s.view, shake: [0, 0], spot: [w, h, -a * w, -b * h], eye: s.eye, far: s.far });
-    draws.forEach((d) => paint(d, touch));
+    draws.forEach((d) => d.material.pipe || paint(d, touch));
+    if (draws.some((d) => d.material.pipe && d.now)) {
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      draws.forEach((d) => d.material.pipe && paint(d, touch));
+    }
     const read = (k) => {
       const out = new Uint8Array(4);
       gl.readBuffer(gl.COLOR_ATTACHMENT0 + k);

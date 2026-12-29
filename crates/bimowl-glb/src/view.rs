@@ -98,6 +98,30 @@ pub(crate) fn seen(shapes: &[Shape], c: &Camera) -> Vec<(usize, Face)> {
     out
 }
 
+/// The part of a line before the camera, in pixels, and how many of them a millimetre has there.
+pub(crate) fn line(a: P3, b: P3, c: &Camera) -> Option<([(f64, f64); 2], f64)> {
+    let (w, h) = size(c);
+    let (w, h) = (w as f64, h as f64);
+    let deep = |p: P3| c.project(p).2 - NEAR;
+    let (da, db) = (deep(a), deep(b));
+    if da <= 0.0 && db <= 0.0 {
+        return None;
+    }
+    let cut = |k: f64| -> P3 { std::array::from_fn(|j| a[j] + (b[j] - a[j]) * k) };
+    let k = da / (da - db);
+    let (a, b) = match (da < 0.0, db < 0.0) {
+        (true, _) => (cut(k), b),
+        (_, true) => (a, cut(k)),
+        _ => (a, b),
+    };
+    let at = |p: P3| {
+        let (x, y, _) = c.project(p);
+        (w / 2.0 + x * w, h / 2.0 - y * w)
+    };
+    let mid = (deep(a) + deep(b)) / 2.0 + NEAR;
+    Some(([at(a), at(b)], c.focal / 36.0 * w / mid))
+}
+
 /// One plane face with normal `n`; `None` if it is turned away or outside the picture.
 fn face(rings: Vec<Vec<P3>>, n: P3, part: usize, c: &Camera) -> Option<Face> {
     // distance of the camera from the plane, on the side the face looks to

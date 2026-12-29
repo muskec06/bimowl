@@ -30,16 +30,18 @@ Commands:
                      print diagnostics and a summary. A directory means
                      <dir>/main.bimowl. Exit code 1 on errors. --recount only lists
                      where `at` counts from another axis than before 0.1.0.
-  build <file|dir> [-o out.ifc | --no-ifc] [--glb out.glb [--works]] [--analytical out.ifc]
+  build <file|dir> [-o out.ifc | --no-ifc] [--glb out.glb [--works | --services]] [--analytical out.ifc]
         [--detail low|high]
                      Write IFC4 (default: <name>.ifc in the current directory),
                      and glTF binary with --glb (--works: grey stands, yellow comes
-                     down, red is new; --no-ifc: it alone, which is quicker).
+                     down, red is new; --services: the building
+                     faint, pipes for heating, water and waste; --no-ifc: it alone, which is quicker).
                      Windows and doors are one block each in the IFC; --detail
                      high gives them frames and panes.
                      --analytical: nodes, members, surfaces and loads for an
                      engineer's program, as IFC and as CSV tables beside it.
-  preview <file|dir> [-o out.svg] [--level L03 | --site | --shot street] [--week 20 --prices <book>]
+  preview <file|dir> [-o out.svg] [--level L03 | --site | --shot street]
+                     [--services] [--week 20 --prices <book>]
                      Axonometric SVG picture of the model, one level, or the
                      model on its site; or what the camera of a shot sees.
   import <file.ifc> [--stats]
@@ -302,8 +304,12 @@ fn main() -> ExitCode {
                 flag(&args, "--glb"),
                 flag(&args, "--analytical"),
                 flag(&args, "--detail").unwrap_or("low"),
-                args.iter().any(|a| a == "--works"),
                 args.iter().any(|a| a == "--no-ifc"),
+                match args.iter().any(|a| a == "--works") {
+                    true => Some(View3::Works),
+                    false if args.iter().any(|a| a == "--services") => Some(View3::Services),
+                    false => None,
+                },
             ),
             None => {
                 eprintln!(
@@ -329,7 +335,14 @@ fn main() -> ExitCode {
                         return ExitCode::from(2);
                     }
                 };
-                preview(path, flag(&args, "-o"), level, site, shot, week)
+                let services = args.iter().any(|a| a == "--services");
+                let seen = Seen {
+                    level,
+                    site,
+                    shot,
+                    services,
+                };
+                preview(path, flag(&args, "-o"), &seen, week)
             }
             None => {
                 eprintln!(
@@ -1211,15 +1224,23 @@ fn write_out(out: &str, bytes: &[u8]) -> bool {
     }
 }
 
-fn preview(
-    path: &str,
-    out: Option<&str>,
-    level: Option<&str>,
+/// What `preview` shows.
+struct Seen<'a> {
+    level: Option<&'a str>,
     site: bool,
-    shot: Option<&str>,
-    week: Option<(usize, &str)>,
-) -> ExitCode {
+    shot: Option<&'a str>,
+    /// The building faint and its pipes.
+    services: bool,
+}
+
+fn preview(path: &str, out: Option<&str>, seen: &Seen, week: Option<(usize, &str)>) -> ExitCode {
     use bimowl_core::resolve::thousands;
+    let &Seen {
+        level,
+        site,
+        shot,
+        services,
+    } = seen;
     let Some((p, mut g)) = load_ok(path, false) else {
         return ExitCode::from(1);
     };
@@ -1256,7 +1277,12 @@ fn preview(
             );
             return ExitCode::from(1);
         };
-        bimowl_glb::svg::write_shot(&p, &g, &c)
+        match services {
+            true => bimowl_glb::svg::write_services(&p, &g, None, Some(&c)),
+            false => bimowl_glb::svg::write_shot(&p, &g, &c),
+        }
+    } else if services {
+        bimowl_glb::svg::write_services(&p, &g, level, None)
     } else {
         bimowl_glb::svg::write_geometry(&p, &g, level, site && level.is_none())
     };
@@ -1701,14 +1727,20 @@ fn shots(path: &str) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// Another look of the GLB.
+enum View3 {
+    Works,
+    Services,
+}
+
 fn build(
     path: &str,
     out: Option<&str>,
     glb: Option<&str>,
     frame: Option<&str>,
     detail: &str,
-    works: bool,
     no_ifc: bool,
+    view: Option<View3>,
 ) -> ExitCode {
     use bimowl_core::resolve;
     if no_ifc && (glb.is_none() || out.is_some()) {
@@ -1721,9 +1753,13 @@ fn build(
         println!("bimowl build: unknown --detail \"{detail}\"\n  hint: --detail low or high");
         return ExitCode::from(2);
     }
-    if works && glb.is_none() {
+    if let (Some(v), None) = (&view, glb) {
+        let v = match v {
+            View3::Works => "works",
+            View3::Services => "services",
+        };
         println!(
-            "bimowl build: --works is a view of the GLB\n  hint: bimowl build tower --glb works.glb --works"
+            "bimowl build: --{v} is a view of the GLB\n  hint: bimowl build tower --glb {v}.glb --{v}"
         );
         return ExitCode::from(2);
     }
@@ -1750,9 +1786,10 @@ fn build(
         );
     }
     if let Some(g) = glb {
-        let bytes = match works {
-            false => bimowl_glb::glb::write_built(&p, &geometry, None),
-            true => match bimowl_glb::works::write(&p, &geometry) {
+        let bytes = match view {
+            None => bimowl_glb::glb::write_built(&p, &geometry, None),
+            Some(View3::Services) => bimowl_glb::services::write(&p, &geometry),
+            Some(View3::Works) => match bimowl_glb::works::write(&p, &geometry) {
                 Some(b) => b,
                 None => return no_works("build"),
             },

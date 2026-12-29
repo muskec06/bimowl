@@ -154,6 +154,13 @@ impl<'a> Slabs<'a> {
     }
 }
 
+/// Hangs the ceilings of `finish` into rooms that came from somewhere else.
+pub fn hang(p: &Project, g: &mut crate::Geometry) {
+    for (i, part) in ceilings(p, &g.items, &g.lids) {
+        g.items[i].parts.push(part);
+    }
+}
+
 /// The ceilings that `finish` hangs in rooms, by element.
 pub(crate) fn ceilings(p: &Project, items: &[Item], lids: &[Lid]) -> Vec<(usize, Part)> {
     if p.types.finishes.values().all(|f| f.ceiling.is_none()) {

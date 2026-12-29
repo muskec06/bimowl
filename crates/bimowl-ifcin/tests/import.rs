@@ -881,3 +881,63 @@ fn products_come_back() {
     assert_eq!(said(&p).len(), 2);
     assert_eq!(said(&p), said(&back.project));
 }
+
+/// Floors, walls, ceilings and skirting of rooms come back as what a use wears, with the same amounts.
+#[test]
+fn rooms_wear_what_they_wore() {
+    for ex in ["villa", "office"] {
+        let (p, g, back) = round_trip(ex);
+        assert!(back.diags.is_empty(), "{ex}: {:?}", back.diags);
+        let mut ours = p.types.finishes.clone();
+        let used = |u: &str| {
+            let of = |e: &bimowl_core::model::Element| matches!(&e.data, ElementData::Space(s) if s.usage == u && !s.massing);
+            p.elements.iter().any(of)
+        };
+        ours.retain(|u, f| used(u) && *f != Default::default());
+        assert!(ours.len() > 3);
+        assert_eq!(back.project.types.finishes, ours, "{ex}");
+        let worn = |p: &Project, g: &Geometry| -> Vec<String> {
+            let all = bimowl_qto::takeoff(p, g).layers.into_iter();
+            let all = all.filter(|(_, r)| r.kind == Kind::Space);
+            all.map(|(face, r)| format!("{face:?} {} {} {:.1}", r.id, r.material, r.q[0].1))
+                .collect()
+        };
+        assert!(worn(&p, &g).len() > 15, "{ex}: {:?}", worn(&p, &g));
+        assert_eq!(worn(&back.project, &back.geometry), worn(&p, &g), "{ex}");
+    }
+}
+
+/// Coverings that only lie in the space are read too; a room unlike most of its use is told.
+#[test]
+fn most_rooms_of_a_use_say_what_it_wears() {
+    let src = "building \"x\"\ngrid x A..D every 4000\ngrid y 1 2 at 0 4000\nlevel L00 at 0\nlevel L01 at 3000
+type wall W20 thickness 200 material masonry\ntype slab S20 thickness 200 material concrete
+finish bedroom floor oak walls paint ceiling board drop 300 skirting oak
+template t\n  slab S20 within A/1 .. D/2\n  wall W20 loop A/1 D/1 D/2 A/2 as ring\n  wall W20 along B, C from 1 to 2 as mid
+override L00
+  space bedroom within A/1 .. B/2 as one\n  space bedroom within B/1 .. C/2 as two\n  space bedroom within C/1 .. D/2 as three\n";
+    let src = src
+        .replace("L00 at 0\n", "L00 at 0 use t\n")
+        .replace("L01 at 3000", "L01 at 3000 use t");
+    let of = bimowl_core::resolve::MemLoader([("m.bimowl".to_string(), src)].into());
+    let r = load_sources("m.bimowl", &of);
+    let p = r.project.unwrap_or_else(|| panic!("{:?}", r.diags));
+    let ifc = bimowl_ifc::write(&p, "x.ifc");
+    let lines = || ifc.lines().filter(|l| !l.contains("IFCRELCOVERSSPACES"));
+    let all = lines().collect::<Vec<_>>().join("\n");
+    let back = import("x.ifc", &all).unwrap();
+    assert!(back.diags.is_empty(), "{:?}", back.diags);
+    assert_eq!(back.project.types.finishes, p.types.finishes);
+    // one of them has its board on the walls
+    let other = lines().map(|l| match l.contains("L00/space/one/ceiling") {
+        true => l.replace(".CEILING.", ".CLADDING."),
+        false => l.to_string(),
+    });
+    let back = import("x.ifc", &other.collect::<Vec<_>>().join("\n")).unwrap();
+    assert_eq!(back.project.types.finishes, p.types.finishes);
+    let told: Vec<String> = back.diags.iter().map(ToString::to_string).collect();
+    assert!(
+        told.len() == 1 && told[0].contains("W0602") && told[0].contains("most rooms for bedroom"),
+        "{told:?}"
+    );
+}

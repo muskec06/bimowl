@@ -217,6 +217,13 @@ def section(e, files):
         book += (f'<a class="more" href="{sheet}.pdf"><img src="{sheet}.svg" width="420" height="297" loading="lazy" '
                  f'alt="Presentation board"></a>')
         link += f' · <a href="{sheet}.pdf">Board, A1 (PDF)</a>'
+    if " for drain" in "".join(f.read_text() for f in files if f.suffix == ".bimowl"):
+        # what lies in the floors and shafts, and a link to it in 3D
+        sheet = f"gallery/{e['name']}-pipes.svg"
+        run("preview", folder, "--services", "-o", SITE / sheet)
+        book += (f'<a class="more" href="{sheet}"><img src="{sheet}" width="420" height="297" loading="lazy" '
+                 f'alt="Pipes for heating, water and waste"></a>')
+        link += f' · <a href="./#model={e["name"]}&pipes=1">Its pipes in 3D</a>'
     facts = "".join(f'<div><dt>{esc(k)}</dt><dd class="{c}">{esc(str(v))}</dd></div>' for k, v, c in numbers(e, folder))
     texts = "".join(f"<h4>{esc(str(f))}</h4><pre>{esc(f.read_text())}</pre>" for f in files if f.suffix in (".bimowl", ".req"))
     lines = sum(len(f.read_text().splitlines()) for f in files if f.suffix == ".bimowl")

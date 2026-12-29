@@ -42,6 +42,8 @@ after the last key, in a worker.
 - **3D:** turn, move, come nearer (mouse or fingers); click an element for its type, quantities and its line in the
   text; hide levels, cut the building 1.2 m above one, look from a side.
 - **Plan, Quantities, Brief:** what `draw --level` (also coloured), `qto --by` and `test` say.
+- **Pipes:** the building faint, and in it the pipes for heating, water and waste that bimowl found, with a line of their own in the list
+  of levels (`#model=villa&pipes=1`). Off at first.
 - **Before, Works, After:** for a model with a `works` line, in every tab; with the works what stands is grey, what comes
   down yellow, what is new red, each to be hidden (`#model=refit&state=works`).
 - **Download:** IFC, GLB, DXF (all drawings in a ZIP), the text. **Open:** your `.bimowl` files, or a GLB to look at.

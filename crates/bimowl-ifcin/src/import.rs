@@ -175,7 +175,7 @@ fn shafts(f: &StepFile, p: &mut Project, rels: &Rels, index: &HashMap<u64, usize
 
 /// Relations of the file, as entity ids.
 #[derive(Default)]
-struct Rels {
+pub(crate) struct Rels {
     /// part → whole (aggregates), element → storey or space (containment)
     parent: HashMap<u64, u64>,
     parts: HashMap<u64, Vec<u64>>,
@@ -185,12 +185,12 @@ struct Rels {
     fills: HashMap<u64, u64>,
     filled: HashSet<u64>,
     /// element → type, element or type → material
-    types: HashMap<u64, u64>,
+    pub(crate) types: HashMap<u64, u64>,
     /// element → medium of its distribution system
     medium: HashMap<u64, String>,
     /// element → its property sets
     sets: HashMap<u64, Vec<u64>>,
-    material: HashMap<u64, u64>,
+    pub(crate) material: HashMap<u64, u64>,
     /// spaces of each zone
     zones: Vec<Vec<u64>>,
 }
@@ -279,7 +279,7 @@ impl Rels {
 }
 
 /// Name of a material select; of a layered one, the thickest layer.
-fn material_name(f: &StepFile, id: u64) -> Option<String> {
+pub(crate) fn material_name(f: &StepFile, id: u64) -> Option<String> {
     let e = f.get(id)?;
     let text = |v: &Value| v.as_str().map(str::to_string);
     let first = |v: &Value| v.as_list()?.iter().find_map(|x| f.follow(x));
@@ -1036,6 +1036,9 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     recover(&mut project, &geometry, &said);
     joined(&mut project, &rels, &index);
     shafts(&f, &mut project, &rels, &index);
+    let ids: Vec<u64> = source.iter().map(|s| s.id).collect();
+    let made = (&mut project, &mut geometry);
+    crate::worn::rooms(&f, &mut geo, &rels, made, &ids, &mut notes);
     let stuff: Vec<String> = geometry.items.iter().map(|i| i.material.clone()).collect();
     furniture::set(&project, &mut geometry.items);
     // a box is of what the file says
@@ -1135,7 +1138,12 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
 
 /// Body of an element; without one of its own, the bodies of its parts (stair flights, wall
 /// panels).
-fn whole(f: &StepFile, geo: &mut Solids, rels: &Rels, e: &Entity) -> Result<Body, String> {
+pub(crate) fn whole(
+    f: &StepFile,
+    geo: &mut Solids,
+    rels: &Rels,
+    e: &Entity,
+) -> Result<Body, String> {
     let mut b = geo.body(e)?;
     if b.solids.is_empty() {
         for p in rels.parts.get(&e.id).into_iter().flatten() {

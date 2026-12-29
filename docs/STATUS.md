@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-25/04-pipes-in-pictures.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-25/05b-pipes-of-works.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-25-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
 
@@ -47,11 +47,25 @@ Rules: CLAUDE.md → "Session routine".
 | [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | 5202355 |
 | [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | done | eca299d |
 | [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | done | 4f580c8 |
-| [04-pipes-in-pictures](steps/phase-25/04-pipes-in-pictures.md) | pending | |
-| [05-finishes-from-ifc](steps/phase-25/05-finishes-from-ifc.md) | pending | |
+| [04a-pipes-in-pictures](steps/phase-25/04a-pipes-in-pictures.md) | done | HASH254 |
+| [04b-pipes-in-renders](steps/phase-25/04b-pipes-in-renders.md) | pending | |
+| [05a-finishes-from-ifc](steps/phase-25/05a-finishes-from-ifc.md) | done | HASH254 |
+| [05b-pipes-of-works](steps/phase-25/05b-pipes-of-works.md) | pending | |
 | [06-phase-end](steps/phase-25/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-25/05a-finishes-from-ifc — done (HASH254)
+- What exists: bimowl-ifcin worn.rs (`rooms`: `IfcCovering` of spaces to `types.finishes`), `bimowl_geom::layers::hang`; W0602 for rooms that differ from most of their use and coverings without a material.
+- Next step will use: `bimowl_changes::works` (bodies, fates), `bimowl_pipes::parts` before and after, `draw --works`.
+- Run: `cargo test -p bimowl-ifcin --test import wear`
+- Open: finishes under a slope come back without their drop unless a light tells it; 04b needs Blender.
+
+### phase-25/04a-pipes-in-pictures — done (HASH254)
+- What exists: bimowl-glb services.rs (`write`: faint GLB, node `pipes`; `faint`, `colour`), `svg::write_services`, `build --glb --services`, `preview --services [--level | --shot]`; `Pipes` on the page (`#pipes=1`, web/viewer.mjs draws materials `pipe …` over all else); a picture and a link in the gallery.
+- viewer-check has a job `pipes`; the GLB of the villa without `--services` is as large as before.
+- Next step will use: `bimowl_glb::services::write` instead of `glb::write` in bimowl-render `picture`; no Blender was here to look at it.
+- Run: `bimowl preview examples/villa --services -o pipes.png`
 
 ### phase-25/03-stacks-and-vents — done (4f580c8)
 - What exists: bimowl-pipes stack.rs (`stack`, `ends`, `OnLevel::far`), `Medium::Stack`, `Riser::low`; one `Net` for each shaft `for drain`, from its lowest level to 500 mm over the roof; W0593; `falling` in bimowl-ifc runs.rs; size, height and units at the foot of the waste diagram, vent on top.
@@ -60,20 +74,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-pipes`; `bimowl heat examples/villa --pipes`
 - Decision: D-232.
 - Open: a tower of `flats-40` with stacks is only in crates/bimowl-draw/tests/risers.rs, its shafts would take the model over 150 lines; no offsets of a stack; upright pipes in shafts for water and heating keep their sizes by load.
-
-### phase-25/02-riser-diagrams — done (eca299d)
-- What exists: bimowl-draw `risers::sheets` (heating, water, waste; `Tree` of a level, `Column` for each source, alike levels once), `draw … --risers`, sheets 901 … in `--all`, `Drawing::free` for sheets without a scale.
-- `flats-40` (39 storeys, 8 flats each) takes two A3 sheets; the test adds up all lengths on the sheets and compares them with `Net::metres`.
-- Next step will use: `Riser`, `parts_of` (bimowl-pipes), `Column` (risers.rs), `heating` (bimowl-ifc runs.rs).
-- Run: `cargo test -p bimowl-draw --test risers`; `bimowl draw examples/villa --risers --png`
-- Open: one row of very many radiators is drawn smaller, not broken; what runs up in a shaft has no size (25/03 for waste).
-
-### phase-25/01b-doors-and-furniture — done (5202355)
-- What exists: W0542 for a leaf that hits a flight over one's head (`Level::high`); a kitchen gets no table if its home eats elsewhere (cli furnish.rs `tables`); `Trial` knows radiators under a dormer; names on plans keep off the 1.80 m line.
-- The new check found a door that hits the stair in our own reference of `villa-new`; mended.
-- Next step will use: `Net`, `Riser`, `OnLevel` (bimowl-pipes), `Drawing`, `View` and `set.rs` (bimowl-draw).
-- Run: `cargo test -p bimowl-cli --test snags one_table`
-- Open: the riser of 160 without a lift inside a home: the regulation was not looked up.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
