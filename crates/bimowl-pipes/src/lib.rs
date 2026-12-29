@@ -31,6 +31,7 @@ pub use waste::{
     through,
 };
 pub use water::{RUNS, TAPS, water, water_on};
+pub use way::{Cables, Wired};
 
 /// Pipes of plastic with aluminium: outside, wall, and how many watts they carry when the water cools by
 /// [`COOLS`] degrees and runs at [`SPEED`].

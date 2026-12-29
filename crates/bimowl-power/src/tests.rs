@@ -169,3 +169,81 @@ fn a_home_has_as_many_as_the_rules_ask() {
     let part = format!("points for {n} circuits of lights (min 50)");
     assert!(said[0].message.contains(&part), "{said:?}");
 }
+
+#[test]
+fn a_cable_is_as_long_as_by_hand() {
+    let (p, g) = model(FLAT);
+    let f = circuits(&p, &g);
+    let w = &ways(&p, &g, &f)[0];
+    let of = |name: &str| {
+        let k = f.boards[0].circuits.iter().position(|c| c.name == name);
+        w[k.unwrap()].clone()
+    };
+    // cables lie 2500 over the floor and 100 off the walls, the board ends at 2000. Sockets of hall and
+    // living room: 500 up, 1300 and 2900 along two walls to the first; 1300, 2300, through the door 400
+    // and 600 to the second; 2200 down to each
+    let s1 = of("S1");
+    let hand = 500.0 + 4200.0 + 4600.0 + 2.0 * 2200.0;
+    assert!(
+        (s1.length - hand).abs() < 1.0,
+        "{} by hand {hand}",
+        s1.length
+    );
+    assert!(
+        (s1.far - (500.0 + 4600.0 + 2200.0)).abs() < 1.0,
+        "{}",
+        s1.far
+    );
+    // the washer: round the hall to the door of the bath, round the bath to its socket 1100 high
+    let m2 = of("M2");
+    let hand = 500.0 + 1300.0 + 4600.0 + 1300.0 + 400.0 + 1300.0 + 4600.0 + 1300.0 + 1400.0;
+    assert!(
+        (m2.length - hand).abs() < 0.05 * hand,
+        "{} by hand {hand}",
+        m2.length
+    );
+    assert_eq!(w.iter().map(|w| w.lost).sum::<usize>(), 0);
+}
+
+#[test]
+fn cables_go_up_once_and_only_from_a_board() {
+    let up = FLAT.replace("override L00\n", "override L00..L01\n");
+    let up = up.replace("level L01 at 3000", "level L01 at 3000\nlevel L02 at 6000");
+    let up = up.replacen("override L00..L01", "override L00..L02", 1);
+    let own = |l: &str| match l {
+        l if l.starts_with("  space ") => l.replace(" as ", " as h."),
+        l if l.starts_with("  furnish hall") => String::new(),
+        l if l.starts_with("  furnish ") => l.replace("furnish ", "furnish h."),
+        l => l.to_string(),
+    };
+    let lines: Vec<String> = up.lines().map(own).collect();
+    let text = |more: &str| {
+        let head = lines
+            .join("\n")
+            .replacen("override", "home h joins L00..L01\noverride", 1);
+        format!("{head}\n{more}")
+    };
+    let (p, g) = model(&text(""));
+    let f = circuits(&p, &g);
+    assert!(ways(&p, &g, &f).iter().all(Vec::is_empty));
+    let (p, g) = model(&text("override L00\n  furnish h.hall: fuseboard on west\n"));
+    let f = circuits(&p, &g);
+    assert_eq!(f.boards.len(), 1);
+    let w = &ways(&p, &g, &f)[0];
+    let on = |level: &str, sort: Sort| {
+        let mut all = f.boards[0].circuits.iter().zip(w);
+        let its = all.find(|(c, _)| {
+            c.sort == sort && p.elements[c.rooms[0]].level == level && c.rooms.len() > 1
+        });
+        its.unwrap().1.clone()
+    };
+    let (low, high) = (on("L00", Sort::Sockets), on("L01", Sort::Sockets));
+    // the same rooms a storey higher: 3000 more, once
+    assert!(
+        (high.length - low.length - 3000.0).abs() < 1.0,
+        "{high:?} {low:?}"
+    );
+    assert!((high.far - low.far - 3000.0).abs() < 1.0);
+    let sum = |w: &Way| w.on.iter().map(|o| o.length).sum::<f64>();
+    assert!(w.iter().all(|w| (sum(w) - w.length).abs() < 1.0));
+}

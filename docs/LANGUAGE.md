@@ -592,7 +592,9 @@ W0575 no place (no wall there, a door or window), W0576 a socket or switch withi
 
 `bimowl circuits` says which of them hang on which circuit. `furnish hall: fuseboard on east` puts the board of a home (`shape fuseboard`, 400x110, its top at 2000) where its circuits begin; without one they are told all the same. Lights and sockets
 are apart and no circuit runs over two levels; hob, washer and boiler have one each, kitchens and wet rooms their own for sockets, the other rooms follow one another by nearness from the board on. At most 9 lights, or sockets in 7 places, hang on one, or as many as `rule circuit lights max 6`, `rule circuit sockets max 5 for kitchen` say (of rooms on one circuit the least counts). `rule circuit lights min 2` and `rule circuit count min 4 from 50 m2` (lights and sockets together, homes over 50 m2 net) are for homes: the fullest circuits are divided until there are as many, and W0596 names homes with too few points for it. The usual numbers are
-those of the Turkish rules for electricity in buildings (docs/RULES.md). Breakers, cables and what protects a bath are for an electrician (D-009). Rooms that are no home have a board for each level.
+those of the Turkish rules for electricity in buildings (docs/RULES.md). Where a board stands, each circuit has its metres of cable and the way to its farthest point: up from
+the board to 300 under the ceiling, along walls and over doors as pipes go, down to each point (switches of its lights too), to other levels over the board or in a `shaft … for power`. `qto`, `cost` (`map CABLE cable
+measure length`, or `cable sockets`) and `changes` have them as `cable lights`, `cable sockets`, `cable machines`; not yet in models with `works`. Breakers, sizes of cables and what protects a bath are for an electrician (D-009). Rooms that are no home have a board for each level.
 
 ## Products
 ```

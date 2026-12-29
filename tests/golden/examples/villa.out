@@ -23,7 +23,7 @@ Garden villa: 3 levels, 171 elements, 205 source lines in 2 files, resolved in <
   L01               72
   RF                 8
 $ bimowl qto
-Garden villa: quantities by type, 171 elements (74 lines)
+Garden villa: quantities by type, 171 elements (77 lines)
 wall EW x8: length 100.800 m, gross_side_area 312.480 m2, net_side_area 258.010 m2, volume 78.693 m3, core_volume 49.022 m3
 wall IB x7: length 62.823 m, gross_side_area 194.750 m2, net_side_area 169.760 m2, volume 33.952 m3
 wall IW x4: length 17.190 m, gross_side_area 53.289 m2, net_side_area 46.409 m2, volume 4.641 m3
@@ -98,6 +98,9 @@ piece wardrobe x2: count 2
 piece washer x2: count 2
 footing ST9 x7: count 7, length 76.600 m, area 68.940 m2, volume 27.576 m3
 drain R100 x3: count 3, length 6.200 m
+cable lights x5: length 145.765 m
+cable machines x4: length 64.032 m
+cable sockets x11: length 219.191 m
 $ bimowl cost --prices examples/sample.prices
 Garden villa: cost from sample.prices, 12 items, total TRY 1,517,150.00
 CONC-WALL           3.780 m3  x     4,000.00 =        15,120.00  Reinforced concrete walls
@@ -176,6 +179,12 @@ examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type wardrobe
   hint: map <item> piece type wardrobe measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 2 pieces of type washer
   hint: map <item> piece type washer measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 5 cables of type lights
+  hint: map <item> cable type lights measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 4 cables of type machines
+  hint: map <item> cable type machines measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 11 cables of type sockets
+  hint: map <item> cable type sockets measure <...>
 examples/sample.prices:1:1 warning W0201 no price for chalk on walls in 10 elements
   hint: map <item> layer on walls material chalk measure area
 examples/sample.prices:1:1 warning W0201 no price for chalk-lacquer on skirting in 10 elements
@@ -203,4 +212,4 @@ examples/sample.prices:40:1 warning W0202 map RAMP ramp matches no element
 examples/sample.prices:42:1 warning W0202 map LIFT lift matches no element
 examples/sample.prices:44:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:46:1 warning W0202 map TRAY tray matches no element
-49 warnings
+52 warnings

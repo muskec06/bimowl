@@ -4,7 +4,7 @@
 
 use crate::load;
 use bimowl_core::model::{ElementData, Kind, Project};
-use bimowl_power::{Board, Circuit, Found, LIGHTS, SOCKETS, Sort};
+use bimowl_power::{Board, Circuit, Found, LIGHTS, SOCKETS, Sort, Way};
 use std::process::ExitCode;
 
 /// So many boards are told; all of them with `--json`.
@@ -63,14 +63,57 @@ fn alike(p: &Project, f: &Found) -> Vec<(Vec<usize>, Vec<String>)> {
     out
 }
 
-fn json(p: &Project, f: &Found) -> String {
+/// `, 34 m of cable, farthest 18 m` of the same circuit on some boards; from … to where they differ.
+fn metres(ways: &[Vec<Way>], who: &[usize], k: usize) -> String {
+    let all: Vec<&Way> = who.iter().filter_map(|b| ways[*b].get(k)).collect();
+    if all.is_empty() {
+        return String::new();
+    }
+    let say = |of: fn(&Way) -> f64| {
+        let m = || all.iter().map(|w| (of(w) / 1000.0).round());
+        let (lo, hi) = (m().fold(f64::MAX, f64::min), m().fold(0.0, f64::max));
+        match lo == hi {
+            true => format!("{lo}"),
+            false => format!("{lo} to {hi}"),
+        }
+    };
+    let lost: usize = all.iter().map(|w| w.lost).max().unwrap_or(0);
+    let lost = match lost {
+        0 => String::new(),
+        n => format!(", no way to {n} of its points"),
+    };
+    format!(
+        "; {} m of cable, farthest {} m{lost}",
+        say(|w| w.length),
+        say(|w| w.far)
+    )
+}
+
+/// Metres of cable in all, by what it feeds.
+fn sums(f: &Found, ways: &[Vec<Way>]) -> Option<String> {
+    let mut all = [0.0; 3];
+    for (b, w) in f.boards.iter().zip(ways) {
+        for (c, w) in b.circuits.iter().zip(w) {
+            all[c.sort as usize] += w.length / 1000.0;
+        }
+    }
+    let said = all.iter().zip(["lights", "sockets", "machines"]);
+    let said = said.filter(|x| *x.0 > 0.0);
+    let said: Vec<String> = said.map(|(m, w)| format!("{w} {m:.0} m")).collect();
+    (!said.is_empty()).then(|| format!("cable: {}", said.join(", ")))
+}
+
+fn json(p: &Project, f: &Found, ways: &[Vec<Way>]) -> String {
     let id = |i: usize| p.elements[i].id().to_string();
-    let boards = f.boards.iter().map(|b| {
-        let circuits = b.circuits.iter().map(|c| {
+    let boards = f.boards.iter().zip(ways).map(|(b, ways)| {
+        let circuits = b.circuits.iter().enumerate().map(|(k, c)| {
+            let way = ways.get(k).map_or(String::new(), |w| {
+                format!(",\"cable\":{:.0},\"farthest\":{:.0}", w.length, w.far)
+            });
             let rooms: Vec<String> = c.rooms.iter().map(|r| format!("\"{}\"", id(*r))).collect();
             let points = c.points.iter().map(|i| format!("\"{}\"", f.points[*i].id));
             format!(
-                "{{\"name\":\"{}\",\"sort\":\"{}\",\"count\":{},\"rooms\":[{}],\"points\":[{}]}}",
+                "{{\"name\":\"{}\",\"sort\":\"{}\",\"count\":{},\"rooms\":[{}],\"points\":[{}]{way}}}",
                 c.name,
                 c.sort.word(),
                 count(f, c),
@@ -127,8 +170,9 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
     };
     let g = m.geometry(&p);
     let f = bimowl_power::circuits(&p, &g);
+    let ways = bimowl_power::ways(&p, &g, &f);
     if as_json {
-        println!("{}", json(&p, &f));
+        println!("{}", json(&p, &f, &ways));
         return ExitCode::SUCCESS;
     }
     if f.boards.is_empty() {
@@ -161,13 +205,18 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
             n => format!("{n} circuits"),
         };
         println!("{}{more}: {n}", ids[..ids.len().min(3)].join(", "));
-        lines.iter().for_each(|l| println!("  {l}"));
+        for (k, l) in lines.iter().enumerate() {
+            println!("  {l}{}", metres(&ways, who, k));
+        }
     }
     if groups.len() > SHOWN {
         println!(
             "and {} more boards; all of them with --json",
             groups.len() - SHOWN
         );
+    }
+    if let Some(s) = sums(&f, &ways) {
+        println!("{s}");
     }
     let bare: Vec<&Board> = f.boards.iter().filter(|b| b.at.is_none()).collect();
     // a board on a landing serves the landing, not the homes beside it

@@ -939,7 +939,7 @@ impl Ifc<'_> {
                 ),
                 Kind::Door => ("Qto_DoorBaseQuantities", &[(Area, "Area")]),
                 Kind::Window => ("Qto_WindowBaseQuantities", &[(Area, "Area")]),
-                Kind::Piece | Kind::Lift => continue,
+                Kind::Piece | Kind::Lift | Kind::Cable => continue,
                 Kind::Drain => ("Qto_PipeSegmentBaseQuantities", &[(Length, "Length")]),
                 Kind::Footing if r.get(Length).is_none() && raft(self.p, &r.type_name) => (
                     "Qto_SlabBaseQuantities",

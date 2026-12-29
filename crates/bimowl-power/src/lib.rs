@@ -5,12 +5,16 @@
 //! its own, kitchens and wet rooms by themselves, the other rooms in the order one walks through them.
 //! How many points one circuit takes is a usual number and no design (D-009).
 
+mod ways;
+
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Mm, Point2, Project};
 use bimowl_geom::Geometry;
 use bimowl_homes::{home_of, homes};
 use bimowl_points::Point;
+
+pub use ways::{On, UNDER, Way, ways};
 
 /// Points on one circuit of one phase, as the Turkish rules for electricity in buildings have them
 /// (article 52 d xiii, docs/RULES.md). `rule circuit` says otherwise.
@@ -33,7 +37,7 @@ impl Sort {
         match self {
             Sort::Lights => "lights",
             Sort::Sockets => "sockets",
-            Sort::Own => "own",
+            Sort::Own => "machines",
         }
     }
 }
@@ -64,6 +68,11 @@ pub struct Board {
 }
 
 impl Board {
+    /// `villa` of `L00..L01/villa`
+    pub fn name(&self) -> &str {
+        self.id.rsplit('/').next().unwrap_or(&self.id)
+    }
+
     /// How many circuits there are of lights (`lights`), or of lights and sockets (`count`).
     pub fn count(&self, of: &str) -> usize {
         let own = |c: &&Circuit| match of {

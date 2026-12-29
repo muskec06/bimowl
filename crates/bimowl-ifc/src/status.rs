@@ -53,7 +53,7 @@ impl Ifc<'_> {
                 "IFCSANITARYTERMINAL" => "Pset_SanitaryTerminalTypeCommon",
                 _ => "Pset_FurnitureTypeCommon",
             },
-            Kind::Space | Kind::Opening | Kind::Parking => return None,
+            Kind::Space | Kind::Opening | Kind::Parking | Kind::Cable => return None,
         })
     }
 

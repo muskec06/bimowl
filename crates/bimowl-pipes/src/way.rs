@@ -139,6 +139,72 @@ const UNIT: f64 = 100.0;
 
 pub(crate) type Laid = (OnLevel, Vec<(usize, Mm)>, Vec<usize>);
 
+/// Ways of cables on a level under the ceiling: along the walls and over the doors as pipes go on the
+/// floor, past what is only a hole in the floor.
+pub struct Cables(Floor);
+
+/// The straight pieces of each branch, how far each end is from the root (`None`: no way), all in mm.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Wired {
+    pub branches: Vec<Vec<(Point2, Point2)>>,
+    pub far: Vec<Option<Mm>>,
+}
+
+impl Cables {
+    /// The lattice for all that hangs on one board on a level.
+    pub fn new(p: &Project, g: &Geometry, level: &str, root: Point2, to: &[Point2]) -> Cables {
+        let to: Vec<_> = to.iter().enumerate().map(|(i, q)| (i, *q, 1.0)).collect();
+        Cables(Floor::new(
+            p,
+            g,
+            level,
+            root,
+            &to,
+            Medium::Heating,
+            &[],
+            true,
+        ))
+    }
+
+    /// Levels with the same key have the same ways.
+    pub fn key(&self) -> Vec<u64> {
+        self.0.key()
+    }
+
+    /// The cable of one circuit, that branches where that is shortest.
+    pub fn lay(&mut self, root: Point2, to: &[Point2]) -> Wired {
+        let f = &mut self.0;
+        if f.cost.is_empty() {
+            f.cost = f.prices();
+        }
+        let mut run = Run::new(f.node(root));
+        let ends = to.iter().enumerate();
+        let mut left: Vec<_> = ends.map(|(i, q)| (i, f.node(*q), 1.0)).collect();
+        f.lay_on(&mut run, &mut left);
+        let mut out = Wired {
+            branches: Vec::new(),
+            far: vec![None; to.len()],
+        };
+        for (i, far) in &run.fed {
+            out.far[*i] = Some(*far);
+        }
+        for (_, way) in &run.ways {
+            let mut legs: Vec<(Point2, Point2)> = Vec::new();
+            for w in way.windows(2) {
+                let (a, b) = (f.at(w[0]), f.at(w[1]));
+                match legs.last_mut() {
+                    Some(l) if l.0.x == b.x || l.0.y == b.y => l.1 = b,
+                    _ => legs.push((a, b)),
+                }
+            }
+            if !legs.is_empty() {
+                out.branches.push(legs);
+            }
+        }
+        out
+    }
+}
+
 impl Floor {
     pub(crate) fn of(
         p: &Project,
@@ -148,6 +214,23 @@ impl Floor {
         to: &[(usize, Point2, f64)],
         medium: Medium,
         stood: &[Net],
+    ) -> Floor {
+        Floor::new(p, g, level, root, to, medium, stood, false)
+    }
+
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one more than `of`, that all others call"
+    )]
+    fn new(
+        p: &Project,
+        g: &Geometry,
+        level: &str,
+        root: Point2,
+        to: &[(usize, Point2, f64)],
+        medium: Medium,
+        stood: &[Net],
+        cable: bool,
     ) -> Floor {
         let (beside, under) = (medium.beside(), medium == Medium::Waste);
         let z = p.level(level).map_or(0.0, |l| l.elevation);
@@ -182,7 +265,7 @@ impl Floor {
                     f.doors.extend(all(&low.collect::<Vec<_>>()));
                 }
                 ElementData::Column(_) => f.shut.extend(all(&it.solids)),
-                ElementData::Opening(o) if matches!(o.host, OpeningHost::Slab { .. }) => {
+                ElementData::Opening(o) if !cable && matches!(o.host, OpeningHost::Slab { .. }) => {
                     f.shut.extend(all(&it.solids));
                 }
                 _ if e.kind() == Kind::Lift => f.shut.extend(all(&it.solids)),
@@ -199,8 +282,8 @@ impl Floor {
             lines[0].push(q.x);
             lines[1].push(q.y);
         };
-        if beside > BESIDE {
-            // water of one home: the rest of the floor does not matter
+        if cable || beside > BESIDE {
+            // water or cables of one home: the rest of the floor does not matter
             let of = |f: fn(&Point2) -> Mm| {
                 let all = || ends().map(|q| f(&q));
                 (

@@ -243,6 +243,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-homes",
+ "bimowl-pipes",
  "bimowl-points",
 ]
 
@@ -261,6 +262,7 @@ dependencies = [
  "bimowl-geom",
  "bimowl-homes",
  "bimowl-pipes",
+ "bimowl-power",
 ]
 
 [[package]]

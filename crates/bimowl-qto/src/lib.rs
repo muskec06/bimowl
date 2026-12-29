@@ -131,7 +131,7 @@ impl Measure {
             Kind::Footing => &[Count, Length, Area, Volume],
             Kind::Drain => &[Count, Length],
             Kind::Duct | Kind::Pipe => &[Length, Surface],
-            Kind::Tray => &[Length],
+            Kind::Tray | Kind::Cable => &[Length],
             Kind::Ramp => &[Count, Length, Area, Volume],
         }
     }
@@ -740,11 +740,39 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
             down: false,
         }
     }));
+    rows.extend(cables(p, g));
     Takeoff {
         rows,
         layers,
         site: g.site.iter().map(ground).collect(),
     }
+}
+
+/// Cables by circuit and level, if a board stands somewhere. In works nobody can tell yet which of them
+/// are there already.
+fn cables(p: &Project, g: &Geometry) -> Vec<Row> {
+    if p.works.is_some() {
+        return Vec::new();
+    }
+    let f = bimowl_power::circuits(p, g);
+    let ways = bimowl_power::ways(p, g, &f);
+    let mut out = Vec::new();
+    for (b, ways) in f.boards.iter().zip(&ways) {
+        let home = if b.home { b.name() } else { "common" };
+        for (c, w) in b.circuits.iter().zip(ways) {
+            out.extend(w.on.iter().filter(|x| x.length > 0.0).map(|x| Row {
+                id: ElementId::new(&x.level, Kind::Cable, &format!("{home}.{}", c.name)),
+                kind: Kind::Cable,
+                type_name: c.sort.word().to_string(),
+                level: x.level.clone(),
+                material: "copper".to_string(),
+                q: vec![(Measure::Length, x.length * 1e-3)],
+                within: None,
+                down: false,
+            }));
+        }
+    }
+    out
 }
 
 /// A space on a level: its row, outline and area.

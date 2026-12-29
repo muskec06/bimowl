@@ -2337,6 +2337,26 @@ fn one_word_one_page_and_one_file() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// The villa has a board: metres of cable for each circuit, and the same in its takeoff.
+#[test]
+fn cables_from_the_board() {
+    let villa = golden("../../examples/villa");
+    let said = bimowl(&["circuits", &villa]);
+    let said = String::from_utf8(said.stdout).unwrap();
+    let with = said
+        .lines()
+        .filter(|l| l.contains(" m of cable, farthest "));
+    assert_eq!(with.count(), 14, "{said}");
+    let sum = said.lines().find_map(|l| l.strip_prefix("cable: lights "));
+    let lights: f64 = sum.unwrap().split(' ').next().unwrap().parse().unwrap();
+    let rows = bimowl(&["qto", &villa]);
+    let rows = String::from_utf8(rows.stdout).unwrap();
+    let row = rows.lines().find(|l| l.starts_with("cable lights "));
+    let m = row.unwrap().split("length ").nth(1).unwrap();
+    let m: f64 = m.split(' ').next().unwrap().parse().unwrap();
+    assert!((m - lights).abs() < 0.6, "{m} {lights}");
+}
+
 /// Homes with the same circuits are told once, with the machines that have one of their own.
 #[test]
 fn circuits_by_home() {

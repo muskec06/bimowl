@@ -162,7 +162,7 @@ Commands:
                      --rooms: what each needs on the coldest day; --pipes: from the boiler to the radiators.
   circuits <file|dir> [--json]
                      Per home which lights, sockets and machines hang on which
-                     circuit of its board. Found, not written; no design.
+                     circuit of its board, and metres of cable. Found, not written; no design.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]

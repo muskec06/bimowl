@@ -32,10 +32,12 @@ pub enum Kind {
     Footing,
     /// Gutters and downpipes: where the water of a roof goes.
     Drain,
+    /// Found, never written: what leads from a board to sockets and lights.
+    Cable,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 19] = [
+    pub const ALL: [Kind; 20] = [
         Kind::Wall,
         Kind::Slab,
         Kind::Column,
@@ -55,6 +57,7 @@ impl Kind {
         Kind::Lift,
         Kind::Footing,
         Kind::Drain,
+        Kind::Cable,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -78,6 +81,7 @@ impl Kind {
             Kind::Lift => "lift",
             Kind::Footing => "footing",
             Kind::Drain => "drain",
+            Kind::Cable => "cable",
         }
     }
 
