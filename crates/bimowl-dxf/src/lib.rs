@@ -37,6 +37,8 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "P-FIXT" => (4, "Continuous", 13),
         "M-DUCT" => (5, "Continuous", 25),
         "P-PIPE" => (3, "Continuous", 25),
+        "M-HOTW-SUPP" => (1, "Continuous", 25),
+        "M-HOTW-RETN" => (5, "DASHED", 25),
         "P-STRM" => (4, "Continuous", 25),
         "E-TRAY" => (30, "Continuous", 25),
         "P-DOMW" => (150, "Continuous", 18),

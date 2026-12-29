@@ -1,0 +1,387 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! The way of the pipes over the floor of a level: a lattice of the lines beside all walls and
+//! through all doors, radiators and the boiler; the cheapest way in it from what is laid
+//! already to the next radiator. Going through a wall costs as much as a long way round.
+
+use crate::{Branch, Leg, OnLevel};
+use bimowl_core::model::Mm;
+use bimowl_core::model::{ElementData, Kind, OpeningHost, Point2, Project};
+use bimowl_geom::{Geometry, Profile, poly};
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
+
+/// The middle between flow and return lies so far from a wall.
+const BESIDE: Mm = 100.0;
+/// Farther than this from a wall is in the way of whoever drills in the floor.
+const NEAR: Mm = 250.0;
+/// Every so many mm the floor is looked at.
+const STEP: Mm = 50.0;
+/// What a millimetre costs in the open and in a wall, beside one that costs 1; and a bend.
+const OPEN: f64 = 3.0;
+const WALL: f64 = 50.0;
+const BEND: f64 = 300.0;
+/// What a millimetre back to the boiler costs: a branch that starts near it is shorter for the water.
+const BACK: f64 = 0.4;
+
+/// Rooms no pipe goes through: it would freeze.
+const OUTSIDE: [&str; 7] = [
+    "balcony",
+    "terrace",
+    "garden",
+    "loggia",
+    "roof-terrace",
+    "veranda",
+    "porch",
+];
+
+struct Ring {
+    ring: Vec<Point2>,
+    lo: Point2,
+    hi: Point2,
+}
+
+impl Ring {
+    fn new(ring: Vec<Point2>) -> Ring {
+        let of = |f: fn(&Point2) -> Mm, g: fn(Mm, Mm) -> Mm, z| ring.iter().map(f).fold(z, g);
+        let lo = Point2::new(of(|q| q.x, Mm::min, Mm::MAX), of(|q| q.y, Mm::min, Mm::MAX));
+        let hi = Point2::new(of(|q| q.x, Mm::max, Mm::MIN), of(|q| q.y, Mm::max, Mm::MIN));
+        Ring { ring, lo, hi }
+    }
+
+    fn has(&self, q: Point2) -> bool {
+        (self.lo.x..=self.hi.x).contains(&q.x)
+            && (self.lo.y..=self.hi.y).contains(&q.y)
+            && poly::inside(q, &self.ring)
+    }
+
+    /// Whether an edge is near.
+    fn beside(&self, q: Point2) -> bool {
+        let near = |lo: Mm, hi: Mm, c: Mm| c >= lo - NEAR && c <= hi + NEAR;
+        if !near(self.lo.x, self.hi.x, q.x) || !near(self.lo.y, self.hi.y, q.y) {
+            return false;
+        }
+        let n = self.ring.len();
+        (0..n).any(|i| {
+            let (a, b) = (self.ring[i], self.ring[(i + 1) % n]);
+            let (dx, dy) = (b.x - a.x, b.y - a.y);
+            let long = dx * dx + dy * dy;
+            let t = match long > 0.0 {
+                true => (((q.x - a.x) * dx + (q.y - a.y) * dy) / long).clamp(0.0, 1.0),
+                false => 0.0,
+            };
+            let (x, y) = (a.x + t * dx - q.x, a.y + t * dy - q.y);
+            x * x + y * y <= NEAR * NEAR
+        })
+    }
+}
+
+/// What lies at a place of the floor.
+#[derive(Clone, Copy, PartialEq)]
+enum Ground {
+    Beside,
+    Open,
+    Wall,
+    Shut,
+}
+
+/// The outer line of a shape, the box round a round one.
+fn outline(p: &Profile) -> Vec<Point2> {
+    match p {
+        Profile::Polygon { outer, .. } => outer.clone(),
+        Profile::Circle {
+            center: c,
+            radius: r,
+        } => [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+            .map(|(x, y)| Point2::new(c.x + x * r, c.y + y * r))
+            .to_vec(),
+    }
+}
+
+pub(crate) struct Floor {
+    level: String,
+    rooms: Vec<Ring>,
+    walls: Vec<Ring>,
+    doors: Vec<Ring>,
+    /// Columns and holes in the floor.
+    shut: Vec<Ring>,
+    x: Vec<Mm>,
+    y: Vec<Mm>,
+    /// Cost of the piece to the next line, right and up, from each node.
+    cost: Vec<[f64; 2]>,
+}
+
+/// So many whole units make a millimetre of cost, that ways can be put in order.
+const UNIT: f64 = 100.0;
+
+type Laid = (OnLevel, Vec<(usize, Mm)>, Vec<usize>);
+
+impl Floor {
+    pub(crate) fn of(
+        p: &Project,
+        g: &Geometry,
+        level: &str,
+        root: Point2,
+        to: &[(usize, Point2, f64)],
+    ) -> Floor {
+        let z = p.level(level).map_or(0.0, |l| l.elevation);
+        let mut f = Floor {
+            level: level.to_string(),
+            rooms: Vec::new(),
+            walls: Vec::new(),
+            doors: Vec::new(),
+            shut: Vec::new(),
+            x: Vec::new(),
+            y: Vec::new(),
+            cost: Vec::new(),
+        };
+        for (i, e) in p.numbered_on(level) {
+            let it = &g.items[i];
+            let all = |v: &[bimowl_geom::Prism]| -> Vec<Ring> {
+                v.iter().map(|s| Ring::new(outline(&s.profile))).collect()
+            };
+            match &e.data {
+                ElementData::Space(s) if !OUTSIDE.contains(&s.usage.as_str()) => {
+                    f.rooms.extend(all(&it.solids));
+                }
+                ElementData::Wall(_) => {
+                    f.walls.extend(all(&it.solids));
+                    let low = it.voids.iter().filter(|v| v.z0 < z + 50.0).cloned();
+                    f.doors.extend(all(&low.collect::<Vec<_>>()));
+                }
+                ElementData::Column(_) => f.shut.extend(all(&it.solids)),
+                ElementData::Opening(o) if matches!(o.host, OpeningHost::Slab { .. }) => {
+                    f.shut.extend(all(&it.solids));
+                }
+                _ if e.kind() == Kind::Lift => f.shut.extend(all(&it.solids)),
+                _ => {}
+            }
+        }
+        let mut lines = [Vec::new(), Vec::new()];
+        let mut both = |q: Point2| {
+            lines[0].push(q.x);
+            lines[1].push(q.y);
+        };
+        both(root);
+        to.iter().for_each(|t| both(t.1));
+        for d in &f.doors {
+            both(Point2::new(
+                (d.lo.x + d.hi.x) / 2.0,
+                (d.lo.y + d.hi.y) / 2.0,
+            ));
+        }
+        // both faces of every wall; of one that is round only the box round it
+        for r in &f.walls {
+            let ends = [r.lo, r.hi];
+            let all = if r.ring.len() > 12 {
+                &ends[..]
+            } else {
+                &r.ring
+            };
+            for q in all {
+                both(Point2::new(q.x - BESIDE, q.y - BESIDE));
+                both(Point2::new(q.x + BESIDE, q.y + BESIDE));
+            }
+        }
+        for v in &mut lines {
+            v.sort_by(Mm::total_cmp);
+            v.dedup_by(|a, b| (*a - *b).abs() < 1.0);
+        }
+        [f.x, f.y] = lines;
+        f.cost = (0..f.x.len() * f.y.len())
+            .map(|n| {
+                let a = f.at(n);
+                let to = |m: Option<usize>| m.map_or(f64::INFINITY, |m| f.price(a, f.at(m)));
+                [to(f.next(n, 0, true)), to(f.next(n, 1, true))]
+            })
+            .collect();
+        f
+    }
+
+    fn at(&self, n: usize) -> Point2 {
+        Point2::new(self.x[n % self.x.len()], self.y[n / self.x.len()])
+    }
+
+    fn node(&self, q: Point2) -> usize {
+        let near = |v: &[Mm], c: Mm| {
+            let all = (0..v.len()).min_by(|a, b| (v[*a] - c).abs().total_cmp(&(v[*b] - c).abs()));
+            all.unwrap_or(0)
+        };
+        near(&self.y, q.y) * self.x.len() + near(&self.x, q.x)
+    }
+
+    /// The node beside another along x (0) or y (1).
+    fn next(&self, n: usize, along: usize, on: bool) -> Option<usize> {
+        let w = self.x.len();
+        let (i, j) = (n % w, n / w);
+        match (along, on) {
+            (0, true) => (i + 1 < w).then_some(n + 1),
+            (0, false) => (i > 0).then(|| n - 1),
+            (_, true) => (j + 1 < self.y.len()).then_some(n + w),
+            (_, false) => (j > 0).then(|| n - w),
+        }
+    }
+
+    fn ground(&self, q: Point2) -> Ground {
+        let any = |v: &[Ring]| v.iter().any(|r| r.has(q));
+        if any(&self.shut) {
+            return Ground::Shut;
+        }
+        if any(&self.doors) {
+            return Ground::Beside;
+        }
+        if any(&self.walls) {
+            return Ground::Wall;
+        }
+        match (any(&self.rooms), self.walls.iter().any(|w| w.beside(q))) {
+            (false, _) => Ground::Shut,
+            (_, true) => Ground::Beside,
+            _ => Ground::Open,
+        }
+    }
+
+    /// What lies on the way from one place to another, every [`STEP`].
+    fn along(&self, a: Point2, b: Point2) -> impl Iterator<Item = Ground> + '_ {
+        let long = (a.x - b.x).abs() + (a.y - b.y).abs();
+        let n = (long / STEP).ceil().max(1.0) as usize;
+        (0..n).map(move |i| {
+            let t = (i as f64 + 0.5) / n as f64;
+            self.ground(Point2::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t))
+        })
+    }
+
+    fn price(&self, a: Point2, b: Point2) -> f64 {
+        let long = (a.x - b.x).abs() + (a.y - b.y).abs();
+        let (mut n, mut sum) = (0.0, 0.0);
+        for g in self.along(a, b) {
+            n += 1.0;
+            sum += match g {
+                Ground::Beside => 1.0,
+                Ground::Open => OPEN,
+                Ground::Wall => WALL,
+                Ground::Shut => return f64::INFINITY,
+            };
+        }
+        long * sum / n
+    }
+
+    /// The cheapest way from any node of `from` to the first of `goals` it meets.
+    fn find(&self, from: &HashMap<usize, Mm>, goals: &[usize]) -> Option<Vec<usize>> {
+        let states = self.cost.len() * 2;
+        let (mut best, mut back) = (vec![u64::MAX; states], vec![usize::MAX; states]);
+        let mut heap = BinaryHeap::new();
+        for (n, far) in from {
+            let c = (far * BACK * UNIT).round() as u64;
+            for d in 0..2 {
+                best[n * 2 + d] = c;
+                heap.push(Reverse((c, n * 2 + d)));
+            }
+        }
+        while let Some(Reverse((c, s))) = heap.pop() {
+            if c > best[s] {
+                continue;
+            }
+            let (n, d) = (s / 2, s % 2);
+            if goals.contains(&n) {
+                let mut way = vec![n];
+                let mut s = s;
+                while back[s] != usize::MAX {
+                    s = back[s];
+                    way.push(s / 2);
+                    // laid already from here
+                    if from.contains_key(&(s / 2)) {
+                        break;
+                    }
+                }
+                way.reverse();
+                return Some(way);
+            }
+            for along in 0..2 {
+                for on in [true, false] {
+                    let Some(m) = self.next(n, along, on) else {
+                        continue;
+                    };
+                    let price = self.cost[if on { n } else { m }][along];
+                    if price.is_infinite() {
+                        continue;
+                    }
+                    let bend = if along == d { 0.0 } else { BEND };
+                    let c = c + ((price + bend) * UNIT).round() as u64;
+                    let t = m * 2 + along;
+                    if c < best[t] {
+                        best[t] = c;
+                        back[t] = s;
+                        heap.push(Reverse((c, t)));
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// Lays pipes from `root` to all of `to`, the nearest first.
+    pub(crate) fn lay(&mut self, root: Point2, to: &[(usize, Point2, f64)]) -> Laid {
+        let root = self.node(root);
+        // nodes with pipes: how far from the root they are, and the one before each
+        let mut laid = HashMap::from([(root, 0.0)]);
+        let mut before: HashMap<usize, usize> = HashMap::new();
+        let mut watts: HashMap<usize, f64> = HashMap::new();
+        let mut left: Vec<(usize, usize, f64)> =
+            to.iter().map(|t| (t.0, self.node(t.1), t.2)).collect();
+        let (mut ways, mut fed) = (Vec::new(), Vec::new());
+        while !left.is_empty() {
+            let goals: Vec<usize> = left.iter().map(|l| l.1).collect();
+            let Some(way) = self.find(&laid, &goals) else {
+                break;
+            };
+            let end = way[way.len() - 1];
+            for w in way.windows(2) {
+                let (a, b) = (self.at(w[0]), self.at(w[1]));
+                let far = laid[&w[0]] + (a.x - b.x).abs() + (a.y - b.y).abs();
+                laid.entry(w[1]).or_insert(far);
+                before.entry(w[1]).or_insert(w[0]);
+            }
+            let k = left.iter().position(|l| l.1 == end).unwrap_or(0);
+            let (who, _, its) = left.remove(k);
+            let mut n = end;
+            loop {
+                *watts.entry(n).or_insert(0.0) += its;
+                match before.get(&n) {
+                    Some(m) => n = *m,
+                    None => break,
+                }
+            }
+            fed.push((who, laid[&end]));
+            ways.push((who, way));
+        }
+        let mut on = OnLevel {
+            level: self.level.clone(),
+            branches: Vec::new(),
+            holes: 0,
+        };
+        for (who, way) in ways {
+            let mut legs: Vec<Leg> = Vec::new();
+            let mut wall = false;
+            for w in way.windows(2) {
+                let (a, b, watts) = (self.at(w[0]), self.at(w[1]), watts[&w[1]]);
+                for g in self.along(a, b) {
+                    on.holes += usize::from(g == Ground::Wall && !wall);
+                    wall = g == Ground::Wall;
+                }
+                match legs.last_mut() {
+                    Some(l) if (l.a.x == b.x || l.a.y == b.y) && l.watts == watts => l.b = b,
+                    _ => legs.push(Leg { a, b, watts }),
+                }
+            }
+            let off = way.first().and_then(|n| before.get(n)).map(|m| {
+                let (a, b) = (self.at(*m), self.at(way[0]));
+                let long = (a.x - b.x).abs() + (a.y - b.y).abs();
+                Point2::new((b.x - a.x) / long, (b.y - a.y) / long)
+            });
+            if !legs.is_empty() {
+                on.branches.push(Branch { to: who, legs, off });
+            }
+        }
+        (on, fed, left.into_iter().map(|l| l.0).collect())
+    }
+}

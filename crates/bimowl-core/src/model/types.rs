@@ -310,7 +310,7 @@ pub struct FootingType {
 }
 
 /// Furniture bimowl can build from sizes: word, then width, depth and height of a usual one.
-pub const PIECES: [(&str, [Mm; 3]); 33] = [
+pub const PIECES: [(&str, [Mm; 3]); 34] = [
     ("sofa", [2200.0, 950.0, 800.0]),
     ("armchair", [850.0, 850.0, 800.0]),
     ("coffee-table", [1100.0, 600.0, 400.0]),
@@ -343,6 +343,7 @@ pub const PIECES: [(&str, [Mm; 3]); 33] = [
     ("balcony-set", [1500.0, 650.0, 740.0]),
     ("planter", [1000.0, 350.0, 800.0]),
     ("radiator", [1200.0, 100.0, 600.0]),
+    ("boiler", [450.0, 350.0, 750.0]),
     // whatever has no shape of its own here
     ("box", [600.0, 600.0, 600.0]),
 ];
@@ -421,6 +422,7 @@ impl PieceType {
             "wardrobe",
             "open-wardrobe",
             "radiator",
+            "boiler",
         ]
         .contains(&self.shape)
     }

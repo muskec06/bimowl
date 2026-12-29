@@ -629,7 +629,7 @@ fn same_pieces(a: &BTreeMap<String, String>, b: &BTreeMap<String, String>, what:
 #[test]
 fn furniture_comes_back() {
     for (name, count) in [
-        ("villa", 72),
+        ("villa", 73),
         ("../gallery/attic", 17),
         ("../gallery/villa", 38),
     ] {

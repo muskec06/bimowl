@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! `bimowl heat`: U-values of the envelope with their areas (docs/LANGUAGE.md, Heat).
+//! `bimowl heat`: U-values of the envelope with their areas, what rooms need, and the pipes of the
+//! radiators (docs/LANGUAGE.md, Heat).
 
 use crate::load;
 use bimowl_core::model::Project;
@@ -283,5 +284,104 @@ pub fn run(path: &str, rooms: bool, as_json: bool) -> ExitCode {
             e.open
         );
     }
+    ExitCode::SUCCESS
+}
+
+/// `bimowl heat --pipes`
+pub fn pipes(path: &str, json: bool) -> ExitCode {
+    use bimowl_pipes::{COOLS, SPEED, name, nets, size};
+    let mut loaded = load::model(path);
+    let Some(p) = &loaded.project.take() else {
+        return loaded.fail();
+    };
+    let g = loaded.geometry(p);
+    let all = nets(p, &g);
+    let id = |i: usize| p.elements[i].id().to_string();
+    let sizes = |m: &std::collections::BTreeMap<usize, f64>| -> Vec<(String, f64)> {
+        m.iter().map(|(k, v)| (name(*k), *v)).collect()
+    };
+    if json {
+        let each = all.iter().map(|n| {
+            let list = |v: Vec<(String, f64)>| {
+                let v = v.iter().map(|(s, m)| format!("\"{s}\":{m:.2}"));
+                v.collect::<Vec<_>>().join(",")
+            };
+            let levels = n.levels.iter().map(|l| {
+                let m = list(sizes(&n.metres(Some(&l.level))));
+                format!("{{\"level\":\"{}\",\"m\":{{{m}}},\"holes\":{}}}", l.level, l.holes)
+            });
+            let fed = n.fed.iter();
+            let fed = fed.map(|(i, d)| format!("\"{}\":{:.2}", id(*i), d / 1000.0));
+            let lost = n.lost.iter().map(|i| format!("\"{}\"", id(*i)));
+            format!(
+                "{{\"boiler\":\"{}\",\"watts\":{:.0},\"m\":{{{}}},\"levels\":[{}],\"radiators\":{{{}}},\"lost\":[{}]}}",
+                id(n.boiler),
+                n.watts,
+                list(sizes(&n.metres(None))),
+                levels.collect::<Vec<_>>().join(","),
+                fed.collect::<Vec<_>>().join(","),
+                lost.collect::<Vec<_>>().join(",")
+            )
+        });
+        println!("[{}]", each.collect::<Vec<_>>().join(","));
+        return ExitCode::SUCCESS;
+    }
+    if all.is_empty() {
+        println!("pipes: nothing feeds the radiators\n  hint: furnish laundry: boiler on east");
+        return ExitCode::SUCCESS;
+    }
+    let say = |v: Vec<(String, f64)>| {
+        let v = v.iter().map(|(s, m)| format!("{s} {m:.1} m"));
+        v.collect::<Vec<_>>().join(", ")
+    };
+    const SHOWN: usize = 12;
+    for n in all.iter().take(SHOWN) {
+        let count = match n.fed.len() {
+            1 => "1 radiator".to_string(),
+            k => format!("{k} radiators"),
+        };
+        println!("{}: {:.1} kW to {count}", id(n.boiler), n.watts / 1000.0);
+        for l in &n.levels {
+            let holes = match l.holes {
+                0 => String::new(),
+                1 => "; through 1 wall without a door".to_string(),
+                k => format!("; through {k} walls without a door"),
+            };
+            println!(
+                "  {}: {}{holes}",
+                l.level,
+                say(sizes(&n.metres(Some(&l.level))))
+            );
+        }
+        if let (Some(a), Some(b)) = (n.risers.first(), n.risers.last()) {
+            let most = n.risers.iter().map(|r| r.watts).fold(0.0, f64::max);
+            let tall = n.risers.iter().map(|r| r.height).sum::<f64>() / 1000.0;
+            println!(
+                "  riser {}..{}: {}, {tall:.1} m high",
+                a.from,
+                b.to,
+                name(size(most))
+            );
+        }
+        println!("  in all: {}", say(sizes(&n.metres(None))));
+        if let Some(far) = n.fed.iter().max_by(|a, b| a.1.total_cmp(&b.1)) {
+            println!("  farthest: {}, {:.1} m of flow", id(far.0), far.1 / 1000.0);
+        }
+        for i in n.lost.iter().take(4) {
+            println!("  no way to {}", id(*i));
+        }
+        if n.lost.len() > 4 {
+            println!("  no way to {} more", n.lost.len() - 4);
+        }
+    }
+    if all.len() > SHOWN {
+        println!(
+            "  and {} more boilers; all of them with --json",
+            all.len() - SHOWN
+        );
+    }
+    println!(
+        "note: metres of flow and return together, on the floor and in risers; sized for water that cools {COOLS} degrees and runs {SPEED} m/s at most, a first estimate"
+    );
     ExitCode::SUCCESS
 }

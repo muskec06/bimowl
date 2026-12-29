@@ -243,6 +243,7 @@ stops nothing.
 | W0586 | the window of a dormer that begins under the top of the roof before it; a higher dormer or a lower window |
 | W0587 | the landing of a stair runs across the glass of a window |
 | W0588 | a room to live in that is lower than 1.80 m (or `rule room headroom min`) on more than half of its floor |
+| W0589 | a radiator no way leads to for the pipes of its boiler |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

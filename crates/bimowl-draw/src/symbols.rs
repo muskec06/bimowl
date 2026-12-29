@@ -330,6 +330,15 @@ pub(crate) fn symbol(
                 &format!("M{},{y}H{}", i(20.0 - half), i(half - 20.0), y = i(mid)),
             );
         }
+        "boiler" => {
+            let m = of("ceramic");
+            p.fill(&m, &rounded(all, (0.0, d), 25.0));
+            p.line(
+                &tone(&m, -0.35),
+                9.0,
+                &circle((0.0, d / 2.0), d.min(w) * 0.22),
+            );
+        }
         "planter" => {
             let m = of("clay");
             p.fill(&m, &rounded(all, (0.0, d), 20.0));

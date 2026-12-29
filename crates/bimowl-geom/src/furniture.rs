@@ -215,6 +215,9 @@ pub fn wall(room: &[Point2], side: Look) -> Option<(Point2, Point2, Mm)> {
     })
 }
 
+/// The top of a boiler that hangs at a wall.
+const BOILER: Mm = 1850.0;
+
 /// So high a radiator hangs over the floor.
 const LEGS: Mm = 120.0;
 
@@ -757,6 +760,8 @@ fn heights(t: &PieceType, room: Mm) -> Span {
         }
         "pendant" => (HANGS, HANGS + t.height),
         "radiator" => (LEGS, LEGS + t.height),
+        // a small one hangs with its top at the eyes, a tall one, as a heat pump, stands
+        "boiler" if t.height < 1200.0 => (BOILER - t.height, BOILER),
         _ if t.lining() => (0.0, t.height.min(room)),
         _ => (0.0, t.height),
     }
@@ -1098,6 +1103,18 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
             }
         }
         "box" => m.main("wood", all, (0.0, d), (0.0, h)),
+        "boiler" => {
+            let z = heights(t, room.height);
+            m.main("ceramic", all, (0.0, d), z);
+            let mid = z.0 + h * 0.3;
+            m.extra("charcoal", (-90.0, 90.0), (d, d + 4.0), (mid, mid + 60.0));
+            // flow and return down to the floor
+            for x in [-60.0, 60.0] {
+                if z.0 > 0.0 {
+                    m.disc("steel", (x, d / 2.0), 11.0, (0.0, z.0));
+                }
+            }
+        }
         "radiator" => {
             let z = heights(t, room.height);
             for y in [(d * 0.3, d * 0.3 + 15.0), (d - 15.0, d)] {
@@ -1288,6 +1305,7 @@ pub fn material(types: &Types, name: &str) -> &'static str {
         "plant" => "leaf",
         "planter" => "clay",
         "radiator" => "steel",
+        "boiler" => "ceramic",
         _ => "wood",
     }
 }

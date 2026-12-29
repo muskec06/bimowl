@@ -20,3 +20,10 @@
 - Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --level L01 --png -o attic.png`
 - Decision: the plan steps down for knee walls instead of drawing them from above; a room's area over 1.80 m has a line of its own
 - Open: coplanar walls keep the line between them in elevations; ends of layered walls at a corner are not mitred
+
+### phase-23/02c-doors-stairs-windows — done (5f2ea75)
+- What exists: W0542 also for a leaf over the way down a stair (usable.rs `wells`), W0587 landing across a window (fit.rs `landings`), W0588 room mostly under 1.80 m, so also a roof on the floor of its rooms (limits.rs `low`), W0574 for a lowboard; `furnish` keeps lowboards off low windows and tables off the rug (layout search.rs `plain`)
+- Next step will use: layers of pitched walls and `Face::strip`; docs/steps/phase-23/03
+- Run: `cargo test -q -p bimowl-lint -p bimowl-layout`
+- Decision: D-221; a piece before its radiator was already told (W0541)
+- Open: W0587 does not look at curtain walls or at the flights themselves; the examples house, school, the tutorial and the language card had such faults and are mended

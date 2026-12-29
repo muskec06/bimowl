@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-23/05-pipes-for-heating
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-23/05b-pipes-beyond-the-plan
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-23-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
 
@@ -47,10 +47,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | done | 5f2ea75 |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | done | be421d5 |
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | done | 9f457c9 |
-| [05-pipes-for-heating](steps/phase-23/05-pipes-for-heating.md) | pending | |
+| [05a-pipes-for-heating](steps/phase-23/05a-pipes-for-heating.md) | done | HASH2305 |
+| [05b-pipes-beyond-the-plan](steps/phase-23/05b-pipes-beyond-the-plan.md) | pending | |
 | [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-23/05a-pipes-for-heating — done (HASH2305)
+- What exists: crate bimowl-pipes (`nets(p, g) -> Vec<Net>`: levels with branches of `Leg {a, b, watts}`, risers, `metres(level)`, `lost`; way.rs lattice and cheapest way; `size`, `name`); piece shape `boiler`; draw pipes.rs; `bimowl heat --pipes [--json]`; W0589
+- Next step will use: `Net`, `OnLevel`, ifc runs.rs `axis_context`, `systems`; docs/steps/phase-23/05b
+- Run: `cargo run -q -p bimowl-cli -- heat examples/villa --pipes` and `draw examples/villa --level L00 --services`
+- Decision: D-224; a residential building of 100 radiators is laid in 0.1 s
+- Open: a place without a `space` lets no pipe through (told as W0589); only lines square to the axes; one boiler feeds a home, a second one nothing
 
 ### phase-23/04-furniture-from-an-ifc — done (9f457c9)
 - What exists: ifcin import.rs `piece`, `rain`, `part`; recover.rs `drains`, `Rooms`; solid.rs `round` (box of any body); core `PiecePlace::Free(Spot)`; geom furniture.rs `set` (places all pieces, ours and read ones), `under_slope`; piece shape `box`
@@ -68,13 +76,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-222; areas by hand in qto tests, the IFC kernel measures the same ceiling
 - Also mended: a camera under a slope comes forward, no ceiling lamps under one, knee walls under a gable are cut in plans, no spikes in room views at a ridge; gallery/attic is new
 - Open: sides of skylights and the ledge before a dormer's front are not counted; a flat ceiling under a slope is not possible
-
-### phase-23/02c-doors-stairs-windows — done (5f2ea75)
-- What exists: W0542 also for a leaf over the way down a stair (usable.rs `wells`), W0587 landing across a window (fit.rs `landings`), W0588 room mostly under 1.80 m, so also a roof on the floor of its rooms (limits.rs `low`), W0574 for a lowboard; `furnish` keeps lowboards off low windows and tables off the rug (layout search.rs `plain`)
-- Next step will use: layers of pitched walls and `Face::strip`; docs/steps/phase-23/03
-- Run: `cargo test -q -p bimowl-lint -p bimowl-layout`
-- Decision: D-221; a piece before its radiator was already told (W0541)
-- Open: W0587 does not look at curtain walls or at the flights themselves; the examples house, school, the tutorial and the language card had such faults and are mended
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

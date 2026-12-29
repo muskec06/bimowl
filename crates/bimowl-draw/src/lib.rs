@@ -34,6 +34,7 @@ pub mod offer;
 mod outside;
 pub use outside::trimmed;
 pub use outside::{Allowed, site};
+mod pipes;
 pub mod revised;
 pub mod room;
 mod sales;
@@ -55,7 +56,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 40] = [
+pub const LAYERS: [&str; 42] = [
     "C-PROP",
     "C-SETB",
     "C-ROAD",
@@ -90,6 +91,8 @@ pub const LAYERS: [&str; 40] = [
     "P-FIXT",
     "M-DUCT",
     "P-PIPE",
+    "M-HOTW-SUPP",
+    "M-HOTW-RETN",
     "P-STRM",
     "E-TRAY",
     "A-AREA",
@@ -782,9 +785,9 @@ fn half_beside(p: &Project, g: &Geometry, level: &str, cut: Mm, d: &mut Drawing)
 }
 
 /// Whether ducts, pipes or trays run on `level`.
-pub fn has_runs(p: &Project, level: &str) -> bool {
+pub fn has_runs(p: &Project, g: &Geometry, level: &str) -> bool {
     let mut on = p.elements.iter().filter(|e| e.level == level);
-    on.any(|e| e.kind().is_run())
+    on.any(|e| e.kind().is_run()) || pipes::has(p, g, level)
 }
 
 /// Whether [`foundations`] of a level shows anything.
@@ -930,13 +933,20 @@ pub(crate) fn services_on(
     level: &str,
     paper: &Paper,
 ) -> Option<Drawing> {
-    let mut d = drawn(p, g, level, CUT, true, paper).filter(|_| has_runs(p, level))?;
+    let mut d = drawn(p, g, level, CUT, true, paper).filter(|_| has_runs(p, g, level))?;
     d.title = say::say(&p.language, "{0} services {1}", &[&p.name, level]);
     d.prims.retain(|x| !matches!(x.shape, Shape::Hatch(..)));
     for x in &mut d.prims {
         if !matches!(
             x.layer,
-            "S-GRID" | "M-DUCT" | "P-PIPE" | "E-TRAY" | "A-ANNO" | "A-DIMS"
+            "S-GRID"
+                | "M-DUCT"
+                | "P-PIPE"
+                | "E-TRAY"
+                | "A-ANNO"
+                | "A-DIMS"
+                | pipes::FLOW
+                | pipes::RETURN
         ) {
             x.layer = "A-BGND";
         }
@@ -1500,6 +1510,8 @@ fn drawn(
             |i: usize| matches!(&p.elements[i].data, ElementData::Drain(x) if x.side.is_none());
         rain.retain(|(i, _)| p.elements[*i].level == level || !down(*i));
         run_tags(p, &rain, (&mut Field::of(&d), n), &mut d);
+    } else {
+        pipes::draw(p, g, level, n, &mut d);
     }
     Some(d)
 }

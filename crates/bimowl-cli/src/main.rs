@@ -150,9 +150,10 @@ Commands:
                      storeys, the sides they look to; the mix, and their share of the floor.
                      --sun: hours of sun in the living room on 21 December, 21 March and
                      21 June. --prices: a price for each from the `price home` lines.
-  heat <file|dir> [--rooms] [--json]
+  heat <file|dir> [--rooms | --pipes] [--json]
                      U-values of outer walls, roofs, floors, windows and doors with their
                      areas, the mean, what loses most. A first estimate, no certificate.
+                     --rooms: what each needs on the coldest day; --pipes: from the boiler to the radiators.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]
@@ -718,7 +719,10 @@ fn main() -> ExitCode {
         Some("heat") => match positional(&args) {
             Some(path) => {
                 let has = |f: &str| args.iter().any(|a| a == f);
-                heat::run(path, has("--rooms"), has("--json"))
+                match has("--pipes") {
+                    true => heat::pipes(path, has("--json")),
+                    false => heat::run(path, has("--rooms"), has("--json")),
+                }
             }
             None => {
                 eprintln!("bimowl heat: missing <file|dir>\n  hint: bimowl heat examples/villa");
@@ -825,6 +829,7 @@ fn lints(
     v.extend(bimowl_product::warnings(p));
     v.extend(bimowl_points::warnings(p, g));
     v.extend(bimowl_heat::warnings(p, g, origins));
+    v.extend(bimowl_pipes::warnings(p, g, origins));
     // whether the runs fit is asked here; `clash` tells about everything else
     if p.elements.iter().any(|e| e.kind().is_run()) {
         let run = |i: usize| p.elements[i].kind().is_run();
@@ -4729,7 +4734,7 @@ fn draw(
     };
     let served = |p: &bimowl_core::model::Project| -> Vec<String> {
         let all = p.levels.iter().map(|l| l.name.clone());
-        all.filter(|l| bimowl_draw::has_runs(p, l)).collect()
+        all.filter(|l| bimowl_draw::has_runs(p, &g, l)).collect()
     };
     let worked = match view {
         View::All | View::Works(_) | View::WorksSection(_) | View::WorksElevation(_) => {

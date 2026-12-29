@@ -1,7 +1,7 @@
 $ bimowl check
-ok: 3 levels, 23 walls, 4 slabs, 1 beam, 5 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 72 pieces, 7 footings, 3 drains
+ok: 3 levels, 23 walls, 4 slabs, 1 beam, 5 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 73 pieces, 7 footings, 3 drains
 $ bimowl stats
-Garden villa: 3 levels, 166 elements, 200 source lines in 2 files, resolved in <t> ms
+Garden villa: 3 levels, 167 elements, 201 source lines in 2 files, resolved in <t> ms
   wall              23
   slab               4
   beam               1
@@ -11,16 +11,16 @@ Garden villa: 3 levels, 166 elements, 200 source lines in 2 files, resolved in <
   space             15
   stair              1
   railing           12
-  piece             72
+  piece             73
   footing            7
   drain              3
   site: ground 992 m2, 1 street, 0 neighbours, 6 trees, 1 pool, 1 terrace
   plot: 160.8 m2 covered (16.2 %), 321.6 m2 of floor in 2 storeys (ratio 0.32), free north 6.85, south 16.85, east 6.85, west 6.85 m
-  L00               88
+  L00               89
   L01               70
   RF                 8
 $ bimowl qto
-Garden villa: quantities by type, 166 elements (59 lines)
+Garden villa: quantities by type, 167 elements (60 lines)
 wall EW x8: length 100.800 m, gross_side_area 312.480 m2, net_side_area 258.010 m2, volume 78.693 m3, core_volume 49.022 m3
 wall IB x7: length 62.823 m, gross_side_area 194.750 m2, net_side_area 169.760 m2, volume 33.952 m3
 wall IW x4: length 17.190 m, gross_side_area 53.289 m2, net_side_area 46.409 m2, volume 4.641 m3
@@ -60,6 +60,7 @@ piece art x2: count 2
 piece basin x3: count 3
 piece bath x1: count 1
 piece bed x3: count 3
+piece boiler x1: count 1
 piece chair x15: count 15
 piece coffee-table x1: count 1
 piece corner-kitchen x1: count 1
@@ -115,6 +116,8 @@ examples/sample.prices:1:1 warning W0201 no price for 1 piece of type bath
   hint: map <item> piece type bath measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type bed
   hint: map <item> piece type bed measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type boiler
+  hint: map <item> piece type boiler measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 15 pieces of type chair
   hint: map <item> piece type chair measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type coffee-table
@@ -179,4 +182,4 @@ examples/sample.prices:42:1 warning W0202 map LIFT lift matches no element
 examples/sample.prices:44:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:45:1 warning W0202 map PIPE pipe matches no element
 examples/sample.prices:46:1 warning W0202 map TRAY tray matches no element
-47 warnings
+48 warnings
