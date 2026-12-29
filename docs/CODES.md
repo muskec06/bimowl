@@ -250,6 +250,7 @@ stops nothing.
 | W0593 | a stack for waste whose shaft ends over a room |
 | W0594 | a waste pipe that goes through a beam |
 | W0595 | a piece under a slope where one cannot stand up (1800 mm) or sit (1300 mm) |
+| W0596 | a home with too few points for the circuits `rule circuit … min` asks for |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

@@ -198,6 +198,8 @@ pub struct Services {
     /// `rule circuit lights max` and `sockets`: uses (empty: all) and how many hang on one circuit.
     pub lights: Vec<(Vec<String>, f64)>,
     pub sockets: Vec<(Vec<String>, f64)>,
+    /// `rule circuit lights min` and `count min`: which, from how many m² of a home on, how many.
+    pub circuits: Vec<(&'static str, f64, f64)>,
     /// Uses a wet room must not lie over.
     pub dry: Vec<String>,
 }
@@ -231,6 +233,15 @@ impl Services {
     /// Lights that hang on a circuit with a room of this use, as [`Services::reach`].
     pub fn lights(&self, usage: &str) -> Option<usize> {
         limit(&self.lights, usage).map(|n| n as usize)
+    }
+
+    /// Circuits (`lights`, or `count` for all of lights and sockets) that a home of so many m² has at
+    /// least: the line with the largest `from` it is over.
+    pub fn circuits(&self, of: &str, area: f64) -> Option<usize> {
+        let over = |r: &&(&str, f64, f64)| r.0 == of && (r.1 == 0.0 || area > r.1);
+        let all = self.circuits.iter().filter(over);
+        let line = all.max_by(|a, b| a.1.total_cmp(&b.1));
+        line.map(|r| r.2 as usize)
     }
 
     /// Places of sockets on a circuit with a room of this use, as [`Services::reach`].

@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-28/02c-circuits-by-area.md
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-27-phase-end.md
+**Next step:** phase-28/03-ways-of-cables.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-29-phase-28-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
 
 ## Phases
@@ -49,13 +49,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-the-runs-met](steps/phase-28/01-what-the-runs-met.md) | done | 89e9cc5 |
 | [02a-circuits](steps/phase-28/02a-circuits.md) | done | 89e9cc5 |
 | [02b-how-much-a-circuit-takes](steps/phase-28/02b-how-much-a-circuit-takes.md) | done | b3d74ea |
-| [02c-circuits-by-area](steps/phase-28/02c-circuits-by-area.md) | pending | |
+| [02c-circuits-by-area](steps/phase-28/02c-circuits-by-area.md) | done | HASH38 |
 | [03-ways-of-cables](steps/phase-28/03-ways-of-cables.md) | pending | |
 | [04-sheets-for-the-electrician](steps/phase-28/04-sheets-for-the-electrician.md) | pending | |
 | [05-circuits-in-ifc-and-works](steps/phase-28/05-circuits-in-ifc-and-works.md) | pending | |
 | [06-phase-end](steps/phase-28/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-28/02c-circuits-by-area — done (HASH38)
+- What exists: `rule circuit lights min 2`, `rule circuit count min 4 [from 50 m2]` (`StmtKind::Circuits`, `Services::circuits`), `divide` and `warnings` (W0596) in bimowl-power, `Board.{home, area, count}`; pack `rules de`; `furnish <hall> --with fuseboard`
+- Next step will use: `Found.points`, `Circuit.{rooms, points}` in the order they are walked, `Board.at`; ways as in bimowl-pipes/src/way.rs
+- Run: `cargo test -p bimowl-power`, `bimowl circuits tests/fixtures/flats-40`
+- Decision: D-244
+- Open: DIN 18015-2 known from a table of Hager only; socket counts of EİTY 52(c)viii are not checked where `points` takes one away
 
 ### phase-28/02b-how-much-a-circuit-takes — done (b3d74ea)
 - What exists: `rule circuit lights|sockets max N [for <use>]` (`StmtKind::Circuit`, `Services::{lights, sockets}`), `fill` in bimowl-power takes a limit for each room
@@ -70,12 +77,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl circuits examples/villa` (14 circuits), `cargo test -p bimowl-power`
 - Decision: D-243
 - Open: the villa has the only `fuseboard` of the examples
-
-### phase-28/01-what-the-runs-met — done (89e9cc5)
-- What exists: `waste::{under, loose}` (metres of waste over each room, stubs under 300 mm left out, ceilings lower than need be), `Seen.long`, `Seen.from`; the note of `check` has the drop; `works` says where a door was and sums pipes by what they carry (`gone`, `listed`)
-- Next step will use: `bimowl_points::points`, `bimowl_homes::homes`
-- Run: `cargo test -p bimowl-cli --test cli waste_in_sight`
-- Open: crowded sizes of pipes on plans go to 28/04
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

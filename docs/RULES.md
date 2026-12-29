@@ -38,8 +38,11 @@ is said to touch article 10 and hospitals only; not read).
 | ramps for cars 20 %, 2.75 m wide, 2.10 m under beams | OY 5(1)h 4 to 6 | "rampa eğimi % 20'den fazla olamaz" | a public car park: 15 % |
 | bays 2.40 x 4.90 m, aisle 6.00 m | OY 5(1)h 7, 9 | "bu ölçü 6,00 metreden az olamaz" | the row as written; the text asks the aisle of 6.00 m where cars turn |
 | at most 9 lights and 7 sockets on a circuit | EİTY 52(d)xiii | "bir fazlı devrelerde aydınlatma için 9, priz için 7'den fazla olmayacaktır" | places of sockets, two side by side count once; `bimowl circuits` keeps to it |
+| two circuits of lights in a home | EİTY 52(d)xi | "Konutlarda en az iki adet aydınlatma linyesi bulunacaktır" | circuits are found, so they are made; W0596 where a home has one light only |
 
 ## What it does not judge
+- EİTY: that the board of a home stands inside it (51(g); `bimowl circuits` says so where one stands on a landing), two sockets in a kitchen and in a living
+  room over 20 m2 and one in other rooms and baths (52(c)viii, what `points` has by itself), circuits by load and voltage drop (52(d)xi, xii).
 - From the same texts, but the model does not say enough: entrance doors 1.50 m and doors of flats 1.00 m (39(1)b, c), that a public building needs a lift
   from two storeys or 800 m2 on (34(4)), room left for a later lift with three storeys (34(1)), more than 20 flats, the emergency lift,
   ramps for people (30(12)), light shafts and air shafts (32), storey heights at most (28(1)), daylight for living rooms and bedrooms (32(1)),
@@ -112,6 +115,11 @@ from annex 5/B of the [fire regulation](https://www.mevzuat.gov.tr/MevzuatMetin/
 
 `rule room way max 30000 for office by "BYKHY annex 5/B, one way, sprinklers"`. In flats the way counts from the door of the flat (article 48(4)
 speaks of it; bimowl measures from the farthest room, which is longer). A stair is taken as an exit whether it is a protected one or not.
+
+## What `rules de` judges
+Circuits of homes only: at least 3 for lights and sockets, 4 over 50 m2 net, 5 over 75, 6 over 100, 7 over 125, machines besides. The numbers are of
+DIN 18015-2:2021-10 as [a table of Hager](https://hager.com/de/wissen/normen/din-18015) has them; the standard itself was not read. Rooms, stairs and fire are
+matters of each Land's building code and are not in the pack.
 
 ## Your own pack
 A file with `rule` lines, imported: `import "../office-rules.bimowl"`. `by "…"` at the end of a line comes back in the hint.

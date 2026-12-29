@@ -3,7 +3,7 @@
 //! `bimowl circuits`: per board which rooms and points hang on which circuit.
 
 use crate::load;
-use bimowl_core::model::{Kind, Project};
+use bimowl_core::model::{ElementData, Kind, Project};
 use bimowl_power::{Board, Circuit, Found, LIGHTS, SOCKETS, Sort};
 use std::process::ExitCode;
 
@@ -89,7 +89,7 @@ fn json(p: &Project, f: &Found) -> String {
 }
 
 /// What to write for a board: beside the way in, if a room is called so.
-fn missing(p: &Project, boards: &[&Board]) -> Option<String> {
+fn missing(p: &Project, path: &str, boards: &[&Board]) -> Option<String> {
     let first = boards.first()?;
     let rooms = || first.circuits.iter().flat_map(|c| &c.rooms);
     let hall = rooms().find(|r| {
@@ -98,13 +98,24 @@ fn missing(p: &Project, boards: &[&Board]) -> Option<String> {
             .iter()
             .any(|w| name.contains(w))
     });
-    let room = &p.elements[*hall.or_else(|| rooms().next())?].name;
+    let room = &p.elements[*hall.or_else(|| rooms().next())?];
+    let bare = !p.elements.iter().any(|e| {
+        matches!(&e.data, ElementData::Piece(x) if x.room == room.name) && e.level == room.level
+    });
+    let place = match bare {
+        true => format!(
+            " (`bimowl furnish {path} {} --with fuseboard` finds a place)",
+            room.name
+        ),
+        false => String::new(),
+    };
+    let room = &room.name;
     let more = match boards.len() {
         1 => String::new(),
         n => format!(" and {} more", n - 1),
     };
     Some(format!(
-        "note: no board in {}{more}: `furnish {room}: fuseboard on <side>` puts one there, its circuits begin with the rooms beside it",
+        "note: no board in {}{more}: `furnish {room}: fuseboard on <side>` puts one there{place}, its circuits begin with the rooms beside it",
         first.id
     ))
 }
@@ -159,7 +170,19 @@ pub fn run(path: &str, as_json: bool) -> ExitCode {
         );
     }
     let bare: Vec<&Board> = f.boards.iter().filter(|b| b.at.is_none()).collect();
-    if let Some(n) = missing(&p, &bare) {
+    // a board on a landing serves the landing, not the homes beside it
+    let landing = f.boards.iter().find(|b| {
+        let level = |b: &Board| b.at.map(|i| p.elements[i].level.as_str());
+        let near = |h: &&Board| h.home && h.id.starts_with(level(b).unwrap_or("-"));
+        !b.home && b.at.is_some() && bare.iter().any(near)
+    });
+    if let Some(i) = landing.and_then(|b| b.at) {
+        println!(
+            "note: {} stands outside the homes and serves none of them: the board of a home belongs inside it",
+            p.elements[i].id()
+        );
+    }
+    if let Some(n) = missing(&p, path, &bare) {
         println!("{n}");
     }
     let s = &p.services;

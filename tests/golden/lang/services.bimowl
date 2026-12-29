@@ -19,3 +19,7 @@ rule circuit lights max 9
 rule circuit sockets max 5 for kitchen, bath
 rule circuit sockets max 2.5
 rule circuit loads max 3
+rule circuit lights min 2
+rule circuit count min 4 from 50 m2
+rule circuit count max 4
+rule circuit count min 4 from 50

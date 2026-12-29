@@ -212,7 +212,10 @@ fn report(p: &Project, i: usize, sets: &[&str], n: u32, l: &Layout, more: usize)
         0 => ", no table".to_string(),
         n => format!(" for {n}"),
     };
-    println!("{}{also} ({}{whom}): {what}", e.id(), sets.join(", "));
+    match sets.is_empty() {
+        true => println!("{}{also}: {what}", e.id()),
+        false => println!("{}{also} ({}{whom}): {what}", e.id(), sets.join(", ")),
+    }
     if !l.left.is_empty() {
         println!("  no room: {}", l.left.join("; "));
     }
@@ -305,7 +308,9 @@ fn pick(p: &Project, ask: &Ask) -> Result<Vec<usize>, String> {
             let ElementData::Space(s) = &e.data else {
                 continue;
             };
-            if ask.sets.is_none() && bimowl_layout::set_of(p, i).is_none() {
+            // a hall has no set, but a board or a wardrobe may stand in it
+            let bare = ask.sets.is_none() && ask.with.is_none();
+            if bare && bimowl_layout::set_of(p, i).is_none() {
                 let all = SETS.join(", ");
                 return Err(format!(
                     "no set for a {}; say one with --as: {all}",

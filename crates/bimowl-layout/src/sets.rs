@@ -587,7 +587,12 @@ fn more(r: &Room, piece: &str) -> Group {
         forms: one(by_walls(r, piece, piece, 0.0), |r, old, new| {
             let s = &new[0];
             let pipes = if s.1.sanitary() { wet(old, s) } else { 0.0 };
-            Some(door(r, s) + neat(r, s).1 + pipes)
+            // the board of a home is best by the way in
+            let door = match s.1.shape == "fuseboard" {
+                true => 0.0,
+                false => door(r, s),
+            };
+            Some(door + neat(r, s).1 + pipes)
         }),
         what: format!("{piece} left out"),
     }

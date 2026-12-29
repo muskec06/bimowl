@@ -5,6 +5,7 @@
 //! its own, kitchens and wet rooms by themselves, the other rooms in the order one walks through them.
 //! How many points one circuit takes is a usual number and no design (D-009).
 
+use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{ElementData, Mm, Point2, Project};
 use bimowl_geom::Geometry;
@@ -57,6 +58,20 @@ pub struct Board {
     /// The piece of the shape `fuseboard` in one of its rooms.
     pub at: Option<usize>,
     pub circuits: Vec<Circuit>,
+    /// A home, and how large it is (m²) if a rule asks for it.
+    pub home: bool,
+    pub area: f64,
+}
+
+impl Board {
+    /// How many circuits there are of lights (`lights`), or of lights and sockets (`count`).
+    pub fn count(&self, of: &str) -> usize {
+        let own = |c: &&Circuit| match of {
+            "lights" => c.sort == Sort::Lights,
+            _ => c.sort != Sort::Own,
+        };
+        self.circuits.iter().filter(own).count()
+    }
 }
 
 pub struct Found {
@@ -158,6 +173,30 @@ fn fill(
     out
 }
 
+/// Divides the fullest circuit in two, between rooms if it has more than one; `false` if each has only
+/// one point.
+fn divide(all: &mut Vec<Group>, points: &[Point]) -> bool {
+    let len = |k: usize| all[k].1.len();
+    // of two as full the first
+    let fullest = (0..all.len()).rev().max_by_key(|k| len(*k));
+    let Some(k) = fullest.filter(|k| len(*k) > 1) else {
+        return false;
+    };
+    let on = all[k].1.clone();
+    let room = |i: usize| points[on[i]].room;
+    let off = |i: &usize| (2 * *i).abs_diff(on.len());
+    let between = (1..on.len()).filter(|i| room(*i - 1) != room(*i));
+    let at = between.min_by_key(off).unwrap_or(on.len() / 2);
+    let of = |v: &[usize]| -> Group {
+        let mut rooms: Vec<usize> = v.iter().map(|i| points[*i].room).collect();
+        rooms.dedup();
+        (rooms, v.to_vec())
+    };
+    all[k] = of(&on[..at]);
+    all.insert(k + 1, of(&on[at..]));
+    true
+}
+
 /// The circuits of every home, and of the other rooms of each level.
 pub fn circuits(p: &Project, g: &Geometry) -> Found {
     let points = bimowl_points::points(p, g).points;
@@ -177,7 +216,14 @@ pub fn circuits(p: &Project, g: &Geometry) -> Found {
             },
         }
     }
-    let boards = groups.into_iter().filter_map(|(id, rooms)| {
+    // areas only if one is asked for: they take a while
+    let sizes = match p.services.circuits.iter().any(|r| r.1 > 0.0) {
+        true => bimowl_homes::measure(p, g, &all),
+        false => Vec::new(),
+    };
+    let boards = groups.into_iter().enumerate();
+    let boards = boards.filter_map(|(k, (id, rooms))| {
+        let (home, area) = (k < all.len(), sizes.get(k).map_or(0.0, |s| s.net));
         let pieces = |i: usize| {
             let e = &p.elements[i];
             let ElementData::Piece(x) = &e.data else {
@@ -220,11 +266,8 @@ pub fn circuits(p: &Project, g: &Geometry) -> Found {
             }
         };
         let plain = |v: Vec<Group>| v.into_iter().map(|x| (x, None)).collect();
-        add(
-            Sort::Lights,
-            'L',
-            plain(fill(p, &way, &of_room("light"), &lights)),
-        );
+        let mut light = fill(p, &way, &of_room("light"), &lights);
+        let mut socket = Vec::new();
         // kitchens, wet rooms, the rest
         let class = |r: usize| match usage(p, r) {
             u if u.contains("kitchen") => 1,
@@ -233,12 +276,26 @@ pub fn circuits(p: &Project, g: &Geometry) -> Found {
         };
         for k in 0..3 {
             let these: Vec<usize> = way.iter().copied().filter(|r| class(*r) == k).collect();
-            add(
-                Sort::Sockets,
-                'S',
-                plain(fill(p, &these, &of_room("socket"), &sockets)),
-            );
+            socket.extend(fill(p, &these, &of_room("socket"), &sockets));
         }
+        // a home has as many as the rules ask for, if it has points enough
+        let least = |of: &str| match home {
+            true => p.services.circuits(of, area).unwrap_or(0),
+            false => 0,
+        };
+        while !light.is_empty() && light.len() < least("lights") && divide(&mut light, &points) {}
+        while light.len() + socket.len() < least("count") {
+            let most = |v: &[Group]| v.iter().map(|x| x.1.len()).max().unwrap_or(0);
+            let of = match most(&light) > most(&socket) {
+                true => &mut light,
+                false => &mut socket,
+            };
+            if !divide(of, &points) {
+                break;
+            }
+        }
+        add(Sort::Lights, 'L', plain(light));
+        add(Sort::Sockets, 'S', plain(socket));
         let mut single = Vec::new();
         for r in &way {
             let on = (0..points.len()).filter(|i| points[*i].room == *r && own(i));
@@ -255,10 +312,54 @@ pub fn circuits(p: &Project, g: &Geometry) -> Found {
             single.push(((room.into_iter().collect(), Vec::new()), Some(b)));
         }
         add(Sort::Own, 'M', single);
-        (!circuits.is_empty()).then_some(Board { id, at, circuits })
+        (!circuits.is_empty()).then_some(Board {
+            id,
+            at,
+            circuits,
+            home,
+            area,
+        })
     });
     let boards = boards.collect();
     Found { points, boards }
+}
+
+/// W0596: homes with fewer circuits than `rule circuit … min` asks for, one line for each rule.
+pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    if p.services.circuits.is_empty() {
+        return out;
+    }
+    let f = circuits(p, g);
+    for (of, what) in [("lights", "of lights"), ("count", "of lights and sockets")] {
+        let mut few: Vec<(&Board, usize)> = Vec::new();
+        for b in f.boards.iter().filter(|b| b.home) {
+            let least = p.services.circuits(of, b.area).unwrap_or(0);
+            if b.count(of) < least {
+                few.push((b, least));
+            }
+        }
+        let Some((b, least)) = few.first() else {
+            continue;
+        };
+        let room = b.circuits.iter().flat_map(|c| &c.rooms).next();
+        let Some((file, line, col)) = room.and_then(|r| origins.get(*r)) else {
+            continue;
+        };
+        let more = match few.len() {
+            1 => String::new(),
+            n => format!(" (and {} more homes)", n - 1),
+        };
+        let msg = format!(
+            "{} has points for {} circuits {what} (min {least}){more}",
+            b.id,
+            b.count(of)
+        );
+        let by = p.by(&format!("circuits {of}"), "");
+        let hint = format!("`points <room>: socket on north, light` adds some{by}");
+        out.push(Diagnostic::warning(file, *line, *col, "W0596", msg).with_hint(&hint));
+    }
+    out
 }
 
 #[cfg(test)]

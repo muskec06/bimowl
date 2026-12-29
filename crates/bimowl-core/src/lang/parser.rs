@@ -1759,14 +1759,31 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         });
     }
     if w == "circuit" {
-        let form = "rule circuit lights max 9 [for bath], rule circuit sockets max 7";
-        let of = match c.eat_word("lights") {
-            true => "lights",
-            false => {
-                c.word("sockets").map_err(|e| e.hint(form))?;
-                "sockets"
-            }
+        let form = "rule circuit lights max 9 [for bath], rule circuit sockets max 7; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]";
+        let known = ["lights", "sockets", "count"];
+        let Some(of) = known.into_iter().find(|w| c.eat_word(w)) else {
+            return Err(c.expected("`lights`, `sockets` or `count`").hint(form));
         };
+        if of != "sockets" && c.eat_word("min") {
+            let min = f64::from(whole(c, "min", 1, 100).map_err(|e| e.hint(form))?);
+            let from = match c.eat_word("from") {
+                true => {
+                    let from = between(c, "from", 0.0, 10_000.0).map_err(|e| e.hint(form))?;
+                    c.word("m2").map_err(|e| e.hint(form))?;
+                    from
+                }
+                false => 0.0,
+            };
+            return Ok(StmtKind::Circuits {
+                of,
+                min,
+                from,
+                uses: Vec::new(),
+            });
+        }
+        if of == "count" {
+            return Err(c.expected("`min`").hint(form));
+        }
         c.word("max").map_err(|e| e.hint(form))?;
         let max = f64::from(whole(c, "max", 1, 100).map_err(|e| e.hint(form))?);
         let uses = match c.eat_word("for") {

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+# Limits of German texts that bimowl can measure: `rules de` in a model takes them, a line of the model wins
+# over the same line here. So far circuits of homes only: nothing here speaks of rooms, stairs or fire, for
+# which each Land has a building code of its own.
+
+# The least circuits for lights and sockets by the area of a home, DIN 18015-2:2021-10. Read in a table that
+# Hager publishes (hager.com, DIN 18015), not in the standard itself. Machines have circuits besides.
+rule circuit count min 3 by "DIN 18015-2, by a table of Hager"
+rule circuit count min 4 from 50 m2 by "DIN 18015-2, by a table of Hager"
+rule circuit count min 5 from 75 m2 by "DIN 18015-2, by a table of Hager"
+rule circuit count min 6 from 100 m2 by "DIN 18015-2, by a table of Hager"
+rule circuit count min 7 from 125 m2 by "DIN 18015-2, by a table of Hager"

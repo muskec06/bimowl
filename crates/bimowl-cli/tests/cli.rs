@@ -2356,4 +2356,14 @@ fn circuits_by_home() {
     let rows = bimowl(&["circuits", &model, "--json"]);
     let rows = String::from_utf8(rows.stdout).unwrap();
     assert_eq!(rows.matches("\"board\":").count(), 353);
+    // two circuits of lights in each home by the Turkish rules
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("circuits");
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = dir.join("main.bimowl");
+    let text = std::fs::read_to_string(&model).unwrap();
+    std::fs::write(&to, format!("{text}\nrules tr\n")).unwrap();
+    let said = bimowl(&["circuits", to.to_str().unwrap()]);
+    let said = String::from_utf8(said.stdout).unwrap();
+    let part = "like it: 7 circuits\n  L1  2 lights: living, bedroom\n  L2  3 lights";
+    assert!(said.contains(part), "{said}");
 }

@@ -131,3 +131,41 @@ fn a_rule_says_how_many_hang_on_one() {
         most("", Sort::Sockets).iter().sum::<usize>()
     );
 }
+
+#[test]
+fn a_home_has_as_many_as_the_rules_ask() {
+    let own = |l: &str| match l {
+        l if l.starts_with("  space ") => l.replace(" as ", " as flat-1."),
+        l if l.starts_with("  furnish ") => l.replace("furnish ", "furnish flat-1."),
+        l => l.to_string(),
+    };
+    let flat: Vec<String> = FLAT.lines().map(own).collect();
+    let home = |rules: &str| model(&format!("{rules}{}\n", flat.join("\n")));
+    let count = |rules: &str, of: &str| {
+        let (p, g) = home(rules);
+        let f = circuits(&p, &g);
+        assert_eq!(f.boards.len(), 1);
+        assert!(f.boards[0].home, "{}", f.boards[0].id);
+        // divided or not, each point hangs on one
+        let mut on: Vec<usize> = Vec::new();
+        on.extend(f.boards[0].circuits.iter().flat_map(|c| &c.points));
+        let n = on.len();
+        on.sort_unstable();
+        on.dedup();
+        assert_eq!(on.len(), n);
+        let said = warnings(&p, &g, &vec![("m".to_string(), 1, 1); p.elements.len()]);
+        (f.boards[0].count(of), n, said)
+    };
+    let (one, all, _) = count("", "lights");
+    assert_eq!(one, 1);
+    let (two, same, said) = count("rules tr\n", "lights");
+    assert_eq!((two, same, said.len()), (2, all, 0));
+    // the flat has 66 m2 net: the line from 50 m2 holds, that from 75 does not
+    let rules = "rule circuit count min 3\nrule circuit count min 6 from 50 m2\nrule circuit count min 7 from 75 m2\n";
+    assert_eq!(count(rules, "count").0, 6);
+    let (n, _, said) = count("rule circuit lights min 50\n", "lights");
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert_eq!(said[0].code, "W0596");
+    let part = format!("points for {n} circuits of lights (min 50)");
+    assert!(said[0].message.contains(&part), "{said:?}");
+}

@@ -11,10 +11,16 @@ pub struct Pack {
     pub text: &'static str,
 }
 
-pub const PACKS: [Pack; 1] = [Pack {
-    name: "tr",
-    text: include_str!("../../../../assets/rules/tr.bimowl"),
-}];
+pub const PACKS: [Pack; 2] = [
+    Pack {
+        name: "tr",
+        text: include_str!("../../../../assets/rules/tr.bimowl"),
+    },
+    Pack {
+        name: "de",
+        text: include_str!("../../../../assets/rules/de.bimowl"),
+    },
+];
 
 impl Pack {
     /// Its `rule` lines, in the order of the file.

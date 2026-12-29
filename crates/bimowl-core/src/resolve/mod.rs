@@ -606,6 +606,7 @@ impl<'a> Ctx<'a> {
                 | StmtKind::RoomPassage { .. }
                 | StmtKind::WetOver { .. }
                 | StmtKind::Circuit { .. }
+                | StmtKind::Circuits { .. }
                 | StmtKind::Load { .. }
                 | StmtKind::Rule { .. }
                 | StmtKind::Heat { .. }
@@ -1727,6 +1728,7 @@ impl<'a> Ctx<'a> {
                 StmtKind::RoomShaft { media, .. } => ("room shaft".into(), media),
                 StmtKind::WetOver { uses } => ("wet over".into(), uses),
                 StmtKind::Circuit { of, uses, .. } => (format!("circuit {of}"), uses),
+                StmtKind::Circuits { of, uses, .. } => (format!("circuits {of}"), uses),
                 StmtKind::Heat { part, types, .. } => (format!("heat {part}"), types),
                 _ => return None,
             })
@@ -2475,6 +2477,15 @@ impl<'a> Ctx<'a> {
                         self.error(at(s.span), "E0102", msg, twice);
                     }
                     uses
+                }
+                StmtKind::Circuits { of, min, from, .. } => {
+                    let same = |r: &(&str, f64, f64)| r.0 == *of && r.1 == *from;
+                    if out.circuits.iter().any(same) {
+                        let msg = "a second rule for the least number of circuits";
+                        self.error(at(s.span), "E0102", msg, twice);
+                    }
+                    out.circuits.push((of, *from, *min));
+                    continue;
                 }
                 StmtKind::WetOver { uses } => {
                     if !out.dry.is_empty() {
