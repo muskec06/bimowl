@@ -11,7 +11,7 @@ The worst finding is a wrong price: works that give a room a ceiling also charge
 | 04a pipes in pictures | 6c3c0fb | `--services` for preview and GLB, `Pipes` on the page and in the gallery |
 | 05a finishes from an IFC | 6c3c0fb | floors, walls, ceilings and skirtings of rooms come back |
 | 05b pipes of works | 6c3c0fb | what stands grey, what goes dashed, what is new red |
-| 06 phase end | HASH256 | four live runs, plan of phase 26 |
+| 06 phase end | 2720d20 | four live runs, plan of phase 26 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

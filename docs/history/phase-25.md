@@ -12,7 +12,7 @@
 | [04b-pipes-in-renders](steps/phase-25/04b-pipes-in-renders.md) | moved to 26/04 | |
 | [05a-finishes-from-ifc](steps/phase-25/05a-finishes-from-ifc.md) | done | 6c3c0fb |
 | [05b-pipes-of-works](steps/phase-25/05b-pipes-of-works.md) | done | 6c3c0fb |
-| [06-phase-end](steps/phase-25/06-phase-end.md) | done | HASH256 |
+| [06-phase-end](steps/phase-25/06-phase-end.md) | done | 2720d20 |
 
 ## Handoff notes
 

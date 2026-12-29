@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-25/06-phase-end — done (HASH256)
+### phase-25/06-phase-end — done (2720d20)
 - What exists: runs `house-pipes` opus-2, sonnet-2 (clean after 34 and 48 calls) and `refit-pipes` opus-1, sonnet-1 (33 and 48); the task `refit-pipes`; docs/steps/phase-26.
 - Next step will use: `types.finishes` (bimowl-core), `finish` in resolve, `bimowl_geom::layers::hang`, `Slabs::headroom`, W0592 in bimowl-pipes, W0534 in bimowl-lint.
 - Run: `python3 scripts/eval.py refit-pipes`
