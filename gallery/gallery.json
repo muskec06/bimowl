@@ -47,7 +47,7 @@
   {
     "name": "villa", "title": "A villa with a garden", "model": "examples/villa",
     "about": "Two storeys, a long balcony, a terrace and a pool. The house, its furniture, the garden and the board below are one short text.",
-    "shots": ["garden", "evening", "living"], "plan": "L00", "board": "sales"
+    "shots": ["garden", "evening", "living", "garden-pipes"], "plan": "L00", "board": "sales"
   },
   {
     "name": "bend", "title": "Flats on the bend", "model": "examples/bend",

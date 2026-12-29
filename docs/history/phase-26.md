@@ -19,3 +19,15 @@
 - Next step will use: `Works.pipes` and `pipes::tell` as they are
 - Run: `bimowl draw <model> --level L01 --works --services --png`
 - Open: some sizes stand outside the building, by its dimensions, where there is no room inside
+
+### phase-26/02-pipes-of-works-in-3d — done (d6f0ed7)
+- What exists: `build --glb x.glb --works --services` (`bimowl_glb::works::write(p, g, services)`, `piped`): pipes that stand grey, go yellow, new red in a faint building; `Pipes` beside `Works` on the page; `show 'L00/pipe/*'` (`found_pipes` in the CLI): what it carries, from where, rooms
+- Next step will use: `Piped { fate, id, diameter, line }` with heights over ground; `bimowl_pipes::parts` for lines against beams
+- Run: `node scripts/viewer-check.mjs --only pipes`; `scripts/glb-check.js` validates both views of a model with works
+- Open: `show` finds pipes only when the pattern has the word `pipe`; the plan on the page has no pipes of works yet
+
+### phase-26/03a-pipes-and-beams — done (d6f0ed7)
+- What exists: `beams`, `through` in `bimowl-pipes/src/waste.rs`: beams cost 50 times their width on the way under a slab (`Floor.beams` in `way.rs`), 150 mm beside them too; W0594 names the beam and the ceiling that lets the pipe pass under it
+- Next step will use: `stack::stack`, `stack::ends` (W0593); `Riser` has one place `at` for both of its levels
+- Run: `cargo test -p bimowl-pipes waste_goes_round`
+- Open: found pipes for heating and water lie on the floor and meet no beams; written pipes are looked at by `clash`; no example has a drain under a beam

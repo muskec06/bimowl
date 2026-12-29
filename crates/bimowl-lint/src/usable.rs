@@ -7,6 +7,7 @@
 //!   before the door
 //! - W0543 a way through a room narrower than one walks: to a door, a piece or a window
 //! - W0544 too little room in front of a piece to use it, or behind a chair to pull it out
+//! - W0595 a piece under a slope at which one cannot stand up or sit
 //!
 //! Ways are looked for on a raster in the plan of one room. In doubt it stays quiet: rooms whose
 //! doors no way connects at all are left to W0539, and widths count to about half a cell.
@@ -48,6 +49,8 @@ const ARM: Mm = 1000.0;
 /// Bodies count between these heights over the floor.
 const FOOT: Mm = 100.0;
 const HEAD: Mm = 1800.0;
+/// Who sits under a slope needs so much over the floor (mm).
+const SITS: Mm = 1300.0;
 /// Leaves whose sweeps meet by no more than this at every edge are never open together (mm).
 const MEET: Mm = 100.0;
 /// Pieces may touch, and a round wall is made of chords (mm).
@@ -231,6 +234,7 @@ pub(crate) fn usable(p: &Project, g: &Geometry, warn: &mut Warn) {
         swings(p, g, &on, warn_all);
         let wrong = stands(p, g, &on, warn_all);
         fronts(p, &on, &wrong, warn_all);
+        heights(p, g, &on, &wrong, warn_all);
         for i in rooms {
             let floor = ring(&g.items[*i].solids[0]);
             let parts = |j: &&usize| {
@@ -642,6 +646,59 @@ fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
             _ => h.of,
         };
         warn(at, "W0542", msg, hint);
+    }
+}
+
+/// Where one is who uses a piece, from the middle of its back, and how much height that needs:
+/// to stand 1800 and to sit 1300 mm, bimowl's own guess. One of the places is enough.
+fn users(shape: &str, f: &Frame) -> (Vec<Point2>, Mm) {
+    let before = |d: Mm| vec![f.at(0.0, f.depth + d)];
+    match shape {
+        // one gets up on one side of it
+        "bed" => {
+            let x = f.width / 2.0 + STEP;
+            let y = f.depth * 0.6;
+            (
+                vec![f.at(-x, y), f.at(x, y), f.at(0.0, f.depth + STEP)],
+                HEAD,
+            )
+        }
+        "wardrobe" | "open-wardrobe" | "toilet" | "basin" | "kitchen" | "corner-kitchen"
+        | "washer" => (before(STEP), HEAD),
+        "shower" => (vec![f.at(0.0, f.depth / 2.0)], HEAD),
+        "chair" | "office-chair" | "sofa" | "armchair" => (vec![f.at(0.0, f.depth / 2.0)], SITS),
+        _ => (Vec::new(), 0.0),
+    }
+}
+
+/// W0595: pieces under a slope where one cannot stand up or sit at them.
+fn heights(p: &Project, g: &Geometry, on: &Level, wrong: &[usize], warn: &mut Warn) {
+    for x in on.pieces.iter().filter(|x| !wrong.contains(&x.at)) {
+        let ElementData::Piece(piece) = &p.elements[x.at].data else {
+            continue;
+        };
+        let mut here = p.numbered_on(&p.elements[x.at].level);
+        let room = here.find(|(_, e)| e.kind() == Kind::Space && e.name == piece.room);
+        let Some(room) = room.map(|r| &g.items[r.0]).filter(|r| !r.loft.is_empty()) else {
+            continue;
+        };
+        let (at, need) = users(x.shape, &x.frame);
+        let free = at.iter().filter_map(|q| room.over(*q)).reduce(Mm::max);
+        let Some(free) = free.map(|z| z - on.z).filter(|z| *z < need - 10.0) else {
+            continue;
+        };
+        let msg = format!(
+            "{} is too low under the slope to {}: {free:.0} mm, min {need:.0}",
+            p.elements[x.at].id(),
+            if need < HEAD {
+                "sit there"
+            } else {
+                "stand at it"
+            }
+        );
+        let hint =
+            "by a wall where the room is higher, or turned so that one stands on its high side";
+        warn(x.at, "W0595", msg, hint);
     }
 }
 

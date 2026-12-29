@@ -531,6 +531,7 @@ such a piece is counted, but not drawn or exported.
 | W0542 | a door leaf opens against a piece, a column, a stair or the leaf of another door, or one stands right before the door, as a stair does that is lower than one's head | the leaf as the plan draws it; 300 deep on both sides, 800 wide or the door less 100, beside a column 600 (bimowl's own guess) |
 | W0543 | the way through a room, between its doors and to its pieces and windows, is too narrow | corridors 900 (NKBA kitchen guidelines: walkway 36 in), else 600 (bimowl's own guess) |
 | W0544 | too little free before a piece, or behind a chair that stands at a table or desk | kitchen 900 (the same 36 in); toilet, basin, bath, shower 530 (IRC R307.1: 21 in before a toilet or lavatory); wardrobe 500 (own guess); chair 240 (NKBA: 32 in from the table edge) |
+| W0595 | a piece under a slope where one cannot stand up (beside a bed, before a wardrobe, basin, toilet, kitchen or washer, in a shower) or sit (chair, sofa) | 1800 to stand, 1300 to sit (bimowl's own guess) |
 
 `rule room passage min 1200 [for corridor]` and `rule piece front min 1070 [for kitchen]` (a shape or a
 type) replace these. They are habits of planning, not your code: look up what holds where you build.
@@ -563,7 +564,7 @@ so all its levels have the same furniture, and a level where that does not do is
 
 A place is taken only if W0541 to W0544 have nothing against it, no tall piece stands before a window and
 190 mm are free on both sides of a toilet. A set gets smaller, or leaves pieces out, before it is squeezed
-in, and the command says so (`no room: 3 of 24 desks left out`). Sets that share a thing, such as
+in, and the command says so (`no room: 3 of 24 desks left out`; `wardrobe left out: it fits without desk`, or that the slope or the walls have no place for it). Sets that share a thing, such as
 the seats of `reception,waiting`, have it once. The same room always gets the same layout.
 Rooms that have furniture are left alone, and what stands in the next room beyond an open side is not seen.
 
@@ -862,7 +863,10 @@ Meaning of the clauses:
   Verticals stay vertical, unless `eye` is above the building: then it looks down. `sun` is month-day
   and clock time at the `site`. `bimowl shots` lists what comes out and
   `preview --shot street` draws it in perspective (no shadows);
-  `render --shot street --draft` makes a photorealistic picture if Blender is installed.
+  `render --shot street --draft` makes a photorealistic picture if Blender is installed;
+  with `--services` it looks through the building at the pipes nobody wrote and the radiators, in the
+  colours of the plans, on plain ground. Thin pipes are drawn thicker there, so that one sees them;
+  1600 pixels at most.
   `render --path tour --draft` makes a film: the camera glides from shot to shot at one speed, and
   the film cuts where something solid is in the way or between outside and a room; a shot left on
   its own moves a little. Every shot has the same share of `seconds`. Errors: E0032 bad `shot`, mood or

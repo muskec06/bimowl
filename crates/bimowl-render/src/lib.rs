@@ -9,6 +9,7 @@ mod around;
 pub mod assets;
 pub mod film;
 pub mod lamps;
+pub mod pipes;
 pub mod plan;
 mod products;
 mod room;

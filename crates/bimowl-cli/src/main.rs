@@ -211,7 +211,8 @@ Commands:
                      Photorealistic picture of a shot by Blender, which runs as its
                      own process and must be installed; --draft is small and quick.
                      Rooms get books, cushions, a mirror, the plot a town around it:
-                     --bare shows the model only.
+                     --bare shows the model only. --services looks through the building
+                     at its pipes and radiators, from a shot outside.
                      --finish fast|fine: also through your own Google Gemini, paid by you ($0.05 or
                      $0.13), refused when it changes the design; --from <png>: of a picture made before.
   render <file|dir> --plan L01 [--by finish|use] [--colour <palette>] [-o out.png|out.svg]
@@ -1504,7 +1505,15 @@ fn render(path: &str, args: &[String]) -> ExitCode {
         false => Quality::Full,
     };
     let bare = args.iter().any(|a| a == "--bare");
-    let out = flag(args, "-o").map_or_else(|| format!("{}.png", shot.name), str::to_string);
+    let services = args.iter().any(|a| a == "--services");
+    let end = if services { "-pipes" } else { "" };
+    let out = flag(args, "-o").map_or_else(|| format!("{}{end}.png", shot.name), str::to_string);
+    if services && args.iter().any(|a| a == "--finish") {
+        println!(
+            "bimowl render: --finish is for a shot without --services\n  hint: leave one of them out"
+        );
+        return ExitCode::from(1);
+    }
     if args.iter().any(|a| a == "--finish") {
         return match finished_shot(&p, &g, shot, (q, bare), &blender, &out, args) {
             Ok(()) => ExitCode::SUCCESS,
@@ -1515,11 +1524,19 @@ fn render(path: &str, args: &[String]) -> ExitCode {
         };
     }
     let start = std::time::Instant::now();
-    if let Err(e) = render(&p, &g, shot, q, bare, &blender, std::path::Path::new(&out)) {
+    let to = std::path::Path::new(&out);
+    let made = match services {
+        true => bimowl_render::pipes::render(&p, &g, shot, q, &blender, to),
+        false => render(&p, &g, shot, q, bare, &blender, to),
+    };
+    if let Err(e) = made {
         println!("bimowl render: {e}");
         return ExitCode::from(1);
     }
-    let (w, h) = bimowl_geom::shots::camera(&p, &g, shot).map_or((0, 0), |c| size(&c, q));
+    let (w, h) = bimowl_geom::shots::camera(&p, &g, shot).map_or((0, 0), |c| match services {
+        true => bimowl_render::pipes::pixels(&c, q),
+        false => size(&c, q),
+    });
     println!(
         "wrote {out}: {w}x{h}, {:.0} s",
         start.elapsed().as_secs_f64()

@@ -249,6 +249,7 @@ stops nothing.
 | W0592 | a waste pipe whose fall does not fit between slab and ceiling |
 | W0593 | a stack for waste whose shaft ends over a room |
 | W0594 | a waste pipe that goes through a beam |
+| W0595 | a piece under a slope where one cannot stand up (1800 mm) or sit (1300 mm) |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

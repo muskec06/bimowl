@@ -1972,3 +1972,35 @@ override L01
     let own = said("flat.hall", "rule stair width min 1100\n");
     assert!(own.contains("width 1000 mm (min 1100)"), "{own}");
 }
+
+/// Under a slope one stands up from a bed and sits at a desk, or is told.
+#[test]
+fn what_one_uses_under_a_slope_has_the_height() {
+    let told = |furnish: &str| -> Vec<String> {
+        let src = format!(
+            "grid x A..C at 0 4000 8000\ngrid y 1..2 at 0 9000\nlevel L00 at 0\nlevel RF at 600\n\
+             type wall W25 thickness 250 material masonry\ntype slab S20 thickness 200 material concrete\n\
+             type piece LOW shape wardrobe size 1000x500 height 500\ntype piece SEAT shape armchair size 700x700 height 400\noverride L00\n\
+             \x20 slab S20 within A/1 .. C/2 as floor\n  wall W25 loop A/1 .. C/2 height 600 as knee\n\
+             \x20 space child within A/1 .. C/2 as child\n  furnish child: {furnish}\noverride RF\n\
+             \x20 slab S20 within A/1 .. C/2 fall 40 north south eaves 500 as house\n\
+             \x20 wall W25 along A, C from 1 to 2 under roof\n"
+        );
+        let all = run(&src);
+        let all = all.iter().filter(|d| d.code == "W0595");
+        all.map(|d| d.message.clone()).collect()
+    };
+    // 0.4 up for each metre in, from 0.4 over the eaves
+    let low = told("LOW on south as low");
+    assert_eq!(low.len(), 1, "{low:?}");
+    assert!(low[0].starts_with("L00/piece/child.low is too low under the slope to stand at it: "));
+    let seat = told("SEAT on south as seat");
+    assert!(
+        seat[0].contains("to sit there: ") && seat[0].ends_with("min 1300"),
+        "{seat:?}"
+    );
+    assert_eq!(
+        told("SEAT centre look south as seat, LOW on south gap 3500 as low"),
+        [""; 0]
+    );
+}

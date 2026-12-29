@@ -363,7 +363,50 @@ impl Room {
             0.0,
             &mut best,
         );
+        let gone = groups.iter().filter(|g| best.left.contains(&g.what));
+        let why: Vec<(String, String)> = gone
+            .map(|g| (g.what.clone(), self.why(g, &best.lines)))
+            .collect();
+        for w in &mut best.left {
+            if let Some((_, y)) = why.iter().find(|x| x.0 == *w) {
+                *w = format!("{w}: {y}");
+            }
+        }
         (best.lines, best.left)
+    }
+
+    /// Why a group has no place beside `lines`: what is in its way, or the room itself.
+    fn why(&mut self, g: &Group, lines: &[Line]) -> String {
+        let Some(form) = g.forms.last() else {
+            return "nothing of it fits".into();
+        };
+        // where it would stand if the room were empty
+        let alone: Vec<Line> = self.tries(form, &[]).into_iter().map(|t| t.line).collect();
+        if alone.is_empty() {
+            let slope = form
+                .places
+                .iter()
+                .any(|l| self.put(&[l]).is_some() && self.trial.low());
+            return match slope {
+                true => "the slope is too low for it".into(),
+                false => "no wall is long enough and free of doors and windows".into(),
+            };
+        }
+        for k in (0..lines.len()).rev() {
+            let rest: Vec<&Line> = (lines.iter().enumerate())
+                .filter(|x| x.0 != k)
+                .map(|x| x.1)
+                .collect();
+            let fits = alone.iter().take(TRIES[0]).any(|l| {
+                let all: Vec<&Line> = rest.iter().copied().chain([l]).collect();
+                self.put(&all).is_some() && self.trial.sound(false) && self.trial.sound(true)
+            });
+            if fits && let Some(x) = lines[k].first() {
+                let name = &x.name.as_ref().unwrap_or(&x.piece).text;
+                return format!("it fits without {name}");
+            }
+        }
+        "the others leave no place or no way to it".into()
     }
 
     #[expect(clippy::too_many_arguments, reason = "one step of a recursion")]

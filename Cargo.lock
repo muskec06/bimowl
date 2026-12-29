@@ -260,6 +260,7 @@ dependencies = [
  "bimowl-draw",
  "bimowl-geom",
  "bimowl-glb",
+ "bimowl-pipes",
 ]
 
 [[package]]

@@ -29,6 +29,37 @@ fn a_closed_pipe_ends_quietly() {
     }
 }
 
+/// Blender gets the building faint and the pipes in the colours of the plans, or one line says why not.
+#[test]
+fn render_looks_through_the_building_at_its_pipes() {
+    let villa = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/villa");
+    let run = |shot: &str, more: &[&str], blender: &str| {
+        let args = [
+            "render",
+            villa,
+            "--shot",
+            shot,
+            "--services",
+            "--blender",
+            blender,
+        ];
+        let out = bimowl(&[&args, more].concat());
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let none = run("living", &[], "/nonexistent/b");
+    assert!(none.starts_with("bimowl render: shot \"living\" stands in a room\n  hint: "));
+    let two = run("garden", &["--finish", "fast"], "/nonexistent/b");
+    assert!(
+        two.contains("--finish is for a shot without --services"),
+        "{two}"
+    );
+    let gone = run("garden", &[], "/nonexistent/b");
+    assert!(
+        gone.starts_with("bimowl render: cannot run /nonexistent/b: "),
+        "{gone}"
+    );
+}
+
 #[test]
 fn render_says_what_is_missing() {
     let house = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/house");

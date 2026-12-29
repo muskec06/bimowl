@@ -85,12 +85,18 @@ def model(e):
     return to
 
 
+def asked(shot):
+    """What `render` is asked for: `garden-pipes` is the shot garden, looked through."""
+    name = shot.removesuffix("-pipes")
+    return ["--shot", name, *(["--services"] if name != shot else [])]
+
+
 def key(e, shot):
     with tempfile.TemporaryDirectory() as tmp:
         fake, to = Path(tmp) / "blender", Path(tmp) / "key"
         fake.write_text(KEY)
         fake.chmod(0o755)
-        r = subprocess.run([BIMOWL, "render", str(model(e)), "--shot", shot, "--blender", str(fake), "-o", f"{tmp}/x.png"],
+        r = subprocess.run([BIMOWL, "render", str(model(e)), *asked(shot), "--blender", str(fake), "-o", f"{tmp}/x.png"],
                            capture_output=True, text=True, env={**os.environ, "KEY_TO": str(to)})
         if not to.exists():
             sys.exit(f"gallery: {e['name']}/{shot}: {(r.stdout + r.stderr).strip()[:500]}")
@@ -117,7 +123,7 @@ def pictures(names):
     for e, shot, f in missing(names):
         with tempfile.TemporaryDirectory() as tmp:
             png = f"{tmp}/x.png"
-            print(run("render", model(e), "--shot", shot, "-o", png).strip(), flush=True)
+            print(run("render", model(e), *asked(shot), "-o", png).strip(), flush=True)
             (Path(tmp) / "shrink.py").write_text(SHRINK)
             blender = os.environ.get("BLENDER", str(Path.home() / ".cache/bimowl/blender/blender"))
             outs = [f"{n}={tmp}/{n}.webp" for n in WIDTHS]
@@ -149,7 +155,7 @@ def sources(folder):
 def picture(e, shot, lead):
     """One picture in two widths, or nothing if this build has none. Taken as it is there: `pictures` keeps
     only the right one, and its key cannot be made again on a machine without the textures."""
-    have = [p for p in PICTURES.glob(f"{e['name']}-{shot}-*-1600.webp") if re.fullmatch(r"[0-9a-f]{12}", p.name.split("-")[-2])]
+    have = [p for p in PICTURES.glob(f"{e['name']}-{shot}-*-1600.webp") if re.fullmatch(re.escape(f"{e['name']}-{shot}-") + r"[0-9a-f]{12}-1600\.webp", p.name)]
     if not have:
         if os.environ.get("GALLERY_WHOLE") == "true":
             sys.exit(f"gallery: no picture {e['name']}-{shot} in {PICTURES}")

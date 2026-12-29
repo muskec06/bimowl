@@ -289,3 +289,34 @@ override RF
     assert!(free(1500.0));
     assert!(!free(4000.0));
 }
+
+/// What was left out says why: the slope, or the piece that took its place.
+#[test]
+fn what_is_left_out_says_why() {
+    let attic = |deep: u32, low: u32| {
+        format!(
+            "grid x A..C at 0 4000 8000\ngrid y 1..2 at 0 {deep}\nlevel L00 at 0\nlevel RF at {low}\n\
+             type wall W25 thickness 250 material masonry\ntype slab S20 thickness 200 material concrete\n\
+             override L00\n  slab S20 within A/1 .. C/2 as floor\n\
+             \x20 wall W25 loop A/1 .. C/2 height {low} as knee\n  space child within A/1 .. C/2 as child\n\
+             override RF\n  slab S20 within A/1 .. C/2 fall 40 north south eaves 500 as house\n\
+             \x20 wall W25 along A, C from 1 to 2 under roof\n"
+        )
+    };
+    let left = |src: String| {
+        let (p, g, _) = load(&src);
+        let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
+        let made = layout(&p, &g, room.unwrap(), &["child"], Some(1), &[], false);
+        made.unwrap().0.left
+    };
+    assert_eq!(left(attic(9000, 1000)), [""; 0]);
+    let slope = "the slope is too low for it";
+    let told = left(attic(4500, 600));
+    assert_eq!(
+        told,
+        [
+            format!("bed 1 of 1 left out: {slope}"),
+            format!("wardrobe left out: {slope}")
+        ]
+    );
+}

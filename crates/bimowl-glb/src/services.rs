@@ -19,7 +19,7 @@ pub(crate) const FAINT: f64 = 0.14;
 const SIDES: usize = 10;
 
 /// Look and colour of each, as on the plans.
-const LOOKS: [(&str, [u8; 3]); 6] = [
+pub const LOOKS: [(&str, [u8; 3]); 6] = [
     ("pipe supply", [0xc0, 0x39, 0x2b]),
     ("pipe return", [0x1c, 0x5f, 0xae]),
     ("pipe cold", [0x1a, 0x7f, 0x45]),
@@ -78,9 +78,10 @@ pub(crate) fn body([(a, za), (b, zb)]: &Line, floor: Mm, radius: Mm) -> Solid {
     }
 }
 
-fn shape(p: &Project, x: &Part) -> Shape {
+fn shape(p: &Project, x: &Part, least: Mm) -> Shape {
     let floor = floor(p, x);
-    let lines = x.lines.iter().map(|l| body(l, floor, x.diameter / 2.0));
+    let radius = least.max(x.diameter / 2.0);
+    let lines = x.lines.iter().map(|l| body(l, floor, radius));
     Shape {
         id: x.id.clone(),
         kind: Kind::Pipe,
@@ -112,13 +113,19 @@ pub(crate) fn faint(p: &Project, look: &str) -> [u8; 3] {
 /// GLB bytes of the building without its site and coats, seen through, and the pipes in a node of
 /// their own.
 pub fn write(p: &Project, g: &Geometry) -> Vec<u8> {
+    write_thick(p, g, 0.0)
+}
+
+/// The same with no pipe thinner than `least` from its middle: in a picture of a whole building a real
+/// one would be a hair.
+pub fn write_thick(p: &Project, g: &Geometry, least: Mm) -> Vec<u8> {
     let mut shapes = super::shapes(g, None, true);
     shapes.retain(|s| s.kind != Kind::Space);
     radiators(p)(&mut shapes);
     let mut leaves: Vec<Leaf> = shapes.into_iter().map(Leaf::from).collect();
     leaves.extend(parts(p, g).iter().map(|x| Leaf {
         level: PIPES.into(),
-        ..Leaf::from(shape(p, x))
+        ..Leaf::from(shape(p, x, least))
     }));
     let heights: Vec<_> = (p.levels.iter())
         .map(|l| (l.name.clone(), l.elevation))

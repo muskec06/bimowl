@@ -3,7 +3,10 @@
 //! One room, asked again and again: would these pieces do here? The same checks as `usable`, for
 //! whoever looks for a place.
 
-use super::{Hole, Level, Stands, Tell, flat, fronts, level, overlap, ring, stands, swings, ways};
+use super::{
+    Hole, Level, SKIN, Stands, Tell, flat, fronts, heights, level, overlap, ring, slope, stands,
+    swings, ways,
+};
 use bimowl_core::model::{
     Element, ElementData, Kind, Mm, Piece, PiecePlace, PieceType, Point2, Project, Spot,
 };
@@ -223,6 +226,19 @@ impl Trial {
         self.faults(ways).iter().all(|f| self.known.contains(f))
     }
 
+    /// Whether the slope over what was put last is too low for one of the pieces or for who uses it.
+    pub fn low(&self) -> bool {
+        let into = self.on.pieces[self.stay..].iter().any(|x| {
+            let core = furniture::outline(x.shape, &x.frame, SKIN);
+            let top = self.g.items[x.at].solids[0].z1 - 10.0;
+            !flat(x.shape) && slope(&self.p, &self.g, x, &core).is_some_and(|z| z < top)
+        });
+        let mut used = false;
+        let mut warn = |_: usize, _: &'static str, _: String, _: &str| used = true;
+        heights(&self.p, &self.g, &self.on, &[], &mut warn);
+        into || used
+    }
+
     /// Puts these pieces and says how much is wrong with them, the worst counting most: standing in
     /// something, then no room to use them, then ways; 0 if nothing is. `None`: one has no place.
     pub(super) fn wrong(&mut self, pieces: &[(String, Piece)]) -> Option<usize> {
@@ -254,6 +270,7 @@ impl Trial {
         if wrong.is_empty() {
             swings(&self.p, &self.g, &self.on, &mut warn);
             fronts(&self.p, &self.on, &wrong, &mut warn);
+            heights(&self.p, &self.g, &self.on, &wrong, &mut warn);
         }
         if ways_too && out.iter().all(|f| self.known.contains(f)) {
             let mut lost = Vec::new();
