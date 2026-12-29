@@ -11,8 +11,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 <!-- evals:start -->
 | Task | Agent | Runs | Success | Median tool calls | … until right | Median tokens |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| attic-new | claude opus (subagent) | 1 | 0/1 | 65 | – | 127,330 |
-| attic-new | claude sonnet (subagent) | 1 | 0/1 | 70 | 65 | 123,522 |
+| attic-new | claude opus (subagent) | 2 | 0/2 | 54 | 35 | 124,314 |
+| attic-new | claude sonnet (subagent) | 2 | 0/2 | 60 | 49 | 112,708 |
 | attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,400 (est.) |
 | core-stair | claude haiku (subagent) | 1 | 0/1 | 41 | – | 105,425 |
 | core-stair | claude sonnet (subagent) | 1 | 0/1 | 17 | – | 73,787 |
@@ -85,16 +85,16 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | villa-new | claude haiku (subagent) | 1 | 0/1 | 10 | – | 90,127 |
 | villa-new | claude sonnet (subagent) | 1 | 0/1 | 18 | – | 82,897 |
 | villa-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,097 (est.) |
-| warm-new | claude opus (subagent) | 3 | 0/3 | 40 | 27 | 99,947 |
-| warm-new | claude sonnet (subagent) | 3 | 1/3 | 44 | 40 | 99,280 |
+| warm-new | claude opus (subagent) | 4 | 0/4 | 41.5 | 27.5 | 100,996 |
+| warm-new | claude sonnet (subagent) | 4 | 1/4 | 36.5 | 32.5 | 100,040 |
 | warm-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,086 (est.) |
 | wing-new | claude haiku (subagent) | 4 | 1/4 | 14 | 19.5 | 102,864 |
 | wing-new | claude sonnet (subagent) | 4 | 4/4 | 9 | 9 | 72,317 |
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,395 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 2/13 runs pass, median 39 tool calls, median 95,141 tokens per task.
-- claude sonnet (subagent): 25/51 runs pass, median 19 tool calls, median 78,633 tokens per task.
+- claude opus (subagent): 2/15 runs pass, median 40 tool calls, median 97,830 tokens per task.
+- claude sonnet (subagent): 25/53 runs pass, median 19 tool calls, median 78,659 tokens per task.
 - reference (hand-written): 26/26 runs pass, median 4 tool calls, median 4,092 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
@@ -145,6 +145,10 @@ The limit of `warm-new` was raised from 20 to 25 calls, as `storey-new` has, aft
 Phase 22 ended with four runs. `attic-new`, a house whose upper rooms lie under a pitched roof, is new: Opus was clean after 57 calls, Sonnet after 65, both far over the
 25 allowed. `warm-new` again took more calls than before (Opus 36, Sonnet 40; 28 and 15 in phase 21), so it did not get easier: both went back to the plan for what no
 check tells (furniture before a window, doors towards a stair). All eight plans can be used and all requirements are met. What the runs met is phase-23/02.
+
+Phase 23 ended with four runs. `attic-new` again: clean for good after 35 calls (Opus, 57 before) and 33 (Sonnet, 65 before). `warm-new`: Sonnet after 25 (40 before), Opus after 47
+(36 before), since it mended what it saw only on the plan (four toilets in one wc, a table in the way of the sofa) and a stair well missing from the heat. None stays within 25 calls in all;
+all four plans can be used. What the runs met is phase-24/01 and 02.
 
 ## Runs: `evals/runs/<task>/<run>.jsonl`
 One JSON object per line:

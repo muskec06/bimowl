@@ -1,5 +1,21 @@
 # Phase 23 history
 
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | 13831ae |
+| [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | done | cf938e7 |
+| [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | done | 4f9ea5e |
+| [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | done | 5f2ea75 |
+| [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | done | be421d5 |
+| [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | done | 9f457c9 |
+| [05a-pipes-for-heating](steps/phase-23/05a-pipes-for-heating.md) | done | f2ef8af |
+| [05b-pipes-beyond-the-plan](steps/phase-23/05b-pipes-beyond-the-plan.md) | done | 87bd46b |
+| [06-phase-end](steps/phase-23/06-phase-end.md) | done | HASH236 |
+
+## Handoff notes
+
 ### phase-23/01-elevations-that-hide — done (13831ae)
 - What exists: draw `hide.rs` (`Side`: a flat piece with its depth, `Sides::free(of, line, far)`: the parts of a line nothing hides), section.rs `Plane::sides` (pieces of upright, leaning and pitched bodies), `facade` draws polygons where all is seen and lines where not
 - Next step will use: resolve/dormers.rs (`at`, `offset`), furnish.rs (`Under`), lint usable.rs and fit.rs, cli `furnish`
@@ -35,3 +51,12 @@
 - Decision: D-222; areas by hand in qto tests, the IFC kernel measures the same ceiling
 - Also mended: a camera under a slope comes forward, no ceiling lamps under one, knee walls under a gable are cut in plans, no spikes in room views at a ridge; gallery/attic is new
 - Open: sides of skylights and the ledge before a dormer's front are not counted; a flat ceiling under a slope is not possible
+
+### phase-23/04-furniture-from-an-ifc — done (9f457c9)
+- What exists: ifcin import.rs `piece`, `rain`, `part`; recover.rs `drains`, `Rooms`; solid.rs `round` (box of any body); core `PiecePlace::Free(Spot)`; geom furniture.rs `set` (places all pieces, ours and read ones), `under_slope`; piece shape `box`
+- In the IFC: a piece stands by its own placement (middle of its back, front along Y) with `Bimowl_Piece` (shape, sizes) on its type; gutters and downpipes have an `Axis` line, and their side as description
+- Next step will use: `type pipe`, bimowl-heat, `Rooms`; docs/steps/phase-23/05
+- Run: `cargo test -q -p bimowl-ifcin --test import`
+- Decision: D-223; villa 72 pieces and 3 drains written, read and written again are the same
+- Also mended: a lamp in an attic hung in the air, its cord now goes up to the slope
+- Open: sockets, lights and what rooms wear are not read back; maker and price of a product neither; a room under a slope is read as high as on the average

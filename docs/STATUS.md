@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-23/06-phase-end
+**Next step:** phase-24/01-corners-under-a-roof
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-23-interim-2.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
+**Last report:** docs/reports/2026-12-29-phase-23-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
 
 ## Phases
 
@@ -35,23 +35,29 @@ Rules: CLAUDE.md → "Session routine".
 | 20 | Fewer rounds, sheets for the site (say it once, see what one has drawn, plans with gardens, sheets for fitters, works to the end, guards of flights) | done |
 | 21 | Fewer looks, a house one can heat (one answer, plans left over, landings and points, U-values and limits, the ground in the IFC) | done |
 | 22 | Roofs, looks and warmth by room (what the runs met, looks from an IFC, water off the roof, dormers, heat by room) | done |
-| 23 | What one sees (elevations that hide, plans and coats of attics, furniture from an IFC, pipes for heating) | in progress |
+| 23 | What one sees (elevations that hide, plans and coats of attics, furniture from an IFC, pipes for heating) | done |
+| 24 | Corners, names and water (corners under a roof, what the runs met, names on plans, water and waste pipes) | in progress |
 
-## Phase 23
+## Phase 24
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-elevations-that-hide](steps/phase-23/01-elevations-that-hide.md) | done | 13831ae |
-| [02a-what-the-runs-met](steps/phase-23/02a-what-the-runs-met.md) | done | cf938e7 |
-| [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | done | 4f9ea5e |
-| [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | done | 5f2ea75 |
-| [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | done | be421d5 |
-| [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | done | 9f457c9 |
-| [05a-pipes-for-heating](steps/phase-23/05a-pipes-for-heating.md) | done | f2ef8af |
-| [05b-pipes-beyond-the-plan](steps/phase-23/05b-pipes-beyond-the-plan.md) | done | 87bd46b |
-| [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
+| [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | pending | |
+| [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | pending | |
+| [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | pending | |
+| [03-water-pipes](steps/phase-24/03-water-pipes.md) | pending | |
+| [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | pending | |
+| [05-services-to-the-end](steps/phase-24/05-services-to-the-end.md) | pending | |
+| [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-23/06-phase-end — done (HASH236)
+- What exists: runs `attic-new` opus-2, sonnet-2 and `warm-new` opus-4, sonnet-4, all over 25 calls with plans one can use; docs/steps/phase-24
+- Next step will use: resolution of wall ends (`under roof` keeps the end on the axis, a plain wall goes on to the outer face); `Item::pitched`; evals/tasks/attic-new
+- Run: `python3 scripts/eval.py attic-new`
+- Decision: D-226
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ### phase-23/05b-pipes-beyond-the-plan — done (87bd46b)
 - What exists: bimowl-pipes parts.rs (`parts(p, g) -> Vec<Part>`, `bare` floors without a screed, `Branch::line`); ifc runs.rs `heating`, `serve`; qto rows after all elements; ifcin import.rs `joined` (homes from zones)
@@ -66,15 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- heat examples/villa --pipes` and `draw examples/villa --level L00 --services`
 - Decision: D-224; a residential building of 100 radiators is laid in 0.1 s
 - Open: a place without a `space` lets no pipe through (told as W0589); only lines square to the axes; one boiler feeds a home, a second one nothing
-
-### phase-23/04-furniture-from-an-ifc — done (9f457c9)
-- What exists: ifcin import.rs `piece`, `rain`, `part`; recover.rs `drains`, `Rooms`; solid.rs `round` (box of any body); core `PiecePlace::Free(Spot)`; geom furniture.rs `set` (places all pieces, ours and read ones), `under_slope`; piece shape `box`
-- In the IFC: a piece stands by its own placement (middle of its back, front along Y) with `Bimowl_Piece` (shape, sizes) on its type; gutters and downpipes have an `Axis` line, and their side as description
-- Next step will use: `type pipe`, bimowl-heat, `Rooms`; docs/steps/phase-23/05
-- Run: `cargo test -q -p bimowl-ifcin --test import`
-- Decision: D-223; villa 72 pieces and 3 drains written, read and written again are the same
-- Also mended: a lamp in an attic hung in the air, its cord now goes up to the slope
-- Open: sockets, lights and what rooms wear are not read back; maker and price of a product neither; a room under a slope is read as high as on the average
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

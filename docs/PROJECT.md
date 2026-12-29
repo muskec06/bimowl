@@ -93,6 +93,8 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 20 | Fewer rounds, sheets for the site | The words one says and answers that name the line to write, pictures of drawings for the agent, plans and gardens that share a sheet, sizes and points for fitters, works told in full, guards of flights, quick checks |
 | 21 | Fewer looks, a house one can heat | Answers that end the looking, the last flaws of plans, landings and points, U-values of walls and roofs with their limits, the ground in the IFC |
 | 22 | Roofs, looks and warmth by room | What live runs met, looks that survive an IFC, gutters and outlets, dormers, the heat each room needs and its radiator |
+| 23 | What one sees | Elevations that hide what is behind, plans and coats of attics, furniture that comes back from an IFC, pipes for radiators |
+| 24 | Corners, names and water | Walls that meet under a roof, names one can read on plans, water and waste pipes found like those for heating |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to
