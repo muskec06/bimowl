@@ -11,7 +11,7 @@ The most useful finding: the new check for doors under flights found a real faul
 | 01a what the runs met | 5202355 | unknown options and names are answered with what there is |
 | 01b doors and furniture | 5202355 | doors under flights, radiators under dormers, one table in a home |
 | 02 riser diagrams | eca299d | heating, water and waste from source to last tap, levels alike drawn once |
-| 03 stacks and vents | HASH253 | stacks sized by their units, vents, waste with its fall in IFC, W0593 |
+| 03 stacks and vents | 4f580c8 | stacks sized by their units, vents, waste with its fall in IFC, W0593 |
 
 ## Metrics
 | Metric | Value | Previous | Target |

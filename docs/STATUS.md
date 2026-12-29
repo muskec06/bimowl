@@ -46,14 +46,14 @@ Rules: CLAUDE.md → "Session routine".
 | [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | done | 5202355 |
 | [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | 5202355 |
 | [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | done | eca299d |
-| [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | done | HASH253 |
+| [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | done | 4f580c8 |
 | [04-pipes-in-pictures](steps/phase-25/04-pipes-in-pictures.md) | pending | |
 | [05-finishes-from-ifc](steps/phase-25/05-finishes-from-ifc.md) | pending | |
 | [06-phase-end](steps/phase-25/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-25/03-stacks-and-vents — done (HASH253)
+### phase-25/03-stacks-and-vents — done (4f580c8)
 - What exists: bimowl-pipes stack.rs (`stack`, `ends`, `OnLevel::far`), `Medium::Stack`, `Riser::low`; one `Net` for each shaft `for drain`, from its lowest level to 500 mm over the roof; W0593; `falling` in bimowl-ifc runs.rs; size, height and units at the foot of the waste diagram, vent on top.
 - Waste legs fall 20 mm on a metre in parts and IFC; `b.up` of a branch is that much longer.
 - Next step will use: `bimowl_pipes::parts` (`Part { id, level, medium, diameter, lines }`), `glb::write_built`, `Tree::group`.
