@@ -155,6 +155,12 @@ impl Trial {
         )
     }
 
+    /// How high the room is over a place under a slope.
+    pub fn over(&self, q: Point2) -> Option<Mm> {
+        let top = self.g.items[self.room].over(q)?;
+        Some(top - self.on.z)
+    }
+
     pub fn declare(&mut self, name: &str, t: PieceType) {
         self.p.types.pieces.insert(name.to_string(), t);
     }

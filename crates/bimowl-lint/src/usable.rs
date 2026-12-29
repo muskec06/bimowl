@@ -49,6 +49,8 @@ const ARM: Mm = 1000.0;
 /// Bodies count between these heights over the floor.
 const FOOT: Mm = 100.0;
 const HEAD: Mm = 1800.0;
+/// Smaller holes are for pipes, in a corner behind something (mm).
+const WELL: Mm = 800.0;
 /// Who sits under a slope needs so much over the floor (mm).
 const SITS: Mm = 1300.0;
 /// Leaves whose sweeps meet by no more than this at every edge are never open together (mm).
@@ -437,6 +439,10 @@ fn slope(p: &Project, g: &Geometry, x: &Stands, core: &[Point2]) -> Option<Mm> {
 fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> {
     let mut wrong = Vec::new();
     let id = |i: usize| p.elements[i].id();
+    let holes = match on.pieces.first() {
+        Some(x) => holes(p, g, &p.elements[x.at].level),
+        None => Vec::new(),
+    };
     for (k, x) in on.pieces.iter().enumerate() {
         let core = furniture::outline(x.shape, &x.frame, SKIN);
         let me = extent(&core);
@@ -459,6 +465,13 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
             let msg = format!("{} stands in {}", id(x.at), id(*of));
             let hint =
                 "`from <side> <mm>` moves it along its wall, `gap <mm>` off it; or a smaller type";
+            warn(x.at, "W0541", msg, hint);
+        }
+        let over = holes.iter().find(|h| !flat(x.shape) && hits(&h.1));
+        if let Some((slab, _)) = over.filter(|_| wrong.len() == before) {
+            wrong.push(x.at);
+            let msg = format!("{} is over a hole in {}", id(x.at), id(*slab));
+            let hint = "a wall with floor before it";
             warn(x.at, "W0541", msg, hint);
         }
         let low = (!flat(x.shape) && body.z0 < on.z + 300.0).then(|| slope(p, g, x, &core));
@@ -520,6 +533,25 @@ fn stands(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) -> Vec<usize> 
         }
     }
     wrong
+}
+
+/// Holes in the floors of a level that are wide enough to fall through, as over a stair.
+fn holes(p: &Project, g: &Geometry, name: &str) -> Vec<(usize, Vec<Point2>)> {
+    let slabs = p.numbered_on(name).filter(|(_, e)| e.kind() == Kind::Slab);
+    let wide = |h: &[Point2]| {
+        let [x0, y0, x1, y1] = extent(h);
+        (x1 - x0).min(y1 - y0) >= WELL
+    };
+    let all = slabs.flat_map(|(i, _)| {
+        g.items[i].solids.iter().flat_map(move |s| {
+            let holes = match &s.profile {
+                Profile::Polygon { holes, .. } => holes.as_slice(),
+                Profile::Circle { .. } => &[],
+            };
+            holes.iter().map(move |h| (i, h.clone()))
+        })
+    });
+    all.filter(|x| wide(&x.1)).collect()
 }
 
 /// The wells in the floors of a level by which one goes down a stair, with that stair.

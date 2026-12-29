@@ -46,13 +46,19 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01a-waste-nobody-has-to-look-for](steps/phase-27/01a-waste-nobody-has-to-look-for.md) | done | HASH31 |
-| [01b-small-things-the-runs-met](steps/phase-27/01b-small-things-the-runs-met.md) | pending | |
+| [01b-small-things-the-runs-met](steps/phase-27/01b-small-things-the-runs-met.md) | partial | HASH32 |
 | [02-pipes-that-stand-stay](steps/phase-27/02-pipes-that-stand-stay.md) | pending | |
 | [03-radiators-of-the-right-size](steps/phase-27/03-radiators-of-the-right-size.md) | pending | |
 | [04-pipes-that-cross](steps/phase-27/04-pipes-that-cross.md) | pending | |
 | [05-phase-end](steps/phase-27/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-27/01b-small-things-the-runs-met — partial (HASH32)
+- What exists: W0541 for a piece over a hole of 800 or more in the floor (`holes` in usable.rs), W0502 `it stops 40 short of …` (`short`), `Room::low`: no curtains or pictures at a wall lower than 2000 under a slope; the forms name the window of a dormer; W0584 says that `rooms` takes no `under roof`
+- Next step will use: W0578 in bimowl-heat/src/limits.rs (`against`), the part "floor over air" of the envelope
+- Run: `cargo test -p bimowl-lint -p bimowl-layout`
+- Left: W0578 over a gap between two rooms (`rooms in` beside `space … within` axes) still asks for wool; a child's room written `as bedroom` gets a double bed
 
 ### phase-27/01a-waste-nobody-has-to-look-for — done (HASH31)
 - What exists: `covers`, `least`, `Steep.under` (all rooms) in bimowl-pipes/src/waste.rs; `heat --pipes` says `230 mm under the slab` for each level; W0592 names all ceilings at once; the note of `check` tells rooms no ceiling can hide it in apart
@@ -66,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py refit-pipes`
 - Decision: D-239
 - Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
-
-### phase-26/05-rooms-under-a-roof — done (3c6b229)
-- What exists: W0595 (`heights` in usable.rs, `Trial::low`): beds, wardrobes, basins, seats under a slope; `furnish` says why a piece was left out (`Room::why`: slope, walls, or `it fits without desk`)
-- Next step will use: the runs of `attic-new` replay as before (1 of 7)
-- Run: `cargo test -p bimowl-lint -p bimowl-layout slope`
-- Decision: D-238
-- Open: the `sill` of a window type in a dormer stays unused, on purpose; tables and desks count by their chairs
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

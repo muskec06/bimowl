@@ -59,3 +59,10 @@
 - Run: `bimowl render examples/villa --shot garden --services --draft` (Blender by scripts/setup-blender.sh works in the container too)
 - Decision: D-237
 - Open: only from outside; works on a building that stands have no such picture; 74 s for one on 4 cores
+
+### phase-26/05-rooms-under-a-roof — done (3c6b229)
+- What exists: W0595 (`heights` in usable.rs, `Trial::low`): beds, wardrobes, basins, seats under a slope; `furnish` says why a piece was left out (`Room::why`: slope, walls, or `it fits without desk`)
+- Next step will use: the runs of `attic-new` replay as before (1 of 7)
+- Run: `cargo test -p bimowl-lint -p bimowl-layout slope`
+- Decision: D-238
+- Open: the `sill` of a window type in a dormer stays unused, on purpose; tables and desks count by their chairs

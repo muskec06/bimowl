@@ -320,3 +320,20 @@ fn what_is_left_out_says_why() {
         ]
     );
 }
+
+/// Under a slope no curtain runs along a gable and no picture hangs over the eaves.
+#[test]
+fn a_dressed_attic_hangs_nothing_under_the_eaves() {
+    let src = "grid x A..C at 0 4000 8000\ngrid y 1..2 at 0 9000\nlevel L00 at 0\nlevel RF at 1000\n\
+        type wall W25 thickness 250 material masonry\ntype slab S20 thickness 200 material concrete\n\
+        type window F12 size 1200x1200 sill 900\noverride L00\n  slab S20 within A/1 .. C/2 as floor\n\
+        \x20 wall W25 along 1, 2 from A to C height 1000 as knee\n  wall W25 along A, C from 1 to 2 under roof as gable\n\
+        \x20 window F12 on C between 1 and 2\n  space bed within A/1 .. C/2 as bedroom\n\
+        override RF\n  slab S20 within A/1 .. C/2 fall 40 north south eaves 500 as house\n";
+    let (p, g, _) = load(src);
+    let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
+    let made = layout(&p, &g, room.unwrap(), &["bedroom"], Some(2), &[], true);
+    let said = made.unwrap().0.summary();
+    assert!(said.contains("bed"), "{said}");
+    assert!(!said.contains("curtain") && !said.contains("art"), "{said}");
+}

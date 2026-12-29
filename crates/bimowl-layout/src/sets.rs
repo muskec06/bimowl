@@ -17,6 +17,8 @@ const SMALL_WC: f64 = 5.0;
 const ALL: [Look; 4] = [Look::North, Look::East, Look::South, Look::West];
 /// Steps along a wall (mm).
 const STEP: Mm = 200.0;
+/// Curtains and pictures hang where the room is at least so high at the wall (mm).
+const HUNG: Mm = 2000.0;
 /// From the wall to a desk one sits at with one's back to it (mm).
 const BEHIND: Mm = 1500.0;
 /// From the wall behind a sofa to that of the screen it looks at, at most.
@@ -136,7 +138,9 @@ pub fn dress(r: &mut Room, sets: &[&'static str], lines: &mut Vec<Line>) {
         tries.push(vec![item("panel", PlacePat::Along(s))]);
     }
     if has(&["living", "dining", "bedroom", "child", "study"]) {
-        for s in ALL.into_iter().filter(|s| r.has_window(*s)) {
+        // it would run on under the slope, where nobody hangs one
+        let high = |s: &Look| r.low(*s).is_none_or(|z| z >= HUNG);
+        for s in (ALL.into_iter()).filter(|s| r.has_window(*s) && high(s)) {
             tries.push(vec![item("curtain", PlacePat::Along(s))]);
         }
     }
@@ -157,7 +161,8 @@ pub fn dress(r: &mut Room, sets: &[&'static str], lines: &mut Vec<Line>) {
         let low = ["lowboard", "bed", "desk"].into_iter();
         let mut sides: Vec<Look> = low.filter_map(|n| on(lines, n)).collect();
         sides.extend(ALL.into_iter().filter(|s| Some(*s) != sofa));
-        let art = sides.into_iter().filter(|s| !r.has_window(*s));
+        let high = |s: &Look| r.low(*s).is_none_or(|z| z >= HUNG);
+        let art = (sides.into_iter()).filter(|s| !r.has_window(*s) && high(s));
         tries.push(art.map(|s| item("art", PlacePat::On(s, None))).collect());
     }
     let mut new: Line = Vec::new();

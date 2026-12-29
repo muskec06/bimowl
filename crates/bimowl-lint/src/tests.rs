@@ -2004,3 +2004,39 @@ fn what_one_uses_under_a_slope_has_the_height() {
         [""; 0]
     );
 }
+
+const WELL: &str = "grid x A..B at 0 6000\ngrid y 1..2 at 0 6000\nlevel L00 at 0\nlevel L01 at 3000\n\
+    type wall W20 thickness 200 material masonry\ntype slab S20 thickness 200 material concrete\n\
+    type piece R06 shape radiator size 600x100 height 600\noverride L00\n  slab S20 within A/1 .. B/2\n\
+    \x20 wall W20 loop A/1 .. B/2 as low\noverride L01\n  slab S20 within A/1 .. B/2 as floor\n\
+    \x20 void within A/2+(100,-3000) .. A/2+(2500,-100) as well\n";
+
+/// Nothing hangs or stands over the hole of a stair.
+#[test]
+fn a_radiator_over_a_well_is_told() {
+    let told = |place: &str| -> Vec<String> {
+        let all = run(&format!(
+            "{WELL}  wall W20 loop A/1 .. B/2 as high\n  space hall within A/1 .. B/2 as hall\n  furnish hall: R06 on {place} as rad\n"
+        ));
+        let all = all.iter().filter(|d| d.code == "W0541");
+        all.map(|d| d.message.clone()).collect()
+    };
+    let over = ["L01/piece/hall.rad is over a hole in L01/slab/floor"];
+    assert_eq!(told("north from west 500"), over);
+    assert_eq!(told("north from east 500"), [""; 0]);
+}
+
+/// A wall that all but reaches another one says so.
+#[test]
+fn a_wall_that_stops_short_says_by_how_much() {
+    let src = "grid x A..B at 0 6000\ngrid y 1..2 at 0 6000\nlevel L00 at 0\nlevel L01 at 3000\n\
+        type wall W20 thickness 200 material masonry\noverride L00\n  wall W20 loop A/1 .. B/2 as out\n\
+        \x20 wall W20 from A/1+(3000,0) to A/1+(3000,5860) as mid\n";
+    let all = run(src);
+    let one = all.iter().find(|d| d.code == "W0502");
+    let hint = one.and_then(|d| d.hint.clone()).unwrap_or_default();
+    assert!(
+        hint.starts_with("it stops 40 short of L00/wall/out"),
+        "{hint} {all:?}"
+    );
+}

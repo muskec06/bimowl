@@ -47,7 +47,8 @@
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Arc, Edge, ElementData, Kind, Mm, Mood, Opening, OpeningHost, Point2, Project, Section, Track,
+    Arc, Edge, Element, ElementData, Kind, Mm, Mood, Opening, OpeningHost, Point2, Project,
+    Section, Track,
 };
 use bimowl_geom::poly::{covers, inside};
 use bimowl_geom::{Geometry, Prism, Profile, Slope, furniture, outward, parking, shots};
@@ -306,6 +307,14 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                 let roofed = it.pitched.is_some() || free(p) && layers;
                 let screen = p.types.screen(&p.elements[w.idx].data);
                 if !on_wall && !on_column && !on_ramp && !roofed && !screen {
+                    let hint = match short(p, l, w.idx, end) {
+                        Some((of, mm)) => format!(
+                            "it stops {mm:.0} short of {}: extend it to there",
+                            p.elements[of].id()
+                        ),
+                        None => "end it on another wall or a column, or extend it to the next axis"
+                            .into(),
+                    };
                     warn(
                         w.idx,
                         "W0502",
@@ -315,7 +324,7 @@ pub fn lint(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Di
                             end.x,
                             end.y
                         ),
-                        "end it on another wall or a column, or extend it to the next axis",
+                        &hint,
                     );
                 }
             }
@@ -1646,6 +1655,22 @@ fn over_steps(g: &Geometry, i: usize) -> Option<(Mm, usize)> {
         }
     }
     best
+}
+
+/// The nearest wall whose face an end just misses, and by how much.
+fn short(p: &Project, level: &str, wall: usize, end: Point2) -> Option<(usize, Mm)> {
+    let gap = |(i, e): (usize, &Element)| {
+        let ElementData::Wall(w) = &e.data else {
+            return None;
+        };
+        let line = p.wall_track(&w.path).filter(|_| i != wall)?;
+        let (u, v) = line.local(end);
+        let beside = (0.0..=line.length()).contains(&u);
+        let gap = v.abs() - width(p, i) / 2.0;
+        (beside && (0.0..500.0).contains(&gap)).then_some((i, gap.max(1.0)))
+    };
+    let all = p.numbered_on(level).filter_map(gap);
+    all.min_by(|a, b| a.1.total_cmp(&b.1))
 }
 
 fn headroom(g: &Geometry, r: &Slope) -> Option<(Mm, usize)> {

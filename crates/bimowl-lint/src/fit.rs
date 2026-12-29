@@ -170,7 +170,9 @@ fn heads(p: &Project, g: &Geometry, warn: &mut Warn) {
             );
             let hint = match g.items[h].pitched {
                 Some(_) => "nearer to where the roof is high, or a lower one",
-                None => "a higher wall, up to a roof with `under roof`, or a lower one",
+                None => {
+                    "a higher wall, up to a roof with `under roof` (a `wall` line, not `rooms`), or a lower one"
+                }
             };
             warn(i, "W0584", msg, hint);
         }

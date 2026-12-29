@@ -165,6 +165,23 @@ impl Room {
         self.has(side, false)
     }
 
+    /// How high the lowest part of the wall to that side is under a slope; `None`: no slope there.
+    pub fn low(&self, side: Look) -> Option<Mm> {
+        let (mid, u, l) = furniture::wall(&self.ring, side)?;
+        let part = |k: f64| {
+            // 100 before the wall, near its ends and in the middle
+            let (d, inn) = (l * k, Point2::new(-u.y * 100.0, u.x * 100.0));
+            self.trial.over(Point2::new(
+                mid.x + u.x * d + inn.x,
+                mid.y + u.y * d + inn.y,
+            ))
+        };
+        [-0.45, 0.0, 0.45]
+            .into_iter()
+            .filter_map(part)
+            .reduce(Mm::min)
+    }
+
     fn has(&self, side: Look, way: bool) -> bool {
         let Some((mid, u, l)) = furniture::wall(&self.ring, side) else {
             return false;
