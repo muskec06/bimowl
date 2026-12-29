@@ -42,6 +42,9 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | house-pipes | claude opus (subagent) | 3 | 0/3 | 34 | 28 | 94,283 |
 | house-pipes | claude sonnet (subagent) | 3 | 2/3 | 25 | 18 | 90,367 |
 | house-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,760 (est.) |
+| house-power | claude opus (subagent) | 1 | 0/1 | 40 | 32 | 96,340 |
+| house-power | claude sonnet (subagent) | 1 | 0/1 | 39 | 30 | 98,278 |
+| house-power | reference (hand-written) | 1 | 1/1 | 6 | 1 | 4,691 (est.) |
 | office-frame | claude haiku (subagent) | 4 | 3/4 | 13 | 8 | 81,102 |
 | office-frame | claude sonnet (subagent) | 4 | 2/4 | 14 | 6 | 76,423 |
 | office-frame | reference (hand-written) | 1 | 1/1 | 6 | 3 | 5,016 (est.) |
@@ -61,8 +64,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | – | 158,526 |
 | podium-new | claude sonnet (subagent) | 3 | 0/3 | 21 | – | 91,502 |
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 2 | 4,420 (est.) |
-| refit-pipes | claude opus (subagent) | 3 | 0/3 | 29 | 28 | 94,827 |
-| refit-pipes | claude sonnet (subagent) | 3 | 0/3 | 54 | 48 | 109,139 |
+| refit-pipes | claude opus (subagent) | 4 | 0/4 | 32 | 24.5 | 95,502 |
+| refit-pipes | claude sonnet (subagent) | 4 | 0/4 | 82 | 76.5 | 112,508 |
 | refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 5,056 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 5 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 5 | 65,588 |
@@ -99,9 +102,9 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,397 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 2/23 runs pass, median 39 tool calls, median 97,830 tokens per task.
-- claude sonnet (subagent): 27/61 runs pass, median 21 tool calls, median 81,022 tokens per task.
-- reference (hand-written): 28/28 runs pass, median 4 tool calls, median 4,096 tokens per task.
+- claude opus (subagent): 2/25 runs pass, median 39 tool calls, median 96,340 tokens per task.
+- claude sonnet (subagent): 27/63 runs pass, median 21 tool calls, median 81,393 tokens per task.
+- reference (hand-written): 29/29 runs pass, median 4 tool calls, median 4,103 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
 
@@ -167,6 +170,10 @@ lowers the landing too, and that the works then charge the screed of floors that
 Phase 26 ended with four runs. `refit-pipes` again: Opus was clean after 28 calls (33 before) and gave the ceilings of hall and wc their own line; Sonnet needed 105 (48 before), more than thirty of them layouts of a bath
 whose waste shows nowhere, which that house does not allow: nothing said so. `attic-new` a fourth time: 39 calls (Opus, 29 before) and 40 (Sonnet, 28 before). None stays within 25. All four plans can be used, and all beds stand where one can get up.
 What the runs met is phase-27/01a to 02; the worst of it: works count pipes of the old bath as laid anew, because all are found again.
+
+Phase 28 ended with four runs, none of them within 25 calls. `house-power` is new: a finished house gets its board, a washer with a circuit of its own and two sockets, with no point over 16 m of cable away. Clean after 32 calls (Opus) and 30
+(Sonnet), 40 and 39 in all: both looked at each plan twice, and Sonnet tried a rule for the longest cable that does not exist. `refit-pipes` a fourth time: clean after 18 calls (Opus, 21 before) and 112 (Sonnet, 13 before), which wrote 31
+layouts of the bath whole for the least waste seen in the living room; no command tells it. All four plans can be used. What the runs met is phase-29/01.
 
 ## Runs: `evals/runs/<task>/<run>.jsonl`
 One JSON object per line:

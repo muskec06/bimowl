@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-28/06-phase-end.md
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-28-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
+**Next step:** phase-29/01-what-the-runs-met.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-29-phase-28-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
 
 ## Phases
 
@@ -40,22 +40,27 @@ Rules: CLAUDE.md → "Session routine".
 | 25 | Pipes one can see (what the runs met, riser diagrams, stacks and vents, pipes in pictures, finishes from an IFC) | done |
 | 26 | Works one can price (finishes by room, works that cost what they cost, pipes of works in 3D, beams, renders, rooms under a roof) | done |
 | 27 | Pipes one need not look for (waste in sight, pipes that stand stay, radiators, crossings) | done |
-| 28 | Power one can wire (circuits from a board, ways of cables, sheets, IFC and works) | in progress |
+| 28 | Power one can wire (circuits from a board, ways of cables, sheets, IFC and works) | done |
+| 29 | Air one can breathe (rooms without air, ways of extract, sheets, IFC and works) | in progress |
 
-## Phase 28
+## Phase 29
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-28/01-what-the-runs-met.md) | done | 89e9cc5 |
-| [02a-circuits](steps/phase-28/02a-circuits.md) | done | 89e9cc5 |
-| [02b-how-much-a-circuit-takes](steps/phase-28/02b-how-much-a-circuit-takes.md) | done | b3d74ea |
-| [02c-circuits-by-area](steps/phase-28/02c-circuits-by-area.md) | done | 4cbedc4 |
-| [03-ways-of-cables](steps/phase-28/03-ways-of-cables.md) | done | be81cd0 |
-| [04-sheets-for-the-electrician](steps/phase-28/04-sheets-for-the-electrician.md) | done | ed2d194 |
-| [05-circuits-in-ifc-and-works](steps/phase-28/05-circuits-in-ifc-and-works.md) | done | 4ba3434 |
-| [06-phase-end](steps/phase-28/06-phase-end.md) | pending | |
+| [01-what-the-runs-met](steps/phase-29/01-what-the-runs-met.md) | pending | |
+| [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | pending | |
+| [03-ways-of-extract](steps/phase-29/03-ways-of-extract.md) | pending | |
+| [04-sheets-ifc-and-works](steps/phase-29/04-sheets-ifc-and-works.md) | pending | |
+| [05-phase-end](steps/phase-29/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-28/06-phase-end — done (HASH42)
+- What exists: task `house-power` with its reference run; runs opus-1, sonnet-1 of it and opus-4, sonnet-4 of `refit-pipes` (clean after 32, 30, 18 and 112 calls); docs/steps/phase-29; docs/reports/2026-12-29-phase-28-phase-end.md
+- Next step will use: `bimowl_power::{ways, warnings}`, `not_again` and `waste_seen` in bimowl-cli/src/main.rs
+- Run: `python3 scripts/eval.py house-power`
+- Decision: D-248
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ### phase-28/05-circuits-in-ifc-and-works — done (4ba3434)
 - What exists: IfcDistributionSystem for each board and IfcDistributionCircuit for each circuit (crates/bimowl-ifc/src/power.rs), `bimowl_changes::electric::{between, Electric, Fed}`, `works` with a part "for the electrician" and new cable in its takeoff, `Way.drops`
@@ -71,13 +76,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-draw --test power`, `bimowl draw examples/villa --level L00 --power --tell`
 - Decision: D-246
 - Open: flats-40 takes 13 s for one sheet in a debug build
-
-### phase-28/03-ways-of-cables — done (be81cd0)
-- What exists: `bimowl_pipes::{Cables, Wired}` (the lattice of the pipes for cables), `bimowl_power::ways` (`Way.{length, far, on, lost}`, `On.{level, branches, length}`), `Kind::Cable` in `qto`, `cost` and `changes`, metres in `bimowl circuits`
-- Next step will use: `ways(p, g, &found)[board][circuit].on[..].branches`, `Board.name()`, `draw::risers` for a diagram, `Point.at`
-- Run: `cargo test -p bimowl-power`, `bimowl circuits examples/villa`
-- Decision: D-245
-- Open: cables have no body in the GLB; with `works` the takeoff leaves them out till 05; sample.prices has no price for them
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

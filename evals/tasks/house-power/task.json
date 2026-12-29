@@ -1,0 +1,10 @@
+{"start": "start", "model": ".", "max_calls": 25,
+ "expect": [
+  ["check .", "^ok(?![\\s\\S]*warning)"],
+  ["circuits .", "^[^\\n]*: 1 board, (?![\\s\\S]*note: no board)"],
+  ["circuits .", "(?m)^  M\\d+  washer: bath; \\d+ m of cable"],
+  ["circuits .", "^(?![\\s\\S]*farthest (1[7-9]|[2-9]\\d) m)[\\s\\S]*farthest"],
+  ["circuits .", "^(?![\\s\\S]* in ([6-9]|\\d\\d) places)(?![\\s\\S]* ([6-9]|\\d\\d) sockets: )[\\s\\S]*sockets"],
+  ["draw . --level L00 --power --tell", "(?m)^house\\.living: .*S\\d+ ([3-9]|\\d\\d) sockets"],
+  ["draw . --level L01 --power --tell", "(?m)^house\\.master: .*S\\d+ ([5-9]|\\d\\d) sockets"]
+ ]}

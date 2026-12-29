@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 28 — Power one can wire (circuits from a board, ways of cables, sheets for the electrician, IFC and works; D-242).
+Phase 29 — Air one can breathe (rooms without air, ways of extract to a shaft, sheets, IFC and works; D-248).

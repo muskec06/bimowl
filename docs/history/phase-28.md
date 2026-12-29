@@ -26,3 +26,23 @@
 - Run: `cargo test -p bimowl-power`, `bimowl circuits tests/fixtures/flats-40`
 - Decision: D-244
 - Open: DIN 18015-2 known from a table of Hager only; socket counts of EİTY 52(c)viii are not checked where `points` takes one away
+
+### phase-28/03-ways-of-cables — done (be81cd0)
+- What exists: `bimowl_pipes::{Cables, Wired}` (the lattice of the pipes for cables), `bimowl_power::ways` (`Way.{length, far, on, lost}`, `On.{level, branches, length}`), `Kind::Cable` in `qto`, `cost` and `changes`, metres in `bimowl circuits`
+- Next step will use: `ways(p, g, &found)[board][circuit].on[..].branches`, `Board.name()`, `draw::risers` for a diagram, `Point.at`
+- Run: `cargo test -p bimowl-power`, `bimowl circuits examples/villa`
+- Decision: D-245
+- Open: cables have no body in the GLB; with `works` the takeoff leaves them out till 05; sample.prices has no price for them
+
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-what-the-runs-met](../steps/phase-28/01-what-the-runs-met.md) | done | 89e9cc5 |
+| [02a-circuits](../steps/phase-28/02a-circuits.md) | done | 89e9cc5 |
+| [02b-how-much-a-circuit-takes](../steps/phase-28/02b-how-much-a-circuit-takes.md) | done | b3d74ea |
+| [02c-circuits-by-area](../steps/phase-28/02c-circuits-by-area.md) | done | 4cbedc4 |
+| [03-ways-of-cables](../steps/phase-28/03-ways-of-cables.md) | done | be81cd0 |
+| [04-sheets-for-the-electrician](../steps/phase-28/04-sheets-for-the-electrician.md) | done | ed2d194 |
+| [05-circuits-in-ifc-and-works](../steps/phase-28/05-circuits-in-ifc-and-works.md) | done | 4ba3434 |
+| [06-phase-end](../steps/phase-28/06-phase-end.md) | done | HASH42 |

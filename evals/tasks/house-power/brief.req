@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Mustafa Keceli
+brief "Warm house, its power"
+prices "sample.prices"
+require levels = 3
+require home 3+1 count = 1
+require elements piece type boiler = 1
+require elements piece type fuseboard = 1
+require elements piece type washer = 1
+require structure warnings = 0
