@@ -47,13 +47,13 @@ Rules: CLAUDE.md → "Session routine".
 | [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | done | 5f2ea75 |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | done | be421d5 |
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | done | 9f457c9 |
-| [05a-pipes-for-heating](steps/phase-23/05a-pipes-for-heating.md) | done | HASH2305 |
+| [05a-pipes-for-heating](steps/phase-23/05a-pipes-for-heating.md) | done | f2ef8af |
 | [05b-pipes-beyond-the-plan](steps/phase-23/05b-pipes-beyond-the-plan.md) | pending | |
 | [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-23/05a-pipes-for-heating — done (HASH2305)
+### phase-23/05a-pipes-for-heating — done (f2ef8af)
 - What exists: crate bimowl-pipes (`nets(p, g) -> Vec<Net>`: levels with branches of `Leg {a, b, watts}`, risers, `metres(level)`, `lost`; way.rs lattice and cheapest way; `size`, `name`); piece shape `boiler`; draw pipes.rs; `bimowl heat --pipes [--json]`; W0589
 - Next step will use: `Net`, `OnLevel`, ifc runs.rs `axis_context`, `systems`; docs/steps/phase-23/05b
 - Run: `cargo run -q -p bimowl-cli -- heat examples/villa --pipes` and `draw examples/villa --level L00 --services`
