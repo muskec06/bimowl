@@ -103,6 +103,38 @@ fn sums(f: &Found, ways: &[Vec<Way>]) -> Option<String> {
     (!said.is_empty()).then(|| format!("cable: {}", said.join(", ")))
 }
 
+/// One line of a model with written boards, for `test --final`.
+pub fn told(p: &Project, g: &bimowl_geom::Geometry) -> Option<String> {
+    // found only where one is written
+    let shape = |e: &bimowl_core::model::Element| {
+        let of = e.type_name().and_then(|t| p.types.piece(t));
+        e.kind() == Kind::Piece && of.is_some_and(|t| t.shape == "fuseboard")
+    };
+    if !p.elements.iter().any(shape) {
+        return None;
+    }
+    let f = bimowl_power::circuits(p, g);
+    let ways = bimowl_power::ways(p, g, &f);
+    let boards = f.boards.iter().zip(&ways).filter(|b| b.0.at.is_some());
+    let (mut n, mut of, mut far) = (0, 0, (0.0, String::new()));
+    for (b, ways) in boards {
+        n += 1;
+        of += b.circuits.len();
+        for (c, w) in b.circuits.iter().zip(ways).filter(|x| x.1.far > 0.0) {
+            if w.far > far.0 {
+                far = (w.far, format!("{} {}", b.name(), c.name));
+            }
+        }
+    }
+    let boards = if n == 1 { "board" } else { "boards" };
+    let circuits = if of == 1 { "circuit" } else { "circuits" };
+    Some(format!(
+        "power: {of} {circuits} on {n} {boards}, the farthest point {:.1} m of cable away ({})",
+        far.0 / 1000.0,
+        far.1
+    ))
+}
+
 fn json(p: &Project, f: &Found, ways: &[Vec<Way>]) -> String {
     let id = |i: usize| p.elements[i].id().to_string();
     let boards = f.boards.iter().zip(ways).map(|(b, ways)| {

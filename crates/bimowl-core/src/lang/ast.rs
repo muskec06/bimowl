@@ -324,9 +324,9 @@ pub enum StmtKind {
         min: f64,
         uses: Vec<Name>,
     },
-    /// `rule circuit sockets max 7 [for kitchen]`
+    /// `rule circuit sockets max 7 [for kitchen]`, `rule circuit cable max 16000`
     Circuit {
-        /// `lights` or `sockets`.
+        /// `lights` or `sockets`; `cable`: mm from the board to the farthest point.
         of: &'static str,
         max: f64,
         uses: Vec<Name>,

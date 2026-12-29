@@ -247,3 +247,24 @@ fn cables_go_up_once_and_only_from_a_board() {
     let sum = |w: &Way| w.on.iter().map(|o| o.length).sum::<f64>();
     assert!(w.iter().all(|w| (sum(w) - w.length).abs() < 1.0));
 }
+
+#[test]
+fn a_board_stands_near_enough() {
+    let said = |rule: &str| {
+        let (p, g) = model(&FLAT.replacen("override", &format!("{rule}\noverride"), 1));
+        let at: Vec<_> = (0..p.elements.len() as u32)
+            .map(|i| ("m".to_string(), i, 1))
+            .collect();
+        let board = circuits(&p, &g).boards[0].at.unwrap() as u32;
+        (warnings(&p, &g, &at), board)
+    };
+    assert!(said("rule circuit cable max 60000").0.is_empty());
+    // the washer is farthest, 16.7 m by hand (above)
+    let (w, board) = said("rule circuit cable max 16000");
+    assert_eq!((w.len(), w[0].code, w[0].line), (1, "W0597", board));
+    let m = &w[0].message;
+    assert!(
+        m.contains("M2 to bath is 16.7 m") && m.contains("(max 16.0)"),
+        "{m}"
+    );
+}

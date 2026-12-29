@@ -10,7 +10,7 @@ The worst finding: Sonnet wrote 31 layouts of one bath by hand to find the least
 | 03 ways of cables | be81cd0 | metres by circuit along walls and over doors, in `circuits`, `qto` and `cost` |
 | 04 sheets for the electrician | ed2d194 | `draw --power` and `draw --boards`, in the set where a board is written |
 | 05 circuits in IFC and works | 4ba3434 | IfcDistributionCircuit for each circuit; `works` says what is new and what is gone |
-| 06 phase end | HASH42 | task `house-power`, four live runs, plan of phase 29 |
+| 06 phase end | 8bae22c | task `house-power`, four live runs, plan of phase 29 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

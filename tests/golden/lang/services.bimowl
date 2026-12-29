@@ -23,3 +23,7 @@ rule circuit lights min 2
 rule circuit count min 4 from 50 m2
 rule circuit count max 4
 rule circuit count min 4 from 50
+rule circuit cable max 16000
+rule circuit cable max 16
+rule circuit cable min 3
+points kitchen: double socket on north

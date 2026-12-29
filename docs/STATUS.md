@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-29/01-what-the-runs-met.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-29/02-air-of-rooms.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-28-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
 
@@ -47,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-29/01-what-the-runs-met.md) | pending | |
+| [01-what-the-runs-met](steps/phase-29/01-what-the-runs-met.md) | done | HASH43 |
 | [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | pending | |
 | [03-ways-of-extract](steps/phase-29/03-ways-of-extract.md) | pending | |
 | [04-sheets-ifc-and-works](steps/phase-29/04-sheets-ifc-and-works.md) | pending | |
@@ -55,7 +55,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-28/06-phase-end — done (HASH42)
+### phase-29/01-what-the-runs-met — done (HASH43)
+- What exists: `rule circuit cable max <mm>` (`Services::cable`, W0597 in `bimowl_power::warnings`), `circuits::told` for `test --final`, `not_again` in bimowl-cli/src/main.rs, hint `socket x2`
+- Seen: the washer of a flat is 16.7 m from its board by hand and by W0597; `furnish` near the shaft gained nothing (7.4 m before and after) and was taken out again
+- Next step will use: `Services::needs`, `bimowl_core::model::Services`, the air of `bimowl-heat`, windows of bimowl-lint
+- Run: `cargo test -p bimowl-power a_board`, `cargo test -p bimowl-cli --test cli a_finished`
+- Open: agents still look at `circuits` and every plan after each change
+
+### phase-28/06-phase-end — done (8bae22c)
 - What exists: task `house-power` with its reference run; runs opus-1, sonnet-1 of it and opus-4, sonnet-4 of `refit-pipes` (clean after 32, 30, 18 and 112 calls); docs/steps/phase-29; docs/reports/2026-12-29-phase-28-phase-end.md
 - Next step will use: `bimowl_power::{ways, warnings}`, `not_again` and `waste_seen` in bimowl-cli/src/main.rs
 - Run: `python3 scripts/eval.py house-power`
@@ -69,13 +76,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-changes --test works electrician`
 - Decision: D-247
 - Open: cable that comes down is not counted; an import of ours does not read circuits back
-
-### phase-28/04-sheets-for-the-electrician — done (ed2d194)
-- What exists: `draw --level L --power` (kind 13, sheets 2xx) and `--boards` (kind 14, 9xx), crates/bimowl-draw/src/power.rs (`levels`, `draw`, `boards`, `told`), `For::{Building, Services, Power}`, layer E-LITE-SWCH, both in `--all` where a board is written
-- Next step will use: `ways` and its `Way.on`, bimowl-ifc/src/points.rs, `bimowl_changes::works`
-- Run: `cargo test -p bimowl-draw --test power`, `bimowl draw examples/villa --level L00 --power --tell`
-- Decision: D-246
-- Open: flats-40 takes 13 s for one sheet in a debug build
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

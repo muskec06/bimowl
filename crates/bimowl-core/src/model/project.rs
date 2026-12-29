@@ -200,6 +200,8 @@ pub struct Services {
     pub sockets: Vec<(Vec<String>, f64)>,
     /// `rule circuit lights min` and `count min`: which, from how many m² of a home on, how many.
     pub circuits: Vec<(&'static str, f64, f64)>,
+    /// `rule circuit cable max`: from the board to the farthest point of a circuit.
+    pub cable: Option<Mm>,
     /// Uses a wet room must not lie over.
     pub dry: Vec<String>,
 }

@@ -333,10 +333,11 @@ pub fn circuits(p: &Project, g: &Geometry) -> Found {
     Found { points, boards }
 }
 
-/// W0596: homes with fewer circuits than `rule circuit … min` asks for, one line for each rule.
+/// W0596: homes with fewer circuits than `rule circuit … min` asks for, one line for each rule. W0597:
+/// a board from which a circuit goes farther than `rule circuit cable max` lets it, one line for each.
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
-    if p.services.circuits.is_empty() {
+    if p.services.circuits.is_empty() && p.services.cable.is_none() {
         return out;
     }
     let f = circuits(p, g);
@@ -367,6 +368,32 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
         let by = p.by(&format!("circuits {of}"), "");
         let hint = format!("`points <room>: socket on north, light` adds some{by}");
         out.push(Diagnostic::warning(file, *line, *col, "W0596", msg).with_hint(&hint));
+    }
+    if let Some(max) = p.services.cable {
+        let all = ways(p, g, &f);
+        for (b, ways) in f.boards.iter().zip(&all) {
+            let of = b.circuits.iter().zip(ways).filter(|x| x.1.far > max);
+            let mut long: Vec<_> = of.collect();
+            long.sort_by(|a, b| b.1.far.total_cmp(&a.1.far));
+            let at = b.at.and_then(|i| origins.get(i));
+            let (Some((c, w)), Some((file, line, col))) = (long.first(), at) else {
+                continue;
+            };
+            let more = match long.len() {
+                1 => String::new(),
+                n => format!(" (and {} more circuits)", n - 1),
+            };
+            let room = c.rooms.first().map_or("", |r| p.elements[*r].name.as_str());
+            let msg = format!(
+                "{} {} to {room} is {:.1} m of cable long from its board (max {:.1}){more}",
+                b.name(),
+                c.name,
+                w.far / 1000.0,
+                max / 1000.0
+            );
+            let hint = "hang the board nearer to it: `bimowl circuits` lists all of them, `draw --power` shows where";
+            out.push(Diagnostic::warning(file, *line, *col, "W0597", msg).with_hint(hint));
+        }
     }
     out
 }

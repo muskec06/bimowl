@@ -2461,6 +2461,15 @@ impl<'a> Ctx<'a> {
                     out.passage.push((of, *min));
                     uses
                 }
+                StmtKind::Circuit {
+                    of: "cable", max, ..
+                } => {
+                    if out.cable.replace(*max).is_some() {
+                        let msg = "a second rule for the way of a cable";
+                        self.error(at(s.span), "E0102", msg, twice);
+                    }
+                    continue;
+                }
                 StmtKind::Circuit { of, max, uses } => {
                     let all = match *of {
                         "lights" => &mut out.lights,

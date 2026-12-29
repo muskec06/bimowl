@@ -45,4 +45,11 @@
 | [03-ways-of-cables](../steps/phase-28/03-ways-of-cables.md) | done | be81cd0 |
 | [04-sheets-for-the-electrician](../steps/phase-28/04-sheets-for-the-electrician.md) | done | ed2d194 |
 | [05-circuits-in-ifc-and-works](../steps/phase-28/05-circuits-in-ifc-and-works.md) | done | 4ba3434 |
-| [06-phase-end](../steps/phase-28/06-phase-end.md) | done | HASH42 |
+| [06-phase-end](../steps/phase-28/06-phase-end.md) | done | 8bae22c |
+
+### phase-28/04-sheets-for-the-electrician — done (ed2d194)
+- What exists: `draw --level L --power` (kind 13, sheets 2xx) and `--boards` (kind 14, 9xx), crates/bimowl-draw/src/power.rs (`levels`, `draw`, `boards`, `told`), `For::{Building, Services, Power}`, layer E-LITE-SWCH, both in `--all` where a board is written
+- Next step will use: `ways` and its `Way.on`, bimowl-ifc/src/points.rs, `bimowl_changes::works`
+- Run: `cargo test -p bimowl-draw --test power`, `bimowl draw examples/villa --level L00 --power --tell`
+- Decision: D-246
+- Open: flats-40 takes 13 s for one sheet in a debug build

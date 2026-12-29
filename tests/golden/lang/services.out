@@ -10,6 +10,7 @@
 19:1 rule circuit sockets max 5 for kitchen, bath
 22:1 rule circuit lights min 2
 23:1 rule circuit count min 4 from 50 m2
+26:1 rule circuit cable max 16000
 --- diagnostics
 services.bimowl:6:11 error E0011 expected what it needs, such as water, found end of line
   hint: needs wc, bath water, drain
@@ -30,10 +31,16 @@ services.bimowl:16:18 error E0011 expected `min`, found "max"
 services.bimowl:17:11 error E0011 expected `shaft`, found "depth"
   hint: rule room height min 2500 [for corridor]; also area, width, passage, headroom; temperature min 22 (degrees), air min 0.5 (volumes per hour); rule room way max 30000 [for office]; rule room shaft max 6000 [for drain]
 services.bimowl:20:26 error E0032 max 2.5: it goes from 1 to 100
-  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
-services.bimowl:21:14 error E0011 expected `lights`, `sockets` or `count`, found "loads"
-  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
+  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7, rule circuit cable max 16000; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
+services.bimowl:21:14 error E0011 expected `lights`, `sockets`, `cable` or `count`, found "loads"
+  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7, rule circuit cable max 16000; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
 services.bimowl:24:20 error E0011 expected `min`, found "max"
-  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
+  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7, rule circuit cable max 16000; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
 services.bimowl:25:33 error E0011 expected `m2`, found end of line
-  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
+  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7, rule circuit cable max 16000; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
+services.bimowl:27:24 error E0031 max 16: it goes from 1000 to 500000
+  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7, rule circuit cable max 16000; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
+services.bimowl:28:20 error E0011 expected `max`, found "min"
+  hint: rule circuit lights max 9 [for bath], rule circuit sockets max 7, rule circuit cable max 16000; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]
+services.bimowl:29:17 error E0031 unknown point "double"
+  hint: two side by side: `socket x2 on north`

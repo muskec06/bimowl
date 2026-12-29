@@ -151,7 +151,7 @@ template roof
   slab S20 within A/1 .. C/2
 ```
 `draw --room kitchen` draws the walls of a room from inside with sizes; `sheets rooms kitchen, bath` at the top of the model puts them in `draw --all`.
-`bimowl circuits` tells which hang together and how much cable they take, `draw --level L00 --power` draws it (`--tell` in words), `--boards` the boards, `furnish hall: fuseboard on east` where the board is, `rule circuit sockets max 5 for kitchen` (also `lights`) how many, `rule circuit count min 4 from 50 m2` how many circuits a home has. `draw --room bath` shows water, waste, power and light at usual places; `points bath: socket on east from south 300 height 1100, no light` at the top of the model changes them
+`bimowl circuits` tells which hang together and how much cable they take, `draw --level L00 --power` draws it (`--tell` in words), `--boards` the boards, `furnish hall: fuseboard on east` where the board is, `rule circuit sockets max 5 for kitchen` (also `lights`) how many, `rule circuit cable max 16000` how far from the board, `rule circuit count min 4 from 50 m2` how many circuits a home has. `draw --room bath` shows water, waste, power and light at usual places; `points bath: socket on east from south 300 height 1100, no light` at the top of the model changes them
 (water, hot, waste, power, socket, switch, light, data; `power 1200 on west from north 300 height 600` is a fixed connection of 1200 W).
 `draw --room kitchen --tell` says in words what is at each wall from left to right, `--level L00 --tell` what is on each side of the rooms.
 `draw … -o sheet.png` is a picture: look at it, do not read the SVG. `--width 3000` for more detail.

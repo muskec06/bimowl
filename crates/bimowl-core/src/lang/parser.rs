@@ -1070,7 +1070,11 @@ fn point(c: &mut Cursor) -> R<crate::model::PointItem> {
     let word = crate::model::usual("point", &w);
     let Some(sort) = POINTS.into_iter().find(|x| *x == word) else {
         let msg = format!("unknown point \"{w}\"");
-        return Err(err(span, "E0031", msg).hint(format!("points: {}", POINTS.join(", "))));
+        let hint = match w.as_str() {
+            "double" | "twin" | "two" => "two side by side: `socket x2 on north`".to_string(),
+            _ => format!("points: {}", POINTS.join(", ")),
+        };
+        return Err(err(span, "E0031", msg).hint(hint));
     };
     if no {
         let of = match c.eat_word("of") {
@@ -1759,12 +1763,14 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
         });
     }
     if w == "circuit" {
-        let form = "rule circuit lights max 9 [for bath], rule circuit sockets max 7; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]";
-        let known = ["lights", "sockets", "count"];
+        let form = "rule circuit lights max 9 [for bath], rule circuit sockets max 7, rule circuit cable max 16000; in a home: rule circuit lights min 2, rule circuit count min 4 [from 50 m2]";
+        let known = ["lights", "sockets", "count", "cable"];
         let Some(of) = known.into_iter().find(|w| c.eat_word(w)) else {
-            return Err(c.expected("`lights`, `sockets` or `count`").hint(form));
+            return Err(c
+                .expected("`lights`, `sockets`, `cable` or `count`")
+                .hint(form));
         };
-        if of != "sockets" && c.eat_word("min") {
+        if ["lights", "count"].contains(&of) && c.eat_word("min") {
             let min = f64::from(whole(c, "min", 1, 100).map_err(|e| e.hint(form))?);
             let from = match c.eat_word("from") {
                 true => {
@@ -1785,6 +1791,11 @@ fn rule(c: &mut Cursor) -> R<StmtKind> {
             return Err(c.expected("`min`").hint(form));
         }
         c.word("max").map_err(|e| e.hint(form))?;
+        if of == "cable" {
+            let max = between(c, "max", 1000.0, 500_000.0).map_err(|e| e.hint(form))?;
+            let uses = Vec::new();
+            return Ok(StmtKind::Circuit { of, max, uses });
+        }
         let max = f64::from(whole(c, "max", 1, 100).map_err(|e| e.hint(form))?);
         let uses = match c.eat_word("for") {
             true => c.uses("a use such as kitchen")?,

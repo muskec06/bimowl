@@ -808,6 +808,33 @@ fn main() -> ExitCode {
     }
 }
 
+/// What went with its room and no other room has again: one of its type at the same place.
+fn not_again(p: &bimowl_core::model::Project, loaded: &load::Model) -> Vec<String> {
+    use bimowl_core::model::Works;
+    use bimowl_geom::furniture::frames;
+    let Some(Works::Before(b)) = p.works.as_deref().filter(|_| !loaded.along.is_empty()) else {
+        return loaded.along.clone();
+    };
+    let old = frames(b, &bimowl_geom::build(b).items);
+    let new = frames(p, &bimowl_geom::build(p).items);
+    let gone = |id: &&String| {
+        let whole = id.replacen('/', "/piece/", 1);
+        let was = old
+            .iter()
+            .find(|x| b.elements[x.0].id().to_string() == whole);
+        let Some((i, Ok(at))) = was else { return true };
+        let was = &b.elements[*i];
+        !new.iter().any(|(k, to)| {
+            let e = &p.elements[*k];
+            let near = to.as_ref().is_ok_and(|to| {
+                (to.back.x - at.back.x).abs() + (to.back.y - at.back.y).abs() < 30.0
+            });
+            near && e.level == was.level && e.type_name() == was.type_name()
+        })
+    };
+    loaded.along.iter().filter(gone).cloned().collect()
+}
+
 fn check(path: &str, lint: bool) -> ExitCode {
     use bimowl_core::resolve;
     let mut loaded = load::model(path);
@@ -831,11 +858,12 @@ fn check(path: &str, lint: bool) -> ExitCode {
     // in a building that stands a radiator gone with its room is work, and a room without heat
     if let Some(p) = &project
         && p.works.is_some()
-        && !loaded.along.is_empty()
+        && let along = not_again(p, &loaded)
+        && !along.is_empty()
     {
-        let n = loaded.along.len();
+        let n = along.len();
         let more = if n > 6 { ", …" } else { "" };
-        let first = &loaded.along[..n.min(6)];
+        let first = &along[..n.min(6)];
         println!(
             "note: gone with the rooms removed: {}{more}; a new room there needs its own",
             first.join(", ")
@@ -929,7 +957,7 @@ fn waste_seen(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Opt
     }
     if !rooms[1].is_empty() {
         said.push(format!(
-            "in {}, too low for a ceiling (rule room height): no fault, or the wet room over another one",
+            "in {}, too low for a ceiling (rule room height): no fault: no layout of the wet room hides them, only its place over another room",
             list(&rooms[1])
         ));
     }
@@ -2620,6 +2648,7 @@ impl Finish {
         lines.extend(clash_lines(p, g, &m.origins, &found));
         lines.extend(waste_seen(p, g));
         lines.extend(too_warm(p, g));
+        lines.extend(circuits::told(p, g));
         Finish {
             errors,
             warnings: count(Severity::Warning),

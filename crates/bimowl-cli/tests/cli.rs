@@ -2296,6 +2296,12 @@ fn a_new_ceiling_is_not_a_new_room() {
         said.contains("note: gone with the rooms removed: L00/den.shelf;"),
         "{said}"
     );
+    // one of its type where it stood: nothing is missing
+    let said = run(
+        "override L00\n  remove space den\n  space study within B/1 .. C/2 as study\n  furnish study: shelf on east",
+        "check",
+    );
+    assert!(!said.contains("gone with the rooms"), "{said}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -2386,4 +2392,31 @@ fn circuits_by_home() {
     let said = String::from_utf8(said.stdout).unwrap();
     let part = "like it: 7 circuits\n  L1  2 lights: living, bedroom\n  L2  3 lights";
     assert!(said.contains(part), "{said}");
+}
+
+/// The board of a house: a rule for the way of a cable, and what `test --final` says of its circuits.
+#[test]
+fn a_finished_house_tells_its_circuits() {
+    let dir = std::env::temp_dir().join(format!("bimowl-circuits-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let start = golden("../../evals/tasks/house-power/start/main.bimowl");
+    let start = std::fs::read_to_string(start).unwrap();
+    let brief = "brief \"House\"\nrequire levels = 3\n";
+    std::fs::write(dir.join("brief.req"), brief).unwrap();
+    let run = |more: &str| {
+        std::fs::write(dir.join("main.bimowl"), format!("{start}{more}")).unwrap();
+        let out = bimowl(&["test", dir.to_str().unwrap(), "--final"]);
+        String::from_utf8(out.stdout).unwrap()
+    };
+    assert!(!run("").contains("power:"));
+    let board = "override L00\n  furnish house.hall: fuseboard on west from north 3900\n";
+    let said = run(board);
+    assert!(
+        said.contains("power: 9 circuits on 1 board, the farthest point 14.3 m"),
+        "{said}"
+    );
+    let said = run(&format!("{board}rule circuit cable max 10000\n"));
+    assert!(said.contains("warning W0597 house "), "{said}");
+    assert!(said.contains("(max 10.0)"), "{said}");
+    std::fs::remove_dir_all(&dir).unwrap();
 }
