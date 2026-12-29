@@ -517,10 +517,23 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         .take(6)
     {
         println!(
-            "  {}: waste under its slab is seen in {}: {}",
+            "  {}: {:.1} m of waste under its slab{} are seen in {}: {}",
             x.level,
+            x.long / 1000.0,
+            x.from
+                .map_or(String::new(), |r| format!(", from {},", id(r))),
             id(x.room),
             bimowl_pipes::cover(p, &g, x.room, x.needs)
+        );
+    }
+    for (room, drop, needs) in all
+        .iter()
+        .flat_map(|n| bimowl_pipes::loose(p, &g, n))
+        .take(4)
+    {
+        println!(
+            "  {}: its ceiling hangs {drop:.0}, the waste over it needs {needs:.0}",
+            id(room)
         );
     }
     if all.len() > SHOWN {

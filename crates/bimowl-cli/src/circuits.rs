@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! `bimowl circuits`: per board which rooms and points hang on which circuit.
+
+use crate::load;
+use bimowl_core::model::{Kind, Project};
+use bimowl_power::{Board, Circuit, Found, LIGHTS, SOCKETS, Sort};
+use std::process::ExitCode;
+
+/// So many boards are told; all of them with `--json`.
+const SHOWN: usize = 8;
+
+/// A room without its home, which stands over the table; `office.3` stays as it is.
+fn short(name: &str) -> &str {
+    let last = name.rsplit_once('.').map_or(name, |x| x.1);
+    match last.chars().all(|c| c.is_ascii_digit()) {
+        true => name,
+        false => last,
+    }
+}
+
+/// How many things hang on it: two sockets side by side are two.
+fn count(f: &Found, c: &Circuit) -> u32 {
+    let n: u32 = c.points.iter().map(|i| f.points[*i].count).sum();
+    n.max(1)
+}
+
+fn line(p: &Project, f: &Found, c: &Circuit) -> String {
+    let rooms: Vec<&str> = (c.rooms.iter())
+        .map(|r| short(&p.elements[*r].name))
+        .collect();
+    let rooms = rooms.join(", ");
+    let n = count(f, c);
+    let what = match (c.sort, c.of) {
+        (Sort::Own, of) => {
+            let shape = of.and_then(|i| p.types.piece(p.elements[i].type_name()?));
+            match shape.map(|t| t.shape) {
+                Some("kitchen" | "corner-kitchen") => "hob".into(),
+                Some(s) => s.to_string(),
+                None => "fixed connection".into(),
+            }
+        }
+        (Sort::Lights, _) if n == 1 => "1 light".into(),
+        (Sort::Sockets, _) if n == 1 => "1 socket".into(),
+        (s, _) if n as usize > c.points.len() => {
+            format!("{n} {} in {} places", s.word(), c.points.len())
+        }
+        (s, _) => format!("{n} {}", s.word()),
+    };
+    format!("{}  {what}: {rooms}", c.name)
+}
+
+/// Boards with the same circuits, told once.
+fn alike(p: &Project, f: &Found) -> Vec<(Vec<usize>, Vec<String>)> {
+    let mut out: Vec<(Vec<usize>, Vec<String>)> = Vec::new();
+    for (k, b) in f.boards.iter().enumerate() {
+        let lines: Vec<String> = b.circuits.iter().map(|c| line(p, f, c)).collect();
+        match out.iter_mut().find(|x| x.1 == lines) {
+            Some(x) => x.0.push(k),
+            None => out.push((vec![k], lines)),
+        }
+    }
+    out
+}
+
+fn json(p: &Project, f: &Found) -> String {
+    let id = |i: usize| p.elements[i].id().to_string();
+    let boards = f.boards.iter().map(|b| {
+        let circuits = b.circuits.iter().map(|c| {
+            let rooms: Vec<String> = c.rooms.iter().map(|r| format!("\"{}\"", id(*r))).collect();
+            let points = c.points.iter().map(|i| format!("\"{}\"", f.points[*i].id));
+            format!(
+                "{{\"name\":\"{}\",\"sort\":\"{}\",\"count\":{},\"rooms\":[{}],\"points\":[{}]}}",
+                c.name,
+                c.sort.word(),
+                count(f, c),
+                rooms.join(","),
+                points.collect::<Vec<_>>().join(",")
+            )
+        });
+        format!(
+            "{{\"board\":\"{}\",\"piece\":{},\"circuits\":[{}]}}",
+            b.id,
+            b.at.map_or("null".into(), |i| format!("\"{}\"", id(i))),
+            circuits.collect::<Vec<_>>().join(",\n")
+        )
+    });
+    format!("[{}]", boards.collect::<Vec<_>>().join(",\n"))
+}
+
+/// What to write for a board: beside the way in, if a room is called so.
+fn missing(p: &Project, boards: &[&Board]) -> Option<String> {
+    let first = boards.first()?;
+    let rooms = || first.circuits.iter().flat_map(|c| &c.rooms);
+    let hall = rooms().find(|r| {
+        let name = &p.elements[**r].name;
+        ["hall", "entrance", "entry", "corridor"]
+            .iter()
+            .any(|w| name.contains(w))
+    });
+    let room = &p.elements[*hall.or_else(|| rooms().next())?].name;
+    let more = match boards.len() {
+        1 => String::new(),
+        n => format!(" and {} more", n - 1),
+    };
+    Some(format!(
+        "note: no board in {}{more}: `furnish {room}: fuseboard on <side>` puts one there, its circuits begin with the rooms beside it",
+        first.id
+    ))
+}
+
+pub fn run(path: &str, as_json: bool) -> ExitCode {
+    let mut m = load::model(path);
+    let Some(p) = m.project.take() else {
+        return m.fail();
+    };
+    let g = m.geometry(&p);
+    let f = bimowl_power::circuits(&p, &g);
+    if as_json {
+        println!("{}", json(&p, &f));
+        return ExitCode::SUCCESS;
+    }
+    if f.boards.is_empty() {
+        let rooms = p.elements.iter().any(|e| e.kind() == Kind::Space);
+        println!(
+            "{}: no circuits: {}",
+            p.name,
+            match rooms {
+                true => "no room has a light or a socket",
+                false => "the model has no rooms yet",
+            }
+        );
+        return ExitCode::SUCCESS;
+    }
+    let all: usize = f.boards.iter().map(|b| b.circuits.len()).sum();
+    let boards = match f.boards.len() {
+        1 => "1 board".to_string(),
+        n => format!("{n} boards"),
+    };
+    println!("{}: {boards}, {all} circuits", p.name);
+    let groups = alike(&p, &f);
+    for (who, lines) in groups.iter().take(SHOWN) {
+        let ids: Vec<&str> = who.iter().map(|k| f.boards[*k].id.as_str()).collect();
+        let more = match ids.len() {
+            n if n > 3 => format!(" and {} more like it", n - 3),
+            _ => String::new(),
+        };
+        let n = match lines.len() {
+            1 => "1 circuit".to_string(),
+            n => format!("{n} circuits"),
+        };
+        println!("{}{more}: {n}", ids[..ids.len().min(3)].join(", "));
+        lines.iter().for_each(|l| println!("  {l}"));
+    }
+    if groups.len() > SHOWN {
+        println!(
+            "and {} more boards; all of them with --json",
+            groups.len() - SHOWN
+        );
+    }
+    let bare: Vec<&Board> = f.boards.iter().filter(|b| b.at.is_none()).collect();
+    if let Some(n) = missing(&p, &bare) {
+        println!("{n}");
+    }
+    println!(
+        "note: at most {LIGHTS} lights or sockets in {SOCKETS} places on a circuit, hob, washer and boiler alone: usual numbers and no design; breakers, cables and what protects a bath are an electrician's"
+    );
+    ExitCode::SUCCESS
+}

@@ -215,6 +215,8 @@ pub fn wall(room: &[Point2], side: Look) -> Option<(Point2, Point2, Mm)> {
     })
 }
 
+/// The top of a fuseboard: in reach, over the heads of children.
+const BOARD: Mm = 2000.0;
 /// The top of a boiler that hangs at a wall.
 const BOILER: Mm = 1850.0;
 
@@ -797,6 +799,7 @@ fn heights(t: &PieceType, room: Mm) -> Span {
         // a small one hangs with its top at the eyes, a tall one, as a heat pump, stands
         "boiler" if t.height < 1200.0 => (BOILER - t.height, BOILER),
         "meter" => (LEGS + 200.0, LEGS + 200.0 + t.height),
+        "fuseboard" => (BOARD - t.height, BOARD),
         _ if t.lining() => (0.0, t.height.min(room)),
         _ => (0.0, t.height),
     }
@@ -1353,7 +1356,7 @@ pub fn material(types: &Types, name: &str) -> &'static str {
         "floor-lamp" | "pendant" => "shade",
         "plant" => "leaf",
         "planter" => "clay",
-        "radiator" | "meter" => "steel",
+        "radiator" | "meter" | "fuseboard" => "steel",
         "boiler" => "ceramic",
         _ => "wood",
     }

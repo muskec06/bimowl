@@ -28,8 +28,26 @@ fn half(t: &Takeoff, down: bool) -> Takeoff {
     }
 }
 
-/// Elements of a state that go or are new, by type; the same on many levels in one row.
-fn listed(p: &Project, share: &[f64]) -> Vec<String> {
+/// Doors and windows that come down: their level, their wall and what they are.
+type Gone = Vec<(String, String, String)>;
+
+fn gone(p: &Project, share: &[f64]) -> Gone {
+    let all = p.elements.iter().zip(share).filter(|x| *x.1 == 1.0);
+    all.filter_map(|(e, _)| {
+        let wall = match &e.data {
+            ElementData::Door(d) => &d.wall,
+            ElementData::Window(w) => &w.wall,
+            _ => return None,
+        };
+        let what = format!("{} {}", e.kind(), e.name);
+        Some((e.level.clone(), wall.clone(), what))
+    })
+    .collect()
+}
+
+/// Elements of a state that go or are new, by type; the same on many levels in one row. A part of a
+/// wall that is new says which doors were there.
+fn listed(p: &Project, share: &[f64], gone: &Gone) -> Vec<String> {
     let mut rows: Vec<(String, Vec<&str>)> = Vec::new();
     let mut at = BTreeMap::new();
     for (e, v) in p.elements.iter().zip(share).filter(|x| *x.1 > 0.0) {
@@ -38,7 +56,15 @@ fn listed(p: &Project, share: &[f64]) -> Vec<String> {
             _ => e.type_name().unwrap_or(""),
         };
         let part = match *v < 1.0 {
-            true => format!(" ({:.0} % of it)", (v * 100.0).clamp(1.0, 99.0)),
+            true => {
+                let was = gone.iter().filter(|x| x.0 == e.level && x.1 == e.name);
+                let was: Vec<&str> = was.map(|x| x.2.as_str()).collect();
+                let was = match was.is_empty() {
+                    true => String::new(),
+                    false => format!(", where {} was", was.join(" and ")),
+                };
+                format!(" ({:.0} % of it{was})", (v * 100.0).clamp(1.0, 99.0))
+            }
             false => String::new(),
         };
         let what = format!("{} {} {ty}", e.kind(), e.name);
@@ -181,7 +207,11 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
     for (i, title) in ["down", "new"].into_iter().enumerate() {
         println!("{title}");
         let (p, v, _) = sides[i];
-        let mut rows = listed(p, v);
+        let was = match title {
+            "new" => gone(before, &w.down),
+            _ => Gone::new(),
+        };
+        let mut rows = listed(p, v, &was);
         rows.extend(anew(p, v, &parts[i]));
         rows.extend(terraces(&parts[i]));
         let n = if all { rows.len() } else { ROWS };

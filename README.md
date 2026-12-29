@@ -85,7 +85,7 @@ Written by `scripts/readme-numbers.py` from `bimowl stats` and checked on every 
 | [round-tower](examples/round-tower) | 21 | 998 | 135 (1) | 280 columns, 220 walls, 162 doors |
 | [school](examples/school) | 4 | 690 | 192 (1) | 174 beams, 118 windows, 105 columns |
 | [bend](examples/bend) | 5 | 1,117 | 345 (3) | 361 pieces, 183 walls, 124 spaces |
-| [villa](examples/villa) | 3 | 170 | 205 (2) | 74 pieces, 23 walls, 15 doors |
+| [villa](examples/villa) | 3 | 171 | 205 (2) | 75 pieces, 23 walls, 15 doors |
 | [tower-30](examples/tower-30) | 32 | 6,152 | 149 (1) | 2,542 beams, 1,488 columns, 1,073 walls |
 <!-- numbers:end -->
 
@@ -175,6 +175,7 @@ bimowl homes examples/bend --sun --prices examples/homes.prices   # hours of sun
 bimowl people examples/tower-30            # persons by level, lifts on a busy morning, steps of each stair
 bimowl ways examples/tower-30              # how far one walks from the farthest room to a stair or outside
 bimowl heat examples/villa                 # U-values of walls, roof, floor and windows, and what loses most
+bimowl circuits examples/villa             # which lights, sockets and machines hang on which circuit
 bimowl structure examples/residential-6 --loads   # rough unfactored load per column, for pre-sizing
 bimowl clash examples/tower-30    # solids that overlap beyond joins and bearing
 bimowl show examples/tower-30 'L05/column/*'   # where an element comes from, its quantities

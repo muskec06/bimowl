@@ -1,8 +1,8 @@
 $ bimowl check
-ok: 3 levels, 23 walls, 4 slabs, 1 beam, 7 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 74 pieces, 7 footings, 3 drains
-note: waste pipes hang in sight in L00/space/villa.laundry, L00/space/villa.wc, L00/space/villa.study; `heat --pipes` says what hides them
+ok: 3 levels, 23 walls, 4 slabs, 1 beam, 7 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 75 pieces, 7 footings, 3 drains
+note: waste pipes hang in sight in L00/space/villa.laundry (drop 190), L00/space/villa.wc (drop 190), L00/space/villa.study (drop 180): `finish <use> … ceiling board drop <mm>` hides them
 $ bimowl stats
-Garden villa: 3 levels, 170 elements, 205 source lines in 2 files, resolved in <t> ms
+Garden villa: 3 levels, 171 elements, 205 source lines in 2 files, resolved in <t> ms
   wall              23
   slab               4
   beam               1
@@ -12,18 +12,18 @@ Garden villa: 3 levels, 170 elements, 205 source lines in 2 files, resolved in <
   space             15
   stair              1
   railing           12
-  piece             74
+  piece             75
   footing            7
   drain              3
   shaft soil L00..L01 for drain
   shaft soil-2 L00..L01 for drain
   site: ground 992 m2, 1 street, 0 neighbours, 6 trees, 1 pool, 1 terrace
   plot: 160.8 m2 covered (16.2 %), 321.6 m2 of floor in 2 storeys (ratio 0.32), free north 6.85, south 16.85, east 6.85, west 6.85 m
-  L00               90
+  L00               91
   L01               72
   RF                 8
 $ bimowl qto
-Garden villa: quantities by type, 170 elements (73 lines)
+Garden villa: quantities by type, 171 elements (74 lines)
 wall EW x8: length 100.800 m, gross_side_area 312.480 m2, net_side_area 258.010 m2, volume 78.693 m3, core_volume 49.022 m3
 wall IB x7: length 62.823 m, gross_side_area 194.750 m2, net_side_area 169.760 m2, volume 33.952 m3
 wall IW x4: length 17.190 m, gross_side_area 53.289 m2, net_side_area 46.409 m2, volume 4.641 m3
@@ -82,6 +82,7 @@ piece corner-kitchen x1: count 1
 piece corner-sofa x1: count 1
 piece desk x3: count 3
 piece floor-lamp x1: count 1
+piece fuseboard x1: count 1
 piece meter x1: count 1
 piece nightstand x6: count 6
 piece open-wardrobe x2: count 2
@@ -147,6 +148,8 @@ examples/sample.prices:1:1 warning W0201 no price for 3 pieces of type desk
   hint: map <item> piece type desk measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type floor-lamp
   hint: map <item> piece type floor-lamp measure <...>
+examples/sample.prices:1:1 warning W0201 no price for 1 piece of type fuseboard
+  hint: map <item> piece type fuseboard measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 1 piece of type meter
   hint: map <item> piece type meter measure <...>
 examples/sample.prices:1:1 warning W0201 no price for 6 pieces of type nightstand
@@ -200,4 +203,4 @@ examples/sample.prices:40:1 warning W0202 map RAMP ramp matches no element
 examples/sample.prices:42:1 warning W0202 map LIFT lift matches no element
 examples/sample.prices:44:1 warning W0202 map DUCT duct matches no element
 examples/sample.prices:46:1 warning W0202 map TRAY tray matches no element
-48 warnings
+49 warnings

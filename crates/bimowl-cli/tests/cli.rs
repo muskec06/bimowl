@@ -2236,13 +2236,25 @@ fn waste_in_sight_is_a_note_with_a_line_that_hides_it() {
     );
     let low = note.split("; ").last().unwrap();
     assert!(
-        low.contains("house.kitchen, ") || low.contains("house.kitchen,"),
+        low.contains("house.kitchen (") && low.contains(" m), too low"),
         "{note}"
     );
     assert!(low.contains("too low for a ceiling"), "{note}");
     let said = at(&format!("{start}\n{ceiling}\n"), &["check"]);
     assert!(said.contains("\nok") || said.starts_with("ok"), "{said}");
     assert!(!said.contains("house.wc"), "{said}");
+    // `check` has the drop too; one much lower than that is told, one that would do is not
+    assert!(note.contains(&format!("house.wc (drop {need})")), "{note}");
+    let deep = ceiling.replace(&format!("drop {need}"), "drop 400");
+    for (line, told) in [(ceiling, false), (deep.as_str(), true)] {
+        let said = at(&format!("{start}\n{line}\n"), &["heat", "--pipes"]);
+        let what = format!("house.wc: its ceiling hangs 400, the waste over it needs {need}");
+        assert_eq!(said.contains(&what), told, "{said}");
+    }
+    // a door bricked up is told as one, and pipes by what they carry
+    let works = "works\noverride L01\n  remove door child-1\n";
+    let said = at(&format!("{start}\n{works}"), &["works"]);
+    assert!(said.contains(" of it, where door child-1 was)"), "{said}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -2323,4 +2335,25 @@ fn one_word_one_page_and_one_file() {
             .contains("furniture is on every plan")
     );
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Homes with the same circuits are told once, with the machines that have one of their own.
+#[test]
+fn circuits_by_home() {
+    let model = golden("../fixtures/flats-40/main.bimowl");
+    let said = bimowl(&["circuits", &model]);
+    assert!(said.status.success());
+    let said = String::from_utf8(said.stdout).unwrap();
+    assert!(said.lines().count() < 40, "{said}");
+    for part in [
+        "Flats 40: 353 boards, ",
+        "L01/flat-1, L01/flat-3, L01/flat-5 and 153 more like it: 6 circuits",
+        "  M2  washer: bath",
+        "note: no board in L01/flat-1 and ",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+    let rows = bimowl(&["circuits", &model, "--json"]);
+    let rows = String::from_utf8(rows.stdout).unwrap();
+    assert_eq!(rows.matches("\"board\":").count(), 353);
 }

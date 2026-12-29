@@ -49,6 +49,7 @@ impl Ifc<'_> {
                 "IFCSPACEHEATER" => "Pset_SpaceHeaterTypeCommon",
                 "IFCBOILER" => "Pset_BoilerTypeCommon",
                 "IFCFLOWMETER" => "Pset_FlowMeterTypeCommon",
+                "IFCELECTRICDISTRIBUTIONBOARD" => "Pset_ElectricDistributionBoardTypeCommon",
                 "IFCSANITARYTERMINAL" => "Pset_SanitaryTerminalTypeCommon",
                 _ => "Pset_FurnitureTypeCommon",
             },

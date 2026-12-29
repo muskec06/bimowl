@@ -335,6 +335,11 @@ pub(crate) fn symbol(
             p.fill(&m, &rounded(all, (d * 0.3, d * 0.7), 0.0));
             p.fill(&tone(&m, -0.3), &circle((0.0, d / 2.0), d * 0.45));
         }
+        "fuseboard" => {
+            let m = of("steel");
+            p.fill(&m, &rounded(all, (0.0, d), 0.0));
+            p.fill(&tone(&m, -0.5), &rounded(all, (d * 0.6, d), 0.0));
+        }
         "boiler" => {
             let m = of("ceramic");
             p.fill(&m, &rounded(all, (0.0, d), 25.0));

@@ -8,7 +8,7 @@ use crate::water::{Homes, Known, Tap, by_level, middle, nearest};
 use crate::way::beside_columns;
 use crate::{Medium, Net, OnLevel, Source};
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
-use bimowl_geom::Geometry;
+use bimowl_geom::{Geometry, Prism};
 use std::collections::BTreeMap;
 
 /// Pipes of plastic: outside and wall.
@@ -18,6 +18,11 @@ pub const WASTE: [(f64, f64); 4] = [(50.0, 1.8), (75.0, 1.9), (110.0, 2.7), (160
 pub const UNITS: [f64; 4] = [1.5, 1.9, 25.0, 250.0];
 /// Millimetres down for each along.
 pub const FALL: f64 = 0.02;
+/// Every so far one looks which room a pipe is over; and what is shorter is only a stub at a wall.
+const EVERY: Mm = 100.0;
+const STUB: Mm = 300.0;
+/// A ceiling may hang so much lower than its pipes need before one says so.
+const LOOSE: Mm = 50.0;
 /// Room below a slab where no `finish … ceiling` says how far the ceiling hangs.
 pub const USUAL: Mm = 400.0;
 
@@ -164,6 +169,9 @@ pub struct Seen {
     pub room: usize,
     /// What the pipes of that level need under the slab.
     pub needs: Mm,
+    /// So much pipe is seen in the room, and the room above most of it.
+    pub long: Mm,
+    pub from: Option<usize>,
 }
 
 fn usage(p: &Project, room: usize) -> &str {
@@ -221,29 +229,59 @@ pub fn least(p: &Project, n: &Net, l: &OnLevel) -> Option<Mm> {
     (n.medium == Medium::Waste).then(|| needs(p, n, l).map(|x| x.2))?
 }
 
-/// The room below each leg of a level, where there is one.
-fn under(p: &Project, g: &Geometry, l: &OnLevel) -> Vec<usize> {
+/// Rooms of a level and the outlines of their floors.
+fn spaces<'a>(p: &'a Project, g: &'a Geometry, level: &str) -> Vec<(usize, &'a [Prism])> {
+    let all = p.numbered_on(level);
+    let rooms = all.filter(|(_, e)| matches!(e.data, ElementData::Space(_)));
+    rooms.map(|(i, _)| (i, &g.items[i].solids[..])).collect()
+}
+
+fn room(rooms: &[(usize, &[Prism])], q: Point2) -> Option<usize> {
+    let has = |x: &Prism| match &x.profile {
+        bimowl_geom::Profile::Polygon { outer, .. } => bimowl_geom::poly::inside(q, outer),
+        _ => false,
+    };
+    let there = rooms.iter().find(|(_, solids)| solids.iter().any(has));
+    there.map(|x| x.0)
+}
+
+/// Rooms below the pipes of a level: how long pipes are over each, and the room above most of them.
+/// One in which hardly a stub comes out of the wall is left out.
+fn under(p: &Project, g: &Geometry, l: &OnLevel) -> Vec<(usize, Mm, Option<usize>)> {
     let below = p.levels.iter().position(|x| x.name == l.level);
     let Some(below) = below.and_then(|k| k.checked_sub(1)) else {
         return Vec::new();
     };
-    let spaces = p.numbered_on(&p.levels[below].name);
-    let rooms: Vec<_> = spaces
-        .filter_map(|(i, e)| match &e.data {
-            ElementData::Space(_) => Some((i, &g.items[i].solids)),
-            _ => None,
+    let (rooms, over) = (spaces(p, g, &p.levels[below].name), spaces(p, g, &l.level));
+    // over each room below: how long, and from which rooms
+    type From = Vec<(Option<usize>, Mm)>;
+    let mut out: Vec<(usize, Mm, From)> = Vec::new();
+    for x in l.branches.iter().flat_map(|b| &b.legs) {
+        let n = (x.length() / EVERY).ceil().max(1.0) as usize;
+        let long = x.length() / n as f64;
+        for i in 0..n {
+            let t = (i as f64 + 0.5) / n as f64;
+            let q = Point2::new(x.a.x + (x.b.x - x.a.x) * t, x.a.y + (x.b.y - x.a.y) * t);
+            let Some(r) = room(&rooms, q) else { continue };
+            let k = out.iter().position(|o| o.0 == r).unwrap_or(out.len());
+            if k == out.len() {
+                out.push((r, 0.0, Vec::new()));
+            }
+            out[k].1 += long;
+            let from = room(&over, q);
+            match out[k].2.iter_mut().find(|o| o.0 == from) {
+                Some(o) => o.1 += long,
+                None => out[k].2.push((from, long)),
+            }
+        }
+    }
+    let rooms = out.into_iter().filter(|x| x.1 >= STUB);
+    rooms
+        .map(|(r, long, from)| {
+            let most = from.into_iter().filter(|x| x.0.is_some());
+            let most = most.max_by(|a, b| a.1.total_cmp(&b.1));
+            (r, long, most.and_then(|x| x.0))
         })
-        .collect();
-    let room = |q: Point2| {
-        let has = |x: &bimowl_geom::Prism| match &x.profile {
-            bimowl_geom::Profile::Polygon { outer, .. } => bimowl_geom::poly::inside(q, outer),
-            _ => false,
-        };
-        let there = rooms.iter().find(|(_, solids)| solids.iter().any(has));
-        there.map(|x| x.0)
-    };
-    let legs = l.branches.iter().flat_map(|b| &b.legs);
-    legs.filter_map(|x| room(Point2::new((x.a.x + x.b.x) / 2.0, (x.a.y + x.b.y) / 2.0)))
         .collect()
 }
 
@@ -251,7 +289,7 @@ fn under(p: &Project, g: &Geometry, l: &OnLevel) -> Vec<usize> {
 pub fn seen(p: &Project, g: &Geometry, n: &Net) -> Vec<Seen> {
     let mut out: Vec<Seen> = Vec::new();
     for l in n.levels.iter().filter(|_| n.medium == Medium::Waste) {
-        for room in under(p, g, l) {
+        for (room, long, from) in under(p, g, l) {
             let hung = p
                 .worn(&p.elements[room])
                 .is_some_and(|f| f.ceiling.is_some());
@@ -261,7 +299,31 @@ pub fn seen(p: &Project, g: &Geometry, n: &Net) -> Vec<Seen> {
                     level: l.level.clone(),
                     room,
                     needs: needs(p, n, l).map_or(0.0, |x| x.2),
+                    long,
+                    from,
                 });
+            }
+        }
+    }
+    out
+}
+
+/// Rooms with a ceiling that hangs much lower than the waste over it needs, where no duct or tray is
+/// over it too: the room, its drop and the one that would do.
+pub fn loose(p: &Project, g: &Geometry, n: &Net) -> Vec<(usize, Mm, Mm)> {
+    let mut out: Vec<(usize, Mm, Mm)> = Vec::new();
+    for l in n.levels.iter().filter(|_| n.medium == Medium::Waste) {
+        for (room, ..) in under(p, g, l) {
+            let level = &p.elements[room].level;
+            let worn = p.worn(&p.elements[room]);
+            let drop = worn.filter(|f| f.ceiling.is_some()).map(|f| f.drop);
+            let (Some(drop), Some(needs)) = (drop, needs(p, n, l).map(|x| x.2)) else {
+                continue;
+            };
+            let run = p.numbered_on(level).any(|(_, e)| e.kind().is_run());
+            let told = |x: &(usize, Mm, Mm)| usage(p, x.0) == usage(p, room);
+            if !run && drop > needs + LOOSE && !out.iter().any(told) {
+                out.push((room, drop, needs));
             }
         }
     }
@@ -288,7 +350,7 @@ pub fn steep(p: &Project, g: &Geometry, n: &Net) -> Vec<Steep> {
     for l in &n.levels {
         let mut has: Option<Mm> = None;
         let mut hung: Vec<(Mm, usize)> = Vec::new();
-        for room in under(p, g, l) {
+        for (room, ..) in under(p, g, l) {
             let f = p.worn(&p.elements[room]);
             let now = match f.filter(|f| f.ceiling.is_some()) {
                 Some(f) => {

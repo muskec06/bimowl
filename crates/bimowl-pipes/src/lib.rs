@@ -27,7 +27,7 @@ pub use crossing::{Crossed, crossed};
 pub use parts::{HALF, Line, Part, bare, parts, parts_of, straight};
 pub use stack::{OUT, STACK, STACKS};
 pub use waste::{
-    FALL, Seen, Steep, Through, UNITS, USUAL, WASTE, cover, covers, least, may, seen, steep,
+    FALL, Seen, Steep, Through, UNITS, USUAL, WASTE, cover, covers, least, loose, may, seen, steep,
     through,
 };
 pub use water::{RUNS, TAPS, water, water_on};

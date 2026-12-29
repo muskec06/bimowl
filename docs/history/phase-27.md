@@ -31,3 +31,18 @@
 | [03-radiators-of-the-right-size](../steps/phase-27/03-radiators-of-the-right-size.md) | done | c52a216 |
 | [04-pipes-that-cross](../steps/phase-27/04-pipes-that-cross.md) | done | c52a216 |
 | [05-phase-end](../steps/phase-27/05-phase-end.md) | done | 8746347 |
+
+### phase-27/03-radiators-of-the-right-size — done (c52a216)
+- What exists: bimowl-heat/src/sizes.rs (`fits`, `would`), `furniture::windows` in bimowl-geom; `heat --rooms` lists what would do; W0583 says it in its hint; `check` ends with a note over twice the need
+- Seen: attic-new opus-4 has 16.8 kW for 5.8; living gets two of R06 (900 W) for 1371 W, checked by hand
+- Next step will use: `bimowl_pipes::parts` (lines with height), `Floor` in way.rs
+- Run: `cargo test -p bimowl-heat radiators`
+- Open: cooler water is only named in a note, no `site` line says how warm it is
+
+### phase-27/04-pipes-that-cross — done (c52a216)
+- What exists: bimowl-pipes/src/crossing.rs (`cross`, `crossed`), `straight` (as works compare them); `parts`, 3D and IFC have the bends
+- Seen: villa 42 places where level pipes ran through each other, none now; 7 pairs still touch where one comes up to a tap, told by `heat --pipes`
+- Next step will use: scripts/eval-live.py, tasks `refit-pipes`, `attic-new`
+- Run: `cargo test -p bimowl-pipes pipes_go_under`
+- Decision: D-241
+- Open: `clash` does not look at found pipes; bends are not in the metres

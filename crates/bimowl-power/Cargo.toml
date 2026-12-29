@@ -1,0 +1,19 @@
+[package]
+name = "bimowl-power"
+description = "Circuits of a bimowl model: which sockets, lights and fixed connections hang on which circuit of which board. No external dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+bimowl-core = { path = "../bimowl-core" }
+bimowl-geom = { path = "../bimowl-geom" }
+bimowl-homes = { path = "../bimowl-homes" }
+bimowl-points = { path = "../bimowl-points" }
+
+[lints]
+workspace = true

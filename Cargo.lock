@@ -49,6 +49,7 @@ dependencies = [
  "bimowl-pipes",
  "bimowl-png",
  "bimowl-points",
+ "bimowl-power",
  "bimowl-product",
  "bimowl-qto",
  "bimowl-render",
@@ -233,6 +234,16 @@ version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
+]
+
+[[package]]
+name = "bimowl-power"
+version = "0.1.0"
+dependencies = [
+ "bimowl-core",
+ "bimowl-geom",
+ "bimowl-homes",
+ "bimowl-points",
 ]
 
 [[package]]

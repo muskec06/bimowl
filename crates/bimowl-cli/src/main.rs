@@ -5,6 +5,7 @@
 use bimowl_core::math::Exact;
 mod board;
 mod changes;
+mod circuits;
 mod compare;
 mod furnish;
 mod heat;
@@ -159,6 +160,9 @@ Commands:
                      U-values of outer walls, roofs, floors, windows and doors with their
                      areas, the mean, what loses most. A first estimate, no certificate.
                      --rooms: what each needs on the coldest day; --pipes: from the boiler to the radiators.
+  circuits <file|dir> [--json]
+                     Per home which lights, sockets and machines hang on which
+                     circuit of its board. Found, not written; no design.
   people <file|dir> [--json]
                      Persons per level, waits for the lifts, how far they walk.
   ways <file|dir> [--rooms] [--json]
@@ -754,6 +758,15 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("circuits") => match positional(&args) {
+            Some(path) => circuits::run(path, args.iter().any(|a| a == "--json")),
+            None => {
+                eprintln!(
+                    "bimowl circuits: missing <file|dir>\n  hint: bimowl circuits examples/villa"
+                );
+                ExitCode::from(2)
+            }
+        },
         Some("ways") => match positional(&args) {
             Some(path) => {
                 let has = |w: &str| args.iter().any(|a| a == w);
@@ -885,22 +898,27 @@ fn too_warm(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Optio
 fn waste_seen(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Option<String> {
     let nets = bimowl_pipes::water(p, g);
     // those a ceiling can hide, and those that would get too low
-    let mut rooms: [Vec<String>; 2] = Default::default();
+    let mut rooms: [Vec<(String, String)>; 2] = Default::default();
     for x in nets.iter().flat_map(|n| bimowl_pipes::seen(p, g, n)) {
         let id = p.elements[x.room].id().to_string();
         let low = bimowl_pipes::may(p, g, x.room).is_some_and(|m| m + 0.5 < x.needs);
-        if !rooms.iter().flatten().any(|r| *r == id) {
-            rooms[usize::from(low)].push(id);
+        if !rooms.iter().flatten().any(|r| r.0 == id) {
+            let more = match low {
+                true => format!("{:.1} m", x.long / 1000.0),
+                false => format!("drop {:.0}", x.needs),
+            };
+            rooms[usize::from(low)].push((id, more));
         }
     }
-    let list = |v: &[String]| {
+    let list = |v: &[(String, String)]| {
         let more = if v.len() > 4 { " …" } else { "" };
-        format!("{}{more}", v[..v.len().min(4)].join(", "))
+        let all = v.iter().take(4).map(|(id, what)| format!("{id} ({what})"));
+        format!("{}{more}", all.collect::<Vec<_>>().join(", "))
     };
     let mut said = Vec::new();
     if !rooms[0].is_empty() {
         said.push(format!(
-            "in {}; `heat --pipes` says what hides them",
+            "in {}: `finish <use> … ceiling board drop <mm>` hides them",
             list(&rooms[0])
         ));
     }
@@ -3513,7 +3531,8 @@ fn forms(asked: &[&str]) -> ExitCode {
             | "materials" => "heat",
             "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
             | "pipe" | "waste" | "meter" => "heat",
-            "points" | "finish" | "finishes" => "interiors",
+            "points" | "finish" | "finishes" | "circuits" | "electricity" | "fuseboard"
+            | "socket" | "sockets" => "interiors",
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",
             "furnish" | "piece" | "pieces" => "furniture",
             "stair" | "stairs" | "door" | "doors" => "rules",

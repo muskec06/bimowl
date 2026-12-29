@@ -9,9 +9,9 @@ Done with 27/05 already: rooms of pipes that touch, the screed that would do, co
 - `check` names rooms where a ceiling would hide waste with the drop it needs, as `heat --pipes` does.
 - A ceiling much lower than what it hides needs: said once, with the drop that would do.
 - `works`: a door bricked up is called so, not `wall b IB (10 % of it)`.
-- W0544 of a shower beside a radiator: its hint stays near the shaft if it can.
-- Plans of services: sizes written over each other in a corner with a boiler and a shaft.
 
 **Done when:** each has a test or a reason not to do it.
+
+**Not done, and why:** the hint of W0544 knows no shafts, and the way to one is only found after the room is furnished; sizes of pipes over axes and walls in a corner with boiler and shaft go to 04, where plans get more signs still.
 
 **Out of scope:** Electricity (02 on).
