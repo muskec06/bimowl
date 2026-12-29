@@ -67,7 +67,7 @@ foreign() {
 
 # XLSX budget read back by openpyxl
 xlsx() {
-  python3 scripts/xlsx-check.py examples/sample.prices examples/house examples/office tests/fixtures/slope >/tmp/bimowl-xlsx.log 2>&1 \
+  python3 scripts/xlsx-check.py examples/sample.prices examples/house examples/villa examples/office tests/fixtures/slope >/tmp/bimowl-xlsx.log 2>&1 \
     || { grep error /tmp/bimowl-xlsx.log | head -5; tail -3 /tmp/bimowl-xlsx.log; return 1; }
 }
 
