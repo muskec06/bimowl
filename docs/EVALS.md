@@ -66,7 +66,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | residential-sales | reference (hand-written) | 1 | 1/1 | 7 | 3 | 4,377 (est.) |
 | shapes-new | claude haiku (subagent) | 2 | 0/2 | 59.5 | – | 136,640 |
 | shapes-new | claude sonnet (subagent) | 2 | 2/2 | 19 | – | 81,600 |
-| shapes-new | reference (hand-written) | 1 | 1/1 | 4 | – | 3,961 (est.) |
+| shapes-new | reference (hand-written) | 1 | 1/1 | 4 | – | 3,962 (est.) |
 | slope-new | claude opus (subagent) | 2 | 0/2 | 29 | – | 88,403 |
 | slope-new | claude sonnet (subagent) | 2 | 0/2 | 23 | – | 80,832 |
 | slope-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 3,966 (est.) |

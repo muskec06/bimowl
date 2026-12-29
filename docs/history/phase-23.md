@@ -60,3 +60,10 @@
 - Decision: D-223; villa 72 pieces and 3 drains written, read and written again are the same
 - Also mended: a lamp in an attic hung in the air, its cord now goes up to the slope
 - Open: sockets, lights and what rooms wear are not read back; maker and price of a product neither; a room under a slope is read as high as on the average
+
+### phase-23/05a-pipes-for-heating — done (f2ef8af)
+- What exists: crate bimowl-pipes (`nets(p, g) -> Vec<Net>`: levels with branches of `Leg {a, b, watts}`, risers, `metres(level)`, `lost`; way.rs lattice and cheapest way; `size`, `name`); piece shape `boiler`; draw pipes.rs; `bimowl heat --pipes [--json]`; W0589
+- Next step will use: `Net`, `OnLevel`, ifc runs.rs `axis_context`, `systems`; docs/steps/phase-23/05b
+- Run: `cargo run -q -p bimowl-cli -- heat examples/villa --pipes` and `draw examples/villa --level L00 --services`
+- Decision: D-224; a residential building of 100 radiators is laid in 0.1 s
+- Open: a place without a `space` lets no pipe through (told as W0589); only lines square to the axes; one boiler feeds a home, a second one nothing

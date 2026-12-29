@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-24/01-corners-under-a-roof
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-24/02a-what-the-runs-met
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-23-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
 
@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | pending | |
+| [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | done | HASH241 |
 | [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | pending | |
 | [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | pending | |
 | [03-water-pipes](steps/phase-24/03-water-pipes.md) | pending | |
@@ -51,6 +51,14 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-24/01-corners-under-a-roof — done (HASH241)
+- What exists: geom joins.rs `spans(p, walls, over)` (`over`: height of a wall under a roof at a point), `height`, `through`; walls of unequal height join
+- Next step will use: bimowl-layout sets.rs (`wc`, `table`, `beds`), search.rs `Room::new`; draw section.rs (ground); lint limits.rs; cli heat.rs
+- Run: `cargo test -q -p bimowl-cli --test dormers`
+- Decision: D-227
+- Also mended: partitions lower than the wall they end on were counted half a wall too long (residential-6, office, courtyard)
+- Open: plans give no sizes for windows in a gable `under roof`; seams between coplanar walls in elevations
 
 ### phase-23/06-phase-end — done (2220838)
 - What exists: runs `attic-new` opus-2, sonnet-2 and `warm-new` opus-4, sonnet-4, all over 25 calls with plans one can use; docs/steps/phase-24
@@ -65,13 +73,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p bimowl-cli -- qto examples/villa` (rows `pipe heating-…`)
 - Decision: D-225; examples/villa has a screed upstairs now (`FL`), the rooms below are 60 lower
 - Open: takeoff of `works` leaves the pipes out; not in GLB and pictures; what needs more than 63x4.5 is counted as that size and told as `over`
-
-### phase-23/05a-pipes-for-heating — done (f2ef8af)
-- What exists: crate bimowl-pipes (`nets(p, g) -> Vec<Net>`: levels with branches of `Leg {a, b, watts}`, risers, `metres(level)`, `lost`; way.rs lattice and cheapest way; `size`, `name`); piece shape `boiler`; draw pipes.rs; `bimowl heat --pipes [--json]`; W0589
-- Next step will use: `Net`, `OnLevel`, ifc runs.rs `axis_context`, `systems`; docs/steps/phase-23/05b
-- Run: `cargo run -q -p bimowl-cli -- heat examples/villa --pipes` and `draw examples/villa --level L00 --services`
-- Decision: D-224; a residential building of 100 radiators is laid in 0.1 s
-- Open: a place without a `space` lets no pipe through (told as W0589); only lines square to the axes; one boiler feeds a home, a second one nothing
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

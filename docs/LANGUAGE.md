@@ -716,6 +716,8 @@ Meaning of the clauses:
 - `under roof` (straight walls): up to the roof on the same level, as a gable or a ridge wall, or else to the one on the level
   over it, as a wall between two rooms of an attic. The walls under the eaves are those of the storey below. A plain wall that
   goes through a roof is W0585, a door higher than its wall is there W0584.
+- Walls of one level meet by themselves: at a corner the higher one goes through to the outer face, then one `under roof`, then
+  the one written first; the other stops at it, as a low wall does that ends on a high one.
 - `lean 500 south`, or `out`/`in` for a loop, a circle or an arc (walls): the head is that far beside the foot, over the
   height of the wall. Thickness is square to the faces, corners of a loop meet all the way up, quantities are those of the
   slanted wall. It takes one material or layers, no curtain wall, not `under roof` (E0110). Doors, windows and openings stand

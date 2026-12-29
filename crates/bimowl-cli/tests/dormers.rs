@@ -147,7 +147,8 @@ fn a_room_under_the_slope() {
     );
 }
 
-/// A wall between two attic rooms reaches the roof of the level over it: 9 x 1 + 9 x 3.6 / 2 = 25.2 m2.
+/// A wall between two attic rooms reaches the roof of the level over it: 9 x 1 + 9 x 3.6 / 2 = 25.2 m2,
+/// less 2 x 0.125 x (1 + 0.05) in the knee walls it ends on.
 #[test]
 fn a_wall_between_attic_rooms() {
     let file = house("between", ROOM);
@@ -159,11 +160,52 @@ fn a_wall_between_attic_rooms() {
     let file = file.to_str().unwrap();
     let rows = run(&["qto", file, "--by", "element"]);
     let wall = rows.lines().find(|l| l.contains("wall/split")).unwrap();
-    for part in ["height 4.600 m", "gross_side_area 25.200 m2"] {
+    for part in ["height 4.600 m", "gross_side_area 24.938 m2"] {
         assert!(wall.contains(part), "{part}: {wall}");
     }
     let clash = run(&["clash", file]);
     assert!(clash.contains(" 0 clashes"), "{clash}");
+}
+
+/// Gables go through the corners to the outer faces, the lower walls under the eaves stop at them; a
+/// low wall stops at a high one, which goes on over a low one.
+#[test]
+fn walls_of_unequal_height_meet() {
+    let at = std::env::temp_dir().join("bimowl-corners");
+    std::fs::create_dir_all(&at).unwrap();
+    let file = at.join("main.bimowl");
+    let text = "building \"Corners\"
+grid x A..B every 8000
+grid y 1..2 every 6000
+level L00 at 0 use t
+level RF at 1200 use r
+type wall W thickness 200 material brick
+type slab S thickness 200 material concrete
+template t
+  wall W along 1, 2
+  wall W along A, B under roof
+  wall W from A/1+(3000,0) to A/2+(3000,0) height 900 as low
+  wall W from A/1+(3000,2000) to B/1+(0,2000) height 1200 as high
+template r
+  slab S within A/1 .. B/2 fall 70 north south eaves 500 as roof
+";
+    std::fs::write(&file, text).unwrap();
+    let rows = run(&["qto", file.to_str().unwrap(), "--by", "element"]);
+    // a gable: 6.2 x 1.2 + (3 x 2.1) less what the roof takes of its two outer ends
+    let want = [
+        ("1.A-B", "length 7.800 m"),
+        ("A.1-2", "length 6.200 m"),
+        ("A.1-2", "gross_side_area 13.733 m2"),
+        // between the two knee walls, and a gap where the higher wall ends on it: none
+        ("low", "length 5.800 m"),
+        // from the middle of the low one to the inner face of the gable
+        ("high", "length 4.900 m"),
+    ];
+    for (id, part) in want {
+        let of = format!("wall/{id}");
+        let wall = rows.lines().find(|l| l.contains(&of)).unwrap();
+        assert!(wall.contains(part), "{part}: {wall}");
+    }
 }
 
 #[test]

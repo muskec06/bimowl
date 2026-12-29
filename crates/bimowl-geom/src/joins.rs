@@ -4,21 +4,24 @@
 //! volume is counted twice and no corner is left open. Prisms only: a join changes where a
 //! wall's band starts and ends along its centre line, and a crossing cuts a gap.
 //!
-//! Rules (deterministic, by model order), for walls on the same level with the same base
-//! and top:
+//! Rules (deterministic, by model order), for walls on the same level with the same base. Heights
+//! are those at the point where they meet; a wall `under roof` is about as high as another when
+//! the roof makes the difference within their thickness.
 //! - T: a wall end on another wall's centre line (not at its ends) stops at that wall's face.
-//! - L: two wall ends meet at an angle: the earlier wall runs to the later wall's outer face,
-//!   the later wall stops at the earlier wall's inner face.
+//! - L: two wall ends meet at an angle: one runs to the other's outer face, which stops at the
+//!   inner face of the first. The higher one runs through, then one under a roof, then the earlier.
 //! - Collinear ends (a wall continued by another) stay as they are; a third wall ending at
 //!   that point is a T on the pair (the thicker of the two counts).
-//! - X: two walls cross away from their ends: the later wall gets a gap the width of the
-//!   earlier one.
+//! - X: two walls cross away from their ends: the one that does not run through gets a gap the
+//!   width of the other.
+//! - A higher wall that ends on a lower one stays as it is: over that one it would leave a hole.
 //!
 //! Joins at a shallow angle (under 30°) and points where three or more walls end without a
 //! collinear pair are left as they are. Openings keep their positions on the original line.
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Mm, Point2, Project, Track};
+use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 /// Ends closer than this (mm) meet; a point closer than this to a centre line is on it.
@@ -100,7 +103,7 @@ impl W {
     fn ends_at<'a>(&self, p: Point2, ws: &'a [W]) -> Vec<(&'a W, Point2)> {
         let near = |q: Point2| sub(q, p).x.hypotenuse(sub(q, p).y) < TOUCH;
         let mut out = Vec::new();
-        for w in ws.iter().filter(|w| w.idx != self.idx && w.z == self.z) {
+        for w in ws.iter().filter(|w| w.idx != self.idx && w.z.0 == self.z.0) {
             let [a, b] = w.into();
             if near(w.line.a) {
                 out.push((w, a));
@@ -112,16 +115,50 @@ impl W {
     }
 }
 
+/// Height of a wall at a point: up to a roof, or the same everywhere (`None`).
+pub type Over<'a> = &'a dyn Fn(usize, Point2) -> Option<Mm>;
+
+/// Is `o` higher than `w` at `p` (`Greater`), or about as high?
+fn height(o: &W, w: &W, p: Point2, over: Over) -> Ordering {
+    let [a, b] = [o, w].map(|x| (over(x.idx, p), x.z.1));
+    let near = match a.0.is_some() || b.0.is_some() {
+        true => o.t.max(w.t),
+        false => TOUCH,
+    };
+    let (a, b) = (a.0.unwrap_or(a.1), b.0.unwrap_or(b.1));
+    match (a - b).abs() <= near {
+        true => Ordering::Equal,
+        false => a.total_cmp(&b),
+    }
+}
+
+/// Does `w` run through where it meets `o`?
+fn through(w: &W, o: &W, p: Point2, over: Over) -> bool {
+    let later = |x: &W| (over(x.idx, p).is_none(), x.idx);
+    match height(w, o, p, over) {
+        Ordering::Equal => later(w) < later(o),
+        x => x == Ordering::Greater,
+    }
+}
+
 /// How far to move one end of wall `w` at point `p`, whose direction away from `p` is
 /// `out`: positive extends, negative trims.
-fn end_shift(w: &W, p: Point2, out: Point2, ws: &[W]) -> Mm {
+fn end_shift(w: &W, p: Point2, out: Point2, ws: &[W], over: Over) -> Mm {
+    let lower = |o: &W| height(o, w, p, over) == Ordering::Less;
     // T: the end lies on another wall's centre line
-    let others = ws.iter().filter(|o| o.idx != w.idx && o.z == w.z);
+    let others = ws.iter().filter(|o| o.idx != w.idx && o.z.0 == w.z.0);
     if let Some((o, d)) = others.filter_map(|o| Some((o, o.inside(p)?))).next() {
         let sin = cross(out, d).abs();
-        return if sin < MIN_SIN { 0.0 } else { -o.t / 2.0 / sin };
+        return if sin < MIN_SIN || lower(o) {
+            0.0
+        } else {
+            -o.t / 2.0 / sin
+        };
     }
-    let ends = w.ends_at(p, ws);
+    // what is lower counts only where nothing else ends here
+    let all = w.ends_at(p, ws);
+    let peers: Vec<_> = all.iter().copied().filter(|(o, _)| !lower(o)).collect();
+    let ends = if peers.is_empty() { all } else { peers };
     if ends.iter().any(|(_, d)| dot(out, *d) < -0.999) {
         return 0.0; // continued by a collinear wall
     }
@@ -130,7 +167,7 @@ fn end_shift(w: &W, p: Point2, out: Point2, ws: &[W]) -> Mm {
         for (o2, d2) in &ends[i + 1..] {
             if dot(*d1, *d2) < -0.999 {
                 let sin = cross(out, *d1).abs();
-                return if sin < MIN_SIN {
+                return if sin < MIN_SIN || lower(o1) {
                     0.0
                 } else {
                     -o1.t.max(o2.t) / 2.0 / sin
@@ -144,7 +181,7 @@ fn end_shift(w: &W, p: Point2, out: Point2, ws: &[W]) -> Mm {
         if sin < MIN_SIN {
             return 0.0;
         }
-        return if w.idx < o.idx {
+        return if through(w, o, p, over) {
             o.t / 2.0 / sin
         } else {
             -o.t / 2.0 / sin
@@ -154,8 +191,8 @@ fn end_shift(w: &W, p: Point2, out: Point2, ws: &[W]) -> Mm {
 }
 
 /// Where `o` crosses `w` away from the ends of both: the way along `w`, and |sin| of the angle.
-fn crossings(w: &W, o: &W) -> Vec<(Mm, f64)> {
-    let mut out: Vec<(Mm, f64)> = Vec::new();
+fn crossings(w: &W, o: &W) -> Vec<(Mm, f64, Point2)> {
+    let mut out: Vec<(Mm, f64, Point2)> = Vec::new();
     let (ps, qs) = (w.line.points(), o.line.points());
     for p in ps.windows(2) {
         for q in qs.windows(2) {
@@ -175,7 +212,8 @@ fn crossings(w: &W, o: &W) -> Vec<(Mm, f64)> {
             // chords meet at a point of both
             let new = out.iter().all(|x| (x.0 - s).abs() > TOUCH);
             if inside(s, w.len) && inside(t, o.len) && new {
-                out.push((s, cross(w.line.at(s, 0.0).1, o.line.at(t, 0.0).1).abs()));
+                let sin = cross(w.line.at(s, 0.0).1, o.line.at(t, 0.0).1).abs();
+                out.push((s, sin, at));
             }
         }
     }
@@ -183,8 +221,8 @@ fn crossings(w: &W, o: &W) -> Vec<(Mm, f64)> {
 }
 
 /// Join spans of every wall of `p`, by element index. `walls` holds, per element index,
-/// the wall's centre line, thickness and base/top heights.
-pub fn spans(p: &Project, walls: &BTreeMap<usize, WallLine>) -> BTreeMap<usize, Span> {
+/// the wall's centre line, thickness and base/top heights, `over` how high one is that follows a roof.
+pub fn spans(p: &Project, walls: &BTreeMap<usize, WallLine>, over: Over) -> BTreeMap<usize, Span> {
     let mut by_level: BTreeMap<&str, Vec<W>> = BTreeMap::new();
     for (&idx, &(line, t, z)) in walls {
         let len = line.length();
@@ -204,10 +242,10 @@ pub fn spans(p: &Project, walls: &BTreeMap<usize, WallLine>) -> BTreeMap<usize, 
     for ws in by_level.values() {
         for w in ws {
             let mut gaps = Vec::new();
-            // X: an earlier wall crossing this one away from both walls' ends
-            for o in ws.iter().filter(|o| o.idx < w.idx && o.z == w.z) {
-                for (s, sin) in crossings(w, o) {
-                    if sin >= MIN_SIN {
+            // X: a wall that runs through, crossing this one away from both walls' ends
+            for o in ws.iter().filter(|o| o.idx != w.idx && o.z.0 == w.z.0) {
+                for (s, sin, at) in crossings(w, o) {
+                    if sin >= MIN_SIN && through(o, w, at, over) {
                         let half = o.t / 2.0 / sin;
                         gaps.push((s - half, s + half));
                     }
@@ -215,8 +253,8 @@ pub fn spans(p: &Project, walls: &BTreeMap<usize, WallLine>) -> BTreeMap<usize, 
             }
             gaps.sort_by(|x, y| x.0.total_cmp(&y.0));
             let [a, b] = w.into();
-            let u0 = -end_shift(w, w.line.a, a, ws);
-            let u1 = w.len + end_shift(w, w.line.b, b, ws);
+            let u0 = -end_shift(w, w.line.a, a, ws, over);
+            let u1 = w.len + end_shift(w, w.line.b, b, ws, over);
             out.insert(w.idx, Span { u0, u1, gaps });
         }
     }

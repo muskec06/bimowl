@@ -28,7 +28,7 @@ type window F24 size 2400x2200 sill 100
 type window F06 size 600x600 sill 1500
 type railing R9 height 900 infill glass material steel
 
-region flights within B/1+(0,200) .. C/2+(0,-120)
+region flights within B/1+(0,200) .. C/2+(0,-150)
 region up-west of flights south 900        # from a floor of the east up to the west
 region up-east of flights north 900        # and on, from the west up to the east
 

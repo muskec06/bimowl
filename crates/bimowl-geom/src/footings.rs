@@ -106,7 +106,7 @@ fn strips(p: &Project, stems: bool) -> Plans {
             lines.insert(k, (line, th, (z, z + HIGH)));
         }
     }
-    let spans = joins::spans(&walls, &lines);
+    let spans = joins::spans(&walls, &lines, &|_, _| None);
     let raft = |e: &Element| match &e.data {
         ElementData::Footing(x) => match &x.base {
             Base::Raft(all) => Some(all.iter().filter_map(|a| p.grid.resolve(a)).collect()),

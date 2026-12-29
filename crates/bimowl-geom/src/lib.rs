@@ -765,7 +765,14 @@ pub fn build(p: &Project) -> Geometry {
         };
         walls.insert(i, (line, th, (z, top)));
     }
-    let spans = joins::spans(p, &walls);
+    let over = |i: usize, q: Point2| {
+        let (e, (line, ..)) = (&p.elements[i], walls.get(&i)?);
+        match &e.data {
+            ElementData::Wall(w) => roof_over(e, w, line).map(|r| r.underside(q)),
+            _ => None,
+        }
+    };
+    let spans = joins::spans(p, &walls, &over);
     let mut footings = footings::solids(p);
     for (i, e) in p.elements.iter().enumerate() {
         let z = cx.elevation(&e.level);

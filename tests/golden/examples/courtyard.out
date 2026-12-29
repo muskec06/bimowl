@@ -29,7 +29,7 @@ $ bimowl qto
 Courtyard block: quantities by type, 1,780 elements (33 lines)
 wall BR x32: length 711.765 m, gross_side_area 2348.823 m2, net_side_area 1485.783 m2, volume 586.884 m3, core_volume 282.299 m3
 wall GAL x12: length 336.000 m, gross_side_area 907.200 m2, net_side_area 703.620 m2, volume 154.796 m3, core_volume 133.688 m3
-wall P10 x36: length 185.310 m, gross_side_area 567.552 m2, net_side_area 494.592 m2, volume 49.459 m3
+wall P10 x36: length 184.710 m, gross_side_area 565.932 m2, net_side_area 492.972 m2, volume 49.297 m3
 wall P20 x48: length 470.520 m, gross_side_area 1505.664 m2, net_side_area 1505.664 m2, volume 301.133 m3
 wall PAR x12: length 273.941 m, gross_side_area 301.335 m2, net_side_area 301.335 m2, volume 78.347 m3, core_volume 45.200 m3
 wall SH x16: length 401.941 m, gross_side_area 1595.935 m2, net_side_area 1466.335 m2, glass_area 1357.482 m2, mullion_length 1814.222 m, volume 219.950 m3
@@ -61,10 +61,10 @@ lift P8 x2: count 2
 footing P35 x56: count 56, area 686.000 m2, volume 548.800 m3
 footing R8 x2: count 2, area 299.520 m2, volume 239.616 m3
 $ bimowl cost --prices examples/sample.prices
-Courtyard block: cost from sample.prices, 14 items, total TRY 43,009,283.60
+Courtyard block: cost from sample.prices, 14 items, total TRY 43,008,311.60
 CONC-WALL         265.822 m3  x     4,000.00 =     1,063,288.00  Reinforced concrete walls
 MAS-WALL         3695.068 m2  x       900.00 =     3,325,561.20  Masonry walls (one face area)
-GYP-WALL          494.592 m2  x       600.00 =       296,755.20  Gypsum board partitions
+GYP-WALL          492.972 m2  x       600.00 =       295,783.20  Gypsum board partitions
 CURTAIN          1595.936 m2  x     6,000.00 =     9,575,616.00  Curtain wall, glazed
 CONC-FOOT         788.416 m3  x     3,600.00 =     2,838,297.60  Foundations, reinforced concrete
 CONC-SLAB        2450.040 m3  x     3,800.00 =     9,310,152.00  Reinforced concrete slabs
