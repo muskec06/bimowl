@@ -331,6 +331,7 @@ impl Ifc<'_> {
             let g = self.gid(&format!("type/pipe/{name}"));
             let args = format!("{g},$,{},$,$,({set}),$,$,$,.RIGIDSEGMENT.", s(&name));
             let ty = self.st.add("IFCPIPESEGMENTTYPE", &args);
+            self.wears("plastic", ty);
             let g = self.gid(&format!("rel/type/pipe/{name}"));
             let args = format!("{g},$,$,$,{},{ty}", list(&of));
             self.st.add("IFCRELDEFINESBYTYPE", &args);

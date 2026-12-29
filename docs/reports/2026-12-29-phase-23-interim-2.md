@@ -25,6 +25,7 @@ Rooms under a slope wear their real surfaces, furniture and gutters come back fr
 ## Risks and open questions
 - Sizes of pipes and boilers are first estimates (10 degrees, 0.5 m/s), said so wherever they stand → an engineer sizes the heating
 - Sockets, lights and coats are not read back from an IFC → told as W0602
+- CI was red for 05a: the AutoLISP check did not know the new dashed layer, and the local list had no villa → 05b mends it, villa is in the local lists of AutoLISP and Revit checks now
 - Pipes run only square to the axes and only where rooms are defined → W0589 names radiators without a way
 
 ## Next

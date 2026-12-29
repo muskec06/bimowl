@@ -80,7 +80,7 @@ ids() {
 
 # what Revit's importer needs of our IFC (D-093)
 revit() {
-  { python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/house examples/residential-6 examples/office tests/fixtures/slope \
+  { python3 scripts/ids-check.py tests/fixtures/ids/revit.ids examples/house examples/villa examples/residential-6 examples/office tests/fixtures/slope \
     && python3 scripts/revit-check.py examples/house examples/residential-6 examples/podium-tower examples/courtyard examples/round-tower examples/school examples/bend examples/villa examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/drains tests/fixtures/dormers tests/fixtures/skylights tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/split tests/fixtures/leaning tests/fixtures/hall tests/fixtures/footings tests/fixtures/halfcellar tests/fixtures/slope tests/fixtures/flat tests/fixtures/refit; } \
     >/tmp/bimowl-revit.log 2>&1 || { grep -E "FAIL|error|Error" /tmp/bimowl-revit.log | head -8; return 1; }
 }
@@ -104,7 +104,7 @@ pdf() {
 
 # AutoLISP files run by a small evaluator against the DXF (D-092)
 lisp() {
-  python3 scripts/lisp-check.py examples/house examples/residential-6 examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/drains tests/fixtures/dormers tests/fixtures/skylights tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/split tests/fixtures/leaning tests/fixtures/hall tests/fixtures/footings tests/fixtures/halfcellar tests/fixtures/slope tests/fixtures/flat tests/fixtures/refit >/tmp/bimowl-lisp.log 2>&1 \
+  python3 scripts/lisp-check.py examples/house examples/villa examples/residential-6 examples/office tests/fixtures/ramp tests/fixtures/round tests/fixtures/raking tests/fixtures/roofs tests/fixtures/drains tests/fixtures/dormers tests/fixtures/skylights tests/fixtures/winding tests/fixtures/wing tests/fixtures/runs tests/fixtures/split tests/fixtures/leaning tests/fixtures/hall tests/fixtures/footings tests/fixtures/halfcellar tests/fixtures/slope tests/fixtures/flat tests/fixtures/refit >/tmp/bimowl-lisp.log 2>&1 \
     || { grep -v ", ok$" /tmp/bimowl-lisp.log | head -8; return 1; }
 }
 
