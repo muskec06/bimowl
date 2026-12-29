@@ -8,7 +8,8 @@ use super::step::{Ref, list, real, s};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Drain, DrainPart, Kind, Look, Point2, Project, Run, RunType, Section};
 use bimowl_geom::{Geometry, Item, Prism, Profile, runs};
-use std::collections::BTreeMap;
+use bimowl_pipes::Medium;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Class and predefined type of a run.
 pub(crate) fn class(kind: Kind) -> (&'static str, &'static str) {
@@ -46,9 +47,13 @@ pub(crate) fn piece(shape: &str) -> (&'static str, &'static str) {
         "shower" => (S, ".SHOWER."),
         "radiator" => ("IFCSPACEHEATER", ".RADIATOR."),
         "boiler" => ("IFCBOILER", ".WATER."),
+        "meter" => ("IFCFLOWMETER", ".WATERMETER."),
         _ => (F, ".NOTDEFINED."),
     }
 }
+
+/// Pipes that were found: what is in them, where they begin and all that belongs to them.
+pub(crate) type Found = (Medium, String, Vec<Ref>);
 
 /// ObjectType of pipes no line of the model asks for.
 pub(crate) const FOUND: &str = "FOUND";
@@ -250,20 +255,22 @@ impl Ifc<'_> {
         g: &Geometry,
         contained: &mut [Vec<Ref>],
         products: &mut BTreeMap<String, Ref>,
-    ) -> Vec<(String, Vec<Ref>)> {
+    ) -> Vec<Found> {
         let p = self.p;
-        let nets = bimowl_pipes::nets(p, g);
-        let mut out: Vec<(String, Vec<Ref>)> = Vec::new();
+        let mut nets = bimowl_pipes::nets(p, g);
+        nets.extend(bimowl_pipes::water(p, g));
+        let mut out: Vec<Found> = Vec::new();
         for n in &nets {
-            let own = std::iter::once(n.boiler).chain(n.fed.iter().map(|f| f.0));
-            let own = own.filter_map(|i| products.get(p.elements[i].id().as_str()));
-            out.push((
-                p.elements[n.boiler].id().to_string(),
-                own.copied().collect(),
-            ));
+            // several taps of a piece are one product
+            let own = (n.source.piece().into_iter()).chain(n.fed.iter().map(|f| f.0));
+            let own: BTreeSet<usize> = own.collect();
+            let own = own.into_iter().map(|i| &p.elements[i]);
+            let own = own.filter(|e| e.kind() == Kind::Piece);
+            let own = own.filter_map(|e| products.get(e.id().as_str()).copied());
+            out.push((n.medium, n.source.label(p), own.collect()));
         }
         let mut types: BTreeMap<String, (f64, Vec<Ref>)> = BTreeMap::new();
-        for x in bimowl_pipes::parts(p, g) {
+        for x in bimowl_pipes::parts_of(p, &nets) {
             let Some(li) = p.levels.iter().position(|l| l.name == x.level) else {
                 continue;
             };
@@ -302,7 +309,11 @@ impl Ifc<'_> {
             let g = self.gid(x.id.as_str());
             let pl = self.placement(Some(self.storeys[li].1), 0.0);
             let name = x.id.as_str().rsplit('/').next().unwrap_or_default();
-            let what = if x.back { "return" } else { "flow" };
+            let what = match x.medium {
+                Medium::Heating if x.back => "return",
+                Medium::Heating => "flow",
+                m => m.word(),
+            };
             let args = format!(
                 "{g},$,{},{},{},{pl},{shape},{},.RIGIDSEGMENT.",
                 s(name),
@@ -315,9 +326,9 @@ impl Ifc<'_> {
             contained[li].push(r);
             let of = types.entry(x.type_name).or_insert((x.diameter, Vec::new()));
             of.1.push(r);
-            let boiler = p.elements[x.boiler].id();
-            let net = out.iter_mut().find(|n| n.0 == boiler.as_str());
-            net.into_iter().for_each(|n| n.1.push(r));
+            let from = x.source.label(p);
+            let net = (out.iter_mut()).find(|n| n.0 == x.medium && n.1 == from);
+            net.into_iter().for_each(|n| n.2.push(r));
         }
         for (name, (d, of)) in types {
             let args = format!(
@@ -340,14 +351,15 @@ impl Ifc<'_> {
     }
 
     /// One system per medium and shaft, and one for each boiler, serving the building.
-    pub(crate) fn systems(
-        &mut self,
-        products: &BTreeMap<String, Ref>,
-        heating: &[(String, Vec<Ref>)],
-    ) {
-        for (boiler, of) in heating {
-            let word = boiler.replace('/', ".");
-            self.serve(("heating", &word), ".HEATING.", of);
+    pub(crate) fn systems(&mut self, products: &BTreeMap<String, Ref>, found: &[Found]) {
+        for (medium, from, of) in found {
+            let word = from.replace('/', ".");
+            let sort = match medium {
+                Medium::Heating => ".HEATING.",
+                Medium::Cold => ".DOMESTICCOLDWATER.",
+                Medium::Hot => ".DOMESTICHOTWATER.",
+            };
+            self.serve((medium.word(), &word), sort, of);
         }
         let mut all: BTreeMap<(&str, &str), Vec<Ref>> = BTreeMap::new();
         for e in &self.p.elements {

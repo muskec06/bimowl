@@ -249,11 +249,13 @@ def runs(f):
         lines = [[q.Coordinates for q in l.Points] for l in axis.Items]
         long = sum(math.dist(a, b) for a, b in lines)
         g = ifcopenshell.geom.create_shape(settings, e).geometry
-        upright = all(a[:2] == b[:2] for a, b in lines)
+        ups = [a[:2] == b[:2] for a, b in lines]
+        upright = all(ups)
         for i, half in enumerate((wide / 2, wide / 2, 0.0 if upright else high / 2)):
             on, v = [q[i] for l in lines for q in l], [x * 1000 for x in g.verts[i::3]]
             low, top = min(on) - min(v), max(v) - max(on)
-            least = half if i == 2 else 0.0
+            # water goes up to its taps: a piece upright ends flat at its top
+            least = half if i == 2 and not any(ups) else 0.0
             if min(low, top) < least - 0.5 or max(low, top) > half + 0.5:
                 errs.append(f"{e.Tag}: body goes {low:.1f} and {top:.1f} mm beyond its axis, not {half}")
         # a branch starts beside the piece it leaves
@@ -353,7 +355,7 @@ def check_example(d, tmp):
     want = {"IfcBuildingStorey": stats["levels"]}
     for k, cls in CLASSES.items():
         want[cls] = kinds.get(k, 0)
-    placed = [f.by_type(c, include_subtypes=False) for c in ("IfcFurniture", "IfcSanitaryTerminal", "IfcSpaceHeater", "IfcBoiler")]
+    placed = [f.by_type(c, include_subtypes=False) for c in ("IfcFurniture", "IfcSanitaryTerminal", "IfcSpaceHeater", "IfcBoiler", "IfcFlowMeter")]
     if (got := sum(map(len, placed))) != kinds.get("piece", 0):
         errs.append(f"furniture: {got} in IFC, {kinds.get('piece', 0)} in model")
     # gutters, outlets and downpipes
@@ -362,7 +364,7 @@ def check_example(d, tmp):
     if len(rain) != kinds.get("drain", 0):
         errs.append(f"roof water: {len(rain)} in IFC, {kinds.get('drain', 0)} in model")
     want["IfcPipeSegment"] += sum(e.is_a("IfcPipeSegment") for e in rain)
-    # those from a boiler to its radiators, as long as `heat --pipes` says
+    # those to radiators and taps, as long as `heat --pipes` says
     found = [e for e in f.by_type("IfcPipeSegment") if e.ObjectType == "FOUND"]
     want["IfcPipeSegment"] += len(found)
     told = json.loads(subprocess.run([BIMOWL, "heat", d, "--pipes", "--json"], check=True,
@@ -371,7 +373,7 @@ def check_example(d, tmp):
     long = sum(q["Length"] for e in found
                for q in ifcopenshell.util.element.get_psets(e, qtos_only=True).values()) / 1000
     if abs(told - long) > 0.1:
-        errs.append(f"pipes of radiators: {long:.2f} m in IFC, {told:.2f} told")
+        errs.append(f"pipes that were found: {long:.2f} m in IFC, {told:.2f} told")
     want["IfcSpace"] += kinds.get("parking", 0)  # rows of bays: predefined type PARKING
     want["IfcOpeningElement"] = sum(kinds.get(k, 0) for k in ("opening", "door", "window"))
     # and the holes that ducts, pipes and trays cut for themselves

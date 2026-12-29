@@ -228,9 +228,19 @@ the way round is long, and goes up over the boiler, or in a `shaft … for heati
 degrees, runs 0.5 m/s at most: 16x2 for 2.4 kW, 20x2 for 4.2, 25x2.5 for 6.6, 32x3, 40x3.5, 50x4, 63x4.5. `bimowl heat <model> --pipes [--json]` tells
 metres by size and level (flow and return together), the riser and the farthest radiator; `draw --level L00 --services` shows them, flow in red, return
 dashed. W0589: no way to a radiator. W0590: a floor
-without a layer on top that takes them (`layers screed 60, …`). `qto` and `cost` have them as pipes of type `heating-16x2`, and the IFC as segments in one
+without a layer on top that takes them, or those from a water meter (`layers screed 60, …`). `qto` and `cost` have them as pipes of type `heating-16x2`, and the IFC as segments in one
 heating system for each boiler, with the radiators; our own import finds them again from the boiler. A first estimate: no pump, no balancing, no floor
 heating; in a building with `works` the takeoff leaves them out.
+```
+furnish laundry: boiler on east from north 300, meter on north     # cold water from the meter, hot from the boiler
+```
+Water goes the same kind of way to every point for `water` and `hot` (see Points), and up the wall to it. Cold comes from the `meter` of the home, or the one
+in a room of no home; in a building of flats from a written `pipe` of a medium `water` that ends in the home, else from the next `shaft … for water` that
+opens the level. Without any of these no pipes for water are laid. Hot comes from the `boiler`, which gets cold for it, or a written pipe of a medium `hot`.
+Sizes by the taps behind a pipe (basin and sink 0.07 l/s, toilet 0.13, others 0.15) and how many of them run at once in homes, at 2 m/s at most: 16x2 for a
+bathroom's end, 20x2 up to 0.6 l/s of taps, 25x2.5 up to 1.36, 32x3 up to 4.9. The figures are handbook values and the curve is that of DIN 1988-300 as
+handbooks quote it; the standard itself was not read. W0591: no way to a tap. Plan (cold green, hot orange), `heat --pipes`, takeoff (`cold-16x2`, `hot-16x2`)
+and IFC have them like those for heating. No pressure, no circulation, no sign-off.
 
 ## Homes
 ```

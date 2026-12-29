@@ -5,9 +5,10 @@
 //! on the floor along the walls and through the doors (`way.rs`), square to the axes, and up by a
 //! shaft `for heating` or over the boiler itself. Sizes follow from the watts by [`size`]. A first
 //! estimate, no design of a heating. W0589: a radiator no way leads to. W0590: a floor that does
-//! not cover them.
+//! not cover them. Cold and hot water go the same kind of way (`water.rs`), W0591.
 
 mod parts;
+mod water;
 mod way;
 
 use bimowl_core::diag::Diagnostic;
@@ -16,9 +17,10 @@ use bimowl_core::model::{ElementData, Kind, Point2, Project};
 use bimowl_geom::{Geometry, furniture};
 use bimowl_homes::{home_of, homes};
 use std::collections::{BTreeMap, BTreeSet};
-use way::Floor;
+use way::{BESIDE, Floor};
 
-pub use parts::{HALF, Line, Part, bare, parts};
+pub use parts::{HALF, Line, Part, bare, parts, parts_of};
+pub use water::{RUNS, TAPS, water, water_on};
 
 /// Pipes of plastic with aluminium: outside, wall, and how many watts they carry when the water cools by
 /// [`COOLS`] degrees and runs at [`SPEED`].
@@ -58,6 +60,81 @@ pub fn name(size: usize) -> String {
     }
 }
 
+/// What runs in a pipe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Medium {
+    /// Flow and return, in W.
+    Heating,
+    /// One pipe, in l/s of all taps behind it.
+    Cold,
+    Hot,
+}
+
+impl Medium {
+    pub fn word(self) -> &'static str {
+        match self {
+            Medium::Heating => "heating",
+            Medium::Cold => "cold",
+            Medium::Hot => "hot",
+        }
+    }
+
+    /// The smallest pipe for a load, by its place in [`SIZES`]; their number if none is enough.
+    pub fn size(self, load: f64) -> usize {
+        match self {
+            Medium::Heating => size(load),
+            _ => water::size(load),
+        }
+    }
+
+    /// Pipes side by side.
+    pub fn pipes(self) -> f64 {
+        if self == Medium::Heating { 2.0 } else { 1.0 }
+    }
+
+    /// Its line so far from a wall.
+    fn beside(self) -> Mm {
+        match self {
+            Medium::Heating => BESIDE,
+            Medium::Cold => 200.0,
+            Medium::Hot => 260.0,
+        }
+    }
+}
+
+/// Where pipes begin.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Source {
+    /// A boiler or a meter, by its element.
+    Piece(usize),
+    /// A shaft by its place in the project, and the home it feeds.
+    Shaft(usize, Option<String>),
+    /// A written pipe that ends in the home, by its element.
+    Run(usize, Option<String>),
+}
+
+impl Source {
+    pub fn piece(&self) -> Option<usize> {
+        match self {
+            Source::Piece(i) => Some(*i),
+            _ => None,
+        }
+    }
+
+    /// `L00/piece/laundry.boiler`, `shaft riser for flat-1`
+    pub fn label(&self, p: &Project) -> String {
+        let (from, home) = match self {
+            Source::Piece(i) => (p.elements[*i].id().to_string(), &None),
+            Source::Run(i, h) => (p.elements[*i].id().to_string(), h),
+            Source::Shaft(k, h) => (format!("shaft {}", p.shafts[*k].name), h),
+        };
+        match home {
+            Some(h) => format!("{from} for {h}"),
+            None => from,
+        }
+    }
+}
+
 /// A straight piece of flow and return side by side; the line is the middle between them.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Leg {
@@ -79,6 +156,8 @@ pub struct Branch {
     pub legs: Vec<Leg>,
     /// The way of the leg it starts at.
     pub off: Option<Point2>,
+    /// From the floor up to a tap.
+    pub up: Mm,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -99,10 +178,11 @@ pub struct Riser {
     pub watts: f64,
 }
 
-/// What one boiler feeds.
+/// What one boiler, meter or shaft feeds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Net {
-    pub boiler: usize,
+    pub medium: Medium,
+    pub source: Source,
     pub levels: Vec<OnLevel>,
     pub risers: Vec<Riser>,
     /// Radiators and how far they are from the boiler, as the pipe runs.
@@ -117,12 +197,16 @@ impl Net {
     pub fn metres(&self, level: Option<&str>) -> BTreeMap<usize, f64> {
         let mut out = BTreeMap::new();
         let mut add = |watts: f64, mm: Mm| {
-            *out.entry(size(watts)).or_insert(0.0) += 2.0 * mm / 1000.0;
+            let k = self.medium.size(watts);
+            *out.entry(k).or_insert(0.0) += self.medium.pipes() * mm / 1000.0;
         };
         for l in &self.levels {
             if level.is_none_or(|n| n == l.level) {
                 let legs = l.branches.iter().flat_map(|b| &b.legs);
                 legs.for_each(|x| add(x.watts, x.length()));
+                for b in l.branches.iter().filter(|b| b.up > 0.0) {
+                    add(b.legs.last().map_or(0.0, |x| x.watts), b.up);
+                }
             }
         }
         if level.is_none() {
@@ -201,17 +285,34 @@ pub fn nets(p: &Project, g: &Geometry) -> Vec<Net> {
                 heaters.entry(l).or_default().push(to);
             }
         }
-        out.push(net(p, g, *boiler, foot(frame, false), &heaters));
+        let of = Of {
+            medium: Medium::Heating,
+            piece: *boiler,
+            at: foot(frame, false),
+        };
+        out.push(net(p, g, &of, &p.elements[*boiler].level, &heaters));
     }
     out
 }
 
-fn net(p: &Project, g: &Geometry, boiler: usize, at: Point2, heaters: &Heaters) -> Net {
+/// The piece pipes begin at.
+struct Of {
+    medium: Medium,
+    piece: usize,
+    at: Point2,
+}
+
+fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters) -> Net {
+    let (boiler, at) = (of.piece, of.at);
+    let shaft_for = match of.medium {
+        Medium::Heating => "heating",
+        _ => "water",
+    };
     let level = |i: usize| p.levels[i].name.clone();
-    let on = p.elements[boiler].level.as_str();
     let ground = p.levels.iter().position(|l| l.name == on).unwrap_or(0);
     let mut net = Net {
-        boiler,
+        medium: of.medium,
+        source: Source::Piece(boiler),
         levels: Vec::new(),
         risers: Vec::new(),
         fed: Vec::new(),
@@ -224,14 +325,9 @@ fn net(p: &Project, g: &Geometry, boiler: usize, at: Point2, heaters: &Heaters) 
     // up a shaft for heating that opens all these levels, else over the boiler
     let shaft = p.shafts.iter().find(|s| {
         let opens = |l: usize| s.levels.contains(&p.levels[l].name);
-        s.media.iter().any(|m| m == "heating") && opens(ground) && away.iter().all(|l| opens(*l))
+        s.media.iter().any(|m| m == shaft_for) && opens(ground) && away.iter().all(|l| opens(*l))
     });
-    let shaft = shaft.map(|s| {
-        let o = s.outline(p);
-        let n = o.len().max(1) as f64;
-        let sum = |f: fn(&Point2) -> Mm| o.iter().map(f).sum::<Mm>() / n;
-        Point2::new(sum(|q| q.x), sum(|q| q.y))
-    });
+    let shaft = shaft.map(|s| water::middle(&s.outline(p)));
     let up = shaft.unwrap_or(at);
     // how far the foot of the riser is from the boiler
     let mut before = 0.0;
@@ -244,7 +340,7 @@ fn net(p: &Project, g: &Geometry, boiler: usize, at: Point2, heaters: &Heaters) 
             to.push((boiler, up, away.iter().map(sum).sum()));
         }
         let name = level(l);
-        let mut floor = Floor::of(p, g, &name, root, &to);
+        let mut floor = Floor::of(p, g, &name, root, &to, of.medium.beside());
         let (on, fed, lost) = floor.lay(root, &to);
         if l == ground {
             before = fed.iter().find(|x| x.0 == boiler).map_or(before, |x| x.1);
@@ -280,13 +376,15 @@ fn net(p: &Project, g: &Geometry, boiler: usize, at: Point2, heaters: &Heaters) 
     net
 }
 
-/// W0589, W0590
+/// W0589, W0590, W0591
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
-    for n in nets(p, g) {
-        // once for each boiler and type of floor
-        let mut told: Vec<String> = Vec::new();
-        for (level, slab, mm) in bare(p, g, &n) {
+    // once for each type of floor
+    let mut told: Vec<String> = Vec::new();
+    for n in nets(p, g).into_iter().chain(water(p, g)) {
+        // from a shaft they may as well hang under the ceiling
+        let floors = n.source.piece().map(|_| bare(p, g, &n));
+        for (level, slab, mm) in floors.unwrap_or_default() {
             if told.contains(&slab) {
                 continue;
             }
@@ -301,7 +399,7 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
             let msg = format!(
                 "{}: slab {slab} has no layer of {mm:.0} mm on top for the pipes of {}",
                 p.elements[i].id(),
-                p.elements[n.boiler].id()
+                n.source.label(p)
             );
             let hint = format!("type slab {slab} layers screed {mm:.0}, concrete …");
             out.push(Diagnostic::warning(file, line, col, "W0590", msg).with_hint(&hint));
@@ -314,12 +412,20 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
             k => format!(" and {k} more"),
         };
         let msg = format!(
-            "no way for pipes from {} to {}{more}",
-            p.elements[n.boiler].id(),
+            "no way for {} from {} to {}{more}",
+            match n.medium {
+                Medium::Heating => "pipes".to_string(),
+                m => format!("{} water", m.word()),
+            },
+            n.source.label(p),
             p.elements[*i].id()
         );
-        let hint = "pipes lie on the floor of rooms, along walls and through doors, and go up over the boiler or in a shaft `for heating`";
-        out.push(Diagnostic::warning(file, line, col, "W0589", msg).with_hint(hint));
+        let code = match n.medium {
+            Medium::Heating => "W0589",
+            _ => "W0591",
+        };
+        let hint = "pipes lie on the floor of rooms, along walls and through doors, and go up where they begin or in a shaft `for heating` or `for water`";
+        out.push(Diagnostic::warning(file, line, col, code, msg).with_hint(hint));
     }
     out
 }

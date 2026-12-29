@@ -3,7 +3,7 @@
 //! The pipes as parts one can order: flow and return of one size on a level, each with its lines.
 //! IFC, takeoff and cost have the same parts, so their metres are the same.
 
-use crate::{Branch, Leg, Net, SIZES, nets, size};
+use crate::{Branch, Leg, Medium, Net, SIZES, Source, nets, water};
 use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
 use bimowl_geom::Geometry;
 use std::collections::BTreeMap;
@@ -20,9 +20,9 @@ pub type Line = [(Point2, Mm); 2];
 pub struct Part {
     pub id: ElementId,
     pub level: String,
-    /// The boiler it belongs to.
-    pub boiler: usize,
-    /// `heating-16x2`
+    pub medium: Medium,
+    pub source: Source,
+    /// `heating-16x2`, `cold-20x2`
     pub type_name: String,
     /// Outside, in mm.
     pub diameter: Mm,
@@ -39,6 +39,12 @@ fn way(l: &Leg) -> Point2 {
 }
 
 impl Branch {
+    /// The middle, for a pipe alone.
+    pub fn middle(&self) -> Vec<Point2> {
+        let last = self.legs.last().map(|l| l.b);
+        self.legs.iter().map(|l| l.a).chain(last).collect()
+    }
+
     /// Flow (left of the way) or return of a branch: a corner for each end of its legs.
     pub fn line(&self, back: bool) -> Vec<Point2> {
         let by = if back { -HALF } else { HALF };
@@ -64,28 +70,56 @@ impl Branch {
     }
 }
 
-/// Every part of all boilers: by level, flow before return, the thin ones first, then the risers. What needs
+/// Every part of all boilers, then of all water: by level, flow before return, the thin ones first, then the risers. What needs
 /// more than the largest size has that one: `heat --pipes` says so.
 pub fn parts(p: &Project, g: &Geometry) -> Vec<Part> {
-    nets(p, g).iter().flat_map(|n| of(p, n)).collect()
+    let mut all = nets(p, g);
+    all.extend(water(p, g));
+    parts_of(p, &all)
+}
+
+/// The same of nets one has already.
+pub fn parts_of(p: &Project, all: &[Net]) -> Vec<Part> {
+    all.iter().flat_map(|n| of(p, n)).collect()
 }
 
 fn of(p: &Project, n: &Net) -> Vec<Part> {
-    let e = &p.elements[n.boiler];
     // the boiler of another level has its own name on this one
-    let home = |level: &str| match e.level == level {
-        true => e.name.clone(),
-        false => format!("{}.{}", e.level, e.name),
+    let home = |level: &str| match &n.source {
+        Source::Piece(i) => {
+            let e = &p.elements[*i];
+            match e.level == level {
+                true => e.name.clone(),
+                false => format!("{}.{}", e.level, e.name),
+            }
+        }
+        Source::Shaft(_, h) | Source::Run(_, h) => {
+            let from = match n.source {
+                Source::Shaft(k, _) => &p.shafts[k].name,
+                Source::Run(i, _) | Source::Piece(i) => &p.elements[i].name,
+            };
+            let h = h.as_ref().map_or(String::new(), |h| format!("{h}."));
+            format!("{h}{from}")
+        }
+    };
+    let both: &[bool] = match n.medium {
+        Medium::Heating => &[false, true],
+        _ => &[false],
     };
     let new = |level: &str, k: usize, back: bool, up: &str| {
         let (d, wall) = SIZES[k.min(SIZES.len() - 1)];
-        let word = if back { "return" } else { "flow" };
+        let word = match (n.medium, back) {
+            (Medium::Heating, false) => "flow",
+            (Medium::Heating, true) => "return",
+            (m, _) => m.word(),
+        };
         let name = format!("{}.{up}{word}-{d}x{wall}", home(level));
         Part {
             id: ElementId::new(level, Kind::Pipe, &name),
             level: level.to_string(),
-            boiler: n.boiler,
-            type_name: format!("heating-{d}x{wall}"),
+            medium: n.medium,
+            source: n.source.clone(),
+            type_name: format!("{}-{d}x{wall}", n.medium.word()),
             diameter: d,
             back,
             lines: Vec::new(),
@@ -97,14 +131,22 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
     for l in &n.levels {
         let mut all: BTreeMap<(bool, usize), Part> = BTreeMap::new();
         for b in &l.branches {
-            for back in [false, true] {
-                for (leg, w) in b.legs.iter().zip(b.line(back).windows(2)) {
-                    let k = size(leg.watts).min(largest);
+            for back in both.iter().copied() {
+                let line = match n.medium {
+                    Medium::Heating => b.line(back),
+                    _ => b.middle(),
+                };
+                for (i, (leg, w)) in b.legs.iter().zip(line.windows(2)).enumerate() {
+                    let k = n.medium.size(leg.watts).min(largest);
                     let part = all.entry((back, k));
                     let part = part.or_insert_with(|| new(&l.level, k, back, ""));
                     let z = -COVER - part.diameter / 2.0;
                     part.lines.push([(w[0], z), (w[1], z)]);
                     part.length += leg.length();
+                    if b.up > 0.0 && i + 1 == b.legs.len() {
+                        part.lines.push([(w[1], z), (w[1], b.up)]);
+                        part.length += b.up;
+                    }
                 }
             }
         }
@@ -116,9 +158,20 @@ fn of(p: &Project, n: &Net) -> Vec<Part> {
             true => (&r.from, &r.to),
             false => (&r.to, &r.from),
         };
-        for back in [false, true] {
-            let mut part = new(low, size(r.watts), back, "riser-");
-            let x = if back { HALF } else { -HALF };
+        for back in both.iter().copied() {
+            let mut part = new(low, n.medium.size(r.watts), back, "riser-");
+            let x = match n.medium {
+                Medium::Heating => {
+                    if back {
+                        HALF
+                    } else {
+                        -HALF
+                    }
+                }
+                // beside each other where both begin at one place
+                Medium::Cold => -3.0 * HALF,
+                Medium::Hot => 3.0 * HALF,
+            };
             let at = Point2::new(r.at.x + x, r.at.y);
             part.lines.push([(at, 0.0), (at, z(high) - z(low))]);
             part.length = r.height;
@@ -149,7 +202,7 @@ pub fn bare(p: &Project, g: &Geometry, n: &Net) -> Vec<(String, String, Mm)> {
             };
             let here =
                 legs().filter(|x| on(Point2::new((x.a.x + x.b.x) / 2.0, (x.a.y + x.b.y) / 2.0)));
-            let most = here.map(|x| SIZES[size(x.watts).min(SIZES.len() - 1)].0);
+            let most = here.map(|x| SIZES[n.medium.size(x.watts).min(SIZES.len() - 1)].0);
             let Some(most) = most.reduce(Mm::max) else {
                 continue;
             };

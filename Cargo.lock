@@ -213,6 +213,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-homes",
+ "bimowl-points",
 ]
 
 [[package]]

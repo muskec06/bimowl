@@ -762,6 +762,7 @@ fn heights(t: &PieceType, room: Mm) -> Span {
         "radiator" => (LEGS, LEGS + t.height),
         // a small one hangs with its top at the eyes, a tall one, as a heat pump, stands
         "boiler" if t.height < 1200.0 => (BOILER - t.height, BOILER),
+        "meter" => (LEGS + 200.0, LEGS + 200.0 + t.height),
         _ if t.lining() => (0.0, t.height.min(room)),
         _ => (0.0, t.height),
     }
@@ -1115,6 +1116,20 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
                 }
             }
         }
+        "meter" => {
+            let z = heights(t, room.height);
+            let mid = (z.0 + z.1) / 2.0;
+            m.main("steel", all, (d * 0.35, d * 0.65), (mid - 12.0, mid + 12.0));
+            m.extra(
+                "brass",
+                (-50.0, 50.0),
+                (d * 0.15, d),
+                (mid - 45.0, mid + 45.0),
+            );
+            for x in [-w + 20.0, w - 20.0] {
+                m.disc("steel", (x, d / 2.0), 11.0, (0.0, mid));
+            }
+        }
         "radiator" => {
             let z = heights(t, room.height);
             for y in [(d * 0.3, d * 0.3 + 15.0), (d - 15.0, d)] {
@@ -1304,7 +1319,7 @@ pub fn material(types: &Types, name: &str) -> &'static str {
         "floor-lamp" | "pendant" => "shade",
         "plant" => "leaf",
         "planter" => "clay",
-        "radiator" => "steel",
+        "radiator" | "meter" => "steel",
         "boiler" => "ceramic",
         _ => "wood",
     }

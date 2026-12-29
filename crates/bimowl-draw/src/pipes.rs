@@ -1,14 +1,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
-//! Pipes of the radiators on the sheet of services: flow in one line, return dashed beside it.
+//! Pipes of the radiators on the sheet of services: flow in one line, return dashed beside it. Cold and
+//! hot water in a line each.
 
 use crate::{Drawing, Field, Shape, TEXT, labels, say, svg};
 use bimowl_core::model::{Mm, Point2, Project};
 use bimowl_geom::Geometry;
-use bimowl_pipes::{HALF, Leg, Net, OnLevel, name, size};
+use bimowl_pipes::{HALF, Leg, Medium, Net, OnLevel, name};
 
 pub(crate) const FLOW: &str = "M-HOTW-SUPP";
 pub(crate) const RETURN: &str = "M-HOTW-RETN";
+pub(crate) const COLD: &str = "P-DOMW-COLD";
+pub(crate) const HOT: &str = "P-DOMW-HOTW";
+
+fn all(p: &Project, g: &Geometry, level: &str) -> Vec<Net> {
+    let mut all = bimowl_pipes::nets(p, g);
+    all.extend(bimowl_pipes::water_on(p, g, Some(level)));
+    all
+}
+
+fn layer(m: Medium) -> &'static str {
+    match m {
+        Medium::Heating => FLOW,
+        Medium::Cold => COLD,
+        Medium::Hot => HOT,
+    }
+}
 
 fn way(l: &Leg) -> Point2 {
     let long = l.length().max(1.0);
@@ -24,25 +41,37 @@ fn on<'a>(all: &'a [Net], level: &str) -> Vec<(&'a Net, &'a OnLevel)> {
 }
 
 pub(crate) fn has(p: &Project, g: &Geometry, level: &str) -> bool {
-    !on(&bimowl_pipes::nets(p, g), level).is_empty()
+    !on(&all(p, g, level), level).is_empty()
 }
 
 /// Lines, sizes where they change, and the risers with what they carry.
 pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawing) {
-    let all = bimowl_pipes::nets(p, g);
-    let mut texts: Vec<(Point2, Point2, Mm, String)> = Vec::new();
+    let all = all(p, g, level);
+    let mut texts: Vec<(Point2, Point2, Mm, String, &str)> = Vec::new();
     for (net, on) in on(&all, level) {
-        let id = p.elements[net.boiler].id().to_string();
+        let id = net.source.piece().map(|i| p.elements[i].id().to_string());
+        let id = id.as_deref();
         for b in &on.branches {
-            for (layer, back) in [(FLOW, false), (RETURN, true)] {
-                for w in b.line(back).windows(2) {
-                    d.push(layer, Some(&id), Shape::Line(w[0], w[1]));
+            if net.medium == Medium::Heating {
+                for (layer, back) in [(FLOW, false), (RETURN, true)] {
+                    for w in b.line(back).windows(2) {
+                        d.push(layer, id, Shape::Line(w[0], w[1]));
+                    }
+                }
+            } else {
+                let line = b.middle();
+                for w in line.windows(2) {
+                    d.push(layer(net.medium), id, Shape::Line(w[0], w[1]));
+                }
+                // where it goes up to a tap
+                if let Some(end) = line.last().filter(|_| b.up > 0.0) {
+                    d.push(layer(net.medium), id, Shape::Circle(*end, HALF * 0.6));
                 }
             }
             // the longest piece of each size of a branch tells it
             let mut told: Vec<(String, Leg)> = Vec::new();
             for l in &b.legs {
-                let s = name(size(l.watts));
+                let s = name(net.medium.size(l.watts));
                 match told.iter_mut().find(|t| t.0 == s) {
                     Some(t) if t.1.length() < l.length() => t.1 = *l,
                     Some(_) => {}
@@ -51,7 +80,7 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
             }
             for (s, l) in told.into_iter().filter(|t| t.1.length() > 600.0) {
                 let mid = Point2::new((l.a.x + l.b.x) / 2.0, (l.a.y + l.b.y) / 2.0);
-                texts.push((mid, way(&l), l.length(), s));
+                texts.push((mid, way(&l), l.length(), s, layer(net.medium)));
             }
         }
     }
@@ -64,18 +93,28 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         let Some(r) = here.iter().max_by(|a, b| a.watts.total_cmp(&b.watts)) else {
             continue;
         };
-        for (layer, x) in [(FLOW, -HALF), (RETURN, HALF)] {
+        let both: &[(&str, Mm)] = match net.medium {
+            Medium::Heating => &[(FLOW, -HALF), (RETURN, HALF)],
+            Medium::Cold => &[(COLD, -3.0 * HALF)],
+            Medium::Hot => &[(HOT, 3.0 * HALF)],
+        };
+        for (layer, x) in both {
             let c = Point2::new(r.at.x + x, r.at.y);
             d.push(layer, None, Shape::Circle(c, HALF * 0.8));
         }
         let kw = say::decimal(&p.language, format!("{:.1}", r.watts / 1000.0));
-        let text = format!("{} {kw} kW", name(size(r.watts)));
-        texts.push((r.at, Point2::new(1.0, 0.0), 0.0, text));
+        let size = name(net.medium.size(r.watts));
+        let text = match net.medium {
+            Medium::Heating => format!("{size} {kw} kW"),
+            _ => size,
+        };
+        let (at, on) = (r.at, layer(net.medium));
+        texts.push((at, Point2::new(1.0, 0.0), 0.0, text, on));
     }
     let h = TEXT * 0.7;
     let s = svg::text_size(h, n) * n;
     let mut field = Field::of(d);
-    for (mid, way, long, text) in texts {
+    for (mid, way, long, text, on) in texts {
         let b = labels::text_box(Point2::default(), h, &text, n);
         let (w, t) = ((b.2 - b.0) / 2.0, (b.3 - b.1) / 2.0);
         let beside = HALF + w * way.y.abs() + t * way.x.abs() + 0.4 * s;
@@ -103,6 +142,6 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
             .map(|(c, own)| (vec![labels::text_box(*c, h, &text, n)], *own))
             .collect();
         let c = at[field.take(&places, 0.0)].0;
-        d.push(FLOW, None, Shape::Text(c, h, text));
+        d.push(on, None, Shape::Text(c, h, text));
     }
 }

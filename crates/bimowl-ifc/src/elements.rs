@@ -1418,6 +1418,7 @@ impl Ifc<'_> {
                         }),
                         ("IFCSPACEHEATER", sort) => ("IFCSPACEHEATERTYPE", sort),
                         ("IFCBOILER", sort) => ("IFCBOILERTYPE", sort),
+                        ("IFCFLOWMETER", sort) => ("IFCFLOWMETERTYPE", sort),
                         (_, sort) => ("IFCSANITARYTERMINALTYPE", sort),
                     };
                     let of = bimowl_geom::furniture::material(t, &name);

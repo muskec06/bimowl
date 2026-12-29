@@ -48,6 +48,7 @@ impl Ifc<'_> {
             Kind::Piece => match crate::runs::piece(t.piece(e.type_name()?)?.shape).0 {
                 "IFCSPACEHEATER" => "Pset_SpaceHeaterTypeCommon",
                 "IFCBOILER" => "Pset_BoilerTypeCommon",
+                "IFCFLOWMETER" => "Pset_FlowMeterTypeCommon",
                 "IFCSANITARYTERMINAL" => "Pset_SanitaryTerminalTypeCommon",
                 _ => "Pset_FurnitureTypeCommon",
             },

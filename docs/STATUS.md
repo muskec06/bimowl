@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-24/03-water-pipes.md
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-24/04-waste-pipes.md
+**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-23-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
 
@@ -44,15 +44,22 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | done | 226a25f |
 | [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | done | a5f633a |
-| [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | done | HASH242b |
-| [03-water-pipes](steps/phase-24/03-water-pipes.md) | pending | |
+| [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | done | 499470e |
+| [03-water-pipes](steps/phase-24/03-water-pipes.md) | done | HASH243 |
 | [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | pending | |
 | [05-services-to-the-end](steps/phase-24/05-services-to-the-end.md) | pending | |
 | [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-24/02b-names-on-plans — done (HASH242b)
+### phase-24/03-water-pipes — done (HASH243)
+- What exists: `bimowl_pipes::water` (water.rs), `Medium`, `Source`; cold from a piece of shape `meter`, a written pipe of a medium `water` that ends in the home, or a `shaft … for water`; hot from the boiler. W0591. Parts `cold-16x2`, `hot-16x2` in plan (P-DOMW-COLD, P-DOMW-HOTW), `heat --pipes`, takeoff, cost and IFC (D-228).
+- Next step will use: `bimowl_points::points` (sort `waste`), `way::Floor`, `Known` (storeys alike are laid once), `parts_of`.
+- Run: `bimowl heat examples/villa --pipes`
+- Decision: D-228
+- Open: pipes of different kinds cross at one height; no pressure.
+
+### phase-24/02b-names-on-plans — done (499470e)
 - What exists: names of rooms on plans choose the cheapest place among all lines and those without the use or the part under a slope; rooms of a home by their own word (`master`); no "0 m2"; marks keep off the sizes (`labels::Field::sizes`); sizes of gables under a roof.
 - Next step will use: `bimowl_points::points`, `bimowl_pipes::nets`, `parts`.
 - Run: `cargo test -p bimowl-draw --test plan names_in`
@@ -64,14 +71,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `annotate` in bimowl-draw/src/lib.rs, `labels::Field::take`, `say::title`.
 - Run: `cargo test -p bimowl-cli --test snags`
 - Open: beds under knee walls and why `furnish` leaves something out are not done; D90 of the prompt (800 clear) still misses the 900 of `rules tr`, whose message says so.
-
-### phase-24/01-corners-under-a-roof — done (226a25f)
-- What exists: geom joins.rs `spans(p, walls, over)` (`over`: height of a wall under a roof at a point), `height`, `through`; walls of unequal height join
-- Next step will use: bimowl-layout sets.rs (`wc`, `table`, `beds`), search.rs `Room::new`; draw section.rs (ground); lint limits.rs; cli heat.rs
-- Run: `cargo test -q -p bimowl-cli --test dormers`
-- Decision: D-227
-- Also mended: partitions lower than the wall they end on were counted half a wall too long (residential-6, office, courtyard)
-- Open: plans give no sizes for windows in a gable `under roof`; seams between coplanar walls in elevations
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -56,7 +56,7 @@ const BUBBLE: Mm = 400.0;
 const TEXT: Mm = 250.0;
 const TOL: Mm = 0.05;
 
-pub const LAYERS: [&str; 42] = [
+pub const LAYERS: [&str; 44] = [
     "C-PROP",
     "C-SETB",
     "C-ROAD",
@@ -93,6 +93,8 @@ pub const LAYERS: [&str; 42] = [
     "P-PIPE",
     "M-HOTW-SUPP",
     "M-HOTW-RETN",
+    "P-DOMW-COLD",
+    "P-DOMW-HOTW",
     "P-STRM",
     "E-TRAY",
     "A-AREA",
@@ -947,6 +949,8 @@ pub(crate) fn services_on(
                 | "A-DIMS"
                 | pipes::FLOW
                 | pipes::RETURN
+                | pipes::COLD
+                | pipes::HOT
         ) {
             x.layer = "A-BGND";
         }

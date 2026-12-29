@@ -12,7 +12,9 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
 /// The middle between flow and return lies so far from a wall.
-const BESIDE: Mm = 100.0;
+pub(crate) const BESIDE: Mm = 100.0;
+/// So far round the ends of its ways a home is looked at.
+const ROUND: Mm = 4000.0;
 /// Farther than this from a wall is in the way of whoever drills in the floor.
 const NEAR: Mm = 250.0;
 /// Every so many mm the floor is looked at.
@@ -56,8 +58,8 @@ impl Ring {
     }
 
     /// Whether an edge is near.
-    fn beside(&self, q: Point2) -> bool {
-        let near = |lo: Mm, hi: Mm, c: Mm| c >= lo - NEAR && c <= hi + NEAR;
+    fn beside(&self, q: Point2, by: Mm) -> bool {
+        let near = |lo: Mm, hi: Mm, c: Mm| c >= lo - by && c <= hi + by;
         if !near(self.lo.x, self.hi.x, q.x) || !near(self.lo.y, self.hi.y, q.y) {
             return false;
         }
@@ -71,7 +73,7 @@ impl Ring {
                 false => 0.0,
             };
             let (x, y) = (a.x + t * dx - q.x, a.y + t * dy - q.y);
-            x * x + y * y <= NEAR * NEAR
+            x * x + y * y <= by * by
         })
     }
 }
@@ -107,6 +109,8 @@ pub(crate) struct Floor {
     shut: Vec<Ring>,
     x: Vec<Mm>,
     y: Vec<Mm>,
+    /// Farther than this from a wall is in the open.
+    near: Mm,
     /// Cost of the piece to the next line, right and up, from each node.
     cost: Vec<[f64; 2]>,
 }
@@ -114,7 +118,7 @@ pub(crate) struct Floor {
 /// So many whole units make a millimetre of cost, that ways can be put in order.
 const UNIT: f64 = 100.0;
 
-type Laid = (OnLevel, Vec<(usize, Mm)>, Vec<usize>);
+pub(crate) type Laid = (OnLevel, Vec<(usize, Mm)>, Vec<usize>);
 
 impl Floor {
     pub(crate) fn of(
@@ -123,6 +127,7 @@ impl Floor {
         level: &str,
         root: Point2,
         to: &[(usize, Point2, f64)],
+        beside: Mm,
     ) -> Floor {
         let z = p.level(level).map_or(0.0, |l| l.elevation);
         let mut f = Floor {
@@ -133,6 +138,7 @@ impl Floor {
             shut: Vec::new(),
             x: Vec::new(),
             y: Vec::new(),
+            near: NEAR.max(beside + 50.0),
             cost: Vec::new(),
         };
         for (i, e) in p.numbered_on(level) {
@@ -157,17 +163,38 @@ impl Floor {
                 _ => {}
             }
         }
+        // what stands in a shaft comes out of it, whether or not that is a room
+        let ends = || to.iter().map(|t| t.1).chain([root]);
+        f.shut.retain(|r| !ends().any(|q| r.has(q)));
+        let shafts = p.shafts.iter().map(|s| Ring::new(s.outline(p)));
+        f.rooms.extend(shafts.filter(|r| ends().any(|q| r.has(q))));
         let mut lines = [Vec::new(), Vec::new()];
         let mut both = |q: Point2| {
             lines[0].push(q.x);
             lines[1].push(q.y);
         };
+        if beside > BESIDE {
+            // water of one home: the rest of the floor does not matter
+            let of = |f: fn(&Point2) -> Mm| {
+                let all = || ends().map(|q| f(&q));
+                (
+                    all().fold(Mm::MAX, Mm::min) - ROUND,
+                    all().fold(Mm::MIN, Mm::max) + ROUND,
+                )
+            };
+            let (x, y) = (of(|q| q.x), of(|q| q.y));
+            let here = |r: &Ring| r.lo.x < x.1 && r.hi.x > x.0 && r.lo.y < y.1 && r.hi.y > y.0;
+            for v in [&mut f.rooms, &mut f.walls, &mut f.doors, &mut f.shut] {
+                v.retain(here);
+            }
+        }
         both(root);
         to.iter().for_each(|t| both(t.1));
         for d in &f.doors {
+            // each kind of pipe has its own line through a door
             both(Point2::new(
-                (d.lo.x + d.hi.x) / 2.0,
-                (d.lo.y + d.hi.y) / 2.0,
+                (d.lo.x + d.hi.x) / 2.0 + beside - BESIDE,
+                (d.lo.y + d.hi.y) / 2.0 + beside - BESIDE,
             ));
         }
         // both faces of every wall; of one that is round only the box round it
@@ -179,8 +206,8 @@ impl Floor {
                 &r.ring
             };
             for q in all {
-                both(Point2::new(q.x - BESIDE, q.y - BESIDE));
-                both(Point2::new(q.x + BESIDE, q.y + BESIDE));
+                both(Point2::new(q.x - beside, q.y - beside));
+                both(Point2::new(q.x + beside, q.y + beside));
             }
         }
         for v in &mut lines {
@@ -188,14 +215,29 @@ impl Floor {
             v.dedup_by(|a, b| (*a - *b).abs() < 1.0);
         }
         [f.x, f.y] = lines;
-        f.cost = (0..f.x.len() * f.y.len())
-            .map(|n| {
-                let a = f.at(n);
-                let to = |m: Option<usize>| m.map_or(f64::INFINITY, |m| f.price(a, f.at(m)));
-                [to(f.next(n, 0, true)), to(f.next(n, 1, true))]
-            })
-            .collect();
         f
+    }
+
+    /// All that the ways depend on beside their ends: floors with the same have the same ways.
+    pub(crate) fn key(&self) -> Vec<u64> {
+        let mut out = vec![self.near.to_bits()];
+        for v in [&self.rooms, &self.walls, &self.doors, &self.shut] {
+            out.push(v.len() as u64);
+            for r in v {
+                out.push(r.ring.len() as u64);
+                out.extend(r.ring.iter().flat_map(|q| [q.x.to_bits(), q.y.to_bits()]));
+            }
+        }
+        out
+    }
+
+    fn prices(&self) -> Vec<[f64; 2]> {
+        let each = (0..self.x.len() * self.y.len()).map(|n| {
+            let a = self.at(n);
+            let to = |m: Option<usize>| m.map_or(f64::INFINITY, |m| self.price(a, self.at(m)));
+            [to(self.next(n, 0, true)), to(self.next(n, 1, true))]
+        });
+        each.collect()
     }
 
     fn at(&self, n: usize) -> Point2 {
@@ -233,7 +275,10 @@ impl Floor {
         if any(&self.walls) {
             return Ground::Wall;
         }
-        match (any(&self.rooms), self.walls.iter().any(|w| w.beside(q))) {
+        match (
+            any(&self.rooms),
+            self.walls.iter().any(|w| w.beside(q, self.near)),
+        ) {
             (false, _) => Ground::Shut,
             (_, true) => Ground::Beside,
             _ => Ground::Open,
@@ -321,6 +366,7 @@ impl Floor {
 
     /// Lays pipes from `root` to all of `to`, the nearest first.
     pub(crate) fn lay(&mut self, root: Point2, to: &[(usize, Point2, f64)]) -> Laid {
+        self.cost = self.prices();
         let root = self.node(root);
         // nodes with pipes: how far from the root they are, and the one before each
         let mut laid = HashMap::from([(root, 0.0)]);
@@ -379,7 +425,12 @@ impl Floor {
                 Point2::new((b.x - a.x) / long, (b.y - a.y) / long)
             });
             if !legs.is_empty() {
-                on.branches.push(Branch { to: who, legs, off });
+                on.branches.push(Branch {
+                    to: who,
+                    legs,
+                    off,
+                    up: 0.0,
+                });
             }
         }
         (on, fed, left.into_iter().map(|l| l.0).collect())

@@ -72,6 +72,7 @@ fn kind_of(class: &str) -> Option<Kind> {
         | "IFCSYSTEMFURNITUREELEMENT"
         | "IFCSANITARYTERMINAL"
         | "IFCSPACEHEATER"
+        | "IFCFLOWMETER"
         | "IFCBOILER" => Kind::Piece,
         _ => return None,
     })
@@ -709,7 +710,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     geometry.site = terraces;
     geometry.land = crate::ground::land(&f, &mut geo, &mut notes);
     for e in f.entities.iter().filter(|e| !mine.contains(&e.id)) {
-        // our own pipes of radiators: whoever has their boiler finds them again
+        // our own pipes of radiators and taps: whoever has their boiler, meter or shaft finds them again
         if e.name == "IFCPIPESEGMENT" && e.arg(4).as_str() == Some("FOUND") {
             continue;
         }

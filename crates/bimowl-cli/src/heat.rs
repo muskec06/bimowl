@@ -299,13 +299,14 @@ pub fn run(path: &str, rooms: bool, as_json: bool) -> ExitCode {
 
 /// `bimowl heat --pipes`
 pub fn pipes(path: &str, json: bool) -> ExitCode {
-    use bimowl_pipes::{COOLS, SPEED, name, nets, size};
+    use bimowl_pipes::{COOLS, Medium, RUNS, SPEED, name, nets, water};
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
         return loaded.fail();
     };
     let g = loaded.geometry(p);
-    let all = nets(p, &g);
+    let mut all = nets(p, &g);
+    all.extend(water(p, &g));
     let id = |i: usize| p.elements[i].id().to_string();
     let sizes = |m: &std::collections::BTreeMap<usize, f64>| -> Vec<(String, f64)> {
         m.iter().map(|(k, v)| (name(*k), *v)).collect()
@@ -323,10 +324,14 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             let fed = n.fed.iter();
             let fed = fed.map(|(i, d)| format!("\"{}\":{:.2}", id(*i), d / 1000.0));
             let lost = n.lost.iter().map(|i| format!("\"{}\"", id(*i)));
+            let (from, load, to) = match n.medium {
+                Medium::Heating => ("boiler", format!("\"watts\":{:.0}", n.watts), "radiators"),
+                _ => ("from", format!("\"l/s\":{:.2}", n.watts), "taps"),
+            };
             format!(
-                "{{\"boiler\":\"{}\",\"watts\":{:.0},\"m\":{{{}}},\"levels\":[{}],\"radiators\":{{{}}},\"lost\":[{}]}}",
-                id(n.boiler),
-                n.watts,
+                "{{\"medium\":\"{}\",\"{from}\":\"{}\",{load},\"m\":{{{}}},\"levels\":[{}],\"{to}\":{{{}}},\"lost\":[{}]}}",
+                n.medium.word(),
+                n.source.label(p),
                 list(sizes(&n.metres(None))),
                 levels.collect::<Vec<_>>().join(","),
                 fed.collect::<Vec<_>>().join(","),
@@ -337,7 +342,9 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if all.is_empty() {
-        println!("pipes: nothing feeds the radiators\n  hint: furnish laundry: boiler on east");
+        println!(
+            "pipes: nothing feeds the radiators or taps\n  hint: furnish laundry: boiler on east, meter on north"
+        );
         return ExitCode::SUCCESS;
     }
     let say = |v: Vec<(String, f64)>| {
@@ -346,11 +353,21 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
     };
     const SHOWN: usize = 12;
     for n in all.iter().take(SHOWN) {
-        let count = match n.fed.len() {
-            1 => "1 radiator".to_string(),
-            k => format!("{k} radiators"),
+        let from = n.source.label(p);
+        let many = if n.fed.len() == 1 { "" } else { "s" };
+        let what = match n.medium {
+            Medium::Heating => "radiator",
+            _ => "tap",
         };
-        println!("{}: {:.1} kW to {count}", id(n.boiler), n.watts / 1000.0);
+        let count = format!("{} {what}{many}", n.fed.len());
+        match n.medium {
+            Medium::Heating => println!("{from}: {:.1} kW to {count}", n.watts / 1000.0),
+            m => println!(
+                "{} water from {from}: {count}, {:.2} l/s in all",
+                m.word(),
+                n.watts
+            ),
+        }
         for l in &n.levels {
             let holes = match l.holes {
                 0 => String::new(),
@@ -370,12 +387,17 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 "  riser {}..{}: {}, {tall:.1} m high",
                 a.from,
                 b.to,
-                name(size(most))
+                name(n.medium.size(most))
             );
         }
         println!("  in all: {}", say(sizes(&n.metres(None))));
+        let of = if n.medium == Medium::Heating {
+            " of flow"
+        } else {
+            ""
+        };
         if let Some(far) = n.fed.iter().max_by(|a, b| a.1.total_cmp(&b.1)) {
-            println!("  farthest: {}, {:.1} m of flow", id(far.0), far.1 / 1000.0);
+            println!("  farthest: {}, {:.1} m{of}", id(far.0), far.1 / 1000.0);
         }
         for i in n.lost.iter().take(4) {
             println!("  no way to {}", id(*i));
@@ -386,6 +408,7 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
     }
     // what covers them
     let bare: std::collections::BTreeSet<_> = (all.iter())
+        .filter(|n| n.source.piece().is_some())
         .flat_map(|n| bimowl_pipes::bare(p, &g, n))
         .map(|(level, slab, mm)| {
             format!("{level}: slab {slab} has no layer of {mm:.0} mm on top to take them")
@@ -398,13 +421,17 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         println!("  hint: type slab … layers screed 60, concrete 200");
     }
     if all.len() > SHOWN {
+        println!("  and {} more; all of them with --json", all.len() - SHOWN);
+    }
+    if all.iter().any(|n| n.medium == Medium::Heating) {
         println!(
-            "  and {} more boilers; all of them with --json",
-            all.len() - SHOWN
+            "note: metres of flow and return together, on the floor and in risers; sized for water that cools {COOLS} degrees and runs {SPEED} m/s at most, a first estimate"
         );
     }
-    println!(
-        "note: metres of flow and return together, on the floor and in risers; sized for water that cools {COOLS} degrees and runs {SPEED} m/s at most, a first estimate"
-    );
+    if all.iter().any(|n| n.medium != Medium::Heating) {
+        println!(
+            "note: water runs {RUNS:.0} m/s at most where not all taps are open at once; no pressure was worked out"
+        );
+    }
     ExitCode::SUCCESS
 }

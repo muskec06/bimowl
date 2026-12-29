@@ -629,7 +629,7 @@ fn same_pieces(a: &BTreeMap<String, String>, b: &BTreeMap<String, String>, what:
 #[test]
 fn furniture_comes_back() {
     for (name, count) in [
-        ("villa", 73),
+        ("villa", 74),
         ("../gallery/attic", 17),
         ("../gallery/villa", 38),
     ] {
@@ -779,6 +779,6 @@ fn pipes_of_radiators_are_found_again() {
             .collect()
     };
     let ours = pipes(&p, &g);
-    assert_eq!(ours.len(), 14);
+    assert_eq!(ours.len(), 23);
     assert_eq!(ours, pipes(&back.project, &back.geometry));
 }

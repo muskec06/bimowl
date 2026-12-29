@@ -175,3 +175,122 @@ fn a_floor_without_a_screed_is_told() {
     let (p, g, all) = built(format!("{src}{BOILER}\n"));
     assert!(bare(&p, &g, &all[0]).is_empty());
 }
+
+const WET: &str = "override L00
+  furnish laundry: meter on east, washer on south
+override L01
+  furnish laundry: basin on east, toilet on south
+";
+
+fn wet(more: &str) -> (Project, Geometry, Vec<Net>) {
+    let (p, g, _) = built(format!("{TWO}{HOUSE}{more}"));
+    let all = water(&p, &g);
+    (p, g, all)
+}
+
+#[test]
+fn cold_from_the_meter_and_hot_from_the_boiler() {
+    // no meter and no shaft: nobody asked for water
+    let dry = WET.replace("meter on east, ", "");
+    assert!(wet(&format!("{BOILER}\n{dry}")).2.is_empty());
+    // no boiler: cold only
+    let (p, _, all) = wet(WET);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].medium, Medium::Cold);
+    assert_eq!(all[0].source.label(&p), "L00/piece/laundry.meter");
+    assert_eq!((all[0].fed.len(), all[0].lost.len()), (3, 0));
+    let (_, _, all) = wet(&format!("{}\n{WET}", BOILER.replace("east", "north")));
+    let media: Vec<Medium> = all.iter().map(|n| n.medium).collect();
+    assert_eq!(media, [Medium::Cold, Medium::Hot]);
+    // the boiler is one more tap, and the basin upstairs has the only hot one
+    assert_eq!(all[0].fed.len(), 4);
+    assert_eq!((all[1].fed.len(), all[1].risers.len()), (1, 1));
+}
+
+#[test]
+fn a_shaft_feeds_each_home_and_level_by_itself() {
+    let more = "shaft wet within B/1+(200,200) .. B/1+(700,700) levels L00..L01 for water\n";
+    let more = format!("{more}{}", WET.replace("meter on east, ", ""));
+    let (p, g, _) = built(format!("{TWO}{more}"));
+    let all = water(&p, &g);
+    assert!(!all.is_empty());
+    assert!(all.iter().all(|n| n.risers.is_empty() && n.lost.is_empty()));
+    assert!(all[0].source.label(&p).starts_with("shaft wet"));
+    let on: usize = all.iter().map(|n| n.levels.len()).sum();
+    assert_eq!(on, 2);
+    // who writes a pipe into the home has it go on from its end
+    let more = more.replace(
+        "override L00\n",
+        "type pipe WAT diameter 32 medium water material plastic\noverride L00\n  pipe WAT from B/2+(1000,-1000) to B/2+(2000,-1000) under slab as main\n",
+    );
+    let (p, g, _) = built(format!("{TWO}{more}"));
+    let all = water(&p, &g);
+    assert!(
+        all.iter()
+            .any(|n| n.source.label(&p).starts_with("L00/pipe/main")),
+        "{:?}",
+        all.iter().map(|n| n.source.label(&p)).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn water_has_sizes_and_the_same_metres_everywhere() {
+    // a basin, a shower, a bath and all of a house
+    let named = |l: f64| name(Medium::Cold.size(l));
+    assert_eq!(
+        [0.07, 0.3, 1.0, 1.85, 2000.0].map(named),
+        ["16x2", "20x2", "25x2.5", "32x3", "over 63x4.5"]
+    );
+    // each limit is where the curve reaches the flow of the pipe
+    for (k, taps) in TAPS.iter().enumerate() {
+        let (d, wall) = SIZES[k];
+        let inside = (d - 2.0 * wall) / 1000.0;
+        let flow = std::f64::consts::PI / 4.0 * inside * inside * RUNS * 1000.0;
+        // sum^0.19 is x where x^100 = sum^19
+        let x = (flow + 0.94) / 1.48;
+        let (up, sum) = (x.powi(100), taps.powi(19));
+        let ratio = sum / up;
+        assert!((0.6..1.6).contains(&ratio), "{d}: {ratio}");
+    }
+    let (p, g, all) = wet(WET);
+    let mine = parts(&p, &g)
+        .into_iter()
+        .filter(|x| x.medium != Medium::Heating);
+    let mine: Vec<Part> = mine.collect();
+    let long: f64 = mine.iter().map(|x| x.length / 1000.0).sum();
+    let told: f64 = all.iter().flat_map(|n| n.metres(None).into_values()).sum();
+    assert!((long - told).abs() < 1e-9, "{long} {told}");
+    assert!(
+        mine.iter()
+            .any(|x| x.id.as_str() == "L00/pipe/laundry.meter.cold-16x2")
+    );
+    let drawn = |l: &Line| {
+        let [(a, za), (b, zb)] = l;
+        (a.x - b.x).abs() + (a.y - b.y).abs() + (za - zb).abs()
+    };
+    // up to the taps it begins in the floor
+    let drawn: f64 = mine.iter().flat_map(|x| &x.lines).map(drawn).sum();
+    assert!((drawn / 1000.0 - long).abs() < 0.2, "{drawn} {long}");
+}
+
+#[test]
+fn a_tap_out_of_reach_is_told() {
+    let more = "override L00\n  furnish laundry: meter on east\noverride L01\n  space terrace within B/1 .. C/2 as terrace\n  furnish living: basin on south\nhome living joins L00..L01\n";
+    let src = TWO.replace("  space laundry within B/1 .. C/2 as laundry\n", "");
+    let more = more.replace(
+        "override L00\n",
+        "override L00\n  space laundry within B/1 .. C/2 as laundry\n",
+    );
+    let (p, g, _) = built(format!("{src}{more}"));
+    let found: Vec<String> = warnings(&p, &g, &[])
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert!(
+        found.iter().any(|w| w.contains("W0591")
+            && w.contains(
+                "no way for cold water from L00/piece/laundry.meter to L01/piece/living.basin"
+            )),
+        "{found:?}"
+    );
+}

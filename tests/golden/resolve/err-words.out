@@ -7,5 +7,5 @@ err-words.bimowl:14:37 error E0104 unknown piece type "wardrob"
 err-words.bimowl:14:54 error E0104 unknown piece type "kitchen-island"
   hint: nearest is kitchen; a size of your own: type piece KITCHEN-ISLAND shape kitchen size 1200x600
 err-words.bimowl:14:77 error E0104 unknown piece type "sauna"
-  hint: built in: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, radiator, boiler, box
+  hint: built in: sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk, toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, radiator, boiler, meter, box
 5 errors
