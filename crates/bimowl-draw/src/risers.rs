@@ -200,7 +200,11 @@ impl Pen<'_> {
         let p = self.p;
         let e = &p.elements[i];
         let ElementData::Piece(x) = &e.data else {
-            return Vec::new();
+            // a stack that comes from the side
+            return match self.medium {
+                Medium::Waste => vec![say::decimal(&p.language, format!("{load:.1} DU"))],
+                _ => Vec::new(),
+            };
         };
         let mut room = say::name(p, x.room.rsplit('.').next().unwrap_or(&x.room));
         if room.chars().count() > 16 {
@@ -817,7 +821,10 @@ fn column(p: &Project, c: &Column, x: Mm, rows: &[Row], floors: &[Mm], d: &mut D
         let low = if waste { low } else { low.min(least - 3.0) };
         line(d, low, high);
         let way = if waste { "to below" } else { "from below" };
-        let t = format!("{} · {}", c.source, say::word(&p.language, way));
+        let t = match c.stack.and_then(|n| n.onto) {
+            Some(k) => format!("{} > {}", c.source, p.shafts[k].name),
+            None => format!("{} · {}", c.source, say::word(&p.language, way)),
+        };
         let (flat, tip) = if waste {
             (low, low - 2.0)
         } else {

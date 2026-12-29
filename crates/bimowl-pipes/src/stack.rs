@@ -92,6 +92,7 @@ pub(crate) fn stack(
         risers: Vec::new(),
         fed: Vec::new(),
         lost: Vec::new(),
+        onto: aside(p, g, k).map(|x| x.0),
         watts: units,
     };
     for (i, l) in through.iter().enumerate() {
@@ -113,14 +114,58 @@ pub(crate) fn stack(
     Some(n)
 }
 
+/// The room at a place of a level.
+pub(crate) fn room(p: &Project, g: &Geometry, level: usize, at: Point2) -> Option<usize> {
+    let mut all = p.numbered_on(&p.levels[level].name);
+    let holds = |i: usize| top(&g.items[i], at).is_some();
+    all.find(|(i, e)| matches!(e.data, ElementData::Space(_)) && holds(*i))
+        .map(|x| x.0)
+}
+
+/// The lowest level of a shaft.
+fn foot(p: &Project, k: usize) -> Option<usize> {
+    let own = |l: &usize| p.shafts[k].levels.contains(&p.levels[*l].name);
+    (0..p.levels.len()).find(own)
+}
+
+/// The first room under the foot of a shaft, and the level of the foot.
+fn over(p: &Project, g: &Geometry, k: usize) -> Option<(usize, usize)> {
+    let on = foot(p, k)?;
+    let at = middle(&p.shafts[k].outline(p));
+    let below = (0..on).rev().find_map(|l| room(p, g, l, at));
+    below.map(|i| (on, i))
+}
+
+/// The shaft a stack goes on in, that would end over a room: the next one for waste that opens the same
+/// level and goes lower. And that level.
+pub(crate) fn aside(p: &Project, g: &Geometry, k: usize) -> Option<(usize, usize)> {
+    let (on, _) = over(p, g, k)?;
+    let at = middle(&p.shafts[k].outline(p));
+    let far = |o: &usize| {
+        let c = middle(&p.shafts[*o].outline(p));
+        (c.x - at.x).abs() + (c.y - at.y).abs()
+    };
+    let takes = |o: &usize| {
+        let s = &p.shafts[*o];
+        s.media.iter().any(|m| m == "drain" || m == "waste")
+            && s.levels.contains(&p.levels[on].name)
+            && foot(p, *o).is_some_and(|f| f < on)
+    };
+    let all = (0..p.shafts.len()).filter(takes);
+    all.min_by(|a, b| far(a).total_cmp(&far(b)))
+        .map(|o| (o, on))
+}
+
 /// The level a stack ends on though there is a room below it, and that room.
 pub(crate) fn ends(p: &Project, g: &Geometry, n: &Net) -> Option<(String, usize)> {
-    let r = n.risers.first().filter(|_| n.medium == Medium::Stack)?;
-    let on = p.levels.iter().position(|l| l.name == r.from)?;
-    let below = (0..on).rev().flat_map(|l| p.numbered_on(&p.levels[l].name));
-    let mut rooms = below.filter(|(_, e)| matches!(e.data, ElementData::Space(_)));
-    let room = rooms.find(|(i, _)| top(&g.items[*i], r.at).is_some())?;
-    Some((r.from.clone(), room.0))
+    let Source::Shaft(k, _) = n.source else {
+        return None;
+    };
+    if n.medium != Medium::Stack || aside(p, g, k).is_some() {
+        return None;
+    }
+    let (on, room) = over(p, g, k)?;
+    Some((p.levels[on].name.clone(), room))
 }
 
 impl OnLevel {

@@ -361,8 +361,11 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         if n.medium == Medium::Stack {
             let load = n.risers.iter().map(|r| r.watts).fold(0.0, f64::max);
             let tall = n.risers.iter().map(|r| r.height).sum::<f64>() / 1000.0;
+            let on = n.onto.map_or(String::new(), |k| {
+                format!(" on in shaft {}", p.shafts[k].name)
+            });
             println!(
-                "stack in {from}: {}, {:.1} units, {tall:.1} m with its vent, from {}",
+                "stack in {from}: {}, {:.1} units, {tall:.1} m with its vent, from {}{on}",
                 n.medium.name(n.medium.size(load)),
                 n.watts,
                 n.risers.first().map_or("", |r| &r.from)

@@ -45,6 +45,42 @@ fn depth(p: &Project, level: &str) -> Mm {
     all.fold(0.0, Mm::max)
 }
 
+/// Stacks that end over a room and go on in another shaft: the foot of each is a point for waste of the
+/// other one, on the level where they meet, with all that comes down.
+fn feet(p: &Project, g: &Geometry, shafts: &[usize], taps: &[Tap]) -> Vec<(usize, Tap)> {
+    let mut on: Vec<(usize, usize, usize)> = (shafts.iter())
+        .filter_map(|k| {
+            let (to, level) = crate::stack::aside(p, g, *k)?;
+            Some((*k, to, level))
+        })
+        .collect();
+    // from the top down: one may take another before it moves aside itself
+    on.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
+    let mut out: Vec<(usize, Tap)> = Vec::new();
+    for (k, to, level) in on {
+        let here = taps.iter().filter(|t| nearest(p, shafts, t) == Some(k));
+        let here = here.chain(out.iter().filter(|x| x.0 == k).map(|x| &x.1));
+        let (mut load, mut who) = (0.0, None);
+        for t in here {
+            load += t.load;
+            who = who.or(Some(t.who));
+        }
+        let Some(who) = who else { continue };
+        let at = middle(&p.shafts[k].outline(p));
+        let room = crate::stack::room(p, g, level, at);
+        let foot = Tap {
+            who: room.unwrap_or(who),
+            at,
+            z: 0.0,
+            load,
+            home: None,
+            level,
+        };
+        out.push((to, foot));
+    }
+    out
+}
+
 /// A net for each home and shaft; with `only` no more than that level needs.
 pub(crate) fn waste(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
     let shafts: Vec<usize> = (0..p.shafts.len())
@@ -60,11 +96,13 @@ pub(crate) fn waste(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
             taps.extend(homes.tap(&x, gives));
         }
     }
+    let feet = feet(p, g, &shafts, &taps);
     let mut each: BTreeMap<(Option<usize>, usize), Vec<&Tap>> = BTreeMap::new();
     // a stack takes them from all levels
     let mut down: BTreeMap<usize, Vec<&Tap>> = BTreeMap::new();
-    for t in &taps {
-        let Some(k) = nearest(p, &shafts, t) else {
+    let own = taps.iter().map(|t| (nearest(p, &shafts, t), t));
+    for (k, t) in own.chain(feet.iter().map(|(k, t)| (Some(*k), t))) {
+        let Some(k) = k else {
             continue;
         };
         down.entry(k).or_default().push(t);

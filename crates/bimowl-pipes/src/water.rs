@@ -37,9 +37,9 @@ pub(crate) fn size(load: f64) -> usize {
 
 /// A tap: its piece or room, where it is, how high, l/s, its home and level.
 pub(crate) struct Tap {
-    who: usize,
-    at: Point2,
-    z: f64,
+    pub(crate) who: usize,
+    pub(crate) at: Point2,
+    pub(crate) z: f64,
     pub(crate) load: f64,
     pub(crate) home: Option<usize>,
     pub(crate) level: usize,
@@ -347,6 +347,7 @@ pub(crate) fn by_level(
         risers: Vec::new(),
         fed: Vec::new(),
         lost: Vec::new(),
+        onto: None,
         watts: taps.iter().map(|t| t.load).sum(),
     };
     for l in 0..p.levels.len() {

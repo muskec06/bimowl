@@ -13,3 +13,9 @@
 - Run: `cargo test -p bimowl-cli --test cli a_new_ceiling`; `refit-pipes` costs 46,916 instead of a screed too many
 - Decision: D-235
 - Open: a drop changed by 10 mm is a new ceiling; the IFC status of rooms does not tell new ceilings
+
+### phase-26/01c-small-things-the-runs-met — done (628fc4d)
+- What exists: `forms` says a page once; `draw --risers -o r.svg` writes `r-heating.svg` …; `draw --furniture` is answered; `services` points at `heat --pipes` where drains are found; `Field::told` keeps sizes of pipes off names
+- Next step will use: `Works.pipes` and `pipes::tell` as they are
+- Run: `bimowl draw <model> --level L01 --works --services --png`
+- Open: some sizes stand outside the building, by its dimensions, where there is no room inside

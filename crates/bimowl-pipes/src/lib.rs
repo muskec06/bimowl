@@ -228,6 +228,8 @@ pub struct Net {
     /// Radiators no way leads to.
     pub lost: Vec<usize>,
     pub watts: f64,
+    /// Of a stack that would end over a room: the shaft it goes on in.
+    pub onto: Option<usize>,
 }
 
 impl Net {
@@ -366,6 +368,7 @@ fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters) -> Net {
         risers: Vec::new(),
         fed: Vec::new(),
         lost: Vec::new(),
+        onto: None,
         watts: 0.0,
     };
     let sum = |l: &usize| heaters[l].iter().map(|h| h.2).sum::<f64>();
@@ -494,7 +497,7 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
                 n.source.label(p),
                 p.elements[i].id()
             );
-            let hint = "`levels` of the shaft down to the lowest one, or another shaft `for drain` under it";
+            let hint = "`levels` of the shaft down to the lowest one, or another shaft `for drain` beside it that opens this level too and goes down";
             out.push(Diagnostic::warning(file, line, col, "W0593", msg).with_hint(hint));
         }
         let Some(i) = n.lost.first() else { continue };

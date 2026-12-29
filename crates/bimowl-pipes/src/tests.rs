@@ -483,3 +483,35 @@ fn waste_goes_round_a_beam_or_is_told() {
     assert!(met.is_empty() && said.is_empty(), "{met:?} {said:?}");
     assert!(round > straight - 1.0, "{round} {straight}");
 }
+
+/// The stack over the laundry goes on in the shaft of the garage beside it: one way under the slab where
+/// they meet, sized by all that comes down.
+#[test]
+fn a_stack_moves_aside_into_the_next_shaft() {
+    let foot = "shaft pit within A/1+(200,3500) .. A/1+(500,3800) levels L00..L01 for drain\n";
+    let src = |foot: &str| {
+        format!(
+            "{TWO}level AT at 9000\nshaft soil within C/2+(-500,-500) .. C/2+(-200,-200) levels L01..RF for drain\n{foot}override RF\n  slab S20 within A/1 .. C/2\n  wall W200 from A/1 to C/1 to C/2 to A/2 to A/1 as w\n  wall W200 along B from 1 to 2 as mid\n  space bath within B/1 .. C/2 as bath\n  furnish bath: basin on east, toilet on south\n"
+        )
+    };
+    let count = |v: &[Net], m: Medium| v.iter().filter(|n| n.medium == m).count();
+    let (p, g, _) = built(src(""));
+    assert_eq!(count(&water(&p, &g), Medium::Stack), 1);
+    let (p, g, _) = built(src(foot));
+    let all = water(&p, &g);
+    assert_eq!(count(&all, Medium::Stack), 2);
+    let ends = |v: &[Diagnostic]| v.iter().filter(|d| d.code == "W0593").count();
+    assert_eq!(ends(&warnings(&p, &g, &[])), 0);
+    let aside = all.iter().find(|n| {
+        n.medium == Medium::Waste
+            && n.levels.iter().any(|l| l.level == "L01")
+            && n.source == Source::Shaft(1, None)
+    });
+    let aside = aside.expect("goes under L01");
+    // 2.0 of the toilet and 0.5 of the basin, across from C/2 to A/2
+    assert!((aside.watts - 2.5).abs() < 1e-9, "{}", aside.watts);
+    let mine = parts_of(&p, std::slice::from_ref(aside));
+    assert!(mine.iter().all(|x| x.type_name == "waste-110x2.7"));
+    let long: Mm = mine.iter().map(|x| x.length).sum();
+    assert!((7300.0..8500.0).contains(&long), "{long}");
+}

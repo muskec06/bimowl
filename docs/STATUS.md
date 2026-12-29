@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-26/03b-stacks-that-move-aside.md
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-26/04-pipes-in-renders.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-25-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25
 
@@ -49,12 +49,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01c-small-things-the-runs-met](steps/phase-26/01c-small-things-the-runs-met.md) | done | 628fc4d |
 | [02-pipes-of-works-in-3d](steps/phase-26/02-pipes-of-works-in-3d.md) | done | d6f0ed7 |
 | [03a-pipes-and-beams](steps/phase-26/03a-pipes-and-beams.md) | done | d6f0ed7 |
-| [03b-stacks-that-move-aside](steps/phase-26/03b-stacks-that-move-aside.md) | pending | |
+| [03b-stacks-that-move-aside](steps/phase-26/03b-stacks-that-move-aside.md) | done | HASH28 |
 | [04-pipes-in-renders](steps/phase-26/04-pipes-in-renders.md) | pending | |
 | [05-rooms-under-a-roof](steps/phase-26/05-rooms-under-a-roof.md) | pending | |
 | [06-phase-end](steps/phase-26/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-26/03b-stacks-that-move-aside — done (HASH28)
+- What exists: `stack::aside`, `waste::feet`, `Net.onto` in `bimowl-pipes`: homes over a garage need `shaft soil … levels L01..RF for drain` and `shaft pit … levels B1..L01 for drain`; `heat --pipes` and riser diagrams say `soil > pit`
+- Next step will use: `bimowl_pipes::parts` as it is; the pipe between two stacks is one of `pit`
+- Run: `cargo test -p bimowl-pipes a_stack_moves_aside`
+- Decision: D-236
+- Open: a second vent at the bend is not there; both stacks have a vent of their own over the roof even where the lower one could join
 
 ### phase-26/03a-pipes-and-beams — done (d6f0ed7)
 - What exists: `beams`, `through` in `bimowl-pipes/src/waste.rs`: beams cost 50 times their width on the way under a slab (`Floor.beams` in `way.rs`), 150 mm beside them too; W0594 names the beam and the ceiling that lets the pipe pass under it
@@ -67,12 +74,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `Piped { fate, id, diameter, line }` with heights over ground; `bimowl_pipes::parts` for lines against beams
 - Run: `node scripts/viewer-check.mjs --only pipes`; `scripts/glb-check.js` validates both views of a model with works
 - Open: `show` finds pipes only when the pattern has the word `pipe`; the plan on the page has no pipes of works yet
-
-### phase-26/01c-small-things-the-runs-met — done (628fc4d)
-- What exists: `forms` says a page once; `draw --risers -o r.svg` writes `r-heating.svg` …; `draw --furniture` is answered; `services` points at `heat --pipes` where drains are found; `Field::told` keeps sizes of pipes off names
-- Next step will use: `Works.pipes` and `pipes::tell` as they are
-- Run: `bimowl draw <model> --level L01 --works --services --png`
-- Open: some sizes stand outside the building, by its dimensions, where there is no room inside
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
