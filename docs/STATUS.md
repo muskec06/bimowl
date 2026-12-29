@@ -45,8 +45,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-waste-nobody-has-to-look-for](steps/phase-27/01a-waste-nobody-has-to-look-for.md) | done | HASH31 |
-| [01b-small-things-the-runs-met](steps/phase-27/01b-small-things-the-runs-met.md) | partial | HASH32 |
+| [01a-waste-nobody-has-to-look-for](steps/phase-27/01a-waste-nobody-has-to-look-for.md) | done | 03ed58b |
+| [01b-small-things-the-runs-met](steps/phase-27/01b-small-things-the-runs-met.md) | partial | 6629649 |
 | [02-pipes-that-stand-stay](steps/phase-27/02-pipes-that-stand-stay.md) | pending | |
 | [03-radiators-of-the-right-size](steps/phase-27/03-radiators-of-the-right-size.md) | pending | |
 | [04-pipes-that-cross](steps/phase-27/04-pipes-that-cross.md) | pending | |
@@ -54,13 +54,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-27/01b-small-things-the-runs-met — partial (HASH32)
+### phase-27/01b-small-things-the-runs-met — partial (6629649)
 - What exists: W0541 for a piece over a hole of 800 or more in the floor (`holes` in usable.rs), W0502 `it stops 40 short of …` (`short`), `Room::low`: no curtains or pictures at a wall lower than 2000 under a slope; the forms name the window of a dormer; W0584 says that `rooms` takes no `under roof`
 - Next step will use: W0578 in bimowl-heat/src/limits.rs (`against`), the part "floor over air" of the envelope
+- Seen: the run attic-new/sonnet-3 has a radiator over the stair, which nobody had noticed; it is never right now
 - Run: `cargo test -p bimowl-lint -p bimowl-layout`
 - Left: W0578 over a gap between two rooms (`rooms in` beside `space … within` axes) still asks for wool; a child's room written `as bedroom` gets a double bed
 
-### phase-27/01a-waste-nobody-has-to-look-for — done (HASH31)
+### phase-27/01a-waste-nobody-has-to-look-for — done (03ed58b)
 - What exists: `covers`, `least`, `Steep.under` (all rooms) in bimowl-pipes/src/waste.rs; `heat --pipes` says `230 mm under the slab` for each level; W0592 names all ceilings at once; the note of `check` tells rooms no ceiling can hide it in apart
 - Next step will use: `furnish --dressed` (bimowl-layout/src/sets.rs `dress`), W0584, W0578, W0502 in bimowl-lint
 - Run: `cargo test -p bimowl-cli --test cli waste_in_sight`
