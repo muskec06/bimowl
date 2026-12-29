@@ -20,7 +20,7 @@ use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
     DrainPart, Element, ElementData, ElementId, Finish, Kind, Layer, Level, Look, OpeningHost,
-    PieceType, Point2, Project, Section, Shaft, Slab, Spot, Track, Worn, core,
+    PieceType, Point2, Product, Project, Section, Shaft, Slab, Spot, Track, Worn, core,
 };
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, frames};
@@ -494,6 +494,16 @@ fn piece(
     let own = props(f, sets.iter().filter_map(|s| f.get(*s)));
     let long = |of: &HashMap<&str, &Value>, word: &str| Some(of.get(word)?.as_f64()? * k);
     let watts = own.get("OutputCapacity").and_then(|v| v.as_f64());
+    let word = |w: &str| Some(kind.get(w)?.as_str()?.to_string());
+    let product = Product {
+        maker: word("Manufacturer"),
+        code: word("ArticleNumber"),
+        price: kind.get("Price").and_then(|v| v.as_f64()),
+        scale: 1.0,
+        ..Product::default()
+    };
+    let known = product.maker.is_some() || product.code.is_some() || product.price.is_some();
+    let product = known.then_some(product);
     let shape = kind.get("Shape").and_then(|v| v.as_str());
     let shape = shape
         .and_then(PieceType::built_in)
@@ -551,7 +561,13 @@ fn piece(
         left: spot.left,
     };
     let body = furniture::body(&t, &at, spot.up, 0.0);
-    Ok((SaidPiece { t, spot, watts }, body))
+    let said = SaidPiece {
+        t,
+        spot,
+        watts,
+        product,
+    };
+    Ok((said, body))
 }
 
 /// The part of the way of a roof's water that a segment or terminal is.
@@ -737,6 +753,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     let mut geometry = Geometry::default();
     let mut source = Vec::new();
     let mut said: Vec<Said> = Vec::new();
+    let mut boxes = Vec::new();
     let mut used = HashSet::new();
     let mut index: HashMap<u64, usize> = HashMap::new();
     let (terraces, mine) = crate::ground::terraces(&f, &mut geo, &rels.parent, &mut notes);
@@ -745,6 +762,10 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     for e in f.entities.iter().filter(|e| !mine.contains(&e.id)) {
         // our own pipes of radiators and taps: whoever has their boiler, meter or shaft finds them again
         if e.name == "IFCPIPESEGMENT" && e.arg(4).as_str() == Some("FOUND") {
+            continue;
+        }
+        if let Some(x) = crate::fitted::read(&mut geo, e) {
+            boxes.push(x);
             continue;
         }
         let drain = part(e);
@@ -768,7 +789,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             if in_storey && !read && !matches!(e.name.as_str(), "IFCGRID" | "IFCANNOTATION") {
                 let why = match e.name.as_str() {
                     "IFCLIGHTFIXTURE" | "IFCOUTLET" | "IFCSWITCHINGDEVICE" | "IFCJUNCTIONBOX" => {
-                        "ignored: sockets, switches and lights are not read, write them with `points`"
+                        "ignored: sockets, switches and lights of other tools are not read, write them with `points`"
                     }
                     _ => "ignored: no such element in bimowl",
                 };
@@ -1101,6 +1122,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             it.rake = Some(body);
         }
     }
+    crate::fitted::lines(&f, &mut project, &geometry, &boxes, &mut notes);
     Ok(Import {
         project,
         geometry,

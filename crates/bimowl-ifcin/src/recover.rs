@@ -9,8 +9,8 @@ use bimowl_core::model::{
     Anchor, Arc, Back, Base, Beam, BeamType, Column, ColumnType, Door, DoorType, Drain, DrainPart,
     DrainType, Element, ElementData, Footing, FootingType, Frame, GridRef, Hang, Infill, Kind,
     Layer, Level, Lies, Lift, LiftType, Look, Mm, Opening, OpeningHost, Parking, Piece, PiecePlace,
-    PieceType, Point2, Project, Railing, RailingType, Ramp, Run, RunType, Section, Slab, SlabType,
-    Space, Spot, Stair, Track, Wall, WallPath, WallType, Window, WindowType, Worn,
+    PieceType, Point2, Product, Project, Railing, RailingType, Ramp, Run, RunType, Section, Slab,
+    SlabType, Space, Spot, Stair, Track, Wall, WallPath, WallType, Window, WindowType, Worn,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -60,6 +60,7 @@ pub(crate) struct SaidPiece {
     pub t: PieceType,
     pub spot: Spot,
     pub watts: Option<f64>,
+    pub product: Option<Product>,
 }
 
 /// A gutter, downpipe, outlet or overflow.
@@ -1195,6 +1196,9 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                 let name = file_type(&mut t.pieces, (it.kind, &s.ty, size), x.t, same);
                 if let Some(w) = x.watts {
                     t.watts.insert(name.clone(), w);
+                }
+                if let Some(x) = &x.product {
+                    t.products.insert(name.clone(), x.clone());
                 }
                 let up = match x.t.shape {
                     "box" => x.spot.up - elevation,

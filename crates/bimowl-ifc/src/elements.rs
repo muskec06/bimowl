@@ -1240,6 +1240,11 @@ impl Ifc<'_> {
                 all.push(self.measure(word, v));
             }
         }
+        // as the model says it: IFC4 has no other place for the price of a type
+        if let Some(v) = (self.p.types.products.get(name)).and_then(|x| x.price) {
+            let v = format!("'Price',$,IFCMONETARYMEASURE({}),$", real(v));
+            all.push(self.st.add("IFCPROPERTYSINGLEVALUE", &v));
+        }
         let g = self.gid(&format!("type/piece/{name}/size"));
         let set = format!("{g},$,'Bimowl_Piece',$,{}", list(&all));
         self.st.add("IFCPROPERTYSET", &set)

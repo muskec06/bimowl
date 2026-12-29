@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-24/05b-services-from-ifc.md
-**Report counter:** 6 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-24/06-phase-end.md
+**Report counter:** 7 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-23-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
 
@@ -48,10 +48,17 @@ Rules: CLAUDE.md → "Session routine".
 | [03-water-pipes](steps/phase-24/03-water-pipes.md) | done | c3dac46 |
 | [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | done | 4202ac8 |
 | [05a-services-in-works](steps/phase-24/05a-services-in-works.md) | done | 17a4d1d |
-| [05b-services-from-ifc](steps/phase-24/05b-services-from-ifc.md) | pending | |
+| [05b-services-from-ifc](steps/phase-24/05b-services-from-ifc.md) | done | HASH25b |
 | [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-24/05b-services-from-ifc — done (HASH25b)
+- What exists: `bimowl-ifcin` fitted.rs (`read`, `lines`): sockets, lights and all other points of an IFC of ours come back as `points` lines, worked out from their boxes; maker, code and price of a type too (`Bimowl_Piece` has `Price`).
+- Next step will use: `scripts/eval-live.py prepare|finish`, docs/EVALS.md.
+- Run: `cargo test -p bimowl-ifcin --test import points`
+- Decision: D-230
+- Open: finishes of rooms are not read back, but how far a ceiling hangs is, where a light tells it.
 
 ### phase-24/05a-services-in-works — done (17a4d1d)
 - What exists: `Works::pipes` and `Laid` (bimowl-changes works.rs): found pipes count in `works`, `cost`, `schedule` and as `Status` in IFC by how much of their way is new or goes; `bimowl_pipes::nearest`: of several boilers in a home each feeds what is nearest, hot water too.
@@ -65,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bimowl heat examples/villa --pipes`
 - Decision: D-229
 - Open: the stack itself, vents and beams in the way; pipes lie level in IFC, their fall is only told.
-
-### phase-24/03-water-pipes — done (c3dac46)
-- What exists: `bimowl_pipes::water` (water.rs), `Medium`, `Source`; cold from a piece of shape `meter`, a written pipe of a medium `water` that ends in the home, or a `shaft … for water`; hot from the boiler. W0591. Parts `cold-16x2`, `hot-16x2` in plan (P-DOMW-COLD, P-DOMW-HOTW), `heat --pipes`, takeoff, cost and IFC (D-228).
-- Next step will use: `bimowl_points::points` (sort `waste`), `way::Floor`, `Known` (storeys alike are laid once), `parts_of`.
-- Run: `bimowl heat examples/villa --pipes`
-- Decision: D-228
-- Open: pipes of different kinds cross at one height; no pressure.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

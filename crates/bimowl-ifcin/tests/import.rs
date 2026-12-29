@@ -799,3 +799,85 @@ fn pipes_of_radiators_are_found_again() {
     assert_eq!(shafts(&p), shafts(&back.project));
     assert_eq!(ours, pipes(&back.project, &back.geometry));
 }
+
+/// Sockets, switches and all the other points are where they were, at the same heights and with the same
+/// names, and nothing is there twice.
+#[test]
+fn points_come_back() {
+    let (p, g, back) = round_trip("villa");
+    let all = |p: &Project, g: &Geometry| -> Vec<String> {
+        let all = bimowl_points::points(p, g).points.into_iter();
+        let mut all: Vec<String> = all
+            .map(|x| {
+                let (a, b, z) = (x.at.x.round(), x.at.y.round(), x.z.round());
+                format!("{} {} x{} at {a:.0},{b:.0} {z:.0}", x.id, x.sort, x.count)
+            })
+            .collect();
+        all.sort();
+        all
+    };
+    let (ours, read) = (all(&p, &g), all(&back.project, &back.geometry));
+    assert!(ours.len() == 99, "{}", ours.len());
+    let off: Vec<_> = ours.iter().filter(|x| !read.contains(x)).collect();
+    let more: Vec<_> = read.iter().filter(|x| !ours.contains(x)).collect();
+    assert!(off.is_empty() && more.is_empty(), "{off:#?}\n{more:#?}");
+    assert!(back.diags.is_empty(), "{:?}", back.diags);
+    // as few words as the model has for it
+    assert!(back.project.points.len() < 9, "{:?}", back.project.points);
+}
+
+/// Every kind of line: moved, taken away, over a table, in the middle, named, two in one place.
+#[test]
+fn lines_for_points_are_found_again() {
+    let src = "building \"P\"
+grid x A B at 0 6000
+grid y 1 2 at 0 5000
+level L00 at 0
+level RF at 3000
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+finish bath ceiling board drop 300
+override L00
+  slab S20 within A/1 .. B/2
+  wall W20 along 1, 2
+  wall W20 along A, B
+  door D90 on 1 between A and B at 400
+  space bath within A/1 .. B/2 as bath
+  furnish bath: basin on north, toilet on east, table on south from east 1200
+points bath: water of basin height 700, no light of basin, light over table, socket x2 on west from north 700 height 1200 as razor, light centre, power on south from east 500
+override RF
+  slab S20 within A/1 .. B/2
+";
+    struct One(&'static str);
+    impl bimowl_core::resolve::Loader for One {
+        fn read(&self, _: &str) -> Result<String, String> {
+            Ok(self.0.into())
+        }
+    }
+    let l = load_sources("m.bimowl", &One(src));
+    let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+    let g = bimowl_geom::build(&p);
+    let back = import("x.ifc", &bimowl_ifc::write(&p, "x.ifc")).expect("reads");
+    let all = |p: &Project, g: &Geometry| -> Vec<String> {
+        let all = bimowl_points::points(p, g).points.into_iter();
+        let all = all.map(|x| format!("{} {} x{} {:.0}", x.id, x.sort, x.count, x.z));
+        let mut all: Vec<String> = all.collect();
+        all.sort();
+        all
+    };
+    assert_eq!(all(&p, &g), all(&back.project, &back.geometry));
+}
+
+/// Who makes a piece, what they call it and what it costs.
+#[test]
+fn products_come_back() {
+    let (p, _, back) = round_trip("../tests/fixtures/catalogue");
+    let said = |p: &Project| -> Vec<_> {
+        let all = p.types.products.iter().filter(|x| x.0 != "UNUSED");
+        all.map(|(n, x)| (n.clone(), x.maker.clone(), x.code.clone(), x.price))
+            .collect()
+    };
+    assert_eq!(said(&p).len(), 2);
+    assert_eq!(said(&p), said(&back.project));
+}

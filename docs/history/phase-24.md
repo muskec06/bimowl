@@ -20,3 +20,10 @@
 - Next step will use: `bimowl_points::points`, `bimowl_pipes::nets`, `parts`.
 - Run: `cargo test -p bimowl-draw --test plan names_in`
 - Open: a stair on its ground level has its name over a line of the steps; ends of walls show as lines in some elevations.
+
+### phase-24/03-water-pipes — done (c3dac46)
+- What exists: `bimowl_pipes::water` (water.rs), `Medium`, `Source`; cold from a piece of shape `meter`, a written pipe of a medium `water` that ends in the home, or a `shaft … for water`; hot from the boiler. W0591. Parts `cold-16x2`, `hot-16x2` in plan (P-DOMW-COLD, P-DOMW-HOTW), `heat --pipes`, takeoff, cost and IFC (D-228).
+- Next step will use: `bimowl_points::points` (sort `waste`), `way::Floor`, `Known` (storeys alike are laid once), `parts_of`.
+- Run: `bimowl heat examples/villa --pipes`
+- Decision: D-228
+- Open: pipes of different kinds cross at one height; no pressure.

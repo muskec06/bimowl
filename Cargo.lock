@@ -159,6 +159,7 @@ dependencies = [
  "bimowl-geom",
  "bimowl-ifc",
  "bimowl-lint",
+ "bimowl-points",
  "bimowl-qto",
 ]
 

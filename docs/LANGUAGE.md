@@ -513,7 +513,7 @@ with `mood dusk` or `overcast`. A `round-table` under 600 high is a coffee table
 A `corner-sofa` and a `corner-kitchen` turn a corner: the short arm stands at the end that `from <side>` names
 (`corner-kitchen on north from east 0`), and what is `before` them stands before the long arm.
 They are in plans (layers A-FURN, P-FIXT), GLB, pictures, IFC and the takeoff (count), and bear and
-weigh nothing. From an IFC of ours they come back where they stood; furniture of other tools is a `box` with its name and size. Errors: E0111 no such room, E0142 no such piece before it
+weigh nothing. From an IFC of ours they come back where they stood, with maker, code and price of their type; furniture of other tools is a `box` with its name and size. Errors: E0111 no such room, E0142 no such piece before it
 in the room or no such window, or one removed that others go by; W0540 no place (no wall to that side, too many chairs):
 such a piece is counted, but not drawn or exported.
 
@@ -578,7 +578,7 @@ and a floor lamp a socket; a pendant a light. A room without a pendant has a lig
 or toilet). None is put into a door, a window or a wall of glass, nor a socket within 600 of a bath or shower. A `light` or `switch` of a line takes the place of the room's own.
 Sorts: water, hot, waste, power, socket, switch, light, data (or what one calls them: `drain`, `outlet`, `heater`). `on <side>` is the longest wall to that side as for furniture, `from <side> <mm>` counts from its end to the middle of the point,
 `x2` puts them side by side, `as <name>` names it. These are usual places, no design of circuits or pipes (D-009). With a `points` line in the model all points are in the IFC as
-small boxes (IfcOutlet, IfcSwitchingDevice, IfcLightFixture, IfcPipeFitting, IfcJunctionBox); without one there are none. Errors: E0111 no such room, E0142 no such piece in it;
+small boxes (IfcOutlet, IfcSwitchingDevice, IfcLightFixture, IfcPipeFitting, IfcJunctionBox); without one there are none, and an import of ours finds the lines again from them. Errors: E0111 no such room, E0142 no such piece in it;
 W0575 no place (no wall there, a door or window), W0576 a socket or switch within 600 mm of a bath or shower.
 
 ## Products
