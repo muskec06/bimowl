@@ -72,12 +72,14 @@ export function read(bytes) {
     levels.push({ name, elevation: g.nodes[i].extras?.elevation ?? null, on: true });
     walk(i, levels.length - 1);
   }
+  // among pipes the building is only faint, and has no ghosts
+  const piped = (g.materials ?? []).some((m) => PIPE.test(m.name));
   const materials = (g.materials ?? []).map((m) => ({
     name: m.name,
     colour: m.pbrMetallicRoughness?.baseColorFactor ?? [0.6, 0.6, 0.6, 1],
     metal: m.pbrMetallicRoughness?.metallicFactor ?? 0,
     // `build --works`: a cut through them has their colour, and what goes is a ghost of itself
-    works: WORKS.includes(m.name),
+    works: !piped && WORKS.includes(m.name),
     // `build --services`: seen through all that is faint
     pipe: PIPE.test(m.name),
   }));

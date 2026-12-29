@@ -88,8 +88,8 @@ const has_works = () => {
 };
 /** What the commands get to look at that state. */
 const of_state = (s = good?.state) => (s === "before" ? ["--before"] : []);
-/** What `build` shapes for that state: the works, or the building faint with its pipes. */
-const of_view = (s = good?.state) => (s === "works" ? ["--works"] : [...of_state(s), ...(pipes ? ["--services"] : [])]);
+/** What `build` shapes for that state: the works, the building faint with its pipes, or what becomes of pipes. */
+const of_view = (s = good?.state) => [...(s === "works" ? ["--works"] : of_state(s)), ...(pipes ? ["--services"] : [])];
 let pipes = false;
 async function plumb(on) {
   pipes = on;
@@ -105,7 +105,6 @@ function states() {
   if (!some && work.entry) state = "after";
   $("states").hidden = !some;
   for (const b of document.querySelectorAll("[data-state]")) b.setAttribute("aria-pressed", String(b.dataset.state === state));
-  $("pipes").hidden = state === "works";
   $("pipes").setAttribute("aria-pressed", String(pipes));
   $("fates").hidden = state !== "works" || shown !== "view";
 }
@@ -283,10 +282,13 @@ async function picked(id) {
   const source = make("button", { type: "button", className: "link", title: "Show it in the text" });
   source.append(file ? `${short(file)}:${line}` : e.at);
   source.onclick = () => file && go(file, +line, +col);
+  // a pipe nobody wrote has the line of its boiler or meter; one from a shaft has none
+  const words = [["carries", e.carries], ["from", e.from], ["rooms", e.rooms]].filter(([, v]) => v);
   const rows = [
     ...(good.state === "works" ? [["works", { down: "comes down", new: "is new" }[fate] ?? "stands"]] : []),
     ["type", e.type === "-" ? e.kind : `${e.type} (${e.kind})`],
-    ["source", source, ...(e.block ? [`, ${e.block}`] : [])],
+    ...(e.at ? [[e.from ? "source of it" : "source", source, ...(e.block ? [`, ${e.block}`] : [])]] : []),
+    ...words,
     ...(e.shape ? [["shape", e.shape]] : []),
     ...e.quantities.split(", ").filter(Boolean).map((q) => {
       const [name, ...value] = q.split(" ");

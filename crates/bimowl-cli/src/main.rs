@@ -30,12 +30,13 @@ Commands:
                      print diagnostics and a summary. A directory means
                      <dir>/main.bimowl. Exit code 1 on errors. --recount only lists
                      where `at` counts from another axis than before 0.1.0.
-  build <file|dir> [-o out.ifc | --no-ifc] [--glb out.glb [--works | --services]] [--analytical out.ifc]
+  build <file|dir> [-o out.ifc | --no-ifc] [--glb out.glb [--works] [--services]] [--analytical out.ifc]
         [--detail low|high]
                      Write IFC4 (default: <name>.ifc in the current directory),
                      and glTF binary with --glb (--works: grey stands, yellow comes
                      down, red is new; --services: the building
-                     faint, pipes for heating, water and waste; --no-ifc: it alone, which is quicker).
+                     faint, pipes for heating, water and waste, with --works
+                     what becomes of them; --no-ifc: it alone, which is quicker).
                      Windows and doors are one block each in the IFC; --detail
                      high gives them frames and panes.
                      --analytical: nodes, members, surfaces and loads for an
@@ -305,10 +306,10 @@ fn main() -> ExitCode {
                 flag(&args, "--analytical"),
                 flag(&args, "--detail").unwrap_or("low"),
                 args.iter().any(|a| a == "--no-ifc"),
-                match args.iter().any(|a| a == "--works") {
-                    true => Some(View3::Works),
-                    false if args.iter().any(|a| a == "--services") => Some(View3::Services),
-                    false => None,
+                match ["--works", "--services"].map(|w| args.iter().any(|a| a == w)) {
+                    [true, services] => Some(View3::Works { services }),
+                    [_, true] => Some(View3::Services),
+                    _ => None,
                 },
             ),
             None => {
@@ -1769,7 +1770,10 @@ fn shots(path: &str) -> ExitCode {
 
 /// Another look of the GLB.
 enum View3 {
-    Works,
+    /// With `services` the pipes that were found, in a faint building.
+    Works {
+        services: bool,
+    },
     Services,
 }
 
@@ -1795,7 +1799,7 @@ fn build(
     }
     if let (Some(v), None) = (&view, glb) {
         let v = match v {
-            View3::Works => "works",
+            View3::Works { .. } => "works",
             View3::Services => "services",
         };
         println!(
@@ -1829,10 +1833,12 @@ fn build(
         let bytes = match view {
             None => bimowl_glb::glb::write_built(&p, &geometry, None),
             Some(View3::Services) => bimowl_glb::services::write(&p, &geometry),
-            Some(View3::Works) => match bimowl_glb::works::write(&p, &geometry) {
-                Some(b) => b,
-                None => return no_works("build"),
-            },
+            Some(View3::Works { services }) => {
+                match bimowl_glb::works::write(&p, &geometry, services) {
+                    Some(b) => b,
+                    None => return no_works("build"),
+                }
+            }
         };
         if !write_out(g, &bytes) {
             return ExitCode::from(1);
@@ -3993,6 +3999,64 @@ fn shape_of(p: &bimowl_core::model::Project, i: usize) -> Option<String> {
     ))
 }
 
+/// A pipe nobody wrote, for `show`.
+struct Found {
+    id: String,
+    ty: String,
+    carries: &'static str,
+    from: String,
+    /// The boiler, the meter or the pipe it comes from.
+    at: Option<usize>,
+    /// Rooms it goes through or under, by name.
+    rooms: Vec<String>,
+}
+
+fn found_pipes(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Vec<Found> {
+    use bimowl_core::model::{Kind, Point2};
+    use bimowl_pipes::{Medium, Source};
+    let room = |level: &str, q: Point2| -> Option<String> {
+        let mut all = p.numbered_on(level).filter(|(i, e)| {
+            let ring = g.items[*i].solids.first().map(|s| &s.profile);
+            e.kind() == Kind::Space
+                && ring.is_some_and(|r| match r {
+                    bimowl_geom::Profile::Polygon { outer, .. } => {
+                        bimowl_geom::poly::inside(q, outer)
+                    }
+                    _ => false,
+                })
+        });
+        all.next().map(|(_, e)| e.name.clone())
+    };
+    let all = bimowl_pipes::parts(p, g).into_iter().map(|x| {
+        let mut rooms: Vec<String> = Vec::new();
+        for [(a, _), (b, _)] in &x.lines {
+            let mid = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+            for q in [*a, mid, *b] {
+                let r = room(&x.level, q).filter(|r| !rooms.contains(r));
+                rooms.extend(r);
+            }
+        }
+        Found {
+            id: x.id.to_string(),
+            carries: match (x.medium, x.back) {
+                (Medium::Heating, false) => "warm water to the radiators",
+                (Medium::Heating, true) => "water back to the boiler",
+                (Medium::Cold, _) => "cold water",
+                (Medium::Hot, _) => "hot water",
+                (Medium::Waste | Medium::Stack, _) => "waste water",
+            },
+            from: x.source.label(p),
+            at: match x.source {
+                Source::Piece(i) | Source::Run(i, _) => Some(i),
+                Source::Shaft(..) => None,
+            },
+            ty: x.type_name,
+            rooms,
+        }
+    });
+    all.collect()
+}
+
 fn show(path: &str, pat: &str, json: bool) -> ExitCode {
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
@@ -4044,23 +4108,64 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
             }
         }
     }
+    // pipes nobody wrote are found only when asked for: `show . 'L00/pipe/*'`
+    let laid = match pat.contains("pipe") {
+        true => found_pipes(p, &g),
+        false => Vec::new(),
+    };
+    let laid: Vec<&Found> = (laid.iter())
+        .filter(|x| bimowl_cost::book::glob(pat, &x.id))
+        .collect();
+    for x in laid.iter().take(if json { usize::MAX } else { LIST }) {
+        let q = rows.get(&x.id).map_or(String::new(), |r| {
+            bimowl_qto::describe(r.q.iter().map(|(m, v)| (m, v)))
+        });
+        let at = x.at.map(|i| &loaded.origins[i]);
+        let at = at.map_or(String::new(), |(f, l, c)| format!("{f}:{l}:{c}"));
+        let (from, rooms) = (&x.from, x.rooms.join(", "));
+        if json {
+            items.push(format!(
+                "{{\"id\":\"{}\",\"kind\":\"pipe\",\"type\":\"{}\",\"at\":\"{}\",\"block\":\"\",\"quantities\":\"{}\",\"shape\":\"\",\"carries\":\"{}\",\"from\":\"{}\",\"rooms\":\"{}\"}}",
+                esc(&x.id),
+                esc(&x.ty),
+                esc(&at),
+                esc(&q),
+                x.carries,
+                esc(from),
+                esc(&rooms)
+            ));
+        } else {
+            println!("{} pipe {}, found by bimowl", x.id, x.ty);
+            println!("  {}, {q}", x.carries);
+            println!("  from {from}; rooms: {rooms}");
+        }
+    }
     if json {
         println!(
             "{{\"matches\":{},\"elements\":[{}]}}",
-            hits.len(),
+            hits.len() + laid.len(),
             items.join(",")
         );
     } else {
-        if hits.len() > LIST {
-            println!("... {} more (--json lists all)", hits.len() - LIST);
+        let more = |n: usize| n.saturating_sub(LIST);
+        if more(hits.len()) + more(laid.len()) > 0 {
+            let n = more(hits.len()) + more(laid.len());
+            println!("... {n} more (--json lists all)");
         }
+        let pipes = match laid.len() {
+            0 => String::new(),
+            n => format!(
+                ", and {} that bimowl found",
+                bimowl_core::resolve::count(n, "pipe")
+            ),
+        };
         println!(
-            "show: {} of {} elements match {pat}",
+            "show: {} of {} elements match {pat}{pipes}",
             hits.len(),
             p.elements.len()
         );
     }
-    if hits.is_empty() {
+    if hits.is_empty() && laid.is_empty() {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS

@@ -2256,6 +2256,12 @@ fn one_word_one_page_and_one_file() {
     let dir = std::env::temp_dir().join(format!("bimowl-small-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let start = golden("../../evals/tasks/refit-pipes/start/main.bimowl");
+    let said = run(&["show", &start, "L01/pipe/*stack*"]);
+    assert!(
+        said.contains("waste water, length") && said.contains("from shaft soil"),
+        "{said}"
+    );
+    assert!(said.ends_with("and 1 pipe that bimowl found\n"), "{said}");
     let said = run(&["services", &start]);
     assert!(
         said.starts_with("services: every tap has its pipes"),

@@ -17,6 +17,8 @@ pub(crate) const BESIDE: Mm = 100.0;
 const ROUND: Mm = 4000.0;
 /// Farther than this from a wall is in the way of whoever drills in the floor.
 const NEAR: Mm = 250.0;
+/// Waste keeps so far from a beam, and does not slip past its end in the wall it rests on.
+const CLEAR: Mm = 150.0;
 /// Every so many mm the floor is looked at.
 const STEP: Mm = 50.0;
 /// What a millimetre costs in the open and in a wall, beside one that costs 1; and a bend.
@@ -112,6 +114,8 @@ pub(crate) struct Floor {
     doors: Vec<Ring>,
     /// Columns and holes in the floor.
     shut: Vec<Ring>,
+    /// Under the slab: beams, that one rather goes round.
+    beams: Vec<Ring>,
     x: Vec<Mm>,
     y: Vec<Mm>,
     /// Under the slab: walls are not in the way, and every place costs the same.
@@ -144,6 +148,7 @@ impl Floor {
             walls: Vec::new(),
             doors: Vec::new(),
             shut: Vec::new(),
+            beams: Vec::new(),
             x: Vec::new(),
             y: Vec::new(),
             under,
@@ -205,6 +210,8 @@ impl Floor {
             );
             f.shut.retain(|r| !ends().any(|q| r.has(q)));
             f.doors.clear();
+            let beams = crate::waste::beams(p, g, level);
+            f.beams = beams.into_iter().map(Ring::new).collect();
         }
         both(root);
         to.iter().for_each(|t| both(t.1));
@@ -229,6 +236,11 @@ impl Floor {
                 both(Point2::new(q.x + beside, q.y + beside));
             }
         }
+        for q in f.beams.iter().flat_map(|r| [r.lo, r.hi]) {
+            let by = CLEAR + 1.0;
+            both(Point2::new(q.x - by, q.y - by));
+            both(Point2::new(q.x + by, q.y + by));
+        }
         for v in &mut lines {
             v.sort_by(Mm::total_cmp);
             v.dedup_by(|a, b| (*a - *b).abs() < 1.0);
@@ -240,7 +252,13 @@ impl Floor {
     /// All that the ways depend on beside their ends: floors with the same have the same ways.
     pub(crate) fn key(&self) -> Vec<u64> {
         let mut out = vec![self.near.to_bits()];
-        for v in [&self.rooms, &self.walls, &self.doors, &self.shut] {
+        for v in [
+            &self.rooms,
+            &self.walls,
+            &self.doors,
+            &self.shut,
+            &self.beams,
+        ] {
             out.push(v.len() as u64);
             for r in v {
                 out.push(r.ring.len() as u64);
@@ -290,7 +308,11 @@ impl Floor {
         }
         if self.under {
             let in_it = any(&self.rooms) || any(&self.walls);
-            return if in_it { Ground::Beside } else { Ground::Shut };
+            return match in_it {
+                true if self.beams.iter().any(|b| b.has(q) || b.beside(q, CLEAR)) => Ground::Wall,
+                true => Ground::Beside,
+                false => Ground::Shut,
+            };
         }
         if any(&self.doors) {
             return Ground::Beside;

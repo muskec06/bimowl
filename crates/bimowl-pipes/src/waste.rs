@@ -258,3 +258,82 @@ pub(crate) fn columns(p: &Project, g: &Geometry, level: &str) -> Vec<Vec<Point2>
     }
     out
 }
+
+/// Outlines of the beams that reach under the slab of a level, where waste hangs.
+pub(crate) fn beams(p: &Project, g: &Geometry, level: &str) -> Vec<Vec<Point2>> {
+    let floor = p.level(level).map_or(0.0, |l| l.elevation);
+    let under = floor - depth(p, level);
+    let all = g.items.iter().filter(|x| x.kind == Kind::Beam);
+    let all = all.flat_map(|x| &x.solids);
+    let all = all.filter(|s| s.z0 < under - 1.0 && s.z1 > under - USUAL);
+    beside_columns(&all.cloned().collect::<Vec<_>>())
+}
+
+/// A waste pipe that would go through a beam.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Through {
+    pub level: String,
+    pub beam: usize,
+    /// How deep under the slab the beam reaches.
+    pub deep: Mm,
+    /// How deep the ceiling below hangs for the pipe to pass under it.
+    pub needs: Mm,
+}
+
+/// Beams in the way of the waste pipes of a net, each once. A pipe that passes under one, or beside
+/// it, is not told.
+pub fn through(p: &Project, g: &Geometry, n: &Net) -> Vec<Through> {
+    let mut out: Vec<Through> = Vec::new();
+    if n.medium != Medium::Waste {
+        return out;
+    }
+    let beams: Vec<(usize, &bimowl_geom::Prism, &[Point2])> = (g.items.iter().enumerate())
+        .filter(|(_, x)| x.kind == Kind::Beam)
+        .flat_map(|(i, x)| x.solids.iter().map(move |s| (i, s)))
+        .filter_map(|(i, s)| match &s.profile {
+            bimowl_geom::Profile::Polygon { outer, .. } => Some((i, s, &outer[..])),
+            _ => None,
+        })
+        .collect();
+    if beams.is_empty() {
+        return out;
+    }
+    for x in crate::parts_of(p, std::slice::from_ref(n)) {
+        let floor = p.level(&x.level).map_or(0.0, |l| l.elevation);
+        let under = floor - depth(p, &x.level);
+        let r = x.diameter / 2.0;
+        for [(a, za), (b, zb)] in &x.lines {
+            // what goes up beside a beam goes up through the slab
+            if (a.x - b.x).abs() + (a.y - b.y).abs() < 1.0 {
+                continue;
+            }
+            let (low, high) = (floor + za.min(*zb) - r, floor + za.max(*zb) + r);
+            for (i, s, ring) in &beams {
+                let meets = low < s.z1 - 1.0 && high > s.z0 + 1.0;
+                if !meets || out.iter().any(|t| t.beam == *i) || !cuts(ring, *a, *b) {
+                    continue;
+                }
+                let deep = under - s.z0;
+                out.push(Through {
+                    level: x.level.clone(),
+                    beam: *i,
+                    deep,
+                    needs: ((deep + x.diameter) / 10.0).ceil() * 10.0,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Whether a line goes through an outline.
+fn cuts(ring: &[Point2], a: Point2, b: Point2) -> bool {
+    let side = |o: Point2, d: Point2, q: Point2| {
+        (d.x - o.x) * (q.y - o.y) - (d.y - o.y) * (q.x - o.x) > 0.0
+    };
+    let sides = (0..ring.len()).any(|k| {
+        let (c, d) = (ring[k], ring[(k + 1) % ring.len()]);
+        side(a, b, c) != side(a, b, d) && side(c, d, a) != side(c, d, b)
+    });
+    sides || bimowl_geom::poly::inside(a, ring)
+}

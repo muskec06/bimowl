@@ -453,3 +453,33 @@ fn a_ceiling_that_makes_a_room_too_low_is_not_asked_for() {
     let hint = cover(&low, &g, room, x.needs);
     assert!(hint.contains("may lose 100 mm"), "{hint}");
 }
+
+/// A beam under the slab between the basin and the shaft: from wall to wall it is told, with the way
+/// under it; a short one is gone round.
+#[test]
+fn waste_goes_round_a_beam_or_is_told() {
+    let of = |to: &str| {
+        let more = format!(
+            "type beam B30 section 300x500 material concrete\nshaft soil within B/1+(200,200) .. B/1+(500,500) levels L00..L01 for drain\n{}override L01\n  furnish living: basin on west as far\n  beam B30 from A/1+(2500,0) to {to} as girder\n",
+            WET.replace("meter on east, ", "")
+        );
+        let (p, g, _) = built(format!("{TWO}{more}"));
+        let all = water(&p, &g);
+        let met: Vec<Through> = all.iter().flat_map(|n| through(&p, &g, n)).collect();
+        let long = parts(&p, &g).iter().map(|x| x.length).sum::<Mm>();
+        let said: Vec<String> = (warnings(&p, &g, &[]).iter())
+            .map(ToString::to_string)
+            .filter(|w| w.contains("W0594"))
+            .collect();
+        (met, long, said)
+    };
+    let (met, straight, said) = of("A/2+(2500,0)");
+    assert_eq!(met.len(), 1, "{met:?}");
+    // 500 deep with its top on that of the slab of 200
+    assert_eq!(met[0].deep, 300.0);
+    assert_eq!(said.len(), 1);
+    assert!(said[0].contains("L01/beam/girder, 300 mm deep"), "{said:?}");
+    let (met, round, said) = of("A/1+(2500,2600)");
+    assert!(met.is_empty() && said.is_empty(), "{met:?} {said:?}");
+    assert!(round > straight - 1.0, "{round} {straight}");
+}

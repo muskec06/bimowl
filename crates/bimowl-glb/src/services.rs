@@ -14,7 +14,7 @@ use std::collections::HashSet;
 /// The node of the GLB they are all in.
 pub const PIPES: &str = "pipes";
 /// How much of what is not a pipe is left.
-const FAINT: f64 = 0.14;
+pub(crate) const FAINT: f64 = 0.14;
 /// Sides of a pipe.
 const SIDES: usize = 10;
 
@@ -48,7 +48,7 @@ pub(crate) fn floor(p: &Project, x: &Part) -> Mm {
 }
 
 /// A round body along a line, as much longer as it is thick, so that corners are closed.
-fn body([(a, za), (b, zb)]: &Line, floor: Mm, radius: Mm) -> Solid {
+pub(crate) fn body([(a, za), (b, zb)]: &Line, floor: Mm, radius: Mm) -> Solid {
     let long = (b.x - a.x).hypotenuse(b.y - a.y);
     let ring = |c: Point2| -> Vec<Point2> {
         let at = |i: usize| {

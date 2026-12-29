@@ -5,7 +5,7 @@
 //! in ` (down)`, of a new one in ` (new)`; a wall that is cut into is there in both parts.
 
 use crate::glb::{Leaf, pack, triangulate};
-use bimowl_changes::works::{Bodied, Fate, Flat, bodies};
+use bimowl_changes::works::{Bodied, Fate, Flat, bodies, pipes};
 use bimowl_core::model::{Finish, Kind, Mm, Point2, Project};
 use bimowl_geom::poly::{covers, inside, without};
 use bimowl_geom::{Geometry, Item, Prism, Profile};
@@ -18,8 +18,47 @@ pub const NEW: &str = "is new";
 /// A void is cut through a wall this far to both sides, and past its ends.
 const PAST: Mm = 2000.0;
 
-/// GLB bytes of the works; `None` if the model has none.
-pub fn write(p: &Project, g: &Geometry) -> Option<Vec<u8>> {
+/// What becomes of each pipe that was found, in a node of its own: a part that is cut into is there in
+/// both parts, as a wall is.
+fn piped(p: &Project, g: &Geometry) -> Vec<Leaf> {
+    let mut out: Vec<(Fate, Leaf)> = Vec::new();
+    for x in pipes(p, g).unwrap_or_default() {
+        let [a, b] = x.line.map(|q| (Point2::new(q[0], q[1]), q[2]));
+        let one = crate::services::body(&[a, b], 0.0, x.diameter / 2.0);
+        if let Some((_, l)) = (out.iter_mut()).find(|(f, l)| *f == x.fate && l.shape.id == x.id) {
+            l.shape.parts[0].1.push(one);
+            continue;
+        }
+        let (look, end) = said(x.fate);
+        let leaf = Leaf {
+            level: crate::services::PIPES.into(),
+            name: format!("{}{end}", x.id),
+            shape: crate::Shape {
+                id: x.id,
+                kind: Kind::Pipe,
+                parts: vec![(format!("{PIPE}{look}"), vec![one])],
+            },
+        };
+        out.push((x.fate, leaf));
+    }
+    out.into_iter().map(|x| x.1).collect()
+}
+
+/// Before the look of a pipe, in a building that is faint.
+const PIPE: &str = "pipe ";
+
+/// The look of what stands, goes or is new, and how its id ends.
+fn said(fate: Fate) -> (&'static str, &'static str) {
+    match fate {
+        Fate::Stands => (STANDS, ""),
+        Fate::Down => (DOWN, " (down)"),
+        Fate::New => (NEW, " (new)"),
+    }
+}
+
+/// GLB bytes of the works; `None` if the model has none. With `services` the building is faint, and the
+/// pipes that were found are in it.
+pub fn write(p: &Project, g: &Geometry, services: bool) -> Option<Vec<u8>> {
     let (all, gone) = bodies(p, g)?;
     let (bimowl_core::model::Works::Before(other) | bimowl_core::model::Works::After(other)) =
         p.works.as_deref()?;
@@ -28,8 +67,12 @@ pub fn write(p: &Project, g: &Geometry) -> Option<Vec<u8>> {
         bimowl_core::model::Works::After(_) => other,
     };
     let mut leaves: Vec<Leaf> = all.into_iter().filter_map(|b| leaf(b, after)).collect();
-    let h = bimowl_geom::build(after);
-    leaves.extend(crate::site(after, &h).into_iter().map(Leaf::from));
+    if services {
+        leaves.extend(piped(p, g));
+    } else {
+        let h = bimowl_geom::build(after);
+        leaves.extend(crate::site(after, &h).into_iter().map(Leaf::from));
+    }
     let mut heights: Vec<(String, Mm)> = (after.levels.iter())
         .map(|l| (l.name.clone(), l.elevation))
         .collect();
@@ -42,11 +85,24 @@ pub fn write(p: &Project, g: &Geometry) -> Option<Vec<u8>> {
             rough: 1.0,
             ..after.types.finish("concrete")
         };
-        match name {
+        let (name, pipe) = match name.strip_prefix(PIPE) {
+            Some(n) if services => (n, true),
+            _ => (name, false),
+        };
+        let f = match name {
+            STANDS if pipe => plain([0x8a, 0x8a, 0x88], 1.0),
+            DOWN if pipe => plain([0xff, 0xd0, 0x20], 1.0),
             STANDS => plain([0xcf, 0xcf, 0xcd], 1.0),
             DOWN => plain([0xff, 0xd0, 0x20], 0.4),
             NEW => plain([0xe8, 0x3a, 0x2e], 1.0),
             _ => after.types.finish(name),
+        };
+        match services && !pipe {
+            true => Finish {
+                opacity: f.opacity * crate::services::FAINT,
+                ..f
+            },
+            false => f,
         }
     };
     Some(pack(after, &leaves, &heights, &finish))
@@ -58,11 +114,7 @@ fn leaf(b: Bodied, p: &Project) -> Option<Leaf> {
         None => b.item,
     };
     let mut shape = crate::shape(&item, true)?;
-    let (look, end) = match b.fate {
-        Fate::Stands => (STANDS, ""),
-        Fate::Down => (DOWN, " (down)"),
-        Fate::New => (NEW, " (new)"),
-    };
+    let (look, end) = said(b.fate);
     let mut parts: Vec<(String, Vec<_>)> = Vec::new();
     for (name, solids) in shape.parts {
         // glass that stands stays glass
@@ -281,7 +333,7 @@ mod tests {
             volumes(&p, "M/slab/floor"),
             named(&[("M/slab/floor", 5.6), ("M/slab/floor (down)", 0.4)])
         );
-        let b = write(&p, &bimowl_geom::build(&p)).expect("has works");
+        let b = write(&p, &bimowl_geom::build(&p), false).expect("has works");
         let text = String::from_utf8_lossy(&b);
         for m in [STANDS, DOWN, NEW] {
             assert!(text.contains(&format!("{{\"name\":\"{m}\"")), "{m}");
@@ -292,10 +344,40 @@ mod tests {
         assert_eq!(
             write(
                 &project("grid x A..B every 6000\ngrid y 1..2 every 5000\nlevel L at 0\n"),
-                &Geometry::default()
+                &Geometry::default(),
+                false
             ),
             None
         );
+    }
+
+    /// A radiator more: its pipe is red, that of the one that goes yellow, the way they share grey.
+    #[test]
+    fn pipes_stand_go_and_are_new() {
+        let src = "grid x A..C every 5000\ngrid y 1..2 every 5000\nlevel L at 0\nlevel M at 3000\n\
+                   type wall W thickness 200 material masonry\ntype slab S thickness 200 material concrete\n\
+                   type door D size 900x2100\n\
+                   type piece R shape radiator size 1000x100 height 600 watts 1000\n\
+                   override L\n  slab S within A/1 .. C/2\n  wall W loop A/1 C/1 C/2 A/2 as ring\n  \
+                   wall W along B from 1 to 2 as mid\n  door D in mid at 2500 as d\n  \
+                   space living within A/1 .. B/2 as a\n  space bedroom within B/1 .. C/2 as b\n  \
+                   furnish a: boiler on west, R on south as low\n  furnish b: R on east as old\n\
+                   works\noverride L\n  remove piece b.old\n  furnish b: R on north as fresh\n";
+        let p = project(src);
+        let g = bimowl_geom::build(&p);
+        let all = piped(&p, &g);
+        let some = |end: &str| all.iter().filter(|l| l.name.ends_with(end)).count();
+        assert!(some(" (down)") > 0 && some(" (new)") > 0, "{}", all.len());
+        assert!(all.iter().any(|l| !l.name.ends_with(')')));
+        let mut names: Vec<&str> = all.iter().map(|l| l.name.as_str()).collect();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), all.len());
+        let b = write(&p, &g, true).expect("has works");
+        let text = String::from_utf8_lossy(&b);
+        for m in [STANDS, DOWN, NEW] {
+            assert!(text.contains(&format!("{{\"name\":\"{PIPE}{m}\"")), "{m}");
+        }
     }
 
     #[test]

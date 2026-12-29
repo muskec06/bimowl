@@ -23,7 +23,9 @@ use way::{BESIDE, Floor};
 
 pub use parts::{HALF, Line, Part, bare, parts, parts_of};
 pub use stack::{OUT, STACK, STACKS};
-pub use waste::{FALL, Seen, Steep, UNITS, USUAL, WASTE, cover, may, seen, steep};
+pub use waste::{
+    FALL, Seen, Steep, Through, UNITS, USUAL, WASTE, cover, may, seen, steep, through,
+};
 pub use water::{RUNS, TAPS, water, water_on};
 
 /// Pipes of plastic with aluminium: outside, wall, and how many watts they carry when the water cools by
@@ -424,7 +426,7 @@ fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters) -> Net {
     net
 }
 
-/// W0589, W0590, W0591, W0592, W0593
+/// W0589, W0590, W0591, W0592, W0593, W0594
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     // once for each type of floor
@@ -469,6 +471,21 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
                 None => "a shaft `for drain` nearer to it".to_string(),
             };
             out.push(Diagnostic::warning(file, line, col, "W0592", msg).with_hint(&hint));
+        }
+        for x in through(p, g, &n) {
+            let (file, line, col) = origins.get(x.beam).cloned().unwrap_or_default();
+            let msg = format!(
+                "waste to {} on {} goes through {}, {:.0} mm deep under the slab",
+                n.source.label(p),
+                x.level,
+                p.elements[x.beam].id(),
+                x.deep
+            );
+            let hint = format!(
+                "a shaft `for drain` on this side of the beam, the taps along it, or a ceiling of {:.0} mm below it to pass under",
+                x.needs
+            );
+            out.push(Diagnostic::warning(file, line, col, "W0594", msg).with_hint(&hint));
         }
         if let Some((over, i)) = stack::ends(p, g, &n) {
             let (file, line, col) = origins.get(i).cloned().unwrap_or_default();

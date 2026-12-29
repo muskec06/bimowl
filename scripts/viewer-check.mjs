@@ -280,6 +280,36 @@ async function pipes() {
   await shot(page, "pipes");
   await turn(false);
   await page.close();
+
+  // a pipe nobody wrote says what it is
+  const one = of.find((i) => /boiler\.flow-/.test(i)), card = await visit(`model=villa&pipes=1&pick=${one}`, WIDE);
+  await card.waitForFunction(() => document.querySelector("#facts dd"), null, { timeout: 20000 }).catch(() => {});
+  must(/warm water to the radiators.*boiler/s.test(await card.textContent("#facts")), `pipes: ${one} says ${await card.textContent("#facts")}`);
+  await shot(card, "pipes-card");
+  await card.close();
+
+  // what becomes of pipes in works: a boiler and radiators before, one more after
+  const works = await visit("model=refit&state=works", WIDE);
+  await works.locator("#code").evaluate((e) => {
+    e.focus();
+    e.value = `${e.value.replace("\nworks\n", `
+type piece R10 shape radiator size 1000x100 height 600 watts 1000
+override L00
+  furnish living: boiler on east from north 600, R10 on south as low
+  furnish hall: R10 on north from west 300 as hall
+works
+`)}  furnish bed: R10 on west as bed\n`;
+    e.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await works.waitForFunction(() => window.bimowl.view.ids.some((i) => i.includes("bed.bed (new)")), null, { timeout: 30000 })
+    .catch(() => must(false, "pipes: the radiator of the works is not there"));
+  await works.locator("#pipes").click();
+  await works.waitForFunction(() => window.bimowl.view.levels.some((l) => l.name === "pipes"), null, { timeout: 30000 })
+    .catch(() => must(false, "pipes: none among the works"));
+  const fates = await works.evaluate(() => window.bimowl.view.ids.filter((i) => i.includes("/pipe/")).map((i) => / \((\w+)\)$/.exec(i)?.[1] ?? "stands"));
+  must(["stands", "down", "new"].every((f) => fates.includes(f)), `pipes: of works only ${[...new Set(fates)]}`);
+  await shot(works, "pipes-works");
+  await works.close();
 }
 
 /** A building that stands: before, works and after, in 3D, on the plan and in numbers, on a phone. */

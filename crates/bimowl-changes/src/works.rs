@@ -574,6 +574,7 @@ struct Laid(Vec<Found>);
 
 struct Found {
     id: ElementId,
+    diameter: Mm,
     level: String,
     of: (String, bool),
     lines: Vec<Line>,
@@ -589,6 +590,7 @@ impl Laid {
             let lines = x.lines.iter().map(|l| l.map(at)).collect();
             Found {
                 id: x.id,
+                diameter: x.diameter,
                 level: x.level,
                 of: (x.type_name, x.back),
                 lines,
@@ -625,6 +627,9 @@ impl Laid {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Piped {
     pub fate: Fate,
+    /// Of the part it is a piece of, in its own state.
+    pub id: ElementId,
+    pub diameter: Mm,
     /// As the state after has it; of a level that goes, as its plan is named.
     pub level: String,
     /// `heating-16x2`
@@ -670,6 +675,8 @@ pub fn pipes(p: &Project, g: &Geometry) -> Option<Vec<Piped>> {
                     }
                     out.push(Piped {
                         fate: if stands { Fate::Stands } else { fate },
+                        id: x.id.clone(),
+                        diameter: x.diameter,
                         level: level.clone(),
                         type_name: x.of.0.clone(),
                         back: x.of.1,

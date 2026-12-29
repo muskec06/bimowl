@@ -114,6 +114,16 @@ function readBack(bytes, model) {
     const said = readBack(bytes, model);
     for (const s of said.slice(0, 5)) console.log(`  error ${s}`);
     if (wrong || !caught || said.length) bad = 1;
+    // works and their pipes are views of their own
+    const main = fs.statSync(model).isDirectory() ? path.join(model, "main.bimowl") : model;
+    if (!/^works\s*(#.*)?$/m.test(fs.readFileSync(main, "utf8"))) continue;
+    for (const more of [["--works"], ["--works", "--services"]]) {
+      execFileSync(bimowl, ["build", model, "--no-ifc", "--glb", glb, ...more]);
+      const of = await issues(fs.readFileSync(glb));
+      if (!(of.numErrors + of.numWarnings)) continue;
+      console.log(`  error ${more.join(" ")}: ${of.messages[0]?.code} ${of.messages[0]?.pointer}`);
+      bad = 1;
+    }
   }
   fs.rmSync(tmp, { recursive: true });
   process.exit(bad);

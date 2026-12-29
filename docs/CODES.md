@@ -248,6 +248,7 @@ stops nothing.
 | W0591 | a tap no way leads to for cold or hot water, or a point for waste |
 | W0592 | a waste pipe whose fall does not fit between slab and ceiling |
 | W0593 | a stack for waste whose shaft ends over a room |
+| W0594 | a waste pipe that goes through a beam |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.
