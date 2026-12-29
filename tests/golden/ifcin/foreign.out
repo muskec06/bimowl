@@ -1,4 +1,4 @@
-foreign.ifc:124:1 warning W0602 1 IFCFURNITURE ignored: furniture is not read, write it with `furnish` (#116)
+foreign.ifc:124:1 warning W0601 1 IFCFURNITURE skipped: no body geometry (#116)
 Foreign: IFC4, 125 entities
   Ground          +0.000 m       4
   First           +3.000 m       3

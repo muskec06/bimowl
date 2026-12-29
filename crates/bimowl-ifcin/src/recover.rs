@@ -6,11 +6,11 @@
 
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Anchor, Arc, Back, Base, Beam, BeamType, Column, ColumnType, Door, DoorType, ElementData,
-    Footing, FootingType, Frame, GridRef, Hang, Infill, Kind, Layer, Level, Lies, Lift, LiftType,
-    Look, Mm, Opening, OpeningHost, Parking, Point2, Project, Railing, RailingType, Ramp, Run,
-    RunType, Section, Slab, SlabType, Space, Stair, Track, Wall, WallPath, WallType, Window,
-    WindowType, Worn,
+    Anchor, Arc, Back, Base, Beam, BeamType, Column, ColumnType, Door, DoorType, Drain, DrainPart,
+    DrainType, Element, ElementData, Footing, FootingType, Frame, GridRef, Hang, Infill, Kind,
+    Layer, Level, Lies, Lift, LiftType, Look, Mm, Opening, OpeningHost, Parking, Piece, PiecePlace,
+    PieceType, Point2, Project, Railing, RailingType, Ramp, Run, RunType, Section, Slab, SlabType,
+    Space, Spot, Stair, Track, Wall, WallPath, WallType, Window, WindowType, Worn,
 };
 use bimowl_geom::{Geometry, Item, Prism, Profile};
 use std::collections::BTreeMap;
@@ -48,6 +48,29 @@ pub(crate) struct Said {
     pub slides: bool,
     /// Pieces, section and medium of a duct, pipe or tray.
     pub run: Option<SaidRun>,
+    pub piece: Option<SaidPiece>,
+    pub rain: Option<SaidRain>,
+    /// The space it is contained in.
+    pub room: Option<String>,
+}
+
+/// A piece of furniture: `up` is its height in the world.
+#[derive(Debug, Clone)]
+pub(crate) struct SaidPiece {
+    pub t: PieceType,
+    pub spot: Spot,
+    pub watts: Option<f64>,
+}
+
+/// A gutter, downpipe, outlet or overflow.
+#[derive(Debug, Clone)]
+pub(crate) struct SaidRain {
+    pub part: DrainPart,
+    /// The way of the water in plan, in the middle of the gutter or pipe.
+    pub line: Option<(Point2, Point2)>,
+    pub side: Option<Look>,
+    /// Section by its type.
+    pub size: Option<Section>,
 }
 
 #[derive(Debug, Clone)]
@@ -748,6 +771,72 @@ fn slab_thickness(it: &Item, s: &Said) -> Mm {
     }
 }
 
+/// Types of gutters and pipes, whose sizes are said by two types of one name, or measured.
+fn drains(p: &mut Project, g: &Geometry, said: &[Said]) {
+    for (s, it) in said.iter().zip(&g.items) {
+        let Some(x) = &s.rain else { continue };
+        let name = match s.ty.as_str() {
+            "" => "drain",
+            ty => ty,
+        };
+        let t = p.types.drain.entry(name.to_string()).or_insert(DrainType {
+            diameter: 100.0,
+            gutter: (150.0, 100.0),
+            material: it.material.clone(),
+        });
+        let (z0, z1) = heights(&it.solids);
+        let round = it
+            .solids
+            .first()
+            .map(|s| long_band(std::slice::from_ref(s)).width());
+        match (x.part, &x.size) {
+            (DrainPart::Gutter, Some(Section::Rect { width, depth })) => {
+                t.gutter = (*width, *depth);
+            }
+            (DrainPart::Gutter, _) => t.gutter = (long_band(&it.solids).width(), z1 - z0),
+            (_, Some(Section::Circle { diameter })) => t.diameter = *diameter,
+            (DrainPart::Pipe, _) => t.diameter = round.unwrap_or(t.diameter),
+            _ => {}
+        }
+    }
+}
+
+/// Rooms of the file by level: name and outline.
+struct Rooms(Vec<(String, String, Vec<Point2>)>);
+
+impl Rooms {
+    fn of_file(p: &Project, g: &Geometry) -> Rooms {
+        let all = p.elements.iter().zip(&g.items);
+        let rooms = all.filter(|(_, it)| it.kind == Kind::Space);
+        Rooms(
+            rooms
+                .map(|(e, it)| {
+                    let ring = hull(it.solids.iter().flat_map(|s| points(&s.profile)).collect());
+                    (e.level.clone(), e.name.clone(), ring)
+                })
+                .collect(),
+        )
+    }
+
+    /// The room a piece stands in: the one the file says, the one its name begins with, or the
+    /// smallest round it.
+    fn of(&self, level: &str, piece: &str, said: Option<&String>, at: Point2) -> String {
+        let here = || self.0.iter().filter(|r| r.0 == level);
+        let named = |r: &&(String, String, Vec<Point2>)| {
+            piece
+                .strip_prefix(r.1.as_str())
+                .is_some_and(|x| x.starts_with('.'))
+        };
+        let around = here().filter(|r| bimowl_geom::poly::inside(at, &r.2));
+        let size = |r: &&(String, String, Vec<Point2>)| crate::mesh::signed_area(&r.2).abs();
+        let hit = said
+            .and_then(|s| here().find(|r| r.1 == *s))
+            .or_else(|| here().filter(named).max_by_key(|r| r.1.len()))
+            .or_else(|| around.min_by(|a, b| size(a).total_cmp(&size(b))));
+        hit.map_or(String::new(), |r| r.1.clone())
+    }
+}
+
 /// Fills in the data and the types of every element; `said` is parallel to the elements.
 pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
     // walls first: doors and openings are measured along them
@@ -772,6 +861,8 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
             bows.extend(bow(foot).map(|b| (i, b)));
         }
     }
+    drains(p, g, said);
+    let rooms = Rooms::of_file(p, g);
     for (i, it) in g.items.iter().enumerate() {
         let s = &said[i];
         let (z0, z1) = heights(&it.solids);
@@ -1091,8 +1182,69 @@ pub(crate) fn recover(p: &mut Project, g: &Geometry, said: &[Said]) {
                     deep: deep.then_some(elevation - z0),
                 })
             }
-            // the reader leaves furniture out
-            Kind::Piece | Kind::Drain => continue,
+            Kind::Piece => {
+                let Some(x) = &s.piece else { continue };
+                let size = format!("{:.0}x{:.0}x{:.0}", x.t.width, x.t.depth, x.t.height);
+                let same = |a: &PieceType, b: &PieceType| {
+                    let near = |a: Mm, b: Mm| (a - b).abs() < 1.0;
+                    a.shape == b.shape
+                        && near(a.width, b.width)
+                        && near(a.depth, b.depth)
+                        && near(a.height, b.height)
+                };
+                let name = file_type(&mut t.pieces, (it.kind, &s.ty, size), x.t, same);
+                if let Some(w) = x.watts {
+                    t.watts.insert(name.clone(), w);
+                }
+                let up = match x.t.shape {
+                    "box" => x.spot.up - elevation,
+                    _ => 0.0,
+                };
+                ElementData::Piece(Piece {
+                    piece_type: name,
+                    room: rooms.of(&level, &p.elements[i].name, s.room.as_ref(), x.spot.back),
+                    place: PiecePlace::Free(Spot { up, ..x.spot }),
+                    gap: None,
+                })
+            }
+            Kind::Drain => {
+                let Some(x) = &s.rain else { continue };
+                let drain_type = match s.ty.as_str() {
+                    "" => "drain",
+                    ty => ty,
+                };
+                let wide = t.drain.get(drain_type).map_or(0.0, |t| t.gutter.0);
+                // a line of ours is in the middle of the gutter, the model has the edge of the roof
+                let out = x.side.map(Look::dir).unwrap_or_default();
+                let edge =
+                    |q: Point2| Point2::new(q.x - out.x * wide / 2.0, q.y - out.y * wide / 2.0);
+                let own = x.line.unwrap_or_else(|| match x.part {
+                    DrainPart::Gutter => long_band(&it.solids).ends(),
+                    _ => {
+                        let first = it.solids.first().map(|s| middle(&points(&s.profile)));
+                        let q = first.unwrap_or_default();
+                        (q, q)
+                    }
+                });
+                let (a, b) = match (x.part, x.line) {
+                    (DrainPart::Gutter, Some((a, b))) => (edge(a), edge(b)),
+                    (DrainPart::Pipe, Some((a, b))) if it.solids.len() > 1 => (a, edge(b)),
+                    _ => own,
+                };
+                let roof = p.elements[i].name.rsplit_once('.').map_or("", |x| x.0);
+                let is = |e: &Element| e.level == level && e.kind() == Kind::Slab && e.name == roof;
+                ElementData::Drain(Drain {
+                    drain_type: drain_type.to_string(),
+                    roof: match p.elements.iter().any(is) {
+                        true => roof.to_string(),
+                        false => String::new(),
+                    },
+                    part: x.part,
+                    side: x.side,
+                    ends: [anchor(a), anchor(b)],
+                    fall: None,
+                })
+            }
             // the car; its shaft and what it carries are not read
             Kind::Lift => {
                 let car = outline(&it.solids);

@@ -1128,7 +1128,8 @@ mod tests {
             }
         }
         none.dedup();
-        assert_eq!(none, ["art", "panel", "curtain"]);
+        // a box is drawn as its outline
+        assert_eq!(none, ["art", "panel", "curtain", "box"]);
     }
 
     #[test]

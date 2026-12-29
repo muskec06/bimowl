@@ -126,6 +126,8 @@ pub(crate) struct Solids<'a> {
 
 const UNREADABLE: &str = "unreadable geometry";
 
+/// The box round a piece: middle of its back and the way it looks, width and depth, heights.
+pub(crate) type Around = ([Point2; 2], [f64; 2], (f64, f64));
 /// The items of a body and where they stand.
 type Items<'a> = (Vec<&'a Entity>, Frame);
 
@@ -895,6 +897,103 @@ impl<'a> Solids<'a> {
                 .then_some((Point2::new(o[0], o[1]), climb)),
             band: !level,
         })
+    }
+
+    /// Corners of an item, whatever it is made of, as far as its box needs them.
+    fn corners(&self, e: &Entity, at: &Frame, out: &mut Vec<V3>, depth: usize) -> Option<()> {
+        if depth > MAX_DEPTH {
+            return None;
+        }
+        match e.name.as_str() {
+            "IFCMAPPEDITEM" => {
+                let map = self.f.follow(e.arg(0))?;
+                let target = self.operator(e.arg(1)).ok()?;
+                let at = at.then(&target).then(&self.axis3(map.arg(0))?.inverse());
+                for i in self.f.follow(map.arg(1))?.arg(3).as_list()? {
+                    self.corners(self.f.follow(i)?, &at, out, depth + 1);
+                }
+            }
+            "IFCBOOLEANCLIPPINGRESULT" | "IFCBOOLEANRESULT" => {
+                self.corners(self.f.follow(e.arg(1))?, at, out, depth + 1)?;
+            }
+            "IFCEXTRUDEDAREASOLID" => {
+                let mut b = Body::default();
+                self.extrusion(e, at, &mut b).ok()?;
+                for s in &b.solids {
+                    let flat = match &s.profile {
+                        Profile::Polygon { outer, .. } => outer.clone(),
+                        Profile::Circle { center, radius } => circle(*center, *radius),
+                    };
+                    let ends = [s.z0, s.z1];
+                    out.extend(flat.iter().flat_map(|q| ends.map(|z| [q.x, q.y, z])));
+                }
+            }
+            n if n.ends_with("FACESET") => out.extend(self.faces(e, at)?.corners()),
+            // faces of any other kind: by their corners
+            _ => {
+                let (mut next, mut seen) = (vec![e.id], std::collections::HashSet::new());
+                while let Some(id) = next.pop() {
+                    let Some(x) = self.f.get(id).filter(|_| seen.insert(id)) else {
+                        continue;
+                    };
+                    let points: Vec<&Value> = match x.name.as_str() {
+                        "IFCVERTEXPOINT" => vec![x.arg(0)],
+                        "IFCPOLYLOOP" => x.arg(0).as_list()?.iter().collect(),
+                        _ => {
+                            x.args.iter().for_each(|v| v.refs(&mut next));
+                            continue;
+                        }
+                    };
+                    for q in points {
+                        out.push(at.point(self.coords(q, self.scale)?));
+                    }
+                }
+            }
+        }
+        Some(())
+    }
+
+    /// The box round a product along the axes of its placement: its middle at the back, the way
+    /// it looks, its width, depth and heights.
+    pub fn round(&mut self, product: &Entity) -> Result<Around, String> {
+        let Some((items, at)) = self.items(product)? else {
+            return Err("no body geometry".into());
+        };
+        let mut all = Vec::new();
+        let mut unread = None;
+        for i in &items {
+            // a leg one cannot read does not matter if the seat is there
+            if self.corners(i, &at, &mut all, 0).is_none() {
+                unread = unread.or(Some(i.name.as_str()));
+            }
+        }
+        if all.is_empty() {
+            return Err(unread.unwrap_or("no body geometry").into());
+        }
+        // one that lies on its side goes by the axes of the world
+        let l = at.y[0].hypotenuse(at.y[1]);
+        let front = match l > 0.9 {
+            true => Point2::new(at.y[0] / l, at.y[1] / l),
+            false => Point2::new(0.0, 1.0),
+        };
+        let right = Point2::new(front.y, -front.x);
+        let span = |of: &dyn Fn(&V3) -> f64| {
+            let it = all.iter().map(of);
+            it.fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(x), b.max(x)))
+        };
+        let x = span(&|q| q[0] * right.x + q[1] * right.y);
+        let y = span(&|q| q[0] * front.x + q[1] * front.y);
+        let mid = f64::midpoint(x.0, x.1);
+        let back = Point2::new(right.x * mid + front.x * y.0, right.y * mid + front.y * y.0);
+        Ok(([back, front], [x.1 - x.0, y.1 - y.0], span(&|q| q[2])))
+    }
+
+    /// Where a product stands and the way its second axis goes, on the floor.
+    pub fn stands(&mut self, product: &Entity) -> Option<[Point2; 2]> {
+        let at = self.placement(product.arg(5))?;
+        let l = at.y[0].hypotenuse(at.y[1]);
+        let front = Point2::new(at.y[0] / l, at.y[1] / l);
+        (l > 0.9).then(|| [Point2::new(at.o[0], at.o[1]), front])
     }
 
     /// The `Body` solids of a product. Empty: it has no body representation.

@@ -47,8 +47,6 @@ def takeoff(path):
     rows = {(r["kind"], r["type"]): r["q"] for r in out["rows"]}
     # terraces, which are on the plot
     rows.update({(r["kind"], r["type"]): r["q"] for r in out.get("site", [])})
-    # the import reads the building, not its furniture
-    rows = {k: q for k, q in rows.items() if k[0] != "piece"}
     # layers of walls and slabs; what rooms wear is not in the import yet
     for r in json.loads(run("qto", path, "--by", "layer", "--json"))["rows"]:
         if r["on"] in ("wall", "slab"):
@@ -65,8 +63,6 @@ def main():
             ifc = f"{tmp}/{name}.ifc"
             run("build", d, "-o", ifc)
             ours, back = takeoff(d), takeoff(ifc)
-            # the way of the roof water is not read back, and `import` says so (W0602)
-            ours = {k: q for k, q in ours.items() if k[0] != "drain"}
             for key in sorted(ours.keys() ^ back.keys()):
                 bad += 1
                 print(f"error {name}: {'/'.join(key)} is only on one side")

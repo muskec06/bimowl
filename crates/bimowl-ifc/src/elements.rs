@@ -9,10 +9,11 @@ use super::Ifc;
 use super::step::{Ref, list, opt, real, s};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
-    Arc, Edge, Element, ElementData, Kind, Layer, OpeningHost, Point2, Project, RoomFinish, Track,
-    core, ifc_global_id,
+    Arc, Edge, Element, ElementData, ElementId, Kind, Layer, OpeningHost, Point2, Project,
+    RoomFinish, Track, core, ifc_global_id,
 };
 use bimowl_geom::doors::{Hung, Swing, swing};
+use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::roof::{Face, Foot, Pitched};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, Slope};
 use bimowl_qto::{Measure, Takeoff};
@@ -57,6 +58,26 @@ fn in_wall(s: &Prism, line: Option<&Track>) -> Prism {
         },
         ..*s
     }
+}
+
+/// A body of a piece in its own measures, along `line`.
+fn own(s: &Prism, line: &Track) -> Prism {
+    let to = |q: &Point2| {
+        let (u, v) = line.local(*q);
+        Point2::new(u, v)
+    };
+    let ring = |r: &Vec<Point2>| r.iter().map(to).collect();
+    let profile = match &s.profile {
+        Profile::Polygon { outer, holes } => Profile::Polygon {
+            outer: ring(outer),
+            holes: holes.iter().map(ring).collect(),
+        },
+        Profile::Circle { center, radius } => Profile::Circle {
+            center: to(center),
+            radius: *radius,
+        },
+    };
+    Prism { profile, ..*s }
 }
 
 impl Ifc<'_> {
@@ -434,7 +455,10 @@ impl Ifc<'_> {
         // (level, wall/slab name) → entity, for voids
         let mut hosts: BTreeMap<(String, String), Ref> = BTreeMap::new();
         let mut pending: Vec<(usize, &Element, &Item)> = Vec::new();
-        for (e, it) in p.elements.iter().zip(&g.items) {
+        let spots: BTreeMap<usize, Frame> = (furniture::frames(p, &g.items).into_iter())
+            .filter_map(|(i, f)| Some((i, f.ok()?)))
+            .collect();
+        for (i, (e, it)) in p.elements.iter().zip(&g.items).enumerate() {
             let li = p.levels.iter().position(|l| l.name == e.level).unwrap_or(0);
             let (_, pl_storey) = self.storeys[li];
             let base = p.levels[li].elevation;
@@ -546,8 +570,18 @@ impl Ifc<'_> {
                     else {
                         continue;
                     };
-                    let pl = self.placement(Some(pl_storey), 0.0);
-                    let shape = self.detailed(it, base);
+                    // from the middle of its back, its front along Y
+                    let Some(f) = spots.get(&i) else {
+                        continue;
+                    };
+                    let line = Track::line(f.back, f.at(1000.0, 0.0));
+                    let pl = self.along(pl_storey, &line);
+                    let bodies: Vec<&Prism> = match self.detail {
+                        true => it.parts.iter().flat_map(|x| &x.solids).collect(),
+                        false => it.solids.iter().collect(),
+                    };
+                    let bodies: Vec<Prism> = bodies.iter().map(|s| own(s, &line)).collect();
+                    let shape = self.shape(&bodies, &[], base);
                     let (ent, sort) = super::runs::piece(t.shape);
                     let what = s(t.shape);
                     let r = self.st.add(
@@ -556,16 +590,21 @@ impl Ifc<'_> {
                     );
                     products.insert(id.to_string(), r);
                     contained[li].push(r);
+                    self.spot(&id, r, f, t.width);
                     let key = (Kind::Piece, x.piece_type.clone(), "");
                     typed.entry(key).or_default().push(r);
                 }
                 ElementData::Drain(x) => {
                     let pl = self.placement(Some(pl_storey), 0.0);
-                    let shape = self.shape(&it.solids, &it.arcs, base);
+                    let shape = self.way(x, it, base);
                     let (class, sort, part) = super::runs::rain(x.part);
+                    // read back by our own import
+                    let side = x
+                        .side
+                        .map_or("$".into(), |w| s(&format!("side {}", w.name())));
                     let r = self.st.add(
                         class,
-                        &format!("{gid},$,{name},$,'{part}',{pl},{shape},{tag},{sort}"),
+                        &format!("{gid},$,{name},{side},'{part}',{pl},{shape},{tag},{sort}"),
                     );
                     products.insert(id.to_string(), r);
                     contained[li].push(r);
@@ -1184,6 +1223,55 @@ impl Ifc<'_> {
         format!("({})", self.st.add("IFCPROPERTYSET", &set))
     }
 
+    /// Shape and size of a type of pieces, for our own import and whoever asks.
+    fn measures(&mut self, name: &str) -> Ref {
+        let t = self.p.types.piece(name);
+        let mut all = Vec::new();
+        if let Some(t) = t {
+            let shape = format!("'Shape',$,IFCLABEL({}),$", s(t.shape));
+            all.push(self.st.add("IFCPROPERTYSINGLEVALUE", &shape));
+            for (word, v) in [
+                ("NominalLength", t.width),
+                ("NominalDepth", t.depth),
+                ("NominalHeight", t.height),
+            ] {
+                all.push(self.measure(word, v));
+            }
+        }
+        let g = self.gid(&format!("type/piece/{name}/size"));
+        let set = format!("{g},$,'Bimowl_Piece',$,{}", list(&all));
+        self.st.add("IFCPROPERTYSET", &set)
+    }
+
+    fn measure(&mut self, word: &str, v: f64) -> Ref {
+        let args = format!("'{word}',$,IFCPOSITIVELENGTHMEASURE({}),$", real(v));
+        self.st.add("IFCPROPERTYSINGLEVALUE", &args)
+    }
+
+    /// What one piece has other than its type: as long as its wall, its short arm at the left.
+    fn spot(&mut self, id: &ElementId, piece: Ref, f: &Frame, width: f64) {
+        let mut all = Vec::new();
+        if (f.width - width).abs() > 0.01 {
+            all.push(self.measure("NominalLength", f.width));
+        }
+        if f.left {
+            let left = "'ShortArm',$,IFCLABEL('left'),$";
+            all.push(self.st.add("IFCPROPERTYSINGLEVALUE", left));
+        }
+        if all.is_empty() {
+            return;
+        }
+        let g = self.gid(&format!("{id}/spot"));
+        let set = format!("{g},$,'Bimowl_Place',$,{}", list(&all));
+        let set = self.st.add("IFCPROPERTYSET", &set);
+        self.rel_many(
+            "IFCRELDEFINESBYPROPERTIES",
+            &format!("{id}/spot/rel"),
+            &[piece],
+            set,
+        );
+    }
+
     fn types(&mut self, typed: Typed) {
         let t = &self.p.types;
         let mut materials: BTreeMap<String, Ref> = BTreeMap::new();
@@ -1197,7 +1285,10 @@ impl Ifc<'_> {
             let g = self.gid(&path);
             let looks = self.looks(kind, &name, &path, &mut materials);
             let sets = match kind {
-                Kind::Piece => self.product(&name),
+                Kind::Piece => match (self.product(&name), self.measures(&name)) {
+                    (x, size) if x == "$" => format!("({size})"),
+                    (x, size) => format!("({size},{}", &x[1..]),
+                },
                 Kind::Lift => self.lift(&name),
                 Kind::Drain => self.rain_size(&name, turns),
                 k if k.is_run() => self.section(kind, &name),

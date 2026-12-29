@@ -471,7 +471,7 @@ into rooms: into the space of that name, or the only one that ends in it (`livin
 `gap` is the distance to the wall or piece; the usual one is taken without it (400 before a sofa, 50 at
 a table). Pieces are called `<room>.<piece>` (`.1`, `.2` with `x2`, or the `as` name). Known pieces:
 sofa, armchair, coffee-table, table, chair, bed, nightstand, wardrobe, shelf, lowboard, kitchen, desk,
-toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, radiator. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
+toilet, basin, bath, shower, rug, round-table, floor-lamp, pendant, plant, art, panel, curtain, corner-sofa, corner-kitchen, office-chair, open-wardrobe, washer, balcony-set, planter, radiator, and `box` for whatever has no shape here. `type piece SOFA3 shape sofa size 2400x950 height 780 look linen`
 is one of your own: `size` is width x depth; `type piece sofa size 2600x950` changes the known one.
 A `panel` (upright slats with a line of light above) and a `curtain` line a wall up to the ceiling at
 most; what stands `on` or `along` that wall stands before them. A curtain hangs open beside each
@@ -481,7 +481,7 @@ with `mood dusk` or `overcast`. A `round-table` under 600 high is a coffee table
 A `corner-sofa` and a `corner-kitchen` turn a corner: the short arm stands at the end that `from <side>` names
 (`corner-kitchen on north from east 0`), and what is `before` them stands before the long arm.
 They are in plans (layers A-FURN, P-FIXT), GLB, pictures, IFC and the takeoff (count), and bear and
-weigh nothing. IFC import leaves them out. Errors: E0111 no such room, E0142 no such piece before it
+weigh nothing. From an IFC of ours they come back where they stood; furniture of other tools is a `box` with its name and size. Errors: E0111 no such room, E0142 no such piece before it
 in the room or no such window, or one removed that others go by; W0540 no place (no wall to that side, too many chairs):
 such a piece is counted, but not drawn or exported.
 

@@ -6,8 +6,8 @@
 use super::Ifc;
 use super::step::{Ref, list, real, s};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{DrainPart, Kind, Point2, Project, Run, RunType, Section};
-use bimowl_geom::{Item, Profile, runs};
+use bimowl_core::model::{Drain, DrainPart, Kind, Look, Point2, Project, Run, RunType, Section};
+use bimowl_geom::{Item, Prism, Profile, runs};
 use std::collections::BTreeMap;
 
 /// Class and predefined type of a run.
@@ -73,16 +73,7 @@ impl Ifc<'_> {
         let (p, one) = (self.p, it.solids.first());
         let (z0, z1) = one.map_or((base, base), |b| (b.z0 - base, b.z1 - base));
         let mid = (z0 + z1) / 2.0;
-        let axis = match self.axis {
-            Some(a) => a,
-            None => {
-                let of = self.context;
-                let args = format!("'Axis','Model',*,*,*,*,{of},$,.GRAPH_VIEW.,$");
-                let a = self.st.add("IFCGEOMETRICREPRESENTATIONSUBCONTEXT", &args);
-                self.axis = Some(a);
-                a
-            }
-        };
+        let axis = self.axis_context();
         let mut lines = Vec::new();
         for l in runs::lines(p, r) {
             let ends = [l.a, l.b].map(|q| self.point3(q.x, q.y, mid));
@@ -108,6 +99,63 @@ impl Ifc<'_> {
         let args = format!("{},'Body','SweptSolid',{}", self.body, list(&bodies));
         let body = self.st.add("IFCSHAPEREPRESENTATION", &args);
         let args = format!("$,$,({axis},{body})");
+        self.st.add("IFCPRODUCTDEFINITIONSHAPE", &args)
+    }
+
+    /// The context of lines.
+    fn axis_context(&mut self) -> Ref {
+        if let Some(a) = self.axis {
+            return a;
+        }
+        let of = self.context;
+        let args = format!("'Axis','Model',*,*,*,*,{of},$,.GRAPH_VIEW.,$");
+        let a = self.st.add("IFCGEOMETRICREPRESENTATIONSUBCONTEXT", &args);
+        self.axis = Some(a);
+        a
+    }
+
+    /// A part of the way of a roof's water: its body, and the line the water takes.
+    pub(crate) fn way(&mut self, x: &Drain, it: &Item, base: f64) -> Ref {
+        let ends = [0, 1].map(|i| self.p.grid.resolve(&x.ends[i]).unwrap_or_default());
+        let wide = (self.p.types.drain.get(&x.drain_type)).map_or(0.0, |t| t.gutter.0);
+        let out = x.side.map(Look::dir).unwrap_or_default();
+        let off = |q: Point2| Point2::new(q.x + out.x * wide / 2.0, q.y + out.y * wide / 2.0);
+        let z = |f: fn(f64, f64) -> f64, of: fn(&Prism) -> f64| {
+            it.solids.iter().map(of).reduce(f).unwrap_or(base) - base
+        };
+        let (low, high) = (z(f64::min, |s| s.z0), z(f64::max, |s| s.z1));
+        let line = match x.part {
+            DrainPart::Gutter => vec![(off(ends[0]), low), (off(ends[1]), low)],
+            DrainPart::Pipe => {
+                let mut line = vec![(ends[0], low), (ends[0], high)];
+                // under the eaves, or in the floor to a shaft
+                if it.solids.len() > 1 {
+                    line.push((x.side.map_or(ends[1], |_| off(ends[1])), high));
+                }
+                line
+            }
+            _ => vec![(ends[0], high), (ends[1], high)],
+        };
+        let solids: Vec<Ref> = (it.solids.iter())
+            .map(|p| self.solid(p, &it.arcs, base))
+            .collect();
+        let args = format!("{},'Body','SweptSolid',{}", self.body, list(&solids));
+        let body = self.st.add("IFCSHAPEREPRESENTATION", &args);
+        let far = |a: &(Point2, f64), b: &(Point2, f64)| {
+            (a.0.x - b.0.x).abs() + (a.0.y - b.0.y).abs() + (a.1 - b.1).abs() > 1.0
+        };
+        let args = if line.windows(2).all(|w| far(&w[0], &w[1])) {
+            let context = self.axis_context();
+            let line: Vec<Ref> = (line.iter())
+                .map(|(q, z)| self.point3(q.x, q.y, *z))
+                .collect();
+            let line = self.st.add("IFCPOLYLINE", &list(&line));
+            let args = format!("{context},'Axis','Curve3D',({line})");
+            let axis = self.st.add("IFCSHAPEREPRESENTATION", &args);
+            format!("$,$,({axis},{body})")
+        } else {
+            format!("$,$,({body})")
+        };
         self.st.add("IFCPRODUCTDEFINITIONSHAPE", &args)
     }
 

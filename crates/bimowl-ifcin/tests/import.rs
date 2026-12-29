@@ -16,12 +16,9 @@ fn root() -> String {
 }
 
 fn round_trip(ex: &str) -> (Project, Geometry, Import) {
-    let mut p = load_sources(&format!("{}/examples/{ex}/main.bimowl", root()), &FsLoader)
+    let p = load_sources(&format!("{}/examples/{ex}/main.bimowl", root()), &FsLoader)
         .project
         .expect("example resolves");
-    // the way of the roof water is not read back (cli/tests/drains.rs has what is said of it)
-    p.elements
-        .retain(|e| !matches!(e.data, ElementData::Drain(_)));
     let g = bimowl_geom::build(&p);
     let ifc = bimowl_ifc::write(&p, "x.ifc");
     let m = import("x.ifc", &ifc).unwrap_or_else(|d| panic!("{d}"));
@@ -163,7 +160,7 @@ fn foreign_file_reports_what_it_leaves_out() {
         got,
         [
             "W0601 1 IFCCOLUMN skipped: IFCELLIPSEPROFILEDEF (#79)",
-            "W0602 1 IFCFURNITURE ignored: furniture is not read, write it with `furnish` (#116)",
+            "W0601 1 IFCFURNITURE skipped: no body geometry (#116)",
         ]
     );
 }
@@ -576,4 +573,197 @@ fn looks_come_back() {
         }
         assert!(off.is_empty(), "{name}:\n{}", off.join("\n"));
     }
+}
+
+/// Pieces by their IDs: type, bodies and parts, to a tenth of a millimetre.
+fn pieces(p: &Project, g: &Geometry, kind: Kind) -> BTreeMap<String, String> {
+    let all = p.elements.iter().zip(&g.items);
+    let body = |s: &bimowl_geom::Prism| {
+        let tenth = |v: f64| (v * 10.0).round() as i64;
+        let ring = match &s.profile {
+            Profile::Polygon { outer, .. } => {
+                let mut all: Vec<_> = outer.iter().map(|q| (tenth(q.x), tenth(q.y))).collect();
+                all.sort_unstable();
+                all
+            }
+            Profile::Circle { center, radius } => {
+                vec![(tenth(center.x), tenth(center.y)), (tenth(*radius), 0)]
+            }
+        };
+        format!("{ring:?} {} {}", tenth(s.z0), tenth(s.z1))
+    };
+    let all = all.filter(|(_, it)| it.kind == kind && !it.solids.is_empty());
+    all.map(|(e, it)| {
+        let bodies: Vec<String> = it.solids.iter().map(body).collect();
+        let parts = it.parts.iter().map(|x| {
+            let all: Vec<String> = x.solids.iter().map(body).collect();
+            format!("{} {all:?}", x.material)
+        });
+        let parts: Vec<String> = parts.collect();
+        let ty = e.type_name().unwrap_or_default();
+        let room = match &e.data {
+            ElementData::Piece(x) => x.room.as_str(),
+            _ => "",
+        };
+        let text = format!("{ty} in {room} of {}: {bodies:?} {parts:?}", it.material);
+        (it.id.to_string(), text)
+    })
+    .collect()
+}
+
+fn same_pieces(a: &BTreeMap<String, String>, b: &BTreeMap<String, String>, what: &str) {
+    let off: Vec<_> = (a.iter())
+        .filter(|(id, x)| b.get(*id) != Some(x))
+        .map(|(id, x)| format!("{id}: {x}\n  {:?}", b.get(id)))
+        .collect();
+    assert!(
+        off.is_empty(),
+        "{what}: {} differ\n{}",
+        off.len(),
+        off[..off.len().min(3)].join("\n")
+    );
+    assert_eq!(a.len(), b.len(), "{what}");
+}
+
+/// The villa written, read and written again has the same furniture and radiators.
+#[test]
+fn furniture_comes_back() {
+    for (name, count) in [
+        ("villa", 72),
+        ("../gallery/attic", 17),
+        ("../gallery/villa", 38),
+    ] {
+        let (p, g, back) = round_trip(name);
+        // a room under a slope is read as high as it is on the average: so is the cord of its lamp
+        let pieces = |p: &Project, g: &Geometry, kind| {
+            let mut all = pieces(p, g, kind);
+            all.retain(|id, _| !name.ends_with("attic") || !id.ends_with(".pendant"));
+            all
+        };
+        let ours = pieces(&p, &g, Kind::Piece);
+        assert_eq!(ours.len(), count, "{name}");
+        same_pieces(
+            &ours,
+            &pieces(&back.project, &back.geometry, Kind::Piece),
+            name,
+        );
+        for (t, w) in &p.types.watts {
+            assert_eq!(back.project.types.watts.get(t), Some(w), "{name} {t}");
+        }
+        let again = import("again.ifc", &bimowl_ifc::write(&back.project, "again.ifc"));
+        let again = again.unwrap_or_else(|d| panic!("{d}"));
+        let last = pieces(&again.project, &again.geometry, Kind::Piece);
+        same_pieces(&ours, &last, &format!("{name} again"));
+    }
+}
+
+/// Gutters, downpipes, outlets and overflows: sides, ends, sizes and bodies.
+#[test]
+fn the_way_of_the_rain_comes_back() {
+    for name in ["villa", "../tests/fixtures/drains"] {
+        let (p, g, back) = round_trip(name);
+        let ours = pieces(&p, &g, Kind::Drain);
+        assert!(ours.len() > 2, "{name}");
+        same_pieces(
+            &ours,
+            &pieces(&back.project, &back.geometry, Kind::Drain),
+            name,
+        );
+        assert_eq!(p.types.drain, back.project.types.drain, "{name}");
+        let pt = |p: &Project, a| p.grid.resolve(a).unwrap();
+        for e in p.elements_of(Kind::Drain) {
+            let other = back.project.element(&e.id()).unwrap();
+            let (ElementData::Drain(a), ElementData::Drain(b)) = (&e.data, &other.data) else {
+                panic!("{}", e.id());
+            };
+            assert_eq!(
+                (a.part, a.side, &a.roof),
+                (b.part, b.side, &b.roof),
+                "{}",
+                e.id()
+            );
+            for i in 0..2 {
+                let (u, v) = (pt(&p, &a.ends[i]), pt(&back.project, &b.ends[i]));
+                let off = (u.x - v.x).hypotenuse(u.y - v.y);
+                // a pipe under its gutter has one line only, down
+                let single = a.part == bimowl_core::model::DrainPart::Pipe
+                    && i == 1
+                    && g.items
+                        .iter()
+                        .any(|it| it.id == e.id() && it.solids.len() == 1);
+                assert!(off < 0.1 || single, "{} end {i}: {off}", e.id());
+            }
+        }
+    }
+}
+
+/// Furniture of other tools is a box with its name, as large as the piece and turned as it is.
+#[test]
+fn foreign_furniture_is_a_box() {
+    let (text, _) = foreign();
+    // a chair of a seat and a leg nobody can read, used twice, turned by 30 degrees and hung 400 up; a basin of
+    // triangles without a type
+    let more = "#200=IFCCARTESIANPOINT((0.,0.));
+#201=IFCAXIS2PLACEMENT2D(#200,$);
+#202=IFCRECTANGLEPROFILEDEF(.AREA.,$,#201,0.5,0.6);
+#203=IFCDIRECTION((0.,0.,1.));
+#204=IFCEXTRUDEDAREASOLID(#202,#24,#203,0.9);
+#205=IFCSWEPTDISKSOLID(#204,0.01,$,$,$);
+#206=IFCSHAPEREPRESENTATION(#3,'Body','SolidModel',(#204,#205));
+#207=IFCREPRESENTATIONMAP(#24,#206);
+#208=IFCCARTESIANPOINT((0.,0.,0.));
+#209=IFCCARTESIANTRANSFORMATIONOPERATOR3D($,$,#208,1.,$);
+#210=IFCMAPPEDITEM(#207,#209);
+#211=IFCSHAPEREPRESENTATION(#3,'Body','MappedRepresentation',(#210));
+#212=IFCPRODUCTDEFINITIONSHAPE($,$,(#211));
+#213=IFCCARTESIANPOINT((2.,2.,0.4));
+#214=IFCDIRECTION((0.8660254037844386,0.5,0.));
+#215=IFCAXIS2PLACEMENT3D(#213,#203,#214);
+#216=IFCLOCALPLACEMENT($,#215);
+#217=IFCFURNITURE('0000000000000000000030',$,'Chair',$,$,#216,#212,$,$);
+#218=IFCFURNITURETYPE('0000000000000000000031',$,'Eames 1:1',$,$,$,(#207),$,$,.NOTDEFINED.,.CHAIR.);
+#219=IFCRELDEFINESBYTYPE('0000000000000000000032',$,$,$,(#217),#218);
+#220=IFCCARTESIANPOINTLIST3D(((1.,1.,0.8),(1.6,1.,0.8),(1.,1.4,0.8),(1.,1.,1.)));
+#221=IFCTRIANGULATEDFACESET(#220,$,.T.,((1,3,2),(1,2,4),(1,4,3),(2,3,4)),$);
+#222=IFCSHAPEREPRESENTATION(#3,'Body','Tessellation',(#221));
+#223=IFCPRODUCTDEFINITIONSHAPE($,$,(#222));
+#224=IFCLOCALPLACEMENT($,#24);
+#225=IFCSANITARYTERMINAL('0000000000000000000033',$,'Basin',$,$,#224,#223,$,$);
+ENDSEC;
+END-ISO-10303-21;";
+    let cut = text.rfind("ENDSEC;").unwrap();
+    let m = import("f.ifc", &format!("{}{more}\n", &text[..cut])).unwrap();
+    let of = |name: &str| {
+        let i = m.project.elements.iter().position(|e| e.name == name);
+        let i = i.unwrap_or_else(|| panic!("{name}: {:?}", m.diags));
+        let ty = m.project.elements[i].type_name().unwrap();
+        (
+            ty.to_string(),
+            m.project.types.piece(ty).unwrap(),
+            &m.geometry.items[i],
+        )
+    };
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 0.01, "{a} is not {b}");
+    let (ty, t, it) = of("Chair");
+    assert_eq!((ty.as_str(), t.shape), ("Eames 1:1", "box"));
+    near(t.width, 500.0);
+    near(t.depth, 600.0);
+    let s = &it.solids[0];
+    near(s.z0, 400.0);
+    near(s.z1, 1300.0);
+    near(s.profile.area(), 500.0 * 600.0);
+    let Profile::Polygon { outer, .. } = &s.profile else {
+        panic!("a box");
+    };
+    let east = outer.iter().map(|q| q.x).fold(f64::MIN, f64::max);
+    near(east, 2000.0 + 250.0 * 0.866_025_4 + 300.0 * 0.5);
+    let (_, t, it) = of("Basin");
+    assert_eq!(
+        [t.width, t.depth, t.height].map(f64::round),
+        [600.0, 400.0, 200.0]
+    );
+    near(it.solids[0].z0, 800.0);
+    // counted, by the name of the type
+    let q = bimowl_qto::takeoff(&m.project, &m.geometry);
+    assert_eq!(q.rows.iter().filter(|r| r.kind == Kind::Piece).count(), 2);
 }

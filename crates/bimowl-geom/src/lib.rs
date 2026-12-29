@@ -1279,21 +1279,7 @@ pub fn build(p: &Project) -> Geometry {
             }
         }
     }
-    let mut rooms = furniture::Rooms::default();
-    for (i, at) in furniture::frames(p, &items) {
-        let e = &p.elements[i];
-        if let (Ok(f), Some(of), ElementData::Piece(x)) =
-            (at, e.type_name().and_then(|n| t.piece(n)), &e.data)
-        {
-            let room = rooms.of(p, &items, &e.level, &x.room);
-            items[i].solids = vec![furniture::body(&of, &f, room.floor, room.height)];
-            items[i].parts = furniture::parts(&of, &f, room);
-            for part in &mut items[i].parts {
-                let look = t.stuff(of.shape, !part.own, &part.material);
-                part.look = look.map(str::to_string);
-            }
-        }
-    }
+    furniture::set(p, &mut items);
     let passes = passes::passes(p, &items, &walls);
     for x in &passes {
         items[x.wall].voids.extend(x.bodies.iter().cloned());

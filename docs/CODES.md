@@ -130,7 +130,7 @@ stops nothing.
 | E0606 | no storeys |
 | E0607 | no unit of length |
 | W0601 | an element without a body |
-| W0602 | elements bimowl has no kind for |
+| W0602 | elements bimowl has no kind for, or that are not read (sockets, switches, lights) |
 | W0603 | an opening that is not cut |
 
 ## Warnings about a file (W00 to W03)

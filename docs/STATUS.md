@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-23/04-furniture-from-an-ifc
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-23/05-pipes-for-heating
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-23-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
 
@@ -46,11 +46,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | done | 4f9ea5e |
 | [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | done | 5f2ea75 |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | done | be421d5 |
-| [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | pending | |
+| [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | done | HASH2304 |
 | [05-pipes-for-heating](steps/phase-23/05-pipes-for-heating.md) | pending | |
 | [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-23/04-furniture-from-an-ifc — done (HASH2304)
+- What exists: ifcin import.rs `piece`, `rain`, `part`; recover.rs `drains`, `Rooms`; solid.rs `round` (box of any body); core `PiecePlace::Free(Spot)`; geom furniture.rs `set` (places all pieces, ours and read ones), `under_slope`; piece shape `box`
+- In the IFC: a piece stands by its own placement (middle of its back, front along Y) with `Bimowl_Piece` (shape, sizes) on its type; gutters and downpipes have an `Axis` line, and their side as description
+- Next step will use: `type pipe`, bimowl-heat, `Rooms`; docs/steps/phase-23/05
+- Run: `cargo test -q -p bimowl-ifcin --test import`
+- Decision: D-223; villa 72 pieces and 3 drains written, read and written again are the same
+- Also mended: a lamp in an attic hung in the air, its cord now goes up to the slope
+- Open: sockets, lights and what rooms wear are not read back; maker and price of a product neither; a room under a slope is read as high as on the average
 
 ### phase-23/03-coats-under-a-slope — done (be421d5)
 - What exists: geom lining.rs (`Geometry::lining(p, i)` → `Lining`: ceiling faces, wall `Sheet`s, `over`, `around`, `foot`), used by finishes.rs `coats`, layers.rs `ceilings`, qto, IFC, sections and room drawings; `Geometry.lids`: roofs of dormers
@@ -66,13 +75,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -q -p bimowl-lint -p bimowl-layout`
 - Decision: D-221; a piece before its radiator was already told (W0541)
 - Open: W0587 does not look at curtain walls or at the flights themselves; the examples house, school, the tutorial and the language card had such faults and are mended
-
-### phase-23/02b-plans-of-an-attic — done (4f9ea5e)
-- What exists: draw lib.rs `knee` and `LOW` (walls under a roof lower than the cut are cut, whole where 500 high everywhere), geom `Face::strip`, `Item::over(q)`, layers of pitched walls (geom `Item::layers`, section.rs), room.rs head from the room itself and the window of a dormer, `Room.top` (`1200 to 3920 high`)
-- Next step will use: usable.rs, falls.rs, lint tests; docs/steps/phase-23/02c
-- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --level L01 --png -o attic.png`
-- Decision: the plan steps down for knee walls instead of drawing them from above; a room's area over 1.80 m has a line of its own
-- Open: coplanar walls keep the line between them in elevations; ends of layered walls at a corner are not mitred
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

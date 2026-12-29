@@ -3704,6 +3704,7 @@ pub(super) fn dump(p: &Project) -> String {
                     PiecePlace::Before { of } => format!("before {of}"),
                     PiecePlace::Over { of } => format!("over {of}"),
                     PiecePlace::Under { window } => format!("under window {window}"),
+                    PiecePlace::Free(x) => format!("at {}", pt(Some(x.back))),
                     PiecePlace::Beside { of, side, nth } => {
                         let side = side.map_or(["left", "right"][*nth as usize & 1], |s| s.name());
                         format!("beside {of} {side}")

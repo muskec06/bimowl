@@ -71,7 +71,7 @@ impl Value {
             _ => None,
         }
     }
-    fn refs(&self, out: &mut Vec<u64>) {
+    pub(crate) fn refs(&self, out: &mut Vec<u64>) {
         match self {
             Value::Ref(r) => out.push(*r),
             Value::List(v) => v.iter().for_each(|x| x.refs(out)),

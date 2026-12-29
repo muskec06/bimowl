@@ -398,6 +398,13 @@ fn stand(
             })
         }
         // it asks for the window, see `under`
+        PiecePlace::Free(x) => Ok(Frame {
+            back: x.back,
+            front: x.front,
+            width: x.width,
+            depth,
+            left: x.left,
+        }),
         PiecePlace::Under { window } => Err(format!("it goes by window {window}")),
         PiecePlace::Over { .. } => {
             let (f, _) = by.ok_or_else(gone)?;
@@ -1090,6 +1097,7 @@ pub fn parts(t: &PieceType, f: &Frame, room: &Around) -> Vec<Part> {
                 }
             }
         }
+        "box" => m.main("wood", all, (0.0, d), (0.0, h)),
         "radiator" => {
             let z = heights(t, room.height);
             for y in [(d * 0.3, d * 0.3 + 15.0), (d - 15.0, d)] {
@@ -1218,6 +1226,53 @@ pub fn body(t: &PieceType, f: &Frame, floor: Mm, height: Mm) -> Prism {
         profile: Profile::poly(outline(t.shape, f, 0.0)),
         z0: floor + z0,
         z1: floor + z1,
+    }
+}
+
+/// Where the ceiling is over a piece in a room under a slope: a lamp hangs from its middle, anything
+/// else ends where the slope is lowest over it.
+fn under_slope(t: &PieceType, f: &Frame, space: &Item) -> Option<Mm> {
+    let (w, d) = (f.width * 0.49, f.depth);
+    let all = match t.shape {
+        "pendant" => vec![f.at(0.0, d / 2.0)],
+        _ => [(-w, 1.0), (w, 1.0), (-w, d), (w, d)]
+            .map(|(x, y)| f.at(x, y))
+            .to_vec(),
+    };
+    all.into_iter()
+        .filter_map(|q| space.over(q))
+        .reduce(Mm::min)
+}
+
+/// Gives every piece its place and its shape, after the rooms.
+pub fn set(p: &Project, items: &mut [Item]) {
+    let mut rooms = Rooms::default();
+    for (i, at) in frames(p, items) {
+        let e = &p.elements[i];
+        if let (Ok(f), Some(of), ElementData::Piece(x)) =
+            (at, e.type_name().and_then(|n| p.types.piece(n)), &e.data)
+        {
+            let mut room = rooms.of(p, items, &e.level, &x.room).clone();
+            let mut spaces = p.numbered_on(&e.level);
+            let space = spaces.find(|(_, s)| s.kind() == Kind::Space && s.name == x.room);
+            let space = space.map(|(j, _)| &items[j]);
+            if let Some(over) = space.and_then(|s| under_slope(&of, &f, s)) {
+                room.height = over - room.floor;
+            }
+            let up = match &x.place {
+                PiecePlace::Free(x) => x.up,
+                _ => 0.0,
+            };
+            let raised = |s: &mut Prism| (s.z0, s.z1) = (s.z0 + up, s.z1 + up);
+            items[i].solids = vec![body(&of, &f, room.floor, room.height)];
+            items[i].parts = parts(&of, &f, &room);
+            items[i].solids.iter_mut().for_each(raised);
+            for part in &mut items[i].parts {
+                part.solids.iter_mut().for_each(raised);
+                let look = p.types.stuff(of.shape, !part.own, &part.material);
+                part.look = look.map(str::to_string);
+            }
+        }
     }
 }
 

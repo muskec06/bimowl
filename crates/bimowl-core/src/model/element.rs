@@ -401,6 +401,22 @@ pub enum Place {
     Over { of: String },
     /// Under a window of its level: at the wall, below the middle of the sill.
     Under { window: String },
+    /// Where a file from elsewhere has it; no line of a model says so.
+    Free(Spot),
+}
+
+/// The floor a piece from a file takes.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Spot {
+    /// Middle of its back.
+    pub back: super::Point2,
+    /// The way it looks.
+    pub front: super::Point2,
+    pub width: Mm,
+    /// The short arm of one that turns a corner is at its left hand.
+    pub left: bool,
+    /// How far over the floor it begins, more than is usual for it.
+    pub up: Mm,
 }
 
 impl Place {

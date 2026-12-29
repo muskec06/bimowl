@@ -134,10 +134,19 @@ fn a_system_in_the_ifc() {
     assert_eq!(count(".GUTTER."), 3);
     assert_eq!(count(".STORMWATER."), 1);
     let said = run(&["import", ifc.to_str().unwrap()]);
-    assert!(said.contains("write them with `drain`"), "{said}");
+    assert!(
+        said.starts_with("ok: ") && said.contains("6 drains"),
+        "{said}"
+    );
+    let back = run(&["qto", ifc.to_str().unwrap()]);
     let qto = run(&["qto", model.to_str().unwrap()]);
     let row = qto.lines().find(|l| l.starts_with("drain R100"));
     assert!(row.is_some_and(|l| l.contains("count 6")), "{qto}");
+    assert_eq!(
+        back.lines().find(|l| l.starts_with("drain R100")),
+        row,
+        "{back}"
+    );
 }
 
 const FLAT: &str =

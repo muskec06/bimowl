@@ -141,6 +141,10 @@ impl Mesh {
         six.sum::<f64>().abs() / 6.0
     }
 
+    pub(crate) fn corners(&self) -> &[V3] {
+        &self.points
+    }
+
     fn vertex(&mut self, p: V3) -> usize {
         let key = p.map(|c| (c / WELD).round() as i64);
         *self.known.entry(key).or_insert_with(|| {

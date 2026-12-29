@@ -1025,3 +1025,22 @@ fn coats_go_up_to_the_slope() {
     assert!(board.solids.is_empty() && board.faces.len() > 6);
     assert!(board.faces.iter().all(|f| f.top(f.centre()) > 4000.0));
 }
+
+/// Under a ridge a lamp hangs from the slope above it, not from the height of the knee walls.
+#[test]
+fn a_lamp_hangs_from_the_slope() {
+    let src = include_str!("../../../tests/fixtures/dormers/main.bimowl");
+    let p = project(&format!(
+        "{src}\noverride L01\n  furnish living: table centre, pendant over table\n"
+    ));
+    let g = build(&p);
+    let of = |x: &str| g.items.iter().find(|i| i.id == id(x)).unwrap();
+    let lamp = of("L01/piece/attic.living.pendant");
+    let cord = lamp.parts.iter().find(|x| x.material == "steel").unwrap();
+    let Profile::Circle { center, .. } = cord.solids[0].profile else {
+        panic!("a cord is round");
+    };
+    let over = of("L01/space/attic.living").over(center).unwrap();
+    assert!((cord.solids[0].z1 - over).abs() < 1.0, "{over}");
+    assert!(cord.solids[0].z1 - cord.solids[0].z0 > 500.0);
+}

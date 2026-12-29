@@ -14,14 +14,15 @@
 //!
 //! A door or window has the shape of the opening it fills, as in our own models.
 
-use crate::recover::{self, Said, SaidRun, hull, points, recover, slices};
+use crate::recover::{self, Said, SaidPiece, SaidRain, SaidRun, hull, points, recover, slices};
 use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
-    Element, ElementData, ElementId, Finish, Kind, Layer, Level, Look, Point2, Project, Section,
-    Slab, Track, Worn, core,
+    DrainPart, Element, ElementData, ElementId, Finish, Kind, Layer, Level, Look, PieceType,
+    Point2, Project, Section, Slab, Spot, Track, Worn, core,
 };
+use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, frames};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -66,6 +67,11 @@ fn kind_of(class: &str) -> Option<Kind> {
         "IFCPIPESEGMENT" => Kind::Pipe,
         "IFCCABLECARRIERSEGMENT" => Kind::Tray,
         "IFCOPENINGELEMENT" | "IFCOPENINGSTANDARDCASE" => Kind::Opening,
+        "IFCFURNITURE"
+        | "IFCFURNISHINGELEMENT"
+        | "IFCSYSTEMFURNITUREELEMENT"
+        | "IFCSANITARYTERMINAL"
+        | "IFCSPACEHEATER" => Kind::Piece,
         _ => return None,
     })
 }
@@ -125,6 +131,8 @@ struct Rels {
     types: HashMap<u64, u64>,
     /// element → medium of its distribution system
     medium: HashMap<u64, String>,
+    /// element → its property sets
+    sets: HashMap<u64, Vec<u64>>,
     material: HashMap<u64, u64>,
 }
 
@@ -162,6 +170,13 @@ impl Rels {
                     if let (Some(o), Some(x)) = (one.as_id(), two.as_id()) {
                         r.fills.insert(x, o);
                         r.filled.insert(o);
+                    }
+                }
+                "IFCRELDEFINESBYPROPERTIES" => {
+                    if let Some(set) = two.as_id() {
+                        for p in ids(one) {
+                            r.sets.entry(p).or_default().push(set);
+                        }
                     }
                 }
                 "IFCRELDEFINESBYTYPE" => {
@@ -390,6 +405,137 @@ fn run(f: &StepFile, geo: &mut Solids, rels: &Rels, e: &Entity) -> Option<(SaidR
     Some((said, solids.into_iter().map(body).collect()))
 }
 
+/// Values of the property sets of a type or an element by their names.
+fn props<'a>(
+    f: &'a StepFile,
+    sets: impl Iterator<Item = &'a Entity>,
+) -> HashMap<&'a str, &'a Value> {
+    let all = sets.filter_map(|s| s.arg(4).as_list()).flatten();
+    let all = all.filter_map(|v| f.follow(v));
+    all.filter(|v| v.name == "IFCPROPERTYSINGLEVALUE")
+        .filter_map(|v| Some((v.arg(0).as_str()?, v.arg(2))))
+        .collect()
+}
+
+/// A piece of furniture: one of ours by what its type says, any other by the box round it.
+fn piece(
+    f: &StepFile,
+    geo: &mut Solids,
+    rels: &Rels,
+    e: &Entity,
+) -> Result<(SaidPiece, Prism), String> {
+    let k = geo.scale;
+    let ty = rels.types.get(&e.id).and_then(|t| f.get(*t));
+    let sets = ty.and_then(|t| t.arg(5).as_list()).unwrap_or_default();
+    let kind = props(f, sets.iter().filter_map(|s| f.follow(s)));
+    let sets = rels.sets.get(&e.id).map(Vec::as_slice).unwrap_or_default();
+    let own = props(f, sets.iter().filter_map(|s| f.get(*s)));
+    let long = |of: &HashMap<&str, &Value>, word: &str| Some(of.get(word)?.as_f64()? * k);
+    let watts = own.get("OutputCapacity").and_then(|v| v.as_f64());
+    let shape = kind.get("Shape").and_then(|v| v.as_str());
+    let shape = shape
+        .and_then(PieceType::built_in)
+        .filter(|t| t.shape != "box");
+    let size = long(&kind, "NominalLength")
+        .zip(long(&kind, "NominalDepth"))
+        .zip(long(&kind, "NominalHeight"));
+    let (t, spot) = match (shape, size, geo.stands(e)) {
+        (Some(t), Some(((width, depth), height)), Some([back, front])) => {
+            let t = PieceType {
+                shape: t.shape,
+                width,
+                depth,
+                height,
+            };
+            let left = own.get("ShortArm").and_then(|v| v.as_str()) == Some("left");
+            let width = long(&own, "NominalLength").unwrap_or(width);
+            (
+                t,
+                Spot {
+                    back,
+                    front,
+                    width,
+                    left,
+                    up: 0.0,
+                },
+            )
+        }
+        _ => {
+            let ([back, front], [width, depth], (z0, z1)) = geo.round(e)?;
+            let t = PieceType {
+                shape: "box",
+                width,
+                depth,
+                height: z1 - z0,
+            };
+            (
+                t,
+                Spot {
+                    back,
+                    front,
+                    width,
+                    left: false,
+                    up: z0,
+                },
+            )
+        }
+    };
+    // until it is set in its room
+    let at = Frame {
+        back: spot.back,
+        front: spot.front,
+        width: spot.width,
+        depth: t.depth,
+        left: spot.left,
+    };
+    let body = furniture::body(&t, &at, spot.up, 0.0);
+    Ok((SaidPiece { t, spot, watts }, body))
+}
+
+/// The part of the way of a roof's water that a segment or terminal is.
+fn part(e: &Entity) -> Option<DrainPart> {
+    let said = e.arg(4).as_str();
+    match e.name.as_str() {
+        "IFCPIPESEGMENT" if e.arg(8).as_enum() == Some("GUTTER") => Some(DrainPart::Gutter),
+        "IFCPIPESEGMENT" if said == Some("DOWNPIPE") => Some(DrainPart::Pipe),
+        "IFCWASTETERMINAL" if e.arg(8).as_enum() == Some("ROOFDRAIN") => {
+            Some(match said == Some("OVERFLOW") {
+                true => DrainPart::Overflow,
+                false => DrainPart::Outlet,
+            })
+        }
+        _ => None,
+    }
+}
+
+/// What our own file says of it: the line of the water, the side it is on and the sizes of its type.
+fn rain(f: &StepFile, geo: &mut Solids, rels: &Rels, e: &Entity, part: DrainPart) -> SaidRain {
+    let k = geo.scale;
+    let line = geo.axis(e).and_then(|l| {
+        let (a, b) = (l.first()?.0, l.last()?.1);
+        Some((Point2::new(a[0], a[1]), Point2::new(b[0], b[1])))
+    });
+    let side = e.arg(3).as_str().and_then(|d| d.strip_prefix("side "));
+    SaidRain {
+        part,
+        line,
+        side: side.and_then(Look::parse),
+        size: rels
+            .types
+            .get(&e.id)
+            .and_then(|t| section(f, *t))
+            .map(|s| match s {
+                Section::Rect { width, depth } => Section::Rect {
+                    width: width * k,
+                    depth: depth * k,
+                },
+                Section::Circle { diameter } => Section::Circle {
+                    diameter: diameter * k,
+                },
+            }),
+    }
+}
+
 /// `base`, or `base.2`, `base.3`, … if it is taken.
 fn unique<K: std::hash::Hash + Eq>(
     used: &mut HashSet<K>,
@@ -535,14 +681,8 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     geometry.site = terraces;
     geometry.land = crate::ground::land(&f, &mut geo, &mut notes);
     for e in f.entities.iter().filter(|e| !mine.contains(&e.id)) {
-        let rain = match e.name.as_str() {
-            "IFCPIPESEGMENT" => {
-                e.arg(8).as_enum() == Some("GUTTER") || e.arg(4).as_str() == Some("DOWNPIPE")
-            }
-            "IFCWASTETERMINAL" => e.arg(8).as_enum() == Some("ROOFDRAIN"),
-            _ => false,
-        };
-        let kind = kind_of(&e.name).filter(|_| !rain);
+        let drain = part(e);
+        let kind = drain.map_or_else(|| kind_of(&e.name), |_| Some(Kind::Drain));
         let mut segment = match kind {
             Some(k) if k.is_run() => run(&f, &mut geo, &rels, e),
             _ => None,
@@ -561,11 +701,8 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
                     .all(|p| f.get(*p).is_some_and(|p| kind_of(&p.name).is_some()));
             if in_storey && !read && !matches!(e.name.as_str(), "IFCGRID" | "IFCANNOTATION") {
                 let why = match e.name.as_str() {
-                    "IFCPIPESEGMENT" | "IFCWASTETERMINAL" if rain => {
-                        "ignored: gutters, outlets and downpipes are not read, write them with `drain`"
-                    }
-                    "IFCFURNITURE" | "IFCFURNISHINGELEMENT" | "IFCSANITARYTERMINAL" => {
-                        "ignored: furniture is not read, write it with `furnish`"
+                    "IFCLIGHTFIXTURE" | "IFCOUTLET" | "IFCSWITCHINGDEVICE" | "IFCJUNCTIONBOX" => {
+                        "ignored: sockets, switches and lights are not read, write them with `points`"
                     }
                     _ => "ignored: no such element in bimowl",
                 };
@@ -605,7 +742,18 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             }
             Some(if cut.is_empty() { v.clone() } else { cut })
         });
+        let furniture = match kind {
+            Kind::Piece => match piece(&f, &mut geo, &rels, e) {
+                Ok(x) => Some(x),
+                Err(why) => {
+                    notes.add("W0601", &e.name, format!("skipped: {why}"), e);
+                    continue;
+                }
+            },
+            _ => None,
+        };
         let made = segment.as_mut().map(|s| std::mem::take(&mut s.1));
+        let made = made.or(furniture.as_ref().map(|x| vec![x.1.clone()]));
         let body = match (hole.or(made), openings.get(&e.id)) {
             (Some(v), _) if !v.is_empty() => Ok(Body {
                 solids: v,
@@ -696,6 +844,15 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
             slides: kind == Kind::Door
                 && operation(&f, e, ty).is_some_and(|w| w.contains("SLIDING")),
             run: segment.map(|s| s.0),
+            piece: furniture.map(|x| x.0),
+            rain: drain.map(|x| rain(&f, &mut geo, &rels, e, x)),
+            room: rels.up(e.id, |id| {
+                f.get(id)
+                    .filter(|x| x.name == "IFCSPACE")?
+                    .arg(2)
+                    .as_str()
+                    .map(|s| s.replace('/', "_"))
+            }),
         });
         let base = e
             .arg(2)
@@ -790,6 +947,22 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     }
     recover::rooms(&mut geometry);
     recover(&mut project, &geometry, &said);
+    let stuff: Vec<String> = geometry.items.iter().map(|i| i.material.clone()).collect();
+    furniture::set(&project, &mut geometry.items);
+    // a box is of what the file says
+    for ((it, e), m) in geometry.items.iter_mut().zip(&project.elements).zip(stuff) {
+        if e.kind() != Kind::Piece {
+            continue;
+        }
+        if it.material.is_empty() {
+            let name = e.type_name().unwrap_or_default();
+            it.material = furniture::material(&project.types, name).to_string();
+        }
+        let boxed = e.type_name().and_then(|n| project.types.piece(n));
+        if boxed.is_some_and(|t| t.shape == "box") && !m.is_empty() {
+            it.parts.iter_mut().for_each(|x| x.material.clone_from(&m));
+        }
+    }
     for (e, s) in project.elements.iter().zip(&said) {
         if let (Some(w), Some(ty)) = (&s.worn, e.type_name()) {
             let key = (e.kind(), ty.to_string());

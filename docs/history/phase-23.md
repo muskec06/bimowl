@@ -13,3 +13,10 @@
 - Run: `cargo test -p bimowl-cli --test dormers --test snags`
 - Decision: a wc under 5 m2 is for one at a time, whatever `--for` says
 - Open: doors towards stairs, furniture before deep windows, the level of a roof in FORMS are 02c; attic-new/opus-1 loses its place in replay (its `furnish --write` now writes fewer lines)
+
+### phase-23/02b-plans-of-an-attic — done (4f9ea5e)
+- What exists: draw lib.rs `knee` and `LOW` (walls under a roof lower than the cut are cut, whole where 500 high everywhere), geom `Face::strip`, `Item::over(q)`, layers of pitched walls (geom `Item::layers`, section.rs), room.rs head from the room itself and the window of a dormer, `Room.top` (`1200 to 3920 high`)
+- Next step will use: usable.rs, falls.rs, lint tests; docs/steps/phase-23/02c
+- Run: `cargo run -q -p bimowl-cli -- draw tests/fixtures/dormers --level L01 --png -o attic.png`
+- Decision: the plan steps down for knee walls instead of drawing them from above; a room's area over 1.80 m has a line of its own
+- Open: coplanar walls keep the line between them in elevations; ends of layered walls at a corner are not mitred
