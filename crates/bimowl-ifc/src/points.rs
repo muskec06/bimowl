@@ -8,6 +8,7 @@ use super::step::{Ref, s};
 use bimowl_core::model::{Mm, Point2};
 use bimowl_geom::{Geometry, Prism, Profile};
 use bimowl_points::Point;
+use std::collections::HashMap;
 
 /// A box so wide and high on the wall, and so far out of it.
 const WIDE: Mm = 80.0;
@@ -56,11 +57,17 @@ fn boxes(x: &Point, floor: Mm) -> Vec<Prism> {
 }
 
 impl Ifc<'_> {
-    /// Writes them among what the storeys contain; models without `points` lines have none.
-    pub(crate) fn fitted(&mut self, g: &Geometry, contained: &mut [Vec<Ref>]) {
+    /// Writes them among what the storeys contain, each by its name; models without `points` lines and without
+    /// a board have none.
+    pub(crate) fn fitted(
+        &mut self,
+        g: &Geometry,
+        contained: &mut [Vec<Ref>],
+    ) -> HashMap<String, Ref> {
         let p = self.p;
-        if p.points.is_empty() {
-            return;
+        let mut out = HashMap::new();
+        if p.points.is_empty() && !crate::power::wired(p) {
+            return out;
         }
         for x in bimowl_points::points(p, g).points {
             let room = &p.elements[x.room];
@@ -87,7 +94,10 @@ impl Ifc<'_> {
                 s(&what),
                 s(&x.id)
             );
-            contained[li].push(self.st.add(ent, &args));
+            let r = self.st.add(ent, &args);
+            contained[li].push(r);
+            out.insert(x.id, r);
         }
+        out
     }
 }

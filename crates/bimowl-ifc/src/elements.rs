@@ -798,7 +798,7 @@ impl Ifc<'_> {
             let rel = format!("rel/voids/{path}");
             self.rel("IFCRELVOIDSELEMENT", &rel, host, opening);
         }
-        self.fitted(g, &mut contained);
+        let points = self.fitted(g, &mut contained);
         let heating = self.heating(g, &mut contained, &mut products);
         for li in 0..p.levels.len() {
             let (storey, _) = self.storeys[li];
@@ -829,6 +829,7 @@ impl Ifc<'_> {
         }
         self.types(typed);
         self.systems(&products, &heating);
+        self.circuits(g, &points, &products);
         products
     }
 

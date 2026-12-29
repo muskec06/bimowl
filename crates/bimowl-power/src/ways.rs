@@ -20,6 +20,8 @@ const INTO: Mm = 1500.0;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Way {
+    /// Down to each point, by its place in [`Found::points`]; none for a machine without a point.
+    pub drops: Vec<(Option<usize>, Mm)>,
     /// All its pieces, those up and down with them (mm).
     pub length: Mm,
     /// To the farthest point (mm).
@@ -48,6 +50,7 @@ pub struct On {
 
 /// An end of a cable: its room, its level, where, how high over the floor.
 struct End {
+    point: Option<usize>,
     room: Option<usize>,
     level: usize,
     at: Point2,
@@ -96,6 +99,7 @@ fn ends(p: &Project, f: &Found, c: &Circuit, back: &dyn Fn(usize) -> Option<Poin
     let point = |i: usize| {
         let x = &f.points[i];
         End {
+            point: Some(i),
             room: Some(x.room),
             level: number(p, x.room),
             at: x.out.map_or(x.at, |out| off(x.at, out)),
@@ -110,6 +114,7 @@ fn ends(p: &Project, f: &Found, c: &Circuit, back: &dyn Fn(usize) -> Option<Poin
     let machine = c.of.filter(|_| c.points.is_empty());
     out.extend(machine.and_then(|i| {
         Some(End {
+            point: None,
             room: None,
             level: number(p, i),
             at: back(i)?,
@@ -201,6 +206,7 @@ fn of_board(
                 };
                 let drop = (z - e.z).abs();
                 length += drop;
+                way.drops.push((e.point, drop));
                 way.far = way.far.max(so_far + far + drop);
             }
             if own && to[k].len() > here[k].len() {

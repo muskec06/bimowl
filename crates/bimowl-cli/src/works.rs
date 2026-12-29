@@ -3,10 +3,12 @@
 //! `bimowl works`: what is taken down and what is built in a building that stands.
 
 use crate::{compare, load};
+use bimowl_changes::electric::Electric;
 use bimowl_changes::works;
 use bimowl_core::model::{ElementData, ElementId, Kind, Project};
 use bimowl_core::resolve::count;
 use bimowl_cost::{Cost, decimal, milli, money};
+use bimowl_power::Sort;
 use bimowl_qto::{Takeoff, describe, fmt3};
 use std::collections::BTreeMap;
 use std::process::ExitCode;
@@ -175,7 +177,8 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
     });
     let sides = [(before, &w.down, &w.pipes[0]), (after, &w.new, &w.pipes[1])];
     if json {
-        println!("{}", to_json(&sides, &parts, costs.as_deref(), &w.altered));
+        let more = (&w.altered[..], &w.power);
+        println!("{}", to_json(&sides, &parts, costs.as_deref(), more));
         return ExitCode::SUCCESS;
     }
     // rooms are not built
@@ -263,6 +266,7 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
             }
         }
     }
+    electric(&w.power);
     if let Some(c) = &costs {
         let total = c[0].total + c[1].total;
         println!("cost of the works {} {}", c[0].currency, money(total));
@@ -282,6 +286,90 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
     ExitCode::SUCCESS
 }
 
+/// `3 sockets`
+fn things(n: u32, sort: &str) -> String {
+    match sort {
+        "power" => count(n as usize, "fixed connection"),
+        "switch" if n > 1 => format!("{n} switches"),
+        w => count(n as usize, w),
+    }
+}
+
+/// What the works ask of the electrician, circuit by circuit.
+fn electric(w: &Electric) {
+    if w.new.is_empty() && w.gone.is_empty() {
+        return;
+    }
+    println!("for the electrician");
+    if !w.gone.is_empty() {
+        let gone = w.gone.iter().map(|(sort, n)| things(*n, sort));
+        println!("  gone: {}", gone.collect::<Vec<_>>().join(", "));
+    }
+    for f in w.new.iter().take(ROWS) {
+        let sort = match f.sort {
+            Sort::Lights => "light",
+            Sort::Sockets => "socket",
+            Sort::Own => "machine",
+        };
+        let mut what = Vec::new();
+        if f.count > 0 {
+            what.push(things(f.count, sort));
+        }
+        if f.switches > 0 {
+            what.push(things(f.switches, "switch"));
+        }
+        if what.is_empty() {
+            what.push("cable to a new board".to_string());
+        }
+        let cable = match f.cable > 0.0 {
+            true => format!("; {:.0} m of cable", (f.cable / 1000.0).max(1.0)),
+            false => String::new(),
+        };
+        println!(
+            "  {} {}{}: {} in {}{cable}",
+            f.board,
+            f.circuit,
+            if f.whole { ", a new circuit" } else { "" },
+            what.join(", "),
+            f.rooms.join(", ")
+        );
+    }
+    if w.new.len() > ROWS {
+        println!("  … and {} more circuits: --json", w.new.len() - ROWS);
+    }
+    if w.new.iter().all(|f| f.cable == 0.0) && !w.new.is_empty() {
+        println!(
+            "  no board is written: metres of cable begin at one (`furnish hall: fuseboard on <side>`)"
+        );
+    }
+}
+
+fn electric_json(w: &Electric) -> String {
+    let names = |v: &[String]| {
+        let all: Vec<String> = v.iter().map(|r| format!("\"{r}\"")).collect();
+        all.join(",")
+    };
+    let new = w.new.iter().map(|f| {
+        format!(
+            "{{\"board\":\"{}\",\"circuit\":\"{}\",\"sort\":\"{}\",\"count\":{},\"switches\":{},\"rooms\":[{}],\"cable\":{:.0},\"whole\":{}}}",
+            f.board,
+            f.circuit,
+            f.sort.word(),
+            f.count,
+            f.switches,
+            names(&f.rooms),
+            f.cable,
+            f.whole
+        )
+    });
+    let gone = w.gone.iter().map(|(s, n)| format!("\"{s}\":{n}"));
+    format!(
+        "{{\"new\":[{}],\"gone\":{{{}}}}}",
+        new.collect::<Vec<_>>().join(","),
+        gone.collect::<Vec<_>>().join(",")
+    )
+}
+
 /// A state of the model with how much of its elements and found pipes goes or is new.
 type Side<'a> = (&'a Project, &'a Vec<f64>, &'a Vec<(ElementId, f64)>);
 
@@ -289,9 +377,12 @@ fn to_json(
     sides: &[Side; 2],
     parts: &[Takeoff],
     costs: Option<&[Cost]>,
-    altered: &[works::Altered],
+    (altered, power): (&[works::Altered], &Electric),
 ) -> String {
     let mut out = Vec::new();
+    if !power.new.is_empty() || !power.gone.is_empty() {
+        out.push(format!("\"electric\":{}", electric_json(power)));
+    }
     if !altered.is_empty() {
         let list = |v: &[String]| format!("[\"{}\"]", v.join("\",\""));
         let all = altered.iter().map(|x| {

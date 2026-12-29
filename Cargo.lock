@@ -20,6 +20,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-pipes",
+ "bimowl-power",
  "bimowl-qto",
 ]
 
@@ -150,6 +151,7 @@ dependencies = [
  "bimowl-homes",
  "bimowl-pipes",
  "bimowl-points",
+ "bimowl-power",
  "bimowl-qto",
  "bimowl-structure",
 ]

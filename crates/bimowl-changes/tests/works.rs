@@ -325,3 +325,40 @@ fn a_pipe_that_carries_less_stays() {
     assert_eq!(new.count(), 0);
     assert!(w.t.rows.iter().any(|r| r.kind == Kind::Pipe && r.down));
 }
+
+/// The new bathroom asks for its own lights and sockets only; what hangs elsewhere stands with its cable.
+#[test]
+fn the_electrician_hears_only_what_is_new() {
+    use bimowl_power::Sort;
+    let (_, w) = works(&refit_pipes(BATH));
+    assert!(!w.power.new.is_empty() && w.power.new.iter().all(|f| f.cable == 0.0));
+    let board = "\noverride L00\n  furnish house.hall: fuseboard on west from north 300\n";
+    let text = refit_pipes(BATH).replacen("\nworks\n", &format!("{board}\nworks\n"), 1);
+    let (p, w) = works(&text);
+    let of = |s: Sort| w.power.new.iter().filter(move |f| f.sort == s);
+    assert!(of(Sort::Sockets).any(|f| f.rooms == ["house.child-1"] && f.count == 1));
+    assert_eq!(of(Sort::Own).count(), 0);
+    // each new cable is a part of its circuit, and the takeoff has the same metres
+    let g = bimowl_geom::build(&p);
+    let found = bimowl_power::circuits(&p, &g);
+    let all = &bimowl_power::ways(&p, &g, &found)[0];
+    let mut sum = 0.0;
+    for f in &w.power.new {
+        let mut own = found.boards[0].circuits.iter().zip(all);
+        let way = own.find(|x| x.0.name == f.circuit).unwrap().1;
+        assert!(f.cable < way.length, "{f:?} of {}", way.length);
+        sum += f.cable / 1000.0;
+    }
+    let cable: f64 = (w.t.rows.iter())
+        .filter(|r| r.kind == Kind::Cable && !r.down)
+        .filter_map(|r| r.get(Length))
+        .sum();
+    assert!(sum > 5.0 && (cable - sum).abs() < 1e-6, "{cable} {sum}");
+    // the bed and the desk had sockets
+    assert!(w.power.gone.iter().any(|g| g.0 == "socket" && g.1 > 1));
+    // a new board takes all cables with it
+    let later = refit_pipes(BATH) + board;
+    let (_, w) = works(&later);
+    let all: f64 = w.power.new.iter().map(|f| f.cable / 1000.0).sum();
+    assert!(all > 5.0 * sum, "{all} {sum}");
+}

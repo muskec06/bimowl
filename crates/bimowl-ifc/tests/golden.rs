@@ -66,3 +66,28 @@ fn points_are_outlets_fittings_and_fixtures() {
     assert!(villa.contains("'socket x2',"));
     assert!(!of("tests/fixtures/flat").contains("=IFCOUTLET("));
 }
+
+/// A model with a board has a system for it, and a circuit of it for each of `bimowl circuits`.
+#[test]
+fn circuits_hold_their_points() {
+    let of = |path: &str| {
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+        let (p, _) = load(&format!("{root}/{path}/main.bimowl"), &FsLoader);
+        bimowl_ifc::write(&p.expect("resolves"), "x.ifc")
+    };
+    let villa = of("examples/villa");
+    let line = |what: &str| villa.lines().find(|l| l.contains(what)).expect("a line");
+    let count = |what: &str| villa.lines().filter(|l| l.contains(what)).count();
+    assert_eq!(count("=IFCDISTRIBUTIONCIRCUIT("), 14);
+    assert_eq!(count(",.LIGHTING.);"), 3);
+    let board = line("'board',$,.ELECTRICAL.);");
+    let id = board.split('=').next().unwrap();
+    let parts = line(&format!(",$,$,$,{id},("));
+    assert!(parts.contains("IFCRELAGGREGATES") && parts.matches('#').count() == 1 + 1 + 14);
+    // six lights hang on more than six things: their switches too
+    let first = line("=IFCDISTRIBUTIONCIRCUIT(");
+    let id = first.split('=').next().unwrap();
+    let on = line(&format!(",$,{id});"));
+    assert!(on.contains("IFCRELASSIGNSTOGROUP") && on.matches('#').count() > 8);
+    assert!(!of("tests/fixtures/flat").contains("DISTRIBUTIONCIRCUIT"));
+}

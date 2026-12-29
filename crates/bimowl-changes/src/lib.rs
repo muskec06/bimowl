@@ -5,6 +5,7 @@
 //! one under a new name. Only what one would see or count is a change: a place written another way is
 //! none. Heights count from the level, so a taller storey does not move all that is above it.
 
+pub mod electric;
 pub mod works;
 
 use bimowl_core::math::Exact;

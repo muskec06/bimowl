@@ -39,13 +39,19 @@ new
     BOARD 134.580 m2: 20,187.00
     WOOL 33.645 m2: 4,037.40
     DOOR 2.000 pcs: 10,000.00
+for the electrician
+  gone: 3 lights, 2 switches, 2 sockets
+  home L1, a new circuit: 3 lights, 2 switches in bed, living, child
+  home S1: 2 sockets in bed, child
+  no board is written: metres of cable begin at one (`furnish hall: fuseboard on <side>`)
 cost of the works TRY 55,614.40
 without a price: 3 things: 1 space of type bedroom, 1 space of type child, 1 space of type living
   hint: --all has a line for each
 exit 0
 
 $ works tests/fixtures/refit --before --json
-{"down":{"elements":[{"id":"L00/wall/A.1-2","share":0.229},
+{"electric":{"new":[{"board":"home","circuit":"L1","sort":"lights","count":3,"switches":2,"rooms":["bed","living","child"],"cable":0,"whole":true},{"board":"home","circuit":"S1","sort":"sockets","count":2,"switches":0,"rooms":["bed","child"],"cable":0,"whole":false}],"gone":{"light":3,"switch":2,"socket":2}},
+"down":{"elements":[{"id":"L00/wall/A.1-2","share":0.229},
 {"id":"L00/wall/middle","share":1.000},
 {"id":"L00/wall/cross","share":1.000},
 {"id":"L00/door/kitchen","share":1.000},

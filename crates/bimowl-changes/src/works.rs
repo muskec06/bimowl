@@ -30,6 +30,8 @@ pub struct Works {
     pub t: Takeoff,
     /// Lifts and shafts that stand, but stop at other levels or go further.
     pub altered: Vec<Altered>,
+    /// What is asked of the electrician.
+    pub power: crate::electric::Electric,
 }
 
 /// A lift, or a shaft of another kind, and the levels it serves before and after.
@@ -580,7 +582,7 @@ struct Found {
     lines: Vec<Line>,
 }
 
-type Line = [[Mm; 3]; 2];
+pub(crate) type Line = [[Mm; 3]; 2];
 
 impl Laid {
     fn of(p: &Project, g: &Geometry) -> Laid {
@@ -693,7 +695,7 @@ pub fn pipes(p: &Project, g: &Geometry) -> Option<Vec<Piped>> {
 }
 
 /// The pieces of a line, and whether one of `same` lies on each.
-fn pieces(l: &Line, same: &[&Line]) -> Vec<(Line, bool)> {
+pub(crate) fn pieces(l: &Line, same: &[&Line]) -> Vec<(Line, bool)> {
     let on = same.iter().filter(|x| along(l, x) > 0.0);
     let runs = longest(l);
     let long = l[1][runs] - l[0][runs];
@@ -801,11 +803,14 @@ pub fn works(before: State, after: State) -> Works {
         }
     }
     let altered = altered(before.p, after.p);
+    let power = crate::electric::between((before.p, before.g), (after.p, after.g));
+    t.rows.extend(power.rows());
     Works {
         down,
         new,
         pipes,
         t,
         altered,
+        power,
     }
 }

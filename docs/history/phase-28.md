@@ -19,3 +19,10 @@
 - Run: `cargo test -p bimowl-power`
 - Decision: article 52 is read now (mevzuat.gov.tr, whole): 9 lights and 7 sockets are its numbers, `rules tr` has them
 - Open: it asks for two circuits of lights in a home; we make one where one is enough (02c)
+
+### phase-28/02c-circuits-by-area — done (4cbedc4)
+- What exists: `rule circuit lights min 2`, `rule circuit count min 4 [from 50 m2]` (`StmtKind::Circuits`, `Services::circuits`), `divide` and `warnings` (W0596) in bimowl-power, `Board.{home, area, count}`; pack `rules de`; `furnish <hall> --with fuseboard`
+- Next step will use: `Found.points`, `Circuit.{rooms, points}` in the order they are walked, `Board.at`; ways as in bimowl-pipes/src/way.rs
+- Run: `cargo test -p bimowl-power`, `bimowl circuits tests/fixtures/flats-40`
+- Decision: D-244
+- Open: DIN 18015-2 known from a table of Hager only; socket counts of EİTY 52(c)viii are not checked where `points` takes one away
