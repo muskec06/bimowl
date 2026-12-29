@@ -1,5 +1,19 @@
 # Phase 26 history
 
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01a-finishes-where-one-means-them](../steps/phase-26/01a-finishes-where-one-means-them.md) | done | 628fc4d |
+| [01b-works-that-cost-what-they-cost](../steps/phase-26/01b-works-that-cost-what-they-cost.md) | done | 628fc4d |
+| [01c-small-things-the-runs-met](../steps/phase-26/01c-small-things-the-runs-met.md) | done | 628fc4d |
+| [02-pipes-of-works-in-3d](../steps/phase-26/02-pipes-of-works-in-3d.md) | done | d6f0ed7 |
+| [03a-pipes-and-beams](../steps/phase-26/03a-pipes-and-beams.md) | done | d6f0ed7 |
+| [03b-stacks-that-move-aside](../steps/phase-26/03b-stacks-that-move-aside.md) | done | 3f09d2c |
+| [04-pipes-in-renders](../steps/phase-26/04-pipes-in-renders.md) | done | HASH29 |
+| [05-rooms-under-a-roof](../steps/phase-26/05-rooms-under-a-roof.md) | done | HASH29 |
+| [06-phase-end](../steps/phase-26/06-phase-end.md) | done | HASH30 |
+
 ### phase-26/01a-finishes-where-one-means-them — done (628fc4d)
 - What exists: `finish hall levels L00 ceiling board drop 230`, `finish house.hall floor oak` (`FinishOn`, `wear_rooms` in core `resolve/mod.rs`; `Types.rooms`)
 - Next step will use: `Project::worn(room)` is what a room wears, `Project::finished()` whether any does; never look into `types.finishes` by use again
@@ -31,3 +45,10 @@
 - Next step will use: `stack::stack`, `stack::ends` (W0593); `Riser` has one place `at` for both of its levels
 - Run: `cargo test -p bimowl-pipes waste_goes_round`
 - Open: found pipes for heating and water lie on the floor and meet no beams; written pipes are looked at by `clash`; no example has a drain under a beam
+
+### phase-26/03b-stacks-that-move-aside — done (3f09d2c)
+- What exists: `stack::aside`, `waste::feet`, `Net.onto` in `bimowl-pipes`: homes over a garage need `shaft soil … levels L01..RF for drain` and `shaft pit … levels B1..L01 for drain`; `heat --pipes` and riser diagrams say `soil > pit`
+- Next step will use: `bimowl_pipes::parts` as it is; the pipe between two stacks is one of `pit`
+- Run: `cargo test -p bimowl-pipes a_stack_moves_aside`
+- Decision: D-236
+- Open: a second vent at the bend is not there; both stacks have a vent of their own over the roof even where the lower one could join

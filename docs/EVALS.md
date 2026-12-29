@@ -11,8 +11,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 <!-- evals:start -->
 | Task | Agent | Runs | Success | Median tool calls | … until right | Median tokens |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| attic-new | claude opus (subagent) | 3 | 0/3 | 43 | 35 | 121,298 |
-| attic-new | claude sonnet (subagent) | 3 | 0/3 | 50 | 39 | 116,058 |
+| attic-new | claude opus (subagent) | 4 | 0/4 | 42.5 | 37 | 124,314 |
+| attic-new | claude sonnet (subagent) | 4 | 0/4 | 49.5 | 39.5 | 112,774 |
 | attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,402 (est.) |
 | core-stair | claude haiku (subagent) | 1 | 0/1 | 41 | – | 105,425 |
 | core-stair | claude sonnet (subagent) | 1 | 0/1 | 17 | – | 73,787 |
@@ -61,8 +61,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | podium-new | claude haiku (subagent) | 3 | 0/3 | 48 | – | 158,526 |
 | podium-new | claude sonnet (subagent) | 3 | 0/3 | 21 | – | 91,502 |
 | podium-new | reference (hand-written) | 1 | 1/1 | 4 | 2 | 4,420 (est.) |
-| refit-pipes | claude opus (subagent) | 1 | 0/1 | 38 | 33 | 108,060 |
-| refit-pipes | claude sonnet (subagent) | 1 | 0/1 | 54 | 48 | 119,998 |
+| refit-pipes | claude opus (subagent) | 2 | 0/2 | 33.5 | 30.5 | 101,444 |
+| refit-pipes | claude sonnet (subagent) | 2 | 0/2 | 82 | 76.5 | 114,568 |
 | refit-pipes | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,952 (est.) |
 | residential-budget | claude haiku (subagent) | 1 | 1/1 | 9 | 5 | 66,822 |
 | residential-budget | claude sonnet (subagent) | 1 | 1/1 | 8 | 5 | 65,588 |
@@ -99,8 +99,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | wing-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 3,397 (est.) |
 
 - claude haiku (subagent): 13/40 runs pass, median 15.5 tool calls, median 101,868 tokens per task.
-- claude opus (subagent): 2/19 runs pass, median 39 tool calls, median 98,153 tokens per task.
-- claude sonnet (subagent): 26/57 runs pass, median 21 tool calls, median 79,949 tokens per task.
+- claude opus (subagent): 2/21 runs pass, median 39 tool calls, median 98,153 tokens per task.
+- claude sonnet (subagent): 26/59 runs pass, median 21 tool calls, median 80,710 tokens per task.
 - reference (hand-written): 28/28 runs pass, median 4 tool calls, median 4,096 tokens per task.
 
 … until right: the call after which the design met its brief, without clashes and warnings, for good (median of the runs that got there, by the checks of today); what follows is looking. Runs are replayed with the commands of today: where these write other lines, later edits of a run miss.
@@ -163,6 +163,10 @@ waste pipe. All four plans can be used. What the runs met is phase-25/01a and 01
 Phase 25 ended with four runs, none of them within 25 calls. `house-pipes` again took longer than before: clean after 34 calls (Opus, 28 before) and 48 (Sonnet, 17 before). Both wanted waste that nobody sees, and the hints ask for a ceiling in
 the kitchen that its clear height does not allow. `refit-pipes` is new: a house with pipes gets a second bathroom, as works. Clean after 33 calls (Opus) and 48 (Sonnet); both found that a `finish` goes by use, so that the ceiling of one hall
 lowers the landing too, and that the works then charge the screed of floors that stand. All four plans can be used. What the runs met is phase-26/01a to 01c.
+
+Phase 26 ended with four runs. `refit-pipes` again: Opus was clean after 28 calls (33 before) and gave the ceilings of hall and wc their own line; Sonnet needed 105 (48 before), more than thirty of them layouts of a bath
+whose waste shows nowhere, which that house does not allow: nothing said so. `attic-new` a fourth time: 39 calls (Opus, 29 before) and 40 (Sonnet, 28 before). None stays within 25. All four plans can be used, and all beds stand where one can get up.
+What the runs met is phase-27/01a to 02; the worst of it: works count pipes of the old bath as laid anew, because all are found again.
 
 ## Runs: `evals/runs/<task>/<run>.jsonl`
 One JSON object per line:
