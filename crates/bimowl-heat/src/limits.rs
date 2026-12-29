@@ -11,6 +11,8 @@ use bimowl_geom::Geometry;
 
 /// Less than this is a material one insulates with, in W/mK.
 const WARM: f64 = 0.07;
+/// Less of a gap between rooms is no matter, in m².
+const SMALL: f64 = 0.1;
 
 impl Part {
     /// The word of a rule for it.
@@ -121,6 +123,29 @@ fn too_cold(p: &Project, h: &Heat, origins: &[(String, u32, u32)]) -> Vec<Diagno
     out
 }
 
+/// A place that belongs to no room is air outside to the room over or under it: no matter of wool.
+fn no_room(
+    p: &Project,
+    l: &Line,
+    (room, m2): &(usize, f64),
+    origins: &[(String, u32, u32)],
+) -> Diagnostic {
+    let way = if l.part == Part::Roof {
+        "over"
+    } else {
+        "under"
+    };
+    let msg = format!(
+        "{} has {m2:.1} m2 of {} {} with no room {way} it, inside the building, which count as air outside",
+        p.elements[*room].id(),
+        l.part.kind(),
+        l.type_name
+    );
+    let hint = "a `space` in the gap, or the rooms beside it up to their walls";
+    let (file, line, col) = origins.get(*room).cloned().unwrap_or_default();
+    Diagnostic::warning(file, line, col, "W0578", msg).with_hint(hint)
+}
+
 fn against(p: &Project, e: &Envelope, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     for l in &e.lines {
@@ -129,6 +154,16 @@ fn against(p: &Project, e: &Envelope, origins: &[(String, u32, u32)]) -> Vec<Dia
             continue;
         };
         let what = format!("{} {}", l.part.name(), l.type_name);
+        let over = matches!(&l.u, Ok((u, from)) if *from != From::Usual && *u > max + 0.005);
+        let gap: f64 = l.gaps.iter().map(|x| x.1).sum();
+        if over && gap >= SMALL {
+            out.extend(l.gaps.iter().map(|x| no_room(p, l, x, origins)));
+            // the rest is as good as outside
+            if l.area - gap < SMALL {
+                continue;
+            }
+        }
+        let area = if over { l.area - gap } else { l.area };
         let (msg, hint) = match &l.u {
             // nobody says how good it is
             Ok((_, From::Usual)) => continue,
@@ -144,7 +179,7 @@ fn against(p: &Project, e: &Envelope, origins: &[(String, u32, u32)]) -> Vec<Dia
                 format!("conducts {word} 0.04 (W/mK), or `u` on the type"),
             ),
         };
-        let msg = format!("{msg} ({:.0} m2, first {})", l.area, p.elements[first].id());
+        let msg = format!("{msg} ({area:.0} m2, first {})", p.elements[first].id());
         let by = p.by(&format!("heat {}", l.part.rule()), &l.type_name);
         let (file, line, col) = origins.get(first).cloned().unwrap_or_default();
         out.push(

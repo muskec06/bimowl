@@ -90,7 +90,13 @@ pub fn set_of(p: &Project, room: usize) -> Option<&'static str> {
     // who comes in is received on the ground floor only
     let ground = |l: &bimowl_core::model::Level| (-1500.0..2000.0).contains(&l.elevation);
     let ground = p.level(&e.level).is_some_and(ground);
+    // a bedroom whose name says whose it is: `house.child-1`
+    let name = e.name.rsplit('.').next().unwrap_or_default();
+    let who = name.trim_end_matches(|c: char| c == '-' || c.is_ascii_digit());
     Some(match space.usage.as_str() {
+        "bedroom" | "bed" if ["child", "children", "kid", "kids", "nursery"].contains(&who) => {
+            "child"
+        }
         "bedroom" | "bed" => "bedroom",
         "child" | "children" | "nursery" => "child",
         "bath" | "bathroom" | "shower" => "bath",

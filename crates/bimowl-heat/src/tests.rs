@@ -308,6 +308,7 @@ fn a_floor_over_air_has_the_limit_of_roofs() {
             area: 1.0,
             elements: vec![0],
             rooms: Vec::new(),
+            gaps: Vec::new(),
         };
         (limit(&p, &l(Part::Over)), limit(&p, &l(Part::Floor)))
     };
@@ -316,4 +317,61 @@ fn a_floor_over_air_has_the_limit_of_roofs() {
         of("\nrule heat floor max 0.35 for GF"),
         (Some(0.35), Some(0.35))
     );
+}
+
+/// A strip between two rooms that belongs to neither is told as such; insulation is no answer to it.
+#[test]
+fn a_gap_between_rooms_is_no_matter_of_wool() {
+    let src = |more: &str| {
+        format!(
+            "building \"H\"\nrules tr\nsite climate 4
+grid x A B at 0 8000
+grid y 1 2 at 0 5000
+level L0 at 0
+level L1 at 3000
+level RF at 6000
+type wall EW layers wool 150, masonry 190
+type wall IW layers masonry 100
+type slab S layers screed 60, concrete 200
+type slab G layers screed 60, xps 200, concrete 200
+region west within A/1 .. B/2 west 3500
+region east within A/1 .. B/2 east 3500
+override L0
+  slab G within A/1 .. B/2 as plate
+  wall EW loop A/1 .. B/2 as out
+{more}override L1
+  slab S within A/1 .. B/2 as plate
+  wall EW loop A/1 .. B/2 as out
+  space bedroom within A/1 .. B/2 as bed
+override RF
+  slab G within A/1 .. B/2
+"
+        )
+    };
+    let told = |src: String| -> Vec<String> {
+        let l = load_sources("h.bimowl", &MemLoader([("h.bimowl".into(), src)].into()));
+        let p = l.project.unwrap_or_else(|| panic!("{:?}", l.diags));
+        let all = warnings(&p, &bimowl_geom::build(&p), &[]);
+        let all = all.iter().filter(|d| d.code == "W0578");
+        all.map(|d| d.to_string()).collect()
+    };
+    let rooms = "  space living within west as west\n  space kitchen within east as east\n";
+    let gap = told(src(rooms));
+    assert_eq!(gap.len(), 1, "{gap:?}");
+    assert!(gap[0].contains("L1/space/bed has "), "{gap:?}");
+    assert!(gap[0].contains("with no room under it"), "{gap:?}");
+    assert!(
+        !gap[0].contains("wool") && !gap[0].contains("xps"),
+        "{gap:?}"
+    );
+    let whole = "  space living within A/1 .. B/2 as west\n";
+    assert_eq!(told(src(whole)), [""; 0]);
+    // open to one side it is a passage, and its floor needs wool
+    let open = told(src(rooms).replacen(
+        "wall EW loop A/1 .. B/2 as out",
+        "wall EW along A, B, 1 as out",
+        1,
+    ));
+    assert_eq!(open.len(), 1, "{open:?}");
+    assert!(open[0].contains("lets too much warmth through"), "{open:?}");
 }

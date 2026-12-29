@@ -197,7 +197,7 @@ site climate 3                        # the zone of the place, as the rules of t
 rule heat wall max 0.4                # W/m2K; also roof, floor, window, door; [for EW] [in climate 2 to 3]
 ```
 `rules tr` has the U-values TS 825:2024 recommends for zones 1 to 6; without `site climate` they rest. `check` names what misses its limit with
-the layer that would do (W0578); what only a usual value is known of is not judged. The IFC has `ThermalTransmittance` of
+the layer that would do (W0578); what only a usual value is known of is not judged. A strip between two rooms that belongs to neither counts as air outside for the room over or under it: `check` names that room and the gap (W0578), as no layer is the answer. The IFC has `ThermalTransmittance` of
 the walls, slabs, windows and doors of the envelope, the lists of windows and doors the `u` of their types.
 A floor over open air is held against the limit of roofs, or a `rule heat floor` that names its type. A first estimate for early design:
 no thermal bridges, no yearly demand, no certificate.

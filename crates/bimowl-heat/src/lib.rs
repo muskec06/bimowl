@@ -44,6 +44,8 @@ const CELL: Mm = 500.0;
 const BETWEEN: Mm = 300.0;
 /// A floor or roof lies at most so far from the room under or over it.
 const NEAR: Mm = 1000.0;
+/// Walls on all sides of a gap are looked for so far over or under the slab (mm).
+const HEAD: Mm = 1500.0;
 
 /// A part of the envelope, by what is beyond it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -121,6 +123,8 @@ pub struct Line {
     pub elements: Vec<usize>,
     /// m² before each room, by its place in `Project::elements`.
     pub rooms: Vec<(usize, f64)>,
+    /// Of them m² over or under a place inside that belongs to no room, counted as air outside.
+    pub gaps: Vec<(usize, f64)>,
 }
 
 impl Line {
@@ -278,6 +282,7 @@ struct Sum {
     area: f64,
     elements: Vec<usize>,
     rooms: BTreeMap<usize, f64>,
+    gaps: BTreeMap<usize, f64>,
 }
 
 type Sums = BTreeMap<(Part, String), Sum>;
@@ -291,6 +296,13 @@ fn add(sums: &mut Sums, part: Part, name: &str, area: f64, at: usize, room: usiz
     }
 }
 
+/// Notes that so much of what was added lies at a gap.
+fn at_gap(sums: &mut Sums, part: Part, name: &str, area: f64, room: usize) {
+    if let Some(x) = sums.get_mut(&(part, name.to_string())) {
+        *x.gaps.entry(room).or_default() += area;
+    }
+}
+
 fn lines(sums: Sums, u: impl Fn(Part, &str) -> Result<(f64, From), String>) -> Vec<Line> {
     let one = |((part, type_name), sum): ((Part, String), Sum)| Line {
         u: u(part, &type_name),
@@ -299,6 +311,7 @@ fn lines(sums: Sums, u: impl Fn(Part, &str) -> Result<(f64, From), String>) -> V
         area: sum.area,
         elements: sum.elements,
         rooms: sum.rooms.into_iter().collect(),
+        gaps: sum.gaps.into_iter().collect(),
     };
     let mut all: Vec<Line> = sums.into_iter().map(one).collect();
     all.sort_by(|a, b| b.loss().total_cmp(&a.loss()));
@@ -624,6 +637,34 @@ fn covers<'a>(rooms: impl Iterator<Item = &'a Room<'a>>, q: Point2) -> bool {
     sides.contains(&[true, true])
 }
 
+/// Whether walls stand on all four sides of a place at that height: a gap between rooms, not air outside.
+fn walled(p: &Project, g: &Geometry, q: Point2, z: Mm) -> bool {
+    let mut met = [false; 4];
+    for (e, it) in p.elements.iter().zip(&g.items) {
+        let solids = &it.solids;
+        let tall = solids.iter().any(|s| s.z0 < z) && it.top() > z;
+        if e.kind() != Kind::Wall || !tall {
+            continue;
+        }
+        for (ring, _) in solids.iter().filter_map(|s| parts_of(&s.profile)) {
+            for (a, b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+                if (a.y > q.y) != (b.y > q.y) {
+                    let x = a.x + (q.y - a.y) / (b.y - a.y) * (b.x - a.x);
+                    met[usize::from(x > q.x)] = true;
+                }
+                if (a.x > q.x) != (b.x > q.x) {
+                    let y = a.y + (q.x - a.x) / (b.x - a.x) * (b.y - a.y);
+                    met[2 + usize::from(y > q.y)] = true;
+                }
+            }
+        }
+        if met == [true; 4] {
+            return true;
+        }
+    }
+    false
+}
+
 /// Roofs and floors, as large as the heated rooms under and over them. Returns m² with neither.
 fn plates(
     p: &Project,
@@ -738,6 +779,14 @@ fn plates(
                                 None => (&mut *sums, s.steep(q)),
                             };
                             add(sums, Part::Roof, &t.slab_type, size * by, s.at, room.at);
+                            // under another floor or roof, not a terrace
+                            let next = |o: &Plate| o.z0 > s.z1 + HEAD && o.holds(q);
+                            if cold_up.is_none()
+                                && slabs.iter().any(next)
+                                && walled(p, g, q, s.z1 + HEAD)
+                            {
+                                at_gap(sums, Part::Roof, &t.slab_type, size * by, room.at);
+                            }
                         }
                         None if cold_up.is_some() => {}
                         _ => *open.entry((room.at, true)).or_default() += size,
@@ -765,6 +814,12 @@ fn plates(
                                 None => &mut *sums,
                             };
                             add(sums, part, &t.slab_type, size, s.at, room.at);
+                            if part == Part::Over
+                                && cold_down.is_none()
+                                && walled(p, g, q, s.z0 - HEAD)
+                            {
+                                at_gap(sums, part, &t.slab_type, size, room.at);
+                            }
                         }
                         None if cold_down.is_some() => {}
                         _ => *open.entry((room.at, false)).or_default() += size,

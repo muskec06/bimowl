@@ -337,3 +337,20 @@ fn a_dressed_attic_hangs_nothing_under_the_eaves() {
     assert!(said.contains("bed"), "{said}");
     assert!(!said.contains("curtain") && !said.contains("art"), "{said}");
 }
+
+/// A bedroom named after a child gets one single bed, whatever its size.
+#[test]
+fn a_bedroom_of_a_child_gets_a_single_bed() {
+    let set = |name: &str| {
+        let src = format!(
+            "grid x A..B at 0 5000\ngrid y 1..2 at 0 5000\nlevel L00 at 0\ntype wall W20 thickness 200 material masonry\n\
+             override L00\n  wall W20 loop A/1 .. B/2 as out\n  space bedroom within A/1 .. B/2 as {name}\n"
+        );
+        let (p, _, _) = load(&src);
+        let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
+        crate::set_of(&p, room.unwrap())
+    };
+    assert_eq!(set("house.child-1"), Some("child"));
+    assert_eq!(set("kids"), Some("child"));
+    assert_eq!(set("house.bedroom-2"), Some("bedroom"));
+}
