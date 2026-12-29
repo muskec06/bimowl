@@ -46,13 +46,13 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | done | a5f633a |
 | [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | done | 499470e |
 | [03-water-pipes](steps/phase-24/03-water-pipes.md) | done | c3dac46 |
-| [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | done | HASH244 |
+| [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | done | 4202ac8 |
 | [05-services-to-the-end](steps/phase-24/05-services-to-the-end.md) | pending | |
 | [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-24/04-waste-pipes — done (HASH244)
+### phase-24/04-waste-pipes — done (4202ac8)
 - What exists: `bimowl_pipes` waste.rs (`waste` in `water_on`, `steep`, `WASTE`, `UNITS`, `FALL`), `Medium::Waste`, `Medium::name`, `OnLevel::depth`; W0592. A shaft up to 500 wide is the casing of a stack (no W0529). The holes of a shaft carry `Bimowl_Shaft` in IFC and the import has its shafts again.
 - Next step will use: `parts` after the elements of a takeoff, `Homes`, `props` of the import.
 - Run: `bimowl heat examples/villa --pipes`
