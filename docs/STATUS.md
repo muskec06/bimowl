@@ -47,28 +47,28 @@ Rules: CLAUDE.md → "Session routine".
 | [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | 5202355 |
 | [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | done | eca299d |
 | [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | done | 4f580c8 |
-| [04a-pipes-in-pictures](steps/phase-25/04a-pipes-in-pictures.md) | done | HASH254 |
+| [04a-pipes-in-pictures](steps/phase-25/04a-pipes-in-pictures.md) | done | 6c3c0fb |
 | [04b-pipes-in-renders](steps/phase-25/04b-pipes-in-renders.md) | pending | |
-| [05a-finishes-from-ifc](steps/phase-25/05a-finishes-from-ifc.md) | done | HASH254 |
-| [05b-pipes-of-works](steps/phase-25/05b-pipes-of-works.md) | done | HASH254 |
+| [05a-finishes-from-ifc](steps/phase-25/05a-finishes-from-ifc.md) | done | 6c3c0fb |
+| [05b-pipes-of-works](steps/phase-25/05b-pipes-of-works.md) | done | 6c3c0fb |
 | [06-phase-end](steps/phase-25/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-25/05b-pipes-of-works — done (HASH254)
+### phase-25/05b-pipes-of-works — done (6c3c0fb)
 - What exists: `bimowl_changes::works::pipes` (`Piped`: straight pieces with their `Fate`), `View::WorksPipes`, `draw --level L00 --works --services`, sheets `…-works-services` in `--all`; layer `P-PIPE-EXST` on drawings of works only.
 - viewer-check read `&pipes=1` of a gallery link as part of the name: it reads the address properly now.
 - Next step will use: scripts/eval-live.py prepare/finish; live runs by the same models as in 24/06.
 - Run: `cargo test -p bimowl-draw --test works`
 - Open: pipes of works are not in 3D nor on the page; 04b (pipes in renders) needs a session with Blender.
 
-### phase-25/05a-finishes-from-ifc — done (HASH254)
+### phase-25/05a-finishes-from-ifc — done (6c3c0fb)
 - What exists: bimowl-ifcin worn.rs (`rooms`: `IfcCovering` of spaces to `types.finishes`), `bimowl_geom::layers::hang`; W0602 for rooms that differ from most of their use and coverings without a material.
 - Next step will use: `bimowl_changes::works` (bodies, fates), `bimowl_pipes::parts` before and after, `draw --works`.
 - Run: `cargo test -p bimowl-ifcin --test import wear`
 - Open: finishes under a slope come back without their drop unless a light tells it; 04b needs Blender.
 
-### phase-25/04a-pipes-in-pictures — done (HASH254)
+### phase-25/04a-pipes-in-pictures — done (6c3c0fb)
 - What exists: bimowl-glb services.rs (`write`: faint GLB, node `pipes`; `faint`, `colour`), `svg::write_services`, `build --glb --services`, `preview --services [--level | --shot]`; `Pipes` on the page (`#pipes=1`, web/viewer.mjs draws materials `pipe …` over all else); a picture and a link in the gallery.
 - viewer-check has a job `pipes`; the GLB of the villa without `--services` is as large as before.
 - Next step will use: `bimowl_glb::services::write` instead of `glb::write` in bimowl-render `picture`; no Blender was here to look at it.
