@@ -8,7 +8,7 @@ The worst finding: water pipes ran along the face of a wall in one line with the
 ## Completed steps (since the interim report)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 05 phase end | HASH35 | four live runs, water beside the heating, small things of 28/01, plan of phase 28 |
+| 05 phase end | 8746347 | four live runs, water beside the heating, small things of 28/01, plan of phase 28 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

@@ -30,4 +30,4 @@
 | [02-pipes-that-stand-stay](../steps/phase-27/02-pipes-that-stand-stay.md) | done | c52a216 |
 | [03-radiators-of-the-right-size](../steps/phase-27/03-radiators-of-the-right-size.md) | done | c52a216 |
 | [04-pipes-that-cross](../steps/phase-27/04-pipes-that-cross.md) | done | c52a216 |
-| [05-phase-end](../steps/phase-27/05-phase-end.md) | done | HASH35 |
+| [05-phase-end](../steps/phase-27/05-phase-end.md) | done | 8746347 |

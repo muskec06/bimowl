@@ -55,7 +55,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-27/05-phase-end — done (HASH35)
+### phase-27/05-phase-end — done (8746347)
 - What exists: runs `refit-pipes` and `house-pipes` opus-3, sonnet-3 (clean after 21, 13, 26, 18 calls); docs/steps/phase-28; `region … east 500 south 500`; pipes keep off the face of a wall (`FACE` in bimowl-pipes/src/way.rs), uprights have their place (`feet` in crossing.rs)
 - Next step will use: `bimowl_pipes::{seen, cover}`, the note `waste pipes hang in sight` in bimowl-cli/src/main.rs, crates/bimowl-cli/src/works.rs (`listed`); then `bimowl_points::points` for 28/02
 - Run: `python3 scripts/eval.py house-pipes`
