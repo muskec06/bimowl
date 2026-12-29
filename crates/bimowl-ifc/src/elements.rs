@@ -800,6 +800,7 @@ impl Ifc<'_> {
         }
         let points = self.fitted(g, &mut contained);
         let heating = self.heating(g, &mut contained, &mut products);
+        self.extract(g, &mut contained, &mut products);
         for li in 0..p.levels.len() {
             let (storey, _) = self.storeys[li];
             let lname = p.levels[li].name.clone();
@@ -1262,18 +1263,37 @@ impl Ifc<'_> {
         let Some(shaft) = self.p.shafts.iter().find(of) else {
             return;
         };
-        let words = [
+        let mut words = vec![
             ("Shaft", shaft.name.clone()),
             ("Foot", shaft.levels[0].clone()),
             ("Media", shaft.media.join(" ")),
         ];
-        let all = words.map(|(word, v)| {
+        if shaft.media.iter().any(|m| m == "air") {
+            // what its ducts are found by, as `bath 60;wc 20` (`*`: all rooms)
+            for (word, kind, measure) in bimowl_core::model::AIR_RULES {
+                let of = |r: &&bimowl_core::model::Rule| r.kind == kind && r.measure == measure;
+                let said = self.p.rules.iter().filter(of).filter_map(|r| {
+                    let of = if r.types.is_empty() {
+                        "*".into()
+                    } else {
+                        r.types.join(" ")
+                    };
+                    Some(format!("{of} {}", r.min.or(r.max)?))
+                });
+                let said: Vec<String> = said.collect();
+                if !said.is_empty() {
+                    words.push((word, said.join(";")));
+                }
+            }
+        }
+        let all = words.into_iter().map(|(word, v)| {
             let args = format!("'{word}',$,IFCLABEL({}),$", s(&v));
             self.st.add("IFCPROPERTYSINGLEVALUE", &args)
         });
+        let all: Vec<Ref> = all.collect();
         let id = e.id();
         let g = self.gid(&format!("{id}/shaft"));
-        let set = format!("{g},$,'Bimowl_Shaft',$,{}", list(all));
+        let set = format!("{g},$,'Bimowl_Shaft',$,{}", list(&all));
         let set = self.st.add("IFCPROPERTYSET", &set);
         let rel = format!("{id}/shaft/rel");
         self.rel_many("IFCRELDEFINESBYPROPERTIES", &rel, &[opening], set);

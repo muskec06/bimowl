@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-29/04-sheets-ifc-and-works.md
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-28-phase-end.md
+**Next step:** phase-29/04b-ducts-of-works.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-29-phase-29-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
 
 ## Phases
@@ -50,10 +50,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-the-runs-met](steps/phase-29/01-what-the-runs-met.md) | done | 17a1d05 |
 | [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | done | 1826cd3 |
 | [03-ways-of-extract](steps/phase-29/03-ways-of-extract.md) | done | HASH45 |
-| [04-sheets-ifc-and-works](steps/phase-29/04-sheets-ifc-and-works.md) | pending | |
+| [04a-sheets-ifc-and-quantities](steps/phase-29/04a-sheets-ifc-and-quantities.md) | done | HASH46 |
+| [04b-ducts-of-works](steps/phase-29/04b-ducts-of-works.md) | pending | |
 | [05-phase-end](steps/phase-29/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-29/04a-sheets-ifc-and-quantities — done (HASH46)
+- What exists: `bimowl_air::{parts, parts_of, Part}` as rows of `qto`, IfcDuctSegment (`extract` in bimowl-ifc/src/runs.rs), layer M-HVAC-EXHS (`extract` in bimowl-draw/src/pipes.rs), look `duct extract` in 3D, `show <model> 'L02/duct/*'`; residential-6 has 22 of them
+- Round trip: the set `Bimowl_Shaft` of a shaft for air says the rules its ducts are found by (`AIR_RULES`), so an IFC of ours finds the same ones
+- Next step will use: `bimowl_pipes::stood`, bimowl-changes/src/electric.rs as the pattern, bimowl-draw/src/risers.rs
+- Run: `bimowl draw examples/residential-6 --services --level L02 -o a.svg`
+- Decision: a model with `works` has no found ducts until 04b, so that none is priced twice
+- Open: no fan and no grille in the IFC; ducts found are not in `clash`
 
 ### phase-29/03-ways-of-extract — done (HASH45)
 - What exists: `bimowl_air::{ways, passed, untold}` (`Floor.legs` with flows, `Stack.up`, `Ways::{size, metres}`), W0599, `Cables::ducts` in bimowl-pipes/src/way.rs, `cover_at` (roof over a place), ways in `bimowl air [--json]`
@@ -70,13 +79,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-air`, `bimowl air examples/residential-6`
 - Decision: D-249
 - Open: size of an air shaft (0.60 x 0.60, PAİY 32(3)) is not checked; the air `heat` counts is another number (`rule room air`)
-
-### phase-29/01-what-the-runs-met — done (17a1d05)
-- What exists: `rule circuit cable max <mm>` (`Services::cable`, W0597 in `bimowl_power::warnings`), `circuits::told` for `test --final`, `not_again` in bimowl-cli/src/main.rs, hint `socket x2`
-- Seen: the washer of a flat is 16.7 m from its board by hand and by W0597; `furnish` near the shaft gained nothing (7.4 m before and after) and was taken out again
-- Next step will use: `Services::needs`, `bimowl_core::model::Services`, the air of `bimowl-heat`, windows of bimowl-lint
-- Run: `cargo test -p bimowl-power a_board`, `cargo test -p bimowl-cli --test cli a_finished`
-- Open: agents still look at `circuits` and every plan after each change
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

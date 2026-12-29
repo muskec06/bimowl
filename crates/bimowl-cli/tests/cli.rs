@@ -2430,6 +2430,42 @@ fn air_goes_out_by_the_shaft() {
     assert!(!said.contains("W0599"), "{said}");
 }
 
+/// The ducts of the inner baths of residential-6: on the sheet, in the takeoff, in the IFC and back again.
+#[test]
+fn ducts_that_were_found_go_everywhere() {
+    let model = golden("../../examples/residential-6/main.bimowl");
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("ducts");
+    std::fs::create_dir_all(&dir).unwrap();
+    let to = |name: &str| dir.join(name).to_str().unwrap().to_string();
+    let said = |args: &[&str]| {
+        let out = bimowl(args);
+        assert!(
+            out.status.success(),
+            "{args:?}: {:?}",
+            String::from_utf8(out.stderr)
+        );
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let (sheet, ifc) = (to("s.svg"), to("a.ifc"));
+    said(&["draw", &model, "--services", "--level", "L02", "-o", &sheet]);
+    let sheet = std::fs::read_to_string(sheet).unwrap();
+    assert!(sheet.contains("M-HVAC-EXHS") && sheet.contains("D125 120 m3/h"));
+    said(&["build", &model, "-o", &ifc]);
+    let text = std::fs::read_to_string(&ifc).unwrap();
+    assert_eq!(text.matches("=IFCDUCTSEGMENT(").count(), 22);
+    assert_eq!(text.matches(".EXHAUST.").count(), 2);
+    assert_eq!(said(&["air", &model]), said(&["air", &ifc]));
+    let ducts = |from: &str| {
+        let all = said(&["qto", from, "--by", "type"]);
+        let of = all.lines().filter(|l| l.starts_with("duct extract-"));
+        of.map(String::from).collect::<Vec<_>>()
+    };
+    assert_eq!(ducts(&model).len(), 4);
+    assert_eq!(ducts(&model), ducts(&ifc));
+    let shown = said(&["show", &model, "L02/duct/*"]);
+    assert!(shown.contains("and 4 ducts that bimowl found"), "{shown}");
+}
+
 #[test]
 fn a_finished_house_tells_its_circuits() {
     let dir = std::env::temp_dir().join(format!("bimowl-circuits-{}", std::process::id()));

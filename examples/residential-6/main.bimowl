@@ -31,6 +31,7 @@ shaft riser-3 within riser-3 levels L00..RF for water, drain, air
 needs bath water, drain
 rule room shaft max 1000
 rule wet over not bedroom, living
+rule room extract min 60 for bath                     # m3/h, this project's own choice: `bimowl air` finds the ducts
 
 # Ground floor: shops instead of flats, a taller storey, glass shopfronts.
 rule footing pressure max 150                         # kN/m2, an example value: take yours from the soil report

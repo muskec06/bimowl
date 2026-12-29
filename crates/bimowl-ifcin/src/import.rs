@@ -20,7 +20,7 @@ use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
     DrainPart, Element, ElementData, ElementId, Finish, Kind, Layer, Level, Look, OpeningHost,
-    PieceType, Point2, Product, Project, Section, Shaft, Slab, Spot, Track, Worn, core,
+    PieceType, Point2, Product, Project, Rule, Section, Shaft, Slab, Spot, Track, Worn, core,
 };
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, frames};
@@ -160,15 +160,44 @@ fn shafts(f: &StepFile, p: &mut Project, rels: &Rels, index: &HashMap<u64, usize
         let OpeningHost::Slab { boundary, .. } = &o.host else {
             continue;
         };
-        let level = hole.level.clone();
+        let (level, boundary) = (hole.level.clone(), boundary.clone());
+        air_rules(p, &word);
         if let Some(s) = p.shafts.iter_mut().find(|s| s.name == name) {
             s.levels.push(level);
         } else if p.level(&foot).is_some() {
             p.shafts.push(Shaft {
                 name,
                 levels: vec![foot, level],
-                boundary: boundary.clone(),
+                boundary,
                 media: media.split_whitespace().map(String::from).collect(),
+            });
+        }
+    }
+}
+
+/// What `rule room extract` and its like said, from a shaft for air of ours: `bath 60;wc 20`.
+fn air_rules(p: &mut Project, word: &impl Fn(&str) -> Option<String>) {
+    for (set, kind, measure) in bimowl_core::model::AIR_RULES {
+        if p.rules
+            .iter()
+            .any(|r| r.kind == kind && r.measure == measure)
+        {
+            continue; // each shaft says the same
+        }
+        for one in word(set).iter().flat_map(|w| w.split(';')) {
+            let mut types: Vec<String> = one.split(' ').map(String::from).collect();
+            let Some(v) = types.pop().and_then(|v| v.parse::<f64>().ok()) else {
+                continue;
+            };
+            types.retain(|t| t != "*");
+            let most = kind == Kind::Duct;
+            p.rules.push(Rule {
+                kind,
+                measure,
+                max: most.then_some(v),
+                min: (!most).then_some(v),
+                types,
+                one: false,
             });
         }
     }
@@ -761,8 +790,10 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     geometry.site = terraces;
     geometry.land = crate::ground::land(&f, &mut geo, &mut notes);
     for e in f.entities.iter().filter(|e| !mine.contains(&e.id)) {
-        // our own pipes of radiators and taps: whoever has their boiler, meter or shaft finds them again
-        if e.name == "IFCPIPESEGMENT" && e.arg(4).as_str() == Some("FOUND") {
+        // our own pipes and ducts: whoever has their boiler, meter or shaft finds them again
+        if ["IFCPIPESEGMENT", "IFCDUCTSEGMENT"].contains(&e.name.as_str())
+            && e.arg(4).as_str() == Some("FOUND")
+        {
             continue;
         }
         if let Some(x) = crate::fitted::read(&mut geo, e) {

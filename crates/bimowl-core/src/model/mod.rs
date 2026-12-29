@@ -24,8 +24,9 @@ pub use pack::{PACKS, Pack};
 pub use points::{POINTS, PointItem, Points};
 pub(crate) use project::storeys;
 pub use project::{
-    Board, Climb, Demand, HEAT_PARTS, HeatRule, HomeLine, LANGUAGES, Load, Office, OnBoard, Origin,
-    People, Per, Rule, Services, Shaft, TITLE_WORDS, Works, room_group, rule_measures, unit,
+    AIR_RULES, Board, Climb, Demand, HEAT_PARTS, HeatRule, HomeLine, LANGUAGES, Load, Office,
+    OnBoard, Origin, People, Per, Rule, Services, Shaft, TITLE_WORDS, Works, room_group,
+    rule_measures, unit,
 };
 pub use style::{OWN, STYLED, Style, styled, styles};
 pub use types::{Layer, RoomFinish, core, density};

@@ -81,9 +81,9 @@ function readBack(bytes, model) {
   const rows = JSON.parse(execFileSync(bimowl, args, { maxBuffer: 1 << 28 })).rows;
   for (const { id, type, q } of rows) {
     if (["space", "opening", "parking", "cable"].includes(id.split("/")[1])) continue;
-    // pipes that nobody wrote lie in the floor: they are in the IFC and the plan (D-225);
+    // pipes and ducts that nobody wrote lie in the floor or under the slab: they are in the IFC and the plan (D-225);
     // cables have metres and no body (D-245)
-    if (/^(heating|cold|hot|waste)-/.test(type ?? "")) continue;
+    if (/^(heating|cold|hot|waste|extract)-/.test(type ?? "")) continue;
     // a curtain wall without a clear pane, such as a parapet of spandrels
     if (q.glass_area !== undefined) continue;
     const v = have.get(id);

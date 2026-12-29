@@ -19,13 +19,14 @@ pub(crate) const FAINT: f64 = 0.14;
 const SIDES: usize = 10;
 
 /// Look and colour of each, as on the plans.
-pub const LOOKS: [(&str, [u8; 3]); 6] = [
+pub const LOOKS: [(&str, [u8; 3]); 7] = [
     ("pipe supply", [0xc0, 0x39, 0x2b]),
     ("pipe return", [0x1c, 0x5f, 0xae]),
     ("pipe cold", [0x1a, 0x7f, 0x45]),
     ("pipe hot", [0xd3, 0x7a, 0x00]),
     ("pipe waste", [0x7a, 0x47, 0x0f]),
     ("radiator", [0xe0, 0x8a, 0x80]),
+    ("duct extract", [0x4a, 0x9a, 0xa8]),
 ];
 
 fn look(x: &Part) -> usize {
@@ -89,6 +90,17 @@ fn shape(p: &Project, x: &Part, least: Mm) -> Shape {
     }
 }
 
+/// A duct of extract, in the look of its own.
+fn duct(p: &Project, x: &bimowl_air::Part) -> Shape {
+    let floor = p.level(&x.level).map_or(0.0, |l| l.elevation);
+    let lines = x.lines.iter().map(|l| body(l, floor, x.diameter / 2.0));
+    Shape {
+        id: x.id.clone(),
+        kind: Kind::Duct,
+        parts: vec![(LOOKS[6].0.to_string(), lines.collect())],
+    }
+}
+
 /// Gives radiators the look they have among pipes.
 pub(crate) fn radiators(p: &Project) -> impl Fn(&mut Vec<Shape>) {
     let of = p.elements.iter().filter(|e| {
@@ -126,6 +138,10 @@ pub fn write_thick(p: &Project, g: &Geometry, least: Mm) -> Vec<u8> {
     leaves.extend(parts(p, g).iter().map(|x| Leaf {
         level: PIPES.into(),
         ..Leaf::from(shape(p, x, least))
+    }));
+    leaves.extend(bimowl_air::parts(p, g).iter().map(|x| Leaf {
+        level: PIPES.into(),
+        ..Leaf::from(duct(p, x))
     }));
     let heights: Vec<_> = (p.levels.iter())
         .map(|l| (l.name.clone(), l.elevation))

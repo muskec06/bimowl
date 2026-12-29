@@ -43,6 +43,7 @@ fn layer_style(layer: &str) -> (u8, &'static str, i32) {
         "P-DOMW-COLD" => (3, "Continuous", 25),
         "P-DOMW-HOTW" => (30, "Continuous", 25),
         "P-SANR-PIPE" => (34, "Continuous", 35),
+        "M-HVAC-EXHS" => (134, "Continuous", 25),
         "P-STRM" => (4, "Continuous", 25),
         "E-TRAY" => (30, "Continuous", 25),
         "P-DOMW" => (150, "Continuous", 18),

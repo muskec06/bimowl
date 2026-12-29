@@ -10,7 +10,9 @@ use bimowl_geom::{Geometry, Profile};
 use bimowl_homes::{Home, measure};
 use bimowl_services::Take;
 
+mod parts;
 mod ways;
+pub use parts::{Part, parts, parts_of};
 pub use ways::{Floor, Leg, Passed, ROUND, SPEED, Stack, Ways, passed, untold, ways};
 
 /// What air is called in `shaft … for` and `type duct … medium`.

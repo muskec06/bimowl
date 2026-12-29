@@ -374,6 +374,9 @@ def check_example(d, tmp):
                for q in ifcopenshell.util.element.get_psets(e, qtos_only=True).values()) / 1000
     if abs(told - long) > 0.1:
         errs.append(f"pipes that were found: {long:.2f} m in IFC, {told:.2f} told")
+    # and ducts of extract, as many metres as the takeoff has
+    found = [e for e in f.by_type("IfcDuctSegment") if e.ObjectType == "FOUND"]
+    want["IfcDuctSegment"] += len(found)
     want["IfcSpace"] += kinds.get("parking", 0)  # rows of bays: predefined type PARKING
     want["IfcOpeningElement"] = sum(kinds.get(k, 0) for k in ("opening", "door", "window"))
     # and the holes that ducts, pipes and trays cut for themselves

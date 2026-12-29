@@ -4133,6 +4133,7 @@ fn shape_of(p: &bimowl_core::model::Project, i: usize) -> Option<String> {
 /// A pipe nobody wrote, for `show`.
 struct Found {
     id: String,
+    kind: &'static str,
     ty: String,
     carries: &'static str,
     from: String,
@@ -4174,6 +4175,7 @@ fn found_pipes(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Ve
         }
         Found {
             id: x.id.to_string(),
+            kind: "pipe",
             carries: match (x.medium, x.back) {
                 (Medium::Heating, false) => "warm water to the radiators",
                 (Medium::Heating, true) => "water back to the boiler",
@@ -4186,6 +4188,29 @@ fn found_pipes(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Ve
                 Source::Piece(i) | Source::Run(i, _) => Some(i),
                 Source::Shaft(..) => None,
             },
+            ty: x.type_name,
+            rooms,
+        }
+    });
+    all.collect()
+}
+
+fn found_ducts(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Vec<Found> {
+    let all = bimowl_air::parts(p, g).into_iter().map(|x| {
+        let mut rooms: Vec<String> = Vec::new();
+        for [(a, _), (b, _)] in &x.lines {
+            let mid = bimowl_core::model::Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+            for q in [*a, mid, *b] {
+                let r = room_at(p, g, &x.level, q).filter(|r| !rooms.contains(r));
+                rooms.extend(r);
+            }
+        }
+        Found {
+            id: x.id.to_string(),
+            kind: "duct",
+            carries: "extract",
+            from: format!("the rooms to shaft {}", p.shafts[x.shaft].name),
+            at: None,
             ty: x.type_name,
             rooms,
         }
@@ -4245,10 +4270,13 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
         }
     }
     // pipes nobody wrote are found only when asked for: `show . 'L00/pipe/*'`
-    let laid = match pat.contains("pipe") {
+    let mut laid = match pat.contains("pipe") {
         true => found_pipes(p, &g),
         false => Vec::new(),
     };
+    if pat.contains("duct") {
+        laid.extend(found_ducts(p, &g));
+    }
     let laid: Vec<&Found> = (laid.iter())
         .filter(|x| bimowl_cost::book::glob(pat, &x.id))
         .collect();
@@ -4261,8 +4289,9 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
         let (from, rooms) = (&x.from, x.rooms.join(", "));
         if json {
             items.push(format!(
-                "{{\"id\":\"{}\",\"kind\":\"pipe\",\"type\":\"{}\",\"at\":\"{}\",\"block\":\"\",\"quantities\":\"{}\",\"shape\":\"\",\"carries\":\"{}\",\"from\":\"{}\",\"rooms\":\"{}\"}}",
+                "{{\"id\":\"{}\",\"kind\":\"{}\",\"type\":\"{}\",\"at\":\"{}\",\"block\":\"\",\"quantities\":\"{}\",\"shape\":\"\",\"carries\":\"{}\",\"from\":\"{}\",\"rooms\":\"{}\"}}",
                 esc(&x.id),
+                x.kind,
                 esc(&x.ty),
                 esc(&at),
                 esc(&q),
@@ -4271,7 +4300,7 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
                 esc(&rooms)
             ));
         } else {
-            println!("{} pipe {}, found by bimowl", x.id, x.ty);
+            println!("{} {} {}, found by bimowl", x.id, x.kind, x.ty);
             println!("  {}, {q}", x.carries);
             println!("  from {from}; rooms: {rooms}");
         }
@@ -4288,11 +4317,12 @@ fn show(path: &str, pat: &str, json: bool) -> ExitCode {
             let n = more(hits.len()) + more(laid.len());
             println!("... {n} more (--json lists all)");
         }
+        let ducts = laid.iter().all(|x| x.kind == "duct");
         let pipes = match laid.len() {
             0 => String::new(),
             n => format!(
                 ", and {} that bimowl found",
-                bimowl_core::resolve::count(n, "pipe")
+                bimowl_core::resolve::count(n, if ducts { "duct" } else { "pipe" })
             ),
         };
         println!(

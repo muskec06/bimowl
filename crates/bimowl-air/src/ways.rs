@@ -57,6 +57,14 @@ pub struct Floor {
     pub from: Vec<(usize, Option<Mm>)>,
 }
 
+impl Floor {
+    /// Where the air leaves the rooms that have a way.
+    pub fn ends(&self, g: &Geometry) -> Vec<Point2> {
+        let with = self.from.iter().filter(|x| x.1.is_some());
+        with.map(|x| above(g, x.0)).collect()
+    }
+}
+
 /// What goes up in a shaft: from each level to the next one, or out.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stack {
@@ -82,22 +90,6 @@ impl Ways {
             .iter()
             .find(|d| flow / 3600.0 / area(**d) <= self.speed + 1e-9)
             .copied()
-    }
-
-    /// Metres by size, of all levels and shafts; what is larger than all sizes has 0.
-    pub fn metres(&self) -> Vec<(Mm, f64)> {
-        let mut out: BTreeMap<u64, f64> = BTreeMap::new();
-        let mut add = |flow: f64, long: Mm| {
-            let d = self.size(flow).unwrap_or(0.0);
-            *out.entry(d as u64).or_default() += long / 1000.0;
-        };
-        for l in self.floors.iter().flat_map(|f| &f.legs) {
-            add(l.flow, l.length());
-        }
-        for (_, high, flow) in self.stacks.iter().flat_map(|s| &s.up) {
-            add(*flow, *high);
-        }
-        out.into_iter().map(|(d, m)| (d as f64, m)).collect()
     }
 }
 
@@ -323,7 +315,7 @@ pub fn untold(
     out
 }
 
-fn middle(o: &[Point2]) -> Point2 {
+pub(crate) fn middle(o: &[Point2]) -> Point2 {
     let of = |f: fn(&Point2) -> Mm| {
         let all = || o.iter().map(f);
         f64::midpoint(all().fold(Mm::MAX, Mm::min), all().fold(Mm::MIN, Mm::max))

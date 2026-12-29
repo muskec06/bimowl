@@ -88,6 +88,7 @@ dependencies = [
 name = "bimowl-draw"
 version = "0.1.0"
 dependencies = [
+ "bimowl-air",
  "bimowl-changes",
  "bimowl-core",
  "bimowl-geom",
@@ -129,6 +130,7 @@ dependencies = [
 name = "bimowl-glb"
 version = "0.1.0"
 dependencies = [
+ "bimowl-air",
  "bimowl-changes",
  "bimowl-core",
  "bimowl-geom",
@@ -156,6 +158,7 @@ dependencies = [
 name = "bimowl-ifc"
 version = "0.1.0"
 dependencies = [
+ "bimowl-air",
  "bimowl-changes",
  "bimowl-core",
  "bimowl-geom",
@@ -273,6 +276,7 @@ dependencies = [
 name = "bimowl-qto"
 version = "0.1.0"
 dependencies = [
+ "bimowl-air",
  "bimowl-core",
  "bimowl-geom",
  "bimowl-homes",
@@ -284,6 +288,7 @@ dependencies = [
 name = "bimowl-render"
 version = "0.1.0"
 dependencies = [
+ "bimowl-air",
  "bimowl-core",
  "bimowl-draw",
  "bimowl-geom",

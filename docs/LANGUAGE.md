@@ -220,7 +220,9 @@ that opens its level and how far it is (`rule room shaft max 6000 for air`: one 
 `rules tr` and `rules de` have one each (docs/RULES.md). With `rule room extract` ducts are found too: from the middle of the ceiling of each such room to its shaft, joined where that is shorter, over doors or through walls that
 are not of concrete, and up the shaft with what each level brings, to 500 mm over the roof. Round sizes (100 to 1250) by speed alone: `rule duct speed max` without `for`, else 3 m/s.
 `air` tells metres, sizes and what they need under the slab (the size and 50 mm); W0599 names a room without a way, a shaft too narrow for its duct and a ceiling that hangs too high.
-Nothing of it is written in the model. Beams, pressure, fire dampers, noise and what drives the air are not looked at.
+Nothing of it is written in the model, but what is found is handed on as pipes are: `draw --services` (layer M-HVAC-EXHS, a square where the air leaves a room), `qto` and `cost`
+(`L02/duct/riser-1.extract-100`, type `extract-100`, steel), `build --services`, `show <model> 'L02/duct/*'` and the IFC (IfcDuctSegment in a system EXHAUST for each shaft); an IFC of ours read back leaves them
+to be found again. A model with `works` has none yet. Beams, pressure, fire dampers, noise and what drives the air are not looked at.
 ```
 type piece R22 shape radiator size 1200x100 height 600 watts 1900   # W as its maker says for the water you have
 furnish living: R22 under south-1 as radiator, R22 on east as radiator-2

@@ -55,7 +55,7 @@ pub fn render(
             shot.name
         ));
     }
-    if bimowl_pipes::parts(p, g).is_empty() {
+    if bimowl_pipes::parts(p, g).is_empty() && bimowl_air::parts(p, g).is_empty() {
         return Err(
             "nothing feeds radiators or taps\n  hint: `bimowl heat <file|dir> --pipes` says what is missing".into(),
         );

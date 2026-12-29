@@ -267,6 +267,43 @@ impl Ifc<'_> {
         format!("({})", self.st.add("IFCPROPERTYSET", &args))
     }
 
+    /// Axis and round body of straight pieces, heights over the level.
+    fn tubes(&mut self, lines: &[bimowl_pipes::Line], diameter: f64) -> Ref {
+        let context = self.axis_context();
+        let (mut axes, mut bodies) = (Vec::new(), Vec::new());
+        for [(a, za), (b, zb)] in lines {
+            let ends = [(a, za), (b, zb)].map(|(q, z)| self.point3(q.x, q.y, *z));
+            axes.push(self.st.add("IFCPOLYLINE", &list(ends)));
+            let r = diameter / 2.0;
+            bodies.push(if a != b && za != zb {
+                self.falling((*a, *za), (*b, *zb), 2.0 * r)
+            } else if za == zb {
+                let (dx, dy) = (b.x - a.x, b.y - a.y);
+                let long = dx.hypotenuse(dy).max(1e-9);
+                let (nx, ny) = (-dy / long * r, dx / long * r);
+                let at = |q: &Point2, s: f64| Point2::new(q.x + s * nx, q.y + s * ny);
+                self.tube(
+                    &[at(a, -1.0), at(b, -1.0), at(b, 1.0), at(a, 1.0)],
+                    *za,
+                    2.0 * r,
+                )
+            } else {
+                let profile = Profile::Circle {
+                    center: *a,
+                    radius: r,
+                };
+                let (z0, z1) = (*za, *zb);
+                self.solid(&Prism { profile, z0, z1 }, &[], 0.0)
+            });
+        }
+        let args = format!("{context},'Axis','Curve3D',{}", list(&axes));
+        let axis = self.st.add("IFCSHAPEREPRESENTATION", &args);
+        let args = format!("{},'Body','SweptSolid',{}", self.body, list(&bodies));
+        let body = self.st.add("IFCSHAPEREPRESENTATION", &args);
+        self.st
+            .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({axis},{body})"))
+    }
+
     /// The pipes nobody wrote (D-224), with their types; what belongs to each boiler, itself first. Their
     /// ObjectType tells our own import that the model finds them again.
     pub(crate) fn heating(
@@ -293,40 +330,7 @@ impl Ifc<'_> {
             let Some(li) = p.levels.iter().position(|l| l.name == x.level) else {
                 continue;
             };
-            let context = self.axis_context();
-            let (mut axes, mut bodies) = (Vec::new(), Vec::new());
-            for [(a, za), (b, zb)] in &x.lines {
-                let ends = [(a, za), (b, zb)].map(|(q, z)| self.point3(q.x, q.y, *z));
-                axes.push(self.st.add("IFCPOLYLINE", &list(ends)));
-                let r = x.diameter / 2.0;
-                bodies.push(if a != b && za != zb {
-                    self.falling((*a, *za), (*b, *zb), 2.0 * r)
-                } else if za == zb {
-                    let (dx, dy) = (b.x - a.x, b.y - a.y);
-                    let long = dx.hypotenuse(dy).max(1e-9);
-                    let (nx, ny) = (-dy / long * r, dx / long * r);
-                    let at = |q: &Point2, s: f64| Point2::new(q.x + s * nx, q.y + s * ny);
-                    self.tube(
-                        &[at(a, -1.0), at(b, -1.0), at(b, 1.0), at(a, 1.0)],
-                        *za,
-                        2.0 * r,
-                    )
-                } else {
-                    let profile = Profile::Circle {
-                        center: *a,
-                        radius: r,
-                    };
-                    let (z0, z1) = (*za, *zb);
-                    self.solid(&Prism { profile, z0, z1 }, &[], 0.0)
-                });
-            }
-            let args = format!("{context},'Axis','Curve3D',{}", list(&axes));
-            let axis = self.st.add("IFCSHAPEREPRESENTATION", &args);
-            let args = format!("{},'Body','SweptSolid',{}", self.body, list(&bodies));
-            let body = self.st.add("IFCSHAPEREPRESENTATION", &args);
-            let shape = self
-                .st
-                .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({axis},{body})"));
+            let shape = self.tubes(&x.lines, x.diameter);
             let g = self.gid(x.id.as_str());
             let pl = self.placement(Some(self.storeys[li].1), 0.0);
             let name = x.id.as_str().rsplit('/').next().unwrap_or_default();
@@ -369,6 +373,59 @@ impl Ifc<'_> {
             self.st.add("IFCRELDEFINESBYTYPE", &args);
         }
         out
+    }
+
+    /// The ducts of extract nobody wrote, with their types and a system for each shaft.
+    pub(crate) fn extract(
+        &mut self,
+        g: &Geometry,
+        contained: &mut [Vec<Ref>],
+        products: &mut BTreeMap<String, Ref>,
+    ) {
+        let p = self.p;
+        let mut types: BTreeMap<String, (f64, Vec<Ref>)> = BTreeMap::new();
+        let mut systems: BTreeMap<usize, Vec<Ref>> = BTreeMap::new();
+        for x in bimowl_air::parts(p, g) {
+            let Some(li) = p.levels.iter().position(|l| l.name == x.level) else {
+                continue;
+            };
+            let shape = self.tubes(&x.lines, x.diameter);
+            let g = self.gid(x.id.as_str());
+            let pl = self.placement(Some(self.storeys[li].1), 0.0);
+            let name = x.id.as_str().rsplit('/').next().unwrap_or_default();
+            let args = format!(
+                "{g},$,{},'extract',{},{pl},{shape},{},.RIGIDSEGMENT.",
+                s(name),
+                s(FOUND),
+                s(x.id.as_str())
+            );
+            let r = self.st.add("IFCDUCTSEGMENT", &args);
+            products.insert(x.id.to_string(), r);
+            contained[li].push(r);
+            let of = types.entry(x.type_name).or_insert((x.diameter, Vec::new()));
+            of.1.push(r);
+            systems.entry(x.shaft).or_default().push(r);
+        }
+        for (name, (d, of)) in types {
+            let args = format!(
+                "'NominalDiameterOrWidth',$,IFCPOSITIVELENGTHMEASURE({}),$",
+                real(d)
+            );
+            let one = self.st.add("IFCPROPERTYSINGLEVALUE", &args);
+            let g = self.gid(&format!("type/duct/{name}/pset"));
+            let args = format!("{g},$,'Pset_DuctSegmentTypeCommon',$,({one})");
+            let set = self.st.add("IFCPROPERTYSET", &args);
+            let g = self.gid(&format!("type/duct/{name}"));
+            let args = format!("{g},$,{},$,$,({set}),$,$,$,.RIGIDSEGMENT.", s(&name));
+            let ty = self.st.add("IFCDUCTSEGMENTTYPE", &args);
+            self.wears("steel", ty);
+            let g = self.gid(&format!("rel/type/duct/{name}"));
+            let args = format!("{g},$,$,$,{},{ty}", list(&of));
+            self.st.add("IFCRELDEFINESBYTYPE", &args);
+        }
+        for (shaft, of) in systems {
+            self.serve(("extract", &p.shafts[shaft].name), ".EXHAUST.", &of);
+        }
     }
 
     /// One system per medium and shaft, and one for each boiler, serving the building.

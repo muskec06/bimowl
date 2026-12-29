@@ -164,12 +164,23 @@ fn ducts_meet_and_go_up_in_one_shaft() {
         [Some(100.0), Some(100.0), Some(160.0)]
     );
     let flat: f64 = w.floors.iter().flat_map(|f| &f.legs).map(Leg::length).sum();
-    let m = w.metres();
-    assert_eq!(m.len(), 2);
-    assert!(
-        (m[0].1 - (flat / 1000.0 + 3.0)).abs() < 1e-9 && m[1] == (160.0, 0.5),
-        "{m:?}"
+    // as parts: one size on each level and two pieces up, the first from where the ducts come in
+    let all = parts_of(&p, &g, &w);
+    let ids: Vec<&str> = all.iter().map(|x| x.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "L00/duct/vent.extract-100",
+            "L01/duct/vent.extract-100",
+            "L00/duct/vent.up-extract-100",
+            "L01/duct/vent.up-extract-160"
+        ]
     );
+    // 2800 clear, 25 and half of 100 under it
+    assert_eq!(all[0].lines[0][0].1, 2725.0);
+    let lying: f64 = all[..2].iter().map(|x| x.length).sum();
+    assert!((lying - flat).abs() < 1e-6);
+    assert_eq!([all[2].length, all[3].length], [500.0, 500.0]);
     assert!(untold(&p, &g, &w, &l.origins).is_empty());
     assert!(
         passed(&p, &g, &w, f)

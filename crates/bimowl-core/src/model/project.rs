@@ -683,6 +683,13 @@ impl Project {
     }
 }
 
+/// Rules a shaft for air says in its set of the IFC, by the word there: what kind and measure they are of.
+pub const AIR_RULES: [(&str, Kind, &str); 3] = [
+    ("Extract", Kind::Space, "extract"),
+    ("Window", Kind::Space, "window"),
+    ("Speed", Kind::Duct, "speed"),
+];
+
 /// What a `rule heat` line can be for, and the kind of its types.
 pub const HEAT_PARTS: [(&str, Kind); 5] = [
     ("wall", Kind::Wall),
