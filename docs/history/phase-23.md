@@ -12,7 +12,7 @@
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | done | 9f457c9 |
 | [05a-pipes-for-heating](steps/phase-23/05a-pipes-for-heating.md) | done | f2ef8af |
 | [05b-pipes-beyond-the-plan](steps/phase-23/05b-pipes-beyond-the-plan.md) | done | 87bd46b |
-| [06-phase-end](steps/phase-23/06-phase-end.md) | done | HASH236 |
+| [06-phase-end](steps/phase-23/06-phase-end.md) | done | 2220838 |
 
 ## Handoff notes
 

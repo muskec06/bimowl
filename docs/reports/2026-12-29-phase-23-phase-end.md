@@ -8,7 +8,7 @@ The worst finding is ours again: a wall that follows the roof and one that does 
 ## Completed steps (this period)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 06 phase end | HASH236 | four live runs, plan of phase 24 |
+| 06 phase end | 2220838 | four live runs, plan of phase 24 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

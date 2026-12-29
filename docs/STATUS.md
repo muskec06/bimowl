@@ -52,7 +52,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-23/06-phase-end — done (HASH236)
+### phase-23/06-phase-end — done (2220838)
 - What exists: runs `attic-new` opus-2, sonnet-2 and `warm-new` opus-4, sonnet-4, all over 25 calls with plans one can use; docs/steps/phase-24
 - Next step will use: resolution of wall ends (`under roof` keeps the end on the axis, a plain wall goes on to the outer face); `Item::pitched`; evals/tasks/attic-new
 - Run: `python3 scripts/eval.py attic-new`
