@@ -417,10 +417,12 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         }
     }
     // what covers them
+    let mut pipes_on_top: Vec<f64> = Vec::new();
     let bare: std::collections::BTreeSet<_> = (all.iter())
         .filter(|n| n.source.piece().is_some())
         .flat_map(|n| bimowl_pipes::bare(p, &g, n))
         .map(|(level, slab, mm)| {
+            pipes_on_top.push(mm);
             format!("{level}: slab {slab} has no layer of {mm:.0} mm on top to take them")
         })
         .collect();
@@ -428,7 +430,16 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         println!("  {x}");
     }
     if !bare.is_empty() {
-        println!("  hint: type slab … layers screed 60, concrete 200");
+        let most = pipes_on_top.iter().fold(0.0, |a: f64, x| a.max(*x));
+        println!("  hint: type slab … layers screed {most:.0}, concrete 200");
+    }
+    let seen: std::collections::BTreeSet<_> = (all.iter())
+        .flat_map(|n| bimowl_pipes::seen(p, &g, n))
+        .collect();
+    for (level, usage) in seen.iter().take(6) {
+        println!(
+            "  {level}: waste under its slab is seen in the {usage} below: finish {usage} ceiling board drop …"
+        );
     }
     if all.len() > SHOWN {
         println!("  and {} more; all of them with --json", all.len() - SHOWN);
@@ -440,7 +451,7 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
     }
     if all.iter().any(|n| n.medium == Medium::Waste) {
         println!(
-            "note: waste falls {:.0} mm on a metre; the stack in the shaft and vents are not in it",
+            "note: waste hangs under the slab, not in its layers, and falls {:.0} mm on a metre; the stack in the shaft and vents are not in it",
             FALL * 1000.0
         );
     }

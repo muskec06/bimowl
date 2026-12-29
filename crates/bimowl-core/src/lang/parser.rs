@@ -165,7 +165,7 @@ pub fn parse_with(file: &str, src: &str, params: &Params) -> (File, Vec<Diagnost
 }
 
 /// The name closest to `name`, if it is close enough to be a typing mistake.
-pub(crate) fn near<'a>(name: &str, all: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+pub fn near<'a>(name: &str, all: impl Iterator<Item = &'a str>) -> Option<&'a str> {
     let distance = |a: &str, b: &str| {
         let b: Vec<char> = b.chars().collect();
         let mut row: Vec<usize> = (0..=b.len()).collect();

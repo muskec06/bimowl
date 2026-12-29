@@ -1829,6 +1829,13 @@ impl B<'_, '_> {
             ElemKind::Stair | ElemKind::Ramp => {
                 let has = |k: &str| e.clauses.iter().any(|c| c.keyword() == k);
                 let well = has("within");
+                if !well && has("to") && has("tread") && !has("turn") {
+                    return combo(
+                        self,
+                        "`tread` goes with `within`",
+                        "a flight `from … to …` is as long as these are apart, its treads follow",
+                    );
+                }
                 if well && has("to") || !well && (has("turn") || has("tread")) {
                     return combo(
                         self,
@@ -2437,7 +2444,6 @@ impl B<'_, '_> {
     }
 
     fn hosted(&mut self, li: usize, file: usize, loc: Loc, e: &ElemStmt, as_name: Option<&Name>) {
-        let kw = e.kind.as_str();
         let get = |k: &str| e.clauses.iter().find(|c| c.keyword() == k);
         if let Some(Clause::Of(regions)) = get("of") {
             return self.of_each(li, file, loc, e, as_name, regions);
@@ -2672,9 +2678,8 @@ impl B<'_, '_> {
                         "with `in <wall>` use `count`",
                     );
                 }
-                let Some(base) = self.need_as(loc, as_name, kw) else {
-                    return;
-                };
+                // without a name it has that of its wall
+                let base = as_name.map_or(&w.text, |x| &x.text).clone();
                 for i in 1..=n {
                     let name = if n == 1 {
                         base.clone()
@@ -3234,6 +3239,7 @@ impl B<'_, '_> {
             }
         }
         if local < -EPS || local + width > len + EPS {
+            let bay = start;
             let room = len - width;
             let start = at.as_ref().map(|a| a.0).filter(|_| room > 0.0);
             let msg = format!(
@@ -3241,7 +3247,21 @@ impl B<'_, '_> {
                 d.name,
                 start.map_or(String::new(), |v| format!(" at {v:.0}"))
             );
+            // the wall may go on beyond the axis that was named
+            let on = Target::Wall(Name {
+                text: wall.clone(),
+                span: d.loc.span,
+            });
+            let whole = stretch(grid, drafts, d.level, &on).filter(|_| start.is_some());
+            let from = whole.map(|w| (w.2, bay + local - w.1));
+            let from = from.filter(|(end, v)| {
+                matches!(target, Target::Axis { .. }) && *v >= -EPS && v + width <= end + EPS
+            });
             let hint = match start {
+                Some(_) if from.is_some() => format!(
+                    "`at` is where it starts, {room:.0} at most here; the wall goes on: {kw} … in {wall} at {:.0}",
+                    from.map_or(0.0, |x| x.1)
+                ),
                 Some(_) => format!("`at` is where it starts, {room:.0} at most here"),
                 None => "use a smaller type, fewer per bay or another `at`".into(),
             };

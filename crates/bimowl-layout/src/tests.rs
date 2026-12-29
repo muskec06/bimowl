@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Mustafa Keceli
 
 use crate::{Layout, SETS, holds, layout};
-use bimowl_core::model::{Kind, Project};
+use bimowl_core::model::{Kind, Piece, PiecePlace, Point2, Project, Spot};
 use bimowl_core::resolve::{MemLoader, load_sources};
 use bimowl_geom::Geometry;
 
@@ -244,4 +244,48 @@ fn a_table_beside_the_rug() {
         "{}",
         l.summary()
     );
+}
+
+/// A radiator under the window of a dormer, which is on the level of the roof, has its place too.
+#[test]
+fn under_a_dormer_a_radiator_stands() {
+    let (p, g, _) = load(
+        "grid x A..C at 0 4000 8000
+grid y 1..2 at 0 9000
+level L00 at 0
+level RF at 1000
+type wall W25 thickness 250 material masonry
+type wall W15 thickness 150 material wood
+type slab S20 thickness 200 material concrete
+type window F12 size 1200x1200 sill 900
+override L00
+  slab S20 within A/1 .. C/2 as floor
+  wall W25 loop A/1 .. C/2 height 1000 as knee
+  space bath within A/1 .. C/2 as bath
+  furnish bath: radiator under house.dormer-B.window
+override RF
+  slab S20 within A/1 .. C/2 fall 80 north south eaves 500 as house
+  wall W25 along A, C from 1 to 2 under roof
+  dormer W15 on house to south at B width 2000 height 1800 window F12
+",
+    );
+    let room = p.elements.iter().position(|e| e.kind() == Kind::Space);
+    let mut t = bimowl_lint::Trial::heated(&p, &g, room.unwrap());
+    let mut free = |x: f64| {
+        let toilet = Piece {
+            piece_type: "toilet".into(),
+            room: "bath".into(),
+            place: PiecePlace::Free(Spot {
+                back: Point2::new(x, 125.0),
+                front: Point2::new(0.0, 1.0),
+                width: 370.0,
+                left: false,
+                up: 0.0,
+            }),
+            gap: None,
+        };
+        t.put(&[("bath.toilet".to_string(), toilet)]).is_some() && t.sound(false)
+    };
+    assert!(free(1500.0));
+    assert!(!free(4000.0));
 }

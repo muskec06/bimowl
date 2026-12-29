@@ -180,6 +180,8 @@ struct Level {
     built: Vec<Body>,
     /// Flights: a piece may not stand there.
     stairs: Vec<Body>,
+    /// Flights over one's head, and how high over the floor: the leaf of a door may be higher.
+    high: Vec<(Body, Mm)>,
     holes: Vec<Hole>,
     pieces: Vec<Stands>,
 }
@@ -305,6 +307,7 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, pieces: Vec<Stands>) -> L
         z,
         built: Vec::new(),
         stairs: Vec::new(),
+        high: Vec::new(),
         holes: Vec::new(),
         pieces,
     };
@@ -321,10 +324,13 @@ fn level(p: &Project, g: &Geometry, name: &str, z: Mm, pieces: Vec<Stands>) -> L
                 }));
             }
             ElementData::Stair(_) => {
-                on.stairs.extend(solids.map(|s| Body {
+                let body = |s| Body {
                     of: i,
                     ring: ring(s),
-                }));
+                };
+                on.stairs.extend(solids.map(body));
+                let high = g.items[i].solids.iter().filter(|s| s.z0 >= z + HEAD);
+                on.high.extend(high.map(|s| (body(s), s.z0 - z)));
             }
             ElementData::Wall(w) => {
                 let Some(line) = p.wall_track(&w.path) else {
@@ -578,7 +584,16 @@ fn swings(p: &Project, g: &Geometry, on: &Level, warn: &mut Warn) {
             all.find(|(_, b)| near(&me, &extent(b)) && overlap(r, b))
                 .map(|b| b.0)
         };
-        let swing = turned[k].iter().find_map(|l| hit(&l.sweep(20.0), true));
+        let tall = g.items[h.of].solids.iter().fold(on.z, |a, s| a.max(s.z1)) - on.z;
+        let under = |r: &[Point2]| {
+            let mut low = on.high.iter().filter(|x| x.1 < tall - SKIN);
+            low.find(|x| overlap(r, &x.0.ring)).map(|x| x.0.of)
+        };
+        let leaf = |l: &Leaf| {
+            let r = l.sweep(20.0);
+            hit(&r, true).or_else(|| under(&r))
+        };
+        let swing = turned[k].iter().find_map(leaf);
         // of two doors the second one is named
         let other = || {
             let mut rest = on.holes[..k].iter().zip(&turned);

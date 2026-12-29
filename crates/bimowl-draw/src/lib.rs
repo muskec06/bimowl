@@ -1704,6 +1704,23 @@ fn annotate(
     n: f64,
     d: &mut Drawing,
 ) {
+    // under a slope: the line from where it counts, before names look for a place beside it
+    for (i, it) in on.iter() {
+        let (ElementData::Space(sp), Some(floor)) = (&p.elements[*i].data, it.solids.first())
+        else {
+            continue;
+        };
+        let id = it.id.to_string();
+        let z = floor.z0 + p.headroom(&sp.usage);
+        for f in &it.loft {
+            let ring = bimowl_geom::loft::higher(f, z);
+            let ends = (0..ring.len()).map(|k| (ring[k], ring[(k + 1) % ring.len()]));
+            let at = |q: Point2| (f.top(q) - z).abs() < 1.0;
+            for (a, b) in ends.filter(|(a, b)| at(*a) && at(*b)) {
+                d.push("A-OVHD", Some(&id), Shape::Line(a, b));
+            }
+        }
+    }
     let mut field = Field::of(d);
     field.sizes(d, n);
     let size = |h: Mm| svg::text_size(h, n) * n;
@@ -1735,16 +1752,6 @@ fn annotate(
         let id = it.id.to_string();
         let name = &p.elements[*i].name;
         // `flat-1.hall`: the usage says it all; `flat.3`: the name does
-        // under a slope: the line from where it counts
-        let z = it.solids[0].z0 + p.headroom(&sp.usage);
-        for f in &it.loft {
-            let ring = bimowl_geom::loft::higher(f, z);
-            let ends = (0..ring.len()).map(|k| (ring[k], ring[(k + 1) % ring.len()]));
-            let at = |q: Point2| (f.top(q) - z).abs() < 1.0;
-            for (a, b) in ends.filter(|(a, b)| at(*a) && at(*b)) {
-                d.push("A-OVHD", Some(&id), Shape::Line(a, b));
-            }
-        }
         let by_usage = name.ends_with(&format!(".{}", sp.usage)) || name == &sp.usage;
         // `home.bedroom-3`: the name says it as well
         let last = name.rsplit('.').next().unwrap_or_default();

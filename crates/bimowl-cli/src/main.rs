@@ -10,6 +10,7 @@ mod furnish;
 mod heat;
 mod homes;
 mod load;
+mod options;
 mod since;
 mod works;
 
@@ -268,6 +269,10 @@ fn main() -> ExitCode {
     {
         println!("{help}");
         return ExitCode::SUCCESS;
+    }
+    if let Some(why) = options::unknown(&args) {
+        eprintln!("{why}");
+        return ExitCode::from(2);
     }
     match args.first().map(String::as_str) {
         None | Some("-h" | "--help" | "help") => {
@@ -1114,7 +1119,16 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 20] = [
+const SWITCHES: [&str; 29] = [
+    "--recount",
+    "--services",
+    "--foundations",
+    "--site",
+    "--rooms",
+    "--pipes",
+    "--sun",
+    "--web",
+    "--dressed",
     "--tell",
     "--png",
     "--no-ifc",
@@ -1144,7 +1158,10 @@ fn positionals(args: &[String]) -> Vec<&str> {
     while i < args.len() {
         if !args[i].starts_with('-') {
             out.push(args[i].as_str());
-        } else if !SWITCHES.contains(&args[i].as_str()) {
+        } else if !SWITCHES.contains(&args[i].as_str())
+            // rows of the lists; elsewhere a file
+            && !(args[0] == "draw" && args[i] == "--csv")
+        {
             i += 1;
         }
         i += 1;
@@ -3347,7 +3364,8 @@ fn forms(asked: &[&str]) -> ExitCode {
             "home" | "board" | "boards" | "sales" | "catalogue" => "homes",
             "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" | "layers"
             | "materials" => "heat",
-            "radiator" | "radiators" | "heating" | "boiler" => "heat",
+            "radiator" | "radiators" | "heating" | "boiler" | "water" | "plumbing" | "pipes"
+            | "pipe" | "waste" | "meter" => "heat",
             "points" | "finish" | "finishes" => "interiors",
             "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",
             "furnish" | "piece" | "pieces" => "furniture",

@@ -4,7 +4,9 @@
 //! whoever looks for a place.
 
 use super::{Hole, Level, Stands, Tell, flat, fronts, level, overlap, ring, stands, swings, ways};
-use bimowl_core::model::{Element, ElementData, Kind, Mm, Piece, PieceType, Point2, Project};
+use bimowl_core::model::{
+    Element, ElementData, Kind, Mm, Piece, PiecePlace, PieceType, Point2, Project, Spot,
+};
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::{Geometry, Item};
 use std::collections::HashSet;
@@ -54,6 +56,32 @@ impl Trial {
         small.elements.clear();
         let mut items = Vec::new();
         let mut at = 0;
+        // under the window of a dormer, which is on the level of the roof: where it is now
+        let far = |e: &Element| match &e.data {
+            ElementData::Piece(x) => match &x.place {
+                PiecePlace::Under { window } => !p.numbered_on(&name).any(|w| w.1.name == *window),
+                _ => false,
+            },
+            _ => false,
+        };
+        let far: HashSet<usize> = (p.numbered_on(&name))
+            .filter(|x| far(x.1))
+            .map(|x| x.0)
+            .collect();
+        let found = match far.is_empty() {
+            true => Vec::new(),
+            false => furniture::frames(p, &g.items),
+        };
+        let free = |i: usize| {
+            let f = found.iter().find(|x| x.0 == i)?.1.as_ref().ok()?;
+            Some(PiecePlace::Free(Spot {
+                back: f.back,
+                front: f.front,
+                width: f.width,
+                left: f.left,
+                up: 0.0,
+            }))
+        };
         for (i, e) in p.elements.iter().enumerate() {
             let here = match &e.data {
                 ElementData::Piece(x) => stays(x) && !g.items[i].solids.is_empty(),
@@ -63,7 +91,13 @@ impl Trial {
                 if i == room {
                     at = items.len();
                 }
-                small.elements.push(e.clone());
+                let mut e = e.clone();
+                if far.contains(&i)
+                    && let (ElementData::Piece(x), Some(place)) = (&mut e.data, free(i))
+                {
+                    x.place = place;
+                }
+                small.elements.push(e);
                 items.push(g.items[i].clone());
             }
         }
@@ -90,7 +124,7 @@ impl Trial {
         let rug = Piece {
             piece_type: "rug".into(),
             room: t.p.elements[at].name.clone(),
-            place: bimowl_core::model::PiecePlace::Centre {
+            place: PiecePlace::Centre {
                 look: bimowl_core::model::Look::South,
             },
             gap: None,

@@ -21,7 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use way::{BESIDE, Floor};
 
 pub use parts::{HALF, Line, Part, bare, parts, parts_of};
-pub use waste::{FALL, Steep, UNITS, USUAL, WASTE, steep};
+pub use waste::{FALL, Steep, UNITS, USUAL, WASTE, seen, steep};
 pub use water::{RUNS, TAPS, water, water_on};
 
 /// Pipes of plastic with aluminium: outside, wall, and how many watts they carry when the water cools by

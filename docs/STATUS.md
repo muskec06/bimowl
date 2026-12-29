@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-25/01a-what-the-runs-met.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-25/02-riser-diagrams.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-24-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
 
@@ -43,8 +43,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | pending | |
-| [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | pending | |
+| [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | done | HASH251 |
+| [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | HASH251 |
 | [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | pending | |
 | [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | pending | |
 | [04-pipes-in-pictures](steps/phase-25/04-pipes-in-pictures.md) | pending | |
@@ -53,25 +53,25 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
+### phase-25/01b-doors-and-furniture — done (HASH251)
+- What exists: W0542 for a leaf that hits a flight over one's head (`Level::high`); a kitchen gets no table if its home eats elsewhere (cli furnish.rs `tables`); `Trial` knows radiators under a dormer; names on plans keep off the 1.80 m line.
+- The new check found a door that hits the stair in our own reference of `villa-new`; mended.
+- Next step will use: `Net`, `Riser`, `OnLevel` (bimowl-pipes), `Drawing`, `View` and `set.rs` (bimowl-draw).
+- Run: `cargo test -p bimowl-cli --test snags one_table`
+- Open: the riser of 160 without a lift inside a home: the regulation was not looked up.
+
+### phase-25/01a-what-the-runs-met — done (HASH251)
+- What exists: cli options.rs (`unknown`: options the help of a command does not name are errors), `forms water|pipes|plumbing|waste`, `bimowl_pipes::seen` (waste seen in a room below), W0104 names the place in the wall where a bay ends, a door `in <wall>` has the name of its wall.
+- Next step will use: `swings`, `Trial` (bimowl-lint usable), cli furnish.rs.
+- Run: `cargo test -p bimowl-cli --test words`
+- Open: `sill` of a window type in a dormer is not used; the forms say so now, no check does.
+
 ### phase-24/06-phase-end — done (3f10402)
 - What exists: runs `attic-new` opus-3, sonnet-3 (clean after 29 and 28 calls) and `house-pipes` opus-1, sonnet-1 (28 and 17; Sonnet passes); the task `house-pipes`; docs/steps/phase-25.
 - Next step will use: `help_of`, `SWITCHES`, `forms` (bimowl-cli main.rs), `bare` and `steep` (bimowl-pipes), `host` (resolve/elements.rs).
 - Run: `python3 scripts/eval.py house-pipes`
 - Decision: D-231
 - Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
-
-### phase-24/05b-services-from-ifc — done (b7dc15c)
-- What exists: `bimowl-ifcin` fitted.rs (`read`, `lines`): sockets, lights and all other points of an IFC of ours come back as `points` lines, worked out from their boxes; maker, code and price of a type too (`Bimowl_Piece` has `Price`).
-- Next step will use: `scripts/eval-live.py prepare|finish`, docs/EVALS.md.
-- Run: `cargo test -p bimowl-ifcin --test import points`
-- Decision: D-230
-- Open: finishes of rooms are not read back, but how far a ceiling hangs is, where a light tells it.
-
-### phase-24/05a-services-in-works — done (17a4d1d)
-- What exists: `Works::pipes` and `Laid` (bimowl-changes works.rs): found pipes count in `works`, `cost`, `schedule` and as `Status` in IFC by how much of their way is new or goes; `bimowl_pipes::nearest`: of several boilers in a home each feeds what is nearest, hot water too.
-- Next step will use: `import.rs` of `bimowl-ifcin` (the list of skipped classes), `points.rs` of `bimowl-ifc`, `PointItem::On`.
-- Run: `cargo test -p bimowl-changes --test works pipes`
-- Open: plans of works do not show pipes.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

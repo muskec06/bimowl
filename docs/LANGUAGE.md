@@ -890,7 +890,7 @@ Meaning of the clauses:
   at the level elevation minus `drop`.
 - `on` takes exactly one axis (write one line per facade).
 - Doors, windows and openings sit in a wall: `on 1 between A and B` finds the wall on axis 1
-  covering that span, also a side of a `loop`; `in <wall>` names it. `at` is the distance from the axis named first (here A)
+  covering that span, also a side of a `loop`; `in <wall>` names it (without `as` the door or window has the name of the wall). `at` is the distance from the axis named first (here A)
   to the near jamb, whichever way the wall runs; `at 1200 from B` counts from the other one. With `in <wall>` or between
   two rooms it counts from the wall's start, or from the end you name: `at 300 from north`. Without `at` the element
   is centred. `each bay` repeats per bay (`at` then counts in every bay), `count n` puts n evenly spaced per bay (or span).

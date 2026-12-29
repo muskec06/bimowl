@@ -49,3 +49,16 @@
 - Run: `bimowl heat examples/villa --pipes`
 - Decision: D-229
 - Open: the stack itself, vents and beams in the way; pipes lie level in IFC, their fall is only told.
+
+### phase-24/05a-services-in-works — done (17a4d1d)
+- What exists: `Works::pipes` and `Laid` (bimowl-changes works.rs): found pipes count in `works`, `cost`, `schedule` and as `Status` in IFC by how much of their way is new or goes; `bimowl_pipes::nearest`: of several boilers in a home each feeds what is nearest, hot water too.
+- Next step will use: `import.rs` of `bimowl-ifcin` (the list of skipped classes), `points.rs` of `bimowl-ifc`, `PointItem::On`.
+- Run: `cargo test -p bimowl-changes --test works pipes`
+- Open: plans of works do not show pipes.
+
+### phase-24/05b-services-from-ifc — done (b7dc15c)
+- What exists: `bimowl-ifcin` fitted.rs (`read`, `lines`): sockets, lights and all other points of an IFC of ours come back as `points` lines, worked out from their boxes; maker, code and price of a type too (`Bimowl_Piece` has `Price`).
+- Next step will use: `scripts/eval-live.py prepare|finish`, docs/EVALS.md.
+- Run: `cargo test -p bimowl-ifcin --test import points`
+- Decision: D-230
+- Open: finishes of rooms are not read back, but how far a ceiling hangs is, where a light tells it.

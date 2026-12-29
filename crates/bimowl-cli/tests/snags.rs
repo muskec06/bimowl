@@ -136,6 +136,29 @@ fn furnish_goes_on_beside_radiators() {
     assert!(said.contains("bimowl furnish . living"), "{said}");
 }
 
+/// A home eats at one table: the kitchen has none if the living room has it, unless one asks.
+#[test]
+fn one_table_in_a_home() {
+    let kitchen = HOUSE.replace(" as h.bed-1", " as h.kitchen");
+    let kitchen = kitchen.replace("space bedroom within west", "space kitchen within west");
+    let at = Place::new("table", &kitchen);
+    let run = |more: &[&str]| at.run(&[&["furnish", ".", "h.kitchen"], more].concat());
+    assert!(run(&[]).contains("table"), "{}", run(&[]));
+    let both = run(&["h.living", "--as", "living,dining"]);
+    assert!(both.contains("(kitchen, no table): kitchen\n"), "{both}");
+    at.run(&[
+        "furnish",
+        ".",
+        "h.living",
+        "--as",
+        "living,dining",
+        "--write",
+    ]);
+    let said = run(&[]);
+    assert!(said.contains("(kitchen, no table): kitchen\n"), "{said}");
+    assert!(run(&["--for", "4"]).contains("table"));
+}
+
 #[test]
 fn a_preview_named_png_is_a_picture() {
     let at = Place::new("png", HOUSE);

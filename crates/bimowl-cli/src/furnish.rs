@@ -110,13 +110,25 @@ pub fn run(ask: &Ask) -> ExitCode {
     let mut into = Inserts::new();
     let mut declared: Vec<String> = Vec::new();
     let mut count_lines = 0;
-    for (i, others) in same {
-        let e = &p.elements[i];
-        let of: Vec<&'static str> = match sets.is_empty() {
+    let of = |i: usize| -> Vec<&'static str> {
+        match sets.is_empty() {
             // a living room for `--as living,dining`, the bath beside it as a bath
             false if !named || sets.iter().any(|s| own(i) == Some(*s)) => sets.clone(),
-            _ => bimowl_layout::set_of(&p, i).into_iter().collect(),
-        };
+            _ => own(i).into_iter().collect(),
+        }
+    };
+    // homes that eat somewhere else than in the kitchen: now, or by what stands there
+    let mut eats: Vec<String> = Vec::new();
+    for i in same.iter().map(|s| s.0) {
+        eats.extend(home(&p, i).filter(|_| of(i).contains(&"dining")));
+    }
+    eats.extend(tables(&p));
+    let alone = same.len() == 1 && count.is_some();
+    for (i, others) in same {
+        let e = &p.elements[i];
+        let of = of(i);
+        let there = of == ["kitchen"] && home(&p, i).is_some_and(|h| eats.contains(&h));
+        let count = if there && !alone { Some(0) } else { count };
         let more: &[&str] = if sole || bath(i) { &besides } else { &[] };
         let Some((l, n)) = bimowl_layout::layout(&p, &g, i, &of, count, more, ask.dressed) else {
             println!("{}: no floor between walls, left out", e.id());
@@ -196,10 +208,39 @@ fn report(p: &Project, i: usize, sets: &[&str], n: u32, l: &Layout, more: usize)
         true => "nothing fits".to_string(),
         false => l.summary(),
     };
-    println!("{}{also} ({} for {n}): {what}", e.id(), sets.join(", "));
+    let whom = match n {
+        0 => ", no table".to_string(),
+        n => format!(" for {n}"),
+    };
+    println!("{}{also} ({}{whom}): {what}", e.id(), sets.join(", "));
     if !l.left.is_empty() {
         println!("  no room: {}", l.left.join("; "));
     }
+}
+
+fn home(p: &Project, room: usize) -> Option<String> {
+    let e = &p.elements[room];
+    let ElementData::Space(s) = &e.data else {
+        return None;
+    };
+    bimowl_homes::home_of(&e.name, &s.usage).map(|h| h.to_string())
+}
+
+/// Homes with a table for a meal in a room that is no kitchen.
+fn tables(p: &Project) -> Vec<String> {
+    let mut out = Vec::new();
+    for (i, e) in p.elements.iter().enumerate() {
+        let is = |k: &usize| {
+            let t = p.elements[*k].type_name().unwrap_or_default();
+            p.types.piece(t).is_some_and(|t| t.shape == "table")
+        };
+        if matches!(&e.data, ElementData::Space(s) if s.usage != "kitchen")
+            && p.pieces_in(i).any(|k| is(&k))
+        {
+            out.extend(home(p, i));
+        }
+    }
+    out
 }
 
 /// The rooms asked for, in the order of the model.

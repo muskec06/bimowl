@@ -6,7 +6,7 @@
 
 use crate::water::{Homes, Known, Tap, by_level, middle, nearest};
 use crate::way::beside_columns;
-use crate::{Medium, Net, Source};
+use crate::{Medium, Net, OnLevel, Source};
 use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
 use bimowl_geom::Geometry;
 use std::collections::BTreeMap;
@@ -97,6 +97,48 @@ pub struct Steep {
     pub under: Option<String>,
 }
 
+/// The use of the room below each leg of a level, where there is one.
+fn under<'a>(p: &'a Project, g: &Geometry, l: &OnLevel) -> Vec<&'a String> {
+    let below = p.levels.iter().position(|x| x.name == l.level);
+    let Some(below) = below.and_then(|k| k.checked_sub(1)) else {
+        return Vec::new();
+    };
+    let spaces = p.numbered_on(&p.levels[below].name);
+    let rooms: Vec<_> = spaces
+        .filter_map(|(i, e)| match &e.data {
+            ElementData::Space(s) => Some((&s.usage, &g.items[i].solids)),
+            _ => None,
+        })
+        .collect();
+    let room = |q: Point2| {
+        let has = |x: &bimowl_geom::Prism| match &x.profile {
+            bimowl_geom::Profile::Polygon { outer, .. } => bimowl_geom::poly::inside(q, outer),
+            _ => false,
+        };
+        let there = rooms.iter().find(|(_, solids)| solids.iter().any(has));
+        there.map(|x| x.0)
+    };
+    let legs = l.branches.iter().flat_map(|b| &b.legs);
+    legs.filter_map(|x| room(Point2::new((x.a.x + x.b.x) / 2.0, (x.a.y + x.b.y) / 2.0)))
+        .collect()
+}
+
+/// Uses of rooms without a ceiling in which waste pipes from the level above would be seen, with
+/// that level.
+pub fn seen(p: &Project, g: &Geometry, n: &Net) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for l in n.levels.iter().filter(|_| n.medium == Medium::Waste) {
+        for u in under(p, g, l) {
+            let hung = p.types.finishes.get(u).is_some_and(|f| f.ceiling.is_some());
+            let x = (l.level.clone(), u.clone());
+            if !hung && !out.contains(&x) {
+                out.push(x);
+            }
+        }
+    }
+    out
+}
+
 /// Worst first on each level of a net. Under a floor with no room below there is room enough.
 pub fn steep(p: &Project, g: &Geometry, n: &Net) -> Vec<Steep> {
     if n.medium != Medium::Waste {
@@ -104,37 +146,12 @@ pub fn steep(p: &Project, g: &Geometry, n: &Net) -> Vec<Steep> {
     }
     let mut out = Vec::new();
     for l in &n.levels {
-        let below = p.levels.iter().position(|x| x.name == l.level);
-        let Some(below) = below.and_then(|k| k.checked_sub(1)) else {
-            continue;
-        };
-        let mut rooms = Vec::new();
-        for (i, e) in p.numbered_on(&p.levels[below].name) {
-            if let ElementData::Space(s) = &e.data {
-                let solids = &g.items[i].solids;
-                rooms.push((&s.usage, solids));
-            }
-        }
-        let room = |q: Point2| {
-            rooms.iter().find(|(_, solids)| {
-                solids.iter().any(|x| match &x.profile {
-                    bimowl_geom::Profile::Polygon { outer, .. } => {
-                        bimowl_geom::poly::inside(q, outer)
-                    }
-                    _ => false,
-                })
-            })
-        };
         let legs = || l.branches.iter().flat_map(|b| &b.legs);
         let mut has: Option<(Mm, Option<String>)> = None;
-        for x in legs() {
-            let mid = Point2::new((x.a.x + x.b.x) / 2.0, (x.a.y + x.b.y) / 2.0);
-            let Some((usage, _)) = room(mid) else {
-                continue;
-            };
-            let f = p.types.finishes.get(*usage);
+        for usage in under(p, g, l) {
+            let f = p.types.finishes.get(usage);
             let now = match f.filter(|f| f.ceiling.is_some()) {
-                Some(f) => (f.drop, Some((*usage).clone())),
+                Some(f) => (f.drop, Some(usage.clone())),
                 None => (USUAL, None),
             };
             if has.as_ref().is_none_or(|h| now.0 < h.0) {
