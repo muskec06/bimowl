@@ -46,13 +46,13 @@ Rules: CLAUDE.md → "Session routine".
 | [02b-plans-of-an-attic](steps/phase-23/02b-plans-of-an-attic.md) | done | 4f9ea5e |
 | [02c-doors-stairs-windows](steps/phase-23/02c-doors-stairs-windows.md) | done | 5f2ea75 |
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | done | be421d5 |
-| [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | done | HASH2304 |
+| [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | done | 9f457c9 |
 | [05-pipes-for-heating](steps/phase-23/05-pipes-for-heating.md) | pending | |
 | [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-23/04-furniture-from-an-ifc — done (HASH2304)
+### phase-23/04-furniture-from-an-ifc — done (9f457c9)
 - What exists: ifcin import.rs `piece`, `rain`, `part`; recover.rs `drains`, `Rooms`; solid.rs `round` (box of any body); core `PiecePlace::Free(Spot)`; geom furniture.rs `set` (places all pieces, ours and read ones), `under_slope`; piece shape `box`
 - In the IFC: a piece stands by its own placement (middle of its back, front along Y) with `Bimowl_Piece` (shape, sizes) on its type; gutters and downpipes have an `Axis` line, and their side as description
 - Next step will use: `type pipe`, bimowl-heat, `Rooms`; docs/steps/phase-23/05
