@@ -48,7 +48,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-28/01-what-the-runs-met.md) | done | 89e9cc5 |
 | [02a-circuits](steps/phase-28/02a-circuits.md) | done | 89e9cc5 |
-| [02b-how-much-a-circuit-takes](steps/phase-28/02b-how-much-a-circuit-takes.md) | done | HASH37 |
+| [02b-how-much-a-circuit-takes](steps/phase-28/02b-how-much-a-circuit-takes.md) | done | b3d74ea |
 | [02c-circuits-by-area](steps/phase-28/02c-circuits-by-area.md) | pending | |
 | [03-ways-of-cables](steps/phase-28/03-ways-of-cables.md) | pending | |
 | [04-sheets-for-the-electrician](steps/phase-28/04-sheets-for-the-electrician.md) | pending | |
@@ -57,7 +57,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-28/02b-how-much-a-circuit-takes — done (HASH37)
+### phase-28/02b-how-much-a-circuit-takes — done (b3d74ea)
 - What exists: `rule circuit lights|sockets max N [for <use>]` (`StmtKind::Circuit`, `Services::{lights, sockets}`), `fill` in bimowl-power takes a limit for each room
 - Next step will use: `Board.circuits`, `When` of `rule … from N storeys` as the pattern for `from 50 m2`, assets/rules
 - Run: `cargo test -p bimowl-power`
