@@ -11,7 +11,7 @@ The most useful finding: article 52 of the Turkish rules for electricity could b
 | 01 what the runs met | 89e9cc5 | `check` says how far a ceiling must hang to hide waste, `works` where a door was |
 | 02a circuits from a board | 89e9cc5 | a crate of its own, a piece `fuseboard`, equal homes told once |
 | 02b how much a circuit takes | b3d74ea | `rule circuit lights or sockets max`, by the use of a room if one likes |
-| 02c circuits by area | HASH38 | `rule circuit lights or count min`, W0596, `rules de`, a place for the board from `furnish` |
+| 02c circuits by area | 4cbedc4 | `rule circuit lights or count min`, W0596, `rules de`, a place for the board from `furnish` |
 
 ## Metrics
 | Metric | Value | Previous | Target |

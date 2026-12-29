@@ -49,7 +49,7 @@ Rules: CLAUDE.md → "Session routine".
 | [01-what-the-runs-met](steps/phase-28/01-what-the-runs-met.md) | done | 89e9cc5 |
 | [02a-circuits](steps/phase-28/02a-circuits.md) | done | 89e9cc5 |
 | [02b-how-much-a-circuit-takes](steps/phase-28/02b-how-much-a-circuit-takes.md) | done | b3d74ea |
-| [02c-circuits-by-area](steps/phase-28/02c-circuits-by-area.md) | done | HASH38 |
+| [02c-circuits-by-area](steps/phase-28/02c-circuits-by-area.md) | done | 4cbedc4 |
 | [03-ways-of-cables](steps/phase-28/03-ways-of-cables.md) | pending | |
 | [04-sheets-for-the-electrician](steps/phase-28/04-sheets-for-the-electrician.md) | pending | |
 | [05-circuits-in-ifc-and-works](steps/phase-28/05-circuits-in-ifc-and-works.md) | pending | |
@@ -57,7 +57,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-28/02c-circuits-by-area — done (HASH38)
+### phase-28/02c-circuits-by-area — done (4cbedc4)
 - What exists: `rule circuit lights min 2`, `rule circuit count min 4 [from 50 m2]` (`StmtKind::Circuits`, `Services::circuits`), `divide` and `warnings` (W0596) in bimowl-power, `Board.{home, area, count}`; pack `rules de`; `furnish <hall> --with fuseboard`
 - Next step will use: `Found.points`, `Circuit.{rooms, points}` in the order they are walked, `Board.at`; ways as in bimowl-pipes/src/way.rs
 - Run: `cargo test -p bimowl-power`, `bimowl circuits tests/fixtures/flats-40`
