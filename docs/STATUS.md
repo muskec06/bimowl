@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | done | 226a25f |
-| [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | done | HASH242a |
+| [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | done | a5f633a |
 | [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | pending | |
 | [03-water-pipes](steps/phase-24/03-water-pipes.md) | pending | |
 | [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | pending | |
@@ -52,7 +52,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-24/02a-what-the-runs-met — done (HASH242a)
+### phase-24/02a-what-the-runs-met — done (a5f633a)
 - What exists: `furnish`: one toilet and basin in a wc of a home; the lowboard at most 5 m before the sofa, also on the wall beside; no table between them; nothing beside a doorway (`bimowl-layout` sets.rs, search.rs).
 - Elevations draw the ground at `site ground at`. A house of one home: its stair counts as inside without `space stair` (`limits::sole`). `heat` names rooms without a slab (`Envelope.gaps`). `forms heating|stairs|dormer|…` lead to a topic. W0590: no layer of 50 mm over the pipes of a boiler.
 - Next step will use: `annotate` in bimowl-draw/src/lib.rs, `labels::Field::take`, `say::title`.
