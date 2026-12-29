@@ -46,8 +46,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-what-the-runs-met](steps/phase-28/01-what-the-runs-met.md) | done | HASH36 |
-| [02a-circuits](steps/phase-28/02a-circuits.md) | done | HASH36 |
+| [01-what-the-runs-met](steps/phase-28/01-what-the-runs-met.md) | done | 89e9cc5 |
+| [02a-circuits](steps/phase-28/02a-circuits.md) | done | 89e9cc5 |
 | [02b-how-much-a-circuit-takes](steps/phase-28/02b-how-much-a-circuit-takes.md) | pending | |
 | [03-ways-of-cables](steps/phase-28/03-ways-of-cables.md) | pending | |
 | [04-sheets-for-the-electrician](steps/phase-28/04-sheets-for-the-electrician.md) | pending | |
@@ -56,14 +56,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-28/02a-circuits — done (HASH36)
+### phase-28/02a-circuits — done (89e9cc5)
 - What exists: crate `bimowl-power` (`circuits`, `Found`, `Board`, `Circuit`, `LIGHTS`, `SOCKETS`), `bimowl circuits [--json]` in bimowl-cli/src/circuits.rs, shape `fuseboard` (IfcElectricDistributionBoard)
 - Next step will use: `fill` and the two numbers; `StmtKind` of `rule … max` in lang/parser.rs near line 1806; assets/rules
 - Run: `bimowl circuits examples/villa` (13 circuits), `cargo test -p bimowl-power`
 - Decision: D-243
 - Open: article 52 not read, only quoted by a commentary; no example has a `fuseboard` yet (28/04)
 
-### phase-28/01-what-the-runs-met — done (HASH36)
+### phase-28/01-what-the-runs-met — done (89e9cc5)
 - What exists: `waste::{under, loose}` (metres of waste over each room, stubs under 300 mm left out, ceilings lower than need be), `Seen.long`, `Seen.from`; the note of `check` has the drop; `works` says where a door was and sums pipes by what they carry (`gone`, `listed`)
 - Next step will use: `bimowl_points::points`, `bimowl_homes::homes`
 - Run: `cargo test -p bimowl-cli --test cli waste_in_sight`
