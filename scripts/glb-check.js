@@ -80,8 +80,9 @@ function readBack(bytes, model) {
   const args = ["qto", model, "--by", "element", "--json"];
   const rows = JSON.parse(execFileSync(bimowl, args, { maxBuffer: 1 << 28 })).rows;
   for (const { id, type, q } of rows) {
-    if (["space", "opening", "parking"].includes(id.split("/")[1])) continue;
-    // pipes that nobody wrote lie in the floor: they are in the IFC and the plan (D-225)
+    if (["space", "opening", "parking", "cable"].includes(id.split("/")[1])) continue;
+    // pipes that nobody wrote lie in the floor: they are in the IFC and the plan (D-225);
+    // cables have metres and no body (D-245)
     if (/^(heating|cold|hot|waste)-/.test(type ?? "")) continue;
     // a curtain wall without a clear pane, such as a parapet of spandrels
     if (q.glass_area !== undefined) continue;
