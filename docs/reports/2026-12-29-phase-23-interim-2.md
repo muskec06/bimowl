@@ -9,7 +9,7 @@ Rooms under a slope wear their real surfaces, furniture and gutters come back fr
 | 03 coats under a slope | be421d5 | floors, plaster, paint and ceilings of attics by their true area |
 | 04 furniture from an IFC | 9f457c9 | villa with 72 pieces and 3 drains written, read and written again is the same; pieces of others are boxes |
 | 05a pipes for heating | f2ef8af | the way from the boiler to each radiator along walls and through doors, `heat --pipes`, sheet of services |
-| 05b pipes beyond the plan | HASH235B | the same metres in IFC, takeoff and cost; floors too thin to take them are named |
+| 05b pipes beyond the plan | 87bd46b | the same metres in IFC, takeoff and cost; floors too thin to take them are named |
 
 ## Metrics
 | Metric | Value | Previous | Target |

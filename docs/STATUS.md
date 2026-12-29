@@ -48,12 +48,12 @@ Rules: CLAUDE.md → "Session routine".
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | done | be421d5 |
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | done | 9f457c9 |
 | [05a-pipes-for-heating](steps/phase-23/05a-pipes-for-heating.md) | done | f2ef8af |
-| [05b-pipes-beyond-the-plan](steps/phase-23/05b-pipes-beyond-the-plan.md) | done | HASH235B |
+| [05b-pipes-beyond-the-plan](steps/phase-23/05b-pipes-beyond-the-plan.md) | done | 87bd46b |
 | [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-23/05b-pipes-beyond-the-plan — done (HASH235B)
+### phase-23/05b-pipes-beyond-the-plan — done (87bd46b)
 - What exists: bimowl-pipes parts.rs (`parts(p, g) -> Vec<Part>`, `bare` floors without a screed, `Branch::line`); ifc runs.rs `heating`, `serve`; qto rows after all elements; ifcin import.rs `joined` (homes from zones)
 - Next step will use: scripts/eval-live.py; docs/steps/phase-23/06
 - Run: `cargo run -q -p bimowl-cli -- qto examples/villa` (rows `pipe heating-…`)
