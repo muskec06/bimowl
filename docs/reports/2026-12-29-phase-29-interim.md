@@ -10,8 +10,8 @@ The most useful finding: `rules tr` named the ten inner baths of our own example
 | --- | --- | --- |
 | 01 what the runs met | 17a1d05 | `rule circuit cable max` (W0597), circuits told at the end of a test |
 | 02 rooms without air | 1826cd3 | crate `bimowl-air`, `rule room window` and `extract`, W0598, both rule packs |
-| 03 ways of extract | HASH45 | round ducts through walls or over doors to the shaft and over the roof, W0599 |
-| 04a sheets, IFC, quantities | HASH46 | found ducts are drawn, priced and handed on; the round trip finds the same ones |
+| 03 ways of extract | f16d485 | round ducts through walls or over doors to the shaft and over the roof, W0599 |
+| 04a sheets, IFC, quantities | ff9188e | found ducts are drawn, priced and handed on; the round trip finds the same ones |
 
 ## Metrics
 | Metric | Value | Previous | Target |

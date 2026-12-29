@@ -49,14 +49,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-what-the-runs-met](steps/phase-29/01-what-the-runs-met.md) | done | 17a1d05 |
 | [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | done | 1826cd3 |
-| [03-ways-of-extract](steps/phase-29/03-ways-of-extract.md) | done | HASH45 |
-| [04a-sheets-ifc-and-quantities](steps/phase-29/04a-sheets-ifc-and-quantities.md) | done | HASH46 |
+| [03-ways-of-extract](steps/phase-29/03-ways-of-extract.md) | done | f16d485 |
+| [04a-sheets-ifc-and-quantities](steps/phase-29/04a-sheets-ifc-and-quantities.md) | done | ff9188e |
 | [04b-ducts-of-works](steps/phase-29/04b-ducts-of-works.md) | pending | |
 | [05-phase-end](steps/phase-29/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-29/04a-sheets-ifc-and-quantities — done (HASH46)
+### phase-29/04a-sheets-ifc-and-quantities — done (ff9188e)
 - What exists: `bimowl_air::{parts, parts_of, Part}` as rows of `qto`, IfcDuctSegment (`extract` in bimowl-ifc/src/runs.rs), layer M-HVAC-EXHS (`extract` in bimowl-draw/src/pipes.rs), look `duct extract` in 3D, `show <model> 'L02/duct/*'`; residential-6 has 22 of them
 - Round trip: the set `Bimowl_Shaft` of a shaft for air says the rules its ducts are found by (`AIR_RULES`), so an IFC of ours finds the same ones
 - Next step will use: `bimowl_pipes::stood`, bimowl-changes/src/electric.rs as the pattern, bimowl-draw/src/risers.rs
@@ -64,7 +64,7 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: a model with `works` has no found ducts until 04b, so that none is priced twice
 - Open: no fan and no grille in the IFC; ducts found are not in `clash`
 
-### phase-29/03-ways-of-extract — done (HASH45)
+### phase-29/03-ways-of-extract — done (f16d485)
 - What exists: `bimowl_air::{ways, passed, untold}` (`Floor.legs` with flows, `Stack.up`, `Ways::{size, metres}`), W0599, `Cables::ducts` in bimowl-pipes/src/way.rs, `cover_at` (roof over a place), ways in `bimowl air [--json]`
 - Seen: flats-40 with 40 m3/h a bath: 73.7 m of duct a storey through walls (117.5 over doors only); its riser of 900 mm is too narrow from L17 up at 3 m/s
 - Next step will use: `Floor.legs`, `Stack`, `bimowl_pipes::Line`, `heating` in bimowl-ifc/src/runs.rs as the pattern
