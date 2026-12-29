@@ -47,13 +47,13 @@ Rules: CLAUDE.md → "Session routine".
 | [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | done | 499470e |
 | [03-water-pipes](steps/phase-24/03-water-pipes.md) | done | c3dac46 |
 | [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | done | 4202ac8 |
-| [05a-services-in-works](steps/phase-24/05a-services-in-works.md) | done | HASH25a |
+| [05a-services-in-works](steps/phase-24/05a-services-in-works.md) | done | 17a4d1d |
 | [05b-services-from-ifc](steps/phase-24/05b-services-from-ifc.md) | pending | |
 | [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-24/05a-services-in-works — done (HASH25a)
+### phase-24/05a-services-in-works — done (17a4d1d)
 - What exists: `Works::pipes` and `Laid` (bimowl-changes works.rs): found pipes count in `works`, `cost`, `schedule` and as `Status` in IFC by how much of their way is new or goes; `bimowl_pipes::nearest`: of several boilers in a home each feeds what is nearest, hot water too.
 - Next step will use: `import.rs` of `bimowl-ifcin` (the list of skipped classes), `points.rs` of `bimowl-ifc`, `PointItem::On`.
 - Run: `cargo test -p bimowl-changes --test works pipes`
