@@ -457,8 +457,8 @@ pub fn bulge() -> f64 {
 
 /// Border and title block of a drawing.
 pub fn title_block(d: &Drawing, subtitle: &str, stamp: &Stamp) -> Vec<Mark> {
-    // a table has no scale
-    let scale = match d.prims.iter().all(|x| x.layer == "A-ANNO") {
+    // a table has no scale, nor has a diagram
+    let scale = match d.free || d.prims.iter().all(|x| x.layer == "A-ANNO") {
         true => String::new(),
         false => {
             let n = scale(d).to_string();

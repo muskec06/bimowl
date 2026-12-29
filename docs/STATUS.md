@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-25/02-riser-diagrams.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-25/03-stacks-and-vents.md
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-24-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
 
@@ -45,13 +45,20 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | done | 5202355 |
 | [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | 5202355 |
-| [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | pending | |
+| [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | done | HASH252 |
 | [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | pending | |
 | [04-pipes-in-pictures](steps/phase-25/04-pipes-in-pictures.md) | pending | |
 | [05-finishes-from-ifc](steps/phase-25/05-finishes-from-ifc.md) | pending | |
 | [06-phase-end](steps/phase-25/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-25/02-riser-diagrams — done (HASH252)
+- What exists: bimowl-draw `risers::sheets` (heating, water, waste; `Tree` of a level, `Column` for each source, alike levels once), `draw … --risers`, sheets 901 … in `--all`, `Drawing::free` for sheets without a scale.
+- `flats-40` (39 storeys, 8 flats each) takes two A3 sheets; the test adds up all lengths on the sheets and compares them with `Net::metres`.
+- Next step will use: `Riser`, `parts_of` (bimowl-pipes), `Column` (risers.rs), `heating` (bimowl-ifc runs.rs).
+- Run: `cargo test -p bimowl-draw --test risers`; `bimowl draw examples/villa --risers --png`
+- Open: one row of very many radiators is drawn smaller, not broken; what runs up in a shaft has no size (25/03 for waste).
 
 ### phase-25/01b-doors-and-furniture — done (5202355)
 - What exists: W0542 for a leaf that hits a flight over one's head (`Level::high`); a kitchen gets no table if its home eats elsewhere (cli furnish.rs `tables`); `Trial` knows radiators under a dormer; names on plans keep off the 1.80 m line.
@@ -65,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `swings`, `Trial` (bimowl-lint usable), cli furnish.rs.
 - Run: `cargo test -p bimowl-cli --test words`
 - Open: `sill` of a window type in a dormer is not used; the forms say so now, no check does.
-
-### phase-24/06-phase-end — done (3f10402)
-- What exists: runs `attic-new` opus-3, sonnet-3 (clean after 29 and 28 calls) and `house-pipes` opus-1, sonnet-1 (28 and 17; Sonnet passes); the task `house-pipes`; docs/steps/phase-25.
-- Next step will use: `help_of`, `SWITCHES`, `forms` (bimowl-cli main.rs), `bare` and `steep` (bimowl-pipes), `host` (resolve/elements.rs).
-- Run: `python3 scripts/eval.py house-pipes`
-- Decision: D-231
-- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

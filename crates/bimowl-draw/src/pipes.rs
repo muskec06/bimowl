@@ -20,7 +20,7 @@ fn all(p: &Project, g: &Geometry, level: &str) -> Vec<Net> {
     all
 }
 
-fn layer(m: Medium) -> &'static str {
+pub(crate) fn layer(m: Medium) -> &'static str {
     match m {
         Medium::Heating => FLOW,
         Medium::Cold => COLD,

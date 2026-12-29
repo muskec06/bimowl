@@ -9,6 +9,9 @@
 {0} works {1} | {0} {1} yıkım ve yapım planı | {0} Abbruch und Neubau {1}
 {0}: works | {0}: yıkım ve yapım | {0}: Abbruch und Neubau
 {0} services {1} | {0} {1} tesisat planı | {0} Haustechnik {1}
+{0} riser diagram: heating | {0} ısıtma kolon şeması | {0} Strangschema Heizung
+{0} riser diagram: water | {0} su kolon şeması | {0} Strangschema Trinkwasser
+{0} riser diagram: waste water | {0} pis su kolon şeması | {0} Strangschema Abwasser
 {0} site plan | {0} vaziyet planı | {0} Lageplan
 {0} section {1} along {2} (look north) | {0} {1} kesiti, {2} aksı (kuzeye bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Norden)
 {0} section {1} along {2} (look east) | {0} {1} kesiti, {2} aksı (doğuya bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Osten)
@@ -69,6 +72,12 @@ cooling | soğutma | Kühlung
 gas | gaz | Gas
 power | elektrik | Strom
 data | veri | Daten
+# riser diagrams
+flow and return together | gidiş ve dönüş birlikte | Vor- und Rücklauf zusammen
+waste water | pis su | Abwasser
+from below | aşağıdan | von unten
+to below | aşağıya | nach unten
+Not to scale. Levels that are alike are drawn once; the sums count each of them. | Ölçeksizdir. Birbirinin aynı katlar bir kez çizilmiştir; toplamlar her birini sayar. | Nicht maßstäblich. Gleiche Geschosse sind einmal gezeichnet; die Summen zählen jedes.
 # work on a building that stands
 stands | mevcut | Bestand
 comes down | yıkılacak | Abbruch

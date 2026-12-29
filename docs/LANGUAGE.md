@@ -868,6 +868,9 @@ Meaning of the clauses:
   (all that occur, the most common one drawn), leaves, panes, opening, material and number on each level; and a table of the rooms with area, clear
   height and finishes, where the same room on several levels is one row. The numbers are those of `qto`. Dashed lines run from the hinges to the handle;
   which side the hinges of a single door are on is not said. `--csv`: the rows, one for each type and one for each room. `--all` has the lists too.
+- `draw --risers` draws heating, water and waste each from its source to the last piece, storey by storey: which pipe parts where, the size and
+  the length of every piece, what each radiator gives and each tap takes. Not to scale; levels that are alike are drawn once (`L01..L26`), the sums below are those of
+  `heat --pipes` and count each. Lengths for heating are those of the flow alone. What runs up in a shaft has no size. `--all` has them too, numbered from 901.
 - `draw --room kitchen` (or `L00/bath`, `flat-1.bath`; a name or a use, all rooms it fits) draws a room at 1:20 or 1:25: its plan with a mark for each
   wall, and each wall from inside with what stands at it, doors, windows, skirting and tiles, with sizes in both directions. The plan has rows of sizes for what
   stands at the walls and how deep it is, for doors and windows, and for the room; no sizes of chairs, rugs, plants, lamps and curtains. What is too much for one sheet goes on

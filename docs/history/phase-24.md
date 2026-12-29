@@ -62,3 +62,10 @@
 - Run: `cargo test -p bimowl-ifcin --test import points`
 - Decision: D-230
 - Open: finishes of rooms are not read back, but how far a ceiling hangs is, where a light tells it.
+
+### phase-24/06-phase-end — done (3f10402)
+- What exists: runs `attic-new` opus-3, sonnet-3 (clean after 29 and 28 calls) and `house-pipes` opus-1, sonnet-1 (28 and 17; Sonnet passes); the task `house-pipes`; docs/steps/phase-25.
+- Next step will use: `help_of`, `SWITCHES`, `forms` (bimowl-cli main.rs), `bare` and `steep` (bimowl-pipes), `host` (resolve/elements.rs).
+- Run: `python3 scripts/eval.py house-pipes`
+- Decision: D-231
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md

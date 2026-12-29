@@ -49,7 +49,7 @@ Commands:
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
   draw <file|dir> (--level L01 [--services | --foundations | --works] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
-                  | --room kitchen | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
+                  | --room kitchen | --risers | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
                      dimensioned, on an A3 sheet at the smallest standard scale
@@ -58,7 +58,8 @@ Commands:
                      Converter or LibreDWG). --lisp: an AutoLISP file whose
                      command BIMOWL draws it into the open AutoCAD drawing and
                      replaces it on the next run. --site: the
-                     ground floor in its plot, with `site` lines. --lists:
+                     ground floor in its plot, with `site` lines. --risers: heating, water
+                     and waste from source to last tap, storey by storey, with sizes and lengths. --lists:
                      each type of door and window once, from outside with its
                      sizes, opening and number per level, and the rooms with
                      area, height and finishes (--csv: the rows). --room:
@@ -382,6 +383,9 @@ fn main() -> ExitCode {
                     flag(&args, "--room").map(|r| View::Room(r.to_string()))
                 }
                 (None, None, None, false) if args.iter().any(|a| a == "--site") => Some(View::Site),
+                (None, None, None, false) if args.iter().any(|a| a == "--risers") => {
+                    Some(View::Risers)
+                }
                 (None, None, None, false) if args.iter().any(|a| a == "--lists") => {
                     Some(View::Lists)
                 }
@@ -456,7 +460,7 @@ fn main() -> ExitCode {
                 ),
                 _ => {
                     eprintln!(
-                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations | --works], --section <S> [--works], --elevation <north|south|east|west> [--works], --room <L00/kitchen>, --site, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
+                        "bimowl draw: needs <file|dir> and one of --level <L> [--services | --foundations | --works], --section <S> [--works], --elevation <north|south|east|west> [--works], --room <L00/kitchen>, --site, --risers, --lists or --all\n  hint: bimowl draw examples/house --level L00 -o plan.svg"
                     );
                     ExitCode::from(2)
                 }
@@ -1119,7 +1123,7 @@ fn no_works(command: &str) -> ExitCode {
 }
 
 /// Flags that stand alone; every other one is followed by its value.
-const SWITCHES: [&str; 29] = [
+const SWITCHES: [&str; 30] = [
     "--recount",
     "--services",
     "--foundations",
@@ -1135,6 +1139,7 @@ const SWITCHES: [&str; 29] = [
     "--works",
     "--before",
     "--lists",
+    "--risers",
     "--pdf",
     "--bare",
     "--write",
@@ -4285,6 +4290,8 @@ enum View {
     Section(String),
     Elevation(String),
     Site,
+    /// Heating, water and waste from their source to the last piece.
+    Risers,
     /// Doors, windows and rooms.
     Lists,
     /// A room by its walls.
@@ -4681,7 +4688,7 @@ fn draw(
         Some(s) => s.words(&p),
         None => set::words(&p),
     };
-    let all = matches!(view, View::All | View::Lists);
+    let all = matches!(view, View::All | View::Lists | View::Risers);
     let lists = match view {
         View::Lists | View::All => bimowl_draw::lists::lists(&p, &g),
         _ => Vec::new(),
@@ -4738,7 +4745,17 @@ fn draw(
         s.rooms(&asked, &largest);
     }
     // (name, kind): 0 plan, 1 section, 2 elevation, 3 services, 4 foundations, 5 site, 6 list, 7 works, 8 room,
-    // 9 and 10 works in a section and in an elevation
+    // 9 and 10 works in a section and in an elevation, 11 riser diagrams
+    let risers = match view {
+        View::Risers | View::All => bimowl_draw::risers::sheets(&p, &g, &largest),
+        _ => Vec::new(),
+    };
+    if matches!(view, View::Risers) && risers.is_empty() {
+        println!(
+            "bimowl draw: nothing feeds radiators or taps\n  hint: bimowl heat {path} --pipes says what is missing"
+        );
+        return ExitCode::from(1);
+    }
     let rooms = bimowl_draw::room::sheets(&p, &g, &asked, &largest);
     let sheets: Vec<(String, bimowl_draw::Drawing)> = lists
         .into_iter()
@@ -4780,6 +4797,7 @@ fn draw(
         View::Elevation(e) => vec![(e, 2)],
         View::Site => vec![("site".into(), 5)],
         View::Lists => sheets.iter().map(|s| (s.0.clone(), 6)).collect(),
+        View::Risers => risers.iter().map(|s| (s.0.clone(), 11)).collect(),
         View::Room(_) => rooms.iter().map(|s| (s.0.clone(), 8)).collect(),
         View::All => (p.site.ground.iter().map(|_| ("site".into(), 5)))
             .chain(p.levels.iter().map(|l| (l.name.clone(), 0)))
@@ -4787,6 +4805,7 @@ fn draw(
             .chain(upright.0.iter().map(|s| (s.clone(), 9)))
             .chain(upright.1.iter().map(|l| (l.name().to_string(), 10)))
             .chain(served(&p).into_iter().map(|l| (l, 3)))
+            .chain(risers.iter().map(|s| (s.0.clone(), 11)))
             .chain(founded(&p).into_iter().map(|l| (l, 4)))
             .chain(p.sections.iter().map(|s| (s.name.clone(), 1)))
             .chain(Look::ALL.iter().map(|l| (l.name().to_string(), 2)))
@@ -4827,10 +4846,11 @@ fn draw(
         println!("bimowl draw: the walls of that room cannot be drawn");
         return ExitCode::from(1);
     }
-    let mut count = [0; 9];
+    let mut count = [0; 10];
     let mut list = Vec::new();
     for ((name, kind), slot) in jobs.iter().zip(&mut drawn) {
         let drawing = match kind {
+            11 => risers.iter().find(|s| s.0 == *name).map(|s| s.1.clone()),
             6 | 8 => {
                 let mut ready = sheets.iter().chain(&rooms);
                 ready.find(|s| s.0 == *name).map(|s| s.1.clone())
@@ -4879,9 +4899,13 @@ fn draw(
         };
         // 001 the plot, 101 … plans, 201 … services, 301 … foundations, 401 … sections, …
         // works in sections and elevations go on after those on plans
-        let of = usize::from(if *kind > 8 { 7 } else { *kind });
+        let of = usize::from(match *kind {
+            11 => 9,
+            k if k > 8 => 7,
+            k => k,
+        });
         count[of] += 1;
-        let hundred = [1, 4, 5, 2, 3, 0, 6, 7, 8][of];
+        let hundred = [1, 4, 5, 2, 3, 0, 6, 7, 8, 9][of];
         let number = match all {
             true => format!("{hundred}{:02}", count[of]),
             false => String::new(),
@@ -4904,6 +4928,7 @@ fn draw(
             3 => &format!("{name}-services"),
             4 => &format!("{name}-foundations"),
             7 | 9 | 10 => &format!("{name}-works"),
+            11 => &format!("risers-{name}"),
             _ => name,
         };
         let file = match (out, all) {

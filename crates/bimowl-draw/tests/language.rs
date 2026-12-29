@@ -37,6 +37,8 @@ fn texts(p: &Project) -> Vec<String> {
         .filter_map(|v| draw(p, &g, v, &paper))
         .collect();
     all.extend(lists::lists(p, &g).into_iter().flat_map(|l| l.sheets));
+    let risers = bimowl_draw::risers::sheets(p, &g, &paper);
+    all.extend(risers.into_iter().map(|r| r.1));
     let stamp = Stamp {
         number: "101".into(),
         words: words(p),

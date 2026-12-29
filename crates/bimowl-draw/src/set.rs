@@ -120,7 +120,7 @@ impl Entry {
         let cut = say::say(&p.language, "(cut +{0} mm)", &["{"]);
         let cut = format!(" {}", cut.split('{').next().unwrap_or_default());
         let t = t.split(&cut).next().unwrap_or(t);
-        let table = d.prims.iter().all(|x| x.layer == "A-ANNO");
+        let table = d.free || d.prims.iter().all(|x| x.layer == "A-ANNO");
         Entry {
             number: number.to_string(),
             title: say::upper(&p.language, t),

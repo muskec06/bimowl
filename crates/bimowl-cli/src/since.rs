@@ -17,6 +17,7 @@ pub struct Since {
     p: Project,
     g: Geometry,
     lists: Vec<List>,
+    risers: Vec<(String, Drawing)>,
     /// The rooms asked for, by the names of their sheets.
     rooms: Vec<(String, Drawing)>,
     limits: Allowed,
@@ -45,7 +46,7 @@ pub fn view<'a>(name: &'a str, kind: u8, (limits, worked): Known<'a>) -> Option<
         3 => View::Services(name),
         4 => View::Foundations(name),
         5 => View::Site(limits),
-        6 | 8 => return None,
+        6 | 8 | 11 => return None,
         7 => View::Works(name, worked?),
         9 => View::WorksSection(name, worked?),
         10 => View::WorksElevation(Look::parse(name)?, worked?),
@@ -71,6 +72,7 @@ impl Since {
         let g = m.geometry(&p);
         Some(Since {
             rooms: Vec::new(),
+            risers: Vec::new(),
             lists: bimowl_draw::lists::lists(&p, &g),
             limits: crate::allowed(old),
             worked: Worked::of(&p, &g),
@@ -82,6 +84,7 @@ impl Since {
 
     /// Draws the rooms of the issue before that today's words name.
     pub fn rooms(&mut self, words: &[String], largest: &Paper) {
+        self.risers = bimowl_draw::risers::sheets(&self.p, &self.g, largest);
         self.rooms = bimowl_draw::room::sheets(&self.p, &self.g, words, largest);
     }
 
@@ -136,6 +139,10 @@ impl Since {
                     let all: Vec<&Drawing> = l.sheets.iter().collect();
                     listed(&all, d, name == l.name)
                 })
+            }
+            11 => {
+                let old = self.risers.iter().find(|r| r.0 == name);
+                old.map(|r| revised(&r.1, d, d))
             }
             8 => {
                 let old = self.rooms.iter().find(|r| r.0 == name);

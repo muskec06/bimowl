@@ -36,6 +36,7 @@ pub use outside::trimmed;
 pub use outside::{Allowed, site};
 mod pipes;
 pub mod revised;
+pub mod risers;
 pub mod room;
 mod sales;
 pub mod say;
@@ -140,6 +141,8 @@ pub struct Drawing {
     pub arcs: Vec<Arc>,
     /// The sheet shows the building; what lies outside runs on past its edge.
     pub within: bool,
+    /// A diagram: nothing on it is to scale.
+    pub free: bool,
     pub paper: Paper,
     /// Of its texts, as [`Project::language`]; empty is English.
     pub language: String,
@@ -982,6 +985,7 @@ fn drawn(
         prims: Vec::new(),
         arcs: Vec::new(),
         within: false,
+        free: false,
         paper: *paper,
         language: p.language.clone(),
     };

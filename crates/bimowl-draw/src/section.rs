@@ -497,6 +497,7 @@ pub(crate) fn cut_on(
         prims: Vec::new(),
         arcs: Vec::new(),
         within: false,
+        free: false,
         paper: *paper,
         language: p.language.clone(),
     };
@@ -1392,6 +1393,7 @@ pub(crate) fn facade(
         prims: Vec::new(),
         arcs: Vec::new(),
         within: false,
+        free: false,
         paper: *paper,
         language: p.language.clone(),
     };
