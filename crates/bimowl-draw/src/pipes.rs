@@ -46,10 +46,13 @@ pub(crate) fn has(p: &Project, g: &Geometry, level: &str) -> bool {
     !on(&all(p, g, level), level).is_empty()
 }
 
+/// The middle of a line, its way, how long it is, what is said of it, and on which layer.
+type Told = (Point2, Point2, Mm, String, &'static str);
+
 /// Lines, sizes where they change, and the risers with what they carry.
 pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawing) {
     let all = all(p, g, level);
-    let mut texts: Vec<(Point2, Point2, Mm, String, &str)> = Vec::new();
+    let mut texts: Vec<Told> = Vec::new();
     for (net, on) in on(&all, level) {
         let id = net.source.piece().map(|i| p.elements[i].id().to_string());
         let id = id.as_deref();
@@ -122,6 +125,12 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
         let (at, on) = (r.at, layer(net.medium));
         texts.push((at, Point2::new(1.0, 0.0), 0.0, text, on));
     }
+    tell(texts, n, d);
+}
+
+/// A text by the middle of a line, its way and how long it is, on a layer: to one side of the line where
+/// there is room.
+pub(crate) fn tell(texts: Vec<Told>, n: f64, d: &mut Drawing) {
     let h = TEXT * 0.7;
     let s = svg::text_size(h, n) * n;
     let mut field = Field::of(d);

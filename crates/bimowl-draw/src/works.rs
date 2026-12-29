@@ -6,14 +6,16 @@
 use crate::section::{self, Front, Reach, Rect};
 use crate::{CUT, Drawing, Paper, Shape, area, bends, centroid, drawn, labels, len, sub};
 use crate::{Prim, TEXT, foot, merged_outline, say, svg};
-use bimowl_changes::works::{self, level_of, loose, lost};
+use bimowl_changes::works::{self, Fate, level_of, loose, lost};
 use bimowl_core::model::{self, Arc, Kind, Look, Point2, Project, SectionCut};
 use bimowl_geom::Geometry;
 use bimowl_geom::poly::{both, without};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// Layers of what comes down and of what is new; drawings without works have none of them.
-pub const LAYERS: [&str; 4] = ["A-DEMO-HATCH", "A-NEWW-HATCH", "A-DEMO", "A-NEWW"];
+/// Layers of what comes down and of what is new, and pipes that stand; drawings without works have none of them.
+pub const LAYERS: [&str; 5] = ["A-DEMO-HATCH", "A-NEWW-HATCH", "A-DEMO", "A-NEWW", PIPED];
+/// Pipes that stay as they are.
+const PIPED: &str = "P-PIPE-EXST";
 const DOWN: (&str, &str) = (LAYERS[0], LAYERS[2]);
 const NEW: (&str, &str) = (LAYERS[1], LAYERS[3]);
 
@@ -197,7 +199,70 @@ fn same(a: &Shape, b: &Shape) -> bool {
 }
 
 /// The plan of `level` with the works on it.
+/// The plan of the works with the pipes that were found: what stands grey, what goes dashed, what is new
+/// red with its sizes. `None` if none of them is on that level.
+pub(crate) fn piped(
+    p: &Project,
+    g: &Geometry,
+    worked: &Worked,
+    level: &str,
+    paper: &Paper,
+) -> Option<Drawing> {
+    let mut all = works::pipes(p, g)?;
+    all.retain(|x| x.level == level);
+    if all.is_empty() {
+        return None;
+    }
+    let mut d = planned(p, g, worked, level, paper)?;
+    d.title = say::say(&d.language, "{0} works on pipes {1}", &[&p.name, level]);
+    // the longest piece of each size tells it
+    let mut told: BTreeMap<(&str, &str), (Point2, Point2)> = BTreeMap::new();
+    for x in &all {
+        let layer = match x.fate {
+            Fate::Stands => PIPED,
+            Fate::Down => DOWN.1,
+            Fate::New => NEW.1,
+        };
+        let [a, b] = x.line.map(|q| Point2::new(q[0], q[1]));
+        if len(sub(b, a)) < 1.0 {
+            d.push(layer, None, Shape::Circle(a, 30.0));
+            continue;
+        }
+        d.push(layer, None, Shape::Line(a, b));
+        if x.fate != Fate::Stands && !x.back {
+            let size = x.type_name.rsplit_once('-').map_or("", |s| s.1);
+            let of = told.entry((layer, size)).or_insert((a, b));
+            if len(sub(of.1, of.0)) < len(sub(b, a)) {
+                *of = (a, b);
+            }
+        }
+    }
+    let texts = told.into_iter().map(|((layer, size), (a, b))| {
+        let (way, long) = (sub(b, a), len(sub(b, a)));
+        let mid = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+        let way = Point2::new(way.x / long, way.y / long);
+        (mid, way, long, size.to_string(), layer)
+    });
+    let n = svg::scale(&d);
+    crate::pipes::tell(texts.collect(), n, &mut d);
+    key(&mut d);
+    Some(d)
+}
+
 pub(crate) fn plan(
+    p: &Project,
+    g: &Geometry,
+    worked: &Worked,
+    level: &str,
+    paper: &Paper,
+) -> Option<Drawing> {
+    let mut d = planned(p, g, worked, level, paper)?;
+    key(&mut d);
+    Some(d)
+}
+
+/// Without its key.
+fn planned(
     p: &Project,
     g: &Geometry,
     worked: &Worked,
@@ -302,7 +367,6 @@ pub(crate) fn plan(
             }
         }
     }
-    key(&mut d);
     Some(d)
 }
 

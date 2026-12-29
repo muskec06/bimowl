@@ -7,6 +7,7 @@
 (cut +{0} mm) | (kesit +{0} mm) | (Schnitt +{0} mm)
 {0} foundations {1} | {0} {1} temel planı | {0} Fundamente {1}
 {0} works {1} | {0} {1} yıkım ve yapım planı | {0} Abbruch und Neubau {1}
+{0} works on pipes {1} | {0} {1} tesisat yıkım ve yapım planı | {0} Rohre Abbruch und Neubau {1}
 {0}: works | {0}: yıkım ve yapım | {0}: Abbruch und Neubau
 {0} services {1} | {0} {1} tesisat planı | {0} Haustechnik {1}
 {0} riser diagram: heating | {0} ısıtma kolon şeması | {0} Strangschema Heizung

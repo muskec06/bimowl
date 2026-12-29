@@ -510,6 +510,7 @@ struct Laid(Vec<Found>);
 
 struct Found {
     id: ElementId,
+    level: String,
     of: (String, bool),
     lines: Vec<Line>,
 }
@@ -517,13 +518,14 @@ struct Found {
 type Line = [[Mm; 3]; 2];
 
 impl Laid {
-    fn of(s: &State) -> Laid {
-        let all = bimowl_pipes::parts(s.p, s.g).into_iter().map(|x| {
-            let up = s.p.level(&x.level).map_or(0.0, |l| l.elevation);
+    fn of(p: &Project, g: &Geometry) -> Laid {
+        let all = bimowl_pipes::parts(p, g).into_iter().map(|x| {
+            let up = p.level(&x.level).map_or(0.0, |l| l.elevation);
             let at = |(q, z): (Point2, Mm)| [q.x, q.y, up + z];
             let lines = x.lines.iter().map(|l| l.map(at)).collect();
             Found {
                 id: x.id,
+                level: x.level,
                 of: (x.type_name, x.back),
                 lines,
             }
@@ -534,7 +536,7 @@ impl Laid {
     /// How much of each part has none of its type and size in its place in `other`.
     fn beyond(&self, other: &Laid) -> Vec<(ElementId, f64)> {
         let long = |[a, b]: &Line| (0..3).map(|i| (a[i] - b[i]).abs()).sum::<f64>();
-        let each = self.0.iter().map(|Found { id, of, lines }| {
+        let each = self.0.iter().map(|Found { id, of, lines, .. }| {
             let same = other.0.iter().filter(|x| x.of == *of);
             let same: Vec<_> = same.flat_map(|x| &x.lines).collect();
             let stands = |l: &Line| {
@@ -555,14 +557,111 @@ impl Laid {
     }
 }
 
+/// A straight piece of a pipe that was found, and what becomes of it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Piped {
+    pub fate: Fate,
+    /// As the state after has it; of a level that goes, as its plan is named.
+    pub level: String,
+    /// `heating-16x2`
+    pub type_name: String,
+    pub back: bool,
+    /// East, north and height over ground.
+    pub line: [[Mm; 3]; 2],
+}
+
+/// Every pipe nobody wrote, before or after, once: where only a part of its way is the same, that part
+/// stands. `None` without works.
+pub fn pipes(p: &Project, g: &Geometry) -> Option<Vec<Piped>> {
+    let (other, before) = match p.works.as_deref()? {
+        bimowl_core::model::Works::Before(x) => (x, true),
+        bimowl_core::model::Works::After(x) => (x, false),
+    };
+    let h = bimowl_geom::build(other);
+    let ((bp, bg), (ap, ag)) = match before {
+        true => ((other, &h), (p, g)),
+        false => ((p, g), (other, &h)),
+    };
+    let (old, now) = (Laid::of(bp, bg), Laid::of(ap, ag));
+    let gone = lost(bp, ap);
+    let named = |l: &str| -> String {
+        let of = gone.iter().find(|x| x.0.name == l).map(|x| x.1.clone());
+        let same = || Some(level_of(ap, bp.level(l)?)?.name.clone());
+        of.or_else(same).unwrap_or_else(|| l.to_string())
+    };
+    let mut out = Vec::new();
+    for (here, there, fate) in [(&now, &old, Fate::New), (&old, &now, Fate::Down)] {
+        for x in &here.0 {
+            let level = match fate {
+                Fate::Down => named(&x.level),
+                _ => x.level.clone(),
+            };
+            let same = there.0.iter().filter(|y| y.of == x.of);
+            let same: Vec<&Line> = same.flat_map(|y| &y.lines).collect();
+            for l in &x.lines {
+                for (line, stands) in pieces(l, &same) {
+                    // what stands is told by the state after
+                    if stands && fate == Fate::Down {
+                        continue;
+                    }
+                    out.push(Piped {
+                        fate: if stands { Fate::Stands } else { fate },
+                        level: level.clone(),
+                        type_name: x.of.0.clone(),
+                        back: x.of.1,
+                        line,
+                    });
+                }
+            }
+        }
+    }
+    Some(out)
+}
+
+/// The pieces of a line, and whether one of `same` lies on each.
+fn pieces(l: &Line, same: &[&Line]) -> Vec<(Line, bool)> {
+    let on = same.iter().filter(|x| along(l, x) > 0.0);
+    let runs = longest(l);
+    let long = l[1][runs] - l[0][runs];
+    if long.abs() < 1.0 {
+        return vec![(*l, on.count() > 0)];
+    }
+    // where each begins and ends, as shares of the line
+    let share = |v: Mm| ((v - l[0][runs]) / long).clamp(0.0, 1.0);
+    let spans: Vec<(f64, f64)> = on
+        .map(|x| {
+            let (a, b) = (share(x[0][runs]), share(x[1][runs]));
+            (a.min(b), a.max(b))
+        })
+        .collect();
+    let mut cuts: Vec<f64> = spans.iter().flat_map(|s| [s.0, s.1]).collect();
+    cuts.extend([0.0, 1.0]);
+    cuts.sort_by(f64::total_cmp);
+    let at = |k: f64| -> [Mm; 3] { std::array::from_fn(|i| l[0][i] + (l[1][i] - l[0][i]) * k) };
+    let mut out: Vec<(f64, f64, bool)> = Vec::new();
+    for w in cuts.windows(2).filter(|w| (w[1] - w[0]) * long.abs() > 1.0) {
+        let mid = (w[0] + w[1]) / 2.0;
+        let stands = spans.iter().any(|s| s.0 <= mid && mid <= s.1);
+        match out.last_mut() {
+            Some(x) if x.2 == stands => x.1 = w[1],
+            _ => out.push((w[0], w[1], stands)),
+        }
+    }
+    out.iter().map(|x| ([at(x.0), at(x.1)], x.2)).collect()
+}
+
+/// The axis a line goes along.
+fn longest(l: &Line) -> usize {
+    let long = |i: usize| (l[1][i] - l[0][i]).abs();
+    (0..3)
+        .max_by(|i, j| long(*i).total_cmp(&long(*j)))
+        .unwrap_or(0)
+}
+
 /// How far two lines along the axes lie on each other.
 fn along(l: &Line, x: &Line) -> Mm {
     let span = |l: &Line, i: usize| (l[0][i].min(l[1][i]), l[0][i].max(l[1][i]));
-    let runs = (0..3).max_by(|i, j| {
-        let long = |i: usize| span(l, i).1 - span(l, i).0;
-        long(*i).total_cmp(&long(*j))
-    });
-    let runs = runs.unwrap_or(0);
+    let runs = longest(l);
     let mut on = 0.0;
     for i in 0..3 {
         let ((a, b), (c, d)) = (span(l, i), span(x, i));
@@ -585,7 +684,7 @@ pub fn works(before: State, after: State) -> Works {
         site: Vec::new(),
     };
     // pipes nobody wrote come after the elements in both takeoffs
-    let (old, now) = (Laid::of(&before), Laid::of(&after));
+    let (old, now) = (Laid::of(before.p, before.g), Laid::of(after.p, after.g));
     let pipes = [old.beyond(&now), now.beyond(&old)];
     let with = |v: &[f64], more: &[(ElementId, f64)]| -> Vec<f64> {
         let more = more.iter().map(|x| x.1);

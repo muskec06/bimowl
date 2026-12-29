@@ -50,7 +50,7 @@ Commands:
                      level and volume per kind. The commands that only read
                      (check, test, clash, qto, cost, show, where, draw,
                      preview, stats) also take the .ifc in place of a model.
-  draw <file|dir> (--level L01 [--services | --foundations | --works] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
+  draw <file|dir> (--level L01 [--services | --foundations | --works [--services]] | --section S1 [--works] | --elevation north [--works] | --site [-o file]
                   | --room kitchen | --risers | --lists [--csv] [-o dir] | --all [--cover picture.jpg] [-o dir]) [--tell] [--since <old>] [--paper A1] [--pdf | --png [--width 1568] | --dxf | --lisp | --dwg [--converter program]]
                      Floor plans cut 1.2 m above the level, a declared section or
                      an elevation (the facade seen from north/south/east/west),
@@ -377,6 +377,7 @@ fn main() -> ExitCode {
                 (Some(l), None, None, false) => {
                     let asks = |w: &str| args.iter().any(|a| a == w);
                     Some(match (asks("--services"), asks("--foundations")) {
+                        (true, _) if asks("--works") => View::WorksPipes(l.to_string()),
                         _ if asks("--works") => View::Works(l.to_string()),
                         (true, _) => View::Services(l.to_string()),
                         (_, true) => View::Foundations(l.to_string()),
@@ -4322,6 +4323,7 @@ enum View {
     Foundations(String),
     /// What comes down and what is new.
     Works(String),
+    WorksPipes(String),
     WorksSection(String),
     WorksElevation(String),
     Section(String),
@@ -4813,12 +4815,26 @@ fn draw(
         all.filter(|l| bimowl_draw::has_runs(p, &g, l)).collect()
     };
     let worked = match view {
-        View::All | View::Works(_) | View::WorksSection(_) | View::WorksElevation(_) => {
-            bimowl_draw::works::Worked::of(&p, &g)
-        }
+        View::All
+        | View::Works(_)
+        | View::WorksPipes(_)
+        | View::WorksSection(_)
+        | View::WorksElevation(_) => bimowl_draw::works::Worked::of(&p, &g),
         _ => None,
     };
     let changed = worked.as_ref().map_or(Vec::new(), |w| w.levels(&p, &g));
+    // levels on which a pipe goes or is new
+    let replumbed: Vec<String> = match (all, &worked) {
+        (true, Some(_)) => {
+            let of = bimowl_changes::works::pipes(&p, &g).unwrap_or_default();
+            let of = of
+                .iter()
+                .filter(|x| x.fate != bimowl_changes::works::Fate::Stands);
+            let on: std::collections::BTreeSet<String> = of.map(|x| x.level.clone()).collect();
+            on.into_iter().collect()
+        }
+        _ => Vec::new(),
+    };
     let upright = (worked.as_ref())
         .filter(|_| all)
         .map(|w| w.upright(&p, &g))
@@ -4828,6 +4844,7 @@ fn draw(
         View::Services(l) => vec![(l, 3)],
         View::Foundations(l) => vec![(l, 4)],
         View::Works(l) => vec![(l, 7)],
+        View::WorksPipes(l) => vec![(l, 12)],
         View::WorksSection(s) => vec![(s, 9)],
         View::WorksElevation(e) => vec![(e, 10)],
         View::Section(s) => vec![(s, 1)],
@@ -4839,6 +4856,7 @@ fn draw(
         View::All => (p.site.ground.iter().map(|_| ("site".into(), 5)))
             .chain(p.levels.iter().map(|l| (l.name.clone(), 0)))
             .chain(changed.iter().map(|l| (l.clone(), 7)))
+            .chain(replumbed.into_iter().map(|l| (l, 12)))
             .chain(upright.0.iter().map(|s| (s.clone(), 9)))
             .chain(upright.1.iter().map(|l| (l.name().to_string(), 10)))
             .chain(served(&p).into_iter().map(|l| (l, 3)))
@@ -4862,7 +4880,7 @@ fn draw(
     let known = (&limits, worked.as_ref());
     let mut drawn: Vec<Option<bimowl_draw::Drawing>> = jobs.iter().map(|_| None).collect();
     let mut least = 0.0;
-    for kinds in [&[5][..], &[0, 3, 4, 7], &[1, 2, 9, 10]] {
+    for kinds in [&[5][..], &[0, 3, 4, 7, 12], &[1, 2, 9, 10]] {
         let (at, views): (Vec<usize>, Vec<set::View>) = (jobs.iter().enumerate())
             .filter(|(_, (_, kind))| kinds.contains(kind))
             .filter_map(|(i, (name, kind))| Some((i, since::view(name, *kind, known)?)))
@@ -4915,8 +4933,14 @@ fn draw(
                 println!("bimowl draw: no footings under \"{name}\"\n  hint: {hint}");
                 return ExitCode::from(1);
             }
-            if matches!(kind, 7 | 9 | 10) && worked.is_none() {
+            if matches!(kind, 7 | 9 | 10 | 12) && worked.is_none() {
                 return no_works("draw");
+            }
+            if matches!(kind, 12) && p.level(name).is_some() {
+                println!(
+                    "bimowl draw: no pipes were found on \"{name}\"\n  hint: bimowl heat <file|dir> --pipes says why"
+                );
+                return ExitCode::from(1);
             }
             let (what, known): (&str, Vec<&str>) = match kind {
                 1 | 9 => (
@@ -4965,6 +4989,7 @@ fn draw(
             3 => &format!("{name}-services"),
             4 => &format!("{name}-foundations"),
             7 | 9 | 10 => &format!("{name}-works"),
+            12 => &format!("{name}-works-services"),
             11 => &format!("risers-{name}"),
             _ => name,
         };

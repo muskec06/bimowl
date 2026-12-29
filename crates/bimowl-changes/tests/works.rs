@@ -236,6 +236,19 @@ fn pipes_are_part_of_the_works() {
         .map(|x| x.length / 1000.0)
         .sum();
     assert!(new > 1.0 && new < all, "{new} of {all}");
+    // each piece once, and as long together as the takeoff says
+    let pieces = bimowl_changes::works::pipes(&p, &bimowl_geom::build(&p)).expect("has works");
+    let of = |fate: bimowl_changes::works::Fate| -> f64 {
+        let some = pieces.iter().filter(|x| x.fate == fate);
+        let long = |[a, b]: &[[f64; 3]; 2]| (0..3).map(|i| (a[i] - b[i]).abs()).sum::<f64>();
+        some.map(|x| long(&x.line) / 1000.0).sum()
+    };
+    use bimowl_changes::works::Fate::{Down, New, Stands};
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 0.05, "{a} is not {b}");
+    near(of(New), new);
+    near(of(Down), down);
+    near(of(New) + of(Stands), all);
+    assert!(of(Stands) > 1.0 && pieces.iter().all(|x| x.level == "L00"));
     let (p, w) = works(&heated("override L00\n  remove piece hall.hall"));
     assert!(p.elements.len() > 5 && long(&w, true) > 1.0 && down < new);
 }

@@ -29,7 +29,7 @@ LAYERS = {
 }
 
 ROOMS = {"A-WALL-PATT", "P-DOMW", "P-SANR", "E-POWR", "E-LITE", "E-DATA"}  # joints of tiles and points for fitters
-WORKS = {"A-DEMO", "A-DEMO-HATCH", "A-NEWW", "A-NEWW-HATCH"}
+WORKS = {"A-DEMO", "A-DEMO-HATCH", "A-NEWW", "A-NEWW-HATCH", "P-PIPE-EXST"}
 
 
 def raw(path):

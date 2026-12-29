@@ -19,3 +19,11 @@
 - Next step will use: `Riser`, `parts_of` (bimowl-pipes), `Column` (risers.rs), `heating` (bimowl-ifc runs.rs).
 - Run: `cargo test -p bimowl-draw --test risers`; `bimowl draw examples/villa --risers --png`
 - Open: one row of very many radiators is drawn smaller, not broken; what runs up in a shaft has no size (25/03 for waste).
+
+### phase-25/03-stacks-and-vents — done (4f580c8)
+- What exists: bimowl-pipes stack.rs (`stack`, `ends`, `OnLevel::far`), `Medium::Stack`, `Riser::low`; one `Net` for each shaft `for drain`, from its lowest level to 500 mm over the roof; W0593; `falling` in bimowl-ifc runs.rs; size, height and units at the foot of the waste diagram, vent on top.
+- Waste legs fall 20 mm on a metre in parts and IFC; `b.up` of a branch is that much longer.
+- Next step will use: `bimowl_pipes::parts` (`Part { id, level, medium, diameter, lines }`), `glb::write_built`, `Tree::group`.
+- Run: `cargo test -p bimowl-pipes`; `bimowl heat examples/villa --pipes`
+- Decision: D-232.
+- Open: a tower of `flats-40` with stacks is only in crates/bimowl-draw/tests/risers.rs, its shafts would take the model over 150 lines; no offsets of a stack; upright pipes in shafts for water and heating keep their sizes by load.

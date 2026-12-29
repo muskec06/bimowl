@@ -46,7 +46,8 @@ text{font-family:Helvetica,Arial,sans-serif;text-anchor:middle;dominant-baseline
 
 /// The same for work on a building that stands.
 const WORKS: &str = "\n.A-DEMO *{stroke:#7a6400;stroke-width:.35;stroke-dasharray:1.6 1}.A-NEWW *{stroke:#a3140f;stroke-width:.35}
-.A-DEMO-HATCH *{stroke:none;fill:#ffe04d}.A-NEWW-HATCH *{stroke:none;fill:#f0564a}";
+.A-DEMO-HATCH *{stroke:none;fill:#ffe04d}.A-NEWW-HATCH *{stroke:none;fill:#f0564a}
+.P-PIPE-EXST *{stroke:#8a8a8a;stroke-width:.25}";
 
 /// The same for furniture, in drawings that have some.
 const FURNITURE: &str =

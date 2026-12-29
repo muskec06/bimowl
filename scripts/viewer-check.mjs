@@ -340,7 +340,7 @@ async function gallery() {
   await page.close();
   for (const l of process.argv.includes("--quick") ? links.slice(1, 2) : links) {
     const e = await visit(l, WIDE);
-    must((await e.textContent("#name")) === l.split("=")[1], `gallery: ${l} opens ${await e.textContent("#name")}`);
+    must((await e.textContent("#name")) === new URLSearchParams(l).get("model"), `gallery: ${l} opens ${await e.textContent("#name")}`);
     await e.close();
   }
 }

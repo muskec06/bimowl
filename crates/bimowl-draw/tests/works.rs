@@ -130,3 +130,36 @@ fn upright_and_a_level_that_goes() {
         assert_eq!(on(a), draw(&q, &h, &b, &Paper::default()).unwrap());
     }
 }
+
+#[test]
+fn pipes_stand_go_and_are_new() {
+    let p = load(false);
+    let g = bimowl_geom::build(&p);
+    let w = Worked::of(&p, &g).expect("has works");
+    // nobody has pipes here
+    let none = draw(&p, &g, &View::WorksPipes("L00", &w), &Paper::default());
+    assert!(none.is_none());
+
+    let root = env!("CARGO_MANIFEST_DIR");
+    let text = std::fs::read_to_string(format!("{root}/../../tests/fixtures/refit/main.bimowl"));
+    let text = text.expect("reads").replace(
+        "\nworks\n",
+        "\ntype piece R10 shape radiator size 1000x100 height 600 watts 1000\noverride L00\n  furnish living: boiler on east from north 600, R10 on south as low\n  furnish hall: R10 on north from west 300 as hall\nworks\n",
+    );
+    let text = text + "  furnish bed: R10 on west as bed\n  furnish child: R10 on south as low\n";
+    let file = std::env::temp_dir().join(format!("bimowl-pipes-{}.bimowl", std::process::id()));
+    std::fs::write(&file, text).expect("writes");
+    let r = load_with(file.to_str().unwrap(), &FsLoader, &Variant::default());
+    let _ = std::fs::remove_file(&file);
+    let p = r.project.expect("resolves");
+    let g = bimowl_geom::build(&p);
+    let w = Worked::of(&p, &g).expect("has works");
+    let on = |v| draw(&p, &g, &v, &Paper::default()).expect("draws");
+    let (bare, piped) = (on(View::Works("L00", &w)), on(View::WorksPipes("L00", &w)));
+    let count = |d: &Drawing, layer: &str| d.prims.iter().filter(|x| x.layer == layer).count();
+    assert_eq!(count(&bare, "P-PIPE-EXST"), 0);
+    assert!(count(&piped, "P-PIPE-EXST") >= 2);
+    for layer in ["A-DEMO", "A-NEWW"] {
+        assert!(count(&piped, layer) > count(&bare, layer) + 2, "{layer}");
+    }
+}

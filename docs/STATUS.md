@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-25/05b-pipes-of-works.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-25/06-phase-end.md
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-25-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
 
@@ -50,10 +50,17 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-pipes-in-pictures](steps/phase-25/04a-pipes-in-pictures.md) | done | HASH254 |
 | [04b-pipes-in-renders](steps/phase-25/04b-pipes-in-renders.md) | pending | |
 | [05a-finishes-from-ifc](steps/phase-25/05a-finishes-from-ifc.md) | done | HASH254 |
-| [05b-pipes-of-works](steps/phase-25/05b-pipes-of-works.md) | pending | |
+| [05b-pipes-of-works](steps/phase-25/05b-pipes-of-works.md) | done | HASH254 |
 | [06-phase-end](steps/phase-25/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-25/05b-pipes-of-works — done (HASH254)
+- What exists: `bimowl_changes::works::pipes` (`Piped`: straight pieces with their `Fate`), `View::WorksPipes`, `draw --level L00 --works --services`, sheets `…-works-services` in `--all`; layer `P-PIPE-EXST` on drawings of works only.
+- viewer-check read `&pipes=1` of a gallery link as part of the name: it reads the address properly now.
+- Next step will use: scripts/eval-live.py prepare/finish; live runs by the same models as in 24/06.
+- Run: `cargo test -p bimowl-draw --test works`
+- Open: pipes of works are not in 3D nor on the page; 04b (pipes in renders) needs a session with Blender.
 
 ### phase-25/05a-finishes-from-ifc — done (HASH254)
 - What exists: bimowl-ifcin worn.rs (`rooms`: `IfcCovering` of spaces to `types.finishes`), `bimowl_geom::layers::hang`; W0602 for rooms that differ from most of their use and coverings without a material.
@@ -66,14 +73,6 @@ Rules: CLAUDE.md → "Session routine".
 - viewer-check has a job `pipes`; the GLB of the villa without `--services` is as large as before.
 - Next step will use: `bimowl_glb::services::write` instead of `glb::write` in bimowl-render `picture`; no Blender was here to look at it.
 - Run: `bimowl preview examples/villa --services -o pipes.png`
-
-### phase-25/03-stacks-and-vents — done (4f580c8)
-- What exists: bimowl-pipes stack.rs (`stack`, `ends`, `OnLevel::far`), `Medium::Stack`, `Riser::low`; one `Net` for each shaft `for drain`, from its lowest level to 500 mm over the roof; W0593; `falling` in bimowl-ifc runs.rs; size, height and units at the foot of the waste diagram, vent on top.
-- Waste legs fall 20 mm on a metre in parts and IFC; `b.up` of a branch is that much longer.
-- Next step will use: `bimowl_pipes::parts` (`Part { id, level, medium, diameter, lines }`), `glb::write_built`, `Tree::group`.
-- Run: `cargo test -p bimowl-pipes`; `bimowl heat examples/villa --pipes`
-- Decision: D-232.
-- Open: a tower of `flats-40` with stacks is only in crates/bimowl-draw/tests/risers.rs, its shafts would take the model over 150 lines; no offsets of a stack; upright pipes in shafts for water and heating keep their sizes by load.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

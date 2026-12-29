@@ -435,7 +435,7 @@ puts the new one over the middle of the old one. Every command works on the stat
 gives the state before. `draw --level L00 --works` is the plan of the works: grey stands, yellow with a dashed edge comes
 down, red is new; `--section S1 --works` and `--elevation north --works` show the same upright: a new window is a yellow piece of its wall with red lines
 in it, levels that go have a dashed line. A level that goes has its plan (one whose name another level takes on: `RF-before`). Furniture is left out but for
-what is fitted (kitchens, wardrobes) or has water. `draw --all` has one of each level, section and side with works (701 …), beside the drawings of the state after. `build --glb works.glb --works` is the same in 3D, and the web page shows before, works and after. `bimowl works` lists what comes down and what is new, with quantities and cost of each; `cost` and `schedule` price only that.
+what is fitted (kitchens, wardrobes) or has water. `--level L00 --works --services` adds the pipes that were found: grey stays, dashed goes, red is new with its size; where only a part of the way is the same, that part stays. `draw --all` has one of each level, section and side with works (701 …), beside the drawings of the state after. `build --glb works.glb --works` is the same in 3D, and the web page shows before, works and after. `bimowl works` lists what comes down and what is new, with quantities and cost of each; `cost` and `schedule` price only that.
 
 An element stands if one of its kind and type is at the same place, whatever its name or level. A wall or slab of the
 same type in the same plane stands as far as both states have it: a new opening is a piece broken out, a door
