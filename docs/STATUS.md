@@ -49,14 +49,14 @@ Rules: CLAUDE.md → "Session routine".
 | [01c-small-things-the-runs-met](steps/phase-26/01c-small-things-the-runs-met.md) | done | 628fc4d |
 | [02-pipes-of-works-in-3d](steps/phase-26/02-pipes-of-works-in-3d.md) | done | d6f0ed7 |
 | [03a-pipes-and-beams](steps/phase-26/03a-pipes-and-beams.md) | done | d6f0ed7 |
-| [03b-stacks-that-move-aside](steps/phase-26/03b-stacks-that-move-aside.md) | done | HASH28 |
+| [03b-stacks-that-move-aside](steps/phase-26/03b-stacks-that-move-aside.md) | done | 3f09d2c |
 | [04-pipes-in-renders](steps/phase-26/04-pipes-in-renders.md) | pending | |
 | [05-rooms-under-a-roof](steps/phase-26/05-rooms-under-a-roof.md) | pending | |
 | [06-phase-end](steps/phase-26/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-26/03b-stacks-that-move-aside — done (HASH28)
+### phase-26/03b-stacks-that-move-aside — done (3f09d2c)
 - What exists: `stack::aside`, `waste::feet`, `Net.onto` in `bimowl-pipes`: homes over a garage need `shaft soil … levels L01..RF for drain` and `shaft pit … levels B1..L01 for drain`; `heat --pipes` and riser diagrams say `soil > pit`
 - Next step will use: `bimowl_pipes::parts` as it is; the pipe between two stacks is one of `pit`
 - Run: `cargo test -p bimowl-pipes a_stack_moves_aside`
