@@ -12,3 +12,22 @@
 - Next step will use: the pipes found again after `works` (bimowl-pipes, bimowl-works)
 - Seen: the run attic-new/sonnet-3 has a radiator over the stair, which nobody had noticed; it is never right now
 - Run: `cargo test -p bimowl-lint -p bimowl-layout`
+
+### phase-27/02-pipes-that-stand-stay — done (c52a216)
+- What exists: bimowl-pipes/src/stood.rs (`before`, `here`, `risers`, `Net::thin`), `Floor::keep`, `Run` in way.rs, `Leg::size`, `Riser::size`, `Branch::apart`, `OnLevel::stood`; in the state after, parts are named `…-new` or stand
+- Seen: the bathroom of `refit-pipes` opus-2 takes 38.5 m of new pipe and 12.1 m down, 53.5 and 22.7 before; the fall of waste counted as 2 % of new pipe in all works (`beyond`)
+- Next step will use: `Heat.rooms` (`has`, `watts()`) in bimowl-heat, W0583, bimowl-layout `radiator`
+- Run: `cargo test -p bimowl-changes --test works`
+- Decision: D-240
+- Open: two waste pipes side by side may still cross (27/04)
+
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01a-waste-nobody-has-to-look-for](../steps/phase-27/01a-waste-nobody-has-to-look-for.md) | done | 03ed58b |
+| [01b-small-things-the-runs-met](../steps/phase-27/01b-small-things-the-runs-met.md) | done | 5fa0ebf |
+| [02-pipes-that-stand-stay](../steps/phase-27/02-pipes-that-stand-stay.md) | done | c52a216 |
+| [03-radiators-of-the-right-size](../steps/phase-27/03-radiators-of-the-right-size.md) | done | c52a216 |
+| [04-pipes-that-cross](../steps/phase-27/04-pipes-that-cross.md) | done | c52a216 |
+| [05-phase-end](../steps/phase-27/05-phase-end.md) | done | HASH35 |

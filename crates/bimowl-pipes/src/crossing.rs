@@ -11,13 +11,20 @@ use std::collections::BTreeMap;
 /// Between two pipes one over the other, and from the bend to the pipe it goes under.
 const GAP: Mm = 2.0;
 const BEND: Mm = 20.0;
+/// What begins deeper than this under the floor comes from the storey below.
+const DEEP: Mm = 200.0;
+/// Beside the foot of what goes up; a flow and its return, 50 apart, both leave it room.
+const WIDE: Mm = 60.0;
 /// So often corners are looked at again.
 const ROUNDS: usize = 4;
 
-/// A level piece that lies already.
+/// A level piece that lies already, or one that goes up to a tap, told from its foot.
+#[derive(Clone)]
 struct Lies {
     line: Line,
     r: Mm,
+    /// So much more is kept free beside it, for the way to its foot.
+    wide: Mm,
 }
 
 /// Along which axis a level line runs; `None` for one that goes up or is no longer than a dot.
@@ -38,11 +45,13 @@ fn meets(l: &Line, x: bool, r: Mm, other: &Lies) -> Option<(Mm, Mm)> {
     let ((a, side), (b, _)) = (at(l[0].0, x), at(l[1].0, x));
     let ((c, s), (d, t)) = (at(other.line[0].0, x), at(other.line[1].0, x));
     let (low, high) = (c.min(d), c.max(d));
-    let near = s.min(t) < side + need - 0.5 && s.max(t) > side - need + 0.5;
-    if !near || (l[0].1 - other.line[0].1).abs() >= need - 0.5 {
+    let by = need + other.wide;
+    let near = s.min(t) < side + by - 0.5 && s.max(t) > side - by + 0.5;
+    let (foot, top) = (other.line[0].1, other.line[1].1);
+    if !near || l[0].1 <= foot - need + 0.5 || l[0].1 >= top + need - 0.5 {
         return None;
     }
-    let (from, to) = (low - need, high + need);
+    let (from, to) = (low - by, high + by);
     let on = from < a.max(b) - 0.5 && to > a.min(b) + 0.5;
     on.then_some((from - BEND, to + BEND))
 }
@@ -182,9 +191,9 @@ impl Lies {
     fn near(&self, q: Point2, (low, up): (Mm, Mm), r: Mm) -> bool {
         let need = self.r + r - 0.5;
         let off = |v: Mm, a: Mm, b: Mm| (a.min(b) - v).max(v - a.max(b)).max(0.0);
-        let ((a, z), (b, _)) = (self.line[0], self.line[1]);
+        let ((a, foot), (b, top)) = (self.line[0], self.line[1]);
         let (dx, dy) = (off(q.x, a.x, b.x), off(q.y, a.y, b.y));
-        let dz = (low - z).max(z - up).max(0.0);
+        let dz = (low - top).max(foot - up).max(0.0);
         dx * dx + dy * dy + dz * dz < need * need
     }
 }
@@ -208,9 +217,34 @@ pub(crate) fn cross(all: &mut [Part]) {
     }
     let new = |v: &[usize]| v.iter().all(|i| all[*i].new);
     pipes.sort_by_key(|v| (new(v), all[v[0]].medium as usize, v[0]));
-    let mut there: BTreeMap<String, Vec<Lies>> = BTreeMap::new();
-    for pipe in pipes {
-        let there = there.entry(all[pipe[0]].level.clone()).or_default();
+    // what goes up to a tap has its place: the others go under its foot, but what stands stays
+    let mut feet: Vec<(usize, Lies)> = Vec::new();
+    for (k, i) in pipes
+        .iter()
+        .enumerate()
+        .flat_map(|(k, v)| v.iter().map(move |i| (k, *i)))
+    {
+        for l in all[i].lines.iter().filter(|l| l[0].0 == l[1].0) {
+            if l[0].1 > -DEEP && l[1].1 > l[0].1 {
+                let r = all[i].diameter / 2.0;
+                let foot = Lies {
+                    line: *l,
+                    r,
+                    wide: WIDE,
+                };
+                feet.push((k, foot));
+            }
+        }
+    }
+    let fresh: Vec<bool> = pipes.iter().map(|v| new(v)).collect();
+    let levels: Vec<String> = pipes.iter().map(|v| all[v[0]].level.clone()).collect();
+    let mut lain: BTreeMap<String, Vec<Lies>> = BTreeMap::new();
+    for (k, pipe) in pipes.into_iter().enumerate() {
+        let lain = lain.entry(levels[k].clone()).or_default();
+        let foots = (feet.iter())
+            .filter(|(o, _)| *o != k && levels[*o] == levels[k] && (fresh[k] || !fresh[*o]))
+            .map(|(_, l)| l.clone());
+        let there: &[Lies] = &lain.iter().cloned().chain(foots).collect::<Vec<_>>();
         let mut ways: Vec<Way> = Vec::new();
         let mut up: Vec<(usize, Line)> = Vec::new();
         for i in pipe.iter().copied() {
@@ -276,7 +310,11 @@ pub(crate) fn cross(all: &mut [Part]) {
         for i in pipe {
             let r = all[i].diameter / 2.0;
             let level = all[i].lines.iter().filter(|l| runs(l).is_some());
-            there.extend(level.map(|l| Lies { line: *l, r }));
+            lain.extend(level.map(|l| Lies {
+                line: *l,
+                r,
+                wide: 0.0,
+            }));
         }
     }
 }
@@ -291,8 +329,8 @@ pub struct Crossed {
     pub deep: Mm,
     /// The least there is over the core of a slab of the level.
     pub has: Option<Mm>,
-    /// Pairs of pipes that touch all the same: one comes up through another.
-    pub touch: usize,
+    /// Pairs of pipes that touch all the same, where one comes up through another.
+    pub touch: Vec<(Medium, Medium, Point2)>,
 }
 
 /// Levels on which one pipe goes under another.
@@ -311,7 +349,7 @@ pub fn crossed(p: &Project, all: &[Part]) -> Vec<Crossed> {
             }
         }
         let touch = touching(&on);
-        if under + touch == 0 {
+        if under + touch.len() == 0 {
             continue;
         }
         let tops = p.numbered_on(&l.name).filter_map(|(_, e)| match &e.data {
@@ -335,12 +373,12 @@ pub fn crossed(p: &Project, all: &[Part]) -> Vec<Crossed> {
 }
 
 /// Pairs of parts that touch and are not one pipe.
-fn touching(all: &[&Part]) -> usize {
+fn touching(all: &[&Part]) -> Vec<(Medium, Medium, Point2)> {
     let span = |l: &Line, i: usize| {
         let v = l.map(|(q, z)| [q.x, q.y, z][i]);
         (v[0].min(v[1]), v[0].max(v[1]))
     };
-    let mut count = 0;
+    let mut out: Vec<(Medium, Medium, Point2)> = Vec::new();
     for (i, a) in all.iter().enumerate() {
         for b in &all[i + 1..] {
             if (&a.source, a.medium, a.back) == (&b.source, b.medium, b.back) {
@@ -354,9 +392,18 @@ fn touching(all: &[&Part]) -> usize {
                 };
                 (0..3).map(|i| off(i) * off(i)).sum::<f64>() < need * need
             };
-            let pairs = (a.lines.iter()).filter(|s| b.lines.iter().any(|t| near(s, t)));
-            count += usize::from(pairs.count() > 0);
+            let up = |l: &Line| l[0].0 == l[1].0;
+            for (s, t) in (a.lines.iter()).flat_map(|s| b.lines.iter().map(move |t| (s, t))) {
+                let at = if up(t) { t[0].0 } else { s[0].0 };
+                let here = |o: &(Medium, Medium, Point2)| {
+                    (o.0, o.1) == (a.medium, b.medium)
+                        && (o.2.x - at.x).abs() + (o.2.y - at.y).abs() < 300.0
+                };
+                if near(s, t) && !out.iter().any(here) {
+                    out.push((a.medium, b.medium, at));
+                }
+            }
         }
     }
-    count
+    out
 }

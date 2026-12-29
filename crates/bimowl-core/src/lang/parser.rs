@@ -2123,14 +2123,20 @@ fn region(c: &mut Cursor) -> R<StmtKind> {
             without.push(c.name("a region name")?);
         }
     }
-    let side = Side::ALL.iter().find(|s| c.is_word(s.1)).map(|s| s.0);
-    let strip = match side {
-        Some(s) => {
-            c.pos += 1;
-            Some((s, c.number("the depth of the strip")?))
+    let mut strip: Vec<(Side, f64)> = Vec::new();
+    while let Some(s) = Side::ALL.iter().find(|s| c.is_word(s.1)).map(|s| s.0) {
+        let lies = |s: Side| matches!(s, Side::West | Side::East);
+        if strip
+            .iter()
+            .any(|o| strip.len() > 1 || lies(o.0) == lies(s))
+        {
+            let msg = "a region lies along one side, or in the corner of two that meet";
+            let hint = "region lift of core west 3400 / region riser of core east 500 south 500";
+            return Err(err(c.span(), "E0011", msg).hint(hint));
         }
-        None => None,
-    };
+        c.pos += 1;
+        strip.push((s, c.number("the depth of the strip")?));
+    }
     let mut inset = (0.0, 0.0);
     if c.eat_word("inset") {
         let next = c.peek_at(1);

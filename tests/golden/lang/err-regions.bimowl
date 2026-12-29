@@ -10,3 +10,6 @@ template t
   column C at A
 override *
   remove column at core.sw
+region ok of all east 5 south 6 inset 1
+region no of all east 5 west 6
+region no of all east 5 south 6 north 7

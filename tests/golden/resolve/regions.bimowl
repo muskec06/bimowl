@@ -9,13 +9,14 @@ region well of core without lift, duct north 2400
 region lift of core west (2 * 1000)
 region duct of core east 500
 region core within A/1 .. B/2 inset 300
+region corner of core east 900 south 700
 region hall within core.se .. C/3
 region meet within B/1+(0,1000) .. C/2 inset 100x(100+50)
 type wall W thickness 200 material concrete
 type slab S thickness 200 material concrete
 type column C section 300x300 material concrete
 template typ
-  column C at core.sw core.c, hall.ne
+  column C at core.sw core.c, hall.ne, corner.nw
   wall W loop core
   wall W from lift.se to lift.ne as mid
   slab S outline hall

@@ -25,6 +25,9 @@ const STEP: Mm = 50.0;
 const OPEN: f64 = 3.0;
 const WALL: f64 = 50.0;
 const BEND: f64 = 300.0;
+/// So near a wall is at its face, where pipes only end; and what a millimetre there costs.
+const FACE: Mm = 60.0;
+const ALONG: f64 = 6.0;
 /// What a millimetre back to the boiler costs: a branch that starts near it is shorter for the water.
 const BACK: f64 = 0.4;
 
@@ -390,7 +393,11 @@ impl Floor {
                         && on(mid.y, (c.y, d.y))
                 }
             });
-        long * sum / n * if beside { OPEN } else { 1.0 }
+        // the taps of a wall are all at its face: each kind of pipe keeps to its own line before it
+        let face = !self.under
+            && !self.doors.iter().any(|r| r.has(mid))
+            && self.walls.iter().any(|w| w.beside(mid, FACE));
+        long * sum / n * if beside { OPEN } else { 1.0 } * if face { ALONG } else { 1.0 }
     }
 
     /// The cheapest way from any node of `from` to the first of `goals` it meets.

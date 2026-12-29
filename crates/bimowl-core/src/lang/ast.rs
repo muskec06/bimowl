@@ -421,7 +421,8 @@ pub enum StmtKind {
         name: Name,
         base: RegionBase,
         without: Vec<Name>,
-        strip: Option<(Side, f64)>,
+        /// One side, or two that meet: a corner.
+        strip: Vec<(Side, f64)>,
         inset: (f64, f64),
     },
 }
@@ -1609,7 +1610,7 @@ impl Display for StmtKind {
                     f.write_str(" without ")?;
                     list(f, without, ", ")?;
                 }
-                if let Some((side, by)) = strip {
+                for (side, by) in strip {
                     let side = Side::ALL.iter().find(|s| s.0 == *side).map_or("", |s| s.1);
                     write!(f, " {side} {by}")?;
                 }

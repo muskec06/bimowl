@@ -193,6 +193,19 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
         if !sums.is_empty() || !parts[i].layers.is_empty() {
             println!("  quantities");
         }
+        // pipes by what they carry, all sizes together
+        let mut pipes: Vec<(String, f64)> = Vec::new();
+        for ((kind, ty), t) in &sums {
+            let word = ty.split('-').next().unwrap_or("");
+            let found = ["heating", "cold", "hot", "waste", "stack"].contains(&word);
+            let long = t.q.iter().find(|q| q.0.name() == "length").map(|q| *q.1);
+            if let (true, Some(v)) = (kind.to_string() == "pipe" && found, long) {
+                match pipes.iter_mut().find(|x| x.0 == word) {
+                    Some(x) => x.1 += v,
+                    None => pipes.push((word.to_string(), v)),
+                }
+            }
+        }
         for ((kind, ty), t) in sums {
             let ty = if ty == "-" { "" } else { &ty };
             println!(
@@ -200,6 +213,10 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
                 format!("{kind} {ty}").trim_end(),
                 describe(&t.q)
             );
+        }
+        if !pipes.is_empty() {
+            let all = pipes.iter().map(|(w, v)| format!("{w} {v:.1} m"));
+            println!("    pipes in all: {}", all.collect::<Vec<_>>().join(", "));
         }
         for ((material, face), t, _) in parts[i].by_layer() {
             println!("    {material} on {}: {}", face.name(), describe(&t.q));

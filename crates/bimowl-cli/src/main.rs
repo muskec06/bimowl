@@ -2620,8 +2620,14 @@ impl Finish {
         .flatten()
         .collect();
         if left.is_empty() {
-            let check = warn.map_or("check clean".to_string(), |w| format!("{w} (above)"));
-            let line = format!("done: {check}, all {met} requirements met, no clashes");
+            let line = match warn {
+                None => format!("done: check clean, all {met} requirements met, no clashes"),
+                Some(w) => {
+                    format!(
+                        "done: all {met} requirements met, no clashes; {w} left (above), to mend or to know of"
+                    )
+                }
+            };
             (true, line)
         } else {
             let left: Vec<String> = left.into_iter().chain(warn).collect();
@@ -4062,26 +4068,31 @@ struct Found {
     rooms: Vec<String>,
 }
 
+/// The room of a level a place is in.
+fn room_at(
+    p: &bimowl_core::model::Project,
+    g: &bimowl_geom::Geometry,
+    level: &str,
+    q: bimowl_core::model::Point2,
+) -> Option<String> {
+    let mut all = p.numbered_on(level).filter(|(i, e)| {
+        let ring = g.items[*i].solids.first().map(|s| &s.profile);
+        e.kind() == bimowl_core::model::Kind::Space
+            && ring.is_some_and(|r| match r {
+                bimowl_geom::Profile::Polygon { outer, .. } => bimowl_geom::poly::inside(q, outer),
+                _ => false,
+            })
+    });
+    all.next().map(|(_, e)| e.name.clone())
+}
+
 fn found_pipes(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Vec<Found> {
-    use bimowl_core::model::{Kind, Point2};
     use bimowl_pipes::{Medium, Source};
-    let room = |level: &str, q: Point2| -> Option<String> {
-        let mut all = p.numbered_on(level).filter(|(i, e)| {
-            let ring = g.items[*i].solids.first().map(|s| &s.profile);
-            e.kind() == Kind::Space
-                && ring.is_some_and(|r| match r {
-                    bimowl_geom::Profile::Polygon { outer, .. } => {
-                        bimowl_geom::poly::inside(q, outer)
-                    }
-                    _ => false,
-                })
-        });
-        all.next().map(|(_, e)| e.name.clone())
-    };
+    let room = |level: &str, q| room_at(p, g, level, q);
     let all = bimowl_pipes::parts(p, g).into_iter().map(|x| {
         let mut rooms: Vec<String> = Vec::new();
         for [(a, _), (b, _)] in &x.lines {
-            let mid = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+            let mid = bimowl_core::model::Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
             for q in [*a, mid, *b] {
                 let r = room(&x.level, q).filter(|r| !rooms.contains(r));
                 rooms.extend(r);

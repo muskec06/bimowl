@@ -2,6 +2,7 @@
 8:1 region ok within a.sw .. B/2 inset 5x0
 9:1 template t
 11:1 override *
+13:1 region ok of all east 5 south 6 inset 1
 --- diagnostics
 err-regions.bimowl:1:12 error E0011 expected `within` or `of`, found end of line
   hint: region core within C/3 .. D/4 inset 400 / region lift of core west 3400
@@ -17,3 +18,7 @@ err-regions.bimowl:10:16 error E0011 expected `/`, found end of line
   hint: grid references are written <x-axis>/<y-axis>, e.g. A/1, or as a point of a region, e.g. core.sw
 err-regions.bimowl:12:20 error E0011 `core.sw` cannot select elements
   hint: give grid crossings (C/3) or names
+err-regions.bimowl:14:25 error E0011 a region lies along one side, or in the corner of two that meet
+  hint: region lift of core west 3400 / region riser of core east 500 south 500
+err-regions.bimowl:15:33 error E0011 a region lies along one side, or in the corner of two that meet
+  hint: region lift of core west 3400 / region riser of core east 500 south 500

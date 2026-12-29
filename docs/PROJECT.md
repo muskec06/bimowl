@@ -98,6 +98,7 @@ File extension `.bimowl` (D-012). Multi-file projects import storey, type and ch
 | 25 | Pipes one can see | Diagrams of risers, stacks and vents to the roof, pipes in pictures, finishes that come back from an IFC |
 | 26 | Works one can price | Finishes for one room or level, works that cost what changes, pipes of works in 3D and in renders, beams in the way of waste, furniture under slopes |
 | 27 | Pipes one need not look for | Where waste is seen and what hides it in one answer, pipes that stand stay in works, radiators that fit the need, pipes that cross |
+| 28 | Power one can wire | Circuits from a board to the sockets, switches and lights that are there, ways and metres of cable, a plan and a board diagram for the electrician, circuits in the IFC and in works |
 Order (D-014): quantities come right after geometry because they are cheap, dependency-free
 and prove the geometry (volumes and areas must add up). Checks and agent tooling come before
 the long-tail phases so the language is measured with real agents while it is still cheap to

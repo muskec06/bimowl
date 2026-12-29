@@ -487,7 +487,10 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
     for x in bimowl_pipes::crossed(p, &bimowl_pipes::parts_of(p, &all)) {
         if x.under > 0 {
             let has = match x.has {
-                Some(mm) if mm + 0.5 < x.deep => format!("; {mm:.0} over the core of its slab"),
+                Some(mm) if mm + 0.5 < x.deep => format!(
+                    ", but its slab has {mm:.0} on top of the core: screed of {:.0} there, or another way",
+                    (x.deep / 10.0).ceil() * 10.0
+                ),
                 _ => String::new(),
             };
             println!(
@@ -495,13 +498,17 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 x.level, x.under, x.deep
             );
         }
-        if x.touch > 0 {
+        for (a, b, at) in x.touch.iter().take(3) {
             println!(
-                "  {}: {} of them touch{} another where one comes up: to settle on site",
+                "  {}: {} and {} touch in {} where one comes up; no fault, whoever lays them bends one",
                 x.level,
-                x.touch,
-                if x.touch == 1 { "es" } else { "" }
+                a.word(),
+                b.word(),
+                crate::room_at(p, &g, &x.level, *at).unwrap_or_else(|| "a wall".into())
             );
+        }
+        if x.touch.len() > 3 {
+            println!("  {}: and in {} more places", x.level, x.touch.len() - 3);
         }
     }
     for x in all

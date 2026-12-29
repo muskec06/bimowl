@@ -107,7 +107,7 @@ form works wherever a grid reference is written (`within`, `outline`, `loop`, `f
 ## Regions
 ```
 region core within C/3 .. D/4 inset 400          # a rectangle, here 400 mm inside the bay
-region lift of core west 3400                    # a strip along one side
+region lift of core west 3400                    # a strip along one side; a corner: east 500 south 500
 region well of core without lift north 2000      # what is left of core, then a strip of it
 region flight of well south 800 inset 600x0      # inset in x and in y
 ```
@@ -252,7 +252,7 @@ roof, its own vent, in one size: 75 up to 9 units and no toilet, 110 up to 64, 1
 the same standard). Over the shaft it goes on through the rooms there. W0593: a stack ends over a room. W0592: pipe and fall need more than there is between the slab and the ceiling of the rooms below: the `drop` of their
 `finish … ceiling`, 400 mm where none is written; under the lowest level nothing is asked. In plan (brown), `heat --pipes`, takeoff (`waste-110x2.7`) and IFC, there with their fall; the holes of a shaft say which one they are of, so that an import finds the same pipes again. Where a room below has no ceiling, `check` ends with a note that names it, apart from those `rule room height` leaves too low for one; `heat --pipes` says the ceiling that hides the pipes, and for each level how much they need under its slab: the least `drop`. Waste goes round a beam under the slab where that is not much longer; one it has to go through is told (W0594). A stack that would end over a room goes on in the next `shaft … for drain` that opens the same level and goes lower (homes over a garage or a shop): under the slab there, sized by all that comes down; without one W0593 tells. The drain in the ground is not looked at.
 
-Where pipes of heating, cold and hot water cross in a floor one goes under the other, down 20 mm before it and up behind it, in 3D and IFC too: hot under cold, cold under heating, and in works what is new under what stands. `heat --pipes` says for each level how often, how deep that reaches and what there is over the core of the slab, and where one still touches another as it comes up to a tap.
+Where pipes of heating, cold and hot water cross in a floor one goes under the other, down 20 mm before it and up behind it, in 3D and IFC too: hot under cold, cold under heating, and in works what is new under what stands. `heat --pipes` says for each level how often, how deep that reaches and what there is over the core of the slab, and in which room one still touches another as it comes up to a tap. Each kind of pipe has its own line beside a wall, and only its ends are at the face of the wall.
 
 To see all found pipes: `preview <model> --services [--level L00 | --shot street] -o pipes.png` draws the building faint and over it heating (red, back blue), cold water
 (green), hot (orange) and waste (brown), radiators in light red; `build <model> --glb pipes.glb --services` the same in 3D, the pipes in a node `pipes` of their own; `Pipes` on the page.

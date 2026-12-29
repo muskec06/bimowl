@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 27 — Pipes one need not look for (waste in sight told at once, pipes that stand stay, radiators of the right size, crossings; D-239).
+Phase 28 — Power one can wire (circuits from a board, ways of cables, sheets for the electrician, IFC and works; D-242).

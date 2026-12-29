@@ -194,7 +194,7 @@ pub fn cover(p: &Project, g: &Geometry, room: usize, needs: Mm) -> String {
             "no ceiling hides it: {usage} may lose {m:.0} mm (rule room height); a shaft nearer, or the taps over another room"
         ),
         _ => format!(
-            "finish {usage} levels {} ceiling board drop {needs:.0}, or a shaft nearer to it",
+            "finish {usage} levels {} ceiling board drop {needs:.0}, or a shaft nearer to it (`finish` stands outside all blocks)",
             e.level
         ),
     }

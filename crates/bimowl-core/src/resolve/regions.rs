@@ -46,7 +46,7 @@ struct Def<'s> {
     name: &'s Name,
     base: &'s RegionBase,
     without: &'s [Name],
-    strip: Option<(Side, Mm)>,
+    strip: &'s [(Side, Mm)],
     inset: (Mm, Mm),
 }
 
@@ -122,7 +122,7 @@ impl B<'_, '_> {
                 name,
                 base,
                 without,
-                strip: *strip,
+                strip,
                 inset: *inset,
             });
         }
@@ -190,7 +190,7 @@ impl B<'_, '_> {
             };
             r = left;
         }
-        if let Some((side, by)) = d.strip {
+        for (side, by) in d.strip.iter().copied() {
             let (w, h) = r.size();
             let have = match side {
                 Side::West | Side::East => w,

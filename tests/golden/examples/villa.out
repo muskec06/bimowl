@@ -54,13 +54,13 @@ space study x1: area 24.840 m2, net_area 22.379 m2, perimeter 20.000 m, volume 7
 space wc x1: area 5.695 m2, net_area 4.879 m2, perimeter 10.100 m, volume 17.655 m3
 stair - x1: count 1, length 6.580 m, risers 18
 railing GL x12: length 37.049 m
-pipe cold-16x2 x2: length 17.945 m, surface 0.902 m2
-pipe cold-20x2 x2: length 16.060 m, surface 1.009 m2
-pipe cold-25x2.5 x2: length 6.338 m, surface 0.498 m2
-pipe heating-16x2 x4: length 142.005 m, surface 7.138 m2
+pipe cold-16x2 x2: length 24.915 m, surface 1.252 m2
+pipe cold-20x2 x2: length 14.345 m, surface 0.901 m2
+pipe cold-25x2.5 x3: length 6.478 m, surface 0.509 m2
+pipe heating-16x2 x4: length 145.440 m, surface 7.311 m2
 pipe heating-20x2 x4: length 25.815 m, surface 1.622 m2
-pipe heating-25x2.5 x6: length 43.860 m, surface 3.445 m2
-pipe hot-16x2 x2: length 38.928 m, surface 1.957 m2
+pipe heating-25x2.5 x6: length 44.060 m, surface 3.460 m2
+pipe hot-16x2 x2: length 41.285 m, surface 2.075 m2
 pipe hot-20x2 x1: length 3.100 m, surface 0.195 m2
 pipe waste-110x2.7 x9: length 22.307 m, surface 7.709 m2
 pipe waste-50x1.8 x3: length 17.480 m, surface 2.746 m2
@@ -98,7 +98,7 @@ piece washer x2: count 2
 footing ST9 x7: count 7, length 76.600 m, area 68.940 m2, volume 27.576 m3
 drain R100 x3: count 3, length 6.200 m
 $ bimowl cost --prices examples/sample.prices
-Garden villa: cost from sample.prices, 12 items, total TRY 1,512,024.95
+Garden villa: cost from sample.prices, 12 items, total TRY 1,517,150.00
 CONC-WALL           3.780 m3  x     4,000.00 =        15,120.00  Reinforced concrete walls
 MAS-WALL          427.771 m2  x       900.00 =       384,993.90  Masonry walls (one face area)
 CONC-FOOT          27.576 m3  x     3,600.00 =        99,273.60  Foundations, reinforced concrete
@@ -109,7 +109,7 @@ WINDOW             13.600 m2  x     3,500.00 =        47,600.00  Windows, supply
 STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
 SCREED            306.000 m2  x       700.00 =       214,200.00  Floor screed and finish
 RAILING            37.050 m   x     2,500.00 =        92,625.00  Steel railings
-PIPE              336.437 m   x       450.00 =       151,396.65  Pipes, hung
+PIPE              347.826 m   x       450.00 =       156,521.70  Pipes, hung
 DOWNPIPE            6.200 m   x       600.00 =         3,720.00  Gutters and downpipes, with outlets
 examples/sample.prices:1:1 warning W0201 no price for 4 walls of type IW
   hint: map <item> wall type IW measure <...>

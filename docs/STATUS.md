@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-27/05-phase-end.md
+**Next step:** phase-28/01-what-the-runs-met.md
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-27-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26
+**Last report:** docs/reports/2026-12-29-phase-27-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
 
 ## Phases
 
@@ -39,20 +39,28 @@ Rules: CLAUDE.md → "Session routine".
 | 24 | Corners, names and water (corners under a roof, what the runs met, names on plans, water and waste pipes) | done |
 | 25 | Pipes one can see (what the runs met, riser diagrams, stacks and vents, pipes in pictures, finishes from an IFC) | done |
 | 26 | Works one can price (finishes by room, works that cost what they cost, pipes of works in 3D, beams, renders, rooms under a roof) | done |
-| 27 | Pipes one need not look for (waste in sight, pipes that stand stay, radiators, crossings) | in progress |
+| 27 | Pipes one need not look for (waste in sight, pipes that stand stay, radiators, crossings) | done |
+| 28 | Power one can wire (circuits from a board, ways of cables, sheets, IFC and works) | in progress |
 
-## Phase 27
+## Phase 28
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-waste-nobody-has-to-look-for](steps/phase-27/01a-waste-nobody-has-to-look-for.md) | done | 03ed58b |
-| [01b-small-things-the-runs-met](steps/phase-27/01b-small-things-the-runs-met.md) | done | 5fa0ebf |
-| [02-pipes-that-stand-stay](steps/phase-27/02-pipes-that-stand-stay.md) | done | c52a216 |
-| [03-radiators-of-the-right-size](steps/phase-27/03-radiators-of-the-right-size.md) | done | c52a216 |
-| [04-pipes-that-cross](steps/phase-27/04-pipes-that-cross.md) | done | c52a216 |
-| [05-phase-end](steps/phase-27/05-phase-end.md) | pending | |
+| [01-what-the-runs-met](steps/phase-28/01-what-the-runs-met.md) | pending | |
+| [02-circuits](steps/phase-28/02-circuits.md) | pending | |
+| [03-ways-of-cables](steps/phase-28/03-ways-of-cables.md) | pending | |
+| [04-sheets-for-the-electrician](steps/phase-28/04-sheets-for-the-electrician.md) | pending | |
+| [05-circuits-in-ifc-and-works](steps/phase-28/05-circuits-in-ifc-and-works.md) | pending | |
+| [06-phase-end](steps/phase-28/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-27/05-phase-end — done (HASH35)
+- What exists: runs `refit-pipes` and `house-pipes` opus-3, sonnet-3 (clean after 21, 13, 26, 18 calls); docs/steps/phase-28; `region … east 500 south 500`; pipes keep off the face of a wall (`FACE` in bimowl-pipes/src/way.rs), uprights have their place (`feet` in crossing.rs)
+- Next step will use: `bimowl_pipes::{seen, cover}`, the note `waste pipes hang in sight` in bimowl-cli/src/main.rs, crates/bimowl-cli/src/works.rs (`listed`); then `bimowl_points::points` for 28/02
+- Run: `python3 scripts/eval.py house-pipes`
+- Decision: D-242
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ### phase-27/04-pipes-that-cross — done (c52a216)
 - What exists: bimowl-pipes/src/crossing.rs (`cross`, `crossed`), `straight` (as works compare them); `parts`, 3D and IFC have the bends
@@ -68,14 +76,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `bimowl_pipes::parts` (lines with height), `Floor` in way.rs
 - Run: `cargo test -p bimowl-heat radiators`
 - Open: cooler water is only named in a note, no `site` line says how warm it is
-
-### phase-27/02-pipes-that-stand-stay — done (c52a216)
-- What exists: bimowl-pipes/src/stood.rs (`before`, `here`, `risers`, `Net::thin`), `Floor::keep`, `Run` in way.rs, `Leg::size`, `Riser::size`, `Branch::apart`, `OnLevel::stood`; in the state after, parts are named `…-new` or stand
-- Seen: the bathroom of `refit-pipes` opus-2 takes 38.5 m of new pipe and 12.1 m down, 53.5 and 22.7 before; the fall of waste counted as 2 % of new pipe in all works (`beyond`)
-- Next step will use: `Heat.rooms` (`has`, `watts()`) in bimowl-heat, W0583, bimowl-layout `radiator`
-- Run: `cargo test -p bimowl-changes --test works`
-- Decision: D-240
-- Open: two waste pipes side by side may still cross (27/04)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
