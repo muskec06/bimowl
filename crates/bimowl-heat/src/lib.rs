@@ -138,6 +138,8 @@ pub struct Envelope {
     pub cold: Vec<String>,
     /// m² of rooms with no slab over or under them.
     pub open: f64,
+    /// Those rooms, as places in `Project::elements`: whether what lacks is over them, and m².
+    pub gaps: Vec<(usize, bool, f64)>,
     /// What lies between heated rooms and those left out; in no sum here.
     pub between: Vec<Line>,
     /// The same where the room left out is open, as a balcony is.
@@ -340,13 +342,14 @@ pub fn envelope_of(p: &Project, g: &Geometry, t: &Takeoff) -> Envelope {
     }
     let (mut sums, mut between) = (Sums::new(), [Sums::new(), Sums::new()]);
     walls(p, g, t, &rooms, &mut sums, &mut between);
-    let open = plates(p, g, &rooms, &mut sums, &mut between);
+    let gaps = plates(p, g, &rooms, &mut sums, &mut between);
     cold.sort();
     let [between, beside] = between;
     Envelope {
         lines: lines(sums, |part, name| u(p, part, name)),
         cold,
-        open,
+        open: gaps.iter().map(|x| x.2).sum(),
+        gaps,
         between: lines(between, |part, name| within(p, part, name)),
         beside: lines(beside, |part, name| u(p, part, name)),
     }
@@ -628,7 +631,7 @@ fn plates(
     rooms: &[Room],
     sums: &mut Sums,
     between: &mut [Sums; 2],
-) -> f64 {
+) -> Vec<(usize, bool, f64)> {
     let mut slabs: Vec<Plate> = Vec::new();
     for (i, it) in g.items.iter().enumerate() {
         let ElementData::Slab(s) = &p.elements[i].data else {
@@ -664,7 +667,7 @@ fn plates(
             })
         }));
     }
-    let mut open = 0.0;
+    let mut open: BTreeMap<(usize, bool), f64> = BTreeMap::new();
     // floor by floor, so that a flat and its rooms count once
     let mut floors: Vec<Mm> = rooms.iter().filter(|r| !r.cold).map(|r| r.z0).collect();
     floors.sort_by(f64::total_cmp);
@@ -737,7 +740,7 @@ fn plates(
                             add(sums, Part::Roof, &t.slab_type, size * by, s.at, room.at);
                         }
                         None if cold_up.is_some() => {}
-                        _ => open += size,
+                        _ => *open.entry((room.at, true)).or_default() += size,
                     }
                 }
                 let covered = covers(others.iter().copied().filter(below), q);
@@ -764,11 +767,12 @@ fn plates(
                             add(sums, part, &t.slab_type, size, s.at, room.at);
                         }
                         None if cold_down.is_some() => {}
-                        _ => open += size,
+                        _ => *open.entry((room.at, false)).or_default() += size,
                     }
                 }
             }
         }
     }
-    open
+    let all = open.into_iter().map(|((r, up), m2)| (r, up, m2));
+    all.collect()
 }

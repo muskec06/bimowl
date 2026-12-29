@@ -4,7 +4,8 @@
 //! its home, or of all homes without one if it stands in none. Nobody writes the way: it is found
 //! on the floor along the walls and through the doors (`way.rs`), square to the axes, and up by a
 //! shaft `for heating` or over the boiler itself. Sizes follow from the watts by [`size`]. A first
-//! estimate, no design of a heating. W0589: a radiator no way leads to.
+//! estimate, no design of a heating. W0589: a radiator no way leads to. W0590: a floor that does
+//! not cover them.
 
 mod parts;
 mod way;
@@ -279,11 +280,33 @@ fn net(p: &Project, g: &Geometry, boiler: usize, at: Point2, heaters: &Heaters) 
     net
 }
 
-/// W0589
+/// W0589, W0590
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     for n in nets(p, g) {
-        // once for each boiler
+        // once for each boiler and type of floor
+        let mut told: Vec<String> = Vec::new();
+        for (level, slab, mm) in bare(p, g, &n) {
+            if told.contains(&slab) {
+                continue;
+            }
+            let of = |e: &&bimowl_core::model::Element| match &e.data {
+                ElementData::Slab(s) => e.level == level && s.slab_type == slab,
+                _ => false,
+            };
+            let Some(i) = p.elements.iter().position(|e| of(&e)) else {
+                continue;
+            };
+            let (file, line, col) = origins.get(i).cloned().unwrap_or_default();
+            let msg = format!(
+                "{}: slab {slab} has no layer of {mm:.0} mm on top for the pipes of {}",
+                p.elements[i].id(),
+                p.elements[n.boiler].id()
+            );
+            let hint = format!("type slab {slab} layers screed {mm:.0}, concrete …");
+            out.push(Diagnostic::warning(file, line, col, "W0590", msg).with_hint(&hint));
+            told.push(slab);
+        }
         let Some(i) = n.lost.first() else { continue };
         let (file, line, col) = origins.get(*i).cloned().unwrap_or_default();
         let more = match n.lost.len() - 1 {

@@ -244,6 +244,7 @@ stops nothing.
 | W0587 | the landing of a stair runs across the glass of a window |
 | W0588 | a room to live in that is lower than 1.80 m (or `rule room headroom min`) on more than half of its floor |
 | W0589 | a radiator no way leads to for the pipes of its boiler |
+| W0590 | a floor without a layer on top that covers the pipes of a boiler |
 | C0001 | two solids overlap |
 
 What the limits are and where they come from: docs/LANGUAGE.md, under Diagnostics and Furniture.

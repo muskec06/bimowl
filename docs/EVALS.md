@@ -12,7 +12,7 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | Task | Agent | Runs | Success | Median tool calls | … until right | Median tokens |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | attic-new | claude opus (subagent) | 2 | 0/2 | 54 | 35 | 124,314 |
-| attic-new | claude sonnet (subagent) | 2 | 0/2 | 60 | 49 | 112,708 |
+| attic-new | claude sonnet (subagent) | 2 | 0/2 | 60 | 52 | 112,708 |
 | attic-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,400 (est.) |
 | core-stair | claude haiku (subagent) | 1 | 0/1 | 41 | – | 105,425 |
 | core-stair | claude sonnet (subagent) | 1 | 0/1 | 17 | – | 73,787 |
@@ -85,8 +85,8 @@ Hand-written reference runs, and live runs of Claude Haiku, Sonnet and Opus as C
 | villa-new | claude haiku (subagent) | 1 | 0/1 | 10 | – | 90,127 |
 | villa-new | claude sonnet (subagent) | 1 | 0/1 | 18 | – | 82,897 |
 | villa-new | reference (hand-written) | 1 | 1/1 | 4 | 1 | 4,097 (est.) |
-| warm-new | claude opus (subagent) | 4 | 0/4 | 41.5 | 27.5 | 100,996 |
-| warm-new | claude sonnet (subagent) | 4 | 1/4 | 36.5 | 32.5 | 100,040 |
+| warm-new | claude opus (subagent) | 4 | 0/4 | 41.5 | 21.5 | 100,996 |
+| warm-new | claude sonnet (subagent) | 4 | 1/4 | 36.5 | 27.5 | 100,040 |
 | warm-new | reference (hand-written) | 1 | 1/1 | 3 | 1 | 4,086 (est.) |
 | wing-new | claude haiku (subagent) | 4 | 1/4 | 14 | 19.5 | 102,864 |
 | wing-new | claude sonnet (subagent) | 4 | 4/4 | 9 | 9 | 72,317 |

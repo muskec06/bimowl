@@ -358,8 +358,16 @@ fn members(p: &Project, g: &Geometry, warn: &mut Warn) {
         true => bimowl_homes::homes(p, g),
         false => Vec::new(),
     };
+    // a house: every room but its stairs is one of the only home there is
+    let sole = matches!(&homes[..], [h] if (p.elements.iter().enumerate()).all(|(i, e)| {
+        let ElementData::Space(s) = &e.data else { return true };
+        s.usage == "stair" || h.rooms.contains(&i) || h.open.contains(&i)
+    }));
     // whether a stair stands in a room of a home
     let inner = |i: usize| {
+        if sole {
+            return true;
+        }
         let Some(s) = g.items[i].solids.first() else {
             return false;
         };

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-24/02a-what-the-runs-met
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-24/02b-names-on-plans.md
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-23-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
 
@@ -43,7 +43,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | done | 226a25f |
-| [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | pending | |
+| [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | done | HASH242a |
 | [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | pending | |
 | [03-water-pipes](steps/phase-24/03-water-pipes.md) | pending | |
 | [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | pending | |
@@ -51,6 +51,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-24/02a-what-the-runs-met — done (HASH242a)
+- What exists: `furnish`: one toilet and basin in a wc of a home; the lowboard at most 5 m before the sofa, also on the wall beside; no table between them; nothing beside a doorway (`bimowl-layout` sets.rs, search.rs).
+- Elevations draw the ground at `site ground at`. A house of one home: its stair counts as inside without `space stair` (`limits::sole`). `heat` names rooms without a slab (`Envelope.gaps`). `forms heating|stairs|dormer|…` lead to a topic. W0590: no layer of 50 mm over the pipes of a boiler.
+- Next step will use: `annotate` in bimowl-draw/src/lib.rs, `labels::Field::take`, `say::title`.
+- Run: `cargo test -p bimowl-cli --test snags`
+- Open: beds under knee walls and why `furnish` leaves something out are not done; D90 of the prompt (800 clear) still misses the 900 of `rules tr`, whose message says so.
 
 ### phase-24/01-corners-under-a-roof — done (226a25f)
 - What exists: geom joins.rs `spans(p, walls, over)` (`over`: height of a wall under a roof at a point), `height`, `through`; walls of unequal height join
@@ -66,13 +73,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/eval.py attic-new`
 - Decision: D-226
 - Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
-
-### phase-23/05b-pipes-beyond-the-plan — done (87bd46b)
-- What exists: bimowl-pipes parts.rs (`parts(p, g) -> Vec<Part>`, `bare` floors without a screed, `Branch::line`); ifc runs.rs `heating`, `serve`; qto rows after all elements; ifcin import.rs `joined` (homes from zones)
-- Next step will use: scripts/eval-live.py; docs/steps/phase-23/06
-- Run: `cargo run -q -p bimowl-cli -- qto examples/villa` (rows `pipe heating-…`)
-- Decision: D-225; examples/villa has a screed upstairs now (`FL`), the rooms below are 60 lower
-- Open: takeoff of `works` leaves the pipes out; not in GLB and pictures; what needs more than 63x4.5 is counted as that size and told as `over`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -67,3 +67,10 @@
 - Run: `cargo run -q -p bimowl-cli -- heat examples/villa --pipes` and `draw examples/villa --level L00 --services`
 - Decision: D-224; a residential building of 100 radiators is laid in 0.1 s
 - Open: a place without a `space` lets no pipe through (told as W0589); only lines square to the axes; one boiler feeds a home, a second one nothing
+
+### phase-23/05b-pipes-beyond-the-plan — done (87bd46b)
+- What exists: bimowl-pipes parts.rs (`parts(p, g) -> Vec<Part>`, `bare` floors without a screed, `Branch::line`); ifc runs.rs `heating`, `serve`; qto rows after all elements; ifcin import.rs `joined` (homes from zones)
+- Next step will use: scripts/eval-live.py; docs/steps/phase-23/06
+- Run: `cargo run -q -p bimowl-cli -- qto examples/villa` (rows `pipe heating-…`)
+- Decision: D-225; examples/villa has a screed upstairs now (`FL`), the rooms below are 60 lower
+- Open: takeoff of `works` leaves the pipes out; not in GLB and pictures; what needs more than 63x4.5 is counted as that size and told as `over`

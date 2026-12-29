@@ -121,10 +121,13 @@ fn furnish_goes_on_beside_radiators() {
     let said = at.run(&["furnish", ".", "h.living", "--for", "4"]);
     assert!(said.contains("sofa"), "{said}");
     assert!(!said.contains("is furnished"), "{said}");
-    // h.wc has 1.7 x 1.9 m, a room upstairs 22 m2
+    // that of a home is for one at a time, however large; h.wc has 1.7 x 1.9 m, h.bed-1 22 m2
     let set = |room: &str| at.run(&["furnish", ".", room, "--as", "wc", "--for", "4"]);
     let (small, large) = (set("h.wc"), set("h.bed-1"));
     assert!(small.contains("(wc for 4): toilet, basin\n"), "{small}");
+    assert!(large.contains("(wc for 4): toilet, basin\n"), "{large}");
+    let shop = Place::new("shop", &HOUSE.replace(" as h.bed-1", " as staff"));
+    let large = shop.run(&["furnish", ".", "staff", "--as", "wc", "--for", "4"]);
     assert!(
         large.contains("(wc for 4): toilet x4, basin x2\n"),
         "{large}"
@@ -173,4 +176,75 @@ fn every_statement_is_in_the_card_or_in_the_forms() {
         })
         .collect();
     assert!(missing.is_empty(), "in no text: {missing:?}");
+}
+
+/// The stair of a house is inside it, with or without a room of its own; `heat` names the hole over it.
+#[test]
+fn the_stair_of_a_house_is_its_own() {
+    let stair = "rules tr
+region flight within east.sw+(100,100) .. east.sw+(2200,3700)
+override L00
+  stair within flight from north turn right width 1000 as st
+override L01
+  void within flight
+";
+    let limits = |model: &str| {
+        let at = Place::new("inner", model);
+        let said = at.run(&["check", "."]);
+        assert!(said.contains(" stair"), "{said}");
+        said.contains("width 1000 mm (min 1200)")
+    };
+    assert!(!limits(&format!("{HOUSE}{stair}")));
+    // with an office beside it the stair may be of both
+    let shared = HOUSE.replace(
+        "space bedroom within east as h.bed-2",
+        "space office within east as work",
+    );
+    let shared = shared.replace("space hall outline", "space corridor outline");
+    let shared = shared
+        .replace("as h.hall", "as way")
+        .replace("between h.hall", "between way");
+    assert!(limits(&format!("{shared}{stair}")));
+}
+
+/// In a long room one looks at a screen on the wall beside, not across a table 8 m away.
+#[test]
+fn a_long_living_room() {
+    let model = "building \"L\"
+grid x A B at 0 9300
+grid y 1 2 at 0 4500
+level L00 at 0
+level RF at 3000
+type wall W20 thickness 200 material masonry
+type slab S20 thickness 200 material concrete
+type door D100 size 1000x2150
+type window F24 size 2400x2200
+override L00..RF
+  slab S20 within A/1 .. B/2
+override L00
+  wall W20 along *
+  door D100 on 2 between A and B at 4200
+  window F24 on 1 between A and B at 600
+  window F24 on 1 between A and B at 6200 as second
+  space living within A/1 .. B/2 as h.living
+";
+    let at = Place::new("long", model);
+    let said = at.run(&[
+        "furnish",
+        ".",
+        "living",
+        "--as",
+        "living,dining",
+        "--for",
+        "4",
+    ]);
+    let side = |piece: &str| {
+        let (_, rest) = said.split_once(&format!("{piece} on ")).unwrap();
+        rest.split([' ', ',', '\n']).next().unwrap().to_string()
+    };
+    let (sofa, low) = (side("sofa"), side("lowboard"));
+    let ends = ["east", "west"];
+    let far = ends.contains(&sofa.as_str()) && ends.contains(&low.as_str());
+    assert!(!far, "{said}");
+    assert!(said.contains("chair x4"), "{said}");
 }

@@ -3347,7 +3347,11 @@ fn forms(asked: &[&str]) -> ExitCode {
             "home" | "board" | "boards" | "sales" | "catalogue" => "homes",
             "energy" | "insulation" | "warmth" | "thermal" | "conducts" | "lambda" | "layers"
             | "materials" => "heat",
+            "radiator" | "radiators" | "heating" | "boiler" => "heat",
             "points" | "finish" | "finishes" => "interiors",
+            "roof" | "dormer" | "dormers" | "attic" | "gutter" | "drain" => "roofs",
+            "furnish" | "piece" | "pieces" => "furniture",
+            "stair" | "stairs" | "door" | "doors" => "rules",
             "drawings" | "draw" | "section" | "sections" | "title" | "language" => "sheets",
             t => t,
         };

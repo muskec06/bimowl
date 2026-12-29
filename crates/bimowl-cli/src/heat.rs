@@ -279,9 +279,19 @@ pub fn run(path: &str, rooms: bool, as_json: bool) -> ExitCode {
         println!("note: not heated and left out: {}", e.cold.join(", "));
     }
     if e.open > 1.0 {
+        let of = |(i, up, m2): &(usize, bool, f64)| {
+            let side = if *up { "over" } else { "under" };
+            format!("{side} {} ({m2:.0} m2)", p.elements[*i].id())
+        };
+        let mut all: Vec<_> = e.gaps.iter().filter(|x| x.2 > 0.5).collect();
+        all.sort_by(|a, b| b.2.total_cmp(&a.2));
+        let mut said: Vec<String> = all.iter().take(4).map(|x| of(x)).collect();
+        if all.len() > 4 {
+            said.push(format!("{} more", all.len() - 4));
+        }
         println!(
-            "note: {:.0} m2 of rooms have no slab over or under them",
-            e.open
+            "note: no slab {}\n  hint: over a stair or a void a room of its own, `space stair within …` on the level above, or it has no roof",
+            said.join(", ")
         );
     }
     ExitCode::SUCCESS

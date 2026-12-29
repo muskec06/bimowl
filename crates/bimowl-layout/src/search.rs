@@ -5,7 +5,7 @@
 use crate::Line;
 use bimowl_core::lang::ast::{Name, PieceItem, PlacePat, Span};
 use bimowl_core::math::Exact;
-use bimowl_core::model::{Look, Mm, Piece, PieceType, Point2, Project};
+use bimowl_core::model::{ElementData, Look, Mm, Piece, PieceType, Point2, Project};
 use bimowl_geom::Geometry;
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::poly::inside;
@@ -29,6 +29,8 @@ pub struct Room {
     pub ring: Vec<Point2>,
     /// m² between the walls.
     pub area: f64,
+    /// Whether it is a room of a home.
+    pub home: bool,
     gaps: Vec<Gap>,
     /// Types of the sets that the model has not declared.
     own: Vec<(String, PieceType)>,
@@ -99,6 +101,12 @@ impl Room {
         Room {
             name: p.elements[room].name.clone(),
             area: crate::area(&ring),
+            home: match &p.elements[room].data {
+                ElementData::Space(s) => {
+                    bimowl_homes::home_of(&p.elements[room].name, &s.usage).is_some()
+                }
+                _ => false,
+            },
             gaps: trial.gaps(),
             trial,
             ring,
@@ -245,6 +253,16 @@ impl Room {
                 }
                 cost += 3.0;
             }
+            // nor does anything reach into a doorway, even one whose leaf opens the other way
+            if k >= new && !s.1.flat() {
+                let strip = rect(&s.0, -20.0, (-150.0, 0.0));
+                let mut ways = self.gaps.iter().filter(|g| g.way);
+                cost += if ways.any(|g| overlap(&strip, &g.ring)) {
+                    4.0
+                } else {
+                    0.0
+                };
+            }
             if s.1.shape == "toilet" {
                 let r = rect(&s.0, BESIDE, (5.0, s.0.depth));
                 let hit = |o: &Stand| overlap(&r, &rect(&o.0, 0.0, (0.0, o.0.depth)));
@@ -252,6 +270,22 @@ impl Room {
                 if r.iter().any(|q| !inside(*q, &self.ring)) || others.clone().any(|o| hit(o.1)) {
                     return None;
                 }
+            }
+        }
+        // nor does one sit at a table between the sofa and what it looks at
+        let of = |w: &str| all.iter().position(|s| s.1.shape == w);
+        if let (Some(a), Some(b)) = (of("sofa"), of("lowboard")) {
+            let (sofa, low) = (&all[a].0, &all[b].0);
+            let way = Point2::new(sofa.back.x - low.back.x, sofa.back.y - low.back.y);
+            let long = dot(way, low.front) - sofa.depth;
+            if faces(sofa, low) && long > low.depth {
+                let r = rect(low, 0.0, (low.depth, long));
+                let on = all.iter().enumerate().any(|(j, s)| {
+                    j.max(a).max(b) >= new
+                        && ["table", "chair"].contains(&s.1.shape)
+                        && overlap(&r, &rect(&s.0, 0.0, (0.0, s.0.depth)))
+                });
+                cost += if on { 8.0 } else { 0.0 };
             }
         }
         // one eats beside the rug of the sofa, not half on it
@@ -424,6 +458,19 @@ pub fn opposite(side: Look) -> Look {
 /// Whether two look at each other.
 pub fn faces(a: &Frame, b: &Frame) -> bool {
     dot(a.front, b.front) < -0.9
+}
+
+/// A piece that looks the other way.
+pub fn opposed(a: &Frame) -> Frame {
+    Frame {
+        front: Point2::new(-a.front.x, -a.front.y),
+        ..*a
+    }
+}
+
+/// How far `q` is before `a`, from the wall at its back.
+pub fn before(a: &Frame, q: Point2) -> Mm {
+    dot(Point2::new(q.x - a.back.x, q.y - a.back.y), a.front)
 }
 
 /// How far the middle of `b` is from the line on which `a` looks.

@@ -1506,7 +1506,8 @@ pub(crate) fn facade(
             (earth(a, face), earth(b, face))
         }
         None => {
-            let z = p.level("L00").map_or(zmin, |l| l.elevation);
+            let floor = || p.level("L00").map_or(zmin, |l| l.elevation);
+            let z = (p.site.ground.as_ref()).map_or_else(floor, |g| g.elevation);
             (z, z)
         }
     };

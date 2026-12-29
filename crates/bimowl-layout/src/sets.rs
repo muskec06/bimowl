@@ -4,7 +4,8 @@
 //! bimowl's own; the checks they have to pass name their sources.
 
 use crate::search::{
-    Form, Group, Room, Stand, beside_line, faces, far, item, name, off_middle, opposite, side_of,
+    Form, Group, Room, Stand, before, beside_line, faces, far, item, name, off_middle, opposed,
+    opposite, side_of,
 };
 use crate::{Layout, Line};
 use bimowl_core::lang::ast::{PieceItem, PlacePat};
@@ -18,6 +19,8 @@ const ALL: [Look; 4] = [Look::North, Look::East, Look::South, Look::West];
 const STEP: Mm = 200.0;
 /// From the wall to a desk one sits at with one's back to it (mm).
 const BEHIND: Mm = 1500.0;
+/// From the wall behind a sofa to that of the screen it looks at, at most.
+const SEEN: Mm = 5000.0;
 
 pub fn furnish(r: &mut Room, sets: &[&'static str], with: &[&str], n: u32, out: &mut Layout) {
     let mut groups = Vec::new();
@@ -54,8 +57,8 @@ pub fn furnish(r: &mut Room, sets: &[&'static str], with: &[&str], n: u32, out: 
                 groups.push(basin(r, 1, 1));
             }
             "wc" => {
-                // a small one is for one at a time, however many live there
-                let n = if r.area < SMALL_WC { 1 } else { n };
+                // a small one is for one at a time, and so is that of a home, however many live there
+                let n = if r.home || r.area < SMALL_WC { 1 } else { n };
                 let basins = n.div_ceil(2);
                 groups.extend((1..=n).map(|k| toilet(r, k, n)));
                 groups.extend((1..=basins).map(|k| basin(r, k, basins)));
@@ -244,7 +247,9 @@ fn seats(r: &mut Room, n: u32) -> Group {
         let s = &new[0];
         let open = r.across(side_of(&s.0)) / 1000.0;
         // away from the door, with room before it
-        Some(2.0 * door(r, s) + neat(r, s).0 + (4.0 - open).max(0.0))
+        // and a wall across that is not too far to look at
+        let away = (open - 1.2 * SEEN / 1000.0).max(0.0);
+        Some(2.0 * door(r, s) + neat(r, s).0 + (4.0 - open).max(0.0) + away)
     };
     let before = |p: &str, of: &str| item(p, PlacePat::Before(name(of)));
     let arms = || {
@@ -326,8 +331,17 @@ fn lowboard(r: &Room) -> Group {
         let Some(sofa) = sofa else {
             return Some(2.0 * door(r, s) + neat(r, s).0);
         };
-        let line = beside_line(&sofa.0, &s.0) / 300.0;
-        faces(&sofa.0, &s.0).then_some(line)
+        // nobody looks across a hall
+        let away = (far(sofa.0.back, s.0.back) - SEEN).max(0.0) / 1000.0;
+        let line = beside_line(&sofa.0, &s.0) / 300.0 + away;
+        if faces(&sofa.0, &s.0) {
+            return Some(line);
+        }
+        // in a long room on the wall beside, a little before the sofa
+        let ahead = before(&sofa.0, s.0.back);
+        let near = beside_line(&sofa.0, &s.0) < 3500.0 && !faces(&sofa.0, &opposed(&s.0));
+        let beside = near && (2000.0..SEEN - 1000.0).contains(&ahead);
+        beside.then_some(2.5 + (ahead - 2500.0).abs() / 1000.0)
     };
     let mut places = Vec::new();
     for s in ALL {

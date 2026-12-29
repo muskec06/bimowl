@@ -122,8 +122,14 @@ fn no_way_is_told() {
     let more = "override L00\n  space laundry within B/1 .. C/2 as laundry\n  furnish laundry: boiler on east\noverride L01\n  space terrace within B/1 .. C/2 as terrace\nhome living joins L00..L01\n";
     let (p, g, _) = built(format!("{src}{more}"));
     let found = warnings(&p, &g, &[]);
-    assert_eq!(found.len(), 1, "{found:?}");
-    let msg = found[0].to_string();
+    assert_eq!(found.len(), 2, "{found:?}");
+    // nor is there a screed over them where they lie
+    let floor = found[0].to_string();
+    assert!(
+        floor.contains("W0590") && floor.contains("slab S20 has no layer of 50 mm"),
+        "{floor}"
+    );
+    let msg = found[1].to_string();
     assert!(
         msg.contains("W0589") && msg.contains("L01/piece/living.radiator"),
         "{msg}"
