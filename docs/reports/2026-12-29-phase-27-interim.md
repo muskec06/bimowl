@@ -9,9 +9,9 @@ The most useful finding: the fall of waste pipes was counted as new pipe in ever
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | 01a, 01b waste in sight, small things | 03ed58b, 5fa0ebf | one answer names every ceiling that hides waste; gaps between rooms, pieces over holes and walls that stop short are told |
-| 02 pipes that stand stay | HASH34 | ways, size and fall of pipes to what stays are kept, new ones join them |
-| 03 radiators of the right size | HASH34 | which types would do, how many and under which windows |
-| 04 pipes that cross | HASH34 | one goes under the other, in 3D and IFC too |
+| 02 pipes that stand stay | c52a216 | ways, size and fall of pipes to what stays are kept, new ones join them |
+| 03 radiators of the right size | c52a216 | which types would do, how many and under which windows |
+| 04 pipes that cross | c52a216 | one goes under the other, in 3D and IFC too |
 
 ## Metrics
 | Metric | Value | Previous | Target |

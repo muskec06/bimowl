@@ -47,14 +47,14 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01a-waste-nobody-has-to-look-for](steps/phase-27/01a-waste-nobody-has-to-look-for.md) | done | 03ed58b |
 | [01b-small-things-the-runs-met](steps/phase-27/01b-small-things-the-runs-met.md) | done | 5fa0ebf |
-| [02-pipes-that-stand-stay](steps/phase-27/02-pipes-that-stand-stay.md) | done | HASH34 |
-| [03-radiators-of-the-right-size](steps/phase-27/03-radiators-of-the-right-size.md) | done | HASH34 |
-| [04-pipes-that-cross](steps/phase-27/04-pipes-that-cross.md) | done | HASH34 |
+| [02-pipes-that-stand-stay](steps/phase-27/02-pipes-that-stand-stay.md) | done | c52a216 |
+| [03-radiators-of-the-right-size](steps/phase-27/03-radiators-of-the-right-size.md) | done | c52a216 |
+| [04-pipes-that-cross](steps/phase-27/04-pipes-that-cross.md) | done | c52a216 |
 | [05-phase-end](steps/phase-27/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-27/04-pipes-that-cross — done (HASH34)
+### phase-27/04-pipes-that-cross — done (c52a216)
 - What exists: bimowl-pipes/src/crossing.rs (`cross`, `crossed`), `straight` (as works compare them); `parts`, 3D and IFC have the bends
 - Seen: villa 42 places where level pipes ran through each other, none now; 7 pairs still touch where one comes up to a tap, told by `heat --pipes`
 - Next step will use: scripts/eval-live.py, tasks `refit-pipes`, `attic-new`
@@ -62,14 +62,14 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-241
 - Open: `clash` does not look at found pipes; bends are not in the metres
 
-### phase-27/03-radiators-of-the-right-size — done (HASH34)
+### phase-27/03-radiators-of-the-right-size — done (c52a216)
 - What exists: bimowl-heat/src/sizes.rs (`fits`, `would`), `furniture::windows` in bimowl-geom; `heat --rooms` lists what would do; W0583 says it in its hint; `check` ends with a note over twice the need
 - Seen: attic-new opus-4 has 16.8 kW for 5.8; living gets two of R06 (900 W) for 1371 W, checked by hand
 - Next step will use: `bimowl_pipes::parts` (lines with height), `Floor` in way.rs
 - Run: `cargo test -p bimowl-heat radiators`
 - Open: cooler water is only named in a note, no `site` line says how warm it is
 
-### phase-27/02-pipes-that-stand-stay — done (HASH34)
+### phase-27/02-pipes-that-stand-stay — done (c52a216)
 - What exists: bimowl-pipes/src/stood.rs (`before`, `here`, `risers`, `Net::thin`), `Floor::keep`, `Run` in way.rs, `Leg::size`, `Riser::size`, `Branch::apart`, `OnLevel::stood`; in the state after, parts are named `…-new` or stand
 - Seen: the bathroom of `refit-pipes` opus-2 takes 38.5 m of new pipe and 12.1 m down, 53.5 and 22.7 before; the fall of waste counted as 2 % of new pipe in all works (`beyond`)
 - Next step will use: `Heat.rooms` (`has`, `watts()`) in bimowl-heat, W0583, bimowl-layout `radiator`
