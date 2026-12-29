@@ -45,7 +45,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | done | 5202355 |
 | [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | 5202355 |
-| [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | done | HASH252 |
+| [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | done | eca299d |
 | [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | pending | |
 | [04-pipes-in-pictures](steps/phase-25/04-pipes-in-pictures.md) | pending | |
 | [05-finishes-from-ifc](steps/phase-25/05-finishes-from-ifc.md) | pending | |
@@ -53,7 +53,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-25/02-riser-diagrams — done (HASH252)
+### phase-25/02-riser-diagrams — done (eca299d)
 - What exists: bimowl-draw `risers::sheets` (heating, water, waste; `Tree` of a level, `Column` for each source, alike levels once), `draw … --risers`, sheets 901 … in `--all`, `Drawing::free` for sheets without a scale.
 - `flats-40` (39 storeys, 8 flats each) takes two A3 sheets; the test adds up all lengths on the sheets and compares them with `Net::metres`.
 - Next step will use: `Riser`, `parts_of` (bimowl-pipes), `Column` (risers.rs), `heating` (bimowl-ifc runs.rs).
