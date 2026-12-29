@@ -4,7 +4,7 @@
 
 use crate::{compare, load};
 use bimowl_changes::works;
-use bimowl_core::model::{ElementData, Kind, Project};
+use bimowl_core::model::{ElementData, ElementId, Kind, Project};
 use bimowl_core::resolve::count;
 use bimowl_cost::{Cost, decimal, milli, money};
 use bimowl_qto::{Takeoff, describe, fmt3};
@@ -116,7 +116,7 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
         };
         parts.iter().map(of).collect()
     });
-    let sides = [(before, &w.down), (after, &w.new)];
+    let sides = [(before, &w.down, &w.pipes[0]), (after, &w.new, &w.pipes[1])];
     if json {
         println!("{}", to_json(&sides, &parts, costs.as_deref(), &w.altered));
         return ExitCode::SUCCESS;
@@ -149,7 +149,7 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
     }
     for (i, title) in ["down", "new"].into_iter().enumerate() {
         println!("{title}");
-        let (p, v) = sides[i];
+        let (p, v, _) = sides[i];
         let mut rows = listed(p, v);
         rows.extend(terraces(&parts[i]));
         let n = if all { rows.len() } else { ROWS };
@@ -191,8 +191,11 @@ pub fn run(path: &str, prices: Option<&str>, all: bool, json: bool) -> ExitCode 
     ExitCode::SUCCESS
 }
 
+/// A state of the model with how much of its elements and found pipes goes or is new.
+type Side<'a> = (&'a Project, &'a Vec<f64>, &'a Vec<(ElementId, f64)>);
+
 fn to_json(
-    sides: &[(&Project, &Vec<f64>); 2],
+    sides: &[Side; 2],
     parts: &[Takeoff],
     costs: Option<&[Cost]>,
     altered: &[works::Altered],
@@ -211,9 +214,10 @@ fn to_json(
         ));
     }
     for (i, name) in ["down", "new"].into_iter().enumerate() {
-        let (p, v) = sides[i];
-        let all = p.elements.iter().zip(v).filter(|x| *x.1 > 0.0);
-        let all = all.map(|(e, v)| format!("{{\"id\":\"{}\",\"share\":{}}}", e.id(), fmt3(*v)));
+        let (p, v, pipes) = sides[i];
+        let all = p.elements.iter().map(|e| e.id()).zip(v.iter().copied());
+        let all = all.chain(pipes.iter().cloned()).filter(|x| x.1 > 0.0);
+        let all = all.map(|(id, v)| format!("{{\"id\":\"{id}\",\"share\":{}}}", fmt3(v)));
         let sums = parts[i].by_type().into_iter().map(|((k, ty), t)| {
             let q = t.q.iter();
             let q = q.map(|(m, v)| format!("\"{}\":{}", m.name(), fmt3(*v)));

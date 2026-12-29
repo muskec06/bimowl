@@ -81,6 +81,20 @@ impl Ifc<'_> {
                     .push(*r);
             }
         }
+        if let Some(w) = w {
+            let (pipes, word) = match self.p.works.as_deref() {
+                Some(model::Works::After(_)) => (&w.pipes[0], "DEMOLISH"),
+                _ => (&w.pipes[1], "NEW"),
+            };
+            for (id, share) in pipes {
+                let status = if *share < 1.0 { "EXISTING" } else { word };
+                let set = "Pset_PipeSegmentTypeCommon";
+                if let Some(r) = products.get(id.as_str()) {
+                    let of = (set, status, String::new(), String::new());
+                    sets.entry(of).or_default().push(*r);
+                }
+            }
+        }
         let statuses = self.statuses(w);
         for (i, e) in self.p.elements.iter().enumerate() {
             let status = statuses.get(i).copied().unwrap_or_default();

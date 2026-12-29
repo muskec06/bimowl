@@ -212,3 +212,30 @@ fn a_lift_with_more_stops_is_altered() {
     .expect("works");
     assert_eq!(w.altered[0].levels.1, ["L00", "L01"]);
 }
+
+/// Pipes nobody writes: what a new radiator needs is new, what fed one that goes comes down, the rest stands.
+#[test]
+fn pipes_are_part_of_the_works() {
+    let heated = |works: &str| {
+        with(works).replace(
+            "\nworks\n",
+            "\ntype piece R10 shape radiator size 1000x100 height 600 watts 1000\noverride L00\n  furnish living: boiler on east from north 600, R10 on south as low\n  furnish hall: R10 on north from west 300 as hall\nworks\n",
+        )
+    };
+    let long = |w: &Works, down: bool| -> f64 {
+        let rows = w.t.rows.iter();
+        let rows = rows.filter(|r| r.down == down && r.kind == Kind::Pipe);
+        rows.filter_map(|r| r.get(Length)).sum()
+    };
+    let (_, w) = works(&heated("override L00\n  remove window kitchen"));
+    assert_eq!((long(&w, false), long(&w, true)), (0.0, 0.0));
+    let (p, w) = works(&heated("override L00\n  furnish bed: R10 on west as bed"));
+    let (new, down) = (long(&w, false), long(&w, true));
+    let all: f64 = bimowl_pipes::parts(&p, &bimowl_geom::build(&p))
+        .iter()
+        .map(|x| x.length / 1000.0)
+        .sum();
+    assert!(new > 1.0 && new < all, "{new} of {all}");
+    let (p, w) = works(&heated("override L00\n  remove piece hall.hall"));
+    assert!(p.elements.len() > 5 && long(&w, true) > 1.0 && down < new);
+}

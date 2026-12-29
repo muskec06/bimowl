@@ -286,21 +286,19 @@ pub fn nets(p: &Project, g: &Geometry) -> Vec<Net> {
             .position(|h| h.name == of && h.levels.contains(level))
     };
     let boilers: Vec<_> = stand.iter().filter(|(i, _)| is(*i)).collect();
-    let mut taken: BTreeSet<Option<usize>> = BTreeSet::new();
-    let own: BTreeSet<_> = boilers.iter().filter_map(|(i, _)| home(*i)).collect();
+    let homes_of: Vec<_> = boilers.iter().map(|(i, _)| home(*i)).collect();
+    let own: BTreeSet<_> = homes_of.iter().copied().flatten().collect();
+    let its: Vec<_> = stand.iter().map(|(i, _)| home(*i)).collect();
     let mut out = Vec::new();
-    for (boiler, frame) in boilers {
-        let of = home(*boiler);
-        // a second one in a home feeds nothing more
-        if !taken.insert(of) {
-            continue;
-        }
+    for ((boiler, frame), of) in boilers.iter().copied().zip(homes_of.iter().copied()) {
+        // of several in a home each feeds what is nearest to it
+        let rivals = boilers.iter().zip(&homes_of).filter(|x| *x.1 == of);
+        let rivals: Vec<_> = rivals.map(|((i, f), _)| (*i, foot(f, false))).collect();
         let mut heaters = Heaters::new();
-        for (i, f) in &stand {
+        for ((i, f), its) in stand.iter().zip(its.iter().copied()) {
             let Some((watts, _)) = named(*i).and_then(|n| p.types.heats(n)) else {
                 continue;
             };
-            let its = home(*i);
             let mine = match of {
                 Some(_) => its == of,
                 None => its.is_none_or(|h| !own.contains(&h)),
@@ -308,6 +306,9 @@ pub fn nets(p: &Project, g: &Geometry) -> Vec<Net> {
             let level = p.levels.iter().position(|l| l.name == p.elements[*i].level);
             if let (true, Some(l)) = (mine, level) {
                 let to = (*i, foot(f, true), watts);
+                if nearest(p, &rivals, *i, to.1) != Some(*boiler) {
+                    continue;
+                }
                 heaters.entry(l).or_default().push(to);
             }
         }
@@ -319,6 +320,16 @@ pub fn nets(p: &Project, g: &Geometry) -> Vec<Net> {
         out.push(net(p, g, &of, &p.elements[*boiler].level, &heaters));
     }
     out
+}
+
+/// Which of some pieces is nearest to another, as pipes run: a storey between them counts five times.
+fn nearest(p: &Project, all: &[(usize, Point2)], i: usize, at: Point2) -> Option<usize> {
+    let up = |i: usize| (p.level(&p.elements[i].level)).map_or(0.0, |l| l.elevation);
+    let far = |x: &&(usize, Point2)| {
+        (x.1.x - at.x).abs() + (x.1.y - at.y).abs() + 5.0 * (up(x.0) - up(i)).abs()
+    };
+    let least = all.iter().min_by(|a, b| far(a).total_cmp(&far(b)));
+    least.map(|x| x.0)
 }
 
 /// The piece pipes begin at.

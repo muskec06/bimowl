@@ -369,3 +369,21 @@ fn a_fall_that_does_not_fit_is_told() {
     );
     assert!(warned[0].contains("ceiling … drop"), "{warned:?}");
 }
+
+#[test]
+fn two_boilers_share_a_home() {
+    let more = format!("{}\n{WET}", BOILER.replace("east", "north"));
+    let one = nets(&wet(&more).0, &wet(&more).1);
+    assert_eq!(one.len(), 1);
+    // another one upstairs takes the radiators and the taps there
+    let more = more.replace("basin on east", "boiler on north, basin on east");
+    let (p, g, all) = wet(&more);
+    let two = nets(&p, &g);
+    assert_eq!(two.len(), 2);
+    let fed = |v: &[Net]| -> usize { v.iter().map(|n| n.fed.len()).sum() };
+    assert_eq!(fed(&two), fed(&one));
+    assert!(two.iter().all(|n| n.risers.is_empty()));
+    let hot: Vec<&Net> = all.iter().filter(|n| n.medium == Medium::Hot).collect();
+    assert_eq!(hot.len(), 1);
+    assert!(hot[0].source.label(&p).starts_with("L01/"));
+}

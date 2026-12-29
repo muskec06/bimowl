@@ -19,6 +19,7 @@ version = "0.1.0"
 dependencies = [
  "bimowl-core",
  "bimowl-geom",
+ "bimowl-pipes",
  "bimowl-qto",
 ]
 

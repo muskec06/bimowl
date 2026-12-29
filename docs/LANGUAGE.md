@@ -230,7 +230,7 @@ metres by size and level (flow and return together), the riser and the farthest 
 dashed. W0589: no way to a radiator. W0590: a floor
 without a layer on top that takes them, or those from a water meter (`layers screed 60, …`). `qto` and `cost` have them as pipes of type `heating-16x2`, and the IFC as segments in one
 heating system for each boiler, with the radiators; our own import finds them again from the boiler. A first estimate: no pump, no balancing, no floor
-heating; in a building with `works` the takeoff leaves them out.
+heating. Of several boilers in a home each feeds what is nearest to it, hot water too. With `works` the takeoff has what is new and what comes down of them.
 ```
 furnish laundry: boiler on east from north 300, meter on north     # cold water from the meter, hot from the boiler
 ```

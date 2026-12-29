@@ -14,3 +14,9 @@
 - Next step will use: `annotate` in bimowl-draw/src/lib.rs, `labels::Field::take`, `say::title`.
 - Run: `cargo test -p bimowl-cli --test snags`
 - Open: beds under knee walls and why `furnish` leaves something out are not done; D90 of the prompt (800 clear) still misses the 900 of `rules tr`, whose message says so.
+
+### phase-24/02b-names-on-plans — done (499470e)
+- What exists: names of rooms on plans choose the cheapest place among all lines and those without the use or the part under a slope; rooms of a home by their own word (`master`); no "0 m2"; marks keep off the sizes (`labels::Field::sizes`); sizes of gables under a roof.
+- Next step will use: `bimowl_points::points`, `bimowl_pipes::nets`, `parts`.
+- Run: `cargo test -p bimowl-draw --test plan names_in`
+- Open: a stair on its ground level has its name over a line of the steps; ends of walls show as lines in some elevations.

@@ -153,17 +153,26 @@ fn supply(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
             Some((i, foot(&f.ok()?, false), home(room.0)))
         })
         .collect();
-    // that of the home, else one that stands in none
-    let source = |of: &str, h: Option<usize>| {
-        let mut all = stand.iter().filter(|s| shape(s.0) == Some(of));
-        let own = all.clone().find(|s| h.is_some() && s.2 == h);
-        own.or_else(|| all.find(|s| s.2.is_none()))
+    // the nearest of the home, else of those that stand in none
+    let source = |of: &str, t: &Tap| {
+        let all = stand.iter().filter(|s| shape(s.0) == Some(of));
+        let of = |h: Option<usize>| -> Vec<(usize, Point2)> {
+            let here = all.clone().filter(|s| s.2 == h);
+            here.map(|s| (s.0, s.1)).collect()
+        };
+        let own = if t.home.is_some() {
+            of(t.home)
+        } else {
+            Vec::new()
+        };
+        let near = |v: &[(usize, Point2)]| crate::nearest(p, v, t.who, t.at);
+        near(&own).or_else(|| near(&of(None)))
     };
     // the boiler makes hot water of cold
     let mut makes: BTreeMap<usize, f64> = BTreeMap::new();
     for t in &hot {
-        if let Some(b) = source("boiler", t.home) {
-            *makes.entry(b.0).or_insert(0.0) += t.load;
+        if let Some(b) = source("boiler", t) {
+            *makes.entry(b).or_insert(0.0) += t.load;
         }
     }
     for (b, load) in makes {
@@ -195,8 +204,8 @@ fn supply(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
         // by home, then by shaft or by end of a pipe
         let mut up: BTreeMap<(Option<usize>, bool, usize), Vec<&Tap>> = BTreeMap::new();
         for t in taps {
-            if let Some(s) = source(of, t.home) {
-                each.entry(s.0).or_default().push(t);
+            if let Some(s) = source(of, t) {
+                each.entry(s).or_default().push(t);
             } else if only.is_some_and(|l| l != p.levels[t.level].name) {
                 // nothing to draw here; there is cold water all the same
                 wet = true;

@@ -22,6 +22,8 @@ pub struct Works {
     pub down: Vec<f64>,
     /// How much of each element after is new.
     pub new: Vec<f64>,
+    /// The same of the pipes that were found, before and after, by their names.
+    pub pipes: [Vec<(ElementId, f64)>; 2],
     /// Quantities of both: what is built first, holes filled in too; then what goes (`Row::down`).
     /// Holes broken into what stands are openings that go. The finishes of rooms that go are
     /// layers, the rooms no rows.
@@ -458,8 +460,10 @@ fn part(r: &Row, v: f64) -> Row {
     use Measure::*;
     let mut r = r.clone();
     if v < 1.0 {
+        // a pipe has a length by its share too
+        let runs = r.kind == Kind::Pipe;
         r.q.retain(|x| {
-            matches!(
+            runs || matches!(
                 x.0,
                 GrossSideArea | NetSideArea | Area | GlassArea | Volume | CoreVolume
             )
@@ -501,6 +505,76 @@ fn add(out: &mut Takeoff, t: &Takeoff, share: &[f64], down: bool) {
     out.layers.extend(layers);
 }
 
+/// Pipes that were found (D-224), each part with its lines at their height over ground.
+struct Laid(Vec<Found>);
+
+struct Found {
+    id: ElementId,
+    of: (String, bool),
+    lines: Vec<Line>,
+}
+
+type Line = [[Mm; 3]; 2];
+
+impl Laid {
+    fn of(s: &State) -> Laid {
+        let all = bimowl_pipes::parts(s.p, s.g).into_iter().map(|x| {
+            let up = s.p.level(&x.level).map_or(0.0, |l| l.elevation);
+            let at = |(q, z): (Point2, Mm)| [q.x, q.y, up + z];
+            let lines = x.lines.iter().map(|l| l.map(at)).collect();
+            Found {
+                id: x.id,
+                of: (x.type_name, x.back),
+                lines,
+            }
+        });
+        Laid(all.collect())
+    }
+
+    /// How much of each part has none of its type and size in its place in `other`.
+    fn beyond(&self, other: &Laid) -> Vec<(ElementId, f64)> {
+        let long = |[a, b]: &Line| (0..3).map(|i| (a[i] - b[i]).abs()).sum::<f64>();
+        let each = self.0.iter().map(|Found { id, of, lines }| {
+            let same = other.0.iter().filter(|x| x.of == *of);
+            let same: Vec<_> = same.flat_map(|x| &x.lines).collect();
+            let stands = |l: &Line| {
+                let on: f64 = same.iter().map(|x| along(l, x)).sum();
+                on.min(long(l))
+            };
+            let all: f64 = lines.iter().map(long).sum();
+            let on: f64 = lines.iter().map(stands).sum();
+            let share = 1.0 - on / all.max(1.0);
+            let share = match share {
+                v if v < 1e-3 => 0.0,
+                v if v > 1.0 - 1e-3 => 1.0,
+                v => v,
+            };
+            (id.clone(), share)
+        });
+        each.collect()
+    }
+}
+
+/// How far two lines along the axes lie on each other.
+fn along(l: &Line, x: &Line) -> Mm {
+    let span = |l: &Line, i: usize| (l[0][i].min(l[1][i]), l[0][i].max(l[1][i]));
+    let runs = (0..3).max_by(|i, j| {
+        let long = |i: usize| span(l, i).1 - span(l, i).0;
+        long(*i).total_cmp(&long(*j))
+    });
+    let runs = runs.unwrap_or(0);
+    let mut on = 0.0;
+    for i in 0..3 {
+        let ((a, b), (c, d)) = (span(l, i), span(x, i));
+        if i == runs {
+            on = (b.min(d) - a.max(c)).max(0.0);
+        } else if (a - c).abs() > 1.0 || (b - d).abs() > 1.0 {
+            return 0.0;
+        }
+    }
+    on
+}
+
 /// What is done between the state `before` and the state `after`.
 pub fn works(before: State, after: State) -> Works {
     let (a, b) = (look(before), look(after));
@@ -510,8 +584,15 @@ pub fn works(before: State, after: State) -> Works {
         layers: Vec::new(),
         site: Vec::new(),
     };
-    add(&mut t, after.t, &new, false);
-    add(&mut t, before.t, &down, true);
+    // pipes nobody wrote come after the elements in both takeoffs
+    let (old, now) = (Laid::of(&before), Laid::of(&after));
+    let pipes = [old.beyond(&now), now.beyond(&old)];
+    let with = |v: &[f64], more: &[(ElementId, f64)]| -> Vec<f64> {
+        let more = more.iter().map(|x| x.1);
+        v.iter().copied().chain(more).collect()
+    };
+    add(&mut t, after.t, &with(&new, &pipes[1]), false);
+    add(&mut t, before.t, &with(&down, &pipes[0]), true);
     // a terrace that stands as it stood is no work, whatever its number; earth is not put back
     let same = |x: &Ground, y: &Ground| (x.sort, &x.material, &x.q) == (y.sort, &y.material, &y.q);
     let mut stood = before.t.site.clone();
@@ -549,6 +630,7 @@ pub fn works(before: State, after: State) -> Works {
     Works {
         down,
         new,
+        pipes,
         t,
         altered,
     }
