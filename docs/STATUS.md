@@ -51,12 +51,12 @@ Rules: CLAUDE.md → "Session routine".
 | [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | done | 1826cd3 |
 | [03-ways-of-extract](steps/phase-29/03-ways-of-extract.md) | done | f16d485 |
 | [04a-sheets-ifc-and-quantities](steps/phase-29/04a-sheets-ifc-and-quantities.md) | done | ff9188e |
-| [04b-ducts-of-works](steps/phase-29/04b-ducts-of-works.md) | done | HASH47 |
+| [04b-ducts-of-works](steps/phase-29/04b-ducts-of-works.md) | done | de7393a |
 | [05-phase-end](steps/phase-29/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-29/04b-ducts-of-works — done (HASH47)
+### phase-29/04b-ducts-of-works — done (de7393a)
 - What exists: ducts in `Laid` of bimowl-changes/src/works.rs (what stands, comes down, is new; takeoff, cost, plan and 3D of works), crates/bimowl-draw/src/airs.rs (`draw --risers`, sheet `air`)
 - Seen: a new bath in the refit adds one duct and prices none that stands, as long as sizes stay the same
 - Next step will use: `evals/tasks/house-power` as the pattern of a task, scripts/eval-live.py
