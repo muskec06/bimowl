@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-24/02b-names-on-plans.md
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-24/03-water-pipes.md
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-23-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
 
@@ -44,13 +44,19 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | done | 226a25f |
 | [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | done | a5f633a |
-| [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | pending | |
+| [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | done | HASH242b |
 | [03-water-pipes](steps/phase-24/03-water-pipes.md) | pending | |
 | [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | pending | |
 | [05-services-to-the-end](steps/phase-24/05-services-to-the-end.md) | pending | |
 | [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-24/02b-names-on-plans — done (HASH242b)
+- What exists: names of rooms on plans choose the cheapest place among all lines and those without the use or the part under a slope; rooms of a home by their own word (`master`); no "0 m2"; marks keep off the sizes (`labels::Field::sizes`); sizes of gables under a roof.
+- Next step will use: `bimowl_points::points`, `bimowl_pipes::nets`, `parts`.
+- Run: `cargo test -p bimowl-draw --test plan names_in`
+- Open: a stair on its ground level has its name over a line of the steps; ends of walls show as lines in some elevations.
 
 ### phase-24/02a-what-the-runs-met — done (a5f633a)
 - What exists: `furnish`: one toilet and basin in a wc of a home; the lowboard at most 5 m before the sofa, also on the wall beside; no table between them; nothing beside a doorway (`bimowl-layout` sets.rs, search.rs).
@@ -66,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-227
 - Also mended: partitions lower than the wall they end on were counted half a wall too long (residential-6, office, courtyard)
 - Open: plans give no sizes for windows in a gable `under roof`; seams between coplanar walls in elevations
-
-### phase-23/06-phase-end — done (2220838)
-- What exists: runs `attic-new` opus-2, sonnet-2 and `warm-new` opus-4, sonnet-4, all over 25 calls with plans one can use; docs/steps/phase-24
-- Next step will use: resolution of wall ends (`under roof` keeps the end on the axis, a plain wall goes on to the outer face); `Item::pitched`; evals/tasks/attic-new
-- Run: `python3 scripts/eval.py attic-new`
-- Decision: D-226
-- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

@@ -1057,6 +1057,8 @@ fn drawn(
             ElementData::Wall(w) if !it.layers.is_empty() => p.wall_track(&w.path),
             _ => None,
         };
+        // one under a roof has its sizes where the cut meets all of it
+        let mut entire = it.pitched.is_none();
         let solids = match &it.pitched {
             Some(r) => {
                 let all = r.at(z);
@@ -1066,11 +1068,14 @@ fn drawn(
                     .fold((Mm::MAX, z + 1.0), |a, s| (a.0.min(s.z0), a.1.max(s.z1)));
                 match outline(&r.plan) {
                     // high enough everywhere: cut as one, not slice by slice
-                    Some(ring) if whole && ring.len() == 4 => vec![Prism {
-                        profile: r.plan.clone(),
-                        z0: ends.0,
-                        z1: ends.1,
-                    }],
+                    Some(ring) if whole && ring.len() == 4 => {
+                        entire = true;
+                        vec![Prism {
+                            profile: r.plan.clone(),
+                            z0: ends.0,
+                            z1: ends.1,
+                        }]
+                    }
                     _ => all,
                 }
             }
@@ -1138,7 +1143,7 @@ fn drawn(
             for (u0, u1) in subtract(f.u.0, f.u.1, &mut cuts) {
                 let r = f.rect(u0, u1);
                 fill_wall(&mut d, it, track.as_ref(), &r);
-                if it.pitched.is_none() && !p.types.screen(&p.elements[*i].data) {
+                if entire && !p.types.screen(&p.elements[*i].data) {
                     measured.push(r.clone());
                 }
                 cut_walls.push(r);
@@ -1694,6 +1699,7 @@ fn annotate(
     d: &mut Drawing,
 ) {
     let mut field = Field::of(d);
+    field.sizes(d, n);
     let size = |h: Mm| svg::text_size(h, n) * n;
     let margin = 0.3 * n;
 
@@ -1743,6 +1749,10 @@ fn annotate(
         let by_name = name.starts_with(&format!("{}.", sp.usage)) || counted;
         let mut lines = Vec::new();
         if !by_usage && !auto_name(name) {
+            // the home has its own line, or is the only one
+            let of_home = bimowl_homes::home_of(name, &sp.usage).is_some();
+            let short = of_home && last.parse::<u32>().is_err();
+            let name = if short { last } else { name };
             lines.extend(say::title(p, name).map(|t| (t, TEXT)));
         }
         if lines.is_empty() || !by_name {
@@ -1755,21 +1765,30 @@ fn annotate(
                 lines.push((usage, h));
             }
         }
-        let all = nets.get(i).copied().unwrap_or(area(o).abs() / 1e6);
-        let all = say::decimal(&p.language, brief(all));
+        let net = nets.get(i).copied().unwrap_or(area(o).abs() / 1e6);
+        let all = say::decimal(&p.language, brief(net));
         let size_of = say::say(&p.language, "{0} m2", &[&all]);
-        let mut under = None;
+        // what may be left out where it is narrow, and what that costs
+        let mut spare = Vec::new();
+        if lines.len() > 1 {
+            spare.push((lines.len() - 1, 20.0));
+        }
+        // the well of a stair on an upper level has no floor
+        if net >= 0.05 {
+            lines.push((size_of, TEXT * 0.8));
+        }
         // what of it is high enough under a slope
         if let Some(high) = highs.get(i) {
+            let most = *high >= 0.9 * net;
             let high = say::decimal(&p.language, brief(*high));
             let over = say::decimal(&p.language, format!("{:.2}", p.headroom(&sp.usage) / 1e3));
-            under = Some((format!("h > {over} m: {high} m2"), TEXT * 0.8));
+            spare.push((lines.len(), if most { 40.0 } else { 120.0 }));
+            lines.push((format!("h > {over} m: {high} m2"), TEXT * 0.8));
         }
-        lines.push((size_of, TEXT * 0.8));
-        lines.extend(under);
         if whole.iter().any(|(j, _)| j == i) {
             let all: Vec<&str> = lines.iter().map(|l| l.0.as_str()).collect();
             lines = vec![(all.join(", "), TEXT * 0.8)];
+            spare.clear();
         }
         let step = 1.6 * size(TEXT);
         let mut spots = spots(o, size(TEXT));
@@ -1785,20 +1804,33 @@ fn annotate(
         if !spots.iter().any(|(c, _)| fits(&lines, c)) {
             if lines.len() > 2 && lines[0].0.starts_with(&lines[1].0) {
                 lines.remove(1);
+                spare.clear();
             }
             spots = self::spots(o, size(TEXT) / 4.0);
         }
-        let line = |c: Point2, k: usize| {
-            let mid = (lines.len() - 1) as f64 / 2.0;
+        // all lines, or without some of those that can be spared
+        let ways: Vec<(Vec<(String, Mm)>, f64)> = (0..1usize << spare.len())
+            .map(|mask| {
+                let out =
+                    |k: usize| (0..spare.len()).any(|b| mask >> b & 1 == 1 && spare[b].0 == k);
+                let kept = lines.iter().enumerate().filter(|(k, _)| !out(*k));
+                let bits = spare.iter().enumerate().filter(|(b, _)| mask >> b & 1 == 1);
+                let cost = bits.map(|(_, x)| x.1).sum();
+                (kept.map(|(_, l)| l.clone()).collect(), cost)
+            })
+            .collect();
+        let line = |c: Point2, k: usize, lines: usize| {
+            let mid = (lines - 1) as f64 / 2.0;
             Point2::new(c.x, c.y + (mid - k as f64) * step)
         };
-        let places: Vec<(Vec<Rect>, f64)> = spots
+        let places: Vec<(Vec<Rect>, f64)> = ways
             .iter()
-            .map(|(c, far)| {
+            .flat_map(|w| spots.iter().map(move |s| (w, s)))
+            .map(|((lines, less), (c, far))| {
                 let boxes: Vec<Rect> = lines
                     .iter()
                     .enumerate()
-                    .map(|(k, (t, h))| labels::text_box(line(*c, k), *h, t, n))
+                    .map(|(k, (t, h))| labels::text_box(line(*c, k, lines.len()), *h, t, n))
                     .collect();
                 let out = boxes
                     .iter()
@@ -1807,12 +1839,14 @@ fn annotate(
                 // over a wall if need be, but not in another room or outside
                 let away = !labels::inside(o, *c);
                 let cost = if out { 100.0 } else { 0.0 } + if away { 1000.0 } else { 0.0 };
-                (boxes, far + cost)
+                (boxes, far + cost + less)
             })
             .collect();
-        let at = spots[field.take(&places, margin)].0;
+        let best = field.take(&places, margin);
+        let (lines, at) = (&ways[best / spots.len()].0, spots[best % spots.len()].0);
         for (k, (t, h)) in lines.iter().enumerate() {
-            d.push("A-AREA", Some(&id), Shape::Text(line(at, k), *h, t.clone()));
+            let c = line(at, k, lines.len());
+            d.push("A-AREA", Some(&id), Shape::Text(c, *h, t.clone()));
         }
     }
     // how many bays a row has, near its middle

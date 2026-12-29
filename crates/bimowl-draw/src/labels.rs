@@ -177,6 +177,15 @@ impl Field {
         f
     }
 
+    /// The sizes of `d`, already in their places at 1:`n`, count as texts.
+    pub(crate) fn sizes(&mut self, d: &Drawing, n: f64) {
+        self.texts
+            .extend(d.prims.iter().filter_map(|x| match &x.shape {
+                Shape::Dim(a, b, off, s) => Some(dim_box(*a, *b, *off, *s, n)),
+                _ => None,
+            }));
+    }
+
     /// Whether a wall or column stands between two points.
     pub fn parted(&self, p: Point2, q: Point2) -> bool {
         self.areas.iter().any(|(v, _)| {

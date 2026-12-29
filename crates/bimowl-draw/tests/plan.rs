@@ -804,3 +804,57 @@ fn walls_under_a_roof_show_their_layers() {
     let d = dump(&section(&p, &g, "Q").unwrap());
     assert_eq!(wool(&d, "/gable"), 2, "{d}");
 }
+
+/// The rooms of the one home by their own names, sizes of a gable under a roof, nothing over a door,
+/// and no size where a floor has none.
+#[test]
+fn names_in_a_narrow_attic() {
+    let src = "building \"A\"
+grid x A B C D at 0 4300 6800 10600
+grid y 1 2 3 at 0 2700 7600
+level L00 at 0
+level L01 at 3000
+level RF at 4200
+type wall W20 thickness 200 material masonry
+type wall W10 thickness 100 material gypsum
+type slab S20 thickness 200 material concrete
+type door D90 size 900x2100
+type window F12 size 1200x1200 sill 600
+override L00..L01
+  slab S20 within A/1 .. D/3
+override L01
+  wall W20 along 1, 3
+  wall W20 along A, D under roof
+  wall W10 along B under roof
+  wall W10 along C under roof
+  wall W10 along 2 from B to C under roof
+  window F12 on A between 2 and 3 at 300
+  space bedroom within A/1 .. B/3 as house.master
+  space bedroom within C/1 .. D/3 as house.child
+  space landing within B/2 .. C/3 as house.landing
+  space bath within B/1 .. C/2 as house.bath
+  door D90 between house.landing and house.master
+  door D90 between house.landing and house.child
+  door D90 between house.landing and house.bath
+override RF
+  slab S20 within A/1 .. D/3 fall 70 north south eaves 500
+";
+    let files = MemLoader([("m.bimowl".to_string(), src.to_string())].into());
+    let r = load_sources("m.bimowl", &files);
+    assert!(r.project.is_some(), "{:?}", r.diags);
+    let p = r.project.unwrap();
+    let g = bimowl_geom::build(&p);
+    let d = plan(&p, &g, "L01", CUT).unwrap();
+    assert_eq!(bimowl_draw::labels::collisions(&d), Vec::<String>::new());
+    let mut texts = d.prims.iter().filter_map(|x| match &x.shape {
+        Shape::Text(_, _, t) => Some(t.as_str()),
+        _ => None,
+    });
+    assert!(texts.clone().any(|t| t == "master"));
+    assert!(!texts.any(|t| t.starts_with("house.")));
+    let window = |x: &bimowl_draw::Prim| match x.shape {
+        Shape::Dim(a, b, ..) => a.x == b.x && ((a.y - b.y).abs() - 1200.0).abs() < 1.0,
+        _ => false,
+    };
+    assert!(d.prims.iter().any(window));
+}

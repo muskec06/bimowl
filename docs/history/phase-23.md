@@ -74,3 +74,10 @@
 - Run: `cargo run -q -p bimowl-cli -- qto examples/villa` (rows `pipe heating-…`)
 - Decision: D-225; examples/villa has a screed upstairs now (`FL`), the rooms below are 60 lower
 - Open: takeoff of `works` leaves the pipes out; not in GLB and pictures; what needs more than 63x4.5 is counted as that size and told as `over`
+
+### phase-23/06-phase-end — done (2220838)
+- What exists: runs `attic-new` opus-2, sonnet-2 and `warm-new` opus-4, sonnet-4, all over 25 calls with plans one can use; docs/steps/phase-24
+- Next step will use: resolution of wall ends (`under roof` keeps the end on the axis, a plain wall goes on to the outer face); `Item::pitched`; evals/tasks/attic-new
+- Run: `python3 scripts/eval.py attic-new`
+- Decision: D-226
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
