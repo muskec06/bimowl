@@ -42,7 +42,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | done | HASH241 |
+| [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | done | 226a25f |
 | [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | pending | |
 | [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | pending | |
 | [03-water-pipes](steps/phase-24/03-water-pipes.md) | pending | |
@@ -52,7 +52,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-24/01-corners-under-a-roof — done (HASH241)
+### phase-24/01-corners-under-a-roof — done (226a25f)
 - What exists: geom joins.rs `spans(p, walls, over)` (`over`: height of a wall under a roof at a point), `height`, `through`; walls of unequal height join
 - Next step will use: bimowl-layout sets.rs (`wc`, `table`, `beds`), search.rs `Room::new`; draw section.rs (ground); lint limits.rs; cli heat.rs
 - Run: `cargo test -q -p bimowl-cli --test dormers`
