@@ -48,12 +48,12 @@ Rules: CLAUDE.md → "Session routine".
 | [03-water-pipes](steps/phase-24/03-water-pipes.md) | done | c3dac46 |
 | [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | done | 4202ac8 |
 | [05a-services-in-works](steps/phase-24/05a-services-in-works.md) | done | 17a4d1d |
-| [05b-services-from-ifc](steps/phase-24/05b-services-from-ifc.md) | done | HASH25b |
+| [05b-services-from-ifc](steps/phase-24/05b-services-from-ifc.md) | done | b7dc15c |
 | [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-24/05b-services-from-ifc — done (HASH25b)
+### phase-24/05b-services-from-ifc — done (b7dc15c)
 - What exists: `bimowl-ifcin` fitted.rs (`read`, `lines`): sockets, lights and all other points of an IFC of ours come back as `points` lines, worked out from their boxes; maker, code and price of a type too (`Bimowl_Piece` has `Price`).
 - Next step will use: `scripts/eval-live.py prepare|finish`, docs/EVALS.md.
 - Run: `cargo test -p bimowl-ifcin --test import points`
