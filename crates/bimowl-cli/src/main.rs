@@ -64,7 +64,7 @@ Commands:
                      command BIMOWL draws it into the open AutoCAD drawing and
                      replaces it on the next run. --site: the
                      ground floor in its plot, with `site` lines. --risers: heating, water
-                     and waste from source to last tap, storey by storey, with sizes and lengths. --lists:
+                     and waste from source to last tap, extract air by shaft, storey by storey, with sizes. --lists:
                      each type of door and window once, from outside with its
                      sizes, opening and number per level, and the rooms with
                      area, height and finishes (--csv: the rows). --room:

@@ -10,6 +10,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+bimowl-air = { path = "../bimowl-air" }
 bimowl-core = { path = "../bimowl-core" }
 bimowl-geom = { path = "../bimowl-geom" }
 bimowl-pipes = { path = "../bimowl-pipes" }

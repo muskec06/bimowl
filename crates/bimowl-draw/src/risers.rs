@@ -526,7 +526,7 @@ type Row = Vec<usize>;
 /// A sheet: its columns and rows.
 type Page = (Vec<usize>, Vec<Row>);
 
-/// The sheets for heating, water and waste, each with its name; none for a system the model has not.
+/// The sheets for heating, water, waste and extract, each with its name; none for a system the model has not.
 pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawing)> {
     let mut all = bimowl_pipes::nets(p, g);
     all.extend(bimowl_pipes::water(p, g));
@@ -560,6 +560,7 @@ pub fn sheets(p: &Project, g: &Geometry, largest: &Paper) -> Vec<(String, Drawin
             out.push((name, d));
         }
     }
+    out.extend(crate::airs::sheets(p, g, largest));
     out
 }
 

@@ -33,11 +33,8 @@ pub struct Part {
 }
 
 /// Every duct found, by shaft and level, the thin ones first, then what goes up. What needs more than the
-/// largest size has that one: W0599 says so. None in works: nobody can tell yet which of them are there.
+/// largest size has that one: W0599 says so.
 pub fn parts(p: &Project, g: &Geometry) -> Vec<Part> {
-    if p.works.is_some() {
-        return Vec::new();
-    }
     parts_of(p, g, &ways(p, g))
 }
 

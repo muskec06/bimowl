@@ -172,3 +172,33 @@ fn sizes_of_pipes_lie_on_no_name() {
         }
     }
 }
+
+/// The shafts for air of residential-6: one sheet, 60 m³/h more on every storey, each size once.
+#[test]
+fn extract_has_a_sheet_of_its_own() {
+    let p = load("examples/residential-6");
+    let g = bimowl_geom::build(&p);
+    let all = risers::sheets(&p, &g, Paper::ALL.last().unwrap());
+    let names: Vec<&str> = all.iter().map(|s| s.0.as_str()).collect();
+    assert_eq!(names, ["air"]);
+    let t = texts(&all[0].1);
+    let count = |what: &str| t.iter().filter(|x| **x == what).count();
+    // two shafts; L04 and L05 are alike and drawn once, with what leaves the upper one
+    assert_eq!(count("flat-1.bath 60 m3/h"), 4);
+    assert_eq!(count("flat-3.bath 60 m3/h"), 4);
+    assert_eq!(count("L04..L05"), 1);
+    for (flow, size) in [("60", 1), ("120", 1), ("180", 1), ("300", 1), ("240", 0)] {
+        assert_eq!(count(&format!("{flow} m3/h")), 2 * size, "{flow}: {t:?}");
+    }
+    // as long together as the parts are
+    let long: f64 = bimowl_air::parts(&p, &g)
+        .iter()
+        .map(|x| x.length / 1000.0)
+        .sum();
+    let note = t.iter().find(|x| x.starts_with("extract air: ")).unwrap();
+    let said = note.trim_start_matches("extract air: ").split("; ");
+    let said: f64 = said
+        .map(|x| x.split(' ').next().unwrap().parse::<f64>().unwrap())
+        .sum();
+    assert!((said - long).abs() < 0.2, "{said} {long}");
+}

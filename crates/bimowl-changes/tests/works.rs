@@ -362,3 +362,31 @@ fn the_electrician_hears_only_what_is_new() {
     let all: f64 = w.power.new.iter().map(|f| f.cable / 1000.0).sum();
     assert!(all > 5.0 * sum, "{all} {sum}");
 }
+
+/// A bath without a window in a flat with a shaft for air: one duct, and none of what stood is priced.
+#[test]
+fn a_new_bath_has_a_new_duct() {
+    let text = with(
+        "override L00\n  wall W10 from B/1+(0,3000) to C/1+(0,3000) as small\n  space bath within B/1+(0,3000) .. C/2 as wash\n  space bedroom within B/1 .. C/1+(0,3000) as child\n  remove space living",
+    )
+    .replace(
+        "\nworks\n",
+        "\nshaft vent within A/2+(300,-900) .. A/2+(900,-300) levels L00..L01 for air\nrule room extract min 40 for bath, hall\nrule room window min 5 for hall\noverride L00\n  remove window living\nworks\n",
+    );
+    let (p, w) = works(&text);
+    let rows = w.t.rows.iter().filter(|r| r.kind == Kind::Duct);
+    let rows: Vec<_> = rows.collect();
+    // the duct of the hall stands, what goes up has more in it and is still of the same size
+    assert!(!rows.is_empty() && rows.iter().all(|r| !r.down), "{rows:?}");
+    let new: f64 = rows.iter().filter_map(|r| r.get(Length)).sum();
+    let g = bimowl_geom::build(&p);
+    let all: f64 = bimowl_air::parts(&p, &g)
+        .iter()
+        .map(|x| x.length / 1000.0)
+        .sum();
+    assert!(new > 1.0 && new < all - 1.0, "{new} of {all}");
+    use bimowl_changes::works::{Fate, pipes};
+    let pieces = pipes(&p, &g).unwrap();
+    let of = |f: Fate| pieces.iter().filter(|x| x.fate == f).count();
+    assert!(of(Fate::Stands) > 0 && of(Fate::New) > 0 && of(Fate::Down) == 0);
+}

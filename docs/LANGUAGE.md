@@ -222,7 +222,7 @@ are not of concrete, and up the shaft with what each level brings, to 500 mm ove
 `air` tells metres, sizes and what they need under the slab (the size and 50 mm); W0599 names a room without a way, a shaft too narrow for its duct and a ceiling that hangs too high.
 Nothing of it is written in the model, but what is found is handed on as pipes are: `draw --services` (layer M-HVAC-EXHS, a square where the air leaves a room), `qto` and `cost`
 (`L02/duct/riser-1.extract-100`, type `extract-100`, steel), `build --services`, `show <model> 'L02/duct/*'` and the IFC (IfcDuctSegment in a system EXHAUST for each shaft); an IFC of ours read back leaves them
-to be found again. A model with `works` has none yet. Beams, pressure, fire dampers, noise and what drives the air are not looked at.
+to be found again. In a model with `works` what stands is told from what comes down and what is new, as for pipes. Beams, pressure, fire dampers, noise and what drives the air are not looked at.
 ```
 type piece R22 shape radiator size 1200x100 height 600 watts 1900   # W as its maker says for the water you have
 furnish living: R22 under south-1 as radiator, R22 on east as radiator-2
@@ -904,7 +904,7 @@ Meaning of the clauses:
   which side the hinges of a single door are on is not said. `--csv`: the rows, one for each type and one for each room. `--all` has the lists too.
 - `draw --risers` draws heating, water and waste each from its source to the last piece, storey by storey: which pipe parts where, the size and
   the length of every piece, what each radiator gives and each tap takes. Not to scale; levels that are alike are drawn once (`L01..L26`), the sums below are those of
-  `heat --pipes` and count each. Lengths for heating are those of the flow alone. Waste stacks are told at their foot (size, length, units); what else runs up in a shaft has no size. `--all` has them too, numbered from 901.
+  `heat --pipes` and count each. Lengths for heating are those of the flow alone. Waste stacks are told at their foot (size, length, units); what else runs up in a shaft has no size. `--all` has them too, numbered from 901. A sheet `air` shows each shaft for air with the rooms it takes air from, the sizes of its ducts and the m3/h that go up.
 - `draw --level L00 --power` is the plan for the electrician: signs of lights, switches, sockets and fixed connections over the plan in grey, beside each the
   circuit it hangs on (`bimowl circuits`), a dashed line from each switch to the lights of its room, the board as a box; `--tell` says it room by room. `draw --boards` draws every
   board as a diagram of one line: its circuits, what hangs on them and where, metres of cable; boards with the same circuits once. No breakers and no sizes of cables: those are for an electrician. `--all` has both where a `fuseboard` is written (plans in the 200s, boards in the 900s).

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-29/04b-ducts-of-works.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-29/05-phase-end.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-29-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
 
@@ -51,10 +51,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02-air-of-rooms](steps/phase-29/02-air-of-rooms.md) | done | 1826cd3 |
 | [03-ways-of-extract](steps/phase-29/03-ways-of-extract.md) | done | f16d485 |
 | [04a-sheets-ifc-and-quantities](steps/phase-29/04a-sheets-ifc-and-quantities.md) | done | ff9188e |
-| [04b-ducts-of-works](steps/phase-29/04b-ducts-of-works.md) | pending | |
+| [04b-ducts-of-works](steps/phase-29/04b-ducts-of-works.md) | done | HASH47 |
 | [05-phase-end](steps/phase-29/05-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-29/04b-ducts-of-works — done (HASH47)
+- What exists: ducts in `Laid` of bimowl-changes/src/works.rs (what stands, comes down, is new; takeoff, cost, plan and 3D of works), crates/bimowl-draw/src/airs.rs (`draw --risers`, sheet `air`)
+- Seen: a new bath in the refit adds one duct and prices none that stands, as long as sizes stay the same
+- Next step will use: `evals/tasks/house-power` as the pattern of a task, scripts/eval-live.py
+- Run: `bimowl draw examples/residential-6 --risers -o out`, `cargo test -p bimowl-changes --test works a_new_bath`
+- Decision: a duct that gets too thin for what joins it comes down and is new, as it has another size
+- Open: new ducts do not prefer the ways of old ones (pipes do, `stood`); no fan and no grille in the IFC, as no line of the model names one
 
 ### phase-29/04a-sheets-ifc-and-quantities — done (ff9188e)
 - What exists: `bimowl_air::{parts, parts_of, Part}` as rows of `qto`, IfcDuctSegment (`extract` in bimowl-ifc/src/runs.rs), layer M-HVAC-EXHS (`extract` in bimowl-draw/src/pipes.rs), look `duct extract` in 3D, `show <model> 'L02/duct/*'`; residential-6 has 22 of them
@@ -71,14 +79,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p bimowl-air`, `bimowl air <model>` with `rule room extract min 40 for bath`
 - Decision: round ducts by speed alone, 3 m/s where no rule says so; walls not of concrete may be gone through, at ten times the price of a free metre
 - Open: beams, fire dampers, pressure; a shaft shared with kitchens is not told (PAİY 29(6))
-
-### phase-29/02-air-of-rooms — done (1826cd3)
-- What exists: crate `bimowl-air` (`rooms`, `Room::{aired, riser, stale}`, W0598 in `warnings`), `rule room window min`, `rule room extract min`, `bimowl air [--json]`, both in `rules tr` / `rules de`
-- Seen: `rules tr` named the ten inner baths of residential-6, which had neither window nor shaft for air; its risers are `for … air` now; flats-40 has 312 baths, 4.5 to 6.1 m from a riser
-- Next step will use: `Room.{extract, shaft, duct}`, the lattice of bimowl-pipes/src/way.rs, `rule duct speed`
-- Run: `cargo test -p bimowl-air`, `bimowl air examples/residential-6`
-- Decision: D-249
-- Open: size of an air shaft (0.60 x 0.60, PAİY 32(3)) is not checked; the air `heat` counts is another number (`rule room air`)
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

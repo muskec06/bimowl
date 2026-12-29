@@ -241,7 +241,12 @@ pub(crate) fn piped(
         let (way, long) = (sub(b, a), len(sub(b, a)));
         let mid = Point2::new((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
         let way = Point2::new(way.x / long, way.y / long);
-        (mid, way, long, size.to_string(), layer)
+        // a duct is round and says so
+        let size = match size.parse::<u32>() {
+            Ok(d) => format!("D{d}"),
+            _ => size.to_string(),
+        };
+        (mid, way, long, size, layer)
     });
     let n = svg::scale(&d);
     crate::pipes::tell(texts.collect(), n, &mut d);

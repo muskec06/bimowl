@@ -517,8 +517,8 @@ fn part(r: &Row, v: f64) -> Row {
     use Measure::*;
     let mut r = r.clone();
     if v < 1.0 {
-        // a pipe has a length by its share too
-        let runs = r.kind == Kind::Pipe;
+        // a pipe or a duct has a length by its share too
+        let runs = matches!(r.kind, Kind::Pipe | Kind::Duct);
         r.q.retain(|x| {
             runs || matches!(
                 x.0,
@@ -571,7 +571,7 @@ fn add(
     out.layers.extend(layers);
 }
 
-/// Pipes that were found (D-224), each part with its lines at their height over ground.
+/// Pipes and ducts that were found (D-224), each part with its lines at their height over ground.
 struct Laid(Vec<Found>);
 
 struct Found {
@@ -600,7 +600,18 @@ impl Laid {
                 lines,
             }
         });
-        Laid(all.collect())
+        let ducts = bimowl_air::parts(p, g).into_iter().map(|x| {
+            let up = p.level(&x.level).map_or(0.0, |l| l.elevation);
+            let at = |(q, z): (Point2, Mm)| [q.x, q.y, up + z];
+            Found {
+                id: x.id,
+                diameter: x.diameter,
+                level: x.level,
+                of: (x.type_name, false),
+                lines: x.lines.iter().map(|l| l.map(at)).collect(),
+            }
+        });
+        Laid(all.chain(ducts).collect())
     }
 
     /// How much of each part has none of its type and size in its place in `other`.

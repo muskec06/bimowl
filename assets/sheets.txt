@@ -15,6 +15,7 @@
 {0} riser diagram: heating | {0} ısıtma kolon şeması | {0} Strangschema Heizung
 {0} riser diagram: water | {0} su kolon şeması | {0} Strangschema Trinkwasser
 {0} riser diagram: waste water | {0} pis su kolon şeması | {0} Strangschema Abwasser
+{0} riser diagram: extract air | {0} egzoz havası kolon şeması | {0} Strangschema Abluft
 {0} site plan | {0} vaziyet planı | {0} Lageplan
 {0} section {1} along {2} (look north) | {0} {1} kesiti, {2} aksı (kuzeye bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Norden)
 {0} section {1} along {2} (look east) | {0} {1} kesiti, {2} aksı (doğuya bakış) | {0} Schnitt {1}, Achse {2} (Blick nach Osten)
@@ -76,6 +77,7 @@ gas | gaz | Gas
 power | elektrik | Strom
 data | veri | Daten
 # riser diagrams
+extract air | egzoz havası | Abluft
 flow and return together | gidiş ve dönüş birlikte | Vor- und Rücklauf zusammen
 waste water | pis su | Abwasser
 stacks and vents | kolonlar ve havalandırmaları | Fallleitungen mit Lüftung
