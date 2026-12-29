@@ -779,6 +779,23 @@ fn pipes_of_radiators_are_found_again() {
             .collect()
     };
     let ours = pipes(&p, &g);
-    assert_eq!(ours.len(), 23);
+    assert_eq!(ours.len(), 30);
+    // what goes to a shaft too: its holes say which one they are of
+    let shafts = |p: &Project| -> Vec<_> {
+        let all = p.shafts.iter().filter(|s| !s.media.is_empty());
+        all.map(|s| {
+            let at = s.outline(p)[0];
+            (
+                s.name.clone(),
+                s.levels.clone(),
+                s.media.clone(),
+                at.x.round(),
+                at.y.round(),
+            )
+        })
+        .collect()
+    };
+    assert_eq!(shafts(&p).len(), 2);
+    assert_eq!(shafts(&p), shafts(&back.project));
     assert_eq!(ours, pipes(&back.project, &back.geometry));
 }

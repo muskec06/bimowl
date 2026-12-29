@@ -36,22 +36,81 @@ pub(crate) fn size(load: f64) -> usize {
 }
 
 /// A tap: its piece or room, where it is, how high, l/s, its home and level.
-struct Tap {
+pub(crate) struct Tap {
     who: usize,
     at: Point2,
     z: f64,
     load: f64,
-    home: Option<usize>,
-    level: usize,
+    pub(crate) home: Option<usize>,
+    pub(crate) level: usize,
 }
 
-/// Every net of cold, then of hot water; none without a meter or a shaft `for water`.
+/// The homes of a project, asked by room.
+pub(crate) struct Homes<'a> {
+    p: &'a Project,
+    all: Vec<bimowl_homes::Home>,
+}
+
+impl<'a> Homes<'a> {
+    pub(crate) fn of(p: &'a Project, g: &Geometry) -> Homes<'a> {
+        let all = homes(p, g);
+        Homes { p, all }
+    }
+
+    pub(crate) fn at(&self, room: usize) -> Option<usize> {
+        let e = &self.p.elements[room];
+        let ElementData::Space(s) = &e.data else {
+            return None;
+        };
+        let of = home_of(&e.name, &s.usage).unwrap_or(bimowl_homes::HOUSE);
+        self.all
+            .iter()
+            .position(|h| h.name == of && h.levels.contains(&e.level))
+    }
+
+    pub(crate) fn name(&self, h: Option<usize>) -> Option<String> {
+        h.map(|h| self.all[h].name.clone())
+    }
+
+    /// A point as a tap with the load of its shape.
+    pub(crate) fn tap(
+        &self,
+        x: &bimowl_points::Point,
+        load: fn(Option<&str>) -> f64,
+    ) -> Option<Tap> {
+        let p = self.p;
+        let level = p
+            .levels
+            .iter()
+            .position(|l| l.name == p.elements[x.room].level)?;
+        // before the wall, where a pipe comes up
+        let out = x.out.unwrap_or_default();
+        let shape = x.of.and_then(|i| p.types.piece(p.elements[i].type_name()?));
+        Some(Tap {
+            who: x.of.unwrap_or(x.room),
+            at: Point2::new(x.at.x + 20.0 * out.x, x.at.y + 20.0 * out.y),
+            z: x.z.max(0.0),
+            load: load(shape.map(|t| t.shape)) * f64::from(x.count),
+            home: self.at(x.room),
+            level,
+        })
+    }
+}
+
+/// Every net of cold, then of hot water, then of waste; no water without a meter or a shaft `for water`,
+/// no waste without a shaft `for drain`.
 pub fn water(p: &Project, g: &Geometry) -> Vec<Net> {
     water_on(p, g, None)
 }
 
 /// Only what matters for one level: nets that feed each level by itself are left out on others.
 pub fn water_on(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
+    let mut out = supply(p, g, only);
+    out.extend(crate::waste::waste(p, g, only));
+    out
+}
+
+fn supply(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
     let shape = |i: usize| {
         let t = p.elements[i].type_name().and_then(|n| p.types.piece(n));
         t.map(|t| t.shape)
@@ -68,16 +127,8 @@ pub fn water_on(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
     {
         return Vec::new();
     }
-    let all = homes(p, g);
-    let home = |room: usize| -> Option<usize> {
-        let e = &p.elements[room];
-        let ElementData::Space(s) = &e.data else {
-            return None;
-        };
-        let of = home_of(&e.name, &s.usage).unwrap_or(bimowl_homes::HOUSE);
-        all.iter()
-            .position(|h| h.name == of && h.levels.contains(&e.level))
-    };
+    let homes = Homes::of(p, g);
+    let home = |room: usize| homes.at(room);
     let level = |i: usize| p.levels.iter().position(|l| l.name == p.elements[i].level);
     let (mut cold, mut hot) = (Vec::new(), Vec::new());
     for x in bimowl_points::points(p, g).points {
@@ -86,17 +137,7 @@ pub fn water_on(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
             "hot" => &mut hot,
             _ => continue,
         };
-        let Some(level) = level(x.room) else { continue };
-        // before the wall, where a pipe comes up
-        let out = x.out.unwrap_or_default();
-        to.push(Tap {
-            who: x.of.unwrap_or(x.room),
-            at: Point2::new(x.at.x + 20.0 * out.x, x.at.y + 20.0 * out.y),
-            z: x.z.max(0.0),
-            load: takes(x.of.and_then(shape)) * f64::from(x.count),
-            home: home(x.room),
-            level,
-        });
+        to.extend(homes.tap(&x, takes));
     }
     // boilers and meters, each with its home
     let frames = furniture::frames(p, &g.items);
@@ -186,7 +227,7 @@ pub fn water_on(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
             out.push(told(net(p, g, &of, on, &to), Source::Piece(piece), &taps));
         }
         for ((h, run, k), taps) in up {
-            let who = h.map(|h| all[h].name.clone());
+            let who = homes.name(h);
             let (source, root) = match run {
                 true => (Source::Run(ends[k].run, who), ends[k].at),
                 false => (Source::Shaft(k, who), middle(&p.shafts[k].outline(p))),
@@ -247,7 +288,7 @@ fn ends(p: &Project, home: &dyn Fn(usize) -> Option<usize>) -> Vec<End> {
 }
 
 /// The shaft that opens the level of a tap next to it.
-fn nearest(p: &Project, shafts: &[usize], t: &Tap) -> Option<usize> {
+pub(crate) fn nearest(p: &Project, shafts: &[usize], t: &Tap) -> Option<usize> {
     let name = &p.levels[t.level].name;
     let far = |k: &usize| {
         let c = middle(&p.shafts[*k].outline(p));
@@ -279,10 +320,10 @@ fn told(mut n: Net, source: Source, taps: &[&Tap]) -> Net {
 }
 
 /// Floors that were laid already.
-type Known = HashMap<Vec<u64>, Laid>;
+pub(crate) type Known = HashMap<Vec<u64>, Laid>;
 
 /// A shaft opens each level by itself: what runs up in it is not of the home.
-fn by_level(
+pub(crate) fn by_level(
     p: &Project,
     g: &Geometry,
     medium: Medium,
@@ -308,7 +349,7 @@ fn by_level(
             continue;
         }
         let name = &p.levels[l].name;
-        let mut floor = Floor::of(p, g, name, root, &to, n.medium.beside());
+        let mut floor = Floor::of(p, g, name, root, &to, n.medium);
         // storeys are often alike: their ways are found once
         let mut key = floor.key();
         let ends = to.iter().flat_map(|t| [t.1.x, t.1.y, t.2]);

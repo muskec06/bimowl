@@ -19,8 +19,8 @@ use crate::solid::{Body, Solids, inside};
 use crate::step::{Entity, StepFile, Value, parse};
 use bimowl_core::diag::Diagnostic;
 use bimowl_core::model::{
-    DrainPart, Element, ElementData, ElementId, Finish, Kind, Layer, Level, Look, PieceType,
-    Point2, Project, Section, Slab, Spot, Track, Worn, core,
+    DrainPart, Element, ElementData, ElementId, Finish, Kind, Layer, Level, Look, OpeningHost,
+    PieceType, Point2, Project, Section, Shaft, Slab, Spot, Track, Worn, core,
 };
 use bimowl_geom::furniture::{self, Frame};
 use bimowl_geom::{Geometry, Item, Prism, Profile, Rake, frames};
@@ -135,6 +135,39 @@ fn joined(p: &mut Project, rels: &Rels, index: &HashMap<u64, usize>) {
                 names: vec![name],
                 kind: None,
                 joins,
+            });
+        }
+    }
+}
+
+/// Shafts, from the holes of ours that say which one they are of.
+fn shafts(f: &StepFile, p: &mut Project, rels: &Rels, index: &HashMap<u64, usize>) {
+    for e in f.entities.iter().filter(|e| e.name == "IFCOPENINGELEMENT") {
+        let sets = rels.sets.get(&e.id).map(Vec::as_slice).unwrap_or_default();
+        let said = props(f, sets.iter().filter_map(|s| f.get(*s)));
+        let word = |w: &str| Some(said.get(w)?.as_str()?.to_string());
+        let (Some(name), Some(foot), Some(media)) = (word("Shaft"), word("Foot"), word("Media"))
+        else {
+            continue;
+        };
+        let Some(hole) = index.get(&e.id).and_then(|i| p.elements.get(*i)) else {
+            continue;
+        };
+        let ElementData::Opening(o) = &hole.data else {
+            continue;
+        };
+        let OpeningHost::Slab { boundary, .. } = &o.host else {
+            continue;
+        };
+        let level = hole.level.clone();
+        if let Some(s) = p.shafts.iter_mut().find(|s| s.name == name) {
+            s.levels.push(level);
+        } else if p.level(&foot).is_some() {
+            p.shafts.push(Shaft {
+                name,
+                levels: vec![foot, level],
+                boundary: boundary.clone(),
+                media: media.split_whitespace().map(String::from).collect(),
             });
         }
     }
@@ -981,6 +1014,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     recover::rooms(&mut geometry);
     recover(&mut project, &geometry, &said);
     joined(&mut project, &rels, &index);
+    shafts(&f, &mut project, &rels, &index);
     let stuff: Vec<String> = geometry.items.iter().map(|i| i.material.clone()).collect();
     furniture::set(&project, &mut geometry.items);
     // a box is of what the file says

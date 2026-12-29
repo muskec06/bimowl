@@ -299,7 +299,7 @@ pub fn run(path: &str, rooms: bool, as_json: bool) -> ExitCode {
 
 /// `bimowl heat --pipes`
 pub fn pipes(path: &str, json: bool) -> ExitCode {
-    use bimowl_pipes::{COOLS, Medium, RUNS, SPEED, name, nets, water};
+    use bimowl_pipes::{COOLS, FALL, Medium, RUNS, SPEED, nets, water};
     let mut loaded = load::model(path);
     let Some(p) = &loaded.project.take() else {
         return loaded.fail();
@@ -308,8 +308,9 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
     let mut all = nets(p, &g);
     all.extend(water(p, &g));
     let id = |i: usize| p.elements[i].id().to_string();
-    let sizes = |m: &std::collections::BTreeMap<usize, f64>| -> Vec<(String, f64)> {
-        m.iter().map(|(k, v)| (name(*k), *v)).collect()
+    let sizes = |n: &bimowl_pipes::Net, on: Option<&str>| -> Vec<(String, f64)> {
+        let m = n.metres(on).into_iter();
+        m.map(|(k, v)| (n.medium.name(k), v)).collect()
     };
     if json {
         let each = all.iter().map(|n| {
@@ -318,7 +319,7 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 v.collect::<Vec<_>>().join(",")
             };
             let levels = n.levels.iter().map(|l| {
-                let m = list(sizes(&n.metres(Some(&l.level))));
+                let m = list(sizes(n, Some(&l.level)));
                 format!("{{\"level\":\"{}\",\"m\":{{{m}}},\"holes\":{}}}", l.level, l.holes)
             });
             let fed = n.fed.iter();
@@ -326,13 +327,14 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             let lost = n.lost.iter().map(|i| format!("\"{}\"", id(*i)));
             let (from, load, to) = match n.medium {
                 Medium::Heating => ("boiler", format!("\"watts\":{:.0}", n.watts), "radiators"),
+                Medium::Waste => ("to", format!("\"units\":{:.1}", n.watts), "points"),
                 _ => ("from", format!("\"l/s\":{:.2}", n.watts), "taps"),
             };
             format!(
                 "{{\"medium\":\"{}\",\"{from}\":\"{}\",{load},\"m\":{{{}}},\"levels\":[{}],\"{to}\":{{{}}},\"lost\":[{}]}}",
                 n.medium.word(),
                 n.source.label(p),
-                list(sizes(&n.metres(None))),
+                list(sizes(n, None)),
                 levels.collect::<Vec<_>>().join(","),
                 fed.collect::<Vec<_>>().join(","),
                 lost.collect::<Vec<_>>().join(",")
@@ -357,11 +359,13 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         let many = if n.fed.len() == 1 { "" } else { "s" };
         let what = match n.medium {
             Medium::Heating => "radiator",
+            Medium::Waste => "point",
             _ => "tap",
         };
         let count = format!("{} {what}{many}", n.fed.len());
         match n.medium {
             Medium::Heating => println!("{from}: {:.1} kW to {count}", n.watts / 1000.0),
+            Medium::Waste => println!("waste water to {from}: {count}, {:.1} units", n.watts),
             m => println!(
                 "{} water from {from}: {count}, {:.2} l/s in all",
                 m.word(),
@@ -374,11 +378,7 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 1 => "; through 1 wall without a door".to_string(),
                 k => format!("; through {k} walls without a door"),
             };
-            println!(
-                "  {}: {}{holes}",
-                l.level,
-                say(sizes(&n.metres(Some(&l.level))))
-            );
+            println!("  {}: {}{holes}", l.level, say(sizes(n, Some(&l.level))));
         }
         if let (Some(a), Some(b)) = (n.risers.first(), n.risers.last()) {
             let most = n.risers.iter().map(|r| r.watts).fold(0.0, f64::max);
@@ -387,10 +387,10 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 "  riser {}..{}: {}, {tall:.1} m high",
                 a.from,
                 b.to,
-                name(n.medium.size(most))
+                n.medium.name(n.medium.size(most))
             );
         }
-        println!("  in all: {}", say(sizes(&n.metres(None))));
+        println!("  in all: {}", say(sizes(n, None)));
         let of = if n.medium == Medium::Heating {
             " of flow"
         } else {
@@ -398,6 +398,16 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
         };
         if let Some(far) = n.fed.iter().max_by(|a, b| a.1.total_cmp(&b.1)) {
             println!("  farthest: {}, {:.1} m{of}", id(far.0), far.1 / 1000.0);
+        }
+        for x in bimowl_pipes::steep(p, &g, n) {
+            println!(
+                "  {}: {} falls {:.0} mm and needs {:.0} mm under the slab, there are {:.0}",
+                x.level,
+                id(x.who),
+                FALL * x.far,
+                x.needs,
+                x.has
+            );
         }
         for i in n.lost.iter().take(4) {
             println!("  no way to {}", id(*i));
@@ -428,7 +438,16 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             "note: metres of flow and return together, on the floor and in risers; sized for water that cools {COOLS} degrees and runs {SPEED} m/s at most, a first estimate"
         );
     }
-    if all.iter().any(|n| n.medium != Medium::Heating) {
+    if all.iter().any(|n| n.medium == Medium::Waste) {
+        println!(
+            "note: waste falls {:.0} mm on a metre; the stack in the shaft and vents are not in it",
+            FALL * 1000.0
+        );
+    }
+    if all
+        .iter()
+        .any(|n| matches!(n.medium, Medium::Cold | Medium::Hot))
+    {
         println!(
             "note: water runs {RUNS:.0} m/s at most where not all taps are open at once; no pressure was worked out"
         );

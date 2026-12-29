@@ -76,6 +76,9 @@ const TOUCH: Mm = 1.0;
 /// How far an element may reach beyond the outer grid axes (mm).
 const GRID_MARGIN: Mm = 1000.0;
 
+/// A shaft for media no wider than this is the casing of one stack.
+const CASING: Mm = 500.0;
+
 fn sub(a: Point2, b: Point2) -> Point2 {
     Point2::new(a.x - b.x, a.y - b.y)
 }
@@ -1545,6 +1548,10 @@ fn shafts(p: &Project, g: &Geometry, warn: &mut impl FnMut(usize, &'static str, 
         let Some(own) = own.filter(|_| !s.media.is_empty()) else {
             continue;
         };
+        // the casing of a single stack: it opens where a piece joins it
+        if w.max(h) <= CASING {
+            continue;
+        }
         let into = |i: usize| {
             let host = match &p.elements[i].data {
                 ElementData::Door(d) => &d.wall,

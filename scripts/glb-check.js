@@ -82,7 +82,7 @@ function readBack(bytes, model) {
   for (const { id, type, q } of rows) {
     if (["space", "opening", "parking"].includes(id.split("/")[1])) continue;
     // pipes that nobody wrote lie in the floor: they are in the IFC and the plan (D-225)
-    if (/^(heating|cold|hot)-/.test(type ?? "")) continue;
+    if (/^(heating|cold|hot|waste)-/.test(type ?? "")) continue;
     // a curtain wall without a clear pane, such as a parapet of spandrels
     if (q.glass_area !== undefined) continue;
     const v = have.get(id);

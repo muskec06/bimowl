@@ -129,7 +129,7 @@ A shaft stands on the first level and opens every slab above it up to the last o
 (`L03/opening/riser`), so write no `void` there. Its walls stay yours: `wall W10 loop bay as r`.
 Plans show it with a cross and its name. `for` takes any words; air, water, power, drain, gas and
 fire are the usual ones. `check` warns of what stands in it or opens the floor twice (W0528), and
-with `for` of storeys without a door or opening into it (W0529). E0132: one level only, or named
+with `for` of storeys without a door or opening into it (W0529; not one up to 500 mm wide, the casing of a stack). E0132: one level only, or named
 twice.
 
 ### Lifts
@@ -241,6 +241,15 @@ Sizes by the taps behind a pipe (basin and sink 0.07 l/s, toilet 0.13, others 0.
 bathroom's end, 20x2 up to 0.6 l/s of taps, 25x2.5 up to 1.36, 32x3 up to 4.9. The figures are handbook values and the curve is that of DIN 1988-300 as
 handbooks quote it; the standard itself was not read. W0591: no way to a tap. Plan (cold green, hot orange), `heat --pipes`, takeoff (`cold-16x2`, `hot-16x2`)
 and IFC have them like those for heating. No pressure, no circulation, no sign-off.
+```
+shaft soil within bath.nw+(150,-450) .. bath.nw+(450,-150) levels L00..L01 for drain     # the casing of a stack
+```
+Waste goes from every point for it (see Points) to the next `shaft … for drain` (or `waste`) that opens the level: under the slab, the shortest way square to
+the axes, through walls and never through a column. Without such a shaft no pipes for waste are laid. Sizes by the units behind a pipe (toilet 2.0, basin 0.5,
+shower 0.6, others 0.8; handbook values from EN 12056-2, the standard was not read): 50 up to 1.5, 75 up to 1.9, 110 from one toilet up to 25, then 160.
+It falls 20 mm on a metre. W0592: pipe and fall need more than there is between the slab and the ceiling of the rooms below: the `drop` of their
+`finish … ceiling`, 400 mm where none is written; under the lowest level nothing is asked. In plan (brown), `heat --pipes`, takeoff (`waste-110x2.7`) and IFC; IFC has them level under the
+slab, and the holes of a shaft say which one they are of, so that an import finds the same pipes again. The stack itself, vents and beams in the way are not looked at.
 
 ## Homes
 ```

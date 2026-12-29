@@ -8,6 +8,7 @@
 //! not cover them. Cold and hot water go the same kind of way (`water.rs`), W0591.
 
 mod parts;
+mod waste;
 mod water;
 mod way;
 
@@ -20,6 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use way::{BESIDE, Floor};
 
 pub use parts::{HALF, Line, Part, bare, parts, parts_of};
+pub use waste::{FALL, Steep, UNITS, USUAL, WASTE, steep};
 pub use water::{RUNS, TAPS, water, water_on};
 
 /// Pipes of plastic with aluminium: outside, wall, and how many watts they carry when the water cools by
@@ -53,10 +55,14 @@ pub fn size(watts: f64) -> usize {
 
 /// `20x2`, or `over 63x4.5` for more than bimowl has a size for.
 pub fn name(size: usize) -> String {
+    called(&SIZES, size)
+}
+
+fn called(all: &[(f64, f64)], size: usize) -> String {
     let say = |(outside, wall): (f64, f64)| format!("{outside}x{wall}");
-    match SIZES.get(size) {
+    match all.get(size) {
         Some(s) => say(*s),
-        None => format!("over {}", say(SIZES[SIZES.len() - 1])),
+        None => format!("over {}", say(all[all.len() - 1])),
     }
 }
 
@@ -68,6 +74,8 @@ pub enum Medium {
     /// One pipe, in l/s of all taps behind it.
     Cold,
     Hot,
+    /// One pipe with a fall, in units of all points behind it.
+    Waste,
 }
 
 impl Medium {
@@ -76,15 +84,30 @@ impl Medium {
             Medium::Heating => "heating",
             Medium::Cold => "cold",
             Medium::Hot => "hot",
+            Medium::Waste => "waste",
         }
     }
 
-    /// The smallest pipe for a load, by its place in [`SIZES`]; their number if none is enough.
+    /// The smallest pipe for a load, by its place in [`Medium::sizes`]; their number if none is enough.
     pub fn size(self, load: f64) -> usize {
         match self {
             Medium::Heating => size(load),
+            Medium::Waste => waste::size(load),
             _ => water::size(load),
         }
+    }
+
+    /// Outside and wall of its pipes.
+    pub fn sizes(self) -> &'static [(f64, f64)] {
+        match self {
+            Medium::Waste => &WASTE,
+            _ => &SIZES,
+        }
+    }
+
+    /// `20x2`, `110x2.7`
+    pub fn name(self, size: usize) -> String {
+        called(self.sizes(), size)
     }
 
     /// Pipes side by side.
@@ -98,6 +121,7 @@ impl Medium {
             Medium::Heating => BESIDE,
             Medium::Cold => 200.0,
             Medium::Hot => 260.0,
+            Medium::Waste => 150.0,
         }
     }
 }
@@ -166,6 +190,8 @@ pub struct OnLevel {
     pub branches: Vec<Branch>,
     /// Walls it goes through where there is no door.
     pub holes: usize,
+    /// How far below the floor pipes for waste hang.
+    pub depth: Mm,
 }
 
 /// Up or down from the level of the boiler to the next one.
@@ -340,7 +366,7 @@ fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters) -> Net {
             to.push((boiler, up, away.iter().map(sum).sum()));
         }
         let name = level(l);
-        let mut floor = Floor::of(p, g, &name, root, &to, of.medium.beside());
+        let mut floor = Floor::of(p, g, &name, root, &to, of.medium);
         let (on, fed, lost) = floor.lay(root, &to);
         if l == ground {
             before = fed.iter().find(|x| x.0 == boiler).map_or(before, |x| x.1);
@@ -376,7 +402,7 @@ fn net(p: &Project, g: &Geometry, of: &Of, on: &str, heaters: &Heaters) -> Net {
     net
 }
 
-/// W0589, W0590, W0591
+/// W0589, W0590, W0591, W0592
 pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     // once for each type of floor
@@ -404,6 +430,26 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
             let hint = format!("type slab {slab} layers screed {mm:.0}, concrete …");
             out.push(Diagnostic::warning(file, line, col, "W0590", msg).with_hint(&hint));
             told.push(slab);
+        }
+        for x in steep(p, g, &n) {
+            let (file, line, col) = origins.get(x.who).cloned().unwrap_or_default();
+            let msg = format!(
+                "waste of {} falls {:.0} mm on {:.1} m to {} and needs {:.0} mm under the slab, there are {:.0}",
+                p.elements[x.who].id(),
+                FALL * x.far,
+                x.far / 1000.0,
+                n.source.label(p),
+                x.needs,
+                x.has
+            );
+            let hint = match x.under {
+                Some(u) => format!(
+                    "finish {u} ceiling … drop {:.0}, or a shaft nearer to it",
+                    x.needs
+                ),
+                None => "a shaft `for drain` nearer to it".to_string(),
+            };
+            out.push(Diagnostic::warning(file, line, col, "W0592", msg).with_hint(&hint));
         }
         let Some(i) = n.lost.first() else { continue };
         let (file, line, col) = origins.get(*i).cloned().unwrap_or_default();

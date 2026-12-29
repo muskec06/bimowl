@@ -40,3 +40,38 @@ fn the_plan_is_as_long_as_the_pipes() {
     }
     assert!(services(&p, &g, "RF").is_none());
 }
+
+/// Water and waste are drawn as long as they lie; what goes up to a tap is a dot.
+#[test]
+fn water_and_waste_are_on_the_plan() {
+    use bimowl_pipes::Medium;
+    let at = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/villa/main.bimowl"
+    );
+    let p = load_sources(at, &FsLoader).project.expect("resolves");
+    let g = bimowl_geom::build(&p);
+    let all = bimowl_pipes::water(&p, &g);
+    let d = services(&p, &g, "L01").expect("has pipes");
+    for (medium, layer) in [
+        (Medium::Cold, "P-DOMW-COLD"),
+        (Medium::Hot, "P-DOMW-HOTW"),
+        (Medium::Waste, "P-SANR-PIPE"),
+    ] {
+        let nets = all.iter().filter(|n| n.medium == medium);
+        let levels = nets.flat_map(|n| n.levels.iter().filter(|l| l.level == "L01"));
+        let legs = levels.flat_map(|l| l.branches.iter().flat_map(|b| &b.legs));
+        let told: f64 = legs.map(|x| x.length()).sum();
+        let of = d.prims.iter().filter(|x| x.layer == layer);
+        let drawn: f64 = of
+            .filter_map(|x| match &x.shape {
+                Shape::Line(a, b) => Some((a.x - b.x).abs() + (a.y - b.y).abs()),
+                _ => None,
+            })
+            .sum();
+        assert!(
+            told > 1000.0 && (drawn - told).abs() < 1.0,
+            "{layer}: {drawn} {told}"
+        );
+    }
+}

@@ -10,7 +10,7 @@ use super::step::{Ref, list, opt, real, s};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{
     Arc, Edge, Element, ElementData, ElementId, Kind, Layer, OpeningHost, Point2, Project,
-    RoomFinish, Track, core, ifc_global_id,
+    RoomFinish, Shaft, Track, core, ifc_global_id,
 };
 use bimowl_geom::doors::{Hung, Swing, swing};
 use bimowl_geom::furniture::{self, Frame};
@@ -715,6 +715,7 @@ impl Ifc<'_> {
                 opening,
             );
             if !is_fill {
+                self.shaft(e, opening);
                 continue;
             }
             let t = &p.types;
@@ -1247,6 +1248,29 @@ impl Ifc<'_> {
     fn measure(&mut self, word: &str, v: f64) -> Ref {
         let args = format!("'{word}',$,IFCPOSITIVELENGTHMEASURE({}),$", real(v));
         self.st.add("IFCPROPERTYSINGLEVALUE", &args)
+    }
+
+    /// The hole of a shaft tells its media and foot, for our own import: what they feed is found from it.
+    fn shaft(&mut self, e: &Element, opening: Ref) {
+        let of = |s: &&Shaft| e.name == s.name && s.levels[1..].contains(&e.level);
+        let Some(shaft) = self.p.shafts.iter().find(of) else {
+            return;
+        };
+        let words = [
+            ("Shaft", shaft.name.clone()),
+            ("Foot", shaft.levels[0].clone()),
+            ("Media", shaft.media.join(" ")),
+        ];
+        let all = words.map(|(word, v)| {
+            let args = format!("'{word}',$,IFCLABEL({}),$", s(&v));
+            self.st.add("IFCPROPERTYSINGLEVALUE", &args)
+        });
+        let id = e.id();
+        let g = self.gid(&format!("{id}/shaft"));
+        let set = format!("{g},$,'Bimowl_Shaft',$,{}", list(all));
+        let set = self.st.add("IFCPROPERTYSET", &set);
+        let rel = format!("{id}/shaft/rel");
+        self.rel_many("IFCRELDEFINESBYPROPERTIES", &rel, &[opening], set);
     }
 
     /// What one piece has other than its type: as long as its wall, its short arm at the left.

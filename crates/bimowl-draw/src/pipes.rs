@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Mustafa Keceli
 //! Pipes of the radiators on the sheet of services: flow in one line, return dashed beside it. Cold and
-//! hot water in a line each.
+//! hot water in a line each, waste under the slab in a thicker one.
 
 use crate::{Drawing, Field, Shape, TEXT, labels, say, svg};
 use bimowl_core::model::{Mm, Point2, Project};
 use bimowl_geom::Geometry;
-use bimowl_pipes::{HALF, Leg, Medium, Net, OnLevel, name};
+use bimowl_pipes::{HALF, Leg, Medium, Net, OnLevel};
 
 pub(crate) const FLOW: &str = "M-HOTW-SUPP";
 pub(crate) const RETURN: &str = "M-HOTW-RETN";
 pub(crate) const COLD: &str = "P-DOMW-COLD";
 pub(crate) const HOT: &str = "P-DOMW-HOTW";
+pub(crate) const WASTE: &str = "P-SANR-PIPE";
 
 fn all(p: &Project, g: &Geometry, level: &str) -> Vec<Net> {
     let mut all = bimowl_pipes::nets(p, g);
@@ -24,6 +25,7 @@ fn layer(m: Medium) -> &'static str {
         Medium::Heating => FLOW,
         Medium::Cold => COLD,
         Medium::Hot => HOT,
+        Medium::Waste => WASTE,
     }
 }
 
@@ -71,7 +73,7 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
             // the longest piece of each size of a branch tells it
             let mut told: Vec<(String, Leg)> = Vec::new();
             for l in &b.legs {
-                let s = name(net.medium.size(l.watts));
+                let s = net.medium.name(net.medium.size(l.watts));
                 match told.iter_mut().find(|t| t.0 == s) {
                     Some(t) if t.1.length() < l.length() => t.1 = *l,
                     Some(_) => {}
@@ -97,13 +99,14 @@ pub(crate) fn draw(p: &Project, g: &Geometry, level: &str, n: f64, d: &mut Drawi
             Medium::Heating => &[(FLOW, -HALF), (RETURN, HALF)],
             Medium::Cold => &[(COLD, -3.0 * HALF)],
             Medium::Hot => &[(HOT, 3.0 * HALF)],
+            Medium::Waste => &[(WASTE, 0.0)],
         };
         for (layer, x) in both {
             let c = Point2::new(r.at.x + x, r.at.y);
             d.push(layer, None, Shape::Circle(c, HALF * 0.8));
         }
         let kw = say::decimal(&p.language, format!("{:.1}", r.watts / 1000.0));
-        let size = name(net.medium.size(r.watts));
+        let size = net.medium.name(net.medium.size(r.watts));
         let text = match net.medium {
             Medium::Heating => format!("{size} {kw} kW"),
             _ => size,

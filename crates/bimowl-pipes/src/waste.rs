@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! Waste water: from every point for it to the next `shaft … for drain` that opens the level, under
+//! the slab, the shortest way with a fall and never through a column. What the pipe falls has to fit
+//! between the slab and the ceiling below.
+
+use crate::water::{Homes, Known, Tap, by_level, middle, nearest};
+use crate::way::beside_columns;
+use crate::{Medium, Net, Source};
+use bimowl_core::model::{ElementData, Kind, Mm, Point2, Project};
+use bimowl_geom::Geometry;
+use std::collections::BTreeMap;
+
+/// Pipes of plastic: outside and wall.
+pub const WASTE: [(f64, f64); 4] = [(50.0, 1.8), (75.0, 1.9), (110.0, 2.7), (160.0, 3.9)];
+/// The units of all points behind a pipe that each of [`WASTE`] is enough for. A toilet alone is
+/// 2.0 and needs 110.
+pub const UNITS: [f64; 4] = [1.5, 1.9, 25.0, 250.0];
+/// Millimetres down for each along.
+pub const FALL: f64 = 0.02;
+/// Room below a slab where no `finish … ceiling` says how far the ceiling hangs.
+pub const USUAL: Mm = 400.0;
+
+/// Units of a point, as handbooks have them from EN 12056-2.
+fn gives(shape: Option<&str>) -> f64 {
+    match shape {
+        Some("toilet") => 2.0,
+        Some("basin") => 0.5,
+        Some("shower") => 0.6,
+        _ => 0.8,
+    }
+}
+
+pub(crate) fn size(load: f64) -> usize {
+    let enough = UNITS.iter().position(|t| load <= t + 1e-9);
+    enough.unwrap_or(WASTE.len())
+}
+
+/// The thickest slab of a level: pipes hang under it.
+fn depth(p: &Project, level: &str) -> Mm {
+    let all = p.numbered_on(level).filter_map(|(_, e)| match &e.data {
+        ElementData::Slab(s) => p.types.slab.get(&s.slab_type).map(|t| t.thickness),
+        _ => None,
+    });
+    all.fold(0.0, Mm::max)
+}
+
+/// A net for each home and shaft; with `only` no more than that level needs.
+pub(crate) fn waste(p: &Project, g: &Geometry, only: Option<&str>) -> Vec<Net> {
+    let shafts: Vec<usize> = (0..p.shafts.len())
+        .filter(|k| (p.shafts[*k].media.iter()).any(|m| m == "drain" || m == "waste"))
+        .collect();
+    if shafts.is_empty() {
+        return Vec::new();
+    }
+    let homes = Homes::of(p, g);
+    let mut taps = Vec::new();
+    for x in bimowl_points::points(p, g).points {
+        if x.sort == "waste" {
+            taps.extend(homes.tap(&x, gives));
+        }
+    }
+    let mut each: BTreeMap<(Option<usize>, usize), Vec<&Tap>> = BTreeMap::new();
+    for t in &taps {
+        if only.is_some_and(|l| l != p.levels[t.level].name) {
+            continue;
+        }
+        if let Some(k) = nearest(p, &shafts, t) {
+            each.entry((t.home, k)).or_default().push(t);
+        }
+    }
+    let mut known = Known::new();
+    let nets = each.into_iter().map(|((h, k), taps)| {
+        let source = Source::Shaft(k, homes.name(h));
+        let root = middle(&p.shafts[k].outline(p));
+        let mut n = by_level(p, g, Medium::Waste, (source, root), &taps, &mut known);
+        for l in &mut n.levels {
+            l.depth = depth(p, &l.level);
+            // down through the slab
+            l.branches.iter_mut().for_each(|b| b.up += l.depth);
+        }
+        n
+    });
+    nets.collect()
+}
+
+/// A fall that does not fit: level, the point farthest from the shaft, how far that is, what the
+/// pipe needs under the slab and what there is.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Steep {
+    pub level: String,
+    pub who: usize,
+    pub far: Mm,
+    pub needs: Mm,
+    pub has: Mm,
+    /// The use of the room below with the least of it, if its ceiling is written.
+    pub under: Option<String>,
+}
+
+/// Worst first on each level of a net. Under a floor with no room below there is room enough.
+pub fn steep(p: &Project, g: &Geometry, n: &Net) -> Vec<Steep> {
+    if n.medium != Medium::Waste {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for l in &n.levels {
+        let below = p.levels.iter().position(|x| x.name == l.level);
+        let Some(below) = below.and_then(|k| k.checked_sub(1)) else {
+            continue;
+        };
+        let mut rooms = Vec::new();
+        for (i, e) in p.numbered_on(&p.levels[below].name) {
+            if let ElementData::Space(s) = &e.data {
+                let solids = &g.items[i].solids;
+                rooms.push((&s.usage, solids));
+            }
+        }
+        let room = |q: Point2| {
+            rooms.iter().find(|(_, solids)| {
+                solids.iter().any(|x| match &x.profile {
+                    bimowl_geom::Profile::Polygon { outer, .. } => {
+                        bimowl_geom::poly::inside(q, outer)
+                    }
+                    _ => false,
+                })
+            })
+        };
+        let legs = || l.branches.iter().flat_map(|b| &b.legs);
+        let mut has: Option<(Mm, Option<String>)> = None;
+        for x in legs() {
+            let mid = Point2::new((x.a.x + x.b.x) / 2.0, (x.a.y + x.b.y) / 2.0);
+            let Some((usage, _)) = room(mid) else {
+                continue;
+            };
+            let f = p.types.finishes.get(*usage);
+            let now = match f.filter(|f| f.ceiling.is_some()) {
+                Some(f) => (f.drop, Some((*usage).clone())),
+                None => (USUAL, None),
+            };
+            if has.as_ref().is_none_or(|h| now.0 < h.0) {
+                has = Some(now);
+            }
+        }
+        let Some((has, under)) = has else { continue };
+        let on = |i: usize| p.elements[i].level == l.level;
+        let far = n.fed.iter().filter(|f| on(f.0));
+        let Some((who, far)) = far.max_by(|a, b| a.1.total_cmp(&b.1)).copied() else {
+            continue;
+        };
+        let most = legs().map(|x| Medium::Waste.size(x.watts)).max();
+        let pipe = WASTE[most.unwrap_or(0).min(WASTE.len() - 1)].0;
+        let needs = ((pipe + FALL * far) / 10.0).ceil() * 10.0;
+        if needs > has {
+            out.push(Steep {
+                level: l.level.clone(),
+                who,
+                far,
+                needs,
+                has,
+                under,
+            });
+        }
+    }
+    out
+}
+
+/// Columns of the level below stand in the way as those of the level itself do.
+pub(crate) fn columns(p: &Project, g: &Geometry, level: &str) -> Vec<Vec<Point2>> {
+    let k = p.levels.iter().position(|l| l.name == level);
+    let mut out = Vec::new();
+    if let Some(k) = k.and_then(|k| k.checked_sub(1)) {
+        for (i, e) in p.numbered_on(&p.levels[k].name) {
+            if e.kind() == Kind::Column {
+                out.extend(beside_columns(&g.items[i].solids));
+            }
+        }
+    }
+    out
+}

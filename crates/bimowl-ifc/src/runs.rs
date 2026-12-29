@@ -358,6 +358,7 @@ impl Ifc<'_> {
                 Medium::Heating => ".HEATING.",
                 Medium::Cold => ".DOMESTICCOLDWATER.",
                 Medium::Hot => ".DOMESTICHOTWATER.",
+                Medium::Waste => ".WASTEWATER.",
             };
             self.serve((medium.word(), &word), sort, of);
         }

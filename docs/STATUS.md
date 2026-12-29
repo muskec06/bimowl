@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-24/04-waste-pipes.md
-**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-24/05-services-to-the-end.md
+**Report counter:** 5 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-23-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
 
@@ -46,11 +46,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | done | a5f633a |
 | [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | done | 499470e |
 | [03-water-pipes](steps/phase-24/03-water-pipes.md) | done | c3dac46 |
-| [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | pending | |
+| [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | done | HASH244 |
 | [05-services-to-the-end](steps/phase-24/05-services-to-the-end.md) | pending | |
 | [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-24/04-waste-pipes — done (HASH244)
+- What exists: `bimowl_pipes` waste.rs (`waste` in `water_on`, `steep`, `WASTE`, `UNITS`, `FALL`), `Medium::Waste`, `Medium::name`, `OnLevel::depth`; W0592. A shaft up to 500 wide is the casing of a stack (no W0529). The holes of a shaft carry `Bimowl_Shaft` in IFC and the import has its shafts again.
+- Next step will use: `parts` after the elements of a takeoff, `Homes`, `props` of the import.
+- Run: `bimowl heat examples/villa --pipes`
+- Decision: D-229
+- Open: the stack itself, vents and beams in the way; pipes lie level in IFC, their fall is only told.
 
 ### phase-24/03-water-pipes — done (c3dac46)
 - What exists: `bimowl_pipes::water` (water.rs), `Medium`, `Source`; cold from a piece of shape `meter`, a written pipe of a medium `water` that ends in the home, or a `shaft … for water`; hot from the boiler. W0591. Parts `cold-16x2`, `hot-16x2` in plan (P-DOMW-COLD, P-DOMW-HOTW), `heat --pipes`, takeoff, cost and IFC (D-228).
@@ -64,13 +71,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `bimowl_points::points`, `bimowl_pipes::nets`, `parts`.
 - Run: `cargo test -p bimowl-draw --test plan names_in`
 - Open: a stair on its ground level has its name over a line of the steps; ends of walls show as lines in some elevations.
-
-### phase-24/02a-what-the-runs-met — done (a5f633a)
-- What exists: `furnish`: one toilet and basin in a wc of a home; the lowboard at most 5 m before the sofa, also on the wall beside; no table between them; nothing beside a doorway (`bimowl-layout` sets.rs, search.rs).
-- Elevations draw the ground at `site ground at`. A house of one home: its stair counts as inside without `space stair` (`limits::sole`). `heat` names rooms without a slab (`Envelope.gaps`). `forms heating|stairs|dormer|…` lead to a topic. W0590: no layer of 50 mm over the pipes of a boiler.
-- Next step will use: `annotate` in bimowl-draw/src/lib.rs, `labels::Field::take`, `say::title`.
-- Run: `cargo test -p bimowl-cli --test snags`
-- Open: beds under knee walls and why `furnish` leaves something out are not done; D90 of the prompt (800 clear) still misses the 900 of `rules tr`, whose message says so.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

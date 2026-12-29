@@ -4,7 +4,7 @@
 //! through all doors, radiators and the boiler; the cheapest way in it from what is laid
 //! already to the next radiator. Going through a wall costs as much as a long way round.
 
-use crate::{Branch, Leg, OnLevel};
+use crate::{Branch, Leg, Medium, OnLevel};
 use bimowl_core::model::Mm;
 use bimowl_core::model::{ElementData, Kind, OpeningHost, Point2, Project};
 use bimowl_geom::{Geometry, Profile, poly};
@@ -100,6 +100,11 @@ fn outline(p: &Profile) -> Vec<Point2> {
     }
 }
 
+/// Outlines of what stands in the way.
+pub(crate) fn beside_columns(v: &[bimowl_geom::Prism]) -> Vec<Vec<Point2>> {
+    v.iter().map(|s| outline(&s.profile)).collect()
+}
+
 pub(crate) struct Floor {
     level: String,
     rooms: Vec<Ring>,
@@ -109,6 +114,8 @@ pub(crate) struct Floor {
     shut: Vec<Ring>,
     x: Vec<Mm>,
     y: Vec<Mm>,
+    /// Under the slab: walls are not in the way, and every place costs the same.
+    under: bool,
     /// Farther than this from a wall is in the open.
     near: Mm,
     /// Cost of the piece to the next line, right and up, from each node.
@@ -127,8 +134,9 @@ impl Floor {
         level: &str,
         root: Point2,
         to: &[(usize, Point2, f64)],
-        beside: Mm,
+        medium: Medium,
     ) -> Floor {
+        let (beside, under) = (medium.beside(), medium == Medium::Waste);
         let z = p.level(level).map_or(0.0, |l| l.elevation);
         let mut f = Floor {
             level: level.to_string(),
@@ -138,6 +146,7 @@ impl Floor {
             shut: Vec::new(),
             x: Vec::new(),
             y: Vec::new(),
+            under,
             near: NEAR.max(beside + 50.0),
             cost: Vec::new(),
         };
@@ -188,6 +197,15 @@ impl Floor {
                 v.retain(here);
             }
         }
+        if under {
+            f.shut.extend(
+                crate::waste::columns(p, g, level)
+                    .into_iter()
+                    .map(Ring::new),
+            );
+            f.shut.retain(|r| !ends().any(|q| r.has(q)));
+            f.doors.clear();
+        }
         both(root);
         to.iter().for_each(|t| both(t.1));
         for d in &f.doors {
@@ -198,7 +216,8 @@ impl Floor {
             ));
         }
         // both faces of every wall; of one that is round only the box round it
-        for r in &f.walls {
+        let round = f.shut.iter().filter(|_| under);
+        for r in f.walls.iter().chain(round) {
             let ends = [r.lo, r.hi];
             let all = if r.ring.len() > 12 {
                 &ends[..]
@@ -268,6 +287,10 @@ impl Floor {
         let any = |v: &[Ring]| v.iter().any(|r| r.has(q));
         if any(&self.shut) {
             return Ground::Shut;
+        }
+        if self.under {
+            let in_it = any(&self.rooms) || any(&self.walls);
+            return if in_it { Ground::Beside } else { Ground::Shut };
         }
         if any(&self.doors) {
             return Ground::Beside;
@@ -404,6 +427,7 @@ impl Floor {
             level: self.level.clone(),
             branches: Vec::new(),
             holes: 0,
+            depth: 0.0,
         };
         for (who, way) in ways {
             let mut legs: Vec<Leg> = Vec::new();

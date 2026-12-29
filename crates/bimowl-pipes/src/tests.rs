@@ -294,3 +294,78 @@ fn a_tap_out_of_reach_is_told() {
         "{found:?}"
     );
 }
+
+/// A shaft in the corner of the laundry, a toilet and a basin over it and a sink far away.
+fn soil(drop: u32) -> (Project, Geometry, Vec<Net>) {
+    let more = format!(
+        "shaft soil within B/1+(200,200) .. B/1+(500,500) levels L00..L01 for drain
+finish living ceiling board drop {drop}
+finish laundry ceiling board drop {drop}
+{}override L01
+  furnish living: basin on west as far
+",
+        WET.replace("meter on east, ", "")
+    );
+    let (p, g, _) = built(format!("{TWO}{more}"));
+    let all = water(&p, &g);
+    (p, g, all)
+}
+
+#[test]
+fn waste_goes_under_the_slab_to_the_next_shaft() {
+    let (p, g, all) = soil(400);
+    // no meter: waste alone
+    assert!(
+        all.iter()
+            .all(|n| n.medium == Medium::Waste && n.lost.is_empty())
+    );
+    assert!(all[0].source.label(&p).starts_with("shaft soil"));
+    let fed: usize = all.iter().map(|n| n.fed.len()).sum();
+    assert_eq!(fed, 4);
+    let named = |l: f64| Medium::Waste.name(Medium::Waste.size(l));
+    assert_eq!(
+        [0.5, 1.6, 2.0, 2.5, 30.0, 999.0].map(named),
+        [
+            "50x1.8",
+            "75x1.9",
+            "110x2.7",
+            "110x2.7",
+            "160x3.9",
+            "over 160x3.9"
+        ]
+    );
+    let mine = parts(&p, &g);
+    let long: f64 = mine.iter().map(|x| x.length / 1000.0).sum();
+    let told: f64 = all.iter().flat_map(|n| n.metres(None).into_values()).sum();
+    assert!((long - told).abs() < 1e-9, "{long} {told}");
+    // all of it hangs under the slab and goes up to its points
+    let deep = all[0].levels[0].depth;
+    assert!(deep >= 100.0);
+    for x in &mine {
+        assert!(x.type_name.starts_with("waste-"));
+        for [(a, za), (b, zb)] in &x.lines {
+            assert_eq!(*za, -deep - x.diameter / 2.0);
+            assert!(za == zb || (a == b && zb > za));
+        }
+    }
+    let warned = warnings(&p, &g, &[]);
+    assert!(warned.is_empty(), "{warned:?}");
+}
+
+#[test]
+fn a_fall_that_does_not_fit_is_told() {
+    let (p, g, all) = soil(120);
+    let found: Vec<Steep> = all.iter().flat_map(|n| steep(&p, &g, n)).collect();
+    let x = found.last().expect("one is told");
+    assert_eq!((x.level.as_str(), x.has), ("L01", 120.0));
+    assert!(x.needs >= 110.0 + FALL * x.far && x.needs < 121.0 + FALL * x.far);
+    let warned: Vec<String> = warnings(&p, &g, &[])
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert!(
+        warned[0].contains("W0592") && warned[0].contains("there are 120"),
+        "{warned:?}"
+    );
+    assert!(warned[0].contains("ceiling … drop"), "{warned:?}");
+}

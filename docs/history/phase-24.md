@@ -7,3 +7,10 @@
 - Decision: D-227
 - Also mended: partitions lower than the wall they end on were counted half a wall too long (residential-6, office, courtyard)
 - Open: plans give no sizes for windows in a gable `under roof`; seams between coplanar walls in elevations
+
+### phase-24/02a-what-the-runs-met — done (a5f633a)
+- What exists: `furnish`: one toilet and basin in a wc of a home; the lowboard at most 5 m before the sofa, also on the wall beside; no table between them; nothing beside a doorway (`bimowl-layout` sets.rs, search.rs).
+- Elevations draw the ground at `site ground at`. A house of one home: its stair counts as inside without `space stair` (`limits::sole`). `heat` names rooms without a slab (`Envelope.gaps`). `forms heating|stairs|dormer|…` lead to a topic. W0590: no layer of 50 mm over the pipes of a boiler.
+- Next step will use: `annotate` in bimowl-draw/src/lib.rs, `labels::Field::take`, `say::title`.
+- Run: `cargo test -p bimowl-cli --test snags`
+- Open: beds under knee walls and why `furnish` leaves something out are not done; D90 of the prompt (800 clear) still misses the 900 of `rules tr`, whose message says so.

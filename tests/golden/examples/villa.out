@@ -1,11 +1,11 @@
 $ bimowl check
-ok: 3 levels, 23 walls, 4 slabs, 1 beam, 5 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 74 pieces, 7 footings, 3 drains
+ok: 3 levels, 23 walls, 4 slabs, 1 beam, 7 openings, 15 doors, 8 windows, 15 spaces, 1 stair, 12 railings, 74 pieces, 7 footings, 3 drains
 $ bimowl stats
-Garden villa: 3 levels, 168 elements, 203 source lines in 2 files, resolved in <t> ms
+Garden villa: 3 levels, 170 elements, 205 source lines in 2 files, resolved in <t> ms
   wall              23
   slab               4
   beam               1
-  opening            5
+  opening            7
   door              15
   window             8
   space             15
@@ -14,23 +14,25 @@ Garden villa: 3 levels, 168 elements, 203 source lines in 2 files, resolved in <
   piece             74
   footing            7
   drain              3
+  shaft soil L00..L01 for drain
+  shaft soil-2 L00..L01 for drain
   site: ground 992 m2, 1 street, 0 neighbours, 6 trees, 1 pool, 1 terrace
   plot: 160.8 m2 covered (16.2 %), 321.6 m2 of floor in 2 storeys (ratio 0.32), free north 6.85, south 16.85, east 6.85, west 6.85 m
   L00               90
-  L01               70
+  L01               72
   RF                 8
 $ bimowl qto
-Garden villa: quantities by type, 168 elements (70 lines)
+Garden villa: quantities by type, 170 elements (73 lines)
 wall EW x8: length 100.800 m, gross_side_area 312.480 m2, net_side_area 258.010 m2, volume 78.693 m3, core_volume 49.022 m3
 wall IB x7: length 62.823 m, gross_side_area 194.750 m2, net_side_area 169.760 m2, volume 33.952 m3
 wall IW x4: length 17.190 m, gross_side_area 53.289 m2, net_side_area 46.409 m2, volume 4.641 m3
 wall PAR x4: length 50.400 m, gross_side_area 25.200 m2, net_side_area 25.200 m2, volume 3.780 m3
-slab FL x1: area 146.196 m2, perimeter 50.400 m, volume 38.011 m3, core_volume 29.239 m3
+slab FL x1: area 146.016 m2, perimeter 50.400 m, volume 37.964 m3, core_volume 29.203 m3
 slab GF x1: area 153.000 m2, perimeter 50.400 m, volume 52.020 m3, core_volume 30.600 m3
 slab RT x1: area 153.000 m2, perimeter 50.400 m, volume 50.490 m3, core_volume 30.600 m3
 slab S20 x1: area 27.787 m2, perimeter 33.705 m, volume 5.558 m3
 beam B30 x1: count 1, length 5.600 m, volume 0.840 m3
-opening - x5: count 5, area 24.054 m2
+opening - x7: count 7, area 24.234 m2
 door BALC x3: count 3, area 12.420 m2, glass_area 10.144 m2
 door D80 x4: count 4, area 6.880 m2
 door D90 x4: count 4, area 7.740 m2
@@ -39,7 +41,7 @@ door SLIDE x3: count 3, area 25.920 m2, glass_area 22.453 m2
 window W12 x2: count 2, area 3.120 m2, glass_area 2.407 m2
 window W18 x4: count 4, area 9.360 m2, glass_area 7.646 m2
 window W8 x2: count 2, area 1.120 m2, glass_area 0.789 m2
-space bath x2: area 30.425 m2, net_area 27.213 m2, perimeter 31.900 m, volume 94.317 m3
+space bath x2: area 30.425 m2, net_area 27.035 m2, perimeter 31.900 m, volume 94.317 m3
 space bedroom x3: area 84.000 m2, net_area 76.443 m2, perimeter 63.600 m, volume 260.400 m3
 space dressing x1: area 11.500 m2, net_area 9.988 m2, perimeter 14.200 m, volume 35.650 m3
 space entrance x1: area 20.700 m2, net_area 18.694 m2, perimeter 18.200 m, volume 64.170 m3
@@ -54,11 +56,14 @@ railing GL x12: length 37.049 m
 pipe cold-16x2 x2: length 17.945 m, surface 0.902 m2
 pipe cold-20x2 x2: length 16.060 m, surface 1.009 m2
 pipe cold-25x2.5 x2: length 6.338 m, surface 0.498 m2
-pipe heating-16x2 x4: length 133.965 m, surface 6.734 m2
-pipe heating-20x2 x4: length 26.095 m, surface 1.640 m2
+pipe heating-16x2 x4: length 142.005 m, surface 7.138 m2
+pipe heating-20x2 x4: length 25.815 m, surface 1.622 m2
 pipe heating-25x2.5 x6: length 43.860 m, surface 3.445 m2
-pipe hot-16x2 x2: length 40.433 m, surface 2.032 m2
+pipe hot-16x2 x2: length 38.928 m, surface 1.957 m2
 pipe hot-20x2 x1: length 3.100 m, surface 0.195 m2
+pipe waste-110x2.7 x3: length 8.340 m, surface 2.882 m2
+pipe waste-50x1.8 x3: length 17.335 m, surface 2.723 m2
+pipe waste-75x1.9 x1: length 2.570 m, surface 0.606 m2
 piece R12 x4: count 4
 piece R18 x1: count 1
 piece R4 x1: count 1
@@ -92,18 +97,18 @@ piece washer x2: count 2
 footing ST9 x7: count 7, length 76.600 m, area 68.940 m2, volume 27.576 m3
 drain R100 x3: count 3, length 6.200 m
 $ bimowl cost --prices examples/sample.prices
-Garden villa: cost from sample.prices, 12 items, total TRY 1,490,274.65
+Garden villa: cost from sample.prices, 12 items, total TRY 1,505,663.30
 CONC-WALL           3.780 m3  x     4,000.00 =        15,120.00  Reinforced concrete walls
 MAS-WALL          427.771 m2  x       900.00 =       384,993.90  Masonry walls (one face area)
 CONC-FOOT          27.576 m3  x     3,600.00 =        99,273.60  Foundations, reinforced concrete
-CONC-SLAB          95.997 m3  x     3,800.00 =       364,788.60  Reinforced concrete slabs
+CONC-SLAB          95.961 m3  x     3,800.00 =       364,651.80  Reinforced concrete slabs
 CONC-BEAM           0.840 m3  x     4,100.00 =         3,444.00  Reinforced concrete beams
 DOOR               15.000 pcs x     5,000.00 =        75,000.00  Doors, supply and fit
 WINDOW             13.600 m2  x     3,500.00 =        47,600.00  Windows, supply and fit
 STAIR               1.000 pcs x    60,000.00 =        60,000.00  Stair flight, concrete
 SCREED            306.000 m2  x       700.00 =       214,200.00  Floor screed and finish
 RAILING            37.050 m   x     2,500.00 =        92,625.00  Steel railings
-PIPE              287.799 m   x       450.00 =       129,509.55  Pipes, hung
+PIPE              322.300 m   x       450.00 =       145,035.00  Pipes, hung
 DOWNPIPE            6.200 m   x       600.00 =         3,720.00  Gutters and downpipes, with outlets
 examples/sample.prices:1:1 warning W0201 no price for 4 walls of type IW
   hint: map <item> wall type IW measure <...>
