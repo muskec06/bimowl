@@ -45,14 +45,14 @@ Rules: CLAUDE.md → "Session routine".
 | [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | done | 226a25f |
 | [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | done | a5f633a |
 | [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | done | 499470e |
-| [03-water-pipes](steps/phase-24/03-water-pipes.md) | done | HASH243 |
+| [03-water-pipes](steps/phase-24/03-water-pipes.md) | done | c3dac46 |
 | [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | pending | |
 | [05-services-to-the-end](steps/phase-24/05-services-to-the-end.md) | pending | |
 | [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
 
-### phase-24/03-water-pipes — done (HASH243)
+### phase-24/03-water-pipes — done (c3dac46)
 - What exists: `bimowl_pipes::water` (water.rs), `Medium`, `Source`; cold from a piece of shape `meter`, a written pipe of a medium `water` that ends in the home, or a `shaft … for water`; hot from the boiler. W0591. Parts `cold-16x2`, `hot-16x2` in plan (P-DOMW-COLD, P-DOMW-HOTW), `heat --pipes`, takeoff, cost and IFC (D-228).
 - Next step will use: `bimowl_points::points` (sort `waste`), `way::Floor`, `Known` (storeys alike are laid once), `parts_of`.
 - Run: `bimowl heat examples/villa --pipes`

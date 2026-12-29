@@ -11,7 +11,7 @@ The most useful finding: outside checks on `examples/villa` found three things i
 | 01 corners under a roof | 226a25f | walls of unequal height meet: the higher one runs through |
 | 02a what the runs met | a5f633a | `furnish`, ground line of elevations, the stair of a house, W0590 |
 | 02b names on plans | 499470e | names choose a free place, sizes of gables under a roof |
-| 03 water pipes | HASH243 | cold from a meter, a written pipe or a shaft, hot from the boiler, to every tap |
+| 03 water pipes | c3dac46 | cold from a meter, a written pipe or a shaft, hot from the boiler, to every tap |
 
 ## Metrics
 | Metric | Value | Previous | Target |
