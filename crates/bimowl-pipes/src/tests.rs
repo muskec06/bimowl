@@ -129,3 +129,43 @@ fn no_way_is_told() {
         "{msg}"
     );
 }
+
+#[test]
+fn parts_have_the_metres_of_the_nets() {
+    let (p, g, all) = of(&format!("{HOUSE}{BOILER}"));
+    let parts = parts(&p, &g);
+    let long: f64 = parts.iter().map(|x| x.length / 1000.0).sum();
+    let told: f64 = all[0].metres(None).values().sum();
+    assert!((long - told).abs() < 1e-9, "{long} {told}");
+    let ids: BTreeSet<_> = parts.iter().map(|x| x.id.as_str()).collect();
+    assert_eq!(ids.len(), parts.len());
+    assert!(ids.contains("L00/pipe/laundry.boiler.flow-16x2"), "{ids:?}");
+    assert!(ids.contains("L00/pipe/laundry.boiler.riser-return-16x2"));
+    // each line as long as the middle but for the corners
+    for x in &parts {
+        let drawn = |l: &Line| {
+            let [(a, za), (b, zb)] = l;
+            (a.x - b.x).abs() + (a.y - b.y).abs() + (za - zb).abs()
+        };
+        let drawn: f64 = x.lines.iter().map(drawn).sum();
+        assert!(
+            (drawn - x.length).abs() <= 8.0 * HALF,
+            "{}: {drawn} {}",
+            x.id,
+            x.length
+        );
+    }
+}
+
+#[test]
+fn a_floor_without_a_screed_is_told() {
+    let (p, g, all) = of(BOILER);
+    let found = bare(&p, &g, &all[0]);
+    assert_eq!(found[0], ("L00".to_string(), "S20".to_string(), 50.0));
+    let src = TWO.replace(
+        "thickness 200 material concrete",
+        "layers screed 60, concrete 200",
+    );
+    let (p, g, all) = built(format!("{src}{BOILER}\n"));
+    assert!(bare(&p, &g, &all[0]).is_empty());
+}

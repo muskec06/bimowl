@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Mustafa Keceli
+//! The pipes as parts one can order: flow and return of one size on a level, each with its lines.
+//! IFC, takeoff and cost have the same parts, so their metres are the same.
+
+use crate::{Branch, Leg, Net, SIZES, nets, size};
+use bimowl_core::model::{ElementId, Kind, Mm, Point2, Project};
+use bimowl_geom::Geometry;
+use std::collections::BTreeMap;
+
+/// Half the distance between flow and return.
+pub const HALF: Mm = 35.0;
+/// What covers a pipe in the floor.
+pub const COVER: Mm = 30.0;
+
+/// A straight piece: its ends, with their heights over the level.
+pub type Line = [(Point2, Mm); 2];
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Part {
+    pub id: ElementId,
+    pub level: String,
+    /// The boiler it belongs to.
+    pub boiler: usize,
+    /// `heating-16x2`
+    pub type_name: String,
+    /// Outside, in mm.
+    pub diameter: Mm,
+    /// Back to the boiler.
+    pub back: bool,
+    pub lines: Vec<Line>,
+    /// As the middle between flow and return runs.
+    pub length: Mm,
+}
+
+fn way(l: &Leg) -> Point2 {
+    let long = l.length().max(1.0);
+    Point2::new((l.b.x - l.a.x) / long, (l.b.y - l.a.y) / long)
+}
+
+impl Branch {
+    /// Flow (left of the way) or return of a branch: a corner for each end of its legs.
+    pub fn line(&self, back: bool) -> Vec<Point2> {
+        let by = if back { -HALF } else { HALF };
+        let ways: Vec<Point2> = self.legs.iter().map(way).collect();
+        let left = |d: Point2| Point2::new(-d.y * by, d.x * by);
+        let mut out = Vec::new();
+        for (i, l) in self.legs.iter().enumerate() {
+            let n = left(ways[i]);
+            // where it leaves another one it begins on the line of its kind there
+            let before = match i {
+                0 => self.off.map_or(Point2::default(), left),
+                _ => left(ways[i - 1]),
+            };
+            let turns = (before.x * n.x + before.y * n.y).abs() < 1e-6;
+            let m = if turns { before } else { Point2::default() };
+            out.push(Point2::new(l.a.x + n.x + m.x, l.a.y + n.y + m.y));
+        }
+        if let (Some(l), Some(d)) = (self.legs.last(), ways.last()) {
+            let n = left(*d);
+            out.push(Point2::new(l.b.x + n.x, l.b.y + n.y));
+        }
+        out
+    }
+}
+
+/// Every part of all boilers: by level, flow before return, the thin ones first, then the risers. What needs
+/// more than the largest size has that one: `heat --pipes` says so.
+pub fn parts(p: &Project, g: &Geometry) -> Vec<Part> {
+    nets(p, g).iter().flat_map(|n| of(p, n)).collect()
+}
+
+fn of(p: &Project, n: &Net) -> Vec<Part> {
+    let e = &p.elements[n.boiler];
+    // the boiler of another level has its own name on this one
+    let home = |level: &str| match e.level == level {
+        true => e.name.clone(),
+        false => format!("{}.{}", e.level, e.name),
+    };
+    let new = |level: &str, k: usize, back: bool, up: &str| {
+        let (d, wall) = SIZES[k.min(SIZES.len() - 1)];
+        let word = if back { "return" } else { "flow" };
+        let name = format!("{}.{up}{word}-{d}x{wall}", home(level));
+        Part {
+            id: ElementId::new(level, Kind::Pipe, &name),
+            level: level.to_string(),
+            boiler: n.boiler,
+            type_name: format!("heating-{d}x{wall}"),
+            diameter: d,
+            back,
+            lines: Vec::new(),
+            length: 0.0,
+        }
+    };
+    let largest = SIZES.len() - 1;
+    let mut out = Vec::new();
+    for l in &n.levels {
+        let mut all: BTreeMap<(bool, usize), Part> = BTreeMap::new();
+        for b in &l.branches {
+            for back in [false, true] {
+                for (leg, w) in b.legs.iter().zip(b.line(back).windows(2)) {
+                    let k = size(leg.watts).min(largest);
+                    let part = all.entry((back, k));
+                    let part = part.or_insert_with(|| new(&l.level, k, back, ""));
+                    let z = -COVER - part.diameter / 2.0;
+                    part.lines.push([(w[0], z), (w[1], z)]);
+                    part.length += leg.length();
+                }
+            }
+        }
+        out.extend(all.into_values());
+    }
+    for r in &n.risers {
+        let z = |name: &str| p.level(name).map_or(0.0, |l| l.elevation);
+        let (low, high) = match z(&r.from) < z(&r.to) {
+            true => (&r.from, &r.to),
+            false => (&r.to, &r.from),
+        };
+        for back in [false, true] {
+            let mut part = new(low, size(r.watts), back, "riser-");
+            let x = if back { HALF } else { -HALF };
+            let at = Point2::new(r.at.x + x, r.at.y);
+            part.lines.push([(at, 0.0), (at, z(high) - z(low))]);
+            part.length = r.height;
+            out.push(part);
+        }
+    }
+    out
+}
+
+/// Floors with pipes in them and no layer over their core thick enough to cover them: level, type of
+/// the slab and what would do, in mm.
+pub fn bare(p: &Project, g: &Geometry, n: &Net) -> Vec<(String, String, Mm)> {
+    use bimowl_core::model::ElementData;
+    let mut out: Vec<(String, String, Mm)> = Vec::new();
+    for l in &n.levels {
+        let legs = || l.branches.iter().flat_map(|b| &b.legs);
+        for (i, e) in p.numbered_on(&l.level) {
+            let ElementData::Slab(s) = &e.data else {
+                continue;
+            };
+            let on = |q: Point2| {
+                g.items[i].solids.iter().any(|x| match &x.profile {
+                    bimowl_geom::Profile::Polygon { outer, .. } => {
+                        bimowl_geom::poly::inside(q, outer)
+                    }
+                    _ => false,
+                })
+            };
+            let here =
+                legs().filter(|x| on(Point2::new((x.a.x + x.b.x) / 2.0, (x.a.y + x.b.y) / 2.0)));
+            let most = here.map(|x| SIZES[size(x.watts).min(SIZES.len() - 1)].0);
+            let Some(most) = most.reduce(Mm::max) else {
+                continue;
+            };
+            let first = p.types.slab.get(&s.slab_type).and_then(|t| {
+                let top = t.layers.first()?;
+                (t.core() < t.thickness).then_some(top.thickness * f64::from(top.count))
+            });
+            // tiles over it are thin: the first thick layer counts
+            let needs = ((most + COVER) / 10.0).ceil() * 10.0;
+            if first.unwrap_or(0.0) < needs {
+                let found = (l.level.clone(), s.slab_type.clone(), needs);
+                if !out.contains(&found) {
+                    out.push(found);
+                }
+            }
+        }
+    }
+    out
+}

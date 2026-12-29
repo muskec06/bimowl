@@ -227,7 +227,10 @@ room of no home, to all that have none of their own. Nobody writes their way: it
 the way round is long, and goes up over the boiler, or in a `shaft … for heating` that opens these levels. A pipe is the smallest whose water, cooling by 10
 degrees, runs 0.5 m/s at most: 16x2 for 2.4 kW, 20x2 for 4.2, 25x2.5 for 6.6, 32x3, 40x3.5, 50x4, 63x4.5. `bimowl heat <model> --pipes [--json]` tells
 metres by size and level (flow and return together), the riser and the farthest radiator; `draw --level L00 --services` shows them, flow in red, return
-dashed. W0589: no way to a radiator. A first estimate: no pump, no balancing, no floor heating; the pipes are not in the IFC or the takeoff yet.
+dashed. W0589: no way to a radiator. It names floors
+without a layer on top that takes them (`layers screed 60, …`). `qto` and `cost` have them as pipes of type `heating-16x2`, and the IFC as segments in one
+heating system for each boiler, with the radiators; our own import finds them again from the boiler. A first estimate: no pump, no balancing, no floor
+heating; in a building with `works` the takeoff leaves them out.
 
 ## Homes
 ```

@@ -6,6 +6,7 @@
 //! shaft `for heating` or over the boiler itself. Sizes follow from the watts by [`size`]. A first
 //! estimate, no design of a heating. W0589: a radiator no way leads to.
 
+mod parts;
 mod way;
 
 use bimowl_core::diag::Diagnostic;
@@ -15,6 +16,8 @@ use bimowl_geom::{Geometry, furniture};
 use bimowl_homes::{home_of, homes};
 use std::collections::{BTreeMap, BTreeSet};
 use way::Floor;
+
+pub use parts::{HALF, Line, Part, bare, parts};
 
 /// Pipes of plastic with aluminium: outside, wall, and how many watts they carry when the water cools by
 /// [`COOLS`] degrees and runs at [`SPEED`].

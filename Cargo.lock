@@ -144,6 +144,7 @@ dependencies = [
  "bimowl-geom",
  "bimowl-heat",
  "bimowl-homes",
+ "bimowl-pipes",
  "bimowl-points",
  "bimowl-qto",
  "bimowl-structure",
@@ -243,6 +244,7 @@ dependencies = [
  "bimowl-core",
  "bimowl-geom",
  "bimowl-homes",
+ "bimowl-pipes",
 ]
 
 [[package]]

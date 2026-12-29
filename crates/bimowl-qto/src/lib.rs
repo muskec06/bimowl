@@ -725,6 +725,21 @@ pub fn takeoff(p: &Project, g: &Geometry) -> Takeoff {
     }
     finishes::rows(p, g, &rows, &mut layers);
     nest(g, &mut rows);
+    // after all elements: no line of the model asks for them (D-224)
+    rows.extend(bimowl_pipes::parts(p, g).into_iter().map(|x| {
+        let long = x.length * 1e-3;
+        let around = std::f64::consts::PI * x.diameter * 1e-3;
+        Row {
+            id: x.id,
+            kind: Kind::Pipe,
+            type_name: x.type_name,
+            level: x.level,
+            material: "plastic".to_string(),
+            q: vec![(Measure::Length, long), (Measure::Surface, long * around)],
+            within: None,
+            down: false,
+        }
+    }));
     Takeoff {
         rows,
         layers,

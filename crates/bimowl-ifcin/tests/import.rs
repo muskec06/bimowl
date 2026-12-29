@@ -767,3 +767,18 @@ END-ISO-10303-21;";
     let q = bimowl_qto::takeoff(&m.project, &m.geometry);
     assert_eq!(q.rows.iter().filter(|r| r.kind == Kind::Piece).count(), 2);
 }
+
+/// Nobody writes the pipes of radiators, so an IFC of ours has them once and its import finds the same.
+#[test]
+fn pipes_of_radiators_are_found_again() {
+    let (p, g, back) = round_trip("villa");
+    let pipes = |p: &Project, g: &Geometry| -> Vec<(String, String)> {
+        let t = bimowl_qto::takeoff(p, g);
+        let of = t.rows.iter().filter(|r| r.kind == Kind::Pipe);
+        of.map(|r| (r.id.to_string(), format!("{:.2}", r.q[0].1)))
+            .collect()
+    };
+    let ours = pipes(&p, &g);
+    assert_eq!(ours.len(), 14);
+    assert_eq!(ours, pipes(&back.project, &back.geometry));
+}

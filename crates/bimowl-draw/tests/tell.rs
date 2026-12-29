@@ -21,13 +21,13 @@ fn a_kitchen_by_its_walls() {
     let t = tell::room(&p, &g, "villa.kitchen");
     assert_eq!(t.len(), 6, "{t:?}");
     assert!(
-        t[0].starts_with("L00 villa.kitchen - 25.92 m2, 4848 x 5348, 2900 high, floor oak-boards")
+        t[0].starts_with("L00 villa.kitchen - 25.92 m2, 4848 x 5348, 2840 high, floor oak-boards")
     );
     for (i, w) in [
-        "A north, 4848 long, 2900 high: 2148-4848 corner-kitchen, 900 high; points: socket x2 1100 at 2798, hot 550 at 3122, waste 500 at 3198, water 550 at 3272, socket x2 1100 at 4048",
-        "B east, 5348 long, 2900 high: 0-1800 corner-kitchen, 900 high; 1800-3600 window W18, 1300 high at 1000; 2100-3300 R12, 600 high at 120; points: socket x2 1100 at 600, power 300 at 1200",
-        "C south, 4848 long, 2900 high: 598-4198 door SLIDE to outside, 2400 high; points: switch 1100 at 4348, socket 300 at 4348",
-        "D west, 5348 long, 2900 high: 848-4448 opening to villa.living, 2500 high; points: socket x2 300 at 4898",
+        "A north, 4848 long, 2840 high: 2148-4848 corner-kitchen, 900 high; points: socket x2 1100 at 2798, hot 550 at 3122, waste 500 at 3198, water 550 at 3272, socket x2 1100 at 4048",
+        "B east, 5348 long, 2840 high: 0-1800 corner-kitchen, 900 high; 1800-3600 window W18, 1300 high at 1000; 2100-3300 R12, 600 high at 120; points: socket x2 1100 at 600, power 300 at 1200",
+        "C south, 4848 long, 2840 high: 598-4198 door SLIDE to outside, 2400 high; points: switch 1100 at 4348, socket 300 at 4348",
+        "D west, 5348 long, 2840 high: 848-4448 opening to villa.living, 2500 high; points: socket x2 300 at 4898",
         "not at a wall: table 1600x900, 4 x chair 450x520, pendant 450x450",
     ]
     .iter()

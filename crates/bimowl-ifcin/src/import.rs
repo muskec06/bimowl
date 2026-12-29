@@ -117,6 +117,28 @@ fn length_scale(f: &StepFile, project: &Entity) -> Option<f64> {
     si(u)
 }
 
+/// Homes on more than one level: zones whose rooms have one name before the last dot, as ours do.
+fn joined(p: &mut Project, rels: &Rels, index: &HashMap<u64, usize>) {
+    for zone in &rels.zones {
+        let rooms = zone.iter().filter_map(|x| p.elements.get(*index.get(x)?));
+        let rooms: Vec<_> = rooms.filter(|e| e.kind() == Kind::Space).collect();
+        let home = |name: &str| name.rsplit_once('.').map(|x| x.0.to_string());
+        let Some(name) = rooms.first().and_then(|e| home(&e.name)) else {
+            continue;
+        };
+        let on = |l: &&bimowl_core::model::Level| rooms.iter().any(|e| e.level == l.name);
+        let joins: Vec<String> = p.levels.iter().filter(on).map(|l| l.name.clone()).collect();
+        let one = rooms.iter().all(|e| home(&e.name).as_ref() == Some(&name));
+        if one && joins.len() > 1 {
+            p.homes.push(bimowl_core::model::HomeLine {
+                names: vec![name],
+                kind: None,
+                joins,
+            });
+        }
+    }
+}
+
 /// Relations of the file, as entity ids.
 #[derive(Default)]
 struct Rels {
@@ -135,6 +157,8 @@ struct Rels {
     /// element → its property sets
     sets: HashMap<u64, Vec<u64>>,
     material: HashMap<u64, u64>,
+    /// spaces of each zone
+    zones: Vec<Vec<u64>>,
 }
 
 impl Rels {
@@ -187,6 +211,9 @@ impl Rels {
                 }
                 "IFCRELASSIGNSTOGROUP" => {
                     let system = f.follow(e.arg(6));
+                    if system.is_some_and(|s| s.name == "IFCZONE") {
+                        r.zones.push(ids(one));
+                    }
                     let system = system.filter(|s| s.name == "IFCDISTRIBUTIONSYSTEM");
                     if let Some(word) = system.and_then(|s| s.arg(4).as_str()) {
                         r.medium
@@ -682,6 +709,10 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     geometry.site = terraces;
     geometry.land = crate::ground::land(&f, &mut geo, &mut notes);
     for e in f.entities.iter().filter(|e| !mine.contains(&e.id)) {
+        // our own pipes of radiators: whoever has their boiler finds them again
+        if e.name == "IFCPIPESEGMENT" && e.arg(4).as_str() == Some("FOUND") {
+            continue;
+        }
         let drain = part(e);
         let kind = drain.map_or_else(|| kind_of(&e.name), |_| Some(Kind::Drain));
         let mut segment = match kind {
@@ -948,6 +979,7 @@ pub fn import(file: &str, text: &str) -> Result<Import, Diagnostic> {
     }
     recover::rooms(&mut geometry);
     recover(&mut project, &geometry, &said);
+    joined(&mut project, &rels, &index);
     let stuff: Vec<String> = geometry.items.iter().map(|i| i.material.clone()).collect();
     furniture::set(&project, &mut geometry.items);
     // a box is of what the file says

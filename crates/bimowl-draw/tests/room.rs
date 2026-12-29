@@ -49,7 +49,7 @@ fn sizes_are_those_of_the_model() {
 
     // 1800 x 1300 over a sill of 1000, the worktop at 900
     let t = texts(&of("examples/villa", "villa.kitchen", &Paper::ALL[1]));
-    for size in ["4848", "5348", "2900", "1800", "1300", "1000", "900"] {
+    for size in ["4848", "5348", "2840", "1800", "1300", "1000", "900"] {
         assert!(t.iter().any(|x| x == size), "{size} in {t:?}");
     }
 }

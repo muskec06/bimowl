@@ -374,6 +374,19 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
             println!("  no way to {} more", n.lost.len() - 4);
         }
     }
+    // what covers them
+    let bare: std::collections::BTreeSet<_> = (all.iter())
+        .flat_map(|n| bimowl_pipes::bare(p, &g, n))
+        .map(|(level, slab, mm)| {
+            format!("{level}: slab {slab} has no layer of {mm:.0} mm on top to take them")
+        })
+        .collect();
+    for x in bare.iter().take(6) {
+        println!("  {x}");
+    }
+    if !bare.is_empty() {
+        println!("  hint: type slab … layers screed 60, concrete 200");
+    }
     if all.len() > SHOWN {
         println!(
             "  and {} more boilers; all of them with --json",

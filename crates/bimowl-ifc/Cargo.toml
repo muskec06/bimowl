@@ -15,6 +15,7 @@ bimowl-core = { path = "../bimowl-core" }
 bimowl-geom = { path = "../bimowl-geom" }
 bimowl-heat = { path = "../bimowl-heat" }
 bimowl-homes = { path = "../bimowl-homes" }
+bimowl-pipes = { path = "../bimowl-pipes" }
 bimowl-points = { path = "../bimowl-points" }
 bimowl-qto = { path = "../bimowl-qto" }
 bimowl-structure = { path = "../bimowl-structure" }

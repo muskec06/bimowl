@@ -798,6 +798,7 @@ impl Ifc<'_> {
             self.rel("IFCRELVOIDSELEMENT", &rel, host, opening);
         }
         self.fitted(g, &mut contained);
+        let heating = self.heating(g, &mut contained, &mut products);
         for li in 0..p.levels.len() {
             let (storey, _) = self.storeys[li];
             let lname = p.levels[li].name.clone();
@@ -826,7 +827,7 @@ impl Ifc<'_> {
             self.bearing(&columns);
         }
         self.types(typed);
-        self.systems(&products);
+        self.systems(&products, &heating);
         products
     }
 

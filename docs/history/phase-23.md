@@ -27,3 +27,11 @@
 - Run: `cargo test -q -p bimowl-lint -p bimowl-layout`
 - Decision: D-221; a piece before its radiator was already told (W0541)
 - Open: W0587 does not look at curtain walls or at the flights themselves; the examples house, school, the tutorial and the language card had such faults and are mended
+
+### phase-23/03-coats-under-a-slope — done (be421d5)
+- What exists: geom lining.rs (`Geometry::lining(p, i)` → `Lining`: ceiling faces, wall `Sheet`s, `over`, `around`, `foot`), used by finishes.rs `coats`, layers.rs `ceilings`, qto, IFC, sections and room drawings; `Geometry.lids`: roofs of dormers
+- Next step will use: bimowl-ifcin import.rs; docs/steps/phase-23/04
+- Run: `cargo test -q -p bimowl-geom -p bimowl-qto`
+- Decision: D-222; areas by hand in qto tests, the IFC kernel measures the same ceiling
+- Also mended: a camera under a slope comes forward, no ceiling lamps under one, knee walls under a gable are cut in plans, no spikes in room views at a ridge; gallery/attic is new
+- Open: sides of skylights and the ledge before a dormer's front are not counted; a flat ceiling under a slope is not possible

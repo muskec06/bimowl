@@ -21,6 +21,7 @@ type wall   IB thickness 200 material masonry inside plaster
 type wall   IW thickness 100 material brick inside plaster
 type wall   PAR thickness 150 material concrete look chalk
 type slab   S20 thickness 200 material concrete
+type slab   FL layers screed 60, concrete 200                 # the screed takes the pipes of the radiators
 type slab   GF layers screed 60, xps 80, concrete 200        # on the ground, and the roof: warm in winter
 type slab   RT layers membrane 5, xps 125, concrete 200
 type drain  R100 diameter 100 material zinc            # what the rain of the roof goes down
@@ -96,7 +97,7 @@ override L00
   footing ST9 under wall EW, IB
 
 override L01
-  slab S20 within A/1 .. D/3 as plate
+  slab FL within A/1 .. D/3 as plate
   balcony S20 on 1 between A and D depth 1700 railing GL
   void within flight as stair
   railing GL from flight.nw+(-60,0) to flight.sw+(-60,0) as stair-side

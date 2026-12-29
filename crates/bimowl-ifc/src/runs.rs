@@ -7,7 +7,7 @@ use super::Ifc;
 use super::step::{Ref, list, real, s};
 use bimowl_core::math::Exact;
 use bimowl_core::model::{Drain, DrainPart, Kind, Look, Point2, Project, Run, RunType, Section};
-use bimowl_geom::{Item, Prism, Profile, runs};
+use bimowl_geom::{Geometry, Item, Prism, Profile, runs};
 use std::collections::BTreeMap;
 
 /// Class and predefined type of a run.
@@ -49,6 +49,9 @@ pub(crate) fn piece(shape: &str) -> (&'static str, &'static str) {
         _ => (F, ".NOTDEFINED."),
     }
 }
+
+/// ObjectType of pipes no line of the model asks for.
+pub(crate) const FOUND: &str = "FOUND";
 
 /// Predefined type of the system of a medium; our own import reads the word in ObjectType.
 fn system(medium: &str) -> &'static str {
@@ -240,8 +243,111 @@ impl Ifc<'_> {
         format!("({})", self.st.add("IFCPROPERTYSET", &args))
     }
 
-    /// One system per medium and shaft, serving the building.
-    pub(crate) fn systems(&mut self, products: &BTreeMap<String, Ref>) {
+    /// The pipes nobody wrote (D-224), with their types; what belongs to each boiler, itself first. Their
+    /// ObjectType tells our own import that the model finds them again.
+    pub(crate) fn heating(
+        &mut self,
+        g: &Geometry,
+        contained: &mut [Vec<Ref>],
+        products: &mut BTreeMap<String, Ref>,
+    ) -> Vec<(String, Vec<Ref>)> {
+        let p = self.p;
+        let nets = bimowl_pipes::nets(p, g);
+        let mut out: Vec<(String, Vec<Ref>)> = Vec::new();
+        for n in &nets {
+            let own = std::iter::once(n.boiler).chain(n.fed.iter().map(|f| f.0));
+            let own = own.filter_map(|i| products.get(p.elements[i].id().as_str()));
+            out.push((
+                p.elements[n.boiler].id().to_string(),
+                own.copied().collect(),
+            ));
+        }
+        let mut types: BTreeMap<String, (f64, Vec<Ref>)> = BTreeMap::new();
+        for x in bimowl_pipes::parts(p, g) {
+            let Some(li) = p.levels.iter().position(|l| l.name == x.level) else {
+                continue;
+            };
+            let context = self.axis_context();
+            let (mut axes, mut bodies) = (Vec::new(), Vec::new());
+            for [(a, za), (b, zb)] in &x.lines {
+                let ends = [(a, za), (b, zb)].map(|(q, z)| self.point3(q.x, q.y, *z));
+                axes.push(self.st.add("IFCPOLYLINE", &list(ends)));
+                let r = x.diameter / 2.0;
+                bodies.push(if za == zb {
+                    let (dx, dy) = (b.x - a.x, b.y - a.y);
+                    let long = dx.hypotenuse(dy).max(1e-9);
+                    let (nx, ny) = (-dy / long * r, dx / long * r);
+                    let at = |q: &Point2, s: f64| Point2::new(q.x + s * nx, q.y + s * ny);
+                    self.tube(
+                        &[at(a, -1.0), at(b, -1.0), at(b, 1.0), at(a, 1.0)],
+                        *za,
+                        2.0 * r,
+                    )
+                } else {
+                    let profile = Profile::Circle {
+                        center: *a,
+                        radius: r,
+                    };
+                    let (z0, z1) = (*za, *zb);
+                    self.solid(&Prism { profile, z0, z1 }, &[], 0.0)
+                });
+            }
+            let args = format!("{context},'Axis','Curve3D',{}", list(&axes));
+            let axis = self.st.add("IFCSHAPEREPRESENTATION", &args);
+            let args = format!("{},'Body','SweptSolid',{}", self.body, list(&bodies));
+            let body = self.st.add("IFCSHAPEREPRESENTATION", &args);
+            let shape = self
+                .st
+                .add("IFCPRODUCTDEFINITIONSHAPE", &format!("$,$,({axis},{body})"));
+            let g = self.gid(x.id.as_str());
+            let pl = self.placement(Some(self.storeys[li].1), 0.0);
+            let name = x.id.as_str().rsplit('/').next().unwrap_or_default();
+            let what = if x.back { "return" } else { "flow" };
+            let args = format!(
+                "{g},$,{},{},{},{pl},{shape},{},.RIGIDSEGMENT.",
+                s(name),
+                s(what),
+                s(FOUND),
+                s(x.id.as_str())
+            );
+            let r = self.st.add("IFCPIPESEGMENT", &args);
+            products.insert(x.id.to_string(), r);
+            contained[li].push(r);
+            let of = types.entry(x.type_name).or_insert((x.diameter, Vec::new()));
+            of.1.push(r);
+            let boiler = p.elements[x.boiler].id();
+            let net = out.iter_mut().find(|n| n.0 == boiler.as_str());
+            net.into_iter().for_each(|n| n.1.push(r));
+        }
+        for (name, (d, of)) in types {
+            let args = format!(
+                "'NominalDiameter',$,IFCPOSITIVELENGTHMEASURE({}),$",
+                real(d)
+            );
+            let one = self.st.add("IFCPROPERTYSINGLEVALUE", &args);
+            let g = self.gid(&format!("type/pipe/{name}/pset"));
+            let args = format!("{g},$,'Pset_PipeSegmentTypeCommon',$,({one})");
+            let set = self.st.add("IFCPROPERTYSET", &args);
+            let g = self.gid(&format!("type/pipe/{name}"));
+            let args = format!("{g},$,{},$,$,({set}),$,$,$,.RIGIDSEGMENT.", s(&name));
+            let ty = self.st.add("IFCPIPESEGMENTTYPE", &args);
+            let g = self.gid(&format!("rel/type/pipe/{name}"));
+            let args = format!("{g},$,$,$,{},{ty}", list(&of));
+            self.st.add("IFCRELDEFINESBYTYPE", &args);
+        }
+        out
+    }
+
+    /// One system per medium and shaft, and one for each boiler, serving the building.
+    pub(crate) fn systems(
+        &mut self,
+        products: &BTreeMap<String, Ref>,
+        heating: &[(String, Vec<Ref>)],
+    ) {
+        for (boiler, of) in heating {
+            let word = boiler.replace('/', ".");
+            self.serve(("heating", &word), ".HEATING.", of);
+        }
         let mut all: BTreeMap<(&str, &str), Vec<Ref>> = BTreeMap::new();
         for e in &self.p.elements {
             let bimowl_core::model::ElementData::Run(r) = &e.data else {
@@ -261,19 +367,23 @@ impl Ifc<'_> {
             all.entry(("rain", "")).or_default().extend(rain);
         }
         for ((medium, shaft), of) in all {
-            let name = match shaft {
-                "" => medium.to_string(),
-                _ => format!("{medium} {shaft}"),
-            };
-            let g = self.gid(&format!("system/{medium}/{shaft}"));
-            let args = format!("{g},$,{},$,{},$,{}", s(&name), s(medium), system(medium));
-            let x = self.st.add("IFCDISTRIBUTIONSYSTEM", &args);
-            let g = self.gid(&format!("rel/system/{medium}/{shaft}"));
-            let args = format!("{g},$,$,$,{},$,{x}", list(&of));
-            self.st.add("IFCRELASSIGNSTOGROUP", &args);
-            let g = self.gid(&format!("rel/serves/{medium}/{shaft}"));
-            let args = format!("{g},$,$,$,{x},({})", self.building);
-            self.st.add("IFCRELSERVICESBUILDINGS", &args);
+            self.serve((medium, shaft), system(medium), &of);
         }
+    }
+
+    fn serve(&mut self, (medium, shaft): (&str, &str), sort: &str, of: &[Ref]) {
+        let name = match shaft {
+            "" => medium.to_string(),
+            _ => format!("{medium} {shaft}"),
+        };
+        let g = self.gid(&format!("system/{medium}/{shaft}"));
+        let args = format!("{g},$,{},$,{},$,{}", s(&name), s(medium), sort);
+        let x = self.st.add("IFCDISTRIBUTIONSYSTEM", &args);
+        let g = self.gid(&format!("rel/system/{medium}/{shaft}"));
+        let args = format!("{g},$,$,$,{},$,{x}", list(of));
+        self.st.add("IFCRELASSIGNSTOGROUP", &args);
+        let g = self.gid(&format!("rel/serves/{medium}/{shaft}"));
+        let args = format!("{g},$,$,$,{x},({})", self.building);
+        self.st.add("IFCRELSERVICESBUILDINGS", &args);
     }
 }

@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-23/05b-pipes-beyond-the-plan
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-23-interim.md
+**Next step:** phase-23/06-phase-end
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-29-phase-23-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
 
 ## Phases
@@ -48,10 +48,17 @@ Rules: CLAUDE.md → "Session routine".
 | [03-coats-under-a-slope](steps/phase-23/03-coats-under-a-slope.md) | done | be421d5 |
 | [04-furniture-from-an-ifc](steps/phase-23/04-furniture-from-an-ifc.md) | done | 9f457c9 |
 | [05a-pipes-for-heating](steps/phase-23/05a-pipes-for-heating.md) | done | f2ef8af |
-| [05b-pipes-beyond-the-plan](steps/phase-23/05b-pipes-beyond-the-plan.md) | pending | |
+| [05b-pipes-beyond-the-plan](steps/phase-23/05b-pipes-beyond-the-plan.md) | done | HASH235B |
 | [06-phase-end](steps/phase-23/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-23/05b-pipes-beyond-the-plan — done (HASH235B)
+- What exists: bimowl-pipes parts.rs (`parts(p, g) -> Vec<Part>`, `bare` floors without a screed, `Branch::line`); ifc runs.rs `heating`, `serve`; qto rows after all elements; ifcin import.rs `joined` (homes from zones)
+- Next step will use: scripts/eval-live.py; docs/steps/phase-23/06
+- Run: `cargo run -q -p bimowl-cli -- qto examples/villa` (rows `pipe heating-…`)
+- Decision: D-225; examples/villa has a screed upstairs now (`FL`), the rooms below are 60 lower
+- Open: takeoff of `works` leaves the pipes out; not in GLB and pictures; what needs more than 63x4.5 is counted as that size and told as `over`
 
 ### phase-23/05a-pipes-for-heating — done (f2ef8af)
 - What exists: crate bimowl-pipes (`nets(p, g) -> Vec<Net>`: levels with branches of `Leg {a, b, watts}`, risers, `metres(level)`, `lost`; way.rs lattice and cheapest way; `size`, `name`); piece shape `boiler`; draw pipes.rs; `bimowl heat --pipes [--json]`; W0589
@@ -68,14 +75,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-223; villa 72 pieces and 3 drains written, read and written again are the same
 - Also mended: a lamp in an attic hung in the air, its cord now goes up to the slope
 - Open: sockets, lights and what rooms wear are not read back; maker and price of a product neither; a room under a slope is read as high as on the average
-
-### phase-23/03-coats-under-a-slope — done (be421d5)
-- What exists: geom lining.rs (`Geometry::lining(p, i)` → `Lining`: ceiling faces, wall `Sheet`s, `over`, `around`, `foot`), used by finishes.rs `coats`, layers.rs `ceilings`, qto, IFC, sections and room drawings; `Geometry.lids`: roofs of dormers
-- Next step will use: bimowl-ifcin import.rs; docs/steps/phase-23/04
-- Run: `cargo test -q -p bimowl-geom -p bimowl-qto`
-- Decision: D-222; areas by hand in qto tests, the IFC kernel measures the same ceiling
-- Also mended: a camera under a slope comes forward, no ceiling lamps under one, knee walls under a gable are cut in plans, no spikes in room views at a ridge; gallery/attic is new
-- Open: sides of skylights and the ledge before a dormer's front are not counted; a flat ceiling under a slope is not possible
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).
