@@ -10,7 +10,7 @@ Phase 24 is done: walls close their corners under a roof, names on plans stand f
 | 04 waste pipes | 4202ac8 | to the next shaft under the slab, with a fall that fits |
 | 05a services in works | 17a4d1d | what goes, stays and is new is counted, priced and in the IFC |
 | 05b services from an IFC | b7dc15c | sockets, lights and products come back |
-| 06 phase end | HASH246 | four live runs, plan of phase 25 |
+| 06 phase end | 3f10402 | four live runs, plan of phase 25 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

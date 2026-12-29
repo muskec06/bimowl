@@ -53,7 +53,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-24/06-phase-end — done (HASH246)
+### phase-24/06-phase-end — done (3f10402)
 - What exists: runs `attic-new` opus-3, sonnet-3 (clean after 29 and 28 calls) and `house-pipes` opus-1, sonnet-1 (28 and 17; Sonnet passes); the task `house-pipes`; docs/steps/phase-25.
 - Next step will use: `help_of`, `SWITCHES`, `forms` (bimowl-cli main.rs), `bare` and `steep` (bimowl-pipes), `host` (resolve/elements.rs).
 - Run: `python3 scripts/eval.py house-pipes`

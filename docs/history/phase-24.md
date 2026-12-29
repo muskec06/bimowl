@@ -11,7 +11,7 @@
 | [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | done | 4202ac8 |
 | [05a-services-in-works](steps/phase-24/05a-services-in-works.md) | done | 17a4d1d |
 | [05b-services-from-ifc](steps/phase-24/05b-services-from-ifc.md) | done | b7dc15c |
-| [06-phase-end](steps/phase-24/06-phase-end.md) | done | HASH246 |
+| [06-phase-end](steps/phase-24/06-phase-end.md) | done | 3f10402 |
 
 ## Handoff notes
 
