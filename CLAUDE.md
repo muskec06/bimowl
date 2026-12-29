@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 25 — Pipes one can see (what the runs met, riser diagrams, stacks and vents, pipes in pictures; D-231).
+Phase 26 — Works one can price (finishes by room, works that cost what they cost, pipes of works in 3D, beams, renders; D-233).

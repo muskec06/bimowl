@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-25/06-phase-end.md
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-25-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+**Next step:** phase-26/01a-finishes-where-one-means-them.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-29-phase-25-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25
 
 ## Phases
 
@@ -37,23 +37,30 @@ Rules: CLAUDE.md → "Session routine".
 | 22 | Roofs, looks and warmth by room (what the runs met, looks from an IFC, water off the roof, dormers, heat by room) | done |
 | 23 | What one sees (elevations that hide, plans and coats of attics, furniture from an IFC, pipes for heating) | done |
 | 24 | Corners, names and water (corners under a roof, what the runs met, names on plans, water and waste pipes) | done |
-| 25 | Pipes one can see (what the runs met, riser diagrams, stacks and vents, pipes in pictures, finishes from an IFC) | in progress |
+| 25 | Pipes one can see (what the runs met, riser diagrams, stacks and vents, pipes in pictures, finishes from an IFC) | done |
+| 26 | Works one can price (finishes by room, works that cost what they cost, pipes of works in 3D, beams, renders, rooms under a roof) | in progress |
 
-## Phase 25
+## Phase 26
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | done | 5202355 |
-| [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | 5202355 |
-| [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | done | eca299d |
-| [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | done | 4f580c8 |
-| [04a-pipes-in-pictures](steps/phase-25/04a-pipes-in-pictures.md) | done | 6c3c0fb |
-| [04b-pipes-in-renders](steps/phase-25/04b-pipes-in-renders.md) | pending | |
-| [05a-finishes-from-ifc](steps/phase-25/05a-finishes-from-ifc.md) | done | 6c3c0fb |
-| [05b-pipes-of-works](steps/phase-25/05b-pipes-of-works.md) | done | 6c3c0fb |
-| [06-phase-end](steps/phase-25/06-phase-end.md) | pending | |
+| [01a-finishes-where-one-means-them](steps/phase-26/01a-finishes-where-one-means-them.md) | pending | |
+| [01b-works-that-cost-what-they-cost](steps/phase-26/01b-works-that-cost-what-they-cost.md) | pending | |
+| [01c-small-things-the-runs-met](steps/phase-26/01c-small-things-the-runs-met.md) | pending | |
+| [02-pipes-of-works-in-3d](steps/phase-26/02-pipes-of-works-in-3d.md) | pending | |
+| [03-pipes-and-beams](steps/phase-26/03-pipes-and-beams.md) | pending | |
+| [04-pipes-in-renders](steps/phase-26/04-pipes-in-renders.md) | pending | |
+| [05-rooms-under-a-roof](steps/phase-26/05-rooms-under-a-roof.md) | pending | |
+| [06-phase-end](steps/phase-26/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-25/06-phase-end — done (HASH256)
+- What exists: runs `house-pipes` opus-2, sonnet-2 (clean after 34 and 48 calls) and `refit-pipes` opus-1, sonnet-1 (33 and 48); the task `refit-pipes`; docs/steps/phase-26.
+- Next step will use: `types.finishes` (bimowl-core), `finish` in resolve, `bimowl_geom::layers::hang`, `Slabs::headroom`, W0592 in bimowl-pipes, W0534 in bimowl-lint.
+- Run: `python3 scripts/eval.py refit-pipes`
+- Decision: D-233
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md; 25/04b goes on as 26/04
 
 ### phase-25/05b-pipes-of-works — done (6c3c0fb)
 - What exists: `bimowl_changes::works::pipes` (`Piped`: straight pieces with their `Fate`), `View::WorksPipes`, `draw --level L00 --works --services`, sheets `…-works-services` in `--all`; layer `P-PIPE-EXST` on drawings of works only.
@@ -67,12 +74,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `bimowl_changes::works` (bodies, fates), `bimowl_pipes::parts` before and after, `draw --works`.
 - Run: `cargo test -p bimowl-ifcin --test import wear`
 - Open: finishes under a slope come back without their drop unless a light tells it; 04b needs Blender.
-
-### phase-25/04a-pipes-in-pictures — done (6c3c0fb)
-- What exists: bimowl-glb services.rs (`write`: faint GLB, node `pipes`; `faint`, `colour`), `svg::write_services`, `build --glb --services`, `preview --services [--level | --shot]`; `Pipes` on the page (`#pipes=1`, web/viewer.mjs draws materials `pipe …` over all else); a picture and a link in the gallery.
-- viewer-check has a job `pipes`; the GLB of the villa without `--services` is as large as before.
-- Next step will use: `bimowl_glb::services::write` instead of `glb::write` in bimowl-render `picture`; no Blender was here to look at it.
-- Run: `bimowl preview examples/villa --services -o pipes.png`
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

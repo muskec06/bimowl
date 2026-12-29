@@ -1,5 +1,21 @@
 # Phase 25 history
 
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | done | 5202355 |
+| [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | done | 5202355 |
+| [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | done | eca299d |
+| [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | done | 4f580c8 |
+| [04a-pipes-in-pictures](steps/phase-25/04a-pipes-in-pictures.md) | done | 6c3c0fb |
+| [04b-pipes-in-renders](steps/phase-25/04b-pipes-in-renders.md) | moved to 26/04 | |
+| [05a-finishes-from-ifc](steps/phase-25/05a-finishes-from-ifc.md) | done | 6c3c0fb |
+| [05b-pipes-of-works](steps/phase-25/05b-pipes-of-works.md) | done | 6c3c0fb |
+| [06-phase-end](steps/phase-25/06-phase-end.md) | done | HASH256 |
+
+## Handoff notes
+
 ### phase-25/01a-what-the-runs-met — done (5202355)
 - What exists: cli options.rs (`unknown`: options the help of a command does not name are errors), `forms water|pipes|plumbing|waste`, `bimowl_pipes::seen` (waste seen in a room below), W0104 names the place in the wall where a bay ends, a door `in <wall>` has the name of its wall.
 - Next step will use: `swings`, `Trial` (bimowl-lint usable), cli furnish.rs.
@@ -27,3 +43,9 @@
 - Run: `cargo test -p bimowl-pipes`; `bimowl heat examples/villa --pipes`
 - Decision: D-232.
 - Open: a tower of `flats-40` with stacks is only in crates/bimowl-draw/tests/risers.rs, its shafts would take the model over 150 lines; no offsets of a stack; upright pipes in shafts for water and heating keep their sizes by load.
+
+### phase-25/04a-pipes-in-pictures — done (6c3c0fb)
+- What exists: bimowl-glb services.rs (`write`: faint GLB, node `pipes`; `faint`, `colour`), `svg::write_services`, `build --glb --services`, `preview --services [--level | --shot]`; `Pipes` on the page (`#pipes=1`, web/viewer.mjs draws materials `pipe …` over all else); a picture and a link in the gallery.
+- viewer-check has a job `pipes`; the GLB of the villa without `--services` is as large as before.
+- Next step will use: `bimowl_glb::services::write` instead of `glb::write` in bimowl-render `picture`; no Blender was here to look at it.
+- Run: `bimowl preview examples/villa --services -o pipes.png`

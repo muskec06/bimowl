@@ -1,0 +1,10 @@
+{"start": "start", "model": ".", "max_calls": 25,
+ "expect": [
+  ["check .", "^ok(?![\\s\\S]*warning)"],
+  ["check . --before", "(?m)^ok: 3 levels, 19 walls"],
+  ["heat . --before --pipes", "(?m)^waste water to shaft .*: 6 points"],
+  ["heat . --pipes", "(?m)boiler: [\\d.]+ kW to 9 radiators"],
+  ["heat . --pipes", "(?m)^cold water from .*: 10 taps"],
+  ["heat . --pipes", "(?m)^waste water to shaft .*: 9 points"],
+  ["works .", "(?m)^  L01 door child-1 D100"]
+ ]}
