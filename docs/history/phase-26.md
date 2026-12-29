@@ -10,9 +10,9 @@
 | [02-pipes-of-works-in-3d](../steps/phase-26/02-pipes-of-works-in-3d.md) | done | d6f0ed7 |
 | [03a-pipes-and-beams](../steps/phase-26/03a-pipes-and-beams.md) | done | d6f0ed7 |
 | [03b-stacks-that-move-aside](../steps/phase-26/03b-stacks-that-move-aside.md) | done | 3f09d2c |
-| [04-pipes-in-renders](../steps/phase-26/04-pipes-in-renders.md) | done | HASH29 |
-| [05-rooms-under-a-roof](../steps/phase-26/05-rooms-under-a-roof.md) | done | HASH29 |
-| [06-phase-end](../steps/phase-26/06-phase-end.md) | done | HASH30 |
+| [04-pipes-in-renders](../steps/phase-26/04-pipes-in-renders.md) | done | 3c6b229 |
+| [05-rooms-under-a-roof](../steps/phase-26/05-rooms-under-a-roof.md) | done | 3c6b229 |
+| [06-phase-end](../steps/phase-26/06-phase-end.md) | done | dfe16d7 |
 
 ### phase-26/01a-finishes-where-one-means-them — done (628fc4d)
 - What exists: `finish hall levels L00 ceiling board drop 230`, `finish house.hall floor oak` (`FinishOn`, `wear_rooms` in core `resolve/mod.rs`; `Types.rooms`)
@@ -52,3 +52,10 @@
 - Run: `cargo test -p bimowl-pipes a_stack_moves_aside`
 - Decision: D-236
 - Open: a second vent at the bend is not there; both stacks have a vent of their own over the roof even where the lower one could join
+
+### phase-26/04-pipes-in-renders — done (3c6b229)
+- What exists: `render --shot garden --services` (`bimowl_render::pipes`, pipes.py): the building seen through, pipes and radiators in the colours of the plans; shot `garden-pipes` of the villa in gallery.json
+- Next step will use: scripts/gallery.py `asked(shot)`: `<shot>-pipes` asks for it
+- Run: `bimowl render examples/villa --shot garden --services --draft` (Blender by scripts/setup-blender.sh works in the container too)
+- Decision: D-237
+- Open: only from outside; works on a building that stands have no such picture; 74 s for one on 4 cores

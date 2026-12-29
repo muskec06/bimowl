@@ -24,7 +24,8 @@ use way::{BESIDE, Floor};
 pub use parts::{HALF, Line, Part, bare, parts, parts_of};
 pub use stack::{OUT, STACK, STACKS};
 pub use waste::{
-    FALL, Seen, Steep, Through, UNITS, USUAL, WASTE, cover, may, seen, steep, through,
+    FALL, Seen, Steep, Through, UNITS, USUAL, WASTE, cover, covers, least, may, seen, steep,
+    through,
 };
 pub use water::{RUNS, TAPS, water, water_on};
 
@@ -469,10 +470,7 @@ pub fn warnings(p: &Project, g: &Geometry, origins: &[(String, u32, u32)]) -> Ve
                 x.needs,
                 x.has
             );
-            let hint = match x.under {
-                Some(room) => cover(p, g, room, x.needs),
-                None => "a shaft `for drain` nearer to it".to_string(),
-            };
+            let hint = covers(p, g, &x.under, x.needs);
             out.push(Diagnostic::warning(file, line, col, "W0592", msg).with_hint(&hint));
         }
         for x in through(p, g, &n) {

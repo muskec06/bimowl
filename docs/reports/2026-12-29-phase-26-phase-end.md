@@ -8,7 +8,7 @@ The worst finding: Sonnet tried over thirty baths so that no waste is seen in th
 ## Completed steps (since the interim report)
 | Step | Commit | One sentence |
 | --- | --- | --- |
-| 06 phase end | HASH30 | four live runs, plan of phase 27 |
+| 06 phase end | dfe16d7 | four live runs, plan of phase 27 |
 
 ## Acceptance (docs/PROJECT.md §7)
 | Criterion | State |

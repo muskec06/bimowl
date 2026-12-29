@@ -10,8 +10,8 @@ The most useful finding: Blender runs in the container after all, so pictures ca
 | --- | --- | --- |
 | 03a pipes and beams | d6f0ed7 | waste goes round a beam where it can, W0594 where it must cross one |
 | 03b stacks that move aside | 3f09d2c | a stack over a room goes on in the next shaft that goes lower |
-| 04 pipes in renders | HASH29 | `render --services`: the building seen through, pipes and radiators in the colours of the plans |
-| 05 rooms under a roof | HASH29 | W0595 for pieces too low to use; `furnish` says why a piece was left out |
+| 04 pipes in renders | 3c6b229 | `render --services`: the building seen through, pipes and radiators in the colours of the plans |
+| 05 rooms under a roof | 3c6b229 | W0595 for pieces too low to use; `furnish` says why a piece was left out |
 
 ## Metrics
 | Metric | Value | Previous | Target |

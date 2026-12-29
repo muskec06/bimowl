@@ -141,8 +141,8 @@ pub struct Steep {
     pub far: Mm,
     pub needs: Mm,
     pub has: Mm,
-    /// The room below with the least of it, if its ceiling is written.
-    pub under: Option<usize>,
+    /// The rooms below whose written ceilings hang too high for it, one for each use.
+    pub under: Vec<usize>,
 }
 
 /// A room without a ceiling in which waste pipes of the level above would be seen, one for each use.
@@ -187,6 +187,27 @@ pub fn cover(p: &Project, g: &Geometry, room: usize, needs: Mm) -> String {
             e.level
         ),
     }
+}
+
+/// The same for all rooms whose ceilings hang too high for one pipe: one line for each, or why there is
+/// none.
+pub fn covers(p: &Project, g: &Geometry, rooms: &[usize], needs: Mm) -> String {
+    let fits = |i: usize| may(p, g, i).is_none_or(|m| m + 0.5 >= needs);
+    let Some(first) = rooms.iter().find(|i| !fits(**i)).or(rooms.first()) else {
+        return "a shaft `for drain` nearer to it".into();
+    };
+    let one = cover(p, g, *first, needs);
+    if !fits(*first) || rooms.len() < 2 {
+        return one;
+    }
+    let others: Vec<&str> = rooms[1..].iter().map(|i| usage(p, *i)).collect();
+    let line = one.split(',').next().unwrap_or_default();
+    format!("{line}, and the same for {}", others.join(", "))
+}
+
+/// What the pipes of a level need under its slab: the least `drop` of a ceiling that hides them all.
+pub fn least(p: &Project, n: &Net, l: &OnLevel) -> Option<Mm> {
+    (n.medium == Medium::Waste).then(|| needs(p, n, l).map(|x| x.2))?
 }
 
 /// The room below each leg of a level, where there is one.
@@ -254,18 +275,24 @@ pub fn steep(p: &Project, g: &Geometry, n: &Net) -> Vec<Steep> {
     }
     let mut out = Vec::new();
     for l in &n.levels {
-        let mut has: Option<(Mm, Option<usize>)> = None;
+        let mut has: Option<Mm> = None;
+        let mut hung: Vec<(Mm, usize)> = Vec::new();
         for room in under(p, g, l) {
             let f = p.worn(&p.elements[room]);
             let now = match f.filter(|f| f.ceiling.is_some()) {
-                Some(f) => (f.drop, Some(room)),
-                None => (USUAL, None),
+                Some(f) => {
+                    let told = |x: &(Mm, usize)| usage(p, x.1) == usage(p, room) && x.0 <= f.drop;
+                    if !hung.iter().any(told) {
+                        hung.retain(|x| usage(p, x.1) != usage(p, room));
+                        hung.push((f.drop, room));
+                    }
+                    f.drop
+                }
+                None => USUAL,
             };
-            if has.as_ref().is_none_or(|h| now.0 < h.0) {
-                has = Some(now);
-            }
+            has = Some(has.map_or(now, |h| h.min(now)));
         }
-        let Some((has, under)) = has else { continue };
+        let Some(has) = has else { continue };
         let Some((who, far, needs)) = needs(p, n, l) else {
             continue;
         };
@@ -276,7 +303,7 @@ pub fn steep(p: &Project, g: &Geometry, n: &Net) -> Vec<Steep> {
                 far,
                 needs,
                 has,
-                under,
+                under: (hung.iter().filter(|x| x.0 < needs)).map(|x| x.1).collect(),
             });
         }
     }

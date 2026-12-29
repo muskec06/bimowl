@@ -863,22 +863,34 @@ fn recount(path: &str) -> ExitCode {
 /// A line that names rooms in which waste pipes hang in sight; no warning, one may like them.
 fn waste_seen(p: &bimowl_core::model::Project, g: &bimowl_geom::Geometry) -> Option<String> {
     let nets = bimowl_pipes::water(p, g);
-    let mut rooms: Vec<String> = Vec::new();
+    // those a ceiling can hide, and those that would get too low
+    let mut rooms: [Vec<String>; 2] = Default::default();
     for x in nets.iter().flat_map(|n| bimowl_pipes::seen(p, g, n)) {
         let id = p.elements[x.room].id().to_string();
-        if !rooms.contains(&id) {
-            rooms.push(id);
+        let low = bimowl_pipes::may(p, g, x.room).is_some_and(|m| m + 0.5 < x.needs);
+        if !rooms.iter().flatten().any(|r| *r == id) {
+            rooms[usize::from(low)].push(id);
         }
     }
-    let n = rooms.len();
-    rooms.truncate(4);
-    let more = if n > 4 { " …" } else { "" };
-    (n > 0).then(|| {
-        format!(
-            "note: waste pipes hang in sight in {}{more}; `heat --pipes` says what hides them",
-            rooms.join(", ")
-        )
-    })
+    let list = |v: &[String]| {
+        let more = if v.len() > 4 { " …" } else { "" };
+        format!("{}{more}", v[..v.len().min(4)].join(", "))
+    };
+    let mut said = Vec::new();
+    if !rooms[0].is_empty() {
+        said.push(format!(
+            "in {}; `heat --pipes` says what hides them",
+            list(&rooms[0])
+        ));
+    }
+    if !rooms[1].is_empty() {
+        said.push(format!(
+            "in {}, too low for a ceiling (rule room height): no fault, or the wet room over another one",
+            list(&rooms[1])
+        ));
+    }
+    let what = "note: waste pipes hang in sight";
+    (!said.is_empty()).then(|| format!("{what} {}", said.join("; ")))
 }
 
 /// What `check` finds in the geometry of a model that resolves.

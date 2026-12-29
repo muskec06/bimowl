@@ -394,7 +394,15 @@ pub fn pipes(path: &str, json: bool) -> ExitCode {
                 1 => "; through 1 wall without a door".to_string(),
                 k => format!("; through {k} walls without a door"),
             };
-            println!("  {}: {}{holes}", l.level, say(sizes(n, Some(&l.level))));
+            // under the lowest level nobody looks
+            let hangs = p.levels.first().is_none_or(|x| x.name != l.level);
+            let under = bimowl_pipes::least(p, n, l).filter(|_| hangs);
+            let under = under.map_or(String::new(), |mm| format!("; {mm:.0} mm under the slab"));
+            println!(
+                "  {}: {}{under}{holes}",
+                l.level,
+                say(sizes(n, Some(&l.level)))
+            );
         }
         if let (Some(a), Some(b)) = (n.risers.first(), n.risers.last()) {
             let most = n.risers.iter().map(|r| r.watts).fold(0.0, f64::max);

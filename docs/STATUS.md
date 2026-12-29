@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-27/01a-waste-nobody-has-to-look-for.md
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-27/01b-small-things-the-runs-met.md
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-26-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26
 
@@ -45,7 +45,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01a-waste-nobody-has-to-look-for](steps/phase-27/01a-waste-nobody-has-to-look-for.md) | pending | |
+| [01a-waste-nobody-has-to-look-for](steps/phase-27/01a-waste-nobody-has-to-look-for.md) | done | HASH31 |
 | [01b-small-things-the-runs-met](steps/phase-27/01b-small-things-the-runs-met.md) | pending | |
 | [02-pipes-that-stand-stay](steps/phase-27/02-pipes-that-stand-stay.md) | pending | |
 | [03-radiators-of-the-right-size](steps/phase-27/03-radiators-of-the-right-size.md) | pending | |
@@ -54,26 +54,25 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-26/06-phase-end — done (HASH30)
+### phase-27/01a-waste-nobody-has-to-look-for — done (HASH31)
+- What exists: `covers`, `least`, `Steep.under` (all rooms) in bimowl-pipes/src/waste.rs; `heat --pipes` says `230 mm under the slab` for each level; W0592 names all ceilings at once; the note of `check` tells rooms no ceiling can hide it in apart
+- Next step will use: `furnish --dressed` (bimowl-layout/src/sets.rs `dress`), W0584, W0578, W0502 in bimowl-lint
+- Run: `cargo test -p bimowl-cli --test cli waste_in_sight`
+- Open: which side of a new bath would drain clear of a room is not said; the radiator that goes with its room was told already (01b)
+
+### phase-26/06-phase-end — done (dfe16d7)
 - What exists: runs `refit-pipes` opus-2, sonnet-2 (clean after 28 and 105 calls) and `attic-new` opus-4, sonnet-4 (39 and 40); docs/steps/phase-27
 - Next step will use: `bimowl_pipes::{seen, Seen, cover, may}`, W0592 in bimowl-pipes, the note of `check`, `heat --pipes` in bimowl-cli/src/heat.rs
 - Run: `python3 scripts/eval.py refit-pipes`
 - Decision: D-239
 - Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
-### phase-26/05-rooms-under-a-roof — done (HASH29)
+### phase-26/05-rooms-under-a-roof — done (3c6b229)
 - What exists: W0595 (`heights` in usable.rs, `Trial::low`): beds, wardrobes, basins, seats under a slope; `furnish` says why a piece was left out (`Room::why`: slope, walls, or `it fits without desk`)
 - Next step will use: the runs of `attic-new` replay as before (1 of 7)
 - Run: `cargo test -p bimowl-lint -p bimowl-layout slope`
 - Decision: D-238
 - Open: the `sill` of a window type in a dormer stays unused, on purpose; tables and desks count by their chairs
-
-### phase-26/04-pipes-in-renders — done (HASH29)
-- What exists: `render --shot garden --services` (`bimowl_render::pipes`, pipes.py): the building seen through, pipes and radiators in the colours of the plans; shot `garden-pipes` of the villa in gallery.json
-- Next step will use: scripts/gallery.py `asked(shot)`: `<shot>-pipes` asks for it
-- Run: `bimowl render examples/villa --shot garden --services --draft` (Blender by scripts/setup-blender.sh works in the container too)
-- Decision: D-237
-- Open: only from outside; works on a building that stands have no such picture; 74 s for one on 4 cores
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

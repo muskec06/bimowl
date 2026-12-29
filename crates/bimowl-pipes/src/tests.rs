@@ -437,7 +437,7 @@ fn a_ceiling_that_makes_a_room_too_low_is_not_asked_for() {
     let (p, g, all) = soil(120);
     let x = all.iter().flat_map(|n| steep(&p, &g, n)).last();
     let x = x.expect("one is told");
-    let room = x.under.expect("has a ceiling");
+    let room = *x.under.first().expect("has a ceiling");
     assert!(may(&p, &g, room).is_none());
     assert!(cover(&p, &g, room, x.needs).starts_with("finish "));
     let mut low = p.clone();

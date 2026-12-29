@@ -2228,6 +2228,18 @@ fn waste_in_sight_is_a_note_with_a_line_that_hides_it() {
         .lines()
         .find(|l| l.contains("seen in L00/space/house.kitchen"));
     assert!(kitchen.unwrap().contains("rule room height"), "{said}");
+    // so much a ceiling needs, said where the pipes are, and in `check` which rooms cannot have one
+    let need = ceiling.rsplit(' ').next().unwrap();
+    assert!(
+        said.contains(&format!("; {need} mm under the slab")),
+        "{said}"
+    );
+    let low = note.split("; ").last().unwrap();
+    assert!(
+        low.contains("house.kitchen, ") || low.contains("house.kitchen,"),
+        "{note}"
+    );
+    assert!(low.contains("too low for a ceiling"), "{note}");
     let said = at(&format!("{start}\n{ceiling}\n"), &["check"]);
     assert!(said.contains("\nok") || said.starts_with("ok"), "{said}");
     assert!(!said.contains("house.wc"), "{said}");
