@@ -47,8 +47,8 @@ Rules: CLAUDE.md → "Session routine".
 | [01a-finishes-where-one-means-them](steps/phase-26/01a-finishes-where-one-means-them.md) | done | 628fc4d |
 | [01b-works-that-cost-what-they-cost](steps/phase-26/01b-works-that-cost-what-they-cost.md) | done | 628fc4d |
 | [01c-small-things-the-runs-met](steps/phase-26/01c-small-things-the-runs-met.md) | done | 628fc4d |
-| [02-pipes-of-works-in-3d](steps/phase-26/02-pipes-of-works-in-3d.md) | done | HASH27 |
-| [03a-pipes-and-beams](steps/phase-26/03a-pipes-and-beams.md) | done | HASH27 |
+| [02-pipes-of-works-in-3d](steps/phase-26/02-pipes-of-works-in-3d.md) | done | d6f0ed7 |
+| [03a-pipes-and-beams](steps/phase-26/03a-pipes-and-beams.md) | done | d6f0ed7 |
 | [03b-stacks-that-move-aside](steps/phase-26/03b-stacks-that-move-aside.md) | pending | |
 | [04-pipes-in-renders](steps/phase-26/04-pipes-in-renders.md) | pending | |
 | [05-rooms-under-a-roof](steps/phase-26/05-rooms-under-a-roof.md) | pending | |
@@ -56,13 +56,13 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Handoff notes (last 3)
 
-### phase-26/03a-pipes-and-beams — done (HASH27)
+### phase-26/03a-pipes-and-beams — done (d6f0ed7)
 - What exists: `beams`, `through` in `bimowl-pipes/src/waste.rs`: beams cost 50 times their width on the way under a slab (`Floor.beams` in `way.rs`), 150 mm beside them too; W0594 names the beam and the ceiling that lets the pipe pass under it
 - Next step will use: `stack::stack`, `stack::ends` (W0593); `Riser` has one place `at` for both of its levels
 - Run: `cargo test -p bimowl-pipes waste_goes_round`
 - Open: found pipes for heating and water lie on the floor and meet no beams; written pipes are looked at by `clash`; no example has a drain under a beam
 
-### phase-26/02-pipes-of-works-in-3d — done (HASH27)
+### phase-26/02-pipes-of-works-in-3d — done (d6f0ed7)
 - What exists: `build --glb x.glb --works --services` (`bimowl_glb::works::write(p, g, services)`, `piped`): pipes that stand grey, go yellow, new red in a faint building; `Pipes` beside `Works` on the page; `show 'L00/pipe/*'` (`found_pipes` in the CLI): what it carries, from where, rooms
 - Next step will use: `Piped { fate, id, diameter, line }` with heights over ground; `bimowl_pipes::parts` for lines against beams
 - Run: `node scripts/viewer-check.mjs --only pipes`; `scripts/glb-check.js` validates both views of a model with works

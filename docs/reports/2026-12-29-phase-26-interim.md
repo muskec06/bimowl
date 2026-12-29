@@ -11,7 +11,7 @@ The most useful finding: the clear height our own `rules tr` asks of living room
 | 01a finishes where one means them | 628fc4d | `finish` for one room or one level, nearest line wins; hints for waste know the clear height |
 | 01b works that cost what they cost | 628fc4d | walls, skirting and ceiling of a room count on their own |
 | 01c small things the runs met | 628fc4d | one page of `forms` once, riser diagrams beside each other, sizes of pipes off names |
-| 02 pipes of works in 3D | HASH27 | pipes that stay, go and are new in a faint building; `show` knows pipes |
+| 02 pipes of works in 3D | d6f0ed7 | pipes that stay, go and are new in a faint building; `show` knows pipes |
 
 ## Metrics
 | Metric | Value | Previous | Target |
