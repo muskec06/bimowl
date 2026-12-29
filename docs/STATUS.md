@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-24/06-phase-end.md
-**Report counter:** 7 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-23-phase-end.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
+**Next step:** phase-25/01a-what-the-runs-met.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-29-phase-24-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
 
 ## Phases
 
@@ -36,22 +36,29 @@ Rules: CLAUDE.md → "Session routine".
 | 21 | Fewer looks, a house one can heat (one answer, plans left over, landings and points, U-values and limits, the ground in the IFC) | done |
 | 22 | Roofs, looks and warmth by room (what the runs met, looks from an IFC, water off the roof, dormers, heat by room) | done |
 | 23 | What one sees (elevations that hide, plans and coats of attics, furniture from an IFC, pipes for heating) | done |
-| 24 | Corners, names and water (corners under a roof, what the runs met, names on plans, water and waste pipes) | in progress |
+| 24 | Corners, names and water (corners under a roof, what the runs met, names on plans, water and waste pipes) | done |
+| 25 | Pipes one can see (what the runs met, riser diagrams, stacks and vents, pipes in pictures, finishes from an IFC) | in progress |
 
-## Phase 24
+## Phase 25
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | done | 226a25f |
-| [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | done | a5f633a |
-| [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | done | 499470e |
-| [03-water-pipes](steps/phase-24/03-water-pipes.md) | done | c3dac46 |
-| [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | done | 4202ac8 |
-| [05a-services-in-works](steps/phase-24/05a-services-in-works.md) | done | 17a4d1d |
-| [05b-services-from-ifc](steps/phase-24/05b-services-from-ifc.md) | done | b7dc15c |
-| [06-phase-end](steps/phase-24/06-phase-end.md) | pending | |
+| [01a-what-the-runs-met](steps/phase-25/01a-what-the-runs-met.md) | pending | |
+| [01b-doors-and-furniture](steps/phase-25/01b-doors-and-furniture.md) | pending | |
+| [02-riser-diagrams](steps/phase-25/02-riser-diagrams.md) | pending | |
+| [03-stacks-and-vents](steps/phase-25/03-stacks-and-vents.md) | pending | |
+| [04-pipes-in-pictures](steps/phase-25/04-pipes-in-pictures.md) | pending | |
+| [05-finishes-from-ifc](steps/phase-25/05-finishes-from-ifc.md) | pending | |
+| [06-phase-end](steps/phase-25/06-phase-end.md) | pending | |
 
 ## Handoff notes (last 3)
+
+### phase-24/06-phase-end — done (HASH246)
+- What exists: runs `attic-new` opus-3, sonnet-3 (clean after 29 and 28 calls) and `house-pipes` opus-1, sonnet-1 (28 and 17; Sonnet passes); the task `house-pipes`; docs/steps/phase-25.
+- Next step will use: `help_of`, `SWITCHES`, `forms` (bimowl-cli main.rs), `bare` and `steep` (bimowl-pipes), `host` (resolve/elements.rs).
+- Run: `python3 scripts/eval.py house-pipes`
+- Decision: D-231
+- Open: trials of the owner (AutoCAD 2024, Revit, a phone), docs/RELEASE.md
 
 ### phase-24/05b-services-from-ifc — done (b7dc15c)
 - What exists: `bimowl-ifcin` fitted.rs (`read`, `lines`): sockets, lights and all other points of an IFC of ours come back as `points` lines, worked out from their boxes; maker, code and price of a type too (`Bimowl_Piece` has `Price`).
@@ -65,13 +72,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `import.rs` of `bimowl-ifcin` (the list of skipped classes), `points.rs` of `bimowl-ifc`, `PointItem::On`.
 - Run: `cargo test -p bimowl-changes --test works pipes`
 - Open: plans of works do not show pipes.
-
-### phase-24/04-waste-pipes — done (4202ac8)
-- What exists: `bimowl_pipes` waste.rs (`waste` in `water_on`, `steep`, `WASTE`, `UNITS`, `FALL`), `Medium::Waste`, `Medium::name`, `OnLevel::depth`; W0592. A shaft up to 500 wide is the casing of a stack (no W0529). The holes of a shaft carry `Bimowl_Shaft` in IFC and the import has its shafts again.
-- Next step will use: `parts` after the elements of a takeoff, `Homes`, `props` of the import.
-- Run: `bimowl heat examples/villa --pipes`
-- Decision: D-229
-- Open: the stack itself, vents and beams in the way; pipes lie level in IFC, their fall is only told.
 
 ## Tried and rejected
 - IFClite as the IFC reader (phase-6/02): 35 major versions, Unicode-3.0 in its tree; own reader kept (D-047).

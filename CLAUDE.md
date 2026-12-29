@@ -113,4 +113,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   `// Copyright (C) 2026 Mustafa Keceli` (`#` comments in scripts). See NOTICE.md (D-004).
 
 ## Current phase
-Phase 24 — Corners, names and water (corners under a roof, names on plans, water and waste pipes; D-226).
+Phase 25 — Pipes one can see (what the runs met, riser diagrams, stacks and vents, pipes in pictures; D-231).

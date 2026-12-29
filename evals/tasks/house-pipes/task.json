@@ -1,0 +1,10 @@
+{"start": "start", "model": ".", "max_calls": 25,
+ "expect": [
+  ["check .", "^ok(?![\\s\\S]*warning)"],
+  ["heat . --rooms", "at -12 C outside"],
+  ["heat . --rooms", "(?m)^  all +[\\d.]+( +\\d+){5} +[1-9]\\d{3}"],
+  ["heat . --pipes", "(?m)boiler: [\\d.]+ kW to (9|[1-9]\\d) radiators"],
+  ["heat . --pipes", "(?m)^cold water from .*: 7 taps"],
+  ["heat . --pipes", "(?m)^hot water from .*: 4 taps"],
+  ["heat . --pipes", "(?m)^waste water to shaft .*: 6 points"]
+ ]}

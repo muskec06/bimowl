@@ -1,5 +1,20 @@
 # Phase 24 history
 
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-corners-under-a-roof](steps/phase-24/01-corners-under-a-roof.md) | done | 226a25f |
+| [02a-what-the-runs-met](steps/phase-24/02a-what-the-runs-met.md) | done | a5f633a |
+| [02b-names-on-plans](steps/phase-24/02b-names-on-plans.md) | done | 499470e |
+| [03-water-pipes](steps/phase-24/03-water-pipes.md) | done | c3dac46 |
+| [04-waste-pipes](steps/phase-24/04-waste-pipes.md) | done | 4202ac8 |
+| [05a-services-in-works](steps/phase-24/05a-services-in-works.md) | done | 17a4d1d |
+| [05b-services-from-ifc](steps/phase-24/05b-services-from-ifc.md) | done | b7dc15c |
+| [06-phase-end](steps/phase-24/06-phase-end.md) | done | HASH246 |
+
+## Handoff notes
+
 ### phase-24/01-corners-under-a-roof — done (226a25f)
 - What exists: geom joins.rs `spans(p, walls, over)` (`over`: height of a wall under a roof at a point), `height`, `through`; walls of unequal height join
 - Next step will use: bimowl-layout sets.rs (`wc`, `table`, `beds`), search.rs `Room::new`; draw section.rs (ground); lint limits.rs; cli heat.rs
@@ -27,3 +42,10 @@
 - Run: `bimowl heat examples/villa --pipes`
 - Decision: D-228
 - Open: pipes of different kinds cross at one height; no pressure.
+
+### phase-24/04-waste-pipes — done (4202ac8)
+- What exists: `bimowl_pipes` waste.rs (`waste` in `water_on`, `steep`, `WASTE`, `UNITS`, `FALL`), `Medium::Waste`, `Medium::name`, `OnLevel::depth`; W0592. A shaft up to 500 wide is the casing of a stack (no W0529). The holes of a shaft carry `Bimowl_Shaft` in IFC and the import has its shafts again.
+- Next step will use: `parts` after the elements of a takeoff, `Homes`, `props` of the import.
+- Run: `bimowl heat examples/villa --pipes`
+- Decision: D-229
+- Open: the stack itself, vents and beams in the way; pipes lie level in IFC, their fall is only told.
